@@ -5,10 +5,7 @@ import {
   validateMarketplaceAuthoredManifest,
   type MarketplaceAuthoredManifest,
 } from "@/lib/marketplace-authoring";
-import {
-  getMarketplaceAuthorAction,
-  type MarketplaceAuthorAction,
-} from "@/lib/marketplace";
+import { getMarketplaceAuthorAction, type MarketplaceAuthorAction } from "@/lib/marketplace";
 import { getMiraMarketplaceDraftManifest } from "@/lib/mira-marketplace-drafts";
 import type { MarketplaceIconId } from "@/lib/marketplace";
 
@@ -93,8 +90,7 @@ export function getMiraPersonalApp(userId: string, sessionId: string): MiraPerso
       sessionId,
       manifest,
       grantedActionIds: grantedIdsFrom(row.body),
-      installedAt:
-        typeof row.body.installedAt === "string" ? row.body.installedAt : row.updatedAt,
+      installedAt: typeof row.body.installedAt === "string" ? row.body.installedAt : row.updatedAt,
       providerLabel: typeof row.body.providerLabel === "string" ? row.body.providerLabel : "",
     };
   } catch {

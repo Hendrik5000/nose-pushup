@@ -3,10 +3,7 @@ import { useEffect, useState } from "react";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
 import { dispatchMarketplaceHostAction } from "@/lib/marketplace-runtime";
-import {
-  type MarketplaceGameTarget,
-  type MarketplaceRouteTarget,
-} from "@/lib/marketplace";
+import { type MarketplaceGameTarget, type MarketplaceRouteTarget } from "@/lib/marketplace";
 import {
   getMiraPersonalApp,
   listMiraPersonalApps,
@@ -45,8 +42,7 @@ export function MiraPersonalAppsPanel({ userId }: { userId: string }) {
           gameId
             ? navigate({ to: "/games", search: { game: gameId as MarketplaceGameTarget } })
             : navigate({ to: to as MarketplaceRouteTarget as never }),
-        openTool: (toolId) =>
-          window.dispatchEvent(new CustomEvent("alo-open", { detail: toolId })),
+        openTool: (toolId) => window.dispatchEvent(new CustomEvent("alo-open", { detail: toolId })),
         close: () => {},
       });
     } catch (cause) {
@@ -74,8 +70,8 @@ export function MiraPersonalAppsPanel({ userId }: { userId: string }) {
     >
       <h2 className="text-sm font-semibold">Meine Mira-App-Entwürfe</h2>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-        Persönliche Installationen deiner eigenen Mira-Entwürfe: nur für dich, nur auf diesem
-        Gerät. Veröffentlicht ist hier nichts.
+        Persönliche Installationen deiner eigenen Mira-Entwürfe: nur für dich, nur auf diesem Gerät.
+        Veröffentlicht ist hier nichts.
       </p>
       {apps.length === 0 ? (
         <p className="mt-3 text-xs text-muted-foreground">
@@ -100,9 +96,7 @@ export function MiraPersonalAppsPanel({ userId }: { userId: string }) {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
-                    {app.actionCount > 0
-                      ? ` · ${app.actionCount} Alo-Ziele`
-                      : " · ohne Alo-Ziele"}
+                    {app.actionCount > 0 ? ` · ${app.actionCount} Alo-Ziele` : " · ohne Alo-Ziele"}
                   </span>
                 </span>
                 <button

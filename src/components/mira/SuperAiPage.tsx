@@ -393,8 +393,7 @@ export function SuperAiPage({
   const [marketplacePublishConfirmationOpen, setMarketplacePublishConfirmationOpen] =
     useState(false);
   const [isPublishingMarketplaceApp, setIsPublishingMarketplaceApp] = useState(false);
-  const [marketplaceInstallConfirmOpen, setMarketplaceInstallConfirmOpen] =
-    useState(false);
+  const [marketplaceInstallConfirmOpen, setMarketplaceInstallConfirmOpen] = useState(false);
   const [isInstallingPersonalApp, setIsInstallingPersonalApp] = useState(false);
   const [replyAnimation, setReplyAnimation] = useState<{ sessionId: string; index: number } | null>(
     null,
