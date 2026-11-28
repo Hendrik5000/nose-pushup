@@ -1,8 +1,5 @@
 import { validateMiraVisualAnswer, type MiraVisualAnswer } from "@/lib/mira-visual-answer";
-import {
-  validateMiraActionCard,
-  type MiraActionCard,
-} from "@/lib/mira-action-cards";
+import { validateMiraActionCard, type MiraActionCard } from "@/lib/mira-action-cards";
 
 export const MIRA_NEXUS_THREAD_STORAGE_PREFIX = "alo-nexus-mira-thread";
 
