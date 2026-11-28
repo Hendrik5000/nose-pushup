@@ -37,21 +37,42 @@ export function validateMiraActionCard(value: unknown): MiraActionCard | null {
 }
 
 function validateEntryCard(value: Record<string, unknown>): MiraEntryActionCard | null {
-  if (!hasExactKeys(value, ["type", "schemaVersion", "kind", "title", "text"], ["due"])) return null;
+  if (!hasExactKeys(value, ["type", "schemaVersion", "kind", "title", "text"], ["due"]))
+    return null;
   if (value.kind !== "task" && value.kind !== "note") return null;
   const title = safeText(value.title, 80);
   const text = safeText(value.text, MIRA_ACTION_MAX_TEXT);
   if (!title || !text) return null;
   if (value.due === undefined) {
-    return { type: "createAloEntry", schemaVersion: MIRA_ACTION_SCHEMA_VERSION, kind: value.kind, title, text };
+    return {
+      type: "createAloEntry",
+      schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
+      kind: value.kind,
+      title,
+      text,
+    };
   }
   const due = safeDueDate(value.due);
   if (!due) return null;
-  return { type: "createAloEntry", schemaVersion: MIRA_ACTION_SCHEMA_VERSION, kind: value.kind, title, text, due };
+  return {
+    type: "createAloEntry",
+    schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
+    kind: value.kind,
+    title,
+    text,
+    due,
+  };
 }
 
 function validateDocumentCard(value: Record<string, unknown>): MiraDocumentActionCard | null {
-  if (!hasExactKeys(value, ["type", "schemaVersion", "kind", "title", "text", "documentName"], ["documentDate", "amount", "currency"])) return null;
+  if (
+    !hasExactKeys(
+      value,
+      ["type", "schemaVersion", "kind", "title", "text", "documentName"],
+      ["documentDate", "amount", "currency"],
+    )
+  )
+    return null;
   if (value.kind !== "document") return null;
   const title = safeText(value.title, 80);
   const text = safeText(value.text, MIRA_ACTION_MAX_TEXT);
@@ -104,14 +125,19 @@ function safeCurrency(value: unknown): string | null {
 export function saveMiraActionEntry(action: MiraActionCard, userId: string): AloRecord {
   if (!userId) throw new Error("Bitte zuerst anmelden.");
   if (action.kind === "document") {
-    return putAlo("capture", {
-      title: action.title,
-      text: formatMiraDocumentNote(action),
-      url: "",
-      area: "all",
-      collectionId: "all",
-      source: "Mira",
-    }, undefined, userId);
+    return putAlo(
+      "capture",
+      {
+        title: action.title,
+        text: formatMiraDocumentNote(action),
+        url: "",
+        area: "all",
+        collectionId: "all",
+        source: "Mira",
+      },
+      undefined,
+      userId,
+    );
   }
   const body: Record<string, unknown> =
     action.kind === "task"
