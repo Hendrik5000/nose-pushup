@@ -7,17 +7,18 @@ import {
 
 type MiraVisualAnswerCardProps = { visual: unknown };
 
-/** Renders only the two fixed visual types after validating stored or provider data. */
+/** Renders only the fixed visual types after validating stored or provider data. */
 export function MiraVisualAnswerCard({ visual }: MiraVisualAnswerCardProps) {
   const answer = validateMiraVisualAnswer(visual);
   if (!answer) return null;
+  const heading = answer.type === "translatePair" ? "" : answer.title;
 
   return (
     <section
       className="mt-3 min-w-0 overflow-hidden rounded-2xl border border-primary/25 bg-card/80 p-3 text-foreground sm:p-4"
-      aria-label={`Visualisierte Antwort: ${answer.title}`}
+      aria-label={heading ? "Visualisierte Antwort: " + heading : "Visualisierte Antwort"}
     >
-      <h3 className="text-sm font-semibold">{answer.title}</h3>
+      {heading && <h3 className="text-sm font-semibold">{heading}</h3>}
       {answer.type === "metricGrid" && <MetricGrid visual={answer} />}
       {answer.type === "barChart" && <BarChart visual={answer} />}
       {answer.type === "translatePair" && <TranslatePair visual={answer} />}
