@@ -1,8 +1,5 @@
 import { useState } from "react";
-import {
-  saveMiraActionEntry,
-  validateMiraActionCard,
-} from "@/lib/mira-action-cards";
+import { saveMiraActionEntry, validateMiraActionCard } from "@/lib/mira-action-cards";
 
 type MiraActionCardProps = { action: unknown; userId: string };
 
