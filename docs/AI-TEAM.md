@@ -279,7 +279,7 @@ Theme-aware Glasflächen, appinterne Tabbars, Home-Sidepanel und öffentliche Ap
 - **Getrennter PR-/Merge-/Publish-/Live-Status:** Branch `cue/alo-glass-redesign-20261125` basierte auf `main` `0c24d48e5d1e805d790d34d7c14e33e15f8a1c83`; PR #306 wurde per Squash gemergt, Merge-Commit und verifizierter Remote-`main`-Head `c87bc5b63bb1332f5b1a5faf8c209b094e7aa68e`. Kein Lovable-Publish; Zuordnung des exakten Commits zum Lovable-Projekt und erfolgreicher Lovable-Build für diesen Commit nicht bestätigt; Live-Stand unverifiziert.
 - Keine Datenbank-/Supabase-/SQL-/Migrations-/Policy-/Secret-Änderung. Die generierten, ungetrackten `pnpm-lock.yaml` und `pnpm-workspace.yaml` bleiben ungestaged.
 
-### 2026-11-27 – Alo 1.199: Mira-Aufgaben aus dem Chat (Vibe Code, Draft-PR offen)
+### 2026-11-27 – Alo 1.199: Mira-Aufgaben aus dem Chat (Vibe Code, gemerged am 28.11.2026, CI grün)
 
 Mira kann auf ausdrücklichen Wunsch („erinnere mich an …", „speicher das als Aufgabe/Notiz") eine versionierte Aktionskarte (`createAloEntry`, Schema 1) vorschlagen. Die feste Alo-Karte zeigt Titel, Text und optionales Fälligkeitsdatum; das Speichern als Aufgabe (`kind: task`) oder Schnellablage-Notiz (`kind: note`) läuft ausschließlich nach ausdrücklichem Nutzerklick über die bestehenden `putAlo`-Pfade des Alo-Workspace, ohne Datenbank-, Schema-, Policy-, Trigger-, Secret- oder Produktionsänderung.
 
@@ -288,7 +288,7 @@ Mira kann auf ausdrücklichen Wunsch („erinnere mich an …", „speicher das 
 - **Ehrliche Grenzen:** Kein automatisches Ausführen, kein Löschen oder Ändern bestehender Einträge; ohne Anmeldung wird der Speichervorgang ehrlich mit „Bitte zuerst anmelden." abgelehnt. Kein Lovable-Publish; Live-Status unverifiziert.
 - **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); die Pflicht-CI (Lint & Build, Android Agent Build) muss auf dem PR-Head grün sein, bevor gemergt wird.
 
-### 2026-11-27 – Alo 1.200: BYOK-Nutzungsübersicht für Mira (Vibe Code, Draft-PR offen)
+### 2026-11-27 – Alo 1.200: BYOK-Nutzungsübersicht für Mira (Vibe Code, gemerged am 28.11.2026, CI grün)
 
 Mira zählt ab jetzt lokal pro Gerät, wie oft jeder eingerichtete Anbieter und jedes Modell erfolgreich genutzt wurde (inklusive getrennter Fehlerzahl). Die Übersicht steht in den Mira-Zugangsdaten; gespeichert wird ausschließlich lokal im gerätespezifischen Speicher, pro Konto getrennt, mit 30-Tage-Aufbewahrung und Obergrenze von 40 Einträgen.
 
@@ -297,7 +297,7 @@ Mira zählt ab jetzt lokal pro Gerät, wie oft jeder eingerichtete Anbieter und 
 - **Ehrliche Grenzen:** Es werden nur erfolgreiche Antworten gezählt; fehlgeschlagene Sendeversuche ohne Antwort erscheinen nicht. Keine Token-, Kosten- oder Quotenwerte — diese liegen nicht beim Client. Kein geräteübergreifender Abgleich.
 - **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Kein Lovable-Publish; Live-Status unverifiziert.
 
-### 2026-11-27 – Alo 1.201: Übersetzen-Karte für Mira (Vibe Code, Draft-PR offen)
+### 2026-11-27 – Alo 1.201: Übersetzen-Karte für Mira (Vibe Code, gemerged am 28.11.2026, CI grün)
 
 Der feste Mira-Antwortkarten-Satz hat einen dritten Typ: `translatePair` (Schema 1) zeigt Original und Übersetzung nebeneinander, mit Sprachangaben. Nur für echte Übersetzungs- oder Sprachwünsche; der Inhalt muss wortgetreu aus der Nutzereingabe oder dem Chat stammen, sehr lange Texte werden ehrlich zusammengefasst.
 
@@ -306,7 +306,7 @@ Der feste Mira-Antwortkarten-Satz hat einen dritten Typ: `translatePair` (Schema
 - **Ehrliche Grenzen:** Keine Live-Übersetzung externer Dienste; die Übersetzung kommt vom eingerichteten Modell. URLs im Text lassen die Karte ehrlich entfallen. Kein Lovable-Publish; Live-Status unverifiziert.
 - **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein.
 
-### 2026-11-27 – Alo 1.202: Mira-Aktivitätsprotokoll (Vibe Code, Draft-PR offen)
+### 2026-11-27 – Alo 1.202: Mira-Aktivitätsprotokoll (Vibe Code, gemerged am 28.11.2026, CI grün)
 
 Neues lokales Protokoll „Was hat Mira gemacht hat": erfolgreich übermittelte Anfragen (Anbieter · Modell, über die bestehende Zählung aus Alo 1.200) und über die Bestätigungskarte gespeicherte Aufgaben/Notizen aus Alo 1.199. Angezeigt in den Mira-Zugangsdaten. Nur dieses Gerät, pro Konto getrennt, 7 Tage Aufbewahrung, maximal 200 Einträge, ohne Cloud-Sync.
 
@@ -315,7 +315,7 @@ Neues lokales Protokoll „Was hat Mira gemacht hat": erfolgreich übermittelte 
 - **Ehrliche Grenzen:** Browser- und Zeiger-Aktivitäten sind als Arten vorbereitet, werden aber erst in einem Folgepaket verdrahtet. Kein Löschen einzelner Einträge nötig (Auto-Ablauf 7 Tage). Keine Datenbank-, Policy- oder Secret-Änderung.
 - **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Kein Lovable-Publish; Live-Status unverifiziert.
 
-### 2026-11-28 – Alo 1.203: Mira-Antwortentwürfe im Nexus-Chat (Vibe Code, Draft-PR offen)
+### 2026-11-28 – Alo 1.203: Mira-Antwortentwürfe im Nexus-Chat (Vibe Code, gemerged am 28.11.2026, CI grün)
 
 Neuer ✨-Button im Nexus-Composer (beide Design-Ansichten): Mira entwirft auf Klick eine Antwort für den aktuell geöffneten Raum oder die DM. Grundlage ist ausschließlich der letzte echte Nachrichtenverlauf (maximal 30 Nachrichten, 4000 Zeichen, bereinigt, mit Autorennamen). Der Entwurf landet im Eingabefeld und wird nie automatisch gesendet; ohne fremde Nachrichten, ohne aktiven Anbieter oder bei Fehlschlag gibt es eine ehrliche Hinweismeldung. Erfolgreiche Entwurfsanfragen zählen in die Nutzungsübersicht (Alo 1.200) und das Aktivitätsprotokoll (Alo 1.202).
 
@@ -323,7 +323,7 @@ Neuer ✨-Button im Nexus-Composer (beide Design-Ansichten): Mira entwirft auf K
 - **Geänderte Datei:** `src/components/chat/LocalChatShell.tsx` (Button in beiden Composern, `askMiraDraft`-Handler über den bestehenden `superAiChat`-Serverpfad, Nutzungs-/Protokoll-Aufzeichnung, Entwurfsspeicherung über den vorhandenen Draft-Mechanismus).
 - **Ehrliche Grenzen:** Kein automatisches Senden, keine Massenentwürfe für alle Räume, keine @Erwähnungen; Mira sieht nur den geladenen Verlauf des aktiven Chats, keine ungelesenen anderen Chats.
 - **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
-### 2026-11-28 – Alo 1.204: Browser- und Zeiger-Aktivitäten im Mira-Protokoll (Vibe Code, Draft-PR offen)
+### 2026-11-28 – Alo 1.204: Browser- und Zeiger-Aktivitäten im Mira-Protokoll (Vibe Code, gemerged am 28.11.2026, CI grün)
 
 Das Aktivitätsprotokoll aus Alo 1.202 zeichnet jetzt auch Miras Web-Aktivität (Web-Abfrage mit Ziel-URL und Schrittanzahl) und ihre Bedienung der Alo-Website mit dem virtuellen Mauszeiger auf. Beide Ereignisse erscheinen in der Karte „Was hat Mira gemacht hat"; Aufbewahrung, Konto-Trennung und Geräte-Lokalität unverändert.
 
@@ -333,7 +333,7 @@ Das Aktivitätsprotokoll aus Alo 1.202 zeichnet jetzt auch Miras Web-Aktivität 
 - **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
 
 
-### 2026-11-28 – Alo 1.205: Mira-Fazit auf der Sports-Seite (Vibe Code, Draft-PR offen)
+### 2026-11-28 – Alo 1.205: Mira-Fazit auf der Sports-Seite (Vibe Code, gemerged am 28.11.2026, CI grün)
 
 - Draft-PR: Branch `vibe/mira-sports-briefing-20261128`, gestapelt auf dem Branch von Alo 1.204 (`vibe/mira-activity-browser-20261128`).
 - **Neue Datei:** `src/lib/mira-sports-briefing.ts` — `MIRA_SPORTS_BRIEFING_SYSTEM` (nur Fakten aus dem Kontext; keine Wett-Tipps, keine Quoten, keine medizinischen Ratschläge; Fluchtwort `KEIN_FAZIT`), `buildSportsBriefingContext` (max. 10 Tabellenplätze, je 5 letzte Ergebnisse und nächste Ansetzungen, 2500 Zeichen hartes Limit, Zeichen bereinigt), `buildSportsBriefingPrompt`, `cleanSportsBriefingText` (Codezäune/Anführungszeichen weg, max. 2000 Zeichen).
@@ -341,3 +341,10 @@ Das Aktivitätsprotokoll aus Alo 1.202 zeichnet jetzt auch Miras Web-Aktivität 
 - **Neue Datei:** `tests/mira-sports-briefing.test.ts` (7 Tests: System-Prompt-Verbote, Kontext-Aufbau, Sortierung, Null-Fall, Längen-/Zeichen-Begrenzung, Prompt, Bereinigung).
 - **Ehrliche Grenzen:** Mira sieht nur die aktuell geladenen Daten der gewählten Liga; es gibt keine Prognosen, keine Wett-Tipps und keine medizinischen Ratschläge. Benötigt wird ein aktiver BYOK-Anbieter; ohne Anmeldung erscheint ein klarer Hinweis. Datenqualität entspricht OpenLigaDB/TheSportsDB.
 - **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
+
+
+### 2026-11-28 – Merge-Status Mira-Ausbau (Vibe Code)
+
+- Stand 28.11.2026: Alle sieben Mira-Pakete sind gemerged. 1.199: PR #329, Commit 6d0c42a. 1.200: PR #330, Commit 216c2d0. 1.201: PR #331, Commit 6a7ca51. 1.202: PR #340, Commit d7a70c8. 1.203: PR #341, Commit b663167. 1.204: PR #342, Commit e302a0a. 1.205: PR #344, Commit 75d88e1.
+- Die Pflicht-CI (Lint & Build, Android Agent Build) war auf jedem PR-Head und auf jedem Merge-Commit auf main grün; Main-CI-Run für 75d88e1 (CI #2454) grün.
+- Ersetzte Alt-PRs #336, #337, #338, #339 und #343 sind geschlossen. Kein Lovable-Publish; Live-Status unverifiziert. Nicht umgesetzt und bewusst offen: Morgen-Briefing (Nutzerauftrag), Gedächtnis-Sync (braucht Datenbankfreigabe), Mira Phone (wartet auf den kontrollierten Gerätetest).
