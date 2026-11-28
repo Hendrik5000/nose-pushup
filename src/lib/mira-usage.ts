@@ -44,7 +44,12 @@ export function recordMiraUsage(input: {
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(usageKey(input.userId)) ?? "[]");
     entries = Array.isArray(parsed) ? (parsed as MiraUsageEntry[]) : [];
-    if (!Array.isArray(entries) || !entries.every((row) => row && typeof row === "object")) entries = [];
+    if (
+      !Array.isArray(entries) ||
+      !entries.every((row) => row && typeof row === "object")
+    ) {
+      entries = [];
+    }
   } catch {
     entries = [];
   }

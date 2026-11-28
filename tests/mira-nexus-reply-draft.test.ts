@@ -18,9 +18,7 @@ test("baut den Verlauf als Zeilen und verlangt fremde Nachrichten", () => {
   const history = buildNexusReplyDraftHistory(transcript);
   assert.ok(history);
   assert.match(history, /Anna: Wollen wir morgen trainieren\?/);
-  const ownOnly = buildNexusReplyDraftHistory([
-    { author: "Du", own: true, content: "Nur ich" },
-  ]);
+  const ownOnly = buildNexusReplyDraftHistory([{ author: "Du", own: true, content: "Nur ich" }]);
   assert.equal(ownOnly, null);
 });
 
@@ -36,7 +34,7 @@ test("bereinigt Steuerzeichen und begrenzt Umfang", () => {
     { author: "Anna", own: false, content: "Zeile\u0007mit Steuerzeichen" },
   ]);
   assert.ok(dirty);
-  assert.doesNotMatch(dirty, /[\u0007]/);
+  assert.equal(dirty.includes(String.fromCharCode(7)), false);
 });
 
 test("der Prompt nennt Raum, Verlauf und Regel", () => {
