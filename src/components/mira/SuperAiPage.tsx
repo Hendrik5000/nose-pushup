@@ -3393,4 +3393,9 @@ function SmallAction({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="rounded-lg border border-border px-2 py-0.5 text-[10px] text-muted-foregro
+      className="rounded-lg border border-border px-2 py-0.5 text-[10px] text-muted-foreground disabled:opacity-40"
+    >
+      {children}
+    </button>
+  );
+}
