@@ -63,7 +63,10 @@ export function recordMiraActivity(input: {
   }
   const now = new Date(at).getTime();
   const kept = (Array.isArray(entries) ? entries : [])
-    .filter((row) => row && KINDS.has(row.kind) && typeof row.label === "string" && typeof row.at === "string")
+    .filter(
+      (row) =>
+        row && KINDS.has(row.kind) && typeof row.label === "string" && typeof row.at === "string",
+    )
     .filter((row) => {
       const age = now - new Date(row.at).getTime();
       return Number.isFinite(age) && age >= 0 && age < ACTIVITY_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
@@ -81,9 +84,7 @@ export function recordMiraActivity(input: {
 export function readMiraActivity(userId?: string | null): MiraActivityEntry[] {
   if (typeof window === "undefined") return [];
   try {
-    const parsed: unknown = JSON.parse(
-      window.localStorage.getItem(activityKey(userId)) ?? "[]",
-    );
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(activityKey(userId)) ?? "[]");
     if (!Array.isArray(parsed)) return [];
     const now = Date.now();
     return (parsed as MiraActivityEntry[])
