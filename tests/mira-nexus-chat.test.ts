@@ -54,7 +54,7 @@ test("the Nexus shell embeds Mira like a Meta AI assistant entry", () => {
 
 test("the Mira Nexus panel asks superAiChat and stays honest about limits", () => {
   const root = process.cwd();
-  const panel = readFileSync(resolve(root, "src/components/mira/SuperAiPage.tsx"), "utf8");
+  const panel = readFileSync(resolve(root, "src/components/chat/MiraNexusPanel.tsx"), "utf8");
   assert.match(panel, /useServerFn\(superAiChat\)/);
   assert.match(panel, /selectProvider\(loadProviders\(userId\), classifyTask\(text\)\)/);
   assert.match(panel, /miraNexusUnavailableText\(\)/);
@@ -110,9 +110,9 @@ test("mira nexus threads keep only validated visuals", () => {
 
 test("the Nexus Mira panel reuses the shared visual answer pipeline", () => {
   const root = process.cwd();
-  const panel = readFileSync(resolve(root, "src/components/mira/SuperAiPage.tsx"), "utf8");
-  assert.match(panel, /let systemExtra =/);
-  assert.match(panel, /MIRA_VISUAL_INSTRUCTIONS/);
+  const panel = readFileSync(resolve(root, "src/components/chat/MiraNexusPanel.tsx"), "utf8");
+  const page = readFileSync(resolve(root, "src/components/mira/SuperAiPage.tsx"), "utf8");
+  assert.match(panel, /let systemExtra = MIRA_VISUAL_INSTRUCTIONS/);
   assert.match(panel, /systemExtra,/);
   assert.match(panel, /parseAiResponse\(res\.reply, \{ preserveCode: false \}\)/);
   assert.match(panel, /\.\.\.\(visual \? \{ visual \} : \{\}\)/);
