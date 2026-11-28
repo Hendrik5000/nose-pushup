@@ -149,6 +149,7 @@ import { listMarketplaceCurrentApps, publishMarketplaceApp } from "@/lib/marketp
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
 import { MiraMarketplaceDraftsPanel } from "@/components/mira/MiraMarketplaceDraftsPanel";
 import { presentMiraMarketplaceReply } from "@/lib/mira-marketplace-reply";
+import { installMiraPersonalApp } from "@/lib/mira-personal-apps";
 import {
   generateMarketplaceManifestDraft,
   validateMarketplaceAuthoredManifest,
@@ -392,6 +393,9 @@ export function SuperAiPage({
   const [marketplacePublishConfirmationOpen, setMarketplacePublishConfirmationOpen] =
     useState(false);
   const [isPublishingMarketplaceApp, setIsPublishingMarketplaceApp] = useState(false);
+  const [marketplaceInstallConfirmOpen, setMarketplaceInstallConfirmOpen] =
+    useState(false);
+  const [isInstallingPersonalApp, setIsInstallingPersonalApp] = useState(false);
   const [replyAnimation, setReplyAnimation] = useState<{ sessionId: string; index: number } | null>(
     null,
   );
@@ -419,6 +423,7 @@ export function SuperAiPage({
     ) {
       setMarketplaceDraft(null);
       setMarketplacePublishConfirmationOpen(false);
+      setMarketplaceInstallConfirmOpen(false);
       return;
     }
     try {
@@ -1589,6 +1594,44 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           "Admin-Zugriff konnte nicht bestätigt werden. Der Entwurf bleibt unveröffentlicht.",
         );
       }
+    }
+  };
+
+  const requestMarketplaceInstallConfirmation = () => {
+    if (!activeMarketplaceDraft || isPublishingMarketplaceApp || isInstallingPersonalApp) return;
+    setMarketplacePublishConfirmationOpen(false);
+    setError(null);
+    setMarketplaceInstallConfirmOpen(true);
+  };
+
+  const confirmMarketplaceInstall = () => {
+    const draft = activeMarketplaceDraft;
+    if (!draft || !marketplaceInstallConfirmOpen || isInstallingPersonalApp) return;
+    const submissionSessionId = draft.sessionId;
+    setIsInstallingPersonalApp(true);
+    try {
+      installMiraPersonalApp(userId, submissionSessionId, draft.providerLabel);
+      if (activeIdRef.current === submissionSessionId) {
+        setMarketplaceInstallConfirmOpen(false);
+        setMessages((current) => [
+          ...current,
+          {
+            role: "assistant",
+            content: `„${draft.manifest.name}“ ist jetzt für dich installiert: nur auf diesem Gerät, nur für dich. Du findest sie im Marketplace unter „Meine Mira-App-Entwürfe“. Veröffentlicht ist nichts.`,
+          },
+        ]);
+      }
+    } catch (cause) {
+      if (activeIdRef.current === submissionSessionId) {
+        setMarketplaceInstallConfirmOpen(false);
+        setError(
+          cause instanceof Error && cause.message
+            ? cause.message
+            : "Installation fehlgeschlagen. Es wurde nichts installiert.",
+        );
+      }
+    } finally {
+      setIsInstallingPersonalApp(false);
     }
   };
 
@@ -3018,9 +3061,15 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         onAskPublish={() => void requestMarketplacePublishConfirmation()}
                         onConfirmPublish={() => void publishMarketplaceDraft()}
                         onCancelPublish={() => setMarketplacePublishConfirmationOpen(false)}
+                        installConfirming={marketplaceInstallConfirmOpen}
+                        installing={isInstallingPersonalApp}
+                        onAskInstall={requestMarketplaceInstallConfirmation}
+                        onConfirmInstall={confirmMarketplaceInstall}
+                        onCancelInstall={() => setMarketplaceInstallConfirmOpen(false)}
                         onDiscard={() => {
                           setMarketplaceDraft(null);
                           setMarketplacePublishConfirmationOpen(false);
+                          setMarketplaceInstallConfirmOpen(false);
                           removeAlo(marketplaceDraftRecordId(activeId), userId);
                         }}
                         onRename={(name) => {
