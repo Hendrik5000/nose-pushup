@@ -2,10 +2,7 @@
 
 import { validateMiraInteraction, type MiraInteraction } from "./mira-interactions";
 import { validateMiraVisualAnswer, type MiraVisualAnswer } from "./mira-visual-answer";
-import {
-  validateMiraActionCard,
-  type MiraActionCard,
-} from "./mira-action-cards";
+import { validateMiraActionCard, type MiraActionCard } from "./mira-action-cards";
 
 export type AiWorkoutPlan = {
   title: string;
