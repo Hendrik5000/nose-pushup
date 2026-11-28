@@ -16,6 +16,7 @@ import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversa
 import { MiraGithubRepository } from "@/components/mira/MiraGithubRepository";
 import { MiraVisualAnswerCard } from "@/components/mira/MiraVisualAnswerCard";
 import { MIRA_ACTION_INSTRUCTIONS } from "@/lib/mira-action-cards";
+import { MIRA_VISUAL_INSTRUCTIONS } from "@/lib/mira-visual-answer";
 import { MiraActionCard } from "@/components/mira/MiraActionCard";
 import {
   browserStepsToSystemBlock,
