@@ -91,7 +91,10 @@ test("sortiert Ergebnisse neueste zuerst und Ansetzungen älteste zuerst", () =>
 });
 
 test("gibt null zurück, wenn weder Tabelle noch Spiele vorliegen", () => {
-  assert.equal(buildSportsBriefingContext({ leagueName: "Bundesliga", table: [], matches: [] }), null);
+  assert.equal(
+    buildSportsBriefingContext({ leagueName: "Bundesliga", table: [], matches: [] }),
+    null,
+  );
   assert.equal(buildSportsBriefingContext({ leagueName: "  ", table: [], matches: [] }), null);
 });
 
