@@ -15,8 +15,8 @@ import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
 import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversationDialog";
 import { MiraGithubRepository } from "@/components/mira/MiraGithubRepository";
 import { MiraVisualAnswerCard } from "@/components/mira/MiraVisualAnswerCard";
-import { MIRA_ACTION_INSTRUCTIONS } from "@/lib/mira-action-cards";
 import { MIRA_VISUAL_INSTRUCTIONS } from "@/lib/mira-visual-answer";
+import { MIRA_ACTION_INSTRUCTIONS } from "@/lib/mira-action-cards";
 import { MiraActionCard } from "@/components/mira/MiraActionCard";
 import {
   browserStepsToSystemBlock,
@@ -138,11 +138,6 @@ import { getMiraAloKnowledgeContext } from "@/lib/mira-alo-knowledge";
 import { recordMiraUsage } from "@/lib/mira-usage";
 import { MiraUsageSummary } from "@/components/mira/MiraUsageSummary";
 import { MiraActivityLog } from "@/components/mira/MiraActivityLog";
-import {
-  formatMiraPointerActivityLabel,
-  formatMiraWebActivityLabel,
-  recordMiraActivity,
-} from "@/lib/mira-activity-log";
 import { getAdminAreaAccess } from "@/lib/admin.functions";
 import { isMarketplaceAdminAccessGranted } from "@/lib/marketplace";
 import { listMarketplaceCurrentApps, publishMarketplaceApp } from "@/lib/marketplace.functions";
@@ -1294,11 +1289,6 @@ export function SuperAiPage({
         }
         webContextBlock = browserStepsToSystemBlock(steps, resultsText);
         setWebActivity({ steps, targetUrl: openTargetUrl });
-        recordMiraActivity({
-          userId,
-          kind: "browser",
-          label: formatMiraWebActivityLabel(steps.length, openTargetUrl),
-        });
       } else {
         setWebActivity(null);
       }
@@ -1309,11 +1299,6 @@ export function SuperAiPage({
         setWebActivity(null);
         setPointerActivity(pointerSteps);
         const pointerTranscript = await runMiraPointerPlan(pointerSteps);
-        recordMiraActivity({
-          userId,
-          kind: "pointer",
-          label: formatMiraPointerActivityLabel(pointerTranscript),
-        });
         pointerNote = `Mira hat die Alo-Website mit dem virtuellen Mauszeiger bedient: ${pointerTranscript.join("; ")}. Berichte kurz, was du getan hast, und frage bei Bedarf nach dem nächsten Schritt.`;
         if (generation !== generationRef.current) return null;
       } else {
