@@ -31,13 +31,13 @@ test("zeichnet gueltige Aktivitaeten auf und liest sie zurueck", () => {
       userId: "u1",
       kind: "chat",
       label: "Google · gemini-4-hydrogen",
-      at: new Date(2026, 10, 20, 12, 0, 1).toISOString(),
+      at: new Date(Date.now() - 2000).toISOString(),
     });
     recordMiraActivity({
       userId: "u1",
       kind: "entry",
       label: "Aufgabe: Wasser trinken",
-      at: new Date(2026, 10, 20, 12, 0, 2).toISOString(),
+      at: new Date(Date.now() - 1000).toISOString(),
     });
     const rows = readMiraActivity("u1");
     assert.equal(rows.length, 2);
@@ -72,7 +72,7 @@ test("begrenzt das Protokoll auf 200 Eintraege", () => {
         userId: "u1",
         kind: "chat",
         label: "Anfrage " + index,
-        at: new Date(2026, 10, 20, 12, 0, index).toISOString(),
+        at: new Date(Date.now() - (210 - index) * 1000).toISOString(),
       });
     }
     assert.equal(readMiraActivity("u1").length, 100);
