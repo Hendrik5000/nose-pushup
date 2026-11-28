@@ -323,3 +323,11 @@ Neuer ✨-Button im Nexus-Composer (beide Design-Ansichten): Mira entwirft auf K
 - **Geänderte Datei:** `src/components/chat/LocalChatShell.tsx` (Button in beiden Composern, `askMiraDraft`-Handler über den bestehenden `superAiChat`-Serverpfad, Nutzungs-/Protokoll-Aufzeichnung, Entwurfsspeicherung über den vorhandenen Draft-Mechanismus).
 - **Ehrliche Grenzen:** Kein automatisches Senden, keine Massenentwürfe für alle Räume, keine @Erwähnungen; Mira sieht nur den geladenen Verlauf des aktiven Chats, keine ungelesenen anderen Chats.
 - **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
+### 2026-11-28 – Alo 1.204: Browser- und Zeiger-Aktivitäten im Mira-Protokoll (Vibe Code, Draft-PR offen)
+
+Das Aktivitätsprotokoll aus Alo 1.202 zeichnet jetzt auch Miras Web-Aktivität (Web-Abfrage mit Ziel-URL und Schrittanzahl) und ihre Bedienung der Alo-Website mit dem virtuellen Mauszeiger auf. Beide Ereignisse erscheinen in der Karte „Was hat Mira gemacht hat"; Aufbewahrung, Konto-Trennung und Geräte-Lokalität unverändert.
+
+- **Geänderte Dateien:** `src/lib/mira-activity-log.ts` (neue Formatierer `formatMiraWebActivityLabel` und `formatMiraPointerActivityLabel`, mit Längen-/URL-Begrenzung), `src/components/mira/SuperAiPage.tsx` (Aufzeichnung nach dem Web-Kontextblock und nach dem Zeiger-Lauf).
+- **Neue Datei:** `tests/mira-activity-labels.test.ts` (2 Tests: kompakte Web-Labels inklusive Verwerfen nicht-http-Ziele, Bedienungs-Labels mit 120-Zeichen-Kappung).
+- **Ehrliche Grenzen:** Es werden nur tatsächliche Läufe protokolliert, keine geplanten-abgebrochenen; URLs werden auf 80 Zeichen gekürzt. Fremde Websites, die Mira nur liest, erscheinen als Web-Abfrage im Protokoll, sofern sie über den Alo-Browser-Kontextpfad liefen.
+- **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
