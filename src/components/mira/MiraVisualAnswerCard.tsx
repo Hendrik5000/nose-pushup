@@ -2,22 +2,26 @@ import {
   validateMiraVisualAnswer,
   type MiraVisualAnswer,
   type MiraVisualBarChart,
+  type MiraVisualTranslatePair,
 } from "@/lib/mira-visual-answer";
 
 type MiraVisualAnswerCardProps = { visual: unknown };
 
-/** Renders only the two fixed visual types after validating stored or provider data. */
+/** Renders only the fixed visual types after validating stored or provider data. */
 export function MiraVisualAnswerCard({ visual }: MiraVisualAnswerCardProps) {
   const answer = validateMiraVisualAnswer(visual);
   if (!answer) return null;
+  const heading = answer.type === "translatePair" ? "" : answer.title;
 
   return (
     <section
       className="mt-3 min-w-0 overflow-hidden rounded-2xl border border-primary/25 bg-card/80 p-3 text-foreground sm:p-4"
-      aria-label={`Visualisierte Antwort: ${answer.title}`}
+      aria-label={heading ? "Visualisierte Antwort: " + heading : "Visualisierte Antwort"}
     >
-      <h3 className="text-sm font-semibold">{answer.title}</h3>
-      {answer.type === "metricGrid" ? <MetricGrid visual={answer} /> : <BarChart visual={answer} />}
+      {heading && <h3 className="text-sm font-semibold">{heading}</h3>}
+      {answer.type === "metricGrid" && <MetricGrid visual={answer} />}
+      {answer.type === "barChart" && <BarChart visual={answer} />}
+      {answer.type === "translatePair" && <TranslatePair visual={answer} />}
       <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">
         Nur eine Darstellung der Antwort – keine Live-Abfrage.
       </p>
@@ -74,5 +78,24 @@ function BarChart({ visual }: { visual: MiraVisualBarChart }) {
         );
       })}
     </ul>
+  );
+}
+
+function TranslatePair({ visual }: { visual: MiraVisualTranslatePair }) {
+  return (
+    <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2">
+      <div className="min-w-0 rounded-xl border border-border/70 bg-background/70 p-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+          Original · {visual.sourceLanguage}
+        </p>
+        <p className="mt-1 whitespace-pre-wrap break-words text-sm">{visual.original}</p>
+      </div>
+      <div className="min-w-0 rounded-xl border border-primary/30 bg-primary/5 p-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+          Übersetzung · {visual.targetLanguage}
+        </p>
+        <p className="mt-1 whitespace-pre-wrap break-words text-sm">{visual.translation}</p>
+      </div>
+    </div>
   );
 }
