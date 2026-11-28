@@ -15,7 +15,7 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
 
   const kindLabel = KIND_LABELS[parsed.kind] ?? "Eintrag";
   const activityLabel =
-    (parsed.kind === "task" ? "Aufgabe: " : parsed.kind === "note" ? "Notiz: " : "Beleg: ") + parsed.title;
+    (KIND_LABELS[parsed.kind] ?? "Eintrag") + ": " + parsed.title;
   const save = () => {
     if (status === "saved") return;
     try {
@@ -44,7 +44,9 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
         </p>
       )}
       {parsed.kind === "document" && (
-        <p className="mt-1 break-words text-xs text-muted-foreground">Dokument: {parsed.documentName}</p>
+        <p className="mt-1 break-words text-xs text-muted-foreground">
+          Dokument: {parsed.documentName}
+        </p>
       )}
       {parsed.kind !== "document" && parsed.due && (
         <p className="mt-1 text-[10px] text-muted-foreground">Faellig: {parsed.due}</p>
