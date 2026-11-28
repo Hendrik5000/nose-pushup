@@ -1,4 +1,4 @@
-/** Lokales Aktivitaetsprotokoll: was Mira auf diesem Gerät gemacht hat. Kein Cloud-Sync. */
+successfully downloaded text file (SHA: 995f84fc420ef54720612a28cbccb4af86cd9cb7)/** Lokales Aktivitaetsprotokoll: was Mira auf diesem Gerät gemacht hat. Kein Cloud-Sync. */
 
 import { getAloOwner } from "./alo-store";
 
@@ -101,6 +101,26 @@ export function readMiraActivity(userId?: string | null): MiraActivityEntry[] {
   } catch {
     return [];
   }
+}
+
+/** Kompaktes, bereinigtes Label fuer eine Web-Aktivitaet von Mira. */
+export function formatMiraWebActivityLabel(stepCount: unknown, targetUrl: unknown): string {
+  const count =
+    typeof stepCount === "number" && Number.isFinite(stepCount) && stepCount >= 0
+      ? Math.floor(stepCount)
+      : 0;
+  const url =
+    typeof targetUrl === "string" && /^https?:\/\//.test(targetUrl) ? targetUrl.slice(0, 80) : "";
+  return ("Web-Abfrage: " + url + " (" + count + " Schritte)")
+    .replace(/ {2}/g, " ")
+    .trim()
+    .slice(0, 120);
+}
+
+/** Kompaktes Label fuer eine Zeiger-Bedienung von Mira. */
+export function formatMiraPointerActivityLabel(transcript: readonly unknown[]): string {
+  const parts = transcript.filter((item): item is string => typeof item === "string").join("; ");
+  return ("Bedienung: " + parts).slice(0, 120);
 }
 
 /** Deutsch formulierte Protokollzeile fuer die feste Karte. */
