@@ -18,10 +18,7 @@ function stripControlChars(text: string): string {
   let out = "";
   for (const ch of text) {
     const code = ch.charCodeAt(0);
-    const isControl =
-      (code >= 0 && code <= 9) ||
-      (code >= 11 && code <= 31) ||
-      code === 127;
+    const isControl = (code >= 0 && code <= 9) || (code >= 11 && code <= 31) || code === 127;
     out += isControl ? " " : ch;
   }
   return out;
@@ -82,8 +79,7 @@ export function cleanReplyDraftText(raw: unknown): string | null {
   if (/^KEIN_ENTWURF$/i.test(text)) return null;
   if (
     text.length >= 2 &&
-    ((text.startsWith('"') && text.endsWith('"')) ||
-      (text.startsWith("'") && text.endsWith("'")))
+    ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'")))
   ) {
     text = text.slice(1, -1).trim();
   }
