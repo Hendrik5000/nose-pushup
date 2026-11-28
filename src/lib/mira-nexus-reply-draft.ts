@@ -18,7 +18,10 @@ function stripControlChars(text: string): string {
   let out = "";
   for (const ch of text) {
     const code = ch.charCodeAt(0);
-    const isControl = (code >= 0 && code <= 9) || (code >= 11 && code <= 31) || code === 127;
+    const isControl =
+      (code >= 0 && code <= 9) ||
+      (code >= 11 && code <= 31) ||
+      code === 127;
     out += isControl ? " " : ch;
   }
   return out;
@@ -60,7 +63,9 @@ export function buildNexusReplyDraftPrompt(
     'Entwirf eine passende kurze Antwort für den Chat-Raum "' +
     room +
     '". ' +
-    "Nachrichtenverlauf (älteste zuerst; Nachrichten von " + name + " sind deine eigene Sicht):\n" +
+    "Nachrichtenverlauf (älteste zuerst; Nachrichten von " +
+    name +
+    " sind deine eigene Sicht):\n" +
     transcript +
     "\n\nAntworte ausschließlich mit dem Entwurfstext."
   );
