@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { Activity, ArrowUpRight, CircleDot, Flame, Star, Trophy, X } from "lucide-react";
+import { Activity, ArrowUpRight, CircleDot, Flame, Sparkles, Star, Trophy, X } from "lucide-react";
 import { HomeAppMenuLayout } from "@/components/HomeAppMenuLayout";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
@@ -27,6 +27,17 @@ import {
   type FootballTableRow,
 } from "@/lib/football";
 import { loadFavoriteTeams, toggleFavoriteTeam } from "@/lib/favorite-teams";
+import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
+import { classifyTask, loadProviders, selectProvider, toPayload } from "@/lib/ai-providers";
+import { superAiChat } from "@/lib/super-ai.functions";
+import { recordMiraUsage } from "@/lib/mira-usage";
+import {
+  MIRA_SPORTS_BRIEFING_SYSTEM,
+  buildSportsBriefingContext,
+  buildSportsBriefingPrompt,
+  cleanSportsBriefingText,
+} from "@/lib/mira-sports-briefing";
 
 export const Route = createFileRoute("/sports")({
   ssr: false,
@@ -166,10 +177,27 @@ function SportsPage() {
   const [error, setError] = useState("");
   const [favorites, setFavorites] = useState<string[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [fazit, setFazit] = useState("");
+  const [fazitBusy, setFazitBusy] = useState(false);
+  const sendMira = useServerFn(superAiChat);
   const league = FOOTBALL_LEAGUES.find((entry) => entry.id === leagueId) ?? FOOTBALL_LEAGUES[0];
 
   useEffect(() => {
     setFavorites(loadFavoriteTeams());
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.auth
+      .getUser()
+      .then(({ data }) => {
+        if (alive && data.user) setUserId(data.user.id);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const toggleFavorite = useCallback((team: string) => {
@@ -255,6 +283,60 @@ function SportsPage() {
   const favoriteMatches = matches.filter(
     (match) => favorites.includes(match.home) || favorites.includes(match.away),
   );
+
+  const askMiraFazit = async () => {
+    if (fazitBusy || loading) return;
+    if (!userId) {
+      setFazit(
+        "Für das Mira-Fazit musst du angemeldet sein und einen KI-Schlüssel in Mira hinterlegt haben.",
+      );
+      return;
+    }
+    const context = buildSportsBriefingContext({
+      leagueName: league.name,
+      table,
+      matches,
+    });
+    if (!context) {
+      setFazit("Es sind noch keine Spieldaten geladen. Bitte lade die Seite neu.");
+      return;
+    }
+    const task = classifyTask("Sport-Fazit aus echten Daten zusammenfassen");
+    const selection = selectProvider(loadProviders(userId), task);
+    if (!selection.provider) {
+      setFazit("Kein aktiver KI-Anbieter. Hinterlege einen Schlüssel in Mira.");
+      return;
+    }
+    setFazitBusy(true);
+    try {
+      const res = await sendMira({
+        data: {
+          messages: [
+            {
+              role: "user" as const,
+              content: buildSportsBriefingPrompt(league.name, context),
+            },
+          ],
+          provider: toPayload(selection.provider),
+          task,
+          systemExtra: MIRA_SPORTS_BRIEFING_SYSTEM,
+        },
+      });
+      recordMiraUsage({ userId, provider: res.provider, model: res.model, ok: true });
+      const text = cleanSportsBriefingText(res.reply);
+      setFazit(text ?? "Mira konnte aus den geladenen Daten gerade kein Fazit bilden.");
+    } catch {
+      recordMiraUsage({
+        userId,
+        provider: selection.provider.id,
+        model: selection.provider.model,
+        ok: false,
+      });
+      setFazit("Mira-Fazit ist fehlgeschlagen. Bitte versuche es später erneut.");
+    } finally {
+      setFazitBusy(false);
+    }
+  };
 
   return (
     <StandaloneAppShell>
@@ -556,6 +638,35 @@ function SportsPage() {
             </section>
           </>
         )}
+
+        <section
+          aria-labelledby="mira-fazit-heading"
+          className="rounded-2xl border border-border/60 bg-card/60 p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="mira-fazit-heading" className="text-sm font-semibold">
+              Mira-Fazit
+            </h2>
+            <button
+              type="button"
+              onClick={askMiraFazit}
+              disabled={fazitBusy || loading}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              {fazitBusy ? "Mira denkt …" : "Fazit von Mira anfordern"}
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Mira fasst nur die oben geladenen echten Daten zusammen. Keine Wett-Tipps, keine
+            medizinischen Ratschläge, keine erfundenen Spiele.
+          </p>
+          {fazit && (
+            <p className="mt-3 whitespace-pre-line rounded-xl bg-primary/10 px-3 py-2 text-sm">
+              {fazit}
+            </p>
+          )}
+        </section>
 
         <p className="text-xs leading-relaxed text-muted-foreground">
           Diese Seite zeigt echte Fußball-Daten von OpenLigaDB und TheSportsDB. Der Live-Status und
