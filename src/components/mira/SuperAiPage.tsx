@@ -15,6 +15,7 @@ import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
 import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversationDialog";
 import { MiraGithubRepository } from "@/components/mira/MiraGithubRepository";
 import { MiraVisualAnswerCard } from "@/components/mira/MiraVisualAnswerCard";
+import { MIRA_VISUAL_INSTRUCTIONS } from "@/lib/mira-visual-answer";
 import { MIRA_ACTION_INSTRUCTIONS } from "@/lib/mira-action-cards";
 import { MiraActionCard } from "@/components/mira/MiraActionCard";
 import {
@@ -3396,9 +3397,4 @@ function SmallAction({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="rounded-lg border border-border px-2 py-0.5 text-[10px] text-muted-foreground disabled:opacity-40"
-    >
-      {children}
-    </button>
-  );
-}
+      className="rounded-lg border border-border px-2 py-0.5 text-[10px] text-muted-foregro
