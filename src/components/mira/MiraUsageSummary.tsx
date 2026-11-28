@@ -35,8 +35,8 @@ export function MiraUsageSummary({ userId }: { userId: string }) {
         </ul>
       )}
       <p className="mt-1 text-[10px] text-muted-foreground">
-        Nur grobe Zählung erfolgreicher Anfragen, lokal auf diesem Gerät gespeichert; keine
-        Token- oder Kostenzahlen.
+        Nur grobe Zählung erfolgreicher Anfragen, lokal auf diesem Gerät gespeichert; keine Token-
+        oder Kostenzahlen.
       </p>
     </section>
   );
