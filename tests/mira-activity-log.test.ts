@@ -27,8 +27,18 @@ function withWindow(run: () => void) {
 
 test("zeichnet gueltige Aktivitaeten auf und liest sie zurueck", () => {
   withWindow(() => {
-    recordMiraActivity({ userId: "u1", kind: "chat", label: "Google · gemini-4-hydrogen" });
-    recordMiraActivity({ userId: "u1", kind: "entry", label: "Aufgabe: Wasser trinken" });
+    recordMiraActivity({
+      userId: "u1",
+      kind: "chat",
+      label: "Google · gemini-4-hydrogen",
+      at: new Date(2026, 10, 20, 12, 0, 1).toISOString(),
+    });
+    recordMiraActivity({
+      userId: "u1",
+      kind: "entry",
+      label: "Aufgabe: Wasser trinken",
+      at: new Date(2026, 10, 20, 12, 0, 2).toISOString(),
+    });
     const rows = readMiraActivity("u1");
     assert.equal(rows.length, 2);
     assert.equal(rows[0].kind, "entry");
