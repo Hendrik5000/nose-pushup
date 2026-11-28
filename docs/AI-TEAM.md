@@ -314,3 +314,4 @@ Neues lokales Protokoll „Was hat Mira gemacht hat": erfolgreich übermittelte 
 - **Geänderte Dateien:** `src/lib/mira-usage.ts` (schreibt Chat-Ereignisse ins Protokoll), `src/components/mira/MiraActionCard.tsx` (protokolliert gespeicherte Aufgaben/Notizen), `src/components/mira/SuperAiPage.tsx` (Protokollkarte in den Zugangsdaten).
 - **Ehrliche Grenzen:** Browser- und Zeiger-Aktivitäten sind als Arten vorbereitet, werden aber erst in einem Folgepaket verdrahtet. Kein Löschen einzelner Einträge nötig (Auto-Ablauf 7 Tage). Keine Datenbank-, Policy- oder Secret-Änderung.
 - **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Kein Lovable-Publish; Live-Status unverifiziert.
+
