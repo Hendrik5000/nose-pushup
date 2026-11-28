@@ -348,3 +348,12 @@ Das Aktivitätsprotokoll aus Alo 1.202 zeichnet jetzt auch Miras Web-Aktivität 
 - Stand 28.11.2026: Alle sieben Mira-Pakete sind gemerged. 1.199: PR #329, Commit 6d0c42a. 1.200: PR #330, Commit 216c2d0. 1.201: PR #331, Commit 6a7ca51. 1.202: PR #340, Commit d7a70c8. 1.203: PR #341, Commit b663167. 1.204: PR #342, Commit e302a0a. 1.205: PR #344, Commit 75d88e1.
 - Die Pflicht-CI (Lint & Build, Android Agent Build) war auf jedem PR-Head und auf jedem Merge-Commit auf main grün; Main-CI-Run für 75d88e1 (CI #2454) grün.
 - Ersetzte Alt-PRs #336, #337, #338, #339 und #343 sind geschlossen. Kein Lovable-Publish; Live-Status unverifiziert. Nicht umgesetzt und bewusst offen: Morgen-Briefing (Nutzerauftrag), Gedächtnis-Sync (braucht Datenbankfreigabe), Mira Phone (wartet auf den kontrollierten Gerätetest).
+
+### 2026-11-29 – Alo 1.206: Beleg-Erfassung aus PDF-Anhängen (Vibe Code, Draft-PR offen)
+
+Paket 10 aus dem Mira-Ausbau: Belege und Dokumente, die als PDF im Mira-Chat ankommen, lassen sich mit einem Klick als strukturierte Notiz in die Schnellablage übernehmen.
+
+- **Geänderte Datei:** `src/lib/mira-action-cards.ts` — neuer, gleich streng validierter Kartentyp `saveDocument` (schemaVersion 1, `kind: "document"`) neben `createAloEntry`: Pflichtfelder `title` (80), `text` (600), `documentName` (180), optional `documentDate` (YYYY-MM-DD, kalendergeprüft), `amount` (endlich, 0 < Betrag ≤ 1.000.000, höchstens zwei Nachkommastellen) und `currency` (drei Großbuchstaben); `amount` nur zusammen mit `currency`. Beim Speichern entsteht eine gewöhnliche Schnellablage-Notiz (`capture`), die Fakten stehen formatiert im Text („Beleg:/Dokument:/Datum:/Betrag:“) — keine neuen Datenbankfelder.
+- **Geänderte Datei:** `src/components/mira/MiraActionCard.tsx` — Belegkarten zeigen Dokumentname, Datum und Betrag und speichern nur nach ausdrücklichem Klick („Beleg als Notiz speichern“); Aktivitätsprotokoll-Eintrag als „Beleg: …“.
+- **Neue Datei:** `tests/mira-document-capture.test.ts` (8 Tests: gültige Karte, Karte ohne Optionals, Ablehnungen inkl. Betrag/Währung/Datum/Extrafelder, JSON-Parsing, Speichern als Notiz, Betragsformat, Notizformat, Anweisungen).
+- **Ehrliche Grenzen:** PDF-Inhalte liest nur der Google-Anbieter (bestehende Grenze von `mira-attachments`); ohne PDF-Anhang baut Mira keine Belegkarte. Alle Werte müssen klar aus dem PDF belegbar sein, sonst lässt Mira das Feld weg. Kein OCR in der App, keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
