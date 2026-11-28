@@ -118,9 +118,7 @@ export function installMiraPersonalApp(
     !existing.some((entry) => entry.sessionId === sessionId) &&
     existing.length >= MARKETPLACE_MAX_LOCAL_INSTALLS
   ) {
-    throw new Error(
-      "Limit für persönliche App-Installationen erreicht. Entferne zuerst eine App.",
-    );
+    throw new Error("Limit für persönliche App-Installationen erreicht. Entferne zuerst eine App.");
   }
   const grantedActionIds = computePersonalActionGrants(manifest);
   const installedAt = new Date().toISOString();
@@ -152,7 +150,7 @@ export function removeMiraPersonalApp(userId: string, sessionId: string): void {
   removeAlo(miraPersonalAppRecordId(sessionId), userId);
 }
 
-/** Pure permission check: declared in this manifest, granted locally, registered in the Alo host. */
+/** Permission check: declared in this manifest, granted locally, registered in the host. */
 export function assertPersonalActionAllowed(
   app: Pick<MiraPersonalApp, "manifest" | "grantedActionIds">,
   actionId: unknown,

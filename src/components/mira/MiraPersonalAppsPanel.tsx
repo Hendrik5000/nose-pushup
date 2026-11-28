@@ -32,8 +32,7 @@ export function MiraPersonalAppsPanel({ userId }: { userId: string }) {
     setConfirmingId(null);
   }, [userId]);
 
-  const openApp =
-    openSessionId === null ? null : getMiraPersonalApp(userId, openSessionId);
+  const openApp = openSessionId === null ? null : getMiraPersonalApp(userId, openSessionId);
 
   const runAction = async (sessionId: string, actionId: string) => {
     if (pendingActionId) return;
