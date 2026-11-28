@@ -89,7 +89,15 @@ test("verwirft invalide Belegkarten", () => {
   assert.equal(validateMiraActionCard({ ...validDocument, currency: "eur" }), null);
   assert.equal(validateMiraActionCard({ ...validDocument, currency: "EURO" }), null);
   assert.equal(
-    validateMiraActionCard({ type: "saveDocument", schemaVersion: 1, kind: "document", title: "T", text: "T", documentName: "a.pdf", amount: 5 }),
+    validateMiraActionCard({
+      type: "saveDocument",
+      schemaVersion: 1,
+      kind: "document",
+      title: "T",
+      text: "T",
+      documentName: "a.pdf",
+      amount: 5,
+    }),
     null,
   );
 });
@@ -116,10 +124,14 @@ test("saveMiraActionEntry legt einen Beleg als Schnellablage-Notiz ab", () => {
     assert.match(text, /Dokument: rechnung-2026-11-20\.pdf/);
     assert.match(text, /Datum: 2026-11-20/);
     assert.match(text, /Betrag: 149\.90 EUR/);
-    assert.deepEqual(
-      Object.keys(record.body).sort(),
-      ["area", "collectionId", "source", "text", "title", "url"],
-    );
+    assert.deepEqual(Object.keys(record.body).sort(), [
+      "area",
+      "collectionId",
+      "source",
+      "text",
+      "title",
+      "url",
+    ]);
   });
 });
 
