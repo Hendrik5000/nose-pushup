@@ -35,9 +35,30 @@ const rows: SportsBriefingTableRow[] = [
 ];
 
 const matches: SportsBriefingMatch[] = [
-  { home: "FC Bayern", away: "SC Freiburg", kickOffUtc: "2026-11-21T14:30:00Z", finished: true, homeGoals: 3, awayGoals: 1 },
-  { home: "1. FC Köln", away: "FC Bayern", kickOffUtc: "2026-11-28T14:30:00Z", finished: false, homeGoals: null, awayGoals: null },
-  { home: "Borussia Dortmund", away: "RB Leipzig", kickOffUtc: "2026-11-22T16:30:00Z", finished: true, homeGoals: 2, awayGoals: 2 },
+  {
+    home: "FC Bayern",
+    away: "SC Freiburg",
+    kickOffUtc: "2026-11-21T14:30:00Z",
+    finished: true,
+    homeGoals: 3,
+    awayGoals: 1,
+  },
+  {
+    home: "1. FC Köln",
+    away: "FC Bayern",
+    kickOffUtc: "2026-11-28T14:30:00Z",
+    finished: false,
+    homeGoals: null,
+    awayGoals: null,
+  },
+  {
+    home: "Borussia Dortmund",
+    away: "RB Leipzig",
+    kickOffUtc: "2026-11-22T16:30:00Z",
+    finished: true,
+    homeGoals: 2,
+    awayGoals: 2,
+  },
 ];
 
 test("System-Prompt verbietet Wett-Tipps, Quoten und medizinische Ratschläge", () => {
@@ -71,26 +92,37 @@ test("sortiert Ergebnisse neueste zuerst und Ansetzungen älteste zuerst", () =>
 
 test("gibt null zurück, wenn weder Tabelle noch Spiele vorliegen", () => {
   assert.equal(buildSportsBriefingContext({ leagueName: "Bundesliga", table: [], matches: [] }), null);
-  assert.equal(
-    buildSportsBriefingContext({ leagueName: "  ", table: [], matches: [] }),
-    null,
-  );
+  assert.equal(buildSportsBriefingContext({ leagueName: "  ", table: [], matches: [] }), null);
 });
 
 test("begrenzt Kontextlänge und entfernt gefährliche Zeichen", () => {
   const manyRows: SportsBriefingTableRow[] = Array.from({ length: 40 }, (_, index) => ({
     position: index + 1,
     name: "Verein " + (index + 1) + " <script>alert(1)</script>",
-    matches: 12, won: 6, draw: 3, lost: 3, goals: 20, opponentGoals: 18, points: 21,
+    matches: 12,
+    won: 6,
+    draw: 3,
+    lost: 3,
+    goals: 20,
+    opponentGoals: 18,
+    points: 21,
   }));
-  const context = buildSportsBriefingContext({ leagueName: "Liga", table: manyRows, matches: [] });
+  const context = buildSportsBriefingContext({
+    leagueName: "Liga",
+    table: manyRows,
+    matches: [],
+  });
   assert.ok(context);
   assert.ok(context.length <= 2600, "Kontext zu lang: " + context.length);
   assert.ok(!context.includes("<") && !context.includes(">"));
 });
 
 test("Prompt enthält Ligename und Kontext", () => {
-  const context = buildSportsBriefingContext({ leagueName: "Bundesliga", table: rows, matches: [] });
+  const context = buildSportsBriefingContext({
+    leagueName: "Bundesliga",
+    table: rows,
+    matches: [],
+  });
   assert.ok(context);
   const prompt = buildSportsBriefingPrompt("Bundesliga", context);
   assert.match(prompt, /Bundesliga/);
