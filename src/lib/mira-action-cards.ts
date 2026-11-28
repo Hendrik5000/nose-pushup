@@ -18,7 +18,8 @@ export type MiraActionCard = {
 export function validateMiraActionCard(value: unknown): MiraActionCard | null {
   if (!isRecord(value) || value.schemaVersion !== MIRA_ACTION_SCHEMA_VERSION) return null;
   if (value.type !== "createAloEntry") return null;
-  if (!hasExactKeys(value, ["type", "schemaVersion", "kind", "title", "text"], ["due"])) return null;
+  if (!hasExactKeys(value, ["type", "schemaVersion", "kind", "title", "text"], ["due"]))
+    return null;
   if (value.kind !== "task" && value.kind !== "note") return null;
   const title = safeText(value.title, 80);
   const text = safeText(value.text, MIRA_ACTION_MAX_TEXT);
