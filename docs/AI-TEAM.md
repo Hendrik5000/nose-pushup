@@ -333,7 +333,7 @@ Das Aktivitätsprotokoll aus Alo 1.202 zeichnet jetzt auch Miras Web-Aktivität 
 - **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
 
 
-## 28.11.2026 · Vibe — Mira-Fazit auf der Sports-Seite (Alo 1.205)
+### 2026-11-28 – Alo 1.205: Mira-Fazit auf der Sports-Seite (Vibe Code, Draft-PR offen)
 
 - Draft-PR: Branch `vibe/mira-sports-briefing-20261128`, gestapelt auf dem Branch von Alo 1.204 (`vibe/mira-activity-browser-20261128`).
 - **Neue Datei:** `src/lib/mira-sports-briefing.ts` — `MIRA_SPORTS_BRIEFING_SYSTEM` (nur Fakten aus dem Kontext; keine Wett-Tipps, keine Quoten, keine medizinischen Ratschläge; Fluchtwort `KEIN_FAZIT`), `buildSportsBriefingContext` (max. 10 Tabellenplätze, je 5 letzte Ergebnisse und nächste Ansetzungen, 2500 Zeichen hartes Limit, Zeichen bereinigt), `buildSportsBriefingPrompt`, `cleanSportsBriefingText` (Codezäune/Anführungszeichen weg, max. 2000 Zeichen).
