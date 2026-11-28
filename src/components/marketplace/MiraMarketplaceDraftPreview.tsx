@@ -28,6 +28,11 @@ type MiraMarketplaceDraftPreviewProps = {
   onCancelPublish: () => void;
   onDiscard: () => void;
   onRename: (name: string) => void;
+  installConfirming?: boolean;
+  installing?: boolean;
+  onAskInstall?: () => void;
+  onConfirmInstall?: () => void;
+  onCancelInstall?: () => void;
 };
 
 export function MiraMarketplaceDraftPreview({
@@ -39,6 +44,11 @@ export function MiraMarketplaceDraftPreview({
   onCancelPublish,
   onDiscard,
   onRename,
+  installConfirming = false,
+  installing = false,
+  onAskInstall,
+  onConfirmInstall,
+  onCancelInstall,
 }: MiraMarketplaceDraftPreviewProps) {
   const { manifest, target } = draft;
   const [name, setName] = useState(manifest.name);
@@ -122,6 +132,45 @@ export function MiraMarketplaceDraftPreview({
           </p>
         )}
       </section>
+      {!installConfirming ? (
+        <button
+          type="button"
+          onClick={onAskInstall}
+          disabled={publishing || installing}
+          className="mt-3 min-h-11 rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Erst nur für mich installieren …
+        </button>
+      ) : (
+        <section
+          role="group"
+          aria-label="Persönliche Installation ausdrücklich bestätigen"
+          className="mt-3 rounded-xl border border-border bg-muted/20 p-3"
+        >
+          <p className="text-sm leading-relaxed">
+            „{manifest.name}“ wird nur auf diesem Gerät für dich installiert. Veröffentlicht wird
+            nichts; Alo-Admins und andere Nutzer sehen die App nicht.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onConfirmInstall}
+              disabled={installing}
+              className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {installing ? "Installiere …" : "Ja, für mich installieren"}
+            </button>
+            <button
+              type="button"
+              onClick={onCancelInstall}
+              disabled={installing}
+              className="min-h-11 rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              Abbrechen
+            </button>
+          </div>
+        </section>
+      )}
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
         Du kannst Mira im Chat einfach sagen, was sie an diesem Entwurf ändern soll. Die Vorschau
         bleibt lokal, bis du die Veröffentlichung bestätigst.
