@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "code=0; npx tsx --test tests/*.test.ts > /tmp/tap.log 2>&1 || code=$?; grep -E \"^not ok\" /tmp/tap.log | head -10 | while IFS= read -r line; do echo \"::error::$line\"; done; exit $code"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
