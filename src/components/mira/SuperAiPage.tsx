@@ -2091,7 +2091,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     />
                   )}
                   {m.role === "assistant" && m.visual && <MiraVisualAnswerCard visual={m.visual} />}
-                  {m.role === "assistant" && m.action && <MiraActionCard action={m.action} userId={userId} />}
+                  {m.role === "assistant" && m.action && (
+                    <MiraActionCard action={m.action} userId={userId} />
+                  )}
                   {m.attachments?.length ? (
                     <ul className="mira-sent-attachments" aria-label="Gesendete Anhänge">
                       {m.attachments.map((item, index) => (
