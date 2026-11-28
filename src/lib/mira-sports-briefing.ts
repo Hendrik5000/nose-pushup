@@ -46,7 +46,10 @@ function stripControlChars(text: string): string {
   let out = "";
   for (const ch of text) {
     const code = ch.charCodeAt(0);
-    const isControl = (code >= 0 && code <= 9) || (code >= 11 && code <= 31) || code === 127;
+    const isControl =
+      (code >= 0 && code <= 9) ||
+      (code >= 11 && code <= 31) ||
+      code === 127;
     out += isControl ? " " : ch;
   }
   return out;
@@ -166,7 +169,9 @@ export function buildSportsBriefingContext(input: SportsBriefingInput): string |
 export function buildSportsBriefingPrompt(leagueName: unknown, context: string): string {
   const league = cleanLine(leagueName) || "Liga";
   return (
-    'Erstelle ein kurzes Sport-Fazit für die Alo Sports-Seite zur Liga "' + league + '".\n' +
+    'Erstelle ein kurzes Sport-Fazit für die Alo Sports-Seite zur Liga "' +
+    league +
+    '".\n' +
     "Kontext (echte Daten von OpenLigaDB/TheSportsDB):\n" +
     context +
     "\n\nAntworte ausschließlich mit dem Fazit-Text."

@@ -10,8 +10,28 @@ import {
 } from "../src/lib/mira-sports-briefing.ts";
 
 const rows: SportsBriefingTableRow[] = [
-  { position: 1, name: "FC Bayern", matches: 12, won: 9, draw: 2, lost: 1, goals: 33, opponentGoals: 12, points: 29 },
-  { position: 2, name: "Bayer Leverkusen", matches: 12, won: 8, draw: 3, lost: 1, goals: 30, opponentGoals: 14, points: 27 },
+  {
+    position: 1,
+    name: "FC Bayern",
+    matches: 12,
+    won: 9,
+    draw: 2,
+    lost: 1,
+    goals: 33,
+    opponentGoals: 12,
+    points: 29,
+  },
+  {
+    position: 2,
+    name: "Bayer Leverkusen",
+    matches: 12,
+    won: 8,
+    draw: 3,
+    lost: 1,
+    goals: 30,
+    opponentGoals: 14,
+    points: 27,
+  },
 ];
 
 const matches: SportsBriefingMatch[] = [
