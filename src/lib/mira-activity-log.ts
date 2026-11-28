@@ -111,7 +111,10 @@ export function formatMiraWebActivityLabel(stepCount: unknown, targetUrl: unknow
       : 0;
   const url =
     typeof targetUrl === "string" && /^https?:\/\//.test(targetUrl) ? targetUrl.slice(0, 80) : "";
-  return ("Web-Abfrage: " + url + " (" + count + " Schritte)").trim().slice(0, 120);
+  return ("Web-Abfrage: " + url + " (" + count + " Schritte)")
+    .replace(/ {2}/g, " ")
+    .trim()
+    .slice(0, 120);
 }
 
 /** Kompaktes Label fuer eine Zeiger-Bedienung von Mira. */
