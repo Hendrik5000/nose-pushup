@@ -14,8 +14,7 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
   if (!parsed) return null;
 
   const kindLabel = KIND_LABELS[parsed.kind] ?? "Eintrag";
-  const activityLabel =
-    (KIND_LABELS[parsed.kind] ?? "Eintrag") + ": " + parsed.title;
+  const activityLabel = (KIND_LABELS[parsed.kind] ?? "Eintrag") + ": " + parsed.title;
   const save = () => {
     if (status === "saved") return;
     try {
