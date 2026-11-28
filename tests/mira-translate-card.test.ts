@@ -26,10 +26,7 @@ test("verwirft invalide Übersetzungskarten", () => {
   assert.equal(validateMiraVisualAnswer({ ...pair, extra: true }), null);
   assert.equal(validateMiraVisualAnswer({ ...pair, sourceLanguage: "" }), null);
   assert.equal(validateMiraVisualAnswer({ ...pair, translation: "https://example.com" }), null);
-  assert.equal(
-    validateMiraVisualAnswer({ ...pair, original: "x".repeat(1201) }),
-    null,
-  );
+  assert.equal(validateMiraVisualAnswer({ ...pair, original: "x".repeat(1201) }), null);
 });
 
 test("akzeptiert mehrzeilige Texte in der Übersetzungskarte", () => {
