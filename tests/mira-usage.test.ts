@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  formatMiraUsageLine,
-  readMiraUsage,
-  recordMiraUsage,
-} from "../src/lib/mira-usage.ts";
+import { formatMiraUsageLine, readMiraUsage, recordMiraUsage } from "../src/lib/mira-usage.ts";
 
 function withWindow(run: () => void) {
   const store = new Map<string, string>();
