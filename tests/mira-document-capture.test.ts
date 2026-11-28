@@ -63,7 +63,10 @@ test("akzeptiert Belegkarte ohne optionale Felder", () => {
     documentName: "kita.pdf",
   });
   assert.ok(parsed);
-  assert.equal(parsed.amount, undefined);
+  if (parsed.kind === "document") {
+    assert.equal(parsed.amount, undefined);
+    assert.equal(parsed.currency, undefined);
+  }
 });
 
 test("verwirft invalide Belegkarten", () => {
