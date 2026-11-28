@@ -331,3 +331,13 @@ Das Aktivitätsprotokoll aus Alo 1.202 zeichnet jetzt auch Miras Web-Aktivität 
 - **Neue Datei:** `tests/mira-activity-labels.test.ts` (2 Tests: kompakte Web-Labels inklusive Verwerfen nicht-http-Ziele, Bedienungs-Labels mit 120-Zeichen-Kappung).
 - **Ehrliche Grenzen:** Es werden nur tatsächliche Läufe protokolliert, keine geplanten-abgebrochenen; URLs werden auf 80 Zeichen gekürzt. Fremde Websites, die Mira nur liest, erscheinen als Web-Abfrage im Protokoll, sofern sie über den Alo-Browser-Kontextpfad liefen.
 - **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
+
+
+## 28.11.2026 · Vibe — Mira-Fazit auf der Sports-Seite (Alo 1.205)
+
+- Draft-PR: Branch `vibe/mira-sports-briefing-20261128`, gestapelt auf dem Branch von Alo 1.204 (`vibe/mira-activity-browser-20261128`).
+- **Neue Datei:** `src/lib/mira-sports-briefing.ts` — `MIRA_SPORTS_BRIEFING_SYSTEM` (nur Fakten aus dem Kontext; keine Wett-Tipps, keine Quoten, keine medizinischen Ratschläge; Fluchtwort `KEIN_FAZIT`), `buildSportsBriefingContext` (max. 10 Tabellenplätze, je 5 letzte Ergebnisse und nächste Ansetzungen, 2500 Zeichen hartes Limit, Zeichen bereinigt), `buildSportsBriefingPrompt`, `cleanSportsBriefingText` (Codezäune/Anführungszeichen weg, max. 2000 Zeichen).
+- **Geänderte Datei:** `src/routes/sports.tsx` — neuer Abschnitt „Mira-Fazit“ unterhalb der Spieldaten: Button „Fazit von Mira anfordern“ (nur nach explizitem Klick, nie automatisch), ruft den bestehenden `superAiChat`-Server-Handler mit dem strengen Kontext auf, zeigt das Ergebnis als Text; Fehler und fehlender Schlüssel werden ehrlich gemeldet; Nutzung wird über `recordMiraUsage` gezählt.
+- **Neue Datei:** `tests/mira-sports-briefing.test.ts` (7 Tests: System-Prompt-Verbote, Kontext-Aufbau, Sortierung, Null-Fall, Längen-/Zeichen-Begrenzung, Prompt, Bereinigung).
+- **Ehrliche Grenzen:** Mira sieht nur die aktuell geladenen Daten der gewählten Liga; es gibt keine Prognosen, keine Wett-Tipps und keine medizinischen Ratschläge. Benötigt wird ein aktiver BYOK-Anbieter; ohne Anmeldung erscheint ein klarer Hinweis. Datenqualität entspricht OpenLigaDB/TheSportsDB.
+- **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
