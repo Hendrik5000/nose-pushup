@@ -8,6 +8,7 @@ import {
   MarketplaceCollectionSidebar,
 } from "@/components/marketplace/MarketplaceAppCatalog";
 import { MarketplaceCustomApps } from "@/components/marketplace/MarketplaceCustomApps";
+import { MiraPersonalAppsPanel } from "@/components/mira/MiraPersonalAppsPanel";
 import { getAdminAreaAccess } from "@/lib/admin.functions";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -287,6 +288,8 @@ function MarketplaceContent({ userId }: { userId: string }) {
       </p>
 
       {isMarketplaceAdmin && <MarketplaceCustomApps userId={userId} isAdmin={isMarketplaceAdmin} />}
+
+      <MiraPersonalAppsPanel userId={userId} />
 
       {!ready && !storageError && (
         <p className="text-center text-xs text-muted-foreground" role="status">
