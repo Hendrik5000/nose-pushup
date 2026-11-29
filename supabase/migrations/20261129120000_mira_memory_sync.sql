@@ -5,13 +5,16 @@
 
 create table if not exists public.mira_memory_notes (
   id text primary key,
-  user_id uuid not null,
+  user_id uuid not null references auth.users (id) on delete cascade,
   text text not null check (char_length(text) between 1 and 280),
   source text not null default 'manual' check (source in ('manual', 'suggested')),
   created_at timestamptz not null default now()
 );
 
 alter table public.mira_memory_notes enable row level security;
+
+revoke all on public.mira_memory_notes from PUBLIC, anon, authenticated, service_role;
+grant select, insert, delete on public.mira_memory_notes to authenticated;
 
 drop policy if exists "mira_memory_notes_select_own" on public.mira_memory_notes;
 create policy "mira_memory_notes_select_own" on public.mira_memory_notes
