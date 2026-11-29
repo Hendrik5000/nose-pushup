@@ -7,6 +7,8 @@ import {
   mergeMiraMemoryNotes,
   MIRA_MEMORY_TABLE,
   syncMiraMemoryNotes,
+  type MiraMemoryRowInsert,
+  type MiraMemorySupabase,
 } from "../src/lib/mira-memory-sync.ts";
 import type { MiraMemoryNote } from "../src/lib/mira-memory.ts";
 
@@ -23,11 +25,17 @@ function note(
   return { id, text, createdAt, source };
 }
 
+type FakeOptions = {
+  missing?: boolean;
+  pullError?: { message?: string; code?: string };
+  pushError?: { message?: string; code?: string };
+};
+
 function fakeClient(
   rows: MiraMemoryNote[],
-  opts: { missing?: boolean; pullError?: unknown; pushError?: unknown } = {},
-) {
-  const pushed: any[] = [];
+  opts: FakeOptions = {},
+): MiraMemorySupabase & { pushed: MiraMemoryRowInsert[]; tables: string[] } {
+  const pushed: MiraMemoryRowInsert[] = [];
   const tables: string[] = [];
   return {
     pushed,
@@ -35,7 +43,7 @@ function fakeClient(
     from(table: string) {
       tables.push(table);
       return {
-        select() {
+        select(_columns: string) {
           return {
             eq(_column: string, _value: string) {
               if (opts.missing) {
@@ -59,8 +67,8 @@ function fakeClient(
             },
           };
         },
-        upsert(row: any) {
-          pushed.push(...(Array.isArray(row) ? row : [row]));
+        upsert(row) {
+          pushed.push(...row);
           return Promise.resolve({ error: opts.pushError ?? null });
         },
         delete() {
@@ -100,10 +108,7 @@ test("merge dedupes by id and text, sorts newest first and caps at 40", () => {
 
 test("isMissingRelationError detects a missing cloud table", () => {
   assert.equal(isMissingRelationError({ code: "42P01" }), true);
-  assert.equal(
-    isMissingRelationError({ message: "Could not find the table" }),
-    true,
-  );
+  assert.equal(isMissingRelationError({ message: "Could not find the table" }), true);
   assert.equal(isMissingRelationError({ message: "network down" }), false);
   assert.equal(isMissingRelationError(null), false);
 });
@@ -113,7 +118,7 @@ test("sync merges local and remote and pushes local-only notes", async () => {
   const remote = [note("c", "Ich trinke Kaffee", "2026-11-28T08:00:00Z")];
   const client = fakeClient(remote);
   const saved: MiraMemoryNote[] = [];
-  const result = await syncMiraMemoryNotes("user-1", client as any, {
+  const result = await syncMiraMemoryNotes("user-1", client, {
     loadNotes: () => local,
     saveNotes: (notes) => {
       saved.push(...notes);
@@ -123,7 +128,7 @@ test("sync merges local and remote and pushes local-only notes", async () => {
   assert.equal(result.status, "synced");
   assert.equal(result.pulled, 1);
   assert.equal(result.pushed, 1);
-  assert.ok(client.tables.every((t: string) => t === MIRA_MEMORY_TABLE));
+  assert.ok(client.tables.every((t) => t === MIRA_MEMORY_TABLE));
   assert.equal(client.pushed[0].id, "a");
   assert.equal(client.pushed[0].user_id, "user-1");
   assert.deepEqual(saved.map((n) => n.id), ["a", "c"]);
@@ -132,7 +137,7 @@ test("sync merges local and remote and pushes local-only notes", async () => {
 test("sync stays local-only when the cloud table is missing", async () => {
   const local = [note("a", "Ich schreibe ein Buch", "2026-11-29T10:00:00Z")];
   const client = fakeClient([], { missing: true });
-  const result = await syncMiraMemoryNotes("user-1", client as any, {
+  const result = await syncMiraMemoryNotes("user-1", client, {
     loadNotes: () => local,
     saveNotes: () => {},
     isEnabled: () => true,
@@ -145,7 +150,7 @@ test("sync stays local-only when the cloud table is missing", async () => {
 test("sync reports errors without touching local notes", async () => {
   const local = [note("a", "Ich schreibe ein Buch", "2026-11-29T10:00:00Z")];
   const pullFail = fakeClient([], { pullError: { message: "network down" } });
-  const result = await syncMiraMemoryNotes("user-1", pullFail as any, {
+  const result = await syncMiraMemoryNotes("user-1", pullFail, {
     loadNotes: () => local,
     saveNotes: () => {},
     isEnabled: () => true,
@@ -154,7 +159,7 @@ test("sync reports errors without touching local notes", async () => {
   assert.deepEqual(result.notes.map((n) => n.id), ["a"]);
 
   const pushFail = fakeClient([], { pushError: { message: "insert failed" } });
-  const result2 = await syncMiraMemoryNotes("user-1", pushFail as any, {
+  const result2 = await syncMiraMemoryNotes("user-1", pushFail, {
     loadNotes: () => local,
     saveNotes: () => {},
     isEnabled: () => true,
@@ -164,13 +169,13 @@ test("sync reports errors without touching local notes", async () => {
 
 test("guests and disabled memory never touch the cloud", async () => {
   const client = fakeClient([]);
-  const guest = await syncMiraMemoryNotes(null, client as any, {
+  const guest = await syncMiraMemoryNotes(null, client, {
     loadNotes: () => [],
     saveNotes: () => {},
     isEnabled: () => true,
   });
   assert.equal(guest.status, "local-only");
-  const disabled = await syncMiraMemoryNotes("user-1", client as any, {
+  const disabled = await syncMiraMemoryNotes("user-1", client, {
     loadNotes: () => [],
     saveNotes: () => {},
     isEnabled: () => false,
@@ -180,13 +185,8 @@ test("guests and disabled memory never touch the cloud", async () => {
 });
 
 test("migration enforces per-account RLS and the app wires the sync", () => {
-  const migration = read(
-    "supabase/migrations/20261129120000_mira_memory_sync.sql",
-  );
-  assert.match(
-    migration,
-    /create table if not exists public\.mira_memory_notes/,
-  );
+  const migration = read("supabase/migrations/20261129120000_mira_memory_sync.sql");
+  assert.match(migration, /create table if not exists public\.mira_memory_notes/);
   assert.match(migration, /enable row level security/);
   assert.match(migration, /auth\.uid\(\) = user_id/);
   assert.doesNotMatch(migration, /for update/);

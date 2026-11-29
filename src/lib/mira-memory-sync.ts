@@ -19,6 +19,26 @@ export const MIRA_MEMORY_MAX_NOTES = 40;
 
 export type MiraMemorySyncStatus = "synced" | "local-only" | "error";
 
+export type MiraMemoryDbError = {
+  message?: string;
+  code?: string;
+} | null;
+
+export type MiraMemoryRow = {
+  id: string;
+  text: string;
+  source?: string;
+  created_at: string;
+};
+
+export type MiraMemoryRowInsert = {
+  id: string;
+  user_id: string;
+  text: string;
+  source: string;
+  created_at: string;
+};
+
 export type MiraMemorySyncResult = {
   status: MiraMemorySyncStatus;
   notes: MiraMemoryNote[];
@@ -28,7 +48,23 @@ export type MiraMemorySyncResult = {
 };
 
 export type MiraMemorySupabase = {
-  from: (table: string) => any;
+  from: (table: string) => {
+    select: (columns: string) => {
+      eq: (
+        column: string,
+        value: string,
+      ) => PromiseLike<{
+        data: MiraMemoryRow[] | null;
+        error: MiraMemoryDbError;
+      }>;
+    };
+    upsert: (rows: MiraMemoryRowInsert[]) => PromiseLike<{ error: MiraMemoryDbError }>;
+    delete: () => {
+      eq: (column: string, value: string) => {
+        eq: (column: string, value: string) => PromiseLike<{ error: MiraMemoryDbError }>;
+      };
+    };
+  };
 };
 
 export type MiraMemorySyncOptions = {
@@ -41,10 +77,14 @@ export function isMissingRelationError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   if ((error as { code?: string }).code === "42P01") return true;
   const message = String((error as { message?: string }).message ?? "");
-  return (
-    message.includes("does not exist") ||
-    message.includes("Could not find the table")
-  );
+  return message.includes("does not exist") || message.includes("Could not find the table");
+}
+
+function errorText(error: unknown): string {
+  if (error && typeof error === "object" && "message" in error) {
+    return String((error as { message?: unknown }).message);
+  }
+  return String(error);
 }
 
 function normalizeNoteText(text: string): string {
@@ -78,7 +118,7 @@ export function mergeMiraMemoryNotes(
   return { notes, pulled };
 }
 
-function rowToNote(row: any): MiraMemoryNote {
+function rowToNote(row: MiraMemoryRow): MiraMemoryNote {
   return {
     id: String(row.id),
     text: String(row.text),
@@ -87,7 +127,7 @@ function rowToNote(row: any): MiraMemoryNote {
   };
 }
 
-function noteToRow(note: MiraMemoryNote, userId: string) {
+function noteToRow(note: MiraMemoryNote, userId: string): MiraMemoryRowInsert {
   return {
     id: note.id,
     user_id: userId,
@@ -118,69 +158,59 @@ export async function syncMiraMemoryNotes(
   }
   if (!isEnabled(userId)) return localOnly("Gedächtnis ist aus.");
 
-  let rows: any[] = [];
-  let pullError: any = null;
+  let pull: { data: MiraMemoryRow[] | null; error: MiraMemoryDbError } | null = null;
   try {
-    const res = await client
+    pull = await client
       .from(MIRA_MEMORY_TABLE)
       .select("id,text,source,created_at")
       .eq("user_id", userId);
-    rows = Array.isArray(res.data) ? res.data : [];
-    pullError = res.error ?? null;
   } catch (e) {
-    pullError = e;
+    pull = { data: null, error: e instanceof Error ? e : { message: String(e) } };
   }
+  const pullError = pull?.error;
   if (pullError) {
     if (isMissingRelationError(pullError)) {
-      return localOnly(
-        "Cloud-Tabelle fehlt noch (Migration nicht angewendet).",
-      );
+      return localOnly("Cloud-Tabelle fehlt noch (Migration nicht angewendet).");
     }
     return {
       status: "error",
       notes: local,
       pushed: 0,
       pulled: 0,
-      reason: String((pullError as any)?.message ?? pullError),
+      reason: errorText(pullError),
     };
   }
 
-  const remote = rows.map(rowToNote);
+  const remote = (pull?.data ?? []).map(rowToNote);
   const { notes: merged, pulled } = mergeMiraMemoryNotes(local, remote);
   const remoteIds = new Set(remote.map((n) => n.id));
   const toPush = merged.filter((n) => !remoteIds.has(n.id));
   if (toPush.length > 0) {
     try {
-      const res = await client
-        .from(MIRA_MEMORY_TABLE)
-        .upsert(toPush.map((n) => noteToRow(n, userId)));
+      const res = await client.from(MIRA_MEMORY_TABLE).upsert(
+        toPush.map((n) => noteToRow(n, userId)),
+      );
       if (res.error) {
         return {
           status: "error",
           notes: local,
           pushed: 0,
           pulled: 0,
-          reason: String(res.error.message ?? res.error),
+          reason: errorText(res.error),
         };
       }
-    } catch (e: any) {
+    } catch (e) {
       return {
         status: "error",
         notes: local,
         pushed: 0,
         pulled: 0,
-        reason: String(e?.message ?? e),
+        reason: errorText(e),
       };
     }
   }
   save(merged, userId);
-  return {
-    status: "synced",
-    notes: merged,
-    pushed: toPush.length,
-    pulled,
-    reason: "",
-  };
+  return { status: "synced", notes: merged, pushed: toPush.length, pulled, reason: "" };
 }
 
 /** Best-effort push after the user adds a note locally. Never throws. */
@@ -191,9 +221,7 @@ export async function pushMiraMemoryNote(
 ): Promise<boolean> {
   if (!userId || !client || !note) return false;
   try {
-    const res = await client
-      .from(MIRA_MEMORY_TABLE)
-      .upsert([noteToRow(note, userId)]);
+    const res = await client.from(MIRA_MEMORY_TABLE).upsert([noteToRow(note, userId)]);
     return !res.error;
   } catch {
     return false;
