@@ -73,11 +73,7 @@ function fakeClient(
         delete() {
           return {
             eq() {
-              return {
-                eq() {
-                  return Promise.resolve({ error: null });
-                },
-              };
+              return Promise.resolve({ error: null });
             },
           };
         },
@@ -202,13 +198,13 @@ test("migration enforces per-account RLS and the app wires the sync", () => {
   assert.doesNotMatch(migration, /for update/);
 
   const route = read("src/routes/_authenticated/route.tsx");
-  assert.match(route, /syncMiraMemoryNotes\(user\.id, supabase\)/);
+  assert.match(route, /syncMiraMemoryNotes\(user\.id, asMiraMemorySupabase\(supabase\)\)/);
   assert.match(route, /if \(isGuest\) return/);
 
   const panel = read("src/components/MiraMemoryPanel.tsx");
-  assert.match(panel, /pushMiraMemoryNote\(added, userId, supabase\)/);
-  assert.match(panel, /deleteMiraMemoryNoteRemote\(n\.id, userId, supabase\)/);
-  assert.match(panel, /deleteAllMiraMemoryRemote\(userId, supabase\)/);
+  assert.match(panel, /pushMiraMemoryNote\(added, userId, asMiraMemorySupabase\(supabase\)\)/);
+  assert.match(panel, /deleteMiraMemoryNoteRemote\(n\.id, userId, asMiraMemorySupabase\(supabase\)\)/);
+  assert.match(panel, /deleteAllMiraMemoryRemote\(userId, asMiraMemorySupabase\(supabase\)\)/);
 
   const memory = read("src/lib/mira-memory.ts");
   assert.match(memory, /export function saveMiraMemoryNotes/);
