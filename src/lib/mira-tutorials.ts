@@ -78,7 +78,7 @@ export function matchMiraTutorialQuestion(question: unknown): Tutorial | null {
 export function buildMiraTutorialReply(tutorial: Tutorial): string {
   const lines = [tutorial.title + ": " + tutorial.description, ""];
   tutorial.steps.forEach((step, index) => {
-    lines.push((index + 1) + ". " + step.title + ": " + step.text);
+    lines.push(index + 1 + ". " + step.title + ": " + step.text);
   });
   lines.push("");
   lines.push(
