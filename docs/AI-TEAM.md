@@ -371,7 +371,7 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Ehrliche Grenzen:** Persönliche Installationen sind an das Gerät gebunden (lokal gespeichert) und kein Ersatz für die admin-geprüfte Veröffentlichung; Live-Daten, eigene Formulare und nutzerdefinierter Code bleiben weiter ausgeschlossen. Keine Datenbank-, Schema-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
 
 
-### 2026-11-29 – Alo 1.208: Mira-Gedächtnis-Sync (Vibe Code, Draft-PR offen)
+### 2026-11-29 – Alo 1.209: Mira-Gedächtnis-Sync (Vibe Code, Draft-PR offen)
 
 - Neuer optionaler Cloud-Sync für Miras Opt-in-Langzeitgedächtnis: Notizen bleiben lokal führend; einmal pro Anmeldung gleicht `src/lib/mira-memory-sync.ts` sie mit `mira_memory_notes` ab (Pull → Merge → Push, dedupliziert nach ID und normalisiertem Text, max. 40, neueste zuerst).
 - **Neue Datei:** `src/lib/mira-memory-sync.ts` — reine Merge-Logik (`mergeMiraMemoryNotes`), `syncMiraMemoryNotes` mit ehrlichen Zuständen: fehlende Cloud-Tabelle → „local-only“ (Migration nicht angewendet), Pull-/Push-Fehler → „error“; lokale Notizen bleiben in allen Fehlerfällen unangetastet. Best-effort-Einzeloperationen (`pushMiraMemoryNote`, `deleteMiraMemoryNoteRemote`, `deleteAllMiraMemoryRemote`) für Hinzufügen/Löschen/Leeren, werfen nie.
