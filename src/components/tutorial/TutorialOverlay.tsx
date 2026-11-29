@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import {
   advanceTutorial,
   completeTutorial,
@@ -92,6 +93,22 @@ export function TutorialOverlay({
     persistState(userId, next);
     if (next.active) setRun(next.active);
   }, [userId, autoStart]);
+
+  // Startet Touren, die Mira per Tour-Karte vorschlaegt; nie automatisch.
+  useEffect(() => {
+    if (!userId) return;
+    const onStartRequest = (event: Event) => {
+      const detail = (event as CustomEvent).detail as { tutorialId?: unknown } | undefined;
+      const tutorialId = typeof detail?.tutorialId === "string" ? detail.tutorialId : null;
+      if (!tutorialId || runRef.current) return;
+      if (!getTutorial(tutorialId)) return;
+      const next = startTutorial(readState(userId), tutorialId);
+      persistState(userId, next);
+      if (next.active) setRun(next.active);
+    };
+    window.addEventListener(MIRA_TUTORIAL_EVENT, onStartRequest);
+    return () => window.removeEventListener(MIRA_TUTORIAL_EVENT, onStartRequest);
+  }, [userId]);
 
   const tutorial = run ? getTutorial(run.id) : null;
   const step: TutorialStep | undefined = tutorial && run ? tutorial.steps[run.step] : undefined;
