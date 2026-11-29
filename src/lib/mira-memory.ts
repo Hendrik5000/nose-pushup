@@ -113,3 +113,11 @@ export function suggestMemoryFromUserText(text: string): string | null {
   }
   return null;
 }
+
+/** Persist merged notes (used by the optional cloud sync in mira-memory-sync). */
+export function saveMiraMemoryNotes(
+  notes: MiraMemoryNote[],
+  userId?: string | null,
+) {
+  saveNotes(notes, userId);
+}

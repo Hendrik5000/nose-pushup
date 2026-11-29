@@ -1,4 +1,10 @@
 import { useEffect, useId, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  deleteAllMiraMemoryRemote,
+  deleteMiraMemoryNoteRemote,
+  pushMiraMemoryNote,
+} from "@/lib/mira-memory-sync";
 import {
   addMiraMemoryNote,
   clearMiraMemory,
@@ -36,7 +42,7 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
         <div>
           <div className="text-sm font-semibold">Kontext-Gedächtnis</div>
           <p className="text-[11px] text-muted-foreground">
-            Nur lokal auf diesem Gerät. Wird nur mitgeschickt, wenn aktiv und Notizen vorhanden sind
+            Auf diesem Gerät gespeichert, einmal pro Anmeldung geräteübergreifend synchronisiert, wenn die Cloud-Tabelle aktiv ist. Wird nur mitgeschickt, wenn aktiv und Notizen vorhanden sind
             — in der Mira-App und in Nexus.
           </p>
         </div>
@@ -82,6 +88,7 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
                     setDraft("");
                     setMessage("");
                     refresh();
+                    void pushMiraMemoryNote(added, userId, supabase);
                   } else if (draft.trim()) {
                     setMessage("Diese Notiz ist bereits gespeichert.");
                   }
@@ -112,6 +119,7 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
                   onClick={() => {
                     removeMiraMemoryNote(n.id, userId);
                     refresh();
+                    void deleteMiraMemoryNoteRemote(n.id, userId, supabase);
                   }}
                 >
                   ×
@@ -125,6 +133,7 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
               className="min-h-11 rounded-lg px-2 text-xs text-muted-foreground underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               onClick={() => {
                 clearMiraMemory(userId);
+                void deleteAllMiraMemoryRemote(userId, supabase);
                 setEnabled(false);
                 refresh();
               }}

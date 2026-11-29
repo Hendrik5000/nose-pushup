@@ -1,0 +1,226 @@
+/**
+ * Optional cloud sync for Mira's opt-in long-term memory. Local-first:
+ * local notes stay untouched unless a full pull-merge-push cycle succeeds,
+ * and a failed sync never blocks the memory feature. Requires the
+ * mira_memory_notes table (supabase/migrations/20261129120000_mira_memory_
+ * sync.sql); until it is applied, sync reports "local-only" and everything
+ * keeps working on this device only.
+ */
+
+import {
+  isMiraMemoryEnabled,
+  loadMiraMemoryNotes,
+  saveMiraMemoryNotes,
+  type MiraMemoryNote,
+} from "./mira-memory";
+
+export const MIRA_MEMORY_TABLE = "mira_memory_notes";
+export const MIRA_MEMORY_MAX_NOTES = 40;
+
+export type MiraMemorySyncStatus = "synced" | "local-only" | "error";
+
+export type MiraMemorySyncResult = {
+  status: MiraMemorySyncStatus;
+  notes: MiraMemoryNote[];
+  pushed: number;
+  pulled: number;
+  reason: string;
+};
+
+export type MiraMemorySupabase = {
+  from: (table: string) => any;
+};
+
+export type MiraMemorySyncOptions = {
+  loadNotes?: (userId?: string | null) => MiraMemoryNote[];
+  saveNotes?: (notes: MiraMemoryNote[], userId?: string | null) => void;
+  isEnabled?: (userId?: string | null) => boolean;
+};
+
+export function isMissingRelationError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  if ((error as { code?: string }).code === "42P01") return true;
+  const message = String((error as { message?: string }).message ?? "");
+  return (
+    message.includes("does not exist") ||
+    message.includes("Could not find the table")
+  );
+}
+
+function normalizeNoteText(text: string): string {
+  return text.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+export function mergeMiraMemoryNotes(
+  local: MiraMemoryNote[],
+  remote: MiraMemoryNote[],
+): { notes: MiraMemoryNote[]; pulled: number } {
+  const byId = new Map<string, MiraMemoryNote>();
+  for (const note of [...remote, ...local]) {
+    byId.set(note.id, note);
+  }
+  const byText = new Map<string, MiraMemoryNote>();
+  for (const note of byId.values()) {
+    const key = normalizeNoteText(note.text);
+    const existing = byText.get(key);
+    if (!existing || existing.createdAt > note.createdAt) {
+      byText.set(key, note);
+    }
+  }
+  const notes = [...byText.values()]
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    .slice(0, MIRA_MEMORY_MAX_NOTES);
+  const localIds = new Set(local.map((n) => n.id));
+  const pulled = remote.filter(
+    (n) => byText.get(normalizeNoteText(n.text))?.id === n.id && !localIds.has(n.id),
+  ).length;
+  return { notes, pulled };
+}
+
+function rowToNote(row: any): MiraMemoryNote {
+  return {
+    id: String(row.id),
+    text: String(row.text),
+    createdAt: String(row.created_at),
+    source: row.source === "suggested" ? "suggested" : "manual",
+  };
+}
+
+function noteToRow(note: MiraMemoryNote, userId: string) {
+  return {
+    id: note.id,
+    user_id: userId,
+    text: note.text,
+    source: note.source,
+    created_at: note.createdAt,
+  };
+}
+
+export async function syncMiraMemoryNotes(
+  userId: string | null | undefined,
+  client: MiraMemorySupabase | null,
+  options: MiraMemorySyncOptions = {},
+): Promise<MiraMemorySyncResult> {
+  const load = options.loadNotes ?? loadMiraMemoryNotes;
+  const save = options.saveNotes ?? saveMiraMemoryNotes;
+  const isEnabled = options.isEnabled ?? isMiraMemoryEnabled;
+  const local = load(userId);
+  const localOnly = (reason: string): MiraMemorySyncResult => ({
+    status: "local-only",
+    notes: local,
+    pushed: 0,
+    pulled: 0,
+    reason,
+  });
+  if (!userId || !client) return localOnly("Kein angemeldetes Konto oder kein Datenbank-Client.");
+  if (!isEnabled(userId)) return localOnly("Gedächtnis ist aus.");
+
+  let rows: any[] = [];
+  let pullError: any = null;
+  try {
+    const res = await client
+      .from(MIRA_MEMORY_TABLE)
+      .select("id,text,source,created_at")
+      .eq("user_id", userId);
+    rows = Array.isArray(res.data) ? res.data : [];
+    pullError = res.error ?? null;
+  } catch (e) {
+    pullError = e;
+  }
+  if (pullError) {
+    if (isMissingRelationError(pullError)) {
+      return localOnly("Cloud-Tabelle fehlt noch (Migration nicht angewendet).");
+    }
+    return {
+      status: "error",
+      notes: local,
+      pushed: 0,
+      pulled: 0,
+      reason: String((pullError as any)?.message ?? pullError),
+    };
+  }
+
+  const remote = rows.map(rowToNote);
+  const { notes: merged, pulled } = mergeMiraMemoryNotes(local, remote);
+  const remoteIds = new Set(remote.map((n) => n.id));
+  const toPush = merged.filter((n) => !remoteIds.has(n.id));
+  if (toPush.length > 0) {
+    try {
+      const res = await client
+        .from(MIRA_MEMORY_TABLE)
+        .upsert(toPush.map((n) => noteToRow(n, userId)));
+      if (res.error) {
+        return {
+          status: "error",
+          notes: local,
+          pushed: 0,
+          pulled: 0,
+          reason: String(res.error.message ?? res.error),
+        };
+      }
+    } catch (e: any) {
+      return {
+        status: "error",
+        notes: local,
+        pushed: 0,
+        pulled: 0,
+        reason: String(e?.message ?? e),
+      };
+    }
+  }
+  save(merged, userId);
+  return { status: "synced", notes: merged, pushed: toPush.length, pulled, reason: "" };
+}
+
+/** Best-effort push after the user adds a note locally. Never throws. */
+export async function pushMiraMemoryNote(
+  note: MiraMemoryNote,
+  userId: string | null | undefined,
+  client: MiraMemorySupabase | null,
+): Promise<boolean> {
+  if (!userId || !client || !note) return false;
+  try {
+    const res = await client
+      .from(MIRA_MEMORY_TABLE)
+      .upsert([noteToRow(note, userId)]);
+    return !res.error;
+  } catch {
+    return false;
+  }
+}
+
+/** Best-effort delete after the user removes a note locally. Never throws. */
+export async function deleteMiraMemoryNoteRemote(
+  id: string,
+  userId: string | null | undefined,
+  client: MiraMemorySupabase | null,
+): Promise<boolean> {
+  if (!userId || !client || !id) return false;
+  try {
+    const res = await client
+      .from(MIRA_MEMORY_TABLE)
+      .delete()
+      .eq("id", id)
+      .eq("user_id", userId);
+    return !res.error;
+  } catch {
+    return false;
+  }
+}
+
+/** Best-effort wipe after the user clears the memory locally. Never throws. */
+export async function deleteAllMiraMemoryRemote(
+  userId: string | null | undefined,
+  client: MiraMemorySupabase | null,
+): Promise<boolean> {
+  if (!userId || !client) return false;
+  try {
+    const res = await client
+      .from(MIRA_MEMORY_TABLE)
+      .delete()
+      .eq("user_id", userId);
+    return !res.error;
+  } catch {
+    return false;
+  }
+}
