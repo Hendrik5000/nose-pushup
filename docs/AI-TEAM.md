@@ -369,3 +369,15 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Geänderte Datei:** `src/components/mira/SuperAiPage.tsx` — Bestätigungs- und Installationsfluss im Chat (Success-Meldung im Chatverlauf, Fehler ehrlich im Fehlerfeld), Bestätigungen werden beim Entwurfswechsel zurückgesetzt.
 - **Neue Datei:** `tests/mira-personal-apps.test.ts` (9 Tests: User-freie Pfade, Grant-Berechnung, Aktionsschutz deklariert/freigegeben/registriert, fehlende App, Preview-UI, Panel-UI, Route-Mounting, Chat-Verdrahtung, getrennte Speicher).
 - **Ehrliche Grenzen:** Persönliche Installationen sind an das Gerät gebunden (lokal gespeichert) und kein Ersatz für die admin-geprüfte Veröffentlichung; Live-Daten, eigene Formulare und nutzerdefinierter Code bleiben weiter ausgeschlossen. Keine Datenbank-, Schema-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
+
+
+### 2026-11-29 – Alo 1.208: Mira schlägt geführte Touren vor (Vibe Code, Draft-PR offen)
+
+- **Neue Datei:** `src/lib/mira-tutorials.ts` — `matchMiraTutorialQuestion` (erkennt „Zeig mir wie“-/Anleitungsfragen mit festen Stichworten und Umlaut-Normalisierung, findet höchstens eine echte Alo-Tour, sonst ehrlich null), `buildMiraTutorialReply` (nummerierte Schritte + ehrlicher Hinweis: Tour startet nur per Klick, jederzeit überspringbar), `MIRA_TUTORIAL_EVENT` (`alo-tutorial-start`), `formatMiraTourActivityLabel`.
+- **Geänderte Datei:** `src/lib/mira-action-cards.ts` — neuer, streng validierter Kartentyp `startTour` (nur `schemaVersion` 1 und nur echte Tour-Ids: main, mira, nexus, health, sports, football, games, marketplace, browser, settings); Systemanweisungen erweitert: Tour-Karte nur bei Anleitungswunsch, sonst keine Karte.
+- **Geänderte Datei:** `src/components/mira/MiraActionCard.tsx` — Tour-Karte zeigt Titel, Beschreibung und die ersten drei Schritte; Button „Tour starten“ sendet `alo-tutorial-start` und schreibt eine Protokollzeile (neue Art `tour`); nichts startet automatisch.
+- **Geänderte Datei:** `src/components/tutorial/TutorialOverlay.tsx` — hört auf `alo-tutorial-start`, validiert die Id, startet die Tour nur, wenn gerade keine läuft; State persistiert wie gehabt pro Konto.
+- **Geänderte Datei:** `src/lib/mira-activity-log.ts` — neue Protokoll-Art `tour` („Tour“).
+- **Neue Datei:** `tests/mira-tutorials.test.ts` (8 Tests: Matching positiv/negativ, Normalisierung, ehrliche Antwort, Karten-Validierung, Anweisungs-/Event-Verdrahtung, Protokoll).
+- **Ehrliche Grenzen:** Mira schlägt nur Touren vor, die es wirklich gibt; das Matching ist bewusst simpel (feste Stichworte, kein Modellaufruf) und antwortet bei Unklarheit mit gar keiner Karte. Die Tour startet ausschließlich nach ausdrücklichem Klick. Keine DB-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
+- **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein.
