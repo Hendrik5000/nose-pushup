@@ -144,6 +144,9 @@ function safeCurrency(value: unknown): string | null {
  */
 export function saveMiraActionEntry(action: MiraActionCard, userId: string): AloRecord {
   if (!userId) throw new Error("Bitte zuerst anmelden.");
+  if (action.type === "startTour") {
+    throw new Error("Touren werden nicht gespeichert; sie starten nur per Klick im Chat.");
+  }
   if (action.kind === "document") {
     return putAlo(
       "capture",
