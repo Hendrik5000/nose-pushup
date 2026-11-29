@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  asMiraMemorySupabase,
   deleteAllMiraMemoryRemote,
   deleteMiraMemoryNoteRemote,
   pushMiraMemoryNote,
@@ -89,7 +90,7 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
                     setDraft("");
                     setMessage("");
                     refresh();
-                    void pushMiraMemoryNote(added, userId, supabase);
+                    void pushMiraMemoryNote(added, userId, asMiraMemorySupabase(supabase));
                   } else if (draft.trim()) {
                     setMessage("Diese Notiz ist bereits gespeichert.");
                   }
@@ -120,7 +121,7 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
                   onClick={() => {
                     removeMiraMemoryNote(n.id, userId);
                     refresh();
-                    void deleteMiraMemoryNoteRemote(n.id, userId, supabase);
+                    void deleteMiraMemoryNoteRemote(n.id, userId, asMiraMemorySupabase(supabase));
                   }}
                 >
                   ×
@@ -134,7 +135,7 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
               className="min-h-11 rounded-lg px-2 text-xs text-muted-foreground underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               onClick={() => {
                 clearMiraMemory(userId);
-                void deleteAllMiraMemoryRemote(userId, supabase);
+                void deleteAllMiraMemoryRemote(userId, asMiraMemorySupabase(supabase));
                 setEnabled(false);
                 refresh();
               }}
