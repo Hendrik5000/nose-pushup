@@ -132,7 +132,10 @@ test("sync merges local and remote and pushes local-only notes", async () => {
   assert.ok(client.tables.every((t) => t === MIRA_MEMORY_TABLE));
   assert.equal(client.pushed[0].id, "a");
   assert.equal(client.pushed[0].user_id, "user-1");
-  assert.deepEqual(saved.map((n) => n.id), ["a", "c"]);
+  assert.deepEqual(
+    saved.map((n) => n.id),
+    ["a", "c"],
+  );
 });
 
 test("sync stays local-only when the cloud table is missing", async () => {
@@ -145,7 +148,10 @@ test("sync stays local-only when the cloud table is missing", async () => {
   });
   assert.equal(result.status, "local-only");
   assert.match(result.reason, /Migration/);
-  assert.deepEqual(result.notes.map((n) => n.id), ["a"]);
+  assert.deepEqual(
+    result.notes.map((n) => n.id),
+    ["a"],
+  );
 });
 
 test("sync reports errors without touching local notes", async () => {
@@ -157,7 +163,10 @@ test("sync reports errors without touching local notes", async () => {
     isEnabled: () => true,
   });
   assert.equal(result.status, "error");
-  assert.deepEqual(result.notes.map((n) => n.id), ["a"]);
+  assert.deepEqual(
+    result.notes.map((n) => n.id),
+    ["a"],
+  );
 
   const pushFail = fakeClient([], { pushError: { message: "insert failed" } });
   const result2 = await syncMiraMemoryNotes("user-1", pushFail, {
