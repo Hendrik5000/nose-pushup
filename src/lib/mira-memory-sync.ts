@@ -71,9 +71,10 @@ export function mergeMiraMemoryNotes(
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
     .slice(0, MIRA_MEMORY_MAX_NOTES);
   const localIds = new Set(local.map((n) => n.id));
-  const pulled = remote.filter(
-    (n) => byText.get(normalizeNoteText(n.text))?.id === n.id && !localIds.has(n.id),
-  ).length;
+  const pulled = remote.filter((n) => {
+    const kept = byText.get(normalizeNoteText(n.text));
+    return kept?.id === n.id && !localIds.has(n.id);
+  }).length;
   return { notes, pulled };
 }
 
@@ -112,7 +113,9 @@ export async function syncMiraMemoryNotes(
     pulled: 0,
     reason,
   });
-  if (!userId || !client) return localOnly("Kein angemeldetes Konto oder kein Datenbank-Client.");
+  if (!userId || !client) {
+    return localOnly("Kein angemeldetes Konto oder kein Datenbank-Client.");
+  }
   if (!isEnabled(userId)) return localOnly("Gedächtnis ist aus.");
 
   let rows: any[] = [];
