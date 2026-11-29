@@ -60,7 +60,10 @@ export type MiraMemorySupabase = {
     };
     upsert: (rows: MiraMemoryRowInsert[]) => PromiseLike<{ error: MiraMemoryDbError }>;
     delete: () => {
-      eq: (column: string, value: string) => {
+      eq: (
+        column: string,
+        value: string,
+      ) => {
         eq: (column: string, value: string) => PromiseLike<{ error: MiraMemoryDbError }>;
       };
     };
@@ -187,9 +190,9 @@ export async function syncMiraMemoryNotes(
   const toPush = merged.filter((n) => !remoteIds.has(n.id));
   if (toPush.length > 0) {
     try {
-      const res = await client.from(MIRA_MEMORY_TABLE).upsert(
-        toPush.map((n) => noteToRow(n, userId)),
-      );
+      const res = await client
+        .from(MIRA_MEMORY_TABLE)
+        .upsert(toPush.map((n) => noteToRow(n, userId)));
       if (res.error) {
         return {
           status: "error",
@@ -236,11 +239,7 @@ export async function deleteMiraMemoryNoteRemote(
 ): Promise<boolean> {
   if (!userId || !client || !id) return false;
   try {
-    const res = await client
-      .from(MIRA_MEMORY_TABLE)
-      .delete()
-      .eq("id", id)
-      .eq("user_id", userId);
+    const res = await client.from(MIRA_MEMORY_TABLE).delete().eq("id", id).eq("user_id", userId);
     return !res.error;
   } catch {
     return false;
@@ -254,10 +253,7 @@ export async function deleteAllMiraMemoryRemote(
 ): Promise<boolean> {
   if (!userId || !client) return false;
   try {
-    const res = await client
-      .from(MIRA_MEMORY_TABLE)
-      .delete()
-      .eq("user_id", userId);
+    const res = await client.from(MIRA_MEMORY_TABLE).delete().eq("user_id", userId);
     return !res.error;
   } catch {
     return false;
