@@ -79,7 +79,6 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
   );
 }
 
-
 /** Tour-Karte: startet eine echte Alo-Tour nur nach ausdruecklichem Klick. */
 function MiraTourCard({ tutorialId, userId }: { tutorialId: string; userId: string }) {
   const tutorial = getTutorial(tutorialId);
