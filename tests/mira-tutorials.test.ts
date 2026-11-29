@@ -8,10 +8,7 @@ import {
   normalizeMiraQuestionText,
 } from "../src/lib/mira-tutorials.ts";
 import { getTutorial } from "../src/lib/tutorials.ts";
-import {
-  MIRA_ACTION_INSTRUCTIONS,
-  validateMiraActionCard,
-} from "../src/lib/mira-action-cards.ts";
+import { MIRA_ACTION_INSTRUCTIONS, validateMiraActionCard } from "../src/lib/mira-action-cards.ts";
 import {
   formatMiraActivityLine,
   readMiraActivity,
