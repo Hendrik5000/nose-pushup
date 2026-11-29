@@ -278,3 +278,117 @@ Theme-aware Glasflächen, appinterne Tabbars, Home-Sidepanel und öffentliche Ap
 - **Dateien:** `src/alo-sitewide-redesign.css`, `src/alo-visual-refresh.css`, `src/community-reference.css`, `src/components/TopNav.tsx`, `src/components/StandaloneAppShell.tsx` (neu), `src/components/alo/AloPageSidebar.tsx`, `src/components/browser/AloBrowser.tsx`, `src/routes/_authenticated/alarm.tsx`, `src/routes/_authenticated/battle-league.tsx`, `src/routes/_authenticated/index.tsx`, `src/routes/_authenticated/run.tsx`, `src/routes/football.tsx`, `src/routes/marketplace.tsx`, `src/routes/sports.tsx`, `src/styles.css`, `tests/alo-header-layout.test.ts`, `tests/alo-navigation.test.ts`, `tests/design-style.test.ts`, `tests/sidebar-navigation.test.ts`, `docs/AI-ROADMAP.md`, `docs/AI-TEAM.md`.
 - **Getrennter PR-/Merge-/Publish-/Live-Status:** Branch `cue/alo-glass-redesign-20261125` basierte auf `main` `0c24d48e5d1e805d790d34d7c14e33e15f8a1c83`; PR #306 wurde per Squash gemergt, Merge-Commit und verifizierter Remote-`main`-Head `c87bc5b63bb1332f5b1a5faf8c209b094e7aa68e`. Kein Lovable-Publish; Zuordnung des exakten Commits zum Lovable-Projekt und erfolgreicher Lovable-Build für diesen Commit nicht bestätigt; Live-Stand unverifiziert.
 - Keine Datenbank-/Supabase-/SQL-/Migrations-/Policy-/Secret-Änderung. Die generierten, ungetrackten `pnpm-lock.yaml` und `pnpm-workspace.yaml` bleiben ungestaged.
+
+### 2026-11-27 – Alo 1.199: Mira-Aufgaben aus dem Chat (Vibe Code, gemerged am 28.11.2026, CI grün)
+
+Mira kann auf ausdrücklichen Wunsch („erinnere mich an …", „speicher das als Aufgabe/Notiz") eine versionierte Aktionskarte (`createAloEntry`, Schema 1) vorschlagen. Die feste Alo-Karte zeigt Titel, Text und optionales Fälligkeitsdatum; das Speichern als Aufgabe (`kind: task`) oder Schnellablage-Notiz (`kind: note`) läuft ausschließlich nach ausdrücklichem Nutzerklick über die bestehenden `putAlo`-Pfade des Alo-Workspace, ohne Datenbank-, Schema-, Policy-, Trigger-, Secret- oder Produktionsänderung.
+
+- **Neue Dateien:** `src/lib/mira-action-cards.ts` (Validierung analog `mira-visual-answer.ts`, `MIRA_ACTION_INSTRUCTIONS`, `saveMiraActionEntry`), `src/components/mira/MiraActionCard.tsx` (feste Bestätigungskarte, einmaliges Speichern, ehrliche Fehlermeldung ohne Anmeldung), `tests/mira-action-cards.test.ts` (10 Tests: Validierung, Ablehnung von URLs/Extras/baden Datum, `parseAiResponse`-Integration, Speichern task/capture, Anmeldungspflicht).
+- **Geänderte Dateien:** `src/lib/ai-plan.ts` (`action?` in `parseAiResponse`, vollständige JSON-Antwort erforderlich), `src/lib/super-ai-tools.ts` (Persistenz-Typ), `src/lib/mira-nexus-chat.ts` (Sanitizer validiert action und entfernt sie bei Nutzer-/ungültigen Nachrichten), `src/components/chat/MiraNexusPanel.tsx`, `src/components/mira/SuperAiPage.tsx` (Anweisungen in `systemExtra`, Karten-Rendering in Mira und Mira-in-Nexus).
+- **Ehrliche Grenzen:** Kein automatisches Ausführen, kein Löschen oder Ändern bestehender Einträge; ohne Anmeldung wird der Speichervorgang ehrlich mit „Bitte zuerst anmelden." abgelehnt. Kein Lovable-Publish; Live-Status unverifiziert.
+- **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); die Pflicht-CI (Lint & Build, Android Agent Build) muss auf dem PR-Head grün sein, bevor gemergt wird.
+
+### 2026-11-27 – Alo 1.200: BYOK-Nutzungsübersicht für Mira (Vibe Code, gemerged am 28.11.2026, CI grün)
+
+Mira zählt ab jetzt lokal pro Gerät, wie oft jeder eingerichtete Anbieter und jedes Modell erfolgreich genutzt wurde (inklusive getrennter Fehlerzahl). Die Übersicht steht in den Mira-Zugangsdaten; gespeichert wird ausschließlich lokal im gerätespezifischen Speicher, pro Konto getrennt, mit 30-Tage-Aufbewahrung und Obergrenze von 40 Einträgen.
+
+- **Neue Dateien:** `src/lib/mira-usage.ts` (`recordMiraUsage`, `readMiraUsage`, `formatMiraUsageLine`; ehrliche Sanitizing-Regeln, kein Speichern bei blockiertem Speicher), `src/components/mira/MiraUsageSummary.tsx` (feste Übersichtskarte), `tests/mira-usage.test.ts` (5 Tests: Zählung, Konto-Trennung, ungültige Angaben, Fehlerzählung, Formatierung).
+- **Geänderte Dateien:** `src/components/mira/SuperAiPage.tsx` (Zählung nach erfolgreicher Antwort, Karte in den Zugangsdaten), `src/components/chat/MiraNexusPanel.tsx` (Zählung für Mira in Nexus).
+- **Ehrliche Grenzen:** Es werden nur erfolgreiche Antworten gezählt; fehlgeschlagene Sendeversuche ohne Antwort erscheinen nicht. Keine Token-, Kosten- oder Quotenwerte — diese liegen nicht beim Client. Kein geräteübergreifender Abgleich.
+- **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Kein Lovable-Publish; Live-Status unverifiziert.
+
+### 2026-11-27 – Alo 1.201: Übersetzen-Karte für Mira (Vibe Code, gemerged am 28.11.2026, CI grün)
+
+Der feste Mira-Antwortkarten-Satz hat einen dritten Typ: `translatePair` (Schema 1) zeigt Original und Übersetzung nebeneinander, mit Sprachangaben. Nur für echte Übersetzungs- oder Sprachwünsche; der Inhalt muss wortgetreu aus der Nutzereingabe oder dem Chat stammen, sehr lange Texte werden ehrlich zusammengefasst.
+
+- **Geänderte Dateien:** `src/lib/mira-visual-answer.ts` (neuer Typ, Validierung mit `safeLongText`, erweiterte Anweisungen), `src/components/mira/MiraVisualAnswerCard.tsx` (Render-Zweig TranslatePair).
+- **Neue Datei:** `tests/mira-translate-card.test.ts` (6 Tests: Validierung, Ablehnung, mehrzeilige Texte, `parseAiResponse`-Integration, Rendering, Verwerfen ungültiger Daten).
+- **Ehrliche Grenzen:** Keine Live-Übersetzung externer Dienste; die Übersetzung kommt vom eingerichteten Modell. URLs im Text lassen die Karte ehrlich entfallen. Kein Lovable-Publish; Live-Status unverifiziert.
+- **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein.
+
+### 2026-11-27 – Alo 1.202: Mira-Aktivitätsprotokoll (Vibe Code, gemerged am 28.11.2026, CI grün)
+
+Neues lokales Protokoll „Was hat Mira gemacht hat": erfolgreich übermittelte Anfragen (Anbieter · Modell, über die bestehende Zählung aus Alo 1.200) und über die Bestätigungskarte gespeicherte Aufgaben/Notizen aus Alo 1.199. Angezeigt in den Mira-Zugangsdaten. Nur dieses Gerät, pro Konto getrennt, 7 Tage Aufbewahrung, maximal 200 Einträge, ohne Cloud-Sync.
+
+- **Neue Dateien:** `src/lib/mira-activity-log.ts` (`recordMiraActivity`, `readMiraActivity`, `formatMiraActivityLine`, feste Arten chat/entry/browser/pointer/error), `src/components/mira/MiraActivityLog.tsx`, `tests/mira-activity-log.test.ts` (5 Tests: Aufzeichnung, Konto-Trennung, Ablehnung ungültiger Einträge, 200er-Grenze, Formatierung).
+- **Geänderte Dateien:** `src/lib/mira-usage.ts` (schreibt Chat-Ereignisse ins Protokoll), `src/components/mira/MiraActionCard.tsx` (protokolliert gespeicherte Aufgaben/Notizen), `src/components/mira/SuperAiPage.tsx` (Protokollkarte in den Zugangsdaten).
+- **Ehrliche Grenzen:** Browser- und Zeiger-Aktivitäten sind als Arten vorbereitet, werden aber erst in einem Folgepaket verdrahtet. Kein Löschen einzelner Einträge nötig (Auto-Ablauf 7 Tage). Keine Datenbank-, Policy- oder Secret-Änderung.
+- **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Kein Lovable-Publish; Live-Status unverifiziert.
+
+### 2026-11-28 – Alo 1.203: Mira-Antwortentwürfe im Nexus-Chat (Vibe Code, gemerged am 28.11.2026, CI grün)
+
+Neuer ✨-Button im Nexus-Composer (beide Design-Ansichten): Mira entwirft auf Klick eine Antwort für den aktuell geöffneten Raum oder die DM. Grundlage ist ausschließlich der letzte echte Nachrichtenverlauf (maximal 30 Nachrichten, 4000 Zeichen, bereinigt, mit Autorennamen). Der Entwurf landet im Eingabefeld und wird nie automatisch gesendet; ohne fremde Nachrichten, ohne aktiven Anbieter oder bei Fehlschlag gibt es eine ehrliche Hinweismeldung. Erfolgreiche Entwurfsanfragen zählen in die Nutzungsübersicht (Alo 1.200) und das Aktivitätsprotokoll (Alo 1.202).
+
+- **Neue Dateien:** `src/lib/mira-nexus-reply-draft.ts` (`MIRA_REPLY_DRAFT_SYSTEM`, `buildNexusReplyDraftHistory`, `buildNexusReplyDraftPrompt`, `cleanReplyDraftText`; strenge Bereinigung, `KEIN_ENTWURF`-Ausstieg), `tests/mira-nexus-reply-draft.test.ts` (5 Tests).
+- **Geänderte Datei:** `src/components/chat/LocalChatShell.tsx` (Button in beiden Composern, `askMiraDraft`-Handler über den bestehenden `superAiChat`-Serverpfad, Nutzungs-/Protokoll-Aufzeichnung, Entwurfsspeicherung über den vorhandenen Draft-Mechanismus).
+- **Ehrliche Grenzen:** Kein automatisches Senden, keine Massenentwürfe für alle Räume, keine @Erwähnungen; Mira sieht nur den geladenen Verlauf des aktiven Chats, keine ungelesenen anderen Chats.
+- **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
+### 2026-11-28 – Alo 1.204: Browser- und Zeiger-Aktivitäten im Mira-Protokoll (Vibe Code, gemerged am 28.11.2026, CI grün)
+
+Das Aktivitätsprotokoll aus Alo 1.202 zeichnet jetzt auch Miras Web-Aktivität (Web-Abfrage mit Ziel-URL und Schrittanzahl) und ihre Bedienung der Alo-Website mit dem virtuellen Mauszeiger auf. Beide Ereignisse erscheinen in der Karte „Was hat Mira gemacht hat"; Aufbewahrung, Konto-Trennung und Geräte-Lokalität unverändert.
+
+- **Geänderte Dateien:** `src/lib/mira-activity-log.ts` (neue Formatierer `formatMiraWebActivityLabel` und `formatMiraPointerActivityLabel`, mit Längen-/URL-Begrenzung), `src/components/mira/SuperAiPage.tsx` (Aufzeichnung nach dem Web-Kontextblock und nach dem Zeiger-Lauf).
+- **Neue Datei:** `tests/mira-activity-labels.test.ts` (2 Tests: kompakte Web-Labels inklusive Verwerfen nicht-http-Ziele, Bedienungs-Labels mit 120-Zeichen-Kappung).
+- **Ehrliche Grenzen:** Es werden nur tatsächliche Läufe protokolliert, keine geplanten-abgebrochenen; URLs werden auf 80 Zeichen gekürzt. Fremde Websites, die Mira nur liest, erscheinen als Web-Abfrage im Protokoll, sofern sie über den Alo-Browser-Kontextpfad liefen.
+- **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
+
+
+### 2026-11-28 – Alo 1.205: Mira-Fazit auf der Sports-Seite (Vibe Code, gemerged am 28.11.2026, CI grün)
+
+- Draft-PR: Branch `vibe/mira-sports-briefing-20261128`, gestapelt auf dem Branch von Alo 1.204 (`vibe/mira-activity-browser-20261128`).
+- **Neue Datei:** `src/lib/mira-sports-briefing.ts` — `MIRA_SPORTS_BRIEFING_SYSTEM` (nur Fakten aus dem Kontext; keine Wett-Tipps, keine Quoten, keine medizinischen Ratschläge; Fluchtwort `KEIN_FAZIT`), `buildSportsBriefingContext` (max. 10 Tabellenplätze, je 5 letzte Ergebnisse und nächste Ansetzungen, 2500 Zeichen hartes Limit, Zeichen bereinigt), `buildSportsBriefingPrompt`, `cleanSportsBriefingText` (Codezäune/Anführungszeichen weg, max. 2000 Zeichen).
+- **Geänderte Datei:** `src/routes/sports.tsx` — neuer Abschnitt „Mira-Fazit“ unterhalb der Spieldaten: Button „Fazit von Mira anfordern“ (nur nach explizitem Klick, nie automatisch), ruft den bestehenden `superAiChat`-Server-Handler mit dem strengen Kontext auf, zeigt das Ergebnis als Text; Fehler und fehlender Schlüssel werden ehrlich gemeldet; Nutzung wird über `recordMiraUsage` gezählt.
+- **Neue Datei:** `tests/mira-sports-briefing.test.ts` (7 Tests: System-Prompt-Verbote, Kontext-Aufbau, Sortierung, Null-Fall, Längen-/Zeichen-Begrenzung, Prompt, Bereinigung).
+- **Ehrliche Grenzen:** Mira sieht nur die aktuell geladenen Daten der gewählten Liga; es gibt keine Prognosen, keine Wett-Tipps und keine medizinischen Ratschläge. Benötigt wird ein aktiver BYOK-Anbieter; ohne Anmeldung erscheint ein klarer Hinweis. Datenqualität entspricht OpenLigaDB/TheSportsDB.
+- **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein. Keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
+
+
+### 2026-11-28 – Merge-Status Mira-Ausbau (Vibe Code)
+
+- Stand 28.11.2026: Alle sieben Mira-Pakete sind gemerged. 1.199: PR #329, Commit 6d0c42a. 1.200: PR #330, Commit 216c2d0. 1.201: PR #331, Commit 6a7ca51. 1.202: PR #340, Commit d7a70c8. 1.203: PR #341, Commit b663167. 1.204: PR #342, Commit e302a0a. 1.205: PR #344, Commit 75d88e1.
+- Die Pflicht-CI (Lint & Build, Android Agent Build) war auf jedem PR-Head und auf jedem Merge-Commit auf main grün; Main-CI-Run für 75d88e1 (CI #2454) grün.
+- Nachtrag 29.11.2026: 1.206: PR #346, Commit af7aec6. 1.207: PR #347, Commit 9cb9113. 1.208: PR #349, Commit 381e904 (Mira schlägt geführte Touren vor). Main-CI-Run für 381e904 (CI #2522) grün.
+- Ersetzte Alt-PRs #336, #337, #338, #339 und #343 sind geschlossen. Kein Lovable-Publish; Live-Status unverifiziert. Nicht umgesetzt und bewusst offen: Morgen-Briefing (Nutzerauftrag), Gedächtnis-Sync (braucht Datenbankfreigabe), Mira Phone (wartet auf den kontrollierten Gerätetest).
+
+### 2026-11-29 – Alo 1.206: Beleg-Erfassung aus PDF-Anhängen (Vibe Code, gemerged am 29.11.2026, CI grün)
+
+Paket 10 aus dem Mira-Ausbau: Belege und Dokumente, die als PDF im Mira-Chat ankommen, lassen sich mit einem Klick als strukturierte Notiz in die Schnellablage übernehmen.
+
+- **Geänderte Datei:** `src/lib/mira-action-cards.ts` — neuer, gleich streng validierter Kartentyp `saveDocument` (schemaVersion 1, `kind: "document"`) neben `createAloEntry`: Pflichtfelder `title` (80), `text` (600), `documentName` (180), optional `documentDate` (YYYY-MM-DD, kalendergeprüft), `amount` (endlich, 0 < Betrag ≤ 1.000.000, höchstens zwei Nachkommastellen) und `currency` (drei Großbuchstaben); `amount` nur zusammen mit `currency`. Beim Speichern entsteht eine gewöhnliche Schnellablage-Notiz (`capture`), die Fakten stehen formatiert im Text („Beleg:/Dokument:/Datum:/Betrag:“) — keine neuen Datenbankfelder.
+- **Geänderte Datei:** `src/components/mira/MiraActionCard.tsx` — Belegkarten zeigen Dokumentname, Datum und Betrag und speichern nur nach ausdrücklichem Klick („Beleg als Notiz speichern“); Aktivitätsprotokoll-Eintrag als „Beleg: …“.
+- **Neue Datei:** `tests/mira-document-capture.test.ts` (8 Tests: gültige Karte, Karte ohne Optionals, Ablehnungen inkl. Betrag/Währung/Datum/Extrafelder, JSON-Parsing, Speichern als Notiz, Betragsformat, Notizformat, Anweisungen).
+- **Ehrliche Grenzen:** PDF-Inhalte liest nur der Google-Anbieter (bestehende Grenze von `mira-attachments`); ohne PDF-Anhang baut Mira keine Belegkarte. Alle Werte müssen klar aus dem PDF belegbar sein, sonst lässt Mira das Feld weg. Kein OCR in der App, keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
+
+### 2026-11-29 – Alo 1.207: Eigene Mira-App-Entwürfe lokal nutzen (Vibe Code, gemerged am 29.11.2026, CI grün)
+
+Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat lässt sich jetzt direkt für den Ersteller installieren und nutzen, ohne den Weg über die Admin-Veröffentlichung. Persönliche Installationen bleiben lokal auf dem Gerät und nur für den Ersteller sichtbar.
+
+- **Neue Datei:** `src/lib/mira-personal-apps.ts` — Installation, Auflistung und Entfernung persönlicher Apps (`mira-personal-app:<sessionId>` im lokalen Alo-Speicher, getrennt vom Admin-Entwurfsspeicher). Die Freigaben (`grantedActionIds`) enthalten ausschließlich die im Manifest deklarierten und im Alo-Host registrierten Aktionen (`computePersonalActionGrants`). `assertPersonalActionAllowed` prüft deklariert + freigegeben + registriert, bevor eine Aktion läuft; Limit `MARKETPLACE_MAX_LOCAL_INSTALLS`, kein neues Datenbankfeld, kein Serveraufruf.
+- **Neue Datei:** `src/components/mira/MiraPersonalAppsPanel.tsx` — Abschnitt „Meine Mira-App-Entwürfe“ auf der Marketplace-Seite: Öffnen zeigt das Manifest mit dem gemeinsamen Renderer (`MarketplaceManifestView`, Aktionen nur nach Tippen, Checklist-Fortschritt gerätespezifisch), Entfernen nur nach Bestätigung.
+- **Geänderte Datei:** `src/components/marketplace/MiraMarketplaceDraftPreview.tsx` — neuer Button „Erst nur für mich installieren …“ mit ausdrücklicher Bestätigung („Ja, für mich installieren“); Hinweistext: nur dieses Gerät, Admins und andere Nutzer sehen die App nicht. Veröffentlichungspfad unverändert.
+- **Geänderte Datei:** `src/routes/marketplace.tsx` — persönliche Installationen erscheinen für angemeldete Nutzer unter dem Admin-Bereich.
+- **Geänderte Datei:** `src/components/mira/SuperAiPage.tsx` — Bestätigungs- und Installationsfluss im Chat (Success-Meldung im Chatverlauf, Fehler ehrlich im Fehlerfeld), Bestätigungen werden beim Entwurfswechsel zurückgesetzt.
+- **Neue Datei:** `tests/mira-personal-apps.test.ts` (9 Tests: User-freie Pfade, Grant-Berechnung, Aktionsschutz deklariert/freigegeben/registriert, fehlende App, Preview-UI, Panel-UI, Route-Mounting, Chat-Verdrahtung, getrennte Speicher).
+- **Ehrliche Grenzen:** Persönliche Installationen sind an das Gerät gebunden (lokal gespeichert) und kein Ersatz für die admin-geprüfte Veröffentlichung; Live-Daten, eigene Formulare und nutzerdefinierter Code bleiben weiter ausgeschlossen. Keine Datenbank-, Schema-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
+
+
+### 2026-11-29 – Alo 1.208: Mira schlägt geführte Touren vor (Vibe Code, gemerged am 29.11.2026, CI grün)
+
+- **Neue Datei:** `src/lib/mira-tutorials.ts` — `matchMiraTutorialQuestion` (erkennt „Zeig mir wie“-/Anleitungsfragen mit festen Stichworten und Umlaut-Normalisierung, findet höchstens eine echte Alo-Tour, sonst ehrlich null), `buildMiraTutorialReply` (nummerierte Schritte + ehrlicher Hinweis: Tour startet nur per Klick, jederzeit überspringbar), `MIRA_TUTORIAL_EVENT` (`alo-tutorial-start`), `formatMiraTourActivityLabel`.
+- **Geänderte Datei:** `src/lib/mira-action-cards.ts` — neuer, streng validierter Kartentyp `startTour` (nur `schemaVersion` 1 und nur echte Tour-Ids: main, mira, nexus, health, sports, football, games, marketplace, browser, settings); Systemanweisungen erweitert: Tour-Karte nur bei Anleitungswunsch, sonst keine Karte.
+- **Geänderte Datei:** `src/components/mira/MiraActionCard.tsx` — Tour-Karte zeigt Titel, Beschreibung und die ersten drei Schritte; Button „Tour starten“ sendet `alo-tutorial-start` und schreibt eine Protokollzeile (neue Art `tour`); nichts startet automatisch.
+- **Geänderte Datei:** `src/components/tutorial/TutorialOverlay.tsx` — hört auf `alo-tutorial-start`, validiert die Id, startet die Tour nur, wenn gerade keine läuft; State persistiert wie gehabt pro Konto.
+- **Geänderte Datei:** `src/lib/mira-activity-log.ts` — neue Protokoll-Art `tour` („Tour“).
+- **Neue Datei:** `tests/mira-tutorials.test.ts` (8 Tests: Matching positiv/negativ, Normalisierung, ehrliche Antwort, Karten-Validierung, Anweisungs-/Event-Verdrahtung, Protokoll).
+- **Ehrliche Grenzen:** Mira schlägt nur Touren vor, die es wirklich gibt; das Matching ist bewusst simpel (feste Stichworte, kein Modellaufruf) und antwortet bei Unklarheit mit gar keiner Karte. Die Tour startet ausschließlich nach ausdrücklichem Klick. Keine DB-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
+- **Prüfstatus:** Tests wurden in dieser Umgebung nicht lokal ausgeführt (kein Node verfügbar); Pflicht-CI muss auf dem PR-Head grün sein.
+
+### 2026-11-29 – Alo 1.209: Mira-Gedächtnis-Sync (Vibe Code, gemerged am 29.11.2026, CI grün)
+
+- Neuer optionaler Cloud-Sync für Miras Opt-in-Langzeitgedächtnis: Notizen bleiben lokal führend; einmal pro Anmeldung gleicht `src/lib/mira-memory-sync.ts` sie mit `mira_memory_notes` ab (Pull → Merge → Push, dedupliziert nach ID und normalisiertem Text, max. 40, neueste zuerst).
+- **Neue Datei:** `src/lib/mira-memory-sync.ts` — reine Merge-Logik (`mergeMiraMemoryNotes`), `syncMiraMemoryNotes` mit ehrlichen Zuständen: fehlende Cloud-Tabelle → „local-only“ (Migration nicht angewendet), Pull-/Push-Fehler → „error“; lokale Notizen bleiben in allen Fehlerfällen unangetastet. Best-effort-Einzeloperationen (`pushMiraMemoryNote`, `deleteMiraMemoryNoteRemote`, `deleteAllMiraMemoryRemote`) für Hinzufügen/Löschen/Leeren, werfen nie.
+- **Neue Migration:** `supabase/migrations/20261129120000_mira_memory_sync.sql` — Tabelle `mira_memory_notes` (user_id, text ≤ 280 Zeichen, source, created_at) mit RLS (`auth.uid() = user_id` für SELECT/INSERT/DELETE, kein UPDATE) und Index auf (user_id, created_at desc). **Anwendung manuell im Supabase-SQL-Editor nötig:** das automatische Migration-Deployment bleibt laut `supabase/config.toml` pausiert (Owner-Entscheid, History-Reconciliation offen) und wurde bewusst nicht wieder aktiviert. Die Migration selbst ist durch die explizite Owner-Freigabe vom 29.11. gedeckt.
+- **Geänderte Dateien:** `src/routes/_authenticated/route.tsx` (Sync einmal pro Anmeldung; anonyme Gäste überspringen), `src/components/MiraMemoryPanel.tsx` (Panel-Text nennt den Sync ehrlich; Hinzufügen/Löschen/Leeren wirken best-effort auch remote), `src/lib/mira-memory.ts` (`saveMiraMemoryNotes` exportiert).
+- **Neue Datei:** `tests/mira-memory-sync.test.ts` (Merge-Dedup inkl. 40er-Limit, Sync-Ablauf mit Fake-Client, Fehlfälle, Gast-/Aus-Schutz, RLS- und Verdrahtungsprüfung).
+- **Ehrliche Grenzen:** Sync ist best-effort und schlägt nie hart fehl; ohne angewendete Migration läuft alles rein lokal. Löschen wirkt remote nur bei erreichbarer Datenbank; die Migration wurde in dieser Umgebung nicht ausgeführt, RLS nur als SQL-Quelltext geprüft. Keine Secret-Änderung. Kein Lovable-Publish.
+- **Merge:** PR #348, Merge-Commit a5b3db0.

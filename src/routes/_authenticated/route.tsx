@@ -12,6 +12,7 @@ import { setAloOwner } from "@/lib/alo-store";
 import { authRedirectHref } from "@/lib/safe-next";
 import { AloWorkspace } from "@/components/alo/AloWorkspace";
 import { TutorialOverlay } from "@/components/tutorial/TutorialOverlay";
+import { asMiraMemorySupabase, syncMiraMemoryNotes } from "@/lib/mira-memory-sync";
 import { PostfachProvider } from "@/components/postfach/PostfachProvider";
 import { CallProvider } from "@/components/calls/CallProvider";
 import { AppNavigation } from "@/components/TopNav";
@@ -51,6 +52,11 @@ function AuthenticatedLayout() {
   useEffect(() => {
     applyNavigationVisibility(getNavigationVisible());
   }, []);
+
+  useEffect(() => {
+    if (isGuest) return;
+    void syncMiraMemoryNotes(user.id, asMiraMemorySupabase(supabase));
+  }, [user.id, isGuest]);
 
   return (
     <PostfachProvider userId={user.id} isGuest={isGuest}>

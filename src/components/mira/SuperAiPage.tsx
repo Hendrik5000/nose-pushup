@@ -15,7 +15,9 @@ import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
 import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversationDialog";
 import { MiraGithubRepository } from "@/components/mira/MiraGithubRepository";
 import { MiraVisualAnswerCard } from "@/components/mira/MiraVisualAnswerCard";
+import { MIRA_ACTION_INSTRUCTIONS } from "@/lib/mira-action-cards";
 import { MIRA_VISUAL_INSTRUCTIONS } from "@/lib/mira-visual-answer";
+import { MiraActionCard } from "@/components/mira/MiraActionCard";
 import {
   browserStepsToSystemBlock,
   extractWebTarget,
@@ -133,12 +135,21 @@ import {
 } from "@/lib/ai-providers";
 import { superAiChat } from "@/lib/super-ai.functions";
 import { getMiraAloKnowledgeContext } from "@/lib/mira-alo-knowledge";
+import { recordMiraUsage } from "@/lib/mira-usage";
+import { MiraUsageSummary } from "@/components/mira/MiraUsageSummary";
+import { MiraActivityLog } from "@/components/mira/MiraActivityLog";
+import {
+  formatMiraPointerActivityLabel,
+  formatMiraWebActivityLabel,
+  recordMiraActivity,
+} from "@/lib/mira-activity-log";
 import { getAdminAreaAccess } from "@/lib/admin.functions";
 import { isMarketplaceAdminAccessGranted } from "@/lib/marketplace";
 import { listMarketplaceCurrentApps, publishMarketplaceApp } from "@/lib/marketplace.functions";
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
 import { MiraMarketplaceDraftsPanel } from "@/components/mira/MiraMarketplaceDraftsPanel";
 import { presentMiraMarketplaceReply } from "@/lib/mira-marketplace-reply";
+import { installMiraPersonalApp } from "@/lib/mira-personal-apps";
 import {
   generateMarketplaceManifestDraft,
   validateMarketplaceAuthoredManifest,
@@ -382,6 +393,8 @@ export function SuperAiPage({
   const [marketplacePublishConfirmationOpen, setMarketplacePublishConfirmationOpen] =
     useState(false);
   const [isPublishingMarketplaceApp, setIsPublishingMarketplaceApp] = useState(false);
+  const [marketplaceInstallConfirmOpen, setMarketplaceInstallConfirmOpen] = useState(false);
+  const [isInstallingPersonalApp, setIsInstallingPersonalApp] = useState(false);
   const [replyAnimation, setReplyAnimation] = useState<{ sessionId: string; index: number } | null>(
     null,
   );
@@ -409,6 +422,7 @@ export function SuperAiPage({
     ) {
       setMarketplaceDraft(null);
       setMarketplacePublishConfirmationOpen(false);
+      setMarketplaceInstallConfirmOpen(false);
       return;
     }
     try {
@@ -1284,6 +1298,11 @@ export function SuperAiPage({
         }
         webContextBlock = browserStepsToSystemBlock(steps, resultsText);
         setWebActivity({ steps, targetUrl: openTargetUrl });
+        recordMiraActivity({
+          userId,
+          kind: "browser",
+          label: formatMiraWebActivityLabel(steps.length, openTargetUrl),
+        });
       } else {
         setWebActivity(null);
       }
@@ -1294,6 +1313,11 @@ export function SuperAiPage({
         setWebActivity(null);
         setPointerActivity(pointerSteps);
         const pointerTranscript = await runMiraPointerPlan(pointerSteps);
+        recordMiraActivity({
+          userId,
+          kind: "pointer",
+          label: formatMiraPointerActivityLabel(pointerTranscript),
+        });
         pointerNote = `Mira hat die Alo-Website mit dem virtuellen Mauszeiger bedient: ${pointerTranscript.join("; ")}. Berichte kurz, was du getan hast, und frage bei Bedarf nach dem nächsten Schritt.`;
         if (generation !== generationRef.current) return null;
       } else {
@@ -1305,7 +1329,7 @@ Antworte auf Deutsch und erkläre Fachbegriffe wie „Routing“ einfach (Routin
 
 Interaktive Antwort (optional, nur bei einer ausdrücklichen Gaming-PC-Konfiguratorfrage): Ergänze zum normalen reply-Feld höchstens ein interaction-Objekt exakt in dieser Form: {"type":"pcConfigurator","schemaVersion":1,"budget":900,"resolution":"1080p","priority":"fps"}. Erlaubt sind ausschließlich budget als ganze Zahl von 600 bis 3500 in 100er-Schritten, resolution „1080p“, „1440p“ oder „4k“, priority „fps“ oder „quiet“ sowie die genannten Felder. Keine weiteren Felder. Die feste Alo-Karte leitet daraus lokal ein versioniertes Profil ab. Nenne keine aktuellen Preise, Bestände, Händler, konkreten SKUs oder Kompatibilitätszusagen; dafür gibt es keinen Live-Abgleich. Bei anderen Fragen kein interaction-Feld.
 
-${MIRA_VISUAL_INSTRUCTIONS}${lastFeedback ? `\n\nRÜCKMELDUNG ZUM LETZTEN TRAININGSVORSCHLAG: ${lastFeedback}. Passe deine nächste Empfehlung ausdrücklich an diese Rückmeldung an und erwähne knapp, wie.` : ""}`;
+${MIRA_VISUAL_INSTRUCTIONS}\n\n${MIRA_ACTION_INSTRUCTIONS}${lastFeedback ? `\n\nRÜCKMELDUNG ZUM LETZTEN TRAININGSVORSCHLAG: ${lastFeedback}. Passe deine nächste Empfehlung ausdrücklich an diese Rückmeldung an und erwähne knapp, wie.` : ""}`;
       const aloKnowledge = getMiraAloKnowledgeContext(userContent);
       if (aloKnowledge) systemExtra += `\n\n${aloKnowledge}`;
       if (webContextBlock) systemExtra += `\n\n${webContextBlock}`;
@@ -1345,6 +1369,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         },
       });
       if (generation !== generationRef.current) return null;
+      recordMiraUsage({ userId, provider: res.provider, model: res.model, ok: true });
       if (!options.preserveComposer) setAttachments([]);
       const parsed = parseAiResponse(res.reply, {
         preserveCode: isExplicitMiraCodeRequest(text),
@@ -1362,6 +1387,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           ...(plan ? { plan } : {}),
           ...(parsed.interaction ? { interaction: parsed.interaction } : {}),
           ...(parsed.visual ? { visual: parsed.visual } : {}),
+          ...(parsed.action ? { action: parsed.action } : {}),
           meta: {
             provider: res.provider,
             model: res.model,
@@ -1567,6 +1593,44 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           "Admin-Zugriff konnte nicht bestätigt werden. Der Entwurf bleibt unveröffentlicht.",
         );
       }
+    }
+  };
+
+  const requestMarketplaceInstallConfirmation = () => {
+    if (!activeMarketplaceDraft || isPublishingMarketplaceApp || isInstallingPersonalApp) return;
+    setMarketplacePublishConfirmationOpen(false);
+    setError(null);
+    setMarketplaceInstallConfirmOpen(true);
+  };
+
+  const confirmMarketplaceInstall = () => {
+    const draft = activeMarketplaceDraft;
+    if (!draft || !marketplaceInstallConfirmOpen || isInstallingPersonalApp) return;
+    const submissionSessionId = draft.sessionId;
+    setIsInstallingPersonalApp(true);
+    try {
+      installMiraPersonalApp(userId, submissionSessionId, draft.providerLabel);
+      if (activeIdRef.current === submissionSessionId) {
+        setMarketplaceInstallConfirmOpen(false);
+        setMessages((current) => [
+          ...current,
+          {
+            role: "assistant",
+            content: `„${draft.manifest.name}“ ist jetzt für dich installiert: nur auf diesem Gerät, nur für dich. Du findest sie im Marketplace unter „Meine Mira-App-Entwürfe“. Veröffentlicht ist nichts.`,
+          },
+        ]);
+      }
+    } catch (cause) {
+      if (activeIdRef.current === submissionSessionId) {
+        setMarketplaceInstallConfirmOpen(false);
+        setError(
+          cause instanceof Error && cause.message
+            ? cause.message
+            : "Installation fehlgeschlagen. Es wurde nichts installiert.",
+        );
+      }
+    } finally {
+      setIsInstallingPersonalApp(false);
     }
   };
 
@@ -1956,6 +2020,8 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 KI-Anbieter und API-Zugangsdaten
               </div>
               <MiraAppSettingsControls userId={userId} />
+              <MiraUsageSummary userId={userId} />
+              <MiraActivityLog userId={userId} />
               <button
                 type="button"
                 className="alo-text-action"
@@ -2085,6 +2151,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     />
                   )}
                   {m.role === "assistant" && m.visual && <MiraVisualAnswerCard visual={m.visual} />}
+                  {m.role === "assistant" && m.action && (
+                    <MiraActionCard action={m.action} userId={userId} />
+                  )}
                   {m.attachments?.length ? (
                     <ul className="mira-sent-attachments" aria-label="Gesendete Anhänge">
                       {m.attachments.map((item, index) => (
@@ -2877,6 +2946,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         {m.role === "assistant" && m.visual && (
                           <MiraVisualAnswerCard visual={m.visual} />
                         )}
+                        {m.role === "assistant" && m.action && (
+                          <MiraActionCard action={m.action} userId={userId} />
+                        )}
                         {m.attachments?.length ? (
                           <ul className="mira-sent-attachments" aria-label="Gesendete Anhänge">
                             {m.attachments.map((item, index) => (
@@ -2988,9 +3060,15 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         onAskPublish={() => void requestMarketplacePublishConfirmation()}
                         onConfirmPublish={() => void publishMarketplaceDraft()}
                         onCancelPublish={() => setMarketplacePublishConfirmationOpen(false)}
+                        installConfirming={marketplaceInstallConfirmOpen}
+                        installing={isInstallingPersonalApp}
+                        onAskInstall={requestMarketplaceInstallConfirmation}
+                        onConfirmInstall={confirmMarketplaceInstall}
+                        onCancelInstall={() => setMarketplaceInstallConfirmOpen(false)}
                         onDiscard={() => {
                           setMarketplaceDraft(null);
                           setMarketplacePublishConfirmationOpen(false);
+                          setMarketplaceInstallConfirmOpen(false);
                           removeAlo(marketplaceDraftRecordId(activeId), userId);
                         }}
                         onRename={(name) => {
