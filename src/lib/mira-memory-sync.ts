@@ -172,7 +172,13 @@ export async function syncMiraMemoryNotes(
     }
   }
   save(merged, userId);
-  return { status: "synced", notes: merged, pushed: toPush.length, pulled, reason: "" };
+  return {
+    status: "synced",
+    notes: merged,
+    pushed: toPush.length,
+    pulled,
+    reason: "",
+  };
 }
 
 /** Best-effort push after the user adds a note locally. Never throws. */
