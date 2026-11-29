@@ -203,7 +203,10 @@ test("migration enforces per-account RLS and the app wires the sync", () => {
 
   const panel = read("src/components/MiraMemoryPanel.tsx");
   assert.match(panel, /pushMiraMemoryNote\(added, userId, asMiraMemorySupabase\(supabase\)\)/);
-  assert.match(panel, /deleteMiraMemoryNoteRemote\(n\.id, userId, asMiraMemorySupabase\(supabase\)\)/);
+  assert.match(
+    panel,
+    /deleteMiraMemoryNoteRemote\(n\.id, userId, asMiraMemorySupabase\(supabase\)\)/,
+  );
   assert.match(panel, /deleteAllMiraMemoryRemote\(userId, asMiraMemorySupabase\(supabase\)\)/);
 
   const memory = read("src/lib/mira-memory.ts");
