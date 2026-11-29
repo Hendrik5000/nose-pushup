@@ -347,9 +347,10 @@ Das Aktivitätsprotokoll aus Alo 1.202 zeichnet jetzt auch Miras Web-Aktivität 
 
 - Stand 28.11.2026: Alle sieben Mira-Pakete sind gemerged. 1.199: PR #329, Commit 6d0c42a. 1.200: PR #330, Commit 216c2d0. 1.201: PR #331, Commit 6a7ca51. 1.202: PR #340, Commit d7a70c8. 1.203: PR #341, Commit b663167. 1.204: PR #342, Commit e302a0a. 1.205: PR #344, Commit 75d88e1.
 - Die Pflicht-CI (Lint & Build, Android Agent Build) war auf jedem PR-Head und auf jedem Merge-Commit auf main grün; Main-CI-Run für 75d88e1 (CI #2454) grün.
+- Nachtrag 29.11.2026: 1.206: PR #346, Commit af7aec6. 1.207: PR #347, Commit 9cb9113. 1.208: PR #349, Commit 381e904 (Mira schlägt geführte Touren vor). Main-CI-Run für 381e904 (CI #2522) grün.
 - Ersetzte Alt-PRs #336, #337, #338, #339 und #343 sind geschlossen. Kein Lovable-Publish; Live-Status unverifiziert. Nicht umgesetzt und bewusst offen: Morgen-Briefing (Nutzerauftrag), Gedächtnis-Sync (braucht Datenbankfreigabe), Mira Phone (wartet auf den kontrollierten Gerätetest).
 
-### 2026-11-29 – Alo 1.206: Beleg-Erfassung aus PDF-Anhängen (Vibe Code, Draft-PR offen)
+### 2026-11-29 – Alo 1.206: Beleg-Erfassung aus PDF-Anhängen (Vibe Code, gemerged am 29.11.2026, CI grün)
 
 Paket 10 aus dem Mira-Ausbau: Belege und Dokumente, die als PDF im Mira-Chat ankommen, lassen sich mit einem Klick als strukturierte Notiz in die Schnellablage übernehmen.
 
@@ -358,7 +359,7 @@ Paket 10 aus dem Mira-Ausbau: Belege und Dokumente, die als PDF im Mira-Chat ank
 - **Neue Datei:** `tests/mira-document-capture.test.ts` (8 Tests: gültige Karte, Karte ohne Optionals, Ablehnungen inkl. Betrag/Währung/Datum/Extrafelder, JSON-Parsing, Speichern als Notiz, Betragsformat, Notizformat, Anweisungen).
 - **Ehrliche Grenzen:** PDF-Inhalte liest nur der Google-Anbieter (bestehende Grenze von `mira-attachments`); ohne PDF-Anhang baut Mira keine Belegkarte. Alle Werte müssen klar aus dem PDF belegbar sein, sonst lässt Mira das Feld weg. Kein OCR in der App, keine Datenbank-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
 
-### 2026-11-29 – Alo 1.207: Eigene Mira-App-Entwürfe lokal nutzen (Vibe Code, Draft-PR offen)
+### 2026-11-29 – Alo 1.207: Eigene Mira-App-Entwürfe lokal nutzen (Vibe Code, gemerged am 29.11.2026, CI grün)
 
 Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat lässt sich jetzt direkt für den Ersteller installieren und nutzen, ohne den Weg über die Admin-Veröffentlichung. Persönliche Installationen bleiben lokal auf dem Gerät und nur für den Ersteller sichtbar.
 
@@ -371,7 +372,7 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Ehrliche Grenzen:** Persönliche Installationen sind an das Gerät gebunden (lokal gespeichert) und kein Ersatz für die admin-geprüfte Veröffentlichung; Live-Daten, eigene Formulare und nutzerdefinierter Code bleiben weiter ausgeschlossen. Keine Datenbank-, Schema-, Policy- oder Secret-Änderung. Kein Lovable-Publish.
 
 
-### 2026-11-29 – Alo 1.208: Mira schlägt geführte Touren vor (Vibe Code, Draft-PR offen)
+### 2026-11-29 – Alo 1.208: Mira schlägt geführte Touren vor (Vibe Code, gemerged am 29.11.2026, CI grün)
 
 - **Neue Datei:** `src/lib/mira-tutorials.ts` — `matchMiraTutorialQuestion` (erkennt „Zeig mir wie“-/Anleitungsfragen mit festen Stichworten und Umlaut-Normalisierung, findet höchstens eine echte Alo-Tour, sonst ehrlich null), `buildMiraTutorialReply` (nummerierte Schritte + ehrlicher Hinweis: Tour startet nur per Klick, jederzeit überspringbar), `MIRA_TUTORIAL_EVENT` (`alo-tutorial-start`), `formatMiraTourActivityLabel`.
 - **Geänderte Datei:** `src/lib/mira-action-cards.ts` — neuer, streng validierter Kartentyp `startTour` (nur `schemaVersion` 1 und nur echte Tour-Ids: main, mira, nexus, health, sports, football, games, marketplace, browser, settings); Systemanweisungen erweitert: Tour-Karte nur bei Anleitungswunsch, sonst keine Karte.
