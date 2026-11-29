@@ -13,8 +13,7 @@ import {
 import type { MiraMemoryNote } from "../src/lib/mira-memory.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..");
-const read = (relativePath: string) =>
-  readFileSync(resolve(repoRoot, relativePath), "utf8");
+const read = (relativePath: string) => readFileSync(resolve(repoRoot, relativePath), "utf8");
 
 function note(
   id: string,
@@ -95,12 +94,14 @@ test("merge dedupes by id and text, sorts newest first and caps at 40", () => {
     note("c", "Ich trinke Kaffee", "2026-11-28T08:00:00Z"),
   ];
   const { notes, pulled } = mergeMiraMemoryNotes(local, remote);
-  assert.deepEqual(notes.map((n) => n.id), ["b", "c"]);
+  assert.deepEqual(
+    notes.map((n) => n.id),
+    ["b", "c"],
+  );
   assert.equal(pulled, 2);
 
-  const many = Array.from(
-    { length: 60 },
-    (_, i) => note("n" + i, "Notiz " + i, "2026-01-01T00:00:00Z"),
+  const many = Array.from({ length: 60 }, (_, i) =>
+    note("n" + i, "Notiz " + i, "2026-01-01T00:00:00Z"),
   );
   assert.equal(mergeMiraMemoryNotes([], many).notes.length, 40);
   assert.equal(mergeMiraMemoryNotes([], []).pulled, 0);
