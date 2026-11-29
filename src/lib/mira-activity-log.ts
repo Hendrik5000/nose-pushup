@@ -13,14 +13,7 @@ export type MiraActivityEntry = {
 const ACTIVITY_KEY = "alo-mira-activity-v1";
 const ACTIVITY_MAX_ENTRIES = 200;
 const ACTIVITY_MAX_AGE_DAYS = 7;
-const KINDS = new Set<MiraActivityKind>([
-  "chat",
-  "entry",
-  "browser",
-  "pointer",
-  "tour",
-  "error",
-]);
+const KINDS = new Set<MiraActivityKind>(["chat", "entry", "browser", "pointer", "tour", "error"]);
 
 export const MIRA_ACTIVITY_KIND_LABELS: Record<MiraActivityKind, string> = {
   chat: "Anfrage",
