@@ -1,6 +1,7 @@
 /** Versionierte, streng validierte Aktionskarten, die Mira im Chat vorschlagen darf. */
 
 import { putAlo, type AloRecord } from "./alo-store";
+import { ALL_TUTORIALS } from "./tutorials";
 
 export const MIRA_ACTION_SCHEMA_VERSION = 1 as const;
 export const MIRA_ACTION_MAX_TEXT = 600;
@@ -26,13 +27,20 @@ export type MiraDocumentActionCard = {
   currency?: string;
 };
 
-export type MiraActionCard = MiraEntryActionCard | MiraDocumentActionCard;
+export type MiraTourActionCard = {
+  type: "startTour";
+  schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
+  tutorialId: string;
+};
+
+export type MiraActionCard = MiraEntryActionCard | MiraDocumentActionCard | MiraTourActionCard;
 
 /** Nur endliche, versionierte Formen; alles andere wird verworfen statt geraten. */
 export function validateMiraActionCard(value: unknown): MiraActionCard | null {
   if (!isRecord(value) || value.schemaVersion !== MIRA_ACTION_SCHEMA_VERSION) return null;
   if (value.type === "createAloEntry") return validateEntryCard(value);
   if (value.type === "saveDocument") return validateDocumentCard(value);
+  if (value.type === "startTour") return validateTourCard(value);
   return null;
 }
 
@@ -105,6 +113,18 @@ function validateDocumentCard(value: Record<string, unknown>): MiraDocumentActio
   return card;
 }
 
+function validateTourCard(value: Record<string, unknown>): MiraTourActionCard | null {
+  if (!hasExactKeys(value, ["type", "schemaVersion", "tutorialId"])) return null;
+  const tutorialId = safeText(value.tutorialId, 60);
+  if (!tutorialId) return null;
+  if (!ALL_TUTORIALS.some((tutorial) => tutorial.id === tutorialId)) return null;
+  return {
+    type: "startTour",
+    schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
+    tutorialId,
+  };
+}
+
 function safeAmount(value: unknown): number | null {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
   if (value <= 0 || value > 1_000_000) return null;
@@ -124,6 +144,9 @@ function safeCurrency(value: unknown): string | null {
  */
 export function saveMiraActionEntry(action: MiraActionCard, userId: string): AloRecord {
   if (!userId) throw new Error("Bitte zuerst anmelden.");
+  if (action.type === "startTour") {
+    throw new Error("Touren werden nicht gespeichert; sie starten nur per Klick im Chat.");
+  }
   if (action.kind === "document") {
     return putAlo(
       "capture",
@@ -182,9 +205,10 @@ export const MIRA_ACTION_INSTRUCTIONS = [
   "title maximal 80 Zeichen, text maximal 600 Zeichen. Inhalt ausschliesslich aus der Nutzereingabe oder dem aktuellen Chat; erfinde keine Aufgaben, Fristen oder Details.",
   'Dokumente und Belege (nur wenn der Chat einen PDF-Anhang enthaelt): Bei Erfassungswunsch nutze {"type":"saveDocument","schemaVersion":1,"kind":"document","title":"...","text":"...","documentName":"..."} plus optional "documentDate" (YYYY-MM-DD), "amount" (Zahl mit hoechstens zwei Nachkommastellen) und "currency" (drei Grossbuchstaben, z. B. EUR).',
   "Alle saveDocument-Werte stammen ausschliesslich aus dem PDF-Inhalt; fehlt ein Wert oder ist er unklar, lasse ihn weg und sage das im reply. Ohne PDF-Anhang keine saveDocument-Karte; amount nur zusammen mit currency.",
+  'Touren ("Zeig mir wie"): Wenn die Nutzereingabe fragt, wie etwas in Alo funktioniert oder eine Anleitung moechte, nutze {"type":"startTour","schemaVersion":1,"tutorialId":"<id>"} mit genau einer echten Tour-Id (main, mira, nexus, health, sports, football, games, marketplace, browser, settings). Passt keine Tour oder bist du unsicher, sende keine startTour-Karte und erklaere es im reply.',
   "Keine URLs, HTML, JavaScript oder ausfuehrbaren Inhalte. action und visual schliessen sich gegenseitig aus.",
   "Das Speichern passiert nur nach ausdruecklichem Klick des Nutzers auf der festen Alo-Karte; erwaehne im reply knapp, dass die Bestaetigungskarte bereitsteht.",
-  "Ohne ausdruecklichen Speicher-, Erinnerungs- oder Notizwunsch der Nutzereingabe kein action-Feld.",
+  "Ohne ausdruecklichen Speicher-, Erinnerungs-, Notiz- oder Anleitungswunsch der Nutzereingabe kein action-Feld.",
 ].join(" ");
 
 function safeDueDate(value: unknown): string | null {
