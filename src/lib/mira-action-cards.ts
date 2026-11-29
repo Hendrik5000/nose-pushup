@@ -33,10 +33,7 @@ export type MiraTourActionCard = {
   tutorialId: string;
 };
 
-export type MiraActionCard =
-  | MiraEntryActionCard
-  | MiraDocumentActionCard
-  | MiraTourActionCard;
+export type MiraActionCard = MiraEntryActionCard | MiraDocumentActionCard | MiraTourActionCard;
 
 /** Nur endliche, versionierte Formen; alles andere wird verworfen statt geraten. */
 export function validateMiraActionCard(value: unknown): MiraActionCard | null {
