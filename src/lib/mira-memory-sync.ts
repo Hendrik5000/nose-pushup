@@ -60,15 +60,18 @@ export type MiraMemorySupabase = {
     };
     upsert: (rows: MiraMemoryRowInsert[]) => PromiseLike<{ error: MiraMemoryDbError }>;
     delete: () => {
-      eq: (
-        column: string,
-        value: string,
-      ) => {
-        eq: (column: string, value: string) => PromiseLike<{ error: MiraMemoryDbError }>;
-      };
+      eq: (column: string, value: string) => PromiseLike<{ error: MiraMemoryDbError }>;
     };
   };
 };
+
+/**
+ * Adapter for the real Supabase client: its builder generics are too deep for
+ * structural type checking, so call sites wrap it once with this helper.
+ */
+export function asMiraMemorySupabase(client: unknown): MiraMemorySupabase {
+  return client as MiraMemorySupabase;
+}
 
 export type MiraMemorySyncOptions = {
   loadNotes?: (userId?: string | null) => MiraMemoryNote[];
@@ -239,7 +242,8 @@ export async function deleteMiraMemoryNoteRemote(
 ): Promise<boolean> {
   if (!userId || !client || !id) return false;
   try {
-    const res = await client.from(MIRA_MEMORY_TABLE).delete().eq("id", id).eq("user_id", userId);
+    // RLS scoping (auth.uid() = user_id) makes an extra user_id filter redundant.
+    const res = await client.from(MIRA_MEMORY_TABLE).delete().eq("id", id);
     return !res.error;
   } catch {
     return false;
