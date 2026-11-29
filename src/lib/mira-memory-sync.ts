@@ -132,7 +132,9 @@ export async function syncMiraMemoryNotes(
   }
   if (pullError) {
     if (isMissingRelationError(pullError)) {
-      return localOnly("Cloud-Tabelle fehlt noch (Migration nicht angewendet).");
+      return localOnly(
+        "Cloud-Tabelle fehlt noch (Migration nicht angewendet).",
+      );
     }
     return {
       status: "error",
