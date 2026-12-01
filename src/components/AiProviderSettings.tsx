@@ -124,6 +124,7 @@ export function AiProviderSettings({
                 onChange={(event) => update(provider.id, { model: event.target.value })}
                 disabled={!canUseProvider}
                 readOnly={canUseProvider}
+                aria-label="Modell-Name"
                 placeholder="Modell"
                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
               />

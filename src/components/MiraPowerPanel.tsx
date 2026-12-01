@@ -438,6 +438,7 @@ export function MiraPowerPanel({
               <input
                 value={memQuery}
                 onChange={(e) => setMemQuery(e.target.value)}
+                aria-label="Notizen durchsuchen"
                 placeholder="Notizen durchsuchen…"
                 className="min-w-[8rem] flex-1 rounded-lg border border-border bg-background px-2 py-1 text-[11px]"
               />
