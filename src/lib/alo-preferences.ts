@@ -28,7 +28,9 @@ export function normalizeA11yPrefs(raw: unknown): A11yPrefs {
   if (typeof raw !== "object" || raw === null) return { ...DEFAULT_A11Y_PREFS };
   const candidate = raw as Partial<A11yPrefs>;
   const textScale =
-    candidate.textScale === "gross" || candidate.textScale === "xxl" ? candidate.textScale : "standard";
+    candidate.textScale === "gross" || candidate.textScale === "xxl"
+      ? candidate.textScale
+      : "standard";
   const motion = candidate.motion === "reduced" ? "reduced" : "system";
   return { textScale, motion };
 }
@@ -39,6 +41,15 @@ export function a11yDataAttributes(prefs: A11yPrefs): Record<string, string> {
   if (prefs.textScale !== "standard") attrs["data-alo-text-scale"] = prefs.textScale;
   if (prefs.motion === "reduced") attrs["data-alo-motion"] = "reduced";
   return attrs;
+}
+
+/** Wendet die data-Attribute auf <html> an (Boot in __root + Live-Änderung im Panel). */
+export function applyA11yPrefsToDocument(prefs: A11yPrefs, doc: Document): void {
+  const attrs = a11yDataAttributes(prefs);
+  for (const name of ["data-alo-text-scale", "data-alo-motion"]) {
+    if (attrs[name]) doc.documentElement.setAttribute(name, attrs[name]);
+    else doc.documentElement.removeAttribute(name);
+  }
 }
 
 // ——— Nutzungsstatistik (Alo 1.228) ———
@@ -97,7 +108,11 @@ export function normalizeUsageStore(raw: unknown): UsageStore {
   return store;
 }
 
-export function trackAppOpen(store: UsageStore, key: TrackedApp, now: Date = new Date()): UsageStore {
+export function trackAppOpen(
+  store: UsageStore,
+  key: TrackedApp,
+  now: Date = new Date(),
+): UsageStore {
   return {
     opens: { ...store.opens, [key]: (store.opens[key] ?? 0) + 1 },
     firstOpenedAt: store.firstOpenedAt[key]
@@ -123,6 +138,33 @@ export const APP_LABELS: Record<TrackedApp, string> = {
   programs: "Programme",
   clubs: "Clubs",
 };
+
+/** Route-Zuordnung für die ehrliche Öffnungs-Zählung (Alo 1.228). */
+const PATH_PREFIXES: readonly (readonly [TrackedApp, string])[] = [
+  ["health", "/health"],
+  ["workout", "/workout"],
+  ["workout", "/training"],
+  ["coach", "/coach"],
+  ["nexus", "/chat"],
+  ["mira", "/ai"],
+  ["marketplace", "/marketplace"],
+  ["games", "/games"],
+  ["browser", "/browser"],
+  ["sports", "/sports"],
+  ["football", "/football"],
+  ["settings", "/settings"],
+  ["postfach", "/postfach"],
+  ["exercises", "/exercises"],
+  ["programs", "/programs"],
+  ["clubs", "/clubs"],
+];
+
+export function trackedAppForPath(pathname: string): TrackedApp | null {
+  for (const [app, prefix] of PATH_PREFIXES) {
+    if (pathname === prefix || pathname.startsWith(prefix + "/")) return app;
+  }
+  return null;
+}
 
 /** Top-n Apps nach Öffnungen; nur echte Zählungen, keine Erfundene. */
 export function topApps(store: UsageStore, limit = 5): { key: TrackedApp; opens: number }[] {

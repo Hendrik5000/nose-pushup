@@ -27,7 +27,13 @@ export function normalizeMarketplaceExtras(raw: unknown): MarketplaceExtrasStore
   }
   if (typeof candidate.openCounts === "object" && candidate.openCounts !== null) {
     for (const [id, n] of Object.entries(candidate.openCounts)) {
-      if (typeof id === "string" && id.length > 0 && typeof n === "number" && Number.isInteger(n) && n >= 0) {
+      if (
+        typeof id === "string" &&
+        id.length > 0 &&
+        typeof n === "number" &&
+        Number.isInteger(n) &&
+        n >= 0
+      ) {
         store.openCounts[id] = Math.min(1_000_000, n);
       }
     }
@@ -35,7 +41,10 @@ export function normalizeMarketplaceExtras(raw: unknown): MarketplaceExtrasStore
   return store;
 }
 
-export function toggleWatchlist(store: MarketplaceExtrasStore, appId: string): MarketplaceExtrasStore | string {
+export function toggleWatchlist(
+  store: MarketplaceExtrasStore,
+  appId: string,
+): MarketplaceExtrasStore | string {
   if (store.watchlist.includes(appId)) {
     return { ...store, watchlist: store.watchlist.filter((id) => id !== appId) };
   }
@@ -87,7 +96,13 @@ export function normalizeGameExtras(raw: unknown): GameExtrasStore {
   }
   if (typeof candidate.sessionCounts === "object" && candidate.sessionCounts !== null) {
     for (const [id, n] of Object.entries(candidate.sessionCounts)) {
-      if (typeof id === "string" && id.length > 0 && typeof n === "number" && Number.isInteger(n) && n >= 0) {
+      if (
+        typeof id === "string" &&
+        id.length > 0 &&
+        typeof n === "number" &&
+        Number.isInteger(n) &&
+        n >= 0
+      ) {
         store.sessionCounts[id] = Math.min(1_000_000, n);
       }
     }
@@ -96,7 +111,11 @@ export function normalizeGameExtras(raw: unknown): GameExtrasStore {
 }
 
 /** Session-Start: zählt eine Session und setzt den letzten Spielzeitpunkt. */
-export function startGameSession(store: GameExtrasStore, gameId: string, now: Date = new Date()): GameExtrasStore {
+export function startGameSession(
+  store: GameExtrasStore,
+  gameId: string,
+  now: Date = new Date(),
+): GameExtrasStore {
   return {
     lastPlayed: { ...store.lastPlayed, [gameId]: now.toISOString() },
     sessionCounts: { ...store.sessionCounts, [gameId]: (store.sessionCounts[gameId] ?? 0) + 1 },
@@ -109,7 +128,11 @@ const GAME_LABELS: Record<string, string> = {
   "neon-starfighter": "Neon Starfighter",
 };
 
-export function formatLastPlayed(store: GameExtrasStore, gameId: string, now: Date = new Date()): string | null {
+export function formatLastPlayed(
+  store: GameExtrasStore,
+  gameId: string,
+  now: Date = new Date(),
+): string | null {
   const iso = store.lastPlayed[gameId];
   if (!iso) return null;
   const played = new Date(iso);

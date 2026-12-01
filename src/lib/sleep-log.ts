@@ -37,7 +37,7 @@ export function setSleepLogEntry(
   store: LogStore,
   date: string,
   hours: number | null,
-  quality: 1 | 2 | 3 | 4 | 5 | null
+  quality: 1 | 2 | 3 | 4 | 5 | null,
 ): LogStore {
   const next: LogStore = { ...store };
   const existing = next[date];
@@ -64,10 +64,16 @@ export const QUALITY_LABELS: Record<1 | 2 | 3 | 4 | 5, string> = {
 };
 
 export function formatSleepEntryLine(entry: SleepLogEntry | null): string | null {
-  if (!entry || entry.hours === null && entry.quality === null) return null;
-  if (entry.hours === null) return `Schlafqualität: ${QUALITY_LABELS[entry.quality as 1 | 2 | 3 | 4 | 5]}`;
+  if (!entry || (entry.hours === null && entry.quality === null)) return null;
+  if (entry.hours === null)
+    return `Schlafqualität: ${QUALITY_LABELS[entry.quality as 1 | 2 | 3 | 4 | 5]}`;
   const diff = Math.round((entry.hours - SLEEP_GOAL_HOURS) * 4) / 4;
-  const diffText = diff === 0 ? "genau am Ziel" : diff > 0 ? `${diff} h über Ziel` : `${Math.abs(diff)} h unter Ziel`;
+  const diffText =
+    diff === 0
+      ? "genau am Ziel"
+      : diff > 0
+        ? `${diff} h über Ziel`
+        : `${Math.abs(diff)} h unter Ziel`;
   const qualityText = entry.quality ? ` · ${QUALITY_LABELS[entry.quality]}` : "";
   return `${entry.hours} h · ${diffText}${qualityText}`;
 }
@@ -94,7 +100,7 @@ export function buildWeeklyReview(
   sleepStore: LogStore,
   waterByDay: Record<string, number>,
   moodByDay: Record<string, number | null>,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): WeeklyReview {
   const sleep: number[] = [];
   const moods: number[] = [];
@@ -107,7 +113,8 @@ export function buildWeeklyReview(
     waterTotalMl += waterByDay[key] ?? 0;
     const mood = moodByDay[key];
     if (typeof mood === "number") moods.push(mood);
-    if ((s && s.hours !== null) || (waterByDay[key] ?? 0) > 0 || typeof mood === "number") days += 1;
+    if ((s && s.hours !== null) || (waterByDay[key] ?? 0) > 0 || typeof mood === "number")
+      days += 1;
   }
   return {
     sleepDays: sleep.length,
@@ -125,17 +132,17 @@ export function formatWeeklyReviewLines(review: WeeklyReview): string[] {
   lines.push(
     review.sleepAverage !== null
       ? `Schlaf: im Schnitt ${review.sleepAverage} h (Ziel ${SLEEP_GOAL_HOURS} h).`
-      : "Schlaf: keine manuellen Einträge."
+      : "Schlaf: keine manuellen Einträge.",
   );
   lines.push(
     review.waterTotalMl > 0
       ? `Wasser: ${(review.waterTotalMl / 1000).toFixed(1).replace(".", ",")} l gesamt.`
-      : "Wasser: keine Einträge."
+      : "Wasser: keine Einträge.",
   );
   lines.push(
     review.moodAverage !== null
       ? `Stimmung: im Schnitt ${review.moodAverage} / 5.`
-      : "Stimmung: keine Einträge."
+      : "Stimmung: keine Einträge.",
   );
   if (review.missingDays > 0) {
     lines.push(`${review.missingDays} Tage ohne Eintrag — es wird nichts geschätzt.`);

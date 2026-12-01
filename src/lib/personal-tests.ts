@@ -23,7 +23,7 @@ export function setWeightGoal(
   targetKg: number,
   direction: "down" | "up",
   startKg: number | null,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): WeightGoal | string {
   const target = clampKg(targetKg);
   if (target === null) return "Ungültiges Zielgewicht";
@@ -43,13 +43,12 @@ export function clearWeightGoal(): null {
  */
 export function weightGoalProgress(
   goal: WeightGoal,
-  latestKg: number
+  latestKg: number,
 ): { doneKg: number | null; remainingKg: number; reached: boolean } | string {
   const latest = clampKg(latestKg);
   if (latest === null) return "Ungültiges Gewicht";
   const remainingKg = Math.round(Math.abs(latest - goal.targetKg) * 10) / 10;
-  const reached =
-    goal.direction === "down" ? latest <= goal.targetKg : latest >= goal.targetKg;
+  const reached = goal.direction === "down" ? latest <= goal.targetKg : latest >= goal.targetKg;
   let doneKg: number | null = null;
   if (goal.startKg !== null) {
     const total = Math.abs(goal.startKg - goal.targetKg);
@@ -91,7 +90,7 @@ export function addRepTest(
   date: string,
   maxReps: number,
   note: string,
-  id: string
+  id: string,
 ): RepTest[] | string {
   const reps = clampMaxReps(maxReps);
   if (reps === null) return "Ungültige Wiederholungszahl";

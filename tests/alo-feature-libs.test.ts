@@ -92,7 +92,7 @@ test("Wochenrueckblick: fehlende Tage bleiben fehlend, nichts wird erfunden", ()
     sleep,
     { "2026-11-30": 500, "2026-12-01": 250 },
     { "2026-12-01": 4 },
-    now
+    now,
   );
   assert.equal(review.missingDays, 5);
   assert.equal(review.sleepAverage, 8);
@@ -123,7 +123,10 @@ test("Gewohnheiten: anlegen, Duplikat ablehnen, Haken und Streak", () => {
   store = toggleHabitDay(store, h0, "2026-11-30", now);
   store = toggleHabitDay(store, h0, "2026-12-01", now);
   assert.equal(habitStreak(store.checks[h0], now), 3);
-  assert.equal(formatHabitLine(store.habits[0], store, now), "Vitamin D: heute erledigt · Streak 3");
+  assert.equal(
+    formatHabitLine(store.habits[0], store, now),
+    "Vitamin D: heute erledigt · Streak 3",
+  );
 
   store = toggleHabitDay(store, h0, "2026-12-01", now);
   assert.equal(habitStreak(store.checks[h0], now), 2);
@@ -161,7 +164,10 @@ test("Gewichtsziel: setzen, Fortschritt ehrlich ohne Startwert", () => {
   const goalUp = setWeightGoal(null, 70, "up", 65, now);
   assert.ok(typeof goalUp !== "string");
   assert.ok(weightGoalProgress(goalUp, 70).reached);
-  assert.equal(setWeightGoal(null, 80, "down", 80, now), "Ausgangs- und Zielgewicht sind identisch");
+  assert.equal(
+    setWeightGoal(null, 80, "down", 80, now),
+    "Ausgangs- und Zielgewicht sind identisch",
+  );
 });
 
 // ——— Push-Up-Tests (Alo 1.217) ———
@@ -181,7 +187,10 @@ test("Push-Up-Tests: Protokoll, Bestwert und ehrlicher Delta-Vergleich", () => {
   assert.equal(p.deltaLatestVsBest, -2);
   assert.ok(formatRepTestLine(list)?.includes("Bestwert: 35"));
 
-  assert.equal(addRepTest(list, "2026-12-01", 40, "", "t4"), "Für dieses Datum gibt es schon einen Test");
+  assert.equal(
+    addRepTest(list, "2026-12-01", 40, "", "t4"),
+    "Für dieses Datum gibt es schon einen Test",
+  );
   assert.equal(addRepTest(list, "2026-12-20", 0, "", "t5"), "Ungültige Wiederholungszahl");
 });
 
@@ -194,7 +203,10 @@ test("Browser: Lesezeichen und Leseliste validieren URLs und Deduplizieren", () 
   assert.ok(typeof b1 !== "string");
   store = b1;
   assert.equal(isBookmarked(store, "https://alo-web.lovable.app"), true);
-  assert.equal(addBookmark(store, "https://alo-web.lovable.app", "Alo", "b2", now), "Bereits gespeichert");
+  assert.equal(
+    addBookmark(store, "https://alo-web.lovable.app", "Alo", "b2", now),
+    "Bereits gespeichert",
+  );
   assert.equal(addBookmark(store, "javascript:alert(1)", "x", "b3", now), "Ungültige URL");
 
   const r1 = addToReadingList(store, "https://example.com/artikel", "Artikel", "r1", now);
@@ -244,7 +256,11 @@ test("Games: Zuletzt gespielt und Session-Zähler", () => {
   assert.equal(formatSessionCount(store, "chess"), "2 Sessions");
   assert.equal(formatLastPlayed(store, "chess", now), "Schach: heute gespielt");
   assert.equal(formatLastPlayed(store, "grid-defense", now), null);
-  const yesterday = startGameSession({ lastPlayed: {}, sessionCounts: {} }, "chess", new Date(2026, 10, 30, 10));
+  const yesterday = startGameSession(
+    { lastPlayed: {}, sessionCounts: {} },
+    "chess",
+    new Date(2026, 10, 30, 10),
+  );
   assert.equal(formatLastPlayed(yesterday, "chess", now), "Schach: gestern gespielt");
 });
 
@@ -252,10 +268,13 @@ test("Games: Zuletzt gespielt und Session-Zähler", () => {
 
 test("A11y: Daten-Attribute nur bei Abweichung vom Standard", () => {
   assert.deepEqual(a11yDataAttributes(normalizeA11yPrefs(undefined)), {});
-  assert.deepEqual(a11yDataAttributes(normalizeA11yPrefs({ textScale: "xxl", motion: "reduced" })), {
-    "data-alo-text-scale": "xxl",
-    "data-alo-motion": "reduced",
-  });
+  assert.deepEqual(
+    a11yDataAttributes(normalizeA11yPrefs({ textScale: "xxl", motion: "reduced" })),
+    {
+      "data-alo-text-scale": "xxl",
+      "data-alo-motion": "reduced",
+    },
+  );
   assert.deepEqual(normalizeA11yPrefs({ textScale: "bogus", motion: "bogus" }), {
     textScale: "standard",
     motion: "system",
@@ -291,7 +310,10 @@ test("Fokus-Modus: 25 Minuten, Restzeit, Ablauf", () => {
 test("Markdown-Export: nur echte Bereiche, leere ehrlich benannt", () => {
   const md = buildMarkdownExport({
     notes: [{ date: "2026-12-01", text: "Gutes Tempo *gehalten*", exerciseId: "pushups" }],
-    habits: { habits: [{ id: "h1", name: "Vitamin D", createdAt: "" }], checks: { h1: ["2026-12-01"] } },
+    habits: {
+      habits: [{ id: "h1", name: "Vitamin D", createdAt: "" }],
+      checks: { h1: ["2026-12-01"] },
+    },
     sleepLog: { "2026-12-01": { date: "2026-12-01", hours: 7.5, quality: 4 } },
     repTests: [{ id: "t1", date: "2026-11-01", maxReps: 30, note: "" }],
     now: new Date(2026, 11, 1, 12),

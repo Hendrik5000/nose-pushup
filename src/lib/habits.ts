@@ -59,7 +59,11 @@ export function normalizeHabitStore(raw: unknown): HabitStore {
   return store;
 }
 
-export function addHabit(store: HabitStore, name: string, now: Date = new Date()): HabitStore | string {
+export function addHabit(
+  store: HabitStore,
+  name: string,
+  now: Date = new Date(),
+): HabitStore | string {
   const trimmed = name.trim().slice(0, MAX_HABIT_NAME);
   if (trimmed.length === 0) return "Name fehlt";
   if (store.habits.length >= MAX_HABITS) return `Maximal ${MAX_HABITS} Gewohnheiten`;
@@ -86,7 +90,7 @@ export function toggleHabitDay(
   store: HabitStore,
   id: string,
   dateKey: string,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): HabitStore {
   const dates = new Set(store.checks[id] ?? []);
   if (dates.has(dateKey)) dates.delete(dateKey);
@@ -118,7 +122,7 @@ export function formatHabitLine(habit: Habit, store: HabitStore, now: Date = new
 export function habitHeatmap(
   dates: readonly string[],
   weeks: number,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): { dateKey: string; done: boolean }[] {
   const set = new Set(dates);
   const out: { dateKey: string; done: boolean }[] = [];

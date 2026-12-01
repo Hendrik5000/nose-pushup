@@ -1,9 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  getMood,
-  getWaterMl,
-  getWorkoutNotes,
-} from "@/lib/extra-features";
+import { getMood, getWaterMl, getWorkoutNotes } from "@/lib/extra-features";
 import { readLocal, writeLocal, removeLocal } from "@/lib/local-store";
 import {
   buildWeeklyReview,
@@ -62,11 +58,15 @@ function download(filename: string, content: string, mime = "text/markdown") {
 export function PersonalExtrasPanel() {
   const [today, setToday] = useState(() => todayKey());
   const [sleepLog, setSleepLog] = useState<LogStore>(() => readLocal<LogStore>(SLEEP_KEY, {}));
-  const [habits, setHabits] = useState<HabitStore>(() => normalizeHabitStore(readLocal(HABITS_KEY, {})));
-  const [weightGoal, setWeightGoalState] = useState<WeightGoal | null>(() =>
-    readLocal<WeightGoal | null>(WEIGHT_GOAL_KEY, null)
+  const [habits, setHabits] = useState<HabitStore>(() =>
+    normalizeHabitStore(readLocal(HABITS_KEY, {})),
   );
-  const [repTests, setRepTests] = useState<RepTest[]>(() => readLocal<RepTest[]>(REP_TESTS_KEY, []));
+  const [weightGoal, setWeightGoalState] = useState<WeightGoal | null>(() =>
+    readLocal<WeightGoal | null>(WEIGHT_GOAL_KEY, null),
+  );
+  const [repTests, setRepTests] = useState<RepTest[]>(() =>
+    readLocal<RepTest[]>(REP_TESTS_KEY, []),
+  );
   const [habitName, setHabitName] = useState("");
   const [weightInput, setWeightInput] = useState("");
   const [startInput, setStartInput] = useState("");
@@ -105,7 +105,7 @@ export function PersonalExtrasPanel() {
 
   const weekly = useMemo(
     () => buildWeeklyReview(sleepLog, waterByDay, moodByDay),
-    [sleepLog, waterByDay, moodByDay]
+    [sleepLog, waterByDay, moodByDay],
   );
   const weeklyLines = formatWeeklyReviewLines(weekly);
 
@@ -122,7 +122,12 @@ export function PersonalExtrasPanel() {
   };
   const onSetQuality = (quality: 1 | 2 | 3 | 4 | 5) => {
     persistSleep(
-      setSleepLogEntry(sleepLog, today, todayEntry?.hours ?? null, quality === todayEntry?.quality ? null : quality)
+      setSleepLogEntry(
+        sleepLog,
+        today,
+        todayEntry?.hours ?? null,
+        quality === todayEntry?.quality ? null : quality,
+      ),
     );
   };
 
@@ -176,7 +181,7 @@ export function PersonalExtrasPanel() {
   const onExportMarkdown = () => {
     const md = buildMarkdownExport({
       notes: getWorkoutNotes().map((n) => ({
-        date: n.createdAt.slice(0, 10),
+        date: (n.updatedAt ?? n.ts).slice(0, 10),
         text: n.text,
         exerciseId: n.exerciseId,
       })),
@@ -193,15 +198,22 @@ export function PersonalExtrasPanel() {
       aria-label="Persönliches Log"
       className="mt-4 rounded-3xl border border-border bg-card/60 p-4"
     >
-      <h3 className="text-sm font-semibold text-foreground">Persönliches Log (lokal auf diesem Gerät)</h3>
+      <h3 className="text-sm font-semibold text-foreground">
+        Persönliches Log (lokal auf diesem Gerät)
+      </h3>
       <p className="mt-1 text-xs text-muted-foreground">
-        Diese Angaben bleiben auf dem Gerät gespeichert und werden nicht synchronisiert. Es wird nichts geschätzt.
+        Diese Angaben bleiben auf dem Gerät gespeichert und werden nicht synchronisiert. Es wird
+        nichts geschätzt.
       </p>
 
       {/* Alo 1.212 — Schlaf-Log */}
       <div className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Schlaf heute</p>
-        <p className="mt-1 text-sm text-foreground">{sleepLine ?? "Noch kein Eintrag für heute."}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          Schlaf heute
+        </p>
+        <p className="mt-1 text-sm text-foreground">
+          {sleepLine ?? "Noch kein Eintrag für heute."}
+        </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {[-1, 0, 1].map((delta) => {
             const base = todayEntry?.hours ?? 8;
@@ -323,7 +335,9 @@ export function PersonalExtrasPanel() {
 
       {/* Alo 1.216 — Gewichtsziel */}
       <div className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Gewichtsziel</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          Gewichtsziel
+        </p>
         {weightGoal ? (
           <div className="mt-1">
             <p className="text-sm text-foreground">
@@ -378,7 +392,9 @@ export function PersonalExtrasPanel() {
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
           Push-Up-Test-Protokoll
         </p>
-        <p className="mt-1 text-sm text-foreground">{repTestLine ?? "Noch kein Test eingetragen."}</p>
+        <p className="mt-1 text-sm text-foreground">
+          {repTestLine ?? "Noch kein Test eingetragen."}
+        </p>
         {repTests.length > 0 && (
           <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
             {[...repTests]
@@ -434,7 +450,9 @@ export function PersonalExtrasPanel() {
 
       {/* Alo 1.231 — Markdown-Export */}
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
-        <p className="text-xs text-muted-foreground">Alle lokalen Daten als Markdown-Datei exportieren.</p>
+        <p className="text-xs text-muted-foreground">
+          Alle lokalen Daten als Markdown-Datei exportieren.
+        </p>
         <button
           type="button"
           aria-label="Lokale Daten als Markdown exportieren"

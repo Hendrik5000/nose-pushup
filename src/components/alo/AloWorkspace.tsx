@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Search, Layers, Plus, CalendarDays, ShieldCheck, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { FocusModeCard } from "@/components/alo/FocusModeCard";
 import {
   ALO_EVENT,
   ALO_REMOTE_EVENT,
@@ -417,6 +418,7 @@ function Today({
       <button className="alo-btn-primary w-full" onClick={onCapture}>
         Etwas festhalten
       </button>
+      <FocusModeCard />
       <details ref={taskDetails} className="alo-secondary-details">
         <summary>Aufgaben & Erinnerungen verwalten</summary>
         <section className="alo-card space-y-3">

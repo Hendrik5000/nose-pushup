@@ -8,6 +8,15 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Home, Maximize2, Menu, Minimize2, X } from "lucide-react";
 import { z } from "zod";
+import {
+  emptyGameExtras,
+  formatLastPlayed,
+  formatSessionCount,
+  normalizeGameExtras,
+  startGameSession,
+  type GameExtrasStore,
+} from "@/lib/extras-stores";
+import { readLocal, writeLocal } from "@/lib/local-store";
 
 const searchSchema = z.object({ game: z.enum(PRIVATE_GAME_IDS).optional() });
 type GameLoadState =
@@ -58,6 +67,19 @@ function GamesHub() {
     isCurrentPrivateGameDocument(currentLoad, user.id, selectedGame, accessState)
       ? currentLoad.document
       : null;
+
+  // Alo 1.222 + 1.223: Zuletzt gespielt + Session-Zähler (gerätelokal,
+  // gezählt nur beim echten Ladeerfolg des Spiels).
+  const [gameExtras, setGameExtras] = useState<GameExtrasStore>(() =>
+    normalizeGameExtras(readLocal("game-extras", emptyGameExtras())),
+  );
+  useEffect(() => {
+    if (!selectedGame || !currentDocument) return;
+    const current = normalizeGameExtras(readLocal("game-extras", emptyGameExtras()));
+    const next = startGameSession(current, selectedGame);
+    writeLocal("game-extras", next);
+    setGameExtras(next);
+  }, [selectedGame, currentDocument]);
   const loadFailed = currentLoad?.status === "failed";
   useEffect(() => {
     const syncFullscreen = () => {
@@ -261,6 +283,17 @@ function GamesHub() {
                 >
                   <span className="block text-sm font-semibold">{entry.title}</span>
                   <span className="mt-0.5 block text-xs text-slate-400">{entry.description}</span>
+                  {(formatLastPlayed(gameExtras, entry.game) ||
+                    formatSessionCount(gameExtras, entry.game)) && (
+                    <span className="mt-1 block text-[11px] text-cyan-300/80">
+                      {[
+                        formatLastPlayed(gameExtras, entry.game),
+                        formatSessionCount(gameExtras, entry.game),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  )}
                 </Link>
               ))}
             </nav>

@@ -33,6 +33,7 @@ import { MenuAccentPicker } from "@/components/settings/MenuAccentPicker";
 import { SettingsCategoryRow } from "@/components/settings/SettingsCategoryRow";
 import { Input } from "@/components/ui/input";
 import { SettingsActionsSidebar } from "@/components/settings/SettingsActionsSidebar";
+import { LocalDataPanel } from "@/components/settings/LocalDataPanel";
 import {
   ALL_TUTORIALS,
   getTutorial,
@@ -1004,6 +1005,8 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
           )}
         </SettingsBlock>
       );
+    case "alo-lokal":
+      return <LocalDataPanel />;
     case "support":
       return (
         <>

@@ -18,7 +18,7 @@ export type MarkdownExportInput = {
 };
 
 function mdEscape(text: string): string {
-  return text.replace(/([\\`*_\[\]])/g, "\\$1");
+  return text.replace(/([\\`*_[\]])/g, "\\$1");
 }
 
 export function buildMarkdownExport(input: MarkdownExportInput): string {

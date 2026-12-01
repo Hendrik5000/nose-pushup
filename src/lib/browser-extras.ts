@@ -58,7 +58,11 @@ export function normalizeBrowserExtras(raw: unknown): BrowserExtrasStore {
   return store;
 }
 
-function upsert(list: BrowserItem[], item: Omit<BrowserItem, "addedAt">, now: Date): BrowserItem[] | string {
+function upsert(
+  list: BrowserItem[],
+  item: Omit<BrowserItem, "addedAt">,
+  now: Date,
+): BrowserItem[] | string {
   if (!isValidHttpUrl(item.url)) return "Ungültige URL";
   if (list.some((b) => b.url === item.url)) return "Bereits gespeichert";
   if (list.length >= MAX_BROWSER_ITEMS) return `Maximal ${MAX_BROWSER_ITEMS} Einträge`;
@@ -74,24 +78,44 @@ function upsert(list: BrowserItem[], item: Omit<BrowserItem, "addedAt">, now: Da
   return next;
 }
 
-export function addBookmark(store: BrowserExtrasStore, url: string, title: string, id: string, now: Date = new Date()): BrowserExtrasStore | string {
+export function addBookmark(
+  store: BrowserExtrasStore,
+  url: string,
+  title: string,
+  id: string,
+  now: Date = new Date(),
+): BrowserExtrasStore | string {
   const next = upsert(store.bookmarks, { id, url, title }, now);
   if (typeof next === "string") return next;
   return { ...store, bookmarks: next };
 }
 
-export function addToReadingList(store: BrowserExtrasStore, url: string, title: string, id: string, now: Date = new Date()): BrowserExtrasStore | string {
+export function addToReadingList(
+  store: BrowserExtrasStore,
+  url: string,
+  title: string,
+  id: string,
+  now: Date = new Date(),
+): BrowserExtrasStore | string {
   const next = upsert(store.readingList, { id, url, title }, now);
   if (typeof next === "string") return next;
   return { ...store, readingList: next };
 }
 
 export function removeBookmark(store: BrowserExtrasStore, id: string): BrowserExtrasStore {
-  return { ...store, bookmarks: store.bookmarks.filter((b) => b.id !== id), readingList: store.readingList };
+  return {
+    ...store,
+    bookmarks: store.bookmarks.filter((b) => b.id !== id),
+    readingList: store.readingList,
+  };
 }
 
 export function removeReadingItem(store: BrowserExtrasStore, id: string): BrowserExtrasStore {
-  return { ...store, bookmarks: store.bookmarks, readingList: store.readingList.filter((b) => b.id !== id) };
+  return {
+    ...store,
+    bookmarks: store.bookmarks,
+    readingList: store.readingList.filter((b) => b.id !== id),
+  };
 }
 
 export function isBookmarked(store: BrowserExtrasStore, url: string): boolean {

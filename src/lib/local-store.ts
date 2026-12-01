@@ -3,8 +3,8 @@
  *
  * Alle Werte bleiben bewusst auf dem Gerät (localStorage) und werden nicht in
  * die Cloud synchronisiert - ehrlich dokumentiert in jedem Feature.
- * Jeder Key trägt das Prefix "alo-local:", damit der Datenexport (Alo 1.229)
- * und der Import (Alo 1.230) ausschließlich Alo-Eigenheiten erfassen.
+ * Jeder Key trägt das Prefix "alo-local:", damit der Datenexport (Alo 1.224)
+ * und der Import (Alo 1.225) ausschließlich Alo-Eigenheiten erfassen.
  */
 
 const PREFIX = "alo-local:";
@@ -37,7 +37,11 @@ export function safeStorage(): StorageLike | null {
   }
 }
 
-export function readLocal<T>(key: string, fallback: T, storage: StorageLike | null = safeStorage()): T {
+export function readLocal<T>(
+  key: string,
+  fallback: T,
+  storage: StorageLike | null = safeStorage(),
+): T {
   if (!storage) return fallback;
   try {
     const raw = storage.getItem(PREFIX + key);
@@ -48,7 +52,11 @@ export function readLocal<T>(key: string, fallback: T, storage: StorageLike | nu
   }
 }
 
-export function writeLocal<T>(key: string, value: T, storage: StorageLike | null = safeStorage()): boolean {
+export function writeLocal<T>(
+  key: string,
+  value: T,
+  storage: StorageLike | null = safeStorage(),
+): boolean {
   if (!storage) return false;
   try {
     storage.setItem(PREFIX + key, JSON.stringify(value));
@@ -67,7 +75,7 @@ export function removeLocal(key: string, storage: StorageLike | null = safeStora
   }
 }
 
-/** Alle Alo-local-Daten als Export-Objekt (Alo 1.229). */
+/** Alle Alo-local-Daten als Export-Objekt (Alo 1.224). */
 export function exportLocalData(storage: StorageLike | null = safeStorage()): {
   exportedAt: string;
   entries: Record<string, unknown>;
@@ -84,12 +92,12 @@ export function exportLocalData(storage: StorageLike | null = safeStorage()): {
 }
 
 /**
- * Import (Alo 1.230): validiert die Struktur und schreibt nur Objekte mit
+ * Import (Alo 1.225): validiert die Struktur und schreibt nur Objekte mit
  * dem alo-local:-Prefix. Gibt die Anzahl übernommener Keys zurück.
  */
 export function importLocalData(
   payload: unknown,
-  storage: StorageLike | null = safeStorage()
+  storage: StorageLike | null = safeStorage(),
 ): { imported: number; error: string | null } {
   if (!storage) return { imported: 0, error: "Lokaler Speicher nicht verfügbar." };
   if (typeof payload !== "object" || payload === null) {
