@@ -226,6 +226,7 @@ export function HealthConnectPanel() {
             <input
               type="number"
               inputMode="numeric"
+              aria-label="Schritte"
               placeholder="Schritte"
               value={steps}
               onChange={(e) => setSteps(e.target.value)}
@@ -234,6 +235,7 @@ export function HealthConnectPanel() {
             <input
               type="number"
               inputMode="numeric"
+              aria-label="Kalorien (kcal)"
               placeholder="kcal"
               value={kcal}
               onChange={(e) => setKcal(e.target.value)}
@@ -242,6 +244,7 @@ export function HealthConnectPanel() {
             <input
               type="number"
               inputMode="decimal"
+              aria-label="Schlaf in Stunden"
               placeholder="Schlaf h"
               value={sleepH}
               onChange={(e) => setSleepH(e.target.value)}

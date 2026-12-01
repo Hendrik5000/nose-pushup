@@ -973,6 +973,7 @@ export default function AloBrowser() {
             type="text"
             value={activeTab.input}
             onChange={(e) => updateTab(activeTab.id, { input: e.target.value })}
+            aria-label="Suchen oder URL eingeben"
             placeholder="Suchen oder URL …"
             className="w-full min-w-0 bg-transparent text-sm text-foreground placeholder-muted-foreground focus:outline-none"
           />
@@ -1097,6 +1098,7 @@ export default function AloBrowser() {
                   autoFocus
                   value={boxQuery}
                   onChange={(e) => setBoxQuery(e.target.value)}
+                  aria-label="Auf Google suchen"
                   placeholder="Auf Google suchen …"
                   className="w-full bg-transparent text-sm text-foreground placeholder-muted-foreground focus:outline-none"
                 />
@@ -1150,6 +1152,7 @@ export default function AloBrowser() {
                   type="text"
                   value={boxQuery}
                   onChange={(e) => setBoxQuery(e.target.value)}
+                  aria-label="Im Web suchen oder Adresse eingeben"
                   placeholder="Im Web suchen oder Adresse eingeben …"
                   className="w-full bg-transparent text-sm text-foreground placeholder-muted-foreground focus:outline-none"
                 />
@@ -1369,6 +1372,7 @@ export default function AloBrowser() {
                 type="text"
                 value={aiInput}
                 onChange={(e) => setAiInput(e.target.value)}
+                aria-label="Mira-Befehl oder Frage"
                 placeholder="Befehl („Öffne Google“) oder Frage …"
                 className="flex-1 rounded-xl border border-border bg-background px-3 py-2.5 text-xs text-foreground placeholder-muted-foreground focus:border-primary/60 focus:outline-none"
               />

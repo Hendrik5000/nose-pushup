@@ -221,6 +221,7 @@ function CoachChatPage() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKeyDown}
+                aria-label="Nachricht an den Coach"
                 placeholder="Nachricht an den Coach…"
                 rows={1}
                 className="min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-2 text-sm text-foreground outline-none placeholder:truncate placeholder:text-muted-foreground/60"

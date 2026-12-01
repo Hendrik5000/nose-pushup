@@ -173,6 +173,7 @@ export function NotificationSettings() {
             <p className="text-sm text-foreground">Zeit</p>
           </div>
           <input
+            aria-label="Erinnerungszeit"
             type="time"
             value={time}
             onChange={(e) => {

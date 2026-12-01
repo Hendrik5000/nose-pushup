@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { test } from "node:test";
+
+const repoRoot = resolve(import.meta.dirname, "..");
+
+test("Formularfelder ohne sichtbares Label haben einen aria-label", () => {
+  // Jeder Eintrag: Datei -> erwarteter zugänglicher Name (aria-label).
+  const namedFields: Array<[string, string[]]> = [
+    ["src/components/NotificationSettings.tsx", ['aria-label="Erinnerungszeit"']],
+    ["src/components/PublicProfileSettings.tsx", ['aria-label="Profil-Adresse"']],
+    ["src/components/AiProviderSettings.tsx", ['aria-label="Modell-Name"']],
+    [
+      "src/components/HealthConnectPanel.tsx",
+      ['aria-label="Schritte"', 'aria-label="Kalorien (kcal)"', 'aria-label="Schlaf in Stunden"'],
+    ],
+    ["src/components/MiraPowerPanel.tsx", ['aria-label="Notizen durchsuchen"']],
+    [
+      "src/components/browser/AloBrowser.tsx",
+      [
+        'aria-label="Suchen oder URL eingeben"',
+        'aria-label="Auf Google suchen"',
+        'aria-label="Im Web suchen oder Adresse eingeben"',
+        'aria-label="Mira-Befehl oder Frage"',
+      ],
+    ],
+    ["src/routes/_authenticated/coach.tsx", ['aria-label="Nachricht an den Coach"']],
+    ["src/routes/_authenticated/battle.index.tsx", ['aria-label="Beitritts-Code"']],
+    [
+      "src/routes/_authenticated/clubs.tsx",
+      [
+        'aria-label="Kurzer Post an den Club"',
+        'aria-label="Clubname"',
+        'aria-label="Motto (optional)"',
+        'aria-label="Beitritts-Code"',
+      ],
+    ],
+  ];
+  for (const [file, labels] of namedFields) {
+    const content = readFileSync(resolve(repoRoot, file), "utf8");
+    for (const label of labels) {
+      assert.ok(
+        content.includes(label),
+        `${file} erwartet ${label} (Platzhalter allein ist kein gültiger zugänglicher Name)`,
+      );
+    }
+  }
+});
