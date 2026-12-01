@@ -106,6 +106,7 @@ export function PublicProfileSettings() {
       </label>
       <div className="mt-1 flex gap-2">
         <input
+          aria-label="Profil-Adresse"
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
           className="min-w-0 flex-1 rounded-xl border border-border bg-background/50 px-3 py-2 text-sm"

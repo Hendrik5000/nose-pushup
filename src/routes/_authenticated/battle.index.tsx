@@ -308,6 +308,7 @@ function BattleLobby() {
           <input
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
+            aria-label="Beitritts-Code"
             placeholder="CODE"
             maxLength={8}
             className="min-w-0 flex-1 rounded-xl border border-border bg-background/60 px-4 py-3 text-center font-mono text-lg tracking-[0.4em] uppercase text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"

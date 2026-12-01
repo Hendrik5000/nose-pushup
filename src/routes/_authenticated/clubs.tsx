@@ -348,6 +348,7 @@ function ClubsPage() {
               <input
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
+                aria-label="Kurzer Post an den Club"
                 placeholder="Kurzer Post an den Club…"
                 maxLength={280}
                 className="flex-1 rounded-xl border border-border bg-background/60 px-4 py-3 text-sm focus:border-primary focus:outline-none"
@@ -411,6 +412,7 @@ function ClubsPage() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
+              aria-label="Clubname"
               placeholder="Clubname"
               maxLength={40}
               className="mt-4 w-full rounded-xl border border-border bg-background/60 px-4 py-3 text-sm focus:border-primary focus:outline-none"
@@ -418,6 +420,7 @@ function ClubsPage() {
             <input
               value={motto}
               onChange={(e) => setMotto(e.target.value)}
+              aria-label="Motto (optional)"
               placeholder="Motto (optional)"
               maxLength={120}
               className="mt-2 w-full rounded-xl border border-border bg-background/60 px-4 py-3 text-sm focus:border-primary focus:outline-none"
@@ -457,6 +460,7 @@ function ClubsPage() {
               <input
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
+                aria-label="Beitritts-Code"
                 placeholder="CODE"
                 maxLength={8}
                 className="min-w-0 flex-1 rounded-xl border border-border bg-background/60 px-4 py-3 text-center font-mono text-lg uppercase tracking-[0.4em] focus:border-primary focus:outline-none"
