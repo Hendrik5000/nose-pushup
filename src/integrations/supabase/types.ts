@@ -623,6 +623,34 @@ export type Database = {
         }
         Relationships: []
       }
+      friend_app_shares: {
+        Row: {
+          app_name: string
+          created_at: string
+          id: string
+          manifest: NonNullable<Json>
+          session_id: string
+          sharer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_name: string
+          created_at?: string
+          id?: string
+          manifest: NonNullable<Json>
+          session_id: string
+          sharer_id: string
+        }
+        Update: {
+          app_name?: string
+          created_at?: string
+          id?: string
+          manifest?: NonNullable<Json>
+          session_id?: string
+          sharer_id?: string
+        }
+        Relationships: []
+      }
       friend_battle_invitations: {
         Row: {
           battle_id: string | null

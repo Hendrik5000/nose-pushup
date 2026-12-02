@@ -15,6 +15,13 @@
       "when": 1792167705903,
       "tag": "0001_referral_bonus_and_queue_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796228858690,
+      "tag": "0002_friend_app_shares",
+      "breakpoints": true
     }
   ]
 }
