@@ -27,6 +27,16 @@ import {
   type BrowserHistoryEntry,
 } from "@/lib/browser-navigation-guard";
 import { isCurrentBrowserFrameMessage } from "@/lib/browser-frame-messages";
+import {
+  addBookmark,
+  addToReadingList,
+  emptyBrowserExtras,
+  normalizeBrowserExtras,
+  removeBookmark,
+  removeReadingItem,
+  type BrowserExtrasStore,
+} from "@/lib/browser-extras";
+import { readLocal, writeLocal } from "@/lib/local-store";
 import { parseJinaSearchResults, takeBrowserOpenUrl } from "@/lib/mira-browser";
 import { miraServePage, miraServePageText, runMiraSiteAction } from "@/lib/mira-browser-agent";
 import { emitMiraPointer } from "@/lib/mira-computer-use";
@@ -47,6 +57,9 @@ import {
   Loader2,
   Send,
   Activity,
+  Bookmark,
+  BookMarked,
+  Trash2,
 } from "lucide-react";
 
 type ViewMode = "home" | "google" | "search" | "web" | "reader" | "visual";
@@ -274,6 +287,34 @@ export default function AloBrowser() {
   ]);
 
   const activeTab = tabs.find((t) => t.id === activeId) || tabs[0];
+  // Alo 1.218 + 1.219: Lesezeichen und Leseliste (gerätelokal, ehrlich).
+  const [browserExtras, setBrowserExtras] = useState<BrowserExtrasStore>(() =>
+    normalizeBrowserExtras(readLocal("browser-extras", emptyBrowserExtras())),
+  );
+  const [extrasOpen, setExtrasOpen] = useState(false);
+  const [extrasMessage, setExtrasMessage] = useState<string | null>(null);
+
+  const persistBrowserExtras = (next: BrowserExtrasStore) => {
+    setBrowserExtras(next);
+    writeLocal("browser-extras", next);
+  };
+
+  const saveActivePage = (kind: "bookmark" | "reading") => {
+    if (!activeTab.url) return;
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const result =
+      kind === "bookmark"
+        ? addBookmark(browserExtras, activeTab.url, activeTab.title, id)
+        : addToReadingList(browserExtras, activeTab.url, activeTab.title, id);
+    if (typeof result === "string") {
+      setExtrasMessage(result);
+      return;
+    }
+    persistBrowserExtras(result);
+    setExtrasMessage(
+      kind === "bookmark" ? "Lesezeichen gespeichert." : "Zur Leseliste hinzugefügt.",
+    );
+  };
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
   const navigationGuard = useRef(createBrowserNavigationGuard()).current;
@@ -998,6 +1039,22 @@ export default function AloBrowser() {
           <Sparkles className="h-3.5 w-3.5" />
           <span>Mira</span>
         </button>
+
+        <button
+          onClick={() => {
+            setExtrasOpen(!extrasOpen);
+            setExtrasMessage(null);
+          }}
+          aria-pressed={extrasOpen}
+          aria-label="Lesezeichen und Leseliste"
+          className={`shrink-0 rounded-xl p-2 text-xs font-semibold transition ${
+            extrasOpen
+              ? "bg-primary text-primary-foreground"
+              : "bg-muted text-foreground hover:bg-accent"
+          }`}
+        >
+          <Bookmark className="h-3.5 w-3.5" />
+        </button>
       </div>
 
       <div className="shrink-0 overflow-x-auto border-b border-border/80 bg-background px-2 py-1 lg:hidden">
@@ -1034,6 +1091,22 @@ export default function AloBrowser() {
             </button>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => saveActivePage("bookmark")}
+              aria-label="Seite zu Lesezeichen hinzufügen"
+              className="p-1 text-muted-foreground hover:text-foreground"
+            >
+              <Bookmark className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => saveActivePage("reading")}
+              aria-label="Seite zur Leseliste hinzufügen"
+              className="p-1 text-muted-foreground hover:text-foreground"
+            >
+              <BookMarked className="h-3.5 w-3.5" />
+            </button>
             <a
               href={activeTab.url}
               target="_blank"
@@ -1043,6 +1116,85 @@ export default function AloBrowser() {
             >
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
+          </div>
+        </div>
+      )}
+
+      {/* Alo 1.218 + 1.219: Lesezeichen und Leseliste (gerätelokal) */}
+      {extrasOpen && (
+        <div
+          role="region"
+          aria-label="Lesezeichen und Leseliste"
+          className="border-b border-border/80 bg-card/40 px-3 py-2 text-xs"
+        >
+          <p role="status" className="mb-2 text-muted-foreground">
+            {extrasMessage ?? "Gespeicherte Seiten bleiben auf diesem Gerät."}
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <p className="mb-1 font-semibold">Lesezeichen</p>
+              {browserExtras.bookmarks.length === 0 ? (
+                <p className="text-muted-foreground">Noch keine Lesezeichen gespeichert.</p>
+              ) : (
+                <ul className="space-y-1">
+                  {browserExtras.bookmarks.map((b) => (
+                    <li key={b.id} className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExtrasMessage(null);
+                          void openUrl(activeTab.id, b.url, true);
+                        }}
+                        title={b.url}
+                        className="min-w-0 flex-1 truncate rounded-lg px-1 py-1 text-left hover:text-primary"
+                      >
+                        {b.title}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => persistBrowserExtras(removeBookmark(browserExtras, b.id))}
+                        aria-label={`Lesezeichen ${b.title} entfernen`}
+                        className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <p className="mb-1 font-semibold">Leseliste</p>
+              {browserExtras.readingList.length === 0 ? (
+                <p className="text-muted-foreground">Noch keine Seiten in der Leseliste.</p>
+              ) : (
+                <ul className="space-y-1">
+                  {browserExtras.readingList.map((b) => (
+                    <li key={b.id} className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExtrasMessage(null);
+                          void openUrl(activeTab.id, b.url, true);
+                        }}
+                        title={b.url}
+                        className="min-w-0 flex-1 truncate rounded-lg px-1 py-1 text-left hover:text-primary"
+                      >
+                        {b.title}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => persistBrowserExtras(removeReadingItem(browserExtras, b.id))}
+                        aria-label={`Leseliste ${b.title} entfernen`}
+                        className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         </div>
       )}

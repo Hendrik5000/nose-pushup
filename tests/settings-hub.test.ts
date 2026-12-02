@@ -14,7 +14,7 @@ const input = read("components/ui/input.tsx");
 const homeMenus = read("components/HomeAppMenuLayout.tsx");
 const topNav = read("components/TopNav.tsx");
 
-test("each of the ten top-level settings categories has working existing controls", () => {
+test("each of the eleven top-level settings categories has working existing controls", () => {
   const contentCases = [
     'case "profile":',
     'case "apps":',
@@ -26,8 +26,9 @@ test("each of the ten top-level settings categories has working existing control
     'case "privacy":',
     'case "history":',
     'case "support":',
+    'case "alo-lokal":',
   ];
-  assert.equal(PROFILE_SETTINGS_CATEGORIES.length, 10);
+  assert.equal(PROFILE_SETTINGS_CATEGORIES.length, 11);
   for (const contentCase of contentCases)
     assert.ok(profile.includes(contentCase), `missing ${contentCase}`);
 });

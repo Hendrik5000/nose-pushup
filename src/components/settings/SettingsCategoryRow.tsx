@@ -10,6 +10,7 @@ import {
   UserRound,
   Users,
   Volume2,
+  Database,
   type LucideIcon,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -27,6 +28,7 @@ const CATEGORY_ICONS: Record<ProfileSettingsCategoryId, LucideIcon> = {
   privacy: ShieldCheck,
   history: History,
   support: CircleHelp,
+  "alo-lokal": Database,
 };
 
 export function SettingsCategoryRow({ categoryId }: { categoryId: ProfileSettingsCategoryId }) {

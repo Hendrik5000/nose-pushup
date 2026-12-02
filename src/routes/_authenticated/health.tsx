@@ -31,6 +31,7 @@ import { ReadinessCard } from "@/components/ReadinessCard";
 import { RecoveryCalendar } from "@/components/RecoveryCalendar";
 import { WaterTracker } from "@/components/WaterTracker";
 import { MoodCheckin } from "@/components/MoodCheckin";
+import { PersonalExtrasPanel } from "@/components/health/PersonalExtrasPanel";
 import { GymVisitCalendar } from "@/components/GymVisitCalendar";
 import { SmartRestTimer } from "@/components/SmartRestTimer";
 import { HealthToolbox } from "@/components/HealthToolbox";
@@ -465,6 +466,9 @@ function HealthPage() {
                   <div className="health-classic-widget-card">
                     <MoodCheckin />
                   </div>
+                  <div className="health-classic-widget-card">
+                    <PersonalExtrasPanel />
+                  </div>
                   {userId && (
                     <div className="health-classic-widget-card">
                       <GymVisitCalendar userId={userId} />
@@ -800,6 +804,7 @@ function HealthPage() {
                 {userId && <RecoveryCalendar userId={userId} />}
                 <WaterTracker />
                 <MoodCheckin />
+                <PersonalExtrasPanel />
                 {userId && <GymVisitCalendar userId={userId} />}
                 {showRestTimer ? (
                   <SmartRestTimer />

@@ -9,7 +9,8 @@ import { searchExerciseCatalog } from "@/lib/exercise-catalog";
 import { BottomNav } from "@/components/BottomNav";
 import { CALI_PATHS, getSkillStatus } from "@/lib/calisthenics";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
-import { Activity, ArrowUpRight, Dumbbell, Footprints, Timer, Zap } from "lucide-react";
+import { Activity, ArrowUpRight, Dumbbell, Footprints, Star, Timer, Zap } from "lucide-react";
+import { getFavoriteExercises } from "@/lib/extra-features";
 
 export const Route = createFileRoute("/_authenticated/exercises")({
   head: () => ({
@@ -44,6 +45,7 @@ function ExercisesPage() {
   const [bests, setBests] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [exerciseSearch, setExerciseSearch] = useState("");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -76,10 +78,15 @@ function ExercisesPage() {
   const activeCaliSkill = CALI_PATHS.flatMap((p) =>
     p.skills.filter((s) => getSkillStatus(bests, s) === "active"),
   )[0];
+  const favoriteIds = favoritesOnly ? getFavoriteExercises() : null;
   const standardExercises = searchExerciseCatalog(
     exercises.filter((ex) => !ex.id.startsWith("cali_")),
     exerciseSearch,
-  );
+  ).filter((ex) => !favoriteIds || favoriteIds.includes(ex.id));
+  const standardEmptyMessage =
+    favoritesOnly && (favoriteIds?.length ?? 0) === 0
+      ? "Noch keine Favoriten markiert - tippe in einer Übung auf den Stern."
+      : "Keine passende Übung gefunden.";
 
   return (
     <>
@@ -174,18 +181,34 @@ function ExercisesPage() {
           </section>
           <section className="space-y-4 lg:col-start-2">
             <SportSectionLabel number="02">Klassische Übungen</SportSectionLabel>
-            <label className="block">
-              <span className="sr-only">Übungen durchsuchen</span>
-              <input
-                type="search"
-                aria-label="Übungen durchsuchen"
-                value={exerciseSearch}
-                maxLength={80}
-                onChange={(event) => setExerciseSearch(event.target.value)}
-                placeholder="Übung suchen"
-                className="min-h-11 w-full rounded-xl border border-border bg-background/60 px-3 text-sm"
-              />
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="min-w-0 flex-1">
+                <span className="sr-only">Übungen durchsuchen</span>
+                <input
+                  type="search"
+                  aria-label="Übungen durchsuchen"
+                  value={exerciseSearch}
+                  maxLength={80}
+                  onChange={(event) => setExerciseSearch(event.target.value)}
+                  placeholder="Übung suchen"
+                  className="min-h-11 w-full rounded-xl border border-border bg-background/60 px-3 text-sm"
+                />
+              </label>
+              <button
+                type="button"
+                aria-pressed={favoritesOnly}
+                onClick={() => setFavoritesOnly((v) => !v)}
+                className={
+                  "inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-semibold transition-colors " +
+                  (favoritesOnly
+                    ? "border-amber-400/60 bg-amber-400/15 text-amber-700 dark:text-amber-300"
+                    : "border-border bg-secondary/50 text-muted-foreground")
+                }
+              >
+                <Star aria-hidden="true" className="mr-1 h-4 w-4" />
+                Nur Favoriten
+              </button>
+            </div>
             {loading && (
               <div className="rounded-3xl border border-border bg-card/50 p-8 text-center text-sm text-muted-foreground">
                 Übungen werden geladen …
@@ -200,7 +223,7 @@ function ExercisesPage() {
               exercises.some((ex) => !ex.id.startsWith("cali_")) &&
               standardExercises.length === 0 && (
                 <div className="rounded-3xl border border-border bg-card/50 p-5 text-center text-sm text-muted-foreground">
-                  Keine passende Übung gefunden.
+                  {standardEmptyMessage}
                 </div>
               )}
             <div className="grid gap-3 sm:grid-cols-2">
@@ -373,18 +396,34 @@ function ExercisesPage() {
             <h2 className="text-[10px] font-semibold uppercase tracking-[0.25em] text-muted-foreground">
               Klassische Übungen
             </h2>
-            <label className="block">
-              <span className="sr-only">Übungen durchsuchen</span>
-              <input
-                type="search"
-                aria-label="Übungen durchsuchen"
-                value={exerciseSearch}
-                maxLength={80}
-                onChange={(event) => setExerciseSearch(event.target.value)}
-                placeholder="Übung suchen"
-                className="min-h-11 w-full rounded-xl border border-border bg-background/60 px-3 text-sm"
-              />
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="min-w-0 flex-1">
+                <span className="sr-only">Übungen durchsuchen</span>
+                <input
+                  type="search"
+                  aria-label="Übungen durchsuchen"
+                  value={exerciseSearch}
+                  maxLength={80}
+                  onChange={(event) => setExerciseSearch(event.target.value)}
+                  placeholder="Übung suchen"
+                  className="min-h-11 w-full rounded-xl border border-border bg-background/60 px-3 text-sm"
+                />
+              </label>
+              <button
+                type="button"
+                aria-pressed={favoritesOnly}
+                onClick={() => setFavoritesOnly((v) => !v)}
+                className={
+                  "inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-semibold transition-colors " +
+                  (favoritesOnly
+                    ? "border-amber-400/60 bg-amber-400/15 text-amber-700 dark:text-amber-300"
+                    : "border-border bg-secondary/50 text-muted-foreground")
+                }
+              >
+                <Star aria-hidden="true" className="mr-1 h-4 w-4" />
+                Nur Favoriten
+              </button>
+            </div>
 
             {loading && (
               <div className="rounded-2xl border border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">
@@ -401,7 +440,7 @@ function ExercisesPage() {
               exercises.some((ex) => !ex.id.startsWith("cali_")) &&
               standardExercises.length === 0 && (
                 <div className="rounded-2xl border border-border bg-card/40 p-5 text-center text-sm text-muted-foreground">
-                  Keine passende Übung gefunden.
+                  {standardEmptyMessage}
                 </div>
               )}
 

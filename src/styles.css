@@ -2341,7 +2341,9 @@ body:has(main.alo-oneui9-fullscreen-home) .alo-launcher-page-dot::before {
   border-radius: 999px;
   background: rgb(255 255 255 / 42%);
   content: "";
-  transition: width 160ms ease, background-color 160ms ease;
+  transition:
+    width 160ms ease,
+    background-color 160ms ease;
 }
 body:has(main.alo-oneui9-fullscreen-home) .alo-launcher-page-dot[aria-current="page"]::before {
   width: 0.55rem;
@@ -2547,4 +2549,20 @@ body:has(main.alo-oneui9-fullscreen-home) main.alo-oneui9-fullscreen-home > .alo
     height: auto;
     min-height: 5.8rem;
   }
+}
+
+/* Alo 1.226 + 1.227: lokale Barrierefreiheits-Präferenzen (data-Attribute auf <html>). */
+html[data-alo-text-scale="gross"] {
+  font-size: 112.5%;
+}
+html[data-alo-text-scale="xxl"] {
+  font-size: 125%;
+}
+html[data-alo-motion="reduced"] *,
+html[data-alo-motion="reduced"] *::before,
+html[data-alo-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }

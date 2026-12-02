@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("Alo 1.212/1.213/1.214/1.216/1.217/1.230/1.231: PersonalExtrasPanel ist in health.tsx an beiden Layout-Stellen eingebunden", () => {
+  const health = read("src/routes/_authenticated/health.tsx");
+  assert.match(
+    health,
+    /import \{ PersonalExtrasPanel \} from "@\/components\/health\/PersonalExtrasPanel";/,
+  );
+  assert.equal((health.match(/<PersonalExtrasPanel \/>/g) ?? []).length, 2);
+  const panel = read("src/components/health/PersonalExtrasPanel.tsx");
+  for (const key of ["sleep-log", "habits", "weight-goal", "rep-tests"]) {
+    assert.ok(panel.includes(`"${key}"`), `Panel nutzt alo-local-Key ${key}`);
+  }
+  assert.match(panel, /role="status"/);
+  assert.match(panel, /aria-pressed/);
+});
+
+test("Alo 1.215: exercises.tsx filtert nach echten Favoriten und bleibt bei leeren Favoriten ehrlich", () => {
+  const src = read("src/routes/_authenticated/exercises.tsx");
+  assert.match(src, /import \{ getFavoriteExercises \} from "@\/lib\/extra-features";/);
+  assert.match(src, /const favoriteIds = favoritesOnly \? getFavoriteExercises\(\) : null;/);
+  assert.match(src, /aria-pressed=\{favoritesOnly\}/);
+  assert.match(src, /Nur Favoriten/);
+  assert.match(src, /Noch keine Favoriten markiert/);
+  assert.equal((src.match(/aria-label="Übungen durchsuchen"/g) ?? []).length, 2);
+});
+
+test("Alo 1.218 + 1.219: AloBrowser nutzt die Browser-Extras-Bibliothek gerätelokal", () => {
+  const src = read("src/components/browser/AloBrowser.tsx");
+  assert.match(src, /from "@\/lib\/browser-extras"/);
+  assert.match(src, /addBookmark/);
+  assert.match(src, /addToReadingList/);
+  assert.match(src, /aria-label="Seite zu Lesezeichen hinzufügen"/);
+  assert.match(src, /aria-label="Seite zur Leseliste hinzufügen"/);
+  assert.match(src, /aria-label="Lesezeichen und Leseliste"/);
+  assert.match(src, /Noch keine Lesezeichen gespeichert\./);
+  assert.match(src, /Noch keine Seiten in der Leseliste\./);
+});
+
+test("Alo 1.220 + 1.221: Marketplace zählt echte Öffnungen und führt eine Merkliste", () => {
+  const src = read("src/components/marketplace/MarketplaceAppCatalog.tsx");
+  assert.match(src, /countAppOpen\(mpExtras, selected\.id\)/);
+  assert.match(src, /aria-pressed=\{isOnWatchlist\(mpExtras, selected\.id\)\}/);
+  assert.match(src, /aria-label="Merkliste"/);
+  assert.match(src, /formatOpenCount\(mpExtras, selected\.id\)/);
+});
+
+test("Alo 1.222 + 1.223: Games zählt Sessions nur beim echten Ladeerfolg und zeigt ehrliche Labels", () => {
+  const src = read("src/routes/_authenticated/games.tsx");
+  assert.match(src, /startGameSession/);
+  assert.match(src, /formatLastPlayed\(gameExtras, entry\.game\)/);
+  assert.match(src, /formatSessionCount\(gameExtras, entry\.game\)/);
+  assert.match(src, /if \(!selectedGame \|\| !currentDocument\) return;/);
+});
+
+test("Alo 1.224 + 1.225: Backup-Export/Import in den Einstellungen, nur alo-local-Daten", () => {
+  const panel = read("src/components/settings/LocalDataPanel.tsx");
+  assert.match(panel, /exportLocalData\(\)/);
+  assert.match(panel, /importLocalData\(JSON\.parse\(text\)\)/);
+  assert.match(panel, /alo-backup-/);
+  assert.match(panel, /nicht enthalten/);
+  const impl = read("src/routes/_authenticated/profile-page-impl.tsx");
+  assert.match(impl, /case "alo-lokal":/);
+  assert.match(impl, /<LocalDataPanel \/>/);
+});
+
+test("Alo 1.226 + 1.227: A11y-Präferenzen werden angewendet, persistiert und per CSS ausgewertet", () => {
+  const panel = read("src/components/settings/LocalDataPanel.tsx");
+  assert.match(panel, /applyA11yPrefsToDocument\(a11y, document\)/);
+  assert.match(panel, /writeLocal\("a11y-prefs", next\)/);
+  assert.match(panel, /aria-pressed=\{a11y\.textScale === scale\}/);
+  assert.match(panel, /aria-pressed=\{a11y\.motion === option\}/);
+  const root = read("src/routes/__root.tsx");
+  assert.match(root, /normalizeA11yPrefs\([\s\S]*?readLocal\("a11y-prefs"/);
+  assert.match(root, /applyA11yPrefsToDocument\([\s\S]*?document\)/);
+  const css = read("src/styles.css");
+  assert.match(css, /html\[data-alo-text-scale="gross"\]/);
+  assert.match(css, /font-size: 112\.5%/);
+  assert.match(css, /html\[data-alo-text-scale="xxl"\]/);
+  assert.match(css, /font-size: 125%/);
+  assert.match(css, /html\[data-alo-motion="reduced"\]/);
+});
+
+test("Alo 1.228: Öffnungs-Zähler läuft über echte Routenwechsel im Root und kennt nur getrackte Apps", () => {
+  const root = read("src/routes/__root.tsx");
+  assert.match(root, /trackedAppForPath\(pathname\)/);
+  assert.match(root, /writeLocal\("usage", trackAppOpen\(current, app\)\)/);
+  const lib = read("src/lib/alo-preferences.ts");
+  assert.match(lib, /export function trackedAppForPath/);
+  assert.match(lib, /export function topApps/);
+  const panel = read("src/components/settings/LocalDataPanel.tsx");
+  assert.match(panel, /topApps\(usage, 5\)/);
+  assert.match(panel, /Noch keine Öffnungen gezählt\./);
+});
+
+test("Alo 1.229: Fokus-Modus-Karte ist im Alo-Workspace verdrahtet", () => {
+  const card = read("src/components/alo/FocusModeCard.tsx");
+  assert.match(card, /startFocus\(\)/);
+  assert.match(card, /writeLocal\("focus", next\)/);
+  assert.match(card, /role="timer"/);
+  assert.match(card, /Fokus-Zeit ist um\./);
+  const workspace = read("src/components/alo/AloWorkspace.tsx");
+  assert.match(workspace, /import \{ FocusModeCard \} from "@\/components\/alo\/FocusModeCard";/);
+  assert.match(workspace, /<FocusModeCard \/>/);
+});
+
+test("Einstellungen: neue Kategorie alo-lokal ist vollständig registriert", () => {
+  const settings = read("src/lib/profile-settings.ts");
+  assert.match(settings, /id: "alo-lokal"/);
+  assert.match(settings, /Meine Alo-Daten/);
+  const row = read("src/components/settings/SettingsCategoryRow.tsx");
+  assert.match(row, /"alo-lokal": Database/);
+  const hub = read("tests/settings-hub.test.ts");
+  assert.match(hub, /'case "alo-lokal":'/);
+  assert.match(hub, /PROFILE_SETTINGS_CATEGORIES\.length, 11/);
+});

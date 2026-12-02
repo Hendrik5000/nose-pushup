@@ -1,5 +1,15 @@
 import { useState } from "react";
-import { ArrowRight, Search, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowRight, Bookmark, Search, ShieldCheck, Sparkles, X } from "lucide-react";
+import {
+  countAppOpen,
+  emptyMarketplaceExtras,
+  formatOpenCount,
+  isOnWatchlist,
+  normalizeMarketplaceExtras,
+  toggleWatchlist,
+  type MarketplaceExtrasStore,
+} from "@/lib/extras-stores";
+import { readLocal, writeLocal } from "@/lib/local-store";
 import {
   getMarketplaceCollectionPlugins,
   MARKETPLACE_COLLECTIONS,
@@ -84,6 +94,24 @@ export function MarketplaceAppCatalog({
 }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  // Alo 1.220 + 1.221: Merkliste und ehrlicher Öffnungs-Zähler (gerätelokal).
+  const [mpExtras, setMpExtras] = useState<MarketplaceExtrasStore>(() =>
+    normalizeMarketplaceExtras(readLocal("marketplace-extras", emptyMarketplaceExtras())),
+  );
+  const [mpMessage, setMpMessage] = useState<string | null>(null);
+  const persistMpExtras = (next: MarketplaceExtrasStore) => {
+    setMpExtras(next);
+    writeLocal("marketplace-extras", next);
+  };
+  const toggleMerken = (appId: string) => {
+    const result = toggleWatchlist(mpExtras, appId);
+    if (typeof result === "string") {
+      setMpMessage(result);
+      return;
+    }
+    persistMpExtras(result);
+    setMpMessage(null);
+  };
   const isInstalled = (pluginId: string) => installState.installedPluginIds.includes(pluginId);
   const availablePlugins = plugins.filter((plugin) => !isInstalled(plugin.id));
   const visiblePlugins = getMarketplaceCollectionPlugins(availablePlugins, activeCollection);
@@ -94,6 +122,7 @@ export function MarketplaceAppCatalog({
     ["alo-sports", "alo-neon-starfighter"].includes(plugin.id),
   );
   const selected = plugins.find((plugin) => plugin.id === selectedId) ?? null;
+  const watchlistPlugins = availablePlugins.filter((plugin) => isOnWatchlist(mpExtras, plugin.id));
   const similarApps = selected
     ? plugins
         .filter((plugin) => plugin.category === selected.category && plugin.id !== selected.id)
@@ -214,6 +243,19 @@ export function MarketplaceAppCatalog({
         ))}
       </nav>
 
+      {mpMessage && (
+        <p role="status" className="px-1 text-xs text-muted-foreground">
+          {mpMessage}
+        </p>
+      )}
+      {searchResults === null && watchlistPlugins.length > 0 && (
+        <section className="space-y-1" aria-label="Merkliste">
+          <h2 className="px-1 pb-1 text-lg font-bold">Merkliste</h2>
+          {watchlistPlugins.map((plugin) => (
+            <ListRow key={plugin.id} plugin={plugin} />
+          ))}
+        </section>
+      )}
       {searchResults ? (
         <section className="space-y-1" aria-label="Suchergebnisse" aria-live="polite">
           <h2 className="px-1 pb-1 text-base font-bold">
@@ -359,6 +401,11 @@ export function MarketplaceAppCatalog({
                     <p className="mt-1 text-xs text-muted-foreground">
                       {CATEGORY_LABELS[selected.category]} · Version {selected.version}
                     </p>
+                    {formatOpenCount(mpExtras, selected.id) && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {formatOpenCount(mpExtras, selected.id)}
+                      </p>
+                    )}
                   </div>
                   <div className="mt-6 flex justify-center">
                     {!installed ? (
@@ -384,12 +431,24 @@ export function MarketplaceAppCatalog({
                         {installed && enabled && (
                           <button
                             type="button"
-                            onClick={() => onOpen(selected.id)}
+                            onClick={() => {
+                              persistMpExtras(countAppOpen(mpExtras, selected.id));
+                              onOpen(selected.id);
+                            }}
                             className="min-h-12 rounded-full border border-primary/40 px-6 text-sm font-bold text-primary"
                           >
                             App öffnen
                           </button>
                         )}
+                        <button
+                          type="button"
+                          aria-pressed={isOnWatchlist(mpExtras, selected.id)}
+                          onClick={() => toggleMerken(selected.id)}
+                          className="min-h-12 rounded-full border border-border px-6 text-sm font-semibold text-muted-foreground"
+                        >
+                          <Bookmark aria-hidden="true" className="mr-1 inline h-4 w-4" />
+                          {isOnWatchlist(mpExtras, selected.id) ? "Gemerkt" : "Merken"}
+                        </button>
                         <button
                           type="button"
                           disabled={!ready}

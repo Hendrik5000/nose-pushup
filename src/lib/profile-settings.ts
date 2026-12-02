@@ -49,6 +49,11 @@ export const PROFILE_SETTINGS_CATEGORIES = [
     title: "Hilfe & Diagnose",
     subtitle: "Kurzanleitung, Tour und Fehlerberichte",
   },
+  {
+    id: "alo-lokal",
+    title: "Meine Alo-Daten",
+    subtitle: "Backup, Barrierefreiheit und lokale Nutzungszähler",
+  },
 ] as const;
 
 export type ProfileSettingsCategoryId = (typeof PROFILE_SETTINGS_CATEGORIES)[number]["id"];
@@ -60,7 +65,7 @@ export const PROFILE_SETTINGS_GROUPS = [
     title: "Dein Alo-Alltag",
     categories: ["training", "community", "notifications", "controls", "privacy", "history"],
   },
-  { title: "Unterstützung", categories: ["support"] },
+  { title: "Unterstützung", categories: ["support", "alo-lokal"] },
 ] as const satisfies ReadonlyArray<{
   title: string;
   categories: readonly ProfileSettingsCategoryId[];
