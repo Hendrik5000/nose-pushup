@@ -9,7 +9,9 @@ test("the Alo global search indexes the whole marketplace catalog", () => {
   assert.match(search, /MARKETPLACE_CATALOG\.map/);
   assert.match(search, /APP_HITS/);
   assert.match(search, /App · Marketplace/);
-  assert.match(search, /\.\.\.SETTINGS, \.\.\.APP_HITS/);
+  assert.match(search, /\.\.\.SETTINGS,/);
+  assert.match(search, /\.\.\.SETTINGS_CATEGORY_HITS,/);
+  assert.match(search, /\.\.\.APP_HITS,/);
   assert.match(search, /gameId/);
   assert.match(search, /toolId/);
   assert.match(search, /to="\/games"/);

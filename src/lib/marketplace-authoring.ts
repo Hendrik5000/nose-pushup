@@ -913,6 +913,25 @@ export function setMarketplacePublishedAppEnabled(
   });
 }
 
+/** Alo 1.234: installierte App umbenennen (lokaler Anzeigename, max. 48 Zeichen). */
+export function renameMarketplacePublishedApp(
+  stateInput: unknown,
+  appIdInput: unknown,
+  nameInput: unknown,
+): MarketplacePublishedInstallState {
+  const appId = requireUuidAppId(appIdInput);
+  const name = safeText(nameInput, 48, "App-Name");
+  const state = requireInstallState(stateInput);
+  const existing = state.installs.find((entry) => entry.appId === appId);
+  if (!existing) throw new Error("Alo-App ist auf diesem Gerät nicht installiert.");
+  return requireInstallState({
+    schemaVersion: 1,
+    installs: state.installs.map((entry) =>
+      entry.appId === appId ? { ...entry, manifestName: name } : entry,
+    ),
+  });
+}
+
 export function removeMarketplacePublishedApp(
   stateInput: unknown,
   appIdInput: unknown,

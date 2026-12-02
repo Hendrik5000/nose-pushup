@@ -435,3 +435,37 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Phase 8 — öffentliche Apps:** verifiziert, dass es keinen nutzergetriebenen Public-Publish-Pfad gibt (marketplace-runtime ohne insert/upsert; Katalog owner-kuratiert) → Checkbox mit dieser Evidenz angehakt. Community-Schutz (Melden/Blockieren/Moderation) bleibt offen: Freund entfernen existiert (supabase-friends), Melden/Blockieren/Moderation brauchen DB-Phase.
 - Tests: 4 neue Dateien (`account-data-export.test.ts` 4 Tests mit Stub-Client, `security-center.test.ts` 3, `workspace-context.test.ts` 3, `deployment-docs.test.ts` 2); `settings-hub.test.ts`, `profile-sections.test.ts`, `twenty-features-ui.test.ts` auf 12 Kategorien aktualisiert. Prüfschwelle: **1255/1255 pass**, tsc sauber, ESLint 0 Fehler, Prettier sauber, Build OK.
 - **Ehrliche Grenzen:** Phase 0 (Supabase-Schema-Abgleich sogar read-only gesperrt, Geräteabnahme), Phase 5 Rest (Sync/Backups/Konflikte/Übertragen/Löschen), Phase 7 Checkboxen (fortlaufende Vervollständigung), Phase 8 Community-Schutz/Teilen (DB), Phase 9 Live-Messungen/Responsive-Matrix — alles dokumentiert, nichts simuliert. Keine neuen Dependencies, keine DB-Änderung, kein Lovable-Publish.
+
+### 2026-12-02 – Alo 1.234: Notion-Aufgaben-Audit + offene Punkte umgesetzt (Vibe Code, Draft-PR)
+
+**Auslöser:** Owner-Bitte „Suche alle offenen Aufgaben in Notion und setze sie um" und „Mach alles auf Einmal was in dieser Roadmap steht". Basis: Notion-Aufgaben-Seite „✔️ Alo – Aufgaben, Features & Roadmap" (Priorisierte Aufgabenübersicht, Stand 16.11.2026, 14 Punkte, Priorität 1–3) + Gesamt-Roadmap. Code-Audit zu ALLEN 14 Punkten; umsetzbar im Repo ohne DB-Phase waren zwei Lücken, umgesetzt als Alo 1.234.
+
+**Umgesetzt 1 — Installierte Marketplace-Apps umbenennen (Notion Item 13, Teil):**
+
+- `src/lib/marketplace-authoring.ts`: neue reine Funktion `renameMarketplacePublishedApp(state, appId, name)` — validiert App-ID (UUID), Name via `safeText(..., 48, "App-Name")` (NFC, trim, keine Control-Zeichen, max. 48 Zeichen), wirft ehrlich bei nicht installierter App, setzt `manifestName` des jeweiligen Installs und lässt alle übrigen Installs unverändert.
+- `src/components/marketplace/MarketplaceCustomApps.tsx`: „Umbenennen"-Button im Aktions-Cluster (aria-expanded, Draft-Vorbelegung mit `installed?.manifestName ?? manifest.name`), Inline-Form (`aria-label`/`htmlFor` „Neuer Name für <App>", maxLength 48, „Name speichern"/„Abbrechen"), Handler `onRename` persistiert über den bestehenden `persistInstallState`-Weg mit Bestätigungsmeldung „„X" heißt jetzt „Y"."; Fehler ehrlich als Status (z. B. „Umbenennen wurde nicht gespeichert."). Display folgt automatisch der bestehenden Regel `install.manifestName ?? manifest.name` (Detailansicht + Home-Tiles) — kein zweiter Anzeigepfad.
+
+**Umgesetzt 2 — Einstellungs-Kategorien in der globalen Suche (Notion Item 5, Teil):**
+
+- `src/components/alo/GlobalSearch.tsx`: neuer Korpus-Block `SETTINGS_CATEGORY_HITS` aus `PROFILE_SETTINGS_CATEGORIES` — 9 Kategorien (profile, apps, training, community, controls, history, support, security, alo-lokal) mit Treffern `settings-category-<id>`, Titel + Untertitel + Suchwörtern; Render-Zweig verlinkt direkt `/settings/$category` („Einstellung öffnen") statt nur der Profil-Übersicht. Bewusst ausgeschlossen (bereits durch dedizierte Treffer abgedeckt, keine Duplikate): appearance (settings-design), privacy (settings-privacy), notifications (settings-notifications); ai-Einstellungen laufen über den bestehenden `/ai`-Treffer.
+
+**Code-Audit der 14 priorisierten Punkte (Ergebnis, ehrlich):**
+
+1. Apps mit Freunden teilen: Code-Pfad fertig (friend_app_shares), Live-Test + admin-gesteuerte Veröffentlichung = Owner/DB-Phase.
+2. Mira in Nexus vertiefen: groß, offen.
+3. App-Laufzeit-Lücken: offen (DB-/Runtime-Thema).
+4. Visuelle Antworten in Mira-Chat: teilweise vorhanden (translatePair/saveDocument-Karten), Rest offen.
+5. KI-Suche: Kategorie-Treffer ergänzt (dieser PR); Rest des Items offen.
+6. Alo Health Neustrukturierung: groß, offen.
+7. Spiele/Browser mit Sidebar: Spiele nutzt bereits `HomeAppMenuSidebar`; Browser ist bewusst Vollbild (Design-Entscheidung, dokumentiert, nicht geändert).
+8. Mira-Overlay/Sprachsteuerung: offen.
+9. Browser-Erweiterung: offen.
+10. Neon Starfighter anhand Notion-Code: offen (Quelle in Notion vorhanden).
+11. PC/iPad-Optimierung: offen.
+12. HIG-Redesign: weitgehend über Designsystem (DESIGN-SYSTEM.md, 1.232) abgedeckt, Rest offen.
+13. Marketplace-Details: Umbenennen umgesetzt (dieser PR); App-Icons/Vorschauen-Konsistenz offen.
+14. Alo-Versionsnummer in den Einstellungen: bereits erledigt — `src/lib/alo-version.ts` mit `formatAloVersionLabel()`, SettingsBlock „Alo-Version" in `profile-page-impl.tsx`; Evidenz in Notion nachgetragen.
+
+**Tests:** `tests/marketplace-rename.test.ts` (5: Rename setzt manifestName, überschreibt vorherigen Namen, fremde Installs unverändert, unbekannte App wirft, safeText-Grenzen 0/48/49, UI-Verdrahtung inkl. aria-Attribute), `tests/global-search-settings.test.ts` (4: 9 Kategorien im Index, Korpus-Block, `/settings/$category`-Routing, bewusste Duplikat-Ausschlüsse), `tests/global-search-apps.test.ts` Korpus-Assertion auf den erweiterten Korpus aktualisiert. Prüfschwelle: **1264/1264 pass** (mehrfach), tsc sauber, ESLint 0 Fehler, Prettier sauber, Build OK. Keine neuen Dependencies, keine DB-Änderung.
+
+**Ehrliche Grenzen:** Von den 14 Notion-Punkten sind in diesem Paket genau zwei Teil-Lücken im Repo geschlossen (5 und 13); alles Weitere braucht entweder die DB-Phase (Lovable), eine echte Datenquelle, den Owner-Live-Test oder ist ein eigenes großes Paket — Punkt für Punkt im PR-Body und in Notion nachgetragen, nichts als „fertig" markiert, was nicht im Code prüfbar ist. Lovable-Geräte-/Sitzungsverwaltung (Stand 6f521dc) ist weiterhin NICHT im Repo (Repo ≠ Live); Abgleich ausstehend, bis der Code als PR ins Repo kommt.

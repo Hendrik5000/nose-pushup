@@ -28,6 +28,7 @@ import {
   marketplacePublishedInstallStorageKey,
   parseMarketplacePublishedInstallState,
   removeMarketplacePublishedApp,
+  renameMarketplacePublishedApp,
   saveMarketplacePublishedInstallState,
   setMarketplacePublishedAppEnabled,
   updateMarketplacePublishedAppVersion,
@@ -98,6 +99,8 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
   const [isRevoking, setIsRevoking] = useState(false);
   const [revokeConfirmationApp, setRevokeConfirmationApp] =
     useState<MarketplacePublishedVersion | null>(null);
+  const [renamingAppId, setRenamingAppId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
   const [status, setStatus] = useState("");
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [runningAppId, setRunningAppId] = useState<string | null>(null);
@@ -216,6 +219,21 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
         "Diese Veröffentlichung ist nicht verfügbar. Installieren wurde nicht gespeichert.",
       );
       void refreshCatalog().catch(() => setCatalogState("error"));
+    }
+  };
+
+  const onRename = async (app: MarketplacePublishedVersion) => {
+    if (!isAdmin) return;
+    try {
+      const next = renameMarketplacePublishedApp(installState, app.appId, renameDraft);
+      await persistInstallState(
+        next,
+        `„${app.manifest.name}“ heißt jetzt „${renameDraft.trim()}“.`,
+      );
+      setRenamingAppId(null);
+      setRenameDraft("");
+    } catch (error) {
+      setStatus(errorMessage(error, "Umbenennen wurde nicht gespeichert."));
     }
   };
 
@@ -495,6 +513,19 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
                         )}
                         <button
                           type="button"
+                          aria-expanded={renamingAppId === selectedApp.appId}
+                          onClick={() => {
+                            setRenameDraft(installed?.manifestName ?? selectedApp.manifest.name);
+                            setRenamingAppId((current) =>
+                              current === selectedApp.appId ? null : selectedApp.appId,
+                            );
+                          }}
+                          className="min-h-11 rounded-xl border border-border px-4 py-2 text-sm font-medium text-muted-foreground"
+                        >
+                          Umbenennen
+                        </button>
+                        <button
+                          type="button"
                           onClick={() =>
                             void onRemove(selectedApp.appId, selectedApp.manifest.name)
                           }
@@ -523,6 +554,45 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
                       </button>
                     )}
                   </div>
+                  {renamingAppId === selectedApp.appId && (
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void onRename(selectedApp);
+                      }}
+                      className="flex flex-col gap-2"
+                    >
+                      <label className="sr-only" htmlFor="alo-app-rename-input">
+                        Neuer Name für {selectedApp.manifest.name}
+                      </label>
+                      <input
+                        id="alo-app-rename-input"
+                        value={renameDraft}
+                        maxLength={48}
+                        onChange={(event) => setRenameDraft(event.target.value)}
+                        aria-label={`Neuer Name für ${selectedApp.manifest.name}`}
+                        className="min-h-11 rounded-xl border border-border bg-background px-3 text-sm"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="submit"
+                          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+                        >
+                          Name speichern
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRenamingAppId(null);
+                            setRenameDraft("");
+                          }}
+                          className="min-h-11 rounded-xl border border-border px-4 py-2 text-sm font-medium text-muted-foreground"
+                        >
+                          Abbrechen
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </section>
               );
             })()}
