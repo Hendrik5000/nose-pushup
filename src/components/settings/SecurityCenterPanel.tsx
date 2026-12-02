@@ -11,13 +11,14 @@
  *   Lese-Queries — kein Schema-/Migrationszugriff).
  * - Gerätelokale Daten & Wiederherstellung: Kategorie „Meine Alo-Daten" (Alo 1.224/1.225).
  *
- * Ehrlich: Geräte-/Sitzungsverwaltung am Konto und Account-Löschung sind
- * Datenbank-/Auth-Phase-Punkte und werden hier bewusst nicht angeboten.
+ * Geräte & Sitzungen: DeviceSessionsSection (RPC list_my_sessions).
+ * Ehrlich: Account-Löschung ist ein späterer Datenbank-Phase-Punkt.
  */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Download, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { DeviceSessionsSection } from "@/components/settings/DeviceSessionsSection";
 import {
   accountDataFileName,
   collectAccountData,
@@ -177,10 +178,9 @@ export function SecurityCenterPanel({ userId }: { userId: string | null }) {
       <Section title="Geräte & Sitzungen">
         <p className="text-sm text-muted-foreground">
           <ShieldCheck className="mr-1 inline size-4" aria-hidden="true" />
-          Eine Geräte- und Sitzungsverwaltung am Konto braucht Datenbank- und Auth-Funktionen und
-          ist für die spätere Datenbankphase geplant. Bis dahin wird sie hier bewusst nicht
-          simuliert.
+          Hier siehst du, wo dein Konto angemeldet ist, und kannst fremde Geräte abmelden.
         </p>
+        <DeviceSessionsSection />
       </Section>
     </div>
   );

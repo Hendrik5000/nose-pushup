@@ -2243,6 +2243,16 @@ export type Database = {
           version: number
         }[]
       }
+      list_my_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          is_current: boolean
+          last_active_at: string
+          session_id: string
+          user_agent: string
+        }[]
+      }
       marketplace_manifest_is_valid: {
         Args: { p_manifest: Json }
         Returns: boolean
