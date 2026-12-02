@@ -20,15 +20,16 @@ const expectedCategories = [
   "privacy",
   "history",
   "support",
+  "security",
   "alo-lokal",
 ];
 
-test("settings hub has eleven genuine, grouped categories with allowlisted destinations", () => {
+test("settings hub has twelve genuine, grouped categories with allowlisted destinations", () => {
   assert.deepEqual(
     PROFILE_SETTINGS_CATEGORIES.map(({ id }) => id),
     expectedCategories,
   );
-  assert.equal(PROFILE_SETTINGS_GROUPS.flatMap((group) => group.categories).length, 11);
+  assert.equal(PROFILE_SETTINGS_GROUPS.flatMap((group) => group.categories).length, 12);
   assert.match(profile, /aria-label="Einstellungsbereiche"/);
   assert.match(profile, /SettingsCategoryGroups/);
   assert.match(profile, /<Fragment key=\{categoryId\}>/);

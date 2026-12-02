@@ -18,6 +18,7 @@ import {
   type AloRecord,
 } from "@/lib/alo-store";
 import { getSyncState, SYNC_EVENT, syncAlo } from "@/lib/alo-sync";
+import { readLocal, writeLocal } from "@/lib/local-store";
 import { loadRoomsForUser, loadMessages, type LocalRoom } from "@/lib/chat-backend";
 import { aggregateUnread, loadChatPrefs } from "@/lib/chat-extras";
 import { GlobalSearch } from "./GlobalSearch";
@@ -33,6 +34,8 @@ const AREA_LABELS: Record<string, string> = {
   nexus: "Nexus",
 };
 type Tab = "menu" | "today" | "search" | "capture" | "collections" | "shortcuts" | "privacy";
+/** Alo 1.233: zuletzt genutzter Arbeitsbereich-Reiter (Kontext-Erhalt beim App-Wechsel). */
+const WORKSPACE_LAST_TAB_KEY = "workspace-last-tab";
 const TABS = [
   { id: "today", label: "Tagesübersicht", icon: CalendarDays },
   { id: "search", label: "Überall suchen", icon: Search },
@@ -56,12 +59,21 @@ export function AloWorkspace({ userId }: { userId: string }) {
   const [, refresh] = useState(0);
   const [error, setError] = useState("");
   useEffect(() => {
+    if (open && tab !== "menu") writeLocal(WORKSPACE_LAST_TAB_KEY, tab);
+  }, [open, tab]);
+  useEffect(() => {
     const update = () => refresh((n) => n + 1);
     const launch = (e: Event) => {
       launcher.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const next = (e as CustomEvent<Tab>).detail;
-      if (next === "menu" || TABS.some((t) => t.id === next)) setTab(next);
+      if (next === "menu" || TABS.some((t) => t.id === next)) {
+        // Alo 1.233: Generisches Öffnen stellt den zuletzt genutzten Bereich
+        // wieder her, damit der Kontext beim Wechsel zwischen Apps erhalten bleibt.
+        const saved = next === "menu" ? readLocal<Tab | null>(WORKSPACE_LAST_TAB_KEY, null) : null;
+        setTab(saved && saved !== "menu" && TABS.some((t) => t.id === saved) ? saved : next);
+        if (next !== "menu") writeLocal(WORKSPACE_LAST_TAB_KEY, next);
+      }
       setOpen(true);
     };
     const storage = (e: StorageEvent) => {

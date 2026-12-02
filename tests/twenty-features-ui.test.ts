@@ -116,5 +116,5 @@ test("Einstellungen: neue Kategorie alo-lokal ist vollständig registriert", () 
   assert.match(row, /"alo-lokal": Database/);
   const hub = read("tests/settings-hub.test.ts");
   assert.match(hub, /'case "alo-lokal":'/);
-  assert.match(hub, /PROFILE_SETTINGS_CATEGORIES\.length, 11/);
+  assert.match(hub, /PROFILE_SETTINGS_CATEGORIES\.length, 12/);
 });
