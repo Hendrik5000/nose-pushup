@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FootballRouteImport } from './routes/football'
+import { Route as AuthenticatedGamesRouteImport } from './routes/_authenticated/games'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as SportsRouteImport } from './routes/sports'
@@ -21,6 +22,7 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAiRouteImport } from './routes/_authenticated/ai'
+import { Route as AuthenticatedMiraDevicesRouteImport } from './routes/_authenticated/mira-devices'
 import { Route as AuthenticatedAlarmRouteImport } from './routes/_authenticated/alarm'
 import { Route as AuthenticatedAreasRouteImport } from './routes/_authenticated/areas'
 import { Route as AuthenticatedBattleLeagueRouteImport } from './routes/_authenticated/battle-league'
@@ -30,10 +32,8 @@ import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/c
 import { Route as AuthenticatedClubsRouteImport } from './routes/_authenticated/clubs'
 import { Route as AuthenticatedCoachRouteImport } from './routes/_authenticated/coach'
 import { Route as AuthenticatedExercisesRouteImport } from './routes/_authenticated/exercises'
-import { Route as AuthenticatedGamesRouteImport } from './routes/_authenticated/games'
 import { Route as AuthenticatedHealthRouteImport } from './routes/_authenticated/health'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
-import { Route as AuthenticatedMiraDevicesRouteImport } from './routes/_authenticated/mira-devices'
 import { Route as AuthenticatedPostfachRouteImport } from './routes/_authenticated/postfach'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedProgramsRouteImport } from './routes/_authenticated/programs'
@@ -64,6 +64,11 @@ const FootballRoute = FootballRouteImport.update({
   id: '/football',
   path: '/football',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedGamesRoute = AuthenticatedGamesRouteImport.update({
+  id: '/_authenticated/games',
+  path: '/games',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const MarketplaceRoute = MarketplaceRouteImport.update({
   id: '/marketplace',
@@ -113,6 +118,11 @@ const AuthenticatedAiRoute = AuthenticatedAiRouteImport.update({
   path: '/ai',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMiraDevicesRoute = AuthenticatedMiraDevicesRouteImport.update({
+  id: '/mira-devices',
+  path: '/mira-devices',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAlarmRoute = AuthenticatedAlarmRouteImport.update({
   id: '/alarm',
   path: '/alarm',
@@ -160,11 +170,6 @@ const AuthenticatedExercisesRoute = AuthenticatedExercisesRouteImport.update({
   path: '/exercises',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedGamesRoute = AuthenticatedGamesRouteImport.update({
-  id: '/games',
-  path: '/games',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedHealthRoute = AuthenticatedHealthRouteImport.update({
   id: '/health',
   path: '/health',
@@ -174,12 +179,6 @@ const AuthenticatedLeaderboardRoute =
   AuthenticatedLeaderboardRouteImport.update({
     id: '/leaderboard',
     path: '/leaderboard',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedMiraDevicesRoute =
-  AuthenticatedMiraDevicesRouteImport.update({
-    id: '/mira-devices',
-    path: '/mira-devices',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedPostfachRoute = AuthenticatedPostfachRouteImport.update({
@@ -273,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
   '/football': typeof FootballRoute
+  '/games': typeof AuthenticatedGamesRoute
   '/marketplace': typeof MarketplaceRoute
   '/mcp': typeof McpRoute
   '/sports': typeof SportsRoute
@@ -281,6 +281,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/ai': typeof AuthenticatedAiRoute
+  '/mira-devices': typeof AuthenticatedMiraDevicesRoute
   '/alarm': typeof AuthenticatedAlarmRoute
   '/areas': typeof AuthenticatedAreasRoute
   '/battle-league': typeof AuthenticatedBattleLeagueRoute
@@ -290,10 +291,8 @@ export interface FileRoutesByFullPath {
   '/clubs': typeof AuthenticatedClubsRoute
   '/coach': typeof AuthenticatedCoachRoute
   '/exercises': typeof AuthenticatedExercisesRoute
-  '/games': typeof AuthenticatedGamesRoute
   '/health': typeof AuthenticatedHealthRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
-  '/mira-devices': typeof AuthenticatedMiraDevicesRoute
   '/postfach': typeof AuthenticatedPostfachRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/programs': typeof AuthenticatedProgramsRoute
@@ -314,6 +313,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/football': typeof FootballRoute
+  '/games': typeof AuthenticatedGamesRoute
   '/marketplace': typeof MarketplaceRoute
   '/mcp': typeof McpRoute
   '/sports': typeof SportsRoute
@@ -322,6 +322,7 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/ai': typeof AuthenticatedAiRoute
+  '/mira-devices': typeof AuthenticatedMiraDevicesRoute
   '/alarm': typeof AuthenticatedAlarmRoute
   '/areas': typeof AuthenticatedAreasRoute
   '/battle-league': typeof AuthenticatedBattleLeagueRoute
@@ -331,10 +332,8 @@ export interface FileRoutesByTo {
   '/clubs': typeof AuthenticatedClubsRoute
   '/coach': typeof AuthenticatedCoachRoute
   '/exercises': typeof AuthenticatedExercisesRoute
-  '/games': typeof AuthenticatedGamesRoute
   '/health': typeof AuthenticatedHealthRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
-  '/mira-devices': typeof AuthenticatedMiraDevicesRoute
   '/postfach': typeof AuthenticatedPostfachRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/programs': typeof AuthenticatedProgramsRoute
@@ -358,6 +357,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/football': typeof FootballRoute
+  '/_authenticated/games': typeof AuthenticatedGamesRoute
   '/marketplace': typeof MarketplaceRoute
   '/mcp': typeof McpRoute
   '/sports': typeof SportsRoute
@@ -366,6 +366,7 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/ai': typeof AuthenticatedAiRoute
+  '/_authenticated/mira-devices': typeof AuthenticatedMiraDevicesRoute
   '/_authenticated/alarm': typeof AuthenticatedAlarmRoute
   '/_authenticated/areas': typeof AuthenticatedAreasRoute
   '/_authenticated/battle-league': typeof AuthenticatedBattleLeagueRoute
@@ -375,10 +376,8 @@ export interface FileRoutesById {
   '/_authenticated/clubs': typeof AuthenticatedClubsRoute
   '/_authenticated/coach': typeof AuthenticatedCoachRoute
   '/_authenticated/exercises': typeof AuthenticatedExercisesRoute
-  '/_authenticated/games': typeof AuthenticatedGamesRoute
   '/_authenticated/health': typeof AuthenticatedHealthRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
-  '/_authenticated/mira-devices': typeof AuthenticatedMiraDevicesRoute
   '/_authenticated/postfach': typeof AuthenticatedPostfachRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/programs': typeof AuthenticatedProgramsRoute
@@ -403,6 +402,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/football'
+    | '/games'
     | '/marketplace'
     | '/mcp'
     | '/sports'
@@ -411,6 +411,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/admin'
     | '/ai'
+    | '/mira-devices'
     | '/alarm'
     | '/areas'
     | '/battle-league'
@@ -420,10 +421,8 @@ export interface FileRouteTypes {
     | '/clubs'
     | '/coach'
     | '/exercises'
-    | '/games'
     | '/health'
     | '/leaderboard'
-    | '/mira-devices'
     | '/postfach'
     | '/profile'
     | '/programs'
@@ -444,6 +443,7 @@ export interface FileRouteTypes {
   to:
     | '/auth'
     | '/football'
+    | '/games'
     | '/marketplace'
     | '/mcp'
     | '/sports'
@@ -452,6 +452,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/admin'
     | '/ai'
+    | '/mira-devices'
     | '/alarm'
     | '/areas'
     | '/battle-league'
@@ -461,10 +462,8 @@ export interface FileRouteTypes {
     | '/clubs'
     | '/coach'
     | '/exercises'
-    | '/games'
     | '/health'
     | '/leaderboard'
-    | '/mira-devices'
     | '/postfach'
     | '/profile'
     | '/programs'
@@ -487,6 +486,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/football'
+    | '/_authenticated/games'
     | '/marketplace'
     | '/mcp'
     | '/sports'
@@ -495,6 +495,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/admin'
     | '/_authenticated/ai'
+    | '/_authenticated/mira-devices'
     | '/_authenticated/alarm'
     | '/_authenticated/areas'
     | '/_authenticated/battle-league'
@@ -504,10 +505,8 @@ export interface FileRouteTypes {
     | '/_authenticated/clubs'
     | '/_authenticated/coach'
     | '/_authenticated/exercises'
-    | '/_authenticated/games'
     | '/_authenticated/health'
     | '/_authenticated/leaderboard'
-    | '/_authenticated/mira-devices'
     | '/_authenticated/postfach'
     | '/_authenticated/profile'
     | '/_authenticated/programs'
@@ -564,6 +563,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/football'
       preLoaderRoute: typeof FootballRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/games': {
+      id: '/_authenticated/games'
+      path: '/games'
+      fullPath: '/games'
+      preLoaderRoute: typeof AuthenticatedGamesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/marketplace': {
       id: '/marketplace'
@@ -626,6 +632,13 @@ declare module '@tanstack/react-router' {
       path: '/ai'
       fullPath: '/ai'
       preLoaderRoute: typeof AuthenticatedAiRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mira-devices': {
+      id: '/_authenticated/mira-devices'
+      path: '/mira-devices'
+      fullPath: '/mira-devices'
+      preLoaderRoute: typeof AuthenticatedMiraDevicesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/alarm': {
@@ -691,13 +704,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedExercisesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/games': {
-      id: '/_authenticated/games'
-      path: '/games'
-      fullPath: '/games'
-      preLoaderRoute: typeof AuthenticatedGamesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/health': {
       id: '/_authenticated/health'
       path: '/health'
@@ -710,13 +716,6 @@ declare module '@tanstack/react-router' {
       path: '/leaderboard'
       fullPath: '/leaderboard'
       preLoaderRoute: typeof AuthenticatedLeaderboardRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/mira-devices': {
-      id: '/_authenticated/mira-devices'
-      path: '/mira-devices'
-      fullPath: '/mira-devices'
-      preLoaderRoute: typeof AuthenticatedMiraDevicesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/postfach': {
@@ -837,6 +836,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAiRoute: typeof AuthenticatedAiRoute
+  AuthenticatedMiraDevicesRoute: typeof AuthenticatedMiraDevicesRoute
   AuthenticatedAlarmRoute: typeof AuthenticatedAlarmRoute
   AuthenticatedAreasRoute: typeof AuthenticatedAreasRoute
   AuthenticatedBattleLeagueRoute: typeof AuthenticatedBattleLeagueRoute
@@ -849,7 +849,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGamesRoute: typeof AuthenticatedGamesRoute
   AuthenticatedHealthRoute: typeof AuthenticatedHealthRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
-  AuthenticatedMiraDevicesRoute: typeof AuthenticatedMiraDevicesRoute
   AuthenticatedPostfachRoute: typeof AuthenticatedPostfachRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedProgramsRoute: typeof AuthenticatedProgramsRoute
@@ -869,6 +868,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAiRoute: AuthenticatedAiRoute,
+  AuthenticatedMiraDevicesRoute: AuthenticatedMiraDevicesRoute,
   AuthenticatedAlarmRoute: AuthenticatedAlarmRoute,
   AuthenticatedAreasRoute: AuthenticatedAreasRoute,
   AuthenticatedBattleLeagueRoute: AuthenticatedBattleLeagueRoute,
@@ -881,7 +881,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGamesRoute: AuthenticatedGamesRoute,
   AuthenticatedHealthRoute: AuthenticatedHealthRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
-  AuthenticatedMiraDevicesRoute: AuthenticatedMiraDevicesRoute,
   AuthenticatedPostfachRoute: AuthenticatedPostfachRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedProgramsRoute: AuthenticatedProgramsRoute,
