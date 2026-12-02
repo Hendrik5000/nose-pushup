@@ -8,6 +8,7 @@ import { listAlo, searchAlo } from "@/lib/alo-store";
 import { loadSessions } from "@/lib/super-ai-tools";
 import { FOOTBALL_LEAGUES } from "@/lib/football";
 import { EXERCISE_CONFIG } from "@/lib/exercises";
+import { PROFILE_SETTINGS_CATEGORIES } from "@/lib/profile-settings";
 import { listMiraMarketplaceDrafts } from "@/lib/mira-marketplace-drafts";
 import type { AloWorkspaceToolId } from "@/lib/home-app-menus";
 import type { PrivateGameId } from "@/lib/private-game-policy";
@@ -30,6 +31,7 @@ type Hit = {
   gameId?: PrivateGameId;
   toolId?: AloWorkspaceToolId;
   exerciseId?: string;
+  settingsCategory?: string;
 };
 const SETTINGS: Hit[] = [
   {
@@ -61,6 +63,28 @@ const SETTINGS: Hit[] = [
     path: "/profile",
   },
 ];
+/** Alo 1.234: alle Einstellungs-Kategorien in der Suche (KI-Suche über alle Bereiche). */
+const SEARCHED_SETTINGS_CATEGORY_IDS = new Set([
+  "profile",
+  "apps",
+  "training",
+  "community",
+  "controls",
+  "history",
+  "support",
+  "security",
+  "alo-lokal",
+]);
+const SETTINGS_CATEGORY_HITS: Hit[] = PROFILE_SETTINGS_CATEGORIES.filter((category) =>
+  SEARCHED_SETTINGS_CATEGORY_IDS.has(category.id),
+).map((category) => ({
+  id: `settings-category-${category.id}`,
+  title: category.title,
+  text: `${category.subtitle} · Einstellungen Kategorien Übersicht`,
+  source: "Einstellungen",
+  path: "/profile",
+  settingsCategory: category.id,
+}));
 const APP_CATEGORY_LABELS = {
   app: "Alo-App",
   area: "Bereich",
@@ -131,7 +155,13 @@ export function GlobalSearch({
       return;
     }
     setBusy(true);
-    const all: Hit[] = [...SETTINGS, ...APP_HITS, ...FOOTBALL_LEAGUE_HITS, ...EXERCISE_HITS];
+    const all: Hit[] = [
+      ...SETTINGS,
+      ...SETTINGS_CATEGORY_HITS,
+      ...APP_HITS,
+      ...FOOTBALL_LEAGUE_HITS,
+      ...EXERCISE_HITS,
+    ];
     const warnings: string[] = [];
     for (const session of loadSessions()) {
       for (const [i, m] of session.messages.entries())
@@ -343,6 +373,15 @@ export function GlobalSearch({
                 <button className="alo-btn" onClick={() => onOpenAlo(h.toolId!)}>
                   Werkzeug öffnen
                 </button>
+              ) : h.settingsCategory ? (
+                <Link
+                  to="/settings/$category"
+                  params={{ category: h.settingsCategory }}
+                  className="text-sm font-semibold text-primary"
+                  onClick={onNavigate}
+                >
+                  Einstellung öffnen
+                </Link>
               ) : h.id === "settings-privacy" ? (
                 <button className="alo-btn" onClick={onPrivacy}>
                   Öffnen
