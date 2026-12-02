@@ -392,7 +392,7 @@ export function PersonalExtrasPanel() {
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
           Push-Up-Test-Protokoll
         </p>
-        <p className="mt-1 text-sm text-foreground">
+        <p className="alo-tabular mt-1 text-sm text-foreground">
           {repTestLine ?? "Noch kein Test eingetragen."}
         </p>
         {repTests.length > 0 && (
@@ -401,7 +401,7 @@ export function PersonalExtrasPanel() {
               .sort((a, b) => b.date.localeCompare(a.date))
               .slice(0, 5)
               .map((t) => (
-                <li key={t.id} className="flex items-center justify-between gap-2">
+                <li key={t.id} className="alo-tabular flex items-center justify-between gap-2">
                   <span>
                     {t.date}: {t.maxReps} Wdh.{t.note ? ` — ${t.note}` : ""}
                   </span>

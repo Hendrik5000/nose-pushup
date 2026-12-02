@@ -5,13 +5,19 @@
 
 export type TextScale = "standard" | "gross" | "xxl";
 export type MotionPreference = "system" | "reduced";
+export type ContrastPreference = "standard" | "hoch";
 
 export type A11yPrefs = {
   textScale: TextScale;
   motion: MotionPreference;
+  contrast: ContrastPreference;
 };
 
-export const DEFAULT_A11Y_PREFS: A11yPrefs = { textScale: "standard", motion: "system" };
+export const DEFAULT_A11Y_PREFS: A11yPrefs = {
+  textScale: "standard",
+  motion: "system",
+  contrast: "standard",
+};
 
 export const TEXT_SCALE_LABELS: Record<TextScale, string> = {
   standard: "Standard",
@@ -24,6 +30,11 @@ export const MOTION_LABELS: Record<MotionPreference, string> = {
   reduced: "Weniger Bewegung",
 };
 
+export const CONTRAST_LABELS: Record<ContrastPreference, string> = {
+  standard: "Standard",
+  hoch: "Hoher Kontrast",
+};
+
 export function normalizeA11yPrefs(raw: unknown): A11yPrefs {
   if (typeof raw !== "object" || raw === null) return { ...DEFAULT_A11Y_PREFS };
   const candidate = raw as Partial<A11yPrefs>;
@@ -32,7 +43,8 @@ export function normalizeA11yPrefs(raw: unknown): A11yPrefs {
       ? candidate.textScale
       : "standard";
   const motion = candidate.motion === "reduced" ? "reduced" : "system";
-  return { textScale, motion };
+  const contrast = candidate.contrast === "hoch" ? "hoch" : "standard";
+  return { textScale, motion, contrast };
 }
 
 /** data-Attribute für <html>: von CSS ausgewertet, kein Inline-Stil. */
@@ -40,13 +52,14 @@ export function a11yDataAttributes(prefs: A11yPrefs): Record<string, string> {
   const attrs: Record<string, string> = {};
   if (prefs.textScale !== "standard") attrs["data-alo-text-scale"] = prefs.textScale;
   if (prefs.motion === "reduced") attrs["data-alo-motion"] = "reduced";
+  if (prefs.contrast === "hoch") attrs["data-alo-contrast"] = "hoch";
   return attrs;
 }
 
 /** Wendet die data-Attribute auf <html> an (Boot in __root + Live-Änderung im Panel). */
 export function applyA11yPrefsToDocument(prefs: A11yPrefs, doc: Document): void {
   const attrs = a11yDataAttributes(prefs);
-  for (const name of ["data-alo-text-scale", "data-alo-motion"]) {
+  for (const name of ["data-alo-text-scale", "data-alo-motion", "data-alo-contrast"]) {
     if (attrs[name]) doc.documentElement.setAttribute(name, attrs[name]);
     else doc.documentElement.removeAttribute(name);
   }

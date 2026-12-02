@@ -34,8 +34,10 @@ import {
   normalizeBrowserExtras,
   removeBookmark,
   removeReadingItem,
+  setBrowserStartUrl,
   type BrowserExtrasStore,
 } from "@/lib/browser-extras";
+import { AloEmptyState } from "@/components/alo/AloEmptyState";
 import { readLocal, writeLocal } from "@/lib/local-store";
 import { parseJinaSearchResults, takeBrowserOpenUrl } from "@/lib/mira-browser";
 import { miraServePage, miraServePageText, runMiraSiteAction } from "@/lib/mira-browser-agent";
@@ -293,10 +295,27 @@ export default function AloBrowser() {
   );
   const [extrasOpen, setExtrasOpen] = useState(false);
   const [extrasMessage, setExtrasMessage] = useState<string | null>(null);
+  // Alo 1.238: konfigurierbare Browser-Startseite (gerätelokal).
+  const [startUrlDraft, setStartUrlDraft] = useState<string>(browserExtras.startUrl ?? "");
 
   const persistBrowserExtras = (next: BrowserExtrasStore) => {
     setBrowserExtras(next);
     writeLocal("browser-extras", next);
+  };
+
+  // Alo 1.238: Startseite speichern oder löschen (ehrliche Validierung in der Lib).
+  const saveStartUrl = () => {
+    const result = setBrowserStartUrl(browserExtras, startUrlDraft);
+    if (typeof result === "string") {
+      setExtrasMessage(result);
+      return;
+    }
+    persistBrowserExtras(result);
+    setExtrasMessage(
+      result.startUrl
+        ? "Startseite gespeichert."
+        : "Startseite gelöscht - die Alo-Startseite bleibt aktiv.",
+    );
   };
 
   const saveActivePage = (kind: "bookmark" | "reading") => {
@@ -353,6 +372,11 @@ export default function AloBrowser() {
   useEffect(() => {
     const pending = takeBrowserOpenUrl();
     if (pending) void openUrl("1", pending, true);
+    // Alo 1.238: konfigurierte Startseite öffnen, solange der erste Tab noch leer ist.
+    const configuredStart = browserExtras.startUrl;
+    if (!pending && configuredStart && tabs[0]?.url === "" && tabs[0]?.mode === "home") {
+      void openUrl("1", configuredStart, false);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1134,7 +1158,11 @@ export default function AloBrowser() {
             <div>
               <p className="mb-1 font-semibold">Lesezeichen</p>
               {browserExtras.bookmarks.length === 0 ? (
-                <p className="text-muted-foreground">Noch keine Lesezeichen gespeichert.</p>
+                <AloEmptyState
+                  icon={Bookmark}
+                  title="Noch keine Lesezeichen."
+                  hint="Öffne eine Seite und speichere sie mit dem Lesezeichen-Button."
+                />
               ) : (
                 <ul className="space-y-1">
                   {browserExtras.bookmarks.map((b) => (
@@ -1166,7 +1194,11 @@ export default function AloBrowser() {
             <div>
               <p className="mb-1 font-semibold">Leseliste</p>
               {browserExtras.readingList.length === 0 ? (
-                <p className="text-muted-foreground">Noch keine Seiten in der Leseliste.</p>
+                <AloEmptyState
+                  icon={BookOpen}
+                  title="Die Leseliste ist leer."
+                  hint="Seiten, die du zum späteren Lesen ablegst, erscheinen hier."
+                />
               ) : (
                 <ul className="space-y-1">
                   {browserExtras.readingList.map((b) => (
@@ -1195,6 +1227,42 @@ export default function AloBrowser() {
                 </ul>
               )}
             </div>
+          </div>
+
+          {/* Alo 1.238: Startseite konfigurieren (gerätelokal, ehrliche Validierung) */}
+          <div className="mt-3">
+            <label htmlFor="alo-browser-start-url" className="mb-1 block font-semibold">
+              Startseite
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="alo-browser-start-url"
+                value={startUrlDraft}
+                onChange={(e) => setStartUrlDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    saveStartUrl();
+                  }
+                }}
+                placeholder="https://…"
+                aria-label="Startseite des Browsers"
+                maxLength={500}
+                className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground placeholder-muted-foreground focus:border-primary/60 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={saveStartUrl}
+                className="shrink-0 rounded-xl bg-muted px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-accent"
+              >
+                Speichern
+              </button>
+            </div>
+            <p className="mt-1 text-muted-foreground">
+              {browserExtras.startUrl
+                ? `Aktuell: ${browserExtras.startUrl}`
+                : "Keine Startseite gesetzt - die Alo-Startseite bleibt aktiv."}
+            </p>
           </div>
         </div>
       )}

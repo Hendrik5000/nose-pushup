@@ -37,8 +37,9 @@ test("Alo 1.218 + 1.219: AloBrowser nutzt die Browser-Extras-Bibliothek gerätel
   assert.match(src, /aria-label="Seite zu Lesezeichen hinzufügen"/);
   assert.match(src, /aria-label="Seite zur Leseliste hinzufügen"/);
   assert.match(src, /aria-label="Lesezeichen und Leseliste"/);
-  assert.match(src, /Noch keine Lesezeichen gespeichert\./);
-  assert.match(src, /Noch keine Seiten in der Leseliste\./);
+  // Alo 1.241: leere Listen nutzen jetzt den ehrlichen AloEmptyState.
+  assert.match(src, /<AloEmptyState\s*\n\s*icon=\{Bookmark\}/);
+  assert.match(src, /<AloEmptyState\s*\n\s*icon=\{BookOpen\}/);
 });
 
 test("Alo 1.220 + 1.221: Marketplace zählt echte Öffnungen und führt eine Merkliste", () => {

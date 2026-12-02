@@ -39,6 +39,7 @@ export function HomeAppMenuLayout({
 
   return (
     <main
+      id="alo-hauptinhalt"
       className={`alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full flex-col ${widthClass}`}
       aria-labelledby={showHeader ? "home-app-menu-title" : undefined}
       data-alo-menu-surface="true"

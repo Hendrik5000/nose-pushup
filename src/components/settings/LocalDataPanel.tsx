@@ -12,18 +12,22 @@ import { exportLocalData, importLocalData, readLocal, writeLocal } from "@/lib/l
 import {
   APP_LABELS,
   applyA11yPrefsToDocument,
+  CONTRAST_LABELS,
+  DEFAULT_A11Y_PREFS,
   MOTION_LABELS,
   normalizeA11yPrefs,
   normalizeUsageStore,
   TEXT_SCALE_LABELS,
   topApps,
   type A11yPrefs,
+  type ContrastPreference,
   type MotionPreference,
   type TextScale,
 } from "@/lib/alo-preferences";
 
 const TEXT_SCALES: TextScale[] = ["standard", "gross", "xxl"];
 const MOTION_OPTIONS: MotionPreference[] = ["system", "reduced"];
+const CONTRAST_OPTIONS: ContrastPreference[] = ["standard", "hoch"];
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -36,7 +40,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export function LocalDataPanel() {
   const [a11y, setA11y] = useState<A11yPrefs>(() =>
-    normalizeA11yPrefs(readLocal("a11y-prefs", { textScale: "standard", motion: "system" })),
+    normalizeA11yPrefs(readLocal("a11y-prefs", DEFAULT_A11Y_PREFS)),
   );
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -75,11 +79,9 @@ export function LocalDataPanel() {
         setBackupMessage(result.error);
         return;
       }
-      setA11y(
-        normalizeA11yPrefs(readLocal("a11y-prefs", { textScale: "standard", motion: "system" })),
-      );
+      setA11y(normalizeA11yPrefs(readLocal("a11y-prefs", DEFAULT_A11Y_PREFS)));
       applyA11yPrefsToDocument(
-        normalizeA11yPrefs(readLocal("a11y-prefs", { textScale: "standard", motion: "system" })),
+        normalizeA11yPrefs(readLocal("a11y-prefs", DEFAULT_A11Y_PREFS)),
         document,
       );
       setBackupMessage(`Import abgeschlossen: ${result.imported} Datenbereiche übernommen.`);
@@ -130,6 +132,24 @@ export function LocalDataPanel() {
               }`}
             >
               {MOTION_LABELS[option]}
+            </button>
+          ))}
+        </div>
+        {/* Alo 1.240: Kontrast-Präferenz (gerätelokal, data-alo-contrast auf <html>) */}
+        <div role="group" aria-label="Kontrast" className="flex flex-wrap gap-2">
+          {CONTRAST_OPTIONS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={a11y.contrast === option}
+              onClick={() => updateA11y({ ...a11y, contrast: option })}
+              className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition ${
+                a11y.contrast === option
+                  ? "border-primary/40 bg-primary/10 text-primary"
+                  : "border-border bg-secondary/40 text-muted-foreground"
+              }`}
+            >
+              {CONTRAST_LABELS[option]}
             </button>
           ))}
         </div>
