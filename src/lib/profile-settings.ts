@@ -50,6 +50,11 @@ export const PROFILE_SETTINGS_CATEGORIES = [
     subtitle: "Kurzanleitung, Tour und Fehlerberichte",
   },
   {
+    id: "security",
+    title: "Sicherheitszentrum",
+    subtitle: "Konto, Freigaben, KI-Zugriffe, Protokoll und Datenexport",
+  },
+  {
     id: "alo-lokal",
     title: "Meine Alo-Daten",
     subtitle: "Backup, Barrierefreiheit und lokale Nutzungszähler",
@@ -65,6 +70,7 @@ export const PROFILE_SETTINGS_GROUPS = [
     title: "Dein Alo-Alltag",
     categories: ["training", "community", "notifications", "controls", "privacy", "history"],
   },
+  { title: "Sicherheit", categories: ["security"] },
   { title: "Unterstützung", categories: ["support", "alo-lokal"] },
 ] as const satisfies ReadonlyArray<{
   title: string;

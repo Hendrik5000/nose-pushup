@@ -5,6 +5,7 @@ import {
   CircleHelp,
   Dumbbell,
   History,
+  Lock,
   Palette,
   ShieldCheck,
   UserRound,
@@ -28,6 +29,7 @@ const CATEGORY_ICONS: Record<ProfileSettingsCategoryId, LucideIcon> = {
   privacy: ShieldCheck,
   history: History,
   support: CircleHelp,
+  security: Lock,
   "alo-lokal": Database,
 };
 

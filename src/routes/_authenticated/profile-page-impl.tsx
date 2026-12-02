@@ -34,6 +34,7 @@ import { SettingsCategoryRow } from "@/components/settings/SettingsCategoryRow";
 import { Input } from "@/components/ui/input";
 import { SettingsActionsSidebar } from "@/components/settings/SettingsActionsSidebar";
 import { LocalDataPanel } from "@/components/settings/LocalDataPanel";
+import { SecurityCenterPanel } from "@/components/settings/SecurityCenterPanel";
 import {
   ALL_TUTORIALS,
   getTutorial,
@@ -1005,6 +1006,8 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
           )}
         </SettingsBlock>
       );
+    case "security":
+      return <SecurityCenterPanel userId={profile?.id ?? null} />;
     case "alo-lokal":
       return <LocalDataPanel />;
     case "support":
