@@ -666,3 +666,13 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Ehrlichkeit:** Phase 1 steuert Alo (Deep-Link-Befehle), nicht das Betriebssystem — das Panel und die Doku benennen die Grenze explizit. Keine erfundenen Geräte; die Geräteliste kommt ausschließlich aus echten device-hello-Anmeldungen.
 - **Tests:** neu `tests/alo-remote.test.ts` (5 Tests: SQL-Doku + OS-Grenze, Allowlist gegen routeTree verifiziert, Auth-Pflicht + 42P01-Entgracen + pending→done + Push, Panel-Grenze/Hinweis/Touch-Ziele, Empfänger + Cleanup + Profil-Anbindung).
 - **Verifikation:** 1360/1360 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
+
+## Alo 1.261 — Wochen-Volumen-Chart im Training-Dashboard (echte Einträge)
+
+- **Anlass:** Weiteres großes Feature-Paket aus „300 neue große Features“ — Trainings-Verlauf sichtbar machen mit ausschließlich echten Daten.
+- **Neu: `src/components/WeeklyVolumeCard.tsx`** — Widget „Wochen-Volumen“: SVG-Balkenchart der Liegestütz-Wiederholungen der letzten 8 Wochen, Datenquelle ausschließlich Supabase `workouts` (exercise_id „pushup“, user_id, echtes Zeitfenster). Ehrliche Zustände: Laden, „Verlauf gerade nicht verfügbar“, „Noch keine Einträge“; Wochen ohne Einträge bleiben sichtbare Nullwochen; die laufende Woche ist als unvollständig gekennzeichnet. `role="img"` mit Zusammenfassungs-ARIA-Label (Gesamt + Ø), Balken-Tooltips mit Wochenbereich/Wiederholungen/Einträgen, laufende Woche voll, vergangene Wochen gedimmt. Ø-Angabe präzise: „Ø pro Woche über alle 8 Wochen (Nullwochen zählen mit)“.
+- **`src/lib/training-dates.ts`** — neue reine Funktion `getWeeklyVolumeBuckets(records, weeks, now)`: bint echte Einträge in lokale Montag-bis-Montag-Fenster (älteste zuerst, letzte = laufende Woche), gleiche Ehrlichkeits-Regeln wie `sumTrainingWeekReps` (nur endliche, nicht-negative counts), deutsche Bereichs-Labels („08.01.–14.01.“).
+- **`src/lib/dashboard-layout.ts`** — WidgetId `weeklyVolume` + Katalog-Eintrag („Wochen-Volumen“, md) ergänzt; Bestandstest-Pin `PREVIOUS_CATALOG_IDS` in `tests/dashboard-layout.test.ts` ehrlich erweitert (nichts entfernt).
+- **`src/components/TrainingDashboard.tsx`** — Widget verdrahtet (`case "weeklyVolume"`, nur mit userId).
+- **Tests:** neu `tests/weekly-volume.test.ts` (4 Tests: 8 Buckets + Montag-Grenzen + Nullwochen, Binning mit ungültigen Werten, ehrliche Karte + echte Datenquelle + ARIA, Katalog/Dashboard/Verdrahtung).
+- **Verifikation:** 1364/1364 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
