@@ -110,8 +110,14 @@ export function AloPrivacy({ userId }: { userId: string }) {
       )
     )
       return;
-    const sessions = JSON.parse(window.localStorage.getItem("super-ai-sessions-v2") ?? "[]");
-    const notes = JSON.parse(window.localStorage.getItem("np-workout-notes") ?? "[]");
+    let sessions: unknown;
+    let notes: unknown;
+    try {
+      sessions = JSON.parse(window.localStorage.getItem("super-ai-sessions-v2") ?? "[]");
+      notes = JSON.parse(window.localStorage.getItem("np-workout-notes") ?? "[]");
+    } catch {
+      throw new Error("Alte Sicherung ist nicht lesbar; unverändert erhalten.");
+    }
     if (!Array.isArray(sessions) || !Array.isArray(notes))
       throw new Error("Alte Sicherung ist nicht lesbar; unverändert erhalten.");
     for (const s of sessions)

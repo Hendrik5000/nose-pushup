@@ -204,7 +204,10 @@ function BattleLeaguePage() {
                   </span>
                   <Trophy className="h-5 w-5 text-primary" />
                 </div>
-                <div className="mt-4 truncate text-base font-bold">
+                <div
+                  className="mt-4 truncate text-base font-bold"
+                  title={p.display_name || "Ohne Namen"}
+                >
                   {p.display_name || "Ohne Namen"}
                   {p.id === userId ? " · Du" : ""}
                 </div>
@@ -311,7 +314,7 @@ function BattleLeaguePage() {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold">
+                    <div className="truncate text-sm font-semibold" title={r.name}>
                       {r.name} {nemesis && <span title="Nemesis">😈</span>}
                     </div>
                     <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">

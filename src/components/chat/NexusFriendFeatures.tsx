@@ -268,6 +268,7 @@ export function ImageLightbox({
       <img
         src={image.url}
         alt={image.name}
+        loading="lazy"
         className="max-h-full max-w-full object-contain"
         onClick={(event) => event.stopPropagation()}
       />

@@ -139,7 +139,10 @@ function LeaderboardPage() {
                   </span>
                   <Medal className="h-5 w-5 text-primary" />
                 </div>
-                <div className="mt-4 truncate text-base font-bold">
+                <div
+                  className="mt-4 truncate text-base font-bold"
+                  title={p.display_name || "Ohne Namen"}
+                >
                   {p.display_name || "Ohne Namen"}
                   {p.id === userId ? " · Du" : ""}
                 </div>
@@ -197,7 +200,10 @@ function LeaderboardPage() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold">
+                  <div
+                    className="truncate text-sm font-semibold"
+                    title={p.display_name || "Ohne Namen"}
+                  >
                     {p.display_name || "Ohne Namen"}{" "}
                     {isMe && <span className="text-[10px] text-primary">· Du</span>}
                   </div>

@@ -167,7 +167,7 @@ function LocalPreview({ item }: { item: LocalMiraAttachment }) {
     return () => URL.revokeObjectURL(local);
   }, [item]);
   return url ? (
-    <img src={url} alt="Lokale Bildvorschau" className="mira-attachment-image" />
+    <img src={url} alt="Lokale Bildvorschau" loading="lazy" className="mira-attachment-image" />
   ) : (
     <FilePlus2 aria-hidden="true" />
   );

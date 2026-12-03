@@ -9,6 +9,7 @@ import {
 
 export function ErrorReportsPanel() {
   const [tick, setTick] = useState(0);
+  const [copyStatus, setCopyStatus] = useState("");
   const reports = useMemo(() => getErrorReports(), [tick]);
   const open = reports.filter((r) => !r.fixed);
 
@@ -17,9 +18,9 @@ export function ErrorReportsPanel() {
   const copyAll = async () => {
     try {
       await navigator.clipboard.writeText(exportErrorReportsJson());
-      alert("Fehlerberichte kopiert. Prüfe den Inhalt, bevor du ihn teilst.");
+      setCopyStatus("Fehlerberichte kopiert. Prüfe den Inhalt, bevor du ihn teilst.");
     } catch {
-      alert("Kopieren nicht möglich. Erlaube die Zwischenablage und versuche es erneut.");
+      setCopyStatus("Kopieren nicht möglich. Erlaube die Zwischenablage und versuche es erneut.");
     }
   };
 
@@ -48,6 +49,11 @@ export function ErrorReportsPanel() {
         >
           Fehlerberichte kopieren
         </button>
+        {copyStatus && (
+          <p role="status" className="w-full text-xs font-medium text-foreground">
+            {copyStatus}
+          </p>
+        )}
         <button
           type="button"
           onClick={() => {
