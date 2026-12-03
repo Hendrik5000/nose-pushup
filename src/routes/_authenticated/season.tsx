@@ -251,7 +251,10 @@ function SeasonPage() {
                       </span>
                       <Trophy className="h-5 w-5 text-primary" />
                     </div>
-                    <div className="mt-4 truncate text-base font-bold">
+                    <div
+                      className="mt-4 truncate text-base font-bold"
+                      title={names[s.user_id] ?? "Athlet"}
+                    >
                       {names[s.user_id] ?? "Athlet"}
                       {s.user_id === userId ? " · Du" : ""}
                     </div>
@@ -293,7 +296,10 @@ function SeasonPage() {
                     {LEAGUES.find((l) => l.id === s.league)?.icon ?? "🥉"}
                   </span>
                   <Medal className="sport-only h-4 w-4 text-primary" />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                  <span
+                    className="min-w-0 flex-1 truncate text-sm font-medium"
+                    title={names[s.user_id] ?? "Athlet"}
+                  >
                     {names[s.user_id] ?? "Athlet"}
                   </span>
                   <span className="text-sm font-semibold tabular-nums">{s.points}</span>

@@ -35,6 +35,10 @@ import {
 export const Route = createFileRoute("/football")({
   ssr: false,
   head: () => ({
+    links: [
+      { rel: "preconnect", href: "https://api.openligadb.de" },
+      { rel: "dns-prefetch", href: "https://api.openligadb.de" },
+    ],
     meta: [
       { title: "Alo Fußball" },
       {
@@ -561,7 +565,7 @@ function FootballPage() {
           </p>
         )}
         {loading && (
-          <p className="text-sm text-muted-foreground">
+          <p aria-live="polite" className="text-sm text-muted-foreground">
             {competition.label}-Daten werden geladen …
           </p>
         )}

@@ -47,6 +47,12 @@ import {
 export const Route = createFileRoute("/sports")({
   ssr: false,
   head: () => ({
+    links: [
+      { rel: "preconnect", href: "https://api.openligadb.de" },
+      { rel: "preconnect", href: "https://www.thesportsdb.com" },
+      { rel: "dns-prefetch", href: "https://api.openligadb.de" },
+      { rel: "dns-prefetch", href: "https://www.thesportsdb.com" },
+    ],
     meta: [
       { title: "Alo Sports" },
       {
@@ -441,7 +447,9 @@ function SportsPage() {
         )}
 
         {loading && (
-          <p className="text-sm text-muted-foreground">{league.name}-Daten werden geladen …</p>
+          <p aria-live="polite" className="text-sm text-muted-foreground">
+            {league.name}-Daten werden geladen …
+          </p>
         )}
 
         {!loading && !error && (
@@ -600,7 +608,9 @@ function SportsPage() {
                             <span className={`w-5 font-semibold tabular-nums ${zoneClass}`}>
                               {row.position}
                             </span>
-                            <span className="min-w-0 flex-1 truncate font-medium">{row.name}</span>
+                            <span className="min-w-0 flex-1 truncate font-medium" title={row.name}>
+                              {row.name}
+                            </span>
                             <TeamStarButton
                               team={row.name}
                               favorites={favorites}

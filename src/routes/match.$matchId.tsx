@@ -18,6 +18,10 @@ import {
 export const Route = createFileRoute("/match/$matchId")({
   ssr: false,
   head: () => ({
+    links: [
+      { rel: "preconnect", href: "https://api.openligadb.de" },
+      { rel: "dns-prefetch", href: "https://api.openligadb.de" },
+    ],
     meta: [
       { title: "Alo Fußball — Spieldetails" },
       {
@@ -160,7 +164,7 @@ function MatchDetailPage() {
             </p>
             <h1
               id="match-detail-heading"
-              className="mt-0.5 truncate text-2xl font-bold tracking-tight sm:text-3xl"
+              className="mt-0.5 break-words text-2xl font-bold tracking-tight sm:text-3xl"
             >
               {match ? `${match.home} — ${match.away}` : "Spieldetails"}
             </h1>

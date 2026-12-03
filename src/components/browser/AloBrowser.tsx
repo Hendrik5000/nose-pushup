@@ -511,7 +511,7 @@ export default function AloBrowser() {
 
     const ytMatch = targetUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
     if (ytMatch) {
-      const ytDoc = `<!DOCTYPE html><html style="height:100%;margin:0;background:#000"><body style="height:100%;margin:0"><iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1" style="width:100%;height:100%;border:0" allow="autoplay; fullscreen"></iframe></body></html>`;
+      const ytDoc = `<!DOCTYPE html><html style="height:100%;margin:0;background:#000"><body style="height:100%;margin:0"><iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1" title="Eingebettetes YouTube-Video" style="width:100%;height:100%;border:0" allow="autoplay; fullscreen"></iframe></body></html>`;
       updateTab(tabId, {
         htmlDoc: ytDoc,
         frameToken: "",
@@ -1443,6 +1443,7 @@ export default function AloBrowser() {
               <img
                 src={`https://image.thum.io/get/width/1200/noanimate/${activeTab.url}`}
                 alt={activeTab.title}
+                loading="lazy"
                 decoding="async"
                 className="w-full rounded-xl border border-border bg-card"
               />
