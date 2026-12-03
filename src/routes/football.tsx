@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw, Star, Trophy } from "lucide-react";
-import { HomeAppMenuLayout } from "@/components/HomeAppMenuLayout";
+import { AloHomeLink } from "@/components/AloHomeLink";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
   FOOTBALL_OPENLIGADB_COMPETITIONS,
@@ -433,30 +433,27 @@ function FootballPage() {
 
   return (
     <StandaloneAppShell>
-      <HomeAppMenuLayout
-        eyebrow="ALO FUSSBALL"
-        title="Fußball"
-        description={competition.note}
-        sidebar={
-          <div className="flex flex-col gap-2">
-            <p className="px-1 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Aktionen
-            </p>
-            <Link
-              to="/sports"
-              className="rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground hover:bg-card"
-            >
-              Sports-Übersicht
-            </Link>
-            <Link
-              to="/marketplace"
-              className="rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground hover:bg-card"
-            >
-              Marketplace
-            </Link>
-          </div>
-        }
+      <main
+        id="alo-hauptinhalt"
+        data-alo-menu-surface="true"
+        aria-labelledby="football-title"
+        className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6"
       >
+        <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
+              ALO SPORTS
+            </p>
+            <h1
+              id="football-title"
+              className="mt-0.5 text-2xl font-bold tracking-tight sm:text-3xl"
+            >
+              Fußball
+            </h1>
+            <p className="mt-1 text-xs text-muted-foreground">{competition.note}</p>
+          </div>
+          <AloHomeLink className="shrink-0 border-border/70 bg-card/70 px-3" />
+        </header>
         <div
           className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
           role="group"
@@ -607,7 +604,7 @@ function FootballPage() {
         ) : (
           <p className="mt-6 text-xs text-muted-foreground">{competition.note}</p>
         )}
-      </HomeAppMenuLayout>
+      </main>
     </StandaloneAppShell>
   );
 }

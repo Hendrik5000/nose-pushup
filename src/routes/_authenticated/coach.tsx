@@ -6,7 +6,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { coachChat } from "@/lib/coach-chat.functions";
-import { BottomNav } from "@/components/BottomNav";
 import { AloHomeLink } from "@/components/AloHomeLink";
 
 export const Route = createFileRoute("/_authenticated/coach")({
@@ -249,7 +248,6 @@ function CoachChatPage() {
                 </svg>
               </button>
             </form>
-            <BottomNav />
           </section>
         </main>
       </DesignView>

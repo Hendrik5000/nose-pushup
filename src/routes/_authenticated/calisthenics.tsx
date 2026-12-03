@@ -3,7 +3,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { BottomNav } from "@/components/BottomNav";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { CaliSkillTree } from "@/components/CaliSkillTree";
 import { CaliCheckin } from "@/components/CaliCheckin";
@@ -264,7 +263,6 @@ function CalisthenicsPage() {
               )}
             </div>
           )}
-          <BottomNav />
         </main>
       </DesignView>
       <DesignView variant="classic">
@@ -412,8 +410,6 @@ function CalisthenicsPage() {
               )}
             </div>
           )}
-
-          <BottomNav />
         </main>
       </DesignView>
     </>

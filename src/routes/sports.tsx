@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Activity, ArrowUpRight, CircleDot, Flame, Sparkles, Star, Trophy, X } from "lucide-react";
-import { HomeAppMenuLayout } from "@/components/HomeAppMenuLayout";
+import { AloHomeLink } from "@/components/AloHomeLink";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
   FOOTBALL_LEAGUES,
@@ -369,36 +369,32 @@ function SportsPage() {
 
   return (
     <StandaloneAppShell>
-      <HomeAppMenuLayout
-        eyebrow="ALO SPORTS · FUSSBALL"
-        title="Spiele & Live"
-        sidebar={
-          <div className="flex flex-col gap-2">
-            <p className="px-1 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Ligen
-            </p>
-            {FOOTBALL_LEAGUES.map((entry: FootballLeague) => (
-              <button
-                key={entry.id}
-                type="button"
-                onClick={() => setLeagueId(entry.id)}
-                aria-pressed={entry.id === league.id}
-                className={`rounded-lg px-3 py-2 text-left text-sm font-medium ${entry.id === league.id ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-card"}`}
-              >
-                {entry.name}
-              </button>
-            ))}
-            <Link
-              to="/football"
-              className="mt-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-primary hover:underline"
-            >
-              Alo Fußball öffnen
-            </Link>
-          </div>
-        }
-        description={`${league.name} der Saison ${season}/${String(season + 1).slice(2)} — ${league.source === "openligadb" ? "live von OpenLigaDB" : "live von TheSportsDB"}.`}
+      <main
+        id="alo-hauptinhalt"
+        data-alo-menu-surface="true"
+        aria-labelledby="sports-title"
+        className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6"
       >
-        <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="Ligaauswahl">
+        <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
+              ALO SPORTS
+            </p>
+            <h1
+              id="sports-title"
+              className="mt-0.5 truncate text-2xl font-bold tracking-tight sm:text-3xl"
+            >
+              {league.name}
+            </h1>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Saison {season}/{String(season + 1).slice(2)} ·{" "}
+              {league.source === "openligadb" ? "live von OpenLigaDB" : "live von TheSportsDB"}
+            </p>
+          </div>
+          <AloHomeLink className="shrink-0 border-border/70 bg-card/70 px-3" />
+        </header>
+
+        <nav className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="Ligaauswahl">
           {FOOTBALL_LEAGUES.map((entry: FootballLeague) => (
             <button
               key={entry.id}
@@ -733,10 +729,7 @@ function SportsPage() {
           Torschützen und Halbzeitstand — nur für Wettbewerbe mit OpenLigaDB-Daten; für
           TheSportsDB-Ligen gibt es diese Detaildaten nicht, dafür erfinden wir nichts.
         </p>
-        <Link to="/marketplace" className="text-sm font-semibold text-primary hover:underline">
-          Zurück zum Marketplace
-        </Link>
-      </HomeAppMenuLayout>
+      </main>
     </StandaloneAppShell>
   );
 }

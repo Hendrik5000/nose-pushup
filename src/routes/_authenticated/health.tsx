@@ -15,7 +15,6 @@ import { localDateKey } from "@/lib/training-dates";
 import { HealthEntryInputError, mergeHealthEntryMetrics } from "@/lib/health-entry";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { BottomNav } from "@/components/BottomNav";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { AppSettingsGear } from "@/components/settings/AppSettingsGear";
 import { AloPageSidebar, AloPageSidebarTrigger } from "@/components/alo/AloPageSidebar";
@@ -603,8 +602,6 @@ function HealthPage() {
                   </ul>
                 )}
               </section>
-
-              <BottomNav />
             </div>
           </div>
         </main>
@@ -933,7 +930,6 @@ function HealthPage() {
                   ))}
                 </ul>
               )}
-              <BottomNav />
             </div>
           </div>
         </main>

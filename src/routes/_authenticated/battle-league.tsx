@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { BottomNav } from "@/components/BottomNav";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
 import { Swords, Trophy } from "lucide-react";
@@ -366,8 +365,6 @@ function BattleLeaguePage() {
           </div>
         </section>
       )}
-
-      <BottomNav />
     </main>
   );
 }

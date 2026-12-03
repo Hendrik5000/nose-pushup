@@ -133,7 +133,15 @@ test("Nexus keeps quick answers and message tools secondary and never invents a 
 });
 
 test("Alo retains its supplied brand assets in the document metadata after header removal", () => {
-  assert.match(read("components/AloHeaderBrand.tsx"), /src="\/alo-wordmark\.png"/);
+  // Alo 1.250: AloHeaderBrand war toter Code (nur von der entfernten SportAppHeader genutzt) —
+  // die Marken-Assets leben weiter in public/ und den __root-Metadaten.
+  let brandHeaderGone = false;
+  try {
+    read("components/AloHeaderBrand.tsx");
+  } catch {
+    brandHeaderGone = true;
+  }
+  assert.ok(brandHeaderGone, "AloHeaderBrand.tsx sollte als veralteter Header entfernt sein");
   assert.match(read("routes/__root.tsx"), /\/alo-brand\.jpg/);
   assert.match(read("routes/__root.tsx"), /\/alo-apple-touch-icon\.png/);
 });

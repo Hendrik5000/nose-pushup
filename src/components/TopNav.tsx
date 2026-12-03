@@ -434,12 +434,3 @@ export function AppNavigation() {
     </nav>
   );
 }
-
-/** Compatibility export; legacy imports never render an upper bar. */
-export function TopNav() {
-  return <AppNavigation />;
-}
-
-export function BottomNav() {
-  return null;
-}

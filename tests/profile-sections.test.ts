@@ -80,7 +80,6 @@ test("keeps the existing profile summary and real settings features available", 
     "<PublicProfileSettings />",
     "<AloWebAppGuide />",
     "<ErrorReportsPanel />",
-    "<BottomNav />",
   ]) {
     assert.ok(profile.includes(component), `existing settings feature is missing: ${component}`);
   }

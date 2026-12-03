@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { BottomNav } from "@/components/BottomNav";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { ShareCard } from "@/components/ShareCard";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
@@ -355,8 +354,6 @@ function SeasonPage() {
           </section>
         </>
       )}
-
-      <BottomNav />
     </main>
   );
 }

@@ -3,7 +3,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { saveOrQueue } from "@/lib/offline-queue";
-import { BottomNav } from "@/components/BottomNav";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
 import { Activity, Footprints, MapPin, Pause, Play, Square } from "lucide-react";
@@ -369,7 +368,6 @@ function RunPage() {
               </ul>
             )}
           </section>
-          <BottomNav />
         </main>
       </DesignView>
       <DesignView variant="classic">
@@ -491,8 +489,6 @@ function RunPage() {
               </ul>
             )}
           </section>
-
-          <BottomNav />
         </main>
       </DesignView>
     </>
