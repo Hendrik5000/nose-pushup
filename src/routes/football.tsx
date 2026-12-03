@@ -437,7 +437,7 @@ function FootballPage() {
         id="alo-hauptinhalt"
         data-alo-menu-surface="true"
         aria-labelledby="football-title"
-        className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6"
+        className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6 lg:max-w-5xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
           <div className="min-w-0">
@@ -490,7 +490,7 @@ function FootballPage() {
               gespeichert.
             </p>
             {favoriteMatches.length > 0 ? (
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {favoriteMatches.map(({ match, dataset }) => renderCard(dataset)(match))}
               </div>
             ) : (
@@ -553,7 +553,7 @@ function FootballPage() {
                 </button>
               </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {visibleMatches.map(renderCard(datasetMatches[0]))}
             </div>
           </section>
@@ -573,7 +573,7 @@ function FootballPage() {
                 <CalendarDays className="h-5 w-5 text-primary" />
                 {dataset.label}
               </h2>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {dataset.matches.map(renderCard(dataset))}
               </div>
               {dataset.matches.length === 0 && !loading && (
@@ -586,7 +586,7 @@ function FootballPage() {
 
         {!linearMatchday && !nationalView && (
           <section aria-label="Alle Spiele">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {visibleMatches.map(renderCard(datasetMatches[0]))}
             </div>
             {visibleMatches.length === 0 && !loading && (

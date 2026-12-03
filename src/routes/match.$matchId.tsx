@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
@@ -29,6 +29,10 @@ export const Route = createFileRoute("/match/$matchId")({
   }),
   component: MatchDetailPage,
 });
+
+// Auto-Refresh alle 60 s wie in der Spielliste — nur bei sichtbarem Tab und
+// nur solange das Spiel nicht beendet ist (beendete Spiele ändern sich nicht mehr).
+const FOOTBALL_MATCH_REFRESH_INTERVAL_MS = 60_000;
 
 const PROGRESS_LABEL: Record<string, { label: string; className: string }> = {
   finished: { label: "Beendet", className: "bg-emerald-500/15 text-emerald-300" },
@@ -79,6 +83,11 @@ function MatchDetailPage() {
   const [match, setMatch] = useState<FootballMatch | null>(null);
   const [competitionLabel, setCompetitionLabel] = useState("");
 
+  const matchRef = useRef<FootballMatch | null>(null);
+  useEffect(() => {
+    matchRef.current = match;
+  }, [match]);
+
   useEffect(() => {
     let active = true;
     setState("loading");
@@ -104,18 +113,30 @@ function MatchDetailPage() {
       setState("notfound");
       return;
     }
-    fetch(footballApiUrl(footballCompetitionMatchPath(shortcut, season)))
-      .then((response) => (response.ok ? response.json() : null))
-      .catch(() => null)
-      .then((value) => {
-        if (!active) return;
-        const matches = parseFootballMatches(value);
-        const found = matches.find((candidate) => String(candidate.id) === matchId) ?? null;
-        setMatch(found);
-        setState(found ? "ready" : "notfound");
-      });
+    const load = () => {
+      fetch(footballApiUrl(footballCompetitionMatchPath(shortcut, season)))
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null)
+        .then((value) => {
+          if (!active) return;
+          const matches = parseFootballMatches(value);
+          const found = matches.find((candidate) => String(candidate.id) === matchId) ?? null;
+          setMatch(found);
+          setState(found ? "ready" : "notfound");
+        });
+    };
+    load();
+    // Ehrlicher Auto-Refresh: nur sichtbarer Tab, nur solange das Spiel läuft —
+    // beendete Spiele bleiben unangetastet (kein Hintergrund-Polling).
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      const current = matchRef.current;
+      if (current && footballMatchProgress(current) === "finished") return;
+      load();
+    }, FOOTBALL_MATCH_REFRESH_INTERVAL_MS);
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
   }, [matchId]);
 
@@ -130,7 +151,7 @@ function MatchDetailPage() {
         id="alo-hauptinhalt"
         data-alo-menu-surface="true"
         aria-labelledby="match-detail-heading"
-        className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6"
+        className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6 lg:max-w-5xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
           <div className="min-w-0">
@@ -144,7 +165,9 @@ function MatchDetailPage() {
               {match ? `${match.home} — ${match.away}` : "Spieldetails"}
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
-              Endstand, Halbzeitstand und Torschützen aus echten OpenLigaDB-Daten.
+              Endstand, Halbzeitstand und Torschützen aus echten OpenLigaDB-Daten. Solange das Spiel
+              nicht beendet ist, aktualisiert sich diese Seite alle 60 Sekunden (nur im sichtbaren
+              Tab).
             </p>
           </div>
           <AloHomeLink className="shrink-0 border-border/70 bg-card/70 px-3" />

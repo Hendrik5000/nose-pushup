@@ -180,19 +180,17 @@ test("Alo Browser offers shared desktop and mobile app navigation", () => {
   }
 });
 
-test("Alo Health uses the shared app sidebar in both design views", () => {
+test("Alo Health relies on its inline category navigation instead of a duplicated sidebar panel", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/_authenticated/health.tsx"), "utf8");
-  assert.equal((route.match(/<HomeAppMenuSidebar/g) ?? []).length, 2);
-  assert.match(route, /function HealthActionsSidebar/);
+  // Alo 1.253: die doppelte Navigations-Spalte (HealthActionsSidebar im HomeAppMenuSidebar-Panel)
+  // ist entfernt — die horizontale Kategorien-Navigation bleibt in beiden Design-Varianten.
+  assert.doesNotMatch(route, /<HomeAppMenuSidebar/);
+  assert.doesNotMatch(route, /function HealthActionsSidebar/);
+  assert.match(route, /aria-label="Gesundheitsbereiche"/);
+  assert.match(route, /health-category-nav/);
   assert.match(route, /href="#health-today"/);
-  assert.match(route, /to="\/sports"/);
-  assert.match(route, /to="\/football"/);
-  assert.match(route, /to="\/training"/);
-  assert.match(route, /to="\/calisthenics"/);
-  assert.match(route, /to="\/exercises"/);
-  assert.match(route, /to="\/coach"/);
-  assert.match(route, /Sport verbinden/);
+  assert.match(route, /href="#health-sources"/);
 });
 
 test("Postfach offers an accessible route home and keeps the friends link", () => {

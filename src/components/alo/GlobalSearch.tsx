@@ -10,7 +10,7 @@ import { FOOTBALL_LEAGUES } from "@/lib/football";
 import { EXERCISE_CONFIG } from "@/lib/exercises";
 import { PROFILE_SETTINGS_CATEGORIES } from "@/lib/profile-settings";
 import { listMiraMarketplaceDrafts } from "@/lib/mira-marketplace-drafts";
-import type { AloWorkspaceToolId } from "@/lib/home-app-menus";
+import { HOME_OTHER_AREAS, type AloWorkspaceToolId } from "@/lib/home-app-menus";
 import type { PrivateGameId } from "@/lib/private-game-policy";
 import {
   MARKETPLACE_CATALOG,
@@ -114,6 +114,38 @@ const FOOTBALL_LEAGUE_HITS: Hit[] = FOOTBALL_LEAGUES.map((league) => ({
   source: "Alo Fußball · Liga",
   path: "/football",
 }));
+/** Alo 1.251: Sports-Bereiche in der KI-Suche — abgeleitet aus dem echten Alo-Katalog (HOME_OTHER_AREAS). */
+const SPORT_AREA_ROUTES = new Set([
+  "/season",
+  "/battle",
+  "/battle-league",
+  "/leaderboard",
+  "/clubs",
+]);
+const SPORT_AREA_KEYWORDS: Record<string, string> = {
+  "/season": "Verlauf Spiele Statistik",
+  "/battle": "Duell direkter Vergleich",
+  "/battle-league": "Liga Tabelle Duelle",
+  "/leaderboard": "Punkte Bestenliste Vergleich",
+  "/clubs": "Teams Vereine Community",
+};
+const SPORT_AREA_HITS: Hit[] = [
+  {
+    id: "sports-area-overview",
+    title: "Sports-Übersicht",
+    text: "Spiele Live Ergebnisse Fußball Ligen Sport Übersicht",
+    source: "Alo Sports · Bereich",
+    path: "/sports",
+  },
+  ...HOME_OTHER_AREAS.filter((area) => SPORT_AREA_ROUTES.has(area.to)).map((area) => ({
+    id: `sports-area-${area.to.slice(1)}`,
+    title: area.label,
+    text: `${area.description} ${SPORT_AREA_KEYWORDS[area.to] ?? ""} Sport`,
+    source: "Alo Sports · Bereich",
+    path: area.to,
+  })),
+];
+
 const EXERCISE_HITS: Hit[] = Object.entries(EXERCISE_CONFIG)
   .filter(([id]) => !id.startsWith("cali_"))
   .map(([id, config]) => ({
@@ -139,7 +171,7 @@ export function GlobalSearch({
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
   const [status, setStatus] = useState(
-    "Sucht lokal in Mira, Alo, Apps, Spielen und Einstellungen sowie in Fußball-Ligen und Health-Übungen; App-Entwürfe, Nexus und Trainingspläne werden bei einer Suche über ihre bestehende Datenanbindung geladen. Kein KI-Anbieter erhält die Suche.",
+    "Sucht lokal in Mira, Alo, Apps, Spielen und Einstellungen sowie in Fußball-Ligen, Sports-Bereiche und Health-Übungen; App-Entwürfe, Nexus und Trainingspläne werden bei einer Suche über ihre bestehende Datenanbindung geladen. Kein KI-Anbieter erhält die Suche.",
   );
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
@@ -160,6 +192,7 @@ export function GlobalSearch({
       ...SETTINGS_CATEGORY_HITS,
       ...APP_HITS,
       ...FOOTBALL_LEAGUE_HITS,
+      ...SPORT_AREA_HITS,
       ...EXERCISE_HITS,
     ];
     const warnings: string[] = [];

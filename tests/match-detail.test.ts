@@ -135,3 +135,12 @@ test("sports and football link matches to the detail route", () => {
 function root(): string {
   return process.cwd();
 }
+test("the match detail page auto-refreshes only visibly and only while the match is undecided", () => {
+  const route = readFileSync(resolve(root(), "src/routes/match.$matchId.tsx"), "utf8");
+  assert.match(route, /FOOTBALL_MATCH_REFRESH_INTERVAL_MS = 60_000/);
+  assert.match(route, /document\.visibilityState !== "visible"\) return;/);
+  // Beendete Spiele werden nicht weiter abgefragt — kein Hintergrund-Polling.
+  assert.match(route, /footballMatchProgress\(current\) === "finished"\) return;/);
+  assert.match(route, /window\.clearInterval\(timer\)/);
+  assert.match(route, /aktualisiert sich diese Seite alle 60 Sekunden/);
+});

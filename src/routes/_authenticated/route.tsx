@@ -11,6 +11,7 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { setAloOwner } from "@/lib/alo-store";
 import { authRedirectHref } from "@/lib/safe-next";
 import { AloWorkspace } from "@/components/alo/AloWorkspace";
+import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import { TutorialOverlay } from "@/components/tutorial/TutorialOverlay";
 import { asMiraMemorySupabase, syncMiraMemoryNotes } from "@/lib/mira-memory-sync";
 import { PostfachProvider } from "@/components/postfach/PostfachProvider";
@@ -65,7 +66,9 @@ function AuthenticatedLayout() {
           {pathname === "/" ? <AloSystemChrome /> : null}
           <AppNavigation />
           <div className="alo-module-surface">
-            <Outlet />
+            <AloErrorBoundary section="Diese Seite">
+              <Outlet />
+            </AloErrorBoundary>
           </div>
           <AloWorkspace userId={user.id} />
           <TutorialOverlay userId={user.id} autoStart />

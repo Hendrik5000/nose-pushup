@@ -1,5 +1,6 @@
 export const MIRA_VISUAL_SCHEMA_VERSION = 1 as const;
 export const MIRA_VISUAL_MAX_ITEMS = 6;
+export const MIRA_VISUAL_MAX_LIST_ITEMS = 8;
 export const MIRA_VISUAL_MAX_VALUE = 1_000_000;
 
 export type MiraVisualMetricGrid = {
@@ -29,7 +30,15 @@ export type MiraVisualTranslatePair = {
   translation: string;
 };
 
-export type MiraVisualAnswer = MiraVisualMetricGrid | MiraVisualBarChart | MiraVisualTranslatePair;
+export type MiraVisualList = {
+  type: "list";
+  schemaVersion: typeof MIRA_VISUAL_SCHEMA_VERSION;
+  title: string;
+  items: Array<{ label: string; detail?: string }>;
+};
+
+export type MiraVisualAnswer =
+  MiraVisualMetricGrid | MiraVisualBarChart | MiraVisualTranslatePair | MiraVisualList;
 
 const UNITS = new Set<MiraVisualUnit>([
   "%",
@@ -58,6 +67,14 @@ export function validateMiraVisualAnswer(value: unknown): MiraVisualAnswer | nul
     const items = validateMetricItems(value.items);
     if (!title || !items) return null;
     return { type: "metricGrid", schemaVersion: MIRA_VISUAL_SCHEMA_VERSION, title, items };
+  }
+
+  if (value.type === "list") {
+    if (!hasExactKeys(value, ["type", "schemaVersion", "title", "items"])) return null;
+    const title = safeText(value.title, 80);
+    const items = validateListItems(value.items);
+    if (!title || !items) return null;
+    return { type: "list", schemaVersion: MIRA_VISUAL_SCHEMA_VERSION, title, items };
   }
 
   if (value.type === "barChart") {
@@ -148,6 +165,20 @@ function validateBarItems(value: unknown): MiraVisualBarChart["items"] | null {
   return items;
 }
 
+function validateListItems(value: unknown): MiraVisualList["items"] | null {
+  if (!Array.isArray(value) || value.length < 2 || value.length > MIRA_VISUAL_MAX_LIST_ITEMS)
+    return null;
+  const items: MiraVisualList["items"] = [];
+  for (const candidate of value) {
+    if (!isRecord(candidate) || !hasExactKeys(candidate, ["label"], ["detail"])) return null;
+    const label = safeText(candidate.label, 60);
+    const detail = candidate.detail === undefined ? undefined : safeText(candidate.detail, 120);
+    if (!label || (candidate.detail !== undefined && !detail)) return null;
+    items.push({ label, ...(detail ? { detail } : {}) });
+  }
+  return items;
+}
+
 function safeLongText(value: unknown, maxLength: number): string | null {
   if (typeof value !== "string") return null;
   const text = value.trim();
@@ -201,8 +232,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export const MIRA_VISUAL_INSTRUCTIONS = [
   "Visualisierung (optional, nur wenn sie die Antwort tatsächlich klarer macht): Wenn du visualisierst, antworte als JSON-Objekt mit dem vollständigen normalen reply und genau einem visual-Objekt.",
-  'Erlaubte Formen: {"reply":"...","visual":{"type":"metricGrid","schemaVersion":1,"title":"...","items":[{"label":"...","value":"..."},{"label":"...","value":"..."}]}} oder {"reply":"...","visual":{"type":"barChart","schemaVersion":1,"title":"...","unit":"km","items":[{"label":"...","value":2.5},{"label":"...","value":5}]}} oder {"reply":"...","visual":{"type":"translatePair","schemaVersion":1,"sourceLanguage":"...","targetLanguage":"...","original":"...","translation":"..."}}.',
-  "metricGrid hat 2–6 items mit nur label, value und optional detail (Text); barChart hat 2–6 items mit nur label und value, optional unit ausschließlich aus %, €, km, m, cm, kg, g, kcal, h, min, s, W, °C, Punkte. Keine weiteren Felder.",
+  'Erlaubte Formen: {"reply":"...","visual":{"type":"metricGrid","schemaVersion":1,"title":"...","items":[{"label":"...","value":"..."},{"label":"...","value":"..."}]}} oder {"reply":"...","visual":{"type":"barChart","schemaVersion":1,"title":"...","unit":"km","items":[{"label":"...","value":2.5},{"label":"...","value":5}]}} oder {"reply":"...","visual":{"type":"translatePair","schemaVersion":1,"sourceLanguage":"...","targetLanguage":"...","original":"...","translation":"..."}} oder {"reply":"...","visual":{"type":"list","schemaVersion":1,"title":"...","items":[{"label":"...","detail":"..."},{"label":"..."}]}}.',
+  "metricGrid hat 2–6 items mit nur label, value und optional detail (Text); barChart hat 2–6 items mit nur label und value, optional unit ausschließlich aus %, €, km, m, cm, kg, g, kcal, h, min, s, W, °C, Punkte; list hat 2–8 items mit nur label und optional detail (Text) für Aufzählungen ohne Zahlen. Keine weiteren Felder.",
   "Zahlen im barChart müssen aus der Nutzereingabe oder ausdrücklich freigegebenem Kontext stammen; einfache Rechnungen daraus sind nur erlaubt, wenn du sie im reply nachvollziehbar erklärst.",
   "Erfinde keine Messwerte, persönlichen Daten, Vergleiche oder Live-Daten. Fehlen belegte Zahlen oder hilft ein Bild nicht, antworte im normalen Textformat und lasse visual weg.",
   "translatePair nur bei echten Übersetzungs- oder Sprachwünschen: original ist der wortgetreue Ausgangstext aus der Nutzereingabe oder dem Chat, translation die Übersetzung, sourceLanguage/targetLanguage kurz benennt. Erfinde keinen Inhalt; bei sehr langen Texten fasse zusammen und sage das im reply.",
