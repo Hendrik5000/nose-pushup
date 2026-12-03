@@ -1904,3 +1904,26 @@ html[data-design-style] .sport-public-profile {
     padding-inline: max(0.9rem, env(safe-area-inset-left));
   }
 }
+
+/* Alo Health: echte Tabs — aktiver Bereich klar markiert, inaktive neutral */
+html[data-design-style]
+  .health-classic-dashboard
+  .health-classic-category-nav
+  a[aria-selected="true"] {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--alo-ui-hairline, var(--border)));
+  color: var(--foreground);
+}
+html[data-design-style] .sport-health-page .health-category-nav a[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--health-line, var(--border)));
+  background: color-mix(in srgb, var(--primary) 12%, var(--health-panel, var(--card)));
+  color: var(--foreground);
+}
+html[data-design-style] .sport-health-page .health-category-nav a[aria-selected="false"] {
+  border-color: transparent;
+  background: transparent;
+}
+/* Versteckte Tab-Panels zuverlässig ausblenden (Tailwind display-Utilities nicht dominant) */
+html[data-design-style] .health-tab-panel[hidden] {
+  display: none;
+}

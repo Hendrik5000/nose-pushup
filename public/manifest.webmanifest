@@ -1,18 +1,27 @@
 {
   "name": "Alo — All in one",
   "short_name": "Alo",
-  "description": "Nose-Pushup-Training, Mira für Alltag und Wissen sowie Nexus Chat – drei gleichwertige Module in einer App.",
+  "description": "Alo als persönliches Dashboard: Training, Health, Mira, Nexus, Sports und Spiele – auf dem Handy und am PC als eigenes Fenster.",
   "lang": "de",
   "dir": "ltr",
   "start_url": "/",
   "id": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["fullscreen", "standalone", "minimal-ui"],
-  "orientation": "portrait",
+  "display_override": [
+    "fullscreen",
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
   "background_color": "#0b1017",
   "theme_color": "#0b1017",
-  "categories": ["productivity", "social", "health", "fitness"],
+  "categories": [
+    "productivity",
+    "social",
+    "health",
+    "fitness"
+  ],
   "prefer_related_applications": false,
   "icons": [
     {

@@ -82,13 +82,39 @@ export function AloWorkspace({ userId }: { userId: string }) {
         window.dispatchEvent(new Event(ALO_REMOTE_EVENT));
       }
     };
+    const openLauncher = () => {
+      launcher.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setTab("search");
+      setOpen(true);
+    };
     const keydown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        launcher.current =
-          document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        setTab("search");
-        setOpen(true);
+        openLauncher();
+        return;
+      }
+      // PC-Dashboard-Bedienung: "/" öffnet die Suche — nur außerhalb von Eingabefeldern.
+      if (
+        e.key === "/" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        !e.defaultPrevented
+      ) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        e.preventDefault();
+        openLauncher();
       }
     };
     window.addEventListener(ALO_EVENT, update);
