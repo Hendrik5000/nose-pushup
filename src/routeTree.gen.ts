@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FootballRouteImport } from './routes/football'
+import { Route as MatchMatchIdRouteImport } from './routes/match.$matchId'
 import { Route as AuthenticatedGamesRouteImport } from './routes/_authenticated/games'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as McpRouteImport } from './routes/mcp'
@@ -63,6 +64,11 @@ const AuthRoute = AuthRouteImport.update({
 const FootballRoute = FootballRouteImport.update({
   id: '/football',
   path: '/football',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MatchMatchIdRoute = MatchMatchIdRouteImport.update({
+  id: '/match/$matchId',
+  path: '/match/$matchId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedGamesRoute = AuthenticatedGamesRouteImport.update({
@@ -273,6 +279,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/football': typeof FootballRoute
   '/games': typeof AuthenticatedGamesRoute
+  '/match/$matchId': typeof MatchMatchIdRoute
   '/marketplace': typeof MarketplaceRoute
   '/mcp': typeof McpRoute
   '/sports': typeof SportsRoute
@@ -314,6 +321,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/football': typeof FootballRoute
   '/games': typeof AuthenticatedGamesRoute
+  '/match/$matchId': typeof MatchMatchIdRoute
   '/marketplace': typeof MarketplaceRoute
   '/mcp': typeof McpRoute
   '/sports': typeof SportsRoute
@@ -357,6 +365,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/football': typeof FootballRoute
+  '/match/$matchId': typeof MatchMatchIdRoute
   '/_authenticated/games': typeof AuthenticatedGamesRoute
   '/marketplace': typeof MarketplaceRoute
   '/mcp': typeof McpRoute
@@ -403,6 +412,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/football'
     | '/games'
+    | '/match/$matchId'
     | '/marketplace'
     | '/mcp'
     | '/sports'
@@ -444,6 +454,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/football'
     | '/games'
+    | '/match/$matchId'
     | '/marketplace'
     | '/mcp'
     | '/sports'
@@ -487,6 +498,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/football'
     | '/_authenticated/games'
+    | '/match/$matchId'
     | '/marketplace'
     | '/mcp'
     | '/sports'
@@ -530,6 +542,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   FootballRoute: typeof FootballRoute
+  MatchMatchIdRoute: typeof MatchMatchIdRoute
   MarketplaceRoute: typeof MarketplaceRoute
   McpRoute: typeof McpRoute
   SportsRoute: typeof SportsRoute
@@ -562,6 +575,13 @@ declare module '@tanstack/react-router' {
       path: '/football'
       fullPath: '/football'
       preLoaderRoute: typeof FootballRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/match/$matchId': {
+      id: '/match/$matchId'
+      path: '/match/$matchId'
+      fullPath: '/match/$matchId'
+      preLoaderRoute: typeof MatchMatchIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/games': {
@@ -904,6 +924,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   FootballRoute: FootballRoute,
+  MatchMatchIdRoute: MatchMatchIdRoute,
   MarketplaceRoute: MarketplaceRoute,
   McpRoute: McpRoute,
   SportsRoute: SportsRoute,

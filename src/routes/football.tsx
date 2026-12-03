@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Star, Trophy } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw, Star, Trophy } from "lucide-react";
 import { HomeAppMenuLayout } from "@/components/HomeAppMenuLayout";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
@@ -10,6 +10,7 @@ import {
   footballCompetitionById,
   footballCompetitionMatchPath,
   footballCompetitionTablePath,
+  footballMatchProgress,
   footballTableZone,
   footballTableZoneLabel,
   formatFootballScorer,
@@ -45,8 +46,46 @@ export const Route = createFileRoute("/football")({
 });
 
 const FIRST_MATCHDAY = 1;
+/** Auto-Refresh nur solange der Tab sichtbar ist — OpenLigaDB hat kein Live-Tracking. */
+const FOOTBALL_REFRESH_INTERVAL_MS = 60_000;
 
-type CompetitionDatasetMatches = { label: string; matches: FootballMatch[] };
+const PROGRESS_PILL: Record<string, { label: string; className: string; title: string }> = {
+  finished: {
+    label: "Beendet",
+    className: "bg-emerald-500/15 text-emerald-300",
+    title: "Von OpenLigaDB als beendet gemeldet.",
+  },
+  running: {
+    label: "Läuft",
+    className: "bg-amber-500/15 text-amber-300",
+    title: "Aus Ansetzungszeit abgeleitet — OpenLigaDB meldet kein Live-Tracking.",
+  },
+  open: {
+    label: "Offen",
+    className: "bg-muted text-muted-foreground",
+    title: "Noch nicht als beendet gemeldet, Ansetzungszeit liegt über 2 Stunden zurück.",
+  },
+  scheduled: {
+    label: "Angesetzt",
+    className: "bg-primary/10 text-primary",
+    title: "Spiel ist noch nicht gestartet.",
+  },
+};
+
+type CompetitionDatasetMatches = {
+  label: string;
+  shortcut: string;
+  season: number;
+  matches: FootballMatch[];
+};
+
+function matchDetailHref(
+  dataset: CompetitionDatasetMatches | undefined,
+  match: FootballMatch,
+): string | undefined {
+  if (!dataset) return undefined;
+  return `/match/${match.id}?comp=${dataset.shortcut}&season=${dataset.season}`;
+}
 
 function MatchScorers({ match }: { match: FootballMatch }) {
   const scorers = match.scorers ?? [];
@@ -103,16 +142,18 @@ function MatchCard({
   match,
   favorites,
   onToggleFavorite,
+  detailHref,
 }: {
   match: FootballMatch;
   favorites: string[];
   onToggleFavorite: (team: string) => void;
+  detailHref?: string;
 }) {
   const score =
     match.finished && match.homeGoals !== null && match.awayGoals !== null
       ? `${match.homeGoals} : ${match.awayGoals}`
       : "– : –";
-  return (
+  const cardBody = (
     <article className="rounded-2xl border border-border/70 bg-card/70 px-4 py-3">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="alo-tabular">{formatKickOff(match.kickOffUtc)}</span>
@@ -120,10 +161,12 @@ function MatchCard({
           {match.groupName && <span>{match.groupName}</span>}
           <span
             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-              match.finished ? "bg-emerald-500/15 text-emerald-300" : "bg-primary/10 text-primary"
+              PROGRESS_PILL[footballMatchProgress(match)]?.className ?? "bg-primary/10 text-primary"
             }`}
+            title={PROGRESS_PILL[footballMatchProgress(match)]?.title}
           >
-            {match.finished ? "Beendet" : "Angesetzt"}
+            {PROGRESS_PILL[footballMatchProgress(match)]?.label ??
+              (match.finished ? "Beendet" : "Angesetzt")}
           </span>
         </span>
       </div>
@@ -150,6 +193,16 @@ function MatchCard({
       </div>
       <MatchScorers match={match} />
     </article>
+  );
+  if (!detailHref) return cardBody;
+  return (
+    <Link
+      to={detailHref as never}
+      aria-label={`Spieldetails: ${match.home} gegen ${match.away}`}
+      className="block rounded-2xl transition hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      {cardBody}
+    </Link>
   );
 }
 
@@ -258,9 +311,18 @@ function FootballPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   useEffect(() => {
     setFavorites(readFootballFavorites(window.localStorage));
+  }, []);
+
+  // Auto-Refresh alle 60 s — aber NUR wenn der Tab sichtbar ist (kein Hintergrund-Polling).
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") setRefreshNonce((nonce) => nonce + 1);
+    }, FOOTBALL_REFRESH_INTERVAL_MS);
+    return () => window.clearInterval(timer);
   }, []);
 
   const toggleFavorite = (team: string) => {
@@ -271,8 +333,13 @@ function FootballPage() {
     });
   };
 
-  const renderCard = (match: FootballMatch) => (
-    <MatchCard match={match} favorites={favorites} onToggleFavorite={toggleFavorite} />
+  const renderCard = (dataset?: CompetitionDatasetMatches) => (match: FootballMatch) => (
+    <MatchCard
+      match={match}
+      favorites={favorites}
+      onToggleFavorite={toggleFavorite}
+      detailHref={matchDetailHref(dataset, match)}
+    />
   );
 
   useEffect(() => {
@@ -306,6 +373,8 @@ function FootballPage() {
       const parsedTable = parseFootballTable(tableValue);
       const parsedDatasets = competition.datasets.map((dataset, index) => ({
         label: dataset.label,
+        shortcut: dataset.shortcut,
+        season: resolvedSeasons[index],
         matches: parseFootballMatches(matchValues[index]),
       }));
       setTable(parsedTable);
@@ -321,7 +390,7 @@ function FootballPage() {
     return () => {
       active = false;
     };
-  }, [competition, season]);
+  }, [competition, season, refreshNonce]);
 
   const selectCompetition = (id: string) => {
     if (id === competitionId) return;
@@ -352,8 +421,8 @@ function FootballPage() {
     if (favorites.length === 0) return [];
     const seen = new Set<string | number>();
     return datasetMatches
-      .flatMap((dataset) => dataset.matches)
-      .filter((match) => {
+      .flatMap((dataset) => dataset.matches.map((match) => ({ match, dataset })))
+      .filter(({ match }) => {
         if (seen.has(match.id)) return false;
         const relevant =
           isFavoriteTeam(favorites, match.home) || isFavoriteTeam(favorites, match.away);
@@ -425,7 +494,7 @@ function FootballPage() {
             </p>
             {favoriteMatches.length > 0 ? (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {favoriteMatches.map(renderCard)}
+                {favoriteMatches.map(({ match, dataset }) => renderCard(dataset)(match))}
               </div>
             ) : (
               <p className="mt-3 text-sm text-muted-foreground">
@@ -459,6 +528,16 @@ function FootballPage() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  aria-label="Fußball-Daten aktualisieren"
+                  title="Daten neu von OpenLigaDB laden"
+                  disabled={loading}
+                  onClick={() => setRefreshNonce((nonce) => nonce + 1)}
+                  className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-foreground transition hover:border-primary/50 disabled:opacity-40"
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
                   aria-label="Vorheriger Spieltag"
                   disabled={activeGroup === null || activeGroup <= FIRST_MATCHDAY}
                   onClick={() => stepMatchday(-1)}
@@ -477,7 +556,9 @@ function FootballPage() {
                 </button>
               </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">{visibleMatches.map(renderCard)}</div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {visibleMatches.map(renderCard(datasetMatches[0]))}
+            </div>
           </section>
         )}
 
@@ -496,7 +577,7 @@ function FootballPage() {
                 {dataset.label}
               </h2>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {dataset.matches.map(renderCard)}
+                {dataset.matches.map(renderCard(dataset))}
               </div>
               {dataset.matches.length === 0 && !loading && (
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -508,7 +589,9 @@ function FootballPage() {
 
         {!linearMatchday && !nationalView && (
           <section aria-label="Alle Spiele">
-            <div className="grid gap-3 sm:grid-cols-2">{visibleMatches.map(renderCard)}</div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {visibleMatches.map(renderCard(datasetMatches[0]))}
+            </div>
             {visibleMatches.length === 0 && !loading && (
               <p className="text-sm text-muted-foreground">
                 Keine Spiele im Datensatz — OpenLigaDB listet hier noch nichts.
