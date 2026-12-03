@@ -38,6 +38,8 @@ import { MoodCheckin } from "@/components/MoodCheckin";
 import { WaterTracker } from "@/components/WaterTracker";
 import { WorkoutNotesPanel } from "@/components/WorkoutNotesPanel";
 import { WeeklyVolumeCard } from "@/components/WeeklyVolumeCard";
+import { DashboardNewsCard } from "@/components/DashboardNewsCard";
+import { DashboardGamesCard } from "@/components/DashboardGamesCard";
 import { DashboardGrid } from "@/components/dashboard/DashboardGrid";
 import type { WidgetId, WidgetSize } from "@/lib/dashboard-layout";
 import { SportSectionLabel } from "@/components/SportPageIntro";
@@ -499,6 +501,10 @@ export function TrainingDashboard({ user }: { user: User }) {
         return wrap(<WeeklyReview userId={userId} streak={streak} />, size);
       case "weeklyVolume":
         return userId ? wrap(<WeeklyVolumeCard userId={userId} />, size) : null;
+      case "news":
+        return userId ? wrap(<DashboardNewsCard userId={userId} />, size) : null;
+      case "games":
+        return wrap(<DashboardGamesCard />, size);
       case "aiCoach":
         return wrap(<AiCoachCard />, size);
       case "challenges":

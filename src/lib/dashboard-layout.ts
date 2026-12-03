@@ -21,6 +21,8 @@ export type WidgetId =
   | "weekPlan"
   | "weeklyReview"
   | "weeklyVolume"
+  | "news"
+  | "games"
   | "aiCoach"
   | "challenges"
   | "friends"
@@ -85,6 +87,18 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
     id: "weeklyVolume",
     label: "Wochen-Volumen",
     description: "Liegestütz-Wiederholungen der letzten 8 Wochen aus echten Einträgen",
+    defaultSize: "md",
+  },
+  {
+    id: "news",
+    label: "News & Aktivität",
+    description: "Alo-Updates und echte Postfach-Ereignisse, klickbar ins Postfach",
+    defaultSize: "md",
+  },
+  {
+    id: "games",
+    label: "Spiele",
+    description: "Echte Alo-Spiele aus dem Marketplace direkt öffnen",
     defaultSize: "md",
   },
   { id: "weeklyReview", label: "Wochen-Review", description: "Rückblick", defaultSize: "md" },
