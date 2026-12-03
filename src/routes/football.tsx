@@ -1,15 +1,25 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import { HomeAppMenuLayout } from "@/components/HomeAppMenuLayout";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
+  FOOTBALL_OPENLIGADB_COMPETITIONS,
   currentFootballSeason,
   footballApiUrl,
+  footballCompetitionById,
+  footballCompetitionMatchPath,
+  footballCompetitionTablePath,
+  footballTableZone,
+  footballTableZoneLabel,
+  formatFootballScorer,
   formatKickOff,
   parseFootballMatches,
   parseFootballTable,
+  type FootballCompetition,
   type FootballMatch,
+  type FootballMatchScorer,
+  type FootballTableZone,
   type FootballTableRow,
 } from "@/lib/football";
 
@@ -17,10 +27,11 @@ export const Route = createFileRoute("/football")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Alo Fußball — Bundesliga" },
+      { title: "Alo Fußball" },
       {
         name: "description",
-        content: "Bundesliga-Spieltage mit Ergebnissen und Ansetzungen sowie die aktuelle Tabelle.",
+        content:
+          "Bundesliga, 2. Bundesliga, 3. Liga, DFB-Pokal, Champions League, Premier League und die deutsche Nationalmannschaft — mit Ergebnissen, Ansetzungen und Tabellen.",
       },
     ],
   }),
@@ -28,13 +39,165 @@ export const Route = createFileRoute("/football")({
 });
 
 const FIRST_MATCHDAY = 1;
-const LAST_MATCHDAY = 34;
+
+type CompetitionDatasetMatches = { label: string; matches: FootballMatch[] };
+
+function MatchScorers({ match }: { match: FootballMatch }) {
+  const scorers = match.scorers ?? [];
+  if (!match.finished || scorers.length === 0) return null;
+  const homeScorers = scorers.filter((scorer) => scorer.team === "home");
+  const awayScorers = scorers.filter((scorer) => scorer.team === "away");
+  if (homeScorers.length === 0 && awayScorers.length === 0) return null;
+  const column = (entries: FootballMatchScorer[], align: "right" | "left") => (
+    <div className={align === "right" ? "text-right" : "text-left"}>
+      {entries.map((scorer, index) => (
+        <p key={`${scorer.name}-${scorer.minute ?? "x"}-${index}`}>
+          {formatFootballScorer(scorer)}
+        </p>
+      ))}
+    </div>
+  );
+  return (
+    <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] leading-4 text-muted-foreground">
+      {column(homeScorers, "right")}
+      {column(awayScorers, "left")}
+    </div>
+  );
+}
+
+function MatchCard({ match }: { match: FootballMatch }) {
+  const score =
+    match.finished && match.homeGoals !== null && match.awayGoals !== null
+      ? `${match.homeGoals} : ${match.awayGoals}`
+      : "– : –";
+  return (
+    <article className="rounded-2xl border border-border/70 bg-card/70 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span className="alo-tabular">{formatKickOff(match.kickOffUtc)}</span>
+        <span className="flex items-center gap-2">
+          {match.groupName && <span>{match.groupName}</span>}
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+              match.finished ? "bg-emerald-500/15 text-emerald-300" : "bg-primary/10 text-primary"
+            }`}
+          >
+            {match.finished ? "Beendet" : "Angesetzt"}
+          </span>
+        </span>
+      </div>
+      <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <p className="min-w-0 truncate text-right text-sm font-semibold">{match.home}</p>
+        <p className="shrink-0 rounded-lg bg-muted/60 px-2.5 py-1 text-base font-bold tabular-nums">
+          {score}
+        </p>
+        <p className="min-w-0 truncate text-left text-sm font-semibold">{match.away}</p>
+      </div>
+      <MatchScorers match={match} />
+    </article>
+  );
+}
+
+const ZONE_STYLES: Record<string, string> = {
+  cl: "text-emerald-400",
+  el: "text-sky-400",
+  relegation: "text-amber-400",
+  down: "text-red-400",
+};
+
+function FootballTable({
+  competition,
+  table,
+  season,
+}: {
+  competition: FootballCompetition;
+  table: FootballTableRow[];
+  season: number;
+}) {
+  const zones = useMemo(() => {
+    const used = new Set<FootballTableZone>();
+    for (const row of table) {
+      const zone = footballTableZone(competition.id, row.position);
+      if (zone) used.add(zone);
+    }
+    return [...used];
+  }, [competition.id, table]);
+  return (
+    <section
+      className="overflow-hidden rounded-2xl border border-border/70 bg-card/70"
+      aria-labelledby="football-table-title"
+    >
+      <div className="flex items-center justify-between px-4 pt-4 sm:px-5">
+        <h2 id="football-table-title" className="flex items-center gap-2 font-bold">
+          <Trophy className="h-5 w-5 text-amber-400" />
+          Tabelle
+        </h2>
+        <span className="text-xs text-muted-foreground">Saison {season}</span>
+      </div>
+      <div className="overflow-x-auto px-2 pb-3 pt-2">
+        <table className="w-full min-w-[480px] text-sm">
+          <thead>
+            <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
+              <th scope="col" className="px-2 py-2 font-semibold">
+                Pos
+              </th>
+              <th scope="col" className="px-2 py-2 font-semibold">
+                Verein
+              </th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
+                Sp
+              </th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
+                Tore
+              </th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
+                Pkt
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {table.map((row) => {
+              const zone = footballTableZone(competition.id, row.position);
+              const zoneClass = zone ? ZONE_STYLES[zone] : "text-muted-foreground";
+              return (
+                <tr key={row.name} className="border-t border-border/50">
+                  <td className={`px-2 py-2 font-semibold tabular-nums ${zoneClass}`}>
+                    {row.position}
+                  </td>
+                  <td className="px-2 py-2 font-medium">{row.name}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{row.matches}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">
+                    {row.goals}:{row.opponentGoals}
+                  </td>
+                  <td className="px-2 py-2 text-right font-bold tabular-nums">{row.points}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {table.length === 0 && (
+          <p className="px-3 pb-3 text-sm text-muted-foreground">Keine Tabellendaten verfügbar.</p>
+        )}
+        {zones.length > 0 && (
+          <p className="px-3 pb-2 pt-1 text-xs text-muted-foreground">
+            {zones
+              .map((zone) => footballTableZoneLabel(zone))
+              .filter(Boolean)
+              .join(" · ")}{" "}
+            — Farben zur Orientierung an den üblichen Wettbewerbsregeln.
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
 
 function FootballPage() {
   const season = currentFootballSeason();
+  const [competitionId, setCompetitionId] = useState("bl1");
+  const competition = footballCompetitionById(competitionId) ?? FOOTBALL_OPENLIGADB_COMPETITIONS[0];
   const [groupOrder, setGroupOrder] = useState<number | null>(null);
   const [table, setTable] = useState<FootballTableRow[]>([]);
-  const [matches, setMatches] = useState<FootballMatch[]>([]);
+  const [datasetMatches, setDatasetMatches] = useState<CompetitionDatasetMatches[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -42,27 +205,41 @@ function FootballPage() {
     let active = true;
     setLoading(true);
     setError("");
-    const matchesPath =
-      groupOrder === null
-        ? `getmatchdata/bl1/${season}`
-        : `getmatchdata/bl1/${season}/${groupOrder}`;
-    const requests = [
-      fetch(footballApiUrl(`getbltable/bl1/${season}`))
+    setTable([]);
+    setDatasetMatches([]);
+    const resolvedSeasons = competition.datasets.map((dataset) =>
+      dataset.season === "auto" ? season : dataset.season,
+    );
+    const matchRequests = competition.datasets.map((dataset, index) =>
+      fetch(footballApiUrl(footballCompetitionMatchPath(dataset.shortcut, resolvedSeasons[index])))
         .then((response) => (response.ok ? response.json() : null))
         .catch(() => null),
-      fetch(footballApiUrl(matchesPath))
-        .then((response) => (response.ok ? response.json() : null))
-        .catch(() => null),
-    ];
-    void Promise.all(requests).then(([tableValue, matchValue]) => {
+    );
+    const tableRequest =
+      competition.hasTable && competition.datasets.length === 1
+        ? fetch(
+            footballApiUrl(
+              footballCompetitionTablePath(competition.datasets[0].shortcut, resolvedSeasons[0]),
+            ),
+          )
+            .then((response) => (response.ok ? response.json() : null))
+            .catch(() => null)
+        : Promise.resolve(null);
+    void Promise.all([...matchRequests, tableRequest]).then((values) => {
       if (!active) return;
+      const tableValue = values[values.length - 1];
+      const matchValues = values.slice(0, -1);
       const parsedTable = parseFootballTable(tableValue);
-      const parsedMatches = parseFootballMatches(matchValue);
+      const parsedDatasets = competition.datasets.map((dataset, index) => ({
+        label: dataset.label,
+        matches: parseFootballMatches(matchValues[index]),
+      }));
       setTable(parsedTable);
-      setMatches(parsedMatches);
-      if (parsedTable.length === 0 && parsedMatches.length === 0) {
+      setDatasetMatches(parsedDatasets);
+      const totalMatches = parsedDatasets.reduce((sum, entry) => sum + entry.matches.length, 0);
+      if (parsedTable.length === 0 && totalMatches === 0) {
         setError(
-          "Die Bundesliga-Daten sind gerade nicht erreichbar. Bitte versuche es später erneut.",
+          `Die ${competition.label}-Daten sind gerade nicht erreichbar. Bitte versuche es später erneut.`,
         );
       }
       setLoading(false);
@@ -70,22 +247,39 @@ function FootballPage() {
     return () => {
       active = false;
     };
-  }, [season, groupOrder]);
+  }, [competition, season]);
 
-  const activeGroup = groupOrder ?? matches[0]?.groupOrder ?? null;
-  const matchdayLabel = matches[0]?.groupName || (activeGroup ? `${activeGroup}. Spieltag` : "");
+  const selectCompetition = (id: string) => {
+    if (id === competitionId) return;
+    setCompetitionId(id);
+    setGroupOrder(null);
+  };
+
+  const nationalView = competition.datasets.length > 1;
+  const linearMatchday = competition.maxMatchday !== null && !nationalView;
+  const allMatches = datasetMatches[0]?.matches ?? [];
+  const activeGroup = groupOrder ?? allMatches[0]?.groupOrder ?? null;
+  const matchdayLabel =
+    linearMatchday && allMatches.length > 0
+      ? (allMatches.find((match) => match.groupOrder === activeGroup)?.groupName ??
+        (activeGroup ? `${activeGroup}. Spieltag` : ""))
+      : "";
   const stepMatchday = (delta: number) => {
+    const max = competition.maxMatchday ?? FIRST_MATCHDAY;
     const base = activeGroup ?? FIRST_MATCHDAY;
-    const next = Math.min(LAST_MATCHDAY, Math.max(FIRST_MATCHDAY, base + delta));
+    const next = Math.min(max, Math.max(FIRST_MATCHDAY, base + delta));
     if (next !== base) setGroupOrder(next);
   };
+  const visibleMatches = linearMatchday
+    ? allMatches.filter((match) => activeGroup === null || match.groupOrder === activeGroup)
+    : allMatches;
 
   return (
     <StandaloneAppShell>
       <HomeAppMenuLayout
-        eyebrow="ALO FUSSBALL · BUNDESLIGA"
+        eyebrow="ALO FUSSBALL"
         title="Fußball"
-        description={`Spieltage und Tabelle der Saison ${season}/${String(season + 1).slice(2)} — live von OpenLigaDB.`}
+        description={competition.note}
         sidebar={
           <div className="flex flex-col gap-2">
             <p className="px-1 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
@@ -106,6 +300,31 @@ function FootballPage() {
           </div>
         }
       >
+        <div
+          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+          role="group"
+          aria-label="Wettbewerb wählen"
+        >
+          {FOOTBALL_OPENLIGADB_COMPETITIONS.map((entry) => {
+            const active = entry.id === competitionId;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => selectCompetition(entry.id)}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${
+                  active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground hover:border-primary/50"
+                }`}
+              >
+                {entry.label}
+              </button>
+            );
+          })}
+        </div>
+
         {error && (
           <p
             role="alert"
@@ -115,133 +334,96 @@ function FootballPage() {
           </p>
         )}
         {loading && (
-          <p className="text-sm text-muted-foreground">Bundesliga-Daten werden geladen …</p>
+          <p className="text-sm text-muted-foreground">
+            {competition.label}-Daten werden geladen …
+          </p>
         )}
 
-        <section aria-labelledby="matchday-title">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 id="matchday-title" className="flex items-center gap-2 text-lg font-bold">
-              <CalendarDays className="h-5 w-5 text-primary" />
-              {matchdayLabel || "Spieltag"}
-            </h2>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label="Vorheriger Spieltag"
-                disabled={activeGroup === null || activeGroup <= FIRST_MATCHDAY}
-                onClick={() => stepMatchday(-1)}
-                className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-foreground transition hover:border-primary/50 disabled:opacity-40"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Nächster Spieltag"
-                disabled={activeGroup === null || activeGroup >= LAST_MATCHDAY}
-                onClick={() => stepMatchday(1)}
-                className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-foreground transition hover:border-primary/50 disabled:opacity-40"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+        {linearMatchday && (
+          <section aria-labelledby="matchday-title">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 id="matchday-title" className="flex items-center gap-2 text-lg font-bold">
+                <CalendarDays className="h-5 w-5 text-primary" />
+                {matchdayLabel || "Spieltag"}
+              </h2>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Vorheriger Spieltag"
+                  disabled={activeGroup === null || activeGroup <= FIRST_MATCHDAY}
+                  onClick={() => stepMatchday(-1)}
+                  className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-foreground transition hover:border-primary/50 disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Nächster Spieltag"
+                  disabled={activeGroup === null || activeGroup >= (competition.maxMatchday ?? 34)}
+                  onClick={() => stepMatchday(1)}
+                  className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-foreground transition hover:border-primary/50 disabled:opacity-40"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {matches.map((match) => (
-              <article
-                key={match.id}
-                className="rounded-2xl border border-border/70 bg-card/70 p-4"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span>{formatKickOff(match.kickOffUtc)}</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                      match.finished
-                        ? "bg-emerald-500/15 text-emerald-300"
-                        : "bg-primary/10 text-primary"
-                    }`}
-                  >
-                    {match.finished ? "Beendet" : "Angesetzt"}
-                  </span>
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <p className="min-w-0 flex-1 truncate text-sm font-semibold">{match.home}</p>
-                  <p className="shrink-0 text-lg font-bold tabular-nums">
-                    {match.finished ? `${match.homeGoals} : ${match.awayGoals}` : "– : –"}
-                  </p>
-                  <p className="min-w-0 flex-1 truncate text-right text-sm font-semibold">
-                    {match.away}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {visibleMatches.map((match) => (
+                <MatchCard key={match.id} match={match} />
+              ))}
+            </div>
+          </section>
+        )}
 
-        <section
-          className="overflow-hidden rounded-2xl border border-border/70 bg-card/70"
-          aria-labelledby="football-table-title"
-        >
-          <div className="flex items-center justify-between px-4 pt-4 sm:px-5">
-            <h2 id="football-table-title" className="flex items-center gap-2 font-bold">
-              <Trophy className="h-5 w-5 text-amber-400" />
-              Tabelle
-            </h2>
-            <span className="text-xs text-muted-foreground">Saison {season}</span>
-          </div>
-          <div className="overflow-x-auto px-2 pb-3 pt-2">
-            <table className="w-full min-w-[520px] text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <th scope="col" className="px-2 py-2 font-semibold">
-                    Pos
-                  </th>
-                  <th scope="col" className="px-2 py-2 font-semibold">
-                    Verein
-                  </th>
-                  <th scope="col" className="px-2 py-2 text-right font-semibold">
-                    Sp
-                  </th>
-                  <th scope="col" className="px-2 py-2 text-right font-semibold">
-                    G
-                  </th>
-                  <th scope="col" className="px-2 py-2 text-right font-semibold">
-                    U
-                  </th>
-                  <th scope="col" className="px-2 py-2 text-right font-semibold">
-                    V
-                  </th>
-                  <th scope="col" className="px-2 py-2 text-right font-semibold">
-                    Tore
-                  </th>
-                  <th scope="col" className="px-2 py-2 text-right font-semibold">
-                    Punkte
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {table.map((row) => (
-                  <tr key={row.name} className="border-t border-border/50">
-                    <td className="px-2 py-2 tabular-nums text-muted-foreground">{row.position}</td>
-                    <td className="px-2 py-2 font-medium">{row.name}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{row.matches}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{row.won}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{row.draw}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{row.lost}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">
-                      {row.goals}:{row.opponentGoals}
-                    </td>
-                    <td className="px-2 py-2 text-right font-bold tabular-nums">{row.points}</td>
-                  </tr>
+        {nationalView &&
+          datasetMatches.map((dataset) => (
+            <section
+              key={dataset.label}
+              aria-labelledby={`national-${dataset.label}-title`}
+              className="mt-6"
+            >
+              <h2
+                id={`national-${dataset.label}-title`}
+                className="flex items-center gap-2 text-lg font-bold"
+              >
+                <CalendarDays className="h-5 w-5 text-primary" />
+                {dataset.label}
+              </h2>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {dataset.matches.map((match) => (
+                  <MatchCard key={match.id} match={match} />
                 ))}
-              </tbody>
-            </table>
-            {table.length === 0 && !loading && (
-              <p className="px-3 pb-3 text-sm text-muted-foreground">
-                Keine Tabellendaten verfügbar.
+              </div>
+              {dataset.matches.length === 0 && !loading && (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Keine Spiele im Datensatz — OpenLigaDB listet hier noch nichts.
+                </p>
+              )}
+            </section>
+          ))}
+
+        {!linearMatchday && !nationalView && (
+          <section aria-label="Alle Spiele">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {visibleMatches.map((match) => (
+                <MatchCard key={match.id} match={match} />
+              ))}
+            </div>
+            {visibleMatches.length === 0 && !loading && (
+              <p className="text-sm text-muted-foreground">
+                Keine Spiele im Datensatz — OpenLigaDB listet hier noch nichts.
               </p>
             )}
+          </section>
+        )}
+
+        {competition.hasTable ? (
+          <div className="mt-6">
+            <FootballTable competition={competition} table={table} season={season} />
           </div>
-        </section>
+        ) : (
+          <p className="mt-6 text-xs text-muted-foreground">{competition.note}</p>
+        )}
       </HomeAppMenuLayout>
     </StandaloneAppShell>
   );

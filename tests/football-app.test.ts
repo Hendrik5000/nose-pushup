@@ -319,17 +319,24 @@ test("formatKickOff formats German kick-off times and stays honest without data"
   assert.match(formatKickOff("2026-12-04T19:30:00Z"), /19:30/);
 });
 
-test("the Alo football route exists and loads real Bundesliga data", () => {
+test("the Alo football route exists and loads real competition data", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/football.tsx"), "utf8");
   assert.match(route, /createFileRoute\("\/football"\)/);
-  assert.match(route, /footballApiUrl\(`getbltable\/bl1\/\$\{season\}`\)/);
-  assert.match(route, /getmatchdata\/bl1\/\$\{season\}/);
+  assert.match(
+    route,
+    /footballCompetitionMatchPath\(dataset\.shortcut, resolvedSeasons\[index\]\)/,
+  );
+  assert.match(
+    route,
+    /footballCompetitionTablePath\(competition\.datasets\[0\]\.shortcut, resolvedSeasons\[0\]\)/,
+  );
   assert.match(route, /parseFootballTable/);
   assert.match(route, /parseFootballMatches/);
   assert.match(route, /aria-label="Vorheriger Spieltag"/);
   assert.match(route, /aria-label="Nächster Spieltag"/);
   assert.match(route, /Keine Tabellendaten verfügbar\./);
+  assert.match(route, /aria-pressed=\{active\}/);
 });
 
 test("the football app is registered as a declarative Marketplace app", () => {
