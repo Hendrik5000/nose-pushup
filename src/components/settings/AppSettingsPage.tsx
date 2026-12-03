@@ -1,7 +1,6 @@
 import { ArrowLeft, HeartPulse, Watch } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import { BottomNav } from "@/components/BottomNav";
 import { HealthConnectPanel } from "@/components/HealthConnectPanel";
 import { MiraContextControls } from "@/components/alo/MiraContextControls";
 import { SmartwatchPanel } from "@/components/SmartwatchPanel";
@@ -67,7 +66,6 @@ export function AppSettingsPage({
             variant="classic"
           />
           <div className="space-y-3">{sections}</div>
-          <BottomNav />
         </main>
       </DesignView>
       <DesignView variant="sport">
@@ -79,7 +77,6 @@ export function AppSettingsPage({
             variant="sport"
           />
           <div className="space-y-3">{sections}</div>
-          <BottomNav />
         </main>
       </DesignView>
     </>

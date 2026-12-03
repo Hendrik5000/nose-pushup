@@ -25,7 +25,6 @@ import { DesignStylePicker } from "@/components/DesignStylePicker";
 import { NavigationLayoutPicker } from "@/components/NavigationLayoutPicker";
 import { ErrorReportsPanel } from "@/components/ErrorReportsPanel";
 import { AloWebAppGuide } from "@/components/AloWebAppGuide";
-import { BottomNav } from "@/components/BottomNav";
 import { NotificationSettings } from "@/components/NotificationSettings";
 import { PublicProfileSettings } from "@/components/PublicProfileSettings";
 import { AppsSettingsList } from "@/components/settings/AppsSettingsList";
@@ -366,7 +365,6 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   <SettingsCategoryScreen subtitle={category.subtitle}>
                     {categoryContent}
                   </SettingsCategoryScreen>
-                  <BottomNav />
                 </div>
               </>
             ) : (
@@ -385,7 +383,6 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   streakActive={streakActive}
                 />
                 <SettingsCategoryGroups query={settingsSearch} onQueryChange={setSettingsSearch} />
-                <BottomNav />
               </>
             )}
           </div>
@@ -413,7 +410,6 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   <SettingsCategoryScreen subtitle={category.subtitle}>
                     {categoryContent}
                   </SettingsCategoryScreen>
-                  <BottomNav />
                 </div>
               </>
             ) : (
@@ -432,7 +428,6 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   streakActive={streakActive}
                 />
                 <SettingsCategoryGroups query={settingsSearch} onQueryChange={setSettingsSearch} />
-                <BottomNav />
               </>
             )}
           </div>

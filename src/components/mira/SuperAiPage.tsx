@@ -90,7 +90,6 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { BottomNav } from "@/components/BottomNav";
 import { SportPageIntro } from "@/components/SportPageIntro";
 import {
   AloPageSidebarTrigger,
@@ -2319,8 +2318,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               {error}
             </div>
           )}
-
-          <BottomNav />
         </main>
       </DesignView>
       <DesignView variant="sport">
@@ -3392,7 +3389,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </aside>
             </div>
           )}
-          <BottomNav />
         </main>
       </DesignView>
       <MiraVoiceConversationDialog

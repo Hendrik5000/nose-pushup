@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { BottomNav } from "@/components/BottomNav";
 import { createClub, joinClubByCode } from "@/lib/club.functions";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
@@ -519,8 +518,6 @@ function ClubsPage() {
           )}
         </ul>
       </section>
-
-      <BottomNav />
     </main>
   );
 }

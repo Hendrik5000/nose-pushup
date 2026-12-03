@@ -16,35 +16,35 @@ test("HomeAppMenuLayout renders an app action sidebar when provided (Alo 1.157)"
   assert.doesNotMatch(layout, /className="alo-launcher"|className="alo-tabs"/);
 });
 
-test("Alo Sports offers app-specific sidebar actions", () => {
+test("Alo Sports zeigt den Fotmob-artigen Kopf ohne veraltete Navigationsfelder (Alo 1.250)", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/sports.tsx"), "utf8");
-  assert.match(route, /sidebar=\{/);
+  // Sidebar-Navigationsfelder sind komplett entfernt (Alo 1.250) — Ligawahl laeuft ueber die Tab-Leiste.
+  assert.doesNotMatch(route, /sidebar=\{/);
+  assert.doesNotMatch(route, /Alo Fu\u00dfball \u00f6ffnen/);
   assert.match(route, /FOOTBALL_LEAGUES\.map/);
   assert.match(route, /onClick=\{\(\) => setLeagueId\(entry\.id\)\}/);
-  assert.match(route, /to="\/football"/);
-  assert.match(route, /Alo Fu\u00dfball \u00f6ffnen/);
+  assert.match(route, /aria-label="Ligaauswahl"/);
+  assert.match(route, /AloHomeLink/);
 });
 
-test("Alo Fußball offers app-specific sidebar actions", () => {
+test("Alo Fußball verzichtet auf Sidebar-Navigation (Alo 1.250)", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/football.tsx"), "utf8");
-  assert.match(route, /sidebar=\{/);
-  assert.match(route, /to="\/sports"/);
-  assert.match(route, /Sports-\u00dcbersicht/);
-  assert.match(route, /to="\/marketplace"/);
+  assert.doesNotMatch(route, /sidebar=\{/);
+  assert.doesNotMatch(route, /Sports-\u00dcbersicht/);
+  assert.match(route, /AloHomeLink/);
+  assert.match(route, /aria-labelledby="football-title"/);
 });
 
-test("Areas and Tools pages offer app-specific sidebar actions", () => {
+test("Areas und Tools verzichten auf Sidebar-Navigationsfelder (Alo 1.250)", () => {
   const root = process.cwd();
   const areas = readFileSync(resolve(root, "src/routes/_authenticated/areas.tsx"), "utf8");
   const tools = readFileSync(resolve(root, "src/routes/_authenticated/tools.tsx"), "utf8");
-  assert.match(areas, /sidebar=\{/);
-  assert.match(areas, /to="\/tools"/);
-  assert.match(areas, /to="\/marketplace"/);
-  assert.match(tools, /sidebar=\{/);
-  assert.match(tools, /to="\/areas"/);
-  assert.match(tools, /to="\/marketplace"/);
+  assert.doesNotMatch(areas, /sidebar=\{/);
+  assert.doesNotMatch(tools, /sidebar=\{/);
+  assert.match(areas, /HOME_OTHER_AREAS\.map/);
+  assert.match(tools, /ALO_WORKSPACE_TOOLS/);
 });
 
 test("the games catalog offers app-specific sidebar actions outside fullscreen games", () => {

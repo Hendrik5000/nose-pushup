@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
-import { HomeAppMenuLayout } from "@/components/HomeAppMenuLayout";
+import { AloHomeLink } from "@/components/AloHomeLink";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
   FOOTBALL_OPENLIGADB_COMPETITIONS,
@@ -126,37 +126,29 @@ function MatchDetailPage() {
 
   return (
     <StandaloneAppShell>
-      <HomeAppMenuLayout
-        eyebrow="ALO FUSSBALL · SPIELDETAILS"
-        title={match ? `${match.home} — ${match.away}` : "Spieldetails"}
-        description="Endstand, Halbzeitstand und Torschützen aus echten OpenLigaDB-Daten."
-        sidebar={
-          <div className="flex flex-col gap-2">
-            <p className="px-1 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Navigation
-            </p>
-            <Link
-              to="/sports"
-              className="rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground hover:bg-card"
-            >
-              <ArrowLeft className="mr-2 inline h-4 w-4" aria-hidden="true" />
-              Sports-Übersicht
-            </Link>
-            <Link
-              to="/football"
-              className="rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground hover:bg-card"
-            >
-              Alo Fußball
-            </Link>
-            <Link
-              to="/marketplace"
-              className="rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground hover:bg-card"
-            >
-              Marketplace
-            </Link>
-          </div>
-        }
+      <main
+        id="alo-hauptinhalt"
+        data-alo-menu-surface="true"
+        aria-labelledby="match-detail-heading"
+        className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6"
       >
+        <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
+              ALO FUSSBALL · SPIELDETAILS
+            </p>
+            <h1
+              id="match-detail-heading"
+              className="mt-0.5 truncate text-2xl font-bold tracking-tight sm:text-3xl"
+            >
+              {match ? `${match.home} — ${match.away}` : "Spieldetails"}
+            </h1>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Endstand, Halbzeitstand und Torschützen aus echten OpenLigaDB-Daten.
+            </p>
+          </div>
+          <AloHomeLink className="shrink-0 border-border/70 bg-card/70 px-3" />
+        </header>
         {state === "loading" && (
           <p className="text-sm text-muted-foreground">Spieldetails werden geladen …</p>
         )}
@@ -275,7 +267,7 @@ function MatchDetailPage() {
             </p>
           </>
         )}
-      </HomeAppMenuLayout>
+      </main>
     </StandaloneAppShell>
   );
 }

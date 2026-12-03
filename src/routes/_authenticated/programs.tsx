@@ -5,7 +5,6 @@ import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSid
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { BottomNav } from "@/components/BottomNav";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { ShareCard } from "@/components/ShareCard";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
@@ -431,7 +430,6 @@ function ProgramsPage() {
               )}
             </section>
           )}
-          <BottomNav />
         </main>
       </DesignView>
       <DesignView variant="classic">
@@ -674,8 +672,6 @@ function ProgramsPage() {
               )}
             </section>
           )}
-
-          <BottomNav />
         </main>
       </DesignView>
     </>

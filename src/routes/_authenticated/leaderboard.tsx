@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { BottomNav } from "@/components/BottomNav";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
 import { Medal, Users } from "lucide-react";
@@ -218,7 +217,6 @@ function LeaderboardPage() {
             );
           })}
       </section>
-      <BottomNav />
     </main>
   );
 }

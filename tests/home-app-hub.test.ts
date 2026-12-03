@@ -404,7 +404,7 @@ test("every authenticated section keeps a clearly named route to Alo Home", () =
     appNavigation,
     /const barVisible = enabled && bottomLayout && scrollVisible && !hideModuleChrome/,
   );
-  assert.match(appNavigation, /export function BottomNav\(\) \{\s*return null;/);
+  assert.doesNotMatch(appNavigation, /export function BottomNav/);
 });
 
 test("Home edit mode uses empty-area hold, direct icon drag, keyboard movement, and local removal", () => {

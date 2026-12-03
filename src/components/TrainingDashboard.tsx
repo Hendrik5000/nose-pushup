@@ -30,7 +30,6 @@ import { MicroChallengeCard } from "@/components/MicroChallengeCard";
 import { StreakFreezeCard } from "@/components/StreakFreezeCard";
 import { RecoveryCalendar } from "@/components/RecoveryCalendar";
 import { WeeklyReview } from "@/components/WeeklyReview";
-import { BottomNav } from "@/components/BottomNav";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { DailyBriefingCard } from "@/components/DailyBriefingCard";
@@ -865,7 +864,6 @@ export function TrainingDashboard({ user }: { user: User }) {
           <DashboardGrid renderWidget={renderWidget} />
         </div>
       </div>
-      <BottomNav />
     </main>
   );
 }

@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { ExerciseMeta } from "@/lib/exercises";
 import { searchExerciseCatalog } from "@/lib/exercise-catalog";
-import { BottomNav } from "@/components/BottomNav";
 import { CALI_PATHS, getSkillStatus } from "@/lib/calisthenics";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
 import { Activity, ArrowUpRight, Dumbbell, Footprints, Star, Timer, Zap } from "lucide-react";
@@ -279,9 +278,7 @@ function ExercisesPage() {
               })}
             </div>
           </section>
-          <div className="lg:col-start-2">
-            <BottomNav />
-          </div>
+          <div className="lg:col-start-2"></div>
         </main>
       </DesignView>
       <DesignView variant="classic">
@@ -483,9 +480,7 @@ function ExercisesPage() {
             })}
           </section>
 
-          <div className="lg:col-start-2">
-            <BottomNav />
-          </div>
+          <div className="lg:col-start-2"></div>
         </main>
       </DesignView>
     </>
