@@ -23,7 +23,170 @@ export type FootballMatch = {
   status?: string | null;
   venue?: string | null;
   round?: string | null;
+  scorers?: FootballMatchScorer[];
 };
+
+export type FootballMatchScorer = {
+  name: string;
+  minute: number | null;
+  own: boolean;
+  overtime: boolean;
+  team: "home" | "away";
+};
+
+export function formatFootballScorer(scorer: FootballMatchScorer): string {
+  const minute = scorer.minute !== null ? ` ${scorer.minute}'.` : ".";
+  const tags = [scorer.own ? "Eigentor" : null, scorer.overtime ? "n. V." : null]
+    .filter((tag): tag is string => tag !== null)
+    .join(", ");
+  return `${scorer.name}${minute}${tags ? ` (${tags})` : ""}`;
+}
+
+export type FootballCompetition = {
+  id: string;
+  label: string;
+  shortLabel: string;
+  /** OpenLigaDB-Datensätze; "auto" = laufende Saison nach currentFootballSeason(). */
+  datasets: { shortcut: string; season: "auto" | number; label: string }[];
+  hasTable: boolean;
+  /** Max. lineare Spieltag-Nummer für die Runden-Navigation; null = keine linearen Spieltage. */
+  maxMatchday: number | null;
+  note: string;
+};
+
+/**
+ * Wettbewerbe mit verifizierten OpenLigaDB-Datensätzen (Quality-Index 100, Saison 2026/2027
+ * bzw. 2026/2025 für die Nationalmannschaft). Keine erfundenen Ligen: alles andere
+ * (La Liga, Serie A, Ligue 1) hat keine keyless OpenLigaDB-Quelle mit QI 100 und bleibt
+ * deshalb bewusst außen vor — siehe FOOTBALL_LEAGUES (nur globale Suche/Navigation).
+ */
+export const FOOTBALL_OPENLIGADB_COMPETITIONS: FootballCompetition[] = [
+  {
+    id: "bl1",
+    label: "Bundesliga",
+    shortLabel: "BL1",
+    datasets: [{ shortcut: "bl1", season: "auto", label: "Bundesliga" }],
+    hasTable: true,
+    maxMatchday: 34,
+    note: "Spieltage und Tabelle live von OpenLigaDB.",
+  },
+  {
+    id: "bl2",
+    label: "2. Bundesliga",
+    shortLabel: "BL2",
+    datasets: [{ shortcut: "bl2", season: "auto", label: "2. Bundesliga" }],
+    hasTable: true,
+    maxMatchday: 34,
+    note: "Spieltage und Tabelle live von OpenLigaDB.",
+  },
+  {
+    id: "bl3",
+    label: "3. Liga",
+    shortLabel: "BL3",
+    datasets: [{ shortcut: "bl3", season: "auto", label: "3. Liga" }],
+    hasTable: true,
+    maxMatchday: 38,
+    note: "Spieltage und Tabelle live von OpenLigaDB.",
+  },
+  {
+    id: "dfb",
+    label: "DFB-Pokal",
+    shortLabel: "Pokal",
+    datasets: [{ shortcut: "dfb", season: "auto", label: "DFB-Pokal" }],
+    hasTable: false,
+    maxMatchday: null,
+    note: "K.o.-Wettbewerb — Runden statt Spieltage, daher keine Tabelle.",
+  },
+  {
+    id: "ucl",
+    label: "Champions League",
+    shortLabel: "UCL",
+    datasets: [{ shortcut: "ucl", season: "auto", label: "Champions League" }],
+    hasTable: true,
+    maxMatchday: 8,
+    note: "Ligaphase-Gesamttabelle und Spieltage live von OpenLigaDB.",
+  },
+  {
+    id: "pl",
+    label: "Premier League",
+    shortLabel: "PL",
+    datasets: [{ shortcut: "pl", season: "auto", label: "Premier League" }],
+    hasTable: true,
+    maxMatchday: 38,
+    note: "Spieltage und Tabelle live von OpenLigaDB (Community-Datensatz).",
+  },
+  {
+    id: "nationalelf",
+    label: "Nationalmannschaft",
+    shortLabel: "DFB",
+    datasets: [
+      { shortcut: "DFBN", season: 2026, label: "DFB-Nationalspiele" },
+      { shortcut: "dfb-wm26", season: 2025, label: "WM 2026" },
+    ],
+    hasTable: false,
+    maxMatchday: null,
+    note: "Länderspiele der deutschen Nationalmannschaft — aktuell (DFBN) und WM 2026 (dfb-wm26). Community-Datensatz von OpenLigaDB.",
+  },
+];
+
+export function footballCompetitionById(id: string): FootballCompetition | null {
+  return FOOTBALL_OPENLIGADB_COMPETITIONS.find((entry) => entry.id === id) ?? null;
+}
+
+export type FootballTableZone = "cl" | "el" | "relegation" | "down" | null;
+
+/**
+ * Übliche Wettbewerbszonen als Orientierung (Standardregeln des Wettbewerbs).
+ * Kein offizieller Daten-Claim — nur die Farbe zur Tabellenposition.
+ */
+export function footballTableZone(competitionId: string, position: number): FootballTableZone {
+  switch (competitionId) {
+    case "bl1":
+      if (position <= 4) return "cl";
+      if (position === 5) return "el";
+      if (position === 16) return "relegation";
+      if (position >= 17) return "down";
+      return null;
+    case "bl2":
+      if (position <= 2) return "cl";
+      if (position === 3 || position === 16) return "relegation";
+      if (position >= 17) return "down";
+      return null;
+    case "bl3":
+      if (position <= 2) return "cl";
+      if (position >= 19) return "down";
+      return null;
+    case "ucl":
+      if (position <= 8) return "cl";
+      return null;
+    case "pl":
+      if (position <= 4) return "cl";
+      if (position === 5) return "el";
+      if (position >= 18) return "down";
+      return null;
+    default:
+      return null;
+  }
+}
+
+export function footballTableZoneLabel(zone: FootballTableZone): string {
+  switch (zone) {
+    case "cl":
+      return "Champions-League-Platz / Aufstiegsplatz";
+    case "el":
+      return "Europa-League-Platz";
+    case "relegation":
+      return "Relegationsplatz";
+    case "down":
+      return "Abstiegsplatz";
+    default:
+      return "";
+  }
+}
+
+export function footballDatasetShortcuts(competition: FootballCompetition): string {
+  return competition.datasets.map((dataset) => dataset.shortcut).join(",");
+}
 
 const OPENLIGADB_BASE = "https://api.openligadb.de";
 const SPORTSDB_BASE = "https://www.thesportsdb.com/api/v1/json/123";
@@ -71,6 +234,14 @@ export function footballMatchesPath(leagueId: string, season: number): string {
   return leagueId === "deutschland"
     ? "getmatchdata/deutschland"
     : `getmatchdata/${leagueId}/${season}`;
+}
+
+export function footballCompetitionMatchPath(shortcut: string, season: number): string {
+  return `getmatchdata/${shortcut}/${season}`;
+}
+
+export function footballCompetitionTablePath(shortcut: string, season: number): string {
+  return `getbltable/${shortcut}/${season}`;
 }
 
 export function footballTablePath(leagueId: string, season: number): string {
@@ -164,6 +335,26 @@ export function parseFootballMatches(value: unknown): FootballMatch[] {
       if (!homeName || !awayName) return [];
       const group = asRecord(entry.group);
       const result = goalsOf(entry);
+      const scorers = Array.isArray(entry.goals)
+        ? (entry.goals.flatMap((rawGoal): FootballMatchScorer[] => {
+            const goal = asRecord(rawGoal);
+            const name = typeof goal.goalGetterName === "string" ? goal.goalGetterName : "";
+            if (!name) return [];
+            const scoringTeamId = numberOf(goal.scoringTeamId);
+            const homeId = numberOf(asRecord(home).teamId);
+            const awayId = numberOf(asRecord(away).teamId);
+            return [
+              {
+                name,
+                minute: typeof goal.matchMinute === "number" ? goal.matchMinute : null,
+                own: goal.isOwnGoal === true,
+                overtime: goal.isOvertime === true,
+                team:
+                  scoringTeamId && scoringTeamId === awayId && awayId !== homeId ? "away" : "home",
+              },
+            ];
+          }) as FootballMatchScorer[])
+        : [];
       const kickOffUtc =
         typeof entry.matchDateTimeUTC === "string"
           ? entry.matchDateTimeUTC
@@ -184,6 +375,7 @@ export function parseFootballMatches(value: unknown): FootballMatch[] {
           status: null,
           venue: null,
           round: null,
+          scorers,
         },
       ];
     })
