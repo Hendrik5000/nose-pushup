@@ -44,6 +44,20 @@ test("the global search status text names the deepened sources", () => {
   const search = readFileSync(resolve(root, "src/components/alo/GlobalSearch.tsx"), "utf8");
   assert.match(
     search,
-    /sowie in Fu\u00dfball-Ligen und Health-\u00dcbungen; App-Entw\u00fcrfe, Nexus und Trainingspl\u00e4ne/,
+    /sowie in Fu\u00dfball-Ligen, Sports-Bereiche und Health-\u00dcbungen; App-Entw\u00fcrfe, Nexus und Trainingspl\u00e4ne/,
   );
+});
+test("the Alo global search indexes the Alo Sports areas beyond the league list", () => {
+  const root = process.cwd();
+  const search = readFileSync(resolve(root, "src/components/alo/GlobalSearch.tsx"), "utf8");
+  assert.match(search, /SPORT_AREA_HITS/);
+  assert.match(search, /Alo Sports \u00b7 Bereich/);
+  assert.match(search, /path: "\/sports"/);
+  assert.match(search, /path: area\.to/);
+  for (const route of ["/clubs", "/leaderboard", "/season", "/battle", "/battle-league"]) {
+    assert.match(search, new RegExp(`"${route}"`));
+  }
+  assert.match(search, /\.\.\.SPORT_AREA_HITS,/);
+  assert.match(search, /HOME_OTHER_AREAS\.filter/);
+  assert.doesNotMatch(search, /title: "Alo Sports"/);
 });

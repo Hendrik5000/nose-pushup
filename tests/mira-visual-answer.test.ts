@@ -311,3 +311,67 @@ test("the visual instructions are shared between the Mira page and Nexus panel",
   );
   assert.match(panel, /MIRA_VISUAL_INSTRUCTIONS/);
 });
+test("list cards accept only 2-8 label items and reject extra fields or empty labels", () => {
+  const list: MiraVisualAnswer = {
+    type: "list",
+    schemaVersion: 1,
+    title: "Trainingsplan",
+    items: [
+      { label: "Aufwärmen", detail: "10 Minuten lockeres Laufen" },
+      { label: "Kraftblock", detail: "4 Sätze Liegestütze" },
+      { label: "Dehnen" },
+    ],
+  };
+  assert.deepEqual(validateMiraVisualAnswer(list), list);
+  assert.equal(validateMiraVisualAnswer({ ...list, items: [list.items[0]] }), null);
+  assert.equal(
+    validateMiraVisualAnswer({
+      ...list,
+      items: [
+        ...list.items,
+        { label: "a" },
+        { label: "b" },
+        { label: "c" },
+        { label: "d" },
+        { label: "e" },
+        { label: "f" },
+      ],
+    }),
+    null,
+  );
+  assert.equal(
+    validateMiraVisualAnswer({ ...list, items: [{ label: "", detail: "x" }, { label: "y" }] }),
+    null,
+  );
+  assert.equal(
+    validateMiraVisualAnswer({
+      ...list,
+      items: [{ label: "x", url: "javascript:alert(1)" }, { label: "y" }],
+    }),
+    null,
+  );
+  assert.equal(validateMiraVisualAnswer({ ...list, note: "extra" }), null);
+  assert.equal(validateMiraVisualAnswer({ ...list, type: "html" }), null);
+});
+
+test("fixed card renders validated list items without markup interpretation", () => {
+  const list: MiraVisualAnswer = {
+    type: "list",
+    schemaVersion: 1,
+    title: "Schritte",
+    items: [{ label: "Erster Schritt", detail: "langsam beginnen" }, { label: "Zweiter Schritt" }],
+  };
+  const markup = renderToStaticMarkup(createElement(MiraVisualAnswerCard, { visual: list }));
+  assert.match(markup, /Visualisierte Antwort: Schritte/);
+  assert.match(markup, /Erster Schritt/);
+  assert.match(markup, /langsam beginnen/);
+  assert.match(markup, /Zweiter Schritt/);
+  assert.match(markup, /keine Live-Abfrage/);
+  assert.doesNotMatch(markup, /<script|<iframe|href=|<img/i);
+  assert.equal(
+    renderToStaticMarkup(
+      createElement(MiraVisualAnswerCard, { visual: { ...list, type: "arbitraryComponent" } }),
+    ),
+    "",
+  );
+});
