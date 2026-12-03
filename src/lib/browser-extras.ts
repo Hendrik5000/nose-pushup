@@ -13,10 +13,13 @@ export type BrowserItem = {
 export type BrowserExtrasStore = {
   bookmarks: BrowserItem[];
   readingList: BrowserItem[];
+  /** Alo 1.238: optionale Startseite (nur http(s)); fehlt = Alo-Startseite. */
+  startUrl?: string;
 };
 
 export const MAX_BROWSER_ITEMS = 40;
 export const MAX_BROWSER_TITLE = 120;
+export const MAX_BROWSER_START_URL = 500;
 
 export function emptyBrowserExtras(): BrowserExtrasStore {
   return { bookmarks: [], readingList: [] };
@@ -55,6 +58,9 @@ export function normalizeBrowserExtras(raw: unknown): BrowserExtrasStore {
   };
   store.bookmarks = take(candidate.bookmarks);
   store.readingList = take(candidate.readingList);
+  if (typeof candidate.startUrl === "string" && isValidHttpUrl(candidate.startUrl)) {
+    store.startUrl = candidate.startUrl.slice(0, MAX_BROWSER_START_URL);
+  }
   return store;
 }
 
@@ -120,4 +126,24 @@ export function removeReadingItem(store: BrowserExtrasStore, id: string): Browse
 
 export function isBookmarked(store: BrowserExtrasStore, url: string): boolean {
   return store.bookmarks.some((b) => b.url === url);
+}
+
+/**
+ * Alo 1.238: Startseite setzen oder lüschen (leerer String löscht).
+ * Ehrliche Validierung: nur echte http(s)-URLs, sonst Fehler-String.
+ */
+export function setBrowserStartUrl(
+  store: BrowserExtrasStore,
+  raw: string,
+): BrowserExtrasStore | string {
+  const trimmed = typeof raw === "string" ? raw.trim().slice(0, MAX_BROWSER_START_URL) : "";
+  if (trimmed === "") {
+    const next: BrowserExtrasStore = { ...store };
+    delete next.startUrl;
+    return next;
+  }
+  if (!isValidHttpUrl(trimmed) || trimmed.length > MAX_BROWSER_START_URL) {
+    return "Ungültige URL (nur http(s)-Adressen)";
+  }
+  return { ...store, startUrl: trimmed };
 }

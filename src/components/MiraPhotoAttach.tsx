@@ -18,6 +18,8 @@ export function MiraPhotoAttach({
         accept="image/jpeg,image/png,image/webp,image/gif"
         capture="environment"
         className="hidden"
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (!file) return;

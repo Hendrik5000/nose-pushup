@@ -30,6 +30,7 @@ import { installGlobalErrorReporting } from "@/lib/error-reports";
 import { applyTheme, getStoredTheme, getStoredThemeMode, isThemeId } from "@/lib/theme";
 import {
   applyA11yPrefsToDocument,
+  DEFAULT_A11Y_PREFS,
   normalizeA11yPrefs,
   normalizeUsageStore,
   trackAppOpen,
@@ -185,6 +186,10 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        {/* Alo 1.239: Skip-Link für Tastaturnutzung, Ziel ist das Hauptinhalts-Element. */}
+        <a href="#alo-hauptinhalt" className="alo-skip-link">
+          Zum Inhalt springen
+        </a>
         {children}
         <Scripts />
       </body>
@@ -200,9 +205,7 @@ function RootComponent() {
 
   // Alo 1.226 + 1.227: gespeicherte A11y-Präferenzen beim Boot anwenden.
   useEffect(() => {
-    const prefs = normalizeA11yPrefs(
-      readLocal("a11y-prefs", { textScale: "standard", motion: "system" }),
-    );
+    const prefs = normalizeA11yPrefs(readLocal("a11y-prefs", DEFAULT_A11Y_PREFS));
     applyA11yPrefsToDocument(prefs, document);
   }, []);
 

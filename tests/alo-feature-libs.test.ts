@@ -278,6 +278,7 @@ test("A11y: Daten-Attribute nur bei Abweichung vom Standard", () => {
   assert.deepEqual(normalizeA11yPrefs({ textScale: "bogus", motion: "bogus" }), {
     textScale: "standard",
     motion: "system",
+    contrast: "standard",
   });
 });
 

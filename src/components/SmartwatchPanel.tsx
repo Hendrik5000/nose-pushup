@@ -249,6 +249,8 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
           type="file"
           accept=".csv,.json,text/csv,application/json"
           className="hidden"
+          tabIndex={-1}
+          aria-hidden="true"
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) void onFile(f);

@@ -2566,3 +2566,35 @@ html[data-alo-motion="reduced"] *::after {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+/* Alo 1.240: hoher Kontrast - hebt Gedämpftes und Grenzen an (data-Attribute auf <html>). */
+html[data-alo-contrast="hoch"] {
+  --muted-foreground: #d8dde5;
+  --border: rgba(255, 255, 255, 0.34);
+}
+html[data-alo-contrast="hoch"] *:focus-visible {
+  outline-width: 3px;
+}
+
+/* Alo 1.239: Skip-Link - HIG-konform nur bei Tastaturfokus sichtbar. */
+.alo-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+}
+.alo-skip-link:focus-visible {
+  left: 16px;
+  top: 16px;
+  padding: 0.6rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--color-primary, #2563eb);
+  color: var(--color-primary-foreground, #fff);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Alo 1.242: Ziffern mit gleicher Laufweite für Statistiken und Zähler. */
+.alo-tabular {
+  font-variant-numeric: tabular-nums;
+}

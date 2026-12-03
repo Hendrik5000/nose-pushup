@@ -51,9 +51,16 @@ test("home hub derives schema validation and catalog from the widget registry", 
     new URL("../src/routes/_authenticated/index.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(home, /case "daily-goal":/);
-  assert.match(home, /case "postfach-unread":/);
+  // Alo 1.243: die Widget-Anzeige-Logik lebt pure in home-widget-view-models.ts;
+  // index.tsx berechnet die Modelle per useMemo statt per inline Switch.
+  const widgetLib = readFileSync(
+    new URL("../src/lib/home-widget-view-models.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(widgetLib, /case "daily-goal":/);
+  assert.match(widgetLib, /case "postfach-unread":/);
+  assert.match(widgetLib, /Kein Tagesziel gesetzt\./);
+  assert.match(widgetLib, /Postfach nicht verfügbar\./);
+  assert.match(home, /computeHomeWidgetViewModels\(/);
   assert.match(home, /usePostfach\(\)/);
-  assert.match(home, /Kein Tagesziel gesetzt\./);
-  assert.match(home, /Postfach nicht verfügbar\./);
 });

@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -38,16 +39,16 @@ import { rememberHomeAppOpen } from "@/lib/home-recent-apps";
 import {
   aiStatusFromProviders,
   formatDailyGoalLine,
-  formatHealthTodayParts,
   formatPostfachContextLine,
-  formatStreakLine,
-  formatWeeklyWorkoutLine,
-  hasMeasuredHealthToday,
   shouldOfferChatSummary,
   type HomeAiStatus,
 } from "@/lib/home-day-widgets";
 import { SUPER_TOOLS } from "@/lib/super-ai-tools";
 import { loadProviders } from "@/lib/ai-providers";
+import {
+  computeHomeWidgetViewModels,
+  type HomeWidgetViewModel,
+} from "@/lib/home-widget-view-models";
 import { useHomeDayData } from "@/hooks/useHomeDayData";
 import { useNexusUnread } from "@/hooks/useNexusUnread";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
@@ -567,98 +568,36 @@ function HomeAppHub({
     }
   };
 
-  const renderHomeWidget = (
-    widgetId: HomeWidgetId,
-  ): {
-    title: string;
-    body: string;
-    link: { to: "/chat" | "/marketplace" | "/postfach"; label: string } | null;
-  } => {
-    switch (widgetId) {
-      case "health-today": {
-        const parts = healthToday ? formatHealthTodayParts(healthToday) : [];
-        return {
-          title: "Health heute",
-          body: parts.length > 0 ? parts.join(" · ") : "Keine Messwerte für heute.",
-          link: null,
-        };
-      }
-      case "fitness-week": {
-        const workoutLine =
-          weeklyWorkouts !== null ? formatWeeklyWorkoutLine(weeklyWorkouts) : null;
-        const streakLine = formatStreakLine(streak);
-        return {
-          title: "Training & Streak",
-          body: [
-            workoutLine ?? "Keine Trainingsdaten diese Woche.",
-            streakLine ?? "Noch kein Streak.",
-          ].join(" · "),
-          link: null,
-        };
-      }
-      case "daily-goal": {
-        if (dailyGoal <= 0) {
-          return { title: "Tagesziel", body: "Kein Tagesziel gesetzt.", link: null };
-        }
-        if (dailyReps === null) {
-          return { title: "Tagesziel", body: "Unbekannter Stand.", link: null };
-        }
-        return {
-          title: "Tagesziel",
-          body:
-            dailyReps >= dailyGoal
-              ? `Ziel erreicht: ${dailyReps} / ${dailyGoal} Wiederholungen`
-              : `${dailyReps} / ${dailyGoal} Wiederholungen heute`,
-          link: null,
-        };
-      }
-      case "postfach-unread":
-        return {
-          title: "Postfach ungelesen",
-          body: !postfach.available
-            ? "Postfach nicht verfügbar."
-            : postfach.unreadCount === 0
-              ? "Alles gelesen."
-              : `${postfach.unreadCount} ungelesene Nachrichten`,
-          link:
-            postfach.available && postfach.unreadCount > 0
-              ? { to: "/postfach", label: "Postfach öffnen" }
-              : null,
-        };
-      case "nexus-unread":
-        return {
-          title: "Nexus ungelesen",
-          body:
-            nexusUnread === null
-              ? "Unbekannter Stand."
-              : nexusUnread === 0
-                ? "Alles gelesen."
-                : `${nexusUnread} ungelesene Nachrichten`,
-          link:
-            nexusUnread !== null && nexusUnread > 0 ? { to: "/chat", label: "Nexus öffnen" } : null,
-        };
-      case "ai-status":
-        return {
-          title: "KI-Status",
-          body: aiStatus ? `${aiStatus.provider} · ${aiStatus.model}` : "Kein KI-Anbieter aktiv.",
-          link: null,
-        };
-      case "installed-apps": {
-        const installs = installState.installs;
-        const names = installs
-          .map((install) => install.manifestName ?? `Alo-App ${install.appId.slice(0, 8)}`)
-          .slice(0, 4);
-        return {
-          title: "Meine Apps",
-          body:
-            installs.length === 0
-              ? "Noch keine Marketplace-Apps installiert."
-              : `${names.join(" · ")}${installs.length > names.length ? ` · +${installs.length - names.length} weitere` : ""}`,
-          link: { to: "/marketplace", label: "Marketplace öffnen" },
-        };
-      }
-    }
-  };
+  // Alo 1.243: Widget-Modelle werden nur bei echten Datenänderungen neu berechnet
+  // (useMemo) statt bei jedem Render - Tippen, Drag und Statusmeldungen
+  // rechnen die Formate nicht mehr neu. Logik liegt pure in home-widget-view-models.ts.
+  const widgetViewModels = useMemo(
+    () =>
+      computeHomeWidgetViewModels({
+        healthToday,
+        streak,
+        weeklyWorkouts,
+        dailyReps,
+        dailyGoal,
+        postfach,
+        nexusUnread,
+        aiStatus,
+        installs: installState.installs,
+      }),
+    [
+      healthToday,
+      streak,
+      weeklyWorkouts,
+      dailyReps,
+      dailyGoal,
+      postfach,
+      nexusUnread,
+      aiStatus,
+      installState,
+    ],
+  );
+  const renderHomeWidget = (widgetId: HomeWidgetId): HomeWidgetViewModel =>
+    widgetViewModels[widgetId];
 
   const requestChatSummary = () => {
     const prompt = SUPER_TOOLS.find((tool) => tool.id === "chat_summary")?.prompt;
@@ -679,18 +618,23 @@ function HomeAppHub({
     }
   };
 
-  const tiles = buildHomeHubTiles(canSeeAdmin, installState.installs, pluginState);
-  const visibleAppIds = tiles.map((tile) => tile.id);
-  const orderedTiles = orderHomeAppIds(visibleAppIds, settings.order).flatMap((appId) => {
-    const tile = tiles.find((candidate) => candidate.id === appId);
-    return tile ? [tile] : [];
-  });
+  // Alo 1.243: Kachel-Pipeline (bauen -> ordnen -> Seite schneiden) nur bei echten
+  // Änderungen neu berechnen statt bei jedem Render des großen Hub-Komponents.
+  const { orderedTiles, visibleAppIds } = useMemo(() => {
+    const tiles = buildHomeHubTiles(canSeeAdmin, installState.installs, pluginState);
+    const ids = tiles.map((tile) => tile.id);
+    const ordered = orderHomeAppIds(ids, settings.order).flatMap((appId) => {
+      const tile = tiles.find((candidate) => candidate.id === appId);
+      return tile ? [tile] : [];
+    });
+    return { orderedTiles: ordered, visibleAppIds: ids };
+  }, [canSeeAdmin, installState, pluginState, settings]);
   const homePageSize = 12;
   const homePageCount = Math.max(1, Math.ceil(orderedTiles.length / homePageSize));
   const currentHomePage = Math.min(activeHomePage, homePageCount - 1);
-  const currentHomePageTiles = orderedTiles.slice(
-    currentHomePage * homePageSize,
-    (currentHomePage + 1) * homePageSize,
+  const currentHomePageTiles = useMemo(
+    () => orderedTiles.slice(currentHomePage * homePageSize, (currentHomePage + 1) * homePageSize),
+    [orderedTiles, currentHomePage],
   );
   const renamingTile = orderedTiles.find((tile) => tile.id === renamingAppId) ?? null;
   const activeActionTile = orderedTiles.find((tile) => tile.id === activeAppMenuId) ?? null;

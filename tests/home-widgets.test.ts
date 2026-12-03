@@ -137,12 +137,16 @@ test("Home route renders the widget section, honest empty states, and the edit p
   assert.match(home, /data-home-widget-id=\{widgetId\}/);
   assert.match(home, /HOME_WIDGET_SIZE_CLASS_NAMES\[widgetSize\]/);
   assert.match(home, /renderHomeWidget\(widgetId as HomeWidgetId\)/);
-  assert.match(home, /Keine Messwerte für heute\./);
-  assert.match(home, /Keine Trainingsdaten diese Woche\./);
-  assert.match(home, /Unbekannter Stand\./);
-  assert.match(home, /Alles gelesen\./);
-  assert.match(home, /Kein KI-Anbieter aktiv\./);
-  assert.match(home, /Noch keine Marketplace-Apps installiert\./);
+  // Alo 1.243: die ehrlichen Leer-/Fehlerzustände leben jetzt in der reinen
+  // Widget-Lib (home-widget-view-models.ts), nicht mehr inline im Route-File.
+  const widgetLib = readRepoFile("src/lib/home-widget-view-models.ts");
+  assert.match(widgetLib, /Keine Messwerte für heute\./);
+  assert.match(widgetLib, /Keine Trainingsdaten diese Woche\./);
+  assert.match(widgetLib, /Unbekannter Stand\./);
+  assert.match(widgetLib, /Alles gelesen\./);
+  assert.match(widgetLib, /Kein KI-Anbieter aktiv\./);
+  assert.match(widgetLib, /Noch keine Marketplace-Apps installiert\./);
+  assert.match(home, /computeHomeWidgetViewModels\(/);
   assert.match(home, /aria-label="Widgets anpassen"/);
   assert.match(home, /addHomeWidget\(settings, widget\.id\)/);
   assert.match(home, /removeHomeWidget\(settings, widget\.id\)/);

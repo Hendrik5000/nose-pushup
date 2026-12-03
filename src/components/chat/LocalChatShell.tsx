@@ -1591,9 +1591,10 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               <button
                 type="submit"
                 disabled={!active || !draft.trim() || sending}
+                aria-label="Nachricht senden"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-40"
               >
-                ↑
+                ↑<span className="sr-only">Nachricht senden</span>
               </button>
             </form>
 
