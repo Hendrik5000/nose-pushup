@@ -2,6 +2,7 @@ import {
   validateMiraVisualAnswer,
   type MiraVisualAnswer,
   type MiraVisualBarChart,
+  type MiraVisualList,
   type MiraVisualTranslatePair,
 } from "@/lib/mira-visual-answer";
 
@@ -22,6 +23,7 @@ export function MiraVisualAnswerCard({ visual }: MiraVisualAnswerCardProps) {
       {answer.type === "metricGrid" && <MetricGrid visual={answer} />}
       {answer.type === "barChart" && <BarChart visual={answer} />}
       {answer.type === "translatePair" && <TranslatePair visual={answer} />}
+      {answer.type === "list" && <ListCard visual={answer} />}
       <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">
         Nur eine Darstellung der Antwort – keine Live-Abfrage.
       </p>
@@ -77,6 +79,24 @@ function BarChart({ visual }: { visual: MiraVisualBarChart }) {
           </li>
         );
       })}
+    </ul>
+  );
+}
+
+function ListCard({ visual }: { visual: MiraVisualList }) {
+  return (
+    <ul className="mt-3 grid min-w-0 gap-2" aria-label="Aufzählung">
+      {visual.items.map((item, index) => (
+        <li
+          key={`${item.label}-${index}`}
+          className="min-w-0 rounded-xl border border-border/70 bg-background/70 p-3"
+        >
+          <p className="break-words text-sm font-medium">{item.label}</p>
+          {item.detail && (
+            <p className="mt-1 break-words text-[11px] text-muted-foreground">{item.detail}</p>
+          )}
+        </li>
+      ))}
     </ul>
   );
 }
