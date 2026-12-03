@@ -23,6 +23,9 @@ export type FootballMatch = {
   status?: string | null;
   venue?: string | null;
   round?: string | null;
+  homeIcon?: string | null;
+  awayIcon?: string | null;
+  halfTime?: { home: number; away: number } | null;
   scorers?: FootballMatchScorer[];
 };
 
@@ -32,6 +35,9 @@ export type FootballMatchScorer = {
   own: boolean;
   overtime: boolean;
   team: "home" | "away";
+  /** Laufender Spielstand NACH diesem Tor (aus goal.scoreTeam1/scoreTeam2). */
+  scoreHome: number | null;
+  scoreAway: number | null;
 };
 
 export function formatFootballScorer(scorer: FootballMatchScorer): string {
@@ -361,6 +367,20 @@ export function parseFootballMatches(value: unknown): FootballMatch[] {
       if (!homeName || !awayName) return [];
       const group = asRecord(entry.group);
       const result = goalsOf(entry);
+      const results = Array.isArray(entry.matchResults) ? entry.matchResults : [];
+      const halfTimeEntry = asRecord(
+        results.find((candidate) => asRecord(candidate).resultTypeID === 1),
+      );
+      const halfTime =
+        results.length > 0 &&
+        typeof halfTimeEntry.pointsTeam1 === "number" &&
+        typeof halfTimeEntry.pointsTeam2 === "number"
+          ? { home: halfTimeEntry.pointsTeam1, away: halfTimeEntry.pointsTeam2 }
+          : null;
+      const iconOf = (team: Record<string, unknown>): string | null => {
+        const url = team.teamIconUrl;
+        return typeof url === "string" && url.startsWith("https://") ? url : null;
+      };
       const scorers = Array.isArray(entry.goals)
         ? (entry.goals.flatMap((rawGoal): FootballMatchScorer[] => {
             const goal = asRecord(rawGoal);
@@ -377,6 +397,18 @@ export function parseFootballMatches(value: unknown): FootballMatch[] {
                 overtime: goal.isOvertime === true,
                 team:
                   scoringTeamId && scoringTeamId === awayId && awayId !== homeId ? "away" : "home",
+                scoreHome:
+                  typeof goal.scoreTeam1 === "number"
+                    ? goal.scoreTeam1
+                    : Number.isFinite(Number(goal.scoreTeam1))
+                      ? Number(goal.scoreTeam1)
+                      : null,
+                scoreAway:
+                  typeof goal.scoreTeam2 === "number"
+                    ? goal.scoreTeam2
+                    : Number.isFinite(Number(goal.scoreTeam2))
+                      ? Number(goal.scoreTeam2)
+                      : null,
               },
             ];
           }) as FootballMatchScorer[])
@@ -401,6 +433,9 @@ export function parseFootballMatches(value: unknown): FootballMatch[] {
           status: null,
           venue: null,
           round: null,
+          homeIcon: iconOf(home),
+          awayIcon: iconOf(away),
+          halfTime,
           scorers,
         },
       ];

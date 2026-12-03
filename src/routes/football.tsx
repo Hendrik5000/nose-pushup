@@ -72,7 +72,20 @@ const PROGRESS_PILL: Record<string, { label: string; className: string; title: s
   },
 };
 
-type CompetitionDatasetMatches = { label: string; matches: FootballMatch[] };
+type CompetitionDatasetMatches = {
+  label: string;
+  shortcut: string;
+  season: number;
+  matches: FootballMatch[];
+};
+
+function matchDetailHref(
+  dataset: CompetitionDatasetMatches | undefined,
+  match: FootballMatch,
+): string | undefined {
+  if (!dataset) return undefined;
+  return `/match/${match.id}?comp=${dataset.shortcut}&season=${dataset.season}`;
+}
 
 function MatchScorers({ match }: { match: FootballMatch }) {
   const scorers = match.scorers ?? [];
@@ -129,16 +142,18 @@ function MatchCard({
   match,
   favorites,
   onToggleFavorite,
+  detailHref,
 }: {
   match: FootballMatch;
   favorites: string[];
   onToggleFavorite: (team: string) => void;
+  detailHref?: string;
 }) {
   const score =
     match.finished && match.homeGoals !== null && match.awayGoals !== null
       ? `${match.homeGoals} : ${match.awayGoals}`
       : "– : –";
-  return (
+  const cardBody = (
     <article className="rounded-2xl border border-border/70 bg-card/70 px-4 py-3">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="alo-tabular">{formatKickOff(match.kickOffUtc)}</span>
@@ -178,6 +193,16 @@ function MatchCard({
       </div>
       <MatchScorers match={match} />
     </article>
+  );
+  if (!detailHref) return cardBody;
+  return (
+    <Link
+      to={detailHref as never}
+      aria-label={`Spieldetails: ${match.home} gegen ${match.away}`}
+      className="block rounded-2xl transition hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      {cardBody}
+    </Link>
   );
 }
 
@@ -308,8 +333,13 @@ function FootballPage() {
     });
   };
 
-  const renderCard = (match: FootballMatch) => (
-    <MatchCard match={match} favorites={favorites} onToggleFavorite={toggleFavorite} />
+  const renderCard = (dataset?: CompetitionDatasetMatches) => (match: FootballMatch) => (
+    <MatchCard
+      match={match}
+      favorites={favorites}
+      onToggleFavorite={toggleFavorite}
+      detailHref={matchDetailHref(dataset, match)}
+    />
   );
 
   useEffect(() => {
@@ -343,6 +373,8 @@ function FootballPage() {
       const parsedTable = parseFootballTable(tableValue);
       const parsedDatasets = competition.datasets.map((dataset, index) => ({
         label: dataset.label,
+        shortcut: dataset.shortcut,
+        season: resolvedSeasons[index],
         matches: parseFootballMatches(matchValues[index]),
       }));
       setTable(parsedTable);
@@ -389,8 +421,8 @@ function FootballPage() {
     if (favorites.length === 0) return [];
     const seen = new Set<string | number>();
     return datasetMatches
-      .flatMap((dataset) => dataset.matches)
-      .filter((match) => {
+      .flatMap((dataset) => dataset.matches.map((match) => ({ match, dataset })))
+      .filter(({ match }) => {
         if (seen.has(match.id)) return false;
         const relevant =
           isFavoriteTeam(favorites, match.home) || isFavoriteTeam(favorites, match.away);
@@ -462,7 +494,7 @@ function FootballPage() {
             </p>
             {favoriteMatches.length > 0 ? (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {favoriteMatches.map(renderCard)}
+                {favoriteMatches.map(({ match, dataset }) => renderCard(dataset)(match))}
               </div>
             ) : (
               <p className="mt-3 text-sm text-muted-foreground">
@@ -524,7 +556,9 @@ function FootballPage() {
                 </button>
               </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">{visibleMatches.map(renderCard)}</div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {visibleMatches.map(renderCard(datasetMatches[0]))}
+            </div>
           </section>
         )}
 
@@ -543,7 +577,7 @@ function FootballPage() {
                 {dataset.label}
               </h2>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {dataset.matches.map(renderCard)}
+                {dataset.matches.map(renderCard(dataset))}
               </div>
               {dataset.matches.length === 0 && !loading && (
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -555,7 +589,9 @@ function FootballPage() {
 
         {!linearMatchday && !nationalView && (
           <section aria-label="Alle Spiele">
-            <div className="grid gap-3 sm:grid-cols-2">{visibleMatches.map(renderCard)}</div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {visibleMatches.map(renderCard(datasetMatches[0]))}
+            </div>
             {visibleMatches.length === 0 && !loading && (
               <p className="text-sm text-muted-foreground">
                 Keine Spiele im Datensatz — OpenLigaDB listet hier noch nichts.

@@ -10,6 +10,8 @@ import {
   footballApiUrl,
   footballMatchesPath,
   footballTablePath,
+  footballTableZone,
+  footballTableZoneLabel,
   formatKickOff,
   isLiveStatus,
   matchStatusLabel,
@@ -25,6 +27,7 @@ import {
   type FootballLeague,
   type FootballMatch,
   type FootballTableRow,
+  type FootballTableZone,
 } from "@/lib/football";
 import { loadFavoriteTeams, toggleFavoriteTeam } from "@/lib/favorite-teams";
 import { useServerFn } from "@tanstack/react-start";
@@ -106,64 +109,77 @@ function TeamStarButton({
   );
 }
 
-function MatchCard({
+const ZONE_TEXT_STYLES: Record<string, string> = {
+  cl: "text-emerald-400",
+  el: "text-sky-400",
+  ko: "text-violet-400",
+  relegation: "text-amber-400",
+  down: "text-red-400",
+};
+
+function MatchRow({
   match,
   favorites,
   onToggleFavorite,
+  detailHref,
 }: {
   match: FootballMatch;
   favorites: string[];
   onToggleFavorite: (team: string) => void;
+  detailHref?: string;
 }) {
   const live = isLiveMatch(match);
   const showScore = match.finished || live;
-  return (
-    <article
-      className={`rounded-2xl border p-4 ${
-        live ? "border-emerald-400/50 bg-emerald-400/10" : "border-border/70 bg-card/70"
-      }`}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">{formatKickOff(match.kickOffUtc)}</p>
-        {match.status && (
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-              live ? "bg-emerald-400/20 text-emerald-300" : "bg-primary/10 text-muted-foreground"
-            }`}
-          >
-            {matchStatusLabel(match.status)}
-          </span>
-        )}
+  const cardClass = `rounded-xl border px-3 py-2 ${
+    live ? "border-emerald-400/50 bg-emerald-400/10" : "border-border/70 bg-card/70"
+  }`;
+  const content = (
+    <>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <div className="flex min-w-0 items-center justify-end gap-1">
+          <TeamStarButton
+            team={match.home}
+            favorites={favorites}
+            onToggleFavorite={onToggleFavorite}
+          />
+          <p className="min-w-0 truncate text-right text-sm font-semibold">{match.home}</p>
+        </div>
+        <p className="shrink-0 rounded-md bg-muted/60 px-2 py-0.5 text-sm font-bold tabular-nums">
+          {showScore
+            ? `${match.homeGoals ?? "–"} : ${match.awayGoals ?? "–"}`
+            : formatKickOff(match.kickOffUtc)}
+        </p>
+        <div className="flex min-w-0 items-center gap-1">
+          <p className="min-w-0 truncate text-sm font-semibold">{match.away}</p>
+          <TeamStarButton
+            team={match.away}
+            favorites={favorites}
+            onToggleFavorite={onToggleFavorite}
+          />
+        </div>
       </div>
-      <div className="mt-3 flex items-center gap-2">
-        <TeamStarButton
-          team={match.home}
-          favorites={favorites}
-          onToggleFavorite={onToggleFavorite}
-        />
-        <p className="min-w-0 flex-1 truncate font-semibold">{match.home}</p>
-        {showScore && (
-          <span className="shrink-0 font-bold">
-            {match.homeGoals ?? "–"} : {match.awayGoals ?? "–"}
-          </span>
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        <TeamStarButton
-          team={match.away}
-          favorites={favorites}
-          onToggleFavorite={onToggleFavorite}
-        />
-        <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">vs. {match.away}</p>
-      </div>
-      {(match.round || match.venue) && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          {[match.round ? `Spieltag ${match.round}` : null, match.venue]
+      {(match.status || match.round || match.venue) && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          {[
+            match.status ? matchStatusLabel(match.status) : null,
+            match.round ? `Spieltag ${match.round}` : null,
+            match.venue,
+          ]
             .filter(Boolean)
             .join(" · ")}
         </p>
       )}
-    </article>
+    </>
+  );
+  if (!detailHref) return <div className={cardClass}>{content}</div>;
+  return (
+    <Link
+      to={detailHref as never}
+      aria-label={`Spieldetails: ${match.home} gegen ${match.away}`}
+      className={`block transition hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-primary ${cardClass}`}
+    >
+      {content}
+    </Link>
   );
 }
 
@@ -283,6 +299,19 @@ function SportsPage() {
   const favoriteMatches = matches.filter(
     (match) => favorites.includes(match.home) || favorites.includes(match.away),
   );
+  // Detail-Links nur für Wettbewerbe mit OpenLigaDB-Spieldaten — TheSportsDB liefert
+  // keine Torschützen oder Halbzeitstände, dafür erfinden wir nichts.
+  const isDetailLeague = league.source === "openligadb" && league.id !== "deutschland";
+  const detailHrefFor = (match: FootballMatch) =>
+    isDetailLeague ? `/match/${match.id}?comp=${league.id}&season=${season}` : undefined;
+  const topFiveZones = [
+    ...new Set(
+      table
+        .slice(0, 5)
+        .map((row) => footballTableZone(league.id, row.position))
+        .filter((zone): zone is FootballTableZone => zone !== null),
+    ),
+  ];
 
   const askMiraFazit = async () => {
     if (fazitBusy || loading) return;
@@ -413,11 +442,27 @@ function SportsPage() {
               {highlight ? (
                 <>
                   <h2 id="matchday-title" className="mt-5 text-xl font-bold sm:text-2xl">
-                    {highlight.home}{" "}
-                    <span className="text-emerald-300">
-                      {highlight.homeGoals ?? "–"} : {highlight.awayGoals ?? "–"}
-                    </span>{" "}
-                    {highlight.away}
+                    {isDetailLeague ? (
+                      <Link
+                        to={detailHrefFor(highlight) as never}
+                        aria-label={`Spieldetails: ${highlight.home} gegen ${highlight.away}`}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {highlight.home}{" "}
+                        <span className="text-emerald-300">
+                          {highlight.homeGoals ?? "–"} : {highlight.awayGoals ?? "–"}
+                        </span>{" "}
+                        {highlight.away}
+                      </Link>
+                    ) : (
+                      <>
+                        {highlight.home}{" "}
+                        <span className="text-emerald-300">
+                          {highlight.homeGoals ?? "–"} : {highlight.awayGoals ?? "–"}
+                        </span>{" "}
+                        {highlight.away}
+                      </>
+                    )}
                   </h2>
                   <p className="mt-2 text-xs uppercase tracking-wide text-emerald-300">
                     {liveMatch
@@ -468,13 +513,14 @@ function SportsPage() {
                   neu geladen; laufende Spielminuten bietet die Quelle nicht an.
                 </p>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
                   {liveMatches.map((match) => (
-                    <MatchCard
+                    <MatchRow
                       key={match.id}
                       match={match}
                       favorites={favorites}
                       onToggleFavorite={toggleFavorite}
+                      detailHref={detailHrefFor(match)}
                     />
                   ))}
                 </div>
@@ -493,13 +539,14 @@ function SportsPage() {
                   Keine angesetzten Spiele in den geladenen Daten.
                 </p>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-2">
                   {upcoming.map((match) => (
-                    <MatchCard
+                    <MatchRow
                       key={match.id}
                       match={match}
                       favorites={favorites}
                       onToggleFavorite={toggleFavorite}
+                      detailHref={detailHrefFor(match)}
                     />
                   ))}
                 </div>
@@ -524,19 +571,34 @@ function SportsPage() {
                     </p>
                   ) : (
                     <div className="mt-4 space-y-3 text-sm">
-                      {table.slice(0, 5).map((row) => (
-                        <div key={row.name} className="flex items-center gap-2">
-                          <span className="w-5 text-muted-foreground">{row.position}</span>
-                          <span className="min-w-0 flex-1 truncate font-medium">{row.name}</span>
-                          <TeamStarButton
-                            team={row.name}
-                            favorites={favorites}
-                            onToggleFavorite={toggleFavorite}
-                          />
-                          <span className="text-muted-foreground">{row.matches} Sp.</span>
-                          <span className="font-bold">{row.points} Pkt.</span>
-                        </div>
-                      ))}
+                      {table.slice(0, 5).map((row) => {
+                        const zone = footballTableZone(league.id, row.position);
+                        const zoneClass = zone ? ZONE_TEXT_STYLES[zone] : "text-muted-foreground";
+                        return (
+                          <div key={row.name} className="flex items-center gap-2">
+                            <span className={`w-5 font-semibold tabular-nums ${zoneClass}`}>
+                              {row.position}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate font-medium">{row.name}</span>
+                            <TeamStarButton
+                              team={row.name}
+                              favorites={favorites}
+                              onToggleFavorite={toggleFavorite}
+                            />
+                            <span className="text-muted-foreground">{row.matches} Sp.</span>
+                            <span className="font-bold">{row.points} Pkt.</span>
+                          </div>
+                        );
+                      })}
+                      {topFiveZones.length > 0 && (
+                        <p className="pt-1 text-xs text-muted-foreground">
+                          {topFiveZones
+                            .map((zone) => footballTableZoneLabel(zone))
+                            .filter(Boolean)
+                            .join(" · ")}{" "}
+                          — Farben zur Orientierung an den üblichen Wettbewerbsregeln.
+                        </p>
+                      )}
                     </div>
                   )}
                   {league.id === "bl1" && (
@@ -618,19 +680,13 @@ function SportsPage() {
                   </p>
                   <div className="mt-3 space-y-2">
                     {favoriteMatches.slice(0, 5).map((match) => (
-                      <div
+                      <MatchRow
                         key={`favorite-${match.id}`}
-                        className="flex items-center justify-between gap-3 rounded-xl bg-primary/10 px-3 py-2 text-sm"
-                      >
-                        <span className="min-w-0 truncate">
-                          {match.home} vs. {match.away}
-                        </span>
-                        <span className="shrink-0 font-semibold">
-                          {match.finished || isLiveMatch(match)
-                            ? `${match.homeGoals ?? "–"} : ${match.awayGoals ?? "–"}`
-                            : formatKickOff(match.kickOffUtc)}
-                        </span>
-                      </div>
+                        match={match}
+                        favorites={favorites}
+                        onToggleFavorite={toggleFavorite}
+                        detailHref={detailHrefFor(match)}
+                      />
                     ))}
                   </div>
                 </>
@@ -673,7 +729,9 @@ function SportsPage() {
           die Spielstände werden beim Aktualisieren neu geladen; laufende Spielminuten oder
           Zwischenstände während laufender Spiele bieten die Quellen nicht an; angezeigt werden
           Ergebnisse beendeter Spiele und die aktuellen Ansetzungen. Lieblingsteams werden nur lokal
-          auf deinem Gerät gespeichert.
+          auf deinem Gerät gespeichert. Tippen auf ein Spiel öffnet die Detailansicht mit
+          Torschützen und Halbzeitstand — nur für Wettbewerbe mit OpenLigaDB-Daten; für
+          TheSportsDB-Ligen gibt es diese Detaildaten nicht, dafür erfinden wir nichts.
         </p>
         <Link to="/marketplace" className="text-sm font-semibold text-primary hover:underline">
           Zurück zum Marketplace
