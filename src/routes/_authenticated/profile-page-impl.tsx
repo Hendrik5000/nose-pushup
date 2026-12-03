@@ -26,6 +26,7 @@ import { NavigationLayoutPicker } from "@/components/NavigationLayoutPicker";
 import { ErrorReportsPanel } from "@/components/ErrorReportsPanel";
 import { AloWebAppGuide } from "@/components/AloWebAppGuide";
 import { NotificationSettings } from "@/components/NotificationSettings";
+import { RemoteControlPanel } from "@/components/alo/RemoteControlPanel";
 import { PublicProfileSettings } from "@/components/PublicProfileSettings";
 import { AppsSettingsList } from "@/components/settings/AppsSettingsList";
 import { MenuAccentPicker } from "@/components/settings/MenuAccentPicker";
@@ -914,9 +915,14 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       );
     case "notifications":
       return (
-        <SettingsBlock title="Erinnerungen">
-          <NotificationSettings />
-        </SettingsBlock>
+        <>
+          <SettingsBlock title="Erinnerungen">
+            <NotificationSettings />
+          </SettingsBlock>
+          <SettingsBlock title="Alo-Fernbedienung">
+            <RemoteControlPanel />
+          </SettingsBlock>
+        </>
       );
     case "controls":
       return (
