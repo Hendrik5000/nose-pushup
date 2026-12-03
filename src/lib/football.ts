@@ -538,6 +538,30 @@ export function matchStatusLabel(status: string | null | undefined): string {
   }
 }
 
+/**
+ * Ehrlicher Laufend-Status: OpenLigaDB meldet kein Live-Tracking (nur Ansetzungszeit
+ * und "beendet"-Flag). "Läuft" wird deshalb PURE aus der Ansetzungszeit abgeleitet:
+ * Spiel gestartet laut Plan, aber noch nicht als beendet gemeldet — innerhalb eines
+ * großzügigen 2-Stunden-Fensters (inkl. Halbzeit/Verlängerung/Puffer). Danach gilt ein
+ * nicht-beendetes Spiel ehrlich als "Offen" statt als Live-Claim.
+ */
+export const FOOTBALL_RUNNING_WINDOW_MS = 2 * 60 * 60 * 1000;
+
+export type FootballMatchProgress = "finished" | "running" | "open" | "scheduled";
+
+export function footballMatchProgress(
+  match: Pick<FootballMatch, "finished" | "kickOffUtc">,
+  now = Date.now(),
+): FootballMatchProgress {
+  if (match.finished) return "finished";
+  if (!match.kickOffUtc) return "scheduled";
+  const kickOff = new Date(match.kickOffUtc).getTime();
+  if (Number.isNaN(kickOff)) return "scheduled";
+  if (now < kickOff) return "scheduled";
+  if (now - kickOff <= FOOTBALL_RUNNING_WINDOW_MS) return "running";
+  return "open";
+}
+
 export function formatKickOff(kickOffUtc: string | null): string {
   if (!kickOffUtc) return "Termin offen";
   const date = new Date(kickOffUtc);

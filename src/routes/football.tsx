@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Star, Trophy } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw, Star, Trophy } from "lucide-react";
 import { HomeAppMenuLayout } from "@/components/HomeAppMenuLayout";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
@@ -10,6 +10,7 @@ import {
   footballCompetitionById,
   footballCompetitionMatchPath,
   footballCompetitionTablePath,
+  footballMatchProgress,
   footballTableZone,
   footballTableZoneLabel,
   formatFootballScorer,
@@ -45,6 +46,31 @@ export const Route = createFileRoute("/football")({
 });
 
 const FIRST_MATCHDAY = 1;
+/** Auto-Refresh nur solange der Tab sichtbar ist — OpenLigaDB hat kein Live-Tracking. */
+const FOOTBALL_REFRESH_INTERVAL_MS = 60_000;
+
+const PROGRESS_PILL: Record<string, { label: string; className: string; title: string }> = {
+  finished: {
+    label: "Beendet",
+    className: "bg-emerald-500/15 text-emerald-300",
+    title: "Von OpenLigaDB als beendet gemeldet.",
+  },
+  running: {
+    label: "Läuft",
+    className: "bg-amber-500/15 text-amber-300",
+    title: "Aus Ansetzungszeit abgeleitet — OpenLigaDB meldet kein Live-Tracking.",
+  },
+  open: {
+    label: "Offen",
+    className: "bg-muted text-muted-foreground",
+    title: "Noch nicht als beendet gemeldet, Ansetzungszeit liegt über 2 Stunden zurück.",
+  },
+  scheduled: {
+    label: "Angesetzt",
+    className: "bg-primary/10 text-primary",
+    title: "Spiel ist noch nicht gestartet.",
+  },
+};
 
 type CompetitionDatasetMatches = { label: string; matches: FootballMatch[] };
 
@@ -120,10 +146,12 @@ function MatchCard({
           {match.groupName && <span>{match.groupName}</span>}
           <span
             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-              match.finished ? "bg-emerald-500/15 text-emerald-300" : "bg-primary/10 text-primary"
+              PROGRESS_PILL[footballMatchProgress(match)]?.className ?? "bg-primary/10 text-primary"
             }`}
+            title={PROGRESS_PILL[footballMatchProgress(match)]?.title}
           >
-            {match.finished ? "Beendet" : "Angesetzt"}
+            {PROGRESS_PILL[footballMatchProgress(match)]?.label ??
+              (match.finished ? "Beendet" : "Angesetzt")}
           </span>
         </span>
       </div>
@@ -258,9 +286,18 @@ function FootballPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   useEffect(() => {
     setFavorites(readFootballFavorites(window.localStorage));
+  }, []);
+
+  // Auto-Refresh alle 60 s — aber NUR wenn der Tab sichtbar ist (kein Hintergrund-Polling).
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") setRefreshNonce((nonce) => nonce + 1);
+    }, FOOTBALL_REFRESH_INTERVAL_MS);
+    return () => window.clearInterval(timer);
   }, []);
 
   const toggleFavorite = (team: string) => {
@@ -321,7 +358,7 @@ function FootballPage() {
     return () => {
       active = false;
     };
-  }, [competition, season]);
+  }, [competition, season, refreshNonce]);
 
   const selectCompetition = (id: string) => {
     if (id === competitionId) return;
@@ -457,6 +494,16 @@ function FootballPage() {
                 {matchdayLabel || "Spieltag"}
               </h2>
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Fußball-Daten aktualisieren"
+                  title="Daten neu von OpenLigaDB laden"
+                  disabled={loading}
+                  onClick={() => setRefreshNonce((nonce) => nonce + 1)}
+                  className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-foreground transition hover:border-primary/50 disabled:opacity-40"
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                </button>
                 <button
                   type="button"
                   aria-label="Vorheriger Spieltag"
