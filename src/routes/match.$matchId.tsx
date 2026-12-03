@@ -130,7 +130,7 @@ function MatchDetailPage() {
         id="alo-hauptinhalt"
         data-alo-menu-surface="true"
         aria-labelledby="match-detail-heading"
-        className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6"
+        className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6 lg:max-w-5xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
           <div className="min-w-0">
