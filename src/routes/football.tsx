@@ -10,11 +10,13 @@ import {
   footballCompetitionById,
   footballCompetitionMatchPath,
   footballCompetitionTablePath,
+  FOOTBALL_FETCH_TIMEOUT_MS,
   footballMatchProgress,
   footballTableZone,
   footballTableZoneLabel,
   formatFootballScorer,
   formatKickOff,
+  isClickableFootballMatch,
   parseFootballMatches,
   parseFootballTable,
   type FootballCompetition,
@@ -84,6 +86,9 @@ function matchDetailHref(
   match: FootballMatch,
 ): string | undefined {
   if (!dataset) return undefined;
+  // Unvollständige Spiele (fehlende ID/Teams) bekommen bewusst keinen Link —
+  // sonst entstehen tote URLs wie /match/undefined.
+  if (!isClickableFootballMatch(match)) return undefined;
   return `/match/${match.id}?comp=${dataset.shortcut}&season=${dataset.season}`;
 }
 
@@ -96,17 +101,23 @@ function MatchScorers({ match }: { match: FootballMatch }) {
   const column = (entries: FootballMatchScorer[], align: "right" | "left") => (
     <div className={align === "right" ? "text-right" : "text-left"}>
       {entries.map((scorer, index) => (
-        <p key={`${scorer.name}-${scorer.minute ?? "x"}-${index}`}>
+        <p key={`${scorer.name}-${scorer.minute ?? "x"}-${index}`} className="break-words">
           {formatFootballScorer(scorer)}
         </p>
       ))}
     </div>
   );
+  // Einklappbar: Auf schmalen Displays dominieren die Torschützen sonst die Karte.
   return (
-    <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] leading-4 text-muted-foreground">
-      {column(homeScorers, "right")}
-      {column(awayScorers, "left")}
-    </div>
+    <details className="mt-2 rounded-lg bg-muted/40 px-2.5 py-1.5">
+      <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        Torschützen ({scorers.length})
+      </summary>
+      <div className="mt-1.5 grid grid-cols-2 gap-2 text-xs leading-4 text-muted-foreground">
+        {column(homeScorers, "right")}
+        {column(awayScorers, "left")}
+      </div>
+    </details>
   );
 }
 
@@ -155,7 +166,33 @@ function MatchCard({
       : "– : –";
   const cardBody = (
     <article className="rounded-2xl border border-border/70 bg-card/70 px-4 py-3">
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+      {/* Teams und Spielstand zuerst — Meta-Angaben ruhig darunter. */}
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <div className="flex min-w-0 items-center justify-end gap-1">
+          <p className="min-w-0 break-words text-right text-sm font-semibold leading-tight">
+            {match.home}
+          </p>
+          <FavoriteTeamButton
+            team={match.home}
+            favorites={favorites}
+            onToggleFavorite={onToggleFavorite}
+          />
+        </div>
+        <p className="shrink-0 rounded-lg bg-muted/60 px-2.5 py-1 text-lg font-bold tabular-nums">
+          {score}
+        </p>
+        <div className="flex min-w-0 items-center gap-1">
+          <FavoriteTeamButton
+            team={match.away}
+            favorites={favorites}
+            onToggleFavorite={onToggleFavorite}
+          />
+          <p className="min-w-0 break-words text-left text-sm font-semibold leading-tight">
+            {match.away}
+          </p>
+        </div>
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
         <span className="alo-tabular">{formatKickOff(match.kickOffUtc)}</span>
         <span className="flex items-center gap-2">
           {match.groupName && <span>{match.groupName}</span>}
@@ -169,27 +206,6 @@ function MatchCard({
               (match.finished ? "Beendet" : "Angesetzt")}
           </span>
         </span>
-      </div>
-      <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <div className="flex min-w-0 items-center justify-end gap-1">
-          <p className="min-w-0 truncate text-right text-sm font-semibold">{match.home}</p>
-          <FavoriteTeamButton
-            team={match.home}
-            favorites={favorites}
-            onToggleFavorite={onToggleFavorite}
-          />
-        </div>
-        <p className="shrink-0 rounded-lg bg-muted/60 px-2.5 py-1 text-base font-bold tabular-nums">
-          {score}
-        </p>
-        <div className="flex min-w-0 items-center gap-1">
-          <FavoriteTeamButton
-            team={match.away}
-            favorites={favorites}
-            onToggleFavorite={onToggleFavorite}
-          />
-          <p className="min-w-0 truncate text-left text-sm font-semibold">{match.away}</p>
-        </div>
       </div>
       <MatchScorers match={match} />
     </article>
@@ -341,6 +357,11 @@ function FootballPage() {
       detailHref={matchDetailHref(dataset, match)}
     />
   );
+  // Unvollständige Spiele („Termin offen“ ohne Teams/ID) erscheinen bewusst
+  // nicht als Karten — ehrlich leer statt klickbar ins Leere.
+  const renderClickableCards =
+    (dataset?: CompetitionDatasetMatches) => (matches: FootballMatch[]) =>
+      matches.filter(isClickableFootballMatch).map(renderCard(dataset));
 
   useEffect(() => {
     let active = true;
@@ -351,42 +372,61 @@ function FootballPage() {
     const resolvedSeasons = competition.datasets.map((dataset) =>
       dataset.season === "auto" ? season : dataset.season,
     );
+    // Gegen den „Ladehang“: Ein Fetch, das auf Mobilfunk nie antwortet, blockierte
+    // vorher Promise.all für immer. Der Timeout löst stattdessen ein ehrliches
+    // „nicht erreichbar“ aus; zusätzlich fängt das `.catch` Parse-Fehler ab.
+    const fetchJson = (url: string) =>
+      Promise.race([
+        fetch(url)
+          .then((response) => (response.ok ? response.json() : null))
+          .catch(() => null),
+        new Promise((resolve) => window.setTimeout(() => resolve(null), FOOTBALL_FETCH_TIMEOUT_MS)),
+      ]);
     const matchRequests = competition.datasets.map((dataset, index) =>
-      fetch(footballApiUrl(footballCompetitionMatchPath(dataset.shortcut, resolvedSeasons[index])))
-        .then((response) => (response.ok ? response.json() : null))
-        .catch(() => null),
+      fetchJson(
+        footballApiUrl(footballCompetitionMatchPath(dataset.shortcut, resolvedSeasons[index])),
+      ),
     );
     const tableRequest =
       competition.hasTable && competition.datasets.length === 1
-        ? fetch(
+        ? fetchJson(
             footballApiUrl(
               footballCompetitionTablePath(competition.datasets[0].shortcut, resolvedSeasons[0]),
             ),
           )
-            .then((response) => (response.ok ? response.json() : null))
-            .catch(() => null)
         : Promise.resolve(null);
-    void Promise.all([...matchRequests, tableRequest]).then((values) => {
-      if (!active) return;
-      const tableValue = values[values.length - 1];
-      const matchValues = values.slice(0, -1);
-      const parsedTable = parseFootballTable(tableValue);
-      const parsedDatasets = competition.datasets.map((dataset, index) => ({
-        label: dataset.label,
-        shortcut: dataset.shortcut,
-        season: resolvedSeasons[index],
-        matches: parseFootballMatches(matchValues[index]),
-      }));
-      setTable(parsedTable);
-      setDatasetMatches(parsedDatasets);
-      const totalMatches = parsedDatasets.reduce((sum, entry) => sum + entry.matches.length, 0);
-      if (parsedTable.length === 0 && totalMatches === 0) {
+    void Promise.all([...matchRequests, tableRequest])
+      .then((values) => {
+        if (!active) return;
+        const tableValue = values[values.length - 1];
+        const matchValues = values.slice(0, -1);
+        const parsedTable = parseFootballTable(tableValue);
+        const parsedDatasets = competition.datasets.map((dataset, index) => ({
+          label: dataset.label,
+          shortcut: dataset.shortcut,
+          season: resolvedSeasons[index],
+          matches: parseFootballMatches(matchValues[index]),
+        }));
+        setTable(parsedTable);
+        setDatasetMatches(parsedDatasets);
+        const totalMatches = parsedDatasets.reduce((sum, entry) => sum + entry.matches.length, 0);
+        if (parsedTable.length === 0 && totalMatches === 0) {
+          setError(
+            `Die ${competition.label}-Daten sind gerade nicht erreichbar. Bitte versuche es später erneut.`,
+          );
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        // Parse- oder Race-Fehler durfen den Ladezustand nie einfrieren.
+        if (!active) return;
+        setTable([]);
+        setDatasetMatches([]);
         setError(
-          `Die ${competition.label}-Daten sind gerade nicht erreichbar. Bitte versuche es später erneut.`,
+          `Die ${competition.label}-Daten konnten nicht geladen werden. Bitte versuche es spaeter erneut.`,
         );
-      }
-      setLoading(false);
-    });
+        setLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -479,6 +519,15 @@ function FootballPage() {
           })}
         </div>
 
+        {competition.hasTable && (
+          <a
+            href="#football-tabelle"
+            className="self-start text-xs font-semibold text-primary hover:underline"
+          >
+            Schnell zur Tabelle
+          </a>
+        )}
+
         {favorites.length > 0 && (
           <section aria-labelledby="favorites-title" className="mt-2">
             <h2 id="favorites-title" className="flex items-center gap-2 text-lg font-bold">
@@ -491,7 +540,9 @@ function FootballPage() {
             </p>
             {favoriteMatches.length > 0 ? (
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {favoriteMatches.map(({ match, dataset }) => renderCard(dataset)(match))}
+                {favoriteMatches
+                  .filter(({ match }) => isClickableFootballMatch(match))
+                  .map(({ match, dataset }) => renderCard(dataset)(match))}
               </div>
             ) : (
               <p className="mt-3 text-sm text-muted-foreground">
@@ -554,7 +605,7 @@ function FootballPage() {
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleMatches.map(renderCard(datasetMatches[0]))}
+              {renderClickableCards(datasetMatches[0])(visibleMatches)}
             </div>
           </section>
         )}
@@ -574,7 +625,7 @@ function FootballPage() {
                 {dataset.label}
               </h2>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {dataset.matches.map(renderCard(dataset))}
+                {renderClickableCards(dataset)(dataset.matches)}
               </div>
               {dataset.matches.length === 0 && !loading && (
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -587,7 +638,7 @@ function FootballPage() {
         {!linearMatchday && !nationalView && (
           <section aria-label="Alle Spiele">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleMatches.map(renderCard(datasetMatches[0]))}
+              {renderClickableCards(datasetMatches[0])(visibleMatches)}
             </div>
             {visibleMatches.length === 0 && !loading && (
               <p className="text-sm text-muted-foreground">
@@ -598,7 +649,7 @@ function FootballPage() {
         )}
 
         {competition.hasTable ? (
-          <div className="mt-6">
+          <div id="football-tabelle" className="mt-6 scroll-mt-4">
             <FootballTable competition={competition} table={table} season={season} />
           </div>
         ) : (

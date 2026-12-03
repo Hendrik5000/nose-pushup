@@ -40,6 +40,27 @@ export type FootballMatchScorer = {
   scoreAway: number | null;
 };
 
+/**
+ * Ehrlichkeits-Guard: Nur Spiele mit echter ID und beiden Teams dürfen als
+ * klickbare Karte mit Detail-Link erscheinen. Unvollständige Datensätze
+ * („Termin offen“ ohne Teams, fehlende matchID) erzeugen sonst Links wie
+ * `/match/undefined` — die zeigen wir bewusst NICHT an.
+ */
+export function isClickableFootballMatch(match: FootballMatch | null | undefined): boolean {
+  if (!match) return false;
+  if (match.id === undefined || match.id === null) return false;
+  if (typeof match.id === "string" && match.id.trim().length === 0) return false;
+  return match.home.trim().length > 0 && match.away.trim().length > 0;
+}
+
+/**
+ * Netzwerk-Bremse gegen den „Ladehang“: Ein Fetch, das auf Mobilfunk nie
+ * antwortet, hat weder `.then` noch `.catch` ausgelöst — der Ladezustand blieb
+ * für immer stehen. Diese Obergrenze löst nach Ablauf ein ehrliches
+ * „nicht erreichbar“ aus.
+ */
+export const FOOTBALL_FETCH_TIMEOUT_MS = 12_000;
+
 export function formatFootballScorer(scorer: FootballMatchScorer): string {
   const minute = scorer.minute !== null ? ` ${scorer.minute}'.` : ".";
   const tags = [scorer.own ? "Eigentor" : null, scorer.overtime ? "n. V." : null]

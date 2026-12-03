@@ -4,6 +4,7 @@ import { Activity, ArrowUpRight, CircleDot, Flame, Sparkles, Star, Trophy, X } f
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
+  FOOTBALL_FETCH_TIMEOUT_MS,
   FOOTBALL_LEAGUES,
   NATIONAL_TEAM_ID,
   currentFootballSeason,
@@ -13,6 +14,7 @@ import {
   footballTableZone,
   footballTableZoneLabel,
   formatKickOff,
+  isClickableFootballMatch,
   isLiveStatus,
   matchStatusLabel,
   nationalApiUrl,
@@ -142,7 +144,9 @@ function MatchRow({
             favorites={favorites}
             onToggleFavorite={onToggleFavorite}
           />
-          <p className="min-w-0 truncate text-right text-sm font-semibold">{match.home}</p>
+          <p className="min-w-0 break-words text-right text-sm font-semibold leading-tight">
+            {match.home}
+          </p>
         </div>
         <p className="shrink-0 rounded-md bg-muted/60 px-2 py-0.5 text-sm font-bold tabular-nums">
           {showScore
@@ -150,7 +154,7 @@ function MatchRow({
             : formatKickOff(match.kickOffUtc)}
         </p>
         <div className="flex min-w-0 items-center gap-1">
-          <p className="min-w-0 truncate text-sm font-semibold">{match.away}</p>
+          <p className="min-w-0 break-words text-sm font-semibold leading-tight">{match.away}</p>
           <TeamStarButton
             team={match.away}
             favorites={favorites}
@@ -230,10 +234,16 @@ function SportsPage() {
       FOOTBALL_LEAGUES.find((entry) => entry.id === leagueId) ?? FOOTBALL_LEAGUES[0];
     const isNational = activeLeague.id === "deutschland";
     const isSportsDbLeague = activeLeague.source === "sportsdb" && !isNational;
+    // Gegen den „Ladehang“: Ein Fetch, das auf Mobilfunk nie antwortet, blockierte
+    // Promise.all für immer — der Timeout löst stattdessen ein ehrliches
+    // „nicht erreichbar“ aus (siehe `.catch` unten).
     const fetchJson = (url: string) =>
-      fetch(url)
-        .then((response) => (response.ok ? response.json() : null))
-        .catch(() => null);
+      Promise.race([
+        fetch(url)
+          .then((response) => (response.ok ? response.json() : null))
+          .catch(() => null),
+        new Promise((resolve) => window.setTimeout(() => resolve(null), FOOTBALL_FETCH_TIMEOUT_MS)),
+      ]);
     const requests: [Promise<unknown>, Promise<unknown>] = [
       !activeLeague.hasTable
         ? Promise.resolve(null)
@@ -258,25 +268,34 @@ function SportsPage() {
             ])
           : fetchJson(footballApiUrl(footballMatchesPath(leagueId, season))),
     ];
-    void Promise.all(requests).then(([tableValue, matchValue]) => {
-      if (!active) return;
-      const parsedTable = isSportsDbLeague
-        ? parseSportsDbTable(tableValue)
-        : parseFootballTable(tableValue);
-      const parsedMatches = Array.isArray(matchValue)
-        ? (matchValue as FootballMatch[])
-        : parseFootballMatches(matchValue);
-      setTable(parsedTable);
-      setMatches(parsedMatches);
-      if (parsedMatches.length === 0 && (!activeLeague.hasTable || parsedTable.length === 0)) {
-        setError(
-          activeLeague.source === "openligadb"
-            ? "Die Bundesliga-Daten sind gerade nicht erreichbar. Bitte versuche es später erneut."
-            : `Für ${activeLeague.name} sind aktuell keine Spiele in TheSportsDB eingetragen.`,
-        );
-      }
-      setLoading(false);
-    });
+    void Promise.all(requests)
+      .then(([tableValue, matchValue]) => {
+        if (!active) return;
+        const parsedTable = isSportsDbLeague
+          ? parseSportsDbTable(tableValue)
+          : parseFootballTable(tableValue);
+        const parsedMatches = Array.isArray(matchValue)
+          ? (matchValue as FootballMatch[])
+          : parseFootballMatches(matchValue);
+        setTable(parsedTable);
+        setMatches(parsedMatches);
+        if (parsedMatches.length === 0 && (!activeLeague.hasTable || parsedTable.length === 0)) {
+          setError(
+            activeLeague.source === "openligadb"
+              ? "Die Bundesliga-Daten sind gerade nicht erreichbar. Bitte versuche es später erneut."
+              : `Für ${activeLeague.name} sind aktuell keine Spiele in TheSportsDB eingetragen.`,
+          );
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        // Parse- oder Race-Fehler dürfen den Ladezustand nie einfrieren.
+        if (!active) return;
+        setTable([]);
+        setMatches([]);
+        setError("Die Sports-Daten konnten nicht geladen werden. Bitte versuche es später erneut.");
+        setLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -303,7 +322,11 @@ function SportsPage() {
   // keine Torschützen oder Halbzeitstände, dafür erfinden wir nichts.
   const isDetailLeague = league.source === "openligadb" && league.id !== "deutschland";
   const detailHrefFor = (match: FootballMatch) =>
-    isDetailLeague ? `/match/${match.id}?comp=${league.id}&season=${season}` : undefined;
+    // Unvollständige Spiele (fehlende ID/Teams) bekommen bewusst keinen Link —
+    // sonst entstehen tote URLs wie /match/undefined.
+    isDetailLeague && isClickableFootballMatch(match)
+      ? `/match/${match.id}?comp=${league.id}&season=${season}`
+      : undefined;
   const topFiveZones = [
     ...new Set(
       table
@@ -418,20 +441,20 @@ function SportsPage() {
         )}
 
         {loading && (
-          <p className="text-sm text-muted-foreground">Bundesliga-Daten werden geladen …</p>
+          <p className="text-sm text-muted-foreground">{league.name}-Daten werden geladen …</p>
         )}
 
         {!loading && !error && (
           <>
             <section
-              className="overflow-hidden rounded-3xl border border-emerald-400/25 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,.25),transparent_45%),linear-gradient(135deg,#102c2b,#0d171c)] p-5 text-white shadow-lg sm:p-7"
+              className="alo-glass-card overflow-hidden rounded-3xl border border-border/70 bg-card/70 p-5 shadow-sm backdrop-blur-sm sm:p-7"
               aria-labelledby="matchday-title"
             >
               <div className="flex items-center justify-between gap-3">
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary">
                   <CircleDot className="h-3.5 w-3.5" /> {matchdayLabel || "Bundesliga"}
                 </p>
-                <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/75">
+                <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
                   {league.name}
                 </span>
               </div>
@@ -445,7 +468,7 @@ function SportsPage() {
                         className="underline-offset-4 hover:underline"
                       >
                         {highlight.home}{" "}
-                        <span className="text-emerald-300">
+                        <span className="text-primary">
                           {highlight.homeGoals ?? "–"} : {highlight.awayGoals ?? "–"}
                         </span>{" "}
                         {highlight.away}
@@ -453,14 +476,14 @@ function SportsPage() {
                     ) : (
                       <>
                         {highlight.home}{" "}
-                        <span className="text-emerald-300">
+                        <span className="text-primary">
                           {highlight.homeGoals ?? "–"} : {highlight.awayGoals ?? "–"}
                         </span>{" "}
                         {highlight.away}
                       </>
                     )}
                   </h2>
-                  <p className="mt-2 text-xs uppercase tracking-wide text-emerald-300">
+                  <p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">
                     {liveMatch
                       ? `Live · ${matchStatusLabel(liveMatch.status)}`
                       : "Beendet · Letztes Ergebnis"}
@@ -471,13 +494,15 @@ function SportsPage() {
                   Noch kein Spiel beendet
                 </h2>
               )}
-              <div className="mt-5 grid grid-cols-3 gap-3 text-center text-sm text-white/70">
+              <div className="mt-5 grid grid-cols-3 gap-3 text-center text-sm text-muted-foreground">
                 <div>
-                  <strong className="block text-lg text-white">{matchdayMatches.length}</strong>
+                  <strong className="block text-lg text-foreground">
+                    {matchdayMatches.length}
+                  </strong>
                   Spiele
                 </div>
                 <div>
-                  <strong className="block text-lg text-white">
+                  <strong className="block text-lg text-foreground">
                     {finishedCount}/{matchdayMatches.length}
                   </strong>
                   Beendet

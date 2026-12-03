@@ -1091,6 +1091,14 @@ html[data-context-navigation="true"] .alo-public-app-shell {
   --homebar-bottom-space: calc(5.85rem + env(safe-area-inset-bottom));
   padding-bottom: var(--homebar-bottom-space);
 }
+
+/* Oeffentliche Apps (Sports/Fussball/Marketplace) respektieren die feste
+   Unter-Navigation in JEDEM Layout — vorher blieb bei globaler Bottom-Navigation
+   der Platz unreserviert und die letzte Karte lag unter der Leiste. */
+html[data-navigation-visible="true"][data-navigation-layout="bottom"] .alo-public-app-shell,
+html[data-navigation-visible="true"][data-navigation-layout="floating"] .alo-public-app-shell {
+  padding-bottom: var(--homebar-bottom-space, calc(6rem + env(safe-area-inset-bottom)));
+}
 html[data-context-navigation="true"] .app-homebar.alo-context-tabbar {
   position: fixed !important;
   z-index: 90;
@@ -1355,4 +1363,99 @@ html[data-context-app="training"] .alo-training-actions-grid {
 }
 html[data-context-app="training"] .alo-training-actions-grid > [aria-label="Training"] {
   display: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Oeffentliche Alo-Apps als eine Produktfamilie (Alo 1.255).          */
+/* Eine ruhige Glas-Sprache fuer Anmeldung, Sports, Fussball und       */
+/* Marketplace — gemeinsam, ohne den Apps ihre eigene Navigation,      */
+/* Akzentfarbe oder ihren Datenreichtum zu nehmen. Nur Theme-Tokens.   */
+/* ------------------------------------------------------------------ */
+html[data-design-style] .alo-public-app-shell {
+  color: var(--foreground);
+}
+
+html[data-design-style] .alo-public-app-shell main {
+  scroll-behavior: smooth;
+}
+
+/* Die gemeinsame Kartenfamilie: dezentes Glas, eine Kanten- und
+   Schattensprache, lesbarer Fokusring — Light und Dark ueber Tokens. */
+html[data-design-style] .alo-glass-card {
+  border-color: var(--alo-site-border);
+  background: var(--alo-site-glass);
+  box-shadow: var(--alo-site-shadow-soft);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+}
+
+html[data-design-style] .alo-public-app-shell main :is(h1, [data-page-title]) {
+  text-wrap: balance;
+  letter-spacing: -0.04em;
+}
+
+html[data-design-style] .alo-public-app-shell main :is(h2, h3) {
+  text-wrap: balance;
+  letter-spacing: -0.025em;
+}
+
+html[data-design-style] .alo-public-app-shell main :is(p, li) {
+  text-wrap: pretty;
+}
+
+/* Kennzahlenfaeche: einheitliche Zahlenausrichtung in der ganzen Familie. */
+html[data-design-style] .alo-public-app-shell main :is(strong, .alo-tabular) {
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design-style] .alo-public-app-shell :is(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design-style] .alo-public-app-shell main {
+    scroll-behavior: auto;
+  }
+  html[data-design-style] .alo-glass-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Marketplace: bewusstes Karussell auf dem Handy, ausgewogenes        */
+/* Raster auf dem Desktop. Rein visuell — Buttons, Reihenfolge und     */
+/* Filterlogik bleiben unveraendert.                                   */
+/* ------------------------------------------------------------------ */
+.alo-marketplace-scroll-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 1023px) {
+  /* Rechte Auslauf-Kante signalisiert die Scroll-Richtung. */
+  html[data-design-style] .alo-marketplace-row,
+  html[data-design-style] .alo-marketplace-categories {
+    -webkit-mask-image: linear-gradient(to right, black 88%, transparent 100%);
+    mask-image: linear-gradient(to right, black 88%, transparent 100%);
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Statt einer linksbuendigen Einzelreihe fuellt ein Raster den Raum. */
+  html[data-design-style] .alo-marketplace-row {
+    display: grid;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 0.75rem;
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  html[data-design-style] .alo-marketplace-row .alo-marketplace-card {
+    width: auto;
+  }
 }
