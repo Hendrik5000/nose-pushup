@@ -8,6 +8,7 @@ export const MIRA_ATTACHMENT_TEXT_LIMIT = 10_000;
 export const MIRA_IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
 export const MIRA_FILE_ACCEPT = ".txt,.md,.csv,.tsv,.json";
 export const MIRA_GEMINI_FILE_ACCEPT = `${MIRA_FILE_ACCEPT},${MIRA_IMAGE_ACCEPT},.pdf,application/pdf`;
+export const MIRA_LOVABLE_FILE_ACCEPT = `${MIRA_FILE_ACCEPT},${MIRA_IMAGE_ACCEPT}`;
 const formats: Record<string, string> = {
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
@@ -80,12 +81,18 @@ export function assertMiraAttachmentProvider(
   provider: ProviderId,
   attachments: Pick<MiraAttachment, "mime">[],
 ): void {
+  if (provider !== "google" && attachments.some((item) => item.mime === "application/pdf")) {
+    throw new Error(
+      "PDFs werden nur über Google Gemini übertragen. Aktiviere Gemini oder entferne diese Anhänge. Es wurde nichts gesendet.",
+    );
+  }
   if (
     provider !== "google" &&
-    attachments.some((item) => item.mime.startsWith("image/") || item.mime === "application/pdf")
+    provider !== "lovable" &&
+    attachments.some((item) => item.mime.startsWith("image/"))
   ) {
     throw new Error(
-      "Bilder und PDFs werden nur über Google Gemini übertragen. Aktiviere Gemini oder entferne diese Anhänge. Es wurde nichts gesendet.",
+      "Bilder werden nur über Google Gemini oder das Lovable Gateway übertragen. Aktiviere einen dieser Anbieter oder entferne die Bilder. Es wurde nichts gesendet.",
     );
   }
 }

@@ -19,6 +19,7 @@ import {
   MIRA_ATTACHMENT_TEXT_LIMIT,
   MIRA_FILE_ACCEPT,
   MIRA_GEMINI_FILE_ACCEPT,
+  MIRA_LOVABLE_FILE_ACCEPT,
 } from "../src/lib/mira-attachments.ts";
 import { fetchAiProvider } from "../src/lib/ai-provider-fetch.ts";
 const read = (file: string) => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
@@ -49,6 +50,9 @@ test("device formats are explicitly allowlisted; Office tables use CSV/TSV", () 
   assert.match(MIRA_GEMINI_FILE_ACCEPT, /application\/pdf/);
   assert.match(MIRA_GEMINI_FILE_ACCEPT, /image\/jpeg/);
   assert.match(MIRA_GEMINI_FILE_ACCEPT, /image\/png/);
+  assert.match(MIRA_LOVABLE_FILE_ACCEPT, /image\/png/);
+  assert.match(MIRA_LOVABLE_FILE_ACCEPT, /\.txt/);
+  assert.doesNotMatch(MIRA_LOVABLE_FILE_ACCEPT, /application\/pdf|\.pdf/);
   assert.equal(checkMiraFile(pdf()), "application/pdf");
   assert.throws(
     () => checkMiraFile(new File([png], "fake.png", { type: "text/plain" })),
@@ -162,14 +166,23 @@ test("text is bounded without silent truncation, and read errors remain actionab
   };
   await assert.rejects(readMiraAttachments([file]), /nicht mehr verfügbar/);
 });
-test("images and PDFs are allowed only for Google Gemini", () => {
-  for (const mime of ["application/pdf", "image/png"]) {
-    assert.throws(
-      () => assertMiraAttachmentProvider("openrouter", [{ mime }]),
-      /nur über Google Gemini[\s\S]*Es wurde nichts gesendet/,
-    );
-    assert.doesNotThrow(() => assertMiraAttachmentProvider("google", [{ mime }]));
+test("images are allowed for Google and Lovable, while PDFs remain Google-only", () => {
+  assert.throws(
+    () => assertMiraAttachmentProvider("openrouter", [{ mime: "application/pdf" }]),
+    /nur über Google Gemini[\s\S]*Es wurde nichts gesendet/,
+  );
+  assert.throws(
+    () => assertMiraAttachmentProvider("openrouter", [{ mime: "image/png" }]),
+    /Google Gemini oder das Lovable Gateway[\s\S]*Es wurde nichts gesendet/,
+  );
+  assert.throws(
+    () => assertMiraAttachmentProvider("lovable", [{ mime: "application/pdf" }]),
+    /PDFs werden nur über Google Gemini/,
+  );
+  for (const provider of ["google", "lovable"] as const) {
+    assert.doesNotThrow(() => assertMiraAttachmentProvider(provider, [{ mime: "image/png" }]));
   }
+  assert.doesNotThrow(() => assertMiraAttachmentProvider("google", [{ mime: "application/pdf" }]));
   assert.doesNotThrow(() => assertMiraAttachmentProvider("openrouter", [{ mime: "text/plain" }]));
 });
 
@@ -233,7 +246,9 @@ test("camera is retained separately from library/device pickers, with accessible
   assert.match(picker, /event.currentTarget.value = ""/);
   assert.match(picker, /zusammen 10\.000 Zeichen/);
   assert.match(picker, /allowGoogleAttachments/);
+  assert.match(picker, /allowLovableImages/);
   assert.match(picker, /MIRA_GEMINI_FILE_ACCEPT/);
+  assert.match(picker, /MIRA_LOVABLE_FILE_ACCEPT/);
 });
 test("only deliberate submit sends attachments; failures preserve drafts and bytes never enter history", () => {
   const page = read("components/mira/SuperAiPage.tsx");

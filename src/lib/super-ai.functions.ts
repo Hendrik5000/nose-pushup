@@ -173,7 +173,7 @@ export const superAiChat = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<SuperAiResult> => {
     const { userId } = context as { userId: string };
     const provider = data.provider;
-    if (provider.id !== "openrouter" && provider.id !== "google") {
+    if (provider.id !== "openrouter" && provider.id !== "google" && provider.id !== "lovable") {
       throw new Error("Dieser KI-Anbieter ist in Alo nicht freigeschaltet.");
     }
     checkUserRateLimit(userId);
@@ -187,6 +187,20 @@ export const superAiChat = createServerFn({ method: "POST" })
       new Date(),
       marketplaceAuthoring ? buildMarketplaceMiraSystemInstructions() : "",
     );
+
+    if (provider.id === "lovable") {
+      const { LOVABLE_MIRA_MODEL, runLovableMiraChat } = await import(
+        "@/lib/lovable-mira.server"
+      );
+      if (provider.model !== LOVABLE_MIRA_MODEL) throw new Error("Lovable-Modell nicht erlaubt.");
+      const response = await runLovableMiraChat({ system, messages: providerMessages });
+      return {
+        reply: response.reply || "Keine Antwort erhalten.",
+        provider: provider.id,
+        model: response.model,
+        task: data.task,
+      };
+    }
 
     if (!provider.apiKey) {
       throw new Error(

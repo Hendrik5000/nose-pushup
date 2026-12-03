@@ -493,7 +493,13 @@ export function SuperAiPage({
   const [requestedModel, setRequestedModel] = useState(() => {
     try {
       const saved = window.localStorage.getItem(`alo-mira-model:${userId}`);
-      const allowed = ["auto", "gemini-4-hydrogen", "gemini-3.1-flash-lite", "openrouter/free"];
+      const allowed = [
+        "auto",
+        "google/gemini-3-flash-preview",
+        "gemini-4-hydrogen",
+        "gemini-3.1-flash-lite",
+        "openrouter/free",
+      ];
       return saved && allowed.includes(saved) ? saved : "auto";
     } catch {
       return "auto";
@@ -1205,7 +1211,9 @@ export function SuperAiPage({
     const selection = selectProvider(loadProviders(userId), task, { requestedModel });
     const provider = selection.provider;
     if (!provider) {
-      setError("Kein aktiver KI-Anbieter. Öffne Zugangsdaten und hinterlege einen API-Schlüssel.");
+      setError(
+        "Kein aktiver KI-Anbieter. Aktiviere das Lovable Gateway oder hinterlege einen API-Schlüssel.",
+      );
       setSettingsOpen(true);
       return null;
     }
@@ -3210,6 +3218,16 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         >
                           <option value="auto">Automatisch</option>
                           <option
+                            value="google/gemini-3-flash-preview"
+                            disabled={
+                              !configuredProviders.some(
+                                (provider) => provider.id === "lovable" && provider.enabled,
+                              )
+                            }
+                          >
+                            Lovable Gateway
+                          </option>
+                          <option
                             value="gemini-4-hydrogen"
                             disabled={
                               !configuredProviders.some(
@@ -3254,6 +3272,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         items={attachments}
                         compact={sketchLayout}
                         allowGoogleAttachments={activeProvider?.id === "google"}
+                        allowLovableImages={activeProvider?.id === "lovable"}
                         onChange={setAttachments}
                         onError={setError}
                         disabled={loading}

@@ -52,10 +52,10 @@ function withBrowserStorage<T>(localStorage: Storage, sessionStorage: Storage, r
   }
 }
 
-test("only Google Gemini and OpenRouter Free are in the supported provider catalog", () => {
+test("Google Gemini, OpenRouter Free and Lovable Gateway are in the supported provider catalog", () => {
   assert.deepEqual(
     SUPPORTED_PROVIDER_CATALOG.map((entry) => entry.id),
-    ["google", "openrouter"],
+    ["google", "openrouter", "lovable"],
   );
   assert.deepEqual(SUPPORTED_PROVIDER_CATALOG.find((entry) => entry.id === "google")?.models, [
     "auto",
@@ -65,14 +65,10 @@ test("only Google Gemini and OpenRouter Free are in the supported provider catal
   assert.deepEqual(SUPPORTED_PROVIDER_CATALOG.find((entry) => entry.id === "openrouter")?.models, [
     "openrouter/free",
   ]);
-  for (const id of [
-    "openai",
-    "anthropic",
-    "lovable",
-    "custom",
-    "cerebras",
-    "cloudflare",
-  ] as const) {
+  assert.deepEqual(SUPPORTED_PROVIDER_CATALOG.find((entry) => entry.id === "lovable")?.models, [
+    "google/gemini-3-flash-preview",
+  ]);
+  for (const id of ["openai", "anthropic", "custom", "cerebras", "cloudflare"] as const) {
     assert.equal(isSupportedProvider(id), false);
   }
 });
@@ -87,6 +83,20 @@ test("Gemini task routing uses only the two approved models", () => {
     "gemini-3.1-flash-lite",
   );
   assert.equal(resolveGeminiModelForTask("general", "gemini-4-hydrogen"), "gemini-4-hydrogen");
+});
+
+test("Lovable Gateway is ready by default without a client key and keeps its fixed model", () => {
+  const lovable = DEFAULT_PROVIDERS.find((provider) => provider.id === "lovable")!;
+  assert.equal(lovable.enabled, true);
+  assert.equal(isProviderReady(lovable), true);
+  assert.equal(lovable.apiKey, "");
+  assert.equal(lovable.model, "google/gemini-3-flash-preview");
+  assert.equal(selectProvider(DEFAULT_PROVIDERS, "general").provider?.id, "lovable");
+  const explicit = selectProvider(DEFAULT_PROVIDERS, "general", {
+    requestedModel: "google/gemini-3-flash-preview",
+  });
+  assert.equal(explicit.provider?.id, "lovable");
+  assert.equal(toPayload(lovable).apiKey, "");
 });
 
 test("enabled Gemini is selected only after the user has configured a key", () => {
@@ -187,9 +197,13 @@ test("logout cleanup clears legacy sensitive values from local and session stora
 test("server dispatch is authenticated, restricts providers, and never returns raw provider bodies", () => {
   const server = readFileSync(new URL("../src/lib/super-ai.functions.ts", import.meta.url), "utf8");
   assert.match(server, /middleware\(\[requireSupabaseAuth\]\)/);
-  assert.match(server, /if \(provider\.id !== "openrouter" && provider\.id !== "google"\)/);
+  assert.match(
+    server,
+    /if \(provider\.id !== "openrouter" && provider\.id !== "google" && provider\.id !== "lovable"\)/,
+  );
   assert.match(server, /assertOpenRouterModelAllowed/);
   assert.match(server, /runGeminiChat/);
+  assert.match(server, /runLovableMiraChat/);
   assert.match(server, /normalizeProviderApiKey/);
   assert.doesNotMatch(server, /response\.text\(\)|console\.(?:log|error).*apiKey/);
 });

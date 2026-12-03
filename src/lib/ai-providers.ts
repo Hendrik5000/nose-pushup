@@ -48,17 +48,17 @@ export type ProviderConfig = {
 };
 
 export type ProviderCatalogEntry = {
-  id: "google" | "openrouter";
+  id: "google" | "openrouter" | "lovable";
   summary: string;
   freeAccess: string;
   models: string[];
-  keyUrl: string;
-  docsUrl: string;
+  keyUrl?: string;
+  docsUrl?: string;
   supportsImages: boolean;
   requiresClientKey: boolean;
 };
 
-/** Only fixed Google Gemini and OpenRouter endpoints/models are enabled. */
+/** Fixed Google Gemini, OpenRouter and Lovable Gateway endpoints/models are enabled. */
 export const SUPPORTED_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   {
     id: "google",
@@ -82,19 +82,27 @@ export const SUPPORTED_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
     supportsImages: false,
     requiresClientKey: true,
   },
+  {
+    id: "lovable",
+    summary:
+      "Mira verwendet das Lovable AI Gateway über den authentifizierten Alo-Server. Du brauchst dafür keinen eigenen API-Key.",
+    freeAccess:
+      "Die Nutzung kann Lovable-Credits verbrauchen. Erst dein bewusstes Senden übermittelt die Nachricht, freigegebenen Kontext und ausgewählte Anhänge.",
+    models: ["google/gemini-3-flash-preview"],
+    supportsImages: true,
+    requiresClientKey: false,
+  },
 ];
 
 export function isSupportedProvider(id: ProviderId): boolean {
-  return id === "google" || id === "openrouter";
+  return id === "google" || id === "openrouter" || id === "lovable";
 }
 
 export function isProviderReady(provider: ProviderConfig): boolean {
-  return (
-    isSupportedProvider(provider.id) &&
-    provider.enabled &&
-    typeof provider.apiKey === "string" &&
-    provider.apiKey.trim().length > 0
-  );
+  const hasCredentials =
+    provider.id === "lovable" ||
+    (typeof provider.apiKey === "string" && provider.apiKey.trim().length > 0);
+  return isSupportedProvider(provider.id) && provider.enabled && hasCredentials;
 }
 
 export const DEFAULT_PROVIDERS: ProviderConfig[] = [
@@ -146,7 +154,7 @@ export const DEFAULT_PROVIDERS: ProviderConfig[] = [
   {
     id: "lovable",
     label: "Lovable Gateway",
-    enabled: false,
+    enabled: true,
     apiKey: "",
     model: "google/gemini-3-flash-preview",
     tasks: ["general", "quick_log", "motivation", "vision", "creative"],
@@ -194,6 +202,16 @@ function normalizeProviders(list: ProviderConfig[]): ProviderConfig[] {
         enabled: Boolean(found.enabled),
         apiKey: typeof found.apiKey === "string" ? found.apiKey.slice(0, 500) : "",
         model,
+        baseUrl: undefined,
+        accountId: undefined,
+      };
+    }
+    if (defaults.id === "lovable") {
+      return {
+        ...merged,
+        enabled: Boolean(found.enabled),
+        apiKey: "",
+        model: "google/gemini-3-flash-preview",
         baseUrl: undefined,
         accountId: undefined,
       };
@@ -277,6 +295,15 @@ export function selectProvider(
   const enabled = providers.filter(isProviderReady);
   if (enabled.length === 0) return { provider: null, reason: "no_provider" };
   if (options?.requestedModel && options.requestedModel !== "auto") {
+    if (options.requestedModel === "google/gemini-3-flash-preview") {
+      const lovable = enabled.find((provider) => provider.id === "lovable");
+      return lovable
+        ? {
+            provider: { ...lovable, model: "google/gemini-3-flash-preview" },
+            reason: "task_preference",
+          }
+        : { provider: null, reason: "no_provider" };
+    }
     if (options.requestedModel === "openrouter/free") {
       const openrouter = enabled.find((provider) => provider.id === "openrouter");
       return openrouter
@@ -309,6 +336,9 @@ export function describeProviderSelection(selection: ProviderSelection, task: Ai
   if (selection.provider.id === "google") {
     const model = resolveGeminiModelForTask(task, selection.provider.model);
     return `„${taskLabel}“ wird über Google Gemini (${model}) verarbeitet.`;
+  }
+  if (selection.provider.id === "lovable") {
+    return `„${taskLabel}“ wird über das Lovable Gateway (${selection.provider.model}) verarbeitet.`;
   }
   if (selection.reason === "task_preference") {
     return `„${taskLabel}“ ist bei ${selection.provider.label} als Aufgabenbereich eingetragen; gewählt wird der erste aktivierte passende Anbieter.`;
