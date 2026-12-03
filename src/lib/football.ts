@@ -107,6 +107,24 @@ export const FOOTBALL_OPENLIGADB_COMPETITIONS: FootballCompetition[] = [
     note: "Ligaphase-Gesamttabelle und Spieltage live von OpenLigaDB.",
   },
   {
+    id: "uel",
+    label: "Europa League",
+    shortLabel: "UEL",
+    datasets: [{ shortcut: "uel2026", season: "auto", label: "Europa League" }],
+    hasTable: true,
+    maxMatchday: 8,
+    note: "Ligaphase-Gesamttabelle und Spieltage live von OpenLigaDB.",
+  },
+  {
+    id: "uecl",
+    label: "Conference League",
+    shortLabel: "UECL",
+    datasets: [{ shortcut: "uecl2026", season: "auto", label: "Conference League" }],
+    hasTable: true,
+    maxMatchday: 8,
+    note: "Ligaphase-Gesamttabelle und Spieltage live von OpenLigaDB.",
+  },
+  {
     id: "pl",
     label: "Premier League",
     shortLabel: "PL",
@@ -122,10 +140,11 @@ export const FOOTBALL_OPENLIGADB_COMPETITIONS: FootballCompetition[] = [
     datasets: [
       { shortcut: "DFBN", season: 2026, label: "DFB-Nationalspiele" },
       { shortcut: "dfb-wm26", season: 2025, label: "WM 2026" },
+      { shortcut: "nla", season: 2026, label: "Nations League" },
     ],
     hasTable: false,
     maxMatchday: null,
-    note: "Länderspiele der deutschen Nationalmannschaft — aktuell (DFBN) und WM 2026 (dfb-wm26). Community-Datensatz von OpenLigaDB.",
+    note: "Länderspiele der deutschen Nationalmannschaft — aktuell (DFBN), WM 2026 (dfb-wm26) und die Nations League (nla; zeigt alle Begegnungen der Liga, nicht nur deutsche Spiele). Community-Datensätze von OpenLigaDB.",
   },
 ];
 
@@ -133,7 +152,7 @@ export function footballCompetitionById(id: string): FootballCompetition | null 
   return FOOTBALL_OPENLIGADB_COMPETITIONS.find((entry) => entry.id === id) ?? null;
 }
 
-export type FootballTableZone = "cl" | "el" | "relegation" | "down" | null;
+export type FootballTableZone = "cl" | "el" | "ko" | "relegation" | "down" | null;
 
 /**
  * Übliche Wettbewerbszonen als Orientierung (Standardregeln des Wettbewerbs).
@@ -159,6 +178,11 @@ export function footballTableZone(competitionId: string, position: number): Foot
     case "ucl":
       if (position <= 8) return "cl";
       return null;
+    case "uel":
+    case "uecl":
+      // Ligaphase: Top 8 steigen direkt in die K.o.-Runde auf (9-24 in die Playoffs).
+      if (position <= 8) return "ko";
+      return null;
     case "pl":
       if (position <= 4) return "cl";
       if (position === 5) return "el";
@@ -175,6 +199,8 @@ export function footballTableZoneLabel(zone: FootballTableZone): string {
       return "Champions-League-Platz / Aufstiegsplatz";
     case "el":
       return "Europa-League-Platz";
+    case "ko":
+      return "Direkt für die K.o.-Runde (Top 8 der Ligaphase)";
     case "relegation":
       return "Relegationsplatz";
     case "down":
