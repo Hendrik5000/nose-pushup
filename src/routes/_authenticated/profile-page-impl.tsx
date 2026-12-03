@@ -569,7 +569,10 @@ function ProfileSummaryCard({
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
             Athlet{isAnonymous ? " · Gastzugang" : "enprofil"}
           </p>
-          <h2 className="mt-2 truncate text-2xl font-bold tracking-tight sm:text-3xl">
+          <h2
+            title={profile?.display_name || undefined}
+            className="mt-2 truncate text-2xl font-bold tracking-tight sm:text-3xl"
+          >
             {profile?.display_name || (loading ? "Profil wird geladen…" : "Ohne Namen")}
           </h2>
           <p className="mt-1 break-words text-sm text-muted-foreground">
@@ -801,6 +804,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
                   value={props.upgradeEmail}
                   onChange={props.setUpgradeEmail}
                   placeholder="name@example.com"
+                  autoComplete="email"
                 />
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-muted-foreground">
@@ -808,6 +812,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
                   </span>
                   <input
                     type="password"
+                    autoComplete="new-password"
                     value={props.upgradePassword}
                     onChange={(event) => props.setUpgradePassword(event.target.value)}
                     placeholder="Mindestens 6 Zeichen"
@@ -1055,12 +1060,14 @@ function Field({
   onChange,
   placeholder,
   maxLength,
+  autoComplete,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   maxLength?: number;
+  autoComplete?: string;
 }) {
   return (
     <label className="block">
@@ -1070,6 +1077,7 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         maxLength={maxLength}
+        autoComplete={autoComplete}
         className="w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-base outline-none focus:border-primary"
       />
     </label>

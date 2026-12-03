@@ -185,6 +185,7 @@ function ExercisesPage() {
                 <span className="sr-only">Übungen durchsuchen</span>
                 <input
                   type="search"
+                  autoComplete="off"
                   aria-label="Übungen durchsuchen"
                   value={exerciseSearch}
                   maxLength={80}
@@ -401,6 +402,7 @@ function ExercisesPage() {
                 <span className="sr-only">Übungen durchsuchen</span>
                 <input
                   type="search"
+                  autoComplete="off"
                   aria-label="Übungen durchsuchen"
                   value={exerciseSearch}
                   maxLength={80}

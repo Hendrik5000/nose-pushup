@@ -100,6 +100,7 @@ export function WorkoutNotesPanel() {
         <span className="sr-only">Trainingsnotizen durchsuchen</span>
         <input
           type="search"
+          autoComplete="off"
           value={query}
           maxLength={100}
           aria-label="Trainingsnotizen durchsuchen"

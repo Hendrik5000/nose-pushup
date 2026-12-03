@@ -411,6 +411,7 @@ function SportsPage() {
             </p>
             <h1
               id="sports-title"
+              title={league.name}
               className="mt-0.5 truncate text-2xl font-bold tracking-tight sm:text-3xl"
             >
               {league.name}

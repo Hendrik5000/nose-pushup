@@ -280,7 +280,9 @@ function FriendRow({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold">{friend.displayName}</div>
+          <div title={friend.displayName} className="truncate text-sm font-semibold">
+            {friend.displayName}
+          </div>
           {!hideStats && (
             <div className="truncate text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
               Lv {friend.level} · {friend.xp} XP · Serie {friend.streak} · Siege {friend.battleWins}
