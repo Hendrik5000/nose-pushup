@@ -155,7 +155,7 @@ export function MarketplaceAppCatalog({
     <button
       type="button"
       onClick={() => setSelectedId(plugin.id)}
-      className="flex w-36 shrink-0 flex-col items-start gap-2.5 rounded-2xl p-1 text-left transition hover:bg-card/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:w-40"
+      className="alo-marketplace-card flex w-36 shrink-0 flex-col items-start gap-2.5 rounded-2xl p-1 text-left transition hover:bg-card/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:w-40"
     >
       <AppIcon plugin={plugin} size="md" />
       <span className="w-full min-w-0">
@@ -223,6 +223,12 @@ export function MarketplaceAppCatalog({
           </button>
         )}
       </form>
+      <p
+        className="alo-marketplace-scroll-hint -mx-1 px-1 text-[11px] text-muted-foreground lg:hidden"
+        aria-hidden="true"
+      >
+        Kategorien: seitlich wischen
+      </p>
       <nav
         className="alo-marketplace-categories -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:hidden"
         aria-label="Marketplace-Kategorien"
@@ -310,7 +316,13 @@ export function MarketplaceAppCatalog({
                     <ArrowRight className="h-5 w-5" />
                   </button>
                 </div>
-                <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
+                <p
+                  className="alo-marketplace-scroll-hint -mx-1 px-1 pb-1 text-[11px] text-muted-foreground lg:hidden"
+                  aria-hidden="true"
+                >
+                  Mehr Apps: seitlich wischen
+                </p>
+                <div className="alo-marketplace-row -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
                   {suggestions.map((plugin) => (
                     <CarouselCard key={plugin.id} plugin={plugin} />
                   ))}
@@ -325,7 +337,13 @@ export function MarketplaceAppCatalog({
                     {availablePlugins.length} Angebote
                   </span>
                 </div>
-                <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
+                <p
+                  className="alo-marketplace-scroll-hint -mx-1 px-1 pb-1 text-[11px] text-muted-foreground lg:hidden"
+                  aria-hidden="true"
+                >
+                  Mehr Apps: seitlich wischen
+                </p>
+                <div className="alo-marketplace-row -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
                   {popular.map((plugin) => (
                     <CarouselCard key={plugin.id} plugin={plugin} />
                   ))}

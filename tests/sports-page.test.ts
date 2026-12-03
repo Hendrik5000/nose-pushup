@@ -68,7 +68,7 @@ test("the Alo sports route stays honest with loading, error and empty states", (
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/sports.tsx"), "utf8");
   assert.match(route, /role="alert"/);
-  assert.match(route, /Bundesliga-Daten werden geladen/);
+  assert.match(route, /\{league\.name\}-Daten werden geladen/);
   assert.match(route, /Fu\u00dfball-Daten von OpenLigaDB und TheSportsDB/);
   assert.match(route, /Keine Tabellendaten verf\u00fcgbar\./);
   assert.match(route, /Keine angesetzten Spiele in den geladenen Daten\./);

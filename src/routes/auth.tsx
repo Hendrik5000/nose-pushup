@@ -144,7 +144,7 @@ function AuthPage() {
     <>
       <DesignView variant="classic">
         <main className="classic-only flex min-h-[100dvh] flex-col items-center justify-center px-5 py-10">
-          <div className="w-full max-w-sm">
+          <div className="w-full max-w-md">
             <div className="mb-8 flex items-center justify-center gap-2">
               <div className="h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_12px_var(--color-primary)]" />
               <span className="text-sm font-medium tracking-widest uppercase text-muted-foreground">
@@ -152,7 +152,7 @@ function AuthPage() {
               </span>
             </div>
 
-            <div className="rounded-3xl border border-border bg-card/60 p-6 backdrop-blur">
+            <div className="alo-glass-card rounded-3xl border border-border bg-card/60 p-6 shadow-sm backdrop-blur">
               <h1 className="text-2xl font-semibold tracking-tight">
                 {mode === "signin" ? "Willkommen zurück" : "Konto erstellen"}
               </h1>
@@ -262,16 +262,22 @@ function AuthPage() {
                   👤 Als Gast fortfahren
                 </button>
                 <p className="mt-2 text-center text-[10px] text-muted-foreground">
-                  Starte dein erstes Training ohne E-Mail: Empfehlung wählen, Wiederholungen
-                  erfassen und speichern.
+                  Training ohne E-Mail starten — später im Profil zum echten Konto sichern.
                 </p>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  Dein Training wird im Gastkonto auf dem Server gespeichert. Der Zugang zu diesem
-                  Konto liegt nur in diesem Browser auf diesem Gerät. Ein anderer Browser, gelöschte
-                  Websitedaten oder das Abmelden können diesen Zugang verlieren lassen. Unter Profil
-                  kannst du das Gastkonto mit E-Mail und Passwort sichern. Die Anmeldung bei einem
-                  anderen bestehenden Konto führt die Daten nicht automatisch zusammen.
-                </p>
+                <details className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                  <summary className="cursor-pointer font-medium">
+                    Wichtige Hinweise zum Gastkonto
+                  </summary>
+                  <p className="mt-2">
+                    Der Gastzugang gilt nur in diesem Browser auf diesem Gerät. Ein anderer Browser,
+                    gelöschte Websitedaten oder das Abmelden können den Zugang verlieren. Sichere
+                    das Gastkonto früh unter{" "}
+                    <strong className="font-semibold text-foreground">
+                      Profil → Konto sichern
+                    </strong>
+                    .
+                  </p>
+                </details>
               </div>
             </div>
           </div>
@@ -404,18 +410,18 @@ function AuthPage() {
                 Als Gast fortfahren
               </button>
               <p className="mt-3 text-center text-xs text-muted-foreground">
-                Training ohne E-Mail starten. Fortschritt lässt sich später im Profil sichern.
+                Training ohne E-Mail starten — später im Profil{" "}
+                <strong className="font-semibold text-foreground">Konto sichern</strong>.
               </p>
               <details className="mt-3 text-xs leading-relaxed text-muted-foreground">
                 <summary className="cursor-pointer font-medium">
                   Wichtige Hinweise zum Gastkonto
                 </summary>
                 <p className="mt-2">
-                  Dein Training wird im Gastkonto auf dem Server gespeichert. Der Zugang zu diesem
-                  Konto liegt nur in diesem Browser auf diesem Gerät. Ein anderer Browser, gelöschte
-                  Websitedaten oder das Abmelden können diesen Zugang verlieren lassen. Unter Profil
-                  kannst du das Gastkonto mit E-Mail und Passwort sichern. Die Anmeldung bei einem
-                  anderen bestehenden Konto führt die Daten nicht automatisch zusammen.
+                  Der Gastzugang gilt nur in diesem Browser auf diesem Gerät. Ein anderer Browser,
+                  gelöschte Websitedaten oder das Abmelden können den Zugang verlieren. Sichere das
+                  Gastkonto früh unter{" "}
+                  <strong className="font-semibold text-foreground">Profil → Konto sichern</strong>.
                 </p>
               </details>
             </div>
