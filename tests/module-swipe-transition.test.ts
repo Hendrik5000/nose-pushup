@@ -257,7 +257,10 @@ test("horizontal app swipe tracking is not installed and transition safeguards r
   const layout = read("routes/_authenticated/route.tsx");
   assert.doesNotMatch(layout, /installModuleSwipeGesture|module-swipe-gesture/);
   const gesture = read("lib/module-swipe-gesture.ts");
-  assert.match(layout, /className="alo-module-surface">\s*<Outlet \/>/);
+  assert.match(
+    layout,
+    /className="alo-module-surface">\s*<AloErrorBoundary section="Diese Seite">\s*<Outlet \/>/,
+  );
   assert.doesNotMatch(gesture, /useState|setState/);
   assert.match(gesture, /requestAnimationFrame/);
   assert.match(gesture, /cancelAnimationFrame/);
