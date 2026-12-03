@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Trophy } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Star, Trophy } from "lucide-react";
 import { HomeAppMenuLayout } from "@/components/HomeAppMenuLayout";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
@@ -22,6 +22,12 @@ import {
   type FootballTableZone,
   type FootballTableRow,
 } from "@/lib/football";
+import {
+  isFavoriteTeam,
+  readFootballFavorites,
+  toggleFootballFavorite,
+  writeFootballFavorites,
+} from "@/lib/football-favorites";
 
 export const Route = createFileRoute("/football")({
   ssr: false,
@@ -31,7 +37,7 @@ export const Route = createFileRoute("/football")({
       {
         name: "description",
         content:
-          "Bundesliga, 2. Bundesliga, 3. Liga, DFB-Pokal, Champions League, Premier League und die deutsche Nationalmannschaft — mit Ergebnissen, Ansetzungen und Tabellen.",
+          "Bundesliga, 2. Bundesliga, 3. Liga, DFB-Pokal, Champions League, Europa League, Conference League, Premier League und die deutsche Nationalmannschaft — mit Ergebnissen, Ansetzungen, Tabellen und Lieblingsteams.",
       },
     ],
   }),
@@ -65,7 +71,43 @@ function MatchScorers({ match }: { match: FootballMatch }) {
   );
 }
 
-function MatchCard({ match }: { match: FootballMatch }) {
+function FavoriteTeamButton({
+  team,
+  favorites,
+  onToggleFavorite,
+}: {
+  team: string;
+  favorites: string[];
+  onToggleFavorite: (team: string) => void;
+}) {
+  const active = isFavoriteTeam(favorites, team);
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      aria-label={
+        active ? `${team} aus Lieblingsteams entfernen` : `${team} als Lieblingsteam merken`
+      }
+      onClick={() => onToggleFavorite(team)}
+      className="shrink-0 rounded-full p-1 text-muted-foreground transition hover:text-amber-400"
+    >
+      <Star
+        className={`h-4 w-4 ${active ? "fill-amber-400 text-amber-400" : ""}`}
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
+function MatchCard({
+  match,
+  favorites,
+  onToggleFavorite,
+}: {
+  match: FootballMatch;
+  favorites: string[];
+  onToggleFavorite: (team: string) => void;
+}) {
   const score =
     match.finished && match.homeGoals !== null && match.awayGoals !== null
       ? `${match.homeGoals} : ${match.awayGoals}`
@@ -86,11 +128,25 @@ function MatchCard({ match }: { match: FootballMatch }) {
         </span>
       </div>
       <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <p className="min-w-0 truncate text-right text-sm font-semibold">{match.home}</p>
+        <div className="flex min-w-0 items-center justify-end gap-1">
+          <p className="min-w-0 truncate text-right text-sm font-semibold">{match.home}</p>
+          <FavoriteTeamButton
+            team={match.home}
+            favorites={favorites}
+            onToggleFavorite={onToggleFavorite}
+          />
+        </div>
         <p className="shrink-0 rounded-lg bg-muted/60 px-2.5 py-1 text-base font-bold tabular-nums">
           {score}
         </p>
-        <p className="min-w-0 truncate text-left text-sm font-semibold">{match.away}</p>
+        <div className="flex min-w-0 items-center gap-1">
+          <FavoriteTeamButton
+            team={match.away}
+            favorites={favorites}
+            onToggleFavorite={onToggleFavorite}
+          />
+          <p className="min-w-0 truncate text-left text-sm font-semibold">{match.away}</p>
+        </div>
       </div>
       <MatchScorers match={match} />
     </article>
@@ -100,6 +156,7 @@ function MatchCard({ match }: { match: FootballMatch }) {
 const ZONE_STYLES: Record<string, string> = {
   cl: "text-emerald-400",
   el: "text-sky-400",
+  ko: "text-violet-400",
   relegation: "text-amber-400",
   down: "text-red-400",
 };
@@ -200,6 +257,23 @@ function FootballPage() {
   const [datasetMatches, setDatasetMatches] = useState<CompetitionDatasetMatches[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [favorites, setFavorites] = useState<string[]>([]);
+
+  useEffect(() => {
+    setFavorites(readFootballFavorites(window.localStorage));
+  }, []);
+
+  const toggleFavorite = (team: string) => {
+    setFavorites((current) => {
+      const next = toggleFootballFavorite(current, team);
+      writeFootballFavorites(window.localStorage, next);
+      return next;
+    });
+  };
+
+  const renderCard = (match: FootballMatch) => (
+    <MatchCard match={match} favorites={favorites} onToggleFavorite={toggleFavorite} />
+  );
 
   useEffect(() => {
     let active = true;
@@ -273,6 +347,20 @@ function FootballPage() {
   const visibleMatches = linearMatchday
     ? allMatches.filter((match) => activeGroup === null || match.groupOrder === activeGroup)
     : allMatches;
+  // Favoriten-Suche läuft über ALLE Spieltage/Runden des aktuellen Wettbewerbs.
+  const favoriteMatches = useMemo(() => {
+    if (favorites.length === 0) return [];
+    const seen = new Set<string | number>();
+    return datasetMatches
+      .flatMap((dataset) => dataset.matches)
+      .filter((match) => {
+        if (seen.has(match.id)) return false;
+        const relevant =
+          isFavoriteTeam(favorites, match.home) || isFavoriteTeam(favorites, match.away);
+        if (relevant) seen.add(match.id);
+        return relevant;
+      });
+  }, [datasetMatches, favorites]);
 
   return (
     <StandaloneAppShell>
@@ -325,6 +413,28 @@ function FootballPage() {
           })}
         </div>
 
+        {favorites.length > 0 && (
+          <section aria-labelledby="favorites-title" className="mt-2">
+            <h2 id="favorites-title" className="flex items-center gap-2 text-lg font-bold">
+              <Star className="h-5 w-5 fill-amber-400 text-amber-400" aria-hidden="true" />
+              Lieblingsteams
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Spiele deiner gemerkten Teams im aktuellen Wettbewerb — nur auf diesem Gerät
+              gespeichert.
+            </p>
+            {favoriteMatches.length > 0 ? (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {favoriteMatches.map(renderCard)}
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-muted-foreground">
+                Keine Spiele deiner Lieblingsteams in diesem Wettbewerb.
+              </p>
+            )}
+          </section>
+        )}
+
         {error && (
           <p
             role="alert"
@@ -367,11 +477,7 @@ function FootballPage() {
                 </button>
               </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {visibleMatches.map((match) => (
-                <MatchCard key={match.id} match={match} />
-              ))}
-            </div>
+            <div className="grid gap-3 sm:grid-cols-2">{visibleMatches.map(renderCard)}</div>
           </section>
         )}
 
@@ -390,9 +496,7 @@ function FootballPage() {
                 {dataset.label}
               </h2>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {dataset.matches.map((match) => (
-                  <MatchCard key={match.id} match={match} />
-                ))}
+                {dataset.matches.map(renderCard)}
               </div>
               {dataset.matches.length === 0 && !loading && (
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -404,11 +508,7 @@ function FootballPage() {
 
         {!linearMatchday && !nationalView && (
           <section aria-label="Alle Spiele">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {visibleMatches.map((match) => (
-                <MatchCard key={match.id} match={match} />
-              ))}
-            </div>
+            <div className="grid gap-3 sm:grid-cols-2">{visibleMatches.map(renderCard)}</div>
             {visibleMatches.length === 0 && !loading && (
               <p className="text-sm text-muted-foreground">
                 Keine Spiele im Datensatz — OpenLigaDB listet hier noch nichts.

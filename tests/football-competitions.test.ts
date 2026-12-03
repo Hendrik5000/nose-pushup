@@ -17,7 +17,7 @@ import {
 test("the OpenLigaDB competition catalog only lists verified keyless datasets", () => {
   assert.deepEqual(
     FOOTBALL_OPENLIGADB_COMPETITIONS.map((entry) => entry.id),
-    ["bl1", "bl2", "bl3", "dfb", "ucl", "pl", "nationalelf"],
+    ["bl1", "bl2", "bl3", "dfb", "ucl", "uel", "uecl", "pl", "nationalelf"],
   );
   const bl1 = footballCompetitionById("bl1");
   assert.equal(bl1?.datasets[0].shortcut, "bl1");
@@ -29,23 +29,36 @@ test("the OpenLigaDB competition catalog only lists verified keyless datasets", 
   assert.equal(dfb?.maxMatchday, null);
   const ucl = footballCompetitionById("ucl");
   assert.equal(ucl?.maxMatchday, 8);
+  const uel = footballCompetitionById("uel");
+  assert.equal(uel?.datasets[0].shortcut, "uel2026");
+  assert.equal(uel?.datasets[0].season, "auto");
+  assert.equal(uel?.hasTable, true);
+  assert.equal(uel?.maxMatchday, 8);
+  const uecl = footballCompetitionById("uecl");
+  assert.equal(uecl?.datasets[0].shortcut, "uecl2026");
+  assert.equal(uecl?.hasTable, true);
+  assert.equal(uecl?.maxMatchday, 8);
   const pl = footballCompetitionById("pl");
   assert.equal(pl?.datasets[0].shortcut, "pl");
   const national = footballCompetitionById("nationalelf");
   assert.deepEqual(
     national?.datasets.map((dataset) => dataset.shortcut),
-    ["DFBN", "dfb-wm26"],
+    ["DFBN", "dfb-wm26", "nla"],
   );
   assert.deepEqual(
     national?.datasets.map((dataset) => dataset.season),
-    [2026, 2025],
+    [2026, 2025, 2026],
   );
 });
 
 test("competition paths target OpenLigaDB without season surprises", () => {
   assert.equal(footballCompetitionMatchPath("DFBN", 2026), "getmatchdata/DFBN/2026");
   assert.equal(footballCompetitionMatchPath("dfb-wm26", 2025), "getmatchdata/dfb-wm26/2025");
+  assert.equal(footballCompetitionMatchPath("uel2026", 2026), "getmatchdata/uel2026/2026");
+  assert.equal(footballCompetitionMatchPath("nla", 2026), "getmatchdata/nla/2026");
   assert.equal(footballCompetitionTablePath("ucl", 2026), "getbltable/ucl/2026");
+  assert.equal(footballCompetitionTablePath("uel2026", 2026), "getbltable/uel2026/2026");
+  assert.equal(footballCompetitionTablePath("uecl2026", 2026), "getbltable/uecl2026/2026");
   assert.equal(footballCompetitionTablePath("pl", 2026), "getbltable/pl/2026");
 });
 
@@ -59,6 +72,12 @@ test("footballTableZone maps the usual competition zones honestly", () => {
   assert.equal(footballTableZone("bl2", 18), "down");
   assert.equal(footballTableZone("ucl", 8), "cl");
   assert.equal(footballTableZone("ucl", 9), null);
+  assert.equal(footballTableZone("uel", 1), "ko");
+  assert.equal(footballTableZone("uel", 8), "ko");
+  assert.equal(footballTableZone("uel", 9), null);
+  assert.equal(footballTableZone("uecl", 4), "ko");
+  assert.equal(footballTableZone("uecl", 24), null);
+  assert.equal(footballTableZoneLabel("ko"), "Direkt für die K.o.-Runde (Top 8 der Ligaphase)");
   assert.equal(footballTableZone("pl", 18), "down");
   assert.equal(footballTableZone("pl", 17), null);
   assert.equal(footballTableZone("dfb", 1), null);
