@@ -185,6 +185,7 @@ function ExercisesPage() {
                 <span className="sr-only">Übungen durchsuchen</span>
                 <input
                   type="search"
+                  autoComplete="off"
                   aria-label="Übungen durchsuchen"
                   value={exerciseSearch}
                   maxLength={80}
@@ -209,7 +210,10 @@ function ExercisesPage() {
               </button>
             </div>
             {loading && (
-              <div className="rounded-3xl border border-border bg-card/50 p-8 text-center text-sm text-muted-foreground">
+              <div
+                aria-live="polite"
+                className="rounded-3xl border border-border bg-card/50 p-8 text-center text-sm text-muted-foreground"
+              >
                 Übungen werden geladen …
               </div>
             )}
@@ -398,6 +402,7 @@ function ExercisesPage() {
                 <span className="sr-only">Übungen durchsuchen</span>
                 <input
                   type="search"
+                  autoComplete="off"
                   aria-label="Übungen durchsuchen"
                   value={exerciseSearch}
                   maxLength={80}

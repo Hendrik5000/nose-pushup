@@ -67,3 +67,71 @@ export function countTrainingWeekSessions(
     return Number.isFinite(createdAt) && createdAt >= start && createdAt < end ? total + 1 : total;
   }, 0);
 }
+
+export type TrainingWeekVolumeBucket = {
+  /** Local calendar dates, formatted YYYY-MM-DD. */
+  startDay: string;
+  endDayExclusive: string;
+  /** Human label of the week range, e.g. "08.01.–14.01.". */
+  label: string;
+  reps: number;
+  sessions: number;
+};
+
+/**
+ * Alo 1.261: Bins real workout records into the last `weeks` local
+ * Monday-to-Monday windows (oldest first, last bucket is the running week).
+ * Only finite, non-negative counts are counted — same rule as
+ * sumTrainingWeekReps. Zero weeks stay in the chart as honest zero weeks.
+ */
+export function getWeeklyVolumeBuckets(
+  records: readonly TrainingRecord[],
+  weeks = 8,
+  now = new Date(),
+): TrainingWeekVolumeBucket[] {
+  const safeWeeks = Math.max(1, Math.floor(weeks));
+  const current = getTrainingWeekBounds(now);
+  const firstStart = new Date(current.startInclusive);
+  firstStart.setDate(firstStart.getDate() - (safeWeeks - 1) * 7);
+
+  const parsed = records
+    .map((record) => ({
+      at: record.created_at ? Date.parse(record.created_at) : Number.NaN,
+      count:
+        typeof record.count === "number" && Number.isFinite(record.count) && record.count >= 0
+          ? record.count
+          : 0,
+    }))
+    .filter((entry) => Number.isFinite(entry.at));
+
+  const formatDay = (date: Date) =>
+    `${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}.`;
+
+  const buckets: TrainingWeekVolumeBucket[] = [];
+  for (let index = 0; index < safeWeeks; index++) {
+    const start = new Date(firstStart);
+    start.setDate(start.getDate() + index * 7);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 7);
+    const startMs = start.getTime();
+    const endMs = end.getTime();
+
+    let reps = 0;
+    let sessions = 0;
+    for (const entry of parsed) {
+      if (entry.at >= startMs && entry.at < endMs) {
+        reps += entry.count;
+        sessions += 1;
+      }
+    }
+
+    buckets.push({
+      startDay: localDateKey(start),
+      endDayExclusive: localDateKey(end),
+      label: `${formatDay(start)}–${formatDay(new Date(endMs - 1))}`,
+      reps,
+      sessions,
+    });
+  }
+  return buckets;
+}

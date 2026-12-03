@@ -12,6 +12,13 @@ import {
   signalAlo,
 } from "@/lib/alo-store";
 import { eraseCloudWorkspace, getSyncState, resetSyncState, syncAlo } from "@/lib/alo-sync";
+import {
+  buildCloudExportPayload,
+  CLOUD_EXPORT_SPECS,
+  summarizeCloudExport,
+  type CloudExportTableResult,
+} from "@/lib/cloud-data-export";
+import { supabase } from "@/integrations/supabase/client";
 import { MiraContextControls } from "./MiraContextControls";
 export function AloPrivacy({ userId }: { userId: string }) {
   const [message, setMessage] = useState("");
@@ -46,6 +53,63 @@ export function AloPrivacy({ userId }: { userId: string }) {
       resetSyncState();
       setMessage("Synchronisierung aus. Bereits gespeicherte Cloudkopien bleiben dort bestehen.");
     }
+  };
+  // Alo 1.262: Cloud-Daten-Export — echte Konto-Daten, ehrlich pro Bereich.
+  const exportCloudData = async () => {
+    const results: Array<{
+      spec: (typeof CLOUD_EXPORT_SPECS)[number];
+      ok: boolean;
+      rows: unknown[];
+      error?: string;
+    }> = [];
+    for (const spec of CLOUD_EXPORT_SPECS) {
+      try {
+        const { data, error } = (await (spec.key === "id"
+          ? supabase
+              .from(spec.table as never)
+              .select("*")
+              .eq("id" as never, userId)
+          : supabase
+              .from(spec.table as never)
+              .select("*")
+              .eq("user_id" as never, userId))) as {
+          data: unknown[] | null;
+          error: { message: string } | null;
+        };
+        if (error) {
+          results.push({ spec, ok: false, rows: [], error: error.message });
+        } else {
+          results.push({ spec, ok: true, rows: data ?? [] });
+        }
+      } catch (e) {
+        results.push({
+          spec,
+          ok: false,
+          rows: [],
+          error: e instanceof Error ? e.message : "Laden fehlgeschlagen",
+        });
+      }
+    }
+    const tableResults: CloudExportTableResult[] = results.map((entry) => ({
+      table: entry.spec.table,
+      label: entry.spec.label,
+      ok: entry.ok,
+      rows: entry.ok ? entry.rows.length : 0,
+    }));
+    const payload = buildCloudExportPayload({
+      exportedAt: new Date().toISOString(),
+      userId,
+      results,
+    });
+    const href = URL.createObjectURL(
+      new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
+    );
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = "alo-cloud-daten.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(href), 2000);
+    setMessage(summarizeCloudExport(tableResults));
   };
   const exportData = () => {
     const data = {
@@ -110,8 +174,14 @@ export function AloPrivacy({ userId }: { userId: string }) {
       )
     )
       return;
-    const sessions = JSON.parse(window.localStorage.getItem("super-ai-sessions-v2") ?? "[]");
-    const notes = JSON.parse(window.localStorage.getItem("np-workout-notes") ?? "[]");
+    let sessions: unknown;
+    let notes: unknown;
+    try {
+      sessions = JSON.parse(window.localStorage.getItem("super-ai-sessions-v2") ?? "[]");
+      notes = JSON.parse(window.localStorage.getItem("np-workout-notes") ?? "[]");
+    } catch {
+      throw new Error("Alte Sicherung ist nicht lesbar; unverändert erhalten.");
+    }
     if (!Array.isArray(sessions) || !Array.isArray(notes))
       throw new Error("Alte Sicherung ist nicht lesbar; unverändert erhalten.");
     for (const s of sessions)
@@ -231,6 +301,15 @@ export function AloPrivacy({ userId }: { userId: string }) {
         <button className="alo-btn" disabled={busy} onClick={() => void run(exportData)}>
           Meine lokalen Alo-Daten exportieren
         </button>
+        <button className="alo-btn" disabled={busy} onClick={() => void run(exportCloudData)}>
+          Cloud-Daten exportieren (Trainings, Health, Läufe …)
+        </button>
+        <p className="text-xs text-muted-foreground">
+          Der Cloud-Export liest deine eigenen Zeilen aus {CLOUD_EXPORT_SPECS.length} echten
+          Datenbereichen (RLS-geschützt) und schreibt sie in alo-cloud-daten.json. Bereiche, die
+          gerade nicht ladbar sind, werden im Status benannt statt still weggelassen. Enthalten sind
+          keine Nexus-Cloudnachrichten und keine Backups des Datenbankbetreibers.
+        </p>
         <button
           className="alo-btn text-destructive"
           disabled={busy}

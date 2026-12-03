@@ -29,6 +29,7 @@ const PREVIOUS_CATALOG_IDS = [
   "pushupHero",
   "weekPlan",
   "weeklyReview",
+  "weeklyVolume",
   "aiCoach",
   "challenges",
   "friends",

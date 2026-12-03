@@ -18,6 +18,13 @@ import {
   type AloRecord,
 } from "@/lib/alo-store";
 import { getSyncState, SYNC_EVENT, syncAlo } from "@/lib/alo-sync";
+import {
+  applyRemoteOpenCommand,
+  getRemoteDeviceId,
+  remoteDeviceDisplayName,
+  REMOTE_COMMAND_POLL_MS,
+} from "@/lib/alo-remote";
+import { claimRemoteCommands, registerRemoteDevice } from "@/lib/remote.functions";
 import { readLocal, writeLocal } from "@/lib/local-store";
 import { loadRoomsForUser, loadMessages, type LocalRoom } from "@/lib/chat-backend";
 import { aggregateUnread, loadChatPrefs } from "@/lib/chat-extras";
@@ -61,6 +68,33 @@ export function AloWorkspace({ userId }: { userId: string }) {
   useEffect(() => {
     if (open && tab !== "menu") writeLocal(WORKSPACE_LAST_TAB_KEY, tab);
   }, [open, tab]);
+  // Alo 1.260 Fernbedienung: Dieses Gerät meldet sich bei den anderen und
+  // führt empfangene „open“-Befehle aus, solange Alo im Vordergrund läuft.
+  useEffect(() => {
+    const deviceId = getRemoteDeviceId();
+    if (!deviceId) return;
+    let executing = false;
+    const announce = () => {
+      void registerRemoteDevice({ data: { deviceId, label: remoteDeviceDisplayName() } });
+    };
+    const claim = async () => {
+      if (executing || document.visibilityState !== "visible") return;
+      const result = await claimRemoteCommands({ data: { deviceId } });
+      if (!result.available || result.routes.length === 0) return;
+      executing = true;
+      const next = result.routes[0];
+      if (next) applyRemoteOpenCommand(next);
+    };
+    announce();
+    const interval = window.setInterval(claim, REMOTE_COMMAND_POLL_MS);
+    window.addEventListener("focus", claim);
+    document.addEventListener("visibilitychange", claim);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", claim);
+      document.removeEventListener("visibilitychange", claim);
+    };
+  }, []);
   useEffect(() => {
     const update = () => refresh((n) => n + 1);
     const launch = (e: Event) => {
@@ -82,13 +116,39 @@ export function AloWorkspace({ userId }: { userId: string }) {
         window.dispatchEvent(new Event(ALO_REMOTE_EVENT));
       }
     };
+    const openLauncher = () => {
+      launcher.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setTab("search");
+      setOpen(true);
+    };
     const keydown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        launcher.current =
-          document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        setTab("search");
-        setOpen(true);
+        openLauncher();
+        return;
+      }
+      // PC-Dashboard-Bedienung: "/" öffnet die Suche — nur außerhalb von Eingabefeldern.
+      if (
+        e.key === "/" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        !e.defaultPrevented
+      ) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        e.preventDefault();
+        openLauncher();
       }
     };
     window.addEventListener(ALO_EVENT, update);

@@ -297,7 +297,10 @@ function ClubsPage() {
                       </span>
                       <Trophy className="h-5 w-5 text-primary" />
                     </div>
-                    <div className="mt-4 truncate text-base font-bold">
+                    <div
+                      className="mt-4 truncate text-base font-bold"
+                      title={m.display_name ?? "Athlet"}
+                    >
                       {m.display_name ?? "Athlet"}
                     </div>
                     <div className="mt-1 text-sm font-semibold tabular-nums text-primary">

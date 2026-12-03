@@ -213,7 +213,10 @@ function ProgramsPage() {
             <TrainingActionsSidebar activePage="programs" />
           </HomeAppMenuSidebar>
           {loading && (
-            <div className="min-w-0 rounded-3xl border border-border bg-card/50 p-8 text-center text-sm text-muted-foreground lg:col-start-2">
+            <div
+              aria-live="polite"
+              className="min-w-0 rounded-3xl border border-border bg-card/50 p-8 text-center text-sm text-muted-foreground lg:col-start-2"
+            >
               Programme werden geladen …
             </div>
           )}

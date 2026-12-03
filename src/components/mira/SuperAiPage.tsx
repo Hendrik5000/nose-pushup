@@ -2585,6 +2585,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 <span aria-hidden="true">⌕</span>
                 <input
                   type="search"
+                  autoComplete="off"
                   value={sessionQuery}
                   onChange={(event) => setSessionQuery(event.target.value)}
                   placeholder="Chats durchsuchen"
@@ -2803,7 +2804,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                           {PERSONAS.find((p) => p.id === persona)?.label ?? "Mira"}
                           {lastTask && <span className="text-muted-foreground"> · {lastTask}</span>}
                         </p>
-                        <h2 className="truncate text-sm font-bold">{activeTitle}</h2>
+                        <h2 title={activeTitle} className="truncate text-sm font-bold">
+                          {activeTitle}
+                        </h2>
                       </div>
                       <details className="sport-ai-persona-details">
                         <summary>Mira-Stil</summary>

@@ -174,6 +174,7 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
           Link
           <input
             type="url"
+            autoComplete="url"
             aria-label="Ablage Link"
             value={url}
             onChange={(e) => setUrl(e.target.value)}

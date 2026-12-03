@@ -20,6 +20,7 @@ export type WidgetId =
   | "pushupHero"
   | "weekPlan"
   | "weeklyReview"
+  | "weeklyVolume"
   | "aiCoach"
   | "challenges"
   | "friends"
@@ -80,6 +81,12 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
   { id: "tiles", label: "Navigation", description: "Chat, Health, AI…", defaultSize: "md" },
   { id: "pushupHero", label: "Push-Ups", description: "Haupt-Workout", defaultSize: "lg" },
   { id: "weekPlan", label: "Wochenplan", description: "Plan der Woche", defaultSize: "md" },
+  {
+    id: "weeklyVolume",
+    label: "Wochen-Volumen",
+    description: "Liegestütz-Wiederholungen der letzten 8 Wochen aus echten Einträgen",
+    defaultSize: "md",
+  },
   { id: "weeklyReview", label: "Wochen-Review", description: "Rückblick", defaultSize: "md" },
   { id: "aiCoach", label: "KI-Coach", description: "Tipps", defaultSize: "md" },
   { id: "challenges", label: "Challenges", description: "Wettbewerbe", defaultSize: "md" },

@@ -206,6 +206,7 @@ export function MarketplaceAppCatalog({
         <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <input
           type="search"
+          autoComplete="off"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Apps und Spiele suchen"
