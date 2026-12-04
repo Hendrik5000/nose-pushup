@@ -97,3 +97,13 @@ export function toggleTask(tasks: DashboardTask[], id: string): DashboardTask[] 
 export function removeTask(tasks: DashboardTask[], id: string): DashboardTask[] {
   return tasks.filter((task) => task.id !== id);
 }
+
+/** Echte Zählung aus der Liste — nichts geschätzt, nichts erfunden. */
+export function taskCounts(tasks: DashboardTask[]): {
+  open: number;
+  done: number;
+  total: number;
+} {
+  const done = tasks.filter((task) => task.done).length;
+  return { open: tasks.length - done, done, total: tasks.length };
+}

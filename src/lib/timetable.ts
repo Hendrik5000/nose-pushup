@@ -162,3 +162,49 @@ export function describeTimetableEntry(entry: TimetableEntry): string {
   const room = entry.room ? ` · ${entry.room}` : "";
   return `${TIMETABLE_DAYS[entry.day]} ${entry.start}–${entry.end} · ${entry.title}${room}`;
 }
+
+export type UpcomingTimetableSlot = Readonly<{
+  entry: TimetableEntry;
+  /** Echtes Datum des nächsten Vorkommens (Gerätezeit, inkl. Uhrzeit von start). */
+  date: Date;
+  /** Ehrliches Kurz-Label: "Heute", "Morgen" oder der Wochentagsname. */
+  label: string;
+  status: "running" | "upcoming";
+}>;
+
+/**
+ * Alo 1.274 — Echte Termine der kommenden Tage ab "now" (lokale Gerätezeit).
+ * Läuft gerade eine Stunde, wird sie mit Status "running" geführt; bereits
+ * beendete heutige Stunden werden übersprungen. Nichts wird erfunden oder
+ * gerundet — ohne Einträge bleibt die Liste leer.
+ */
+export function upcomingTimetableSlots(
+  entries: TimetableEntry[],
+  now: Date,
+): UpcomingTimetableSlot[] {
+  const todayIndex = (now.getDay() + 6) % 7;
+  const minutes = now.getHours() * 60 + now.getMinutes();
+
+  const slots: UpcomingTimetableSlot[] = [];
+  for (const entry of entries) {
+    const shift = (entry.day - todayIndex + 7) % 7;
+    const date = new Date(now);
+    date.setDate(date.getDate() + shift);
+    date.setHours(Number(entry.start.slice(0, 2)), Number(entry.start.slice(3)), 0, 0);
+
+    const startMinutes = entryStartMinutes(entry);
+    const endMinutes = entryEndMinutes(entry);
+    // Bereits beendete heutige Stunden ehrlich überspringen.
+    if (shift === 0 && minutes >= endMinutes) continue;
+    slots.push({
+      entry,
+      date,
+      label: shift === 0 ? "Heute" : shift === 1 ? "Morgen" : TIMETABLE_DAYS[entry.day],
+      status: shift === 0 && minutes >= startMinutes ? "running" : "upcoming",
+    });
+  }
+
+  return slots.sort(
+    (a, b) => a.date.getTime() - b.date.getTime() || a.entry.start.localeCompare(b.entry.start),
+  );
+}

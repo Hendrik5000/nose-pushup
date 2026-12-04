@@ -68,6 +68,7 @@ test("Alo 1.270: HomeDashboard zeigt alle 8 Widgets inklusive Stundenplan und Vo
     "timetable",
     "suggestions",
     "tasks",
+    "week",
   ]) {
     assert.match(home, new RegExp(`"${id}"`));
   }

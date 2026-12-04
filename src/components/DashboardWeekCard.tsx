@@ -1,0 +1,161 @@
+// Alo 1.274: Wochenblick-Widget — echte kommende Termine + Aufgaben-Status
+// auf einen Blick. Ehrlich: lokal auf diesem Gerät gespeichert (user-scoped),
+// keine Cloud-Synchronisation und keine erfundenen Termine oder Zahlen.
+
+import { useEffect, useMemo, useState } from "react";
+import { CalendarRange, ListTodo } from "lucide-react";
+import {
+  currentTimetableSlot,
+  describeTimetableEntry,
+  loadTimetable,
+  upcomingTimetableSlots,
+  type TimetableEntry,
+} from "@/lib/timetable";
+import { loadTasks, taskCounts, type DashboardTask } from "@/lib/tasks";
+
+/** Sichtbares Limit — der Rest wird ehrlich als "+X weitere" benannt. */
+const MAX_VISIBLE = 8;
+
+export function DashboardWeekCard({ userId }: { userId: string }) {
+  const [entries, setEntries] = useState<TimetableEntry[]>([]);
+  const [tasks, setTasks] = useState<DashboardTask[]>([]);
+  const [loaded, setLoaded] = useState(false);
+
+  // Echte Gerätezeit als Minuten-Ticker — "Jetzt"/"Morgen" bleiben aktuell.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    setEntries(loadTimetable(window.localStorage, userId));
+    setTasks(loadTasks(window.localStorage, userId));
+    setLoaded(true);
+  }, [userId]);
+
+  const slots = useMemo(() => upcomingTimetableSlots(entries, now), [entries, now]);
+  const counts = useMemo(() => taskCounts(tasks), [tasks]);
+  const slot = useMemo(() => currentTimetableSlot(entries, now), [entries, now]);
+
+  const visible = slots.slice(0, MAX_VISIBLE);
+  const hidden = slots.length - visible.length;
+  const groups = useMemo(() => {
+    const byLabel = new Map<string, typeof visible>();
+    for (const item of visible) {
+      const list = byLabel.get(item.label) ?? [];
+      list.push(item);
+      byLabel.set(item.label, list);
+    }
+    return [...byLabel.entries()];
+  }, [visible]);
+
+  return (
+    <section
+      className="rounded-3xl border border-border bg-card/60 p-4"
+      aria-label="Wochenblick — kommende Termine und offene Aufgaben"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
+          <CalendarRange aria-hidden="true" className="size-4" />
+          Wochenblick
+        </h2>
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {counts.open === 0 && counts.total > 0
+            ? "Alle Aufgaben erledigt"
+            : `${counts.open} ${counts.open === 1 ? "Aufgabe" : "Aufgaben"} offen`}
+        </span>
+      </div>
+
+      {!loaded && (
+        <p role="status" className="mt-3 text-sm text-muted-foreground">
+          Lade Wochenblick…
+        </p>
+      )}
+
+      {loaded && (
+        <>
+          {slot.current && (
+            <p className="mt-3 rounded-xl border border-primary bg-primary/10 p-3 text-sm">
+              <span className="mr-2 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-primary">
+                Jetzt
+              </span>
+              <span className="font-semibold">{slot.current.title}</span>
+              <span className="block text-xs tabular-nums text-muted-foreground">
+                {slot.current.start}–{slot.current.end}
+                {slot.current.room ? ` · ${slot.current.room}` : ""}
+              </span>
+            </p>
+          )}
+
+          {slots.length === 0 && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Keine kommenden Termine im Stundenplan. Trage Termine im Stundenplan-Widget ein — sie
+              erscheinen dann hier.
+            </p>
+          )}
+
+          {groups.length > 0 && (
+            <div className="mt-3 flex flex-col gap-3">
+              {groups.map(([label, group]) => (
+                <div key={label}>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {label}
+                  </p>
+                  <ul className="mt-1 flex flex-col gap-2">
+                    {group.map(({ entry, status }) => (
+                      <li
+                        key={`${entry.id}-${label}`}
+                        className={
+                          status === "running"
+                            ? "rounded-xl border border-primary bg-primary/10 p-3"
+                            : "rounded-xl border border-border/70 bg-background/40 p-3"
+                        }
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="min-w-0 text-sm">
+                            <span className="block truncate font-semibold">{entry.title}</span>
+                            <span className="block text-xs tabular-nums text-muted-foreground">
+                              {entry.start}–{entry.end}
+                              {entry.room ? ` · ${entry.room}` : ""}
+                            </span>
+                            <span className="sr-only">{describeTimetableEntry(entry)}</span>
+                          </span>
+                          {status === "running" ? (
+                            <span className="inline-flex shrink-0 items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+                              Jetzt
+                            </span>
+                          ) : null}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              {hidden > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  +{hidden} {hidden === 1 ? "weiterer Termin" : "weitere Termine"} im Stundenplan
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-background/40 p-3">
+            <span className="inline-flex items-center gap-2 text-sm">
+              <ListTodo aria-hidden="true" className="size-4 text-muted-foreground" />
+              <span className="font-semibold">{counts.done}</span> von {counts.total} Aufgaben
+              erledigt
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              {counts.total === 0 ? "Noch nichts eingetragen" : `${counts.open} offen`}
+            </span>
+          </div>
+        </>
+      )}
+
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        Lokal auf diesem Gerät gespeichert — Stundenplan & Aufgaben, keine Cloud-Synchronisation.
+      </p>
+    </section>
+  );
+}

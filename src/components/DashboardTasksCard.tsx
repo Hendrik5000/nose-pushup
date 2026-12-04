@@ -16,12 +16,22 @@ import {
 const INPUT_CLASS =
   "min-h-11 rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+/** Alo 1.274: Ehrliche Ansichten der eigenen Liste — kein Filter erfindet Aufgaben. */
+const TASK_FILTERS = [
+  { id: "all", label: "Alle" },
+  { id: "open", label: "Offen" },
+  { id: "done", label: "Erledigt" },
+] as const;
+
+type TaskFilter = (typeof TASK_FILTERS)[number]["id"];
+
 export function DashboardTasksCard({ userId }: { userId: string }) {
   const [tasks, setTasks] = useState<DashboardTask[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
+  const [filter, setFilter] = useState<TaskFilter>("all");
 
   useEffect(() => {
     setTasks(loadTasks(window.localStorage, userId));
@@ -29,6 +39,14 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   }, [userId]);
 
   const open = useMemo(() => tasks.filter((task) => !task.done).length, [tasks]);
+  // Alo 1.274: Gefilterte Ansicht — leere Ansichten werden ehrlich benannt.
+  const filtered = useMemo(
+    () =>
+      filter === "all"
+        ? tasks
+        : tasks.filter((task) => (filter === "done" ? task.done : !task.done)),
+    [tasks, filter],
+  );
 
   const persist = (next: DashboardTask[]) => {
     try {
@@ -88,8 +106,36 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
       )}
 
       {loaded && tasks.length > 0 && (
+        <div role="group" aria-label="Aufgaben-Ansicht filtern" className="mt-3 flex gap-2">
+          {TASK_FILTERS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={filter === option.id}
+              onClick={() => setFilter(option.id)}
+              className={
+                filter === option.id
+                  ? "inline-flex min-h-9 items-center rounded-full border border-primary bg-primary/10 px-3 text-xs font-semibold text-primary transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  : "inline-flex min-h-9 items-center rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              }
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {loaded && tasks.length > 0 && filtered.length === 0 && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          {filter === "done"
+            ? "Noch nichts erledigt — hake eine Aufgabe ab, wenn sie fertig ist."
+            : "Alles abgehakt! Keine offenen Aufgaben."}
+        </p>
+      )}
+
+      {loaded && filtered.length > 0 && (
         <ul className="mt-3 flex flex-col gap-2">
-          {tasks.map((task) => (
+          {filtered.map((task) => (
             <li
               key={task.id}
               className={
