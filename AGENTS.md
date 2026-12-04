@@ -42,4 +42,6 @@ Maintain the single detailed Alo roadmap in [`docs/AI-ROADMAP.md`](docs/AI-ROADM
 
 ## Migrations
 
+- Keep the Lovable Mira SDK in `src/lib/lovable-mira.server.ts`, loaded inside the authenticated chat handler; shared constants stay browser-safe so credentials and SDK transport never enter the browser bundle.
+
 Append-only under `supabase/migrations/`. Never rewrite applied files.

@@ -492,7 +492,13 @@ export function SuperAiPage({
   const [requestedModel, setRequestedModel] = useState(() => {
     try {
       const saved = window.localStorage.getItem(`alo-mira-model:${userId}`);
-      const allowed = ["auto", "gemini-4-hydrogen", "gemini-3.1-flash-lite", "openrouter/free"];
+      const allowed = [
+        "auto",
+        "gemini-4-hydrogen",
+        "gemini-3.1-flash-lite",
+        "openrouter/free",
+        "google/gemini-3-flash-preview",
+      ];
       return saved && allowed.includes(saved) ? saved : "auto";
     } catch {
       return "auto";
@@ -3210,6 +3216,16 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         >
                           <option value="auto">Automatisch</option>
                           <option
+                            value="google/gemini-3-flash-preview"
+                            disabled={
+                              !configuredProviders.some(
+                                (provider) => provider.id === "lovable" && provider.enabled,
+                              )
+                            }
+                          >
+                            Lovable Gateway · Gemini 3 Flash
+                          </option>
+                          <option
                             value="gemini-4-hydrogen"
                             disabled={
                               !configuredProviders.some(
@@ -3254,6 +3270,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         items={attachments}
                         compact={sketchLayout}
                         allowGoogleAttachments={activeProvider?.id === "google"}
+                        allowGatewayImages={activeProvider?.id === "lovable"}
                         onChange={setAttachments}
                         onError={setError}
                         disabled={loading}

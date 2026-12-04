@@ -16,6 +16,7 @@ type Props = {
   onError: (error: string) => void;
   disabled: boolean;
   allowGoogleAttachments?: boolean;
+  allowGatewayImages?: boolean;
   compact?: boolean;
 };
 
@@ -25,6 +26,7 @@ export function MiraAttachmentPicker({
   onError,
   disabled,
   allowGoogleAttachments = false,
+  allowGatewayImages = false,
   compact = false,
 }: Props) {
   const camera = useRef<HTMLInputElement>(null);
@@ -36,14 +38,16 @@ export function MiraAttachmentPicker({
     const added = Array.from(list).map((file) => ({ id: crypto.randomUUID(), file }));
     try {
       if (
-        !allowGoogleAttachments &&
         added.some(({ file }) => {
           const mime = checkMiraFile(file);
-          return mime.startsWith("image/") || mime === "application/pdf";
+          return (
+            (mime === "application/pdf" && !allowGoogleAttachments) ||
+            (mime.startsWith("image/") && !allowGoogleAttachments && !allowGatewayImages)
+          );
         })
       ) {
         throw new Error(
-          "Bilder und PDFs können nur mit aktiviertem Google Gemini gesendet werden.",
+          "Bilder benötigen Google Gemini oder Lovable Gateway; PDFs benötigen Google Gemini.",
         );
       }
       checkMiraSelection([...items, ...added].map((item) => item.file));
@@ -62,7 +66,7 @@ export function MiraAttachmentPicker({
         capture="environment"
         className="hidden"
         aria-label="Kamera-Foto auswählen"
-        disabled={disabled || !allowGoogleAttachments}
+        disabled={disabled || !(allowGoogleAttachments || allowGatewayImages)}
         onChange={(event) => {
           choose(event.currentTarget.files);
           event.currentTarget.value = "";
@@ -75,7 +79,7 @@ export function MiraAttachmentPicker({
         multiple
         className="hidden"
         aria-label="Fotos aus der Mediathek auswählen"
-        disabled={disabled || !allowGoogleAttachments}
+        disabled={disabled || !(allowGoogleAttachments || allowGatewayImages)}
         onChange={(event) => {
           choose(event.currentTarget.files);
           event.currentTarget.value = "";
@@ -84,7 +88,13 @@ export function MiraAttachmentPicker({
       <input
         ref={files}
         type="file"
-        accept={allowGoogleAttachments ? MIRA_GEMINI_FILE_ACCEPT : MIRA_FILE_ACCEPT}
+        accept={
+          allowGoogleAttachments
+            ? MIRA_GEMINI_FILE_ACCEPT
+            : allowGatewayImages
+              ? `${MIRA_FILE_ACCEPT},${MIRA_IMAGE_ACCEPT}`
+              : MIRA_FILE_ACCEPT
+        }
         multiple
         className="hidden"
         aria-label="Dateien vom Gerät auswählen"
@@ -116,7 +126,7 @@ export function MiraAttachmentPicker({
         <div className="mira-attachment-menu" role="group" aria-label="Anhang auswählen">
           <button
             type="button"
-            disabled={disabled || !allowGoogleAttachments}
+            disabled={disabled || !(allowGoogleAttachments || allowGatewayImages)}
             onClick={() => camera.current?.click()}
           >
             <Camera aria-hidden="true" />
@@ -124,7 +134,7 @@ export function MiraAttachmentPicker({
           </button>
           <button
             type="button"
-            disabled={disabled || !allowGoogleAttachments}
+            disabled={disabled || !(allowGoogleAttachments || allowGatewayImages)}
             onClick={() => photos.current?.click()}
           >
             <Images aria-hidden="true" />
@@ -134,9 +144,9 @@ export function MiraAttachmentPicker({
             <FilePlus2 aria-hidden="true" />
             Dateien vom Gerät
           </button>
-          {!allowGoogleAttachments && (
+          {!allowGoogleAttachments && !allowGatewayImages && (
             <p className="px-3 py-2 text-[10px] text-muted-foreground">
-              Bilder und PDFs benötigen einen aktivierten Gemini-Key.
+              Bilder benötigen Google Gemini oder Lovable Gateway; PDFs benötigen Google Gemini.
             </p>
           )}
         </div>
@@ -151,8 +161,8 @@ export function MiraAttachmentPolicy() {
       <summary>Anhänge bleiben lokal, bis du sendest · Dateilimits</summary>
       <p>
         Bis 4 Anhänge, zusammen 3 MB. Bilder/PDF je 1 MB; Text je 128 KB, zusammen 10.000 Zeichen.
-        Bilder: Google Gemini erforderlich; PDF: Google Gemini erforderlich. OpenRouter erhält nur
-        Text und Textdateien. Word/Excel bitte als PDF, TXT oder CSV exportieren.
+        Bilder: Google Gemini oder Lovable Gateway; PDF: Google Gemini erforderlich. OpenRouter
+        erhält nur Text und Textdateien. Word/Excel bitte als PDF, TXT oder CSV exportieren.
       </p>
     </details>
   );

@@ -2,6 +2,7 @@
 
 import { clearProviderStorage } from "@/lib/sensitive-storage";
 import { getProviderMemory, setProviderMemory } from "@/lib/ai-provider-memory";
+import { MIRA_GATEWAY_MODEL } from "@/lib/lovable-mira";
 import {
   GEMINI_MODEL_LABELS,
   isGeminiModelMode,
@@ -48,7 +49,7 @@ export type ProviderConfig = {
 };
 
 export type ProviderCatalogEntry = {
-  id: "google" | "openrouter";
+  id: "google" | "openrouter" | "lovable";
   summary: string;
   freeAccess: string;
   models: string[];
@@ -58,7 +59,7 @@ export type ProviderCatalogEntry = {
   requiresClientKey: boolean;
 };
 
-/** Only fixed Google Gemini and OpenRouter endpoints/models are enabled. */
+/** Fixed Google Gemini, OpenRouter and Lovable Gateway models only. */
 export const SUPPORTED_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   {
     id: "google",
@@ -84,16 +85,29 @@ export const SUPPORTED_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   },
 ];
 
+SUPPORTED_PROVIDER_CATALOG.push({
+  id: "lovable",
+  summary:
+    "Lovable Gateway verarbeitet deine bewusst gesendete Nachricht und ausgewählte Bilder mit Gemini 3 Flash Preview. Kein eigener API-Key nötig.",
+  freeAccess:
+    "Nutzt das Lovable-KI-Guthaben; nicht als kostenlose API zugesichert. Keine automatische Wiederholung oder Anbieterwechsel bei Fehlern.",
+  models: [MIRA_GATEWAY_MODEL],
+  keyUrl: "",
+  docsUrl: "https://docs.lovable.dev/integrations/ai",
+  supportsImages: true,
+  requiresClientKey: false,
+});
+
 export function isSupportedProvider(id: ProviderId): boolean {
-  return id === "google" || id === "openrouter";
+  return id === "google" || id === "openrouter" || id === "lovable";
 }
 
 export function isProviderReady(provider: ProviderConfig): boolean {
   return (
     isSupportedProvider(provider.id) &&
     provider.enabled &&
-    typeof provider.apiKey === "string" &&
-    provider.apiKey.trim().length > 0
+    (provider.id === "lovable" ||
+      (typeof provider.apiKey === "string" && provider.apiKey.trim().length > 0))
   );
 }
 
@@ -148,7 +162,7 @@ export const DEFAULT_PROVIDERS: ProviderConfig[] = [
     label: "Lovable Gateway",
     enabled: false,
     apiKey: "",
-    model: "google/gemini-3-flash-preview",
+    model: MIRA_GATEWAY_MODEL,
     tasks: ["general", "quick_log", "motivation", "vision", "creative"],
   },
   {
@@ -186,6 +200,16 @@ function normalizeProviders(list: ProviderConfig[]): ProviderConfig[] {
     const merged = { ...defaults, ...found, id: defaults.id, label: defaults.label };
     if (!isSupportedProvider(defaults.id)) {
       return { ...merged, enabled: false, apiKey: "", baseUrl: undefined, accountId: undefined };
+    }
+    if (defaults.id === "lovable") {
+      return {
+        ...merged,
+        enabled: Boolean(found.enabled),
+        apiKey: "",
+        model: MIRA_GATEWAY_MODEL,
+        baseUrl: undefined,
+        accountId: undefined,
+      };
     }
     if (defaults.id === "google") {
       const model: GeminiModelMode = isGeminiModelMode(found.model) ? found.model : "auto";
@@ -277,6 +301,13 @@ export function selectProvider(
   const enabled = providers.filter(isProviderReady);
   if (enabled.length === 0) return { provider: null, reason: "no_provider" };
   if (options?.requestedModel && options.requestedModel !== "auto") {
+    if (options.requestedModel === MIRA_GATEWAY_MODEL) {
+      if (options.requiresGoogle) return { provider: null, reason: "no_provider" };
+      const gateway = enabled.find((provider) => provider.id === "lovable");
+      return gateway
+        ? { provider: gateway, reason: "task_preference" }
+        : { provider: null, reason: "no_provider" };
+    }
     if (options.requestedModel === "openrouter/free") {
       const openrouter = enabled.find((provider) => provider.id === "openrouter");
       return openrouter
@@ -329,7 +360,7 @@ export function enabledProviderSummary(providers: ProviderConfig[]): string {
 export function toPayload(provider: ProviderConfig) {
   return {
     id: provider.id,
-    apiKey: provider.apiKey,
+    apiKey: provider.id === "lovable" ? "" : provider.apiKey,
     baseUrl: provider.baseUrl,
     accountId: provider.id === "cloudflare" ? provider.accountId : undefined,
     model: provider.model,

@@ -52,10 +52,10 @@ function withBrowserStorage<T>(localStorage: Storage, sessionStorage: Storage, r
   }
 }
 
-test("only Google Gemini and OpenRouter Free are in the supported provider catalog", () => {
+test("Google Gemini, OpenRouter Free and Lovable Gateway are supported", () => {
   assert.deepEqual(
     SUPPORTED_PROVIDER_CATALOG.map((entry) => entry.id),
-    ["google", "openrouter"],
+    ["google", "openrouter", "lovable"],
   );
   assert.deepEqual(SUPPORTED_PROVIDER_CATALOG.find((entry) => entry.id === "google")?.models, [
     "auto",
@@ -65,14 +65,7 @@ test("only Google Gemini and OpenRouter Free are in the supported provider catal
   assert.deepEqual(SUPPORTED_PROVIDER_CATALOG.find((entry) => entry.id === "openrouter")?.models, [
     "openrouter/free",
   ]);
-  for (const id of [
-    "openai",
-    "anthropic",
-    "lovable",
-    "custom",
-    "cerebras",
-    "cloudflare",
-  ] as const) {
+  for (const id of ["openai", "anthropic", "custom", "cerebras", "cloudflare"] as const) {
     assert.equal(isSupportedProvider(id), false);
   }
 });
@@ -187,7 +180,10 @@ test("logout cleanup clears legacy sensitive values from local and session stora
 test("server dispatch is authenticated, restricts providers, and never returns raw provider bodies", () => {
   const server = readFileSync(new URL("../src/lib/super-ai.functions.ts", import.meta.url), "utf8");
   assert.match(server, /middleware\(\[requireSupabaseAuth\]\)/);
-  assert.match(server, /if \(provider\.id !== "openrouter" && provider\.id !== "google"\)/);
+  assert.match(
+    server,
+    /if \(provider\.id !== "openrouter" && provider\.id !== "google" && provider\.id !== "lovable"\)/,
+  );
   assert.match(server, /assertOpenRouterModelAllowed/);
   assert.match(server, /runGeminiChat/);
   assert.match(server, /normalizeProviderApiKey/);

@@ -1131,3 +1131,11 @@ PR #327 wurde nach Prüfung des exakten Diffs, der aktuellen Basis und des final
 Die fokussierten Mira-/Gemini-Tests bestanden lokal 8/8; `git diff --check` war sauber. Das vollständige lokale Lint/Build lief nicht, weil `node_modules` fehlen und die Inode-Auslastung 100 % beträgt; es wurde nichts installiert. Die gezielte SSR-Prüfung ergab, dass `SuperAiPage` unter `/_authenticated` mit `ssr: false` gerendert wird; der `localStorage`-Startwert erzeugt daher keine SSR-Hydration-Abweichung.
 
 Geändert wurden `src/components/AiProviderSettings.tsx`, `src/components/mira/SuperAiPage.tsx`, `src/lib/ai-provider-errors.ts`, `src/lib/ai-providers.ts`, `tests/gemini-models-and-errors.test.ts`, `docs/AI-TEAM.md` und diese Roadmap. Kein echter Gemini-Aufruf; kein gespeicherter globaler Gemini-Key gefunden und keine Secrets gelesen, erstellt oder geändert. Keine Datenbank-/Schema-/Migrations-/Policy-/Trigger-/Datenänderung. Kein Lovable-Publish, da exakte Projekt-/Repository-/Branch-/Commit-Zuordnung und passender erfolgreicher Lovable-Build unverifiziert bleiben; Live-Status ebenfalls nicht bestätigt.
+
+
+## Nachtrag 2026-12-04 – Mira Lovable Gateway
+
+- [x] Gateway als ausdrücklich aktivierbarer Anbieter ohne Client-Key wieder integriert; Google-/OpenRouter-Aufrufe unverändert. Serverseitiges SDK-Streaming, festes bestehendes Modell und Bildanhänge; PDF bleibt Google-only. Beleg: 46/46 fokussierte Tests, gezieltes ESLint und npm ci bestanden, Harness build OK 22:27:27Z.
+- [ ] Browser-/Live-Abnahme: angemeldeter /ai-Lauf erreichte die Modellwahl nicht innerhalb 60 Sekunden. Keine echte KI-Anfrage (Kosten-/Datenschutzgrenze), keine Datenbankänderung, kein Publish. Gesamt-Lint ohne Ergebnis nach 600 Sekunden; gezielte Dateien fehlerfrei.
+
+Changelog 2026-12-04: Lovable (model unknown / OpenAI) stellt ausschließlich Miras Gateway-Pfad wieder her und dokumentiert lokale Prüfungen getrennt von unbestätigter UI-/Live-Abnahme.

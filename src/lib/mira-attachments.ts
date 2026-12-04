@@ -80,12 +80,16 @@ export function assertMiraAttachmentProvider(
   provider: ProviderId,
   attachments: Pick<MiraAttachment, "mime">[],
 ): void {
+  if (provider !== "google" && attachments.some((item) => item.mime === "application/pdf")) {
+    throw new Error("PDFs werden nur über Google Gemini übertragen. Es wurde nichts gesendet.");
+  }
   if (
     provider !== "google" &&
-    attachments.some((item) => item.mime.startsWith("image/") || item.mime === "application/pdf")
+    provider !== "lovable" &&
+    attachments.some((item) => item.mime.startsWith("image/"))
   ) {
     throw new Error(
-      "Bilder und PDFs werden nur über Google Gemini übertragen. Aktiviere Gemini oder entferne diese Anhänge. Es wurde nichts gesendet.",
+      "Bilder werden nur über Google Gemini oder Lovable Gateway übertragen. Es wurde nichts gesendet.",
     );
   }
 }

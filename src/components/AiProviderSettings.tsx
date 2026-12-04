@@ -60,7 +60,8 @@ export function AiProviderSettings({
       </p>
       <p className="text-xs text-muted-foreground">
         OpenRouter Free ist optional; auch dieser Key wird sofort im Arbeitsspeicher dieses Tabs
-        gespeichert. Andere Anbieter bleiben serverseitig gesperrt.
+        gespeichert. Lovable Gateway kannst du ohne eigenen Key aktivieren; es nutzt das
+        Lovable-KI-Guthaben. Weitere Anbieter bleiben serverseitig gesperrt.
       </p>
       {visibleList.map((provider) => {
         const canUseProvider = isSupportedProvider(provider.id);
@@ -83,7 +84,7 @@ export function AiProviderSettings({
                 />
               </label>
             </div>
-            {canUseProvider && (
+            {canUseProvider && catalogEntry?.requiresClientKey && (
               <input
                 type="password"
                 autoComplete="off"
@@ -135,9 +136,11 @@ export function AiProviderSettings({
                 <p>{catalogEntry.freeAccess}</p>
                 <p>Freigegebene Modelle: {catalogEntry.models.join(", ")}</p>
                 <div className="flex gap-3 text-primary">
-                  <a href={catalogEntry.keyUrl} target="_blank" rel="noreferrer">
-                    API-Key holen
-                  </a>
+                  {catalogEntry.requiresClientKey && (
+                    <a href={catalogEntry.keyUrl} target="_blank" rel="noreferrer">
+                      API-Key holen
+                    </a>
+                  )}
                   <a href={catalogEntry.docsUrl} target="_blank" rel="noreferrer">
                     API-Doku und Preise
                   </a>
