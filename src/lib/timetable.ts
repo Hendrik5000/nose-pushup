@@ -148,6 +148,52 @@ function entryEndMinutes(entry: TimetableEntry): number {
   return Number(entry.end.slice(0, 2)) * 60 + Number(entry.end.slice(3));
 }
 
+/**
+ * Alo 1.275 — Ehrliche Konflikterkennung: überlappende Termine am selben Tag.
+ * Jede Überlappung wird einmal gemeldet (a vor b), nichts geschönt oder
+ * still geschluckt.
+ */
+export function findTimetableConflicts(
+  entries: TimetableEntry[],
+): Array<{ a: TimetableEntry; b: TimetableEntry }> {
+  const conflicts: Array<{ a: TimetableEntry; b: TimetableEntry }> = [];
+  for (let i = 0; i < entries.length; i += 1) {
+    for (let j = i + 1; j < entries.length; j += 1) {
+      const a = entries[i]!;
+      const b = entries[j]!;
+      if (a.day !== b.day) continue;
+      if (entryStartMinutes(a) < entryEndMinutes(b) && entryStartMinutes(b) < entryEndMinutes(a)) {
+        conflicts.push({ a, b });
+      }
+    }
+  }
+  return conflicts;
+}
+
+/**
+ * Alo 1.275 — Echter Duplikatscheck: gleicher Tag, gleiche Zeiten, gleicher
+ * Titel und gleicher Ort (Groß-/Kleinschreibung wird beim Vergleich bewusst
+ * ignoriert — "mathe" und "Mathe" sind dasselbe Fach). Für neue Einträge
+ * (ohne ID) ehrlich abgelehnt statt still doppelt gespeichert.
+ */
+export function findDuplicateTimetableEntry(
+  entries: TimetableEntry[],
+  input: { day: number; start: string; end: string; title: string; room?: string },
+): TimetableEntry | null {
+  const title = cleanText(input.title, TITLE_MAX).toLowerCase();
+  const room = cleanText(input.room ?? "", ROOM_MAX).toLowerCase();
+  return (
+    entries.find(
+      (entry) =>
+        entry.day === input.day &&
+        entry.start === input.start &&
+        entry.end === input.end &&
+        entry.title.toLowerCase() === title &&
+        entry.room.toLowerCase() === room,
+    ) ?? null
+  );
+}
+
 /** Kompakte Grußformel nach echter Gerätezeit (für den Dashboard-Hero). */
 export function timeGreeting(now: Date): string {
   const hour = now.getHours();

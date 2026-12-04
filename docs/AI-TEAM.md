@@ -824,3 +824,12 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Verdrahtung:** WidgetId-Union + Katalog ("Wochenblick — Kommende Termine und offene Aufgaben auf einen Blick") + `DEFAULT_LAYOUT` + TrainingDashboard + HomeDashboard (`HOME_DASHBOARD_WIDGET_IDS`); Test-Sync-Listen aktualisiert.
 - **Tests:** neu `tests/dashboard-week.test.ts` (6: Slots-Logik inkl. Wochenrand Montag nach Sonntag, Vorbei-Überspringung, ehrliche Labels/Zukunft, leere/ungültige Eingaben, taskCounts, Verdrahtungs-Pins, Filter-aria-Pins, Ehrlichkeits-Pins). 1421/1421 Tests pass.
 - **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.275 — Stundenplan-Konflikte & Duplikat-Schutz (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "arbeite an Verbesserungen, bis Stopp kommt" — eigenständige Fortsetzung auf demselben Draft-PR (#373).
+- **Neue pure Funktionen in `src/lib/timetable.ts`:** `findTimetableConflicts(entries)` meldet jede echte Überlappung am selben Tag (a vor b, dedupliziert; angrenzende Stunden 08:00–09:00 / 09:00–10:00 sind bewusst KEIN Konflikt); `findDuplicateTimetableEntry(entries, input)` erkennt echte Duplikate — gleicher Tag, gleiche Zeiten, gleicher Titel, gleicher Ort, Groß-/Kleinschreibung wird beim Vergleich bewusst ignoriert ("mathe" = "Mathe").
+- **Stundenplan-Widget:** Betroffene Einträge bekommen einen roten "Überschneidung"-Badge (mit title-Erklärung "Überschneidet sich mit einem anderen Termin") an beiden Renderstellen; beim Eintragen wird ein echtes Duplikat jetzt ehrlich ABGELEHNT mit klarer Meldung ("Dieser Termin existiert bereits — gleicher Tag, gleiche Zeiten, gleicher Titel.") statt still doppelt zu speichern. Der Duplikatscheck läuft vor dem Hinzufügen (Reihenfolge im Code durch Test gepinnt).
+- **Tests:** neu `tests/timetable-conflicts.test.ts` (4: Überlappungserkennung inkl. angrenzend-frei, Duplikatscheck inkl. Normalisierung und ehrlichen Nicht-Duplikaten für anderen Tag/Zeit/Titel/Ort, Verdrahtungs- und Reihenfolge-Pins). 1425/1425 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
