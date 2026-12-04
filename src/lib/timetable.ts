@@ -117,6 +117,46 @@ export function removeTimetableEntry(entries: TimetableEntry[], id: string): Tim
   return entries.filter((entry) => entry.id !== id);
 }
 
+function entryStartMinutes(entry: TimetableEntry): number {
+  return Number(entry.start.slice(0, 2)) * 60 + Number(entry.start.slice(3));
+}
+
+/**
+ * Alo 1.272 — Ehrlicher Live-Status: Welche eingetragene Stunde läuft JETZT
+ * (lokale Gerätezeit), welche kommt als NÄCHSTES? Beides null, wenn gerade
+ * nichts passt — es wird nichts erfunden oder gerundet.
+ */
+export function currentTimetableSlot(
+  entries: TimetableEntry[],
+  now: Date,
+): { current: TimetableEntry | null; next: TimetableEntry | null } {
+  // 0 = Montag … 6 = Sonntag (gleiche Zuordnung wie in der Widget-UI)
+  const day = (now.getDay() + 6) % 7;
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  const todays = entries
+    .filter((entry) => entry.day === day)
+    .sort((a, b) => entryStartMinutes(a) - entryStartMinutes(b));
+  const current =
+    todays.find(
+      (entry) => minutes >= entryStartMinutes(entry) && minutes < entryEndMinutes(entry),
+    ) ?? null;
+  const next = todays.find((entry) => entryStartMinutes(entry) > minutes) ?? null;
+  return { current, next };
+}
+
+function entryEndMinutes(entry: TimetableEntry): number {
+  return Number(entry.end.slice(0, 2)) * 60 + Number(entry.end.slice(3));
+}
+
+/** Kompakte Grußformel nach echter Gerätezeit (für den Dashboard-Hero). */
+export function timeGreeting(now: Date): string {
+  const hour = now.getHours();
+  if (hour < 5) return "Gute Nacht";
+  if (hour < 11) return "Guten Morgen";
+  if (hour < 18) return "Guten Tag";
+  return "Guten Abend";
+}
+
 /** Gettierter Zeittext für Screenreader und Titelzeile. */
 export function describeTimetableEntry(entry: TimetableEntry): string {
   const room = entry.room ? ` · ${entry.room}` : "";

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Plus, Trash2 } from "lucide-react";
 import {
   addTimetableEntry,
+  currentTimetableSlot,
   describeTimetableEntry,
   loadTimetable,
   removeTimetableEntry,
@@ -42,6 +43,15 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   const today = useMemo(() => todayIndex(), []);
   const todays = entries.filter((entry) => entry.day === today);
   const others = entries.filter((entry) => entry.day !== today);
+
+  // Alo 1.272: Echte Gerätezeit als Minuten-Ticker — „Jetzt"/„Als Nächstes"
+  // aktualisieren sich selbst, ohne geratene Zustände.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const slot = useMemo(() => currentTimetableSlot(entries, now), [entries, now]);
 
   const persist = (next: TimetableEntry[]) => {
     try {
@@ -109,10 +119,21 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
                 {todays.map((entry) => (
                   <li
                     key={entry.id}
-                    className="rounded-xl border border-primary/30 bg-primary/5 p-3"
+                    className={
+                      slot.current?.id === entry.id
+                        ? "rounded-xl border border-primary bg-primary/10 p-3"
+                        : "rounded-xl border border-primary/30 bg-primary/5 p-3"
+                    }
                   >
                     <TimetableRow
                       entry={entry}
+                      badge={
+                        slot.current?.id === entry.id
+                          ? "Jetzt"
+                          : slot.next?.id === entry.id
+                            ? "Als Nächstes"
+                            : undefined
+                      }
                       onRemove={() => persist(removeTimetableEntry(entries, entry.id))}
                     />
                   </li>
@@ -221,11 +242,26 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   );
 }
 
-function TimetableRow({ entry, onRemove }: { entry: TimetableEntry; onRemove: () => void }) {
+function TimetableRow({
+  entry,
+  badge,
+  onRemove,
+}: {
+  entry: TimetableEntry;
+  badge?: "Jetzt" | "Als Nächstes";
+  onRemove: () => void;
+}) {
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="min-w-0 text-sm">
-        <span className="block truncate font-semibold">{entry.title}</span>
+        <span className="block truncate font-semibold">
+          {entry.title}
+          {badge ? (
+            <span className="ml-2 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-primary">
+              {badge}
+            </span>
+          ) : null}
+        </span>
         <span className="block text-xs tabular-nums text-muted-foreground">
           {TIMETABLE_DAYS[entry.day]} · {entry.start}–{entry.end}
           {entry.room ? ` · ${entry.room}` : ""}

@@ -5,6 +5,10 @@
 // (Kopfzeile) statt über Kacheln auf der Startseite.
 
 import { LayoutGrid } from "lucide-react";
+import { useState } from "react";
+
+import { useHomeDayData } from "@/hooks/useHomeDayData";
+import { timeGreeting } from "@/lib/timetable";
 
 import { DashboardGrid } from "@/components/dashboard/DashboardGrid";
 import { DashboardBattleCard } from "@/components/DashboardBattleCard";
@@ -60,6 +64,11 @@ export function HomeDashboard({
   /** Alo 1.271: Direkter App-Einstieg aus dem Hero — öffnet das „App-Bereiche"-Menü. */
   onOpenApps?: () => void;
 }) {
+  // Alo 1.272: Ehrlicher Gruß aus echten Profildaten (gecachter Lese-Zugriff,
+  // bewusst OHNE fallbackName — das Hero legt keine Profile an). Ohne Name
+  // bleibt der Gruß ehrlich allgemein.
+  const { displayName } = useHomeDayData(userId, { fallbackName: null });
+  const [now] = useState(() => new Date());
   const renderWidget = (id: WidgetId, _size: WidgetSize): ReactNode => {
     switch (id) {
       case "dayStats":
@@ -95,7 +104,8 @@ export function HomeDashboard({
         />
         <div className="relative z-10">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            {dateLabel()}
+            {timeGreeting(now)}
+            {displayName ? `, ${displayName}` : ""} · {dateLabel()}
           </p>
           <h2 id="home-dashboard-heading" className="mt-1 text-2xl font-bold tracking-tight">
             Dein Dashboard
