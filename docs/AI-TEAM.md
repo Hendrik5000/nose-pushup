@@ -695,3 +695,13 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Ehrlichkeit:** News sind echte Postfach-Ereignisse (inkl. der von Admins publizierten Feature-Release-Digeste) — keine erfundenen Schlagzeilen, keine Platzhalter-Spiele; die Karte listet nur registrierte PrivateGameIds.
 - **Tests:** neu `tests/dashboard-news-games.test.ts` (4 Tests: echte Postfach-Quelle + Parser/Filter + Zustände + Postfach-Klickweg, Spiele-Karte + echte Route + Nebenziele, Katalog-Spiele gegen zod-Enum verifiziert, Katalog/Dashboard/Verdrahtung).
 - **Verifikation:** 1372/1372 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
+
+## Alo 1.264 — Dashboard: Nexus-Vorschau (ungelesene Nachrichten aus Favoriten-Räumen)
+
+- **Anlass:** Weiterer Ausbau der Dashboard-Zentrale (PC-Dashboard): Kommunikations-At a Glance mit echten Daten.
+- **Neu: `src/components/DashboardNexusCard.tsx`** — Widget „Nexus“: nutzt exakt dieselbe echte Logikkette wie der Alo-Arbeitsbereich (loadChatPrefs → Favoriten-Räume → loadMessages → aggregateUnread). Zeigt bis zu 4 Favoriten-Räume mit Unread-Badge („X neu“), Gesamtzähler im Kopf und Vorschau aus der tatsächlich letzten Nachricht (gekürzt auf 90 Zeichen, Whitespace normalisiert). Ehrliche Zustände: Laden / „Nexus derzeit nicht erreichbar“ / „Noch keine Favoriten-Räume“ (mit Anleitung) / „Keine ungelesenen Nachrichten“. Klickweg: „Nexus öffnen“ → /chat. Ehrliche Zähl-Grenze dokumentiert (letzte bis zu 200 Nachrichten pro Raum, wie im Arbeitsbereich).
+- **Ehrlichkeit:** available-Check bleibt hart (Fehler statt stiller Fake); Vorschau kommt ausschließlich aus echten Nachrichten; keine erfundenen Räume oder Badges.
+- **`src/lib/dashboard-layout.ts`** — WidgetId `nexus` + Katalog-Eintrag; Bestandstest-Pin `PREVIOUS_CATALOG_IDS` ehrlich erweitert.
+- **`src/components/TrainingDashboard.tsx`** — `case "nexus"` verdrahtet.
+- **Tests:** neu `tests/dashboard-nexus.test.ts` (3 Tests: Logikkette identisch zum Arbeitsbereich inkl. hartem available-Check, ehrliche Zustände + Zähl-Grenze + Chat-Klickweg, Katalog/Dashboard/Verdrahtung).
+- **Verifikation:** 1375/1375 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
