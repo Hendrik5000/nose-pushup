@@ -14,6 +14,8 @@ export type DashboardTask = Readonly<{
   title: string;
   done: boolean;
   createdAt: string;
+  /** Alo 1.276: Optionales echtes Fälligkeitsdatum (YYYY-MM-DD) — fehlt, wenn nicht gesetzt. */
+  due?: string;
 }>;
 
 const TITLE_MAX = 80;
@@ -34,16 +36,27 @@ function freshTaskId(): string {
   return `task-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Alo 1.276: Echtes Kalenderdatum prüfen (YYYY-MM-DD, z. B. 2026-13-40 wird verworfen). */
+function isValidDueDate(due: string): boolean {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(due)) return false;
+  const [year, month, day] = due.split("-").map(Number);
+  const date = new Date(year!, month! - 1, day!);
+  return date.getFullYear() === year && date.getMonth() === month! - 1 && date.getDate() === day;
+}
+
 /** Ehrliche Normalisierung: leere/ungültige Einträge werden verworfen. */
 export function normalizeTask(input: unknown): DashboardTask | null {
   const raw = (input ?? {}) as Record<string, unknown>;
   const title = cleanText(raw.title, TITLE_MAX);
   if (!title) return null;
+  const due = cleanText(raw.due, 10);
   return {
     id: typeof raw.id === "string" && /^[A-Za-z0-9-]{4,64}$/.test(raw.id) ? raw.id : freshTaskId(),
     title,
     done: raw.done === true,
     createdAt: cleanText(raw.createdAt, 40),
+    // Ungültige Datumsangaben werden ehrlich verworfen statt geraten.
+    ...(isValidDueDate(due) ? { due } : {}),
   };
 }
 
@@ -82,7 +95,7 @@ export function saveTasks(
 /** Neue Aufgabe mit erzeugter ID; schlägt ehrlich fehl, wenn Limit erreicht. */
 export function addTask(
   tasks: DashboardTask[],
-  input: { title: string; done?: boolean; id?: string },
+  input: { title: string; done?: boolean; id?: string; due?: string },
 ): { tasks: DashboardTask[]; task: DashboardTask | null } {
   if (tasks.length >= TASKS_MAX) return { tasks, task: null };
   const task = normalizeTask({ ...input, createdAt: new Date().toISOString() });
@@ -106,4 +119,23 @@ export function taskCounts(tasks: DashboardTask[]): {
 } {
   const done = tasks.filter((task) => task.done).length;
   return { open: tasks.length - done, done, total: tasks.length };
+}
+
+/**
+ * Alo 1.276 — Echte Fälligkeits-Zählung gegen ein echtes Datum (YYYY-MM-DD):
+ * "heute fällig" (offen, due = heute) und "überfällig" (offen, due < heute).
+ * Erledigte Aufgaben zählen bewusst nicht mehr als fällig.
+ */
+export function countTasksDue(
+  tasks: DashboardTask[],
+  today: string,
+): { dueToday: number; overdue: number } {
+  let dueToday = 0;
+  let overdue = 0;
+  for (const task of tasks) {
+    if (task.done || !task.due) continue;
+    if (task.due === today) dueToday += 1;
+    else if (task.due < today) overdue += 1;
+  }
+  return { dueToday, overdue };
 }

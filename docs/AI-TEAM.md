@@ -833,3 +833,13 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Stundenplan-Widget:** Betroffene Einträge bekommen einen roten "Überschneidung"-Badge (mit title-Erklärung "Überschneidet sich mit einem anderen Termin") an beiden Renderstellen; beim Eintragen wird ein echtes Duplikat jetzt ehrlich ABGELEHNT mit klarer Meldung ("Dieser Termin existiert bereits — gleicher Tag, gleiche Zeiten, gleicher Titel.") statt still doppelt zu speichern. Der Duplikatscheck läuft vor dem Hinzufügen (Reihenfolge im Code durch Test gepinnt).
 - **Tests:** neu `tests/timetable-conflicts.test.ts` (4: Überlappungserkennung inkl. angrenzend-frei, Duplikatscheck inkl. Normalisierung und ehrlichen Nicht-Duplikaten für anderen Tag/Zeit/Titel/Ort, Verdrahtungs- und Reihenfolge-Pins). 1425/1425 Tests pass.
 - **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.276 — Aufgaben mit Fälligkeitsdatum (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "arbeite an Verbesserungen, bis Stopp kommt" — dritte eigenständige Runde auf Draft-PR #373.
+- **`src/lib/tasks.ts`:** `DashboardTask` um optionales echtes Fälligkeitsdatum `due` (YYYY-MM-DD) erweitert; `normalizeTask` validiert jetzt echte Kalenderdaten (2026-13-40 wird ehrlich verworfen, nicht gerundet/geraten); `addTask` reicht `due` durch; neu `countTasksDue(tasks, today)` — echte Zählung "heute fällig" und "überfällig", erledigte Aufgaben zählen bewusst nicht mehr als fällig.
+- **Aufgaben-Widget:** Optionales Datumsfeld "Fällig am (optional)" im Formular; offene Aufgaben zeigen ihr echtes Fälligkeitsdatum — "Überfällig seit D.M.JJJJ" in Signalfarbe, "Heute fällig" hervorgehoben, "Fällig am …" ruhig; Datum wird als deutsches Kurzformat angezeigt (`formatDue`).
+- **Wochenblick-Widget:** Zeigt unter dem Aufgaben-Stand ehrlich "X heute fällig · Y überfällig" — nur wenn wirklich etwas zählt, überfällig in Signalfarbe.
+- **Tests:** neu `tests/dashboard-tasks-due.test.ts` (3: Normalisierung inkl. ungültiger Kalenderdaten, countTasksDue inkl. Grenzfälle/erledigt-zählt-nicht, Verdrahtungs-Pins beider Widgets). 1428/1428 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.

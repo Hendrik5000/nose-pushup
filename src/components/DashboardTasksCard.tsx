@@ -16,6 +16,13 @@ import {
 const INPUT_CLASS =
   "min-h-11 rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+/** Alo 1.276: YYYY-MM-DD → ehrliches deutsches Kurzformat (12.12.2026). */
+function formatDue(due: string): string {
+  const [year, month, day] = due.split("-");
+  if (!year || !month || !day) return due;
+  return `${Number(day)}.${Number(month)}.${year}`;
+}
+
 /** Alo 1.274: Ehrliche Ansichten der eigenen Liste — kein Filter erfindet Aufgaben. */
 const TASK_FILTERS = [
   { id: "all", label: "Alle" },
@@ -31,7 +38,16 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
+  const [due, setDue] = useState("");
   const [filter, setFilter] = useState<TaskFilter>("all");
+  // Echtes heutiges Datum (YYYY-MM-DD, lokal) für ehrliche Fälligkeits-Anzeige.
+  const [today, setToday] = useState("");
+  useEffect(() => {
+    const now = new Date();
+    setToday(
+      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
+    );
+  }, []);
 
   useEffect(() => {
     setTasks(loadTasks(window.localStorage, userId));
@@ -58,7 +74,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   };
 
   const submit = () => {
-    const { tasks: next, task } = addTask(tasks, { title });
+    const { tasks: next, task } = addTask(tasks, { title, due: due || undefined });
     if (!task) {
       setFormError(
         tasks.length >= 50
@@ -69,6 +85,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
     }
     setFormError(null);
     setTitle("");
+    setDue("");
     persist(next);
   };
 
@@ -167,6 +184,22 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                       <CheckCircle2 aria-hidden="true" className="size-3" />
                       erledigt
                     </span>
+                  ) : task.due ? (
+                    <span
+                      className={
+                        task.due < today
+                          ? "mt-0.5 block text-[11px] font-semibold text-destructive"
+                          : task.due === today
+                            ? "mt-0.5 block text-[11px] font-semibold text-primary"
+                            : "mt-0.5 block text-[11px] text-muted-foreground"
+                      }
+                    >
+                      {task.due < today
+                        ? `Überfällig seit ${formatDue(task.due)}`
+                        : task.due === today
+                          ? "Heute fällig"
+                          : `Fällig am ${formatDue(task.due)}`}
+                    </span>
                   ) : null}
                 </span>
                 <button
@@ -197,6 +230,16 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
             className={INPUT_CLASS}
             placeholder="z. B. Mathe-Hausaufgabe, Laufplan prüfen"
             aria-label="Titel der Aufgabe"
+          />
+        </label>
+        <label className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground">
+          Fällig am (optional)
+          <input
+            type="date"
+            value={due}
+            onChange={(event) => setDue(event.target.value)}
+            className={INPUT_CLASS}
+            aria-label="Fälligkeitsdatum der Aufgabe (optional)"
           />
         </label>
         {formError && (

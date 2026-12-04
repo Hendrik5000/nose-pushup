@@ -11,7 +11,7 @@ import {
   upcomingTimetableSlots,
   type TimetableEntry,
 } from "@/lib/timetable";
-import { loadTasks, taskCounts, type DashboardTask } from "@/lib/tasks";
+import { countTasksDue, loadTasks, taskCounts, type DashboardTask } from "@/lib/tasks";
 
 /** Sichtbares Limit — der Rest wird ehrlich als "+X weitere" benannt. */
 const MAX_VISIBLE = 8;
@@ -37,6 +37,12 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
   const slots = useMemo(() => upcomingTimetableSlots(entries, now), [entries, now]);
   const counts = useMemo(() => taskCounts(tasks), [tasks]);
   const slot = useMemo(() => currentTimetableSlot(entries, now), [entries, now]);
+  // Alo 1.276: Echte Fälligkeits-Zählung gegen das echte heutige Datum.
+  const due = useMemo(() => {
+    const nowDate = now;
+    const today = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}-${String(nowDate.getDate()).padStart(2, "0")}`;
+    return countTasksDue(tasks, today);
+  }, [tasks, now]);
 
   const visible = slots.slice(0, MAX_VISIBLE);
   const hidden = slots.length - visible.length;
@@ -150,6 +156,19 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
               {counts.total === 0 ? "Noch nichts eingetragen" : `${counts.open} offen`}
             </span>
           </div>
+          {(due.dueToday > 0 || due.overdue > 0) && (
+            <p
+              className={
+                due.overdue > 0
+                  ? "mt-2 text-xs font-semibold text-destructive"
+                  : "mt-2 text-xs font-semibold text-primary"
+              }
+            >
+              {due.dueToday > 0 ? `${due.dueToday} heute fällig` : ""}
+              {due.dueToday > 0 && due.overdue > 0 ? " · " : ""}
+              {due.overdue > 0 ? `${due.overdue} überfällig` : ""}
+            </p>
+          )}
         </>
       )}
 
