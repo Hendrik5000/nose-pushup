@@ -6,6 +6,20 @@
   color: var(--foreground);
 }
 
+/* Alo 1.271 — Bugfix „Seitenleiste aus dem Sichtfeld": Die Desktop-Seitenleiste
+   ist position:fixed mit inset-y-0 (ganze Viewport-Höhe) und liegt mit z-10
+   UNTER der fixen System-Chrome (.app-homebar, z-50/60). Je nach Navigation-
+   Layout (top/top-tabs = Bar oben, bottom/floating = Bar unten) war ihr Kopf
+   (Marke) oder Fuß (Links) hinter der fixen Leiste verborgen und unerreichbar.
+   Die Seitenleiste startet/endet jetzt an der freien Fläche zwischen den
+   fixen Leisten (dieselben Variablen, an denen sich .authenticated-shell
+   orientiert) und überlappt keine Bedienelemente mehr. */
+.alo-page-sidebar.fixed {
+  top: var(--homebar-top-space, 0px);
+  bottom: var(--homebar-bottom-space, 0px);
+  height: auto;
+}
+
 .alo-page-sidebar-content {
   display: flex;
   min-width: 0;

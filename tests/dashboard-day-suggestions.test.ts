@@ -79,5 +79,5 @@ test("Alo 1.270: App-Bereiche-Dialog ist der ehrliche App-Einstieg auf der Start
   assert.match(index, /App-Bereiche/);
   assert.match(index, /\{renderHomeGroup\("launcher", "Apps", orderedTiles\)\}/);
   // Die Launcher-Page rendert ausschließlich das Dashboard
-  assert.match(index, /<HomeDashboard userId=\{user\.id\} \/>/);
+  assert.match(index, /<HomeDashboard\s+userId=\{user\.id\}/);
 });

@@ -74,28 +74,6 @@ html[data-design-style]
   box-shadow: 0 5px 16px color-mix(in srgb, var(--foreground) 8%, transparent);
 }
 
-html[data-design-style] .alo-visual-refresh .alo-tablet-home-hub [aria-label="Dein Tag"] {
-  border-color: var(--alo-ui-hairline);
-  border-radius: calc(var(--design-card-radius, 1rem) + 0.2rem);
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--card) 97%, var(--primary)),
-    var(--alo-ui-surface)
-  );
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--foreground) 5%, transparent);
-}
-
-html[data-design-style] .alo-visual-refresh .alo-tablet-home-hub [data-home-widget-id] {
-  border-color: var(--alo-ui-hairline);
-  border-radius: var(--design-card-radius, 1rem);
-  background: var(--alo-ui-surface);
-  box-shadow: 0 5px 18px color-mix(in srgb, var(--foreground) 4%, transparent);
-  transition:
-    border-color 180ms ease,
-    transform 180ms ease,
-    box-shadow 180ms ease;
-}
-
 html[data-design-style] .alo-visual-refresh .alo-tablet-home-apps {
   column-gap: clamp(0.65rem, 1.8vw, 1.1rem);
   row-gap: clamp(1.1rem, 2.4vw, 1.65rem);
@@ -181,11 +159,6 @@ html[data-design-style] .authenticated-shell :is(button, a, [role="button"]) {
     filter: saturate(1.04);
   }
 
-  html[data-design-style] .alo-visual-refresh .alo-tablet-home-hub [data-home-widget-id]:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
-    box-shadow: 0 9px 24px color-mix(in srgb, var(--foreground) 7%, transparent);
-  }
 }
 
 @media (max-width: 640px) {
@@ -205,7 +178,6 @@ html[data-design-style] .authenticated-shell :is(button, a, [role="button"]) {
 
 @media (prefers-reduced-motion: reduce) {
   html[data-design-style] .alo-visual-refresh .alo-tablet-home-apps > [data-home-app-id],
-  html[data-design-style] .alo-visual-refresh .alo-tablet-home-hub [data-home-widget-id],
   html[data-design-style] .authenticated-shell :is(button, a, [role="button"]) {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
@@ -880,7 +852,6 @@ html[data-design-style] main:not(.alo-games-page) :is(button, a[role="button"]):
       article[class*="rounded-3xl"],
       section[class*="rounded-2xl"],
       section[class*="rounded-3xl"],
-      [data-home-widget-id],
       [data-home-app-id],
       [data-marketplace-card]
     ) {

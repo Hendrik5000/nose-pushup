@@ -1637,7 +1637,6 @@ html[data-design-style] .alo-app-header :is(.alo-icon-button, .sport-menu-trigge
   }
 }
 
-
 /* Responsive launcher density: retain Alo's selected design style and icon treatment. */
 @media (max-width: 420px) {
   html[data-design-style] .alo-tablet-home-apps {
@@ -1665,7 +1664,6 @@ html[data-design-style] .alo-app-header :is(.alo-icon-button, .sport-menu-trigge
   }
 }
 
-
 /* Alo launcher: paged app surface and persistent dock. */
 html[data-design-style] .alo-launcher-page {
   width: 100%;
@@ -1680,29 +1678,7 @@ html[data-design-style] .alo-launcher-page .alo-tablet-home-apps {
 html[data-design-style] .alo-launcher-page .alo-tablet-home-apps > :is(a, button, div) {
   min-height: 112px;
 }
-html[data-design-style] .alo-launcher-page-indicators {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 34px;
-  margin: 12px auto 18px;
-}
-html[data-design-style] .alo-launcher-page-dot {
-  width: 7px;
-  height: 7px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: var(--muted-foreground);
-  opacity: 0.42;
-  transition: width 160ms ease, opacity 160ms ease, background 160ms ease;
-}
-html[data-design-style] .alo-launcher-page-dot[aria-current="page"] {
-  width: 22px;
-  background: var(--primary);
-  opacity: 1;
-}
+
 html[data-design-style] .alo-launcher-dock {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1747,7 +1723,6 @@ html[data-design-style] .alo-launcher-dock-item > :is(a, button, div) {
     max-width: 38rem;
   }
 }
-
 
 html[data-design-style] .alo-launcher-greeting {
   display: flex;

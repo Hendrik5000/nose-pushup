@@ -168,8 +168,7 @@ html[data-design-style] .app-homebar .homebar-items {
 
 /* Home and dashboard widgets. */
 html[data-design-style] .dashboard-widget-grid > *,
-html[data-design-style] .alo-tablet-home-apps > [data-home-app-id],
-html[data-design-style] [data-home-widget-id] {
+html[data-design-style] .alo-tablet-home-apps > [data-home-app-id] {
   min-width: 0;
   transition:
     border-color var(--alo-site-ease),
@@ -1273,21 +1272,6 @@ html[data-context-navigation="true"] .alo-page-sidebar-trigger {
 .alo-home-category-count {
   color: var(--muted-foreground);
   font-size: 0.75rem;
-}
-.alo-launcher-page-indicators {
-  justify-content: center;
-  gap: 0.34rem !important;
-  margin-top: 0.65rem;
-  padding-block: 0.2rem 0.1rem !important;
-}
-.alo-launcher-page-indicators .alo-launcher-page-dot {
-  width: 0.38rem !important;
-  height: 0.38rem !important;
-  min-width: 0.38rem;
-  border-radius: 999px;
-}
-.alo-launcher-page-indicators .alo-launcher-page-dot[aria-current="page"] {
-  width: 0.9rem !important;
 }
 
 html[data-design-style] {

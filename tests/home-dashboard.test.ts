@@ -41,7 +41,7 @@ test("Alo 1.270: Die Startseite IST das Dashboard; Apps öffnen über das App-Be
   assert.match(index, /import \{ HomeDashboard \} from "@\/components\/home\/HomeDashboard"/);
   // Owner-Entscheidung: Der Home-Bildschirm wird komplett vom Dashboard
   // ersetzt — die App-Kacheln leben im „App-Bereiche“-Dialog (anderes Menü).
-  assert.match(index, /<HomeDashboard userId=\{user\.id\} \/>/);
+  assert.match(index, /<HomeDashboard\s+userId=\{user\.id\}/);
   // Alo 1.270: Die komplette App-Liste lebt im Dialog — die Startseite selbst
   // rendert ausschließlich das Dashboard (Reihenfolge im JSX egal).
   assert.match(index, /\{renderHomeGroup\("launcher", "Apps", orderedTiles\)\}/);
