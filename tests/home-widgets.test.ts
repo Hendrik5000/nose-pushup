@@ -131,14 +131,25 @@ test("Widget catalog, sizes, and labels stay consistent", () => {
   }
 });
 
-test("Home route renders the widget section, honest empty states, and the edit panel", () => {
+test("Alo 1.269: Das Dashboard hat die Widget-Sektion ersetzt — Apps bleiben öffnen", () => {
   const home = readRepoFile("src/routes/_authenticated/index.tsx");
-  assert.match(home, /aria-label="Widgets"/);
-  assert.match(home, /data-home-widget-id=\{widgetId\}/);
-  assert.match(home, /HOME_WIDGET_SIZE_CLASS_NAMES\[widgetSize\]/);
-  assert.match(home, /renderHomeWidget\(widgetId as HomeWidgetId\)/);
-  // Alo 1.243: die ehrlichen Leer-/Fehlerzustände leben jetzt in der reinen
-  // Widget-Lib (home-widget-view-models.ts), nicht mehr inline im Route-File.
+  // Owner-Entscheidung („Ersetze den Home-Bildschirm mit dem Dashboard"): Home
+  // zeigt das anpassbare Dashboard statt der alten statischen Widget-Sektion.
+  assert.match(home, /<HomeDashboard userId=\{user\.id\} \/>/);
+  assert.doesNotMatch(home, /data-home-widget-id/);
+  assert.doesNotMatch(home, /renderHomeWidget/);
+  assert.doesNotMatch(home, /widgetViewModels/);
+  assert.doesNotMatch(home, /settings\.widgetOrder/);
+  assert.doesNotMatch(home, /aria-label="Widgets"/); // nur "Widgets anpassen" bleibt
+  // Ehrlicher Hinweis im Anpassen-Panel: Dashboard-Editor statt alter Verwaltung
+  assert.match(home, /aria-label="Widgets anpassen"/);
+  assert.match(home, /Die Widgets der Startseite sind jetzt das Dashboard/);
+  assert.match(home, /Dashboard-Editor/);
+  // Apps bleiben weiterhin öffnen: App-Gruppe + Kachel-Pipeline unangetastet
+  assert.match(home, /renderHomeGroup\("launcher", "Apps"/);
+  assert.match(home, /const \{ orderedTiles, visibleAppIds \} = useMemo\(\(\) => \{/);
+  // Die reinen Widget-Libs bleiben als getestete Quelle erhalten (ehrliche
+  // Zustände leben dort weiterhin; gerendert werden sie vom Dashboard abgelöst).
   const widgetLib = readRepoFile("src/lib/home-widget-view-models.ts");
   assert.match(widgetLib, /Keine Messwerte für heute\./);
   assert.match(widgetLib, /Keine Trainingsdaten diese Woche\./);
@@ -146,14 +157,6 @@ test("Home route renders the widget section, honest empty states, and the edit p
   assert.match(widgetLib, /Alles gelesen\./);
   assert.match(widgetLib, /Kein KI-Anbieter aktiv\./);
   assert.match(widgetLib, /Noch keine Marketplace-Apps installiert\./);
-  assert.match(home, /computeHomeWidgetViewModels\(/);
-  assert.match(home, /aria-label="Widgets anpassen"/);
-  assert.match(home, /addHomeWidget\(settings, widget\.id\)/);
-  assert.match(home, /removeHomeWidget\(settings, widget\.id\)/);
-  assert.match(home, /moveHomeWidget\(settings, widget\.id, -1\)/);
-  assert.match(home, /setHomeWidgetSize\(settings, widget\.id, nextSize\)/);
-  assert.match(home, /HOME_WIDGET_SIZE_LABELS\[nextSize\]/);
-  assert.match(home, /ausschließlich echte Daten aus deinen Alo-Apps/);
 
   const catalog = readRepoFile("src/lib/home-widget-registry.ts");
   assert.match(catalog, /HOME_WIDGET_CATALOG = Object\.freeze/);

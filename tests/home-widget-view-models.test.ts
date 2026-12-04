@@ -88,20 +88,21 @@ describe("home-widget-view-models", () => {
     assert.deepEqual(model.link, { to: "/marketplace", label: "Marketplace öffnen" });
   });
 
-  it("index.tsx berechnet Widget-Modelle und Kachel-Pipeline per useMemo", () => {
+  it("Alo 1.269: index.tsx rendert die Widget-Modelle nicht mehr — die Lib bleibt pure getestet", () => {
     const src = index();
-    assert.match(src, /computeHomeWidgetViewModels,/, /from "@\/lib\/home-widget-view-models";/);
-    assert.match(src, /const widgetViewModels = useMemo\(/);
-    assert.match(
-      src,
-      /const renderHomeWidget = \(widgetId: HomeWidgetId\): HomeWidgetViewModel =>/,
-    );
+    // Owner-Entscheidung: Das Dashboard ist die Widget-Fläche der Startseite;
+    // die alte statische Widget-Pipeline ist aus der Route entfernt.
+    assert.doesNotMatch(src, /computeHomeWidgetViewModels/);
+    assert.doesNotMatch(src, /widgetViewModels/);
+    assert.doesNotMatch(src, /renderHomeWidget/);
+    // Die App-Kachel-Pipeline bleibt (Apps bleiben weiterhin öffnen).
     assert.match(src, /const \{ orderedTiles, visibleAppIds \} = useMemo\(\(\) => \{/);
     assert.match(src, /\[canSeeAdmin, installState, pluginState, settings\]/);
-    // Der inline Switch ist weg - die Logik lebt in der Lib.
-    assert.doesNotMatch(
-      src,
-      /const renderHomeWidget = \(\s*\n\s*widgetId: HomeWidgetId,\s*\n\s*\): \{/,
+    // Die Logik lebt unverändert pure in der Lib — weiterhin direkt getestet.
+    const widgetLib = readFileSync(
+      new URL("../src/lib/home-widget-view-models.ts", import.meta.url),
+      "utf8",
     );
+    assert.match(widgetLib, /export function computeHomeWidgetViewModels/);
   });
 });

@@ -45,10 +45,6 @@ import {
 } from "@/lib/home-day-widgets";
 import { SUPER_TOOLS } from "@/lib/super-ai-tools";
 import { loadProviders } from "@/lib/ai-providers";
-import {
-  computeHomeWidgetViewModels,
-  type HomeWidgetViewModel,
-} from "@/lib/home-widget-view-models";
 import { useHomeDayData } from "@/hooks/useHomeDayData";
 import { useNexusUnread } from "@/hooks/useNexusUnread";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
@@ -77,18 +73,13 @@ import {
   X,
 } from "lucide-react";
 import {
-  addHomeWidget,
   EMPTY_HOME_APP_HUB_SETTINGS,
   HOME_APP_TILE_SIZE_CLASS_NAMES,
   HOME_APP_TILE_SIZE_LABELS,
   HOME_APP_TILE_SIZES,
   HOME_BACKGROUND_PRESETS,
   HOME_DEFAULT_BACKGROUND,
-  HOME_WIDGET_CATALOG,
-  HOME_WIDGET_SIZE_CLASS_NAMES,
-  HOME_WIDGET_SIZE_LABELS,
   hasHomeAppDragThreshold,
-  moveHomeWidget,
   clearHomeAppName,
   forgetHomeAppPersonalization,
   homeAppHubSettingsStorageKey,
@@ -100,18 +91,14 @@ import {
   prepareHomeBackgroundImage,
   removeHomeBackgroundImage,
   saveHomeAppHubSettings,
-  removeHomeWidget,
   saveHomeBackgroundImage,
   setHomeAppName,
   setHomeAppTileSize,
   setHomeBackground,
-  setHomeWidgetSize,
   toggleHomeAppFavorite,
   toggleHomeAppGroupCollapsed,
   type HomeAppHubSettings,
   type HomeAppTileSize,
-  type HomeWidgetId,
-  type HomeWidgetSize,
 } from "@/lib/home-app-hub";
 import {
   EMPTY_MARKETPLACE_PUBLISHED_INSTALL_STATE,
@@ -569,36 +556,10 @@ function HomeAppHub({
     }
   };
 
-  // Alo 1.243: Widget-Modelle werden nur bei echten Datenänderungen neu berechnet
-  // (useMemo) statt bei jedem Render - Tippen, Drag und Statusmeldungen
-  // rechnen die Formate nicht mehr neu. Logik liegt pure in home-widget-view-models.ts.
-  const widgetViewModels = useMemo(
-    () =>
-      computeHomeWidgetViewModels({
-        healthToday,
-        streak,
-        weeklyWorkouts,
-        dailyReps,
-        dailyGoal,
-        postfach,
-        nexusUnread,
-        aiStatus,
-        installs: installState.installs,
-      }),
-    [
-      healthToday,
-      streak,
-      weeklyWorkouts,
-      dailyReps,
-      dailyGoal,
-      postfach,
-      nexusUnread,
-      aiStatus,
-      installState,
-    ],
-  );
-  const renderHomeWidget = (widgetId: HomeWidgetId): HomeWidgetViewModel =>
-    widgetViewModels[widgetId];
+  // Alo 1.269: Das anpassbare Dashboard ist die Widget-Fläche der Startseite.
+  // Die alte statische Home-Widget-Sektion (widgetOrder) wird nicht mehr
+  // gerendert; die reine Logik in home-widget-view-models.ts bleibt als
+  // getestete Lib erhalten, ihre UI ist vom Dashboard abgelöst.
 
   const requestChatSummary = () => {
     const prompt = SUPER_TOOLS.find((tool) => tool.id === "chat_summary")?.prompt;
@@ -1581,41 +1542,9 @@ function HomeAppHub({
             </AloErrorBoundary>
           ) : (
             <div className="alo-oneui9-content flex w-full max-w-none flex-col gap-7">
-              {settings.widgetOrder.length > 0 && (
-                <AloErrorBoundary section="Widgets">
-                  <section
-                    aria-label="Widgets"
-                    className="grid grid-flow-row-dense grid-cols-2 gap-3"
-                  >
-                    {settings.widgetOrder.map((widgetId) => {
-                      const widget = renderHomeWidget(widgetId as HomeWidgetId);
-                      const widgetSize: HomeWidgetSize = settings.widgetSizes[widgetId] ?? "small";
-                      return (
-                        <div
-                          key={widgetId}
-                          data-home-widget-id={widgetId}
-                          className={`rounded-2xl border border-border bg-card/60 p-4 backdrop-blur ${HOME_WIDGET_SIZE_CLASS_NAMES[widgetSize]}`}
-                        >
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                            {widget.title}
-                          </p>
-                          <p className="mt-2 text-sm leading-relaxed text-foreground">
-                            {widget.body}
-                          </p>
-                          {widget.link && (
-                            <Link
-                              to={widget.link.to}
-                              className="mt-2 inline-block text-xs font-semibold text-primary underline-offset-4 hover:underline"
-                            >
-                              {widget.link.label}
-                            </Link>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </section>
-                </AloErrorBoundary>
-              )}
+              {/* Alo 1.269: Die alte statische Widget-Sektion ist vom
+                  anpassbaren Dashboard abgelöst — Home zeigt jetzt Dashboard
+                  + App-Kacheln. */}
               <div className="alo-home-dashboard-workspace">
                 <div className="alo-home-dashboard-launcher">
                   <AloErrorBoundary section="Apps">
@@ -1794,111 +1723,11 @@ function HomeAppHub({
                 <div>
                   <h2 className="text-sm font-bold">Widgets</h2>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    Widgets zeigen ausschließlich echte Daten aus deinen Alo-Apps und werden lokal
-                    auf diesem Gerät gespeichert.
+                    Die Widgets der Startseite sind jetzt das Dashboard: News &amp; Aktivität,
+                    Spiele, Nexus und Wochen-Volumen. Reihenfolge, Größe und Sichtbarkeit stellst du
+                    direkt auf der Startseite im Dashboard-Editor ein — hier werden nur noch die
+                    App-Kacheln angepasst.
                   </p>
-                </div>
-                <div className="grid gap-2">
-                  {HOME_WIDGET_CATALOG.map((widget) => {
-                    const added = settings.widgetOrder.includes(widget.id);
-                    const widgetIndex = settings.widgetOrder.indexOf(widget.id);
-                    const widgetSize: HomeWidgetSize = settings.widgetSizes[widget.id] ?? "small";
-                    const nextSize: HomeWidgetSize = widgetSize === "wide" ? "small" : "wide";
-                    return (
-                      <div
-                        key={widget.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold">{widget.label}</p>
-                          <p className="text-xs text-muted-foreground">{widget.description}</p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {added && (
-                            <>
-                              <button
-                                type="button"
-                                aria-label={`${widget.label} nach vorne verschieben`}
-                                disabled={widgetIndex <= 0}
-                                onClick={() => {
-                                  try {
-                                    persistSettings(
-                                      moveHomeWidget(settings, widget.id, -1),
-                                      "Widget-Reihenfolge lokal gespeichert.",
-                                    );
-                                  } catch {
-                                    setSettingsError("Widget konnte nicht verschoben werden.");
-                                  }
-                                }}
-                                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border disabled:opacity-40"
-                              >
-                                <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={`${widget.label} nach hinten verschieben`}
-                                disabled={
-                                  widgetIndex < 0 || widgetIndex >= settings.widgetOrder.length - 1
-                                }
-                                onClick={() => {
-                                  try {
-                                    persistSettings(
-                                      moveHomeWidget(settings, widget.id, 1),
-                                      "Widget-Reihenfolge lokal gespeichert.",
-                                    );
-                                  } catch {
-                                    setSettingsError("Widget konnte nicht verschoben werden.");
-                                  }
-                                }}
-                                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border disabled:opacity-40"
-                              >
-                                <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={`${widget.label} ${HOME_WIDGET_SIZE_LABELS[nextSize]} machen`}
-                                onClick={() => {
-                                  try {
-                                    persistSettings(
-                                      setHomeWidgetSize(settings, widget.id, nextSize),
-                                      `Widget-Größe von „${widget.label}“ auf „${HOME_WIDGET_SIZE_LABELS[nextSize]}“ gesetzt.`,
-                                    );
-                                  } catch {
-                                    setSettingsError(
-                                      "Widget-Größe konnte nicht gespeichert werden.",
-                                    );
-                                  }
-                                }}
-                                className="min-h-10 rounded-xl border border-border px-3 text-xs font-semibold"
-                              >
-                                {HOME_WIDGET_SIZE_LABELS[nextSize]}
-                              </button>
-                            </>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              try {
-                                persistSettings(
-                                  added
-                                    ? removeHomeWidget(settings, widget.id)
-                                    : addHomeWidget(settings, widget.id),
-                                  added
-                                    ? `Widget „${widget.label}“ entfernt.`
-                                    : `Widget „${widget.label}“ hinzugefügt.`,
-                                );
-                              } catch {
-                                setSettingsError("Widget konnte nicht geändert werden.");
-                              }
-                            }}
-                            className={`min-h-10 rounded-xl border px-3 text-xs font-semibold ${added ? "border-destructive/40 text-destructive" : "border-primary/50 text-primary"}`}
-                          >
-                            {added ? "Entfernen" : "Hinzufügen"}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
                 </div>
               </section>
             </div>

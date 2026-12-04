@@ -20,8 +20,11 @@ test("every authenticated page is guarded by an isolating error boundary", () =>
 test("the home page keeps its finer-grained section boundaries on top of the route guard", () => {
   const root = process.cwd();
   const index = readFileSync(resolve(root, "src/routes/_authenticated/index.tsx"), "utf8");
-  assert.ok((index.match(/<AloErrorBoundary section=/g) ?? []).length >= 3);
-  for (const section of ["Widgets", "Apps"]) {
+  // Alo 1.269: Die Widget-Sektion hat keine eigene Boundary mehr — das
+  // anpassbare Dashboard ist die Widget-Fläche der Startseite und läuft im
+  // "Apps"-Boundary; die alten Grenzen wurden ehrlich zusammengeführt.
+  assert.ok((index.match(/<AloErrorBoundary section=/g) ?? []).length >= 2);
+  for (const section of ["Apps"]) {
     assert.match(index, new RegExp(`section="${section}"`));
   }
 });

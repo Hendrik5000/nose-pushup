@@ -22,11 +22,13 @@ test("home page wraps its remaining sections in isolated error boundaries", () =
   const home = readRepoFile("src/routes/_authenticated/index.tsx");
   assert.match(home, /import \{ AloErrorBoundary \} from "@\/components\/AloErrorBoundary"/);
   assert.doesNotMatch(home, /<AloErrorBoundary section="Dein Tag">/);
-  assert.match(home, /<AloErrorBoundary section="Widgets">/);
+  // Alo 1.269: Die alte Widget-Sektion (eigene Boundary) ist vom anpassbaren
+  // Dashboard abgelöst — Home startet jetzt im "Apps"-Boundary mit Dashboard.
+  assert.doesNotMatch(home, /<AloErrorBoundary section="Widgets">/);
   assert.match(home, /<AloErrorBoundary section="Apps">/);
   assert.equal(
     (home.match(/<\/AloErrorBoundary>/g) ?? []).length,
-    3,
+    2,
     "Jeder geöffnete Bereich braucht eine schließende Boundary.",
   );
 });

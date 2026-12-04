@@ -61,6 +61,9 @@ test("home hub derives schema validation and catalog from the widget registry", 
   assert.match(widgetLib, /case "postfach-unread":/);
   assert.match(widgetLib, /Kein Tagesziel gesetzt\./);
   assert.match(widgetLib, /Postfach nicht verfügbar\./);
-  assert.match(home, /computeHomeWidgetViewModels\(/);
+  // Alo 1.269: index.tsx rendert die Widget-Modelle nicht mehr — das
+  // anpassbare Dashboard ist die Widget-Fläche der Startseite; die Logik
+  // bleibt pure in der Lib und wird dort direkt getestet.
+  assert.doesNotMatch(home, /computeHomeWidgetViewModels/);
   assert.match(home, /usePostfach\(\)/);
 });
