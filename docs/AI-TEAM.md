@@ -726,3 +726,14 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **`src/components/TrainingDashboard.tsx`** — `case "battleStats"` verdrahtet.
 - **Tests:** neu `tests/dashboard-battle.test.ts` (4 Tests: echte user-scoped Quellen + winner_id/is_bot-Ehrlichkeit, ehrliche Zustände + Zähl-Grenzen, Verdrahtung Union/Katalog/Case/Klickwege, bewusste Grenzen inkl. PREVIOUS_CATALOG_IDS-Pin-Erweiterung und battleStats-frei auf Home).
 - **Verifikation:** 1383/1383 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
+
+
+## Alo 1.267 — Design-Politur der Dashboard-Zentrale (HIG-Interaktions-Rituale + Kartenfamilie)
+
+- **Anlass:** „Weiter und verbessere das Design" — Audit der 5 Dashboard-Widgets ergab eine echte Lücke: Die neuen Widgets boten weder die app-weite Druck-Rückmeldung (active:scale) noch das sichtbare Tastatur-Fokus-Ritual (focus-visible:ring), die der Rest der App (AiCoachCard, GymVisitCalendar, SmartRestTimer …) etabliert hat.
+- **Einheitliche Kartenfamilie:** Alle 5 Widgets teilen denselben Kartenmantel (rounded-3xl, border-border, bg-card/60 p-4, Glas-Look, Light + Dark über Tokens) und denselben Widget-Kopf-Rhythmus (Icon + Titel inline-flex, Metadaten tabular rechts). Neu: `WeeklyVolumeCard` hat jetzt wie die anderen vier ein Icon im Kopf (BarChart3) + tabular-nums-Meta — vorher der einzige Kopf ohne Icon.
+- **HIG-Interaktions-Rituale (existierende Repo-Tokens, keine neuen Patterns):** Alle klickbaren Elemente in News, Games, Nexus und Battles erhalten `transition`, `active:scale-[0.98]` (Touch-Rückmeldung) und `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring` (Tastatur-Fokus). Touch-Ziele (min-h-11) bleiben.
+- **Bewusste Grenze:** WeeklyVolumeCard bleibt rein lesend (SVG-Chart mit role="img", kein klickbares Element) — bewusst OHNE Druck-Ritual, weil das eine unehrliche Klick-Affordanz wäre; Test dokumentiert diese Ausnahme.
+- **Keine Funktions-, Daten- oder Routingänderungen:** Datenquellen, ehrliche Zustände, Klickwege und Texte unangetastet (Bestandstests der 5 Widgets bleiben unverändert grün).
+- **Tests:** neu `tests/dashboard-design.test.ts` (3 Tests: gemeinsamer Kartenmantel + Kopf-Rhythmus inkl. BarChart3, HIG-Rituale auf allen klickbaren Elementen mit ehrlicher WeeklyVolume-Ausnahme, Design-Politur ändert keine Datenquellen/Klickwege).
+- **Verifikation:** 1386/1386 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.

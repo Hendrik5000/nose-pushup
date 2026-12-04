@@ -127,7 +127,7 @@ export function DashboardNewsCard({ userId }: { userId: string }) {
 
       <Link
         to="/postfach"
-        className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold hover:bg-accent"
+        className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold transition hover:bg-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         Postfach öffnen
       </Link>

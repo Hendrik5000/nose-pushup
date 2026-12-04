@@ -253,13 +253,13 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
       <div className="mt-3 flex gap-2">
         <Link
           to="/battle"
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-border px-3 text-sm font-semibold hover:bg-accent"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-border px-3 text-sm font-semibold transition hover:bg-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           Duell starten
         </Link>
         <Link
           to="/battle-league"
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-border px-3 text-sm font-semibold hover:bg-accent"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-border px-3 text-sm font-semibold transition hover:bg-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           Battle-Liga
         </Link>
