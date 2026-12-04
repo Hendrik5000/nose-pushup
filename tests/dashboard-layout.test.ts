@@ -14,6 +14,7 @@ const STORAGE_KEY = "np-dashboard-layout-v2";
 // Alo 1.265: Dashboard-Standard mit Zentrale-Widgets (News, Spiele, Nexus,
 // Wochen-Volumen) statt nur einem Widget.
 // Alo 1.270: Standard um Kennzahlen (dayStats), Stundenplan und Vorschläge erweitert
+// Alo 1.273: Standard um Aufgaben (tasks) erweitert
 const DEFAULT = [
   { id: "trainingProgress", size: "lg" },
   { id: "briefing", size: "md" },
@@ -24,6 +25,7 @@ const DEFAULT = [
   { id: "dayStats", size: "md" },
   { id: "timetable", size: "md" },
   { id: "suggestions", size: "md" },
+  { id: "tasks", size: "md" },
 ] as const;
 const PREVIOUS_CATALOG_IDS = [
   "readiness",
@@ -50,6 +52,7 @@ const PREVIOUS_CATALOG_IDS = [
   "dayStats",
   "timetable",
   "suggestions",
+  "tasks",
   "aiCoach",
   "challenges",
   "friends",

@@ -18,6 +18,7 @@ import { DashboardGamesCard } from "@/components/DashboardGamesCard";
 import { DashboardNexusCard } from "@/components/DashboardNexusCard";
 import { DashboardSuggestionsCard } from "@/components/DashboardSuggestionsCard";
 import { DashboardTimetableCard } from "@/components/DashboardTimetableCard";
+import { DashboardTasksCard } from "@/components/DashboardTasksCard";
 import { WeeklyVolumeCard } from "@/components/WeeklyVolumeCard";
 import type { WidgetId, WidgetSize } from "@/lib/dashboard-layout";
 import type { ReactNode } from "react";
@@ -32,6 +33,7 @@ export const HOME_DASHBOARD_WIDGET_IDS = [
   "battleStats",
   "timetable",
   "suggestions",
+  "tasks",
 ] as const satisfies readonly WidgetId[];
 
 /** Echte Alo-Bilder (liegen im Repo, werden bewusst ohne Fremdquelle genutzt). */
@@ -87,6 +89,8 @@ export function HomeDashboard({
         return <DashboardTimetableCard userId={userId} />;
       case "suggestions":
         return <DashboardSuggestionsCard userId={userId} />;
+      case "tasks":
+        return <DashboardTasksCard userId={userId} />;
       default:
         return null;
     }

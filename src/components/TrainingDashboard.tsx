@@ -43,6 +43,7 @@ import { DashboardGamesCard } from "@/components/DashboardGamesCard";
 import { DashboardNexusCard } from "@/components/DashboardNexusCard";
 import { DashboardBattleCard } from "@/components/DashboardBattleCard";
 import { DashboardDayStatsCard } from "@/components/DashboardDayStatsCard";
+import { DashboardTasksCard } from "@/components/DashboardTasksCard";
 import { DashboardTimetableCard } from "@/components/DashboardTimetableCard";
 import { DashboardSuggestionsCard } from "@/components/DashboardSuggestionsCard";
 import { DashboardGrid } from "@/components/dashboard/DashboardGrid";
@@ -520,6 +521,8 @@ export function TrainingDashboard({ user }: { user: User }) {
         return userId ? wrap(<DashboardTimetableCard userId={userId} />, size) : null;
       case "suggestions":
         return userId ? wrap(<DashboardSuggestionsCard userId={userId} />, size) : null;
+      case "tasks":
+        return userId ? wrap(<DashboardTasksCard userId={userId} />, size) : null;
       case "aiCoach":
         return wrap(<AiCoachCard />, size);
       case "challenges":
