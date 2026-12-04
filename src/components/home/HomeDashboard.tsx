@@ -1,29 +1,60 @@
 // Alo 1.265: Das Home zeigt jetzt das Dashboard statt nur der App-Kacheln.
-// Die Start-Übersicht nutzt denselben anpassbaren Widget-Grid (dieselbe
-// Layout-Konfiguration wie die Trainings-Übersicht) mit den Widgets, die ohne
-// Trainings-Seiten-Kontext laufen: News & Aktivität, Spiele, Nexus-Vorschau und
-// Wochen-Volumen — alles ausschließlich echte Daten. Der App-Hub bleibt darunter
-// als Navigation erhalten.
+// Alo 1.270: Der Home-Bildschirm IST das Dashboard — mit Bild-Hero (echte
+// Alo-Assets), Datum, Kennzahlen, Stundenplan, Vorschlägen und den
+// Zentrale-Widgets. Die Apps öffnen sich über das „App-Bereiche"-Menü
+// (Kopfzeile) statt über Kacheln auf der Startseite.
 
 import { DashboardGrid } from "@/components/dashboard/DashboardGrid";
+import { DashboardBattleCard } from "@/components/DashboardBattleCard";
+import { DashboardDayStatsCard } from "@/components/DashboardDayStatsCard";
 import { DashboardNewsCard } from "@/components/DashboardNewsCard";
 import { DashboardGamesCard } from "@/components/DashboardGamesCard";
 import { DashboardNexusCard } from "@/components/DashboardNexusCard";
+import { DashboardSuggestionsCard } from "@/components/DashboardSuggestionsCard";
+import { DashboardTimetableCard } from "@/components/DashboardTimetableCard";
 import { WeeklyVolumeCard } from "@/components/WeeklyVolumeCard";
 import type { WidgetId, WidgetSize } from "@/lib/dashboard-layout";
 import type { ReactNode } from "react";
 
-/** Widgets, die das Home-Dashboard ohne Trainings-Kontext ehrlich rendern kann. */
+/** Widgets, die das Home-Dashboard ohne Trainings-Seiten-Kontext ehrlich rendern kann. */
 export const HOME_DASHBOARD_WIDGET_IDS = [
+  "dayStats",
   "news",
   "games",
   "nexus",
   "weeklyVolume",
+  "battleStats",
+  "timetable",
+  "suggestions",
 ] as const satisfies readonly WidgetId[];
+
+/** Echte Alo-Bilder (liegen im Repo, werden bewusst ohne Fremdquelle genutzt). */
+const HERO_IMAGES = [
+  "/home-backgrounds/aurora.svg",
+  "/home-backgrounds/dawn.svg",
+  "/home-backgrounds/forest.svg",
+  "/home-backgrounds/ocean.svg",
+] as const;
+
+function heroImageForToday(): string {
+  const startOfYear = new Date(new Date().getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((Date.now() - startOfYear.getTime()) / 86_400_000);
+  return HERO_IMAGES[dayOfYear % HERO_IMAGES.length];
+}
+
+function dateLabel(): string {
+  return new Date().toLocaleDateString("de-DE", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+  });
+}
 
 export function HomeDashboard({ userId }: { userId: string }) {
   const renderWidget = (id: WidgetId, _size: WidgetSize): ReactNode => {
     switch (id) {
+      case "dayStats":
+        return <DashboardDayStatsCard userId={userId} />;
       case "news":
         return <DashboardNewsCard userId={userId} />;
       case "games":
@@ -32,6 +63,12 @@ export function HomeDashboard({ userId }: { userId: string }) {
         return <DashboardNexusCard userId={userId} />;
       case "weeklyVolume":
         return <WeeklyVolumeCard userId={userId} />;
+      case "battleStats":
+        return <DashboardBattleCard userId={userId} />;
+      case "timetable":
+        return <DashboardTimetableCard userId={userId} />;
+      case "suggestions":
+        return <DashboardSuggestionsCard userId={userId} />;
       default:
         return null;
     }
@@ -39,13 +76,27 @@ export function HomeDashboard({ userId }: { userId: string }) {
 
   return (
     <section aria-labelledby="home-dashboard-heading" className="mt-2">
-      <h2 id="home-dashboard-heading" className="text-lg font-bold">
-        Dein Dashboard
-      </h2>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        Echte Kennzahlen, News und Schnellstarts — anpassbar wie die Trainings-Übersicht (gleiche
-        Anordnung auf beiden Seiten).
-      </p>
+      <div
+        className="relative isolate overflow-hidden rounded-3xl border border-border/40 bg-cover bg-center p-4 sm:p-6"
+        style={{ backgroundImage: `url("${heroImageForToday()}")` }}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[inherit] bg-background/70 backdrop-blur-[2px]"
+        />
+        <div className="relative z-10">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            {dateLabel()}
+          </p>
+          <h2 id="home-dashboard-heading" className="mt-1 text-2xl font-bold tracking-tight">
+            Dein Dashboard
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Echte Kennzahlen, News, Stundenplan und Schnellstarts — Apps öffnest du über das
+            „App-Bereiche“-Menü oben.
+          </p>
+        </div>
+      </div>
       <DashboardGrid
         renderWidget={renderWidget}
         supportedIds={HOME_DASHBOARD_WIDGET_IDS}

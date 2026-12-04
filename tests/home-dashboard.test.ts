@@ -36,14 +36,23 @@ test("DashboardGrid unterstützt begrenzte Widget-Listen ohne Platzhalter-Slots"
   assert.match(grid, /sectionNumber\?: string/);
 });
 
-test("Die Startseite führt mit dem Dashboard; der App-Hub bleibt darunter erhalten", () => {
+test("Alo 1.270: Die Startseite IST das Dashboard; Apps öffnen über das App-Bereiche-Menü", () => {
   const index = read("src/routes/_authenticated/index.tsx");
   assert.match(index, /import \{ HomeDashboard \} from "@\/components\/home\/HomeDashboard"/);
-  // Dashboard oberhalb der App-Kacheln auf der ersten Startseite
-  const dashboardPos = index.indexOf("<HomeDashboard userId={user.id} />");
-  const hubPos = index.indexOf('{renderHomeGroup("launcher", "Apps", currentHomePageTiles)}');
-  assert.ok(dashboardPos > -1, "HomeDashboard fehlt auf der Startseite");
-  assert.ok(hubPos > dashboardPos, "App-Hub muss unter dem Dashboard liegen");
+  // Owner-Entscheidung: Der Home-Bildschirm wird komplett vom Dashboard
+  // ersetzt — die App-Kacheln leben im „App-Bereiche“-Dialog (anderes Menü).
+  assert.match(index, /<HomeDashboard userId=\{user\.id\} \/>/);
+  // Alo 1.270: Die komplette App-Liste lebt im Dialog — die Startseite selbst
+  // rendert ausschließlich das Dashboard (Reihenfolge im JSX egal).
+  assert.match(index, /\{renderHomeGroup\("launcher", "Apps", orderedTiles\)\}/);
+  assert.match(index, /Alle Apps auf einen Blick/);
+  // Die Startseite enthält die Kacheln nicht mehr (kein Pager, kein Swipe)
+  assert.doesNotMatch(index, /alo-launcher-page-dot/);
+  assert.doesNotMatch(index, /homeTouchStartXRef/);
+  assert.doesNotMatch(index, /currentHomePageTiles/);
+  // Das Menü ist der ehrliche App-Einstieg: Dialog + vollständige Liste
+  assert.match(index, /App-Bereiche \u00f6ffnen|App-Bereiche öffnen/);
+  assert.match(index, /open=\{homeMenuOpen\}/);
   const heading = read("src/components/home/HomeDashboard.tsx");
   assert.match(heading, /id="home-dashboard-heading"/);
   assert.match(heading, /Dein Dashboard/);
@@ -55,11 +64,29 @@ test("Die Startseite führt mit dem Dashboard; der App-Hub bleibt darunter erhal
 test("Der Dashboard-Standard enthält jetzt die Zentrale-Widgets", () => {
   const layout = read("src/lib/dashboard-layout.ts");
   const layoutTest = read("tests/dashboard-layout.test.ts");
-  for (const id of ["trainingProgress", "briefing", "news", "games", "nexus", "weeklyVolume"]) {
+  for (const id of [
+    "trainingProgress",
+    "briefing",
+    "news",
+    "games",
+    "nexus",
+    "weeklyVolume",
+    "dayStats",
+    "timetable",
+    "suggestions",
+  ]) {
     assert.match(layout, new RegExp(`\\{ id: "${id}", size: "`));
   }
   // Test-Pin und Code bleiben synchron
-  for (const id of ["news", "games", "nexus", "weeklyVolume"]) {
+  for (const id of [
+    "news",
+    "games",
+    "nexus",
+    "weeklyVolume",
+    "dayStats",
+    "timetable",
+    "suggestions",
+  ]) {
     assert.match(layoutTest, new RegExp(`\\{ id: "${id}", size: "`));
   }
   assert.match(layout, /Das Dashboard ist die Start-Übersicht/);

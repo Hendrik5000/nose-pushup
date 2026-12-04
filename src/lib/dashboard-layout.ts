@@ -25,6 +25,9 @@ export type WidgetId =
   | "games"
   | "nexus"
   | "battleStats"
+  | "dayStats"
+  | "timetable"
+  | "suggestions"
   | "aiCoach"
   | "challenges"
   | "friends"
@@ -115,6 +118,24 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
     description: "Echte Duell-Bilanz, aktive Battles und eigene Reps",
     defaultSize: "md",
   },
+  {
+    id: "dayStats",
+    label: "Dein Tag",
+    description: "Echte Kennzahlen: Reps heute, Serie, Woche",
+    defaultSize: "md",
+  },
+  {
+    id: "timetable",
+    label: "Stundenplan",
+    description: "Termine eintragen und ansehen (lokal gespeichert)",
+    defaultSize: "md",
+  },
+  {
+    id: "suggestions",
+    label: "Vorschläge",
+    description: "Regelbasiert aus deinen echten Kennzahlen",
+    defaultSize: "md",
+  },
   { id: "weeklyReview", label: "Wochen-Review", description: "Rückblick", defaultSize: "md" },
   { id: "aiCoach", label: "KI-Coach", description: "Tipps", defaultSize: "md" },
   { id: "challenges", label: "Challenges", description: "Wettbewerbe", defaultSize: "md" },
@@ -124,8 +145,9 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
 ];
 
 // Alo 1.265: Das Dashboard ist die Start-Übersicht — der Standard enthält
-// jetzt Trainings-Fortschritt, Tagesüberblick und die echten Zentrale-Widgets
-// (News, Spiele, Nexus, Wochen-Volumen) statt nur eines Widgets.
+// Trainings-Fortschritt, Tagesüberblick und die echten Zentrale-Widgets.
+// Alo 1.270: Erweitert um Kennzahlen (dayStats), Stundenplan und Vorschläge —
+// die Startseite soll direkt viele echte Infos zeigen.
 export const DEFAULT_LAYOUT: LayoutItem[] = [
   { id: "trainingProgress", size: "lg" },
   { id: "briefing", size: "md" },
@@ -133,6 +155,9 @@ export const DEFAULT_LAYOUT: LayoutItem[] = [
   { id: "games", size: "md" },
   { id: "nexus", size: "md" },
   { id: "weeklyVolume", size: "md" },
+  { id: "dayStats", size: "md" },
+  { id: "timetable", size: "md" },
+  { id: "suggestions", size: "md" },
 ];
 
 const STORAGE_KEY = "np-dashboard-layout-v2";
