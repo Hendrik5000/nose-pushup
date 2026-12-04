@@ -41,13 +41,14 @@ test("authenticated and public pages receive the shared visual hierarchy", () =>
 
 test("the home screen keeps its app-hub hierarchy and interaction hooks", () => {
   assert.ok(home.includes('data-alo-ui-refresh="home"'));
-  for (const selector of [
-    ".alo-visual-refresh .alo-tablet-home-hub",
-    "[data-home-widget-id]",
-    "[data-home-app-id]",
-    '[aria-label="Dein Tag"]',
-  ]) {
+  // Alo 1.271: Die toten Home-Selektoren ([data-home-widget-id],
+  // [aria-label="Dein Tag"] im Hub) sind aus dem Stylesheet entfernt —
+  // die Startseite ist seit 1.270 das Dashboard.
+  for (const selector of [".alo-visual-refresh .alo-tablet-home-hub", "[data-home-app-id]"]) {
     assert.ok(css.includes(selector), `missing home selector: ${selector}`);
+  }
+  for (const dead of ["[data-home-widget-id]", '[aria-label="Dein Tag"]']) {
+    assert.ok(!css.includes(dead), `dead home selector should be removed: ${dead}`);
   }
 });
 

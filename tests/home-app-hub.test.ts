@@ -156,27 +156,9 @@ test("fullscreen Home stays wide and black with a minimal lower pager", () => {
 
   const page = ruleBlock(".alo-oneui9-fullscreen-home .alo-launcher-page {");
   assert.match(page, /grid-template-rows:\s*minmax\(0,\s*1fr\)\s+auto/);
-  const pager = ruleBlock(
-    "body:has(main.alo-oneui9-fullscreen-home) .alo-launcher-page-indicators {",
-  );
-  assert.match(pager, /min-height:\s*0 !important/);
-  assert.match(pager, /margin:\s*0 !important/);
-  assert.match(pager, /padding:\s*0 !important/);
-  assert.match(pager, /background:\s*transparent !important/);
-  assert.match(pager, /box-shadow:\s*none !important/);
-  assert.match(pager, /align-self:\s*end/);
-  const pageDot = ruleBlock("body:has(main.alo-oneui9-fullscreen-home) .alo-launcher-page-dot {");
-  assert.match(pageDot, /width:\s*44px !important/);
-  assert.match(pageDot, /height:\s*44px !important/);
-  const pageDotMark = ruleBlock(
-    "body:has(main.alo-oneui9-fullscreen-home) .alo-launcher-page-dot::before {",
-  );
-  assert.match(pageDotMark, /width:\s*0\.25rem/);
-  assert.match(pageDotMark, /height:\s*0\.25rem/);
-  const activePageDot = ruleBlock(
-    'body:has(main.alo-oneui9-fullscreen-home) .alo-launcher-page-dot[aria-current="page"]::before {',
-  );
-  assert.match(activePageDot, /width:\s*0\.55rem/);
+  // Alo 1.271: Die Pager-Dot-/Indikator-Regeln sind entfernt (Owner-Entscheidung
+  // 1.270: Home = Dashboard, keine Seiten-Dots mehr) — die Stylesheets pinnt
+  // tests/home-page-dot-hit-target.test.ts als toten-Code-Regression.
 
   const gridStart = styles.indexOf(".alo-oneui9-home .alo-launcher-page .alo-tablet-home-apps");
   const gridEnd = styles.indexOf("@media (prefers-reduced-motion: reduce)", gridStart);
@@ -236,11 +218,6 @@ test("short and zoomed fullscreen Home scrolls instead of clipping widgets and a
   assert.match(scroller, /overflow-y:\s*auto/);
   assert.match(scroller, /overscroll-behavior-y:\s*contain/);
 
-  const widgets = ruleBlock(
-    'body:has(main.alo-oneui9-fullscreen-home) .alo-oneui9-content [aria-label="Widgets"] {',
-  );
-  assert.match(widgets, /max-height:\s*none/);
-  assert.match(widgets, /overflow:\s*visible/);
   assert.match(
     ruleBlock(
       "body:has(main.alo-oneui9-fullscreen-home) .alo-launcher-page .alo-tablet-home-apps {",
@@ -356,7 +333,7 @@ test("app artwork is square and original, and training is no longer a collapsibl
   // DashboardGrid + supportedIds); das Trainings-Dashboard bleibt exklusiv
   // auf der Trainings-Seite (kein GymPartnerPanel auf Home).
   assert.doesNotMatch(home, /<GymPartnerPanel/);
-  assert.match(home, /<HomeDashboard userId=\{user\.id\} \/>/);
+  assert.match(home, /<HomeDashboard\s+userId=\{user\.id\}/);
   const training = readFileSync(resolve(root, "src/components/TrainingDashboard.tsx"), "utf8");
   assert.match(training, /<GymPartnerPanel \/>/);
   assert.match(training, /<DashboardGrid renderWidget=\{renderWidget\} \/>/);

@@ -8,53 +8,22 @@ const home = readFileSync(
   "utf8",
 );
 
-function getRule(selector: RegExp, source = styles) {
-  const match = source.match(selector);
-  assert.ok(match, `missing CSS rule matching ${selector}`);
-  return match[1];
-}
+// Alo 1.271 (Qualitäts-Sweep): Die Pager-Dots wurden mit Alo 1.270 von der
+// Startseite entfernt (Home = Dashboard, Apps im „App-Bereiche"-Menü). Die
+// dazugehörigen CSS-Regeln in vier Stylesheets sind bereinigt — dieser Test
+// pinnt die Entfernung als Regression, damit der tote Code nicht zurückkommt.
 
-test("fullscreen Home page dots keep a 44px by 44px hit target with small visible marks", () => {
-  const buttonRule = getRule(
-    /body:has\(main\.alo-oneui9-fullscreen-home\)\s+\.alo-launcher-page-dot\s*\{([^}]*)\}/,
-  );
-  for (const declaration of [
-    "width: 44px !important",
-    "min-width: 44px !important",
-    "height: 44px !important",
-    "min-height: 44px !important",
-    "flex: 0 0 44px",
-    "background: transparent !important",
-  ]) {
-    assert.ok(buttonRule.includes(declaration), `missing hit-target declaration: ${declaration}`);
+test("Alo 1.271: Die entfernten Home-Pager-Dots hinterlassen keine toten CSS-Regeln", () => {
+  for (const dead of [".alo-launcher-page-dot", ".alo-launcher-page-indicators"]) {
+    assert.ok(!styles.includes(dead), `toter CSS-Selektor sollte entfernt sein: ${dead}`);
   }
-
-  const markRule = getRule(
-    /body:has\(main\.alo-oneui9-fullscreen-home\)\s+\.alo-launcher-page-dot::before\s*\{([^}]*)\}/,
-  );
-  assert.match(markRule, /display:\s*block/);
-  assert.match(markRule, /width:\s*0\.25rem/);
-  assert.match(markRule, /height:\s*0\.25rem/);
-  assert.match(markRule, /background:\s*rgb\(255 255 255\s*\/\s*42%\)/);
-
-  const activeMarkRule = getRule(
-    /body:has\(main\.alo-oneui9-fullscreen-home\)\s+\.alo-launcher-page-dot\[aria-current="page"\]::before\s*\{([^}]*)\}/,
-  );
-  assert.match(activeMarkRule, /width:\s*0\.55rem/);
-  assert.match(activeMarkRule, /height:\s*0\.25rem/);
+  // Die Startseite rendert weiterhin keine Dots (Owner-Entscheidung 1.270)
+  assert.doesNotMatch(home, /alo-launcher-page-dot/);
+  assert.doesNotMatch(home, /aria-current=\{currentHomePage === page \? "page" : undefined\}/);
 });
 
-test("fullscreen Home page dots remain bottom-aligned, responsive, and selectable buttons", () => {
-  const indicatorRule = getRule(
-    /body:has\(main\.alo-oneui9-fullscreen-home\)\s+\.alo-launcher-page-indicators\s*\{([^}]*)\}/,
-  );
-  assert.match(indicatorRule, /align-self:\s*end/);
-  assert.match(indicatorRule, /max-width:\s*100%/);
-  assert.match(indicatorRule, /overflow-x:\s*auto/);
-  // Alo 1.270: Die Pager-Dots sind von der Startseite entfernt (Home = Das
-  // Dashboard). Die CSS-Regeln oben bleiben als Bestands-Pin der Stylesheets;
-  // die Interaktions-Pins sind damit bewusst hinfällig und wurden entfernt.
-  assert.doesNotMatch(home, /aria-current=\{currentHomePage === page \? "page" : undefined\}/);
+test("Alo 1.271: Die entfernten alten Home-Widget-Selektoren bleiben aus den Stylesheets entfernt", () => {
+  assert.ok(!styles.includes("data-home-widget-id"), "toter Selektor data-home-widget-id");
 });
 
 test("fullscreen Home keeps its black edge-to-edge shell and 10px app icon corners", () => {

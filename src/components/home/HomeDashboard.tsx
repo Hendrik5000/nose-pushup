@@ -4,6 +4,8 @@
 // Zentrale-Widgets. Die Apps öffnen sich über das „App-Bereiche"-Menü
 // (Kopfzeile) statt über Kacheln auf der Startseite.
 
+import { LayoutGrid } from "lucide-react";
+
 import { DashboardGrid } from "@/components/dashboard/DashboardGrid";
 import { DashboardBattleCard } from "@/components/DashboardBattleCard";
 import { DashboardDayStatsCard } from "@/components/DashboardDayStatsCard";
@@ -50,7 +52,14 @@ function dateLabel(): string {
   });
 }
 
-export function HomeDashboard({ userId }: { userId: string }) {
+export function HomeDashboard({
+  userId,
+  onOpenApps,
+}: {
+  userId: string;
+  /** Alo 1.271: Direkter App-Einstieg aus dem Hero — öffnet das „App-Bereiche"-Menü. */
+  onOpenApps?: () => void;
+}) {
   const renderWidget = (id: WidgetId, _size: WidgetSize): ReactNode => {
     switch (id) {
       case "dayStats":
@@ -95,6 +104,16 @@ export function HomeDashboard({ userId }: { userId: string }) {
             Echte Kennzahlen, News, Stundenplan und Schnellstarts — Apps öffnest du über das
             „App-Bereiche“-Menü oben.
           </p>
+          {onOpenApps ? (
+            <button
+              type="button"
+              onClick={onOpenApps}
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-border/60 bg-card/80 px-4 text-sm font-semibold text-foreground shadow-sm transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <LayoutGrid aria-hidden="true" className="size-4" />
+              Apps öffnen
+            </button>
+          ) : null}
         </div>
       </div>
       <DashboardGrid
