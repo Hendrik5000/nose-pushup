@@ -41,6 +41,7 @@ import { WeeklyVolumeCard } from "@/components/WeeklyVolumeCard";
 import { DashboardNewsCard } from "@/components/DashboardNewsCard";
 import { DashboardGamesCard } from "@/components/DashboardGamesCard";
 import { DashboardNexusCard } from "@/components/DashboardNexusCard";
+import { DashboardBattleCard } from "@/components/DashboardBattleCard";
 import { DashboardGrid } from "@/components/dashboard/DashboardGrid";
 import type { WidgetId, WidgetSize } from "@/lib/dashboard-layout";
 import { SportSectionLabel } from "@/components/SportPageIntro";
@@ -508,6 +509,8 @@ export function TrainingDashboard({ user }: { user: User }) {
         return wrap(<DashboardGamesCard />, size);
       case "nexus":
         return userId ? wrap(<DashboardNexusCard userId={userId} />, size) : null;
+      case "battleStats":
+        return userId ? wrap(<DashboardBattleCard userId={userId} />, size) : null;
       case "aiCoach":
         return wrap(<AiCoachCard />, size);
       case "challenges":

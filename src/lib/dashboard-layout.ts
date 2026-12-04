@@ -24,6 +24,7 @@ export type WidgetId =
   | "news"
   | "games"
   | "nexus"
+  | "battleStats"
   | "aiCoach"
   | "challenges"
   | "friends"
@@ -106,6 +107,12 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
     id: "nexus",
     label: "Nexus",
     description: "Ungelesene Nachrichten aus deinen Favoriten-Räumen",
+    defaultSize: "md",
+  },
+  {
+    id: "battleStats",
+    label: "Battles",
+    description: "Echte Duell-Bilanz, aktive Battles und eigene Reps",
     defaultSize: "md",
   },
   { id: "weeklyReview", label: "Wochen-Review", description: "Rückblick", defaultSize: "md" },

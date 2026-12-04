@@ -42,6 +42,7 @@ const PREVIOUS_CATALOG_IDS = [
   "news",
   "games",
   "nexus",
+  "battleStats",
   "aiCoach",
   "challenges",
   "friends",
