@@ -11,7 +11,16 @@ import {
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
 const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
 const STORAGE_KEY = "np-dashboard-layout-v2";
-const DEFAULT = [{ id: "trainingProgress", size: "lg" }] as const;
+// Alo 1.265: Dashboard-Standard mit Zentrale-Widgets (News, Spiele, Nexus,
+// Wochen-Volumen) statt nur einem Widget.
+const DEFAULT = [
+  { id: "trainingProgress", size: "lg" },
+  { id: "briefing", size: "md" },
+  { id: "news", size: "md" },
+  { id: "games", size: "md" },
+  { id: "nexus", size: "md" },
+  { id: "weeklyVolume", size: "md" },
+] as const;
 const PREVIOUS_CATALOG_IDS = [
   "readiness",
   "briefing",
@@ -32,6 +41,8 @@ const PREVIOUS_CATALOG_IDS = [
   "weeklyVolume",
   "news",
   "games",
+  "nexus",
+  "battleStats",
   "aiCoach",
   "challenges",
   "friends",

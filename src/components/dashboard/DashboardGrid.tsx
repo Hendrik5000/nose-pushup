@@ -16,9 +16,17 @@ import {
 
 export function DashboardGrid({
   renderWidget,
+  supportedIds,
+  sectionNumber = "04",
+  customizeTitle = "Dein Cockpit",
 }: {
   renderWidget: (id: WidgetId, size: WidgetSize) => ReactNode;
+  /** Optional: nur diese Widgets anbieten/rendern (z. B. Home-Dashboard). */
+  supportedIds?: readonly WidgetId[];
+  sectionNumber?: string;
+  customizeTitle?: string;
 }) {
+  const isSupported = (id: WidgetId) => !supportedIds || supportedIds.includes(id);
   const [loadedLayout, setLayout] = useState<LayoutItem[] | null>(null);
   const layout = loadedLayout ?? [];
   const [editing, setEditing] = useState(false);
@@ -80,7 +88,9 @@ export function DashboardGrid({
     setDragId(null);
   };
 
-  const missing = WIDGET_CATALOG.filter((w) => !layout.some((l) => l.id === w.id));
+  const missing = WIDGET_CATALOG.filter(
+    (w) => isSupported(w.id) && !layout.some((l) => l.id === w.id),
+  );
 
   if (loadedLayout === null) {
     return (
@@ -93,7 +103,7 @@ export function DashboardGrid({
   return (
     <div className="mt-3">
       <div className="dashboard-customize-bar mb-3 flex flex-wrap items-center gap-2">
-        <SportSectionLabel number="04">Dein Cockpit</SportSectionLabel>
+        <SportSectionLabel number={sectionNumber}>{customizeTitle}</SportSectionLabel>
         <button
           type="button"
           aria-pressed={editing}
@@ -170,6 +180,9 @@ export function DashboardGrid({
 
       <div className="dashboard-widget-grid grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {layout.map((item) => {
+          // Nicht unterstützte Slots (z. B. Trainings-Widgets auf dem Home-Dashboard)
+          // werden gar nicht erst gerendert — kein „noch nicht verfügbar“-Platzhalter.
+          if (!isSupported(item.id)) return null;
           const body = renderWidget(item.id, item.size);
           // Hide empty slots (e.g. challenges before login id is ready) unless editing
           if (body == null && !editing) return null;

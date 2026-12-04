@@ -695,3 +695,56 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Ehrlichkeit:** News sind echte Postfach-Ereignisse (inkl. der von Admins publizierten Feature-Release-Digeste) — keine erfundenen Schlagzeilen, keine Platzhalter-Spiele; die Karte listet nur registrierte PrivateGameIds.
 - **Tests:** neu `tests/dashboard-news-games.test.ts` (4 Tests: echte Postfach-Quelle + Parser/Filter + Zustände + Postfach-Klickweg, Spiele-Karte + echte Route + Nebenziele, Katalog-Spiele gegen zod-Enum verifiziert, Katalog/Dashboard/Verdrahtung).
 - **Verifikation:** 1372/1372 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
+
+## Alo 1.264 — Dashboard: Nexus-Vorschau (ungelesene Nachrichten aus Favoriten-Räumen)
+
+- **Anlass:** Weiterer Ausbau der Dashboard-Zentrale (PC-Dashboard): Kommunikations-At a Glance mit echten Daten.
+- **Neu: `src/components/DashboardNexusCard.tsx`** — Widget „Nexus“: nutzt exakt dieselbe echte Logikkette wie der Alo-Arbeitsbereich (loadChatPrefs → Favoriten-Räume → loadMessages → aggregateUnread). Zeigt bis zu 4 Favoriten-Räume mit Unread-Badge („X neu“), Gesamtzähler im Kopf und Vorschau aus der tatsächlich letzten Nachricht (gekürzt auf 90 Zeichen, Whitespace normalisiert). Ehrliche Zustände: Laden / „Nexus derzeit nicht erreichbar“ / „Noch keine Favoriten-Räume“ (mit Anleitung) / „Keine ungelesenen Nachrichten“. Klickweg: „Nexus öffnen“ → /chat. Ehrliche Zähl-Grenze dokumentiert (letzte bis zu 200 Nachrichten pro Raum, wie im Arbeitsbereich).
+- **Ehrlichkeit:** available-Check bleibt hart (Fehler statt stiller Fake); Vorschau kommt ausschließlich aus echten Nachrichten; keine erfundenen Räume oder Badges.
+- **`src/lib/dashboard-layout.ts`** — WidgetId `nexus` + Katalog-Eintrag; Bestandstest-Pin `PREVIOUS_CATALOG_IDS` ehrlich erweitert.
+- **`src/components/TrainingDashboard.tsx`** — `case "nexus"` verdrahtet.
+- **Tests:** neu `tests/dashboard-nexus.test.ts` (3 Tests: Logikkette identisch zum Arbeitsbereich inkl. hartem available-Check, ehrliche Zustände + Zähl-Grenze + Chat-Klickweg, Katalog/Dashboard/Verdrahtung).
+- **Verifikation:** 1375/1375 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
+
+## Alo 1.265 — Home = Dashboard (Startseite zeigt das Cockpit, App-Hub bleibt darunter)
+
+- **Anlass:** Owner-Wunsch: „Es soll anstatt den Home Bildschirm ein Dashboard sein.“
+- **Neu: `src/components/home/HomeDashboard.tsx`** — Die Startseite (/) führt jetzt mit dem anpassbaren Dashboard: News & Aktivität, Spiele, Nexus-Vorschau, Wochen-Volumen (alles echte Daten, ohne Trainings-Seiten-Kontext lauffähig). **Dieselbe Layout-Konfiguration wie die Trainings-Übersicht** (ein Anpassungsstand, eine Wahrheit); der App-Hub bleibt darunter als Navigation erhalten (Bestands-Pins des Hubs unangetastet).
+- **`DashboardGrid`** — neuer optionaler Prop `supportedIds` (bietet/rendern nur erlaubte Widgets; nicht unterstützte Slots werden gar nicht erst gerendert statt „noch nicht verfügbar“-Platzhalter zu zeigen) + `sectionNumber`/`customizeTitle` (Home: „01 · Dein Dashboard“, Trainings-Seite unverändert „04 · Dein Cockpit“).
+- **`dashboard-layout.ts`** — DEFAULT_LAYOUT erweitert: Trainingsfortschritt (lg), Tagesüberblick, News, Spiele, Nexus, Wochen-Volumen — das Dashboard ist ab jetzt die Standard-Start-Übersicht statt nur eines Widgets. Bestandstest-Pin (DEFAULT) synchron erweitert.
+- **Ehrliche Pin-Anpassung:** `home-app-hub.test.ts` verbot `<DashboardGrid` auf Home (frühere Design-Entscheidung „Home = reine App-Kacheln“). Der Owner hat diese Entscheidung jetzt ausdrücklich geändert → Pin aufgeschlüsselt: GymPartnerPanel bleibt auf Home verboten, neu wird das Vorhandensein von `<HomeDashboard userId={user.id} />` gefordert, und der App-Hub-Pin-Test bleibt grün.
+- **Tests:** neu `tests/home-dashboard.test.ts` (4 Tests: genau die 4 eigenständigen Widgets mit echten Daten, DashboardGrid-Grenzen ohne Platzhalter-Slots, Dashboard-Position vor dem App-Hub + geteilte Layout-Konfiguration, DEFAULT-Synchronität Code/Pin).
+- **Verifikation:** 1379/1379 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
+
+
+## Alo 1.266 — Dashboard: Battle-Statistik-Widget (echte Duell-Daten)
+
+- **Anlass:** „Weiter" — Fortsetzung des Dashboard-Zentrums-Ausbaus (PC-Dashboard): Training/Duell-Sektion mit echten Battle-Daten.
+- **Domain-Recherche:** Battle-Lifecycle kartiert aus `src/lib/battle.functions.ts` (Status waiting/active/finished, `winner_id`, `is_bot`, Modus-Familie timed/first_to/sprint/endurance) und den bestehenden Seiten `battle.index.tsx` (Bilanz aus `profiles`, Verlauf aus `battles` mit `.or(host_id/guest_id)`) sowie `battle-league.tsx` (Gegnernamen aus `public_profiles`, Filter `!is_bot`). Die Widget-Queries übernehmen exakt diese Muster statt neue zu erfinden.
+- **Neu: `src/components/DashboardBattleCard.tsx`** — Widget „Battles": Duell-Bilanz (S/N/Punkte) aus `profiles` (battle_wins/battle_losses/battle_rating, ehrlich „—" wenn nicht vorhanden), aktive + beendete Battles aus `battles` (`.or(host_id.eq.<id>,guest_id.eq.<id>)`, `.in("status",["active","finished"])`, letzte bis zu 12), eigene Reps als Summe aus `battle_reps` (user-scoped, letzte bis zu 200 Rep-Meldungen — Grenze wird im Widget benannt, bei Abschneidung ehrlich gekennzeichnet), letzte 3 beendete Battles mit Ergebnis (Sieg/Niederlage/Unentschieden ausschließlich über echte `winner_id`-Auswertung, kein erfundener Verlauf) und Gegnernamen aus `public_profiles` (Bot-Battles werden als „Bot-Gegner" benannt, fehlende Namen als „Unbekannt" — nichts erfunden). Ehrliche Zustände: Laden / „Battles derzeit nicht erreichbar" / „Noch keine Battles". Klickwege: „Duell starten" → /battle, „Battle-Liga" → /battle-league.
+- **`src/lib/dashboard-layout.ts`** — WidgetId `battleStats` + Katalog-Eintrag („Battles", md). **Bewusste Grenze:** NICHT in `DEFAULT_LAYOUT` und NICHT in `HOME_DASHBOARD_WIDGET_IDS` (Owner-Entscheidung Alo 1.265: Home zeigt die 4 Zentrale-Widgets) — Widget ist eigenständig ladbar und lässt sich auf Wunsch später auf Home freischalten.
+- **`src/components/TrainingDashboard.tsx`** — `case "battleStats"` verdrahtet.
+- **Tests:** neu `tests/dashboard-battle.test.ts` (4 Tests: echte user-scoped Quellen + winner_id/is_bot-Ehrlichkeit, ehrliche Zustände + Zähl-Grenzen, Verdrahtung Union/Katalog/Case/Klickwege, bewusste Grenzen inkl. PREVIOUS_CATALOG_IDS-Pin-Erweiterung und battleStats-frei auf Home).
+- **Verifikation:** 1383/1383 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
+
+
+## Alo 1.267 — Design-Politur der Dashboard-Zentrale (HIG-Interaktions-Rituale + Kartenfamilie)
+
+- **Anlass:** „Weiter und verbessere das Design" — Audit der 5 Dashboard-Widgets ergab eine echte Lücke: Die neuen Widgets boten weder die app-weite Druck-Rückmeldung (active:scale) noch das sichtbare Tastatur-Fokus-Ritual (focus-visible:ring), die der Rest der App (AiCoachCard, GymVisitCalendar, SmartRestTimer …) etabliert hat.
+- **Einheitliche Kartenfamilie:** Alle 5 Widgets teilen denselben Kartenmantel (rounded-3xl, border-border, bg-card/60 p-4, Glas-Look, Light + Dark über Tokens) und denselben Widget-Kopf-Rhythmus (Icon + Titel inline-flex, Metadaten tabular rechts). Neu: `WeeklyVolumeCard` hat jetzt wie die anderen vier ein Icon im Kopf (BarChart3) + tabular-nums-Meta — vorher der einzige Kopf ohne Icon.
+- **HIG-Interaktions-Rituale (existierende Repo-Tokens, keine neuen Patterns):** Alle klickbaren Elemente in News, Games, Nexus und Battles erhalten `transition`, `active:scale-[0.98]` (Touch-Rückmeldung) und `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring` (Tastatur-Fokus). Touch-Ziele (min-h-11) bleiben.
+- **Bewusste Grenze:** WeeklyVolumeCard bleibt rein lesend (SVG-Chart mit role="img", kein klickbares Element) — bewusst OHNE Druck-Ritual, weil das eine unehrliche Klick-Affordanz wäre; Test dokumentiert diese Ausnahme.
+- **Keine Funktions-, Daten- oder Routingänderungen:** Datenquellen, ehrliche Zustände, Klickwege und Texte unangetastet (Bestandstests der 5 Widgets bleiben unverändert grün).
+- **Tests:** neu `tests/dashboard-design.test.ts` (3 Tests: gemeinsamer Kartenmantel + Kopf-Rhythmus inkl. BarChart3, HIG-Rituale auf allen klickbaren Elementen mit ehrlicher WeeklyVolume-Ausnahme, Design-Politur ändert keine Datenquellen/Klickwege).
+- **Verifikation:** 1386/1386 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
+
+
+## Alo 1.268 — Fernbedienung Phase 2: „Auf Gerät öffnen“ in den Dashboard-Widgets
+
+- **Anlass:** Phase-2-Kandidat der Alo-Fernbedienung (1.260): Zentrale Widgets bekommen einen Weg, einen Bereich direkt auf einem anderen Gerät zu öffnen — der Start des PC-Dashboards als echtes Steuerungszentrum.
+- **Neu: `src/components/alo/RemoteOpenButton.tsx`** — wiederverwendbarer Kompakt-Button (MonitorSmartphone-Icon im Widget-Kopf). Ehrliche Render-Logik: Der Button erscheint NUR, wenn `listRemoteDevices()` echte registrierte Geräte liefert und die Tabelle `device_commands` verfügbar ist — sonst rendert er nichts (keine tote Klick-Affordanz, kein geratener State). Senden über die bestehende Server-Fn `sendRemoteCommand` an das zuletzt aktive Gerät; ehrliche Toast-Rückmeldung mit Gerätename und echter Push-Info; bei fehlender Tabelle benannter Fehler mit Zeiger auf docs/alo-fernbedienung.md. aria-label + aria-busy + app-weite HIG-Rituale (active:scale, focus-visible:ring).
+- **Allowlist erweitert:** `ALO_REMOTE_ROUTES` um `/battle` („Battle“) und `/games` („Spiele“) — nötig, weil der Server-Validator nur Allowlist-Routen akzeptiert. Die 20 kuratierten Routen sind alle echte Alo-Bereiche.
+- **Verdrahtung:** RemoteOpenButton in den Widget-Köpfen von News (/postfach), Nexus (/chat), Battles (/battle) und Spielen (/games). Wochen-Volumen bleibt bewusst rein lesend (keine Fernsteuerungs-Affordanz auf einem Lese-Widget).
+- **Ehrlicher Rahmen unverändert:** Kein Bildschirm-Fernsteuern — das Zielgerät öffnet den Bereich, sobald Alo dort im Vordergrund läuft (Empfang via AloWorkspace). Owner-Schritt weiterhin offen: SQL aus docs/alo-fernbedienung.md ausführen, dann werden die Buttons sichtbar.
+- **Tests:** neu `tests/remote-open.test.ts` (3 Tests: echte Server-Fns + ehrliche Render-Logik + Toast/aria, Allowlist-Erweiterung /battle + /games, Verdrahtung in 4 Widgets mit bewusst fernbedienungsfreiem Wochen-Volumen).
+- **Verifikation:** 1389/1389 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.

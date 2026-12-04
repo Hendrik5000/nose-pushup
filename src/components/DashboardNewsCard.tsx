@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { RemoteOpenButton } from "@/components/alo/RemoteOpenButton";
 import { Newspaper } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -76,9 +77,12 @@ export function DashboardNewsCard({ userId }: { userId: string }) {
           <Newspaper aria-hidden="true" className="size-4" />
           News &amp; Aktivität
         </h2>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {unread > 0 ? `${unread} neu` : "alles gelesen"}
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <RemoteOpenButton route="/postfach" />
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {unread > 0 ? `${unread} neu` : "alles gelesen"}
+          </span>
+        </div>
       </div>
 
       {state === "loading" && (
@@ -127,7 +131,7 @@ export function DashboardNewsCard({ userId }: { userId: string }) {
 
       <Link
         to="/postfach"
-        className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold hover:bg-accent"
+        className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold transition hover:bg-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         Postfach öffnen
       </Link>

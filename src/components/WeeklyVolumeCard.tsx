@@ -4,6 +4,7 @@
 // Wochen: Wochen ohne Einträge bleiben ehrlich bei 0.
 
 import { useEffect, useState } from "react";
+import { BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   getWeeklyVolumeBuckets,
@@ -72,8 +73,13 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
       aria-label="Wochen-Volumen der letzten acht Wochen"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold">Wochen-Volumen</h2>
-        <span className="text-xs text-muted-foreground">Letzte {WEEKS_SHOWN} Wochen</span>
+        <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
+          <BarChart3 aria-hidden="true" className="size-4" />
+          Wochen-Volumen
+        </h2>
+        <span className="text-xs tabular-nums text-muted-foreground">
+          Letzte {WEEKS_SHOWN} Wochen
+        </span>
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Liegestütz-Wiederholungen aus gespeicherten Einträgen; die laufende Woche ist noch
