@@ -13,6 +13,7 @@ const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localS
 const STORAGE_KEY = "np-dashboard-layout-v2";
 // Alo 1.265: Dashboard-Standard mit Zentrale-Widgets (News, Spiele, Nexus,
 // Wochen-Volumen) statt nur einem Widget.
+// Alo 1.270: Standard um Kennzahlen (dayStats), Stundenplan und Vorschläge erweitert
 const DEFAULT = [
   { id: "trainingProgress", size: "lg" },
   { id: "briefing", size: "md" },
@@ -20,6 +21,9 @@ const DEFAULT = [
   { id: "games", size: "md" },
   { id: "nexus", size: "md" },
   { id: "weeklyVolume", size: "md" },
+  { id: "dayStats", size: "md" },
+  { id: "timetable", size: "md" },
+  { id: "suggestions", size: "md" },
 ] as const;
 const PREVIOUS_CATALOG_IDS = [
   "readiness",
@@ -43,6 +47,9 @@ const PREVIOUS_CATALOG_IDS = [
   "games",
   "nexus",
   "battleStats",
+  "dayStats",
+  "timetable",
+  "suggestions",
   "aiCoach",
   "challenges",
   "friends",

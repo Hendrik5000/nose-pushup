@@ -1,0 +1,245 @@
+// Alo 1.270: Stundenplan-Widget — eintragen, ansehen, entfernen.
+// Ehrlich: lokal auf diesem Gerät gespeichert (user-scoped), keine Cloud-
+// Synchronisation und keine erfundenen Fächer.
+
+import { useEffect, useMemo, useState } from "react";
+import { CalendarDays, Plus, Trash2 } from "lucide-react";
+import {
+  addTimetableEntry,
+  describeTimetableEntry,
+  loadTimetable,
+  removeTimetableEntry,
+  saveTimetable,
+  TIMETABLE_DAYS,
+  type TimetableEntry,
+} from "@/lib/timetable";
+
+const INPUT_CLASS =
+  "min-h-11 rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+function todayIndex(): number {
+  // getDay(): 0 = Sonntag … 6 = Samstag → 0 = Montag
+  return (new Date().getDay() + 6) % 7;
+}
+
+export function DashboardTimetableCard({ userId }: { userId: string }) {
+  const [entries, setEntries] = useState<TimetableEntry[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [day, setDay] = useState(0);
+  const [start, setStart] = useState("08:00");
+  const [end, setEnd] = useState("09:00");
+  const [title, setTitle] = useState("");
+  const [room, setRoom] = useState("");
+
+  useEffect(() => {
+    setEntries(loadTimetable(window.localStorage, userId));
+    setDay(todayIndex());
+    setLoaded(true);
+  }, [userId]);
+
+  const today = useMemo(() => todayIndex(), []);
+  const todays = entries.filter((entry) => entry.day === today);
+  const others = entries.filter((entry) => entry.day !== today);
+
+  const persist = (next: TimetableEntry[]) => {
+    try {
+      setEntries(saveTimetable(window.localStorage, userId, next));
+      setError(null);
+    } catch {
+      setError("Stundenplan konnte nicht lokal gespeichert werden.");
+    }
+  };
+
+  const submit = () => {
+    const { entries: next, entry } = addTimetableEntry(entries, { day, end, room, start, title });
+    if (!entry) {
+      setFormError("Bitte Titel, gültige Zeiten (Ende nach Start) und einen Wochentag angeben.");
+      return;
+    }
+    setFormError(null);
+    setTitle("");
+    setRoom("");
+    persist(next);
+  };
+
+  return (
+    <section
+      className="rounded-3xl border border-border bg-card/60 p-4"
+      aria-label="Stundenplan — deine eingetragenen Termine"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
+          <CalendarDays aria-hidden="true" className="size-4" />
+          Stundenplan
+        </h2>
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {entries.length} {entries.length === 1 ? "Eintrag" : "Einträge"}
+        </span>
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+
+      {!loaded && (
+        <p role="status" className="mt-3 text-sm text-muted-foreground">
+          Lade Stundenplan…
+        </p>
+      )}
+
+      {loaded && entries.length === 0 && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Noch nichts eingetragen. Trage unten deinen ersten Termin ein — er erscheint dann
+          wöchentlich an diesem Tag.
+        </p>
+      )}
+
+      {loaded && entries.length > 0 && (
+        <div className="mt-3 flex flex-col gap-2">
+          {todays.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Heute · {TIMETABLE_DAYS[today]}
+              </p>
+              <ul className="mt-1 flex flex-col gap-2">
+                {todays.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="rounded-xl border border-primary/30 bg-primary/5 p-3"
+                  >
+                    <TimetableRow
+                      entry={entry}
+                      onRemove={() => persist(removeTimetableEntry(entries, entry.id))}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {others.length > 0 && (
+            <ul className="flex flex-col gap-2">
+              {others.map((entry) => (
+                <li
+                  key={entry.id}
+                  className="rounded-xl border border-border/70 bg-background/40 p-3"
+                >
+                  <TimetableRow
+                    entry={entry}
+                    onRemove={() => persist(removeTimetableEntry(entries, entry.id))}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <div className="mt-4 rounded-xl border border-border/70 bg-background/40 p-3">
+        <p className="text-xs font-semibold">Termin eintragen</p>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <label className="col-span-2 flex flex-col gap-1 text-xs text-muted-foreground">
+            Titel
+            <input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              maxLength={60}
+              className={INPUT_CLASS}
+              placeholder="z. B. Mathe, Training, Meeting"
+              aria-label="Titel des Termins"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            Tag
+            <select
+              value={day}
+              onChange={(event) => setDay(Number(event.target.value))}
+              className={INPUT_CLASS}
+              aria-label="Wochentag"
+            >
+              {TIMETABLE_DAYS.map((label, index) => (
+                <option key={label} value={index}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            Raum / Ort (optional)
+            <input
+              value={room}
+              onChange={(event) => setRoom(event.target.value)}
+              maxLength={30}
+              className={INPUT_CLASS}
+              placeholder="z. B. Raum 204"
+              aria-label="Raum oder Ort"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            Von
+            <input
+              type="time"
+              value={start}
+              onChange={(event) => setStart(event.target.value)}
+              className={INPUT_CLASS}
+              aria-label="Startzeit"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            Bis
+            <input
+              type="time"
+              value={end}
+              onChange={(event) => setEnd(event.target.value)}
+              className={INPUT_CLASS}
+              aria-label="Endzeit"
+            />
+          </label>
+        </div>
+        {formError && (
+          <p role="alert" className="mt-2 text-xs text-destructive">
+            {formError}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={submit}
+          className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold transition hover:bg-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <Plus aria-hidden="true" className="size-4" />
+          Eintragen
+        </button>
+      </div>
+
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        Lokal auf diesem Gerät gespeichert — keine Cloud-Synchronisation.
+      </p>
+    </section>
+  );
+}
+
+function TimetableRow({ entry, onRemove }: { entry: TimetableEntry; onRemove: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="min-w-0 text-sm">
+        <span className="block truncate font-semibold">{entry.title}</span>
+        <span className="block text-xs tabular-nums text-muted-foreground">
+          {TIMETABLE_DAYS[entry.day]} · {entry.start}–{entry.end}
+          {entry.room ? ` · ${entry.room}` : ""}
+        </span>
+        <span className="sr-only">{describeTimetableEntry(entry)}</span>
+      </span>
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`${entry.title} aus dem Stundenplan entfernen`}
+        className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        <Trash2 aria-hidden="true" className="size-4" />
+      </button>
+    </div>
+  );
+}

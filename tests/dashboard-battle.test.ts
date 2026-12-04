@@ -64,17 +64,18 @@ test("Verdrahtung: WidgetId battleStats im Katalog, Union und TrainingDashboard"
   assert.match(card, /to="\/battle-league"/);
 });
 
-test("Bewusste Grenzen: Battle-Statistik im Standard-Dashboard, nicht auf Home — Pin erweitert", () => {
+test("Bewusste Grenzen: Battle-Statistik auf Home (seit 1.270) und im Katalog, aber nicht im Dashboard-Standard", () => {
   const layout = read("src/lib/dashboard-layout.ts");
   const layoutTest = read("tests/dashboard-layout.test.ts");
   const home = read("src/components/home/HomeDashboard.tsx");
   // battleStats gehört zum anpassbaren Dashboard-Katalog …
   assert.match(layoutTest, /"battleStats",/);
-  // … ist aber bewusst NICHT Teil der Home-Standard-Auswahl (Owner-Entscheidung
-  // Alo 1.265: Home zeigt die 4 Zentrale-Widgets; battleStats ist eigenständig
-  // ladbar und bleibt zunächst Training-Dashboard).
-  assert.doesNotMatch(home, /battleStats/);
-  // DEFAULT_LAYOUT bleibt bei den 6 verabschiedeten Einträgen
+  // … und ist seit Alo 1.270 Teil der Home-Auswahl: Die Startseite IST das
+  // Dashboard (Owner-Entscheidung 1.270), also zeigt sie die Battle-Statistik
+  // als eines der 8 Home-Widgets. DEFAULT_LAYOUT bleibt ohne battleStats.
+  assert.match(home, /battleStats/);
+  // DEFAULT_LAYOUT (seit 1.270: 9 Einträge) bleibt ohne battleStats —
+  // die Battle-Statistik ist Home-Widget, aber kein Standard-Dashboard-Eintrag.
   const defaults = layout.match(/export const DEFAULT_LAYOUT: LayoutItem\[\] = \[([\s\S]*?)\];/);
   assert.ok(defaults, "DEFAULT_LAYOUT vorhanden");
   assert.doesNotMatch(defaults![1], /battleStats/);

@@ -1,0 +1,124 @@
+// Alo 1.270: Stundenplan — reine Logik für das Dashboard-Widget.
+//
+// Ehrlicher Rahmen: Der Stundenplan wird lokal auf dem Gerät gespeichert
+// (localStorage, user- und backend-scoped). Es gibt keine Cloud-Synchronisation
+// und keine erfundenen Fächer — nur was die Besitzerin/der Besitzer selbst
+// einträgt. Ein späterer Cloud-Export kann auf dieser Struktur aufbauen.
+
+import { scopedStorageKey } from "@/integrations/supabase/backendScope";
+
+export const TIMETABLE_STORAGE_PREFIX = "np-timetable";
+
+/** 0 = Montag … 6 = Sonntag (wie getDay-Shift in der UI). */
+export const TIMETABLE_DAYS = [
+  "Montag",
+  "Dienstag",
+  "Mittwoch",
+  "Donnerstag",
+  "Freitag",
+  "Samstag",
+  "Sonntag",
+] as const;
+
+export type TimetableEntry = Readonly<{
+  id: string;
+  day: number;
+  start: string;
+  end: string;
+  title: string;
+  room: string;
+}>;
+
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const TITLE_MAX = 60;
+const ROOM_MAX = 30;
+const ENTRIES_MAX = 60;
+
+export function timetableStorageKey(userId: string): string {
+  return scopedStorageKey(TIMETABLE_STORAGE_PREFIX, userId);
+}
+
+function cleanText(value: unknown, max: number): string {
+  return String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+/** Ehrliche Normalisierung: ungültige Einträge werden benannt und verworfen. */
+export function normalizeTimetableEntry(input: unknown): TimetableEntry | null {
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const title = cleanText(raw.title, TITLE_MAX);
+  const start = cleanText(raw.start, 5);
+  const end = cleanText(raw.end, 5);
+  const day = Number(raw.day);
+  if (!title) return null;
+  if (!Number.isInteger(day) || day < 0 || day > 6) return null;
+  if (!TIME_PATTERN.test(start) || !TIME_PATTERN.test(end)) return null;
+  if (end <= start) return null;
+  const entry: TimetableEntry = {
+    id:
+      typeof raw.id === "string" && /^[A-Za-z0-9-]{4,64}$/.test(raw.id)
+        ? raw.id
+        : `t-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    day,
+    start,
+    end,
+    title,
+    room: cleanText(raw.room, ROOM_MAX),
+  };
+  return entry;
+}
+
+export function parseTimetableEntries(raw: unknown): TimetableEntry[] {
+  const list = Array.isArray(raw) ? raw : [];
+  const byId = new Map<string, TimetableEntry>();
+  for (const item of list) {
+    const entry = normalizeTimetableEntry(item);
+    if (entry && !byId.has(entry.id)) byId.set(entry.id, entry);
+  }
+  return [...byId.values()]
+    .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start))
+    .slice(0, ENTRIES_MAX);
+}
+
+export function loadTimetable(storage: Pick<Storage, "getItem">, userId: string): TimetableEntry[] {
+  let raw: unknown = null;
+  try {
+    raw = JSON.parse(storage.getItem(timetableStorageKey(userId)) ?? "null");
+  } catch {
+    return [];
+  }
+  return parseTimetableEntries(raw);
+}
+
+export function saveTimetable(
+  storage: Pick<Storage, "getItem" | "setItem">,
+  userId: string,
+  entries: TimetableEntry[],
+): TimetableEntry[] {
+  const clean = parseTimetableEntries(entries);
+  storage.setItem(timetableStorageKey(userId), JSON.stringify(clean));
+  return clean;
+}
+
+/** Neuer Eintrag mit erzeugter ID; schlägt ehrlich fehl, wenn Limit erreicht. */
+export function addTimetableEntry(
+  entries: TimetableEntry[],
+  input: Omit<TimetableEntry, "id"> & { id?: string },
+): { entries: TimetableEntry[]; entry: TimetableEntry | null } {
+  if (entries.length >= ENTRIES_MAX) return { entries, entry: null };
+  const entry = normalizeTimetableEntry({ ...input, id: input.id ?? undefined });
+  if (!entry) return { entries, entry: null };
+  return { entries: parseTimetableEntries([...entries, entry]), entry };
+}
+
+export function removeTimetableEntry(entries: TimetableEntry[], id: string): TimetableEntry[] {
+  return entries.filter((entry) => entry.id !== id);
+}
+
+/** Gettierter Zeittext für Screenreader und Titelzeile. */
+export function describeTimetableEntry(entry: TimetableEntry): string {
+  const room = entry.room ? ` · ${entry.room}` : "";
+  return `${TIMETABLE_DAYS[entry.day]} ${entry.start}–${entry.end} · ${entry.title}${room}`;
+}

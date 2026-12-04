@@ -72,7 +72,9 @@ test("the launcher keeps the flat drag grid for edit mode and paged app pages ot
   const route = readFileSync(resolve(root, "src/routes/_authenticated/index.tsx"), "utf8");
   assert.match(route, /\{isEditingHub \? \(/);
   assert.match(route, /onPointerMoveCapture=\{moveHomeTileDrag\}/);
-  assert.match(route, /renderHomeGroup\("launcher", "Apps", currentHomePageTiles\)/);
+  // Alo 1.270: Die Kachel-Liste lebt im „App-Bereiche“-Menü (Dialog) statt
+  // auf der Startseite — dieselbe renderHomeGroup-Pipeline, alle Kacheln.
+  assert.match(route, /renderHomeGroup\("launcher", "Apps", orderedTiles\)/);
 });
 
 test("the app action menu can add and remove favorites", () => {

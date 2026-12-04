@@ -68,9 +68,10 @@ test("the home screen omits the daily overview and keeps the paginated launcher 
   );
   assert.ok(home.includes('from "@/lib/home-recent-apps"'));
   assert.ok(!home.includes('<AloErrorBoundary section="Dein Tag">'));
-  assert.ok(home.includes('renderHomeGroup("launcher", "Apps", currentHomePageTiles)'));
+  // Alo 1.270: Kacheln im App-Bereiche-Menü, Startseite = Dashboard ohne Dots
+  assert.ok(home.includes('renderHomeGroup("launcher", "Apps", orderedTiles)'));
   assert.ok(home.includes("rememberAppOpen(tile.id)"));
-  assert.match(home, /alo-launcher-page-dot/);
+  assert.doesNotMatch(home, /alo-launcher-page-dot/);
   const lib = readFileSync(new URL("../src/lib/home-recent-apps.ts", import.meta.url), "utf8");
   assert.match(lib, /alo-home-recent-apps-v1/);
   assert.match(lib, /MAX_AGE_MS/);

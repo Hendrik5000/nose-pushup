@@ -370,9 +370,7 @@ function HomeAppHub({
   const postfach = usePostfach();
   const [aiStatus, setAiStatus] = useState<HomeAiStatus | null>(null);
   const [isEditingHub, setIsEditingHub] = useState(false);
-  const [activeHomePage, setActiveHomePage] = useState(0);
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
-  const homeTouchStartXRef = useRef<number | null>(null);
   const isEditingHubRef = useRef(isEditingHub);
   const [renamingAppId, setRenamingAppId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
@@ -591,13 +589,6 @@ function HomeAppHub({
     });
     return { orderedTiles: ordered, visibleAppIds: ids };
   }, [canSeeAdmin, installState, pluginState, settings]);
-  const homePageSize = 12;
-  const homePageCount = Math.max(1, Math.ceil(orderedTiles.length / homePageSize));
-  const currentHomePage = Math.min(activeHomePage, homePageCount - 1);
-  const currentHomePageTiles = useMemo(
-    () => orderedTiles.slice(currentHomePage * homePageSize, (currentHomePage + 1) * homePageSize),
-    [orderedTiles, currentHomePage],
-  );
   const renamingTile = orderedTiles.find((tile) => tile.id === renamingAppId) ?? null;
   const activeActionTile = orderedTiles.find((tile) => tile.id === activeAppMenuId) ?? null;
   const activeActionTitle = activeActionTile
@@ -1399,7 +1390,7 @@ function HomeAppHub({
                 <div>
                   <DialogTitle className="text-lg font-semibold">App-Bereiche</DialogTitle>
                   <DialogDescription className="mt-1 text-sm text-muted-foreground">
-                    Wähle eine Kategorie auf deiner Startseite.
+                    Alle Apps auf einen Blick — tippe eine App an, um sie zu öffnen.
                   </DialogDescription>
                 </div>
                 <button
@@ -1411,50 +1402,9 @@ function HomeAppHub({
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </header>
-              <nav
-                className="alo-home-category-list flex-1 overflow-y-auto p-4"
-                aria-label="App-Kategorien"
-              >
-                <button
-                  type="button"
-                  className="alo-home-category-link"
-                  aria-current={currentHomePage === 0 ? "page" : undefined}
-                  onClick={() => {
-                    setActiveHomePage(0);
-                    setHomeMenuOpen(false);
-                  }}
-                >
-                  <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-                  <span>Alle Apps</span>
-                </button>
-                {HOME_APP_GROUPS.map((group) => {
-                  const groupTiles = orderedTiles.filter(
-                    (tile) => homeTileGroupId(tile) === group.id,
-                  );
-                  if (groupTiles.length === 0) return null;
-                  const firstIndex = orderedTiles.findIndex(
-                    (tile) => homeTileGroupId(tile) === group.id,
-                  );
-                  const page = Math.floor(firstIndex / homePageSize);
-                  return (
-                    <button
-                      key={group.id}
-                      type="button"
-                      className="alo-home-category-link"
-                      aria-current={page === currentHomePage ? "page" : undefined}
-                      onClick={() => {
-                        setActiveHomePage(page);
-                        setHomeMenuOpen(false);
-                      }}
-                    >
-                      <span>{group.label}</span>
-                      <span className="alo-home-category-count tabular-nums">
-                        {groupTiles.length}
-                      </span>
-                    </button>
-                  );
-                })}
-              </nav>
+              <div className="flex-1 overflow-y-auto p-4">
+                {renderHomeGroup("launcher", "Apps", orderedTiles)}
+              </div>
             </DialogContent>
           </Dialog>
           {isEditingHub && (
@@ -1548,43 +1498,10 @@ function HomeAppHub({
               <div className="alo-home-dashboard-workspace">
                 <div className="alo-home-dashboard-launcher">
                   <AloErrorBoundary section="Apps">
-                    <div
-                      className="alo-launcher-page"
-                      aria-label={`Startseite ${currentHomePage + 1} von ${homePageCount}`}
-                      onTouchStart={(event) => {
-                        homeTouchStartXRef.current = event.touches[0]?.clientX ?? null;
-                      }}
-                      onTouchEnd={(event) => {
-                        const startX = homeTouchStartXRef.current;
-                        const endX = event.changedTouches[0]?.clientX;
-                        homeTouchStartXRef.current = null;
-                        if (startX === null || endX === undefined || Math.abs(endX - startX) < 56) {
-                          return;
-                        }
-                        setActiveHomePage((page) =>
-                          Math.max(0, Math.min(homePageCount - 1, page + (endX < startX ? 1 : -1))),
-                        );
-                      }}
-                    >
+                    <div className="alo-launcher-page">
+                      {/* Alo 1.270: Der Home-Bildschirm IST das Dashboard. Die
+                          App-Kacheln leben im „App-Bereiche“-Menü (Dialog). */}
                       <HomeDashboard userId={user.id} />
-                      {renderHomeGroup("launcher", "Apps", currentHomePageTiles)}
-                      {homePageCount > 1 && (
-                        <nav
-                          className="alo-launcher-page-indicators"
-                          aria-label="Startseiten auswählen"
-                        >
-                          {Array.from({ length: homePageCount }, (_, page) => (
-                            <button
-                              key={page}
-                              type="button"
-                              aria-label={`Startseite ${page + 1}`}
-                              aria-current={currentHomePage === page ? "page" : undefined}
-                              onClick={() => setActiveHomePage(page)}
-                              className="alo-launcher-page-dot"
-                            />
-                          ))}
-                        </nav>
-                      )}
                     </div>
                   </AloErrorBoundary>
                 </div>

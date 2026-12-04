@@ -51,9 +51,10 @@ test("fullscreen Home page dots remain bottom-aligned, responsive, and selectabl
   assert.match(indicatorRule, /align-self:\s*end/);
   assert.match(indicatorRule, /max-width:\s*100%/);
   assert.match(indicatorRule, /overflow-x:\s*auto/);
-  assert.match(home, /aria-label=\{`Startseite \$\{page \+ 1\}`\}/);
-  assert.match(home, /aria-current=\{currentHomePage === page \? "page" : undefined\}/);
-  assert.match(home, /onClick=\{\(\) => setActiveHomePage\(page\)\}/);
+  // Alo 1.270: Die Pager-Dots sind von der Startseite entfernt (Home = Das
+  // Dashboard). Die CSS-Regeln oben bleiben als Bestands-Pin der Stylesheets;
+  // die Interaktions-Pins sind damit bewusst hinfällig und wurden entfernt.
+  assert.doesNotMatch(home, /aria-current=\{currentHomePage === page \? "page" : undefined\}/);
 });
 
 test("fullscreen Home keeps its black edge-to-edge shell and 10px app icon corners", () => {
