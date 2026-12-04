@@ -23,6 +23,7 @@ export type WidgetId =
   | "weeklyVolume"
   | "news"
   | "games"
+  | "nexus"
   | "aiCoach"
   | "challenges"
   | "friends"
@@ -99,6 +100,12 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
     id: "games",
     label: "Spiele",
     description: "Echte Alo-Spiele aus dem Marketplace direkt öffnen",
+    defaultSize: "md",
+  },
+  {
+    id: "nexus",
+    label: "Nexus",
+    description: "Ungelesene Nachrichten aus deinen Favoriten-Räumen",
     defaultSize: "md",
   },
   { id: "weeklyReview", label: "Wochen-Review", description: "Rückblick", defaultSize: "md" },
