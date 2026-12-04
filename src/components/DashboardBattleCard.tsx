@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Swords } from "lucide-react";
+import { RemoteOpenButton } from "@/components/alo/RemoteOpenButton";
 
 type BattleRow = {
   id: string;
@@ -156,12 +157,15 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
           <Swords aria-hidden="true" className="size-4" />
           Battles
         </h2>
-        {record && (record.wins !== null || record.losses !== null) && (
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {record.wins ?? 0} S · {record.losses ?? 0} N
-            {record.rating !== null ? ` · ${record.rating} Pkt` : ""}
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <RemoteOpenButton route="/battle" />
+          {record && (record.wins !== null || record.losses !== null) && (
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {record.wins ?? 0} S · {record.losses ?? 0} N
+              {record.rating !== null ? ` · ${record.rating} Pkt` : ""}
+            </span>
+          )}
+        </div>
       </div>
 
       {state === "loading" && (

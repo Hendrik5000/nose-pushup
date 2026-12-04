@@ -737,3 +737,14 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Keine Funktions-, Daten- oder Routingänderungen:** Datenquellen, ehrliche Zustände, Klickwege und Texte unangetastet (Bestandstests der 5 Widgets bleiben unverändert grün).
 - **Tests:** neu `tests/dashboard-design.test.ts` (3 Tests: gemeinsamer Kartenmantel + Kopf-Rhythmus inkl. BarChart3, HIG-Rituale auf allen klickbaren Elementen mit ehrlicher WeeklyVolume-Ausnahme, Design-Politur ändert keine Datenquellen/Klickwege).
 - **Verifikation:** 1386/1386 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
+
+
+## Alo 1.268 — Fernbedienung Phase 2: „Auf Gerät öffnen“ in den Dashboard-Widgets
+
+- **Anlass:** Phase-2-Kandidat der Alo-Fernbedienung (1.260): Zentrale Widgets bekommen einen Weg, einen Bereich direkt auf einem anderen Gerät zu öffnen — der Start des PC-Dashboards als echtes Steuerungszentrum.
+- **Neu: `src/components/alo/RemoteOpenButton.tsx`** — wiederverwendbarer Kompakt-Button (MonitorSmartphone-Icon im Widget-Kopf). Ehrliche Render-Logik: Der Button erscheint NUR, wenn `listRemoteDevices()` echte registrierte Geräte liefert und die Tabelle `device_commands` verfügbar ist — sonst rendert er nichts (keine tote Klick-Affordanz, kein geratener State). Senden über die bestehende Server-Fn `sendRemoteCommand` an das zuletzt aktive Gerät; ehrliche Toast-Rückmeldung mit Gerätename und echter Push-Info; bei fehlender Tabelle benannter Fehler mit Zeiger auf docs/alo-fernbedienung.md. aria-label + aria-busy + app-weite HIG-Rituale (active:scale, focus-visible:ring).
+- **Allowlist erweitert:** `ALO_REMOTE_ROUTES` um `/battle` („Battle“) und `/games` („Spiele“) — nötig, weil der Server-Validator nur Allowlist-Routen akzeptiert. Die 20 kuratierten Routen sind alle echte Alo-Bereiche.
+- **Verdrahtung:** RemoteOpenButton in den Widget-Köpfen von News (/postfach), Nexus (/chat), Battles (/battle) und Spielen (/games). Wochen-Volumen bleibt bewusst rein lesend (keine Fernsteuerungs-Affordanz auf einem Lese-Widget).
+- **Ehrlicher Rahmen unverändert:** Kein Bildschirm-Fernsteuern — das Zielgerät öffnet den Bereich, sobald Alo dort im Vordergrund läuft (Empfang via AloWorkspace). Owner-Schritt weiterhin offen: SQL aus docs/alo-fernbedienung.md ausführen, dann werden die Buttons sichtbar.
+- **Tests:** neu `tests/remote-open.test.ts` (3 Tests: echte Server-Fns + ehrliche Render-Logik + Toast/aria, Allowlist-Erweiterung /battle + /games, Verdrahtung in 4 Widgets mit bewusst fernbedienungsfreiem Wochen-Volumen).
+- **Verifikation:** 1389/1389 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.

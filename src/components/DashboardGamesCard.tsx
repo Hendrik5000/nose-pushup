@@ -4,6 +4,7 @@
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Gamepad2, Store } from "lucide-react";
+import { RemoteOpenButton } from "@/components/alo/RemoteOpenButton";
 import { MARKETPLACE_CATALOG, type MarketplaceGameTarget } from "@/lib/marketplace";
 
 const GAMES = MARKETPLACE_CATALOG.filter((plugin) => plugin.action.type === "open-game");
@@ -17,9 +18,12 @@ export function DashboardGamesCard() {
           <Gamepad2 aria-hidden="true" className="size-4" />
           Spiele
         </h2>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {GAMES.length} im Katalog
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <RemoteOpenButton route="/games" />
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {GAMES.length} im Katalog
+          </span>
+        </div>
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Echte Alo-Spiele aus dem Marketplace — ein Klick öffnet das Spiel.

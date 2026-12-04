@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { MessagesSquare } from "lucide-react";
+import { RemoteOpenButton } from "@/components/alo/RemoteOpenButton";
 import { aggregateUnread, loadChatPrefs } from "@/lib/chat-extras";
 import { loadMessages, loadRoomsForUser, type LocalRoom } from "@/lib/chat-backend";
 
@@ -106,13 +107,16 @@ export function DashboardNexusCard({ userId }: { userId: string }) {
           <MessagesSquare aria-hidden="true" className="size-4" />
           Nexus
         </h2>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {state === "ready" && totalUnread > 0
-            ? `${totalUnread} ungelesen`
-            : state === "ready"
-              ? "alles gelesen"
-              : ""}
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <RemoteOpenButton route="/chat" />
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {state === "ready" && totalUnread > 0
+              ? `${totalUnread} ungelesen`
+              : state === "ready"
+                ? "alles gelesen"
+                : ""}
+          </span>
+        </div>
       </div>
 
       {state === "loading" && (

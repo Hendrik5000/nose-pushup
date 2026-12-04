@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { RemoteOpenButton } from "@/components/alo/RemoteOpenButton";
 import { Newspaper } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -76,9 +77,12 @@ export function DashboardNewsCard({ userId }: { userId: string }) {
           <Newspaper aria-hidden="true" className="size-4" />
           News &amp; Aktivität
         </h2>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {unread > 0 ? `${unread} neu` : "alles gelesen"}
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <RemoteOpenButton route="/postfach" />
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {unread > 0 ? `${unread} neu` : "alles gelesen"}
+          </span>
+        </div>
       </div>
 
       {state === "loading" && (
