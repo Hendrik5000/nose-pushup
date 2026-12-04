@@ -116,7 +116,17 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
   { id: "exercises", label: "Weitere Übungen", description: "Bibliothek", defaultSize: "lg" },
 ];
 
-export const DEFAULT_LAYOUT: LayoutItem[] = [{ id: "trainingProgress", size: "lg" }];
+// Alo 1.265: Das Dashboard ist die Start-Übersicht — der Standard enthält
+// jetzt Trainings-Fortschritt, Tagesüberblick und die echten Zentrale-Widgets
+// (News, Spiele, Nexus, Wochen-Volumen) statt nur eines Widgets.
+export const DEFAULT_LAYOUT: LayoutItem[] = [
+  { id: "trainingProgress", size: "lg" },
+  { id: "briefing", size: "md" },
+  { id: "news", size: "md" },
+  { id: "games", size: "md" },
+  { id: "nexus", size: "md" },
+  { id: "weeklyVolume", size: "md" },
+];
 
 const STORAGE_KEY = "np-dashboard-layout-v2";
 

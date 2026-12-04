@@ -351,7 +351,12 @@ test("app artwork is square and original, and training is no longer a collapsibl
     home,
     /training-overview|onOpenTrainingOverview|overview\.open|scrollIntoView/,
   );
-  assert.doesNotMatch(home, /<GymPartnerPanel|<DashboardGrid/);
+  // Alo 1.265 (Owner-Entscheidung „Home statt App-Kacheln = Dashboard“):
+  // Das Home rendert jetzt das anpassbare Dashboard (Eigenkomponente mit
+  // DashboardGrid + supportedIds); das Trainings-Dashboard bleibt exklusiv
+  // auf der Trainings-Seite (kein GymPartnerPanel auf Home).
+  assert.doesNotMatch(home, /<GymPartnerPanel/);
+  assert.match(home, /<HomeDashboard userId=\{user\.id\} \/>/);
   const training = readFileSync(resolve(root, "src/components/TrainingDashboard.tsx"), "utf8");
   assert.match(training, /<GymPartnerPanel \/>/);
   assert.match(training, /<DashboardGrid renderWidget=\{renderWidget\} \/>/);

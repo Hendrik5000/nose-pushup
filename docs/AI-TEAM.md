@@ -705,3 +705,13 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **`src/components/TrainingDashboard.tsx`** — `case "nexus"` verdrahtet.
 - **Tests:** neu `tests/dashboard-nexus.test.ts` (3 Tests: Logikkette identisch zum Arbeitsbereich inkl. hartem available-Check, ehrliche Zustände + Zähl-Grenze + Chat-Klickweg, Katalog/Dashboard/Verdrahtung).
 - **Verifikation:** 1375/1375 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
+
+## Alo 1.265 — Home = Dashboard (Startseite zeigt das Cockpit, App-Hub bleibt darunter)
+
+- **Anlass:** Owner-Wunsch: „Es soll anstatt den Home Bildschirm ein Dashboard sein.“
+- **Neu: `src/components/home/HomeDashboard.tsx`** — Die Startseite (/) führt jetzt mit dem anpassbaren Dashboard: News & Aktivität, Spiele, Nexus-Vorschau, Wochen-Volumen (alles echte Daten, ohne Trainings-Seiten-Kontext lauffähig). **Dieselbe Layout-Konfiguration wie die Trainings-Übersicht** (ein Anpassungsstand, eine Wahrheit); der App-Hub bleibt darunter als Navigation erhalten (Bestands-Pins des Hubs unangetastet).
+- **`DashboardGrid`** — neuer optionaler Prop `supportedIds` (bietet/rendern nur erlaubte Widgets; nicht unterstützte Slots werden gar nicht erst gerendert statt „noch nicht verfügbar“-Platzhalter zu zeigen) + `sectionNumber`/`customizeTitle` (Home: „01 · Dein Dashboard“, Trainings-Seite unverändert „04 · Dein Cockpit“).
+- **`dashboard-layout.ts`** — DEFAULT_LAYOUT erweitert: Trainingsfortschritt (lg), Tagesüberblick, News, Spiele, Nexus, Wochen-Volumen — das Dashboard ist ab jetzt die Standard-Start-Übersicht statt nur eines Widgets. Bestandstest-Pin (DEFAULT) synchron erweitert.
+- **Ehrliche Pin-Anpassung:** `home-app-hub.test.ts` verbot `<DashboardGrid` auf Home (frühere Design-Entscheidung „Home = reine App-Kacheln“). Der Owner hat diese Entscheidung jetzt ausdrücklich geändert → Pin aufgeschlüsselt: GymPartnerPanel bleibt auf Home verboten, neu wird das Vorhandensein von `<HomeDashboard userId={user.id} />` gefordert, und der App-Hub-Pin-Test bleibt grün.
+- **Tests:** neu `tests/home-dashboard.test.ts` (4 Tests: genau die 4 eigenständigen Widgets mit echten Daten, DashboardGrid-Grenzen ohne Platzhalter-Slots, Dashboard-Position vor dem App-Hub + geteilte Layout-Konfiguration, DEFAULT-Synchronität Code/Pin).
+- **Verifikation:** 1379/1379 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.

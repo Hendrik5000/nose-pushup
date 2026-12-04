@@ -55,6 +55,7 @@ import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import { PostfachBell } from "@/components/postfach/PostfachBell";
 import { usePostfach } from "@/components/postfach/PostfachProvider";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
+import { HomeDashboard } from "@/components/home/HomeDashboard";
 import { MarketplacePublishedAppViewer } from "@/components/marketplace/MarketplacePublishedAppViewer";
 import { MiraHandoff } from "@/components/alo/MiraHandoff";
 import { MiraVoiceChatDialog } from "@/components/mira/MiraVoiceChatDialog";
@@ -1636,6 +1637,7 @@ function HomeAppHub({
                         );
                       }}
                     >
+                      <HomeDashboard userId={user.id} />
                       {renderHomeGroup("launcher", "Apps", currentHomePageTiles)}
                       {homePageCount > 1 && (
                         <nav
