@@ -1243,6 +1243,17 @@ html[data-context-navigation="true"] .alo-page-sidebar-trigger {
 .alo-home-category-drawer > button:last-child {
   display: none;
 }
+/* Alo 1.272 — Bugfix „Seitenmenü oben links nicht vollständig sichtbar":
+   Der App-Bereiche-Drawer ist ein links angedocktes MODAL, lag aber mit
+   z-50 UNTER der fixen System-Chrome (Top-/Bottom-Bar, z-60/70). Bei Top-
+   Navigation war sein Kopf (Titel + Beschreibung + Schließen) hinter der
+   fixen Leiste abgeschnitten. Drawer + Overlay liegen jetzt ÜBER der Chrome. */
+.alo-home-category-drawer[data-slot="dialog-content"] {
+  z-index: 80 !important;
+}
+[data-slot="dialog-overlay"]:has(~ .alo-home-category-drawer) {
+  z-index: 80 !important;
+}
 .alo-home-category-link {
   display: flex;
   width: 100%;

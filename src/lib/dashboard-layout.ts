@@ -28,6 +28,7 @@ export type WidgetId =
   | "dayStats"
   | "timetable"
   | "suggestions"
+  | "tasks"
   | "aiCoach"
   | "challenges"
   | "friends"
@@ -136,6 +137,12 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
     description: "Regelbasiert aus deinen echten Kennzahlen",
     defaultSize: "md",
   },
+  {
+    id: "tasks",
+    label: "Aufgaben",
+    description: "Eigene To-dos anlegen und abhaken (lokal gespeichert)",
+    defaultSize: "md",
+  },
   { id: "weeklyReview", label: "Wochen-Review", description: "Rückblick", defaultSize: "md" },
   { id: "aiCoach", label: "KI-Coach", description: "Tipps", defaultSize: "md" },
   { id: "challenges", label: "Challenges", description: "Wettbewerbe", defaultSize: "md" },
@@ -148,6 +155,8 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
 // Trainings-Fortschritt, Tagesüberblick und die echten Zentrale-Widgets.
 // Alo 1.270: Erweitert um Kennzahlen (dayStats), Stundenplan und Vorschläge —
 // die Startseite soll direkt viele echte Infos zeigen.
+// Alo 1.273: Erweitert um Aufgaben (tasks) — eigene To-dos direkt auf der
+// Startseite, lokal gespeichert.
 export const DEFAULT_LAYOUT: LayoutItem[] = [
   { id: "trainingProgress", size: "lg" },
   { id: "briefing", size: "md" },
@@ -158,6 +167,7 @@ export const DEFAULT_LAYOUT: LayoutItem[] = [
   { id: "dayStats", size: "md" },
   { id: "timetable", size: "md" },
   { id: "suggestions", size: "md" },
+  { id: "tasks", size: "md" },
 ];
 
 const STORAGE_KEY = "np-dashboard-layout-v2";

@@ -784,3 +784,31 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Ehrliche Test-Anpassungen:** 4 Pins auf `<HomeDashboard userId={user.id} />` auf die neue Prop-Signatur gelockert (`<HomeDashboard\s+userId=`); home-app-hub (Pager-/Widgets-CSS-Pins entfernt, Launcher-Page/Grid-Pins bleiben), alo-visual-refresh (tote Selektoren aus der Erwartungsliste entfernt + doesNotMatch-Pin), home-page-dot-hit-target ehrlich umgebaut: pinnt jetzt die ENTFERNUNG der toten Dot-/Widget-CSS als Regression statt der Regeln selbst (Interaktions-Pins seit 1.270 hinfällig).
 - **Tests:** neu `tests/alo-1271-quality.test.ts` (3: Chrome-freie Seitenleiste inkl. Dokumentations-Pin, Hero-Apps-Button mit HIG-Ritualen + Verdrahtung, tote Selektoren in allen 4 Stylesheets entfernt). 1402/1402 Tests pass.
 - **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier nur geänderte, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.272 — Dashboard-Verfeinerung: persönlicher Gruß + Stundenplan „Jetzt & als Nächstes"
+
+- **Anlass:** „Weiter" mit fortlaufendem Dashboard-Ausbau (automatisches Weiterarbeiten vom Owner freigegeben).
+- **Persönlicher Gruß im Hero:** Der Bild-Hero grüßt jetzt nach echter Gerätezeit („Guten Morgen/Tag/Abend/Gute Nacht") und — wenn vorhanden — mit dem echten Anzeigenamen aus dem Profil: „Guten Abend, Hendrik · Mittwoch, 04. Dezember". Quelle ist der geteilte, gecachte `useHomeDayData`-Zugriff — bewusst mit `fallbackName: null`, damit das Hero KEINE Profile anlegt (das macht nur der Header mit echtem Kontext). Ohne Name bleibt der Gruß ehrlich allgemein.
+- **Stundenplan „Jetzt & als Nächstes":** Neue pure Funktion `currentTimetableSlot(entries, now)` in `src/lib/timetable.ts` — ermittelt per echter Gerätezeit, welche eingetragene Stunde gerade läuft und welche als Nächstes kommt (beides null, wenn nichts passt; nichts wird gerundet oder erfunden). Das Widget zeigt die laufende Stunde mit kräftiger Umrandung + Badge „Jetzt", die kommende mit Badge „Als Nächstes"; ein Minuten-Ticker (30 s, sauber aufgeräumt) hält den Stand aktuell ohne Zufallszustände.
+- **Tests:** neu `tests/dashboard-greeting-now.test.ts` (6: Slot-Logik inkl. Pausen/Feierabend/Vor-der-ersten-Stunde, Wochentag-Trennung Dienstag ≠ Montag, leerer Plan, Gruß-Zeiten, Widget-Badges + Ticker, Hero-Gruß ohne Profil-Anlegen).
+- **Verifikation:** 1408/1408 Tests pass, `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.272 (Fortsetzung) — Bugfix „Seitenmenü oben links nicht vollständig sichtbar"
+
+- **Owner-Meldung:** „Im Dashboard ist das Seitenmenü immer noch oben links und nicht vollständig sichtbar." Betroffen war der links angedockte **App-Bereiche-Drawer** der Startseite (`.alo-home-category-drawer`) — nicht die App-Seitenleisten aus 1.271.
+- **Root Cause:** Der Drawer ist ein Modal (DialogContent, z-50), liegt aber UNTER der fixen System-Chrome (`.app-homebar` z-60 im Design-Style, AloSystemChrome z-70). Bei Top-Navigation war sein Kopf (Titel „App-Bereiche", Beschreibung, Schließen-Button) hinter der fixen Leiste abgeschnitten; bei Bottom-Navigation traf es den Fuß.
+- **Fix:** Drawer und sein Dialog-Overlay liegen jetzt auf **z-80**, also über beiden Chrome-Ebenen — das Modal ist vollständig sichtbar und modal (Overlay dimmt auch die Leisten). Dafür bekam das geteilte Dialog-Overlay ein additives, stabiles `data-slot="dialog-overlay"`-Attribut; der Drawer wird gezielt über `[data-slot="dialog-overlay"]:has(~ .alo-home-category-drawer)` gehoben — andere Dialoge bleiben unangetastet.
+- **Tests:** neu `tests/home-drawer-stacking.test.ts` (1: Drawer + Overlay auf z-80, dokumentierter Fix im Stylesheet, Overlay-Attribut vorhanden). 1409/1409 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier, Build OK (routeTree/package-lock revertet), keine neuen Dependencies.
+
+
+## Alo 1.273 — Dashboard-Aufgaben-Widget: eigene To-dos direkt auf der Startseite
+
+- **Anlass:** "Weiter" mit fortgesetztem Dashboard-Ausbau (Owner-Richtung "Dashboard soll direkt viele Infos und persönliche Dinge bieten"). Nach Stundenplan (1.270) folgt die zweite persönliche Verwaltungsfläche: eine eigene Aufgabenliste.
+- **Neue pure Lib `src/lib/tasks.ts`:** `DashboardTask`-Typ, `normalizeTask` (leere Titel werden ehrlich verworfen, unbekannte `done`-Werte werden NICHT geraten sondern zu `false`), `parseTasks` (Reihenfolge bleibt erhalten, Duplikate per ID entfernt, hartes ehrliches Limit 50), `loadTasks`/`saveTasks` (localStorage, user- und backend-scoped via `scopedStorageKey`, Prefix `np-tasks`), `addTask` (liefert bei vollem Limit ehrlich `task: null` statt still zu schneiden), `toggleTask`, `removeTask` — alles unveränderlich (Mutation-frei).
+- **Neues Widget `src/components/DashboardTasksCard.tsx`:** Aufgaben anlegen (Enter-Unterstützung), abhaken (Checkbox, aria-label mit echtem Aufgabentitel), entfernen, offene/gesamte Zählung im Kopf, erledigte Aufgaben durchgestrichen mit "erledigt"-Merkmal. Fehler über `role="alert"`; Speicherfehler werden benannt statt geschluckt. Ehrlicher Rahmen im Widget selbst dokumentiert: lokal gespeichert, keine Cloud-Synchronisation, keine erfundenen Aufgaben.
+- **Verdrahtung:** `WidgetId`-Union + Katalog-Eintrag ("Aufgaben — Eigene To-dos anlegen und abhaken (lokal gespeichert)") + `DEFAULT_LAYOUT` um `{ id: "tasks", size: "md" }` erweitert; gerendert in TrainingDashboard (wrap, userId-gated) und HomeDashboard (`HOME_DASHBOARD_WIDGET_IDS` + Case). Test-Sync-Listen in `tests/dashboard-layout.test.ts`, `tests/home-dashboard.test.ts` und `tests/dashboard-day-suggestions.test.ts` aktualisiert.
+- **Tests:** neu `tests/dashboard-tasks.test.ts` (6: Validierung, Reihenfolge/Dedupe/Limit 50, unveränderliche Operationen inkl. Limit-Ablehnung, user-scoped Storage-Key + kaputtes JSON, Verdrahtungs-Pins, Ehrlichkeits-Pins gegen Cloud-Sync-Behauptungen). 1415/1415 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.

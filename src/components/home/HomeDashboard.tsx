@@ -5,6 +5,10 @@
 // (Kopfzeile) statt über Kacheln auf der Startseite.
 
 import { LayoutGrid } from "lucide-react";
+import { useState } from "react";
+
+import { useHomeDayData } from "@/hooks/useHomeDayData";
+import { timeGreeting } from "@/lib/timetable";
 
 import { DashboardGrid } from "@/components/dashboard/DashboardGrid";
 import { DashboardBattleCard } from "@/components/DashboardBattleCard";
@@ -14,6 +18,7 @@ import { DashboardGamesCard } from "@/components/DashboardGamesCard";
 import { DashboardNexusCard } from "@/components/DashboardNexusCard";
 import { DashboardSuggestionsCard } from "@/components/DashboardSuggestionsCard";
 import { DashboardTimetableCard } from "@/components/DashboardTimetableCard";
+import { DashboardTasksCard } from "@/components/DashboardTasksCard";
 import { WeeklyVolumeCard } from "@/components/WeeklyVolumeCard";
 import type { WidgetId, WidgetSize } from "@/lib/dashboard-layout";
 import type { ReactNode } from "react";
@@ -28,6 +33,7 @@ export const HOME_DASHBOARD_WIDGET_IDS = [
   "battleStats",
   "timetable",
   "suggestions",
+  "tasks",
 ] as const satisfies readonly WidgetId[];
 
 /** Echte Alo-Bilder (liegen im Repo, werden bewusst ohne Fremdquelle genutzt). */
@@ -60,6 +66,11 @@ export function HomeDashboard({
   /** Alo 1.271: Direkter App-Einstieg aus dem Hero — öffnet das „App-Bereiche"-Menü. */
   onOpenApps?: () => void;
 }) {
+  // Alo 1.272: Ehrlicher Gruß aus echten Profildaten (gecachter Lese-Zugriff,
+  // bewusst OHNE fallbackName — das Hero legt keine Profile an). Ohne Name
+  // bleibt der Gruß ehrlich allgemein.
+  const { displayName } = useHomeDayData(userId, { fallbackName: null });
+  const [now] = useState(() => new Date());
   const renderWidget = (id: WidgetId, _size: WidgetSize): ReactNode => {
     switch (id) {
       case "dayStats":
@@ -78,6 +89,8 @@ export function HomeDashboard({
         return <DashboardTimetableCard userId={userId} />;
       case "suggestions":
         return <DashboardSuggestionsCard userId={userId} />;
+      case "tasks":
+        return <DashboardTasksCard userId={userId} />;
       default:
         return null;
     }
@@ -95,7 +108,8 @@ export function HomeDashboard({
         />
         <div className="relative z-10">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            {dateLabel()}
+            {timeGreeting(now)}
+            {displayName ? `, ${displayName}` : ""} · {dateLabel()}
           </p>
           <h2 id="home-dashboard-heading" className="mt-1 text-2xl font-bold tracking-tight">
             Dein Dashboard
