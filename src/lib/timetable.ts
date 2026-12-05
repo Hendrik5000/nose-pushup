@@ -442,3 +442,48 @@ export function longestTimetableEntry(entries: TimetableEntry[]): TimetableEntry
 export function timetableEntryDuration(entry: TimetableEntry): number {
   return entryEndMinutes(entry) - entryStartMinutes(entry);
 }
+
+/**
+ * Alo 1.306 — Ehrliche Tageszeit-Verteilung: wie viele Einträge starten
+ * vor/nach 13:00 Uhr (Startzeit entscheidet, Ende egal). Nichts geschätzt.
+ */
+export function timetableMorningAfternoon(entries: TimetableEntry[]): {
+  morning: number;
+  afternoon: number;
+} {
+  let morning = 0;
+  let afternoon = 0;
+  for (const entry of entries) {
+    if (entryStartMinutes(entry) < 13 * 60) morning += 1;
+    else afternoon += 1;
+  }
+  return { morning, afternoon };
+}
+
+/**
+ * Alo 1.307 — Echte Raumliste: die verschiedenen, wirklich eingetragenen
+ * Räume (Reihenfolge wie im Plan, keine Duplikate, Groß-/Kleinschreibung
+ * bewusst erhalten). Ohne Raumangaben ehrlich eine leere Liste.
+ */
+export function timetableRooms(entries: TimetableEntry[]): string[] {
+  const rooms = new Set<string>();
+  for (const entry of entries) {
+    const room = entry.room?.trim();
+    if (room) rooms.add(room);
+  }
+  return [...rooms];
+}
+
+/**
+ * Alo 1.308 — Terminfreie Wochentage (im Plan): Wochentage ohne einen
+ * einzigen Eintrag, als Indexliste 0 = Montag. Ohne Einträge sind alle
+ * sieben Tage frei — auch das ist die ehrliche Antwort.
+ */
+export function freeWeekdays(entries: TimetableEntry[]): number[] {
+  const counts = countEntriesPerDay(entries);
+  const free: number[] = [];
+  for (let index = 0; index < 7; index += 1) {
+    if ((counts[index] ?? 0) === 0) free.push(index);
+  }
+  return free;
+}

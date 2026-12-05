@@ -13,6 +13,7 @@ import {
   describeTimetableEntry,
   describeTimetableSummary,
   findDuplicateTimetableEntry,
+  freeWeekdays,
   findTimetableConflicts,
   formatDuration,
   loadTimetable,
@@ -21,6 +22,8 @@ import {
   minutesPerDay,
   removeTimetableEntry,
   timetableDaySpan,
+  timetableMorningAfternoon,
+  timetableRooms,
   timetableEntryDuration,
   totalTimetableMinutes,
   saveTimetable,
@@ -90,6 +93,10 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   const perDayMinutes = useMemo(() => minutesPerDay(entries), [entries]);
   const daySpan = useMemo(() => timetableDaySpan(entries), [entries]);
   const longest = useMemo(() => longestTimetableEntry(entries), [entries]);
+  // Alo 1.306–1.308: Tageszeit-Verteilung, echte Räume, terminfreie Tage.
+  const timeOfDay = useMemo(() => timetableMorningAfternoon(entries), [entries]);
+  const rooms = useMemo(() => timetableRooms(entries), [entries]);
+  const freeDays = useMemo(() => freeWeekdays(entries), [entries]);
 
   const persist = (next: TimetableEntry[]) => {
     try {
@@ -165,6 +172,17 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
           {longest !== null ? (
             <span className="ml-1">
               · längster Block: {longest.title} ({formatDuration(timetableEntryDuration(longest))})
+            </span>
+          ) : null}
+          {timeOfDay.morning + timeOfDay.afternoon > 0 ? (
+            <span className="ml-1">
+              · vormittags {timeOfDay.morning} · nachmittags {timeOfDay.afternoon}
+            </span>
+          ) : null}
+          {rooms.length > 0 ? <span className="ml-1">· Räume: {rooms.join(", ")}</span> : null}
+          {freeDays.length > 0 && freeDays.length < 7 ? (
+            <span className="ml-1">
+              · frei: {freeDays.map((day) => TIMETABLE_DAYS[day]?.slice(0, 2)).join(", ")}
             </span>
           ) : null}
         </p>

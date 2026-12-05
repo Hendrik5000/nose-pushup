@@ -992,3 +992,9 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **1.304** `timetableDaySpan(entries)`: echte Spannweite "08:00–17:00 Uhr" im Kopf (nur bei Einträgen).
 - **1.305** `longestTimetableEntry` + `timetableEntryDuration`: "längster Block: Titel (2 h)" — ehrlich aus echten Zeiten.
 - Tests: 7 neue Tests in `tests/timetable-load-detail.test.ts`.
+
+### Alo 1.306–1.308 — Stundenplan: Tageszeit-Verteilung, Räume, freie Tage
+- **1.306** `timetableMorningAfternoon(entries)`: echte Verteilung nach Startzeit (Grenze 13:00) — "vormittags X · nachmittags Y".
+- **1.307** `timetableRooms(entries)`: echte, eindeutige Raumliste aus den eingetragenen Räumen — "Räume: A101, B204", leere Angaben ehrlich ignoriert.
+- **1.308** `freeWeekdays(entries)`: terminfreie Wochentage aus der echten Verteilung — "frei: Sa, So"; ohne Einträge sind alle sieben Tage frei (ehrliche Antwort, wird nicht angezeigt).
+- Tests: 6 neue Tests in `tests/timetable-profile.test.ts`.
