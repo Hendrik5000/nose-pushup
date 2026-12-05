@@ -375,3 +375,71 @@ export function describeTasksSummary(tasks: DashboardTask[], today: string): str
   if (doneCount > 0) parts.push(`${doneCount} erledigt`);
   return parts.length > 0 ? parts.join(", ") : "Keine Aufgaben eingetragen.";
 }
+
+/**
+ * Alo 1.300 — Ehrliche Anzeige-Reihenfolge (reine Optik, die Daten selbst
+ * bleiben unangetastet): offene Aufgaben zuerst, sortiert nach Fälligkeit
+ * (aufsteigend, ohne Fälligkeit ans Ende), dann Titel (alphabetisch);
+ * erledigte Aufgaben rutschen ehrlich ans Ende.
+ */
+export function sortTasksForDisplay(tasks: DashboardTask[]): DashboardTask[] {
+  return [...tasks].sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    const dueA = typeof a.due === "string" ? a.due : "9999-12-31";
+    const dueB = typeof b.due === "string" ? b.due : "9999-12-31";
+    if (dueA !== dueB) return dueA < dueB ? -1 : 1;
+    return a.title.localeCompare(b.title, "de");
+  });
+}
+
+/**
+ * Alo 1.301 — Ehrliche Überfällig-Vorschau: die Titel der ältesten
+ * überfälligen Aufgaben (aufsteigend nach Fälligkeit), begrenzt auf `limit`;
+ * der Rest wird vom Widget ehrlich als "+X weitere" benannt.
+ */
+export function overdueTitles(
+  tasks: DashboardTask[],
+  today: string,
+  limit = 3,
+): { titles: string[]; hidden: number } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today) || limit <= 0) {
+    return { titles: [], hidden: 0 };
+  }
+  const overdue = tasks
+    .filter((task) => !task.done && typeof task.due === "string" && task.due < today)
+    .sort((a, b) => (a.due ?? "").localeCompare(b.due ?? ""));
+  return {
+    titles: overdue.slice(0, limit).map((task) => task.title),
+    hidden: Math.max(0, overdue.length - limit),
+  };
+}
+
+/**
+ * Alo 1.302 — Ehrliche Best-Serie: die längste Kette aufeinanderfolgender
+ * Tage mit echter Erledigung im gesamten verfügbaren Verlauf (bis heute);
+ * nur echte doneAt-Zeitstempel. Ohne Erledigungen ehrlich 0.
+ */
+export function longestDoneStreak(tasks: DashboardTask[], today: string): number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) return 0;
+  const doneDays = new Set<string>();
+  for (const task of tasks) {
+    if (task.done && typeof task.doneAt === "string") doneDays.add(task.doneAt.slice(0, 10));
+  }
+  // Echtes globales Maximum: Durchgang über die sortierten echten Tage.
+  const sortedDays = [...doneDays].sort();
+  let best = 0;
+  let run = 0;
+  let previous: Date | null = null;
+  for (const day of sortedDays) {
+    const current = new Date(`${day}T00:00:00`);
+    if (previous !== null) {
+      const diff = Math.round((current.getTime() - previous.getTime()) / 86_400_000);
+      run = diff === 1 ? run + 1 : 1;
+    } else {
+      run = 1;
+    }
+    if (run > best) best = run;
+    previous = current;
+  }
+  return best;
+}

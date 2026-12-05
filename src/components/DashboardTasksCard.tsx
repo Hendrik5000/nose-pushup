@@ -14,11 +14,14 @@ import {
   formatDueLong,
   loadTasks,
   oldestOverdueAgeDays,
+  longestDoneStreak,
   nextDueTask,
+  overdueTitles,
   removeDoneTasks,
   removeTask,
   renameTask,
   saveTasks,
+  sortTasksForDisplay,
   taskStreak,
   toggleTask,
   type DashboardTask,
@@ -106,6 +109,11 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         : tasks.filter((task) => (filter === "done" ? task.done : !task.done)),
     [tasks, filter],
   );
+  // Alo 1.300–1.302: Ehrliche Anzeige-Reihenfolge (reine Optik), Überfällig-
+  // Vorschau und echte Best-Serie.
+  const displayTasks = useMemo(() => sortTasksForDisplay(filtered), [filtered]);
+  const overdue = useMemo(() => overdueTitles(tasks, today), [tasks, today]);
+  const bestStreak = useMemo(() => longestDoneStreak(tasks, today), [tasks, today]);
 
   const persist = (next: DashboardTask[]) => {
     try {
@@ -200,6 +208,22 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         <p className="mt-1 text-[11px] text-muted-foreground">
           {withoutDue} {withoutDue === 1 ? "offene Aufgabe ohne" : "offene Aufgaben ohne"}{" "}
           Fälligkeit
+        </p>
+      )}
+
+      {loaded && overdue.titles.length > 0 && (
+        // Alo 1.301: Ehrliche Überfällig-Vorschau — älteste zuerst, Rest benannt.
+        <p className="mt-1 text-[11px] text-destructive">
+          Überfällig: {overdue.titles.join(", ")}
+          {overdue.hidden > 0 ? ` (+${overdue.hidden} weitere)` : ""}
+        </p>
+      )}
+
+      {loaded && bestStreak > 0 && (
+        // Alo 1.302: Echte Best-Serie aus dem ganzen verfügbaren Verlauf.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Beste Serie: <span className="font-semibold tabular-nums text-primary">{bestStreak}</span>{" "}
+          {bestStreak === 1 ? "Tag" : "Tage"} in Folge
         </p>
       )}
 
@@ -341,8 +365,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
       )}
 
       {loaded && filtered.length > 0 && (
+        // Alo 1.300: Anzeige in ehrlicher Reihenfolge (offen zuerst, nach
+        // Fälligkeit) — die gespeicherte Liste selbst bleibt unangetastet.
         <ul className="mt-3 flex flex-col gap-2">
-          {filtered.map((task) => (
+          {displayTasks.map((task) => (
             <li
               key={task.id}
               className={

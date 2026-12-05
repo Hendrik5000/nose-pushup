@@ -980,3 +980,9 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **1.298** `countTasksWithoutDue(tasks)`: "X offene Aufgaben ohne Fälligkeit" — nur sichtbar wenn > 0.
 - **1.299** `describeTasksSummary(tasks, today)`: sr-only Zusammenfassung im Aufgaben-Widget (nur wahre Teile, ehrliche Ruhemeldung).
 - Tests: 7 neue Tests in `tests/dashboard-tasks-next-due.test.ts`.
+
+### Alo 1.300–1.302 — Aufgaben: ehrliche Reihenfolge, Überfällig-Vorschau, Best-Serie
+- **1.300** `sortTasksForDisplay(tasks)`: offene zuerst (nach Fälligkeit aufsteigend, ohne Fälligkeit ans Ende, dann Titel), erledigte ans Ende — reine Anzeige-Optik, gespeicherte Liste unangetastet.
+- **1.301** `overdueTitles(tasks, today, limit=3)`: älteste überfällige Titel zuerst, Rest ehrlich “(+X weitere)”.
+- **1.302** `longestDoneStreak(tasks, today)`: längste echte Kette über den ganzen Verlauf, nur echte doneAt-Zeitstempel; Widget-Zeile "Beste Serie: X Tage in Folge".
+- Tests: 7 neue Tests in `tests/dashboard-tasks-order-overdue-streak.test.ts`.
