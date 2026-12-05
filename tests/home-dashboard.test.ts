@@ -60,6 +60,23 @@ test("Der bestehende Dashboard-Anpassungsschalter erfüllt das 44px-Touchziel", 
   assert.match(toggle[0], /inline-flex min-h-11 items-center justify-center/);
 });
 
+test("Die bestehenden Dashboard-Bearbeitungsaktionen erfüllen das 44px-Touchziel", () => {
+  const grid = read("src/components/dashboard/DashboardGrid.tsx");
+  const addWidget = grid.match(
+    /onClick=\{\(\) => setAddOpen\(\(v\) => !v\)\}[\s\S]*?className="([^"]*)"/,
+  );
+  assert.ok(addWidget, "Die bestehende Widget-Hinzufügen-Schaltfläche muss vorhanden sein.");
+  assert.match(addWidget[1], /inline-flex min-h-11 items-center justify-center/);
+
+  const reset = grid.match(/setLayout\(resetLayout\(\)\);[\s\S]*?className="([^"]*)"/);
+  assert.ok(reset, "Die bestehende Standard-Schaltfläche muss vorhanden sein.");
+  assert.match(reset[1], /inline-flex min-h-11 items-center justify-center/);
+
+  const addChoice = grid.match(/onClick=\{\(\) => add\(w\.id\)\}[\s\S]*?className="([^"]*)"/);
+  assert.ok(addChoice, "Die vorhandene Widget-Auswahl muss anklickbar bleiben.");
+  assert.match(addChoice[1], /min-h-11/);
+});
+
 test("Alo 1.270: Die Startseite IST das Dashboard; Apps öffnen über das App-Bereiche-Menü", () => {
   const index = read("src/routes/_authenticated/index.tsx");
   assert.match(index, /import \{ HomeDashboard \} from "@\/components\/home\/HomeDashboard"/);
