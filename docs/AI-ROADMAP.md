@@ -1369,3 +1369,7 @@ Der vorherige Abschluss zu PR #401 bleibt als eigener Status erhalten. Das über
 Ein unabhängiger Read-only-Review fand vor dem Commit einen Fehlrouting-Randfall: „Erstelle eine Putzroutine, aber nicht zum Abhaken“ konnte wegen des positiven Teilstrings in den Checklist-Renderer geraten. Der Intent schließt nun auch nachgestellte Verneinungen vor Abhak-/Checkbox-Markern aus; Regressionen decken Putzroutine und Packliste sowie „nicht zum Abhaken“, „nicht mit Kontrollkästchen“ und „keine zum Abhaken“ ab. So bleiben reine Alltagswünsche im normalen Chat.
 
 Nach der Korrektur bestanden die beiden fokussierten Testdateien mit 21/21, Prettier, gezieltes ESLint für alle vier geänderten TS/TSX-Dateien und `git diff --check`. Das vollständige ESLint lief vor der kleinen Negationskorrektur (0 Fehler, 18 Warnungen); nach ihr wurde gezieltes ESLint erneut ausgeführt. Typecheck bleibt wegen `@google/genai` blockiert; lokaler Build zum Schutz der generierten `src/routeTree.gen.ts` nicht ausgeführt. PR-/CI steht noch aus. Keine Datenbank-/Publish-Aktion.
+
+### Arbeitsstatus · 06.12.2026 – lokaler Code-Commit
+
+Code-Commit `509a19217ef4b47924247cfca1febc63e86a4283` wurde auf Branch `fix/mira-cleaning-checklist-dashboard-widget-states-20261206` aus exakt bestätigtem `origin/main` `9daaf51f531d77c96ca1e9a509f0cd8a196ef203` erstellt. Die sechs betroffenen Dateien und die lokalen Prüfungsgrenzen sind im vorstehenden Teamregister-Eintrag festgehalten. Push, PR, Pflicht-CI und Merge sind zu diesem Status noch offen.
