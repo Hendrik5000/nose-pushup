@@ -884,3 +884,13 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Stundenplan-Widget:** Die laufende Stunde in der "Heute"-Liste bekommt denselben ehrlichen Zusatz "noch X min" (mit title-Erklärung).
 - **Tests:** neu `tests/timetable-remaining.test.ts` (2: reine Logik inkl. Aufrunden/19:29-Grenze/anderer Tag, Verdrahtungs-Pins beider Widgets). 1439/1439 Tests pass.
 - **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.281 — Wochenübersicht-Chips im Stundenplan + Kopfzähler im Wochenblick (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "Weiter" — achte eigenständige Runde auf Draft-PR #373.
+- **`countEntriesPerDay(entries)` in `src/lib/timetable.ts`:** Echte Verteilung über die Woche — 7 Zähler, Index 0 = Montag; reine Zählung der übergebenen Einträge.
+- **Stundenplan-Widget:** Neue kompakte Wochenübersicht (7 Chip-Spalten Mo–So) mit echter Terminanzahl pro Tag; der heutige Tag ist hervorgehoben; jedes Chip trägt einen echten title ("Montag: 2 Termine"); nur sichtbar, wenn Einträge existieren.
+- **Wochenblick-Widget:** Ehrlicher Kopfzähler "X kommende Termine" direkt unter der Überschrift (nur wenn die Vorschau nicht leer ist).
+- **Tests:** neu `tests/timetable-week-overview.test.ts` (2: reine Zähllogik inkl. leerer Liste, Verdrahtungs-Pins beider Widgets). 1441/1441 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.

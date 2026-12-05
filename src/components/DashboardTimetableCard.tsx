@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Plus, Trash2 } from "lucide-react";
 import {
   addTimetableEntry,
+  countEntriesPerDay,
   currentTimetableSlot,
   describeTimetableEntry,
   findDuplicateTimetableEntry,
@@ -65,6 +66,10 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
     return ids;
   }, [entries]);
 
+  // Alo 1.281: Echte Wochenübersicht — Zähler pro Wochentag.
+  const perDay = useMemo(() => countEntriesPerDay(entries), [entries]);
+  const todayIdx = useMemo(() => (now.getDay() + 6) % 7, [now]);
+
   const persist = (next: TimetableEntry[]) => {
     try {
       setEntries(saveTimetable(window.localStorage, userId, next));
@@ -113,6 +118,31 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
           ) : null}
         </span>
       </div>
+
+      {loaded && entries.length > 0 && (
+        <div
+          role="group"
+          aria-label="Termine pro Wochentag"
+          className="mt-3 grid grid-cols-7 gap-1"
+        >
+          {TIMETABLE_DAYS.map((dayLabel, index) => (
+            <span
+              key={dayLabel}
+              title={`${dayLabel}: ${perDay[index]} ${perDay[index] === 1 ? "Termin" : "Termine"}`}
+              className={
+                index === todayIdx
+                  ? "flex flex-col items-center rounded-lg border border-primary/40 bg-primary/10 px-1 py-1.5 text-primary"
+                  : "flex flex-col items-center rounded-lg border border-border/60 bg-background/40 px-1 py-1.5 text-muted-foreground"
+              }
+            >
+              <span className="text-[10px] font-semibold uppercase tracking-wide">
+                {dayLabel.slice(0, 2)}
+              </span>
+              <span className="text-xs font-bold tabular-nums">{perDay[index]}</span>
+            </span>
+          ))}
+        </div>
+      )}
 
       {error && (
         <p role="alert" className="mt-3 text-sm text-destructive">

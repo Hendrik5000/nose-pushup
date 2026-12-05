@@ -162,6 +162,18 @@ export function minutesRemaining(entry: TimetableEntry, now: Date): number | nul
 }
 
 /**
+ * Alo 1.281 — Echte Verteilung über die Woche: 7 Zähler, Index 0 = Montag.
+ * Reine Zählung der übergebenen Einträge — nichts geschätzt.
+ */
+export function countEntriesPerDay(entries: TimetableEntry[]): readonly number[] {
+  const counts = [0, 0, 0, 0, 0, 0, 0];
+  for (const entry of entries) {
+    if (entry.day >= 0 && entry.day <= 6) counts[entry.day] += 1;
+  }
+  return counts;
+}
+
+/**
  * Alo 1.275 — Ehrliche Konflikterkennung: überlappende Termine am selben Tag.
  * Jede Überlappung wird einmal gemeldet (a vor b), nichts geschönt oder
  * still geschluckt.

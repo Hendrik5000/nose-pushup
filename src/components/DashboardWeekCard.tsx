@@ -92,6 +92,12 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
             : `${counts.open} ${counts.open === 1 ? "Aufgabe" : "Aufgaben"} offen`}
         </span>
       </div>
+      {loaded && slots.length > 0 && (
+        // Alo 1.281: Ehrlicher Kopfzähler — wie viele Termine in der Vorschau stehen.
+        <p className="mt-0.5 text-[11px] text-muted-foreground">
+          {slots.length} {slots.length === 1 ? "kommender Termin" : "kommende Termine"}
+        </p>
+      )}
 
       {!loaded && (
         <p role="status" className="mt-3 text-sm text-muted-foreground">
