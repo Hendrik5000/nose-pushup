@@ -950,3 +950,8 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Neue pure Funktion `describeTimetableSummary(entries, now)` in `src/lib/timetable.ts`: ehrliche Zusammenfassung (X Termine diese Woche, heute Y, Gesamtzeit) — nur wahre Teile, ehrliche Ruhemeldung ohne Einträge.
 - Stundenplan-Widget: Zusammenfassung als sr-only Paragraph (nur nach Laden) — Screenreader bekommen den echten Stand, Optik unverändert.
 - Tests: 4 neue Tests in `tests/timetable-summary.test.ts`.
+
+### Alo 1.291 — Älteste Überfälligkeit
+- Neue pure Funktion `oldestOverdueAgeDays(tasks, today)` in `src/lib/tasks.ts`: Alter der ältesten überfälligen Aufgabe in ganzen Kalendertagen; erledigte zählen nicht, ohne Überfällige ehrlich null.
+- Aufgaben-Widget: "· älteste seit X Tagen" (dezent destructive) im Kopf — nur wenn wirklich etwas überfällig ist.
+- Tests: 4 neue Tests in `tests/dashboard-tasks-oldest-overdue.test.ts`.

@@ -10,6 +10,7 @@ import {
   countTasksDue,
   doneDayChips,
   loadTasks,
+  oldestOverdueAgeDays,
   removeDoneTasks,
   removeTask,
   renameTask,
@@ -86,6 +87,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   const streak = useMemo(() => taskStreak(tasks, today), [tasks, today]);
   // Alo 1.288: Bester Erledigt-Wochentag der letzten 30 Tage (echte Stempel).
   const bestWeekday = useMemo(() => bestDoneWeekday(tasks, today), [tasks, today]);
+  // Alo 1.291: Ehrliches Alter der ältesten überfälligen Aufgabe.
+  const oldestOverdue = useMemo(() => oldestOverdueAgeDays(tasks, today), [tasks, today]);
   // Alo 1.274: Gefilterte Ansicht — leere Ansichten werden ehrlich benannt.
   const filtered = useMemo(
     () =>
@@ -163,6 +166,12 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
           {dueCounts.overdue > 0 ? (
             <span className="ml-1 font-semibold text-destructive">
               · {dueCounts.overdue} überfällig
+            </span>
+          ) : null}
+          {dueCounts.overdue > 0 && oldestOverdue !== null && oldestOverdue > 0 ? (
+            // Alo 1.291: Ehrliches Alter der ältesten überfälligen Aufgabe.
+            <span className="ml-1 text-destructive/80">
+              · älteste seit {oldestOverdue} {oldestOverdue === 1 ? "Tag" : "Tagen"}
             </span>
           ) : null}
         </span>

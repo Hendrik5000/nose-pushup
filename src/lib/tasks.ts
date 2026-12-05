@@ -306,3 +306,24 @@ export function bestDoneWeekday(tasks: DashboardTask[], today: string, days = 30
   if (best <= 0) return { weekday: null, count: 0 };
   return { weekday: perWeekday.indexOf(best), count: best };
 }
+
+/**
+ * Alo 1.291 — Ehrliches "wie lange schon überfällig": Alter der ältesten
+ * überfälligen Aufgabe in ganzen Kalendertagen (lokale Gerätezeit, Basis
+ * `today`). Nur echte Fälligkeiten (due < today, nicht erledigt); ohne
+ * Überfällige ehrlich null, ungültiges today ebenfalls null.
+ */
+export function oldestOverdueAgeDays(tasks: DashboardTask[], today: string): number | null {
+  const base = new Date(`${today}T00:00:00`);
+  if (Number.isNaN(base.getTime())) return null;
+  let oldest: number | null = null;
+  for (const task of tasks) {
+    if (task.done || !task.due || task.due >= today) continue;
+    const dueDate = new Date(`${task.due}T00:00:00`);
+    if (Number.isNaN(dueDate.getTime())) continue;
+    const ageDays = Math.round((base.getTime() - dueDate.getTime()) / 86_400_000);
+    if (ageDays <= 0) continue;
+    if (oldest === null || ageDays > oldest) oldest = ageDays;
+  }
+  return oldest;
+}
