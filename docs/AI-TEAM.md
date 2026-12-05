@@ -1003,3 +1003,9 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **1.309** Stundenplan: Der "Als Nächstes"-Termin der Heute-Liste zeigt ehrlich "in X min" bzw. "in X h Y min" (minutesUntil + formatDuration, aufrundend).
 - **1.310** `countTasksDueUntil(tasks, today, days=7)`: offene Fälligkeiten im Wochenfenster (überfällige zählen NICHT mit); Wochenblick-Zeile "Fällig in den nächsten 7 Tagen: X".
 - Tests: 4 neue Tests in `tests/dashboard-until-and-week-due.test.ts`.
+
+### Alo 1.311–1.313 — Wochenblick: vollster kommender Tag, Aufgaben-Progressbar; Alles-erledigt-Zustand
+- **1.311** `busiestUpcomingDay(slots)`: aus den ECHTEN Vorschau-Slots (mit echtem Datum) der Tag mit den meisten kommenden Terminen; Gleichstand deterministisch (früherer Tag); Wochenblick-Zeile "Vollster Tag: Mittwoch mit 3 Terminen".
+- **1.312** Wochenblick-Aufgaben-Kasten: ehrlicher Fortschrittsbalken mit echten aria-Werten (role=progressbar).
+- **1.313** Aufgaben-Widget: ehrlicher Alles-erledigt-Zustand (role=status, "Alles abgehakt! Alle X Aufgaben erledigt.") nur wenn wirklich alles abgehakt ist.
+- Tests: 5 neue Tests in `tests/dashboard-week-busiest-progress.test.ts`.

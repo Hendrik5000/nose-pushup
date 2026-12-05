@@ -487,3 +487,32 @@ export function freeWeekdays(entries: TimetableEntry[]): number[] {
   }
   return free;
 }
+
+/**
+ * Alo 1.311 — Ehrlicher vollster kommender Tag: aus den ECHTEN Vorschau-Slots
+ * (mit echtem Datum) der Tag mit den meisten Terminen. Nur zukünftige Slots
+ * (Status "upcoming"); bei Gleichstand der frühere Tag; ohne Slots null.
+ */
+export function busiestUpcomingDay(
+  slots: UpcomingTimetableSlot[],
+): { date: Date; count: number } | null {
+  const byDay = new Map<string, { date: Date; count: number }>();
+  for (const slot of slots) {
+    if (slot.status !== "upcoming") continue;
+    const key = slot.date.toDateString();
+    const bucket = byDay.get(key);
+    if (bucket) bucket.count += 1;
+    else byDay.set(key, { date: new Date(slot.date), count: 1 });
+  }
+  let best: { date: Date; count: number } | null = null;
+  for (const bucket of byDay.values()) {
+    if (
+      best === null ||
+      bucket.count > best.count ||
+      (bucket.count === best.count && bucket.date.getTime() < best.date.getTime())
+    ) {
+      best = bucket;
+    }
+  }
+  return best;
+}

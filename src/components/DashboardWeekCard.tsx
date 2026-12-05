@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarRange, ListTodo } from "lucide-react";
 import {
+  busiestUpcomingDay,
   currentTimetableSlot,
   describeTimetableEntry,
   formatDuration,
@@ -68,6 +69,8 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
   const doneToday = useMemo(() => countTasksDoneOn(tasks, today), [tasks, today]);
   // Alo 1.310: Ehrlicher Wochen-Vorausblick aus echten Fälligkeiten.
   const dueWeek = useMemo(() => countTasksDueUntil(tasks, today), [tasks, today]);
+  // Alo 1.311: Ehrlicher vollster kommender Tag aus den echten Vorschau-Slots.
+  const busiestUpcoming = useMemo(() => busiestUpcomingDay(slots), [slots]);
   // Alo 1.279: Echte 7-Tage-Rückblick-Zählung aus den echten Zeitstempeln.
   const doneWeek = useMemo(() => {
     const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -244,6 +247,17 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
             </div>
           )}
 
+          {busiestUpcoming !== null && (
+            // Alo 1.311: Ehrlicher Hinweis aus den echten Vorschau-Slots.
+            <p className="mt-2 text-xs text-muted-foreground">
+              Vollster Tag:{" "}
+              <span className="font-semibold text-foreground">
+                {busiestUpcoming.date.toLocaleDateString("de-DE", { weekday: "long" })}
+              </span>{" "}
+              mit {busiestUpcoming.count} {busiestUpcoming.count === 1 ? "Termin" : "Terminen"}
+            </p>
+          )}
+
           <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-background/40 p-3">
             <span className="inline-flex items-center gap-2 text-sm">
               <ListTodo aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -254,6 +268,24 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
               {counts.total === 0 ? "Noch nichts eingetragen" : `${counts.open} offen`}
             </span>
           </div>
+          {counts.total > 0 && (
+            // Alo 1.312: Ehrlicher Fortschritt im Wochenblick — echte Zählung.
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={counts.total}
+              aria-valuenow={counts.done}
+              aria-label={`${counts.done} von ${counts.total} Aufgaben erledigt`}
+              className="mt-2"
+            >
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/50">
+                <div
+                  className="h-full rounded-full bg-primary transition-[width] duration-300"
+                  style={{ width: `${Math.round((counts.done / counts.total) * 100)}%` }}
+                />
+              </div>
+            </div>
+          )}
           {(due.dueToday > 0 || due.overdue > 0) && (
             <p
               className={

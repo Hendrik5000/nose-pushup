@@ -332,6 +332,17 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         </p>
       )}
 
+      {loaded && tasks.length > 0 && open === 0 && (
+        // Alo 1.313: Ehrlicher Alles-erledigt-Zustand — mit echter Gesamtzahl.
+        <p
+          role="status"
+          className="mt-3 rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm font-semibold text-primary"
+        >
+          Alles abgehakt! Alle {tasks.length} {tasks.length === 1 ? "Aufgabe" : "Aufgaben"}{" "}
+          erledigt.
+        </p>
+      )}
+
       {loaded && tasks.length > 0 && (
         <div role="group" aria-label="Aufgaben-Ansicht filtern" className="mt-3 flex gap-2">
           {TASK_FILTERS.map((option) => (
