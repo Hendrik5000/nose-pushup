@@ -8,6 +8,7 @@ import { LayoutGrid } from "lucide-react";
 import { useState } from "react";
 
 import { useHomeDayData } from "@/hooks/useHomeDayData";
+import { homeDashboardDayOfYear } from "@/lib/home-dashboard-date";
 import { timeGreeting } from "@/lib/timetable";
 
 import { DashboardGrid } from "@/components/dashboard/DashboardGrid";
@@ -47,8 +48,8 @@ const HERO_IMAGES = [
 ] as const;
 
 function heroImageForToday(): string {
-  const startOfYear = new Date(new Date().getFullYear(), 0, 0);
-  const dayOfYear = Math.floor((Date.now() - startOfYear.getTime()) / 86_400_000);
+  const now = new Date();
+  const dayOfYear = homeDashboardDayOfYear(now);
   return HERO_IMAGES[dayOfYear % HERO_IMAGES.length];
 }
 
