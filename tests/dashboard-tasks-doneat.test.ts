@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { countTasksDoneOn, parseTasks, removeDoneTasks, toggleTask } from "../src/lib/tasks";
+import {
+  countTasksDoneOn,
+  doneTimesToday,
+  longestDoneStreak,
+  parseTasks,
+  removeDoneTasks,
+  taskStreak,
+  toggleTask,
+} from "../src/lib/tasks";
 
 const read = (path: string) => readFileSync(path, "utf-8");
 
@@ -40,6 +48,51 @@ test("Alo 1.277: countTasksDoneOn zählt nur echte doneAt-Zeitstempel des Tages"
   assert.equal(countTasksDoneOn(tasks, "2026-12-09"), 1);
   assert.equal(countTasksDoneOn(tasks, "2026-12-08"), 1);
   assert.equal(countTasksDoneOn([], "2026-12-09"), 0);
+});
+
+test("Alo 1.277: doneAt-Tagesauswertungen verwenden lokale Kalenderdaten statt UTC-Datum", () => {
+  const previousTimezone = process.env.TZ;
+  process.env.TZ = "America/Los_Angeles";
+  try {
+    const tasks = parseTasks([
+      {
+        id: "task-local-1",
+        title: "Dienstag kurz nach Mitternacht",
+        done: true,
+        doneAt: "2026-12-08T08:01:00.000Z",
+      },
+      {
+        id: "task-local-2",
+        title: "Mittwoch spät abends",
+        done: true,
+        doneAt: "2026-12-10T07:59:00.000Z",
+      },
+      {
+        id: "task-local-3",
+        title: "Ungültiger Zeitstempel",
+        done: true,
+        doneAt: "2026-12-09-not-a-time",
+      },
+      {
+        id: "task-local-4",
+        title: "Lokale Zeit ohne Offset",
+        done: true,
+        doneAt: "2026-12-09T10:15:00",
+      },
+    ]);
+
+    assert.equal(countTasksDoneOn(tasks, "2026-12-09"), 2);
+    assert.equal(countTasksDoneOn(tasks, "2026-12-08"), 1);
+    assert.deepEqual(doneTimesToday(tasks, "2026-12-09"), {
+      times: ["10:15", "23:59"],
+      hidden: 0,
+    });
+    assert.deepEqual(taskStreak(tasks, "2026-12-09"), { days: 2, endedToday: true });
+    assert.equal(longestDoneStreak(tasks, "2026-12-09"), 2);
+  } finally {
+    if (previousTimezone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTimezone;
+  }
 });
 
 test("Alo 1.277: removeDoneTasks entfernt nur Erledigtes — offene bleiben unangetastet", () => {

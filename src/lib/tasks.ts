@@ -181,13 +181,27 @@ export function countTasksDue(
   return { dueToday, overdue };
 }
 
+/** Lokalen Geräte-Kalendertag eines echten Zeitstempels ableiten; ungültige Werte zählen nicht. */
+function localDateKeyFromDoneAt(doneAt: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$/i.test(doneAt)) {
+    return null;
+  }
+  const date = new Date(doneAt);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${String(date.getFullYear()).padStart(4, "0")}-${String(date.getMonth() + 1).padStart(
+    2,
+    "0",
+  )}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 /**
- * Alo 1.277 — Echte Zählung: wie viele Aufgaben wurden an diesem echten Tag
- * (ISO-Datum YYYY-MM-DD) abgehakt? Nur echte doneAt-Zeitstempel zählen.
+ * Alo 1.277 — Echte Zählung: wie viele Aufgaben wurden an diesem lokalen
+ * Geräte-Kalendertag (YYYY-MM-DD) abgehakt? Nur echte Zeitstempel zählen.
  */
 export function countTasksDoneOn(tasks: DashboardTask[], day: string): number {
   return tasks.filter(
-    (task) => task.done && typeof task.doneAt === "string" && task.doneAt.slice(0, 10) === day,
+    (task) =>
+      task.done && typeof task.doneAt === "string" && localDateKeyFromDoneAt(task.doneAt) === day,
   ).length;
 }
 
@@ -423,7 +437,9 @@ export function longestDoneStreak(tasks: DashboardTask[], today: string): number
   if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) return 0;
   const doneDays = new Set<string>();
   for (const task of tasks) {
-    if (task.done && typeof task.doneAt === "string") doneDays.add(task.doneAt.slice(0, 10));
+    if (!task.done || typeof task.doneAt !== "string") continue;
+    const day = localDateKeyFromDoneAt(task.doneAt);
+    if (day) doneDays.add(day);
   }
   // Echtes globales Maximum: Durchgang über die sortierten echten Tage.
   const sortedDays = [...doneDays].sort();
@@ -634,7 +650,10 @@ export type DoneTimesToday = Readonly<{
 export function doneTimesToday(tasks: DashboardTask[], today: string, limit = 3): DoneTimesToday {
   const times = tasks
     .filter(
-      (task) => task.done && typeof task.doneAt === "string" && task.doneAt.slice(0, 10) === today,
+      (task) =>
+        task.done &&
+        typeof task.doneAt === "string" &&
+        localDateKeyFromDoneAt(task.doneAt) === today,
     )
     .map((task) => {
       const date = new Date(task.doneAt!);
