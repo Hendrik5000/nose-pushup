@@ -901,3 +901,9 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Ehrlichkeit: keine geschätzten Zeiten; `null`-Fall wird sauber ausgeblendet statt eine falsche Zeit zu zeigen.
 - Tests: 4 neue Tests in `tests/timetable-until.test.ts` (Aufrundung, Grenzfall exakt -> null, Vergangenheit -> null, Dauer-Format, Verdrahtungs-Pins im Wochenblick).
 - Dokumentation des Bewusst-Nicht-Umgesetzten: Cloud-Synchronisation des Stundenplans weiterhin nicht umgesetzt (lokal, user-scoped).
+
+### Alo 1.284 — 7-Tage-Erledigt-Chips im Aufgaben-Widget
+- Neue pure Lib-Funktion `doneDayChips(tasks, today)` in `src/lib/tasks.ts`: 7 Tages-Chips (vor 6 Tagen … heute), jedes Label aus dem echten Datum ("Mi 9.12."), Zählung NUR aus echten doneAt-Zeitstempeln via `countTasksDoneOn`; ungültiges `today` → ehrlich leere Liste.
+- Aufgaben-Widget: Chip-Reihe „Erledigt in den letzten 7 Tagen“ (role=group, title je Chip mit echter Anzahl bzw. ehrlichem Leerzustand), Heute-Chip hervorgehoben — nur sichtbar, wenn in den letzten 7 Tagen tatsächlich etwas erledigt wurde.
+- Tests: 4 neue Tests in `tests/dashboard-tasks-done-chips.test.ts` (7 echte Tage, nur echte Zeitstempel, ungültiges today, Widget-Verdrahtung).
+- Bewusst nicht umgesetzt: Cloud-Sync der Aufgaben (weiterhin lokal, user-scoped).

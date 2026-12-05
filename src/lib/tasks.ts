@@ -204,3 +204,39 @@ export function countTasksDoneSince(tasks: DashboardTask[], sinceISO: string): n
       task.done && typeof task.doneAt === "string" && new Date(task.doneAt).getTime() >= since,
   ).length;
 }
+
+export type DoneDayChip = Readonly<{
+  /** Echtes Datum (YYYY-MM-DD) dieses Tages. */
+  day: string;
+  /** Ehrliches Kurz-Label wie "Mo 8.12." — aus dem echten Datum abgeleitet. */
+  label: string;
+  /** Echte Anzahl abgehakter Aufgaben an diesem Tag (nur echte doneAt-Zeitstempel). */
+  count: number;
+  /** true nur für den echten heutigen Tag. */
+  isToday: boolean;
+}>;
+
+/**
+ * Alo 1.284 — Echte 7-Tage-Erledigt-Rückgabe: 7 Tages-Chips, Index 0 = vor 6
+ * Tagen … Index 6 = heute (lokale Gerätezeit, abgeleitet vom echten `today`).
+ * Nur echte doneAt-Zeitstempel zählen; ein ungültiges `today` liefert ehrlich
+ * eine leere Liste statt erfundener Tage.
+ */
+export function doneDayChips(tasks: DashboardTask[], today: string): DoneDayChip[] {
+  const base = new Date(`${today}T00:00:00`);
+  if (Number.isNaN(base.getTime())) return [];
+  const weekday = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  const chips: DoneDayChip[] = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const day = new Date(base);
+    day.setDate(day.getDate() - offset);
+    const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+    chips.push({
+      day: key,
+      label: `${weekday[day.getDay()]} ${day.getDate()}.${day.getMonth() + 1}.`,
+      count: countTasksDoneOn(tasks, key),
+      isToday: offset === 0,
+    });
+  }
+  return chips;
+}
