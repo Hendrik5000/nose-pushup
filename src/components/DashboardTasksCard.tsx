@@ -7,6 +7,7 @@ import { CheckCircle2, ListTodo, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   addTask,
   bestDoneWeekday,
+  countTasksDoneOn,
   countTasksDue,
   countTasksDueTomorrow,
   countTasksDoneWithoutDoneAt,
@@ -98,6 +99,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   const dueSpread = useMemo(() => taskDueSpread(tasks, today), [tasks, today]);
   // Alo 1.321: Ehrliche Datenqualität — erledigt ohne echten Zeitstempel.
   const doneWithoutStamp = useMemo(() => countTasksDoneWithoutDoneAt(tasks), [tasks]);
+  // Alo 1.344: Echte „heute erledigt“-Zählung für den Kopf aus echten Stempeln.
+  const doneTodayCount = useMemo(() => countTasksDoneOn(tasks, today), [tasks, today]);
   // Alo 1.323: Echte Wochenend-Fälligkeiten (heute oder später, Sa/So).
   const dueWeekend = useMemo(() => countTasksDueWeekend(tasks, today), [tasks, today]);
   // Alo 1.324: Ehrliche Abdeckung — offene mit echter Fälligkeit.
@@ -198,6 +201,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         </h2>
         <span className="text-xs tabular-nums text-muted-foreground">
           {open} offen · {tasks.length} gesamt
+          {doneTodayCount > 0 ? (
+            // Alo 1.344: Echte Erledigt-Zählung des heutigen Tags.
+            <span className="ml-1">· {doneTodayCount} heute erledigt</span>
+          ) : null}
           {dueCounts.dueToday > 0 ? (
             <span className="ml-1 font-semibold text-primary">
               · {dueCounts.dueToday} heute fällig
@@ -440,6 +447,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
               key={option.id}
               type="button"
               aria-pressed={filter === option.id}
+              aria-label={
+                // Alo 1.346: Echte Anzahl im zugänglichen Namen.
+                `${option.label} (${option.id === "all" ? tasks.length : option.id === "open" ? open : done} ${option.id === "done" ? "erledigte" : "Aufgaben"})`
+              }
               onClick={() => setFilter(option.id)}
               className={
                 filter === option.id
@@ -538,6 +549,14 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                       </span>
                     ) : task.due ? (
                       <span
+                        title={
+                          // Alo 1.345: Echtes Langformat (Freitag, 11.12.2026) als Tooltip.
+                          task.due && task.due < today
+                            ? `Überfällig seit ${formatDueLong(task.due)}`
+                            : task.due
+                              ? `Fällig am ${formatDueLong(task.due)}`
+                              : undefined
+                        }
                         className={
                           task.due < today
                             ? "mt-0.5 block text-[11px] font-semibold text-destructive"

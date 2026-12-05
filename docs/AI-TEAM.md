@@ -1126,3 +1126,17 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 **Transparenz:** Der 1.279-Verdrahtungs-Pin (lokale Kopie) wurde ehrlich auf die Lib aktualisiert — die Logik ist unverändert, nur zentral getestet.
 **Tests:** tests/dashboard-shared-formatters.test.ts (5 Tests inkl. Monats-/Jahresgrenzen und negativer Fälle).
 **Verification:** tsc 0 · eslint 0 · 1571/1571 Tests (fail 0) · Build exit 0 (11 Einträge).
+
+## Alo 1.343–1.346 — UI-Completion & Polish: Endzeit, Heute-Zähler, Tooltips, aria-labels
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppen 9+10/10)
+**Ziel:** Letzte Lücken schließen und Bedienbarkeit verfeinern — ohne Funktions-, Daten- oder Routingänderungen.
+
+- **1.343** Als-Nächstes-Hero (Wochenblick): echte Start-Ende-Spanne statt nur Startzeit. **Ehrliche Anmerkung zum Plan:** Der geplante Raum war dort bereits vorhanden — stattdessen wurde die tatsächlich fehlende Endzeit ergänzt (gleichwertiges Paket).
+- **1.344** Aufgaben-Kopf: „· Z heute erledigt“ aus echten doneAt-Zeitstempeln (`countTasksDoneOn`), nur wenn > 0.
+- **1.345** Fälligkeits-Label in Aufgaben-Zeilen: `title`-Tooltip mit echtem Langformat (`formatDueLong`, „Freitag, 11.12.2026“).
+- **1.346** Filter-Chips: `aria-label` mit der echten Anzahl („Alle (12 Aufgaben)“, „Erledigt (4 erledigte)“) — Screenreader hören dieselbe Zahl, die sichtbar ist.
+
+**Tests:** tests/dashboard-ui-completion.test.ts (4 Verdrahtungs-Pins).
+**Verification:** tsc 0 · eslint 0 · 1575/1575 Tests (fail 0) · Build exit 0 (11 Einträge).
+**Runden-Bilanz (1.317–1.346):** 30 Pakete, 10 Commits, 8 neue Test-Dateien, +51 Tests (1524 → 1575), alle pure Lib-Helfer + Widget-Verdrahtung, keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.

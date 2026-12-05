@@ -188,7 +188,8 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                 );
               })()}
               <span className="block text-xs tabular-nums text-muted-foreground">
-                {nextUp.label} · {nextUp.entry.start}
+                {/* Alo 1.343: Echte Start-Ende-Spanne statt nur der Startzeit. */}
+                {nextUp.label} · {nextUp.entry.start}–{nextUp.entry.end}
                 {nextUp.entry.room ? ` · ${nextUp.entry.room}` : ""}
               </span>
             </p>
