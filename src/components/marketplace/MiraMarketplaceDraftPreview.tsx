@@ -2,6 +2,7 @@ import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
 import { describeMarketplaceFunctionality } from "@/lib/marketplace-runtime";
 import {
+  MARKETPLACE_MANIFEST_SCHEMA_VERSION,
   describeMarketplaceAuthoredPermissions,
   type MarketplaceAuthoredManifest,
 } from "@/lib/marketplace-authoring";
@@ -173,52 +174,67 @@ export function MiraMarketplaceDraftPreview({
           </div>
         </section>
       )}
-      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        Du kannst Mira im Chat einfach sagen, was sie an diesem Entwurf ändern soll. Eine gemeinsame
-        Veröffentlichung ist nur mit bestätigtem Admin-Zugriff möglich.
-      </p>
-      {!confirming ? (
-        <button
-          type="button"
-          onClick={onAskPublish}
-          disabled={publishing}
-          className="mt-4 min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {target ? `Version ${nextVersion} veröffentlichen …` : "Für Alo-Admins veröffentlichen …"}
-        </button>
-      ) : (
-        <section
-          role="group"
-          aria-label="Veröffentlichung ausdrücklich bestätigen"
-          className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-3"
-        >
-          <p className="text-sm leading-relaxed">
-            {target
-              ? `„${manifest.name}“ wird als neue Version ${nextVersion} im gemeinsamen Admin-Marketplace gespeichert.`
-              : `„${manifest.name}“ wird als Version 1 im gemeinsamen Admin-Marketplace gespeichert.`}{" "}
-            Alle Alo-Admins können die deklarative App sehen. Veröffentlicht wird nur dieses
-            geprüfte Manifest – keine Chatverläufe, Anhänge oder Gesundheits-/Trainingsdaten.
-            Veröffentlichte Versionen sind unveränderlich.
+      {manifest.schemaVersion <= MARKETPLACE_MANIFEST_SCHEMA_VERSION ? (
+        <>
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            Du kannst Mira im Chat einfach sagen, was sie an diesem Entwurf ändern soll. Eine
+            gemeinsame Veröffentlichung ist nur mit bestätigtem Admin-Zugriff möglich.
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          {!confirming ? (
             <button
               type="button"
-              onClick={onConfirmPublish}
+              onClick={onAskPublish}
               disabled={publishing}
-              className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+              className="mt-4 min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {publishing ? "Veröffentliche …" : "Ja, veröffentlichen"}
+              {target
+                ? `Version ${nextVersion} veröffentlichen …`
+                : "Für Alo-Admins veröffentlichen …"}
             </button>
-            <button
-              type="button"
-              onClick={onCancelPublish}
-              disabled={publishing}
-              className="min-h-11 rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+          ) : (
+            <section
+              role="group"
+              aria-label="Veröffentlichung ausdrücklich bestätigen"
+              className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-3"
             >
-              Abbrechen
-            </button>
-          </div>
-        </section>
+              <p className="text-sm leading-relaxed">
+                {target
+                  ? `„${manifest.name}“ wird als neue Version ${nextVersion} im gemeinsamen Admin-Marketplace gespeichert.`
+                  : `„${manifest.name}“ wird als Version 1 im gemeinsamen Admin-Marketplace gespeichert.`}{" "}
+                Alle Alo-Admins können die deklarative App sehen. Veröffentlicht wird nur dieses
+                geprüfte Manifest – keine Chatverläufe, Anhänge oder Gesundheits-/Trainingsdaten.
+                Veröffentlichte Versionen sind unveränderlich.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={onConfirmPublish}
+                  disabled={publishing}
+                  className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                >
+                  {publishing ? "Veröffentliche …" : "Ja, veröffentlichen"}
+                </button>
+                <button
+                  type="button"
+                  onClick={onCancelPublish}
+                  disabled={publishing}
+                  className="min-h-11 rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                >
+                  Abbrechen
+                </button>
+              </div>
+            </section>
+          )}
+        </>
+      ) : (
+        <aside className="mt-4 rounded-xl border border-border/60 bg-muted/20 p-3">
+          <p className="text-sm font-semibold">Nur persönliche Installation</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            Diese Manifestversion wird derzeit nur von deinen persönlichen Apps unterstützt. Die
+            gemeinsame Veröffentlichung bleibt ausgeblendet, damit keine nicht unterstützte
+            Marketplace-Veröffentlichung versucht wird.
+          </p>
+        </aside>
       )}
     </section>
   );

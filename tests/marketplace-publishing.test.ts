@@ -86,6 +86,27 @@ test("publish and revoke request validators fail closed unless the Admin explici
   assert.equal(initial.confirmed, true);
   assert.equal(initial.appId, undefined);
   assert.throws(
+    () =>
+      parseMarketplacePublishRequest({
+        manifest: {
+          schemaVersion: 4,
+          name: "Mein Tagebuch",
+          description: "Ein persönliches Protokoll.",
+          icon: "training",
+          blocks: [
+            {
+              type: "entry-log",
+              title: "Eintrag hinzufügen",
+              submitLabel: "Speichern",
+              fields: [{ type: "text", label: "Notiz" }],
+            },
+          ],
+        },
+        confirmed: true,
+      }),
+    /nur persönlich installiert/,
+  );
+  assert.throws(
     () => parseMarketplacePublishRequest({ manifest: VALID_MANIFEST, confirmed: false }),
     /Bestätigung/,
   );

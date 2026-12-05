@@ -2,7 +2,10 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
-import { dispatchMarketplaceHostAction } from "@/lib/marketplace-runtime";
+import {
+  clearMarketplaceEntryLogRecords,
+  dispatchMarketplaceHostAction,
+} from "@/lib/marketplace-runtime";
 import { type MarketplaceGameTarget, type MarketplaceRouteTarget } from "@/lib/marketplace";
 import {
   getMiraPersonalApp,
@@ -26,6 +29,7 @@ export function MiraPersonalAppsPanel({
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [removalError, setRemovalError] = useState("");
 
   const requestedAppRef = useRef<HTMLLIElement | null>(null);
 
@@ -40,6 +44,7 @@ export function MiraPersonalAppsPanel({
     setPendingActionId(null);
     setActionError("");
     setConfirmingId(null);
+    setRemovalError("");
   }, [userId, initialOpenSessionId]);
 
   useEffect(() => {
@@ -78,10 +83,19 @@ export function MiraPersonalAppsPanel({
   };
 
   const remove = (sessionId: string) => {
+    try {
+      clearMarketplaceEntryLogRecords(window.localStorage, `mira-personal:${userId}:${sessionId}`);
+    } catch {
+      setRemovalError(
+        "Die App bleibt installiert, weil Alo die lokalen Eingabeprotokolle auf diesem Gerät nicht sicher löschen konnte.",
+      );
+      return;
+    }
     removeMiraPersonalApp(userId, sessionId);
     setApps((items) => items.filter((entry) => entry.sessionId !== sessionId));
     if (openSessionId === sessionId) setOpenSessionId(null);
     setConfirmingId(null);
+    setRemovalError("");
   };
 
   return (
@@ -135,7 +149,16 @@ export function MiraPersonalAppsPanel({
                   {openSessionId === app.sessionId ? "Schließen" : "Öffnen"}
                 </button>
                 {confirmingId === app.sessionId ? (
-                  <span className="flex shrink-0 gap-1">
+                  <span className="flex shrink-0 flex-wrap gap-1">
+                    <span className="basis-full max-w-72 py-1 text-[10px] leading-relaxed text-muted-foreground">
+                      Die App und ihre lokalen Eingabeprotokolle auf diesem Gerät werden gelöscht.
+                      Andere Geräte werden nicht verändert.
+                    </span>
+                    {removalError && confirmingId === app.sessionId && (
+                      <span role="alert" className="basis-full text-xs text-destructive">
+                        {removalError}
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => remove(app.sessionId)}
@@ -145,7 +168,10 @@ export function MiraPersonalAppsPanel({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setConfirmingId(null)}
+                      onClick={() => {
+                        setConfirmingId(null);
+                        setRemovalError("");
+                      }}
                       className="min-h-11 rounded-xl border border-border px-3 text-xs font-semibold transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       Behalten
@@ -170,7 +196,7 @@ export function MiraPersonalAppsPanel({
                     allowedActionIds={openApp.grantedActionIds}
                     pendingActionId={pendingActionId}
                     onAction={(actionId) => void runAction(openApp.sessionId, actionId)}
-                    checklistStorageScope={`mira-personal:${userId}:${openApp.sessionId}`}
+                    localStorageScope={`mira-personal:${userId}:${openApp.sessionId}`}
                   />
                   {actionError && (
                     <p

@@ -1,11 +1,20 @@
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import {
   marketplaceChecklistContentSignature,
+  loadMarketplaceEntryLogRecords,
   loadMarketplaceChecklistProgress,
+  saveMarketplaceEntryLogRecords,
   saveMarketplaceChecklistProgress,
+  type MarketplaceEntryLogRecord,
 } from "@/lib/marketplace-runtime";
 import { getMarketplaceAuthorAction, type MarketplaceHostAction } from "@/lib/marketplace";
-import type { MarketplaceAuthoredManifest, MarketplaceQuizGame } from "@/lib/marketplace-authoring";
+import { MARKETPLACE_MAX_ENTRY_LOG_ENTRIES } from "@/lib/marketplace-authoring";
+import type {
+  MarketplaceAuthoredManifest,
+  MarketplaceEntryLogBlock,
+  MarketplaceEntryLogField,
+  MarketplaceQuizGame,
+} from "@/lib/marketplace-authoring";
 
 type MarketplaceManifestViewProps = {
   manifest: MarketplaceAuthoredManifest;
@@ -15,6 +24,7 @@ type MarketplaceManifestViewProps = {
   pendingActionId?: string | null;
   onAction?: (actionId: string) => void;
   onRequestPermission?: (actionId: string) => void;
+  localStorageScope?: string;
   checklistStorageScope?: string;
 };
 
@@ -26,8 +36,10 @@ export function MarketplaceManifestView({
   pendingActionId = null,
   onAction,
   onRequestPermission,
+  localStorageScope,
   checklistStorageScope,
 }: MarketplaceManifestViewProps) {
+  const storageScope = localStorageScope ?? checklistStorageScope;
   return (
     <section
       aria-label={preview ? `Vorschau: ${manifest.name}` : `App-Inhalt: ${manifest.name}`}
@@ -80,7 +92,17 @@ export function MarketplaceManifestView({
               key={`checklist-${index}`}
               title={block.title}
               items={block.items}
-              storageScope={checklistStorageScope}
+              storageScope={storageScope}
+              blockIndex={index}
+            />
+          );
+        }
+        if (block.type === "entry-log") {
+          return (
+            <MarketplaceEntryLogView
+              key={`entry-log-${index}`}
+              block={block}
+              storageScope={storageScope}
               blockIndex={index}
             />
           );
@@ -223,6 +245,221 @@ function MarketplaceChecklistView({
       </p>
     </section>
   );
+}
+
+function MarketplaceEntryLogView({
+  block,
+  storageScope,
+  blockIndex,
+}: {
+  block: MarketplaceEntryLogBlock;
+  storageScope?: string;
+  blockIndex: number;
+}) {
+  const [records, setRecords] = useState<readonly MarketplaceEntryLogRecord[]>([]);
+  const [loadedScope, setLoadedScope] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const contentSignature = marketplaceChecklistContentSignature(
+    block.title,
+    block.fields.map((field) => JSON.stringify(field)),
+  );
+  const contentScope = storageScope ? `${storageScope}:${contentSignature}` : null;
+  const ready = !storageScope || loadedScope === contentScope;
+  const visibleRecords = ready ? records : [];
+  const full = visibleRecords.length >= MARKETPLACE_MAX_ENTRY_LOG_ENTRIES;
+
+  useEffect(() => {
+    if (!storageScope) {
+      setRecords([]);
+      setLoadedScope(null);
+      setError("");
+      return;
+    }
+    setLoadedScope(null);
+    try {
+      setRecords(
+        loadMarketplaceEntryLogRecords(window.localStorage, storageScope, blockIndex, block.fields),
+      );
+    } catch {
+      setRecords([]);
+    }
+    setError("");
+    setLoadedScope(contentScope);
+  }, [storageScope, blockIndex, block.fields, contentScope]);
+
+  const saveNext = (next: readonly MarketplaceEntryLogRecord[]) => {
+    if (storageScope && !ready) return false;
+    if (storageScope) {
+      try {
+        saveMarketplaceEntryLogRecords(
+          window.localStorage,
+          storageScope,
+          blockIndex,
+          block.fields,
+          next,
+        );
+      } catch (cause) {
+        setError(
+          cause instanceof Error && cause.message
+            ? cause.message
+            : "Der Eintrag konnte nicht auf diesem Gerät gespeichert werden.",
+        );
+        return false;
+      }
+    }
+    setRecords(next);
+    setError("");
+    return true;
+  };
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!ready) return;
+    if (full) {
+      setError(
+        `Maximal ${MARKETPLACE_MAX_ENTRY_LOG_ENTRIES} Einträge. Lösche zuerst einen älteren Eintrag.`,
+      );
+      return;
+    }
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    try {
+      const values = block.fields.map((_, index) =>
+        String(formData.get(`entry-field-${index}`) ?? ""),
+      );
+      const next = [{ createdAt: new Date().toISOString(), values }, ...visibleRecords];
+      if (saveNext(next)) form.reset();
+    } catch (cause) {
+      setError(
+        cause instanceof Error && cause.message
+          ? cause.message
+          : "Bitte prüfe deine Eingaben und versuche es erneut.",
+      );
+    }
+  };
+
+  const removeEntry = (entryIndex: number) => {
+    if (!ready) return;
+    saveNext(visibleRecords.filter((_, index) => index !== entryIndex));
+  };
+
+  return (
+    <section
+      aria-label={block.title}
+      className="space-y-3 rounded-xl border border-border/60 bg-background/60 p-3 backdrop-blur-sm sm:p-4"
+    >
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h4 className="text-sm font-bold">{block.title}</h4>
+          <p className="mt-1 text-xs text-muted-foreground" role="status" aria-live="polite">
+            {storageScope
+              ? `${visibleRecords.length} von ${MARKETPLACE_MAX_ENTRY_LOG_ENTRIES} Einträgen · nur auf diesem Gerät`
+              : "Vorschau · neue Einträge werden nicht gespeichert"}
+          </p>
+        </div>
+      </header>
+      <form className="grid gap-3 sm:grid-cols-2" onSubmit={submit}>
+        {block.fields.map((field, index) => (
+          <label key={`${field.type}-${index}`} className="grid gap-1.5 text-xs font-medium">
+            <span>
+              {field.label}
+              {field.type === "number" && field.unit ? ` (${field.unit})` : ""}
+            </span>
+            <input
+              name={`entry-field-${index}`}
+              type={field.type}
+              required
+              maxLength={field.type === "text" ? 160 : undefined}
+              step={field.type === "number" ? "any" : undefined}
+              placeholder={field.type === "text" ? field.placeholder : undefined}
+              className="min-h-11 min-w-0 rounded-xl border border-border/70 bg-card/70 px-3 text-sm shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            />
+          </label>
+        ))}
+        <div className="flex items-end sm:col-span-2">
+          <button
+            type="submit"
+            disabled={!ready || full}
+            className="min-h-11 w-full rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          >
+            {block.submitLabel}
+          </button>
+        </div>
+      </form>
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 p-2 text-xs"
+        >
+          {error}
+        </p>
+      )}
+      <div className="space-y-2">
+        {storageScope && !ready ? (
+          <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
+            Gespeicherte Einträge werden geladen …
+          </p>
+        ) : visibleRecords.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-border/70 px-3 py-4 text-center text-xs text-muted-foreground">
+            Noch keine Einträge. Füge deinen ersten hinzu.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {visibleRecords.map((record, entryIndex) => (
+              <li
+                key={`${record.createdAt}-${entryIndex}`}
+                className="rounded-xl border border-border/60 bg-card/70 p-3 shadow-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <time className="text-[10px] text-muted-foreground" dateTime={record.createdAt}>
+                    {new Date(record.createdAt).toLocaleString("de-DE", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </time>
+                  <button
+                    type="button"
+                    disabled={!ready}
+                    onClick={() => removeEntry(entryIndex)}
+                    aria-label={`Eintrag vom ${new Date(record.createdAt).toLocaleDateString("de-DE")} löschen`}
+                    className="min-h-10 rounded-lg px-2 text-xs font-semibold text-muted-foreground underline underline-offset-4 transition hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
+                  >
+                    Löschen
+                  </button>
+                </div>
+                <dl className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                  {block.fields.map((field, fieldIndex) => (
+                    <div key={`${field.label}-${fieldIndex}`} className="min-w-0">
+                      <dt className="text-[10px] text-muted-foreground">{field.label}</dt>
+                      <dd className="break-words text-sm font-medium">
+                        {formatMarketplaceEntryLogValue(field, record.values[fieldIndex])}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <p className="text-[10px] leading-relaxed text-muted-foreground">
+        {storageScope
+          ? "Diese Einträge bleiben in Alo auf diesem Gerät. Sie werden weder mit deinem Konto synchronisiert noch an Mira oder einen Server gesendet. Du kannst jeden Eintrag einzeln löschen."
+          : "Diese Vorschau speichert deine Eingaben nur vorübergehend, bis du sie schließt."}
+      </p>
+    </section>
+  );
+}
+
+function formatMarketplaceEntryLogValue(field: MarketplaceEntryLogField, value: string) {
+  if (field.type === "date") {
+    return new Date(`${value}T00:00:00`).toLocaleDateString("de-DE");
+  }
+  if (field.type === "number" && field.unit) return `${value} ${field.unit}`;
+  return value;
 }
 
 function MarketplaceQuizGameView({ game }: { game: MarketplaceQuizGame }) {

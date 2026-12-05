@@ -1,5 +1,9 @@
 import {
+  MARKETPLACE_MAX_ENTRY_LOG_ENTRIES,
+  MARKETPLACE_MAX_ENTRY_LOG_FIELDS,
+  MARKETPLACE_MAX_LOCAL_STATE_BYTES,
   validateMarketplaceAuthoredManifest,
+  type MarketplaceEntryLogField,
   type MarketplacePublishedInstallState,
   type MarketplacePublishedVersion,
 } from "./marketplace-authoring";
@@ -94,9 +98,16 @@ export function describeMarketplaceFunctionality(manifest: {
   blocks: readonly { type: string }[];
 }) {
   const actions = manifest.blocks.filter((block) => block.type === "action").length;
+  const entryLogs = manifest.blocks.filter((block) => block.type === "entry-log").length;
   const hasLocalInteractiveBlocks = manifest.blocks.some(
     (block) => block.type === "stats" || block.type === "checklist",
   );
+  if (entryLogs > 0) {
+    return {
+      label: "Persönliches Eingabeprotokoll",
+      detail: `${actions} verknüpfte Alo-Ziele. Bis zu 30 feste Einträge werden nur auf diesem Gerät gespeichert und können einzeln gelöscht werden; keine Konto-Synchronisierung, Live-Daten oder Hintergrundübertragung.${manifest.game ? " Das Quiz läuft ebenfalls lokal." : ""}`,
+    };
+  }
   if (manifest.game) {
     return {
       label: "Spielbares Quiz",
@@ -197,4 +208,158 @@ export function saveMarketplaceChecklistProgress(
     marketplaceChecklistStorageKey(scope, blockIndex, contentSignature),
     JSON.stringify(progress),
   );
+}
+
+export type MarketplaceEntryLogRecord = Readonly<{
+  createdAt: string;
+  values: readonly string[];
+}>;
+
+export type MarketplaceEntryLogStorage = Pick<Storage, "getItem" | "setItem">;
+
+function assertMarketplaceEntryLogFields(fields: readonly MarketplaceEntryLogField[]) {
+  if (
+    !Array.isArray(fields) ||
+    fields.length < 1 ||
+    fields.length > MARKETPLACE_MAX_ENTRY_LOG_FIELDS ||
+    fields.some(
+      (field) =>
+        !field ||
+        (field.type !== "text" && field.type !== "number" && field.type !== "date") ||
+        typeof field.label !== "string",
+    )
+  ) {
+    throw new Error("Ungültige Felder im persönlichen Eingabeprotokoll.");
+  }
+}
+
+function marketplaceEntryLogStorageKey(
+  scope: string,
+  blockIndex: number,
+  fields: readonly MarketplaceEntryLogField[],
+) {
+  if (!scope.trim() || scope.length > 512) throw new Error("Ungültiger App-Speicherbereich.");
+  if (!Number.isInteger(blockIndex) || blockIndex < 0 || blockIndex >= 12) {
+    throw new Error("Ungültiger Eingabeprotokoll-Block.");
+  }
+  assertMarketplaceEntryLogFields(fields);
+  const signature = marketplaceChecklistContentSignature(JSON.stringify(fields), []);
+  return `alo-mira-personal-entry-log-v1:${encodeURIComponent(scope)}:${blockIndex}:${signature}`;
+}
+
+function normalizeMarketplaceEntryLogValue(
+  value: unknown,
+  field: MarketplaceEntryLogField,
+): string {
+  if (typeof value !== "string")
+    throw new Error("Ein persönlicher Eintrag enthält ungültige Werte.");
+  const normalized = value.normalize("NFC").trim();
+  if (!normalized || Array.from(normalized).length > 160) {
+    throw new Error("Bitte fülle alle Felder aus; Text darf höchstens 160 Zeichen haben.");
+  }
+  if (field.type === "number" && !Number.isFinite(Number(normalized))) {
+    throw new Error(`„${field.label}“ muss eine gültige Zahl sein.`);
+  }
+  if (field.type === "date") {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalized);
+    if (!match) throw new Error(`„${field.label}“ muss ein gültiges Datum sein.`);
+    const [, year, month, day] = match;
+    const check = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    if (
+      check.getUTCFullYear() !== Number(year) ||
+      check.getUTCMonth() !== Number(month) - 1 ||
+      check.getUTCDate() !== Number(day)
+    ) {
+      throw new Error(`„${field.label}“ muss ein gültiges Datum sein.`);
+    }
+  }
+  return normalized;
+}
+
+function normalizeMarketplaceEntryLogRecords(
+  input: unknown,
+  fields: readonly MarketplaceEntryLogField[],
+): readonly MarketplaceEntryLogRecord[] {
+  assertMarketplaceEntryLogFields(fields);
+  if (!Array.isArray(input) || input.length > MARKETPLACE_MAX_ENTRY_LOG_ENTRIES) {
+    throw new Error(
+      `Ein Eingabeprotokoll darf höchstens ${MARKETPLACE_MAX_ENTRY_LOG_ENTRIES} Einträge enthalten.`,
+    );
+  }
+  const records = input.map((candidate) => {
+    if (
+      typeof candidate !== "object" ||
+      candidate === null ||
+      Array.isArray(candidate) ||
+      Object.keys(candidate).length !== 2 ||
+      !Object.prototype.hasOwnProperty.call(candidate, "createdAt") ||
+      !Object.prototype.hasOwnProperty.call(candidate, "values")
+    ) {
+      throw new Error("Ungültiger gespeicherter Eintrag.");
+    }
+    const record = candidate as { createdAt?: unknown; values?: unknown };
+    if (
+      typeof record.createdAt !== "string" ||
+      Number.isNaN(Date.parse(record.createdAt)) ||
+      new Date(record.createdAt).toISOString() !== record.createdAt ||
+      !Array.isArray(record.values) ||
+      record.values.length !== fields.length
+    ) {
+      throw new Error("Ungültiger gespeicherter Eintrag.");
+    }
+    const values = record.values.map((value, index) =>
+      normalizeMarketplaceEntryLogValue(value, fields[index]),
+    );
+    return Object.freeze({ createdAt: record.createdAt, values: Object.freeze(values) });
+  });
+  return Object.freeze(records);
+}
+
+/** Loads only bounded personal entries for the current user's local app scope. */
+export function loadMarketplaceEntryLogRecords(
+  storage: Pick<MarketplaceEntryLogStorage, "getItem">,
+  scope: string,
+  blockIndex: number,
+  fields: readonly MarketplaceEntryLogField[],
+): readonly MarketplaceEntryLogRecord[] {
+  try {
+    const raw = storage.getItem(marketplaceEntryLogStorageKey(scope, blockIndex, fields));
+    if (!raw || new TextEncoder().encode(raw).byteLength > MARKETPLACE_MAX_LOCAL_STATE_BYTES) {
+      return Object.freeze([]);
+    }
+    return normalizeMarketplaceEntryLogRecords(JSON.parse(raw) as unknown, fields);
+  } catch {
+    return Object.freeze([]);
+  }
+}
+
+/** Persists entries only in the supplied browser storage; no network or account sync is used. */
+export function saveMarketplaceEntryLogRecords(
+  storage: Pick<MarketplaceEntryLogStorage, "setItem">,
+  scope: string,
+  blockIndex: number,
+  fields: readonly MarketplaceEntryLogField[],
+  input: unknown,
+): void {
+  const records = normalizeMarketplaceEntryLogRecords(input, fields);
+  const serialized = JSON.stringify(records);
+  if (new TextEncoder().encode(serialized).byteLength > MARKETPLACE_MAX_LOCAL_STATE_BYTES) {
+    throw new Error(
+      "Der lokale Speicher dieses Eingabeprotokolls ist voll. Lösche ältere Einträge.",
+    );
+  }
+  storage.setItem(marketplaceEntryLogStorageKey(scope, blockIndex, fields), serialized);
+}
+
+/** Removes only local personal-entry keys for one explicitly removed app on this device. */
+export function clearMarketplaceEntryLogRecords(
+  storage: Pick<Storage, "length" | "key" | "removeItem">,
+  scope: string,
+): void {
+  if (!scope.trim() || scope.length > 512) throw new Error("Ungültiger App-Speicherbereich.");
+  const prefix = `alo-mira-personal-entry-log-v1:${encodeURIComponent(scope)}:`;
+  for (let index = storage.length - 1; index >= 0; index -= 1) {
+    const key = storage.key(index);
+    if (key?.startsWith(prefix)) storage.removeItem(key);
+  }
 }
