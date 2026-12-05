@@ -119,7 +119,7 @@ export function HomeDashboard({
           <h2 id="home-dashboard-heading" className="mt-1 text-2xl font-bold tracking-tight">
             Dein Dashboard
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground sm:max-w-2xl sm:leading-relaxed">
             Echte Kennzahlen, News, Stundenplan und Schnellstarts — Apps öffnest du über das
             „App-Bereiche“-Menü oben.
           </p>

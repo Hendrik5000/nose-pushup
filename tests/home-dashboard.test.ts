@@ -32,6 +32,8 @@ test("Der Home-Hero nutzt eine responsive Glass-Oberfläche mit Theme- und CTA-Z
     /bg-card\/70 .*hover:border-primary\/40 hover:bg-card\/95 hover:shadow-md/,
   );
   assert.match(homeDashboard, /focus-visible:ring-2 focus-visible:ring-ring/);
+  // Nur ab sm wird die Hero-Beschreibung begrenzt; schmale Ansichten behalten die volle Breite.
+  assert.match(homeDashboard, /mt-1 text-sm text-muted-foreground sm:max-w-2xl sm:leading-relaxed/);
 });
 
 test("DashboardGrid unterstützt begrenzte Widget-Listen ohne Platzhalter-Slots", () => {
