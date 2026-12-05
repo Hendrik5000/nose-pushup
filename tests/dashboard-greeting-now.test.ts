@@ -71,6 +71,29 @@ test("Alo 1.272: Das Stundenplan-Widget markiert Jetzt/Als Nächstes mit Minuten
   assert.match(card, /clearInterval\(timer\)/);
 });
 
+test("Der Home-Hero aktualisiert Gruß, Datum und Bild isoliert von den Widgets", () => {
+  const home = read("src/components/home/HomeDashboard.tsx");
+  const heroStart = home.indexOf("function HomeDashboardHero(");
+  const dashboardStart = home.indexOf("export function HomeDashboard(");
+  assert.ok(heroStart >= 0);
+  assert.ok(dashboardStart > heroStart);
+
+  const hero = home.slice(heroStart, dashboardStart);
+  const dashboard = home.slice(dashboardStart);
+  assert.match(hero, /const \[now, setNow\] = useState\(\(\) => new Date\(\)\)/);
+  assert.match(hero, /window\.setInterval\(\(\) => setNow\(new Date\(\)\), 60_000\)/);
+  assert.match(hero, /return \(\) => window\.clearInterval\(timer\)/);
+  assert.match(hero, /heroImageForToday\(now\)/);
+  assert.match(hero, /timeGreeting\(now\)/);
+  assert.match(hero, /dateLabel\(now\)/);
+  assert.doesNotMatch(hero, /DashboardGrid/);
+  assert.match(
+    dashboard,
+    /<HomeDashboardHero displayName=\{displayName\} onOpenApps=\{onOpenApps\} \/>/,
+  );
+  assert.doesNotMatch(dashboard, /useState|setInterval/);
+});
+
 test("Alo 1.272: Der Dashboard-Hero grüßt mit echtem Namen (ohne Profil-Anlegen)", () => {
   const home = read("src/components/home/HomeDashboard.tsx");
   assert.match(home, /useHomeDayData\(userId, \{ fallbackName: null \}\)/);

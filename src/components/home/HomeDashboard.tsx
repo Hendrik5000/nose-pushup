@@ -5,7 +5,7 @@
 // (Kopfzeile) statt über Kacheln auf der Startseite.
 
 import { LayoutGrid } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useHomeDayData } from "@/hooks/useHomeDayData";
 import { homeDashboardDayOfYear } from "@/lib/home-dashboard-date";
@@ -47,18 +47,67 @@ const HERO_IMAGES = [
   "/home-backgrounds/ocean.svg",
 ] as const;
 
-function heroImageForToday(): string {
-  const now = new Date();
+function heroImageForToday(now: Date): string {
   const dayOfYear = homeDashboardDayOfYear(now);
   return HERO_IMAGES[dayOfYear % HERO_IMAGES.length];
 }
 
-function dateLabel(): string {
-  return new Date().toLocaleDateString("de-DE", {
+function dateLabel(now: Date): string {
+  return now.toLocaleDateString("de-DE", {
     weekday: "long",
     day: "2-digit",
     month: "long",
   });
+}
+
+function HomeDashboardHero({
+  displayName,
+  onOpenApps,
+}: {
+  displayName: string | null;
+  onOpenApps?: () => void;
+}) {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <div
+      className="relative isolate overflow-hidden rounded-3xl border border-border/60 bg-cover bg-center p-5 shadow-lg shadow-foreground/5 sm:p-7"
+      style={{ backgroundImage: `url("${heroImageForToday(now)}")` }}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-br from-background/95 via-background/85 to-background/75 backdrop-blur-md"
+      />
+      <div className="relative z-10">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          {timeGreeting(now)}
+          {displayName ? `, ${displayName}` : ""} · {dateLabel(now)}
+        </p>
+        <h2 id="home-dashboard-heading" className="mt-1 text-2xl font-bold tracking-tight">
+          Dein Dashboard
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground sm:max-w-2xl sm:leading-relaxed">
+          Echte Kennzahlen, News, Stundenplan und Schnellstarts — Apps öffnest du über das
+          „App-Bereiche“-Menü oben.
+        </p>
+        {onOpenApps ? (
+          <button
+            type="button"
+            onClick={onOpenApps}
+            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-border/70 bg-card/70 px-4 text-sm font-semibold text-foreground shadow-sm backdrop-blur-md transition active:scale-[0.98] hover:border-primary/40 hover:bg-card/95 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <LayoutGrid aria-hidden="true" className="size-4" />
+            Apps öffnen
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
 }
 
 export function HomeDashboard({
@@ -73,7 +122,6 @@ export function HomeDashboard({
   // bewusst OHNE fallbackName — das Hero legt keine Profile an). Ohne Name
   // bleibt der Gruß ehrlich allgemein.
   const { displayName } = useHomeDayData(userId, { fallbackName: null });
-  const [now] = useState(() => new Date());
   const renderWidget = (id: WidgetId, _size: WidgetSize): ReactNode => {
     switch (id) {
       case "dayStats":
@@ -103,38 +151,7 @@ export function HomeDashboard({
 
   return (
     <section aria-labelledby="home-dashboard-heading" className="mt-2">
-      <div
-        className="relative isolate overflow-hidden rounded-3xl border border-border/60 bg-cover bg-center p-5 shadow-lg shadow-foreground/5 sm:p-7"
-        style={{ backgroundImage: `url("${heroImageForToday()}")` }}
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-br from-background/95 via-background/85 to-background/75 backdrop-blur-md"
-        />
-        <div className="relative z-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            {timeGreeting(now)}
-            {displayName ? `, ${displayName}` : ""} · {dateLabel()}
-          </p>
-          <h2 id="home-dashboard-heading" className="mt-1 text-2xl font-bold tracking-tight">
-            Dein Dashboard
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground sm:max-w-2xl sm:leading-relaxed">
-            Echte Kennzahlen, News, Stundenplan und Schnellstarts — Apps öffnest du über das
-            „App-Bereiche“-Menü oben.
-          </p>
-          {onOpenApps ? (
-            <button
-              type="button"
-              onClick={onOpenApps}
-              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-border/70 bg-card/70 px-4 text-sm font-semibold text-foreground shadow-sm backdrop-blur-md transition active:scale-[0.98] hover:border-primary/40 hover:bg-card/95 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <LayoutGrid aria-hidden="true" className="size-4" />
-              Apps öffnen
-            </button>
-          ) : null}
-        </div>
-      </div>
+      <HomeDashboardHero displayName={displayName} onOpenApps={onOpenApps} />
       <DashboardGrid
         renderWidget={renderWidget}
         supportedIds={HOME_DASHBOARD_WIDGET_IDS}
