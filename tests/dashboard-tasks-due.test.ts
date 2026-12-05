@@ -46,13 +46,16 @@ test("Alo 1.276: Verdrahtung — Fälligkeit in beiden Widgets, ehrliche Anzeige
   const card = read("src/components/DashboardTasksCard.tsx");
   const week = read("src/components/DashboardWeekCard.tsx");
 
-  // Aufgaben-Widget: optionales Datumsfeld + echte Überfällig-Heute-Markierung
+  // Aufgaben-Widget: optionales Datumsfeld + gemeinsames Label aus der Lib
+  // (seit Alo 1.322 erzeugt dueLabelForTask die ehrliche Markierung zentral).
+  const lib = read("src/lib/tasks.ts");
   assert.match(card, /type="date"/);
   assert.match(card, /Fällig am \(optional\)/);
-  assert.match(card, /Überfällig seit/);
-  assert.match(card, /Heute fällig/);
+  assert.match(card, /dueLabelForTask\(task, today\)/);
+  assert.match(lib, /Überfällig seit/);
+  assert.match(lib, /Heute fällig/);
   assert.match(card, /addTask\(tasks, \{ title, due: due \|\| undefined \}\)/);
-  assert.match(card, /function formatDue/);
+  assert.match(lib, /function formatDueShort/);
 
   // Wochenblick: ehrliche Zählung mit countTasksDue, nur sichtbar wenn > 0
   assert.match(week, /countTasksDue\(tasks, today\)/);

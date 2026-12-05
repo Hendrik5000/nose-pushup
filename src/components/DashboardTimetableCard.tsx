@@ -6,14 +6,37 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Plus, Trash2 } from "lucide-react";
 import {
   addTimetableEntry,
+  averageEntriesPerActiveDay,
+  busiestWeekday,
+  busiestWeekdayMinutes,
   countEntriesPerDay,
+  countTimetableTitles,
+  nextTimetableDay,
+  countEarlyStarts,
+  countLateEnds,
+  countTimetableDays,
+  countEntriesWithoutRoom,
+  countUpcomingToday,
+  hasWeekendEntries,
   currentTimetableSlot,
   describeTimetableEntry,
+  describeTimetableSummary,
   findDuplicateTimetableEntry,
+  freeWeekdays,
   findTimetableConflicts,
+  formatDuration,
   loadTimetable,
+  longestTimetableEntry,
   minutesRemaining,
+  minutesUntil,
+  minutesPerDay,
   removeTimetableEntry,
+  timetableDaySpan,
+  timetableDurationBuckets,
+  timetableMorningAfternoon,
+  timetableRooms,
+  timetableEntryDuration,
+  totalTimetableMinutes,
   saveTimetable,
   TIMETABLE_DAYS,
   type TimetableEntry,
@@ -69,6 +92,37 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   // Alo 1.281: Echte Wochenübersicht — Zähler pro Wochentag.
   const perDay = useMemo(() => countEntriesPerDay(entries), [entries]);
   const todayIdx = useMemo(() => (now.getDay() + 6) % 7, [now]);
+  // Alo 1.289: Echte Wochenlast — Summe aller eingetragenen Minuten.
+  const weeklyMinutes = useMemo(() => totalTimetableMinutes(entries), [entries]);
+  // Alo 1.290: Ehrlicher vollster Tag aus der echten Wochenverteilung.
+  const busiest = useMemo(() => busiestWeekday(entries), [entries]);
+  // Alo 1.292: Ehrliches "Heute noch" aus der echten Gerätezeit.
+  const upcomingToday = useMemo(() => countUpcomingToday(entries, now), [entries, now]);
+  // Alo 1.296: Ehrliche Screenreader-Zusammenfassung.
+  const summary = useMemo(() => describeTimetableSummary(entries, now), [entries, now]);
+  // Alo 1.303–1.305: Echte Minuten je Tag, echte Spannweite, längster Block.
+  const perDayMinutes = useMemo(() => minutesPerDay(entries), [entries]);
+  const daySpan = useMemo(() => timetableDaySpan(entries), [entries]);
+  const longest = useMemo(() => longestTimetableEntry(entries), [entries]);
+  // Alo 1.314: Echte Anzahl unterschiedlicher Tage mit Terminen.
+  const entryDays = useMemo(() => countTimetableDays(entries), [entries]);
+  // Alo 1.306–1.308: Tageszeit-Verteilung, echte Räume, terminfreie Tage.
+  const timeOfDay = useMemo(() => timetableMorningAfternoon(entries), [entries]);
+  const rooms = useMemo(() => timetableRooms(entries), [entries]);
+  const freeDays = useMemo(() => freeWeekdays(entries), [entries]);
+  // Alo 1.327–1.329: Echte Randzeiten und Wochenend-Termine aus den Zeiten.
+  const earlyStarts = useMemo(() => countEarlyStarts(entries), [entries]);
+  const lateEnds = useMemo(() => countLateEnds(entries), [entries]);
+  const weekend = useMemo(() => hasWeekendEntries(entries), [entries]);
+  // Alo 1.330–1.332: Echte Lücken, Durchschnittslast und Dauer-Buckets.
+  const withoutRoom = useMemo(() => countEntriesWithoutRoom(entries), [entries]);
+  const avgPerActiveDay = useMemo(() => averageEntriesPerActiveDay(entries), [entries]);
+  const buckets = useMemo(() => timetableDurationBuckets(entries), [entries]);
+  // Alo 1.333/1.334/1.336: Echter nächster Termin-Tag, vollster Tag mit
+  // echter Minutenzahl, echte Anzahl verschiedener Titel.
+  const nextDay = useMemo(() => nextTimetableDay(entries, now), [entries, now]);
+  const busiestMinutes = useMemo(() => busiestWeekdayMinutes(entries), [entries]);
+  const titleCount = useMemo(() => countTimetableTitles(entries), [entries]);
 
   const persist = (next: TimetableEntry[]) => {
     try {
@@ -111,6 +165,12 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
         </h2>
         <span className="text-xs tabular-nums text-muted-foreground">
           {entries.length} {entries.length === 1 ? "Eintrag" : "Einträge"}
+          {loaded && entryDays > 0 ? (
+            // Alo 1.314: Echte Anzahl unterschiedlicher Tage mit Terminen.
+            <span className="ml-1">
+              · {entryDays} {entryDays === 1 ? "Tag" : "Tage"}
+            </span>
+          ) : null}
           {conflictIds.size > 0 ? (
             <span className="ml-1 font-semibold text-destructive">
               · {conflictIds.size} {conflictIds.size === 1 ? "Überschneidung" : "Überschneidungen"}
@@ -118,6 +178,79 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
           ) : null}
         </span>
       </div>
+
+      {loaded && weeklyMinutes > 0 && (
+        // Alo 1.289: Echte Wochenlast + vollster Tag + "Heute noch" — nur
+        // wahre Anteile, ehrlich benannt.
+        <p className="mt-0.5 text-[11px] text-muted-foreground">
+          {formatDuration(weeklyMinutes)} pro Woche
+          {/* Alo 1.334: Der vollster Tag wird jetzt unten MIT echter Minutenzahl gezeigt. */}
+          {upcomingToday > 0 ? (
+            <span className="ml-1 font-semibold text-primary">
+              · heute noch {upcomingToday} {upcomingToday === 1 ? "Termin" : "Termine"}
+            </span>
+          ) : null}
+        </p>
+      )}
+      {loaded && <p className="sr-only">{summary}</p>}
+
+      {loaded && daySpan !== null && (
+        // Alo 1.304 + 1.305: Echte Spannweite und längster Block — nur wahre
+        // Angaben aus den eingetragenen Zeiten.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {daySpan.start}–{daySpan.end} Uhr
+          {longest !== null ? (
+            <span className="ml-1">
+              · längster Block: {longest.title} ({formatDuration(timetableEntryDuration(longest))})
+            </span>
+          ) : null}
+          {timeOfDay.morning + timeOfDay.afternoon > 0 ? (
+            <span className="ml-1">
+              · vormittags {timeOfDay.morning} · nachmittags {timeOfDay.afternoon}
+            </span>
+          ) : null}
+          {rooms.length > 0 ? <span className="ml-1">· Räume: {rooms.join(", ")}</span> : null}
+          {freeDays.length > 0 && freeDays.length < 7 ? (
+            <span className="ml-1">
+              · frei: {freeDays.map((day) => TIMETABLE_DAYS[day]?.slice(0, 2)).join(", ")}
+            </span>
+          ) : null}
+          {earlyStarts > 0 ? <span className="ml-1">· vor 09:00: {earlyStarts}</span> : null}
+          {lateEnds > 0 ? <span className="ml-1">· nach 17:00: {lateEnds}</span> : null}
+          {weekend ? <span className="ml-1">· Termine am Wochenende</span> : null}
+          {withoutRoom > 0 ? <span className="ml-1">· ohne Raum: {withoutRoom}</span> : null}
+          {avgPerActiveDay !== null ? (
+            <span className="ml-1">
+              · Ø {avgPerActiveDay.toLocaleString("de-DE")} Termin
+              {avgPerActiveDay === 1 ? "" : "e"} je Aktivtag
+            </span>
+          ) : null}
+          {buckets.short > 0 ? (
+            <span className="ml-1">· kurz (bis 45 min): {buckets.short}</span>
+          ) : null}
+          {buckets.medium > 0 ? (
+            <span className="ml-1">· mittel (45–90 min): {buckets.medium}</span>
+          ) : null}
+          {buckets.long > 0 ? (
+            <span className="ml-1">· lang (über 90 min): {buckets.long}</span>
+          ) : null}
+          {nextDay !== null ? (
+            <span className="ml-1">
+              · nächster Termin-Tag: {nextDay.date.toLocaleDateString("de-DE", { weekday: "long" })}
+              , {nextDay.date.getDate()}.{nextDay.date.getMonth() + 1}. ({nextDay.count})
+            </span>
+          ) : null}
+          {busiest !== null && busiestMinutes !== null ? (
+            <span className="ml-1">
+              · vollster Tag: {TIMETABLE_DAYS[busiestMinutes.day]} mit{" "}
+              {formatDuration(busiestMinutes.minutes)}
+            </span>
+          ) : null}
+          {titleCount > 0 && titleCount < entries.length ? (
+            <span className="ml-1">· {titleCount} verschiedene Titel</span>
+          ) : null}
+        </p>
+      )}
 
       {loaded && entries.length > 0 && (
         <div
@@ -128,7 +261,7 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
           {TIMETABLE_DAYS.map((dayLabel, index) => (
             <span
               key={dayLabel}
-              title={`${dayLabel}: ${perDay[index]} ${perDay[index] === 1 ? "Termin" : "Termine"}`}
+              title={`${dayLabel}: ${perDay[index]} ${perDay[index] === 1 ? "Termin" : "Termine"}${perDayMinutes[index]! > 0 ? ` · ${formatDuration(perDayMinutes[index]!)}` : ""}`}
               className={
                 index === todayIdx
                   ? "flex flex-col items-center rounded-lg border border-primary/40 bg-primary/10 px-1 py-1.5 text-primary"
@@ -191,6 +324,24 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
                       }
                       remaining={
                         slot.current?.id === entry.id ? minutesRemaining(entry, now) : null
+                      }
+                      until={
+                        // Alo 1.309: Ehrliches "in X min" am nächsten heutigen Termin.
+                        slot.next?.id === entry.id
+                          ? minutesUntil(
+                              (() => {
+                                const date = new Date(now);
+                                date.setHours(
+                                  Number(entry.start.slice(0, 2)),
+                                  Number(entry.start.slice(3)),
+                                  0,
+                                  0,
+                                );
+                                return date;
+                              })(),
+                              now,
+                            )
+                          : null
                       }
                       conflict={conflictIds.has(entry.id)}
                       onRemove={() => persist(removeTimetableEntry(entries, entry.id))}
@@ -306,6 +457,7 @@ function TimetableRow({
   entry,
   badge,
   remaining,
+  until,
   conflict,
   onRemove,
 }: {
@@ -313,6 +465,8 @@ function TimetableRow({
   badge?: "Jetzt" | "Als Nächstes";
   /** Alo 1.280: Echte verbleibende Minuten der laufenden Stunde (oder null). */
   remaining?: number | null;
+  /** Alo 1.309: Echte Minuten bis zum Start eines kommenden Termins (oder null). */
+  until?: number | null;
   conflict?: boolean;
   onRemove: () => void;
 }) {
@@ -332,6 +486,15 @@ function TimetableRow({
               title="Echte verbleibende Zeit der laufenden Stunde"
             >
               noch {remaining} min
+            </span>
+          ) : null}
+          {typeof until === "number" ? (
+            // Alo 1.309: Echte Zeit bis zum Start — aufrundend, nie "in 0 min".
+            <span
+              className="ml-1 align-middle text-[10px] font-semibold tabular-nums text-muted-foreground"
+              title="Echte Zeit bis zum Beginn dieses Termins"
+            >
+              in {formatDuration(until)}
             </span>
           ) : null}
           {conflict ? (
