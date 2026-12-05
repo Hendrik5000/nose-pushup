@@ -240,3 +240,32 @@ export function doneDayChips(tasks: DashboardTask[], today: string): DoneDayChip
   }
   return chips;
 }
+
+export type TaskStreak = Readonly<{
+  /** Echte Anzahl aufeinanderfolgender Tage mit mindestens einer Erledigung. */
+  days: number;
+  /** true, wenn der Streak bis zum echten heutigen Tag läuft (sonst bis gestern). */
+  endedToday: boolean;
+}>;
+
+/**
+ * Alo 1.287 — Echter Erledigt-Streak: wie viele Tage in Folge (rückwärts ab
+ * heute) wurde mindestens eine Aufgabe abgehakt? Läuft heute noch nichts,
+ * zählt der Streak ehrlich bis gestern weiter (endedToday: false). Nur echte
+ * doneAt-Zeitstempel; ungültiges `today` → ehrlich { days: 0, endedToday: false }.
+ */
+export function taskStreak(tasks: DashboardTask[], today: string): TaskStreak {
+  const base = new Date(`${today}T00:00:00`);
+  if (Number.isNaN(base.getTime())) return { days: 0, endedToday: false };
+  const dayKey = (date: Date): string =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const endedToday = countTasksDoneOn(tasks, today) > 0;
+  const cursor = new Date(base);
+  if (!endedToday) cursor.setDate(cursor.getDate() - 1);
+  let days = 0;
+  while (countTasksDoneOn(tasks, dayKey(cursor)) > 0) {
+    days += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return { days, endedToday };
+}

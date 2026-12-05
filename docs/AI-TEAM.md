@@ -918,3 +918,8 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Neue pure Funktion `describeWeekOutlook(...)` in `src/lib/timetable.ts`: ehrliche Zusammenfassung aus echten Zählungen — "X kommende Termine, Y Aufgaben offen, Z überfällig, W heute erledigt"; leere Teile werden weggelassen, alles leer → ehrliche Ruhemeldung.
 - Wochenblick-Widget: Zusammenfassung als sr-only Paragraph (nur nach Laden) — Screenreader bekommen den echten Stand auf einen Blick, die Optik ändert sich nicht.
 - Tests: 4 neue Tests in `tests/dashboard-week-outlook.test.ts` (nur wahre Teile, ehrlicher Leerzustand, Singular/Plural, Widget-Verdrahtung).
+
+### Alo 1.287 — Echter Erledigt-Streak
+- Neue pure Funktion `taskStreak(tasks, today)` in `src/lib/tasks.ts`: aufeinanderfolgende Tage mit mindestens einer echten Erledigung, rückwärts ab heute; läuft heute noch nichts, zählt sie ehrlich bis gestern (endedToday: false).
+- Aufgaben-Widget: "X Tage in Folge erledigt" — mit ehrlichem "(zuletzt gestern)"-Hinweis, nur sichtbar wenn der Streak über 0 liegt.
+- Tests: 4 neue Tests in `tests/dashboard-tasks-streak.test.ts` (echte Kette, Lücke, bis-gestern-Fall, Widget-Verdrahtung).

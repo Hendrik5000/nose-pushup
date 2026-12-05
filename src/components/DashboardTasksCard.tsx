@@ -13,6 +13,7 @@ import {
   removeTask,
   renameTask,
   saveTasks,
+  taskStreak,
   toggleTask,
   type DashboardTask,
 } from "@/lib/tasks";
@@ -80,6 +81,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
     () => doneChips.reduce((sum, chip) => sum + chip.count, 0),
     [doneChips],
   );
+  // Alo 1.287: Echter Erledigt-Streak — nur aus echten doneAt-Zeitstempeln.
+  const streak = useMemo(() => taskStreak(tasks, today), [tasks, today]);
   // Alo 1.274: Gefilterte Ansicht — leere Ansichten werden ehrlich benannt.
   const filtered = useMemo(
     () =>
@@ -199,6 +202,17 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
             </span>
           ))}
         </div>
+      )}
+
+      {loaded && streak.days > 0 && (
+        // Alo 1.287: Echter Erledigt-Streak — ehrlich benannt, auch wenn heute
+        // noch nichts erledigt wurde (dann läuft er "bis gestern").
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          <span className="font-semibold tabular-nums text-primary">
+            {streak.days} {streak.days === 1 ? "Tag" : "Tage"} in Folge erledigt
+          </span>
+          {!streak.endedToday ? " (zuletzt gestern)" : ""}
+        </p>
       )}
 
       {error && (
