@@ -296,7 +296,11 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                   : "inline-flex min-h-9 items-center rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               }
             >
-              {option.label}
+              {/* Alo 1.295: Ehrliche Zähler je Filter — aus der echten Liste. */}
+              {option.label}{" "}
+              <span className="tabular-nums opacity-70">
+                ({option.id === "all" ? tasks.length : option.id === "open" ? open : done})
+              </span>
             </button>
           ))}
         </div>

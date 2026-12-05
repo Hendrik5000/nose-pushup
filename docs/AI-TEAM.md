@@ -964,3 +964,13 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Wochenblick: Der bisherige still gecappte Rest ("+X weitere Termine im Stundenplan") ist jetzt ein echter Button — "weitere Termine anzeigen" / "Weniger anzeigen" (aria-expanded, min-h-9 Tap-Target); standardmäßig geklappt bei 8 sichtbaren Terminen.
 - Ehrlichkeit: Nichts wird mehr still abgeschnitten — alle echten Termine sind erreichbar.
 - Tests: 2 neue Tests in `tests/dashboard-week-expand.test.ts`.
+
+### Alo 1.295 — Filter-Chips mit ehrlichen Zählern
+- Aufgaben-Widget: Die Filter-Chips zeigen jetzt ihre echte Anzahl — "Alle (12) · Offen (8) · Erledigt (4)"; Zähler kommen ausschließlich aus der echten Liste, Filterlogik (aria-pressed) unverändert.
+- Tests: 2 neue Tests in `tests/dashboard-tasks-filter-counts.test.ts`.
+
+---
+
+## Bilanz der 10 Pakete (Alo 1.287–1.296)
+- 1.287 Erledigt-Streak · 1.288 Bester Wochentag (30 Tage) · 1.289 Wochenlast · 1.290 Vollster Tag · 1.291 Älteste Überfälligkeit · 1.292 "Heute noch" · 1.293 Fortschrittsbalken · 1.294 Aufklapp-Button statt stillem Schnitt · 1.295 Filter-Zähler · 1.296 Stundenplan-sr-only-Zusammenfassung.
+- Alle Zählungen ausschließlich aus echten Daten (doneAt-, due-Zeitstempel, echte Einträge); kein erfundener Wert; Cloud-Sync weiterhin bewusst nicht umgesetzt.
