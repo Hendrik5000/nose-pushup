@@ -20,6 +20,12 @@ Eine detaillierte Übersicht über Aufbau, Routen, Datenbank, Mira, Nexus, Tests
 
 Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein ist kein Beleg für einen erfolgreichen Push, Test oder Live-Deploy; solche Ergebnisse müssen separat geprüft werden.
 
+## Statusnachtrag – 2026-12-05
+
+| Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
+| --------- | ----------------- | ------- | ------ | ------------ | --------------------------------------- |
+| Cue Coding Assistant | unbekannt | Fortführung Alo: Status von PR #396 sichern und den bestehenden Home-Dashboard-Schalter zugänglicher machen | PR #396 gemergt; Post-Merge-CI erfolgreich. Dashboard-Touchziel lokal umgesetzt; Fokustests und Format-/Diff-Checks bestanden; PR/CI für den Folgefix ausstehend | 2026-12-05 | Repository `Hendrik5000/nose-pushup`; PR #396 basiert auf `1186a1bf585358d5a2ca604da85e21456711d045`, Head `64d0703f47d8ae081c7f12e283a821592ba1a106`, per Squash gemergt; Merge-Commit und verifizierter `origin/main`-Head `784d3b34b188ef520d7af3d180d21c5b4d72cfd0`. [PR #396](https://github.com/Hendrik5000/nose-pushup/pull/396) dokumentiert PR #394/#395 in `docs/AI-TEAM.md` und `docs/AI-ROADMAP.md`; erforderliche PR-/Push-Checks `Lint & Build` und `Android Agent Build` bestanden, ein Vercel-Previewcheck erfolgreich, ein optionaler Deploymentcheck am Rate-Limit gescheitert, Supabase Preview übersprungen; `git diff --check` bestanden. Post-Merge-CI [47576898694](https://github.com/Hendrik5000/nose-pushup/actions/runs/47576898694) erfolgreich auf exakt `784d3b34b188ef520d7af3d180d21c5b4d72cfd0`. Folgebranch `fix/home-dashboard-customize-touch-target-20261205` basiert exakt auf diesem Commit. Geändert: `src/components/dashboard/DashboardGrid.tsx` (bestehender `aria-pressed={editing}`-Schalter mit `inline-flex min-h-11 items-center justify-center`) und `tests/home-dashboard.test.ts` (Regressionstest); noch kein Code-Commit/Push/PR. Home-, Layout- und Hero-Fokussuite 20/20; Prettier und `git diff --check` bestanden. Gezieltes ESLint lokal durch fehlendes `@eslint/js` blockiert; Typecheck/Build lokal nicht ausgeführt, da im Worktree `node_modules` fehlen; keine Pakete installiert. Keine echte Browser-/Geräte-/Hell-/Dunkel-/Responsive-Abnahme, keine DB-/Schema-/Nutzerdatenänderung und kein Lovable-/Production-Publish. |
+
 ## Laufender Arbeitsnachweis – 2026-12-05
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |

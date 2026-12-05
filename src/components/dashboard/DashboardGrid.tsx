@@ -111,7 +111,7 @@ export function DashboardGrid({
             setEditing((e) => !e);
             setAddOpen(false);
           }}
-          className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+          className={`inline-flex min-h-11 items-center justify-center rounded-full px-3 py-1.5 text-xs font-semibold transition ${
             editing
               ? "bg-primary text-primary-foreground"
               : "border border-border bg-secondary/50 text-muted-foreground"
