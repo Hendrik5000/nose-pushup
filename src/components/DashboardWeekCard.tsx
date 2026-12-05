@@ -43,6 +43,12 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
   const slots = useMemo(() => upcomingTimetableSlots(entries, now), [entries, now]);
   const counts = useMemo(() => taskCounts(tasks), [tasks]);
   const slot = useMemo(() => currentTimetableSlot(entries, now), [entries, now]);
+  // Alo 1.278: Echter „Als Nächstes"-Kandidat aus der sortierten Vorschau —
+  // nur relevant, wenn gerade nichts läuft.
+  const nextUp = useMemo(() => {
+    if (slot.current) return null;
+    return slots.find((item) => item.status === "upcoming") ?? null;
+  }, [slot, slots]);
   // Alo 1.276/1.277: Echte Zählungen gegen das echte heutige Datum.
   const today = useMemo(() => {
     const nowDate = now;
@@ -88,7 +94,7 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
 
       {loaded && (
         <>
-          {slot.current && (
+          {slot.current ? (
             <p className="mt-3 rounded-xl border border-primary bg-primary/10 p-3 text-sm">
               <span className="mr-2 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-primary">
                 Jetzt
@@ -99,7 +105,19 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                 {slot.current.room ? ` · ${slot.current.room}` : ""}
               </span>
             </p>
-          )}
+          ) : nextUp ? (
+            // Alo 1.278: Ehrlicher „Als Nächstes"-Hinweis, wenn gerade nichts läuft.
+            <p className="mt-3 rounded-xl border border-border/70 bg-background/40 p-3 text-sm">
+              <span className="mr-2 inline-flex items-center rounded-full border border-border/60 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                Als Nächstes
+              </span>
+              <span className="font-semibold">{nextUp.entry.title}</span>
+              <span className="block text-xs tabular-nums text-muted-foreground">
+                {nextUp.label} · {nextUp.entry.start}
+                {nextUp.entry.room ? ` · ${nextUp.entry.room}` : ""}
+              </span>
+            </p>
+          ) : null}
 
           {slots.length === 0 && (
             <p className="mt-3 text-sm text-muted-foreground">

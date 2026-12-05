@@ -853,3 +853,14 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Wochenblick-Widget:** Neue ehrliche Zeile "Heute erledigt: X" (nur wenn > 0, aus echten doneAt-Zeitstempeln); Wochentagslabels tragen jetzt ihr echtes Datum ("Montag · 14.12."), damit "Montag" eindeutig zuzuordnen ist — in `upcomingTimetableSlots` erzeugt.
 - **Tests:** neu `tests/dashboard-tasks-doneat.test.ts` (4: Zeitstempel-Setzen/Entfernen inkl. Unveränderlichkeit und Fremd-Einträgen, countTasksDoneOn inkl. fehlendem Zeitstempel, removeDoneTasks, Verdrahtungs-Pins); Label-Pin in `tests/dashboard-week.test.ts` auf datiertes Format aktualisiert. 1432/1432 Tests pass.
 - **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.278 — Aufgaben inline umbenennen, Konflikt-Zähler, Als-Nächstes-Hero (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "Weiter" — fünfte eigenständige Runde auf Draft-PR #373.
+- **`renameTask(tasks, id, title)` in `src/lib/tasks.ts`:** Ehrliches Umbenennen — neuer Titel wird normalisiert; ein leerer Titel verwirft die Umbenennung (mit `renamed: false`) statt die Aufgabe still zu zerstören; gleichbleibender Titel meldet ehrlich "nichts geändert".
+- **Aufgaben-Widget:** Inline-Bearbeitung — "Umbenennen"-Link (nur bei offenen Aufgaben, wenn keine andere Bearbeitung läuft) öffnet ein Eingabefeld mit Speichern/Abbrechen; Enter speichert, Escape bricht ab; beim Bearbeiten weicht der Entfernen-Button einem Abbrechen-X (kein versehentliches Löschen während der Bearbeitung).
+- **Stundenplan-Widget:** Kopf benennt echte Überschneidungen ehrlich ("2 Überschneidungen" in Signalfarbe), passend zu den bestehenden Badges.
+- **Wochenblick-Widget:** Ehrlicher "Als Nächstes"-Hinweis, wenn gerade nichts läuft — mit echtem Label (inkl. Datum) und Startzeit aus der sortierten Vorschau statt stiller Lücke.
+- **Tests:** neu `tests/dashboard-tasks-rename.test.ts` (3: renameTask inkl. Normalisierung/leerer Titel/fremde ID, datierte Labels über Monatsgrenzen "Freitag · 1.1.", Verdrahtungs-Pins für alle drei Verbesserungen). 1435/1435 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler/0 Warnungen, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.

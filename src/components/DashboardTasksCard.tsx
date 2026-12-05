@@ -3,12 +3,13 @@
 // Synchronisation und keine erfundenen Aufgaben.
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ListTodo, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, ListTodo, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   addTask,
   loadTasks,
   removeDoneTasks,
   removeTask,
+  renameTask,
   saveTasks,
   toggleTask,
   type DashboardTask,
@@ -41,6 +42,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
   const [filter, setFilter] = useState<TaskFilter>("all");
+  // Alo 1.278: Inline-Umbenennen — nur eine Aufgabe gleichzeitig, ehrlich
+  // abgebrochen (Escape/leerer Titel ändert nichts).
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
   // Echtes heutiges Datum (YYYY-MM-DD, lokal) für ehrliche Fälligkeits-Anzeige.
   const [today, setToday] = useState("");
   useEffect(() => {
@@ -73,6 +78,29 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
     } catch {
       setError("Aufgaben konnten nicht lokal gespeichert werden.");
     }
+  };
+
+  const startEdit = (task: DashboardTask) => {
+    setEditingId(task.id);
+    setEditingTitle(task.title);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditingTitle("");
+  };
+
+  const saveEdit = () => {
+    if (!editingId) return;
+    const { tasks: next, renamed } = renameTask(tasks, editingId, editingTitle);
+    if (!renamed) {
+      // Leerer/ungeänderter Titel ändert nichts — ehrlich abbrechen statt
+      // die Aufgabe zu zerstören.
+      cancelEdit();
+      return;
+    }
+    persist(next);
+    cancelEdit();
   };
 
   const submit = () => {
@@ -182,47 +210,102 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                   aria-label={`Aufgabe "${task.title}" als ${task.done ? "offen" : "erledigt"} markieren`}
                   className="size-5 shrink-0 accent-primary"
                 />
-                <span className="min-w-0 flex-1">
-                  <span
-                    className={
-                      task.done
-                        ? "block text-sm text-muted-foreground line-through"
-                        : "block text-sm font-semibold"
-                    }
-                  >
-                    {task.title}
-                  </span>
-                  {task.done ? (
-                    <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                      <CheckCircle2 aria-hidden="true" className="size-3" />
-                      erledigt
+                {editingId === task.id ? (
+                  <span className="min-w-0 flex-1">
+                    <input
+                      value={editingTitle}
+                      onChange={(event) => setEditingTitle(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") saveEdit();
+                        if (event.key === "Escape") cancelEdit();
+                      }}
+                      maxLength={80}
+                      autoFocus
+                      className={`${INPUT_CLASS} w-full`}
+                      aria-label="Aufgabentitel bearbeiten"
+                    />
+                    <span className="mt-1 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={saveEdit}
+                        className="inline-flex min-h-8 items-center rounded-full border border-primary/40 bg-primary/10 px-3 text-xs font-semibold text-primary transition hover:bg-primary/20 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      >
+                        Speichern
+                      </button>
+                      <button
+                        type="button"
+                        onClick={cancelEdit}
+                        className="inline-flex min-h-8 items-center rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      >
+                        Abbrechen
+                      </button>
                     </span>
-                  ) : task.due ? (
+                  </span>
+                ) : (
+                  <span className="min-w-0 flex-1">
                     <span
                       className={
-                        task.due < today
-                          ? "mt-0.5 block text-[11px] font-semibold text-destructive"
-                          : task.due === today
-                            ? "mt-0.5 block text-[11px] font-semibold text-primary"
-                            : "mt-0.5 block text-[11px] text-muted-foreground"
+                        task.done
+                          ? "block text-sm text-muted-foreground line-through"
+                          : "block text-sm font-semibold"
                       }
                     >
-                      {task.due < today
-                        ? `Überfällig seit ${formatDue(task.due)}`
-                        : task.due === today
-                          ? "Heute fällig"
-                          : `Fällig am ${formatDue(task.due)}`}
+                      {task.title}
                     </span>
-                  ) : null}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => persist(removeTask(tasks, task.id))}
-                  aria-label={`Aufgabe "${task.title}" entfernen`}
-                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <Trash2 aria-hidden="true" className="size-4" />
-                </button>
+                    {task.done ? (
+                      <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                        <CheckCircle2 aria-hidden="true" className="size-3" />
+                        erledigt
+                      </span>
+                    ) : task.due ? (
+                      <span
+                        className={
+                          task.due < today
+                            ? "mt-0.5 block text-[11px] font-semibold text-destructive"
+                            : task.due === today
+                              ? "mt-0.5 block text-[11px] font-semibold text-primary"
+                              : "mt-0.5 block text-[11px] text-muted-foreground"
+                        }
+                      >
+                        {task.due < today
+                          ? `Überfällig seit ${formatDue(task.due)}`
+                          : task.due === today
+                            ? "Heute fällig"
+                            : `Fällig am ${formatDue(task.due)}`}
+                      </span>
+                    ) : null}
+                    {!task.done && editingId === null ? (
+                      <button
+                        type="button"
+                        onClick={() => startEdit(task)}
+                        aria-label={`Aufgabe "${task.title}" umbenennen`}
+                        className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      >
+                        <Pencil aria-hidden="true" className="size-3" />
+                        Umbenennen
+                      </button>
+                    ) : null}
+                  </span>
+                )}
+                {editingId === task.id ? (
+                  <button
+                    type="button"
+                    onClick={cancelEdit}
+                    aria-label="Bearbeiten abbrechen"
+                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    <X aria-hidden="true" className="size-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => persist(removeTask(tasks, task.id))}
+                    aria-label={`Aufgabe "${task.title}" entfernen`}
+                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    <Trash2 aria-hidden="true" className="size-4" />
+                  </button>
+                )}
               </div>
             </li>
           ))}

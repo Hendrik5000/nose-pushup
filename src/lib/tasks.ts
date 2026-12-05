@@ -127,6 +127,27 @@ export function removeDoneTasks(tasks: DashboardTask[]): DashboardTask[] {
   return tasks.filter((task) => !task.done);
 }
 
+/**
+ * Alo 1.278 — Titel einer Aufgabe ehrlich umbenennen: Der neue Titel wird
+ * normalisiert; ein leerer Titel verwirft die Umbenennung (statt die Aufgabe
+ * still zu zerstören) und wird mit `renamed: false` gemeldet.
+ */
+export function renameTask(
+  tasks: DashboardTask[],
+  id: string,
+  title: string,
+): { tasks: DashboardTask[]; renamed: boolean } {
+  const clean = cleanText(title, TITLE_MAX);
+  if (!clean) return { tasks, renamed: false };
+  let renamed = false;
+  const next = tasks.map((task) => {
+    if (task.id !== id || task.title === clean) return task;
+    renamed = true;
+    return { ...task, title: clean };
+  });
+  return { tasks: next, renamed };
+}
+
 export function removeTask(tasks: DashboardTask[], id: string): DashboardTask[] {
   return tasks.filter((task) => task.id !== id);
 }

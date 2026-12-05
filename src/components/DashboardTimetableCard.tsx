@@ -105,6 +105,11 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
         </h2>
         <span className="text-xs tabular-nums text-muted-foreground">
           {entries.length} {entries.length === 1 ? "Eintrag" : "Einträge"}
+          {conflictIds.size > 0 ? (
+            <span className="ml-1 font-semibold text-destructive">
+              · {conflictIds.size} {conflictIds.size === 1 ? "Überschneidung" : "Überschneidungen"}
+            </span>
+          ) : null}
         </span>
       </div>
 
