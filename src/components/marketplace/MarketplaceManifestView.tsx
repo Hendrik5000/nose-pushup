@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  marketplaceChecklistContentSignature,
   loadMarketplaceChecklistProgress,
   saveMarketplaceChecklistProgress,
 } from "@/lib/marketplace-runtime";
@@ -147,6 +148,8 @@ function MarketplaceChecklistView({
 }) {
   const [checked, setChecked] = useState<Record<number, boolean>>({});
   const [loadedScope, setLoadedScope] = useState<string | null>(null);
+  const contentSignature = marketplaceChecklistContentSignature(title, items);
+  const contentScope = storageScope ? `${storageScope}:${contentSignature}` : null;
 
   useEffect(() => {
     if (!storageScope) {
@@ -160,27 +163,29 @@ function MarketplaceChecklistView({
         storageScope,
         blockIndex,
         items.length,
+        contentSignature,
       );
       setChecked(Object.fromEntries(progress.map((value, index) => [index, value])));
     } catch {
       setChecked({});
     }
-    setLoadedScope(storageScope);
-  }, [storageScope, blockIndex, items.length]);
+    setLoadedScope(contentScope);
+  }, [storageScope, blockIndex, items.length, contentSignature, contentScope]);
 
   useEffect(() => {
-    if (!storageScope || loadedScope !== storageScope) return;
+    if (!storageScope || loadedScope !== contentScope) return;
     try {
       saveMarketplaceChecklistProgress(
         window.localStorage,
         storageScope,
         blockIndex,
         items.map((_, index) => Boolean(checked[index])),
+        contentSignature,
       );
     } catch {
       // Storage can be unavailable or full; checklist interaction remains usable in memory.
     }
-  }, [checked, loadedScope, storageScope, blockIndex, items]);
+  }, [checked, loadedScope, storageScope, blockIndex, items, contentSignature, contentScope]);
   const done = items.filter((_, itemIndex) => checked[itemIndex]).length;
 
   return (
@@ -212,7 +217,9 @@ function MarketplaceChecklistView({
         ))}
       </ul>
       <p className="mt-1 text-[10px] text-muted-foreground">
-        Abhaken bleiben lokal auf diesem Gerät und werden nicht gespeichert.
+        {storageScope
+          ? "Dein Abhakstand wird auf diesem Gerät gespeichert und nicht mit deinem Alo-Konto synchronisiert."
+          : "Der Abhakstand dieser Vorschau wird nicht gespeichert."}
       </p>
     </section>
   );

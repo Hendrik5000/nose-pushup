@@ -85,6 +85,24 @@ test("Mira authoring shows only a validated structured manifest as the local cha
   assert.match(draftPreview, /<MarketplaceManifestView manifest=\{manifest\} preview \/>/);
 });
 
+test("checklist preview explains local saving and resets progress when its content changes", () => {
+  assert.match(manifestRenderer, /marketplaceChecklistContentSignature\(title, items\)/);
+  assert.match(manifestRenderer, /contentSignature/);
+  assert.match(manifestRenderer, /Dein Abhakstand wird auf diesem Gerät gespeichert/);
+  assert.match(manifestRenderer, /Der Abhakstand dieser Vorschau wird nicht gespeichert/);
+  assert.match(manifestRenderer, /loadedScope !== contentScope/);
+});
+
+test("renaming a Mira app draft updates the visible manifest only after local persistence succeeds", () => {
+  const renameStart = miraPage.indexOf("onRename={(name) => {");
+  const renameEnd = miraPage.indexOf("\n                        }}", renameStart);
+  assert.ok(renameStart >= 0 && renameEnd > renameStart);
+  const renameHandler = miraPage.slice(renameStart, renameEnd);
+  assert.ok(
+    renameHandler.indexOf("putAlo(") < renameHandler.indexOf("setMarketplaceDraft(nextDraft)"),
+  );
+});
+
 test("Mira game requests render a directly playable local quiz instead of a generic info app", () => {
   assert.match(chatIntent, /GAME_WORD/);
   assert.match(chatIntent, /GAME_WORD\.test\(message\)/);
