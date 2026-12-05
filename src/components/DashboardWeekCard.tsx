@@ -5,20 +5,29 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarRange, ListTodo } from "lucide-react";
 import {
+  busiestUpcomingDay,
   currentTimetableSlot,
   describeTimetableEntry,
   formatDuration,
+  describeSlotsDaySpread,
   describeWeekOutlook,
+  formatDayKey,
+  freeUpcomingDays,
   loadTimetable,
   minutesRemaining,
   minutesUntil,
+  slotsTomorrowCount,
+  sumSlotMinutes,
+  todayTimetableWindow,
   upcomingTimetableSlots,
+  weekendSlotsCount,
   type TimetableEntry,
 } from "@/lib/timetable";
 import {
   countTasksDoneOn,
   countTasksDoneSince,
   countTasksDue,
+  countTasksDueUntil,
   loadTasks,
   taskCounts,
   type DashboardTask,
@@ -45,6 +54,10 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
     setLoaded(true);
   }, [userId]);
 
+  // Alo 1.294: Ehrliches Aufklappen — der versteckte Rest ist echte Vorschau,
+  // kein stiller Schnitt; standardmäßig geklappt (8 sichtbar).
+  const [showAll, setShowAll] = useState(false);
+
   const slots = useMemo(() => upcomingTimetableSlots(entries, now), [entries, now]);
   const counts = useMemo(() => taskCounts(tasks), [tasks]);
   const slot = useMemo(() => currentTimetableSlot(entries, now), [entries, now]);
@@ -55,12 +68,22 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
     return slots.find((item) => item.status === "upcoming") ?? null;
   }, [slot, slots]);
   // Alo 1.276/1.277: Echte Zählungen gegen das echte heutige Datum.
-  const today = useMemo(() => {
-    const nowDate = now;
-    return `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}-${String(nowDate.getDate()).padStart(2, "0")}`;
-  }, [now]);
+  // Alo 1.341: Zentraler Tages-Schlüssel aus der Timetable-Lib.
+  const today = useMemo(() => formatDayKey(now), [now]);
   const due = useMemo(() => countTasksDue(tasks, today), [tasks, today]);
   const doneToday = useMemo(() => countTasksDoneOn(tasks, today), [tasks, today]);
+  // Alo 1.310: Ehrlicher Wochen-Vorausblick aus echten Fälligkeiten.
+  const dueWeek = useMemo(() => countTasksDueUntil(tasks, today), [tasks, today]);
+  // Alo 1.311: Ehrlicher vollster kommender Tag aus den echten Vorschau-Slots.
+  const busiestUpcoming = useMemo(() => busiestUpcomingDay(slots), [slots]);
+  // Alo 1.316: Echtes heutiges Zeitfenster aus den eingetragenen Zeiten.
+  const todayWindow = useMemo(() => todayTimetableWindow(entries, now), [entries, now]);
+  // Alo 1.337–1.340: Echte Morgen-Zählung, terminfreie Tage, Wochenend-
+  // Termine und echte Tagesverteilung der Vorschau.
+  const tomorrowCount = useMemo(() => slotsTomorrowCount(slots, now), [slots, now]);
+  const freeDays = useMemo(() => freeUpcomingDays(slots, now), [slots, now]);
+  const weekendCount = useMemo(() => weekendSlotsCount(slots), [slots]);
+  const daySpread = useMemo(() => describeSlotsDaySpread(slots), [slots]);
   // Alo 1.279: Echte 7-Tage-Rückblick-Zählung aus den echten Zeitstempeln.
   const doneWeek = useMemo(() => {
     const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -75,11 +98,12 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
         openTasks: counts.open,
         overdueTasks: due.overdue,
         doneToday,
+        dueWithinWeek: dueWeek,
       }),
-    [slots.length, counts.open, due.overdue, doneToday],
+    [slots.length, counts.open, due.overdue, doneToday, dueWeek],
   );
 
-  const visible = slots.slice(0, MAX_VISIBLE);
+  const visible = showAll ? slots : slots.slice(0, MAX_VISIBLE);
   const hidden = slots.length - visible.length;
   const groups = useMemo(() => {
     const byLabel = new Map<string, typeof visible>();
@@ -108,7 +132,8 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
         </span>
       </div>
       {loaded && (
-        // Alo 1.286: sr-only Zusammenfassung — nur wahre Teile, ehrlich.
+        // Alo 1.286 + 1.315: sr-only Zusammenfassung — nur wahre Teile,
+        // jetzt inklusive ehrlicher 7-Tage-Fälligkeiten.
         <p className="sr-only">{outlook}</p>
       )}
       {loaded && slots.length > 0 && (
@@ -163,7 +188,8 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                 );
               })()}
               <span className="block text-xs tabular-nums text-muted-foreground">
-                {nextUp.label} · {nextUp.entry.start}
+                {/* Alo 1.343: Echte Start-Ende-Spanne statt nur der Startzeit. */}
+                {nextUp.label} · {nextUp.entry.start}–{nextUp.entry.end}
                 {nextUp.entry.room ? ` · ${nextUp.entry.room}` : ""}
               </span>
             </p>
@@ -182,6 +208,10 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                 <div key={label}>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                     {label}
+                  </p>
+                  <p className="mt-0.5 text-[10px] tabular-nums text-muted-foreground">
+                    {/* Alo 1.335: Echte Stunden-Summe der echten Termine an diesem Tag. */}
+                    {formatDuration(sumSlotMinutes(group))} insgesamt
                   </p>
                   <ul className="mt-1 flex flex-col gap-2">
                     {group.map(({ entry, status }) => (
@@ -213,12 +243,72 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                   </ul>
                 </div>
               ))}
-              {hidden > 0 && (
-                <p className="text-xs text-muted-foreground">
-                  +{hidden} {hidden === 1 ? "weiterer Termin" : "weitere Termine"} im Stundenplan
-                </p>
-              )}
+              {hidden > 0 && !showAll ? (
+                // Alo 1.294: Ehrlicher Aufklapp-Button statt stillem Abschneiden.
+                <button
+                  type="button"
+                  onClick={() => setShowAll(true)}
+                  aria-expanded={false}
+                  className="inline-flex min-h-9 items-center self-start rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  +{hidden} {hidden === 1 ? "weiteren Termin anzeigen" : "weitere Termine anzeigen"}
+                </button>
+              ) : null}
+              {showAll && slots.length > MAX_VISIBLE ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAll(false)}
+                  aria-expanded={true}
+                  className="inline-flex min-h-9 items-center self-start rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  Weniger anzeigen
+                </button>
+              ) : null}
             </div>
+          )}
+
+          {todayWindow !== null && (
+            // Alo 1.316: Echtes heutiges Zeitfenster — nur bei heutigen Terminen.
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Heute: {todayWindow.start}–{todayWindow.end} Uhr
+            </p>
+          )}
+
+          {slots.length > 0 && (
+            // Alo 1.340: Ehrliche Tagesverteilung der echten Vorschau.
+            <p className="mt-2 text-xs text-muted-foreground">{daySpread}</p>
+          )}
+          {tomorrowCount > 0 && (
+            // Alo 1.337: Echte Morgen-Zählung aus der Vorschau.
+            <p className="mt-1 text-xs font-semibold text-primary">
+              Morgen: {tomorrowCount} {tomorrowCount === 1 ? "Termin" : "Termine"}
+            </p>
+          )}
+          {weekendCount > 0 && (
+            // Alo 1.339: Echte Wochenend-Termine aus der Vorschau.
+            <p className="mt-1 text-xs text-muted-foreground">
+              Am Wochenende: {weekendCount} {weekendCount === 1 ? "Termin" : "Termine"}
+            </p>
+          )}
+          {slots.length >= 0 && freeDays.length > 0 && freeDays.length < 7 && (
+            // Alo 1.338: Ehrliche terminfreie Tage (echte Kalendertage laut Plan).
+            <p className="mt-1 text-xs text-muted-foreground">
+              Terminfrei in den nächsten 7 Tagen:{" "}
+              {freeDays
+                .map((day) => day.toLocaleDateString("de-DE", { weekday: "short" }))
+                .join(", ")}
+            </p>
+          )}
+
+          {busiestUpcoming !== null && (
+            // Alo 1.311: Ehrlicher Hinweis aus den echten Vorschau-Slots.
+            <p className="mt-2 text-xs text-muted-foreground">
+              Vollster Tag:{" "}
+              <span className="font-semibold text-foreground">
+                {busiestUpcoming.date.toLocaleDateString("de-DE", { weekday: "long" })}
+              </span>{" "}
+              mit {busiestUpcoming.count} {busiestUpcoming.count === 1 ? "Termin" : "Terminen"}
+            </p>
           )}
 
           <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-background/40 p-3">
@@ -231,6 +321,24 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
               {counts.total === 0 ? "Noch nichts eingetragen" : `${counts.open} offen`}
             </span>
           </div>
+          {counts.total > 0 && (
+            // Alo 1.312: Ehrlicher Fortschritt im Wochenblick — echte Zählung.
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={counts.total}
+              aria-valuenow={counts.done}
+              aria-label={`${counts.done} von ${counts.total} Aufgaben erledigt`}
+              className="mt-2"
+            >
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/50">
+                <div
+                  className="h-full rounded-full bg-primary transition-[width] duration-300"
+                  style={{ width: `${Math.round((counts.done / counts.total) * 100)}%` }}
+                />
+              </div>
+            </div>
+          )}
           {(due.dueToday > 0 || due.overdue > 0) && (
             <p
               className={
@@ -250,6 +358,12 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
           {doneWeek > 0 && (
             <p className="mt-1 text-xs text-muted-foreground">
               In den letzten 7 Tagen erledigt: {doneWeek}
+            </p>
+          )}
+          {dueWeek > 0 && (
+            // Alo 1.310: Ehrliche 7-Tage-Vorausschau — überfällige zählen nicht mit.
+            <p className="mt-1 text-xs text-muted-foreground">
+              Fällig in den nächsten 7 Tagen: {dueWeek}
             </p>
           )}
         </>

@@ -6,33 +6,42 @@ import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ListTodo, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   addTask,
+  bestDoneWeekday,
+  countTasksDoneOn,
   countTasksDue,
+  countTasksDueTomorrow,
+  countTasksDoneWithoutDoneAt,
+  countTasksDueWeekend,
+  countOpenTasksWithDue,
+  countDuplicateTaskTitles,
+  doneTimesToday,
+  countTasksWithoutDue,
+  dueGroups,
+  dueLabelForTask,
+  dueTodayTitles,
+  taskDueSpread,
+  describeTasksSummary,
   doneDayChips,
+  formatDoneTimeLocal,
+  formatDueLong,
   loadTasks,
+  oldestOverdueAgeDays,
+  longestDoneStreak,
+  nextDueTask,
+  overdueTitles,
   removeDoneTasks,
   removeTask,
   renameTask,
   saveTasks,
+  sortTasksForDisplay,
+  taskStreak,
   toggleTask,
   type DashboardTask,
 } from "@/lib/tasks";
+import { formatDayKey } from "@/lib/timetable";
 
 const INPUT_CLASS =
   "min-h-11 rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
-/** Alo 1.276: YYYY-MM-DD → ehrliches deutsches Kurzformat (12.12.2026). */
-function formatDue(due: string): string {
-  const [year, month, day] = due.split("-");
-  if (!year || !month || !day) return due;
-  return `${Number(day)}.${Number(month)}.${year}`;
-}
-
-/** Alo 1.279: ISO-Zeitstempel → ehrliche lokale Uhrzeit (14:35). */
-function formatDoneTime(doneAt: string): string {
-  const date = new Date(doneAt);
-  if (Number.isNaN(date.getTime())) return "";
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-}
 
 /** Alo 1.274: Ehrliche Ansichten der eigenen Liste — kein Filter erfindet Aufgaben. */
 const TASK_FILTERS = [
@@ -58,10 +67,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   // Echtes heutiges Datum (YYYY-MM-DD, lokal) für ehrliche Fälligkeits-Anzeige.
   const [today, setToday] = useState("");
   useEffect(() => {
-    const now = new Date();
-    setToday(
-      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
-    );
+    // Alo 1.341: Zentraler Tages-Schlüssel aus der Timetable-Lib.
+    setToday(formatDayKey(new Date()));
   }, []);
 
   useEffect(() => {
@@ -73,6 +80,35 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   const done = useMemo(() => tasks.filter((task) => task.done).length, [tasks]);
   // Alo 1.282: Echte Fälligkeits-Zählung im Kopf — nur wahre Anteile, ehrlich.
   const dueCounts = useMemo(() => countTasksDue(tasks, today), [tasks, today]);
+  // Alo 1.317: Echte Morgen-Vorschau im Kopf.
+  const dueTomorrow = useMemo(() => countTasksDueTomorrow(tasks, today), [tasks, today]);
+  // Alo 1.318: Ehrliche Heute-Vorschau mit echten Titeln.
+  const dueTodayList = useMemo(() => dueTodayTitles(tasks, today), [tasks, today]);
+  // Alo 1.319: Ehrliche Verteilung aller offenen Aufgaben.
+  const groups = useMemo(() => dueGroups(tasks, today), [tasks, today]);
+  const groupParts = useMemo(() => {
+    const parts: string[] = [];
+    if (groups.overdue > 0) parts.push(`${groups.overdue} überfällig`);
+    if (groups.today > 0) parts.push(`${groups.today} heute`);
+    if (groups.tomorrow > 0) parts.push(`${groups.tomorrow} morgen`);
+    if (groups.later > 0) parts.push(`${groups.later} später`);
+    if (groups.none > 0) parts.push(`${groups.none} ohne Datum`);
+    return parts;
+  }, [groups]);
+  // Alo 1.320: Echte Fälligkeits-Spannweite (null wenn < 2 verschiedene Daten).
+  const dueSpread = useMemo(() => taskDueSpread(tasks, today), [tasks, today]);
+  // Alo 1.321: Ehrliche Datenqualität — erledigt ohne echten Zeitstempel.
+  const doneWithoutStamp = useMemo(() => countTasksDoneWithoutDoneAt(tasks), [tasks]);
+  // Alo 1.344: Echte „heute erledigt“-Zählung für den Kopf aus echten Stempeln.
+  const doneTodayCount = useMemo(() => countTasksDoneOn(tasks, today), [tasks, today]);
+  // Alo 1.323: Echte Wochenend-Fälligkeiten (heute oder später, Sa/So).
+  const dueWeekend = useMemo(() => countTasksDueWeekend(tasks, today), [tasks, today]);
+  // Alo 1.324: Ehrliche Abdeckung — offene mit echter Fälligkeit.
+  const openWithDue = useMemo(() => countOpenTasksWithDue(tasks), [tasks]);
+  // Alo 1.325: Echte Uhrzeiten der heute Erledigten.
+  const doneTimes = useMemo(() => doneTimesToday(tasks, today), [tasks, today]);
+  // Alo 1.326: Ehrlicher Duplikat-Hinweis aus der echten Liste.
+  const duplicateTitles = useMemo(() => countDuplicateTaskTitles(tasks), [tasks]);
   // Alo 1.284: Echte Erledigt-Chips der letzten 7 Tage — nur aus echten
   // doneAt-Zeitstempeln; ohne `today` (erster Render) ehrlich leer.
   const doneChips = useMemo(() => doneDayChips(tasks, today), [tasks, today]);
@@ -80,6 +116,17 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
     () => doneChips.reduce((sum, chip) => sum + chip.count, 0),
     [doneChips],
   );
+  // Alo 1.287: Echter Erledigt-Streak — nur aus echten doneAt-Zeitstempeln.
+  const streak = useMemo(() => taskStreak(tasks, today), [tasks, today]);
+  // Alo 1.288: Bester Erledigt-Wochentag der letzten 30 Tage (echte Stempel).
+  const bestWeekday = useMemo(() => bestDoneWeekday(tasks, today), [tasks, today]);
+  // Alo 1.291: Ehrliches Alter der ältesten überfälligen Aufgabe.
+  const oldestOverdue = useMemo(() => oldestOverdueAgeDays(tasks, today), [tasks, today]);
+  // Alo 1.297–1.299: Echte Vorausblicke — nächste Fälligkeit, Lückenzähler,
+  // ehrliche Screenreader-Zusammenfassung.
+  const nextDue = useMemo(() => nextDueTask(tasks, today), [tasks, today]);
+  const withoutDue = useMemo(() => countTasksWithoutDue(tasks), [tasks]);
+  const tasksSummary = useMemo(() => describeTasksSummary(tasks, today), [tasks, today]);
   // Alo 1.274: Gefilterte Ansicht — leere Ansichten werden ehrlich benannt.
   const filtered = useMemo(
     () =>
@@ -88,6 +135,11 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         : tasks.filter((task) => (filter === "done" ? task.done : !task.done)),
     [tasks, filter],
   );
+  // Alo 1.300–1.302: Ehrliche Anzeige-Reihenfolge (reine Optik), Überfällig-
+  // Vorschau und echte Best-Serie.
+  const displayTasks = useMemo(() => sortTasksForDisplay(filtered), [filtered]);
+  const overdue = useMemo(() => overdueTitles(tasks, today), [tasks, today]);
+  const bestStreak = useMemo(() => longestDoneStreak(tasks, today), [tasks, today]);
 
   const persist = (next: DashboardTask[]) => {
     try {
@@ -149,6 +201,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         </h2>
         <span className="text-xs tabular-nums text-muted-foreground">
           {open} offen · {tasks.length} gesamt
+          {doneTodayCount > 0 ? (
+            // Alo 1.344: Echte Erledigt-Zählung des heutigen Tags.
+            <span className="ml-1">· {doneTodayCount} heute erledigt</span>
+          ) : null}
           {dueCounts.dueToday > 0 ? (
             <span className="ml-1 font-semibold text-primary">
               · {dueCounts.dueToday} heute fällig
@@ -159,8 +215,136 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
               · {dueCounts.overdue} überfällig
             </span>
           ) : null}
+          {dueTomorrow > 0 ? (
+            // Alo 1.317: Echte Morgen-Vorschau aus den echten Fälligkeiten.
+            <span className="ml-1">· {dueTomorrow} morgen fällig</span>
+          ) : null}
+          {dueCounts.overdue > 0 && oldestOverdue !== null && oldestOverdue > 0 ? (
+            // Alo 1.291: Ehrliches Alter der ältesten überfälligen Aufgabe.
+            <span className="ml-1 text-destructive/80">
+              · älteste seit {oldestOverdue} {oldestOverdue === 1 ? "Tag" : "Tagen"}
+            </span>
+          ) : null}
         </span>
       </div>
+      {loaded && <p className="sr-only">{tasksSummary}</p>}
+
+      {loaded && dueTodayList.titles.length > 0 && (
+        // Alo 1.318: Ehrliche Heute-Vorschau — echte Titel, Rest benannt.
+        <p className="mt-2 text-[11px] text-primary">
+          Heute fällig: <span className="font-semibold">{dueTodayList.titles.join(", ")}</span>
+          {dueTodayList.hidden > 0 ? ` (+${dueTodayList.hidden} weitere)` : ""}
+        </p>
+      )}
+
+      {loaded && open > 0 && groupParts.length > 0 && (
+        // Alo 1.319: Ehrliche Verteilung — nur wahre Anteile werden genannt.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Verteilung: {groupParts.join(" · ")}
+        </p>
+      )}
+
+      {loaded && dueSpread !== null && (
+        // Alo 1.320: Ehrliche Spannweite nur mit zwei echten Daten.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Fälligkeiten zwischen {dueSpread.earliest.split("-").reverse().join(".")} und{" "}
+          {dueSpread.latest.split("-").reverse().join(".")}
+        </p>
+      )}
+
+      {loaded && dueWeekend > 0 && (
+        // Alo 1.323: Echte Wochenend-Vorschau aus echten Fälligkeiten.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {dueWeekend} {dueWeekend === 1 ? "Aufgabe fällt" : "Aufgaben fallen"} am Wochenende fällig
+        </p>
+      )}
+
+      {loaded && open > 0 && (
+        // Alo 1.324: Ehrliche Abdeckung — wie viel ist wirklich terminiert.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {openWithDue} von {open} offenen {open === 1 ? "Aufgabe hat" : "Aufgaben haben"} eine
+          Fälligkeit
+        </p>
+      )}
+
+      {loaded && doneTimes.times.length > 0 && (
+        // Alo 1.325: Echte Uhrzeiten aus echten doneAt-Zeitstempeln.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Heute erledigt: {doneTimes.times.join(", ")} Uhr
+          {doneTimes.hidden > 0 ? ` (+${doneTimes.hidden} weitere)` : ""}
+        </p>
+      )}
+
+      {loaded && duplicateTitles > 0 && (
+        // Alo 1.326: Ehrlicher Datenqualitäts-Hinweis — keine stillen Duplikate.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {duplicateTitles} {duplicateTitles === 1 ? "offene Aufgabe hat" : "offene Aufgaben haben"}{" "}
+          denselben Titel
+        </p>
+      )}
+
+      {loaded && doneWithoutStamp > 0 && (
+        // Alo 1.321: Ehrlicher Datenqualitäts-Hinweis — nichts erfunden.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {doneWithoutStamp}{" "}
+          {doneWithoutStamp === 1 ? "erledigte Aufgabe ohne" : "erledigte Aufgaben ohne"}{" "}
+          Zeitstempel
+        </p>
+      )}
+
+      {loaded && nextDue !== null && nextDue.due ? (
+        // Alo 1.297: Ehrlicher Vorausblick — die nächste offene Fälligkeit.
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          Nächste fällig: <span className="font-semibold text-foreground">{nextDue.title}</span> (
+          {formatDueLong(nextDue.due)})
+        </p>
+      ) : null}
+
+      {loaded && withoutDue > 0 && (
+        // Alo 1.298: Ehrliche Lückenzählung — offene Aufgaben ohne Datum.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {withoutDue} {withoutDue === 1 ? "offene Aufgabe ohne" : "offene Aufgaben ohne"}{" "}
+          Fälligkeit
+        </p>
+      )}
+
+      {loaded && overdue.titles.length > 0 && (
+        // Alo 1.301: Ehrliche Überfällig-Vorschau — älteste zuerst, Rest benannt.
+        <p className="mt-1 text-[11px] text-destructive">
+          Überfällig: {overdue.titles.join(", ")}
+          {overdue.hidden > 0 ? ` (+${overdue.hidden} weitere)` : ""}
+        </p>
+      )}
+
+      {loaded && bestStreak > 0 && (
+        // Alo 1.302: Echte Best-Serie aus dem ganzen verfügbaren Verlauf.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Beste Serie: <span className="font-semibold tabular-nums text-primary">{bestStreak}</span>{" "}
+          {bestStreak === 1 ? "Tag" : "Tage"} in Folge
+        </p>
+      )}
+
+      {loaded && tasks.length > 0 && (
+        // Alo 1.293: Ehrlicher Fortschritt — echte Zählung, reine Optik.
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={tasks.length}
+          aria-valuenow={done}
+          aria-label={`${done} von ${tasks.length} Aufgaben erledigt`}
+          className="mt-2"
+        >
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/50">
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-300"
+              style={{ width: `${Math.round((done / tasks.length) * 100)}%` }}
+            />
+          </div>
+          <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
+            {done} von {tasks.length} erledigt
+          </p>
+        </div>
+      )}
 
       {loaded && done > 0 && (
         <button
@@ -201,6 +385,32 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         </div>
       )}
 
+      {loaded && streak.days > 0 && (
+        // Alo 1.287: Echter Erledigt-Streak — ehrlich benannt, auch wenn heute
+        // noch nichts erledigt wurde (dann läuft er "bis gestern").
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          <span className="font-semibold tabular-nums text-primary">
+            {streak.days} {streak.days === 1 ? "Tag" : "Tage"} in Folge erledigt
+          </span>
+          {!streak.endedToday ? " (zuletzt gestern)" : ""}
+        </p>
+      )}
+
+      {loaded && bestWeekday.weekday !== null && (
+        // Alo 1.288: Ehrlicher Rückblick aus echten Zeitstempeln — nichts geschätzt.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Meist erledigt am:{" "}
+          <span className="font-semibold tabular-nums text-foreground">
+            {
+              ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][
+                bestWeekday.weekday
+              ]
+            }
+          </span>{" "}
+          ({bestWeekday.count}× in 30 Tagen)
+        </p>
+      )}
+
       {error && (
         <p role="alert" className="mt-3 text-sm text-destructive">
           {error}
@@ -219,6 +429,17 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         </p>
       )}
 
+      {loaded && tasks.length > 0 && open === 0 && (
+        // Alo 1.313: Ehrlicher Alles-erledigt-Zustand — mit echter Gesamtzahl.
+        <p
+          role="status"
+          className="mt-3 rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm font-semibold text-primary"
+        >
+          Alles abgehakt! Alle {tasks.length} {tasks.length === 1 ? "Aufgabe" : "Aufgaben"}{" "}
+          erledigt.
+        </p>
+      )}
+
       {loaded && tasks.length > 0 && (
         <div role="group" aria-label="Aufgaben-Ansicht filtern" className="mt-3 flex gap-2">
           {TASK_FILTERS.map((option) => (
@@ -226,6 +447,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
               key={option.id}
               type="button"
               aria-pressed={filter === option.id}
+              aria-label={
+                // Alo 1.346: Echte Anzahl im zugänglichen Namen.
+                `${option.label} (${option.id === "all" ? tasks.length : option.id === "open" ? open : done} ${option.id === "done" ? "erledigte" : "Aufgaben"})`
+              }
               onClick={() => setFilter(option.id)}
               className={
                 filter === option.id
@@ -233,7 +458,11 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                   : "inline-flex min-h-9 items-center rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               }
             >
-              {option.label}
+              {/* Alo 1.295: Ehrliche Zähler je Filter — aus der echten Liste. */}
+              {option.label}{" "}
+              <span className="tabular-nums opacity-70">
+                ({option.id === "all" ? tasks.length : option.id === "open" ? open : done})
+              </span>
             </button>
           ))}
         </div>
@@ -248,8 +477,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
       )}
 
       {loaded && filtered.length > 0 && (
+        // Alo 1.300: Anzeige in ehrlicher Reihenfolge (offen zuerst, nach
+        // Fälligkeit) — die gespeicherte Liste selbst bleibt unangetastet.
         <ul className="mt-3 flex flex-col gap-2">
-          {filtered.map((task) => (
+          {displayTasks.map((task) => (
             <li
               key={task.id}
               className={
@@ -311,10 +542,21 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                     {task.done ? (
                       <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                         <CheckCircle2 aria-hidden="true" className="size-3" />
-                        {task.doneAt ? `erledigt · ${formatDoneTime(task.doneAt)} Uhr` : "erledigt"}
+                        {/* Alo 1.342: Zentrale, getestete Uhrzeit-Formatierung aus der Lib. */}
+                        {task.doneAt
+                          ? `erledigt · ${formatDoneTimeLocal(task.doneAt)} Uhr`
+                          : "erledigt"}
                       </span>
                     ) : task.due ? (
                       <span
+                        title={
+                          // Alo 1.345: Echtes Langformat (Freitag, 11.12.2026) als Tooltip.
+                          task.due && task.due < today
+                            ? `Überfällig seit ${formatDueLong(task.due)}`
+                            : task.due
+                              ? `Fällig am ${formatDueLong(task.due)}`
+                              : undefined
+                        }
                         className={
                           task.due < today
                             ? "mt-0.5 block text-[11px] font-semibold text-destructive"
@@ -323,11 +565,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                               : "mt-0.5 block text-[11px] text-muted-foreground"
                         }
                       >
-                        {task.due < today
-                          ? `Überfällig seit ${formatDue(task.due)}`
-                          : task.due === today
-                            ? "Heute fällig"
-                            : `Fällig am ${formatDue(task.due)}`}
+                        {/* Alo 1.322: Gemeinsames ehrliches Label aus der Lib. */}
+                        {dueLabelForTask(task, today)}
                       </span>
                     ) : null}
                     {!task.done && editingId === null ? (

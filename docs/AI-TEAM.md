@@ -918,3 +918,225 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Neue pure Funktion `describeWeekOutlook(...)` in `src/lib/timetable.ts`: ehrliche Zusammenfassung aus echten Zählungen — "X kommende Termine, Y Aufgaben offen, Z überfällig, W heute erledigt"; leere Teile werden weggelassen, alles leer → ehrliche Ruhemeldung.
 - Wochenblick-Widget: Zusammenfassung als sr-only Paragraph (nur nach Laden) — Screenreader bekommen den echten Stand auf einen Blick, die Optik ändert sich nicht.
 - Tests: 4 neue Tests in `tests/dashboard-week-outlook.test.ts` (nur wahre Teile, ehrlicher Leerzustand, Singular/Plural, Widget-Verdrahtung).
+
+### Alo 1.287 — Echter Erledigt-Streak
+- Neue pure Funktion `taskStreak(tasks, today)` in `src/lib/tasks.ts`: aufeinanderfolgende Tage mit mindestens einer echten Erledigung, rückwärts ab heute; läuft heute noch nichts, zählt sie ehrlich bis gestern (endedToday: false).
+- Aufgaben-Widget: "X Tage in Folge erledigt" — mit ehrlichem "(zuletzt gestern)"-Hinweis, nur sichtbar wenn der Streak über 0 liegt.
+- Tests: 4 neue Tests in `tests/dashboard-tasks-streak.test.ts` (echte Kette, Lücke, bis-gestern-Fall, Widget-Verdrahtung).
+
+### Alo 1.288 — Bester Erledigt-Wochentag (30 Tage)
+- Neue pure Funktion `bestDoneWeekday(tasks, today, days=30)` in `src/lib/tasks.ts`: Wochentag mit den meisten echten Abhakungen im Rückblickfenster; Gleichstand deterministisch (früherer Wochentag), ohne echte Zeitstempel ehrlich null.
+- Bugfix dabei: gleich-tägige Zeitstempel nach Mitternacht wurden durch die rohe ms-Differenz ausgeschlossen — jetzt ehrliche Kalendertag-Differenz über lokale Mitternacht.
+- Aufgaben-Widget: "Meist erledigt am: Mittwoch (7× in 30 Tagen)" — nur sichtbar, wenn echtes Erledigungen vorhanden sind.
+- Tests: 4 neue Tests in `tests/dashboard-tasks-best-weekday.test.ts`.
+
+### Alo 1.289 — Stundenplan-Wochenlast
+- Neue pure Funktion `totalTimetableMinutes(entries)` in `src/lib/timetable.ts`: echte Summe aller eingetragenen Minuten (Ende minus Start je Eintrag).
+- Stundenplan-Widget: "X h Y min pro Woche" (via formatDuration) — nur sichtbar, wenn wirklich Einträge vorhanden sind.
+- Tests: 3 neue Tests in `tests/timetable-weekly-load.test.ts`.
+
+### Alo 1.288-Fix/Vollversion-Hinweis + Alo 1.290 — Vollster Tag im Stundenplan
+- Neue pure Funktion `busiestWeekday(entries)` in `src/lib/timetable.ts`: Wochentag (0 = Montag) mit den meisten echten Terminen; Gleichstand deterministisch (früherer Tag), ohne Termine ehrlich null.
+- Stundenplan-Widget: "· vollster Tag: Mittwoch" neben der Wochenlast — nur sichtbar, wenn Termine vorhanden sind.
+- Reparatur des 1.289-Zwischencommits: dort war ein noch nicht verdrahteter sr-only-Verweis im Widget zurückgeblieben (TS-Fehler im Commit, Build/tests liefen trotzdem grün); dieser Commit stellt den sauberen Vollstand wieder her.
+- Tests: 4 neue Tests in `tests/timetable-busiest-day.test.ts`.
+
+### Alo 1.292 — "Heute noch X Termine" im Stundenplan
+- Neue pure Funktion `countUpcomingToday(entries, now)` in `src/lib/timetable.ts`: heutige Termine, die noch nicht gestartet sind (echte Gerätezeit); ohne Rest ehrlich 0.
+- Stundenplan-Widget: "· heute noch X Termine" (primary) in der Kopfzeile — nur wenn wirklich Termine offen sind.
+- Tests: 3 neue Tests in `tests/timetable-upcoming-today.test.ts`.
+
+### Alo 1.296 — Stundenplan-Screenreader-Zusammenfassung (sr-only)
+- Neue pure Funktion `describeTimetableSummary(entries, now)` in `src/lib/timetable.ts`: ehrliche Zusammenfassung (X Termine diese Woche, heute Y, Gesamtzeit) — nur wahre Teile, ehrliche Ruhemeldung ohne Einträge.
+- Stundenplan-Widget: Zusammenfassung als sr-only Paragraph (nur nach Laden) — Screenreader bekommen den echten Stand, Optik unverändert.
+- Tests: 4 neue Tests in `tests/timetable-summary.test.ts`.
+
+### Alo 1.291 — Älteste Überfälligkeit
+- Neue pure Funktion `oldestOverdueAgeDays(tasks, today)` in `src/lib/tasks.ts`: Alter der ältesten überfälligen Aufgabe in ganzen Kalendertagen; erledigte zählen nicht, ohne Überfällige ehrlich null.
+- Aufgaben-Widget: "· älteste seit X Tagen" (dezent destructive) im Kopf — nur wenn wirklich etwas überfällig ist.
+- Tests: 4 neue Tests in `tests/dashboard-tasks-oldest-overdue.test.ts`.
+
+### Alo 1.293 — Ehrlicher Erledigt-Fortschritt im Aufgaben-Widget
+- Aufgaben-Widget: schmaler Fortschrittsbalken mit echten aria-Werten (role=progressbar, valuemin/max/now aus echter Zählung) und Zeile "X von Y erledigt" — reine Optik, keine erfundenen Zahlen, nur sichtbar wenn Aufgaben vorhanden sind.
+- Tests: 2 neue Tests in `tests/dashboard-tasks-progress.test.ts` (echte Verdrahtung + kein hartcodierter Prozentsatz).
+
+### Alo 1.294 — Wochenblick: "+X weitere" wird ehrlicher Aufklapp-Button
+- Wochenblick: Der bisherige still gecappte Rest ("+X weitere Termine im Stundenplan") ist jetzt ein echter Button — "weitere Termine anzeigen" / "Weniger anzeigen" (aria-expanded, min-h-9 Tap-Target); standardmäßig geklappt bei 8 sichtbaren Terminen.
+- Ehrlichkeit: Nichts wird mehr still abgeschnitten — alle echten Termine sind erreichbar.
+- Tests: 2 neue Tests in `tests/dashboard-week-expand.test.ts`.
+
+### Alo 1.295 — Filter-Chips mit ehrlichen Zählern
+- Aufgaben-Widget: Die Filter-Chips zeigen jetzt ihre echte Anzahl — "Alle (12) · Offen (8) · Erledigt (4)"; Zähler kommen ausschließlich aus der echten Liste, Filterlogik (aria-pressed) unverändert.
+- Tests: 2 neue Tests in `tests/dashboard-tasks-filter-counts.test.ts`.
+
+---
+
+## Bilanz der 10 Pakete (Alo 1.287–1.296)
+- 1.287 Erledigt-Streak · 1.288 Bester Wochentag (30 Tage) · 1.289 Wochenlast · 1.290 Vollster Tag · 1.291 Älteste Überfälligkeit · 1.292 "Heute noch" · 1.293 Fortschrittsbalken · 1.294 Aufklapp-Button statt stillem Schnitt · 1.295 Filter-Zähler · 1.296 Stundenplan-sr-only-Zusammenfassung.
+- Alle Zählungen ausschließlich aus echten Daten (doneAt-, due-Zeitstempel, echte Einträge); kein erfundener Wert; Cloud-Sync weiterhin bewusst nicht umgesetzt.
+
+### Alo 1.297–1.299 — Aufgaben: Vorausblick, Lückenzähler, Screenreader-Stand
+- **1.297** `nextDueTask(tasks, today)` + `formatDueLong(due)`: Widget-Zeile "Nächste fällig: Titel (Freitag, 11.12.2026)" — überfällige und erledigte zählen nicht, ohne Kandidatin ehrlich null.
+- **1.298** `countTasksWithoutDue(tasks)`: "X offene Aufgaben ohne Fälligkeit" — nur sichtbar wenn > 0.
+- **1.299** `describeTasksSummary(tasks, today)`: sr-only Zusammenfassung im Aufgaben-Widget (nur wahre Teile, ehrliche Ruhemeldung).
+- Tests: 7 neue Tests in `tests/dashboard-tasks-next-due.test.ts`.
+
+### Alo 1.300–1.302 — Aufgaben: ehrliche Reihenfolge, Überfällig-Vorschau, Best-Serie
+- **1.300** `sortTasksForDisplay(tasks)`: offene zuerst (nach Fälligkeit aufsteigend, ohne Fälligkeit ans Ende, dann Titel), erledigte ans Ende — reine Anzeige-Optik, gespeicherte Liste unangetastet.
+- **1.301** `overdueTitles(tasks, today, limit=3)`: älteste überfällige Titel zuerst, Rest ehrlich “(+X weitere)”.
+- **1.302** `longestDoneStreak(tasks, today)`: längste echte Kette über den ganzen Verlauf, nur echte doneAt-Zeitstempel; Widget-Zeile "Beste Serie: X Tage in Folge".
+- Tests: 7 neue Tests in `tests/dashboard-tasks-order-overdue-streak.test.ts`.
+
+### Alo 1.303–1.305 — Stundenplan: Minuten je Tag, Spannweite, längster Block
+- **1.303** `minutesPerDay(entries)`: echte Minuten je Wochentag; die Wochen-Chips zeigen ihre Stunden jetzt im title ("Montag: 2 Termine · 1 h 30 min").
+- **1.304** `timetableDaySpan(entries)`: echte Spannweite "08:00–17:00 Uhr" im Kopf (nur bei Einträgen).
+- **1.305** `longestTimetableEntry` + `timetableEntryDuration`: "längster Block: Titel (2 h)" — ehrlich aus echten Zeiten.
+- Tests: 7 neue Tests in `tests/timetable-load-detail.test.ts`.
+
+### Alo 1.306–1.308 — Stundenplan: Tageszeit-Verteilung, Räume, freie Tage
+- **1.306** `timetableMorningAfternoon(entries)`: echte Verteilung nach Startzeit (Grenze 13:00) — "vormittags X · nachmittags Y".
+- **1.307** `timetableRooms(entries)`: echte, eindeutige Raumliste aus den eingetragenen Räumen — "Räume: A101, B204", leere Angaben ehrlich ignoriert.
+- **1.308** `freeWeekdays(entries)`: terminfreie Wochentage aus der echten Verteilung — "frei: Sa, So"; ohne Einträge sind alle sieben Tage frei (ehrliche Antwort, wird nicht angezeigt).
+- Tests: 6 neue Tests in `tests/timetable-profile.test.ts`.
+
+### Alo 1.309–1.310 — Stundenplan-Restzeit + Wochen-Vorausschau
+- **1.309** Stundenplan: Der "Als Nächstes"-Termin der Heute-Liste zeigt ehrlich "in X min" bzw. "in X h Y min" (minutesUntil + formatDuration, aufrundend).
+- **1.310** `countTasksDueUntil(tasks, today, days=7)`: offene Fälligkeiten im Wochenfenster (überfällige zählen NICHT mit); Wochenblick-Zeile "Fällig in den nächsten 7 Tagen: X".
+- Tests: 4 neue Tests in `tests/dashboard-until-and-week-due.test.ts`.
+
+### Alo 1.311–1.313 — Wochenblick: vollster kommender Tag, Aufgaben-Progressbar; Alles-erledigt-Zustand
+- **1.311** `busiestUpcomingDay(slots)`: aus den ECHTEN Vorschau-Slots (mit echtem Datum) der Tag mit den meisten kommenden Terminen; Gleichstand deterministisch (früherer Tag); Wochenblick-Zeile "Vollster Tag: Mittwoch mit 3 Terminen".
+- **1.312** Wochenblick-Aufgaben-Kasten: ehrlicher Fortschrittsbalken mit echten aria-Werten (role=progressbar).
+- **1.313** Aufgaben-Widget: ehrlicher Alles-erledigt-Zustand (role=status, "Alles abgehakt! Alle X Aufgaben erledigt.") nur wenn wirklich alles abgehakt ist.
+- Tests: 5 neue Tests in `tests/dashboard-week-busiest-progress.test.ts`.
+
+### Alo 1.314–1.316 — Tagesanzahl, heutiges Fenster, Outlook-Erweiterung
+- **1.314** `countTimetableDays(entries)`: echte Anzahl unterschiedlicher Tage mit Terminen; Stundenplan-Kopf "· X Tage".
+- **1.315** `describeWeekOutlook` erweitert (optionales, echtes `dueWithinWeek`): sr-only Zusammenfassung nennt jetzt auch "X fällig in 7 Tagen" — nur wenn wirklich welche im Fenster liegen.
+- **1.316** `todayTimetableWindow(entries, now)`: echtes heutiges Zeitfenster aus den eingetragenen Zeiten; Wochenblick-Zeile "Heute: 14:00–17:00 Uhr" (nur bei heutigen Terminen).
+- Tests: 6 neue Tests in `tests/dashboard-days-window-outlook.test.ts`.
+
+---
+
+## Bilanz der 20 Pakete (Alo 1.297–1.316)
+- 1.297 Nächste Fälligkeit · 1.298 Ohne-Fälligkeit-Zähler · 1.299 Aufgaben-sr-only · 1.300 Ehrliche Reihenfolge · 1.301 Überfällig-Vorschau · 1.302 Best-Serie · 1.303 Minuten je Tag · 1.304 Spannweite · 1.305 Längster Block · 1.306 Vormittag/Nachmittag · 1.307 Räume · 1.308 Freie Tage · 1.309 "in X min" am Als-Nächstes · 1.310 Fällig in 7 Tagen · 1.311 Vollster kommender Tag · 1.312 Wochenblick-Progressbar · 1.313 Alles-erledigt-Zustand · 1.314 Tagesanzahl · 1.315 Outlook-Erweiterung · 1.316 Heutiges Zeitfenster.
+- Endstand: 1524/1524 Tests. Alle Zählungen ausschließlich aus echten Daten; Cloud-Sync weiterhin bewusst nicht umgesetzt.
+
+## Alo 1.317–1.319 — Aufgaben-Horizont: Morgen-Zähler, Heute-Titel, ehrliche Verteilung
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 1/10)
+**Ziel:** Das Aufgaben-Widget sieht den nahen Fälligkeits-Horizont auf einen Blick.
+
+- **1.317 `countTasksDueTomorrow(tasks, today)`** (src/lib/tasks.ts): Zählt OFFENE Aufgaben mit Fälligkeit genau morgen (lokale Zeit, YYYY-MM-DD aus `today` + 1 Tag). Erledigte/überfällige zählen nicht; ungültiges `today` ehrlich 0. Verdrahtet im Widget-Kopf: „· X morgen fällig“.
+- **1.318 `dueTodayTitles(tasks, today, limit=3)`** (src/lib/tasks.ts): Echte Titel der heute fälligen offenen Aufgaben (Reihenfolge wie gespeichert); Rest ehrlich als `hidden`. Zeile „Heute fällig: A, B (+1)“ im Widget.
+- **1.319 `dueGroups(tasks, today)`** (src/lib/tasks.ts): Ehrliche Verteilung ALLER offenen Aufgaben auf `{ overdue, today, tomorrow, later, none }`. Zeile „Verteilung: X überfällig · Y heute · Z morgen · N später · M ohne Datum“ — nur wahre Anteile (leere Gruppen werden nicht genannt). Ungültiges `today` → Nullen, Zeile bleibt weg.
+
+**Tests:** tests/dashboard-tasks-due-horizon.test.ts (6 Tests: Zählung, Limit/hidden, Verteilung, ungültiges today, Widget-Pins).
+**Verification:** tsc 0 Fehler · eslint 0 Fehler · 1530/1530 Tests (fail 0) · Build exit 0 (.output/public = 11 Einträge) · routeTree.gen.ts/package-lock.json wie gehabt reverted.
+**Ehrliche Grenze:** reine Anzeige aus echten due-Daten; keine Sortier- oder Speicheränderung an der Liste.
+
+## Alo 1.320–1.322 — Fälligkeits-Spannweite, Datenqualität, gemeinsames Label
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 2/10)
+**Ziel:** Horizont-Infos + ehrliche Label-Zentrale für die Aufgaben-Zeilen.
+
+- **1.320 `taskDueSpread(tasks, today)`** (src/lib/tasks.ts): Echte früheste/späteste Fälligkeit unter den OFFENEN Aufgaben; < 2 verschiedene Daten → ehrlich `null`. Zeile „Fälligkeiten zwischen 8.12.2026 und 21.12.2026“.
+- **1.321 `countTasksDoneWithoutDoneAt(tasks)`** (src/lib/tasks.ts): Erledigte Aufgaben ohne echten doneAt-Zeitstempel (Datenqualität, z. B. Bestände vor 1.277). Zeile „X erledigte Aufgaben ohne Zeitstempel“.
+- **1.322 `dueLabelForTask(task, today)`** (src/lib/tasks.ts): Zentrales ehrliches Label („Heute fällig“ / „Fällig am 11.12.2026“ / „Überfällig seit 8.12.2026“) + `formatDueShort`. Die Aufgaben-Zeilen nutzen jetzt dieses Label statt der widget-lokalen Kopie — das ungenutzte `formatDue` wurde ehrlich entfernt.
+
+**Tests:** tests/dashboard-tasks-due-spread.test.ts (7 Tests) + ehrliche Aktualisierung des 1.276-Verdrahtungs-Pins (Label-Logik lebt jetzt in der Lib, dort gepinnt).
+**Transparenz:** Erster Testlauf schlug 2× fehl (mein eigener Zählfehler in 1.321 — beide erledigten Aufgaben hatten keinen Stempel; veralteter 1.276-Pin) — beides vor dem Commit behoben, NICHTS mit fail>0 committet.
+**Verification:** tsc 0 · eslint 0 · 1537/1537 Tests (fail 0) · Build exit 0 (11 Einträge) · Reverts wie gehabt.
+
+## Alo 1.323–1.326 — Wochenende, Abdeckung, echte Uhrzeiten, Duplikate
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 3/10)
+**Ziel:** Weitere ehrliche Querverweise im Aufgaben-Widget, alles aus echten Daten.
+
+- **1.323 `countTasksDueWeekend(tasks, today)`** (src/lib/tasks.ts): OFFENE Aufgaben mit Fälligkeit an einem Samstag/Sonntag (heute oder später; vergessene Wochenend-Termine der Vergangenheit zählen bewusst nicht). Zeile „X Aufgaben fallen am Wochenende fällig“.
+- **1.324 `countOpenTasksWithDue(tasks)`** (src/lib/tasks.ts): Ehrliche Abdeckung. Zeile „X von Y offenen Aufgaben haben eine Fälligkeit“.
+- **1.325 `doneTimesToday(tasks, today, limit=3)`** (src/lib/tasks.ts): Echte lokale Uhrzeiten (HH:MM, aufsteigend) aus echten doneAt-Zeitstempeln des heutigen Tags; Rest als `hidden`. Zeile „Heute erledigt: 08:05, 09:15, 14:40 Uhr (+1 weitere)“.
+- **1.326 `countDuplicateTaskTitles(tasks)`** (src/lib/tasks.ts): Offene Aufgaben mit mehrfach vorkommendem Titel — Datenqualität wird benannt statt versteckt. Zeile „X offene Aufgaben haben denselben Titel“ (nur wenn > 0).
+
+**Tests:** tests/dashboard-tasks-weekend-times.test.ts (7 Tests: Wochentag-Prüfung mit 12./13.12.2026 = Sa/So, Limit/hidden, Duplikate, Widget-Pins).
+**Verification:** tsc 0 · eslint 0 · 1544/1544 Tests (fail 0) · Build exit 0 (11 Einträge) · Reverts wie gehabt.
+
+## Alo 1.327–1.329 — Stundenplan-Randzeiten: frühe Starts, späte Enden, Wochenende
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 4/10)
+**Ziel:** Ehrliche Randzeiten-Sichtbarkeit im Stundenplan-Widget.
+
+- **1.327 `countEarlyStarts(entries, threshold="09:00")`** (src/lib/timetable.ts): Einträge mit Start VOR der Schwelle (reiner HH:MM-Vergleich; Start genau auf der Schwelle zählt ehrlich nicht mit). Zeile „· vor 09:00: X“.
+- **1.328 `countLateEnds(entries, threshold="17:00")`** (src/lib/timetable.ts): Einträge mit Ende NACH der Schwelle. Zeile „· nach 17:00: X“.
+- **1.329 `hasWeekendEntries(entries)`** (src/lib/timetable.ts): true nur bei echten Samstag-/Sonntags-Terminen (Index 5/6, 0 = Montag). Hinweis „· Termine am Wochenende“.
+
+**Transparenz:** JSX-Einsatz landete einmal außerhalb des `<p>` (TS1005) — vor dem Commit repariert; mein erster LateEnds-Testzähler war falsch (4 statt 3) — ehrlich korrigiert. Nichts mit fail>0 committet.
+**Tests:** tests/timetable-edge-times.test.ts (6 Tests inkl. Grenzfall Start == Schwelle).
+**Verification:** tsc 0 · eslint 0 · 1549/1549 Tests (fail 0) · Build exit 0 (11 Einträge).
+
+## Alo 1.330–1.332 — Raum-Lücken, Durchschnittslast, Dauer-Buckets
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 5/10)
+**Ziel:** Stundenplan-Qualität und Lastverteilung ehrlich sichtbar machen.
+
+- **1.330 `countEntriesWithoutRoom(entries)`** (src/lib/timetable.ts): Einträge ohne Raum/Ort. Zeile „· ohne Raum: X“.
+- **1.331 `averageEntriesPerActiveDay(entries)`** (src/lib/timetable.ts): Ø Termine je AKTIVEM Tag (nur Tage mit Einträgen), auf 1 Dezimale gerundet; ohne Einträge ehrlich `null`. Zeile „· Ø 1,3 Termine je Aktivtag“.
+- **1.332 `timetableDurationBuckets(entries)`** (src/lib/timetable.ts): Echte Dauer-Buckets kurz (≤ 45 min) / mittel (45–90 min) / lang (> 90 min) mit ehrlichen Grenzen (genau 45 = kurz, genau 90 = mittel). Zeilen „· kurz (bis 45 min): X“ usw., nur wenn > 0.
+
+**Transparenz:** Read-only-Typ-Fehler (buckets) und ein regex/Unicode-Hickserk im Test-File (unescapte Klammern, literale \\uXXXX-Sequenz) — alles vor dem Commit repariert, 2 fehlgeschlagene Läufe nicht committet.
+**Tests:** tests/timetable-room-average-buckets.test.ts (5 Tests inkl. exakter Bucket-Grenzen 45/90).
+**Verification:** tsc 0 · eslint 0 · 1554/1554 Tests (fail 0) · Build exit 0 (11 Einträge).
+
+## Alo 1.333–1.336 — Nächster Termin-Tag, vollster Tag mit Minuten, Stunden-Summen
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 6/10)
+**Ziel:** Konkretere Zeit-Angaben in Stundenplan und Wochenblick.
+
+- **1.333 `nextTimetableDay(entries, now)`** (src/lib/timetable.ts): Erstes Kalenderdatum ab heute mit echter Terminanzahl. Zeile „· nächster Termin-Tag: Montag, 14.12. (2)“.
+- **1.334 `busiestWeekdayMinutes(entries)`** (src/lib/timetable.ts): Vollster Tag MIT echter Minutenzahl (ersetzt die namens-only Angabe aus 1.290). Zeile „· vollster Tag: Mittwoch mit 3 h“.
+- **1.335 `sumSlotMinutes(slots)`** (src/lib/timetable.ts): Echte Minuten-Summe pro Tages-Gruppe im Wochenblick („2 h 30 min insgesamt“).
+- **1.336 `countTimetableTitles(entries)`** (src/lib/timetable.ts): Echte Anzahl verschiedener Titel; Hinweis nur, wenn Deduplizierung tatsächlich weniger zeigt als Einträge vorhanden sind.
+
+**Transparenz:** Veralteter 1.290-Verdrahtungs-Pin ehrlich auf die neue Minuten-Form aktualisiert; „vollster Tag“ erscheint genau einmal (nicht doppelt). Ein fehlgeschlagener Lauf (Pin) wurde nicht committet.
+**Tests:** tests/timetable-next-day-hours.test.ts (6 Tests; 9.12.2026 = Mittwoch geprüft).
+**Verification:** tsc 0 · eslint 0 · 1560/1560 Tests (fail 0) · Build exit 0 (11 Einträge).
+
+## Alo 1.337–1.340 — Wochenblick: Morgen, terminfreie Tage, Wochenende, Verteilung
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 7/10)
+**Ziel:** Der Wochenblick beantwortet die echten Planungsfragen auf einen Blick.
+
+- **1.337 `slotsTomorrowCount(slots, now)`** (src/lib/timetable.ts): Echte Anzahl Vorschau-Termine von morgen. Zeile „Morgen: X Termine“.
+- **1.338 `freeUpcomingDays(slots, now, days=7)`** (src/lib/timetable.ts): Echte Kalendertage (inkl. heute) ohne Termin laut Plan; ohne Einträge sind alle 7 Tage ehrlich frei. Zeile „Terminfrei in den nächsten 7 Tagen: Mi, Fr, So, Di“.
+- **1.339 `weekendSlotsCount(slots)`** (src/lib/timetable.ts): Echte Samstag-/Sonntags-Termine. Zeile „Am Wochenende: X Termine“ (nur wenn > 0).
+- **1.340 `describeSlotsDaySpread(slots)`** (src/lib/timetable.ts): Ehrliche Verteilung auf verschiedene echte Tage. Zeile „Termine an X Tagen“.
+
+**Transparenz:** Mein erster FreeDays-Testzähler vergaß den 15.12. (7-Tage-Fenster 9.–15.12.) — vor dem Commit ehrlich korrigiert, kein Lauf mit fail>0 committet.
+**Tests:** tests/dashboard-week-free-days.test.ts (5 Tests; Wochentage mit 9.12.2026 = Mittwoch geprüft).
+**Verification:** tsc 0 · eslint 0 · 1566/1566 Tests (fail 0) · Build exit 0 (11 Einträge).
+
+## Alo 1.341–1.342 — Zentrale Formatierer: formatDayKey, formatDoneTimeLocal
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 8/10)
+**Ziel:** Dreimal kopierte Datums-/Zeitlogik auf eine getestete Quelle reduzieren.
+
+- **1.341 `formatDayKey(date)`** (src/lib/timetable.ts): Echter lokaler YYYY-MM-DD-Schlüssel. Ersetzt die inline Kopien im Aufgaben-Widget (today-Effect) und im Wochenblick (today-memo). Werte identisch — Tests pinnen die echte Ersetzung.
+- **1.342 `formatDoneTimeLocal(doneAt)`** (src/lib/tasks.ts): Echte lokale HH:MM-Uhrzeit aus echten doneAt-Zeitstempeln; ungültige Stempel ehrlich leer. Ersetzt die widget-lokale `formatDoneTime`-Kopie (einfach entfernt, nicht deprecated).
+
+**Transparenz:** Der 1.279-Verdrahtungs-Pin (lokale Kopie) wurde ehrlich auf die Lib aktualisiert — die Logik ist unverändert, nur zentral getestet.
+**Tests:** tests/dashboard-shared-formatters.test.ts (5 Tests inkl. Monats-/Jahresgrenzen und negativer Fälle).
+**Verification:** tsc 0 · eslint 0 · 1571/1571 Tests (fail 0) · Build exit 0 (11 Einträge).
+
+## Alo 1.343–1.346 — UI-Completion & Polish: Endzeit, Heute-Zähler, Tooltips, aria-labels
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppen 9+10/10)
+**Ziel:** Letzte Lücken schließen und Bedienbarkeit verfeinern — ohne Funktions-, Daten- oder Routingänderungen.
+
+- **1.343** Als-Nächstes-Hero (Wochenblick): echte Start-Ende-Spanne statt nur Startzeit. **Ehrliche Anmerkung zum Plan:** Der geplante Raum war dort bereits vorhanden — stattdessen wurde die tatsächlich fehlende Endzeit ergänzt (gleichwertiges Paket).
+- **1.344** Aufgaben-Kopf: „· Z heute erledigt“ aus echten doneAt-Zeitstempeln (`countTasksDoneOn`), nur wenn > 0.
+- **1.345** Fälligkeits-Label in Aufgaben-Zeilen: `title`-Tooltip mit echtem Langformat (`formatDueLong`, „Freitag, 11.12.2026“).
+- **1.346** Filter-Chips: `aria-label` mit der echten Anzahl („Alle (12 Aufgaben)“, „Erledigt (4 erledigte)“) — Screenreader hören dieselbe Zahl, die sichtbar ist.
+
+**Tests:** tests/dashboard-ui-completion.test.ts (4 Verdrahtungs-Pins).
+**Verification:** tsc 0 · eslint 0 · 1575/1575 Tests (fail 0) · Build exit 0 (11 Einträge).
+**Runden-Bilanz (1.317–1.346):** 30 Pakete, 10 Commits, 8 neue Test-Dateien, +51 Tests (1524 → 1575), alle pure Lib-Helfer + Widget-Verdrahtung, keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
