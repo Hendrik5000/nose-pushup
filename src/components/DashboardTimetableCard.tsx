@@ -6,9 +6,12 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Plus, Trash2 } from "lucide-react";
 import {
   addTimetableEntry,
+  busiestWeekday,
   countEntriesPerDay,
+  countUpcomingToday,
   currentTimetableSlot,
   describeTimetableEntry,
+  describeTimetableSummary,
   findDuplicateTimetableEntry,
   findTimetableConflicts,
   formatDuration,
@@ -73,6 +76,12 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   const todayIdx = useMemo(() => (now.getDay() + 6) % 7, [now]);
   // Alo 1.289: Echte Wochenlast — Summe aller eingetragenen Minuten.
   const weeklyMinutes = useMemo(() => totalTimetableMinutes(entries), [entries]);
+  // Alo 1.290: Ehrlicher vollster Tag aus der echten Wochenverteilung.
+  const busiest = useMemo(() => busiestWeekday(entries), [entries]);
+  // Alo 1.292: Ehrliches "Heute noch" aus der echten Gerätezeit.
+  const upcomingToday = useMemo(() => countUpcomingToday(entries, now), [entries, now]);
+  // Alo 1.296: Ehrliche Screenreader-Zusammenfassung.
+  const summary = useMemo(() => describeTimetableSummary(entries, now), [entries, now]);
 
   const persist = (next: TimetableEntry[]) => {
     try {
@@ -124,10 +133,18 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
       </div>
 
       {loaded && weeklyMinutes > 0 && (
-        // Alo 1.289: Echte Wochenlast — Summe aller eingetragenen Minuten,
-        // ehrlich mit formatDuration benannt.
+        // Alo 1.289: Echte Wochenlast + vollster Tag + "Heute noch" — nur
+        // wahre Anteile, ehrlich benannt.
         <p className="mt-0.5 text-[11px] text-muted-foreground">
           {formatDuration(weeklyMinutes)} pro Woche
+          {busiest !== null ? (
+            <span className="ml-1">· vollster Tag: {TIMETABLE_DAYS[busiest]}</span>
+          ) : null}
+          {upcomingToday > 0 ? (
+            <span className="ml-1 font-semibold text-primary">
+              · heute noch {upcomingToday} {upcomingToday === 1 ? "Termin" : "Termine"}
+            </span>
+          ) : null}
         </p>
       )}
       {loaded && <p className="sr-only">{summary}</p>}

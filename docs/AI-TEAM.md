@@ -934,3 +934,9 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Neue pure Funktion `totalTimetableMinutes(entries)` in `src/lib/timetable.ts`: echte Summe aller eingetragenen Minuten (Ende minus Start je Eintrag).
 - Stundenplan-Widget: "X h Y min pro Woche" (via formatDuration) — nur sichtbar, wenn wirklich Einträge vorhanden sind.
 - Tests: 3 neue Tests in `tests/timetable-weekly-load.test.ts`.
+
+### Alo 1.288-Fix/Vollversion-Hinweis + Alo 1.290 — Vollster Tag im Stundenplan
+- Neue pure Funktion `busiestWeekday(entries)` in `src/lib/timetable.ts`: Wochentag (0 = Montag) mit den meisten echten Terminen; Gleichstand deterministisch (früherer Tag), ohne Termine ehrlich null.
+- Stundenplan-Widget: "· vollster Tag: Mittwoch" neben der Wochenlast — nur sichtbar, wenn Termine vorhanden sind.
+- Reparatur des 1.289-Zwischencommits: dort war ein noch nicht verdrahteter sr-only-Verweis im Widget zurückgeblieben (TS-Fehler im Commit, Build/tests liefen trotzdem grün); dieser Commit stellt den sauberen Vollstand wieder her.
+- Tests: 4 neue Tests in `tests/timetable-busiest-day.test.ts`.

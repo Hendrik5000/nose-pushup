@@ -347,3 +347,48 @@ export function totalTimetableMinutes(entries: TimetableEntry[]): number {
   }
   return total;
 }
+
+/**
+ * Alo 1.290 — Ehrlicher Vollster Tag: Index des Wochentags (0 = Montag) mit
+ * den meisten eingetragenen Terminen; Gleichstand deterministisch (früherer
+ * Tag), ohne Termine ehrlich null.
+ */
+export function busiestWeekday(entries: TimetableEntry[]): number | null {
+  const counts = countEntriesPerDay(entries);
+  let best = 0;
+  for (const count of counts) {
+    if (count > best) best = count;
+  }
+  if (best <= 0) return null;
+  return counts.indexOf(best);
+}
+
+/**
+ * Alo 1.292 — Ehrliches „Heute noch": wie viele Termine liegen heute noch vor
+ * dem Nutzer (noch nicht gestartet, lokale Gerätezeit)? Ohne Rest ehrlich 0.
+ */
+export function countUpcomingToday(entries: TimetableEntry[], now: Date): number {
+  const day = (now.getDay() + 6) % 7;
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  return entries.filter((entry) => entry.day === day && entryStartMinutes(entry) > minutes).length;
+}
+
+/**
+ * Alo 1.296 — Ehrliche Stundenplan-Zusammenfassung für Screenreader: nur wahre
+ * Teile; ohne Einträge folgt eine ehrliche Ruhemeldung.
+ */
+export function describeTimetableSummary(entries: TimetableEntry[], now: Date): string {
+  const perDay = countEntriesPerDay(entries);
+  const todayIndex = (now.getDay() + 6) % 7;
+  const todayCount = perDay[todayIndex] ?? 0;
+  const parts: string[] = [];
+  if (entries.length > 0) {
+    parts.push(`${entries.length} ${entries.length === 1 ? "Termin" : "Termine"} diese Woche`);
+  }
+  if (todayCount > 0) {
+    parts.push(`heute ${todayCount} ${todayCount === 1 ? "Termin" : "Termine"}`);
+  }
+  const total = totalTimetableMinutes(entries);
+  if (total > 0) parts.push(formatDuration(total));
+  return parts.length > 0 ? parts.join(", ") : "Keine Termine im Stundenplan eingetragen.";
+}
