@@ -88,10 +88,11 @@ test("the draft preview offers a personal install with explicit confirmation", (
   );
   assert.match(preview, /installConfirming/);
   assert.match(preview, /installing/);
-  assert.match(preview, /Erst nur für mich installieren/);
-  assert.match(preview, /nur auf diesem Gerät für dich installiert/);
-  assert.match(preview, /Ja, für mich installieren/);
-  assert.match(preview, /Alo-Admins und andere Nutzer sehen die App nicht/);
+  assert.match(preview, /Persönlich installieren …/);
+  assert.match(preview, /Persönlich installieren/);
+  assert.match(preview, /Workspace-Sync aktiv ist/);
+  assert.match(preview, /Ja, persönlich installieren/);
+  assert.match(preview, /nicht im Marketplace/);
 });
 
 test("the marketplace page lists personal installs and stays creator-only", () => {
@@ -104,10 +105,11 @@ test("the marketplace page lists personal installs and stays creator-only", () =
   assert.match(panel, /runMiraPersonalAppAction/);
   assert.match(panel, /dispatchMarketplaceHostAction/);
   assert.match(panel, /removeMiraPersonalApp/);
-  assert.match(panel, /nur für dich, nur auf diesem/);
-  assert.match(panel, /Veröffentlicht ist hier nichts/);
+  assert.match(panel, /Workspace-Sync/);
+  assert.match(panel, /im öffentlichen Marketplace veröffentlicht/);
   const route = readFileSync(resolve(process.cwd(), "src/routes/marketplace.tsx"), "utf8");
-  assert.match(route, /<MiraPersonalAppsPanel userId=\{userId\} \/>/);
+  assert.match(route, /getMiraPersonalAppSessionIdFromHash\(window\.location\.hash\)/);
+  assert.match(route, /initialOpenSessionId=\{initialOpenMiraAppSessionId\}/);
 });
 
 test("the Mira page wires the personal install flow without auto-publishing", () => {
@@ -118,6 +120,9 @@ test("the Mira page wires the personal install flow without auto-publishing", ()
   assert.match(page, /onAskInstall=\{requestMarketplaceInstallConfirmation\}/);
   assert.match(page, /onConfirmInstall=\{confirmMarketplaceInstall\}/);
   assert.match(page, /onCancelInstall=\{\(\) => setMarketplaceInstallConfirmOpen\(false\)\}/);
+  assert.match(page, /void navigate\(\{/);
+  assert.match(page, /to: "\/marketplace"/);
+  assert.match(page, /openMiraApp=/);
 });
 
 test("the personal app store stays separate from the admin draft store", () => {

@@ -26,7 +26,11 @@ test("Alo apps are authored from ordinary Mira chat messages without a separate 
   assert.match(miraPage, /await checkMarketplaceAdmin\(\)/);
   assert.match(
     miraPage,
-    /hasMarketplaceAdminAccess \|\|\s*marketplaceIntent === "create" \|\|\s*marketplaceIntent === "edit-draft"/,
+    /if \(marketplaceIntent === "edit-published"\) \{\s*try \{\s*hasMarketplaceAdminAccess = isMarketplaceAdminAccessGranted\(\s*await checkMarketplaceAdmin\(\),?\s*\)/,
+  );
+  assert.match(
+    miraPage,
+    /if \(marketplaceIntent !== "edit-published" \|\| hasMarketplaceAdminAccess\)/,
   );
   assert.match(
     miraPage,
@@ -62,7 +66,7 @@ test("the local chat preview uses the fixed manifest renderer and inline explici
   assert.match(draftPreview, /describeMarketplaceAuthoredPermissions\(manifest\)/);
   assert.match(draftPreview, /role="group"/);
   assert.match(draftPreview, /Ja, veröffentlichen/);
-  assert.match(draftPreview, /noch nicht veröffentlicht/);
+  assert.match(draftPreview, /Persönliche Vorschau · nicht im Marketplace veröffentlicht/);
   assert.doesNotMatch(draftPreview, /\bDialog(?:Content|Description)?\b/);
 });
 
@@ -81,7 +85,7 @@ test("Mira authoring shows only a validated structured manifest as the local cha
   assert.match(miraPage, /mira-marketplace-draft:/);
   assert.match(miraPage, /target: "mira-marketplace"/);
   assert.match(draftPreview, /Umbenennen/);
-  assert.match(draftPreview, /Lokale Vorschau · noch nicht veröffentlicht/);
+  assert.match(draftPreview, /Persönliche Vorschau · nicht im Marketplace veröffentlicht/);
   assert.match(draftPreview, /<MarketplaceManifestView manifest=\{manifest\} preview \/>/);
 });
 
@@ -116,6 +120,19 @@ test("Mira game requests render a directly playable local quiz instead of a gene
   assert.match(manifestRenderer, /aria-atomic="true"/);
   assert.match(appViewer, /getMarketplaceAuthoredActions\(checked\.manifest\)\.length > 0/);
   assert.match(appViewer, /keine zusätzlichen Alo-Berechtigungen/);
+});
+
+test("successful personal installation hands off directly to the opened Marketplace app", () => {
+  const personalAppsPanel = read("components/mira/MiraPersonalAppsPanel.tsx");
+  assert.match(miraPage, /to: "\/marketplace"/);
+  assert.match(miraPage, /hash: `openMiraApp=/);
+  assert.match(marketplaceRoute, /getMiraPersonalAppSessionIdFromHash\(window\.location\.hash\)/);
+  assert.match(marketplaceRoute, /initialOpenSessionId=\{initialOpenMiraAppSessionId\}/);
+  assert.match(
+    personalAppsPanel,
+    /nextApps\.some\(\(app\) => app\.sessionId === initialOpenSessionId\)/,
+  );
+  assert.match(personalAppsPanel, /setOpenSessionId\(/);
 });
 
 test("curated Marketplace catalog uses a Play-Store-style search, rows and full-screen detail page", () => {
