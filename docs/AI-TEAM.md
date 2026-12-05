@@ -1047,3 +1047,16 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 **Tests:** tests/dashboard-tasks-due-spread.test.ts (7 Tests) + ehrliche Aktualisierung des 1.276-Verdrahtungs-Pins (Label-Logik lebt jetzt in der Lib, dort gepinnt).
 **Transparenz:** Erster Testlauf schlug 2× fehl (mein eigener Zählfehler in 1.321 — beide erledigten Aufgaben hatten keinen Stempel; veralteter 1.276-Pin) — beides vor dem Commit behoben, NICHTS mit fail>0 committet.
 **Verification:** tsc 0 · eslint 0 · 1537/1537 Tests (fail 0) · Build exit 0 (11 Einträge) · Reverts wie gehabt.
+
+## Alo 1.323–1.326 — Wochenende, Abdeckung, echte Uhrzeiten, Duplikate
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 3/10)
+**Ziel:** Weitere ehrliche Querverweise im Aufgaben-Widget, alles aus echten Daten.
+
+- **1.323 `countTasksDueWeekend(tasks, today)`** (src/lib/tasks.ts): OFFENE Aufgaben mit Fälligkeit an einem Samstag/Sonntag (heute oder später; vergessene Wochenend-Termine der Vergangenheit zählen bewusst nicht). Zeile „X Aufgaben fallen am Wochenende fällig“.
+- **1.324 `countOpenTasksWithDue(tasks)`** (src/lib/tasks.ts): Ehrliche Abdeckung. Zeile „X von Y offenen Aufgaben haben eine Fälligkeit“.
+- **1.325 `doneTimesToday(tasks, today, limit=3)`** (src/lib/tasks.ts): Echte lokale Uhrzeiten (HH:MM, aufsteigend) aus echten doneAt-Zeitstempeln des heutigen Tags; Rest als `hidden`. Zeile „Heute erledigt: 08:05, 09:15, 14:40 Uhr (+1 weitere)“.
+- **1.326 `countDuplicateTaskTitles(tasks)`** (src/lib/tasks.ts): Offene Aufgaben mit mehrfach vorkommendem Titel — Datenqualität wird benannt statt versteckt. Zeile „X offene Aufgaben haben denselben Titel“ (nur wenn > 0).
+
+**Tests:** tests/dashboard-tasks-weekend-times.test.ts (7 Tests: Wochentag-Prüfung mit 12./13.12.2026 = Sa/So, Limit/hidden, Duplikate, Widget-Pins).
+**Verification:** tsc 0 · eslint 0 · 1544/1544 Tests (fail 0) · Build exit 0 (11 Einträge) · Reverts wie gehabt.

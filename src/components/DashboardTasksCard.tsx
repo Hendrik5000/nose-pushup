@@ -10,6 +10,10 @@ import {
   countTasksDue,
   countTasksDueTomorrow,
   countTasksDoneWithoutDoneAt,
+  countTasksDueWeekend,
+  countOpenTasksWithDue,
+  countDuplicateTaskTitles,
+  doneTimesToday,
   countTasksWithoutDue,
   dueGroups,
   dueLabelForTask,
@@ -101,6 +105,14 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   const dueSpread = useMemo(() => taskDueSpread(tasks, today), [tasks, today]);
   // Alo 1.321: Ehrliche Datenqualität — erledigt ohne echten Zeitstempel.
   const doneWithoutStamp = useMemo(() => countTasksDoneWithoutDoneAt(tasks), [tasks]);
+  // Alo 1.323: Echte Wochenend-Fälligkeiten (heute oder später, Sa/So).
+  const dueWeekend = useMemo(() => countTasksDueWeekend(tasks, today), [tasks, today]);
+  // Alo 1.324: Ehrliche Abdeckung — offene mit echter Fälligkeit.
+  const openWithDue = useMemo(() => countOpenTasksWithDue(tasks), [tasks]);
+  // Alo 1.325: Echte Uhrzeiten der heute Erledigten.
+  const doneTimes = useMemo(() => doneTimesToday(tasks, today), [tasks, today]);
+  // Alo 1.326: Ehrlicher Duplikat-Hinweis aus der echten Liste.
+  const duplicateTitles = useMemo(() => countDuplicateTaskTitles(tasks), [tasks]);
   // Alo 1.284: Echte Erledigt-Chips der letzten 7 Tage — nur aus echten
   // doneAt-Zeitstempeln; ohne `today` (erster Render) ehrlich leer.
   const doneChips = useMemo(() => doneDayChips(tasks, today), [tasks, today]);
@@ -237,6 +249,37 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         <p className="mt-1 text-[11px] text-muted-foreground">
           Fälligkeiten zwischen {dueSpread.earliest.split("-").reverse().join(".")} und{" "}
           {dueSpread.latest.split("-").reverse().join(".")}
+        </p>
+      )}
+
+      {loaded && dueWeekend > 0 && (
+        // Alo 1.323: Echte Wochenend-Vorschau aus echten Fälligkeiten.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {dueWeekend} {dueWeekend === 1 ? "Aufgabe fällt" : "Aufgaben fallen"} am Wochenende fällig
+        </p>
+      )}
+
+      {loaded && open > 0 && (
+        // Alo 1.324: Ehrliche Abdeckung — wie viel ist wirklich terminiert.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {openWithDue} von {open} offenen {open === 1 ? "Aufgabe hat" : "Aufgaben haben"} eine
+          Fälligkeit
+        </p>
+      )}
+
+      {loaded && doneTimes.times.length > 0 && (
+        // Alo 1.325: Echte Uhrzeiten aus echten doneAt-Zeitstempeln.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Heute erledigt: {doneTimes.times.join(", ")} Uhr
+          {doneTimes.hidden > 0 ? ` (+${doneTimes.hidden} weitere)` : ""}
+        </p>
+      )}
+
+      {loaded && duplicateTitles > 0 && (
+        // Alo 1.326: Ehrlicher Datenqualitäts-Hinweis — keine stillen Duplikate.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {duplicateTitles} {duplicateTitles === 1 ? "offene Aufgabe hat" : "offene Aufgaben haben"}{" "}
+          denselben Titel
         </p>
       )}
 

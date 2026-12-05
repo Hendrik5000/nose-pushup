@@ -595,3 +595,75 @@ export function dueLabelForTask(task: DashboardTask, today: string): string | nu
   if (task.due < today) return `Überfällig seit ${formatDueShort(task.due)}`;
   return `Fällig am ${formatDueShort(task.due)}`;
 }
+
+/**
+ * Alo 1.323 — Echte Wochenend-Vorschau: wie viele OFFENE Aufgaben fallen an
+ * einem SAMSTAG oder SONNTAG an (Fälligkeit heute oder später)? Ungültiges
+ * today oder ungültige Daten zählen ehrlich nicht mit.
+ */
+export function countTasksDueWeekend(tasks: DashboardTask[], today: string): number {
+  return tasks.filter((task) => {
+    if (task.done || !task.due || task.due < today) return false;
+    const date = new Date(`${task.due}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return false;
+    const weekday = date.getDay(); // 0 = Sonntag, 6 = Samstag
+    return weekday === 0 || weekday === 6;
+  }).length;
+}
+
+/**
+ * Alo 1.324 — Ehrliche Abdeckung: wie viele der OFFENEN Aufgaben haben
+ * überhaupt eine echte Fälligkeit? Grundlage für „X von Y offenen …".
+ */
+export function countOpenTasksWithDue(tasks: DashboardTask[]): number {
+  return tasks.filter((task) => !task.done && typeof task.due === "string" && task.due).length;
+}
+
+export type DoneTimesToday = Readonly<{
+  /** Echte lokale Uhrzeiten (HH:MM) der heute abgehakten Aufgaben, aufsteigend. */
+  times: string[];
+  /** Ehrliche Anzahl der nicht angezeigten weiteren Uhrzeiten. */
+  hidden: number;
+}>;
+
+/**
+ * Alo 1.325 — Echte Uhrzeiten: wann wurden heute Aufgaben abgehakt? Nur echte
+ * doneAt-Zeitstempel mit heutigem Datum zählen; sortiert aufsteigend, der Rest
+ * wird ehrlich als `hidden` benannt. Nichts wird gerundet oder erfunden.
+ */
+export function doneTimesToday(tasks: DashboardTask[], today: string, limit = 3): DoneTimesToday {
+  const times = tasks
+    .filter(
+      (task) => task.done && typeof task.doneAt === "string" && task.doneAt.slice(0, 10) === today,
+    )
+    .map((task) => {
+      const date = new Date(task.doneAt!);
+      if (Number.isNaN(date.getTime())) return null;
+      return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+    })
+    .filter((time): time is string => time !== null)
+    .sort();
+  if (limit <= 0) return { times: [], hidden: times.length };
+  return {
+    times: times.slice(0, limit),
+    hidden: Math.max(0, times.length - limit),
+  };
+}
+
+/**
+ * Alo 1.326 — Ehrlicher Datenqualitäts-Hinweis: wie viele OFFENE Aufgaben
+ * tragen denselben Titel wie mindestens eine andere offene Aufgabe? Reine
+ * Zählung aus der echten Liste — keine Annahme, kein Umbenennen von selbst.
+ */
+export function countDuplicateTaskTitles(tasks: DashboardTask[]): number {
+  const counts = new Map<string, number>();
+  for (const task of tasks) {
+    if (task.done) continue;
+    counts.set(task.title, (counts.get(task.title) ?? 0) + 1);
+  }
+  let duplicates = 0;
+  for (const count of counts.values()) {
+    if (count > 1) duplicates += count;
+  }
+  return duplicates;
+}
