@@ -874,3 +874,13 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Aufgaben-Widget:** Das "erledigt"-Merkmal zeigt jetzt die echte lokale Uhrzeit ("erledigt · 14:35 Uhr"), wenn ein Zeitstempel vorhanden ist; ohne Zeitstempel bleibt es bei "erledigt" (Bestandsdaten bleiben ehrlich).
 - **Tests:** neu `tests/dashboard-tasks-review.test.ts` (2: countTasksDoneSince inkl. Grenze inklusive/ungültiger Zeitpunkt, Verdrahtungs-Pins beider Widgets). 1437/1437 Tests pass.
 - **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.280 — Verbleibende Zeit der laufenden Stunde (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "Weiter" — siebte eigenständige Runde auf Draft-PR #373.
+- **`minutesRemaining(entry, now)` in `src/lib/timetable.ts`:** Echte verbleibende Minuten der laufenden Stunde — aufrundend, damit während des Laufens nie "0 min" behauptet wird; null, wenn die Stunde gerade NICHT läuft (vorher/nachher/anderer Tag). Reine Uhrzeit-Mathematik, nichts geschätzt.
+- **Wochenblick-Widget:** Der "Jetzt"-Hero zeigt "noch X min" neben dem Titel — mit dem bestehenden 30-Sekunden-Ticker bleibt die Angabe aktuell.
+- **Stundenplan-Widget:** Die laufende Stunde in der "Heute"-Liste bekommt denselben ehrlichen Zusatz "noch X min" (mit title-Erklärung).
+- **Tests:** neu `tests/timetable-remaining.test.ts` (2: reine Logik inkl. Aufrunden/19:29-Grenze/anderer Tag, Verdrahtungs-Pins beider Widgets). 1439/1439 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.

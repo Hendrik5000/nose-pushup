@@ -149,6 +149,19 @@ function entryEndMinutes(entry: TimetableEntry): number {
 }
 
 /**
+ * Alo 1.280 — Echte verbleibende Minuten der laufenden Stunde (aufrundend,
+ * damit "0" nie behauptet wird, solange sie noch läuft); null, wenn sie
+ * gerade NICHT läuft. Nichts geschätzt — reine Uhrzeit-Mathematik.
+ */
+export function minutesRemaining(entry: TimetableEntry, now: Date): number | null {
+  const day = (now.getDay() + 6) % 7;
+  if (entry.day !== day) return null;
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  if (minutes < entryStartMinutes(entry) || minutes >= entryEndMinutes(entry)) return null;
+  return entryEndMinutes(entry) - minutes;
+}
+
+/**
  * Alo 1.275 — Ehrliche Konflikterkennung: überlappende Termine am selben Tag.
  * Jede Überlappung wird einmal gemeldet (a vor b), nichts geschönt oder
  * still geschluckt.

@@ -8,6 +8,7 @@ import {
   currentTimetableSlot,
   describeTimetableEntry,
   loadTimetable,
+  minutesRemaining,
   upcomingTimetableSlots,
   type TimetableEntry,
 } from "@/lib/timetable";
@@ -106,6 +107,15 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                 Jetzt
               </span>
               <span className="font-semibold">{slot.current.title}</span>
+              {(() => {
+                // Alo 1.280: Echte verbleibende Minuten der laufenden Stunde.
+                const remaining = minutesRemaining(slot.current, now);
+                return remaining === null ? null : (
+                  <span className="ml-2 text-[11px] font-semibold tabular-nums text-primary">
+                    noch {remaining} min
+                  </span>
+                );
+              })()}
               <span className="block text-xs tabular-nums text-muted-foreground">
                 {slot.current.start}–{slot.current.end}
                 {slot.current.room ? ` · ${slot.current.room}` : ""}

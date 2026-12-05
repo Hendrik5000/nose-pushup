@@ -11,6 +11,7 @@ import {
   findDuplicateTimetableEntry,
   findTimetableConflicts,
   loadTimetable,
+  minutesRemaining,
   removeTimetableEntry,
   saveTimetable,
   TIMETABLE_DAYS,
@@ -158,6 +159,9 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
                             ? "Als Nächstes"
                             : undefined
                       }
+                      remaining={
+                        slot.current?.id === entry.id ? minutesRemaining(entry, now) : null
+                      }
                       conflict={conflictIds.has(entry.id)}
                       onRemove={() => persist(removeTimetableEntry(entries, entry.id))}
                     />
@@ -271,11 +275,14 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
 function TimetableRow({
   entry,
   badge,
+  remaining,
   conflict,
   onRemove,
 }: {
   entry: TimetableEntry;
   badge?: "Jetzt" | "Als Nächstes";
+  /** Alo 1.280: Echte verbleibende Minuten der laufenden Stunde (oder null). */
+  remaining?: number | null;
   conflict?: boolean;
   onRemove: () => void;
 }) {
@@ -287,6 +294,14 @@ function TimetableRow({
           {badge ? (
             <span className="ml-2 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-primary">
               {badge}
+            </span>
+          ) : null}
+          {typeof remaining === "number" ? (
+            <span
+              className="ml-1 align-middle text-[10px] font-semibold tabular-nums text-primary"
+              title="Echte verbleibende Zeit der laufenden Stunde"
+            >
+              noch {remaining} min
             </span>
           ) : null}
           {conflict ? (
