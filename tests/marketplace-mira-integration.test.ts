@@ -139,6 +139,7 @@ test("successful personal installation hands off directly to a full-screen perso
   assert.match(personalAppsPanel, /setOpenSessionId\(/);
   assert.match(personalAppsPanel, /<DialogContent className=.*100dvh/);
   assert.match(personalAppsPanel, /<header className="flex items-start gap-4 pr-12 lg:pr-0">/);
+  assert.match(personalAppsPanel, /<MarketplaceIcon icon=\{openApp\.manifest\.icon\}/);
   assert.match(personalAppsPanel, /<MarketplaceManifestView/);
   assert.match(personalAppsPanel, /Funktionsumfang/);
 });

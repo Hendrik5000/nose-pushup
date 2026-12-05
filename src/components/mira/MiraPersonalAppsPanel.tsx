@@ -237,7 +237,7 @@ export function MiraPersonalAppsPanel({
                 <>
                   <header className="flex items-start gap-4 pr-12 lg:pr-0">
                     <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary shadow-sm ring-1 ring-primary/15 sm:h-16 sm:w-16">
-                      <MarketplaceIcon icon={openApp.icon} className="h-7 w-7 sm:h-8 sm:w-8" />
+                      <MarketplaceIcon icon={openApp.manifest.icon} className="h-7 w-7 sm:h-8 sm:w-8" />
                     </span>
                     <div className="min-w-0 flex-1 pt-1">
                       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
