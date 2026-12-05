@@ -39,13 +39,17 @@ const INTERACTIVE_SHOPPING_LIST_REQUEST =
   /\beinkaufs(?:liste|zettel)\b[\s\S]{0,80}\b(?:zum\s+abhaken|die\s+(?:(?:ich|man)\s+)?abhaken\s+kann|die\s+sich\s+abhaken\s+(?:lässt|laesst))\b/iu;
 const NEGATED_SHOPPING_LIST_REQUEST =
   /\b(?:kein(?:e[nr]?)?|ohne)\s+(?:(?:eine[nmr]?|den|der|das|meine[nr]?|eigene[nr]?|neue[nr]?)\s+)?einkaufs(?:liste|zettel)\b/iu;
-const CHECKLIST_PRODUCT = String.raw`(?:to[\s-]?dos?(?:[\s-]?listen?)?|aufgaben(?:[\s-]?listen?)?|checklist(?:e|en)?|packlisten?|putz(?:[\s-]?(?:listen?|plan|pläne|plaene))|haushalts(?:listen?|plan|pläne|plaene)|(?:(?:morgen|abend)[\s-]?)?routinen?(?:[\s-]?(?:listen?|plan|pläne|plaene))?|wochenplan|wochenpläne|wochenplaene)`;
+const CHECKLIST_PRODUCT = String.raw`(?:to[\s-]?dos?(?:[\s-]?listen?)?|aufgaben(?:[\s-]?listen?)?|checklist(?:e|en)?|packlisten?|putz(?:[\s-]?(?:listen?|plan|pläne|plaene|routinen?))|haushalts(?:listen?|plan|pläne|plaene)|(?:(?:morgen|abend)[\s-]?)?routinen?(?:[\s-]?(?:listen?|plan|pläne|plaene))?|wochenplan|wochenpläne|wochenplaene)`;
 const INTERACTIVE_CHECKLIST_REQUEST = new RegExp(
   String.raw`\b${CHECKLIST_PRODUCT}\b[\s\S]{0,80}\b(?:zum\s+abhaken|(?:den|die|das|welche)\s+(?:(?:ich|man)\s+)?abhaken\s+kann|die\s+sich\s+abhaken\s+(?:lässt|laesst)|abhakbar(?:e[nr]?)?|mit\s+(?:checkboxen|kontrollkästchen|kontrollkaestchen|kästchen))\b`,
   "iu",
 );
 const NEGATED_CHECKLIST_REQUEST = new RegExp(
   String.raw`\b(?:kein(?:e[nr]?)?|ohne|nicht)\s+(?:(?:ein(?:e[nmr]?)?|meine[nr]?|eigene[nr]?|neue[nr]?|interaktive[nr]?|weitere[nr]?)\s+){0,2}(?:liste\s+(?:mit|aus|von)\s+)?\b${CHECKLIST_PRODUCT}\b`,
+  "iu",
+);
+const NEGATED_INTERACTIVE_CHECKLIST_REQUEST = new RegExp(
+  String.raw`\b${CHECKLIST_PRODUCT}\b[\s\S]{0,80}\b(?:nicht|kein(?:e[nr]?)?)\s+(?:zum\s+abhaken|abhakbar(?:e[nr]?)?|(?:den|die|das|welche)\s+(?:(?:ich|man)\s+)?abhaken\s+kann|die\s+sich\s+abhaken\s+(?:lässt|laesst)|mit\s+(?:checkboxen|kontrollkästchen|kontrollkaestchen|kästchen))\b`,
   "iu",
 );
 
@@ -71,7 +75,8 @@ export function classifyMarketplaceChatIntent(
   const wantsInteractiveChecklist =
     INTERACTIVE_CHECKLIST_REQUEST.test(message) &&
     (CREATE_REQUEST.test(message) || WANTS_APP.test(message)) &&
-    !NEGATED_CHECKLIST_REQUEST.test(message);
+    !NEGATED_CHECKLIST_REQUEST.test(message) &&
+    !NEGATED_INTERACTIVE_CHECKLIST_REQUEST.test(message);
   if (
     (isPlainListResultRequest(message) &&
       !wantsInteractiveShoppingList &&

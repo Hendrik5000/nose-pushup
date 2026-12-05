@@ -75,6 +75,10 @@ test("Die bestehenden Dashboard-Bearbeitungsaktionen erfüllen das 44px-Touchzie
   const addChoice = grid.match(/onClick=\{\(\) => add\(w\.id\)\}[\s\S]*?className="([^"]*)"/);
   assert.ok(addChoice, "Die vorhandene Widget-Auswahl muss anklickbar bleiben.");
   assert.match(addChoice[1], /min-h-11/);
+  assert.match(addChoice[1], /hover:bg-accent/);
+  assert.match(addChoice[1], /focus-visible:outline-none/);
+  assert.match(addChoice[1], /focus-visible:ring-2 focus-visible:ring-ring/);
+  assert.match(addChoice[1], /focus-visible:ring-offset-2/);
 });
 
 test("Alo 1.270: Die Startseite IST das Dashboard; Apps öffnen über das App-Bereiche-Menü", () => {

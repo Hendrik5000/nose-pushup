@@ -158,7 +158,7 @@ export function DashboardGrid({
                   <button
                     type="button"
                     onClick={() => add(w.id)}
-                    className="min-h-11 w-full rounded-xl border border-border bg-secondary/40 px-2 py-2 text-left text-xs transition active:scale-[0.98]"
+                    className="min-h-11 w-full rounded-xl border border-border bg-secondary/40 px-2 py-2 text-left text-xs transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98]"
                   >
                     <span className="font-semibold text-foreground">{w.label}</span>
                     <span className="mt-0.5 block text-[10px] text-muted-foreground">
