@@ -6,11 +6,13 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Plus, Trash2 } from "lucide-react";
 import {
   addTimetableEntry,
+  averageEntriesPerActiveDay,
   busiestWeekday,
   countEntriesPerDay,
   countEarlyStarts,
   countLateEnds,
   countTimetableDays,
+  countEntriesWithoutRoom,
   countUpcomingToday,
   hasWeekendEntries,
   currentTimetableSlot,
@@ -27,6 +29,7 @@ import {
   minutesPerDay,
   removeTimetableEntry,
   timetableDaySpan,
+  timetableDurationBuckets,
   timetableMorningAfternoon,
   timetableRooms,
   timetableEntryDuration,
@@ -108,6 +111,10 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   const earlyStarts = useMemo(() => countEarlyStarts(entries), [entries]);
   const lateEnds = useMemo(() => countLateEnds(entries), [entries]);
   const weekend = useMemo(() => hasWeekendEntries(entries), [entries]);
+  // Alo 1.330–1.332: Echte Lücken, Durchschnittslast und Dauer-Buckets.
+  const withoutRoom = useMemo(() => countEntriesWithoutRoom(entries), [entries]);
+  const avgPerActiveDay = useMemo(() => averageEntriesPerActiveDay(entries), [entries]);
+  const buckets = useMemo(() => timetableDurationBuckets(entries), [entries]);
 
   const persist = (next: TimetableEntry[]) => {
     try {
@@ -205,6 +212,22 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
           {earlyStarts > 0 ? <span className="ml-1">· vor 09:00: {earlyStarts}</span> : null}
           {lateEnds > 0 ? <span className="ml-1">· nach 17:00: {lateEnds}</span> : null}
           {weekend ? <span className="ml-1">· Termine am Wochenende</span> : null}
+          {withoutRoom > 0 ? <span className="ml-1">· ohne Raum: {withoutRoom}</span> : null}
+          {avgPerActiveDay !== null ? (
+            <span className="ml-1">
+              · Ø {avgPerActiveDay.toLocaleString("de-DE")} Termin
+              {avgPerActiveDay === 1 ? "" : "e"} je Aktivtag
+            </span>
+          ) : null}
+          {buckets.short > 0 ? (
+            <span className="ml-1">· kurz (bis 45 min): {buckets.short}</span>
+          ) : null}
+          {buckets.medium > 0 ? (
+            <span className="ml-1">· mittel (45–90 min): {buckets.medium}</span>
+          ) : null}
+          {buckets.long > 0 ? (
+            <span className="ml-1">· lang (über 90 min): {buckets.long}</span>
+          ) : null}
         </p>
       )}
 

@@ -566,3 +566,51 @@ export function countLateEnds(entries: TimetableEntry[], threshold = "17:00"): n
 export function hasWeekendEntries(entries: TimetableEntry[]): boolean {
   return entries.some((entry) => entry.day === 5 || entry.day === 6);
 }
+
+/**
+ * Alo 1.330 — Ehrliche Lückenzählung: wie viele Einträge haben gar keinen
+ * Raum/Ort? Reine Zählung — nichts wird geraten oder ergänzt.
+ */
+export function countEntriesWithoutRoom(entries: TimetableEntry[]): number {
+  return entries.filter((entry) => !entry.room).length;
+}
+
+/**
+ * Alo 1.331 — Echte Durchschnittslast: Termine pro AKTIVEM Tag (Tag mit
+ * mindestens einem Eintrag), ehrlich auf 1 Dezimale gerundet. Ohne Einträge
+ * ehrlich null statt einer 0, die nach Berechnung aussehen würde.
+ */
+export function averageEntriesPerActiveDay(entries: TimetableEntry[]): number | null {
+  const activeDays = countTimetableDays(entries);
+  if (activeDays === 0) return null;
+  return Math.round((entries.length / activeDays) * 10) / 10;
+}
+
+export type TimetableDurationBuckets = Readonly<{
+  /** Echte Anzahl Blöcke bis 45 Minuten. */
+  short: number;
+  /** Echte Anzahl Blöcke über 45 bis 90 Minuten. */
+  medium: number;
+  /** Echte Anzahl Blöcke über 90 Minuten. */
+  long: number;
+}>;
+
+/**
+ * Alo 1.332 — Echte Dauer-Buckets aus den eingetragenen Zeiten: kurz (≤ 45
+ * min), mittel (45–90 min), lang (> 90 min). Reine Rechnung, nichts gerundet
+ * oder geschätzt; ohne Einträge ehrlich 0/0/0.
+ */
+export function timetableDurationBuckets(entries: TimetableEntry[]): TimetableDurationBuckets {
+  const buckets: {
+    short: number;
+    medium: number;
+    long: number;
+  } = { short: 0, medium: 0, long: 0 };
+  for (const entry of entries) {
+    const minutes = timetableEntryDuration(entry);
+    if (minutes <= 45) buckets.short += 1;
+    else if (minutes <= 90) buckets.medium += 1;
+    else buckets.long += 1;
+  }
+  return buckets;
+}

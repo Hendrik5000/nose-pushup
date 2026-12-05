@@ -1073,3 +1073,16 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 **Transparenz:** JSX-Einsatz landete einmal außerhalb des `<p>` (TS1005) — vor dem Commit repariert; mein erster LateEnds-Testzähler war falsch (4 statt 3) — ehrlich korrigiert. Nichts mit fail>0 committet.
 **Tests:** tests/timetable-edge-times.test.ts (6 Tests inkl. Grenzfall Start == Schwelle).
 **Verification:** tsc 0 · eslint 0 · 1549/1549 Tests (fail 0) · Build exit 0 (11 Einträge).
+
+## Alo 1.330–1.332 — Raum-Lücken, Durchschnittslast, Dauer-Buckets
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 5/10)
+**Ziel:** Stundenplan-Qualität und Lastverteilung ehrlich sichtbar machen.
+
+- **1.330 `countEntriesWithoutRoom(entries)`** (src/lib/timetable.ts): Einträge ohne Raum/Ort. Zeile „· ohne Raum: X“.
+- **1.331 `averageEntriesPerActiveDay(entries)`** (src/lib/timetable.ts): Ø Termine je AKTIVEM Tag (nur Tage mit Einträgen), auf 1 Dezimale gerundet; ohne Einträge ehrlich `null`. Zeile „· Ø 1,3 Termine je Aktivtag“.
+- **1.332 `timetableDurationBuckets(entries)`** (src/lib/timetable.ts): Echte Dauer-Buckets kurz (≤ 45 min) / mittel (45–90 min) / lang (> 90 min) mit ehrlichen Grenzen (genau 45 = kurz, genau 90 = mittel). Zeilen „· kurz (bis 45 min): X“ usw., nur wenn > 0.
+
+**Transparenz:** Read-only-Typ-Fehler (buckets) und ein regex/Unicode-Hickserk im Test-File (unescapte Klammern, literale \\uXXXX-Sequenz) — alles vor dem Commit repariert, 2 fehlgeschlagene Läufe nicht committet.
+**Tests:** tests/timetable-room-average-buckets.test.ts (5 Tests inkl. exakter Bucket-Grenzen 45/90).
+**Verification:** tsc 0 · eslint 0 · 1554/1554 Tests (fail 0) · Build exit 0 (11 Einträge).
