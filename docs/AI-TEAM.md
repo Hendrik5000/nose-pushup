@@ -929,3 +929,8 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Bugfix dabei: gleich-tägige Zeitstempel nach Mitternacht wurden durch die rohe ms-Differenz ausgeschlossen — jetzt ehrliche Kalendertag-Differenz über lokale Mitternacht.
 - Aufgaben-Widget: "Meist erledigt am: Mittwoch (7× in 30 Tagen)" — nur sichtbar, wenn echtes Erledigungen vorhanden sind.
 - Tests: 4 neue Tests in `tests/dashboard-tasks-best-weekday.test.ts`.
+
+### Alo 1.289 — Stundenplan-Wochenlast
+- Neue pure Funktion `totalTimetableMinutes(entries)` in `src/lib/timetable.ts`: echte Summe aller eingetragenen Minuten (Ende minus Start je Eintrag).
+- Stundenplan-Widget: "X h Y min pro Woche" (via formatDuration) — nur sichtbar, wenn wirklich Einträge vorhanden sind.
+- Tests: 3 neue Tests in `tests/timetable-weekly-load.test.ts`.

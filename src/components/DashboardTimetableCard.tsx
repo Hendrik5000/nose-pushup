@@ -11,9 +11,11 @@ import {
   describeTimetableEntry,
   findDuplicateTimetableEntry,
   findTimetableConflicts,
+  formatDuration,
   loadTimetable,
   minutesRemaining,
   removeTimetableEntry,
+  totalTimetableMinutes,
   saveTimetable,
   TIMETABLE_DAYS,
   type TimetableEntry,
@@ -69,6 +71,8 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   // Alo 1.281: Echte Wochenübersicht — Zähler pro Wochentag.
   const perDay = useMemo(() => countEntriesPerDay(entries), [entries]);
   const todayIdx = useMemo(() => (now.getDay() + 6) % 7, [now]);
+  // Alo 1.289: Echte Wochenlast — Summe aller eingetragenen Minuten.
+  const weeklyMinutes = useMemo(() => totalTimetableMinutes(entries), [entries]);
 
   const persist = (next: TimetableEntry[]) => {
     try {
@@ -118,6 +122,15 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
           ) : null}
         </span>
       </div>
+
+      {loaded && weeklyMinutes > 0 && (
+        // Alo 1.289: Echte Wochenlast — Summe aller eingetragenen Minuten,
+        // ehrlich mit formatDuration benannt.
+        <p className="mt-0.5 text-[11px] text-muted-foreground">
+          {formatDuration(weeklyMinutes)} pro Woche
+        </p>
+      )}
+      {loaded && <p className="sr-only">{summary}</p>}
 
       {loaded && entries.length > 0 && (
         <div

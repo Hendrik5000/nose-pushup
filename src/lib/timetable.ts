@@ -334,3 +334,16 @@ export function upcomingTimetableSlots(
     (a, b) => a.date.getTime() - b.date.getTime() || a.entry.start.localeCompare(b.entry.start),
   );
 }
+
+/**
+ * Alo 1.289 — Echte Wochenlast: Summe aller eingetragenen Stunden in Minuten
+ * (Ende minus Start je Eintrag). Reine Rechnung über die übergebenen Einträge
+ * — nichts geschätzt; ohne Einträge ehrlich 0.
+ */
+export function totalTimetableMinutes(entries: TimetableEntry[]): number {
+  let total = 0;
+  for (const entry of entries) {
+    total += entryEndMinutes(entry) - entryStartMinutes(entry);
+  }
+  return total;
+}
