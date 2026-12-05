@@ -45,6 +45,10 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
     setLoaded(true);
   }, [userId]);
 
+  // Alo 1.294: Ehrliches Aufklappen — der versteckte Rest ist echte Vorschau,
+  // kein stiller Schnitt; standardmäßig geklappt (8 sichtbar).
+  const [showAll, setShowAll] = useState(false);
+
   const slots = useMemo(() => upcomingTimetableSlots(entries, now), [entries, now]);
   const counts = useMemo(() => taskCounts(tasks), [tasks]);
   const slot = useMemo(() => currentTimetableSlot(entries, now), [entries, now]);
@@ -79,7 +83,7 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
     [slots.length, counts.open, due.overdue, doneToday],
   );
 
-  const visible = slots.slice(0, MAX_VISIBLE);
+  const visible = showAll ? slots : slots.slice(0, MAX_VISIBLE);
   const hidden = slots.length - visible.length;
   const groups = useMemo(() => {
     const byLabel = new Map<string, typeof visible>();
@@ -213,11 +217,27 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                   </ul>
                 </div>
               ))}
-              {hidden > 0 && (
-                <p className="text-xs text-muted-foreground">
-                  +{hidden} {hidden === 1 ? "weiterer Termin" : "weitere Termine"} im Stundenplan
-                </p>
-              )}
+              {hidden > 0 && !showAll ? (
+                // Alo 1.294: Ehrlicher Aufklapp-Button statt stillem Abschneiden.
+                <button
+                  type="button"
+                  onClick={() => setShowAll(true)}
+                  aria-expanded={false}
+                  className="inline-flex min-h-9 items-center self-start rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  +{hidden} {hidden === 1 ? "weiteren Termin anzeigen" : "weitere Termine anzeigen"}
+                </button>
+              ) : null}
+              {showAll && slots.length > MAX_VISIBLE ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAll(false)}
+                  aria-expanded={true}
+                  className="inline-flex min-h-9 items-center self-start rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  Weniger anzeigen
+                </button>
+              ) : null}
             </div>
           )}
 

@@ -959,3 +959,8 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 ### Alo 1.293 — Ehrlicher Erledigt-Fortschritt im Aufgaben-Widget
 - Aufgaben-Widget: schmaler Fortschrittsbalken mit echten aria-Werten (role=progressbar, valuemin/max/now aus echter Zählung) und Zeile "X von Y erledigt" — reine Optik, keine erfundenen Zahlen, nur sichtbar wenn Aufgaben vorhanden sind.
 - Tests: 2 neue Tests in `tests/dashboard-tasks-progress.test.ts` (echte Verdrahtung + kein hartcodierter Prozentsatz).
+
+### Alo 1.294 — Wochenblick: "+X weitere" wird ehrlicher Aufklapp-Button
+- Wochenblick: Der bisherige still gecappte Rest ("+X weitere Termine im Stundenplan") ist jetzt ein echter Button — "weitere Termine anzeigen" / "Weniger anzeigen" (aria-expanded, min-h-9 Tap-Target); standardmäßig geklappt bei 8 sichtbaren Terminen.
+- Ehrlichkeit: Nichts wird mehr still abgeschnitten — alle echten Termine sind erreichbar.
+- Tests: 2 neue Tests in `tests/dashboard-week-expand.test.ts`.
