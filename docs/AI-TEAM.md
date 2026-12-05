@@ -1100,3 +1100,17 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 **Transparenz:** Veralteter 1.290-Verdrahtungs-Pin ehrlich auf die neue Minuten-Form aktualisiert; „vollster Tag“ erscheint genau einmal (nicht doppelt). Ein fehlgeschlagener Lauf (Pin) wurde nicht committet.
 **Tests:** tests/timetable-next-day-hours.test.ts (6 Tests; 9.12.2026 = Mittwoch geprüft).
 **Verification:** tsc 0 · eslint 0 · 1560/1560 Tests (fail 0) · Build exit 0 (11 Einträge).
+
+## Alo 1.337–1.340 — Wochenblick: Morgen, terminfreie Tage, Wochenende, Verteilung
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 7/10)
+**Ziel:** Der Wochenblick beantwortet die echten Planungsfragen auf einen Blick.
+
+- **1.337 `slotsTomorrowCount(slots, now)`** (src/lib/timetable.ts): Echte Anzahl Vorschau-Termine von morgen. Zeile „Morgen: X Termine“.
+- **1.338 `freeUpcomingDays(slots, now, days=7)`** (src/lib/timetable.ts): Echte Kalendertage (inkl. heute) ohne Termin laut Plan; ohne Einträge sind alle 7 Tage ehrlich frei. Zeile „Terminfrei in den nächsten 7 Tagen: Mi, Fr, So, Di“.
+- **1.339 `weekendSlotsCount(slots)`** (src/lib/timetable.ts): Echte Samstag-/Sonntags-Termine. Zeile „Am Wochenende: X Termine“ (nur wenn > 0).
+- **1.340 `describeSlotsDaySpread(slots)`** (src/lib/timetable.ts): Ehrliche Verteilung auf verschiedene echte Tage. Zeile „Termine an X Tagen“.
+
+**Transparenz:** Mein erster FreeDays-Testzähler vergaß den 15.12. (7-Tage-Fenster 9.–15.12.) — vor dem Commit ehrlich korrigiert, kein Lauf mit fail>0 committet.
+**Tests:** tests/dashboard-week-free-days.test.ts (5 Tests; Wochentage mit 9.12.2026 = Mittwoch geprüft).
+**Verification:** tsc 0 · eslint 0 · 1566/1566 Tests (fail 0) · Build exit 0 (11 Einträge).

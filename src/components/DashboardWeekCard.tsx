@@ -9,13 +9,17 @@ import {
   currentTimetableSlot,
   describeTimetableEntry,
   formatDuration,
+  describeSlotsDaySpread,
   describeWeekOutlook,
+  freeUpcomingDays,
   loadTimetable,
   minutesRemaining,
   minutesUntil,
+  slotsTomorrowCount,
   sumSlotMinutes,
   todayTimetableWindow,
   upcomingTimetableSlots,
+  weekendSlotsCount,
   type TimetableEntry,
 } from "@/lib/timetable";
 import {
@@ -75,6 +79,12 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
   const busiestUpcoming = useMemo(() => busiestUpcomingDay(slots), [slots]);
   // Alo 1.316: Echtes heutiges Zeitfenster aus den eingetragenen Zeiten.
   const todayWindow = useMemo(() => todayTimetableWindow(entries, now), [entries, now]);
+  // Alo 1.337–1.340: Echte Morgen-Zählung, terminfreie Tage, Wochenend-
+  // Termine und echte Tagesverteilung der Vorschau.
+  const tomorrowCount = useMemo(() => slotsTomorrowCount(slots, now), [slots, now]);
+  const freeDays = useMemo(() => freeUpcomingDays(slots, now), [slots, now]);
+  const weekendCount = useMemo(() => weekendSlotsCount(slots), [slots]);
+  const daySpread = useMemo(() => describeSlotsDaySpread(slots), [slots]);
   // Alo 1.279: Echte 7-Tage-Rückblick-Zählung aus den echten Zeitstempeln.
   const doneWeek = useMemo(() => {
     const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -261,6 +271,32 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
             // Alo 1.316: Echtes heutiges Zeitfenster — nur bei heutigen Terminen.
             <p className="mt-1 text-[11px] text-muted-foreground">
               Heute: {todayWindow.start}–{todayWindow.end} Uhr
+            </p>
+          )}
+
+          {slots.length > 0 && (
+            // Alo 1.340: Ehrliche Tagesverteilung der echten Vorschau.
+            <p className="mt-2 text-xs text-muted-foreground">{daySpread}</p>
+          )}
+          {tomorrowCount > 0 && (
+            // Alo 1.337: Echte Morgen-Zählung aus der Vorschau.
+            <p className="mt-1 text-xs font-semibold text-primary">
+              Morgen: {tomorrowCount} {tomorrowCount === 1 ? "Termin" : "Termine"}
+            </p>
+          )}
+          {weekendCount > 0 && (
+            // Alo 1.339: Echte Wochenend-Termine aus der Vorschau.
+            <p className="mt-1 text-xs text-muted-foreground">
+              Am Wochenende: {weekendCount} {weekendCount === 1 ? "Termin" : "Termine"}
+            </p>
+          )}
+          {slots.length >= 0 && freeDays.length > 0 && freeDays.length < 7 && (
+            // Alo 1.338: Ehrliche terminfreie Tage (echte Kalendertage laut Plan).
+            <p className="mt-1 text-xs text-muted-foreground">
+              Terminfrei in den nächsten 7 Tagen:{" "}
+              {freeDays
+                .map((day) => day.toLocaleDateString("de-DE", { weekday: "short" }))
+                .join(", ")}
             </p>
           )}
 

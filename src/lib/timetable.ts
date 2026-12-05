@@ -688,3 +688,56 @@ export function sumSlotMinutes(slots: readonly { entry: TimetableEntry }[]): num
 export function countTimetableTitles(entries: TimetableEntry[]): number {
   return new Set(entries.map((entry) => entry.title)).size;
 }
+
+function sameCalendarDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+/**
+ * Alo 1.337 — Echte Morgen-Zählung: wie viele der Vorschau-Termine liegen
+ * morgen (echtes Kalenderdatum, lokale Zeit)? Reine Zählung.
+ */
+export function slotsTomorrowCount(slots: readonly { date: Date }[], now: Date): number {
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return slots.filter((slot) => sameCalendarDay(slot.date, tomorrow)).length;
+}
+
+/**
+ * Alo 1.338 — Ehrliche terminfreie Tage: echte Kalendertage in den nächsten
+ * `days` Tagen (inkl. heute), an denen KEIN kommender Termin liegt. Nur echte
+ * Vorschau-Daten; ohne Einträge sind alle Tage ehrlich frei.
+ */
+export function freeUpcomingDays(slots: readonly { date: Date }[], now: Date, days = 7): Date[] {
+  const free: Date[] = [];
+  for (let offset = 0; offset < days; offset += 1) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    const hasSlot = slots.some((slot) => sameCalendarDay(slot.date, day));
+    if (!hasSlot) free.push(day);
+  }
+  return free;
+}
+
+/**
+ * Alo 1.339 — Echte Wochenend-Zählung: wie viele der Vorschau-Termine liegen
+ * an einem Samstag oder Sonntag (getDay 0/6)? Reine Zählung.
+ */
+export function weekendSlotsCount(slots: readonly { date: Date }[]): number {
+  return slots.filter((slot) => slot.date.getDay() === 0 || slot.date.getDay() === 6).length;
+}
+
+/**
+ * Alo 1.340 — Ehrliche Verteilung: an wie vielen VERSCHIEDENEN echten Tagen
+ * liegen die kommenden Termine? Reine Deduplizierung der Kalendertage.
+ */
+export function describeSlotsDaySpread(slots: readonly { date: Date }[]): string {
+  const days = new Set(
+    slots.map(
+      (slot) => `${slot.date.getFullYear()}-${slot.date.getMonth()}-${slot.date.getDate()}`,
+    ),
+  ).size;
+  return `Termine an ${days} ${days === 1 ? "Tag" : "Tagen"}`;
+}
