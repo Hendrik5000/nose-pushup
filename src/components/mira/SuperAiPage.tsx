@@ -90,6 +90,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { toast } from "sonner";
 import { SportPageIntro } from "@/components/SportPageIntro";
 import {
   AloPageSidebarTrigger,
@@ -1602,29 +1603,35 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     setMarketplaceInstallConfirmOpen(true);
   };
 
-  const confirmMarketplaceInstall = () => {
+  const confirmMarketplaceInstall = async () => {
     const draft = activeMarketplaceDraft;
     if (!draft || !marketplaceInstallConfirmOpen || isInstallingPersonalApp) return;
     const submissionSessionId = draft.sessionId;
     setIsInstallingPersonalApp(true);
+    let installed = false;
     try {
       installMiraPersonalApp(userId, submissionSessionId, draft.providerLabel);
+      installed = true;
       if (activeIdRef.current === submissionSessionId) {
         setMarketplaceInstallConfirmOpen(false);
         setMessages((current) => [
           ...current,
           {
             role: "assistant",
-            content: `„${draft.manifest.name}“ ist jetzt persönlich in Alo gespeichert. Wenn Workspace-Sync aktiv ist, kann sie auch auf deinen anderen Geräten verfügbar werden. Im Marketplace wurde nichts veröffentlicht. Ich öffne sie jetzt.`,
+            content: `„${draft.manifest.name}“ ist jetzt persönlich in Alo gespeichert. Wenn Workspace-Sync aktiv ist, kann sie auch auf deinen anderen Geräten verfügbar werden. Im Marketplace wurde nichts veröffentlicht.`,
           },
         ]);
-        void navigate({
+        await navigate({
           to: "/marketplace",
           hash: `openMiraApp=${encodeURIComponent(submissionSessionId)}`,
         });
       }
     } catch (cause) {
-      if (activeIdRef.current === submissionSessionId) {
+      if (installed) {
+        toast.error(
+          `„${draft.manifest.name}“ wurde gespeichert, aber nicht automatisch geöffnet. Du findest sie unter „Meine Mira-Apps“ im Marketplace.`,
+        );
+      } else if (activeIdRef.current === submissionSessionId) {
         setMarketplaceInstallConfirmOpen(false);
         setError(
           cause instanceof Error && cause.message

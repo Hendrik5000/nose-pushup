@@ -126,7 +126,13 @@ test("the Mira page wires the personal install flow without auto-publishing", ()
   assert.match(page, /onAskInstall=\{requestMarketplaceInstallConfirmation\}/);
   assert.match(page, /onConfirmInstall=\{confirmMarketplaceInstall\}/);
   assert.match(page, /onCancelInstall=\{\(\) => setMarketplaceInstallConfirmOpen\(false\)\}/);
-  assert.match(page, /void navigate\(\{/);
+  assert.match(page, /await navigate\(\{/);
+  assert.match(page, /if \(installed\) \{\s*toast\.error\(/);
+  assert.match(page, /else if \(activeIdRef\.current === submissionSessionId\)/);
+  assert.match(
+    page,
+    /wurde gespeichert, aber nicht automatisch geöffnet\. Du findest sie unter „Meine Mira-Apps“ im Marketplace\./,
+  );
   assert.match(page, /to: "\/marketplace"/);
   assert.match(page, /openMiraApp=/);
 });
