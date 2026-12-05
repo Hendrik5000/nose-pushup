@@ -53,6 +53,13 @@ test("DashboardGrid unterstützt begrenzte Widget-Listen ohne Platzhalter-Slots"
   assert.match(grid, /sectionNumber\?: string/);
 });
 
+test("Der bestehende Dashboard-Anpassungsschalter erfüllt das 44px-Touchziel", () => {
+  const grid = read("src/components/dashboard/DashboardGrid.tsx");
+  const toggle = grid.match(/<button\s+type="button"\s+aria-pressed=\{editing\}[\s\S]*?<\/button>/);
+  assert.ok(toggle, "Der Dashboard-Anpassungsschalter muss vorhanden sein.");
+  assert.match(toggle[0], /inline-flex min-h-11 items-center justify-center/);
+});
+
 test("Alo 1.270: Die Startseite IST das Dashboard; Apps öffnen über das App-Bereiche-Menü", () => {
   const index = read("src/routes/_authenticated/index.tsx");
   assert.match(index, /import \{ HomeDashboard \} from "@\/components\/home\/HomeDashboard"/);
