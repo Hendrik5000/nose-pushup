@@ -153,6 +153,40 @@ test("interactive shopping-list wishes enter authoring but ordinary lists do not
   }
 });
 
+test("explicitly interactive everyday checklists enter authoring while ordinary lists stay in chat", () => {
+  for (const request of [
+    "Erstelle mir eine To-do-Liste, die ich abhaken kann",
+    "Baue mir eine Aufgabenliste, die ich abhaken kann",
+    "Ich möchte eine Packliste zum Abhaken",
+    "Erstelle einen Putzplan, den ich abhaken kann",
+    "Mach mir eine Checkliste mit Kontrollkästchen für die Morgenroutine",
+    "Erstelle Checklisten zum Abhaken",
+    "Mach mir Putzlisten zum Abhaken",
+    "Erstelle mir eine Liste mit Aufgaben zum Abhaken",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), "create", request);
+  }
+
+  for (const request of [
+    "Erstelle mir eine Packliste",
+    "Erstelle eine Checkliste für den Umzug",
+    "Erstelle eine Liste mit Aufgaben",
+    "Erstelle eine Liste zum Abhaken",
+    "Erstelle eine Liste mit Einkaufsartikeln zum Abhaken",
+    "Erstelle keine Liste mit Aufgaben zum Abhaken",
+    "Ich möchte keine Liste mit Aufgaben, die ich abhaken kann",
+    "Ich möchte keine Liste mit To-dos zum Abhaken",
+    "Ich möchte keine Packliste zum Abhaken",
+    "Erstelle keine Aufgabenliste zum Abhaken",
+    "Erstelle keine Checklisten zum Abhaken",
+    "Ich möchte keine Putzlisten zum Abhaken",
+    "Wie erstelle ich eine Packliste zum Abhaken?",
+    "Kannst du mir erklären, wie eine Checkliste funktioniert?",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), null, request);
+  }
+});
+
 test("information, negations, existing apps and requested source stay out of authoring", () => {
   for (const request of [
     "Kennst du eine App wie FotMob?",
@@ -305,6 +339,23 @@ test("one explicit request gets exact schema guidance and honest capability limi
   assert.match(systemInstructions, /statischer Inhalt ist nicht live/);
   assert.match(systemInstructions, /keine Übernahme fremder Marken/);
   assert.equal("attachments" in request.data, false);
+  assert.match(
+    systemInstructions,
+    /ausdrücklich eine interaktive To-do-, Aufgaben-, Pack-, Haushalts- oder andere Checkliste verlangt/,
+  );
+  assert.match(
+    systemInstructions,
+    /schemaVersion 3 mit checklist-Blöcken statt einer statischen list/,
+  );
+  assert.match(systemInstructions, /Abhakstand lokal auf diesem Gerät bleibt/);
+  assert.match(
+    systemInstructions,
+    /Abhaken vorgegebener Punkte eines v3-checklist-Blocks zählt nicht als persönlicher Eintrag/,
+  );
+  assert.match(
+    systemInstructions,
+    /v4 nur, wenn ein festes Eingabeprotokoll für selbst eingegebene persönliche Werte/,
+  );
   let calls = 0;
   await assert.rejects(
     generateMarketplaceManifestDraft("Fußball App wie FotMob", provider, async () => {
