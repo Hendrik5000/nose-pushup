@@ -162,6 +162,9 @@ test("explicitly interactive everyday checklists enter authoring while ordinary 
     "Mach mir eine Checkliste mit Kontrollkästchen für die Morgenroutine",
     "Erstelle Checklisten zum Abhaken",
     "Mach mir Putzlisten zum Abhaken",
+    "Mach mir eine Putzroutine zum Abhaken",
+    "Erstelle mir eine Putzroutine, die ich abhaken kann",
+    "Baue mir eine Putz-Routine zum Abhaken",
     "Erstelle mir eine Liste mit Aufgaben zum Abhaken",
   ]) {
     assert.equal(classifyMarketplaceChatIntent(request), "create", request);
@@ -180,6 +183,14 @@ test("explicitly interactive everyday checklists enter authoring while ordinary 
     "Erstelle keine Aufgabenliste zum Abhaken",
     "Erstelle keine Checklisten zum Abhaken",
     "Ich möchte keine Putzlisten zum Abhaken",
+    "Erstelle eine Putzroutine",
+    "Ich möchte eine Putzroutine",
+    "Ich möchte keine Putzroutine zum Abhaken",
+    "Erstelle eine Putzroutine, aber nicht zum Abhaken",
+    "Erstelle eine Putzroutine, aber nicht mit Kontrollkästchen",
+    "Erstelle eine Putzroutine, aber keine zum Abhaken",
+    "Erstelle eine Packliste, aber nicht zum Abhaken",
+    "Wie erstelle ich eine Putzroutine zum Abhaken?",
     "Wie erstelle ich eine Packliste zum Abhaken?",
     "Kannst du mir erklären, wie eine Checkliste funktioniert?",
   ]) {
