@@ -19,6 +19,21 @@ test("Das Home-Dashboard rendert genau die vier eigenständigen Zentrale-Widgets
   assert.doesNotMatch(homeDashboard, /TrainingDashboard|GymPartnerPanel|DailyBriefingCard/);
 });
 
+test("Der Home-Hero nutzt eine responsive Glass-Oberfläche mit Theme- und CTA-Zuständen", () => {
+  const homeDashboard = read("src/components/home/HomeDashboard.tsx");
+  // Theme-Tokens statt fester Farben halten Light- und Dark-Mode im Gleichlauf.
+  assert.match(homeDashboard, /border border-border\/60 bg-cover bg-center p-5 .* sm:p-7/);
+  assert.match(
+    homeDashboard,
+    /bg-gradient-to-br from-background\/95 via-background\/85 to-background\/75 backdrop-blur-md/,
+  );
+  assert.match(
+    homeDashboard,
+    /bg-card\/70 .*hover:border-primary\/40 hover:bg-card\/95 hover:shadow-md/,
+  );
+  assert.match(homeDashboard, /focus-visible:ring-2 focus-visible:ring-ring/);
+});
+
 test("DashboardGrid unterstützt begrenzte Widget-Listen ohne Platzhalter-Slots", () => {
   const grid = read("src/components/dashboard/DashboardGrid.tsx");
   assert.match(grid, /supportedIds\?: readonly WidgetId\[\]/);

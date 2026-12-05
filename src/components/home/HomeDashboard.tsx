@@ -104,12 +104,12 @@ export function HomeDashboard({
   return (
     <section aria-labelledby="home-dashboard-heading" className="mt-2">
       <div
-        className="relative isolate overflow-hidden rounded-3xl border border-border/40 bg-cover bg-center p-4 sm:p-6"
+        className="relative isolate overflow-hidden rounded-3xl border border-border/60 bg-cover bg-center p-5 shadow-lg shadow-foreground/5 sm:p-7"
         style={{ backgroundImage: `url("${heroImageForToday()}")` }}
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-[inherit] bg-background/70 backdrop-blur-[2px]"
+          className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-br from-background/95 via-background/85 to-background/75 backdrop-blur-md"
         />
         <div className="relative z-10">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -127,7 +127,7 @@ export function HomeDashboard({
             <button
               type="button"
               onClick={onOpenApps}
-              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-border/60 bg-card/80 px-4 text-sm font-semibold text-foreground shadow-sm transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-border/70 bg-card/70 px-4 text-sm font-semibold text-foreground shadow-sm backdrop-blur-md transition active:scale-[0.98] hover:border-primary/40 hover:bg-card/95 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <LayoutGrid aria-hidden="true" className="size-4" />
               Apps öffnen
