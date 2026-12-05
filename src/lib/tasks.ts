@@ -190,3 +190,17 @@ export function countTasksDoneOn(tasks: DashboardTask[], day: string): number {
     (task) => task.done && typeof task.doneAt === "string" && task.doneAt.slice(0, 10) === day,
   ).length;
 }
+
+/**
+ * Alo 1.279 — Echte Rückblick-Zählung: wie viele Aufgaben wurden seit dem
+ * echten Zeitpunkt `sinceISO` (inklusive) abgehakt? Nur echte doneAt-
+ * Zeitstempel zählen; ein ungültiger since-Wert zählt ehrlich null.
+ */
+export function countTasksDoneSince(tasks: DashboardTask[], sinceISO: string): number {
+  const since = new Date(sinceISO).getTime();
+  if (Number.isNaN(since)) return 0;
+  return tasks.filter(
+    (task) =>
+      task.done && typeof task.doneAt === "string" && new Date(task.doneAt).getTime() >= since,
+  ).length;
+}

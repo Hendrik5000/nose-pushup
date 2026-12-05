@@ -13,6 +13,7 @@ import {
 } from "@/lib/timetable";
 import {
   countTasksDoneOn,
+  countTasksDoneSince,
   countTasksDue,
   loadTasks,
   taskCounts,
@@ -56,6 +57,11 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
   }, [now]);
   const due = useMemo(() => countTasksDue(tasks, today), [tasks, today]);
   const doneToday = useMemo(() => countTasksDoneOn(tasks, today), [tasks, today]);
+  // Alo 1.279: Echte 7-Tage-Rückblick-Zählung aus den echten Zeitstempeln.
+  const doneWeek = useMemo(() => {
+    const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    return countTasksDoneSince(tasks, since);
+  }, [tasks, now]);
 
   const visible = slots.slice(0, MAX_VISIBLE);
   const hidden = slots.length - visible.length;
@@ -196,6 +202,11 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
           )}
           {doneToday > 0 && (
             <p className="mt-2 text-xs font-semibold text-primary">Heute erledigt: {doneToday}</p>
+          )}
+          {doneWeek > 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              In den letzten 7 Tagen erledigt: {doneWeek}
+            </p>
           )}
         </>
       )}

@@ -25,6 +25,13 @@ function formatDue(due: string): string {
   return `${Number(day)}.${Number(month)}.${year}`;
 }
 
+/** Alo 1.279: ISO-Zeitstempel → ehrliche lokale Uhrzeit (14:35). */
+function formatDoneTime(doneAt: string): string {
+  const date = new Date(doneAt);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
 /** Alo 1.274: Ehrliche Ansichten der eigenen Liste — kein Filter erfindet Aufgaben. */
 const TASK_FILTERS = [
   { id: "all", label: "Alle" },
@@ -255,7 +262,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                     {task.done ? (
                       <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                         <CheckCircle2 aria-hidden="true" className="size-3" />
-                        erledigt
+                        {task.doneAt ? `erledigt · ${formatDoneTime(task.doneAt)} Uhr` : "erledigt"}
                       </span>
                     ) : task.due ? (
                       <span

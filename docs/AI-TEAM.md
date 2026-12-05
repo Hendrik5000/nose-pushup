@@ -864,3 +864,13 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Wochenblick-Widget:** Ehrlicher "Als Nächstes"-Hinweis, wenn gerade nichts läuft — mit echtem Label (inkl. Datum) und Startzeit aus der sortierten Vorschau statt stiller Lücke.
 - **Tests:** neu `tests/dashboard-tasks-rename.test.ts` (3: renameTask inkl. Normalisierung/leerer Titel/fremde ID, datierte Labels über Monatsgrenzen "Freitag · 1.1.", Verdrahtungs-Pins für alle drei Verbesserungen). 1435/1435 Tests pass.
 - **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler/0 Warnungen, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.279 — Aufgaben-Rückblick: 7-Tage-Bilanz + echte Uhrzeit am erledigt-Merkmal (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "Weiter" — sechste eigenständige Runde auf Draft-PR #373.
+- **`countTasksDoneSince(tasks, sinceISO)` in `src/lib/tasks.ts`:** Echte Rückblick-Zählung seit einem echten Zeitpunkt (inklusive Grenze); nur echte doneAt-Zeitstempel zählen, ein ungültiger Zeitpunkt zählt ehrlich null.
+- **Wochenblick-Widget:** Neue Zeile "In den letzten 7 Tagen erledigt: X" (nur wenn > 0) — berechnet aus den echten Abhaken-Zeitstempeln, exakt 7 × 24 Stunden zurück von der echten Gerätezeit.
+- **Aufgaben-Widget:** Das "erledigt"-Merkmal zeigt jetzt die echte lokale Uhrzeit ("erledigt · 14:35 Uhr"), wenn ein Zeitstempel vorhanden ist; ohne Zeitstempel bleibt es bei "erledigt" (Bestandsdaten bleiben ehrlich).
+- **Tests:** neu `tests/dashboard-tasks-review.test.ts` (2: countTasksDoneSince inkl. Grenze inklusive/ungültiger Zeitpunkt, Verdrahtungs-Pins beider Widgets). 1437/1437 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
