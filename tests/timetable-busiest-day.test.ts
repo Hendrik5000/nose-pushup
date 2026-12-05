@@ -31,7 +31,9 @@ describe("busiestWeekday (Alo 1.290)", () => {
 
 describe("Stundenplan-Verdrahtung (Alo 1.290)", () => {
   it("das Widget nennt den vollsten Tag nur bei echten Terminen", () => {
+    // Seit Alo 1.334 zeigt das Widget den vollsten Tag MIT echter Minutenzahl.
     assert.match(cardSource, /busiestWeekday\(entries\)/);
-    assert.match(cardSource, /vollster Tag: \{TIMETABLE_DAYS\[busiest\]\}/);
+    assert.match(cardSource, /vollster Tag: \{TIMETABLE_DAYS\[busiestMinutes\.day\]\}/);
+    assert.match(cardSource, /formatDuration\(busiestMinutes\.minutes\)/);
   });
 });

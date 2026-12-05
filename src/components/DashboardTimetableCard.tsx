@@ -8,7 +8,10 @@ import {
   addTimetableEntry,
   averageEntriesPerActiveDay,
   busiestWeekday,
+  busiestWeekdayMinutes,
   countEntriesPerDay,
+  countTimetableTitles,
+  nextTimetableDay,
   countEarlyStarts,
   countLateEnds,
   countTimetableDays,
@@ -115,6 +118,11 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   const withoutRoom = useMemo(() => countEntriesWithoutRoom(entries), [entries]);
   const avgPerActiveDay = useMemo(() => averageEntriesPerActiveDay(entries), [entries]);
   const buckets = useMemo(() => timetableDurationBuckets(entries), [entries]);
+  // Alo 1.333/1.334/1.336: Echter nächster Termin-Tag, vollster Tag mit
+  // echter Minutenzahl, echte Anzahl verschiedener Titel.
+  const nextDay = useMemo(() => nextTimetableDay(entries, now), [entries, now]);
+  const busiestMinutes = useMemo(() => busiestWeekdayMinutes(entries), [entries]);
+  const titleCount = useMemo(() => countTimetableTitles(entries), [entries]);
 
   const persist = (next: TimetableEntry[]) => {
     try {
@@ -176,9 +184,7 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
         // wahre Anteile, ehrlich benannt.
         <p className="mt-0.5 text-[11px] text-muted-foreground">
           {formatDuration(weeklyMinutes)} pro Woche
-          {busiest !== null ? (
-            <span className="ml-1">· vollster Tag: {TIMETABLE_DAYS[busiest]}</span>
-          ) : null}
+          {/* Alo 1.334: Der vollster Tag wird jetzt unten MIT echter Minutenzahl gezeigt. */}
           {upcomingToday > 0 ? (
             <span className="ml-1 font-semibold text-primary">
               · heute noch {upcomingToday} {upcomingToday === 1 ? "Termin" : "Termine"}
@@ -227,6 +233,21 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
           ) : null}
           {buckets.long > 0 ? (
             <span className="ml-1">· lang (über 90 min): {buckets.long}</span>
+          ) : null}
+          {nextDay !== null ? (
+            <span className="ml-1">
+              · nächster Termin-Tag: {nextDay.date.toLocaleDateString("de-DE", { weekday: "long" })}
+              , {nextDay.date.getDate()}.{nextDay.date.getMonth() + 1}. ({nextDay.count})
+            </span>
+          ) : null}
+          {busiest !== null && busiestMinutes !== null ? (
+            <span className="ml-1">
+              · vollster Tag: {TIMETABLE_DAYS[busiestMinutes.day]} mit{" "}
+              {formatDuration(busiestMinutes.minutes)}
+            </span>
+          ) : null}
+          {titleCount > 0 && titleCount < entries.length ? (
+            <span className="ml-1">· {titleCount} verschiedene Titel</span>
           ) : null}
         </p>
       )}

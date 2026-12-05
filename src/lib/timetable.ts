@@ -614,3 +614,77 @@ export function timetableDurationBuckets(entries: TimetableEntry[]): TimetableDu
   }
   return buckets;
 }
+
+export type NextTimetableDay = Readonly<{
+  /** Echtes Datum des nächsten Termin-Tags (lokale Zeit, Mitternacht). */
+  date: Date;
+  /** Echte Anzahl Termine an diesem Tag. */
+  count: number;
+}>;
+
+/**
+ * Alo 1.333 — Ehrlicher nächster Termin-Tag: das erste Kalenderdatum ab heute
+ * (lokal), an dem mindestens ein Termin eingetragen ist. Der heutige Tag
+ * zählt mit, selbst wenn die Uhrzeiten schon vorbei sind — das wird durch
+ * `count` ehrlich benannt, nicht verschwiegen. Ohne Einträge ehrlich null.
+ */
+export function nextTimetableDay(entries: TimetableEntry[], now: Date): NextTimetableDay | null {
+  if (entries.length === 0) return null;
+  const todayIndex = (now.getDay() + 6) % 7;
+  let best: NextTimetableDay | null = null;
+  for (const entry of entries) {
+    const shift = (entry.day - todayIndex + 7) % 7;
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + shift);
+    const perDay = countEntriesPerDay(entries)[entry.day] ?? 0;
+    if (
+      best === null ||
+      date.getTime() < best.date.getTime() ||
+      (date.getTime() === best.date.getTime() && perDay > best.count)
+    ) {
+      best = { date, count: perDay };
+    }
+  }
+  return best;
+}
+
+export type BusiestWeekdayMinutes = Readonly<{
+  /** Tag-Index (0 = Montag) des vollsten Tages. */
+  day: number;
+  /** Echte Summe aller Minuten an diesem Tag. */
+  minutes: number;
+}>;
+
+/**
+ * Alo 1.334 — Ehrlicher vollster Tag MIT echter Minutenzahl (statt nur dem
+ * Namen). Basis sind die echten Start-/Endzeiten; ohne Einträge ehrlich null.
+ */
+export function busiestWeekdayMinutes(entries: TimetableEntry[]): BusiestWeekdayMinutes | null {
+  if (entries.length === 0) return null;
+  const perDay = minutesPerDay(entries);
+  let day = -1;
+  let minutes = -1;
+  for (let index = 0; index < perDay.length; index += 1) {
+    if (perDay[index]! > minutes) {
+      minutes = perDay[index]!;
+      day = index;
+    }
+  }
+  if (day < 0 || minutes <= 0) return null;
+  return { day, minutes };
+}
+
+/**
+ * Alo 1.335 — Echte Summe der Minuten über eine Liste kommender Termine
+ * (Vorschau-Slots). Reine Addition der echten Blocklängen.
+ */
+export function sumSlotMinutes(slots: readonly { entry: TimetableEntry }[]): number {
+  return slots.reduce((sum, slot) => sum + timetableEntryDuration(slot.entry), 0);
+}
+
+/**
+ * Alo 1.336 — Echte Anzahl VERSCHIEDENER Titel (Fächer/Blöcke). Reine
+ * Deduplizierung über die echten Titel; ohne Einträge ehrlich 0.
+ */
+export function countTimetableTitles(entries: TimetableEntry[]): number {
+  return new Set(entries.map((entry) => entry.title)).size;
+}

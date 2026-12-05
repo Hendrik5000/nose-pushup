@@ -1086,3 +1086,17 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 **Transparenz:** Read-only-Typ-Fehler (buckets) und ein regex/Unicode-Hickserk im Test-File (unescapte Klammern, literale \\uXXXX-Sequenz) — alles vor dem Commit repariert, 2 fehlgeschlagene Läufe nicht committet.
 **Tests:** tests/timetable-room-average-buckets.test.ts (5 Tests inkl. exakter Bucket-Grenzen 45/90).
 **Verification:** tsc 0 · eslint 0 · 1554/1554 Tests (fail 0) · Build exit 0 (11 Einträge).
+
+## Alo 1.333–1.336 — Nächster Termin-Tag, vollster Tag mit Minuten, Stunden-Summen
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 6/10)
+**Ziel:** Konkretere Zeit-Angaben in Stundenplan und Wochenblick.
+
+- **1.333 `nextTimetableDay(entries, now)`** (src/lib/timetable.ts): Erstes Kalenderdatum ab heute mit echter Terminanzahl. Zeile „· nächster Termin-Tag: Montag, 14.12. (2)“.
+- **1.334 `busiestWeekdayMinutes(entries)`** (src/lib/timetable.ts): Vollster Tag MIT echter Minutenzahl (ersetzt die namens-only Angabe aus 1.290). Zeile „· vollster Tag: Mittwoch mit 3 h“.
+- **1.335 `sumSlotMinutes(slots)`** (src/lib/timetable.ts): Echte Minuten-Summe pro Tages-Gruppe im Wochenblick („2 h 30 min insgesamt“).
+- **1.336 `countTimetableTitles(entries)`** (src/lib/timetable.ts): Echte Anzahl verschiedener Titel; Hinweis nur, wenn Deduplizierung tatsächlich weniger zeigt als Einträge vorhanden sind.
+
+**Transparenz:** Veralteter 1.290-Verdrahtungs-Pin ehrlich auf die neue Minuten-Form aktualisiert; „vollster Tag“ erscheint genau einmal (nicht doppelt). Ein fehlgeschlagener Lauf (Pin) wurde nicht committet.
+**Tests:** tests/timetable-next-day-hours.test.ts (6 Tests; 9.12.2026 = Mittwoch geprüft).
+**Verification:** tsc 0 · eslint 0 · 1560/1560 Tests (fail 0) · Build exit 0 (11 Einträge).

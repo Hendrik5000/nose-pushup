@@ -13,6 +13,7 @@ import {
   loadTimetable,
   minutesRemaining,
   minutesUntil,
+  sumSlotMinutes,
   todayTimetableWindow,
   upcomingTimetableSlots,
   type TimetableEntry,
@@ -197,6 +198,10 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                 <div key={label}>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                     {label}
+                  </p>
+                  <p className="mt-0.5 text-[10px] tabular-nums text-muted-foreground">
+                    {/* Alo 1.335: Echte Stunden-Summe der echten Termine an diesem Tag. */}
+                    {formatDuration(sumSlotMinutes(group))} insgesamt
                   </p>
                   <ul className="mt-1 flex flex-col gap-2">
                     {group.map(({ entry, status }) => (
