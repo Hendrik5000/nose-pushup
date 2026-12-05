@@ -327,3 +327,51 @@ export function oldestOverdueAgeDays(tasks: DashboardTask[], today: string): num
   }
   return oldest;
 }
+
+/** Alo 1.297 — Ehrliches deutsches Langformat: "Freitag, 11.12.2026". */
+export function formatDueLong(due: string): string {
+  const dueDate = new Date(`${due}T00:00:00`);
+  if (Number.isNaN(dueDate.getTime())) return due;
+  const weekday = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+  return `${weekday[dueDate.getDay()]}, ${dueDate.getDate()}.${dueDate.getMonth() + 1}.${dueDate.getFullYear()}`;
+}
+
+/**
+ * Alo 1.297 — Ehrlicher Vorausblick: die nächstgelegene OFFENE Aufgabe mit
+ * echter Fälligkeit heute oder später (lokale Gerätezeit, Basis `today`).
+ * Überfällige und erledigte zählen nicht; ohne Kandidatin ehrlich null.
+ */
+export function nextDueTask(tasks: DashboardTask[], today: string): DashboardTask | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) return null;
+  const candidates = tasks.filter(
+    (task) => !task.done && typeof task.due === "string" && task.due >= today,
+  );
+  if (candidates.length === 0) return null;
+  return candidates.reduce((best, task) => ((task.due ?? "") < (best.due ?? "") ? task : best));
+}
+
+/**
+ * Alo 1.298 — Ehrliche Lückenzählung: wie viele OFFENE Aufgaben haben gar
+ * keine Fälligkeit? Reine Zählung — nichts geschätzt.
+ */
+export function countTasksWithoutDue(tasks: DashboardTask[]): number {
+  return tasks.filter((task) => !task.done && !task.due).length;
+}
+
+/**
+ * Alo 1.299 — Ehrliche Aufgaben-Zusammenfassung für Screenreader: nur wahre
+ * Teile, ehrliche Ruhemeldung wenn nichts offen ist.
+ */
+export function describeTasksSummary(tasks: DashboardTask[], today: string): string {
+  const open = tasks.filter((task) => !task.done).length;
+  const dueCounts = countTasksDue(tasks, today);
+  const parts: string[] = [];
+  if (open > 0) {
+    parts.push(`${open} ${open === 1 ? "Aufgabe offen" : "Aufgaben offen"}`);
+  }
+  if (dueCounts.dueToday > 0) parts.push(`${dueCounts.dueToday} heute fällig`);
+  if (dueCounts.overdue > 0) parts.push(`${dueCounts.overdue} überfällig`);
+  const doneCount = tasks.length - open;
+  if (doneCount > 0) parts.push(`${doneCount} erledigt`);
+  return parts.length > 0 ? parts.join(", ") : "Keine Aufgaben eingetragen.";
+}

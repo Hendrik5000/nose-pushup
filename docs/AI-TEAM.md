@@ -974,3 +974,9 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 ## Bilanz der 10 Pakete (Alo 1.287–1.296)
 - 1.287 Erledigt-Streak · 1.288 Bester Wochentag (30 Tage) · 1.289 Wochenlast · 1.290 Vollster Tag · 1.291 Älteste Überfälligkeit · 1.292 "Heute noch" · 1.293 Fortschrittsbalken · 1.294 Aufklapp-Button statt stillem Schnitt · 1.295 Filter-Zähler · 1.296 Stundenplan-sr-only-Zusammenfassung.
 - Alle Zählungen ausschließlich aus echten Daten (doneAt-, due-Zeitstempel, echte Einträge); kein erfundener Wert; Cloud-Sync weiterhin bewusst nicht umgesetzt.
+
+### Alo 1.297–1.299 — Aufgaben: Vorausblick, Lückenzähler, Screenreader-Stand
+- **1.297** `nextDueTask(tasks, today)` + `formatDueLong(due)`: Widget-Zeile "Nächste fällig: Titel (Freitag, 11.12.2026)" — überfällige und erledigte zählen nicht, ohne Kandidatin ehrlich null.
+- **1.298** `countTasksWithoutDue(tasks)`: "X offene Aufgaben ohne Fälligkeit" — nur sichtbar wenn > 0.
+- **1.299** `describeTasksSummary(tasks, today)`: sr-only Zusammenfassung im Aufgaben-Widget (nur wahre Teile, ehrliche Ruhemeldung).
+- Tests: 7 neue Tests in `tests/dashboard-tasks-next-due.test.ts`.

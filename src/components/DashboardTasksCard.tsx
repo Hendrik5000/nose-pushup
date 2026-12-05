@@ -8,9 +8,13 @@ import {
   addTask,
   bestDoneWeekday,
   countTasksDue,
+  countTasksWithoutDue,
+  describeTasksSummary,
   doneDayChips,
+  formatDueLong,
   loadTasks,
   oldestOverdueAgeDays,
+  nextDueTask,
   removeDoneTasks,
   removeTask,
   renameTask,
@@ -89,6 +93,11 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   const bestWeekday = useMemo(() => bestDoneWeekday(tasks, today), [tasks, today]);
   // Alo 1.291: Ehrliches Alter der ältesten überfälligen Aufgabe.
   const oldestOverdue = useMemo(() => oldestOverdueAgeDays(tasks, today), [tasks, today]);
+  // Alo 1.297–1.299: Echte Vorausblicke — nächste Fälligkeit, Lückenzähler,
+  // ehrliche Screenreader-Zusammenfassung.
+  const nextDue = useMemo(() => nextDueTask(tasks, today), [tasks, today]);
+  const withoutDue = useMemo(() => countTasksWithoutDue(tasks), [tasks]);
+  const tasksSummary = useMemo(() => describeTasksSummary(tasks, today), [tasks, today]);
   // Alo 1.274: Gefilterte Ansicht — leere Ansichten werden ehrlich benannt.
   const filtered = useMemo(
     () =>
@@ -176,6 +185,23 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
           ) : null}
         </span>
       </div>
+      {loaded && <p className="sr-only">{tasksSummary}</p>}
+
+      {loaded && nextDue !== null && nextDue.due ? (
+        // Alo 1.297: Ehrlicher Vorausblick — die nächste offene Fälligkeit.
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          Nächste fällig: <span className="font-semibold text-foreground">{nextDue.title}</span> (
+          {formatDueLong(nextDue.due)})
+        </p>
+      ) : null}
+
+      {loaded && withoutDue > 0 && (
+        // Alo 1.298: Ehrliche Lückenzählung — offene Aufgaben ohne Datum.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {withoutDue} {withoutDue === 1 ? "offene Aufgabe ohne" : "offene Aufgaben ohne"}{" "}
+          Fälligkeit
+        </p>
+      )}
 
       {loaded && tasks.length > 0 && (
         // Alo 1.293: Ehrlicher Fortschritt — echte Zählung, reine Optik.
