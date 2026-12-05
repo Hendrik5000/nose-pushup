@@ -11,7 +11,13 @@ import {
   upcomingTimetableSlots,
   type TimetableEntry,
 } from "@/lib/timetable";
-import { countTasksDue, loadTasks, taskCounts, type DashboardTask } from "@/lib/tasks";
+import {
+  countTasksDoneOn,
+  countTasksDue,
+  loadTasks,
+  taskCounts,
+  type DashboardTask,
+} from "@/lib/tasks";
 
 /** Sichtbares Limit — der Rest wird ehrlich als "+X weitere" benannt. */
 const MAX_VISIBLE = 8;
@@ -37,12 +43,13 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
   const slots = useMemo(() => upcomingTimetableSlots(entries, now), [entries, now]);
   const counts = useMemo(() => taskCounts(tasks), [tasks]);
   const slot = useMemo(() => currentTimetableSlot(entries, now), [entries, now]);
-  // Alo 1.276: Echte Fälligkeits-Zählung gegen das echte heutige Datum.
-  const due = useMemo(() => {
+  // Alo 1.276/1.277: Echte Zählungen gegen das echte heutige Datum.
+  const today = useMemo(() => {
     const nowDate = now;
-    const today = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}-${String(nowDate.getDate()).padStart(2, "0")}`;
-    return countTasksDue(tasks, today);
-  }, [tasks, now]);
+    return `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}-${String(nowDate.getDate()).padStart(2, "0")}`;
+  }, [now]);
+  const due = useMemo(() => countTasksDue(tasks, today), [tasks, today]);
+  const doneToday = useMemo(() => countTasksDoneOn(tasks, today), [tasks, today]);
 
   const visible = slots.slice(0, MAX_VISIBLE);
   const hidden = slots.length - visible.length;
@@ -168,6 +175,9 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
               {due.dueToday > 0 && due.overdue > 0 ? " · " : ""}
               {due.overdue > 0 ? `${due.overdue} überfällig` : ""}
             </p>
+          )}
+          {doneToday > 0 && (
+            <p className="mt-2 text-xs font-semibold text-primary">Heute erledigt: {doneToday}</p>
           )}
         </>
       )}

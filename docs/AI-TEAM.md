@@ -843,3 +843,13 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Wochenblick-Widget:** Zeigt unter dem Aufgaben-Stand ehrlich "X heute fällig · Y überfällig" — nur wenn wirklich etwas zählt, überfällig in Signalfarbe.
 - **Tests:** neu `tests/dashboard-tasks-due.test.ts` (3: Normalisierung inkl. ungültiger Kalenderdaten, countTasksDue inkl. Grenzfälle/erledigt-zählt-nicht, Verdrahtungs-Pins beider Widgets). 1428/1428 Tests pass.
 - **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.277 — Erledigt-am-Zeitstempel, Aufräum-Aktion, datierte Wochenlabels (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "Weiter" — vierte eigenständige Runde auf Draft-PR #373.
+- **`src/lib/tasks.ts`:** `toggleTask` setzt beim Abhaken jetzt einen echten ISO-Zeitstempel `doneAt` und entfernt ihn beim Wieder-Öffnen ehrlich (statt das Merkmal stillschweigend mitzuschleppen); `normalizeTask` erhält vorhandene `doneAt`-Werte beim Laden; neu `countTasksDoneOn(tasks, day)` — zählt nur echte Zeitstempel des Tages; neu `removeDoneTasks(tasks)` — entfernt nur Erledigtes, offene bleiben unangetastet.
+- **Aufgaben-Widget:** Aufräum-Aktion "Erledigte aufräumen (X)" (nur sichtbar, wenn X > 0, aria-label mit echter Anzahl) — echte Listenpflege statt stiller Ansammlung.
+- **Wochenblick-Widget:** Neue ehrliche Zeile "Heute erledigt: X" (nur wenn > 0, aus echten doneAt-Zeitstempeln); Wochentagslabels tragen jetzt ihr echtes Datum ("Montag · 14.12."), damit "Montag" eindeutig zuzuordnen ist — in `upcomingTimetableSlots` erzeugt.
+- **Tests:** neu `tests/dashboard-tasks-doneat.test.ts` (4: Zeitstempel-Setzen/Entfernen inkl. Unveränderlichkeit und Fremd-Einträgen, countTasksDoneOn inkl. fehlendem Zeitstempel, removeDoneTasks, Verdrahtungs-Pins); Label-Pin in `tests/dashboard-week.test.ts` auf datiertes Format aktualisiert. 1432/1432 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.

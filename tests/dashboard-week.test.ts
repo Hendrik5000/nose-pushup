@@ -47,7 +47,11 @@ test("Alo 1.274: upcomingTimetableSlots — läuft-Status, Vorbei übersprungen,
   );
   assert.equal(slots[1]!.status, "upcoming");
   assert.equal(slots[2]!.label, "Morgen");
-  assert.equal(slots[3]!.label, "Montag", "über den Wochenrand hinweg ehrlich benannt");
+  assert.equal(
+    slots[3]!.label,
+    "Montag · 14.12.",
+    "über den Wochenrand hinweg ehrlich benannt — mit echtem Datum",
+  );
 
   // Die Daten liegen wirklich in der Zukunft bzw. laufen jetzt (nichts gerundet oder erfunden).
   const now = fixedNow().getTime();

@@ -7,6 +7,7 @@ import { CheckCircle2, ListTodo, Plus, Trash2 } from "lucide-react";
 import {
   addTask,
   loadTasks,
+  removeDoneTasks,
   removeTask,
   saveTasks,
   toggleTask,
@@ -55,6 +56,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   }, [userId]);
 
   const open = useMemo(() => tasks.filter((task) => !task.done).length, [tasks]);
+  const done = useMemo(() => tasks.filter((task) => task.done).length, [tasks]);
   // Alo 1.274: Gefilterte Ansicht — leere Ansichten werden ehrlich benannt.
   const filtered = useMemo(
     () =>
@@ -103,6 +105,17 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
           {open} offen · {tasks.length} gesamt
         </span>
       </div>
+
+      {loaded && done > 0 && (
+        <button
+          type="button"
+          onClick={() => persist(removeDoneTasks(tasks))}
+          aria-label={`${done} erledigte Aufgaben aus der Liste entfernen`}
+          className="mt-2 inline-flex min-h-9 items-center rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          Erledigte aufräumen ({done})
+        </button>
+      )}
 
       {error && (
         <p role="alert" className="mt-3 text-sm text-destructive">

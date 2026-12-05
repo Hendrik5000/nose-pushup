@@ -245,7 +245,14 @@ export function upcomingTimetableSlots(
     slots.push({
       entry,
       date,
-      label: shift === 0 ? "Heute" : shift === 1 ? "Morgen" : TIMETABLE_DAYS[entry.day],
+      // Alo 1.277: Wochentagslabels bekommen ihr echtes Datum, damit
+      // "Montag" auch wirklich zuzuordnen ist.
+      label:
+        shift === 0
+          ? "Heute"
+          : shift === 1
+            ? "Morgen"
+            : `${TIMETABLE_DAYS[entry.day]} · ${date.getDate()}.${date.getMonth() + 1}.`,
       status: shift === 0 && minutes >= startMinutes ? "running" : "upcoming",
     });
   }

@@ -16,6 +16,8 @@ export type DashboardTask = Readonly<{
   createdAt: string;
   /** Alo 1.276: Optionales echtes Fälligkeitsdatum (YYYY-MM-DD) — fehlt, wenn nicht gesetzt. */
   due?: string;
+  /** Alo 1.277: Echter ISO-Zeitstempel des Abhakens — fehlt, solange offen. */
+  doneAt?: string;
 }>;
 
 const TITLE_MAX = 80;
@@ -50,6 +52,7 @@ export function normalizeTask(input: unknown): DashboardTask | null {
   const title = cleanText(raw.title, TITLE_MAX);
   if (!title) return null;
   const due = cleanText(raw.due, 10);
+  const doneAt = typeof raw.doneAt === "string" ? cleanText(raw.doneAt, 40) : "";
   return {
     id: typeof raw.id === "string" && /^[A-Za-z0-9-]{4,64}$/.test(raw.id) ? raw.id : freshTaskId(),
     title,
@@ -57,6 +60,8 @@ export function normalizeTask(input: unknown): DashboardTask | null {
     createdAt: cleanText(raw.createdAt, 40),
     // Ungültige Datumsangaben werden ehrlich verworfen statt geraten.
     ...(isValidDueDate(due) ? { due } : {}),
+    // Alo 1.277: Echter Abhaken-Zeitstempel bleibt erhalten, wenn vorhanden.
+    ...(doneAt ? { doneAt } : {}),
   };
 }
 
@@ -104,7 +109,22 @@ export function addTask(
 }
 
 export function toggleTask(tasks: DashboardTask[], id: string): DashboardTask[] {
-  return tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task));
+  return tasks.map((task) => {
+    if (task.id !== id) return task;
+    if (task.done) {
+      // Wieder öffnen: das erledigt-Merkmal wird ehrlich entfernt, nicht
+      // stillschweigend mitgeschleppt.
+      const { doneAt: _dropped, ...rest } = task;
+      return { ...rest, done: false };
+    }
+    // Abhaken: echter Zeitpunkt, nichts geschätzt.
+    return { ...task, done: true, doneAt: new Date().toISOString() };
+  });
+}
+
+/** Alo 1.277: Echte erledigte Aufgaben entfernen — offene bleiben unangetastet. */
+export function removeDoneTasks(tasks: DashboardTask[]): DashboardTask[] {
+  return tasks.filter((task) => !task.done);
 }
 
 export function removeTask(tasks: DashboardTask[], id: string): DashboardTask[] {
@@ -138,4 +158,14 @@ export function countTasksDue(
     else if (task.due < today) overdue += 1;
   }
   return { dueToday, overdue };
+}
+
+/**
+ * Alo 1.277 — Echte Zählung: wie viele Aufgaben wurden an diesem echten Tag
+ * (ISO-Datum YYYY-MM-DD) abgehakt? Nur echte doneAt-Zeitstempel zählen.
+ */
+export function countTasksDoneOn(tasks: DashboardTask[], day: string): number {
+  return tasks.filter(
+    (task) => task.done && typeof task.doneAt === "string" && task.doneAt.slice(0, 10) === day,
+  ).length;
 }
