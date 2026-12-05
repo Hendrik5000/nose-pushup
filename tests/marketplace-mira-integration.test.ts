@@ -12,6 +12,7 @@ const marketplaceRoute = read("routes/marketplace.tsx");
 const iconRegistry = read("components/marketplace/MarketplaceIcon.tsx");
 const chatIntent = read("lib/marketplace-chat-intent.ts");
 const authoring = read("lib/marketplace-authoring.ts");
+const marketplaceReply = read("lib/mira-marketplace-reply.ts");
 const manifestRenderer = read("components/marketplace/MarketplaceManifestView.tsx");
 
 test("Alo apps are authored from ordinary Mira chat messages without a separate builder", () => {
@@ -47,7 +48,10 @@ test("Alo apps are authored from ordinary Mira chat messages without a separate 
     miraPage,
     /if \(!draft \|\| !marketplacePublishConfirmationOpen \|\| isPublishingMarketplaceApp\) return/,
   );
-  assert.match(miraPage, /angehängten Dateien habe ich für diesen Entwurf nicht gesendet/);
+  assert.match(
+    miraPage,
+    /buildMiraMarketplaceAppCreationReply\(\s*manifest,\s*attachments\.length > 0,?\s*\)/,
+  );
   assert.doesNotMatch(
     customApps,
     /ADMIN-APP-BUILDER|Was soll die App tun\?|Mit Mira entwerfen|Mit Mira bearbeiten/,
@@ -110,8 +114,8 @@ test("renaming a Mira app draft updates the visible manifest only after local pe
 test("Mira game requests render a directly playable local quiz instead of a generic info app", () => {
   assert.match(chatIntent, /GAME_WORD/);
   assert.match(chatIntent, /GAME_WORD\.test\(message\)/);
-  assert.match(miraPage, /manifest\.game/);
-  assert.match(miraPage, /lokal spielbare Quiz/);
+  assert.match(miraPage, /buildMiraMarketplaceAppCreationReply/);
+  assert.match(marketplaceReply, /describeMarketplaceFunctionality\(manifest\)/);
   assert.match(manifestRenderer, /MarketplaceQuizGameView/);
   assert.match(manifestRenderer, /game\.questions\.map/);
   assert.match(manifestRenderer, /Noch einmal spielen/);
@@ -122,7 +126,7 @@ test("Mira game requests render a directly playable local quiz instead of a gene
   assert.match(appViewer, /keine zusätzlichen Alo-Berechtigungen/);
 });
 
-test("successful personal installation hands off directly to the opened Marketplace app", () => {
+test("successful personal installation hands off directly to a full-screen personal app", () => {
   const personalAppsPanel = read("components/mira/MiraPersonalAppsPanel.tsx");
   assert.match(miraPage, /to: "\/marketplace"/);
   assert.match(miraPage, /hash: `openMiraApp=/);
@@ -133,6 +137,11 @@ test("successful personal installation hands off directly to the opened Marketpl
     /nextApps\.some\(\(app\) => app\.sessionId === initialOpenSessionId\)/,
   );
   assert.match(personalAppsPanel, /setOpenSessionId\(/);
+  assert.match(personalAppsPanel, /<DialogContent className=.*100dvh/);
+  assert.match(personalAppsPanel, /<header className="flex items-start gap-4 pr-12 lg:pr-0">/);
+  assert.match(personalAppsPanel, /<MarketplaceIcon\s+icon=\{openApp\.manifest\.icon\}/);
+  assert.match(personalAppsPanel, /<MarketplaceManifestView/);
+  assert.match(personalAppsPanel, /Funktionsumfang/);
 });
 
 test("curated Marketplace catalog uses a Play-Store-style search, rows and full-screen detail page", () => {

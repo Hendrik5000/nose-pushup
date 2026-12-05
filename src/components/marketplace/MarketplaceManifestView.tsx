@@ -43,28 +43,42 @@ export function MarketplaceManifestView({
   return (
     <section
       aria-label={preview ? `Vorschau: ${manifest.name}` : `App-Inhalt: ${manifest.name}`}
-      className="mt-5 space-y-3 rounded-2xl border border-border/60 bg-card/60 p-3 sm:p-4"
+      className="mt-5 space-y-4 rounded-[1.5rem] border border-border/60 bg-gradient-to-br from-card/75 via-background/65 to-primary/5 p-4 shadow-sm backdrop-blur-xl sm:p-5"
     >
       {manifest.blocks.map((block, index) => {
         if (block.type === "heading") {
           return (
-            <h3 key={`heading-${index}`} className="text-sm font-bold leading-snug">
+            <h3
+              key={`heading-${index}`}
+              className="rounded-2xl border border-primary/15 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent px-4 py-3 text-base font-bold leading-snug sm:text-lg"
+            >
               {block.text}
             </h3>
           );
         }
         if (block.type === "paragraph") {
           return (
-            <p key={`paragraph-${index}`} className="whitespace-pre-wrap text-sm leading-relaxed">
+            <p
+              key={`paragraph-${index}`}
+              className="whitespace-pre-wrap rounded-2xl border border-border/50 bg-background/45 px-4 py-3 text-sm leading-relaxed"
+            >
               {block.text}
             </p>
           );
         }
         if (block.type === "list") {
           return (
-            <ul key={`list-${index}`} className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
+            <ul
+              key={`list-${index}`}
+              className="grid list-none gap-2 text-sm leading-relaxed sm:grid-cols-2"
+            >
               {block.items.map((item, itemIndex) => (
-                <li key={`list-${index}-item-${itemIndex}`}>{item}</li>
+                <li
+                  key={`list-${index}-item-${itemIndex}`}
+                  className="relative rounded-xl border border-border/60 bg-background/45 px-3 py-2.5 pl-8 shadow-sm before:absolute before:left-3 before:top-[1.1rem] before:h-1.5 before:w-1.5 before:rounded-full before:bg-primary"
+                >
+                  {item}
+                </li>
               ))}
             </ul>
           );
@@ -75,7 +89,7 @@ export function MarketplaceManifestView({
               {block.items.map((item, itemIndex) => (
                 <div
                   key={`stats-${index}-item-${itemIndex}`}
-                  className="rounded-lg border border-border/60 bg-background/60 px-3 py-2"
+                  className="rounded-2xl border border-border/60 bg-background/55 px-4 py-3 shadow-sm backdrop-blur-sm"
                 >
                   <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">
                     {item.label}
@@ -211,7 +225,10 @@ function MarketplaceChecklistView({
   const done = items.filter((_, itemIndex) => checked[itemIndex]).length;
 
   return (
-    <section aria-label={title} className="rounded-xl border border-border/60 bg-background/60 p-3">
+    <section
+      aria-label={title}
+      className="rounded-2xl border border-primary/15 bg-gradient-to-br from-card/80 to-primary/5 p-4 shadow-sm backdrop-blur-sm"
+    >
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-sm font-bold">{title}</h4>
         <span className="text-[10px] text-muted-foreground" role="status" aria-live="polite">
@@ -346,7 +363,7 @@ function MarketplaceEntryLogView({
   return (
     <section
       aria-label={block.title}
-      className="space-y-3 rounded-xl border border-border/60 bg-background/60 p-3 backdrop-blur-sm sm:p-4"
+      className="space-y-4 rounded-2xl border border-primary/15 bg-gradient-to-br from-card/85 via-background/65 to-primary/5 p-4 shadow-sm backdrop-blur-xl sm:p-5"
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
@@ -408,7 +425,7 @@ function MarketplaceEntryLogView({
             {visibleRecords.map((record, entryIndex) => (
               <li
                 key={`${record.createdAt}-${entryIndex}`}
-                className="rounded-xl border border-border/60 bg-card/70 p-3 shadow-sm"
+                className="rounded-2xl border border-border/60 bg-card/65 p-4 shadow-sm backdrop-blur-sm"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <time className="text-[10px] text-muted-foreground" dateTime={record.createdAt}>

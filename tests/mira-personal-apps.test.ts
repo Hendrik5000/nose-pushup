@@ -104,6 +104,12 @@ test("the marketplace page lists personal installs and stays creator-only", () =
   assert.match(panel, /getMiraPersonalApp/);
   assert.match(panel, /runMiraPersonalAppAction/);
   assert.match(panel, /dispatchMarketplaceHostAction/);
+  assert.match(panel, /<DialogContent className=.*100dvh/);
+  assert.match(panel, /<DialogTitle/);
+  assert.match(panel, /describeMarketplaceFunctionality\(openApp\.manifest\)/);
+  assert.match(panel, /<header className="flex items-start gap-4 pr-12 lg:pr-0">/);
+  assert.match(panel, /Meine Apps/);
+  assert.doesNotMatch(panel, /className="mt-3 border-t border-border\/60 pt-3"/);
   assert.match(panel, /removeMiraPersonalApp/);
   assert.match(panel, /Workspace-Sync/);
   assert.match(panel, /im öffentlichen Marketplace veröffentlicht/);
