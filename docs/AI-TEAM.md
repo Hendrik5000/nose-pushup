@@ -923,3 +923,9 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Neue pure Funktion `taskStreak(tasks, today)` in `src/lib/tasks.ts`: aufeinanderfolgende Tage mit mindestens einer echten Erledigung, rückwärts ab heute; läuft heute noch nichts, zählt sie ehrlich bis gestern (endedToday: false).
 - Aufgaben-Widget: "X Tage in Folge erledigt" — mit ehrlichem "(zuletzt gestern)"-Hinweis, nur sichtbar wenn der Streak über 0 liegt.
 - Tests: 4 neue Tests in `tests/dashboard-tasks-streak.test.ts` (echte Kette, Lücke, bis-gestern-Fall, Widget-Verdrahtung).
+
+### Alo 1.288 — Bester Erledigt-Wochentag (30 Tage)
+- Neue pure Funktion `bestDoneWeekday(tasks, today, days=30)` in `src/lib/tasks.ts`: Wochentag mit den meisten echten Abhakungen im Rückblickfenster; Gleichstand deterministisch (früherer Wochentag), ohne echte Zeitstempel ehrlich null.
+- Bugfix dabei: gleich-tägige Zeitstempel nach Mitternacht wurden durch die rohe ms-Differenz ausgeschlossen — jetzt ehrliche Kalendertag-Differenz über lokale Mitternacht.
+- Aufgaben-Widget: "Meist erledigt am: Mittwoch (7× in 30 Tagen)" — nur sichtbar, wenn echtes Erledigungen vorhanden sind.
+- Tests: 4 neue Tests in `tests/dashboard-tasks-best-weekday.test.ts`.

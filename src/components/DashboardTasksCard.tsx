@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ListTodo, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   addTask,
+  bestDoneWeekday,
   countTasksDue,
   doneDayChips,
   loadTasks,
@@ -83,6 +84,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   );
   // Alo 1.287: Echter Erledigt-Streak — nur aus echten doneAt-Zeitstempeln.
   const streak = useMemo(() => taskStreak(tasks, today), [tasks, today]);
+  // Alo 1.288: Bester Erledigt-Wochentag der letzten 30 Tage (echte Stempel).
+  const bestWeekday = useMemo(() => bestDoneWeekday(tasks, today), [tasks, today]);
   // Alo 1.274: Gefilterte Ansicht — leere Ansichten werden ehrlich benannt.
   const filtered = useMemo(
     () =>
@@ -212,6 +215,21 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
             {streak.days} {streak.days === 1 ? "Tag" : "Tage"} in Folge erledigt
           </span>
           {!streak.endedToday ? " (zuletzt gestern)" : ""}
+        </p>
+      )}
+
+      {loaded && bestWeekday.weekday !== null && (
+        // Alo 1.288: Ehrlicher Rückblick aus echten Zeitstempeln — nichts geschätzt.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Meist erledigt am:{" "}
+          <span className="font-semibold tabular-nums text-foreground">
+            {
+              ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][
+                bestWeekday.weekday
+              ]
+            }
+          </span>{" "}
+          ({bestWeekday.count}× in 30 Tagen)
         </p>
       )}
 

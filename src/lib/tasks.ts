@@ -269,3 +269,40 @@ export function taskStreak(tasks: DashboardTask[], today: string): TaskStreak {
   }
   return { days, endedToday };
 }
+
+export type BestDoneWeekday = Readonly<{
+  /** 0 = Sonntag … 6 = Samstag (Date#getDay) — null, wenn nichts erledigt wurde. */
+  weekday: number | null;
+  /** Echte Anzahl Erledigungen an diesem Wochentag im Rückblickzeitraum. */
+  count: number;
+}>;
+
+/**
+ * Alo 1.288 — Ehrlicher Rückblick: an welchem Wochentag wurden in den letzten
+ * `days` Tagen (echte doneAt-Zeitstempel) am meisten Aufgaben abgehakt? Bei
+ * Gleichstand zählt der frühere Wochentag (deterministisch, nichts geraten);
+ * ohne echte Erledigungen bleibt weekday ehrlich null.
+ */
+export function bestDoneWeekday(tasks: DashboardTask[], today: string, days = 30): BestDoneWeekday {
+  const base = new Date(`${today}T00:00:00`);
+  if (Number.isNaN(base.getTime()) || days <= 0) return { weekday: null, count: 0 };
+  const perWeekday = new Array<number>(7).fill(0);
+  for (const task of tasks) {
+    if (!task.done || typeof task.doneAt !== "string") continue;
+    const doneDate = new Date(task.doneAt);
+    if (Number.isNaN(doneDate.getTime())) continue;
+    // Kalendertag-Differenz über lokale Mitternacht — auch ein Abhaken am
+    // selben Tag (nach Mitternacht) zählt ehrlich als Tag 0.
+    const doneMidnight = new Date(doneDate);
+    doneMidnight.setHours(0, 0, 0, 0);
+    const diffDays = Math.round((base.getTime() - doneMidnight.getTime()) / 86_400_000);
+    if (diffDays < 0 || diffDays >= days) continue;
+    perWeekday[doneDate.getDay()] += 1;
+  }
+  let best = -1;
+  for (let index = 0; index < 7; index += 1) {
+    if (perWeekday[index] > best) best = perWeekday[index]!;
+  }
+  if (best <= 0) return { weekday: null, count: 0 };
+  return { weekday: perWeekday.indexOf(best), count: best };
+}
