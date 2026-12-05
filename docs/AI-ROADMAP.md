@@ -1260,11 +1260,13 @@ Die vier vorgesehenen Dateien wurden im isolierten Branch `cue/alo-notion-open-t
 - **Noch offen / Grenzen:** Keine Browser-/Geräte- oder tatsächliche Light-/Dark-/Responsive-Sichtabnahme; Farbkontrast und Verhalten bei konkreten Bildschirmgrößen sind daher nicht visuell bestätigt. Kein Lovable-/Production-Publish und kein bestätigter Live-Stand. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secret-Änderung.
 
 
-### Ergänzung · 05.12.2026 – Home-Dashboard-Hero: Desktop-Lesbarkeit (lokal umgesetzt; PR/CI ausstehend)
+### Ergänzung · 05.12.2026 – Home-Dashboard-Hero: Desktop-Lesbarkeit; PR #390 gemergt
 
-Die bestehende Dashboard-Richtung bleibt erhalten; der Hero-Inhalt wird auf breiten Ansichten lesbarer, ohne das Dashboard in eine frühere Seiten-/Swipe-Ansicht zurückzuführen.
+Der vorhandene Home-Bildschirm bleibt das Dashboard. Dieser kleine Textsatz-Follow-up ändert weder Dashboard-Struktur noch Widgets, App-Zugang oder Navigation.
 
-- <b>Änderung:</b> Nur die bestehende Hero-Beschreibung erhält ab dem `sm`-Breakpoint `sm:max-w-2xl` und `sm:leading-relaxed`. Die Einschränkung greift nicht auf schmalen Ansichten; Überschrift, Widgets, Navigation und App-Zugänge bleiben unverändert.
+- <b>Änderung:</b> Nur die Beschreibung im bestehenden Hero erhält ab `sm` die Begrenzungen `sm:max-w-2xl` und `sm:leading-relaxed`; schmale Mobilansichten behalten die volle Textbreite.
+- <b>PR / Merge:</b> [PR #390](https://github.com/Hendrik5000/nose-pushup/pull/390) wurde am 05.12.2026 per Squash gemergt. PR-Head `909f8858018584d92731dcdc7f335dbb3445b241` auf `fix/dashboard-hero-readability-20261205`; Merge-Commit und verifizierter `origin/main`-Head `73ed260b7e0d5f4c9ce6e57ca691a967d4e23a08`.
 - <b>Geänderte Dateien:</b> `src/components/home/HomeDashboard.tsx`, `tests/home-dashboard.test.ts`, `docs/AI-TEAM.md` und `docs/AI-ROADMAP.md`.
-- <b>Lokale Prüfungen:</b> Vier fokussierte Home-/Dashboard-Testdateien 28/28 bestanden; Prettier auf den geänderten TSX-Dateien, gezieltes ESLint und `git diff --check` bestanden.
-- <b>Offen:</b> PR-/Pflicht-CI, Merge und Post-Merge-CI stehen aus. Kein lokaler Build, da Worktree-Abhängigkeiten fehlen; keine Pakete installiert. Keine Browser-/Geräte-/Light-/Dark-/Responsive-Sichtabnahme. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish.
+- <b>Lokale Prüfungen:</b> Vier fokussierte Home-/Dashboard-Testdateien 28/28 bestanden; Prettier, gezieltes ESLint und `git diff --check` bestanden. Lokal kein Build, da Worktree-Abhängigkeiten fehlten; keine Pakete installiert.
+- <b>PR-/Post-Merge-CI:</b> Der vorgeschriebene Branch-Schutzcheck `Lint & Build` und Android Agent Build bestanden. Zwei optionale Vercel-Previewchecks scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Post-Merge-CI [47572973020](https://github.com/Hendrik5000/nose-pushup/actions/runs/47572973020) bestand auf exakt dem Merge-Commit mit Lint, Regressionstests, Typecheck, Build, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK.
+- <b>Offen / Grenzen:</b> Keine Browser-/Geräte-/Light-/Dark-/Responsive-Sichtabnahme; das Ergebnis ist nicht visuell abgenommen. Kein Lovable-/Production-Publish. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung.
