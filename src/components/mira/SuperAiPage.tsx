@@ -3078,7 +3078,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                               name,
                             });
                             const nextDraft = { ...activeMarketplaceDraft, manifest };
-                            setMarketplaceDraft(nextDraft);
                             putAlo(
                               "draft",
                               {
@@ -3091,6 +3090,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                               marketplaceDraftRecordId(activeId),
                               userId,
                             );
+                            setMarketplaceDraft(nextDraft);
                           } catch (renameError) {
                             setError(
                               renameError instanceof Error

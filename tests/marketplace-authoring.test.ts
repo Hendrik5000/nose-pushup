@@ -325,6 +325,8 @@ test("the authoring action allowlist is derived from first-party entries and exc
   assert.ok(MARKETPLACE_AUTHOR_ACTIONS.some((entry) => entry.id === "route:/admin"));
   assert.ok(MARKETPLACE_AUTHOR_ACTIONS.some((entry) => entry.id === "game:grid-defense"));
   assert.ok(MARKETPLACE_AUTHOR_ACTIONS.some((entry) => entry.id === "tool:privacy"));
+  const footballAction = MARKETPLACE_AUTHOR_ACTIONS.find(({ id }) => id === "route:/football");
+  assert.deepEqual(footballAction?.action, { type: "navigate", to: "/football" });
   assert.ok(MARKETPLACE_CATALOG.every((entry) => typeof entry.action !== "function"));
 });
 
@@ -352,6 +354,14 @@ test("Mira receives one explicit goal and fixed action list, without history, at
   assert.match(systemInstructions, /schemaVersion 2/);
   assert.match(systemInstructions, /type='quiz'/);
   assert.match(systemInstructions, /route:\/programs/);
+  assert.match(
+    systemInstructions,
+    /Fußballergebnisse verlangt, füge die registrierte route:\/football-Aktion als klar benannte Hauptaktion ein/,
+  );
+  assert.match(
+    systemInstructions,
+    /checklist speichert ausschließlich den Abhakstand lokal auf diesem Gerät, ohne Synchronisierung mit dem Alo-Konto/,
+  );
   assert.match(systemInstructions, /tool:privacy/);
   assert.match(
     systemInstructions,

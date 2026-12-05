@@ -12,6 +12,7 @@ import {
   describeMarketplaceFunctionality,
   dispatchMarketplaceHostAction,
   executeMarketplaceAppAction,
+  marketplaceChecklistContentSignature,
   loadMarketplaceChecklistProgress,
   saveMarketplaceChecklistProgress,
   type MarketplaceActionDependencies,
@@ -291,6 +292,45 @@ test("checklist progress is restored for the same account, app version and block
   const scope = JSON.stringify(["user-1", appId, 3]);
   saveMarketplaceChecklistProgress(storage, scope, 2, [true, false, true]);
   assert.deepEqual(loadMarketplaceChecklistProgress(storage, scope, 2, 3), [true, false, true]);
+});
+
+test("checklist progress is restored only for the exact title and item content", () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+  };
+  const scope = JSON.stringify(["user-1", appId, 3]);
+  const title = "Spieltag vorbereiten";
+  const items = ["Anstoß prüfen", "Tipps eintragen"];
+  const signature = marketplaceChecklistContentSignature(title, items);
+  saveMarketplaceChecklistProgress(storage, scope, 0, [true, false], signature);
+
+  assert.equal(marketplaceChecklistContentSignature(title, items), signature);
+  assert.deepEqual(loadMarketplaceChecklistProgress(storage, scope, 0, 2, signature), [
+    true,
+    false,
+  ]);
+  assert.deepEqual(
+    loadMarketplaceChecklistProgress(
+      storage,
+      scope,
+      0,
+      2,
+      marketplaceChecklistContentSignature(title, ["Anstoß prüfen", "Andere Liste"]),
+    ),
+    [false, false],
+  );
+  assert.deepEqual(
+    loadMarketplaceChecklistProgress(
+      storage,
+      scope,
+      0,
+      2,
+      marketplaceChecklistContentSignature("Anderer Titel", items),
+    ),
+    [false, false],
+  );
 });
 
 test("checklist progress is isolated between accounts, app versions and blocks", () => {

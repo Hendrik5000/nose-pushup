@@ -118,12 +118,34 @@ export function describeMarketplaceFunctionality(manifest: {
 
 export type MarketplaceChecklistStorage = Pick<Storage, "getItem" | "setItem">;
 
-function marketplaceChecklistStorageKey(scope: string, blockIndex: number) {
+/** Stable, non-security fingerprint used only to keep progress with the exact checklist content. */
+export function marketplaceChecklistContentSignature(title: string, items: readonly string[]) {
+  const serialized = JSON.stringify([title, items]);
+  let first = 0x811c9dc5;
+  let second = 0x9e3779b9;
+  for (let index = 0; index < serialized.length; index += 1) {
+    const code = serialized.charCodeAt(index);
+    first = Math.imul(first ^ code, 0x01000193);
+    second = Math.imul(second ^ (code + index), 0x85ebca6b);
+  }
+  return `${(first >>> 0).toString(16).padStart(8, "0")}${(second >>> 0)
+    .toString(16)
+    .padStart(8, "0")}`;
+}
+
+function marketplaceChecklistStorageKey(
+  scope: string,
+  blockIndex: number,
+  contentSignature?: string,
+) {
   if (!scope.trim() || scope.length > 512) throw new Error("Ungültiger App-Speicherbereich.");
   if (!Number.isInteger(blockIndex) || blockIndex < 0 || blockIndex >= 12) {
     throw new Error("Ungültiger Checklisten-Block.");
   }
-  return `alo-marketplace-checklist-v1:${encodeURIComponent(scope)}:${blockIndex}`;
+  if (contentSignature !== undefined && !/^[a-f0-9]{16}$/.test(contentSignature)) {
+    throw new Error("Ungültige Checklisten-Inhaltskennung.");
+  }
+  return `alo-marketplace-checklist-v1:${encodeURIComponent(scope)}:${blockIndex}${contentSignature ? `:${contentSignature}` : ""}`;
 }
 
 /** Loads a bounded checklist snapshot scoped to one account, app version and block. */
@@ -132,11 +154,12 @@ export function loadMarketplaceChecklistProgress(
   scope: string,
   blockIndex: number,
   itemCount: number,
+  contentSignature?: string,
 ): readonly boolean[] {
   if (!Number.isInteger(itemCount) || itemCount < 1 || itemCount > 8) {
     throw new Error("Ungültige Checklisten-Größe.");
   }
-  const raw = storage.getItem(marketplaceChecklistStorageKey(scope, blockIndex));
+  const raw = storage.getItem(marketplaceChecklistStorageKey(scope, blockIndex, contentSignature));
   if (!raw || raw.length > 256) {
     return Object.freeze(Array.from({ length: itemCount }, () => false));
   }
@@ -161,6 +184,7 @@ export function saveMarketplaceChecklistProgress(
   scope: string,
   blockIndex: number,
   progress: readonly boolean[],
+  contentSignature?: string,
 ): void {
   if (
     progress.length < 1 ||
@@ -169,5 +193,8 @@ export function saveMarketplaceChecklistProgress(
   ) {
     throw new Error("Ungültiger Checklisten-Fortschritt.");
   }
-  storage.setItem(marketplaceChecklistStorageKey(scope, blockIndex), JSON.stringify(progress));
+  storage.setItem(
+    marketplaceChecklistStorageKey(scope, blockIndex, contentSignature),
+    JSON.stringify(progress),
+  );
 }
