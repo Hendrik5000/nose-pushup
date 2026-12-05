@@ -18,14 +18,19 @@ const EDIT_REQUEST =
 const DIRECT_DRAFT_EDIT =
   /^(?:mira[,:\s]+)?(?:bitte\s+)?(?:änder(?:e|n)?|aender(?:e|n)?|bearbeit(?:e|en)|aktualisier(?:e|en)|verbesser(?:e|n)|überarbeit(?:e|n)|ueberarbeit(?:e|en)|pass(?:e|t)?\s+an|mach(?:e|en)?|füge|fuege|ergänz(?:e|en)|ergaenz(?:e|en)|entfern(?:e|en)|ersetz(?:e|en)|benenn(?:e|en)|setz(?:e|en)|kürz(?:e|n)|kuerz(?:e|n)|verlänger(?:e|en)|verlaenger(?:e|en)|gestalt(?:e|en)|edit|update|change|redesign|add|remove|replace)\b/i;
 const DRAFT_OBJECT =
-  /\b(?:app|entwurf|vorschau|spiel|quiz|button|schaltfläche|schaltflaeche|text|farbe|liste|überschrift|ueberschrift|aktion|layout|seite|block|absatz)\b/i;
+  /\b(?:app|entwurf|vorschau|spiel|quiz|button|schaltfläche|schaltflaeche|text|farbe|liste|überschrift|ueberschrift|aktion|layout|seite|block|absatz|[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner))\b/iu;
 const EXPLICITLY_NEW = /\b(?:neue|weiter(?:e|en)?|ander(?:e|en))\s+(?:alo\s*[- ]?\s*)?apps?\b/i;
 const WANTS_APP =
   /\b(?:ich\s+(?:möchte|moechte|will|brauche|hätte\s+gern(?:e)?|haette\s+gern(?:e)?|wünsche\s+mir|wuensche\s+mir)|wir\s+(?:möchten|moechten|wollen|brauchen))\b/i;
 const NEGATED_APP_REQUEST =
   /\b(?:kein(?:e[nr]?)?|ohne)\s+(?:(?:neu(?:e|en|er)|weitere[nr]?|eigene[nr]?|alo)\s+)*(?:[\p{L}]{2,})?apps?\b/iu;
+const APP_LIKE_PRODUCT = /\b[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner)\b/iu;
+const NEGATED_APP_LIKE_REQUEST =
+  /\bkein(?:e[nr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner)\b/iu;
 const INFORMATION_QUESTION =
   /^(?:mira[,:]\s*)?(?:wie|warum|wo|wann|wer|was|welche|kennst|gibt)\b|^(?:mira[,:]\s*)?(?:erklär(?:e|en)?|erklaer(?:e|en)?)\b/i;
+const INDIRECT_INFORMATION_REQUEST =
+  /\b(?:ich\s+(?:möchte|moechte|will)\s+wissen|kannst\s+du\s+(?:mir\s+)?(?:erklären|erklaeren|sagen))\b/i;
 const APP_OVERVIEW_REQUEST =
   /\bapps?\s*[- ]\s*(?:übersicht|uebersicht|liste|tipps|vergleich|ratgeber|erklärung|erklaerung)\b|\b(?:übersicht|uebersicht|liste|tipps|vergleich|ratgeber|erklärung|erklaerung)\s+(?:zu|über|ueber|von)\s+apps?\b/i;
 
@@ -40,7 +45,9 @@ export function classifyMarketplaceChatIntent(
   const hasAppWord = APP_WORD.test(message) || COMPOUND_APP_REQUEST.test(message);
   if (
     INFORMATION_QUESTION.test(message) ||
+    INDIRECT_INFORMATION_REQUEST.test(message) ||
     NEGATED_APP_REQUEST.test(message) ||
+    NEGATED_APP_LIKE_REQUEST.test(message) ||
     APP_OVERVIEW_REQUEST.test(message) ||
     isExplicitMiraCodeRequest(message)
   ) {
@@ -66,6 +73,10 @@ export function classifyMarketplaceChatIntent(
     ) {
       return "edit-draft";
     }
+  }
+
+  if (APP_LIKE_PRODUCT.test(message) && (CREATE_REQUEST.test(message) || WANTS_APP.test(message))) {
+    return "create";
   }
 
   if (GAME_WORD.test(message) && (CREATE_REQUEST.test(message) || WANTS_APP.test(message))) {
