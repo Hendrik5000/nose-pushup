@@ -1034,3 +1034,16 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 **Tests:** tests/dashboard-tasks-due-horizon.test.ts (6 Tests: Zählung, Limit/hidden, Verteilung, ungültiges today, Widget-Pins).
 **Verification:** tsc 0 Fehler · eslint 0 Fehler · 1530/1530 Tests (fail 0) · Build exit 0 (.output/public = 11 Einträge) · routeTree.gen.ts/package-lock.json wie gehabt reverted.
 **Ehrliche Grenze:** reine Anzeige aus echten due-Daten; keine Sortier- oder Speicheränderung an der Liste.
+
+## Alo 1.320–1.322 — Fälligkeits-Spannweite, Datenqualität, gemeinsames Label
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 2/10)
+**Ziel:** Horizont-Infos + ehrliche Label-Zentrale für die Aufgaben-Zeilen.
+
+- **1.320 `taskDueSpread(tasks, today)`** (src/lib/tasks.ts): Echte früheste/späteste Fälligkeit unter den OFFENEN Aufgaben; < 2 verschiedene Daten → ehrlich `null`. Zeile „Fälligkeiten zwischen 8.12.2026 und 21.12.2026“.
+- **1.321 `countTasksDoneWithoutDoneAt(tasks)`** (src/lib/tasks.ts): Erledigte Aufgaben ohne echten doneAt-Zeitstempel (Datenqualität, z. B. Bestände vor 1.277). Zeile „X erledigte Aufgaben ohne Zeitstempel“.
+- **1.322 `dueLabelForTask(task, today)`** (src/lib/tasks.ts): Zentrales ehrliches Label („Heute fällig“ / „Fällig am 11.12.2026“ / „Überfällig seit 8.12.2026“) + `formatDueShort`. Die Aufgaben-Zeilen nutzen jetzt dieses Label statt der widget-lokalen Kopie — das ungenutzte `formatDue` wurde ehrlich entfernt.
+
+**Tests:** tests/dashboard-tasks-due-spread.test.ts (7 Tests) + ehrliche Aktualisierung des 1.276-Verdrahtungs-Pins (Label-Logik lebt jetzt in der Lib, dort gepinnt).
+**Transparenz:** Erster Testlauf schlug 2× fehl (mein eigener Zählfehler in 1.321 — beide erledigten Aufgaben hatten keinen Stempel; veralteter 1.276-Pin) — beides vor dem Commit behoben, NICHTS mit fail>0 committet.
+**Verification:** tsc 0 · eslint 0 · 1537/1537 Tests (fail 0) · Build exit 0 (11 Einträge) · Reverts wie gehabt.

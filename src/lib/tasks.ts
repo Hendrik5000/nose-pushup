@@ -540,3 +540,58 @@ export function dueGroups(tasks: DashboardTask[], today: string): DueGroups {
   }
   return groups;
 }
+
+export type DueSpread = Readonly<{
+  /** Echtes frühestes Fälligkeitsdatum (YYYY-MM-DD) unter den offenen Aufgaben. */
+  earliest: string;
+  /** Echtes spätestes Fälligkeitsdatum (YYYY-MM-DD) unter den offenen Aufgaben. */
+  latest: string;
+}>;
+
+/**
+ * Alo 1.320 — Ehrliche Spannweite: früheste und späteste echte Fälligkeit
+ * unter den OFFENEN Aufgaben. Weniger als zwei verschiedene Daten → ehrlich
+ * null (eine Spannweite aus einem einzigen Datum wäre gelogen). Überfällige
+ * zählen mit — sie sind echte Fälligkeiten.
+ */
+export function taskDueSpread(tasks: DashboardTask[], today: string): DueSpread | null {
+  const dues = [
+    ...new Set(
+      tasks
+        .filter((task) => !task.done && typeof task.due === "string")
+        .map((task) => task.due)
+        .filter((due): due is string => /^\d{4}-\d{2}-\d{2}$/.test(due ?? "")),
+    ),
+  ].sort();
+  if (dues.length < 2) return null;
+  return { earliest: dues[0]!, latest: dues[dues.length - 1]! };
+}
+
+/**
+ * Alo 1.321 — Ehrliche Datenqualität: wie viele bereits ERLEDIGTE Aufgaben
+ * haben keinen echten doneAt-Zeitstempel (z. B. ältere Bestände vor Alo
+ * 1.277)? Nur eine Zählung — nichts wird nachträglich erfunden.
+ */
+export function countTasksDoneWithoutDoneAt(tasks: DashboardTask[]): number {
+  return tasks.filter((task) => task.done && typeof task.doneAt !== "string").length;
+}
+
+/** Alo 1.322 — Ehrliches Kurzformat (9.12.2026) für Fälligkeits-Labels. */
+export function formatDueShort(due: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(due);
+  if (!match) return due;
+  return `${Number(match[3])}.${Number(match[2])}.${match[1]}`;
+}
+
+/**
+ * Alo 1.322 — Gemeinsames ehrliches Label für eine Aufgabe: „Heute fällig",
+ * „Fällig am 11.12.2026" oder „Überfällig seit 8.12.2026". Erledigte Aufgaben
+ * und Aufgaben ohne Fälligkeit erhalten ehrlich null (die Zeile zeigt dann
+ * den Erledigt-Stempel bzw. gar kein Datum).
+ */
+export function dueLabelForTask(task: DashboardTask, today: string): string | null {
+  if (task.done || !task.due) return null;
+  if (task.due === today) return "Heute fällig";
+  if (task.due < today) return `Überfällig seit ${formatDueShort(task.due)}`;
+  return `Fällig am ${formatDueShort(task.due)}`;
+}

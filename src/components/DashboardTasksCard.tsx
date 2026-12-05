@@ -9,9 +9,12 @@ import {
   bestDoneWeekday,
   countTasksDue,
   countTasksDueTomorrow,
+  countTasksDoneWithoutDoneAt,
   countTasksWithoutDue,
   dueGroups,
+  dueLabelForTask,
   dueTodayTitles,
+  taskDueSpread,
   describeTasksSummary,
   doneDayChips,
   formatDueLong,
@@ -32,13 +35,6 @@ import {
 
 const INPUT_CLASS =
   "min-h-11 rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
-/** Alo 1.276: YYYY-MM-DD → ehrliches deutsches Kurzformat (12.12.2026). */
-function formatDue(due: string): string {
-  const [year, month, day] = due.split("-");
-  if (!year || !month || !day) return due;
-  return `${Number(day)}.${Number(month)}.${year}`;
-}
 
 /** Alo 1.279: ISO-Zeitstempel → ehrliche lokale Uhrzeit (14:35). */
 function formatDoneTime(doneAt: string): string {
@@ -101,6 +97,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
     if (groups.none > 0) parts.push(`${groups.none} ohne Datum`);
     return parts;
   }, [groups]);
+  // Alo 1.320: Echte Fälligkeits-Spannweite (null wenn < 2 verschiedene Daten).
+  const dueSpread = useMemo(() => taskDueSpread(tasks, today), [tasks, today]);
+  // Alo 1.321: Ehrliche Datenqualität — erledigt ohne echten Zeitstempel.
+  const doneWithoutStamp = useMemo(() => countTasksDoneWithoutDoneAt(tasks), [tasks]);
   // Alo 1.284: Echte Erledigt-Chips der letzten 7 Tage — nur aus echten
   // doneAt-Zeitstempeln; ohne `today` (erster Render) ehrlich leer.
   const doneChips = useMemo(() => doneDayChips(tasks, today), [tasks, today]);
@@ -229,6 +229,23 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         // Alo 1.319: Ehrliche Verteilung — nur wahre Anteile werden genannt.
         <p className="mt-1 text-[11px] text-muted-foreground">
           Verteilung: {groupParts.join(" · ")}
+        </p>
+      )}
+
+      {loaded && dueSpread !== null && (
+        // Alo 1.320: Ehrliche Spannweite nur mit zwei echten Daten.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Fälligkeiten zwischen {dueSpread.earliest.split("-").reverse().join(".")} und{" "}
+          {dueSpread.latest.split("-").reverse().join(".")}
+        </p>
+      )}
+
+      {loaded && doneWithoutStamp > 0 && (
+        // Alo 1.321: Ehrlicher Datenqualitäts-Hinweis — nichts erfunden.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {doneWithoutStamp}{" "}
+          {doneWithoutStamp === 1 ? "erledigte Aufgabe ohne" : "erledigte Aufgaben ohne"}{" "}
+          Zeitstempel
         </p>
       )}
 
@@ -490,11 +507,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                               : "mt-0.5 block text-[11px] text-muted-foreground"
                         }
                       >
-                        {task.due < today
-                          ? `Überfällig seit ${formatDue(task.due)}`
-                          : task.due === today
-                            ? "Heute fällig"
-                            : `Fällig am ${formatDue(task.due)}`}
+                        {/* Alo 1.322: Gemeinsames ehrliches Label aus der Lib. */}
+                        {dueLabelForTask(task, today)}
                       </span>
                     ) : null}
                     {!task.done && editingId === null ? (
