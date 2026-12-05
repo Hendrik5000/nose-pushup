@@ -11,6 +11,7 @@ import { MarketplaceCustomApps } from "@/components/marketplace/MarketplaceCusto
 import { MiraPersonalAppsPanel } from "@/components/mira/MiraPersonalAppsPanel";
 import { getAdminAreaAccess } from "@/lib/admin.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { getMiraPersonalAppSessionIdFromHash } from "@/lib/mira-personal-apps";
 import {
   disableMarketplacePlugin,
   EMPTY_MARKETPLACE_INSTALL_STATE,
@@ -152,6 +153,10 @@ function MarketplaceFooterInfo({ description }: { description: string }) {
 
 function MarketplaceContent({ userId }: { userId: string }) {
   const navigate = useNavigate();
+  const initialOpenMiraAppSessionId =
+    typeof window === "undefined"
+      ? null
+      : getMiraPersonalAppSessionIdFromHash(window.location.hash);
   const [activeCollection, setActiveCollection] = useState<MarketplaceCollectionId>("official");
   const [adminAccess, setAdminAccess] = useState<{ userId: string; isAdmin: boolean } | null>(null);
   const isMarketplaceAdmin = isMarketplaceAdminForUser(adminAccess, userId);
@@ -289,7 +294,7 @@ function MarketplaceContent({ userId }: { userId: string }) {
 
       {isMarketplaceAdmin && <MarketplaceCustomApps userId={userId} isAdmin={isMarketplaceAdmin} />}
 
-      <MiraPersonalAppsPanel userId={userId} />
+      <MiraPersonalAppsPanel userId={userId} initialOpenSessionId={initialOpenMiraAppSessionId} />
 
       {!ready && !storageError && (
         <p className="text-center text-xs text-muted-foreground" role="status">
@@ -299,12 +304,12 @@ function MarketplaceContent({ userId }: { userId: string }) {
 
       <footer className="space-y-4 border-t border-border/60 pt-6">
         <aside className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-          Persönliche Installationen, Aktivierungen und Versions-Pins werden nur in diesem Browser
-          auf diesem Gerät und getrennt nach deinem Alo-Konto gespeichert. Sie werden nicht
-          synchronisiert. Ein selbst erstelltes Manifest wird erst nach deiner ausdrücklichen
-          Bestätigung veröffentlicht.
+          Katalog-App-Installationen, Aktivierungen und Versions-Pins bleiben in diesem Browser.
+          Persönliche Mira-Apps liegen im Alo-Speicher unter deinem Konto; mit aktiviertem
+          Workspace-Sync können sie auf andere eigene Geräte übertragen werden. Das ist keine
+          Veröffentlichung im Marketplace.
         </aside>
-        <MarketplaceFooterInfo description="Installiere vorhandene Alo-Apps, Bereiche und Werkzeuge. Mit einem Admin-Konto kannst du zusätzlich mit Mira deklarative Apps entwerfen. Nur ausdrücklich bestätigte Manifeste werden veröffentlicht; ausführbare Plugins gibt es nicht." />
+        <MarketplaceFooterInfo description="Installiere vorhandene Alo-Apps, Bereiche und Werkzeuge. Mit Mira kannst du in normaler Sprache einen begrenzten persönlichen App-Entwurf erstellen; gemeinsame Veröffentlichung ist nur mit bestätigtem Admin-Zugriff möglich. Ausführbare Plugins gibt es nicht." />
       </footer>
     </HomeAppMenuLayout>
   );

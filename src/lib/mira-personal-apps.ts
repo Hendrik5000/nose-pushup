@@ -36,6 +36,13 @@ export function computePersonalActionGrants(manifestInput: unknown): readonly st
   return Object.freeze(getMarketplaceAuthoredActions(manifest).map((entry) => entry.id));
 }
 
+/** Reads only the requested app ID from a URL fragment, which is not sent to the hosting server. */
+export function getMiraPersonalAppSessionIdFromHash(hash: string): string | null {
+  const fragment = hash.startsWith("#") ? hash.slice(1) : hash;
+  const sessionId = new URLSearchParams(fragment).get("openMiraApp");
+  return sessionId && sessionId.trim() && sessionId.length <= 160 ? sessionId : null;
+}
+
 function readPersonalAppRecord(userId: string, sessionId: string) {
   if (!userId || !sessionId.trim()) return null;
   const recordId = miraPersonalAppRecordId(sessionId);

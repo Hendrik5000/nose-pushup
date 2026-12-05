@@ -80,7 +80,7 @@ import { MiraRunwareTools } from "@/components/alo/MiraRunwareTools";
 import { ContentActions } from "@/components/alo/ContentActions";
 import { AppSettingsGear } from "@/components/settings/AppSettingsGear";
 import { DesignView } from "@/components/DesignView";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   useCallback,
@@ -344,6 +344,7 @@ export function SuperAiPage({
   sketchLayout?: boolean;
   userId: string;
 }) {
+  const navigate = useNavigate();
   const send = useServerFn(superAiChat);
   const checkMarketplaceAdmin = useServerFn(getAdminAreaAccess);
   const listMarketplaceApps = useServerFn(listMarketplaceCurrentApps);
@@ -989,26 +990,26 @@ export function SuperAiPage({
       setMarketplaceProgress("App-Erstellung wird vorbereitet …");
       const authoringGeneration = ++generationRef.current;
       let hasMarketplaceAdminAccess = false;
-      try {
-        hasMarketplaceAdminAccess = isMarketplaceAdminAccessGranted(await checkMarketplaceAdmin());
-      } catch {
-        if (authoringGeneration === generationRef.current) {
-          setError("App-Zugriff konnte nicht bestätigt werden. Dein Text bleibt erhalten.");
-          setMarketplaceProgress(null);
-          sendingRef.current = false;
-          setLoading(false);
+      if (marketplaceIntent === "edit-published") {
+        try {
+          hasMarketplaceAdminAccess = isMarketplaceAdminAccessGranted(
+            await checkMarketplaceAdmin(),
+          );
+        } catch {
+          if (authoringGeneration === generationRef.current) {
+            setError("App-Zugriff konnte nicht bestätigt werden. Dein Text bleibt erhalten.");
+            setMarketplaceProgress(null);
+            sendingRef.current = false;
+            setLoading(false);
+          }
+          return null;
         }
-        return null;
       }
       if (authoringGeneration !== generationRef.current) return null;
 
       // Anyone may create or revise their own local draft. Published-app edits still
       // require the admin catalogue, and the publish action re-checks admin access below.
-      if (
-        hasMarketplaceAdminAccess ||
-        marketplaceIntent === "create" ||
-        marketplaceIntent === "edit-draft"
-      ) {
+      if (marketplaceIntent !== "edit-published" || hasMarketplaceAdminAccess) {
         const submissionSessionId = activeId;
         let submittedComposerRevision = composerRevisionAtStart;
         let submittedComposerText: string | null = null;
@@ -1615,9 +1616,13 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           ...current,
           {
             role: "assistant",
-            content: `„${draft.manifest.name}“ ist jetzt für dich installiert: nur auf diesem Gerät, nur für dich. Du findest sie im Marketplace unter „Meine Mira-App-Entwürfe“. Veröffentlicht ist nichts.`,
+            content: `„${draft.manifest.name}“ ist jetzt persönlich in Alo gespeichert. Wenn Workspace-Sync aktiv ist, kann sie auch auf deinen anderen Geräten verfügbar werden. Im Marketplace wurde nichts veröffentlicht. Ich öffne sie jetzt.`,
           },
         ]);
+        void navigate({
+          to: "/marketplace",
+          hash: `openMiraApp=${encodeURIComponent(submissionSessionId)}`,
+        });
       }
     } catch (cause) {
       if (activeIdRef.current === submissionSessionId) {

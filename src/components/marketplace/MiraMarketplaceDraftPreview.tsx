@@ -59,7 +59,7 @@ export function MiraMarketplaceDraftPreview({
 
   return (
     <section
-      aria-label={`Lokaler App-Entwurf: ${manifest.name}`}
+      aria-label={`Persönlicher App-Entwurf: ${manifest.name}`}
       className="w-full max-w-xl rounded-2xl border border-primary/25 bg-card/80 p-4 shadow-sm sm:p-5"
     >
       <header className="flex items-start gap-3">
@@ -68,7 +68,7 @@ export function MiraMarketplaceDraftPreview({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
-            Lokale Vorschau · noch nicht veröffentlicht
+            Persönliche Vorschau · nicht im Marketplace veröffentlicht
           </p>
           <label className="mt-2 block text-xs font-semibold" htmlFor="mira-draft-name">
             App-Name
@@ -139,7 +139,7 @@ export function MiraMarketplaceDraftPreview({
           disabled={publishing || installing}
           className="mt-3 min-h-11 rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Erst nur für mich installieren …
+          Persönlich installieren …
         </button>
       ) : (
         <section
@@ -148,8 +148,10 @@ export function MiraMarketplaceDraftPreview({
           className="mt-3 rounded-xl border border-border bg-muted/20 p-3"
         >
           <p className="text-sm leading-relaxed">
-            „{manifest.name}“ wird nur auf diesem Gerät für dich installiert. Veröffentlicht wird
-            nichts; Alo-Admins und andere Nutzer sehen die App nicht.
+            „{manifest.name}“ wird unter deinem Alo-Konto gespeichert, aber nicht im Marketplace
+            veröffentlicht. Wenn Workspace-Sync aktiv ist, kann der Entwurf samt Installation auf
+            deine anderen eigenen Geräte übertragen werden. Die oben aufgeführten, fest
+            registrierten Alo-Aktionen sind nach der Installation in dieser App freigegeben.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -158,7 +160,7 @@ export function MiraMarketplaceDraftPreview({
               disabled={installing}
               className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
-              {installing ? "Installiere …" : "Ja, für mich installieren"}
+              {installing ? "Installiere …" : "Ja, persönlich installieren"}
             </button>
             <button
               type="button"
@@ -172,8 +174,8 @@ export function MiraMarketplaceDraftPreview({
         </section>
       )}
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        Du kannst Mira im Chat einfach sagen, was sie an diesem Entwurf ändern soll. Die Vorschau
-        bleibt lokal, bis du die Veröffentlichung bestätigst.
+        Du kannst Mira im Chat einfach sagen, was sie an diesem Entwurf ändern soll. Eine gemeinsame
+        Veröffentlichung ist nur mit bestätigtem Admin-Zugriff möglich.
       </p>
       {!confirming ? (
         <button

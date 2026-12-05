@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
 import { dispatchMarketplaceHostAction } from "@/lib/marketplace-runtime";
@@ -12,8 +12,14 @@ import {
   type MiraPersonalAppSummary,
 } from "@/lib/mira-personal-apps";
 
-/** Personal, local-only installs of the user's own Mira drafts. Nothing is published here. */
-export function MiraPersonalAppsPanel({ userId }: { userId: string }) {
+/** Personal installs of the user's own Mira drafts; publication and workspace sync are separate. */
+export function MiraPersonalAppsPanel({
+  userId,
+  initialOpenSessionId = null,
+}: {
+  userId: string;
+  initialOpenSessionId?: string | null;
+}) {
   const navigate = useNavigate();
   const [apps, setApps] = useState<MiraPersonalAppSummary[]>([]);
   const [openSessionId, setOpenSessionId] = useState<string | null>(null);
@@ -21,13 +27,28 @@ export function MiraPersonalAppsPanel({ userId }: { userId: string }) {
   const [actionError, setActionError] = useState("");
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
+  const requestedAppRef = useRef<HTMLLIElement | null>(null);
+
   useEffect(() => {
-    setApps(listMiraPersonalApps(userId));
-    setOpenSessionId(null);
+    const nextApps = listMiraPersonalApps(userId);
+    setApps(nextApps);
+    setOpenSessionId(
+      initialOpenSessionId && nextApps.some((app) => app.sessionId === initialOpenSessionId)
+        ? initialOpenSessionId
+        : null,
+    );
     setPendingActionId(null);
     setActionError("");
     setConfirmingId(null);
-  }, [userId]);
+  }, [userId, initialOpenSessionId]);
+
+  useEffect(() => {
+    if (!initialOpenSessionId || openSessionId !== initialOpenSessionId) return;
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
+    requestedAppRef.current?.scrollIntoView({ behavior, block: "center" });
+  }, [initialOpenSessionId, openSessionId]);
 
   const openApp = openSessionId === null ? null : getMiraPersonalApp(userId, openSessionId);
 
@@ -65,24 +86,29 @@ export function MiraPersonalAppsPanel({ userId }: { userId: string }) {
 
   return (
     <section
-      className="mt-6 rounded-2xl border border-border bg-card/80 p-4"
-      aria-label="Meine Mira-App-Entwürfe"
+      className="mt-6 rounded-2xl border border-primary/15 bg-card/80 p-4 shadow-sm backdrop-blur-sm sm:p-5"
+      aria-label="Meine Mira-Apps"
     >
-      <h2 className="text-sm font-semibold">Meine Mira-App-Entwürfe</h2>
-      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-        Persönliche Installationen deiner eigenen Mira-Entwürfe: nur für dich, nur auf diesem Gerät.
-        Veröffentlicht ist hier nichts.
+      <h2 className="text-base font-semibold">Meine Mira-Apps</h2>
+      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+        Deine persönlichen Apps werden unter deinem Alo-Konto gespeichert. Ist Workspace-Sync
+        aktiviert, können sie auf deine anderen eigenen Geräte übertragen werden. Hier wird nichts
+        im öffentlichen Marketplace veröffentlicht.
       </p>
       {apps.length === 0 ? (
         <p className="mt-3 text-xs text-muted-foreground">
-          Noch keine installierten Entwürfe. Erstelle in Mira einen App-Entwurf und wähle „Erst nur
-          für mich installieren“.
+          Noch keine installierten Apps. Sag Mira im normalen Chat, was sie bauen soll, prüfe die
+          Vorschau und wähle „Persönlich installieren“.
         </p>
       ) : (
         <ul className="mt-3 space-y-2">
           {apps.map((app) => (
-            <li key={app.sessionId} className="rounded-xl border border-border/60 p-3">
-              <div className="flex items-center gap-3">
+            <li
+              key={app.sessionId}
+              ref={app.sessionId === initialOpenSessionId ? requestedAppRef : undefined}
+              className="rounded-xl border border-border/60 bg-background/40 p-3 transition-colors hover:border-primary/25 sm:p-4"
+            >
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <MarketplaceIcon icon={app.icon} className="h-5 w-5" />
                 </span>
@@ -104,7 +130,7 @@ export function MiraPersonalAppsPanel({ userId }: { userId: string }) {
                   onClick={() =>
                     setOpenSessionId(openSessionId === app.sessionId ? null : app.sessionId)
                   }
-                  className="shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-primary"
+                  className="min-h-11 min-w-20 shrink-0 rounded-xl border border-primary/25 bg-primary/5 px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {openSessionId === app.sessionId ? "Schließen" : "Öffnen"}
                 </button>
@@ -113,14 +139,14 @@ export function MiraPersonalAppsPanel({ userId }: { userId: string }) {
                     <button
                       type="button"
                       onClick={() => remove(app.sessionId)}
-                      className="rounded-lg border border-destructive/40 px-2 py-1 text-[10px] font-semibold text-destructive"
+                      className="min-h-11 rounded-xl border border-destructive/40 px-3 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive"
                     >
                       Endgültig löschen
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmingId(null)}
-                      className="rounded-lg border border-border px-2 py-1 text-[10px] font-semibold"
+                      className="min-h-11 rounded-xl border border-border px-3 text-xs font-semibold transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       Behalten
                     </button>
@@ -129,8 +155,8 @@ export function MiraPersonalAppsPanel({ userId }: { userId: string }) {
                   <button
                     type="button"
                     onClick={() => setConfirmingId(app.sessionId)}
-                    aria-label={`${app.name} von diesem Gerät entfernen`}
-                    className="shrink-0 rounded-lg px-2 py-1 text-[10px] font-semibold text-muted-foreground underline underline-offset-4"
+                    aria-label={`${app.name} von deinem Alo-Konto entfernen`}
+                    className="min-h-11 shrink-0 rounded-xl px-3 text-xs font-semibold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     Entfernen
                   </button>
