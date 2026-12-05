@@ -62,7 +62,7 @@ test("app-creation replies explain the actual v1-v4 capabilities without promisi
     ],
   });
   const personalReply = buildMiraMarketplaceAppCreationReply(personalLog, true);
-  assert.match(personalReply, /persönliches eingabeprotokoll/);
+  assert.match(personalReply, /persönliches Eingabeprotokoll/);
   assert.match(personalReply, /Bis zu 30 feste Einträge werden nur auf diesem Gerät gespeichert/);
   assert.match(
     personalReply,
