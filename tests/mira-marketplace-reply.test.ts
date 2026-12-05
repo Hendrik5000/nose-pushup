@@ -111,6 +111,26 @@ test("clear app-like product wishes enter authoring even when they omit the word
   }
 });
 
+test("ordinary list requests stay out of authoring without blocking explicit app or quiz requests", () => {
+  for (const request of [
+    "Erstelle eine Liste mit Spielen zum Thema Planeten",
+    "Mach mir eine Liste mit Trainingstagebuch-Ideen",
+    "Kannst du mir eine Liste mit Quiz-Ideen erstellen?",
+    "Ich möchte eine Liste mit Habit-Tracker-Beispielen",
+    "Erstelle eine Liste mit Apps für den Garten",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), null, request);
+  }
+
+  for (const request of [
+    "Erstelle mir ein Quiz zum Thema Planeten",
+    "Baue eine App mit einer Liste meiner Spiele",
+    "Mach mir einen Tracker, der meine Spiele als Liste verwaltet",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), "create", request);
+  }
+});
+
 test("information, negations, existing apps and requested source stay out of authoring", () => {
   for (const request of [
     "Kennst du eine App wie FotMob?",
