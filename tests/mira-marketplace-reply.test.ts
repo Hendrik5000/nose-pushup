@@ -96,12 +96,36 @@ test("natural football app wishes enter existing authoring rather than ordinary 
     assert.equal(classifyMarketplaceChatIntent(request), "create", request);
 });
 
+test("clear app-like product wishes enter authoring even when they omit the word app", () => {
+  for (const request of [
+    "Baue mir einen Trainings-Tracker",
+    "Erstelle ein Trainingstagebuch",
+    "Ich möchte ein Trainingsjournal",
+    "Mach mir einen Trainingsplaner",
+    "Baue mir einen Habit-Tracker",
+    "Erstelle ein Lesetagebuch",
+    "Ich möchte einen Budget-Planer",
+    "Mach mir ein Reisejournal",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), "create", request);
+  }
+});
+
 test("information, negations, existing apps and requested source stay out of authoring", () => {
   for (const request of [
     "Kennst du eine App wie FotMob?",
     "Welche App ist wie FotMob?",
     "Die App wie FotMob gefällt mir",
     "Ich möchte keine Fußballapp",
+    "Ich möchte keinen Trainings-Tracker",
+    "Ich möchte keinen Habit-Tracker",
+    "Kennst du ein Trainingstagebuch?",
+    "Kennst du ein Lesetagebuch?",
+    "Wie funktioniert ein Trainingsjournal?",
+    "Wie funktioniert ein Budget-Planer?",
+    "Ich möchte wissen, wie ich einen Habit-Tracker erstelle",
+    "Kannst du mir erklären, wie ein Budget-Planer funktioniert?",
+    "Erstelle eine Trainingsliste",
     "Ich möchte WhatsApp öffnen",
     "Erkläre mir eine Fußball-App",
     "Zeige mir das JSON-Manifest der App",
@@ -109,6 +133,10 @@ test("information, negations, existing apps and requested source stay out of aut
   ])
     assert.equal(classifyMarketplaceChatIntent(request), null, request);
   assert.equal(classifyMarketplaceChatIntent("Mach den Button kürzer", true), "edit-draft");
+  assert.equal(
+    classifyMarketplaceChatIntent("Bitte den Trainings-Tracker kürzer machen", true),
+    "edit-draft",
+  );
   assert.equal(classifyMarketplaceChatIntent("Ändere meine App Trainingsstart"), "edit-published");
 });
 
