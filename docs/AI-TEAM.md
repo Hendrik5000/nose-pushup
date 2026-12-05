@@ -940,3 +940,8 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Stundenplan-Widget: "· vollster Tag: Mittwoch" neben der Wochenlast — nur sichtbar, wenn Termine vorhanden sind.
 - Reparatur des 1.289-Zwischencommits: dort war ein noch nicht verdrahteter sr-only-Verweis im Widget zurückgeblieben (TS-Fehler im Commit, Build/tests liefen trotzdem grün); dieser Commit stellt den sauberen Vollstand wieder her.
 - Tests: 4 neue Tests in `tests/timetable-busiest-day.test.ts`.
+
+### Alo 1.292 — "Heute noch X Termine" im Stundenplan
+- Neue pure Funktion `countUpcomingToday(entries, now)` in `src/lib/timetable.ts`: heutige Termine, die noch nicht gestartet sind (echte Gerätezeit); ohne Rest ehrlich 0.
+- Stundenplan-Widget: "· heute noch X Termine" (primary) in der Kopfzeile — nur wenn wirklich Termine offen sind.
+- Tests: 3 neue Tests in `tests/timetable-upcoming-today.test.ts`.
