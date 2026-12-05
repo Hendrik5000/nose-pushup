@@ -131,6 +131,28 @@ test("ordinary list requests stay out of authoring without blocking explicit app
   }
 });
 
+test("interactive shopping-list wishes enter authoring but ordinary lists do not", () => {
+  for (const request of [
+    "Ich möchte eine Einkaufsliste, die ich abhaken kann",
+    "Erstelle eine Einkaufsliste zum Abhaken",
+    "Mach mir einen Einkaufszettel zum Abhaken",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), "create", request);
+  }
+
+  for (const request of [
+    "Erstelle eine Einkaufsliste",
+    "Ich möchte eine Einkaufsliste",
+    "Erstelle eine Liste mit Einkaufsartikeln",
+    "Erstelle eine Liste zum Abhaken",
+    "Ich möchte keine Einkaufsliste zum Abhaken",
+    "Erstelle keine Einkaufsliste zum Abhaken",
+    "Wie erstelle ich eine Einkaufsliste zum Abhaken?",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), null, request);
+  }
+});
+
 test("information, negations, existing apps and requested source stay out of authoring", () => {
   for (const request of [
     "Kennst du eine App wie FotMob?",

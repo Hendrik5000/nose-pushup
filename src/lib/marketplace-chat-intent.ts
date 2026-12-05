@@ -35,6 +35,10 @@ const APP_OVERVIEW_REQUEST =
   /\bapps?\s*[- ]\s*(?:übersicht|uebersicht|liste|tipps|vergleich|ratgeber|erklärung|erklaerung)\b|\b(?:übersicht|uebersicht|liste|tipps|vergleich|ratgeber|erklärung|erklaerung)\s+(?:zu|über|ueber|von)\s+apps?\b/i;
 const PLAIN_LIST_RESULT_REQUEST =
   /^(?:mira[,:]\s*)?(?:bitte\s+)?(?:(?:erstell(?:e|en)?|mach(?:e|en)?|bau(?:e|en)?|schreib(?:e|en)?|gib|zeig(?:e|en)?)\s+(?:(?:mir|für mich)\s+)?|(?:kannst|könntest)\s+du\s+(?:(?:mir|für mich)\s+)?|ich\s+(?:möchte|moechte|will|brauche|hätte\s+gern(?:e)?|haette\s+gern(?:e)?)\s+)(?:(?:ein(?:e[nmr]?)?|die|der|den|das|keine[nr]?)\s+)?(?:[\p{L}\p{N}-]+\s+){0,2}(?:liste|sammlung)\b/iu;
+const INTERACTIVE_SHOPPING_LIST_REQUEST =
+  /\beinkaufs(?:liste|zettel)\b[\s\S]{0,80}\b(?:zum\s+abhaken|die\s+(?:(?:ich|man)\s+)?abhaken\s+kann|die\s+sich\s+abhaken\s+(?:lässt|laesst))\b/iu;
+const NEGATED_SHOPPING_LIST_REQUEST =
+  /\b(?:kein(?:e[nr]?)?|ohne)\s+(?:(?:eine[nmr]?|den|der|das|meine[nr]?|eigene[nr]?|neue[nr]?)\s+)?einkaufs(?:liste|zettel)\b/iu;
 
 function isPlainListResultRequest(message: string): boolean {
   const match = PLAIN_LIST_RESULT_REQUEST.exec(message);
@@ -51,17 +55,24 @@ export function classifyMarketplaceChatIntent(
   const message = text.normalize("NFKC").trim();
   if (!message) return null;
   const hasAppWord = APP_WORD.test(message) || COMPOUND_APP_REQUEST.test(message);
+  const wantsInteractiveShoppingList =
+    INTERACTIVE_SHOPPING_LIST_REQUEST.test(message) &&
+    (CREATE_REQUEST.test(message) || WANTS_APP.test(message)) &&
+    !NEGATED_SHOPPING_LIST_REQUEST.test(message);
   if (
-    isPlainListResultRequest(message) ||
+    (isPlainListResultRequest(message) && !wantsInteractiveShoppingList) ||
     INFORMATION_QUESTION.test(message) ||
     INDIRECT_INFORMATION_REQUEST.test(message) ||
     NEGATED_APP_REQUEST.test(message) ||
+    NEGATED_SHOPPING_LIST_REQUEST.test(message) ||
     NEGATED_APP_LIKE_REQUEST.test(message) ||
     APP_OVERVIEW_REQUEST.test(message) ||
     isExplicitMiraCodeRequest(message)
   ) {
     return null;
   }
+
+  if (wantsInteractiveShoppingList) return "create";
 
   if (hasAppWord && EXPLICITLY_NEW.test(message) && CREATE_REQUEST.test(message)) {
     return "create";
