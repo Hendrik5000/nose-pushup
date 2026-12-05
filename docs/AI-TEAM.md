@@ -913,3 +913,8 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Bestehende Test-Pins in `tests/dashboard-week.test.ts` exakt auf die neuen Labels angepasst ("Heute · 9.12.", "Morgen · 10.12.").
 - Tests: 2 neue Tests in `tests/timetable-date-labels.test.ts` (echte Datums-Labels inkl. Monatswechsel 31.12. → 1.1.).
 - Ehrlichkeit: Das Datum wird aus dem echten Vorkommens-Datum abgeleitet — nichts geraten; am Monats-/Jahreswechsel korrekt.
+
+### Alo 1.286 — Wochenblick-Screenreader-Zusammenfassung (sr-only)
+- Neue pure Funktion `describeWeekOutlook(...)` in `src/lib/timetable.ts`: ehrliche Zusammenfassung aus echten Zählungen — "X kommende Termine, Y Aufgaben offen, Z überfällig, W heute erledigt"; leere Teile werden weggelassen, alles leer → ehrliche Ruhemeldung.
+- Wochenblick-Widget: Zusammenfassung als sr-only Paragraph (nur nach Laden) — Screenreader bekommen den echten Stand auf einen Blick, die Optik ändert sich nicht.
+- Tests: 4 neue Tests in `tests/dashboard-week-outlook.test.ts` (nur wahre Teile, ehrlicher Leerzustand, Singular/Plural, Widget-Verdrahtung).

@@ -263,6 +263,35 @@ export type UpcomingTimetableSlot = Readonly<{
 }>;
 
 /**
+ * Alo 1.286 — Ehrliche Wochenblick-Zusammenfassung für Screenreader: nur
+ * wahre Teile werden genannt, leere Teile ehrlich weggelassen. Ohne jeden
+ * offenen Punkt folgt ein ehrlicher Ruhemeldung-Satz.
+ */
+export function describeWeekOutlook(input: {
+  upcomingCount: number;
+  openTasks: number;
+  overdueTasks: number;
+  doneToday: number;
+}): string {
+  const parts: string[] = [];
+  if (input.upcomingCount > 0) {
+    parts.push(
+      `${input.upcomingCount} ${input.upcomingCount === 1 ? "kommender Termin" : "kommende Termine"}`,
+    );
+  }
+  if (input.openTasks > 0) {
+    parts.push(`${input.openTasks} ${input.openTasks === 1 ? "Aufgabe offen" : "Aufgaben offen"}`);
+  }
+  if (input.overdueTasks > 0) {
+    parts.push(`${input.overdueTasks} überfällig`);
+  }
+  if (input.doneToday > 0) {
+    parts.push(`${input.doneToday} heute erledigt`);
+  }
+  return parts.length > 0 ? parts.join(", ") : "Keine offenen Termine oder Aufgaben.";
+}
+
+/**
  * Alo 1.274 — Echte Termine der kommenden Tage ab "now" (lokale Gerätezeit).
  * Läuft gerade eine Stunde, wird sie mit Status "running" geführt; bereits
  * beendete heutige Stunden werden übersprungen. Nichts wird erfunden oder

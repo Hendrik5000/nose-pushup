@@ -8,6 +8,7 @@ import {
   currentTimetableSlot,
   describeTimetableEntry,
   formatDuration,
+  describeWeekOutlook,
   loadTimetable,
   minutesRemaining,
   minutesUntil,
@@ -66,6 +67,18 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
     return countTasksDoneSince(tasks, since);
   }, [tasks, now]);
 
+  // Alo 1.286: Ehrliche Screenreader-Zusammenfassung — nur wahre Anteile.
+  const outlook = useMemo(
+    () =>
+      describeWeekOutlook({
+        upcomingCount: slots.length,
+        openTasks: counts.open,
+        overdueTasks: due.overdue,
+        doneToday,
+      }),
+    [slots.length, counts.open, due.overdue, doneToday],
+  );
+
   const visible = slots.slice(0, MAX_VISIBLE);
   const hidden = slots.length - visible.length;
   const groups = useMemo(() => {
@@ -94,6 +107,10 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
             : `${counts.open} ${counts.open === 1 ? "Aufgabe" : "Aufgaben"} offen`}
         </span>
       </div>
+      {loaded && (
+        // Alo 1.286: sr-only Zusammenfassung — nur wahre Teile, ehrlich.
+        <p className="sr-only">{outlook}</p>
+      )}
       {loaded && slots.length > 0 && (
         // Alo 1.281: Ehrlicher Kopfzähler — wie viele Termine in der Vorschau stehen.
         <p className="mt-0.5 text-[11px] text-muted-foreground">
