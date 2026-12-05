@@ -21,8 +21,11 @@ export function buildMiraMarketplaceAppCreationReply(
     manifest.schemaVersion <= MARKETPLACE_MANIFEST_SCHEMA_VERSION
       ? "Du kannst sie persönlich installieren. Eine gemeinsame Veröffentlichung ist nur mit bestätigtem Admin-Zugriff und deiner ausdrücklichen Bestätigung möglich."
       : "Du kannst sie persönlich installieren. Eine gemeinsame Veröffentlichung wird für diesen App-Typ derzeit nicht unterstützt.";
+  const sentenceLabel = functionality.label.startsWith("Alo-")
+    ? functionality.label
+    : functionality.label.replace(/^\p{Lu}/u, (letter) => letter.toLocaleLowerCase("de-DE"));
   const lines = [
-    `„${manifest.name}“ ist als ${functionality.label.toLocaleLowerCase("de-DE")} fertig.`,
+    `„${manifest.name}“ ist als ${sentenceLabel} fertig.`,
     functionality.detail,
     "Probiere die Vorschau direkt aus und sag Mira im Chat, was sie am Entwurf ändern soll.",
     sharingNote,
