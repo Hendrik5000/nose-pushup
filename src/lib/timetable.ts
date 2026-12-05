@@ -174,6 +174,25 @@ export function countEntriesPerDay(entries: TimetableEntry[]): readonly number[]
 }
 
 /**
+ * Alo 1.283 — Echte Minuten bis zu einem zukünftigen Zeitpunkt (aufrundend,
+ * damit "in 0 min" nie behauptet wird, solange er in der Zukunft liegt);
+ * null, wenn der Zeitpunkt bereits erreicht/vergangen ist.
+ */
+export function minutesUntil(date: Date, now: Date): number | null {
+  const diff = date.getTime() - now.getTime();
+  if (diff <= 0) return null;
+  return Math.ceil(diff / 60_000);
+}
+
+/** Alo 1.283 — Ehrliche Dauer in Minuten: "45 min", "2 h 5 min", "3 h". */
+export function formatDuration(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+/**
  * Alo 1.275 — Ehrliche Konflikterkennung: überlappende Termine am selben Tag.
  * Jede Überlappung wird einmal gemeldet (a vor b), nichts geschönt oder
  * still geschluckt.

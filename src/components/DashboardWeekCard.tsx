@@ -7,8 +7,10 @@ import { CalendarRange, ListTodo } from "lucide-react";
 import {
   currentTimetableSlot,
   describeTimetableEntry,
+  formatDuration,
   loadTimetable,
   minutesRemaining,
+  minutesUntil,
   upcomingTimetableSlots,
   type TimetableEntry,
 } from "@/lib/timetable";
@@ -134,6 +136,15 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                 Als Nächstes
               </span>
               <span className="font-semibold">{nextUp.entry.title}</span>
+              {(() => {
+                // Alo 1.283: Echte Zeit bis zum n\u00e4chsten Termin (aufrundend).
+                const until = minutesUntil(nextUp.date, now);
+                return until === null ? null : (
+                  <span className="ml-2 text-[11px] font-semibold tabular-nums text-muted-foreground">
+                    in {formatDuration(until)}
+                  </span>
+                );
+              })()}
               <span className="block text-xs tabular-nums text-muted-foreground">
                 {nextUp.label} · {nextUp.entry.start}
                 {nextUp.entry.room ? ` · ${nextUp.entry.room}` : ""}

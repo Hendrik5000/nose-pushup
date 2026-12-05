@@ -894,3 +894,10 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Wochenblick-Widget:** Ehrlicher Kopfzähler "X kommende Termine" direkt unter der Überschrift (nur wenn die Vorschau nicht leer ist).
 - **Tests:** neu `tests/timetable-week-overview.test.ts` (2: reine Zähllogik inkl. leerer Liste, Verdrahtungs-Pins beider Widgets). 1441/1441 Tests pass.
 - **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+### Alo 1.283 — Als-Nächstes-Hero mit ehrlicher Restzeit (in X min/h)
+- Neue pure Helfer in `src/lib/timetable.ts`: `minutesUntil(date, now)` (echte Minuten bis zu einem zukünftigen Zeitpunkt, AUFRUNDEND, damit "in 0 min" nie behauptet wird; `null`, wenn erreicht/vergangen) und `formatDuration(minutes)` ("45 min", "2 h 5 min", "3 h").
+- Wochenblick-Widget: Der "Als Nächstes"-Hero (wenn gerade keine Stunde läuft) zeigt jetzt neben Label/Startzeit die echte Restzeit "in X min" bzw. "in X h Y min" — berechnet aus dem echten Datum des nächsten Vorkommens (`nextUp.date`) und der lokalen Gerätezeit.
+- Ehrlichkeit: keine geschätzten Zeiten; `null`-Fall wird sauber ausgeblendet statt eine falsche Zeit zu zeigen.
+- Tests: 4 neue Tests in `tests/timetable-until.test.ts` (Aufrundung, Grenzfall exakt -> null, Vergangenheit -> null, Dauer-Format, Verdrahtungs-Pins im Wochenblick).
+- Dokumentation des Bewusst-Nicht-Umgesetzten: Cloud-Synchronisation des Stundenplans weiterhin nicht umgesetzt (lokal, user-scoped).
