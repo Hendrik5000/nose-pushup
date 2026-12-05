@@ -907,3 +907,9 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Aufgaben-Widget: Chip-Reihe „Erledigt in den letzten 7 Tagen“ (role=group, title je Chip mit echter Anzahl bzw. ehrlichem Leerzustand), Heute-Chip hervorgehoben — nur sichtbar, wenn in den letzten 7 Tagen tatsächlich etwas erledigt wurde.
 - Tests: 4 neue Tests in `tests/dashboard-tasks-done-chips.test.ts` (7 echte Tage, nur echte Zeitstempel, ungültiges today, Widget-Verdrahtung).
 - Bewusst nicht umgesetzt: Cloud-Sync der Aufgaben (weiterhin lokal, user-scoped).
+
+### Alo 1.285 — Wochenblick-Gruppenlabels mit echtem Datum
+- `upcomingTimetableSlots` in `src/lib/timetable.ts`: Auch "Heute" und "Morgen" tragen jetzt ihr echtes Datum ("Heute · 9.12." / "Morgen · 10.12.") — konsistent mit den Wochentagslabels seit Alo 1.277.
+- Bestehende Test-Pins in `tests/dashboard-week.test.ts` exakt auf die neuen Labels angepasst ("Heute · 9.12.", "Morgen · 10.12.").
+- Tests: 2 neue Tests in `tests/timetable-date-labels.test.ts` (echte Datums-Labels inkl. Monatswechsel 31.12. → 1.1.).
+- Ehrlichkeit: Das Datum wird aus dem echten Vorkommens-Datum abgeleitet — nichts geraten; am Monats-/Jahreswechsel korrekt.

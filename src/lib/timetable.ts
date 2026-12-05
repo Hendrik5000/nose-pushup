@@ -289,13 +289,13 @@ export function upcomingTimetableSlots(
     slots.push({
       entry,
       date,
-      // Alo 1.277: Wochentagslabels bekommen ihr echtes Datum, damit
-      // "Montag" auch wirklich zuzuordnen ist.
+      // Alo 1.277 + 1.285: Alle Labels bekommen ihr echtes Datum, damit
+      // "Heute", "Morgen" und Wochentage ehrlich zuzuordnen sind.
       label:
         shift === 0
-          ? "Heute"
+          ? `Heute · ${date.getDate()}.${date.getMonth() + 1}.`
           : shift === 1
-            ? "Morgen"
+            ? `Morgen · ${date.getDate()}.${date.getMonth() + 1}.`
             : `${TIMETABLE_DAYS[entry.day]} · ${date.getDate()}.${date.getMonth() + 1}.`,
       status: shift === 0 && minutes >= startMinutes ? "running" : "upcoming",
     });

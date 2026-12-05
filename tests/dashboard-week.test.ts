@@ -38,7 +38,7 @@ test("Alo 1.274: upcomingTimetableSlots — läuft-Status, Vorbei übersprungen,
   const running = slots.find((slot) => slot.entry.id === "tt-running");
   assert.ok(running);
   assert.equal(running!.status, "running");
-  assert.equal(running!.label, "Heute");
+  assert.equal(running!.label, "Heute · 9.12.");
 
   // Reihenfolge: heute laufend, heute später, morgen, dann über den Wochenrand.
   assert.deepEqual(
@@ -46,7 +46,7 @@ test("Alo 1.274: upcomingTimetableSlots — läuft-Status, Vorbei übersprungen,
     ["tt-running", "tt-later", "tt-tomorrow", "tt-nextweek"],
   );
   assert.equal(slots[1]!.status, "upcoming");
-  assert.equal(slots[2]!.label, "Morgen");
+  assert.equal(slots[2]!.label, "Morgen · 10.12.");
   assert.equal(
     slots[3]!.label,
     "Montag · 14.12.",
