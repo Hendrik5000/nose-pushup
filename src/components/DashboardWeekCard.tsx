@@ -13,6 +13,7 @@ import {
   loadTimetable,
   minutesRemaining,
   minutesUntil,
+  todayTimetableWindow,
   upcomingTimetableSlots,
   type TimetableEntry,
 } from "@/lib/timetable";
@@ -71,6 +72,8 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
   const dueWeek = useMemo(() => countTasksDueUntil(tasks, today), [tasks, today]);
   // Alo 1.311: Ehrlicher vollster kommender Tag aus den echten Vorschau-Slots.
   const busiestUpcoming = useMemo(() => busiestUpcomingDay(slots), [slots]);
+  // Alo 1.316: Echtes heutiges Zeitfenster aus den eingetragenen Zeiten.
+  const todayWindow = useMemo(() => todayTimetableWindow(entries, now), [entries, now]);
   // Alo 1.279: Echte 7-Tage-Rückblick-Zählung aus den echten Zeitstempeln.
   const doneWeek = useMemo(() => {
     const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -85,8 +88,9 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
         openTasks: counts.open,
         overdueTasks: due.overdue,
         doneToday,
+        dueWithinWeek: dueWeek,
       }),
-    [slots.length, counts.open, due.overdue, doneToday],
+    [slots.length, counts.open, due.overdue, doneToday, dueWeek],
   );
 
   const visible = showAll ? slots : slots.slice(0, MAX_VISIBLE);
@@ -118,7 +122,8 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
         </span>
       </div>
       {loaded && (
-        // Alo 1.286: sr-only Zusammenfassung — nur wahre Teile, ehrlich.
+        // Alo 1.286 + 1.315: sr-only Zusammenfassung — nur wahre Teile,
+        // jetzt inklusive ehrlicher 7-Tage-Fälligkeiten.
         <p className="sr-only">{outlook}</p>
       )}
       {loaded && slots.length > 0 && (
@@ -245,6 +250,13 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                 </button>
               ) : null}
             </div>
+          )}
+
+          {todayWindow !== null && (
+            // Alo 1.316: Echtes heutiges Zeitfenster — nur bei heutigen Terminen.
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Heute: {todayWindow.start}–{todayWindow.end} Uhr
+            </p>
           )}
 
           {busiestUpcoming !== null && (

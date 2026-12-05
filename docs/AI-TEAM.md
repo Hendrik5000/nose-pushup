@@ -1009,3 +1009,15 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **1.312** Wochenblick-Aufgaben-Kasten: ehrlicher Fortschrittsbalken mit echten aria-Werten (role=progressbar).
 - **1.313** Aufgaben-Widget: ehrlicher Alles-erledigt-Zustand (role=status, "Alles abgehakt! Alle X Aufgaben erledigt.") nur wenn wirklich alles abgehakt ist.
 - Tests: 5 neue Tests in `tests/dashboard-week-busiest-progress.test.ts`.
+
+### Alo 1.314–1.316 — Tagesanzahl, heutiges Fenster, Outlook-Erweiterung
+- **1.314** `countTimetableDays(entries)`: echte Anzahl unterschiedlicher Tage mit Terminen; Stundenplan-Kopf "· X Tage".
+- **1.315** `describeWeekOutlook` erweitert (optionales, echtes `dueWithinWeek`): sr-only Zusammenfassung nennt jetzt auch "X fällig in 7 Tagen" — nur wenn wirklich welche im Fenster liegen.
+- **1.316** `todayTimetableWindow(entries, now)`: echtes heutiges Zeitfenster aus den eingetragenen Zeiten; Wochenblick-Zeile "Heute: 14:00–17:00 Uhr" (nur bei heutigen Terminen).
+- Tests: 6 neue Tests in `tests/dashboard-days-window-outlook.test.ts`.
+
+---
+
+## Bilanz der 20 Pakete (Alo 1.297–1.316)
+- 1.297 Nächste Fälligkeit · 1.298 Ohne-Fälligkeit-Zähler · 1.299 Aufgaben-sr-only · 1.300 Ehrliche Reihenfolge · 1.301 Überfällig-Vorschau · 1.302 Best-Serie · 1.303 Minuten je Tag · 1.304 Spannweite · 1.305 Längster Block · 1.306 Vormittag/Nachmittag · 1.307 Räume · 1.308 Freie Tage · 1.309 "in X min" am Als-Nächstes · 1.310 Fällig in 7 Tagen · 1.311 Vollster kommender Tag · 1.312 Wochenblick-Progressbar · 1.313 Alles-erledigt-Zustand · 1.314 Tagesanzahl · 1.315 Outlook-Erweiterung · 1.316 Heutiges Zeitfenster.
+- Endstand: 1524/1524 Tests. Alle Zählungen ausschließlich aus echten Daten; Cloud-Sync weiterhin bewusst nicht umgesetzt.

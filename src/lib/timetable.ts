@@ -272,6 +272,8 @@ export function describeWeekOutlook(input: {
   openTasks: number;
   overdueTasks: number;
   doneToday: number;
+  /** Alo 1.315: optionale echte Fälligkeiten im 7-Tage-Fenster. */
+  dueWithinWeek?: number;
 }): string {
   const parts: string[] = [];
   if (input.upcomingCount > 0) {
@@ -284,6 +286,10 @@ export function describeWeekOutlook(input: {
   }
   if (input.overdueTasks > 0) {
     parts.push(`${input.overdueTasks} überfällig`);
+  }
+  if (typeof input.dueWithinWeek === "number" && input.dueWithinWeek > 0) {
+    // Alo 1.315: Nur wenn wirklich Fälligkeiten im Wochenfenster liegen.
+    parts.push(`${input.dueWithinWeek} fällig in 7 Tagen`);
   }
   if (input.doneToday > 0) {
     parts.push(`${input.doneToday} heute erledigt`);
@@ -515,4 +521,24 @@ export function busiestUpcomingDay(
     }
   }
   return best;
+}
+
+/**
+ * Alo 1.314 — Echte Tagesanzahl: wie viele verschiedene Wochentage haben
+ * mindestens einen Eintrag? Reine Zählung; ohne Einträge ehrlich 0.
+ */
+export function countTimetableDays(entries: TimetableEntry[]): number {
+  return countEntriesPerDay(entries).filter((count) => count > 0).length;
+}
+
+/**
+ * Alo 1.316 — Ehrliches heutiges Zeitfenster: frühester Start und spätestes
+ * Ende der HEUTIGEN Termine (lokale Gerätezeit). Ohne heutige Termine null.
+ */
+export function todayTimetableWindow(
+  entries: TimetableEntry[],
+  now: Date,
+): { start: string; end: string } | null {
+  const day = (now.getDay() + 6) % 7;
+  return timetableDaySpan(entries.filter((entry) => entry.day === day));
 }

@@ -8,6 +8,7 @@ import {
   addTimetableEntry,
   busiestWeekday,
   countEntriesPerDay,
+  countTimetableDays,
   countUpcomingToday,
   currentTimetableSlot,
   describeTimetableEntry,
@@ -94,6 +95,8 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   const perDayMinutes = useMemo(() => minutesPerDay(entries), [entries]);
   const daySpan = useMemo(() => timetableDaySpan(entries), [entries]);
   const longest = useMemo(() => longestTimetableEntry(entries), [entries]);
+  // Alo 1.314: Echte Anzahl unterschiedlicher Tage mit Terminen.
+  const entryDays = useMemo(() => countTimetableDays(entries), [entries]);
   // Alo 1.306–1.308: Tageszeit-Verteilung, echte Räume, terminfreie Tage.
   const timeOfDay = useMemo(() => timetableMorningAfternoon(entries), [entries]);
   const rooms = useMemo(() => timetableRooms(entries), [entries]);
@@ -140,6 +143,12 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
         </h2>
         <span className="text-xs tabular-nums text-muted-foreground">
           {entries.length} {entries.length === 1 ? "Eintrag" : "Einträge"}
+          {loaded && entryDays > 0 ? (
+            // Alo 1.314: Echte Anzahl unterschiedlicher Tage mit Terminen.
+            <span className="ml-1">
+              · {entryDays} {entryDays === 1 ? "Tag" : "Tage"}
+            </span>
+          ) : null}
           {conflictIds.size > 0 ? (
             <span className="ml-1 font-semibold text-destructive">
               · {conflictIds.size} {conflictIds.size === 1 ? "Überschneidung" : "Überschneidungen"}
