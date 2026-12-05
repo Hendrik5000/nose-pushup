@@ -542,3 +542,27 @@ export function todayTimetableWindow(
   const day = (now.getDay() + 6) % 7;
   return timetableDaySpan(entries.filter((entry) => entry.day === day));
 }
+
+/**
+ * Alo 1.327 — Echte Frühaufsteher-Zählung: wie viele Einträge starten VOR der
+ * Schwelle (Standard 09:00)? Reiner Zeit-Vergleich (HH:MM), nichts geschätzt.
+ */
+export function countEarlyStarts(entries: TimetableEntry[], threshold = "09:00"): number {
+  return entries.filter((entry) => entry.start < threshold).length;
+}
+
+/**
+ * Alo 1.328 — Echte Spätausklang-Zählung: wie viele Einträge enden NACH der
+ * Schwelle (Standard 17:00)? Reiner Zeit-Vergleich (HH:MM).
+ */
+export function countLateEnds(entries: TimetableEntry[], threshold = "17:00"): number {
+  return entries.filter((entry) => entry.end > threshold).length;
+}
+
+/**
+ * Alo 1.329 — Ehrliche Ja/Nein-Frage: gibt es Termine am Wochenende
+ * (Tag-Index 5 = Samstag, 6 = Sonntag, da 0 = Montag)? Reine Prüfung.
+ */
+export function hasWeekendEntries(entries: TimetableEntry[]): boolean {
+  return entries.some((entry) => entry.day === 5 || entry.day === 6);
+}

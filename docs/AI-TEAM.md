@@ -1060,3 +1060,16 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 
 **Tests:** tests/dashboard-tasks-weekend-times.test.ts (7 Tests: Wochentag-Prüfung mit 12./13.12.2026 = Sa/So, Limit/hidden, Duplikate, Widget-Pins).
 **Verification:** tsc 0 · eslint 0 · 1544/1544 Tests (fail 0) · Build exit 0 (11 Einträge) · Reverts wie gehabt.
+
+## Alo 1.327–1.329 — Stundenplan-Randzeiten: frühe Starts, späte Enden, Wochenende
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 4/10)
+**Ziel:** Ehrliche Randzeiten-Sichtbarkeit im Stundenplan-Widget.
+
+- **1.327 `countEarlyStarts(entries, threshold="09:00")`** (src/lib/timetable.ts): Einträge mit Start VOR der Schwelle (reiner HH:MM-Vergleich; Start genau auf der Schwelle zählt ehrlich nicht mit). Zeile „· vor 09:00: X“.
+- **1.328 `countLateEnds(entries, threshold="17:00")`** (src/lib/timetable.ts): Einträge mit Ende NACH der Schwelle. Zeile „· nach 17:00: X“.
+- **1.329 `hasWeekendEntries(entries)`** (src/lib/timetable.ts): true nur bei echten Samstag-/Sonntags-Terminen (Index 5/6, 0 = Montag). Hinweis „· Termine am Wochenende“.
+
+**Transparenz:** JSX-Einsatz landete einmal außerhalb des `<p>` (TS1005) — vor dem Commit repariert; mein erster LateEnds-Testzähler war falsch (4 statt 3) — ehrlich korrigiert. Nichts mit fail>0 committet.
+**Tests:** tests/timetable-edge-times.test.ts (6 Tests inkl. Grenzfall Start == Schwelle).
+**Verification:** tsc 0 · eslint 0 · 1549/1549 Tests (fail 0) · Build exit 0 (11 Einträge).

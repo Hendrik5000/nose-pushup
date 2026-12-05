@@ -8,8 +8,11 @@ import {
   addTimetableEntry,
   busiestWeekday,
   countEntriesPerDay,
+  countEarlyStarts,
+  countLateEnds,
   countTimetableDays,
   countUpcomingToday,
+  hasWeekendEntries,
   currentTimetableSlot,
   describeTimetableEntry,
   describeTimetableSummary,
@@ -101,6 +104,10 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   const timeOfDay = useMemo(() => timetableMorningAfternoon(entries), [entries]);
   const rooms = useMemo(() => timetableRooms(entries), [entries]);
   const freeDays = useMemo(() => freeWeekdays(entries), [entries]);
+  // Alo 1.327–1.329: Echte Randzeiten und Wochenend-Termine aus den Zeiten.
+  const earlyStarts = useMemo(() => countEarlyStarts(entries), [entries]);
+  const lateEnds = useMemo(() => countLateEnds(entries), [entries]);
+  const weekend = useMemo(() => hasWeekendEntries(entries), [entries]);
 
   const persist = (next: TimetableEntry[]) => {
     try {
@@ -195,6 +202,9 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
               · frei: {freeDays.map((day) => TIMETABLE_DAYS[day]?.slice(0, 2)).join(", ")}
             </span>
           ) : null}
+          {earlyStarts > 0 ? <span className="ml-1">· vor 09:00: {earlyStarts}</span> : null}
+          {lateEnds > 0 ? <span className="ml-1">· nach 17:00: {lateEnds}</span> : null}
+          {weekend ? <span className="ml-1">· Termine am Wochenende</span> : null}
         </p>
       )}
 
