@@ -945,3 +945,8 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Neue pure Funktion `countUpcomingToday(entries, now)` in `src/lib/timetable.ts`: heutige Termine, die noch nicht gestartet sind (echte Gerätezeit); ohne Rest ehrlich 0.
 - Stundenplan-Widget: "· heute noch X Termine" (primary) in der Kopfzeile — nur wenn wirklich Termine offen sind.
 - Tests: 3 neue Tests in `tests/timetable-upcoming-today.test.ts`.
+
+### Alo 1.296 — Stundenplan-Screenreader-Zusammenfassung (sr-only)
+- Neue pure Funktion `describeTimetableSummary(entries, now)` in `src/lib/timetable.ts`: ehrliche Zusammenfassung (X Termine diese Woche, heute Y, Gesamtzeit) — nur wahre Teile, ehrliche Ruhemeldung ohne Einträge.
+- Stundenplan-Widget: Zusammenfassung als sr-only Paragraph (nur nach Laden) — Screenreader bekommen den echten Stand, Optik unverändert.
+- Tests: 4 neue Tests in `tests/timetable-summary.test.ts`.
