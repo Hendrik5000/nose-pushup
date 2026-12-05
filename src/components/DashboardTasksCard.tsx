@@ -177,6 +177,28 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         </span>
       </div>
 
+      {loaded && tasks.length > 0 && (
+        // Alo 1.293: Ehrlicher Fortschritt — echte Zählung, reine Optik.
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={tasks.length}
+          aria-valuenow={done}
+          aria-label={`${done} von ${tasks.length} Aufgaben erledigt`}
+          className="mt-2"
+        >
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/50">
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-300"
+              style={{ width: `${Math.round((done / tasks.length) * 100)}%` }}
+            />
+          </div>
+          <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
+            {done} von {tasks.length} erledigt
+          </p>
+        </div>
+      )}
+
       {loaded && done > 0 && (
         <button
           type="button"

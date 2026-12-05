@@ -955,3 +955,7 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - Neue pure Funktion `oldestOverdueAgeDays(tasks, today)` in `src/lib/tasks.ts`: Alter der ältesten überfälligen Aufgabe in ganzen Kalendertagen; erledigte zählen nicht, ohne Überfällige ehrlich null.
 - Aufgaben-Widget: "· älteste seit X Tagen" (dezent destructive) im Kopf — nur wenn wirklich etwas überfällig ist.
 - Tests: 4 neue Tests in `tests/dashboard-tasks-oldest-overdue.test.ts`.
+
+### Alo 1.293 — Ehrlicher Erledigt-Fortschritt im Aufgaben-Widget
+- Aufgaben-Widget: schmaler Fortschrittsbalken mit echten aria-Werten (role=progressbar, valuemin/max/now aus echter Zählung) und Zeile "X von Y erledigt" — reine Optik, keine erfundenen Zahlen, nur sichtbar wenn Aufgaben vorhanden sind.
+- Tests: 2 neue Tests in `tests/dashboard-tasks-progress.test.ts` (echte Verdrahtung + kein hartcodierter Prozentsatz).
