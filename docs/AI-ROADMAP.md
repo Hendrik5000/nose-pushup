@@ -1148,3 +1148,7 @@ Geändert wurden `src/components/AiProviderSettings.tsx`, `src/components/mira/S
 Ein späterer Lauf nutzte den vorhandenen Paketbaum vorübergehend über einen Symlink, ohne Pakete zu installieren. Mit `TZ=UTC` bestanden die beiden betroffenen Dashboard-Testdateien 12/12; Prettier bestand; Lint hatte 0 Fehler und 18 Warnungen. Die vollständige Suite ergab 1575/1576 Tests: Der einzige Fehler war der nicht betroffene `tests/private-game-route.test.ts`-Routenvergleich (`/_authenticated/games` erwartet, `/games` gefunden). Typecheck und Build konnten den nicht vorhandenen Paket-Eintrag `@google/genai` im alten Paketbaum nicht auflösen. Inode-bedingt wurde nichts installiert; GitHub-PR-CI steht noch aus.
 
 Der temporäre Symlink wurde nach dem Versuch entfernt. Der Build schrieb offenbar ignorierte `.nitro`-Artefakte in `/workspace/nose-pushup/node_modules`; weil der vorherige Inhalt dort nicht geprüft worden war, wurden diese nicht gelöscht. Der getrackte Quellstand des geschützten Checkouts blieb laut `git status` unverändert. Die Änderung bleibt bis Commit/Push/PR lokal im separaten Worktree; Datenbank, Secrets und Lovable-Publish blieben unangetastet.
+
+### Lokaler Commit – 2026-12-05
+
+Die vier vorgesehenen Dateien wurden im isolierten Branch `cue/alo-notion-open-tasks-20261205` mit Commit `a0111e45606c445ac30b9cca639c8a309cc4d0a2` festgeschrieben. Remote-Push und PR-Erstellung stehen noch aus; Basis bleibt `origin/main` / `396dc1ab97d9b2bb748f6696975eb9ddefe74ae8`.
