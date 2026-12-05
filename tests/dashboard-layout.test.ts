@@ -26,6 +26,7 @@ const DEFAULT = [
   { id: "timetable", size: "md" },
   { id: "suggestions", size: "md" },
   { id: "tasks", size: "md" },
+  { id: "week", size: "md" },
 ] as const;
 const PREVIOUS_CATALOG_IDS = [
   "readiness",
@@ -53,6 +54,7 @@ const PREVIOUS_CATALOG_IDS = [
   "timetable",
   "suggestions",
   "tasks",
+  "week",
   "aiCoach",
   "challenges",
   "friends",

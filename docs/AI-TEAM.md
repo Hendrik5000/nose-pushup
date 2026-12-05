@@ -812,3 +812,109 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **Verdrahtung:** `WidgetId`-Union + Katalog-Eintrag ("Aufgaben — Eigene To-dos anlegen und abhaken (lokal gespeichert)") + `DEFAULT_LAYOUT` um `{ id: "tasks", size: "md" }` erweitert; gerendert in TrainingDashboard (wrap, userId-gated) und HomeDashboard (`HOME_DASHBOARD_WIDGET_IDS` + Case). Test-Sync-Listen in `tests/dashboard-layout.test.ts`, `tests/home-dashboard.test.ts` und `tests/dashboard-day-suggestions.test.ts` aktualisiert.
 - **Tests:** neu `tests/dashboard-tasks.test.ts` (6: Validierung, Reihenfolge/Dedupe/Limit 50, unveränderliche Operationen inkl. Limit-Ablehnung, user-scoped Storage-Key + kaputtes JSON, Verdrahtungs-Pins, Ehrlichkeits-Pins gegen Cloud-Sync-Behauptungen). 1415/1415 Tests pass.
 - **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.274 — Dashboard-Wochenblick + Aufgaben-Filter (eigenständige Verbesserungsrunde)
+
+- **Anlass:** Owner-Auftrag "arbeite an Verbesserungen, die du dir ausdenkst, bis ich Stopp sage" (PR #372 war gemergt, 1.273 in main). Eigenständig gewählte, ehrliche Dashboard-Verbesserungen.
+- **Neues Widget `src/components/DashboardWeekCard.tsx` (Wochenblick):** Kombiniert die beiden echten lokalen Quellen — Stundenplan und Aufgaben — zu einer Vorausschau: laufende Stunde mit "Jetzt"-Badge, danach echte kommende Termine der nächsten 7 Tage gruppiert nach Tag ("Heute"/"Morgen"/Wochentagsname), plus echter Aufgaben-Stand ("X von Y Aufgaben erledigt", offene Zählung). Mehr als 8 Termine werden ehrlich als "+X weitere" benannt statt still abgeschnitten. Minuten-Ticker (30 s) hält den Stand aktuell. Leere Zustände werden ehrlich benannt mit Verweis aufs Stundenplan-Widget.
+- **Neue pure Lib-Funktion `upcomingTimetableSlots(entries, now)` in `src/lib/timetable.ts`:** Echte Vorkommensdaten der nächsten 7 Tage ab lokaler Gerätezeit; bereits beendete heutige Stunden werden übersprungen, laufende mit Status "running" geführt; sortiert nach echtem Datum; nichts gerundet, nichts erfunden. Type `UpcomingTimetableSlot` exportiert.
+- **`taskCounts(tasks)` in `src/lib/tasks.ts`:** Echte open/done/total-Zählung aus der Liste.
+- **Aufgaben-Filter im Aufgaben-Widget:** Chips "Alle/Offen/Erledigt" mit `aria-pressed`, gefilterte Ansicht per useMemo; leere Ansichten werden ehrlich benannt ("Alles abgehakt!" / "Noch nichts erledigt — hake eine Aufgabe ab"). Filter ändern nichts an der gespeicherten Liste.
+- **Verdrahtung:** WidgetId-Union + Katalog ("Wochenblick — Kommende Termine und offene Aufgaben auf einen Blick") + `DEFAULT_LAYOUT` + TrainingDashboard + HomeDashboard (`HOME_DASHBOARD_WIDGET_IDS`); Test-Sync-Listen aktualisiert.
+- **Tests:** neu `tests/dashboard-week.test.ts` (6: Slots-Logik inkl. Wochenrand Montag nach Sonntag, Vorbei-Überspringung, ehrliche Labels/Zukunft, leere/ungültige Eingaben, taskCounts, Verdrahtungs-Pins, Filter-aria-Pins, Ehrlichkeits-Pins). 1421/1421 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler auf geänderten Dateien, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.275 — Stundenplan-Konflikte & Duplikat-Schutz (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "arbeite an Verbesserungen, bis Stopp kommt" — eigenständige Fortsetzung auf demselben Draft-PR (#373).
+- **Neue pure Funktionen in `src/lib/timetable.ts`:** `findTimetableConflicts(entries)` meldet jede echte Überlappung am selben Tag (a vor b, dedupliziert; angrenzende Stunden 08:00–09:00 / 09:00–10:00 sind bewusst KEIN Konflikt); `findDuplicateTimetableEntry(entries, input)` erkennt echte Duplikate — gleicher Tag, gleiche Zeiten, gleicher Titel, gleicher Ort, Groß-/Kleinschreibung wird beim Vergleich bewusst ignoriert ("mathe" = "Mathe").
+- **Stundenplan-Widget:** Betroffene Einträge bekommen einen roten "Überschneidung"-Badge (mit title-Erklärung "Überschneidet sich mit einem anderen Termin") an beiden Renderstellen; beim Eintragen wird ein echtes Duplikat jetzt ehrlich ABGELEHNT mit klarer Meldung ("Dieser Termin existiert bereits — gleicher Tag, gleiche Zeiten, gleicher Titel.") statt still doppelt zu speichern. Der Duplikatscheck läuft vor dem Hinzufügen (Reihenfolge im Code durch Test gepinnt).
+- **Tests:** neu `tests/timetable-conflicts.test.ts` (4: Überlappungserkennung inkl. angrenzend-frei, Duplikatscheck inkl. Normalisierung und ehrlichen Nicht-Duplikaten für anderen Tag/Zeit/Titel/Ort, Verdrahtungs- und Reihenfolge-Pins). 1425/1425 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.276 — Aufgaben mit Fälligkeitsdatum (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "arbeite an Verbesserungen, bis Stopp kommt" — dritte eigenständige Runde auf Draft-PR #373.
+- **`src/lib/tasks.ts`:** `DashboardTask` um optionales echtes Fälligkeitsdatum `due` (YYYY-MM-DD) erweitert; `normalizeTask` validiert jetzt echte Kalenderdaten (2026-13-40 wird ehrlich verworfen, nicht gerundet/geraten); `addTask` reicht `due` durch; neu `countTasksDue(tasks, today)` — echte Zählung "heute fällig" und "überfällig", erledigte Aufgaben zählen bewusst nicht mehr als fällig.
+- **Aufgaben-Widget:** Optionales Datumsfeld "Fällig am (optional)" im Formular; offene Aufgaben zeigen ihr echtes Fälligkeitsdatum — "Überfällig seit D.M.JJJJ" in Signalfarbe, "Heute fällig" hervorgehoben, "Fällig am …" ruhig; Datum wird als deutsches Kurzformat angezeigt (`formatDue`).
+- **Wochenblick-Widget:** Zeigt unter dem Aufgaben-Stand ehrlich "X heute fällig · Y überfällig" — nur wenn wirklich etwas zählt, überfällig in Signalfarbe.
+- **Tests:** neu `tests/dashboard-tasks-due.test.ts` (3: Normalisierung inkl. ungültiger Kalenderdaten, countTasksDue inkl. Grenzfälle/erledigt-zählt-nicht, Verdrahtungs-Pins beider Widgets). 1428/1428 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.277 — Erledigt-am-Zeitstempel, Aufräum-Aktion, datierte Wochenlabels (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "Weiter" — vierte eigenständige Runde auf Draft-PR #373.
+- **`src/lib/tasks.ts`:** `toggleTask` setzt beim Abhaken jetzt einen echten ISO-Zeitstempel `doneAt` und entfernt ihn beim Wieder-Öffnen ehrlich (statt das Merkmal stillschweigend mitzuschleppen); `normalizeTask` erhält vorhandene `doneAt`-Werte beim Laden; neu `countTasksDoneOn(tasks, day)` — zählt nur echte Zeitstempel des Tages; neu `removeDoneTasks(tasks)` — entfernt nur Erledigtes, offene bleiben unangetastet.
+- **Aufgaben-Widget:** Aufräum-Aktion "Erledigte aufräumen (X)" (nur sichtbar, wenn X > 0, aria-label mit echter Anzahl) — echte Listenpflege statt stiller Ansammlung.
+- **Wochenblick-Widget:** Neue ehrliche Zeile "Heute erledigt: X" (nur wenn > 0, aus echten doneAt-Zeitstempeln); Wochentagslabels tragen jetzt ihr echtes Datum ("Montag · 14.12."), damit "Montag" eindeutig zuzuordnen ist — in `upcomingTimetableSlots` erzeugt.
+- **Tests:** neu `tests/dashboard-tasks-doneat.test.ts` (4: Zeitstempel-Setzen/Entfernen inkl. Unveränderlichkeit und Fremd-Einträgen, countTasksDoneOn inkl. fehlendem Zeitstempel, removeDoneTasks, Verdrahtungs-Pins); Label-Pin in `tests/dashboard-week.test.ts` auf datiertes Format aktualisiert. 1432/1432 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.278 — Aufgaben inline umbenennen, Konflikt-Zähler, Als-Nächstes-Hero (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "Weiter" — fünfte eigenständige Runde auf Draft-PR #373.
+- **`renameTask(tasks, id, title)` in `src/lib/tasks.ts`:** Ehrliches Umbenennen — neuer Titel wird normalisiert; ein leerer Titel verwirft die Umbenennung (mit `renamed: false`) statt die Aufgabe still zu zerstören; gleichbleibender Titel meldet ehrlich "nichts geändert".
+- **Aufgaben-Widget:** Inline-Bearbeitung — "Umbenennen"-Link (nur bei offenen Aufgaben, wenn keine andere Bearbeitung läuft) öffnet ein Eingabefeld mit Speichern/Abbrechen; Enter speichert, Escape bricht ab; beim Bearbeiten weicht der Entfernen-Button einem Abbrechen-X (kein versehentliches Löschen während der Bearbeitung).
+- **Stundenplan-Widget:** Kopf benennt echte Überschneidungen ehrlich ("2 Überschneidungen" in Signalfarbe), passend zu den bestehenden Badges.
+- **Wochenblick-Widget:** Ehrlicher "Als Nächstes"-Hinweis, wenn gerade nichts läuft — mit echtem Label (inkl. Datum) und Startzeit aus der sortierten Vorschau statt stiller Lücke.
+- **Tests:** neu `tests/dashboard-tasks-rename.test.ts` (3: renameTask inkl. Normalisierung/leerer Titel/fremde ID, datierte Labels über Monatsgrenzen "Freitag · 1.1.", Verdrahtungs-Pins für alle drei Verbesserungen). 1435/1435 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler/0 Warnungen, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.279 — Aufgaben-Rückblick: 7-Tage-Bilanz + echte Uhrzeit am erledigt-Merkmal (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "Weiter" — sechste eigenständige Runde auf Draft-PR #373.
+- **`countTasksDoneSince(tasks, sinceISO)` in `src/lib/tasks.ts`:** Echte Rückblick-Zählung seit einem echten Zeitpunkt (inklusive Grenze); nur echte doneAt-Zeitstempel zählen, ein ungültiger Zeitpunkt zählt ehrlich null.
+- **Wochenblick-Widget:** Neue Zeile "In den letzten 7 Tagen erledigt: X" (nur wenn > 0) — berechnet aus den echten Abhaken-Zeitstempeln, exakt 7 × 24 Stunden zurück von der echten Gerätezeit.
+- **Aufgaben-Widget:** Das "erledigt"-Merkmal zeigt jetzt die echte lokale Uhrzeit ("erledigt · 14:35 Uhr"), wenn ein Zeitstempel vorhanden ist; ohne Zeitstempel bleibt es bei "erledigt" (Bestandsdaten bleiben ehrlich).
+- **Tests:** neu `tests/dashboard-tasks-review.test.ts` (2: countTasksDoneSince inkl. Grenze inklusive/ungültiger Zeitpunkt, Verdrahtungs-Pins beider Widgets). 1437/1437 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.280 — Verbleibende Zeit der laufenden Stunde (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "Weiter" — siebte eigenständige Runde auf Draft-PR #373.
+- **`minutesRemaining(entry, now)` in `src/lib/timetable.ts`:** Echte verbleibende Minuten der laufenden Stunde — aufrundend, damit während des Laufens nie "0 min" behauptet wird; null, wenn die Stunde gerade NICHT läuft (vorher/nachher/anderer Tag). Reine Uhrzeit-Mathematik, nichts geschätzt.
+- **Wochenblick-Widget:** Der "Jetzt"-Hero zeigt "noch X min" neben dem Titel — mit dem bestehenden 30-Sekunden-Ticker bleibt die Angabe aktuell.
+- **Stundenplan-Widget:** Die laufende Stunde in der "Heute"-Liste bekommt denselben ehrlichen Zusatz "noch X min" (mit title-Erklärung).
+- **Tests:** neu `tests/timetable-remaining.test.ts` (2: reine Logik inkl. Aufrunden/19:29-Grenze/anderer Tag, Verdrahtungs-Pins beider Widgets). 1439/1439 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+
+## Alo 1.281 — Wochenübersicht-Chips im Stundenplan + Kopfzähler im Wochenblick (Fortsetzung der Verbesserungsrunde)
+
+- **Anlass:** Laufender Auftrag "Weiter" — achte eigenständige Runde auf Draft-PR #373.
+- **`countEntriesPerDay(entries)` in `src/lib/timetable.ts`:** Echte Verteilung über die Woche — 7 Zähler, Index 0 = Montag; reine Zählung der übergebenen Einträge.
+- **Stundenplan-Widget:** Neue kompakte Wochenübersicht (7 Chip-Spalten Mo–So) mit echter Terminanzahl pro Tag; der heutige Tag ist hervorgehoben; jedes Chip trägt einen echten title ("Montag: 2 Termine"); nur sichtbar, wenn Einträge existieren.
+- **Wochenblick-Widget:** Ehrlicher Kopfzähler "X kommende Termine" direkt unter der Überschrift (nur wenn die Vorschau nicht leer ist).
+- **Tests:** neu `tests/timetable-week-overview.test.ts` (2: reine Zähllogik inkl. leerer Liste, Verdrahtungs-Pins beider Widgets). 1441/1441 Tests pass.
+- **Verifikation:** `tsc --noEmit` sauber, ESLint 0 Fehler, Prettier nur geänderte Dateien, Build OK (routeTree/package-lock revertet), keine neuen Dependencies, keine Funktions-/Daten-/Routingänderungen.
+
+### Alo 1.283 — Als-Nächstes-Hero mit ehrlicher Restzeit (in X min/h)
+- Neue pure Helfer in `src/lib/timetable.ts`: `minutesUntil(date, now)` (echte Minuten bis zu einem zukünftigen Zeitpunkt, AUFRUNDEND, damit "in 0 min" nie behauptet wird; `null`, wenn erreicht/vergangen) und `formatDuration(minutes)` ("45 min", "2 h 5 min", "3 h").
+- Wochenblick-Widget: Der "Als Nächstes"-Hero (wenn gerade keine Stunde läuft) zeigt jetzt neben Label/Startzeit die echte Restzeit "in X min" bzw. "in X h Y min" — berechnet aus dem echten Datum des nächsten Vorkommens (`nextUp.date`) und der lokalen Gerätezeit.
+- Ehrlichkeit: keine geschätzten Zeiten; `null`-Fall wird sauber ausgeblendet statt eine falsche Zeit zu zeigen.
+- Tests: 4 neue Tests in `tests/timetable-until.test.ts` (Aufrundung, Grenzfall exakt -> null, Vergangenheit -> null, Dauer-Format, Verdrahtungs-Pins im Wochenblick).
+- Dokumentation des Bewusst-Nicht-Umgesetzten: Cloud-Synchronisation des Stundenplans weiterhin nicht umgesetzt (lokal, user-scoped).
+
+### Alo 1.284 — 7-Tage-Erledigt-Chips im Aufgaben-Widget
+- Neue pure Lib-Funktion `doneDayChips(tasks, today)` in `src/lib/tasks.ts`: 7 Tages-Chips (vor 6 Tagen … heute), jedes Label aus dem echten Datum ("Mi 9.12."), Zählung NUR aus echten doneAt-Zeitstempeln via `countTasksDoneOn`; ungültiges `today` → ehrlich leere Liste.
+- Aufgaben-Widget: Chip-Reihe „Erledigt in den letzten 7 Tagen“ (role=group, title je Chip mit echter Anzahl bzw. ehrlichem Leerzustand), Heute-Chip hervorgehoben — nur sichtbar, wenn in den letzten 7 Tagen tatsächlich etwas erledigt wurde.
+- Tests: 4 neue Tests in `tests/dashboard-tasks-done-chips.test.ts` (7 echte Tage, nur echte Zeitstempel, ungültiges today, Widget-Verdrahtung).
+- Bewusst nicht umgesetzt: Cloud-Sync der Aufgaben (weiterhin lokal, user-scoped).
+
+### Alo 1.285 — Wochenblick-Gruppenlabels mit echtem Datum
+- `upcomingTimetableSlots` in `src/lib/timetable.ts`: Auch "Heute" und "Morgen" tragen jetzt ihr echtes Datum ("Heute · 9.12." / "Morgen · 10.12.") — konsistent mit den Wochentagslabels seit Alo 1.277.
+- Bestehende Test-Pins in `tests/dashboard-week.test.ts` exakt auf die neuen Labels angepasst ("Heute · 9.12.", "Morgen · 10.12.").
+- Tests: 2 neue Tests in `tests/timetable-date-labels.test.ts` (echte Datums-Labels inkl. Monatswechsel 31.12. → 1.1.).
+- Ehrlichkeit: Das Datum wird aus dem echten Vorkommens-Datum abgeleitet — nichts geraten; am Monats-/Jahreswechsel korrekt.
+
+### Alo 1.286 — Wochenblick-Screenreader-Zusammenfassung (sr-only)
+- Neue pure Funktion `describeWeekOutlook(...)` in `src/lib/timetable.ts`: ehrliche Zusammenfassung aus echten Zählungen — "X kommende Termine, Y Aufgaben offen, Z überfällig, W heute erledigt"; leere Teile werden weggelassen, alles leer → ehrliche Ruhemeldung.
+- Wochenblick-Widget: Zusammenfassung als sr-only Paragraph (nur nach Laden) — Screenreader bekommen den echten Stand auf einen Blick, die Optik ändert sich nicht.
+- Tests: 4 neue Tests in `tests/dashboard-week-outlook.test.ts` (nur wahre Teile, ehrlicher Leerzustand, Singular/Plural, Widget-Verdrahtung).

@@ -6,9 +6,13 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Plus, Trash2 } from "lucide-react";
 import {
   addTimetableEntry,
+  countEntriesPerDay,
   currentTimetableSlot,
   describeTimetableEntry,
+  findDuplicateTimetableEntry,
+  findTimetableConflicts,
   loadTimetable,
+  minutesRemaining,
   removeTimetableEntry,
   saveTimetable,
   TIMETABLE_DAYS,
@@ -52,6 +56,19 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
     return () => window.clearInterval(timer);
   }, []);
   const slot = useMemo(() => currentTimetableSlot(entries, now), [entries, now]);
+  // Alo 1.275: Echte Überschneidungen im Plan werden benannt, nicht versteckt.
+  const conflictIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const { a, b } of findTimetableConflicts(entries)) {
+      ids.add(a.id);
+      ids.add(b.id);
+    }
+    return ids;
+  }, [entries]);
+
+  // Alo 1.281: Echte Wochenübersicht — Zähler pro Wochentag.
+  const perDay = useMemo(() => countEntriesPerDay(entries), [entries]);
+  const todayIdx = useMemo(() => (now.getDay() + 6) % 7, [now]);
 
   const persist = (next: TimetableEntry[]) => {
     try {
@@ -63,6 +80,14 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   };
 
   const submit = () => {
+    // Alo 1.275: Echte Duplikate werden ehrlich abgelehnt statt still doppelt
+    // gespeichert (gleicher Tag, gleiche Zeiten, gleicher Titel, gleicher Ort).
+    if (findDuplicateTimetableEntry(entries, { day, end, room, start, title })) {
+      setFormError(
+        "Dieser Termin existiert bereits — gleicher Tag, gleiche Zeiten, gleicher Titel.",
+      );
+      return;
+    }
     const { entries: next, entry } = addTimetableEntry(entries, { day, end, room, start, title });
     if (!entry) {
       setFormError("Bitte Titel, gültige Zeiten (Ende nach Start) und einen Wochentag angeben.");
@@ -86,8 +111,38 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
         </h2>
         <span className="text-xs tabular-nums text-muted-foreground">
           {entries.length} {entries.length === 1 ? "Eintrag" : "Einträge"}
+          {conflictIds.size > 0 ? (
+            <span className="ml-1 font-semibold text-destructive">
+              · {conflictIds.size} {conflictIds.size === 1 ? "Überschneidung" : "Überschneidungen"}
+            </span>
+          ) : null}
         </span>
       </div>
+
+      {loaded && entries.length > 0 && (
+        <div
+          role="group"
+          aria-label="Termine pro Wochentag"
+          className="mt-3 grid grid-cols-7 gap-1"
+        >
+          {TIMETABLE_DAYS.map((dayLabel, index) => (
+            <span
+              key={dayLabel}
+              title={`${dayLabel}: ${perDay[index]} ${perDay[index] === 1 ? "Termin" : "Termine"}`}
+              className={
+                index === todayIdx
+                  ? "flex flex-col items-center rounded-lg border border-primary/40 bg-primary/10 px-1 py-1.5 text-primary"
+                  : "flex flex-col items-center rounded-lg border border-border/60 bg-background/40 px-1 py-1.5 text-muted-foreground"
+              }
+            >
+              <span className="text-[10px] font-semibold uppercase tracking-wide">
+                {dayLabel.slice(0, 2)}
+              </span>
+              <span className="text-xs font-bold tabular-nums">{perDay[index]}</span>
+            </span>
+          ))}
+        </div>
+      )}
 
       {error && (
         <p role="alert" className="mt-3 text-sm text-destructive">
@@ -134,6 +189,10 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
                             ? "Als Nächstes"
                             : undefined
                       }
+                      remaining={
+                        slot.current?.id === entry.id ? minutesRemaining(entry, now) : null
+                      }
+                      conflict={conflictIds.has(entry.id)}
                       onRemove={() => persist(removeTimetableEntry(entries, entry.id))}
                     />
                   </li>
@@ -150,6 +209,7 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
                 >
                   <TimetableRow
                     entry={entry}
+                    conflict={conflictIds.has(entry.id)}
                     onRemove={() => persist(removeTimetableEntry(entries, entry.id))}
                   />
                 </li>
@@ -245,10 +305,15 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
 function TimetableRow({
   entry,
   badge,
+  remaining,
+  conflict,
   onRemove,
 }: {
   entry: TimetableEntry;
   badge?: "Jetzt" | "Als Nächstes";
+  /** Alo 1.280: Echte verbleibende Minuten der laufenden Stunde (oder null). */
+  remaining?: number | null;
+  conflict?: boolean;
   onRemove: () => void;
 }) {
   return (
@@ -259,6 +324,22 @@ function TimetableRow({
           {badge ? (
             <span className="ml-2 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-primary">
               {badge}
+            </span>
+          ) : null}
+          {typeof remaining === "number" ? (
+            <span
+              className="ml-1 align-middle text-[10px] font-semibold tabular-nums text-primary"
+              title="Echte verbleibende Zeit der laufenden Stunde"
+            >
+              noch {remaining} min
+            </span>
+          ) : null}
+          {conflict ? (
+            <span
+              className="ml-2 inline-flex items-center rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-destructive"
+              title="Überschneidet sich mit einem anderen Termin"
+            >
+              Überschneidung
             </span>
           ) : null}
         </span>

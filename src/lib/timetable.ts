@@ -148,6 +148,96 @@ function entryEndMinutes(entry: TimetableEntry): number {
   return Number(entry.end.slice(0, 2)) * 60 + Number(entry.end.slice(3));
 }
 
+/**
+ * Alo 1.280 — Echte verbleibende Minuten der laufenden Stunde (aufrundend,
+ * damit "0" nie behauptet wird, solange sie noch läuft); null, wenn sie
+ * gerade NICHT läuft. Nichts geschätzt — reine Uhrzeit-Mathematik.
+ */
+export function minutesRemaining(entry: TimetableEntry, now: Date): number | null {
+  const day = (now.getDay() + 6) % 7;
+  if (entry.day !== day) return null;
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  if (minutes < entryStartMinutes(entry) || minutes >= entryEndMinutes(entry)) return null;
+  return entryEndMinutes(entry) - minutes;
+}
+
+/**
+ * Alo 1.281 — Echte Verteilung über die Woche: 7 Zähler, Index 0 = Montag.
+ * Reine Zählung der übergebenen Einträge — nichts geschätzt.
+ */
+export function countEntriesPerDay(entries: TimetableEntry[]): readonly number[] {
+  const counts = [0, 0, 0, 0, 0, 0, 0];
+  for (const entry of entries) {
+    if (entry.day >= 0 && entry.day <= 6) counts[entry.day] += 1;
+  }
+  return counts;
+}
+
+/**
+ * Alo 1.283 — Echte Minuten bis zu einem zukünftigen Zeitpunkt (aufrundend,
+ * damit "in 0 min" nie behauptet wird, solange er in der Zukunft liegt);
+ * null, wenn der Zeitpunkt bereits erreicht/vergangen ist.
+ */
+export function minutesUntil(date: Date, now: Date): number | null {
+  const diff = date.getTime() - now.getTime();
+  if (diff <= 0) return null;
+  return Math.ceil(diff / 60_000);
+}
+
+/** Alo 1.283 — Ehrliche Dauer in Minuten: "45 min", "2 h 5 min", "3 h". */
+export function formatDuration(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+/**
+ * Alo 1.275 — Ehrliche Konflikterkennung: überlappende Termine am selben Tag.
+ * Jede Überlappung wird einmal gemeldet (a vor b), nichts geschönt oder
+ * still geschluckt.
+ */
+export function findTimetableConflicts(
+  entries: TimetableEntry[],
+): Array<{ a: TimetableEntry; b: TimetableEntry }> {
+  const conflicts: Array<{ a: TimetableEntry; b: TimetableEntry }> = [];
+  for (let i = 0; i < entries.length; i += 1) {
+    for (let j = i + 1; j < entries.length; j += 1) {
+      const a = entries[i]!;
+      const b = entries[j]!;
+      if (a.day !== b.day) continue;
+      if (entryStartMinutes(a) < entryEndMinutes(b) && entryStartMinutes(b) < entryEndMinutes(a)) {
+        conflicts.push({ a, b });
+      }
+    }
+  }
+  return conflicts;
+}
+
+/**
+ * Alo 1.275 — Echter Duplikatscheck: gleicher Tag, gleiche Zeiten, gleicher
+ * Titel und gleicher Ort (Groß-/Kleinschreibung wird beim Vergleich bewusst
+ * ignoriert — "mathe" und "Mathe" sind dasselbe Fach). Für neue Einträge
+ * (ohne ID) ehrlich abgelehnt statt still doppelt gespeichert.
+ */
+export function findDuplicateTimetableEntry(
+  entries: TimetableEntry[],
+  input: { day: number; start: string; end: string; title: string; room?: string },
+): TimetableEntry | null {
+  const title = cleanText(input.title, TITLE_MAX).toLowerCase();
+  const room = cleanText(input.room ?? "", ROOM_MAX).toLowerCase();
+  return (
+    entries.find(
+      (entry) =>
+        entry.day === input.day &&
+        entry.start === input.start &&
+        entry.end === input.end &&
+        entry.title.toLowerCase() === title &&
+        entry.room.toLowerCase() === room,
+    ) ?? null
+  );
+}
+
 /** Kompakte Grußformel nach echter Gerätezeit (für den Dashboard-Hero). */
 export function timeGreeting(now: Date): string {
   const hour = now.getHours();
@@ -161,4 +251,86 @@ export function timeGreeting(now: Date): string {
 export function describeTimetableEntry(entry: TimetableEntry): string {
   const room = entry.room ? ` · ${entry.room}` : "";
   return `${TIMETABLE_DAYS[entry.day]} ${entry.start}–${entry.end} · ${entry.title}${room}`;
+}
+
+export type UpcomingTimetableSlot = Readonly<{
+  entry: TimetableEntry;
+  /** Echtes Datum des nächsten Vorkommens (Gerätezeit, inkl. Uhrzeit von start). */
+  date: Date;
+  /** Ehrliches Kurz-Label: "Heute", "Morgen" oder der Wochentagsname. */
+  label: string;
+  status: "running" | "upcoming";
+}>;
+
+/**
+ * Alo 1.286 — Ehrliche Wochenblick-Zusammenfassung für Screenreader: nur
+ * wahre Teile werden genannt, leere Teile ehrlich weggelassen. Ohne jeden
+ * offenen Punkt folgt ein ehrlicher Ruhemeldung-Satz.
+ */
+export function describeWeekOutlook(input: {
+  upcomingCount: number;
+  openTasks: number;
+  overdueTasks: number;
+  doneToday: number;
+}): string {
+  const parts: string[] = [];
+  if (input.upcomingCount > 0) {
+    parts.push(
+      `${input.upcomingCount} ${input.upcomingCount === 1 ? "kommender Termin" : "kommende Termine"}`,
+    );
+  }
+  if (input.openTasks > 0) {
+    parts.push(`${input.openTasks} ${input.openTasks === 1 ? "Aufgabe offen" : "Aufgaben offen"}`);
+  }
+  if (input.overdueTasks > 0) {
+    parts.push(`${input.overdueTasks} überfällig`);
+  }
+  if (input.doneToday > 0) {
+    parts.push(`${input.doneToday} heute erledigt`);
+  }
+  return parts.length > 0 ? parts.join(", ") : "Keine offenen Termine oder Aufgaben.";
+}
+
+/**
+ * Alo 1.274 — Echte Termine der kommenden Tage ab "now" (lokale Gerätezeit).
+ * Läuft gerade eine Stunde, wird sie mit Status "running" geführt; bereits
+ * beendete heutige Stunden werden übersprungen. Nichts wird erfunden oder
+ * gerundet — ohne Einträge bleibt die Liste leer.
+ */
+export function upcomingTimetableSlots(
+  entries: TimetableEntry[],
+  now: Date,
+): UpcomingTimetableSlot[] {
+  const todayIndex = (now.getDay() + 6) % 7;
+  const minutes = now.getHours() * 60 + now.getMinutes();
+
+  const slots: UpcomingTimetableSlot[] = [];
+  for (const entry of entries) {
+    const shift = (entry.day - todayIndex + 7) % 7;
+    const date = new Date(now);
+    date.setDate(date.getDate() + shift);
+    date.setHours(Number(entry.start.slice(0, 2)), Number(entry.start.slice(3)), 0, 0);
+
+    const startMinutes = entryStartMinutes(entry);
+    const endMinutes = entryEndMinutes(entry);
+    // Bereits beendete heutige Stunden ehrlich überspringen.
+    if (shift === 0 && minutes >= endMinutes) continue;
+    slots.push({
+      entry,
+      date,
+      // Alo 1.277 + 1.285: Alle Labels bekommen ihr echtes Datum, damit
+      // "Heute", "Morgen" und Wochentage ehrlich zuzuordnen sind.
+      label:
+        shift === 0
+          ? `Heute · ${date.getDate()}.${date.getMonth() + 1}.`
+          : shift === 1
+            ? `Morgen · ${date.getDate()}.${date.getMonth() + 1}.`
+            : `${TIMETABLE_DAYS[entry.day]} · ${date.getDate()}.${date.getMonth() + 1}.`,
+      status: shift === 0 && minutes >= startMinutes ? "running" : "upcoming",
+    });
+  }
+
+  return slots.sort(
+    (a, b) => a.date.getTime() - b.date.getTime() || a.entry.start.localeCompare(b.entry.start),
+  );
 }

@@ -29,6 +29,7 @@ export type WidgetId =
   | "timetable"
   | "suggestions"
   | "tasks"
+  | "week"
   | "aiCoach"
   | "challenges"
   | "friends"
@@ -143,6 +144,12 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
     description: "Eigene To-dos anlegen und abhaken (lokal gespeichert)",
     defaultSize: "md",
   },
+  {
+    id: "week",
+    label: "Wochenblick",
+    description: "Kommende Termine und offene Aufgaben auf einen Blick",
+    defaultSize: "md",
+  },
   { id: "weeklyReview", label: "Wochen-Review", description: "Rückblick", defaultSize: "md" },
   { id: "aiCoach", label: "KI-Coach", description: "Tipps", defaultSize: "md" },
   { id: "challenges", label: "Challenges", description: "Wettbewerbe", defaultSize: "md" },
@@ -157,6 +164,8 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
 // die Startseite soll direkt viele echte Infos zeigen.
 // Alo 1.273: Erweitert um Aufgaben (tasks) — eigene To-dos direkt auf der
 // Startseite, lokal gespeichert.
+// Alo 1.274: Erweitert um den Wochenblick (week) — kommende Stundenplan-Termine
+// und der echte Aufgaben-Stand, kombiniert aus den lokalen Widgets.
 export const DEFAULT_LAYOUT: LayoutItem[] = [
   { id: "trainingProgress", size: "lg" },
   { id: "briefing", size: "md" },
@@ -168,6 +177,7 @@ export const DEFAULT_LAYOUT: LayoutItem[] = [
   { id: "timetable", size: "md" },
   { id: "suggestions", size: "md" },
   { id: "tasks", size: "md" },
+  { id: "week", size: "md" },
 ];
 
 const STORAGE_KEY = "np-dashboard-layout-v2";

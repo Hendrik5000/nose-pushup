@@ -75,6 +75,7 @@ test("Der Dashboard-Standard enthält jetzt die Zentrale-Widgets", () => {
     "timetable",
     "suggestions",
     "tasks",
+    "week",
   ]) {
     assert.match(layout, new RegExp(`\\{ id: "${id}", size: "`));
   }
@@ -88,6 +89,7 @@ test("Der Dashboard-Standard enthält jetzt die Zentrale-Widgets", () => {
     "timetable",
     "suggestions",
     "tasks",
+    "week",
   ]) {
     assert.match(layoutTest, new RegExp(`\\{ id: "${id}", size: "`));
   }

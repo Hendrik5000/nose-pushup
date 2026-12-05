@@ -19,6 +19,7 @@ import { DashboardNexusCard } from "@/components/DashboardNexusCard";
 import { DashboardSuggestionsCard } from "@/components/DashboardSuggestionsCard";
 import { DashboardTimetableCard } from "@/components/DashboardTimetableCard";
 import { DashboardTasksCard } from "@/components/DashboardTasksCard";
+import { DashboardWeekCard } from "@/components/DashboardWeekCard";
 import { WeeklyVolumeCard } from "@/components/WeeklyVolumeCard";
 import type { WidgetId, WidgetSize } from "@/lib/dashboard-layout";
 import type { ReactNode } from "react";
@@ -34,6 +35,7 @@ export const HOME_DASHBOARD_WIDGET_IDS = [
   "timetable",
   "suggestions",
   "tasks",
+  "week",
 ] as const satisfies readonly WidgetId[];
 
 /** Echte Alo-Bilder (liegen im Repo, werden bewusst ohne Fremdquelle genutzt). */
@@ -91,6 +93,8 @@ export function HomeDashboard({
         return <DashboardSuggestionsCard userId={userId} />;
       case "tasks":
         return <DashboardTasksCard userId={userId} />;
+      case "week":
+        return <DashboardWeekCard userId={userId} />;
       default:
         return null;
     }

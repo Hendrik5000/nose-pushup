@@ -14,6 +14,10 @@ export type DashboardTask = Readonly<{
   title: string;
   done: boolean;
   createdAt: string;
+  /** Alo 1.276: Optionales echtes Fälligkeitsdatum (YYYY-MM-DD) — fehlt, wenn nicht gesetzt. */
+  due?: string;
+  /** Alo 1.277: Echter ISO-Zeitstempel des Abhakens — fehlt, solange offen. */
+  doneAt?: string;
 }>;
 
 const TITLE_MAX = 80;
@@ -34,16 +38,30 @@ function freshTaskId(): string {
   return `task-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Alo 1.276: Echtes Kalenderdatum prüfen (YYYY-MM-DD, z. B. 2026-13-40 wird verworfen). */
+function isValidDueDate(due: string): boolean {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(due)) return false;
+  const [year, month, day] = due.split("-").map(Number);
+  const date = new Date(year!, month! - 1, day!);
+  return date.getFullYear() === year && date.getMonth() === month! - 1 && date.getDate() === day;
+}
+
 /** Ehrliche Normalisierung: leere/ungültige Einträge werden verworfen. */
 export function normalizeTask(input: unknown): DashboardTask | null {
   const raw = (input ?? {}) as Record<string, unknown>;
   const title = cleanText(raw.title, TITLE_MAX);
   if (!title) return null;
+  const due = cleanText(raw.due, 10);
+  const doneAt = typeof raw.doneAt === "string" ? cleanText(raw.doneAt, 40) : "";
   return {
     id: typeof raw.id === "string" && /^[A-Za-z0-9-]{4,64}$/.test(raw.id) ? raw.id : freshTaskId(),
     title,
     done: raw.done === true,
     createdAt: cleanText(raw.createdAt, 40),
+    // Ungültige Datumsangaben werden ehrlich verworfen statt geraten.
+    ...(isValidDueDate(due) ? { due } : {}),
+    // Alo 1.277: Echter Abhaken-Zeitstempel bleibt erhalten, wenn vorhanden.
+    ...(doneAt ? { doneAt } : {}),
   };
 }
 
@@ -82,7 +100,7 @@ export function saveTasks(
 /** Neue Aufgabe mit erzeugter ID; schlägt ehrlich fehl, wenn Limit erreicht. */
 export function addTask(
   tasks: DashboardTask[],
-  input: { title: string; done?: boolean; id?: string },
+  input: { title: string; done?: boolean; id?: string; due?: string },
 ): { tasks: DashboardTask[]; task: DashboardTask | null } {
   if (tasks.length >= TASKS_MAX) return { tasks, task: null };
   const task = normalizeTask({ ...input, createdAt: new Date().toISOString() });
@@ -91,9 +109,134 @@ export function addTask(
 }
 
 export function toggleTask(tasks: DashboardTask[], id: string): DashboardTask[] {
-  return tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task));
+  return tasks.map((task) => {
+    if (task.id !== id) return task;
+    if (task.done) {
+      // Wieder öffnen: das erledigt-Merkmal wird ehrlich entfernt, nicht
+      // stillschweigend mitgeschleppt.
+      const { doneAt: _dropped, ...rest } = task;
+      return { ...rest, done: false };
+    }
+    // Abhaken: echter Zeitpunkt, nichts geschätzt.
+    return { ...task, done: true, doneAt: new Date().toISOString() };
+  });
+}
+
+/** Alo 1.277: Echte erledigte Aufgaben entfernen — offene bleiben unangetastet. */
+export function removeDoneTasks(tasks: DashboardTask[]): DashboardTask[] {
+  return tasks.filter((task) => !task.done);
+}
+
+/**
+ * Alo 1.278 — Titel einer Aufgabe ehrlich umbenennen: Der neue Titel wird
+ * normalisiert; ein leerer Titel verwirft die Umbenennung (statt die Aufgabe
+ * still zu zerstören) und wird mit `renamed: false` gemeldet.
+ */
+export function renameTask(
+  tasks: DashboardTask[],
+  id: string,
+  title: string,
+): { tasks: DashboardTask[]; renamed: boolean } {
+  const clean = cleanText(title, TITLE_MAX);
+  if (!clean) return { tasks, renamed: false };
+  let renamed = false;
+  const next = tasks.map((task) => {
+    if (task.id !== id || task.title === clean) return task;
+    renamed = true;
+    return { ...task, title: clean };
+  });
+  return { tasks: next, renamed };
 }
 
 export function removeTask(tasks: DashboardTask[], id: string): DashboardTask[] {
   return tasks.filter((task) => task.id !== id);
+}
+
+/** Echte Zählung aus der Liste — nichts geschätzt, nichts erfunden. */
+export function taskCounts(tasks: DashboardTask[]): {
+  open: number;
+  done: number;
+  total: number;
+} {
+  const done = tasks.filter((task) => task.done).length;
+  return { open: tasks.length - done, done, total: tasks.length };
+}
+
+/**
+ * Alo 1.276 — Echte Fälligkeits-Zählung gegen ein echtes Datum (YYYY-MM-DD):
+ * "heute fällig" (offen, due = heute) und "überfällig" (offen, due < heute).
+ * Erledigte Aufgaben zählen bewusst nicht mehr als fällig.
+ */
+export function countTasksDue(
+  tasks: DashboardTask[],
+  today: string,
+): { dueToday: number; overdue: number } {
+  let dueToday = 0;
+  let overdue = 0;
+  for (const task of tasks) {
+    if (task.done || !task.due) continue;
+    if (task.due === today) dueToday += 1;
+    else if (task.due < today) overdue += 1;
+  }
+  return { dueToday, overdue };
+}
+
+/**
+ * Alo 1.277 — Echte Zählung: wie viele Aufgaben wurden an diesem echten Tag
+ * (ISO-Datum YYYY-MM-DD) abgehakt? Nur echte doneAt-Zeitstempel zählen.
+ */
+export function countTasksDoneOn(tasks: DashboardTask[], day: string): number {
+  return tasks.filter(
+    (task) => task.done && typeof task.doneAt === "string" && task.doneAt.slice(0, 10) === day,
+  ).length;
+}
+
+/**
+ * Alo 1.279 — Echte Rückblick-Zählung: wie viele Aufgaben wurden seit dem
+ * echten Zeitpunkt `sinceISO` (inklusive) abgehakt? Nur echte doneAt-
+ * Zeitstempel zählen; ein ungültiger since-Wert zählt ehrlich null.
+ */
+export function countTasksDoneSince(tasks: DashboardTask[], sinceISO: string): number {
+  const since = new Date(sinceISO).getTime();
+  if (Number.isNaN(since)) return 0;
+  return tasks.filter(
+    (task) =>
+      task.done && typeof task.doneAt === "string" && new Date(task.doneAt).getTime() >= since,
+  ).length;
+}
+
+export type DoneDayChip = Readonly<{
+  /** Echtes Datum (YYYY-MM-DD) dieses Tages. */
+  day: string;
+  /** Ehrliches Kurz-Label wie "Mo 8.12." — aus dem echten Datum abgeleitet. */
+  label: string;
+  /** Echte Anzahl abgehakter Aufgaben an diesem Tag (nur echte doneAt-Zeitstempel). */
+  count: number;
+  /** true nur für den echten heutigen Tag. */
+  isToday: boolean;
+}>;
+
+/**
+ * Alo 1.284 — Echte 7-Tage-Erledigt-Rückgabe: 7 Tages-Chips, Index 0 = vor 6
+ * Tagen … Index 6 = heute (lokale Gerätezeit, abgeleitet vom echten `today`).
+ * Nur echte doneAt-Zeitstempel zählen; ein ungültiges `today` liefert ehrlich
+ * eine leere Liste statt erfundener Tage.
+ */
+export function doneDayChips(tasks: DashboardTask[], today: string): DoneDayChip[] {
+  const base = new Date(`${today}T00:00:00`);
+  if (Number.isNaN(base.getTime())) return [];
+  const weekday = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  const chips: DoneDayChip[] = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const day = new Date(base);
+    day.setDate(day.getDate() - offset);
+    const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+    chips.push({
+      day: key,
+      label: `${weekday[day.getDay()]} ${day.getDate()}.${day.getMonth() + 1}.`,
+      count: countTasksDoneOn(tasks, key),
+      isToday: offset === 0,
+    });
+  }
+  return chips;
 }
