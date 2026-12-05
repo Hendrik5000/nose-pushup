@@ -132,6 +132,15 @@ Dieser Eintrag ergänzt den bestehenden Verlauf, ersetzt keine früheren Spezifi
 - <b>CI:</b> PR-/Push-CI auf dem PR-Head: 7 Checks erfolgreich; Vercel-Previewchecks erfolgreich, Supabase Preview übersprungen. Post-Merge-CI [47572099760](https://github.com/Hendrik5000/nose-pushup/actions/runs/47572099760) bestand auf exakt dem Merge-Commit mit Lint, Regressionstests, Typecheck, Build, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK.
 - <b>Weiter offen / Grenzen:</b> Keine echte Browser-/Geräteabnahme; der Gesamtpunkt bleibt TEILWEISE. Keine beliebigen Skripte/HTML, Netz-/Live-Daten oder neuer persistenter Speicher. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish.
 
+### Ergänzung · 05.12.2026 – Mira-Listenwünsche vom App-Authoring abgrenzen; PR #392 gemergt
+
+Die frühere PR-#389-Ergänzung bleibt unverändert. Dieser Folgefix hält gewöhnliche Listenwünsche aus dem App-Erstellungsfluss heraus; er ersetzt weder die frühere Statusaufnahme noch erweitert er den festen Manifest-Renderer. Das Gesamtziel „Apps müssen richtig gebaut werden“ bleibt TEILWEISE.
+
+- <b>Änderung:</b> Normale Listenwünsche mit Begriffen wie Spiel, Tracker oder Journal werden nicht mehr als App-Erstellungsabsicht behandelt. Explizite App-, Quiz- und Tracker-Erstellungswünsche bleiben erhalten; ebenso die Bearbeitung eines aktiven Entwurfs. Geändert wurden `src/lib/marketplace-chat-intent.ts` und `tests/mira-marketplace-reply.test.ts`.
+- <b>Merge und Pflicht-CI:</b> [PR #392](https://github.com/Hendrik5000/nose-pushup/pull/392) wurde per Squash gemergt. Geprüfter PR-Head `0bac587122aaea53bb407b96e3e1eecc4019e601`; Merge-Commit und nach Fetch bestätigter `origin/main`-Stand `d61e6ac1b50eaf35b1ee1a19a33bffe2956e7d74`. PR- und Push-Pflichtchecks `Lint & Build` und Android Agent Build bestanden. [Post-Merge-CI 47574226699](https://github.com/Hendrik5000/nose-pushup/actions/runs/47574226699) war auf exakt diesem Merge-Commit vollständig erfolgreich.
+- <b>Prüfungen und Ausnahmen:</b> Mira-Fokus-/Integrationsprüfungen 36/36, Prettier und `git diff --check` bestanden. Gezieltes ESLint lokal durch fehlendes `@eslint/js` im verfügbaren Paketbaum blockiert; keine Installation versucht. Zwei optionale Vercel-Previewchecks scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
+- <b>Weiter offen / Grenzen:</b> Keine echte Browser-/Geräteabnahme und kein Lovable-/Production-Publish; öffentlicher Live-Stand nicht geprüft. Keine Datenbank-, Schema-, Migrations-, Policy-, Trigger-, Nutzerdaten- oder Secretänderung.
+
 
 ## Kostenlose KI-API-Anbieter für Mira und Nexus
 
