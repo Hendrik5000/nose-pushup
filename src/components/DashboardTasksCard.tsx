@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ListTodo, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   addTask,
+  countTasksDue,
   loadTasks,
   removeDoneTasks,
   removeTask,
@@ -69,6 +70,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
 
   const open = useMemo(() => tasks.filter((task) => !task.done).length, [tasks]);
   const done = useMemo(() => tasks.filter((task) => task.done).length, [tasks]);
+  // Alo 1.282: Echte Fälligkeits-Zählung im Kopf — nur wahre Anteile, ehrlich.
+  const dueCounts = useMemo(() => countTasksDue(tasks, today), [tasks, today]);
   // Alo 1.274: Gefilterte Ansicht — leere Ansichten werden ehrlich benannt.
   const filtered = useMemo(
     () =>
@@ -138,6 +141,12 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         </h2>
         <span className="text-xs tabular-nums text-muted-foreground">
           {open} offen · {tasks.length} gesamt
+          {dueCounts.dueToday > 0 ? (
+            <span className="ml-1 font-semibold text-primary">· {dueCounts.dueToday} heute fällig</span>
+          ) : null}
+          {dueCounts.overdue > 0 ? (
+            <span className="ml-1 font-semibold text-destructive">· {dueCounts.overdue} überfällig</span>
+          ) : null}
         </span>
       </div>
 
