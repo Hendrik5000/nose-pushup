@@ -124,7 +124,7 @@ export function DashboardGrid({
             <button
               type="button"
               onClick={() => setAddOpen((v) => !v)}
-              className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
             >
               + Widget
             </button>
@@ -134,7 +134,7 @@ export function DashboardGrid({
                 setLayout(resetLayout());
                 setAddOpen(false);
               }}
-              className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground"
             >
               Standard
             </button>
@@ -158,7 +158,7 @@ export function DashboardGrid({
                   <button
                     type="button"
                     onClick={() => add(w.id)}
-                    className="w-full rounded-xl border border-border bg-secondary/40 px-2 py-2 text-left text-xs transition active:scale-[0.98]"
+                    className="min-h-11 w-full rounded-xl border border-border bg-secondary/40 px-2 py-2 text-left text-xs transition active:scale-[0.98]"
                   >
                     <span className="font-semibold text-foreground">{w.label}</span>
                     <span className="mt-0.5 block text-[10px] text-muted-foreground">
