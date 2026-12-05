@@ -1373,3 +1373,14 @@ Nach der Korrektur bestanden die beiden fokussierten Testdateien mit 21/21, Pret
 ### Arbeitsstatus · 06.12.2026 – lokaler Code-Commit
 
 Code-Commit `509a19217ef4b47924247cfca1febc63e86a4283` wurde auf Branch `fix/mira-cleaning-checklist-dashboard-widget-states-20261206` aus exakt bestätigtem `origin/main` `9daaf51f531d77c96ca1e9a509f0cd8a196ef203` erstellt. Die sechs betroffenen Dateien und die lokalen Prüfungsgrenzen sind im vorstehenden Teamregister-Eintrag festgehalten. Push, PR, Pflicht-CI und Merge sind zu diesem Status noch offen.
+
+
+### PR-/CI-Nachtrag · 06.12.2026 – PR #403 auf Code-Head geprüft; Doku-Follow-up noch einmal zu prüfen
+
+Der lokale Implementierungs- und Korrekturverlauf oben bleibt erhalten; der übergeordnete Punkt „Apps müssen richtig gebaut werden“ bleibt **TEILWEISE**. Home bleibt das bestehende Dashboard. Dieser Nachtrag dokumentiert PR und CI auf dem vor dem Doku-Follow-up geprüften Head.
+
+- <b>PR / genauer Stand:</b> [PR #403](https://github.com/Hendrik5000/nose-pushup/pull/403) ist offen auf `fix/mira-cleaning-checklist-dashboard-widget-states-20261206`, Basis `main` `9daaf51f531d77c96ca1e9a509f0cd8a196ef203`. Code-Commit `509a19217ef4b47924247cfca1febc63e86a4283`; geprüfter PR-Head vor diesem Doku-Follow-up `70532c44e95057e02aeb3d9be61c048ab89a5233`.
+- <b>Pflicht- und Agent-Build-CI:</b> PR-CI [47583922510](https://github.com/Hendrik5000/nose-pushup/actions/runs/47583922510) und Push-CI [47583912837](https://github.com/Hendrik5000/nose-pushup/actions/runs/47583912837) bestanden auf exakt dem genannten Head. `Lint & Build` und `Android Agent Build` waren in beiden Läufen erfolgreich. Die Branchschutz-API weist `Lint & Build` als erforderlichen Statuskontext aus.
+- <b>Weitere CI-Status:</b> Ein optionaler Vercel-Deploymentstatus meldete „Deployment rate limited — retry in 24 hours“; der zweite Vercel-Deploymentstatus und Vercel Preview Comments waren erfolgreich. Supabase Preview wurde übersprungen. GitHub meldete `mergeable=MERGEABLE` und `mergeStateStatus=UNSTABLE`; vor Merge wird nach dem Doku-Follow-up die neue Pflicht-CI auf dem exakten PR-Head erneut geprüft.
+- <b>Änderung und lokale Evidenz:</b> Der Mira-Intent blockt nun auch nachgestellte Verneinungen vor Abhak-/Checkbox-Markern. Bestehende Dashboard-Widget-Auswahl erhält nur dezentes Theme-Hover und sichtbaren Tastaturfokus. Fokustests 21/21; Prettier, gezieltes ESLint und `git diff --check` bestanden; volles ESLint zuvor 0 Fehler/18 Warnungen. Lokaler Typecheck wegen fehlendem `@google/genai` blockiert; Build zum Schutz von `src/routeTree.gen.ts` nicht ausgeführt. Keine echte Browser-/Geräte-/Light-/Dark-/Responsive-Abnahme.
+- <b>Grenzen:</b> Keine neuen Widgets, keine Dashboard-Layout-/Navigationsänderung, keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung und kein Lovable-/Production-Publish.
