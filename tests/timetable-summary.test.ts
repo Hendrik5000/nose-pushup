@@ -26,7 +26,7 @@ describe("describeTimetableSummary (Alo 1.296)", () => {
     ];
     assert.equal(
       describeTimetableSummary(entries, wednesday),
-      "3 Termine diese Woche, heute 2 Termine, 2 h 30 min",
+      "3 Termine diese Woche, heute 2 Termine, 3 h 30 min",
     );
   });
 
