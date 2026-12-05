@@ -8,7 +8,10 @@ import {
   addTask,
   bestDoneWeekday,
   countTasksDue,
+  countTasksDueTomorrow,
   countTasksWithoutDue,
+  dueGroups,
+  dueTodayTitles,
   describeTasksSummary,
   doneDayChips,
   formatDueLong,
@@ -83,6 +86,21 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   const done = useMemo(() => tasks.filter((task) => task.done).length, [tasks]);
   // Alo 1.282: Echte Fälligkeits-Zählung im Kopf — nur wahre Anteile, ehrlich.
   const dueCounts = useMemo(() => countTasksDue(tasks, today), [tasks, today]);
+  // Alo 1.317: Echte Morgen-Vorschau im Kopf.
+  const dueTomorrow = useMemo(() => countTasksDueTomorrow(tasks, today), [tasks, today]);
+  // Alo 1.318: Ehrliche Heute-Vorschau mit echten Titeln.
+  const dueTodayList = useMemo(() => dueTodayTitles(tasks, today), [tasks, today]);
+  // Alo 1.319: Ehrliche Verteilung aller offenen Aufgaben.
+  const groups = useMemo(() => dueGroups(tasks, today), [tasks, today]);
+  const groupParts = useMemo(() => {
+    const parts: string[] = [];
+    if (groups.overdue > 0) parts.push(`${groups.overdue} überfällig`);
+    if (groups.today > 0) parts.push(`${groups.today} heute`);
+    if (groups.tomorrow > 0) parts.push(`${groups.tomorrow} morgen`);
+    if (groups.later > 0) parts.push(`${groups.later} später`);
+    if (groups.none > 0) parts.push(`${groups.none} ohne Datum`);
+    return parts;
+  }, [groups]);
   // Alo 1.284: Echte Erledigt-Chips der letzten 7 Tage — nur aus echten
   // doneAt-Zeitstempeln; ohne `today` (erster Render) ehrlich leer.
   const doneChips = useMemo(() => doneDayChips(tasks, today), [tasks, today]);
@@ -185,6 +203,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
               · {dueCounts.overdue} überfällig
             </span>
           ) : null}
+          {dueTomorrow > 0 ? (
+            // Alo 1.317: Echte Morgen-Vorschau aus den echten Fälligkeiten.
+            <span className="ml-1">· {dueTomorrow} morgen fällig</span>
+          ) : null}
           {dueCounts.overdue > 0 && oldestOverdue !== null && oldestOverdue > 0 ? (
             // Alo 1.291: Ehrliches Alter der ältesten überfälligen Aufgabe.
             <span className="ml-1 text-destructive/80">
@@ -194,6 +216,21 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         </span>
       </div>
       {loaded && <p className="sr-only">{tasksSummary}</p>}
+
+      {loaded && dueTodayList.titles.length > 0 && (
+        // Alo 1.318: Ehrliche Heute-Vorschau — echte Titel, Rest benannt.
+        <p className="mt-2 text-[11px] text-primary">
+          Heute fällig: <span className="font-semibold">{dueTodayList.titles.join(", ")}</span>
+          {dueTodayList.hidden > 0 ? ` (+${dueTodayList.hidden} weitere)` : ""}
+        </p>
+      )}
+
+      {loaded && open > 0 && groupParts.length > 0 && (
+        // Alo 1.319: Ehrliche Verteilung — nur wahre Anteile werden genannt.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Verteilung: {groupParts.join(" · ")}
+        </p>
+      )}
 
       {loaded && nextDue !== null && nextDue.due ? (
         // Alo 1.297: Ehrlicher Vorausblick — die nächste offene Fälligkeit.

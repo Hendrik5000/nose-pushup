@@ -1021,3 +1021,16 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 ## Bilanz der 20 Pakete (Alo 1.297–1.316)
 - 1.297 Nächste Fälligkeit · 1.298 Ohne-Fälligkeit-Zähler · 1.299 Aufgaben-sr-only · 1.300 Ehrliche Reihenfolge · 1.301 Überfällig-Vorschau · 1.302 Best-Serie · 1.303 Minuten je Tag · 1.304 Spannweite · 1.305 Längster Block · 1.306 Vormittag/Nachmittag · 1.307 Räume · 1.308 Freie Tage · 1.309 "in X min" am Als-Nächstes · 1.310 Fällig in 7 Tagen · 1.311 Vollster kommender Tag · 1.312 Wochenblick-Progressbar · 1.313 Alles-erledigt-Zustand · 1.314 Tagesanzahl · 1.315 Outlook-Erweiterung · 1.316 Heutiges Zeitfenster.
 - Endstand: 1524/1524 Tests. Alle Zählungen ausschließlich aus echten Daten; Cloud-Sync weiterhin bewusst nicht umgesetzt.
+
+## Alo 1.317–1.319 — Aufgaben-Horizont: Morgen-Zähler, Heute-Titel, ehrliche Verteilung
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 1/10)
+**Ziel:** Das Aufgaben-Widget sieht den nahen Fälligkeits-Horizont auf einen Blick.
+
+- **1.317 `countTasksDueTomorrow(tasks, today)`** (src/lib/tasks.ts): Zählt OFFENE Aufgaben mit Fälligkeit genau morgen (lokale Zeit, YYYY-MM-DD aus `today` + 1 Tag). Erledigte/überfällige zählen nicht; ungültiges `today` ehrlich 0. Verdrahtet im Widget-Kopf: „· X morgen fällig“.
+- **1.318 `dueTodayTitles(tasks, today, limit=3)`** (src/lib/tasks.ts): Echte Titel der heute fälligen offenen Aufgaben (Reihenfolge wie gespeichert); Rest ehrlich als `hidden`. Zeile „Heute fällig: A, B (+1)“ im Widget.
+- **1.319 `dueGroups(tasks, today)`** (src/lib/tasks.ts): Ehrliche Verteilung ALLER offenen Aufgaben auf `{ overdue, today, tomorrow, later, none }`. Zeile „Verteilung: X überfällig · Y heute · Z morgen · N später · M ohne Datum“ — nur wahre Anteile (leere Gruppen werden nicht genannt). Ungültiges `today` → Nullen, Zeile bleibt weg.
+
+**Tests:** tests/dashboard-tasks-due-horizon.test.ts (6 Tests: Zählung, Limit/hidden, Verteilung, ungültiges today, Widget-Pins).
+**Verification:** tsc 0 Fehler · eslint 0 Fehler · 1530/1530 Tests (fail 0) · Build exit 0 (.output/public = 11 Einträge) · routeTree.gen.ts/package-lock.json wie gehabt reverted.
+**Ehrliche Grenze:** reine Anzeige aus echten due-Daten; keine Sortier- oder Speicheränderung an der Liste.

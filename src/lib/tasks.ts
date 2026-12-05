@@ -461,3 +461,82 @@ export function countTasksDueUntil(tasks: DashboardTask[], today: string, days =
       !task.done && typeof task.due === "string" && task.due >= today && task.due < horizonKey,
   ).length;
 }
+
+/** Intern: YYYY-MM-DD um offsetDays verschoben (lokale Zeit) — null bei ungültigem today. */
+function dateKeyAfter(today: string, offsetDays: number): string | null {
+  const base = new Date(`${today}T00:00:00`);
+  if (Number.isNaN(base.getTime())) return null;
+  const shifted = new Date(base);
+  shifted.setDate(shifted.getDate() + offsetDays);
+  return `${shifted.getFullYear()}-${String(shifted.getMonth() + 1).padStart(2, "0")}-${String(
+    shifted.getDate(),
+  ).padStart(2, "0")}`;
+}
+
+/**
+ * Alo 1.317 — Echte Vorschau: wie viele OFFENE Aufgaben fallen MORGEN an
+ * (Fälligkeit exakt am Tag nach `today`, lokale Zeit)? Erledigte und
+ * überfällige zählen nicht; ungültiges today zählt ehrlich 0.
+ */
+export function countTasksDueTomorrow(tasks: DashboardTask[], today: string): number {
+  const tomorrow = dateKeyAfter(today, 1);
+  if (tomorrow === null) return 0;
+  return tasks.filter((task) => !task.done && task.due === tomorrow).length;
+}
+
+export type DueTodayPreview = Readonly<{
+  /** Echte Titel der (bis zu `limit`) heute fälligen offenen Aufgaben. */
+  titles: string[];
+  /** Ehrliche Anzahl der nicht angezeigten weiteren Titel. */
+  hidden: number;
+}>;
+
+/**
+ * Alo 1.318 — Ehrliche Heute-Vorschau: die ersten `limit` offenen Aufgaben mit
+ * Fälligkeit heute (Reihenfolge wie gespeichert, nichts umsortiert). Der Rest
+ * wird ehrlich als `hidden` benannt statt still weggelassen.
+ */
+export function dueTodayTitles(tasks: DashboardTask[], today: string, limit = 3): DueTodayPreview {
+  const titles = tasks.filter((task) => !task.done && task.due === today).map((task) => task.title);
+  if (limit <= 0) return { titles: [], hidden: titles.length };
+  return {
+    titles: titles.slice(0, limit),
+    hidden: Math.max(0, titles.length - limit),
+  };
+}
+
+export type DueGroups = Readonly<{
+  overdue: number;
+  today: number;
+  tomorrow: number;
+  later: number;
+  /** Offene Aufgaben ohne jede Fälligkeit. */
+  none: number;
+}>;
+
+/**
+ * Alo 1.319 — Ehrliche Verteilung ALLER offenen Aufgaben auf echte
+ * Fälligkeits-Gruppen (überfällig / heute / morgen / später / ohne Datum).
+ * Reine Zählung aus den echten due-Daten; ungültiges today liefert ehrlich
+ * Nullen (das Widget zeigt die Zeile dann schlicht nicht).
+ */
+export function dueGroups(tasks: DashboardTask[], today: string): DueGroups {
+  const tomorrow = dateKeyAfter(today, 1);
+  const groups: {
+    overdue: number;
+    today: number;
+    tomorrow: number;
+    later: number;
+    none: number;
+  } = { overdue: 0, today: 0, tomorrow: 0, later: 0, none: 0 };
+  if (tomorrow === null) return groups;
+  for (const task of tasks) {
+    if (task.done) continue;
+    if (!task.due) groups.none += 1;
+    else if (task.due < today) groups.overdue += 1;
+    else if (task.due === today) groups.today += 1;
+    else if (task.due === tomorrow) groups.tomorrow += 1;
+    else groups.later += 1;
+  }
+  return groups;
+}
