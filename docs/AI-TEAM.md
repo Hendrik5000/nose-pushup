@@ -986,3 +986,9 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **1.301** `overdueTitles(tasks, today, limit=3)`: älteste überfällige Titel zuerst, Rest ehrlich “(+X weitere)”.
 - **1.302** `longestDoneStreak(tasks, today)`: längste echte Kette über den ganzen Verlauf, nur echte doneAt-Zeitstempel; Widget-Zeile "Beste Serie: X Tage in Folge".
 - Tests: 7 neue Tests in `tests/dashboard-tasks-order-overdue-streak.test.ts`.
+
+### Alo 1.303–1.305 — Stundenplan: Minuten je Tag, Spannweite, längster Block
+- **1.303** `minutesPerDay(entries)`: echte Minuten je Wochentag; die Wochen-Chips zeigen ihre Stunden jetzt im title ("Montag: 2 Termine · 1 h 30 min").
+- **1.304** `timetableDaySpan(entries)`: echte Spannweite "08:00–17:00 Uhr" im Kopf (nur bei Einträgen).
+- **1.305** `longestTimetableEntry` + `timetableEntryDuration`: "längster Block: Titel (2 h)" — ehrlich aus echten Zeiten.
+- Tests: 7 neue Tests in `tests/timetable-load-detail.test.ts`.

@@ -16,8 +16,12 @@ import {
   findTimetableConflicts,
   formatDuration,
   loadTimetable,
+  longestTimetableEntry,
   minutesRemaining,
+  minutesPerDay,
   removeTimetableEntry,
+  timetableDaySpan,
+  timetableEntryDuration,
   totalTimetableMinutes,
   saveTimetable,
   TIMETABLE_DAYS,
@@ -82,6 +86,10 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   const upcomingToday = useMemo(() => countUpcomingToday(entries, now), [entries, now]);
   // Alo 1.296: Ehrliche Screenreader-Zusammenfassung.
   const summary = useMemo(() => describeTimetableSummary(entries, now), [entries, now]);
+  // Alo 1.303–1.305: Echte Minuten je Tag, echte Spannweite, längster Block.
+  const perDayMinutes = useMemo(() => minutesPerDay(entries), [entries]);
+  const daySpan = useMemo(() => timetableDaySpan(entries), [entries]);
+  const longest = useMemo(() => longestTimetableEntry(entries), [entries]);
 
   const persist = (next: TimetableEntry[]) => {
     try {
@@ -149,6 +157,19 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
       )}
       {loaded && <p className="sr-only">{summary}</p>}
 
+      {loaded && daySpan !== null && (
+        // Alo 1.304 + 1.305: Echte Spannweite und längster Block — nur wahre
+        // Angaben aus den eingetragenen Zeiten.
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {daySpan.start}–{daySpan.end} Uhr
+          {longest !== null ? (
+            <span className="ml-1">
+              · längster Block: {longest.title} ({formatDuration(timetableEntryDuration(longest))})
+            </span>
+          ) : null}
+        </p>
+      )}
+
       {loaded && entries.length > 0 && (
         <div
           role="group"
@@ -158,7 +179,7 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
           {TIMETABLE_DAYS.map((dayLabel, index) => (
             <span
               key={dayLabel}
-              title={`${dayLabel}: ${perDay[index]} ${perDay[index] === 1 ? "Termin" : "Termine"}`}
+              title={`${dayLabel}: ${perDay[index]} ${perDay[index] === 1 ? "Termin" : "Termine"}${perDayMinutes[index]! > 0 ? ` · ${formatDuration(perDayMinutes[index]!)}` : ""}`}
               className={
                 index === todayIdx
                   ? "flex flex-col items-center rounded-lg border border-primary/40 bg-primary/10 px-1 py-1.5 text-primary"

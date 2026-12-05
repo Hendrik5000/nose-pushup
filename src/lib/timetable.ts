@@ -392,3 +392,53 @@ export function describeTimetableSummary(entries: TimetableEntry[], now: Date): 
   if (total > 0) parts.push(formatDuration(total));
   return parts.length > 0 ? parts.join(", ") : "Keine Termine im Stundenplan eingetragen.";
 }
+
+/**
+ * Alo 1.303 — Echte Minuten pro Wochentag: 7 Summen, Index 0 = Montag.
+ * Ende minus Start je Eintrag; ohne Einträge überall ehrlich 0.
+ */
+export function minutesPerDay(entries: TimetableEntry[]): readonly number[] {
+  const minutes = [0, 0, 0, 0, 0, 0, 0];
+  for (const entry of entries) {
+    if (entry.day >= 0 && entry.day <= 6) {
+      minutes[entry.day] += entryEndMinutes(entry) - entryStartMinutes(entry);
+    }
+  }
+  return minutes;
+}
+
+/**
+ * Alo 1.304 — Echte Tages-Spannweite: frühester Start und spätestes Ende
+ * über alle Einträge. Ohne Einträge ehrlich null.
+ */
+export function timetableDaySpan(entries: TimetableEntry[]): { start: string; end: string } | null {
+  let earliest: string | null = null;
+  let latest: string | null = null;
+  for (const entry of entries) {
+    if (earliest === null || entry.start < earliest) earliest = entry.start;
+    if (latest === null || entry.end > latest) latest = entry.end;
+  }
+  return earliest !== null && latest !== null ? { start: earliest, end: latest } : null;
+}
+
+/**
+ * Alo 1.305 — Ehrlicher längster Block: der Eintrag mit der meisten Zeit
+ * (Ende minus Start). Bei Gleichstand der zuerst im Plan; ohne Einträge null.
+ */
+export function longestTimetableEntry(entries: TimetableEntry[]): TimetableEntry | null {
+  let best: TimetableEntry | null = null;
+  let bestMinutes = 0;
+  for (const entry of entries) {
+    const duration = entryEndMinutes(entry) - entryStartMinutes(entry);
+    if (duration > bestMinutes) {
+      bestMinutes = duration;
+      best = entry;
+    }
+  }
+  return best;
+}
+
+/** Alo 1.305 — Echte Dauer eines einzelnen Eintrags in Minuten. */
+export function timetableEntryDuration(entry: TimetableEntry): number {
+  return entryEndMinutes(entry) - entryStartMinutes(entry);
+}
