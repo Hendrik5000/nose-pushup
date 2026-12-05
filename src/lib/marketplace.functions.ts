@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
+  MARKETPLACE_MANIFEST_SCHEMA_VERSION,
   parseMarketplacePublishedVersion,
   parseMarketplacePublishedVersions,
   validateMarketplaceAuthoredManifest,
@@ -86,6 +87,11 @@ export function parseMarketplacePublishRequest(value: unknown): MarketplacePubli
     throw new Error("Eine ausdrückliche Admin-Bestätigung ist erforderlich.");
   }
   const manifest = validateMarketplaceAuthoredManifest(value.manifest);
+  if (manifest.schemaVersion > MARKETPLACE_MANIFEST_SCHEMA_VERSION) {
+    throw new Error(
+      "Diese App kann nur persönlich installiert, nicht gemeinsam veröffentlicht werden.",
+    );
+  }
   const hasAppId = Object.hasOwn(value, "appId");
   const hasExpectedVersion = Object.hasOwn(value, "expectedVersion");
   if (hasAppId !== hasExpectedVersion) throw new Error("Ungültige Versionsangabe.");
