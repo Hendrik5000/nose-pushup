@@ -9,7 +9,10 @@ import {
   validateMarketplaceAuthoredManifest,
 } from "../src/lib/marketplace-authoring";
 import { classifyMarketplaceChatIntent } from "../src/lib/marketplace-chat-intent";
-import { presentMiraMarketplaceReply } from "../src/lib/mira-marketplace-reply";
+import {
+  buildMiraMarketplaceAppCreationReply,
+  presentMiraMarketplaceReply,
+} from "../src/lib/mira-marketplace-reply";
 import { isExplicitMiraCodeRequest } from "../src/lib/mira-response-policy";
 
 const manifest = {
@@ -38,6 +41,47 @@ const page = readFileSync(
   new URL("../src/components/mira/SuperAiPage.tsx", import.meta.url),
   "utf8",
 );
+
+test("app-creation replies explain the actual v1-v4 capabilities without promising unsupported publishing", () => {
+  const personalLog = validateMarketplaceAuthoredManifest({
+    schemaVersion: 4,
+    name: "Trainingsjournal",
+    description: "Erfasst persönliche Trainingseinheiten.",
+    icon: "training",
+    blocks: [
+      { type: "heading", text: "Einheit festhalten" },
+      {
+        type: "entry-log",
+        title: "Trainingseinheit",
+        submitLabel: "Speichern",
+        fields: [
+          { type: "date", label: "Datum" },
+          { type: "number", label: "Dauer", unit: "Minuten" },
+        ],
+      },
+    ],
+  });
+  const personalReply = buildMiraMarketplaceAppCreationReply(personalLog, true);
+  assert.match(personalReply, /persönliches eingabeprotokoll/);
+  assert.match(personalReply, /Bis zu 30 feste Einträge werden nur auf diesem Gerät gespeichert/);
+  assert.match(
+    personalReply,
+    /gemeinsame Veröffentlichung wird für diesen App-Typ derzeit nicht unterstützt/,
+  );
+  assert.match(personalReply, /Dateien wurden für diesen Entwurf nicht gesendet/);
+  assert.doesNotMatch(personalReply, /keine eigenen Formulare/);
+  assert.doesNotMatch(personalReply, /Zum Veröffentlichen brauchst du anschließend/);
+
+  const quickLinkReply = buildMiraMarketplaceAppCreationReply(
+    validateMarketplaceAuthoredManifest(manifest),
+  );
+  assert.match(quickLinkReply, /Alo-Schnellzugriff/);
+  assert.match(quickLinkReply, /keine eigenen Formulare/);
+  assert.match(
+    quickLinkReply,
+    /nur mit bestätigtem Admin-Zugriff und deiner ausdrücklichen Bestätigung/,
+  );
+});
 
 test("natural football app wishes enter existing authoring rather than ordinary chat", () => {
   for (const request of [
@@ -150,6 +194,14 @@ test("both layouts and answer actions consume presented text, not raw app artifa
     2,
   );
   assert.match(page, /content: presentation\.reply/);
+  assert.match(
+    page,
+    /buildMiraMarketplaceAppCreationReply\(\s*manifest,\s*attachments\.length > 0,?\s*\)/,
+  );
+  assert.doesNotMatch(
+    page,
+    /eigene Formulare, Speicherung oder Live-Daten sind darin nicht enthalten/,
+  );
   assert.match(page, /return assistantPresentation\.reply/);
   assert.match(page, /onSpeak=\{\(\) => speakMiraMessage\(i, m\.content\)\}/);
   assert.match(page, /onCopy=\{\(\) => void copyText\(m\.content\)\}/);

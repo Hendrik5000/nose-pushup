@@ -147,7 +147,10 @@ import { isMarketplaceAdminAccessGranted } from "@/lib/marketplace";
 import { listMarketplaceCurrentApps, publishMarketplaceApp } from "@/lib/marketplace.functions";
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
 import { MiraMarketplaceDraftsPanel } from "@/components/mira/MiraMarketplaceDraftsPanel";
-import { presentMiraMarketplaceReply } from "@/lib/mira-marketplace-reply";
+import {
+  buildMiraMarketplaceAppCreationReply,
+  presentMiraMarketplaceReply,
+} from "@/lib/mira-marketplace-reply";
 import { installMiraPersonalApp } from "@/lib/mira-personal-apps";
 import {
   generateMarketplaceManifestDraft,
@@ -1124,14 +1127,10 @@ export function SuperAiPage({
             setError("Entwurf erstellt, aber nicht dauerhaft gespeichert. Gerätespeicher prüfen.");
           }
           setMarketplacePublishConfirmationOpen(false);
-          const assistantText =
-            (manifest.game
-              ? `Ich habe das lokal spielbare Quiz „${manifest.name}“ erstellt. Du kannst es direkt in der Vorschau ausprobieren und mir hier im Chat Änderungen nennen.`
-              : `Ich habe einen Alo-Schnellzugriff für „${manifest.name}“ entworfen. Seine Aktionen öffnen vorhandene Alo-Funktionen; eigene Formulare, Speicherung oder Live-Daten sind darin nicht enthalten. Sag mir hier im Chat einfach, was ich am Entwurf ändern soll.`) +
-            " Zum Veröffentlichen brauchst du anschließend noch eine ausdrückliche Bestätigung." +
-            (attachments.length
-              ? "\n\nDeine angehängten Dateien habe ich für diesen Entwurf nicht gesendet; sie bleiben im Composer."
-              : "");
+          const assistantText = buildMiraMarketplaceAppCreationReply(
+            manifest,
+            attachments.length > 0,
+          );
           const assistantMessage: Msg = {
             role: "assistant",
             content: assistantText,

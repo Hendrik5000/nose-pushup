@@ -61,10 +61,10 @@ export function MiraMarketplaceDraftPreview({
   return (
     <section
       aria-label={`Persönlicher App-Entwurf: ${manifest.name}`}
-      className="w-full max-w-xl rounded-2xl border border-primary/25 bg-card/80 p-4 shadow-sm sm:p-5"
+      className="w-full max-w-xl rounded-[1.75rem] border border-primary/20 bg-gradient-to-br from-card/95 via-card/85 to-primary/5 p-4 shadow-lg shadow-primary/5 backdrop-blur-xl sm:p-6"
     >
       <header className="flex items-start gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary shadow-sm ring-1 ring-primary/10">
           <MarketplaceIcon icon={manifest.icon} className="h-6 w-6" />
         </span>
         <div className="min-w-0 flex-1">
