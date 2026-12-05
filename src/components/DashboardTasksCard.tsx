@@ -21,6 +21,7 @@ import {
   taskDueSpread,
   describeTasksSummary,
   doneDayChips,
+  formatDoneTimeLocal,
   formatDueLong,
   loadTasks,
   oldestOverdueAgeDays,
@@ -36,16 +37,10 @@ import {
   toggleTask,
   type DashboardTask,
 } from "@/lib/tasks";
+import { formatDayKey } from "@/lib/timetable";
 
 const INPUT_CLASS =
   "min-h-11 rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
-/** Alo 1.279: ISO-Zeitstempel → ehrliche lokale Uhrzeit (14:35). */
-function formatDoneTime(doneAt: string): string {
-  const date = new Date(doneAt);
-  if (Number.isNaN(date.getTime())) return "";
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-}
 
 /** Alo 1.274: Ehrliche Ansichten der eigenen Liste — kein Filter erfindet Aufgaben. */
 const TASK_FILTERS = [
@@ -71,10 +66,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   // Echtes heutiges Datum (YYYY-MM-DD, lokal) für ehrliche Fälligkeits-Anzeige.
   const [today, setToday] = useState("");
   useEffect(() => {
-    const now = new Date();
-    setToday(
-      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
-    );
+    // Alo 1.341: Zentraler Tages-Schlüssel aus der Timetable-Lib.
+    setToday(formatDayKey(new Date()));
   }, []);
 
   useEffect(() => {
@@ -538,7 +531,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                     {task.done ? (
                       <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                         <CheckCircle2 aria-hidden="true" className="size-3" />
-                        {task.doneAt ? `erledigt · ${formatDoneTime(task.doneAt)} Uhr` : "erledigt"}
+                        {/* Alo 1.342: Zentrale, getestete Uhrzeit-Formatierung aus der Lib. */}
+                        {task.doneAt
+                          ? `erledigt · ${formatDoneTimeLocal(task.doneAt)} Uhr`
+                          : "erledigt"}
                       </span>
                     ) : task.due ? (
                       <span

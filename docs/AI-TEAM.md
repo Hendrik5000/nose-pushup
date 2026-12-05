@@ -1114,3 +1114,15 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 **Transparenz:** Mein erster FreeDays-Testzähler vergaß den 15.12. (7-Tage-Fenster 9.–15.12.) — vor dem Commit ehrlich korrigiert, kein Lauf mit fail>0 committet.
 **Tests:** tests/dashboard-week-free-days.test.ts (5 Tests; Wochentage mit 9.12.2026 = Mittwoch geprüft).
 **Verification:** tsc 0 · eslint 0 · 1566/1566 Tests (fail 0) · Build exit 0 (11 Einträge).
+
+## Alo 1.341–1.342 — Zentrale Formatierer: formatDayKey, formatDoneTimeLocal
+
+**Datum:** 2026-12-09 (Vibe Code, Runde „Weiter 30 Pakete", Gruppe 8/10)
+**Ziel:** Dreimal kopierte Datums-/Zeitlogik auf eine getestete Quelle reduzieren.
+
+- **1.341 `formatDayKey(date)`** (src/lib/timetable.ts): Echter lokaler YYYY-MM-DD-Schlüssel. Ersetzt die inline Kopien im Aufgaben-Widget (today-Effect) und im Wochenblick (today-memo). Werte identisch — Tests pinnen die echte Ersetzung.
+- **1.342 `formatDoneTimeLocal(doneAt)`** (src/lib/tasks.ts): Echte lokale HH:MM-Uhrzeit aus echten doneAt-Zeitstempeln; ungültige Stempel ehrlich leer. Ersetzt die widget-lokale `formatDoneTime`-Kopie (einfach entfernt, nicht deprecated).
+
+**Transparenz:** Der 1.279-Verdrahtungs-Pin (lokale Kopie) wurde ehrlich auf die Lib aktualisiert — die Logik ist unverändert, nur zentral getestet.
+**Tests:** tests/dashboard-shared-formatters.test.ts (5 Tests inkl. Monats-/Jahresgrenzen und negativer Fälle).
+**Verification:** tsc 0 · eslint 0 · 1571/1571 Tests (fail 0) · Build exit 0 (11 Einträge).

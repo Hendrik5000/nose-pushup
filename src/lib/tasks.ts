@@ -667,3 +667,14 @@ export function countDuplicateTaskTitles(tasks: DashboardTask[]): number {
   }
   return duplicates;
 }
+
+/**
+ * Alo 1.342 — Gemeinsame ehrliche Uhrzeit-Formatierung (HH:MM, LOKALE Zeit)
+ * für echte ISO-Zeitstempel; ungültige Stempel ehrlich als leerer String.
+ * Ersetzt die widget-lokale Kopie durch eine zentrale, getestete Funktion.
+ */
+export function formatDoneTimeLocal(doneAt: string): string {
+  const date = new Date(doneAt);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}

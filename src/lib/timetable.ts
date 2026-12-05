@@ -741,3 +741,14 @@ export function describeSlotsDaySpread(slots: readonly { date: Date }[]): string
   ).size;
   return `Termine an ${days} ${days === 1 ? "Tag" : "Tagen"}`;
 }
+
+/**
+ * Alo 1.341 — Gemeinsamer ehrlicher Tages-Schlüssel (YYYY-MM-DD, LOKALE Zeit)
+ * für alle Widgets — ersetzt die bislang dreimal kopierte Inline-Logik. Nichts
+ * ändert sich an den Werten, nur an der einen zentralen, getesteten Quelle.
+ */
+export function formatDayKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate(),
+  ).padStart(2, "0")}`;
+}

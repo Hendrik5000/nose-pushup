@@ -44,8 +44,10 @@ test("Alo 1.279: Verdrahtung — 7-Tage-Rückblick im Wochenblick, echte Uhrzeit
   assert.match(week, /7 \* 24 \* 60 \* 60 \* 1000/);
   assert.match(week, /In den letzten 7 Tagen erledigt:/);
 
-  // Aufgaben-Widget: erledigt-Merkmal zeigt die echte lokale Uhrzeit, wenn vorhanden
-  assert.match(card, /formatDoneTime\(task\.doneAt\)/);
-  assert.match(card, /function formatDoneTime/);
-  assert.match(card, /Number\.isNaN\(date\.getTime\(\)\)/);
+  // Aufgaben-Widget: erledigt-Merkmal zeigt die echte lokale Uhrzeit, wenn
+  // vorhanden (seit Alo 1.342 zentral in der Lib formatDoneTimeLocal).
+  const lib = read("src/lib/tasks.ts");
+  assert.match(card, /formatDoneTimeLocal\(task\.doneAt\)/);
+  assert.match(lib, /function formatDoneTimeLocal/);
+  assert.match(lib, /Number\.isNaN\(date\.getTime\(\)\)/);
 });

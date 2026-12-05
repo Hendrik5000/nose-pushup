@@ -11,6 +11,7 @@ import {
   formatDuration,
   describeSlotsDaySpread,
   describeWeekOutlook,
+  formatDayKey,
   freeUpcomingDays,
   loadTimetable,
   minutesRemaining,
@@ -67,10 +68,8 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
     return slots.find((item) => item.status === "upcoming") ?? null;
   }, [slot, slots]);
   // Alo 1.276/1.277: Echte Zählungen gegen das echte heutige Datum.
-  const today = useMemo(() => {
-    const nowDate = now;
-    return `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}-${String(nowDate.getDate()).padStart(2, "0")}`;
-  }, [now]);
+  // Alo 1.341: Zentraler Tages-Schlüssel aus der Timetable-Lib.
+  const today = useMemo(() => formatDayKey(now), [now]);
   const due = useMemo(() => countTasksDue(tasks, today), [tasks, today]);
   const doneToday = useMemo(() => countTasksDoneOn(tasks, today), [tasks, today]);
   // Alo 1.310: Ehrlicher Wochen-Vorausblick aus echten Fälligkeiten.
