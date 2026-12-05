@@ -33,6 +33,14 @@ const INDIRECT_INFORMATION_REQUEST =
   /\b(?:ich\s+(?:möchte|moechte|will)\s+wissen|kannst\s+du\s+(?:mir\s+)?(?:erklären|erklaeren|sagen))\b/i;
 const APP_OVERVIEW_REQUEST =
   /\bapps?\s*[- ]\s*(?:übersicht|uebersicht|liste|tipps|vergleich|ratgeber|erklärung|erklaerung)\b|\b(?:übersicht|uebersicht|liste|tipps|vergleich|ratgeber|erklärung|erklaerung)\s+(?:zu|über|ueber|von)\s+apps?\b/i;
+const PLAIN_LIST_RESULT_REQUEST =
+  /^(?:mira[,:]\s*)?(?:bitte\s+)?(?:(?:erstell(?:e|en)?|mach(?:e|en)?|bau(?:e|en)?|schreib(?:e|en)?|gib|zeig(?:e|en)?)\s+(?:(?:mir|für mich)\s+)?|(?:kannst|könntest)\s+du\s+(?:(?:mir|für mich)\s+)?|ich\s+(?:möchte|moechte|will|brauche|hätte\s+gern(?:e)?|haette\s+gern(?:e)?)\s+)(?:(?:ein(?:e[nmr]?)?|die|der|den|das|keine[nr]?)\s+)?(?:[\p{L}\p{N}-]+\s+){0,2}(?:liste|sammlung)\b/iu;
+
+function isPlainListResultRequest(message: string): boolean {
+  const match = PLAIN_LIST_RESULT_REQUEST.exec(message);
+  if (!match) return false;
+  return !APP_WORD.test(match[0]) && !COMPOUND_APP_REQUEST.test(match[0]);
+}
 
 /** Recognize explicit app-building requests in a single ordinary Mira message only. */
 export function classifyMarketplaceChatIntent(
@@ -44,6 +52,7 @@ export function classifyMarketplaceChatIntent(
   if (!message) return null;
   const hasAppWord = APP_WORD.test(message) || COMPOUND_APP_REQUEST.test(message);
   if (
+    isPlainListResultRequest(message) ||
     INFORMATION_QUESTION.test(message) ||
     INDIRECT_INFORMATION_REQUEST.test(message) ||
     NEGATED_APP_REQUEST.test(message) ||
