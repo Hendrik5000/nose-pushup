@@ -19,6 +19,7 @@ import {
   countTasksDoneOn,
   countTasksDoneSince,
   countTasksDue,
+  countTasksDueUntil,
   loadTasks,
   taskCounts,
   type DashboardTask,
@@ -65,6 +66,8 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
   }, [now]);
   const due = useMemo(() => countTasksDue(tasks, today), [tasks, today]);
   const doneToday = useMemo(() => countTasksDoneOn(tasks, today), [tasks, today]);
+  // Alo 1.310: Ehrlicher Wochen-Vorausblick aus echten Fälligkeiten.
+  const dueWeek = useMemo(() => countTasksDueUntil(tasks, today), [tasks, today]);
   // Alo 1.279: Echte 7-Tage-Rückblick-Zählung aus den echten Zeitstempeln.
   const doneWeek = useMemo(() => {
     const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -270,6 +273,12 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
           {doneWeek > 0 && (
             <p className="mt-1 text-xs text-muted-foreground">
               In den letzten 7 Tagen erledigt: {doneWeek}
+            </p>
+          )}
+          {dueWeek > 0 && (
+            // Alo 1.310: Ehrliche 7-Tage-Vorausschau — überfällige zählen nicht mit.
+            <p className="mt-1 text-xs text-muted-foreground">
+              Fällig in den nächsten 7 Tagen: {dueWeek}
             </p>
           )}
         </>

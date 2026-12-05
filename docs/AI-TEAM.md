@@ -998,3 +998,8 @@ Paket 11 aus dem Mira-Ausbau, Stufe 2: Ein eigener App-Entwurf aus dem Mira-Chat
 - **1.307** `timetableRooms(entries)`: echte, eindeutige Raumliste aus den eingetragenen Räumen — "Räume: A101, B204", leere Angaben ehrlich ignoriert.
 - **1.308** `freeWeekdays(entries)`: terminfreie Wochentage aus der echten Verteilung — "frei: Sa, So"; ohne Einträge sind alle sieben Tage frei (ehrliche Antwort, wird nicht angezeigt).
 - Tests: 6 neue Tests in `tests/timetable-profile.test.ts`.
+
+### Alo 1.309–1.310 — Stundenplan-Restzeit + Wochen-Vorausschau
+- **1.309** Stundenplan: Der "Als Nächstes"-Termin der Heute-Liste zeigt ehrlich "in X min" bzw. "in X h Y min" (minutesUntil + formatDuration, aufrundend).
+- **1.310** `countTasksDueUntil(tasks, today, days=7)`: offene Fälligkeiten im Wochenfenster (überfällige zählen NICHT mit); Wochenblick-Zeile "Fällig in den nächsten 7 Tagen: X".
+- Tests: 4 neue Tests in `tests/dashboard-until-and-week-due.test.ts`.

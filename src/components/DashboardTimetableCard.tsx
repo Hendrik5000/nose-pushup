@@ -19,6 +19,7 @@ import {
   loadTimetable,
   longestTimetableEntry,
   minutesRemaining,
+  minutesUntil,
   minutesPerDay,
   removeTimetableEntry,
   timetableDaySpan,
@@ -261,6 +262,24 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
                       remaining={
                         slot.current?.id === entry.id ? minutesRemaining(entry, now) : null
                       }
+                      until={
+                        // Alo 1.309: Ehrliches "in X min" am nächsten heutigen Termin.
+                        slot.next?.id === entry.id
+                          ? minutesUntil(
+                              (() => {
+                                const date = new Date(now);
+                                date.setHours(
+                                  Number(entry.start.slice(0, 2)),
+                                  Number(entry.start.slice(3)),
+                                  0,
+                                  0,
+                                );
+                                return date;
+                              })(),
+                              now,
+                            )
+                          : null
+                      }
                       conflict={conflictIds.has(entry.id)}
                       onRemove={() => persist(removeTimetableEntry(entries, entry.id))}
                     />
@@ -375,6 +394,7 @@ function TimetableRow({
   entry,
   badge,
   remaining,
+  until,
   conflict,
   onRemove,
 }: {
@@ -382,6 +402,8 @@ function TimetableRow({
   badge?: "Jetzt" | "Als Nächstes";
   /** Alo 1.280: Echte verbleibende Minuten der laufenden Stunde (oder null). */
   remaining?: number | null;
+  /** Alo 1.309: Echte Minuten bis zum Start eines kommenden Termins (oder null). */
+  until?: number | null;
   conflict?: boolean;
   onRemove: () => void;
 }) {
@@ -401,6 +423,15 @@ function TimetableRow({
               title="Echte verbleibende Zeit der laufenden Stunde"
             >
               noch {remaining} min
+            </span>
+          ) : null}
+          {typeof until === "number" ? (
+            // Alo 1.309: Echte Zeit bis zum Start — aufrundend, nie "in 0 min".
+            <span
+              className="ml-1 align-middle text-[10px] font-semibold tabular-nums text-muted-foreground"
+              title="Echte Zeit bis zum Beginn dieses Termins"
+            >
+              in {formatDuration(until)}
             </span>
           ) : null}
           {conflict ? (

@@ -443,3 +443,21 @@ export function longestDoneStreak(tasks: DashboardTask[], today: string): number
   }
   return best;
 }
+
+/**
+ * Alo 1.310 — Ehrlicher Wochen-Vorausblick: wie viele OFFENE Aufgaben fallen
+ * in den nächsten `days` Tagen an (Fälligkeit heute oder später, aber noch
+ * innerhalb des Fensters; überfällige zählen NICHT mit)? Ungültiges today →
+ * ehrlich 0.
+ */
+export function countTasksDueUntil(tasks: DashboardTask[], today: string, days = 7): number {
+  const base = new Date(`${today}T00:00:00`);
+  if (Number.isNaN(base.getTime()) || days <= 0) return 0;
+  const horizon = new Date(base);
+  horizon.setDate(horizon.getDate() + days);
+  const horizonKey = `${horizon.getFullYear()}-${String(horizon.getMonth() + 1).padStart(2, "0")}-${String(horizon.getDate()).padStart(2, "0")}`;
+  return tasks.filter(
+    (task) =>
+      !task.done && typeof task.due === "string" && task.due >= today && task.due < horizonKey,
+  ).length;
+}
