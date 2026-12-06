@@ -18,6 +18,23 @@ export type WeeklyVolumeChartMetrics = {
   runningWeekIndex: number;
 };
 
+export type CompletedWeekComparison = {
+  earlier: { label: string; reps: number };
+  latest: { label: string; reps: number };
+  delta: number;
+};
+
+/** Compare the two latest completed buckets, excluding the final running week. */
+export function getCompletedWeekComparison(
+  buckets: readonly { label: string; reps: number }[],
+): CompletedWeekComparison | null {
+  if (buckets.length < 3) return null;
+
+  const earlier = buckets[buckets.length - 3]!;
+  const latest = buckets[buckets.length - 2]!;
+  return { earlier, latest, delta: latest.reps - earlier.reps };
+}
+
 /** Derives chart metrics from real weekly buckets; the final bucket is the running week. */
 export function getWeeklyVolumeChartMetrics(
   buckets: readonly { reps: number }[],
