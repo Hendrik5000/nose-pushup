@@ -1,5 +1,6 @@
 import { SportSectionLabel } from "@/components/SportPageIntro";
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { focusFirstDashboardWidgetChoice } from "@/lib/dashboard-accessibility";
 import {
   loadLayoutResult,
   moveDashboardWidget,
@@ -35,15 +36,20 @@ export function DashboardGrid({
   customizeTitle?: string;
 }) {
   const isSupported = (id: WidgetId) => !supportedIds || supportedIds.includes(id);
+  const widgetPickerId = useId();
   const [loadedLayout, setLayout] = useState<LayoutItem[] | null>(null);
   const layout = loadedLayout ?? [];
   const [editing, setEditing] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const isWidgetPickerOpen = editing && addOpen;
   const [dragId, setDragId] = useState<WidgetId | null>(null);
   const [storageReadFailed, setStorageReadFailed] = useState(false);
   const [storageStatus, setStorageStatus] = useState("");
   const focusEmptyStateAfterRemovalRef = useRef(false);
   const emptyStateActionRef = useRef<HTMLButtonElement>(null);
+  const firstWidgetChoiceRef = useRef<HTMLButtonElement>(null);
+  const addWidgetButtonRef = useRef<HTMLButtonElement>(null);
+  const focusAddWidgetAfterSelectionRef = useRef(false);
   const resolvedLayout = resolveDashboardWidgets(layout, supportedIds, renderWidget);
   const hasRenderableWidgets = resolvedLayout.hasRenderableWidgets;
 
@@ -111,6 +117,7 @@ export function DashboardGrid({
     if (layout.some((x) => x.id === id)) return;
     const meta = widgetMeta(id);
     commit([...layout, { id, size: meta.defaultSize }]);
+    focusAddWidgetAfterSelectionRef.current = true;
     setAddOpen(false);
   };
 
@@ -135,6 +142,19 @@ export function DashboardGrid({
   const missing = WIDGET_CATALOG.filter(
     (w) => isSupported(w.id) && !layout.some((l) => l.id === w.id),
   );
+
+  useEffect(() => {
+    focusFirstDashboardWidgetChoice(
+      isWidgetPickerOpen && missing.length > 0,
+      firstWidgetChoiceRef.current,
+    );
+  }, [isWidgetPickerOpen, missing.length]);
+
+  useEffect(() => {
+    if (addOpen || !focusAddWidgetAfterSelectionRef.current) return;
+    focusAddWidgetAfterSelectionRef.current = false;
+    addWidgetButtonRef.current?.focus();
+  }, [addOpen]);
 
   if (loadedLayout === null) {
     return (
@@ -167,6 +187,9 @@ export function DashboardGrid({
           <>
             <button
               type="button"
+              ref={addWidgetButtonRef}
+              aria-expanded={isWidgetPickerOpen}
+              aria-controls={widgetPickerId}
               onClick={() => setAddOpen((v) => !v)}
               className="inline-flex min-h-11 items-center justify-center rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
@@ -196,35 +219,40 @@ export function DashboardGrid({
         </p>
       )}
 
-      {editing && addOpen && (
-        <div className="mb-3 rounded-2xl border border-border bg-card/80 p-3">
-          <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            Hinzufügen
-          </div>
-          {missing.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              Alle Widgets sind bereits auf der Übersicht.
-            </p>
-          ) : (
-            <ul className="grid grid-cols-2 gap-2">
-              {missing.map((w) => (
-                <li key={w.id}>
-                  <button
-                    type="button"
-                    onClick={() => add(w.id)}
-                    className="min-h-11 w-full rounded-xl border border-border bg-secondary/40 px-2 py-2 text-left text-xs transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98]"
-                  >
-                    <span className="font-semibold text-foreground">{w.label}</span>
-                    <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                      {w.description}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+      <div
+        id={widgetPickerId}
+        hidden={!isWidgetPickerOpen}
+        role="region"
+        aria-label="Widgets zum Dashboard hinzufügen"
+        className="mb-3 rounded-2xl border border-border bg-card/80 p-3"
+      >
+        <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          Hinzufügen
         </div>
-      )}
+        {missing.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            Alle Widgets sind bereits auf der Übersicht.
+          </p>
+        ) : (
+          <ul className="grid grid-cols-2 gap-2">
+            {missing.map((w, index) => (
+              <li key={w.id}>
+                <button
+                  type="button"
+                  ref={index === 0 ? firstWidgetChoiceRef : undefined}
+                  onClick={() => add(w.id)}
+                  className="min-h-11 w-full rounded-xl border border-border bg-secondary/40 px-2 py-2 text-left text-xs transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98]"
+                >
+                  <span className="font-semibold text-foreground">{w.label}</span>
+                  <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                    {w.description}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {editing && (
         <p className="mb-2 text-[11px] text-muted-foreground">
@@ -316,6 +344,8 @@ export function DashboardGrid({
             <button
               type="button"
               ref={emptyStateActionRef}
+              aria-expanded={isWidgetPickerOpen}
+              aria-controls={widgetPickerId}
               onClick={() => {
                 setEditing(true);
                 setAddOpen(true);

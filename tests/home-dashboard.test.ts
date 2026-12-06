@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { focusFirstDashboardWidgetChoice } from "../src/lib/dashboard-accessibility";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -93,6 +94,19 @@ test("Home-Dashboard zeigt einen Leerezustand, wenn kein gespeichertes Widget In
   assert.match(emptyState, /setEditing\(true\)[\s\S]*setAddOpen\(true\)/);
   assert.match(emptyState, /Standard wiederherstellen/);
   assert.match(emptyState, /onClick=\{restoreDefaultLayout\}/);
+  assert.match(grid, /const isWidgetPickerOpen = editing && addOpen/);
+  assert.match(grid, /aria-expanded=\{isWidgetPickerOpen\}/);
+  assert.match(grid, /aria-controls=\{widgetPickerId\}/);
+  assert.match(grid, /id=\{widgetPickerId\}[\s\S]*?role="region"/);
+  assert.match(grid, /aria-label="Widgets zum Dashboard hinzufügen"/);
+  assert.match(grid, /id=\{widgetPickerId\}\s+hidden=\{!isWidgetPickerOpen\}/);
+  assert.match(grid, /ref=\{index === 0 \? firstWidgetChoiceRef : undefined\}/);
+  assert.match(
+    grid,
+    /focusFirstDashboardWidgetChoice\([\s\S]*?isWidgetPickerOpen && missing\.length > 0/,
+  );
+  assert.match(grid, /focusAddWidgetAfterSelectionRef\.current = true/);
+  assert.match(grid, /addWidgetButtonRef\.current\?\.focus\(\)/);
   assert.match(grid, /const restoreDefaultLayout = \(\) => \{/);
   assert.match(grid, /persistLayoutIfReadable\(next, false\)/);
   assert.match(grid, /setStorageReadFailed\(false\)/);
@@ -102,6 +116,18 @@ test("Home-Dashboard zeigt einen Leerezustand, wenn kein gespeichertes Widget In
   assert.match(emptyState, /ref=\{emptyStateActionRef\}/);
   assert.match(grid, /focusEmptyStateAfterRemovalRef\.current = true/);
   assert.match(grid, /emptyStateActionRef\.current\?\.focus\(\)/);
+});
+
+test("Der Widget-Picker fokussiert seine erste Option nur beim Öffnen mit einer Auswahl", () => {
+  let focusCount = 0;
+  const firstChoice = { focus: () => (focusCount += 1) };
+
+  focusFirstDashboardWidgetChoice(false, firstChoice);
+  assert.equal(focusCount, 0, "ein geschlossener Picker verschiebt den Fokus nicht");
+  focusFirstDashboardWidgetChoice(true, null);
+  assert.equal(focusCount, 0, "ein Picker ohne Optionen fokussiert kein nicht existentes Element");
+  focusFirstDashboardWidgetChoice(true, firstChoice);
+  assert.equal(focusCount, 1, "die erste auswählbare Widget-Option erhält den Fokus");
 });
 
 test("Layout-Lesefehler werden gemeldet und spätere Änderungen überschreiben keine gespeicherte Ansicht", () => {

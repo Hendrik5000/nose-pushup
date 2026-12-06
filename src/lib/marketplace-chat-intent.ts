@@ -30,6 +30,12 @@ const NEGATED_APP_REQUEST =
   /\b(?:kein(?:e[nr]?)?|ohne)\s+(?:(?:neu(?:e|en|er)|weitere[nr]?|eigene[nr]?|alo)\s+)*(?:[\p{L}]{2,})?apps?\b/iu;
 const APP_LIKE_PRODUCT =
   /\b[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)\b/iu;
+const EXPLICIT_TOOL_PURPOSE =
+  /\b(?:tools?|werkzeuge?|hilfsmittel)\b[\s\S]{0,80}\b(?:für|fuer|zum|zur|um|mit\s+dem|mit\s+der|damit|to|for)\b/iu;
+const NEGATED_TOOL_REQUEST =
+  /\b(?:kein(?:e[nmr]?)?|ohne)\s+(?:(?:ein(?:e[nmr]?)?|eigen(?:e[nmr]?|es)?|neu(?:e[nmr]?|es)?|weiter(?:e[nr]?|es)?|alo)\s+)*(?:tools?|werkzeuge?|hilfsmittel)\b/iu;
+const NEGATED_TOOL_PURPOSE =
+  /\b(?:nicht(?!\s+nur\b)|not(?!\s+only\b))\b[^.!?]{0,160}\b(?:tools?|werkzeuge?|hilfsmittel)\b/iu;
 const NEGATED_APP_LIKE_REQUEST =
   /\b(?:kein(?:e[nr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)|nicht\b\s*,?\s*(?:(?:dass\s+)?(?:(?:du|ich|wir|man)\s+)?(?:(?:mir|dir|uns)\s+)?|(?:(?:unbedingt|noch|weiter(?:e|n)?|mehr)\s+)?)?(?:ein(?:e[nmr]?)?\s+)?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne))\b/iu;
 const APP_LIKE_INTENT_CLAUSE_BREAK =
@@ -140,7 +146,7 @@ function hasExplicitInteractiveChecklistRequest(message: string): boolean {
 
 function hasSubsequentExplicitAppCreation(message: string): boolean {
   return message
-    .split(/[.!?;\n]+/u)
+    .split(/[.!?;\n]+|\b(?:aber|sondern|jedoch|but)\b/iu)
     .slice(1)
     .some((clause) => {
       const trimmedClause = clause.trim();
@@ -221,6 +227,22 @@ function hasPositiveAppLikeProductRequest(message: string): boolean {
   return false;
 }
 
+function hasExplicitToolPurposeRequest(message: string): boolean {
+  const clauses = message.split(APP_LIKE_INTENT_CLAUSE_BREAK);
+  for (let index = 0; index < clauses.length; index += 2) {
+    const clause = clauses[index] ?? "";
+    if (
+      EXPLICIT_TOOL_PURPOSE.test(clause) &&
+      (CREATE_REQUEST.test(clause) || WANTS_APP.test(clause)) &&
+      !NEGATED_TOOL_REQUEST.test(clause) &&
+      !NEGATED_TOOL_PURPOSE.test(clause)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Recognize explicit app-building requests in a single ordinary Mira message only. */
 export function classifyMarketplaceChatIntent(
   text: string,
@@ -252,6 +274,9 @@ export function classifyMarketplaceChatIntent(
       !wantsInteractiveChecklist) ||
     isInformationalOnly ||
     isFirstPersonAppCapabilityQuestion ||
+    ((NEGATED_TOOL_REQUEST.test(message) || NEGATED_TOOL_PURPOSE.test(message)) &&
+      !hasExplicitToolPurposeRequest(message) &&
+      !hasSubsequentExplicitAppCreation(message)) ||
     (NEGATED_APP_REQUEST.test(message) && !hasPositiveAppLikeProductRequest(message)) ||
     (NEGATED_SHOPPING_LIST_REQUEST.test(message) && !wantsInteractiveShoppingList) ||
     (NEGATED_APP_LIKE_REQUEST.test(message) && !hasPositiveAppLikeProductRequest(message)) ||
@@ -262,6 +287,7 @@ export function classifyMarketplaceChatIntent(
   }
 
   if (wantsInteractiveShoppingList || wantsInteractiveChecklist) return "create";
+  if (hasExplicitToolPurposeRequest(message)) return "create";
 
   if (hasAppWord && EXPLICITLY_NEW.test(message) && CREATE_REQUEST.test(message)) {
     return "create";

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { aloKey, type AloRecord, writeRecords } from "../src/lib/alo-store";
 
 import {
   assertPersonalActionAllowed,
@@ -11,6 +12,7 @@ import {
   miraPersonalAppRecordId,
   removeMiraPersonalApp,
   runMiraPersonalAppAction,
+  subscribeToMiraPersonalAppChanges,
 } from "../src/lib/mira-personal-apps";
 import { validateMarketplaceAuthoredManifest } from "../src/lib/marketplace-authoring";
 import { MARKETPLACE_AUTHOR_ACTIONS } from "../src/lib/marketplace";
@@ -159,4 +161,78 @@ test("the personal app store stays separate from the admin draft store", () => {
   assert.match(lib, /MARKETPLACE_MAX_LOCAL_INSTALLS/);
   assert.match(lib, /validateMarketplaceAuthoredManifest/);
   assert.match(lib, /getMarketplaceAuthorAction/);
+});
+
+test("personal app subscriptions refresh for Alo and matching storage events and clean up", () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const target = new EventTarget();
+  const values = new Map<string, string>();
+  const fakeWindow = Object.assign(target, {
+    localStorage: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+      removeItem: (key: string) => values.delete(key),
+    },
+  });
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: fakeWindow,
+  });
+
+  try {
+    const record: AloRecord = {
+      id: miraPersonalAppRecordId("session-1"),
+      kind: "draft",
+      body: {
+        target: "mira-personal-app",
+        sessionId: "session-1",
+        manifest: VALID_MANIFEST,
+        grantedActionIds: ["route:/programs"],
+        installedAt: "2026-12-06T00:00:00.000Z",
+      },
+      updatedAt: "2026-12-06T00:00:00.000Z",
+      revision: 0,
+      dirty: false,
+      deleted: false,
+    };
+    const snapshots: string[][] = [];
+    const refresh = () =>
+      snapshots.push(listMiraPersonalApps("user-1").map((app) => app.sessionId));
+    const unsubscribe = subscribeToMiraPersonalAppChanges("user-1", refresh, target);
+
+    writeRecords("user-1", [record], true);
+    assert.deepEqual(snapshots.at(-1), ["session-1"]);
+    target.dispatchEvent(new Event("alo-data-changed"));
+    assert.deepEqual(snapshots.at(-1), ["session-1"]);
+
+    const otherAccountStorageEvent = new Event("storage");
+    Object.defineProperty(otherAccountStorageEvent, "key", { value: aloKey("user-2") });
+    target.dispatchEvent(otherAccountStorageEvent);
+    assert.equal(snapshots.length, 2, "ein anderes Konto löst keinen Storage-Refresh aus");
+
+    const ownAccountStorageEvent = new Event("storage");
+    Object.defineProperty(ownAccountStorageEvent, "key", { value: aloKey("user-1") });
+    target.dispatchEvent(ownAccountStorageEvent);
+    assert.equal(snapshots.length, 3);
+    assert.deepEqual(snapshots.at(-1), ["session-1"]);
+
+    const clearStorageEvent = new Event("storage");
+    Object.defineProperty(clearStorageEvent, "key", { value: null });
+    values.clear();
+    target.dispatchEvent(clearStorageEvent);
+    assert.deepEqual(snapshots.at(-1), [], "storage.clear macht die entfernte App sichtbar");
+
+    writeRecords("user-1", [record], true);
+    removeMiraPersonalApp("user-1", "session-1");
+    assert.deepEqual(snapshots.at(-1), [], "eine synchronisierte Entfernung wird sichtbar");
+
+    const countBeforeCleanup = snapshots.length;
+    unsubscribe();
+    writeRecords("user-1", [record], true);
+    target.dispatchEvent(ownAccountStorageEvent);
+    assert.equal(snapshots.length, countBeforeCleanup, "abgemeldete Listener aktualisieren nichts");
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
 });
