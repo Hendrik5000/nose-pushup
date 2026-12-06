@@ -79,9 +79,13 @@ export function DashboardNewsCard({ userId }: { userId: string }) {
         </h2>
         <div className="flex shrink-0 items-center gap-1.5">
           <RemoteOpenButton route="/postfach" />
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {unread > 0 ? `${unread} neu` : "alles gelesen"}
-          </span>
+          {unread > 0 ? (
+            <span className="inline-flex min-h-6 items-center rounded-full bg-primary px-2 py-1 text-xs font-semibold tabular-nums text-primary-foreground">
+              {unread} neu
+            </span>
+          ) : (
+            <span className="text-xs tabular-nums text-muted-foreground">alles gelesen</span>
+          )}
         </div>
       </div>
 

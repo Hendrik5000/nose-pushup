@@ -1872,3 +1872,21 @@ Mira erkennt gewöhnliche Wünsche auf Deutsch („Ich würde gern …“) sowie
 ### Statusnachtrag · 06.12.2026, 10:55 MEZ – lokaler Mira-Intent-Commit
 
 Der getestete Mira-Fix und die vorläufigen Register-/Roadmap-Einträge wurden lokal auf Branch `fix/mira-natural-app-intent-contractions-20261206` committed: `89b640ff4c5a88982ef417954e07622da8c15c26`, Parent exakt `ab695d9e7afe3bc10b594676aead5212f93b68b9`. Der Commit enthält `src/lib/marketplace-chat-intent.ts`, `tests/marketplace-authoring.test.ts`, `docs/AI-TEAM.md` und `docs/AI-ROADMAP.md`. Er ist noch nicht gepusht; PR und CI stehen aus. Lokale fokussierte Tests 38/38, Prettier, gezieltes ESLint und `git diff --check` bestanden; kein DB-Zugriff und kein Publish.
+
+
+### Abschlussnachtrag · 06.12.2026, 11:03 MEZ – PR #438: natürliche Mira-App-Wünsche
+
+[PR #438](https://github.com/Hendrik5000/nose-pushup/pull/438) wurde regulär gemergt. Finaler PR-Head `5bec0cba8944e342fd4f622917aabde1cebe6d72`; Merge-Commit und bestätigtes `main` `a904798dea1cc9d4e6dc3664205c11d44aed8383`. Natürliche deutsche und englische App-Erstellungswünsche werden erkannt, während indirekte Informationsfragen normale Fragen bleiben. Der bestehende Installations-/Öffnungsweg wurde nicht geändert.
+
+Vier fokussierte Mira-Testdateien bestanden 38/38; Prettier, gezieltes ESLint und `git diff --check` waren erfolgreich. PR-CI [47635742448](https://github.com/Hendrik5000/nose-pushup/actions/runs/47635742448) und Push-CI [47635692617](https://github.com/Hendrik5000/nose-pushup/actions/runs/47635692617) bestanden erforderliche Lint-&-Build-Checks und Android-Agent-Builds. Post-Merge-CI [47636004199](https://github.com/Hendrik5000/nose-pushup/actions/runs/47636004199) war auf dem exakten Merge-Commit erfolgreich. Optionale Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Lokaler Build/Typecheck wurde wegen des geschützten gemeinsam genutzten `node_modules`-Symlinks nicht ausgeführt. Keine Datenbankarbeit und kein Lovable-/Production-Publish.
+
+### Nächster Schritt in Arbeit · News-Karte des bestehenden Dashboards
+
+Ausgewählt, noch nicht implementiert: den schon vorhandenen Ungelesen-Zähler in `src/components/DashboardNewsCard.tsx` bei positiven Werten kompakt mit vorhandenen Theme-Tokens hervorheben und bei null neutral belassen. Datenquelle, Zählerlogik, Widget-Anzahl und Dashboard-Struktur bleiben unverändert. Branch `feat/dashboard-news-unread-pill-20261206` startet auf frisch bestätigtem `main` `a904798dea1cc9d4e6dc3664205c11d44aed8383`. Layout-Kontrast und Enge im 320-px-Kartenkopf sind bei Umsetzung und fokussierten Tests zu berücksichtigen; echte 320-px-Visuallprüfung bleibt separat offen.
+
+
+### Lokaler Prüfstand · 06.12.2026, 11:05 MEZ – kompakter Ungelesen-Akzent in der News-Karte
+
+Die bestehende News-Karte hebt den vorhandenen positiven Ungelesen-Zähler jetzt kompakt als Pill mit den gepaarten Theme-Tokens `bg-primary` und `text-primary-foreground` hervor. Bei null bleibt „alles gelesen“ neutral. Datenquelle, Zählung, Route, Widget-Anzahl und Dashboard-Struktur blieben unverändert. Geändert: `src/components/DashboardNewsCard.tsx`; Regressionstest: `tests/dashboard-news-games.test.ts`.
+
+Drei fokussierte Suites (`dashboard-news-games`, `dashboard-design`, `alo-sitewide-redesign`) bestanden 14/14. Prettier für die beiden Code-Dateien, gezieltes ESLint und `git diff --check` waren erfolgreich. Ein unabhängiger Read-only-Review fand keine konkreten Befunde. Die Markdown-Register waren bereits auf Basis-`main` nicht Prettier-formatiert; sie wurden deshalb ausschließlich append-only aktualisiert. Commit, Push, PR und CI stehen noch aus. Echte 320-px-Visuallprüfung bleibt offen.

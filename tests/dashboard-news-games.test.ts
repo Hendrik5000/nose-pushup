@@ -25,6 +25,20 @@ test("Die News-Karte liest ausschließlich echte Postfach-Items und beschreibt s
   assert.match(card, /to="\/postfach"/);
 });
 
+test("Der positive Ungelesen-Zähler ist ein Theme-Token-Pill; null bleibt neutral", () => {
+  const card = read("src/components/DashboardNewsCard.tsx");
+  const counter = card.match(/unread > 0 \? \(([\s\S]*?)\) : \(([\s\S]*?)\)/);
+  assert.ok(counter, "positive und neutrale Zählerzustände bleiben getrennt");
+  assert.match(
+    counter[1],
+    /inline-flex min-h-6 items-center rounded-full bg-primary px-2 py-1 text-xs font-semibold tabular-nums text-primary-foreground/,
+  );
+  assert.match(counter[1], /\{unread\} neu/);
+  assert.doesNotMatch(counter[2], /bg-primary|text-primary-foreground/);
+  assert.match(counter[2], /text-muted-foreground/);
+  assert.match(counter[2], /alles gelesen/);
+});
+
 test("Die Spiele-Karte listet nur echte Katalog-Spiele und öffnet sie über die echte Route", () => {
   const card = read("src/components/DashboardGamesCard.tsx");
   assert.match(card, /MARKETPLACE_CATALOG\.filter\(/);
