@@ -69,7 +69,10 @@ test("Tageskennzahlen visualisieren den echten Fortschritt farb- und screenreade
     card,
     /aria-valuetext=\{`\$\{reps\} von \$\{goal\} Wiederholungen, \$\{goalProgress\}%`\}/,
   );
-  assert.match(card, /bg-gradient-to-r from-primary via-accent to-primary/);
+  assert.match(
+    card,
+    /className="h-full rounded-full bg-primary transition-\[width\] duration-500"/,
+  );
   assert.match(card, /style=\{\{ width: `\$\{goalProgress\}%` \}\}/);
   assert.match(
     card,

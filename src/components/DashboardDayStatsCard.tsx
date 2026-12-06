@@ -84,7 +84,7 @@ export function DashboardDayStatsCard({ userId }: { userId: string }) {
           >
             <div
               aria-hidden="true"
-              className="h-full rounded-full bg-gradient-to-r from-primary via-accent to-primary transition-[width] duration-500"
+              className="h-full rounded-full bg-primary transition-[width] duration-500"
               style={{ width: `${goalProgress}%` }}
             />
           </div>
