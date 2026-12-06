@@ -24,6 +24,44 @@ export function filterWorkoutHistory(
   return exerciseId === "all" ? [...rows] : rows.filter((row) => row.exercise_id === exerciseId);
 }
 
+export type WorkoutActivityUnit = "reps" | "seconds" | "sessions";
+
+export function workoutActivityUnit(exerciseId: string): WorkoutActivityUnit {
+  if (exerciseId === "all") return "sessions";
+  return historyExercise(exerciseId).unit ?? "sessions";
+}
+
+/** Aggregate only comparable values: one exercise's unit, or session counts for mixed history. */
+export function summarizeWorkoutActivityByDay(
+  rows: readonly HistoryWorkout[],
+  exerciseId: string,
+): Map<string, number> {
+  const unit = workoutActivityUnit(exerciseId);
+  const totals = new Map<string, number>();
+  for (const row of rows) {
+    if (
+      !row ||
+      typeof row.id !== "string" ||
+      !row.id.trim() ||
+      typeof row.exercise_id !== "string" ||
+      !row.exercise_id.trim() ||
+      (exerciseId !== "all" && row.exercise_id !== exerciseId) ||
+      typeof row.created_at !== "string" ||
+      typeof row.count !== "number" ||
+      !Number.isFinite(row.count) ||
+      row.count < 0
+    ) {
+      continue;
+    }
+    const timestamp = Date.parse(row.created_at);
+    if (!Number.isFinite(timestamp)) continue;
+    const day = localDateKey(new Date(timestamp));
+    const value = unit === "sessions" ? 1 : row.count;
+    totals.set(day, (totals.get(day) ?? 0) + value);
+  }
+  return totals;
+}
+
 function csvCell(value: string | number): string {
   let text = String(value);
   if (/^[=+\-@]/.test(text.trimStart())) text = `'${text}`;
