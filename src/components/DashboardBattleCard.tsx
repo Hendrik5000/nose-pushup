@@ -230,11 +230,7 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
                     <span className="min-w-0 truncate text-sm font-semibold">{opponent}</span>
                     <span className="shrink-0 text-right text-xs text-muted-foreground">
                       {modeLabel(b.mode)}
-                      <span
-                        className={resultClass}
-                      >
-                        {result}
-                      </span>
+                      <span className={resultClass}>{result}</span>
                     </span>
                   </li>
                 );

@@ -2018,3 +2018,13 @@ Fokussierte Battle-, Home-Dashboard-, Layout- und Design-Suites bestanden 39/39;
 Die schmale Battle-Ergebniskennzeichnung wurde in Commit `59b42c408036e69c4e0f2845b3c577d5a5a3b553` auf Branch `fix/dashboard-battle-result-accents-20261206` gepusht. [PR #447](https://github.com/Hendrik5000/nose-pushup/pull/447) zielt auf `main` mit Basis `cbe194258b8e11aa9437a02ab61b3fabbd1ec526`; exakt dieser Commit ist der PR-Head. Branch Protection verlangt `Lint & Build`; PR- und Push-CI laufen noch. Beide Android-Agent-Builds laufen ebenfalls. Zwei optionale Vercel-Previewchecks scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
 
 Battle-/Home-Dashboard-/Layout-/Design-Fokustests 39/39 und `git diff --check` bestanden. Lokaler Build, Lint und Typecheck wurden wegen des gemeinsamen `node_modules`-Symlinks in den geschützten Checkout nicht ausgeführt; die normale PR-CI prüft sie. Umfang: `src/components/DashboardBattleCard.tsx`, `tests/dashboard-battle.test.ts`, Register und Roadmap. Keine Datenbank-/Produktionsänderung, kein Publish; echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen. Merge und Post-Merge-CI stehen aus.
+
+
+### CI-Nachtrag · 06.12.2026, 12:33 MEZ – PR #447 Formatkorrektur offen
+
+Auf dem PR-Head `a7b8ce4ade3bbf3e1edaaa515c4ccdc4e038eb77` scheiterten beide erforderlichen `Lint & Build`-Läufe, weil Prettier das neue Ergebnis-`span` in `src/components/DashboardBattleCard.tsx:233` kompakt in einer Zeile erwartet. Die vollständigen Logs melden keinen weiteren Fehler in den geänderten Dateien; übrige ESLint-Warnungen bestehen in unberührten Dateien. Beide Android-Agent-Builds bestanden. Zwei optionale Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Es ist nur eine gezielte Formatkorrektur vorgesehen; die Pflichtchecks müssen danach auf dem neuen PR-Head erneut bestehen, bevor gemergt wird.
+
+
+### Lokaler CI-Formatfix · 06.12.2026, 12:34 MEZ
+
+Der CI-Hinweis wurde punktgenau umgesetzt: Das Ergebnis-`span` in `src/components/DashboardBattleCard.tsx` steht nun einzeilig; Ergebnislogik, Labels und Farbklassen bleiben unverändert. Die Battle-/Home-Dashboard-/Layout-/Design-Suiten liefen erneut mit 39/39 Tests durch, `git diff --check` ist erfolgreich. Commit, Push und Wiederholung der erforderlichen PR-CI stehen noch aus; PR #447 bleibt bis zu grünen Pflichtchecks offen.
