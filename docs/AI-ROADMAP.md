@@ -1619,3 +1619,8 @@ Der vorherige Abschluss für PR #417 bleibt unverändert. Ein aktueller Codeabgl
 ### Statusaktualisierung · 06.12.2026 – PR #419: Regressionstest korrigiert
 
 Nach dem Formatfix liefen die Pflicht-CI-Jobs erneut auf exakt `969611072cb933cddc46f5d195205c55773d0406`. Push-CI [47607957845](https://github.com/Hendrik5000/nose-pushup/actions/runs/47607957845) und PR-CI [47607961887](https://github.com/Hendrik5000/nose-pushup/actions/runs/47607961887) scheiterten beide im Regressionstest an einer zu strengen Quelltext-Assertion: Die Aussage im JSX war lediglich über Zeilen umbrochen, die Assertion behandelte den Umbruch nicht als Leerraum. Das ist ein Testproblem, kein Fehler im Lösch-/Sync-Verhalten. Die Assertion wurde jetzt whitespace-tolerant gemacht; dritter Commit/Push und neue Pflicht-CI stehen aus. Frühere Runs und Fixes bleiben hier als Verlauf erhalten.
+
+
+### Statusaktualisierung · 06.12.2026 – PR #419: letzter lokaler Prettier-Fund
+
+Auf dem gepushten Head `d5363a6003a5aad1d3165f5b483bb3f857adf9bf` bestanden die Android Agent Builds in Push-CI [47608270765](https://github.com/Hendrik5000/nose-pushup/actions/runs/47608270765) und PR-CI [47608276241](https://github.com/Hendrik5000/nose-pushup/actions/runs/47608276241). Beide `Lint & Build`-Jobs scheiterten ausschließlich im Lint-Schritt an Prettier, das die kurze whitespace-tolerante Regex-Assertion als Einzeiler erwartet; die Testschritte liefen in diesen beiden Jobs deshalb nicht. Die Assertionslogik selbst war mit dem vorherigen Fix korrigiert. Die von CI exakt verlangte Einzeilenformatierung ist nun gesetzt; neuer Commit/Push und erneute CI stehen aus.
