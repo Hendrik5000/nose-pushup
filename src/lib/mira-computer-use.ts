@@ -107,7 +107,17 @@ function planSinglePointerStep(
   const text = fragment.trim().replace(/^[,.!?]+|[,.!?]+$/g, "");
   if (!text) return null;
 
-  const exactOpenMatch = text.match(
+  const openInstruction = stripEnglishPoliteOpenRequest(text);
+  const germanQuestionOpenMatch = text.match(
+    /^(?:(?:kannst|könntest|koenntest|würdest|wuerdest)\s+du)(?:\s+bitte)?\s+(.+?)\s+(?:öffnen|oeffnen|starten|aufrufen)$/i,
+  );
+  if (germanQuestionOpenMatch?.[1]) {
+    const rest = germanQuestionOpenMatch[1].trim();
+    const openStep = resolvePointerOpenTarget(rest, personalApps);
+    return openStep ? openStep : { kind: "click", label: rest, target: rest };
+  }
+
+  const exactOpenMatch = openInstruction.match(
     /^(?:(?:bitte|please)\s+)?(?:öffne|oeffne|starte|open|launch|wechsle\s+zu|geh\s+(?:zu|zur|zum|auf)|gehe\s+(?:zu|zur|zum|auf)|mach\s+auf)\s+(?:(?:bitte|please)\s+)?(.+)$/i,
   );
   if (exactOpenMatch) {
@@ -115,7 +125,7 @@ function planSinglePointerStep(
     if (exactPersonalApp) return exactPersonalApp;
   }
 
-  const openMatch = text.match(
+  const openMatch = openInstruction.match(
     /^(?:(?:bitte|please)\s+)?(?:öffne|oeffne|starte|open|launch|wechsle\s+zu|geh\s+(?:zu|zur|zum|auf)|gehe\s+(?:zu|zur|zum|auf)|mach\s+auf)\s+(?:(?:bitte|please)\s+)?(?:die\s+|den\s+|das\s+|der\s+|the\s+)?(.+)$/i,
   );
   if (openMatch) {
@@ -162,6 +172,10 @@ function planSinglePointerStep(
   }
 
   return null;
+}
+
+function stripEnglishPoliteOpenRequest(text: string): string {
+  return text.replace(/^(?:(?:can|could|would|will)\s+you(?:\s+please)?\s+)/i, "");
 }
 
 function normalizePointerTokens(text: string): string[] {
@@ -216,6 +230,11 @@ function resolvePointerOpenTarget(
   } else if (
     requestedTokens[1] === "app" &&
     (requestedTokens[0] === "meine" || requestedTokens[0] === "my")
+  ) {
+    descriptorOffset = 2;
+  } else if (
+    requestedTokens[1] === "app" &&
+    ["die", "den", "das", "der", "the"].includes(requestedTokens[0])
   ) {
     descriptorOffset = 2;
   }
