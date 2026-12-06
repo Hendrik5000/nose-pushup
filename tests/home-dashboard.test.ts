@@ -64,6 +64,7 @@ test("DashboardGrid unterstützt begrenzte Widget-Listen ohne Platzhalter-Slots"
   // Auswahlliste und Rendern respektieren die Grenze
   assert.match(grid, /isSupported\(w\.id\) && !layout\.some\(\(l\) => l\.id === w\.id\)/);
   assert.match(grid, /resolveDashboardWidgets\(layout, supportedIds, renderWidget\)/);
+  assert.match(grid, /moveDashboardWidget\(layout, id, dir, supportedIds\)/);
   assert.match(grid, /resolvedLayout\.widgets\.map/);
   // Default bleibt unverändert: volle Liste + Cockpit-Beschriftung
   assert.match(grid, /sectionNumber = "04"/);

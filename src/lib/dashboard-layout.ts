@@ -287,6 +287,28 @@ export function resolveDashboardWidgets<T>(
   return { widgets, hasRenderableWidgets };
 }
 
+/** Move a widget relative to the nearest supported neighbor without dropping hidden layout items. */
+export function moveDashboardWidget(
+  layout: readonly LayoutItem[],
+  id: WidgetId,
+  direction: -1 | 1,
+  supportedIds?: readonly WidgetId[],
+): LayoutItem[] | null {
+  const from = layout.findIndex((item) => item.id === id);
+  const supported = supportedIds ? new Set(supportedIds) : null;
+  if (from < 0 || (supported && !supported.has(id))) return null;
+
+  let to = from + direction;
+  while (to >= 0 && to < layout.length && supported && !supported.has(layout[to]!.id)) {
+    to += direction;
+  }
+  if (to < 0 || to >= layout.length) return null;
+
+  const next = [...layout];
+  [next[from], next[to]] = [next[to]!, next[from]!];
+  return next;
+}
+
 export function persistLayoutIfReadable(
   layout: LayoutItem[],
   storageReadFailed: boolean,
