@@ -187,9 +187,15 @@ function resolvePointerOpenTarget(
     });
   };
   const exactMatches = matchesForTokens(requestedTokens);
+  let descriptorOffset = 0;
+  if (requestedTokens[0] === "app") {
+    descriptorOffset = 1;
+  } else if (requestedTokens[0] === "meine" && requestedTokens[1] === "app") {
+    descriptorOffset = 2;
+  }
   const descriptorMatches =
-    exactMatches.length === 0 && requestedTokens[0] === "app" && requestedTokens.length > 1
-      ? matchesForTokens(requestedTokens.slice(1))
+    exactMatches.length === 0 && descriptorOffset > 0
+      ? matchesForTokens(requestedTokens.slice(descriptorOffset))
       : [];
   const personalMatches = exactMatches.length > 0 ? exactMatches : descriptorMatches;
 
