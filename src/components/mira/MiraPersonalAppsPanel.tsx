@@ -174,8 +174,8 @@ export function MiraPersonalAppsPanel({
                     <span className="flex w-full flex-wrap gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-3">
                       <span className="basis-full text-xs leading-relaxed text-muted-foreground">
                         Die App und ihre lokalen Eingabeprotokolle werden auf diesem Gerät gelöscht.
-                        Bei aktiviertem Workspace-Sync kann die App-Entfernung auch auf deine anderen
-                        eigenen Geräte übertragen werden. Deren lokal gespeicherte
+                        Bei aktiviertem Workspace-Sync kann die App-Entfernung auch auf deine
+                        anderen eigenen Geräte übertragen werden. Deren lokal gespeicherte
                         Eingabeprotokolle werden dadurch nicht gelöscht.
                       </span>
                       {removalError && confirmingId === app.sessionId && (

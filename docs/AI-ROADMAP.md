@@ -1606,3 +1606,11 @@ Der vorherige Abschluss für PR #417 bleibt unverändert. Ein aktueller Codeabgl
 - <b>Dateien:</b> `src/components/mira/MiraPersonalAppsPanel.tsx`, `tests/mira-personal-apps.test.ts`, `docs/AI-TEAM.md` und dieser Roadmap-Nachtrag.
 - <b>Lokale Prüfungen:</b> `git diff --check` bestanden. Der gezielte Testlauf wurde nicht ausgeführt, weil `node_modules/.bin/tsx` fehlt; Prettier war wegen fehlendem `node_modules/.bin/prettier` nicht verfügbar. Keine Pakete installiert. Branch `fix/mira-personal-app-removal-sync-copy-20261206`, bestätigt auf Basis `main`/`origin/main` `5db80e67e7bb1d5631624dee79491b747ce62422`; Code-Commit, Push, PR und CI ausstehend.
 - <b>Grenzen:</b> Keine Änderung an Datenbank, Schema, Migration, Policies, tatsächlichem Lösch-/Sync-Verhalten, Nutzerdaten oder Secrets. Keine Browser-/Geräte-/Screenreader-Abnahme und kein Lovable-/Production-Publish; Live-Stand unverifiziert.
+
+
+### Statusaktualisierung · 06.12.2026 – PR #419: erster CI-Lauf und Formatkorrektur
+
+- <b>PR:</b> [PR #419](https://github.com/Hendrik5000/nose-pushup/pull/419) ist offen auf Branch `fix/mira-personal-app-removal-sync-copy-20261206`, initialer Code-/Dokumentations-Commit `0ee1fe4d914a523b85144c50df7599f60842fc74`.
+- <b>Erster Push-CI-Lauf:</b> [Run 47607804222](https://github.com/Hendrik5000/nose-pushup/actions/runs/47607804222) scheiterte im `Lint & Build`-Schritt ausschließlich an drei Prettier-Formatfehlern im Dialog und Regressionstest. Die CI zeigte keine Verhaltens- oder Testassertionsfehler; der Build-Schritt in diesem Job lief nach dem Lintfehler nicht weiter. Die zwei optionalen Vercel-Previewchecks scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
+- <b>Folgeschritt:</b> Die von CI benannten Zeilenumbrüche wurden korrigiert. Der neue Commit/Push und die erneuten PR-/Push-Pflichtchecks stehen noch aus; die verbleibende Android-CI läuft/steht ebenfalls noch aus. Die frühere lokale Einschränkung bleibt bestehen: `tsx` und Prettier fehlen im Worktree, keine Pakete installiert.
+- <b>Grenzen:</b> Kein Datenbank-/Schema-/Migrations-/Policy-/Nutzerdaten-/Secret-Zugriff und kein Publish. Der bestehende Lösch- und Sync-Code wurde nicht geändert; echte Geräte-/Screenreader-Abnahme bleibt offen.

@@ -123,7 +123,10 @@ test("personal app removal explains Workspace-Sync effects accurately", () => {
     resolve(process.cwd(), "src/components/mira/MiraPersonalAppsPanel.tsx"),
     "utf8",
   );
-  assert.match(panel, /Die App und ihre lokalen Eingabeprotokolle werden auf diesem Gerät gelöscht/);
+  assert.match(
+    panel,
+    /Die App und ihre lokalen Eingabeprotokolle werden auf diesem Gerät gelöscht/,
+  );
   assert.match(panel, /Bei aktiviertem Workspace-Sync kann die App-Entfernung/);
   assert.match(panel, /eigenen Geräte übertragen werden/);
   assert.match(panel, /Deren lokal gespeicherte Eingabeprotokolle werden dadurch nicht gelöscht/);
