@@ -28,8 +28,10 @@ test("dashboard editing actions meet 44px touch targets and center their control
     .map(([button]) => button ?? "")
     .filter(
       (button) =>
-        /aria-label="(?:Nach oben|Nach unten|Entfernen)"/.test(button) ||
-        button.includes("aria-label={`Größe ändern"),
+        button.includes("aria-label={`${widgetLabel} nach oben`}") ||
+        button.includes("aria-label={`${widgetLabel} nach unten`}") ||
+        button.includes("aria-label={`${widgetLabel}: Größe ändern") ||
+        button.includes("aria-label={`${widgetLabel} entfernen`}"),
     );
 
   assert.equal(actions.length, 4);

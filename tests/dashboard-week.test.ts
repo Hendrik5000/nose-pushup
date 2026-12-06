@@ -108,7 +108,10 @@ test("Alo 1.274: Verdrahtung — Wochenblick-Widget im Katalog, Union, Standard 
 
   assert.match(home, /"week"/);
   assert.match(home, /import \{ DashboardWeekCard \} from "@\/components\/DashboardWeekCard";/);
-  assert.match(home, /case "week":\s*\n\s*return <DashboardWeekCard userId=\{userId\} \/>;/);
+  assert.match(
+    home,
+    /case "week":\s*\n\s*return \{\s*body: <DashboardWeekCard userId=\{userId\} \/>,\s*hasRenderableContent: true\s*\};/,
+  );
 });
 
 test("Alo 1.274: Aufgaben-Widget hat ehrliche Filter mit aria-pressed und leeren Ansichten", () => {
