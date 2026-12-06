@@ -1567,3 +1567,8 @@ Der bestehende Home-Bildschirm bleibt das Dashboard. Keine Paginierungs-/Swipe-A
 - <b>Lokale Prüfungen:</b> Fokussierte Mira-Integrations- und Home-Dashboard-Tests 24/24 mit Node 24; TypeScript-Syntax/Transpilation der geänderten TSX-/Testdateien separat geprüft; <code>git diff --check</code> bestanden. Unabhängiger Read-only-Sicherheitsreview ohne konkrete Befunde; er bestätigte Vorschau-Modus ohne Speicher-Scope, deaktivierte Host-Aktionen und unveränderten Installations-/Publish-Flow.
 - <b>Lokale Blocker:</b> Projektweiter Typecheck findet <code>vite/client</code> nicht. Vollsuite, Lint und Build bleiben wegen fehlender Worktree-Abhängigkeiten/Binaries <code>tsx</code>, <code>eslint</code> und <code>vite</code> blockiert. Keine Pakete installiert; Inode-Reserve bleibt knapp.
 - <b>Stand und Grenzen:</b> Repository <code>Hendrik5000/nose-pushup</code>; Branch <code>feat/mira-home-dashboard-polish-20261206</code>; Basis und bestätigtes <code>origin/main</code> <code>7c2efe249c99acc6907fc9f644e40a45b790ca54</code>. Änderungen lokal, noch nicht committet/gepusht; PR-/Pflicht-CI, Merge und Post-Merge-CI ausstehend. Keine echte Browser-/Geräte-/Screenreader-/Light-/Dark-/Responsive-Abnahme. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung. Kein Lovable-/Production-Publish; öffentlicher Live-Stand nicht geprüft.
+
+
+### Statusaktualisierung · 06.12.2026 – Code-Commit erstellt
+
+Der Code- und lokale Statusstand ist als Commit `aab8eddab5c4421457b269d363e936d54e48e50d` auf `feat/mira-home-dashboard-polish-20261206` gesichert. Branch-Push, PR, Pflicht-CI, Merge und Post-Merge-CI stehen noch aus. Keine Datenbank- oder Publish-Aktion.
