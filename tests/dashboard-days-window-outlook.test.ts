@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import {
+  countEntriesPerDay,
   countTimetableDays,
   describeWeekOutlook,
   todayTimetableWindow,
@@ -77,6 +78,28 @@ describe("Verdrahtung (Alo 1.314–1.316)", () => {
   it("Stundenplan zeigt die echte Tagesanzahl", () => {
     assert.match(cardSource, /countTimetableDays\(entries\)/);
     assert.match(cardSource, /\{entryDays\} \{entryDays === 1 \? "Tag" : "Tage"\}/);
+  });
+
+  it("visualisiert echte Tageszahlen mit einem dekorativen relativen Balken", () => {
+    const dayCounts = countEntriesPerDay(entries);
+    const maxDayCount = Math.max(1, ...dayCounts);
+
+    assert.deepEqual(dayCounts, [2, 0, 1, 0, 0, 0, 0]);
+    assert.deepEqual(
+      dayCounts.map((count) => Math.round((count / maxDayCount) * 100)),
+      [100, 0, 50, 0, 0, 0, 0],
+    );
+    assert.match(cardSource, /const maxEntriesPerDay = Math.max\(1, \.\.\.perDay\)/);
+    assert.match(
+      cardSource,
+      /aria-hidden="true"\s+className="mt-1 h-1 w-full overflow-hidden rounded-full bg-muted\/70"/,
+    );
+    assert.match(cardSource, /width: `\$\{\(perDay\[index\] \/ maxEntriesPerDay\) \* 100\}%`/);
+    assert.match(
+      cardSource,
+      /className="text-xs font-bold tabular-nums">\{perDay\[index\]\}<\/span>/,
+    );
+    assert.match(cardSource, /index === todayIdx/);
   });
 
   it("Wochenblick: heutiges Fenster + Outlook mit dueWithinWeek", () => {

@@ -89,6 +89,7 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
 
   // Alo 1.281: Echte Wochenübersicht — Zähler pro Wochentag.
   const perDay = useMemo(() => countEntriesPerDay(entries), [entries]);
+  const maxEntriesPerDay = Math.max(1, ...perDay);
   const todayIdx = useMemo(() => timetableDayIndex(now), [now]);
   // Alo 1.289: Echte Wochenlast — Summe aller eingetragenen Minuten.
   const weeklyMinutes = useMemo(() => totalTimetableMinutes(entries), [entries]);
@@ -270,6 +271,15 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
                 {dayLabel.slice(0, 2)}
               </span>
               <span className="text-xs font-bold tabular-nums">{perDay[index]}</span>
+              <span
+                aria-hidden="true"
+                className="mt-1 h-1 w-full overflow-hidden rounded-full bg-muted/70"
+              >
+                <span
+                  className="block h-full rounded-full bg-primary"
+                  style={{ width: `${(perDay[index] / maxEntriesPerDay) * 100}%` }}
+                />
+              </span>
             </span>
           ))}
         </div>
