@@ -1575,10 +1575,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     const operationId = ++clipboardOperationIdRef.current;
     setCopyFeedback(null);
     const status = await copyText(message.content);
-    if (
-      activeIdRef.current !== sessionId ||
-      clipboardOperationIdRef.current !== operationId
-    ) {
+    if (activeIdRef.current !== sessionId || clipboardOperationIdRef.current !== operationId) {
       return;
     }
     setCopyFeedback({ sessionId, message, status });
@@ -1595,10 +1592,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     const operationId = ++clipboardOperationIdRef.current;
     setCopyFeedback(null);
     void copyText(md).then((result) => {
-      if (
-        activeIdRef.current !== sessionId ||
-        clipboardOperationIdRef.current !== operationId
-      ) {
+      if (activeIdRef.current !== sessionId || clipboardOperationIdRef.current !== operationId) {
         return;
       }
       if (result === "copied") {

@@ -207,9 +207,11 @@ test("both message layouts preserve original action inputs and their Nexus-draft
 });
 
 test("stale answer-copy and chat-export feedback is ignored after another operation or chat switch", () => {
-  const answerCopy = page.match(/const copyAnswer = async \(message: Msg\) => \{[\s\S]*?\n  \};/)?.[0];
-  const chatExport = page.match(/const exportChat = \(\) => \{[\s\S]*?\n  \};/)?.[0];
-  const sessionSwitch = page.match(/const setActiveId = useCallback\([\s\S]*?\n  \);/)?.[0];
+  const answerCopy = page.match(
+    /const copyAnswer = async \(message: Msg\) => \{[\s\S]*?\n {2}\};/,
+  )?.[0];
+  const chatExport = page.match(/const exportChat = \(\) => \{[\s\S]*?\n {2}\};/)?.[0];
+  const sessionSwitch = page.match(/const setActiveId = useCallback\([\s\S]*?\n {2}\);/)?.[0];
   assert.ok(answerCopy);
   assert.ok(chatExport);
   assert.ok(sessionSwitch);
