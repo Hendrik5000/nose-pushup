@@ -18,20 +18,20 @@ const EDIT_REQUEST =
 const DIRECT_DRAFT_EDIT =
   /^(?:mira[,:\s]+)?(?:bitte\s+)?(?:änder(?:e|n)?|aender(?:e|n)?|bearbeit(?:e|en)|aktualisier(?:e|en)|verbesser(?:e|n)|überarbeit(?:e|n)|ueberarbeit(?:e|en)|pass(?:e|t)?\s+an|mach(?:e|en)?|füge|fuege|ergänz(?:e|en)|ergaenz(?:e|en)|entfern(?:e|en)|ersetz(?:e|en)|benenn(?:e|en)|setz(?:e|en)|kürz(?:e|n)|kuerz(?:e|n)|verlänger(?:e|en)|verlaenger(?:e|en)|gestalt(?:e|en)|edit|update|change|redesign|add|remove|replace)\b/i;
 const DRAFT_OBJECT =
-  /\b(?:app|entwurf|vorschau|spiel|quiz|button|schaltfläche|schaltflaeche|text|farbe|liste|überschrift|ueberschrift|aktion|layout|seite|block|absatz|[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner))\b/iu;
+  /\b(?:app|entwurf|vorschau|spiel|quiz|button|schaltfläche|schaltflaeche|text|farbe|liste|überschrift|ueberschrift|aktion|layout|seite|block|absatz|[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne))\b/iu;
 const EXPLICITLY_NEW = /\b(?:neue|weiter(?:e|en)?|ander(?:e|en))\s+(?:alo\s*[- ]?\s*)?apps?\b/i;
 const WANTS_APP =
   /\b(?:ich\s+(?:möchte|moechte|will|brauche|hätte\s+gern(?:e)?|haette\s+gern(?:e)?|wünsche\s+mir|wuensche\s+mir)|wir\s+(?:möchten|moechten|wollen|brauchen))\b/i;
 const NEGATED_APP_REQUEST =
   /\b(?:kein(?:e[nr]?)?|ohne)\s+(?:(?:neu(?:e|en|er)|weitere[nr]?|eigene[nr]?|alo)\s+)*(?:[\p{L}]{2,})?apps?\b/iu;
 const APP_LIKE_PRODUCT =
-  /\b[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)\b/iu;
+  /\b[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)\b/iu;
 const NEGATED_APP_LIKE_REQUEST =
-  /\b(?:kein(?:e[nr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)|nicht\b\s*,?\s*(?:(?:dass\s+)?(?:(?:du|ich|wir|man)\s+)?(?:(?:mir|dir|uns)\s+)?|(?:(?:unbedingt|noch|weiter(?:e|n)?|mehr)\s+)?)?(?:ein(?:e[nmr]?)?\s+)?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch))\b/iu;
+  /\b(?:kein(?:e[nr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)|nicht\b\s*,?\s*(?:(?:dass\s+)?(?:(?:du|ich|wir|man)\s+)?(?:(?:mir|dir|uns)\s+)?|(?:(?:unbedingt|noch|weiter(?:e|n)?|mehr)\s+)?)?(?:ein(?:e[nmr]?)?\s+)?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne))\b/iu;
 const APP_LIKE_INTENT_CLAUSE_BREAK =
   /([.!?;\n]+|\b(?:aber|sondern|jedoch|dafür|stattdessen|but|instead|rather)\b|,\s*(?=nicht\b))/iu;
 const POSITIVE_APP_LIKE_ALTERNATIVE =
-  /^\s*(?:(?:bitte|lieber)\s+)?ein(?:e[nmr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)\b/iu;
+  /^\s*(?:(?:bitte|lieber)\s+)?ein(?:e[nmr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)\b/iu;
 const NON_PRODUCT_APP_LIKE_ALTERNATIVE = new RegExp(
   [
     "\\b(?:liste|sammlung|ideen|beispiele|tipp(?:s)?|vergleich|",
@@ -48,7 +48,7 @@ const APP_CAPABILITY_QUESTION =
   /^(?:mira[,:]\s*)?(?:kannst|könntest|koenntest)\s+du\b[^.!?]*\??\s*$/iu;
 const INDIRECT_APP_CAPABILITY_QUESTION =
   /^(?:mira[,:]\s*)?(?:sag(?:e)?\s+mir|erklär(?:e|en)?\s+mir|erklaer(?:e|en)?\s+mir)\s*,?\s*ob\s+du\b[^.!?]*\b(?:kannst|könntest|koenntest)\b[.!?]?\s*$/iu;
-const APP_LIKE_TARGET_NOUN = String.raw`[\p{L}\p{N}-]*(?:apps?|tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)`;
+const APP_LIKE_TARGET_NOUN = String.raw`[\p{L}\p{N}-]*(?:apps?|tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)`;
 const DETERMINED_APP_TARGET = new RegExp(
   String.raw`\b(?:ein(?:e[nmr]?)?|neue[nr]?|eigene[nr]?|diese[nr]?|dieses|die|mein(?:e[nr]?)?|dein(?:e[nr]?)?|unser(?:e[nr]?)?|euer(?:e[nr]?)?)\s+${APP_LIKE_TARGET_NOUN}\b`,
   "iu",
