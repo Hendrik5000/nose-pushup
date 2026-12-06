@@ -67,6 +67,44 @@ test("DashboardGrid unterstützt begrenzte Widget-Listen ohne Platzhalter-Slots"
   assert.match(grid, /sectionNumber\?: string/);
 });
 
+test("Home-Dashboard zeigt einen Leerezustand, wenn keine gespeicherten Widgets unterstützt sind", () => {
+  const grid = read("src/components/dashboard/DashboardGrid.tsx");
+  assert.match(
+    grid,
+    /const hasSupportedWidgets = layout\.some\(\(item\) => isSupported\(item\.id\)\)/,
+  );
+  assert.match(grid, /\{!hasSupportedWidgets && \(/);
+  const emptyState = grid.match(/\{!hasSupportedWidgets && \(([\s\S]*?)\n {6}\)\}/)?.[1];
+  assert.ok(emptyState, "Der Leerezustand muss im Dashboard erscheinen.");
+  assert.match(emptyState, /Deine Dashboard-Übersicht ist leer/);
+  assert.match(emptyState, /Widgets auswählen/);
+  assert.match(emptyState, /setEditing\(true\)[\s\S]*setAddOpen\(true\)/);
+  assert.match(emptyState, /Standard wiederherstellen/);
+  assert.match(emptyState, /commit\(resetLayout\(\)\)/);
+  assert.match(emptyState, /bg-gradient-to-br from-card\/90 via-card\/70 to-background\/85/);
+});
+
+test("Layout-Lesefehler werden gemeldet und spätere Änderungen überschreiben keine gespeicherte Ansicht", () => {
+  const grid = read("src/components/dashboard/DashboardGrid.tsx");
+  assert.match(grid, /const LAYOUT_READ_WARNING =/);
+  assert.match(grid, /const result = loadLayoutResult\(\)/);
+  assert.match(grid, /setStorageReadFailed\(result\.storageReadFailed\)/);
+  const persist = grid.match(
+    /const persist = \(next: LayoutItem\[\]\) => \{([\s\S]*?)\n {2}\};/,
+  )?.[1];
+  assert.ok(persist, "Der geprüfte Speicherpfad muss vorhanden sein.");
+  assert.match(persist, /persistLayoutIfReadable\(next, storageReadFailed\)/);
+  assert.match(persist, /result === "read-failed" \? LAYOUT_READ_WARNING : LAYOUT_STORAGE_WARNING/);
+  const commit = grid.match(
+    /const commit = \(next: LayoutItem\[\]\) => \{([\s\S]*?)\n {2}\};/,
+  )?.[1];
+  assert.ok(commit, "Der Layout-Commit muss vorhanden sein.");
+  assert.match(commit, /setLayout\(next\)/);
+  assert.match(commit, /persist\(next\)/);
+  assert.match(grid, /if \(dragId\) persist\(layout\)/);
+  assert.match(grid, /Gespeichertes bleibt unverändert/);
+});
+
 test("Der bestehende Dashboard-Anpassungsschalter erfüllt das 44px-Touchziel", () => {
   const grid = read("src/components/dashboard/DashboardGrid.tsx");
   const toggle = buttonFor(grid, /aria-pressed=\{editing\}/, "Dashboard-Anpassungsschalter");
@@ -140,8 +178,9 @@ test("Das Dashboard meldet nicht verfügbare lokale Speicherung, ohne Sitzungsä
     grid,
     /Änderungen gelten nur für diese Sitzung; lokales Speichern ist nicht verfügbar/,
   );
-  assert.match(grid, /setStorageStatus\(saveLayout\(next\) \? "" : LAYOUT_STORAGE_WARNING\)/);
-  assert.match(grid, /setStorageStatus\(saveLayout\(layout\) \? "" : LAYOUT_STORAGE_WARNING\)/);
+  assert.match(grid, /persistLayoutIfReadable\(next, storageReadFailed\)/);
+  assert.match(grid, /result === "saved"/);
+  assert.match(grid, /LAYOUT_STORAGE_WARNING/);
   assert.match(grid, /role="status"[\s\S]*?aria-live="polite"[\s\S]*?\{storageStatus\}/);
 });
 

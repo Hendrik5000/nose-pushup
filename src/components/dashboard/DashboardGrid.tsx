@@ -1,10 +1,10 @@
 import { SportSectionLabel } from "@/components/SportPageIntro";
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import {
-  loadLayout,
+  loadLayoutResult,
   nextSize,
+  persistLayoutIfReadable,
   resetLayout,
-  saveLayout,
   sizeLabel,
   sizeClass,
   widgetMeta,
@@ -16,6 +16,8 @@ import {
 
 const LAYOUT_STORAGE_WARNING =
   "Änderungen gelten nur für diese Sitzung; lokales Speichern ist nicht verfügbar.";
+const LAYOUT_READ_WARNING =
+  "Layout nicht lesbar. Änderungen gelten nur in dieser Sitzung; Gespeichertes bleibt unverändert.";
 
 export function DashboardGrid({
   renderWidget,
@@ -35,16 +37,29 @@ export function DashboardGrid({
   const [editing, setEditing] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [dragId, setDragId] = useState<WidgetId | null>(null);
+  const [storageReadFailed, setStorageReadFailed] = useState(false);
   const [storageStatus, setStorageStatus] = useState("");
 
   // Server and first client render match. Never persist defaults during hydration.
   useEffect(() => {
-    setLayout(loadLayout());
+    const result = loadLayoutResult();
+    setLayout(result.layout);
+    setStorageReadFailed(result.storageReadFailed);
+    if (result.storageReadFailed) setStorageStatus(LAYOUT_READ_WARNING);
   }, []);
+
+  const persist = (next: LayoutItem[]) => {
+    const result = persistLayoutIfReadable(next, storageReadFailed);
+    if (result === "saved") {
+      setStorageStatus("");
+      return;
+    }
+    setStorageStatus(result === "read-failed" ? LAYOUT_READ_WARNING : LAYOUT_STORAGE_WARNING);
+  };
 
   const commit = (next: LayoutItem[]) => {
     setLayout(next);
-    setStorageStatus(saveLayout(next) ? "" : LAYOUT_STORAGE_WARNING);
+    persist(next);
   };
 
   const move = (id: WidgetId, dir: -1 | 1) => {
@@ -88,13 +103,14 @@ export function DashboardGrid({
     setLayout(next);
   };
   const onDragEnd = () => {
-    if (dragId) setStorageStatus(saveLayout(layout) ? "" : LAYOUT_STORAGE_WARNING);
+    if (dragId) persist(layout);
     setDragId(null);
   };
 
   const missing = WIDGET_CATALOG.filter(
     (w) => isSupported(w.id) && !layout.some((l) => l.id === w.id),
   );
+  const hasSupportedWidgets = layout.some((item) => isSupported(item.id));
 
   if (loadedLayout === null) {
     return (
@@ -265,9 +281,31 @@ export function DashboardGrid({
         })}
       </div>
 
-      {layout.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          Keine Widgets. Tippe „+ Widget“ oder „Standard“.
+      {!hasSupportedWidgets && (
+        <div className="rounded-2xl border border-dashed border-primary/30 bg-gradient-to-br from-card/90 via-card/70 to-background/85 p-6 text-center shadow-sm backdrop-blur-sm">
+          <h3 className="font-semibold text-foreground">Deine Dashboard-Übersicht ist leer</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Wähle Widgets für deine Startseite oder stelle den vorhandenen Standard wieder her.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(true);
+                setAddOpen(true);
+              }}
+              className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Widgets auswählen
+            </button>
+            <button
+              type="button"
+              onClick={() => commit(resetLayout())}
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-card/70 px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Standard wiederherstellen
+            </button>
+          </div>
         </div>
       )}
     </div>

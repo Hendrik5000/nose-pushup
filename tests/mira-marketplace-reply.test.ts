@@ -111,6 +111,26 @@ test("clear app-like product wishes enter authoring even when they omit the word
     "Mach mir einen Habit-Tracker, nicht einen Budget-Planer",
     "Erstelle keinen Budget-Planer, sondern einen Habit-Tracker",
     "Ich möchte nicht unbedingt einen Budget-Planer, aber einen Habit-Tracker",
+    "Ich möchte keine App, sondern einen Habit-Tracker",
+    "Erstelle keine App, sondern einen Habit-Tracker",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), "create", request);
+  }
+});
+
+test("first-person app-building questions stay informational while direct requests enter authoring", () => {
+  for (const request of [
+    "Kann ich eine App bauen?",
+    "Kann ich eine App bauen",
+    "Kann ich einen Habit-Tracker erstellen?",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), null, request);
+  }
+
+  for (const request of [
+    "Kannst du mir eine App bauen?",
+    "Kannst du mir einen Habit-Tracker erstellen?",
+    "Kann ich eine App bauen und kannst du mir eine erstellen?",
   ]) {
     assert.equal(classifyMarketplaceChatIntent(request), "create", request);
   }
@@ -223,6 +243,10 @@ test("information, negations, existing apps and requested source stay out of aut
     "Welche App ist wie FotMob?",
     "Die App wie FotMob gefällt mir",
     "Ich möchte keine Fußballapp",
+    "Ich möchte keine App, sondern eine Liste mit Habit-Tracker-Ideen",
+    "Ich möchte Tipps für einen Habit-Tracker",
+    "Ich möchte Beispiele für einen Habit-Tracker",
+    "Ich möchte mehr über einen Habit-Tracker wissen",
     "Ich möchte keinen Trainings-Tracker",
     "Ich möchte keinen Habit-Tracker",
     "Kennst du ein Trainingstagebuch?",

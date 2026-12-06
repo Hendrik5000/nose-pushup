@@ -3,6 +3,8 @@ import { afterEach, test } from "node:test";
 import {
   DEFAULT_LAYOUT,
   loadLayout,
+  loadLayoutResult,
+  persistLayoutIfReadable,
   resetLayout,
   saveLayout,
   WIDGET_CATALOG,
@@ -184,6 +186,11 @@ test("invalid JSON, wrong top-level types, invalid items, and duplicates recover
   ]);
 });
 
+test("corrupt saved JSON falls back without reporting a storage read exception", () => {
+  mockGlobals({ stored: "{" });
+  assert.deepEqual(loadLayoutResult(), { layout: DEFAULT, storageReadFailed: false });
+});
+
 test("save reports persistence and callers can persist the exact reset layout", () => {
   const { storage, writes } = mockGlobals();
   const personal = [
@@ -208,6 +215,7 @@ test("save reports persistence and callers can persist the exact reset layout", 
 
 test("blocked storage reads and writes do not crash", () => {
   mockGlobals({ blockedRead: true });
+  assert.deepEqual(loadLayoutResult(), { layout: DEFAULT, storageReadFailed: true });
   assert.doesNotThrow(() => assert.deepEqual(loadLayout(), DEFAULT));
 
   const { storage, writes } = mockGlobals({ blockedWrite: true });
@@ -215,4 +223,18 @@ test("blocked storage reads and writes do not crash", () => {
   assert.deepEqual(writes, []);
   assert.equal(storage.has(STORAGE_KEY), false);
   assert.doesNotThrow(() => resetLayout());
+});
+
+test("layout edits are not persisted after a storage read failure", () => {
+  const original = JSON.stringify([{ id: "mood", size: "sm" }]);
+  const { storage, writes } = mockGlobals({ stored: original, blockedRead: true });
+  const result = loadLayoutResult();
+
+  assert.equal(result.storageReadFailed, true);
+  assert.equal(
+    persistLayoutIfReadable([{ id: "week", size: "md" }], result.storageReadFailed),
+    "read-failed",
+  );
+  assert.deepEqual(writes, []);
+  assert.equal(storage.get(STORAGE_KEY), original);
 });
