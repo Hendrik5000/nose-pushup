@@ -32,6 +32,18 @@ const APP_LIKE_INTENT_CLAUSE_BREAK =
   /([.!?;\n]+|\b(?:aber|sondern|jedoch|dafür|stattdessen|but|instead|rather)\b|,\s*(?=nicht\b))/iu;
 const POSITIVE_APP_LIKE_ALTERNATIVE =
   /^\s*(?:(?:bitte|lieber)\s+)?ein(?:e[nmr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)\b/iu;
+const NON_PRODUCT_APP_LIKE_ALTERNATIVE = new RegExp(
+  [
+    "\\b(?:liste|sammlung|ideen|beispiele|tipp(?:s)?|vergleich|",
+    "übersicht|uebersicht|ratgeber|rezeptsammlung|infos?|",
+    "informationen|details|wissen|erklär(?:ung|ungen)|",
+    "erklaer(?:ung|ungen)|funktionen?|funktionsweise|",
+    "erfahrungen?|nutzen|vorteile|nachteile|mehr\\s+(?:über|ueber))\\b",
+  ].join(""),
+  "iu",
+);
+const FIRST_PERSON_APP_CAPABILITY_QUESTION =
+  /^(?:mira[,:]\s*)?(?:kann|könnte|koennte|darf|soll)\s+ich\b[^.!?]*\??\s*$/iu;
 const INFORMATION_QUESTION =
   /^(?:mira[,:]\s*)?(?:wie|warum|wo|wann|wer|was|welche|kennst|gibt)\b|^(?:mira[,:]\s*)?(?:erklär(?:e|en)?|erklaer(?:e|en)?)\b/i;
 const INDIRECT_INFORMATION_REQUEST =
@@ -89,11 +101,24 @@ function isPlainListResultRequest(message: string): boolean {
   return !APP_WORD.test(match[0]) && !COMPOUND_APP_REQUEST.test(match[0]);
 }
 
+function hasNonProductAppLikePrefix(clause: string): boolean {
+  const product = APP_LIKE_PRODUCT.exec(clause);
+  return product
+    ? NON_PRODUCT_APP_LIKE_ALTERNATIVE.test(clause.slice(0, product.index))
+    : false;
+}
+
 function hasPositiveAppLikeProductRequest(message: string): boolean {
   const clauses = message.split(APP_LIKE_INTENT_CLAUSE_BREAK);
   for (let index = 0; index < clauses.length; index += 2) {
     const clause = clauses[index] ?? "";
-    if (!APP_LIKE_PRODUCT.test(clause) || NEGATED_APP_LIKE_REQUEST.test(clause)) continue;
+    if (
+      !APP_LIKE_PRODUCT.test(clause) ||
+      NEGATED_APP_LIKE_REQUEST.test(clause) ||
+      hasNonProductAppLikePrefix(clause)
+    ) {
+      continue;
+    }
     if (CREATE_REQUEST.test(clause) || WANTS_APP.test(clause)) return true;
 
     const previousClause = clauses[index - 2] ?? "";
@@ -101,7 +126,8 @@ function hasPositiveAppLikeProductRequest(message: string): boolean {
     if (
       index >= 2 &&
       /\b(?:aber|sondern|jedoch|dafür|stattdessen|but|instead|rather)\b/iu.test(separator) &&
-      NEGATED_APP_LIKE_REQUEST.test(previousClause) &&
+      (NEGATED_APP_LIKE_REQUEST.test(previousClause) ||
+        NEGATED_APP_REQUEST.test(previousClause)) &&
       (CREATE_REQUEST.test(previousClause) || WANTS_APP.test(previousClause)) &&
       POSITIVE_APP_LIKE_ALTERNATIVE.test(clause)
     ) {
@@ -122,13 +148,18 @@ export function classifyMarketplaceChatIntent(
   const hasAppWord = APP_WORD.test(message) || COMPOUND_APP_REQUEST.test(message);
   const wantsInteractiveShoppingList = hasExplicitInteractiveShoppingListRequest(message);
   const wantsInteractiveChecklist = hasExplicitInteractiveChecklistRequest(message);
+  const isFirstPersonAppCapabilityQuestion =
+    FIRST_PERSON_APP_CAPABILITY_QUESTION.test(message) &&
+    !/\b(?:kannst|könntest|koenntest)\s+du\b/iu.test(message) &&
+    (hasAppWord || APP_LIKE_PRODUCT.test(message));
   if (
     (isPlainListResultRequest(message) &&
       !wantsInteractiveShoppingList &&
       !wantsInteractiveChecklist) ||
     INFORMATION_QUESTION.test(message) ||
     INDIRECT_INFORMATION_REQUEST.test(message) ||
-    NEGATED_APP_REQUEST.test(message) ||
+    isFirstPersonAppCapabilityQuestion ||
+    (NEGATED_APP_REQUEST.test(message) && !hasPositiveAppLikeProductRequest(message)) ||
     (NEGATED_SHOPPING_LIST_REQUEST.test(message) && !wantsInteractiveShoppingList) ||
     (NEGATED_APP_LIKE_REQUEST.test(message) && !hasPositiveAppLikeProductRequest(message)) ||
     APP_OVERVIEW_REQUEST.test(message) ||

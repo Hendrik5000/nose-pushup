@@ -190,15 +190,29 @@ function isSize(v: unknown): v is WidgetSize {
   return v === "sm" || v === "md" || v === "lg";
 }
 
-export function loadLayout(): LayoutItem[] {
-  if (typeof window === "undefined") return DEFAULT_LAYOUT.map((x) => ({ ...x }));
+export type LayoutLoadResult = {
+  layout: LayoutItem[];
+  storageReadFailed: boolean;
+};
+
+export function loadLayoutResult(): LayoutLoadResult {
+  const defaults = () => DEFAULT_LAYOUT.map((x) => ({ ...x }));
+  if (typeof window === "undefined") return { layout: defaults(), storageReadFailed: false };
+
+  let raw: string | null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_LAYOUT.map((x) => ({ ...x }));
+    raw = window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return { layout: defaults(), storageReadFailed: true };
+  }
+
+  if (!raw) return { layout: defaults(), storageReadFailed: false };
+
+  try {
     const parsed = JSON.parse(raw) as LayoutItem[];
-    if (!Array.isArray(parsed)) return DEFAULT_LAYOUT.map((x) => ({ ...x }));
+    if (!Array.isArray(parsed)) return { layout: defaults(), storageReadFailed: false };
     // An explicitly empty overview is a personal choice, not a missing default.
-    if (parsed.length === 0) return [];
+    if (parsed.length === 0) return { layout: [], storageReadFailed: false };
     const cleaned = parsed
       .filter((i) => i && isWidgetId(i.id) && isSize(i.size))
       .map((i) => ({ id: i.id, size: i.size }));
@@ -209,10 +223,14 @@ export function loadLayout(): LayoutItem[] {
       seen.add(i.id);
       return true;
     });
-    return unique.length ? unique : DEFAULT_LAYOUT.map((x) => ({ ...x }));
+    return { layout: unique.length ? unique : defaults(), storageReadFailed: false };
   } catch {
-    return DEFAULT_LAYOUT.map((x) => ({ ...x }));
+    return { layout: defaults(), storageReadFailed: false };
   }
+}
+
+export function loadLayout(): LayoutItem[] {
+  return loadLayoutResult().layout;
 }
 
 export function saveLayout(layout: LayoutItem[]): boolean {
@@ -223,6 +241,16 @@ export function saveLayout(layout: LayoutItem[]): boolean {
   } catch {
     return false;
   }
+}
+
+export type LayoutPersistResult = "saved" | "read-failed" | "write-failed";
+
+export function persistLayoutIfReadable(
+  layout: LayoutItem[],
+  storageReadFailed: boolean,
+): LayoutPersistResult {
+  if (storageReadFailed) return "read-failed";
+  return saveLayout(layout) ? "saved" : "write-failed";
 }
 
 export function resetLayout(): LayoutItem[] {
