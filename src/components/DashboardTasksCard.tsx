@@ -74,10 +74,13 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
       const now = new Date();
       const nextMidnight = new Date(now);
       nextMidnight.setHours(24, 0, 0, 0);
-      midnightTimer = window.setTimeout(() => {
-        updateToday();
-        scheduleNextMidnight();
-      }, Math.max(0, nextMidnight.getTime() - now.getTime()));
+      midnightTimer = window.setTimeout(
+        () => {
+          updateToday();
+          scheduleNextMidnight();
+        },
+        Math.max(0, nextMidnight.getTime() - now.getTime()),
+      );
     };
     const refreshLocalDay = () => {
       if (document.visibilityState === "hidden") return;
@@ -468,15 +471,9 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
       )}
 
       {loaded && dueChipsTotal > 0 && (
-        <div
-          role="group"
-          aria-label="Fälligkeiten in den nächsten 7 Tagen"
-          className="mt-3"
-        >
+        <div role="group" aria-label="Fälligkeiten in den nächsten 7 Tagen" className="mt-3">
           <div className="mb-1 flex items-center justify-between gap-2">
-            <p className="text-[10px] font-medium text-muted-foreground">
-              Fällig · nächste 7 Tage
-            </p>
+            <p className="text-[10px] font-medium text-muted-foreground">Fällig · nächste 7 Tage</p>
             <span className="text-[10px] font-semibold tabular-nums text-foreground">
               {dueChipsTotal} gesamt
             </span>
