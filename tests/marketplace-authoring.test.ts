@@ -503,6 +503,64 @@ test("ordinary German chat distinguishes app creation, local-draft edits, publis
   assert.equal(classifyMarketplaceChatIntent("I want a budget planner"), "create");
   assert.equal(classifyMarketplaceChatIntent("Can you build me a habit tracker?"), "create");
   assert.equal(classifyMarketplaceChatIntent("Could you make me a habit tracker?"), "create");
+  assert.equal(classifyMarketplaceChatIntent("Ich würde gern einen Gewohnheitstracker"), "create");
+  assert.equal(
+    classifyMarketplaceChatIntent("Ich wuerde gerne einen Gewohnheitstracker"),
+    "create",
+  );
+  assert.equal(classifyMarketplaceChatIntent("I’d like a habit tracker"), "create");
+  assert.equal(classifyMarketplaceChatIntent("I'd love a budget planner"), "create");
+  assert.equal(classifyMarketplaceChatIntent("We'd like a habit tracker"), "create");
+  assert.equal(classifyMarketplaceChatIntent("I'd like to build a habit tracker"), "create");
+  assert.equal(classifyMarketplaceChatIntent("We’d like to build a habit tracker"), "create");
+  assert.equal(
+    classifyMarketplaceChatIntent("Ich würde gern eine App für meine Wochenplanung"),
+    "create",
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent(
+      "Ich würde gern wissen, ob es eine App für meine Wochenplanung gibt",
+    ),
+    null,
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent(
+      "Ich würde gern erfahren, ob es eine App für meine Wochenplanung gibt",
+    ),
+    null,
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent(
+      "Ich wuerde gerne herausfinden, ob es eine App für meine Wochenplanung gibt",
+    ),
+    null,
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent(
+      "Ich würde gern mehr über eine App für meine Wochenplanung erfahren",
+    ),
+    null,
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent("Ich würde gern lernen, wie ich eine App bauen kann"),
+    null,
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent("I’d like to know whether you have a habit tracker"),
+    null,
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent("I would like to know whether you have a habit tracker"),
+    null,
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent("We’d like to know whether you have a habit tracker"),
+    null,
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent("We would love to learn whether you have a habit tracker"),
+    null,
+  );
   assert.equal(
     classifyMarketplaceChatIntent("Can you explain how to build a habit tracker?"),
     null,

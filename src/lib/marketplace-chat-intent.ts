@@ -27,7 +27,7 @@ const DRAFT_OBJECT =
   /\b(?:app|entwurf|vorschau|spiel|quiz|button|schaltfläche|schaltflaeche|text|farbe|liste|überschrift|ueberschrift|aktion|layout|seite|block|absatz|[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne))\b/iu;
 const EXPLICITLY_NEW = /\b(?:neue|weiter(?:e|en)?|ander(?:e|en))\s+(?:alo\s*[- ]?\s*)?apps?\b/i;
 const WANTS_APP =
-  /\b(?:ich\s+(?:möchte|moechte|will|brauche|hätte\s+gern(?:e)?|haette\s+gern(?:e)?|wünsche\s+mir|wuensche\s+mir)|wir\s+(?:möchten|moechten|wollen|brauchen)|i\s+(?:want|need|would\s+like|would\s+love)|we\s+(?:want|need|would\s+like|would\s+love))\b/iu;
+  /\b(?:ich\s+(?:möchte|moechte|will|brauche|hätte\s+gern(?:e)?|haette\s+gern(?:e)?|wünsche\s+mir|wuensche\s+mir|(?:würde|wuerde)\s+gern(?:e)?)|wir\s+(?:möchten|moechten|wollen|brauchen)|i\s+(?:want|need|would\s+like|would\s+love)|i['’]d\s+(?:like|love)|we\s+(?:want|need|would\s+like|would\s+love)|we['’]d\s+(?:like|love))\b/iu;
 const NEGATED_APP_REQUEST =
   /\b(?:kein(?:e[nr]?)?|ohne)\s+(?:(?:neu(?:e|en|er)|weitere[nr]?|eigene[nr]?|alo)\s+)*(?:[\p{L}]{2,})?apps?\b/iu;
 const APP_LIKE_PRODUCT =
@@ -90,7 +90,9 @@ const INFORMATION_QUESTION =
 const ENGLISH_INFORMATION_QUESTION =
   /^(?:mira[,:]\s*)?(?:what|why|how|where|when|who|which|do|does|did|is|are|am|should|would)\b/i;
 const INDIRECT_INFORMATION_REQUEST =
-  /\b(?:ich\s+(?:möchte|moechte|will)\s+wissen|kannst\s+du\s+(?:mir\s+)?(?:erklären|erklaeren|sagen))\b/i;
+  /\b(?:ich\s+(?:(?:möchte|moechte|will|(?:würde|wuerde)\s+gern(?:e)?)\s+(?:(?:mal|mehr|noch\s+mehr)\s+)?(?:wissen|erfahren|herausfinden|rausfinden|lernen|nachsehen|nachschauen|prüfen|pruefen|sehen|schauen|verstehen|checken)|(?:(?:möchte|moechte|will|(?:würde|wuerde)\s+gern(?:e)?)\s+)(?:(?:noch\s+)?mehr)\s+(?:über|ueber)\b)|kannst\s+du\s+(?:mir\s+)?(?:erklären|erklaeren|sagen))\b/iu;
+const ENGLISH_INDIRECT_INFORMATION_REQUEST =
+  /\b(?:i|we)(?:\s+would|['’]d)\s+(?:like|love)\s+to\s+(?:know|learn|find\s+out|understand|see|check)\b/iu;
 
 function isDirectAppCreationQuestion(message: string): boolean {
   return (
@@ -341,6 +343,7 @@ export function classifyMarketplaceChatIntent(
     (INFORMATION_QUESTION.test(message) ||
       ENGLISH_INFORMATION_QUESTION.test(message) ||
       INDIRECT_INFORMATION_REQUEST.test(message) ||
+      ENGLISH_INDIRECT_INFORMATION_REQUEST.test(message) ||
       isAppCapabilityQuestion) &&
     !hasSubsequentExplicitAppCreation(message) &&
     !isDirectAppCreationQuestion(message);
