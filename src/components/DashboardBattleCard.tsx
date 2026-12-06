@@ -210,6 +210,12 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
                     : b.winner_id === userId
                       ? "Sieg"
                       : "Niederlage";
+                const resultClass =
+                  b.winner_id === userId
+                    ? "ml-2 font-semibold tabular-nums text-primary"
+                    : b.winner_id === null
+                      ? "ml-2 tabular-nums text-muted-foreground"
+                      : "ml-2 font-semibold tabular-nums text-destructive";
                 const opponent = b.is_bot
                   ? "Bot-Gegner"
                   : (b.host_id === userId ? b.guest_id : b.host_id) !== null
@@ -225,11 +231,7 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
                     <span className="shrink-0 text-right text-xs text-muted-foreground">
                       {modeLabel(b.mode)}
                       <span
-                        className={
-                          b.winner_id === userId
-                            ? "ml-2 font-semibold tabular-nums text-foreground"
-                            : "ml-2 tabular-nums"
-                        }
+                        className={resultClass}
                       >
                         {result}
                       </span>
