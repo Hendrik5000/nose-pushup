@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
+import { ALO_EVENT, ALO_REMOTE_EVENT } from "@/lib/alo-store";
 import { friendAppSharesClient } from "@/lib/friend-app-shares.supabase";
 import {
   getMiraMarketplaceDraftManifest,
@@ -21,10 +22,15 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
   const [pendingShareId, setPendingShareId] = useState<string | null>(null);
 
   useEffect(() => {
-    setDrafts(listMiraMarketplaceDrafts(userId));
+    const refreshDrafts = () => setDrafts(listMiraMarketplaceDrafts(userId));
+    refreshDrafts();
     setConfirmingId(null);
     setPendingShareId(null);
+    setSharedSessionIds([]);
     let active = true;
+    window.addEventListener(ALO_EVENT, refreshDrafts);
+    window.addEventListener(ALO_REMOTE_EVENT, refreshDrafts);
+    window.addEventListener("storage", refreshDrafts);
     friendAppSharesClient
       .listShares()
       .then((shares) => {
@@ -38,6 +44,9 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
       });
     return () => {
       active = false;
+      window.removeEventListener(ALO_EVENT, refreshDrafts);
+      window.removeEventListener(ALO_REMOTE_EVENT, refreshDrafts);
+      window.removeEventListener("storage", refreshDrafts);
     };
   }, [userId]);
 
@@ -100,14 +109,14 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
           dauerhaft gespeichert und nur für dich sichtbar.
         </p>
       ) : (
-        <ul className="max-h-40 space-y-1 overflow-y-auto">
+        <ul className="max-h-64 space-y-1 overflow-y-auto">
           {drafts.map((draft) => (
             <li
               key={draft.sessionId}
-              className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-secondary/50"
+              className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-secondary/50"
             >
               <MarketplaceIcon icon={draft.icon} className="h-6 w-6 shrink-0" />
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 basis-full sm:basis-0">
                 <span className="block truncate text-xs font-semibold">{draft.name}</span>
                 <span className="block text-[10px] text-muted-foreground">
                   {new Date(draft.updatedAt).toLocaleString("de-DE", {
@@ -122,7 +131,7 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
               <button
                 type="button"
                 onClick={() => onOpenSession(draft.sessionId)}
-                className="shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-primary"
+                className="min-h-11 min-w-11 shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Öffnen
               </button>
@@ -132,7 +141,7 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
                   disabled={pendingShareId === draft.sessionId}
                   onClick={() => void unshare(draft.sessionId)}
                   aria-label={`${draft.name} nicht mehr teilen`}
-                  className="shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-muted-foreground disabled:opacity-50"
+                  className="min-h-11 min-w-11 shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
                 >
                   Teilen beenden
                 </button>
@@ -142,25 +151,25 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
                   disabled={pendingShareId === draft.sessionId}
                   onClick={() => void share(draft.sessionId)}
                   aria-label={`${draft.name} mit Freunden teilen`}
-                  className="shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-primary disabled:opacity-50"
+                  className="min-h-11 min-w-11 shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
                 >
                   Teilen
                 </button>
               )}
               {confirmingId === draft.sessionId ? (
-                <span className="flex shrink-0 gap-1">
+                <span className="flex shrink-0 flex-wrap gap-1">
                   <button
                     type="button"
                     onClick={() => remove(draft.sessionId)}
                     aria-label={`${draft.name} endgültig löschen`}
-                    className="rounded-lg bg-destructive px-2 py-1 text-[10px] font-semibold text-destructive-foreground"
+                    className="min-h-11 min-w-11 rounded-lg bg-destructive px-2 py-1 text-[10px] font-semibold text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     Löschen
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmingId(null)}
-                    className="rounded-lg border border-border px-2 py-1 text-[10px]"
+                    className="min-h-11 min-w-11 rounded-lg border border-border px-2 py-1 text-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     Abbrechen
                   </button>
@@ -170,7 +179,7 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
                   type="button"
                   onClick={() => setConfirmingId(draft.sessionId)}
                   aria-label={`${draft.name} löschen`}
-                  className="shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] text-muted-foreground"
+                  className="min-h-11 min-w-11 shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   Löschen
                 </button>

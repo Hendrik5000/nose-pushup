@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { countEntriesPerDay, parseTimetableEntries } from "../src/lib/timetable";
+import { countEntriesPerDay, parseTimetableEntries, timetableDayIndex } from "../src/lib/timetable";
 
 const read = (path: string) => readFileSync(path, "utf-8");
 
@@ -14,6 +14,17 @@ test("Alo 1.281: countEntriesPerDay zählt echt je Wochentag — Index 0 = Monta
   ]);
   assert.deepEqual([...countEntriesPerDay(entries)], [2, 0, 1, 0, 0, 0, 1]);
   assert.deepEqual([...countEntriesPerDay([])], [0, 0, 0, 0, 0, 0, 0]);
+});
+
+test("Stundenplan wechselt bei Mitternacht zum nächsten lokalen Wochentag", () => {
+  const beforeMidnight = new Date(2026, 11, 5, 23, 59, 59);
+  const afterMidnight = new Date(2026, 11, 6, 0, 0, 1);
+  assert.equal(timetableDayIndex(beforeMidnight), 5);
+  assert.equal(timetableDayIndex(afterMidnight), 6);
+
+  const timetableCard = read("src/components/DashboardTimetableCard.tsx");
+  assert.match(timetableCard, /const today = timetableDayIndex\(now\)/);
+  assert.match(timetableCard, /setInterval\(\(\) => setNow\(new Date\(\)\), 30_000\)/);
 });
 
 test("Alo 1.281: Verdrahtung — Wochen-Chips im Stundenplan, Kopfzähler im Wochenblick", () => {

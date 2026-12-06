@@ -20,6 +20,11 @@ export const TIMETABLE_DAYS = [
   "Sonntag",
 ] as const;
 
+/** Lokaler Wochentag als Index 0 = Montag … 6 = Sonntag. */
+export function timetableDayIndex(date: Date): number {
+  return (date.getDay() + 6) % 7;
+}
+
 export type TimetableEntry = Readonly<{
   id: string;
   day: number;

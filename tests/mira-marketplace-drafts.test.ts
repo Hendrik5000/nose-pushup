@@ -30,6 +30,11 @@ test("the drafts panel lists persisted drafts and stays creator-only", () => {
   assert.match(panel, /nur für dich sichtbar/);
   assert.match(panel, /admin-geprüft/);
   assert.match(panel, /endgültig löschen/);
+  assert.match(panel, /window\.addEventListener\(ALO_EVENT, refreshDrafts\)/);
+  assert.match(panel, /window\.addEventListener\(ALO_REMOTE_EVENT, refreshDrafts\)/);
+  assert.match(panel, /window\.addEventListener\("storage", refreshDrafts\)/);
+  assert.match(panel, /flex flex-wrap items-center gap-2/);
+  assert.match(panel, /min-h-11 min-w-11[\s\S]*focus-visible:ring-2/);
 });
 
 test("the Mira page embeds the drafts overview next to the chat history", () => {

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { focusFirstDashboardWidgetChoice } from "../src/lib/dashboard-accessibility";
+import {
+  dashboardWidgetPositionAnnouncement,
+  focusFirstDashboardWidgetChoice,
+} from "../src/lib/dashboard-accessibility";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -234,6 +237,19 @@ test("Dashboard-Bearbeitungsaktionen nennen das jeweilige Widget für Screenread
   assert.match(grid, /aria-label=\{`\$\{widgetLabel\} nach unten`\}/);
   assert.match(grid, /aria-label=\{`\$\{widgetLabel\}: Größe ändern/);
   assert.match(grid, /aria-label=\{`\$\{widgetLabel\} entfernen`\}/);
+});
+
+test("Tastatur-Sortierung meldet die neue Widgetposition an Screenreader", () => {
+  assert.equal(dashboardWidgetPositionAnnouncement("Nexus", 2, 4), "Nexus, Position 2 von 4.");
+  const grid = read("src/components/dashboard/DashboardGrid.tsx");
+  assert.match(
+    grid,
+    /dashboardWidgetPositionAnnouncement\(widgetMeta\(id\)\.label, position, visibleItems\.length\)/,
+  );
+  assert.match(
+    grid,
+    /<p className="sr-only" role="status" aria-live="polite" aria-atomic="true">[\s\S]*?\{sortAnnouncement\}/,
+  );
 });
 
 test("Das Dashboard meldet nicht verfügbare lokale Speicherung, ohne Sitzungsänderungen zu verwerfen", () => {

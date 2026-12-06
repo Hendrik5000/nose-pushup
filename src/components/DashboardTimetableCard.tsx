@@ -38,17 +38,13 @@ import {
   timetableEntryDuration,
   totalTimetableMinutes,
   saveTimetable,
+  timetableDayIndex,
   TIMETABLE_DAYS,
   type TimetableEntry,
 } from "@/lib/timetable";
 
 const INPUT_CLASS =
   "min-h-11 rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
-function todayIndex(): number {
-  // getDay(): 0 = Sonntag … 6 = Samstag → 0 = Montag
-  return (new Date().getDay() + 6) % 7;
-}
 
 export function DashboardTimetableCard({ userId }: { userId: string }) {
   const [entries, setEntries] = useState<TimetableEntry[]>([]);
@@ -60,20 +56,20 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   const [end, setEnd] = useState("09:00");
   const [title, setTitle] = useState("");
   const [room, setRoom] = useState("");
+  const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
     setEntries(loadTimetable(window.localStorage, userId));
-    setDay(todayIndex());
+    setDay(timetableDayIndex(new Date()));
     setLoaded(true);
   }, [userId]);
 
-  const today = useMemo(() => todayIndex(), []);
+  const today = timetableDayIndex(now);
   const todays = entries.filter((entry) => entry.day === today);
   const others = entries.filter((entry) => entry.day !== today);
 
   // Alo 1.272: Echte Gerätezeit als Minuten-Ticker — „Jetzt"/„Als Nächstes"
   // aktualisieren sich selbst, ohne geratene Zustände.
-  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(timer);
@@ -91,7 +87,7 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
 
   // Alo 1.281: Echte Wochenübersicht — Zähler pro Wochentag.
   const perDay = useMemo(() => countEntriesPerDay(entries), [entries]);
-  const todayIdx = useMemo(() => (now.getDay() + 6) % 7, [now]);
+  const todayIdx = useMemo(() => timetableDayIndex(now), [now]);
   // Alo 1.289: Echte Wochenlast — Summe aller eingetragenen Minuten.
   const weeklyMinutes = useMemo(() => totalTimetableMinutes(entries), [entries]);
   // Alo 1.290: Ehrlicher vollster Tag aus der echten Wochenverteilung.
