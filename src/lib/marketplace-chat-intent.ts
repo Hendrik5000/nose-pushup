@@ -48,8 +48,7 @@ const APP_CAPABILITY_QUESTION =
   /^(?:mira[,:]\s*)?(?:kannst|könntest|koenntest)\s+du\b[^.!?]*\??\s*$/iu;
 const INDIRECT_APP_CAPABILITY_QUESTION =
   /^(?:mira[,:]\s*)?(?:sag(?:e)?\s+mir|erklär(?:e|en)?\s+mir|erklaer(?:e|en)?\s+mir)\s*,?\s*ob\s+du\b[^.!?]*\b(?:kannst|könntest|koenntest)\b[.!?]?\s*$/iu;
-const APP_LIKE_TARGET_NOUN =
-  String.raw`[\p{L}\p{N}-]*(?:apps?|tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)`;
+const APP_LIKE_TARGET_NOUN = String.raw`[\p{L}\p{N}-]*(?:apps?|tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)`;
 const DETERMINED_APP_TARGET = new RegExp(
   String.raw`\b(?:ein(?:e[nmr]?)?|neue[nr]?|eigene[nr]?|diese[nr]?|dieses|die|mein(?:e[nr]?)?|dein(?:e[nr]?)?|unser(?:e[nr]?)?|euer(?:e[nr]?)?)\s+${APP_LIKE_TARGET_NOUN}\b`,
   "iu",
@@ -132,7 +131,7 @@ function hasExplicitInteractiveChecklistRequest(message: string): boolean {
         (CREATE_REQUEST.test(clause) || WANTS_APP.test(clause)) &&
         !NEGATED_CHECKLIST_REQUEST.test(clause) &&
         !NEGATED_INTERACTIVE_CHECKLIST_REQUEST.test(clause),
-  );
+    );
 }
 
 function hasSubsequentExplicitAppCreation(message: string): boolean {

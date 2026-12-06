@@ -196,40 +196,35 @@ test("rendered empty slots count as empty and unsupported widgets are not resolv
     resolveDashboardWidgets([{ id: "news", size: "md" }], ["news"], () => ({
       body: "visible",
       hasRenderableContent: true,
-    }))
-      .hasRenderableWidgets,
+    })).hasRenderableWidgets,
     true,
   );
   assert.equal(
     resolveDashboardWidgets([{ id: "news", size: "md" }], ["news"], () => ({
       body: false,
       hasRenderableContent: true,
-    }))
-      .hasRenderableWidgets,
+    })).hasRenderableWidgets,
     false,
   );
   assert.equal(
     resolveDashboardWidgets([{ id: "news", size: "md" }], ["news"], () => ({
       body: "",
       hasRenderableContent: true,
-    }))
-      .hasRenderableWidgets,
+    })).hasRenderableWidgets,
     false,
   );
   assert.equal(
     resolveDashboardWidgets([{ id: "news", size: "md" }], ["news"], () => ({
       body: [null, false, ""],
       hasRenderableContent: true,
-    }))
-      .hasRenderableWidgets,
+    })).hasRenderableWidgets,
     false,
   );
   assert.equal(
     resolveDashboardWidgets([{ id: "news", size: "md" }], ["news"], () => ({
       body: 0,
       hasRenderableContent: true,
-    }))
-      .hasRenderableWidgets,
+    })).hasRenderableWidgets,
     true,
   );
 });
@@ -297,11 +292,7 @@ test("corrupt saved JSON blocks edits from overwriting it until an explicit rese
 });
 
 test("lossy stored arrays cannot be overwritten by ordinary layout edits", () => {
-  const stored = JSON.stringify([
-    { id: "mood", size: "sm" },
-    null,
-    { id: "mood", size: "lg" },
-  ]);
+  const stored = JSON.stringify([{ id: "mood", size: "sm" }, null, { id: "mood", size: "lg" }]);
   const { storage, writes } = mockGlobals({ stored });
   const result = loadLayoutResult();
 

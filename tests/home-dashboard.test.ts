@@ -70,7 +70,10 @@ test("DashboardGrid unterstützt begrenzte Widget-Listen ohne Platzhalter-Slots"
 
 test("Home-Dashboard zeigt einen Leerezustand, wenn kein gespeichertes Widget Inhalt rendert", () => {
   const grid = read("src/components/dashboard/DashboardGrid.tsx");
-  assert.match(grid, /const resolvedLayout = resolveDashboardWidgets\(layout, supportedIds, renderWidget\)/);
+  assert.match(
+    grid,
+    /const resolvedLayout = resolveDashboardWidgets\(layout, supportedIds, renderWidget\)/,
+  );
   assert.match(grid, /const hasRenderableWidgets = resolvedLayout\.hasRenderableWidgets/);
   assert.match(grid, /\{!hasRenderableWidgets && \(/);
   const layout = read("src/lib/dashboard-layout.ts");
