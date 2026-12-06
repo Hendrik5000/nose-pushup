@@ -361,9 +361,7 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
             </div>
           )}
           {due.dueToday > 0 && (
-            <p className="mt-2 text-xs font-semibold text-primary">
-              {due.dueToday} heute fällig
-            </p>
+            <p className="mt-2 text-xs font-semibold text-primary">{due.dueToday} heute fällig</p>
           )}
           {doneToday > 0 && (
             <p className="mt-2 text-xs font-semibold text-primary">Heute erledigt: {doneToday}</p>
