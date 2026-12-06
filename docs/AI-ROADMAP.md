@@ -1765,3 +1765,16 @@ Dieser Nachtrag ergänzt den Verlauf; die allgemeine Roadmap-Anforderung an Mira
 - **PR #430 Post-Merge-CI:** Lauf `47619111299` ist seit 07:43 MEZ erfolgreich auf dem Merge-Commit `d13c98c1cb6f105082f5b19409338d5aadf4d080` (Lint, Regressionstests, Typecheck, Build, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK).
 - **Branch / Status:** Repository `Hendrik5000/nose-pushup`; lokaler Folgebranch `fix/mira-personal-capture-dashboard-day-20261206`, Basis und `origin/main` `d13c98c1cb6f105082f5b19409338d5aadf4d080`. Diese Folgeänderungen sind lokal und uncommitted; Push, PR-CI und Merge stehen aus.
 - **Grenzen:** Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish. Visuelle, Screenreader- und echte Geräteabnahme weiterhin offen.
+
+
+### Zwischenstand · 06.12.2026, 07:55 MEZ – „nicht nur“, Konto-Wechsel und Aufgaben-Touchziele
+
+Dieser Nachtrag ergänzt den vorherigen Zwischenstand; er lässt das bestehende Home-Dashboard bestehen. Miras App-Erstellung bleibt insgesamt TEILWEISE, weil der feste, validierte Manifestumfang und eine echte visuelle/Geräteabnahme weiterhin Grenzen sind.
+
+- **Mira-Intent:** „Ich möchte meine Ausgaben nicht nur erfassen, sondern täglich ergänzen“ wird nun als Erstellungswunsch erkannt, während ausdrückliche Verneinungen wie „Ich möchte meine Ausgaben nicht festhalten“ im normalen Chat bleiben. Regression in `tests/mira-marketplace-reply.test.ts`.
+- **Konto-Wechsel:** `HomeDashboard` erhält `key={user.id}`; dadurch werden lokale Widget-Zustände beim Kontowechsel remountet statt mit der neuen Nutzer-ID weiterverwendet. Das Dashboard-Layout bleibt unverändert. Der Vertrag ist in `tests/home-dashboard.test.ts` abgesichert.
+- **Aufgaben-Touchziele:** Filter, Aufräumen, Umbenennen, Speichern/Abbrechen, Entfernen und die Checkbox-Klickfläche erfüllen mindestens 44 px. Regression in `tests/dashboard-ui-completion.test.ts`.
+- **Geänderte Code-/Testdateien:** `src/lib/marketplace-chat-intent.ts`, `src/routes/_authenticated/index.tsx`, `src/components/DashboardTasksCard.tsx`; Tests `tests/mira-marketplace-reply.test.ts`, `tests/home-dashboard.test.ts`, `tests/dashboard-ui-completion.test.ts`.
+- **Lokale Prüfungen:** Diese drei Testdateien 38/38 bestanden; vollständiger `npm run lint`: 0 Fehler/18 Warnungen in unveränderten Dateien; Prettier-Check und `git diff --check` bestanden. Lokaler Typecheck nicht erneut ausgeführt; der zuvor dokumentierte Paketbaum fehlte `@google/genai`. Lokaler Build wegen 28 freier Inodes nicht gestartet. Keine Abhängigkeiten installiert.
+- **Git/CI-Status:** Basis und zuvor bestätigtes `origin/main` `d13c98c1cb6f105082f5b19409338d5aadf4d080`; Branch `fix/mira-personal-capture-dashboard-day-20261206`; PR #431s vorheriger Head `42458474cbf911b6c1f6212be4aa90feb6fd563b` bestand Push- und PR-CI (`47619619779`, `47619707449`). Die hier beschriebenen Folgeänderungen sind lokal, noch nicht committed oder gepusht; neue Pflicht-CI und Merge stehen aus.
+- **Grenzen:** Keine Datenbankabfrage, -änderung oder Migration; kein Lovable-/Production-Publish. Echte Responsive-, Light-/Dark-, Screenreader- und Geräteabnahme bleibt offen.

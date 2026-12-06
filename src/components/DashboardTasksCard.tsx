@@ -351,7 +351,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
           type="button"
           onClick={() => persist(removeDoneTasks(tasks))}
           aria-label={`${done} erledigte Aufgaben aus der Liste entfernen`}
-          className="mt-2 inline-flex min-h-9 items-center rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="mt-2 inline-flex min-h-11 items-center rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           Erledigte aufräumen ({done})
         </button>
@@ -454,8 +454,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
               onClick={() => setFilter(option.id)}
               className={
                 filter === option.id
-                  ? "inline-flex min-h-9 items-center rounded-full border border-primary bg-primary/10 px-3 text-xs font-semibold text-primary transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  : "inline-flex min-h-9 items-center rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  ? "inline-flex min-h-11 items-center rounded-full border border-primary bg-primary/10 px-3 text-xs font-semibold text-primary transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  : "inline-flex min-h-11 items-center rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               }
             >
               {/* Alo 1.295: Ehrliche Zähler je Filter — aus der echten Liste. */}
@@ -490,13 +490,15 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
               }
             >
               <div className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={task.done}
-                  onChange={() => persist(toggleTask(tasks, task.id))}
-                  aria-label={`Aufgabe "${task.title}" als ${task.done ? "offen" : "erledigt"} markieren`}
-                  className="size-5 shrink-0 accent-primary"
-                />
+                <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+                  <input
+                    type="checkbox"
+                    checked={task.done}
+                    onChange={() => persist(toggleTask(tasks, task.id))}
+                    aria-label={`Aufgabe "${task.title}" als ${task.done ? "offen" : "erledigt"} markieren`}
+                    className="size-5 shrink-0 accent-primary"
+                  />
+                </label>
                 {editingId === task.id ? (
                   <span className="min-w-0 flex-1">
                     <input
@@ -515,14 +517,14 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                       <button
                         type="button"
                         onClick={saveEdit}
-                        className="inline-flex min-h-8 items-center rounded-full border border-primary/40 bg-primary/10 px-3 text-xs font-semibold text-primary transition hover:bg-primary/20 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        className="inline-flex min-h-11 items-center rounded-full border border-primary/40 bg-primary/10 px-3 text-xs font-semibold text-primary transition hover:bg-primary/20 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       >
                         Speichern
                       </button>
                       <button
                         type="button"
                         onClick={cancelEdit}
-                        className="inline-flex min-h-8 items-center rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        className="inline-flex min-h-11 items-center rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       >
                         Abbrechen
                       </button>
@@ -574,7 +576,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                         type="button"
                         onClick={() => startEdit(task)}
                         aria-label={`Aufgabe "${task.title}" umbenennen`}
-                        className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        className="mt-0.5 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-[11px] text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       >
                         <Pencil aria-hidden="true" className="size-3" />
                         Umbenennen
@@ -587,7 +589,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                     type="button"
                     onClick={cancelEdit}
                     aria-label="Bearbeiten abbrechen"
-                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <X aria-hidden="true" className="size-4" />
                   </button>
@@ -596,7 +598,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                     type="button"
                     onClick={() => persist(removeTask(tasks, task.id))}
                     aria-label={`Aufgabe "${task.title}" entfernen`}
-                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <Trash2 aria-hidden="true" className="size-4" />
                   </button>

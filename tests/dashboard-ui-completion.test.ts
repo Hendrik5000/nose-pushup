@@ -39,3 +39,26 @@ describe("Filter-Chips mit echter Anzahl (Alo 1.346)", () => {
     );
   });
 });
+
+function findTaskButton(pattern: RegExp) {
+  const button = (tasksSource.match(/<button\b[\s\S]*?<\/button>/g) ?? []).find((markup) =>
+    pattern.test(markup),
+  );
+  assert.ok(button, `Expected a task button matching ${pattern}`);
+  return button;
+}
+
+describe("44px-Touchziele für Dashboard-Aufgaben", () => {
+  it("hält Filter, Checkbox und Task-Aktionen mindestens 44px groß", () => {
+    assert.match(findTaskButton(/removeDoneTasks\(tasks\)/), /min-h-11/);
+    assert.match(findTaskButton(/key=\{option\.id\}/), /min-h-11/);
+    assert.match(findTaskButton(/onClick=\{saveEdit\}/), /min-h-11/);
+    assert.match(findTaskButton(/onClick=\{cancelEdit\}/), /min-h-11|size-11/);
+    assert.match(findTaskButton(/startEdit\(task\)/), /min-h-11/);
+    assert.match(findTaskButton(/removeTask\(tasks, task\.id\)/), /size-11/);
+    assert.match(
+      tasksSource,
+      /<label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">\s*<input\s+type="checkbox"/,
+    );
+  });
+});

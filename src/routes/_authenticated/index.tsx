@@ -1502,7 +1502,11 @@ function HomeAppHub({
                       {/* Alo 1.270: Der Home-Bildschirm IST das Dashboard. Die
                           App-Kacheln leben im „App-Bereiche“-Menü (Dialog).
                           Alo 1.271: Der Hero-Button öffnet dieses Menü direkt. */}
-                      <HomeDashboard userId={user.id} onOpenApps={() => setHomeMenuOpen(true)} />
+                      <HomeDashboard
+                        key={user.id}
+                        userId={user.id}
+                        onOpenApps={() => setHomeMenuOpen(true)}
+                      />
                     </div>
                   </AloErrorBoundary>
                 </div>

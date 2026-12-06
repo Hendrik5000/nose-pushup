@@ -34,7 +34,8 @@ const PERSONAL_VALUE_RECORD_TARGET =
   /\b(?:ausgaben?|einnahmen?|kosten|arbeitszeiten?|arbeitsstunden?|gewicht|schlaf|stimmung|trinkmenge|wasser(?:menge)?|mahlzeiten?|schritte|gewohnheiten?)\b/iu;
 const PERSONAL_VALUE_RECORD_ACTION =
   /\b(?:festhalt\w*|festhält\w*|festhielt\w*|erfass\w*|protokollier\w*|eintrag\w*|notier\w*|aufzeichn\w*|track\w*|logg\w*|dokumentier\w*|verfolg\w*|speicher\w*)\b/iu;
-const NEGATED_PERSONAL_VALUE_RECORD = /\b(?:nicht|kein(?:e[nr]?)?|keinesfalls|nie|niemals)\b/iu;
+const NEGATED_PERSONAL_VALUE_RECORD =
+  /\b(?:nicht(?!\s+nur\b)|kein(?:e[nr]?)?|keinesfalls|nie|niemals)\b/iu;
 const EXPLICIT_TOOL_PURPOSE =
   /\b(?:tools?|werkzeuge?|hilfsmittel)\b[\s\S]{0,80}\b(?:für|fuer|zum|zur|um|mit\s+dem|mit\s+der|damit|to|for)\b/iu;
 const NEGATED_TOOL_REQUEST =

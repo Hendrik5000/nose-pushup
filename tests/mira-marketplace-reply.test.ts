@@ -147,6 +147,7 @@ test("explicit personal value-recording wishes enter authoring without misclassi
     "Ich möchte täglich Ausgaben festhalten",
     "Ich will meine Einnahmen regelmäßig notieren",
     "Ich möchte mein Gewicht tracken",
+    "Ich möchte meine Ausgaben nicht nur erfassen, sondern täglich ergänzen",
   ]) {
     assert.equal(classifyMarketplaceChatIntent(request), "create", request);
   }
