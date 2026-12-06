@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
   Bot,
@@ -39,6 +39,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { isAloSidebarLinkCurrent } from "@/lib/alo-page-sidebar-navigation";
 import "@/alo-page-sidebar.css";
 
 export type AloPageSection = "mira" | "nexus" | "health" | "settings";
@@ -238,6 +239,8 @@ function AloPageNavigation({
   commandsRef: { current: AloPageSidebarCommands };
 }) {
   const { setOpenMobile } = useSidebar();
+  const currentPathname = useRouterState({ select: (state) => state.location.pathname });
+  const currentHash = useRouterState({ select: (state) => state.location.hash });
   const menu = appMenus[active];
 
   const runCommand = useCallback(
@@ -260,7 +263,16 @@ function AloPageNavigation({
 
   const renderEntries = (entries: MenuEntry[], quick = false) =>
     entries.map(({ id, label, Icon, command, href }) => {
-      const isActive = activeItem === id;
+      const isCurrentDestination =
+        href !== undefined &&
+        isAloSidebarLinkCurrent(
+          href,
+          currentPathname,
+          currentHash,
+          quick,
+          quick && menu.items.some((item) => item.href === href),
+        );
+      const isActive = activeItem === id || isCurrentDestination;
       const className = `alo-page-sidebar-link${quick ? " alo-page-sidebar-quick-action" : ""}`;
       return (
         <SidebarMenuItem key={id}>
@@ -284,7 +296,7 @@ function AloPageNavigation({
             ) : (
               <a
                 href={href}
-                aria-current={isActive ? "location" : undefined}
+                aria-current={isActive ? (href?.startsWith("#") ? "location" : "page") : undefined}
                 onClick={() => setOpenMobile(false)}
               >
                 <Icon aria-hidden="true" />

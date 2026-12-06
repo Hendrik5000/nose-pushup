@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import {
+  isAloSidebarDestinationActive,
+  isAloSidebarLinkCurrent,
+} from "../src/lib/alo-page-sidebar-navigation.ts";
+
 const read = (file: string) => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
 
 test("Mira, Nexus and Health expose tailored menu items and quick actions", () => {
@@ -100,6 +105,32 @@ test("Mira devices route retains its menu and accessible Alo-home return links",
     sidebar,
     /<SidebarFooter className="alo-page-sidebar-footer">[\s\S]*?<Link to="\/" onClick=\{\(\) => setOpenMobile\(false\)\}>[\s\S]*?<House aria-hidden="true" \/>[\s\S]*?<span>Alle Apps<\/span>/,
   );
+});
+
+test("route-backed sidebar links reflect the current path or hash", () => {
+  const sidebar = read("components/alo/AloPageSidebar.tsx");
+  assert.match(sidebar, /useRouterState\(\{ select: \(state\) => state\.location\.pathname \}\)/);
+  assert.match(sidebar, /useRouterState\(\{ select: \(state\) => state\.location\.hash \}\)/);
+  assert.match(
+    sidebar,
+    /isAloSidebarLinkCurrent\([\s\S]*?quick && menu\.items\.some\(\(item\) => item\.href === href\)/,
+  );
+  assert.match(
+    sidebar,
+    /aria-current=\{isActive \? \(href\?\.startsWith\("#"\) \? "location" : "page"\) : undefined\}/,
+  );
+
+  assert.equal(isAloSidebarDestinationActive("/mira-devices", "/mira-devices"), true);
+  assert.equal(isAloSidebarLinkCurrent("/mira-devices", "/mira-devices"), true);
+  assert.equal(
+    isAloSidebarLinkCurrent("/mira-devices", "/mira-devices", "", true, true),
+    false,
+    "a duplicate quick action must not also be marked current",
+  );
+  assert.equal(isAloSidebarDestinationActive("/settings/apps", "/settings/apps/themes/"), true);
+  assert.equal(isAloSidebarDestinationActive("/settings/apps", "/profile"), false);
+  assert.equal(isAloSidebarDestinationActive("#health-sleep", "/health", "#health-sleep"), true);
+  assert.equal(isAloSidebarDestinationActive("#health-sleep", "/health", "#health-today"), false);
 });
 
 test("Mira sidebar actions reuse its existing session, view and settings handlers", () => {

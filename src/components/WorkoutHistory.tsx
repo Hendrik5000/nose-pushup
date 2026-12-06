@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getTrainingWeekBounds, localDateKey } from "@/lib/training-dates";
+import { formatAloCalendarDayLabel } from "@/lib/alo-calendar-day";
 import { readWorkoutMetadata } from "@/lib/workout-session";
 import {
   filterWorkoutHistory,
@@ -64,7 +65,6 @@ const CELL_COLORS: Record<number, string> = {
 };
 
 const DAY_LABELS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-const WEEKDAY_ABBR = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 export function WorkoutHistory({ userId }: { userId: string }) {
   const [attempt, setAttempt] = useState(0);
@@ -297,18 +297,20 @@ export function WorkoutHistory({ userId }: { userId: string }) {
 
       {/* 7-day bar chart */}
       <div
-        className="flex h-14 items-end gap-1"
+        className="flex h-16 items-end gap-1"
         role="group"
         aria-label={`Letzte sieben Tage: ${activityExerciseLabel}, ${activityUnitLabel}`}
       >
         {weeklyTotals.map((value, i) => {
+          const dayKey = dateStr(6 - i);
+          const { dayOfMonth, weekday } = formatAloCalendarDayLabel(new Date(`${dayKey}T12:00:00`));
           const pct = value / weekMax;
           const isToday = i === 6;
           return (
             <div
               key={i}
               role="img"
-              aria-label={formatActivityValue(dateStr(6 - i), value, activityUnit)}
+              aria-label={formatActivityValue(dayKey, value, activityUnit)}
               className="flex flex-1 flex-col items-center gap-1"
             >
               <div className="w-full flex-1 flex items-end">
@@ -320,9 +322,15 @@ export function WorkoutHistory({ userId }: { userId: string }) {
                 />
               </div>
               <span
+                aria-hidden="true"
+                className="text-[9px] font-semibold tabular-nums text-foreground/80"
+              >
+                {dayOfMonth}
+              </span>
+              <span
                 className={`text-[9px] ${isToday ? "text-primary font-bold" : "text-muted-foreground"}`}
               >
-                {WEEKDAY_ABBR[dayOfWeek(dateStr(6 - i))]}
+                {weekday}
               </span>
             </div>
           );
