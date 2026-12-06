@@ -58,6 +58,25 @@ test("Der Home-Hero nutzt eine responsive Glass-Oberfläche mit Theme- und CTA-Z
   assert.match(homeDashboard, /mt-1 text-sm text-muted-foreground sm:max-w-2xl sm:leading-relaxed/);
 });
 
+test("Tageskennzahlen visualisieren den echten Fortschritt farb- und screenreaderfreundlich", () => {
+  const card = read("src/components/DashboardDayStatsCard.tsx");
+  assert.match(card, /Math\.max\(0, Math\.min\(100/);
+  assert.match(card, /goalProgress !== null && goal !== null && reps !== null/);
+  assert.match(card, /role="progressbar"/);
+  assert.match(card, /aria-valuemin=\{0\}/);
+  assert.match(card, /aria-valuemax=\{100\}/);
+  assert.match(
+    card,
+    /aria-valuetext=\{`\$\{reps\} von \$\{goal\} Wiederholungen, \$\{goalProgress\}%`\}/,
+  );
+  assert.match(card, /bg-gradient-to-r from-primary via-accent to-primary/);
+  assert.match(card, /style=\{\{ width: `\$\{goalProgress\}%` \}\}/);
+  assert.match(
+    card,
+    /border border-primary\/20 bg-gradient-to-br from-card via-card\/90 to-primary\/10/,
+  );
+});
+
 test("DashboardGrid unterstützt begrenzte Widget-Listen ohne Platzhalter-Slots", () => {
   const grid = read("src/components/dashboard/DashboardGrid.tsx");
   assert.match(grid, /supportedIds\?: readonly WidgetId\[\]/);
@@ -111,7 +130,7 @@ test("Home-Dashboard zeigt einen Leerezustand, wenn kein gespeichertes Widget In
   assert.match(grid, /focusAddWidgetAfterSelectionRef\.current = true/);
   assert.match(grid, /addWidgetButtonRef\.current\?\.focus\(\)/);
   assert.match(grid, /const restoreDefaultLayout = \(\) => \{/);
-  assert.match(grid, /persistLayoutIfReadable\(next, false\)/);
+  assert.match(grid, /persistLayoutIfReadable\(next, false, layoutScopeId\)/);
   assert.match(grid, /setStorageReadFailed\(false\)/);
   assert.match(emptyState, /bg-gradient-to-br from-card\/90 via-card\/70 to-background\/85/);
   assert.match(emptyState, /role="status"/);
@@ -136,13 +155,13 @@ test("Der Widget-Picker fokussiert seine erste Option nur beim Öffnen mit einer
 test("Layout-Lesefehler werden gemeldet und spätere Änderungen überschreiben keine gespeicherte Ansicht", () => {
   const grid = read("src/components/dashboard/DashboardGrid.tsx");
   assert.match(grid, /const LAYOUT_READ_WARNING =/);
-  assert.match(grid, /const result = loadLayoutResult\(\)/);
+  assert.match(grid, /const result = loadLayoutResult\(layoutScopeId\)/);
   assert.match(grid, /setStorageReadFailed\(result\.storageReadFailed\)/);
   const persist = grid.match(
     /const persist = \(next: LayoutItem\[\]\) => \{([\s\S]*?)\n {2}\};/,
   )?.[1];
   assert.ok(persist, "Der geprüfte Speicherpfad muss vorhanden sein.");
-  assert.match(persist, /persistLayoutIfReadable\(next, storageReadFailed\)/);
+  assert.match(persist, /persistLayoutIfReadable\(next, storageReadFailed, layoutScopeId\)/);
   assert.match(persist, /result === "read-failed" \? LAYOUT_READ_WARNING : LAYOUT_STORAGE_WARNING/);
   const commit = grid.match(
     /const commit = \(next: LayoutItem\[\]\) => \{([\s\S]*?)\n {2}\};/,
@@ -258,7 +277,7 @@ test("Das Dashboard meldet nicht verfügbare lokale Speicherung, ohne Sitzungsä
     grid,
     /Änderungen gelten nur für diese Sitzung; lokales Speichern ist nicht verfügbar/,
   );
-  assert.match(grid, /persistLayoutIfReadable\(next, storageReadFailed\)/);
+  assert.match(grid, /persistLayoutIfReadable\(next, storageReadFailed, layoutScopeId\)/);
   assert.match(grid, /result === "saved"/);
   assert.match(grid, /LAYOUT_STORAGE_WARNING/);
   assert.match(grid, /role="status"[\s\S]*?aria-live="polite"[\s\S]*?\{storageStatus\}/);

@@ -12,9 +12,9 @@ const APP_DESCRIPTION =
 const GAME_WORD =
   /\b(?:spiel(?:e|en)?|(?:rate|wort|denk|karten|memory|wissens|logik|brett|lern|mathe|zahlen|quiz)spiel(?:e|en)?|games?|quiz|puzzles?|rätsel|raetsel)\b/i;
 const CREATE_REQUEST =
-  /\b(?:bau(?:e|en)?|erstell(?:e|n)?|entwerf(?:e|n)?|entwickl(?:e|en)?|gestalt(?:e|n)?|mach(?:e|en)?|programmier(?:e|en)?|create|build|design|make)\b/i;
+  /\b(?:bau(?:e|en)?|erstell(?:e|en)?|entwerf(?:e|en)?|entwickl(?:e|en)?|gestalt(?:e|en)?|mach(?:e|en)?|programmier(?:e|en)?|create|build|design|make)\b/i;
 const EDIT_REQUEST =
-  /(?:^|[^\p{L}\p{N}_])(?:änder(?:e|n)?|aender(?:e|n)?|bearbeit(?:e|en)|aktualisier(?:e|en)|verbesser(?:e|en)|überarbeit(?:e|en)|ueberarbeit(?:e|en)|pass(?:e|t)?\s+an|anpass(?:e|n)|mach(?:e|en)?|füge|fuege|ergänz(?:e|en)|ergaenz(?:e|en)|entfern(?:e|en)|ersetz(?:e|en)|benenn(?:e|en)|setz(?:e|en)|kürz(?:e|n)|kuerz(?:e|n)|verlänger(?:e|n)|verlaenger(?:e|n)|gestalt(?:e|en)|edit|update|change|redesign|add|remove|replace)\b/iu;
+  /(?:^|[^\p{L}\p{N}_])(?:änder(?:e|n)?|aender(?:e|n)?|bearbeit(?:e|en)|aktualisier(?:e|en)|verbesser(?:e|en)|überarbeit(?:e|en)|ueberarbeit(?:e|en)|pass(?:e|t)?\s+an|anpass(?:e|n)|mach(?:e|en)?|füge|fuege|ergänz(?:e|en)|ergaenz(?:e|en)|entfern(?:e|en)|ersetz(?:e|en)|benenn(?:e|en)|setz(?:e|en)|kürz(?:e|n)|kuerz(?:e|n)|verlänger(?:e|en)|verlaenger(?:e|en)|gestalt(?:e|en)|edit|update|change|redesign|add|remove|replace)\b/iu;
 const NEGATED_EDIT_COMMAND_PREFIX =
   /^(?:(?:mira[,:\s]+)?(?:bitte|please)\s+)?(?:(?:nicht|not)(?!\s+(?:nur|only))|kein(?:e[nr]?)?|nie|niemals|no|never|don['’]?t|do\s+not)\b/iu;
 const NEGATED_EDIT_COMMAND_SUFFIX =
@@ -86,7 +86,7 @@ const PERSONAL_APP_TARGET = new RegExp(
   "iu",
 );
 const INFORMATION_QUESTION =
-  /^(?:mira[,:]\s*)?(?:wie|warum|wo|wann|wer|was|welche|kennst|gibt)\b|^(?:mira[,:]\s*)?(?:erklär(?:e|en)?|erklaer(?:e|en)?)\b/i;
+  /^(?:mira[,:]\s*)?(?:sag(?:e)?\s+mir|wie|warum|wo|wann|wer|was|welche|kennst|gibt)\b|^(?:mira[,:]\s*)?(?:erklär(?:e|en)?|erklaer(?:e|en)?)\b/i;
 const ENGLISH_INFORMATION_QUESTION =
   /^(?:mira[,:]\s*)?(?:what|why|how|where|when|who|which|do|does|did|is|are|am|should|would)\b/i;
 const INDIRECT_INFORMATION_REQUEST =
@@ -96,6 +96,7 @@ function isDirectAppCreationQuestion(message: string): boolean {
   return (
     ENGLISH_DIRECT_APP_CREATION_QUESTION.test(message) ||
     (APP_CAPABILITY_QUESTION.test(message) &&
+      !INDIRECT_INFORMATION_REQUEST.test(message) &&
       CREATE_REQUEST.test(message) &&
       (DETERMINED_APP_TARGET.test(message) || PERSONAL_APP_TARGET.test(message)))
   );
@@ -115,7 +116,7 @@ const COORDINATED_LIST_RESULT_AFTER_LIST = new RegExp(
   "iu",
 );
 const PLAIN_LIST_FOLLOWUP_REQUEST = new RegExp(
-  String.raw`^(?:mira[,:]\s*)?(?:bitte\s+)?(?:(?:${APP_SEQUENCE_WORDS})\s+)?${CREATE_REQUEST.source}\s+(?:(?:${APP_SEQUENCE_WORDS})\s+)?(?:(?:mir|für\s+mich)\s+)?(?:(?:${APP_SEQUENCE_WORDS})\s+)?(?:(?:ein(?:e[nmr]?)?|die|der|den|das|keine[nr]?)\s+)?(?:[\p{L}\p{N}-]+\s+){0,2}(?:liste|sammlung)\b`,
+  String.raw`^(?:mira[,:]\s*)?(?:bitte\s+)?(?:(?:${APP_SEQUENCE_WORDS})\s+)?${CREATE_REQUEST.source}\s+(?:(?:${APP_SEQUENCE_WORDS})\s+)?(?:(?:mir|für\s+mich)\s+)?(?:(?:${APP_SEQUENCE_WORDS})\s+)?(?:(?:ein(?:e[nmr]?)?|die|der|den|das|keine[nr]?)\s+)?(?:[\p{L}\p{N}-]+\s+){0,2}(?:[\p{L}\p{N}-]*(?:liste|sammlung)|lists?)\b`,
   "iu",
 );
 const APP_CREATION_LEAD = new RegExp(
@@ -165,7 +166,39 @@ function hasExplicitInteractiveChecklistRequest(message: string): boolean {
     );
 }
 
+function isNegatedExplicitCreationFollowUp(message: string): boolean {
+  const firstCommand =
+    message.split(/[.!?;,\n]+|\b(?:aber|sondern|jedoch|but|instead|rather)\b/iu)[0]?.trim() ?? "";
+  return (
+    firstCommand.length > 0 &&
+    (NEGATED_EDIT_COMMAND_PREFIX.test(firstCommand) ||
+      NEGATED_EDIT_COMMAND_SUFFIX.test(firstCommand) ||
+      NEGATED_APP_REQUEST.test(firstCommand) ||
+      ENGLISH_NEGATED_APP_CREATION_REQUEST.test(firstCommand) ||
+      isNegatedAppLikeRequest(firstCommand))
+  );
+}
+
 function hasSubsequentExplicitAppCreation(message: string): boolean {
+  const followUpSeparators =
+    /\b(?:und|and)\s+(?:(?:wenn|if)\s+(?:ja|yes)\s*[,;:]?\s*)?|,\s*(?:(?:wenn|if)\s+(?:ja|yes)\s*[,;:]?\s*)?/giu;
+  for (const separator of message.matchAll(followUpSeparators)) {
+    const precedingRequest = message.slice(0, separator.index);
+    const followUp = message.slice(separator.index + separator[0].length).trim();
+    const hasAppTargetBefore =
+      APP_WORD.test(precedingRequest) ||
+      COMPOUND_APP_REQUEST.test(precedingRequest) ||
+      APP_LIKE_PRODUCT.test(precedingRequest);
+    if (
+      hasAppTargetBefore &&
+      APP_CREATION_LEAD.test(followUp) &&
+      !PLAIN_LIST_FOLLOWUP_REQUEST.test(followUp) &&
+      !isNegatedExplicitCreationFollowUp(followUp)
+    ) {
+      return true;
+    }
+  }
+
   return message
     .split(/[.!?;\n]+|\b(?:aber|sondern|jedoch|but)\b/iu)
     .slice(1)
@@ -185,7 +218,7 @@ function hasSubsequentExplicitAppCreation(message: string): boolean {
 
 function hasExplicitAppCreationAfterList(remainder: string): boolean {
   return remainder
-    .split(/[.!?;\n]+|\bund\b/iu)
+    .split(/[,.!?;\n]+|\b(?:und|and)\b/iu)
     .slice(1)
     .some((clause) => {
       const candidate = clause.trim();
