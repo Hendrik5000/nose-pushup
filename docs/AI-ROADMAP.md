@@ -1535,3 +1535,8 @@ Der vorherige PR-#412-Abschluss bleibt unverändert als Verlauf. Das übergeordn
 - <b>Lokale Prüfungen:</b> Installationsfreie Mira-Intent-Kontrastmatrix 12/12; `node --experimental-strip-types --test tests/home-dashboard.test.ts` 12/12; unabhängiger Read-only-Review ohne konkrete Befunde; `git diff --check` bestanden.
 - <b>Lokale Blocker:</b> Die gesamte Mira-Reply-Testdatei kann das fehlende transitive Paket `lucide-react` nicht laden; `npm test` findet kein `tsx`, Lint kein `eslint`, Build kein `vite`; lokale TypeScript- und Prettier-Binaries fehlen. Keine Abhängigkeiten installiert.
 - <b>Stand und Grenzen:</b> Repository `Hendrik5000/nose-pushup`; bestätigte Basis und `origin/main` `ec82871ac31905b669b8f530c86f29d66fde46f0`; Branch `fix/mira-negated-draft-dashboard-status-20261206`. Code-Follow-up noch nicht committet/gepusht; PR-/Pflicht-CI, Merge und Post-Merge-CI ausstehend. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung. Keine echte Browser-/Geräte-/Screenreader-/Hell-/Dunkel-/Responsive-Abnahme; kein Lovable-/Production-Publish und kein bestätigter Live-Stand.
+
+
+### Statusaktualisierung · 06.12.2026 – Code-Commit erstellt
+
+Der lokale Code-/Dokumentationsstand ist nun als Commit `96968f31276a1c591d4171aa918653943dd39aa1` auf `fix/mira-negated-draft-dashboard-status-20261206` gesichert. Der Commit enthält die vorstehend beschriebenen vier Code-/Testdateien und Statusdokumentation. Push, PR, Pflicht-CI, Merge und Post-Merge-CI stehen noch aus; keine Datenbank- oder Publish-Aktion.
