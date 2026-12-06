@@ -92,6 +92,11 @@ test("Home-Dashboard zeigt einen Leerezustand, wenn kein gespeichertes Widget In
   assert.match(grid, /persistLayoutIfReadable\(next, false\)/);
   assert.match(grid, /setStorageReadFailed\(false\)/);
   assert.match(emptyState, /bg-gradient-to-br from-card\/90 via-card\/70 to-background\/85/);
+  assert.match(emptyState, /role="status"/);
+  assert.match(emptyState, /aria-live="polite"/);
+  assert.match(emptyState, /ref=\{emptyStateActionRef\}/);
+  assert.match(grid, /focusEmptyStateAfterRemovalRef\.current = true/);
+  assert.match(grid, /emptyStateActionRef\.current\?\.focus\(\)/);
 });
 
 test("Layout-Lesefehler werden gemeldet und spätere Änderungen überschreiben keine gespeicherte Ansicht", () => {

@@ -1,5 +1,5 @@
 import { SportSectionLabel } from "@/components/SportPageIntro";
-import { useEffect, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   loadLayoutResult,
   nextSize,
@@ -41,6 +41,10 @@ export function DashboardGrid({
   const [dragId, setDragId] = useState<WidgetId | null>(null);
   const [storageReadFailed, setStorageReadFailed] = useState(false);
   const [storageStatus, setStorageStatus] = useState("");
+  const focusEmptyStateAfterRemovalRef = useRef(false);
+  const emptyStateActionRef = useRef<HTMLButtonElement>(null);
+  const resolvedLayout = resolveDashboardWidgets(layout, supportedIds, renderWidget);
+  const hasRenderableWidgets = resolvedLayout.hasRenderableWidgets;
 
   // Server and first client render match. Never persist defaults during hydration.
   useEffect(() => {
@@ -49,6 +53,12 @@ export function DashboardGrid({
     setStorageReadFailed(result.storageReadFailed);
     if (result.storageReadFailed) setStorageStatus(LAYOUT_READ_WARNING);
   }, []);
+
+  useEffect(() => {
+    if (!focusEmptyStateAfterRemovalRef.current || hasRenderableWidgets) return;
+    focusEmptyStateAfterRemovalRef.current = false;
+    emptyStateActionRef.current?.focus();
+  }, [hasRenderableWidgets]);
 
   const persist = (next: LayoutItem[]) => {
     const result = persistLayoutIfReadable(next, storageReadFailed);
@@ -93,7 +103,14 @@ export function DashboardGrid({
   };
 
   const remove = (id: WidgetId) => {
-    commit(layout.filter((x) => x.id !== id));
+    const next = layout.filter((x) => x.id !== id);
+    if (
+      hasRenderableWidgets &&
+      !resolveDashboardWidgets(next, supportedIds, renderWidget).hasRenderableWidgets
+    ) {
+      focusEmptyStateAfterRemovalRef.current = true;
+    }
+    commit(next);
   };
 
   const add = (id: WidgetId) => {
@@ -124,8 +141,6 @@ export function DashboardGrid({
   const missing = WIDGET_CATALOG.filter(
     (w) => isSupported(w.id) && !layout.some((l) => l.id === w.id),
   );
-  const resolvedLayout = resolveDashboardWidgets(layout, supportedIds, renderWidget);
-  const hasRenderableWidgets = resolvedLayout.hasRenderableWidgets;
 
   if (loadedLayout === null) {
     return (
@@ -294,7 +309,11 @@ export function DashboardGrid({
       </div>
 
       {!hasRenderableWidgets && (
-        <div className="rounded-2xl border border-dashed border-primary/30 bg-gradient-to-br from-card/90 via-card/70 to-background/85 p-6 text-center shadow-sm backdrop-blur-sm">
+        <div
+          className="rounded-2xl border border-dashed border-primary/30 bg-gradient-to-br from-card/90 via-card/70 to-background/85 p-6 text-center shadow-sm backdrop-blur-sm"
+          role="status"
+          aria-live="polite"
+        >
           <h3 className="font-semibold text-foreground">Deine Dashboard-Übersicht ist leer</h3>
           <p className="mt-1 text-sm text-muted-foreground">
             Wähle Widgets für deine Startseite oder stelle den vorhandenen Standard wieder her.
@@ -302,6 +321,7 @@ export function DashboardGrid({
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <button
               type="button"
+              ref={emptyStateActionRef}
               onClick={() => {
                 setEditing(true);
                 setAddOpen(true);

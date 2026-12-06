@@ -14,9 +14,13 @@ const GAME_WORD =
 const CREATE_REQUEST =
   /\b(?:bau(?:e|en)?|erstell(?:e|en)?|entwerf(?:e|en)?|entwickl(?:e|en)?|gestalt(?:e|en)?|mach(?:e|en)?|programmier(?:e|en)?|create|build|design)\b/i;
 const EDIT_REQUEST =
-  /(?:^|[^\p{L}\p{N}_])(?:änder(?:e|n)?|aender(?:e|n)?|bearbeit(?:e|en)|aktualisier(?:e|en)|verbesser(?:e|n)|überarbeit(?:e|en)|ueberarbeit(?:e|en)|pass(?:e|t)?\s+an|anpass(?:e|en)|mach(?:e|en)?|füge|fuege|ergänz(?:e|en)|ergaenz(?:e|en)|entfern(?:e|en)|ersetz(?:e|en)|benenn(?:e|en)|setz(?:e|en)|kürz(?:e|n)|kuerz(?:e|n)|verlänger(?:e|n)|verlaenger(?:e|n)|gestalt(?:e|en)|edit|update|change|redesign|add|remove|replace)\b/iu;
+  /(?:^|[^\p{L}\p{N}_])(?:änder(?:e|n)?|aender(?:e|n)?|bearbeit(?:e|en)|aktualisier(?:e|en)|verbesser(?:e|en)|überarbeit(?:e|en)|ueberarbeit(?:e|en)|pass(?:e|t)?\s+an|anpass(?:e|en)|mach(?:e|en)?|füge|fuege|ergänz(?:e|en)|ergaenz(?:e|en)|entfern(?:e|en)|ersetz(?:e|en)|benenn(?:e|en)|setz(?:e|en)|kürz(?:e|n)|kuerz(?:e|n)|verlänger(?:e|n)|verlaenger(?:e|n)|gestalt(?:e|en)|edit|update|change|redesign|add|remove|replace)\b/iu;
+const NEGATED_EDIT_COMMAND_PREFIX =
+  /^(?:(?:mira[,:\s]+)?(?:bitte|please)\s+)?(?:(?:nicht|not)(?!\s+(?:nur|only))|kein(?:e[nr]?)?|nie|niemals|no|never|don['’]?t|do\s+not)\b/iu;
+const NEGATED_EDIT_COMMAND_SUFFIX =
+  /\b(?:nicht|kein(?:e[nr]?)?|nie|niemals|no|not|never|don['’]?t|do\s+not)\b(?:[.!?,]?\s+(?:bitte|please|danke|thanks))?[.!?,\s]*$/iu;
 const DIRECT_DRAFT_EDIT =
-  /^(?:mira[,:\s]+)?(?:bitte\s+)?(?:änder(?:e|n)?|aender(?:e|n)?|bearbeit(?:e|en)|aktualisier(?:e|en)|verbesser(?:e|n)|überarbeit(?:e|n)|ueberarbeit(?:e|en)|pass(?:e|t)?\s+an|mach(?:e|en)?|füge|fuege|ergänz(?:e|en)|ergaenz(?:e|en)|entfern(?:e|en)|ersetz(?:e|en)|benenn(?:e|en)|setz(?:e|en)|kürz(?:e|n)|kuerz(?:e|n)|verlänger(?:e|en)|verlaenger(?:e|en)|gestalt(?:e|en)|edit|update|change|redesign|add|remove|replace)\b/i;
+  /^(?:mira[,:\s]+)?(?:bitte\s+)?(?:änder(?:e|n)?|aender(?:e|n)?|bearbeit(?:e|en)|aktualisier(?:e|en)|verbesser(?:e|en)|überarbeit(?:e|en)|ueberarbeit(?:e|en)|pass(?:e|t)?\s+an|mach(?:e|en)?|füge|fuege|ergänz(?:e|en)|ergaenz(?:e|en)|entfern(?:e|en)|ersetz(?:e|en)|benenn(?:e|en)|setz(?:e|en)|kürz(?:e|n)|kuerz(?:e|n)|verlänger(?:e|n)|verlaenger(?:e|n)|gestalt(?:e|en)|edit|update|change|redesign|add|remove|replace)\b/i;
 const DRAFT_OBJECT =
   /\b(?:app|entwurf|vorschau|spiel|quiz|button|schaltfläche|schaltflaeche|text|farbe|liste|überschrift|ueberschrift|aktion|layout|seite|block|absatz|[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne))\b/iu;
 const EXPLICITLY_NEW = /\b(?:neue|weiter(?:e|en)?|ander(?:e|en))\s+(?:alo\s*[- ]?\s*)?apps?\b/i;
@@ -263,7 +267,7 @@ export function classifyMarketplaceChatIntent(
     return "create";
   }
 
-  if (hasActiveDraft && EDIT_REQUEST.test(message)) {
+  if (hasActiveDraft && EDIT_REQUEST.test(message) && !isNegatedEditRequest(message)) {
     const normalizedMessage = normalizeAppName(message);
     const referencesActiveName =
       activeDraftName !== undefined &&
@@ -293,7 +297,9 @@ export function classifyMarketplaceChatIntent(
   ) {
     return "create";
   }
-  if (hasAppWord && EDIT_REQUEST.test(message)) return "edit-published";
+  if (hasAppWord && EDIT_REQUEST.test(message) && !isNegatedEditRequest(message)) {
+    return "edit-published";
+  }
   if (hasAppWord && (CREATE_REQUEST.test(message) || WANTS_APP.test(message))) {
     return "create";
   }
@@ -302,6 +308,14 @@ export function classifyMarketplaceChatIntent(
 
 function normalizeAppName(value: string) {
   return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("de-DE");
+}
+
+function isNegatedEditRequest(message: string) {
+  const candidate = message.trim();
+  return (
+    EDIT_REQUEST.test(candidate) &&
+    (NEGATED_EDIT_COMMAND_PREFIX.test(candidate) || NEGATED_EDIT_COMMAND_SUFFIX.test(candidate))
+  );
 }
 
 export type MarketplaceAppReference =

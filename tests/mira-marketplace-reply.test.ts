@@ -148,6 +148,21 @@ test("Haushaltsbuch- und Medikamentenplan-Wünsche werden sicher klassifiziert",
   assert.equal(classifyMarketplaceChatIntent("Ändere mein Haushaltsbuch", true), "edit-draft");
   assert.equal(classifyMarketplaceChatIntent("Ändere meinen Medikamentenplan", true), "edit-draft");
   assert.equal(classifyMarketplaceChatIntent("Replace my medication plan", true), "edit-draft");
+  for (const request of [
+    "Ändere diese App nicht",
+    "Bitte bearbeite den Entwurf nicht",
+    "Bitte nicht den Entwurf bearbeiten",
+    "Don't change this app",
+    "Do not edit this app",
+    "Bitte ändere diese App nicht, danke",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request, true), null, request);
+  }
+  assert.equal(
+    classifyMarketplaceChatIntent("Ändere diese App, nicht ihre Farbe", true),
+    "edit-draft",
+  );
+  assert.equal(classifyMarketplaceChatIntent("Ändere diese App nicht", false), null);
 });
 
 test("first-person app-building questions stay informational while direct requests enter authoring", () => {
