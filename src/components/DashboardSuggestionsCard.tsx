@@ -72,9 +72,7 @@ export function DashboardSuggestionsCard({ userId }: { userId: string }) {
     >
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
-          <span
-            className="inline-flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary"
-          >
+          <span className="inline-flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Lightbulb aria-hidden="true" className="size-4" />
           </span>
           Vorschläge
