@@ -36,7 +36,8 @@ function filter(
   });
 }
 
-const ids = (result: ReturnType<typeof filter>) => result.flatMap((group) => group.tiles.map(({ id }) => id));
+const ids = (result: ReturnType<typeof filter>) =>
+  result.flatMap((group) => group.tiles.map(({ id }) => id));
 
 describe("Home-App-Bereiche", () => {
   it("zeigt alle Apps in der gespeicherten Reihenfolge und sucht ohne Beachtung der Großschreibung", () => {
@@ -64,10 +65,9 @@ describe("Home-App-Bereiche", () => {
     });
     assert.equal(result[0]?.label, "Zuletzt geöffnet");
     assert.deepEqual(ids(result), ["nexus", "mira"]);
-    assert.deepEqual(
-      ids(filter({ mode: "recent", recentIds: ["nexus", "mira"], query: "mira" })),
-      ["mira"],
-    );
+    assert.deepEqual(ids(filter({ mode: "recent", recentIds: ["nexus", "mira"], query: "mira" })), [
+      "mira",
+    ]);
   });
 
   it("liefert für veraltete Favoriten oder leere Recents keine nicht vorhandenen Apps", () => {

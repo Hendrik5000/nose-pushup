@@ -375,8 +375,7 @@ function HomeAppHub({
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
   const [launcherQuery, setLauncherQuery] = useState("");
   const [launcherMode, setLauncherMode] = useState<HomeAppLauncherMode>("all");
-  const [launcherCategory, setLauncherCategory] =
-    useState<HomeAppLauncherCategory>("all");
+  const [launcherCategory, setLauncherCategory] = useState<HomeAppLauncherCategory>("all");
   const [recentAppIds, setRecentAppIds] = useState<string[]>([]);
   const isEditingHubRef = useRef(isEditingHub);
   const [renamingAppId, setRenamingAppId] = useState<string | null>(null);
@@ -1262,10 +1261,7 @@ function HomeAppHub({
       (options.collapsible ?? true) && HOME_APP_GROUPS.some((group) => group.id === groupId);
     const collapsed = canCollapse && settings.collapsedGroups.includes(groupId);
     return (
-      <section
-        key={groupId}
-        aria-label={`Alo-Apps: ${label}`}
-      >
+      <section key={groupId} aria-label={`Alo-Apps: ${label}`}>
         {canCollapse && (
           <button
             type="button"

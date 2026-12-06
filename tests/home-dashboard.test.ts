@@ -318,10 +318,12 @@ test("Alo 1.270: Die Startseite IST das Dashboard; Apps öffnen über das App-Be
   // ersetzt — die App-Kacheln leben im „App-Bereiche“-Dialog (anderes Menü).
   // Nutzerwechsel remountet lokale Widget-Zustände, statt sie kurz zu teilen.
   assert.match(index, /<HomeDashboard\s+key=\{user\.id\}\s+userId=\{user\.id\}/);
-  // Alo 1.270: Die komplette App-Liste lebt im Dialog — die Startseite selbst
-  // rendert ausschließlich das Dashboard (Reihenfolge im JSX egal).
-  assert.match(index, /\{renderHomeGroup\("launcher", "Apps", orderedTiles\)\}/);
-  assert.match(index, /Alle Apps auf einen Blick/);
+  // Alo 1.270: Apps leben im durchsuch- und filterbaren App-Bereiche-Dialog,
+  // nicht in einer statischen App-Gruppe auf der Dashboard-Startseite.
+  assert.match(index, /filterHomeAppLauncher\(searchableTiles/);
+  assert.match(index, /launcherGroups\.map\(\(group\)/);
+  assert.doesNotMatch(index, /renderHomeGroup\("launcher", "Apps"/);
+  assert.match(index, /Suche Apps, filtere nach Bereich/);
   // Die Startseite enthält die Kacheln nicht mehr (kein Pager, kein Swipe)
   assert.doesNotMatch(index, /alo-launcher-page-dot/);
   assert.doesNotMatch(index, /homeTouchStartXRef/);

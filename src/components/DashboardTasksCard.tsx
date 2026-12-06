@@ -224,7 +224,9 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
               {done}
             </span>
             {doneTodayCount > 0 && (
-              <span className="block text-[10px] text-muted-foreground">{doneTodayCount} heute</span>
+              <span className="block text-[10px] text-muted-foreground">
+                {doneTodayCount} heute
+              </span>
             )}
           </div>
           <div className="min-h-[84px] rounded-2xl border border-border/70 bg-background/50 p-3">
@@ -248,9 +250,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
 
       {loaded && tasks.length > 0 && (
         <details className="mt-3 rounded-2xl border border-border/70 bg-background/40 px-3">
-          <summary
-            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-foreground [&::-webkit-details-marker]:hidden"
-          >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-foreground [&::-webkit-details-marker]:hidden">
             Weitere Einblicke
             <span className="text-[10px] font-medium text-muted-foreground">
               {streak.days > 0
@@ -265,7 +265,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
             {loaded && dueTodayList.titles.length > 0 && (
               // Alo 1.318: Ehrliche Heute-Vorschau — echte Titel, Rest benannt.
               <p className="mt-2 text-[11px] text-primary">
-                Heute fällig: <span className="font-semibold">{dueTodayList.titles.join(", ")}</span>
+                Heute fällig:{" "}
+                <span className="font-semibold">{dueTodayList.titles.join(", ")}</span>
                 {dueTodayList.hidden > 0 ? ` (+${dueTodayList.hidden} weitere)` : ""}
               </p>
             )}
@@ -288,15 +289,16 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
             {loaded && dueWeekend > 0 && (
               // Alo 1.323: Echte Wochenend-Vorschau aus echten Fälligkeiten.
               <p className="mt-1 text-[11px] text-muted-foreground">
-                {dueWeekend} {dueWeekend === 1 ? "Aufgabe fällt" : "Aufgaben fallen"} am Wochenende fällig
+                {dueWeekend} {dueWeekend === 1 ? "Aufgabe fällt" : "Aufgaben fallen"} am Wochenende
+                fällig
               </p>
             )}
 
             {loaded && open > 0 && (
               // Alo 1.324: Ehrliche Abdeckung — wie viel ist wirklich terminiert.
               <p className="mt-1 text-[11px] text-muted-foreground">
-                {openWithDue} von {open} offenen {open === 1 ? "Aufgabe hat" : "Aufgaben haben"} eine
-                Fälligkeit
+                {openWithDue} von {open} offenen {open === 1 ? "Aufgabe hat" : "Aufgaben haben"}{" "}
+                eine Fälligkeit
               </p>
             )}
 
@@ -311,8 +313,9 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
             {loaded && duplicateTitles > 0 && (
               // Alo 1.326: Ehrlicher Datenqualitäts-Hinweis — keine stillen Duplikate.
               <p className="mt-1 text-[11px] text-muted-foreground">
-                {duplicateTitles} {duplicateTitles === 1 ? "offene Aufgabe hat" : "offene Aufgaben haben"}{" "}
-                denselben Titel
+                {duplicateTitles}{" "}
+                {duplicateTitles === 1 ? "offene Aufgabe hat" : "offene Aufgaben haben"} denselben
+                Titel
               </p>
             )}
 
@@ -328,7 +331,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
             {loaded && nextDue !== null && nextDue.due ? (
               // Alo 1.297: Ehrlicher Vorausblick — die nächste offene Fälligkeit.
               <p className="mt-2 text-[11px] text-muted-foreground">
-                Nächste fällig: <span className="font-semibold text-foreground">{nextDue.title}</span> (
+                Nächste fällig:{" "}
+                <span className="font-semibold text-foreground">{nextDue.title}</span> (
                 {formatDueLong(nextDue.due)})
               </p>
             ) : null}
@@ -352,7 +356,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
             {loaded && bestStreak > 0 && (
               // Alo 1.302: Echte Best-Serie aus dem ganzen verfügbaren Verlauf.
               <p className="mt-1 text-[11px] text-muted-foreground">
-                Beste Serie: <span className="font-semibold tabular-nums text-primary">{bestStreak}</span>{" "}
+                Beste Serie:{" "}
+                <span className="font-semibold tabular-nums text-primary">{bestStreak}</span>{" "}
                 {bestStreak === 1 ? "Tag" : "Tage"} in Folge
               </p>
             )}
@@ -382,7 +387,8 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                       "Samstag",
                     ][bestWeekday.weekday]
                   }
-                </span>{" "}({bestWeekday.count}× in 30 Tagen)
+                </span>{" "}
+                ({bestWeekday.count}× in 30 Tagen)
               </p>
             )}
           </div>
@@ -425,7 +431,9 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
       {loaded && tasks.length > 0 && doneChips.length > 0 && (
         <div role="group" aria-label="Erledigt in den letzten 7 Tagen" className="mt-3">
           <div className="mb-1 flex items-center justify-between gap-2">
-            <p className="text-[10px] font-medium text-muted-foreground">Erledigt · letzte 7 Tage</p>
+            <p className="text-[10px] font-medium text-muted-foreground">
+              Erledigt · letzte 7 Tage
+            </p>
             <span className="text-[10px] font-semibold tabular-nums text-foreground">
               {doneChipsTotal} gesamt
             </span>

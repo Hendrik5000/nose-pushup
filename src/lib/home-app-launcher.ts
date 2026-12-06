@@ -52,7 +52,9 @@ export function filterHomeAppLauncher<T extends HomeAppLauncherTile>(
   }
 
   if (options.categoryId === "all") {
-    return candidates.length > 0 ? [{ id: "launcher-all", label: "Alle Apps", tiles: candidates }] : [];
+    return candidates.length > 0
+      ? [{ id: "launcher-all", label: "Alle Apps", tiles: candidates }]
+      : [];
   }
 
   const group = options.groups.find(({ id }) => id === options.categoryId);

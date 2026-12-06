@@ -145,8 +145,12 @@ test("Alo 1.269: Das Dashboard hat die Widget-Sektion ersetzt — Apps bleiben �
   assert.match(home, /aria-label="Widgets anpassen"/);
   assert.match(home, /Die Widgets der Startseite sind jetzt das Dashboard/);
   assert.match(home, /Dashboard-Editor/);
-  // Apps bleiben weiterhin öffnen: App-Gruppe + Kachel-Pipeline unangetastet
-  assert.match(home, /renderHomeGroup\("launcher", "Apps"/);
+  // Apps bleiben über den filterbaren App-Bereiche-Dialog erreichbar, statt
+  // als statische App-Gruppe auf der Dashboard-Startseite zu erscheinen.
+  assert.match(home, /filterHomeAppLauncher\(searchableTiles/);
+  assert.match(home, /launcherGroups\.map\(\(group\)/);
+  assert.match(home, /aria-label="Apps durchsuchen"/);
+  assert.doesNotMatch(home, /renderHomeGroup\("launcher", "Apps"/);
   assert.match(home, /const \{ orderedTiles, visibleAppIds \} = useMemo\(\(\) => \{/);
   // Die reinen Widget-Libs bleiben als getestete Quelle erhalten (ehrliche
   // Zustände leben dort weiterhin; gerendert werden sie vom Dashboard abgelöst).

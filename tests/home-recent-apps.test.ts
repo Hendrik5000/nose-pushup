@@ -69,7 +69,9 @@ test("the Home screen remains a dashboard while the App-Bereiche drawer surfaces
   assert.ok(home.includes('from "@/lib/home-recent-apps"'));
   assert.ok(!home.includes('<AloErrorBoundary section="Dein Tag">'));
   assert.ok(home.includes("filterHomeAppLauncher(searchableTiles"));
-  assert.ok(home.includes("setRecentAppIds(rememberHomeAppOpen(window.localStorage, user.id, appId))"));
+  assert.ok(
+    home.includes("setRecentAppIds(rememberHomeAppOpen(window.localStorage, user.id, appId))"),
+  );
   assert.ok(home.includes('aria-label="Apps durchsuchen"'));
   assert.ok(home.includes("Zuletzt geöffnet"));
   assert.ok(home.includes("rememberAppOpen(tile.id)"));
