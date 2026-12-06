@@ -151,8 +151,8 @@ export function MiraMarketplaceDraftPreview({
                   </div>
                 </div>
                 <DialogDescription className="mt-3 leading-relaxed">
-                  Noch nicht installiert oder veröffentlicht. Alo-Aktionen sind deaktiviert; Eingaben
-                  in der Vorschau werden nicht dauerhaft gespeichert.
+                  Noch nicht installiert oder veröffentlicht. Alo-Aktionen sind deaktiviert;
+                  Eingaben in der Vorschau werden nicht dauerhaft gespeichert.
                 </DialogDescription>
               </DialogHeader>
               <p className="mt-5 text-sm leading-relaxed text-muted-foreground">

@@ -73,7 +73,9 @@ test("the local chat preview uses the fixed manifest renderer and inline explici
   assert.match(draftPreview, /Persönliche Vorschau · nicht im Marketplace veröffentlicht/);
   assert.match(draftPreview, /Dialog open=\{previewOpen\} onOpenChange=\{setPreviewOpen\}/);
   assert.match(draftPreview, /Vollbild-Vorschau öffnen/);
-  const previewTrigger = draftPreview.match(/<DialogTrigger asChild>([\s\S]*?)<\/DialogTrigger>/)?.[1];
+  const previewTrigger = draftPreview.match(
+    /<DialogTrigger asChild>([\s\S]*?)<\/DialogTrigger>/,
+  )?.[1];
   assert.ok(previewTrigger, "Der Vorschauaufruf muss ein zugänglicher Dialogauslöser sein.");
   assert.match(previewTrigger, /min-h-11/);
   const fullScreenPreview = draftPreview.match(/<DialogContent\b[\s\S]*?<\/DialogContent>/)?.[0];
