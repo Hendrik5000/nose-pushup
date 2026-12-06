@@ -35,7 +35,8 @@ import {
   mergeMarketplaceLocalEdit,
   requestHomeAppAccountSync,
 } from "@/lib/home-app-account-sync";
-import { rememberHomeAppOpen } from "@/lib/home-recent-apps";
+import { filterHomeAppLauncher, type HomeAppLauncherMode } from "@/lib/home-app-launcher";
+import { loadRecentHomeAppIds, rememberHomeAppOpen } from "@/lib/home-recent-apps";
 import {
   aiStatusFromProviders,
   formatDailyGoalLine,
@@ -307,6 +308,7 @@ const HOME_APP_GROUPS = Object.freeze([
 ] as const);
 
 type HomeAppGroupId = (typeof HOME_APP_GROUPS)[number]["id"];
+type HomeAppLauncherCategory = "all" | HomeAppGroupId;
 
 const HOME_ROUTE_GROUPS: Record<string, HomeAppGroupId> = {
   "/ai": "intelligence",
@@ -371,6 +373,11 @@ function HomeAppHub({
   const [aiStatus, setAiStatus] = useState<HomeAiStatus | null>(null);
   const [isEditingHub, setIsEditingHub] = useState(false);
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
+  const [launcherQuery, setLauncherQuery] = useState("");
+  const [launcherMode, setLauncherMode] = useState<HomeAppLauncherMode>("all");
+  const [launcherCategory, setLauncherCategory] =
+    useState<HomeAppLauncherCategory>("all");
+  const [recentAppIds, setRecentAppIds] = useState<string[]>([]);
   const isEditingHubRef = useRef(isEditingHub);
   const [renamingAppId, setRenamingAppId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
@@ -548,11 +555,20 @@ function HomeAppHub({
 
   const rememberAppOpen = (appId: string) => {
     try {
-      rememberHomeAppOpen(window.localStorage, user.id, appId);
+      setRecentAppIds(rememberHomeAppOpen(window.localStorage, user.id, appId));
     } catch {
       return;
     }
   };
+
+  useEffect(() => {
+    if (!homeMenuOpen) return;
+    try {
+      setRecentAppIds(loadRecentHomeAppIds(window.localStorage, user.id));
+    } catch {
+      setRecentAppIds([]);
+    }
+  }, [homeMenuOpen, user.id]);
 
   // Alo 1.269: Das anpassbare Dashboard ist die Widget-Fläche der Startseite.
   // Die alte statische Home-Widget-Sektion (widgetOrder) wird nicht mehr
@@ -589,6 +605,28 @@ function HomeAppHub({
     });
     return { orderedTiles: ordered, visibleAppIds: ids };
   }, [canSeeAdmin, installState, pluginState, settings]);
+  const launcherGroups = useMemo(() => {
+    const searchableTiles = orderedTiles.map((tile) => ({
+      tile,
+      id: tile.id,
+      title: settings.nameOverrides[tile.id] ?? tile.title,
+      groupId: homeTileGroupId(tile),
+    }));
+    return filterHomeAppLauncher(searchableTiles, {
+      mode: launcherMode,
+      categoryId: launcherCategory,
+      query: launcherQuery,
+      favoriteIds: settings.favorites,
+      recentIds: recentAppIds,
+      groups: HOME_APP_GROUPS,
+    });
+  }, [launcherCategory, launcherMode, launcherQuery, orderedTiles, recentAppIds, settings]);
+  const launcherVisibleCount = launcherGroups.reduce((sum, group) => sum + group.tiles.length, 0);
+  const launcherModeCounts: Record<HomeAppLauncherMode, number> = {
+    all: orderedTiles.length,
+    favorites: orderedTiles.filter((tile) => settings.favorites.includes(tile.id)).length,
+    recent: orderedTiles.filter((tile) => recentAppIds.includes(tile.id)).length,
+  };
   const renamingTile = orderedTiles.find((tile) => tile.id === renamingAppId) ?? null;
   const activeActionTile = orderedTiles.find((tile) => tile.id === activeAppMenuId) ?? null;
   const activeActionTitle = activeActionTile
@@ -1214,14 +1252,21 @@ function HomeAppHub({
     );
   };
 
-  const renderHomeGroup = (groupId: string, label: string, groupTiles: HomeHubTile[]) => {
-    const collapsed = groupId === "launcher" ? false : settings.collapsedGroups.includes(groupId);
+  const renderHomeGroup = (
+    groupId: string,
+    label: string,
+    groupTiles: HomeHubTile[],
+    options: Readonly<{ collapsible?: boolean }> = {},
+  ) => {
+    const canCollapse =
+      (options.collapsible ?? true) && HOME_APP_GROUPS.some((group) => group.id === groupId);
+    const collapsed = canCollapse && settings.collapsedGroups.includes(groupId);
     return (
       <section
         key={groupId}
-        aria-label={groupId === "launcher" ? "Alo-Startseite" : `Alo-Apps: ${label}`}
+        aria-label={`Alo-Apps: ${label}`}
       >
-        {groupId !== "launcher" && (
+        {canCollapse && (
           <button
             type="button"
             aria-expanded={!collapsed}
@@ -1247,6 +1292,14 @@ function HomeAppHub({
               {groupTiles.length}
             </span>
           </button>
+        )}
+        {!canCollapse && (
+          <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            {label}
+            <span className="ml-auto text-[10px] font-medium normal-case tracking-normal">
+              {groupTiles.length}
+            </span>
+          </h2>
         )}
         {!collapsed && (
           <div className="alo-tablet-home-apps grid w-full grid-flow-row-dense grid-cols-4 gap-x-3 gap-y-6">
@@ -1390,7 +1443,7 @@ function HomeAppHub({
                 <div>
                   <DialogTitle className="text-lg font-semibold">App-Bereiche</DialogTitle>
                   <DialogDescription className="mt-1 text-sm text-muted-foreground">
-                    Alle Apps auf einen Blick — tippe eine App an, um sie zu öffnen.
+                    Suche Apps, filtere nach Bereich oder öffne Favoriten und zuletzt Genutztes.
                   </DialogDescription>
                 </div>
                 <button
@@ -1402,8 +1455,118 @@ function HomeAppHub({
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </header>
+              <div className="space-y-3 border-b border-border/70 px-4 py-4">
+                <div className="relative">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <input
+                    type="search"
+                    value={launcherQuery}
+                    onChange={(event) => setLauncherQuery(event.target.value)}
+                    aria-label="Apps durchsuchen"
+                    placeholder="App suchen …"
+                    className="min-h-11 w-full rounded-xl border border-border bg-background pl-10 pr-11 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                  {launcherQuery && (
+                    <button
+                      type="button"
+                      aria-label="App-Suche löschen"
+                      onClick={() => setLauncherQuery("")}
+                      className="absolute right-1 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <X aria-hidden="true" className="size-4" />
+                    </button>
+                  )}
+                </div>
+                <div role="group" aria-label="App-Schnellfilter" className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      ["all", "Alle"],
+                      ["favorites", "Favoriten"],
+                      ["recent", "Zuletzt geöffnet"],
+                    ] as const
+                  ).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={launcherMode === mode}
+                      onClick={() => setLauncherMode(mode)}
+                      className={
+                        launcherMode === mode
+                          ? "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-primary bg-primary/10 px-3 text-xs font-semibold text-primary"
+                          : "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border/70 bg-card px-3 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                      }
+                    >
+                      {label}
+                      <span className="tabular-nums opacity-70">{launcherModeCounts[mode]}</span>
+                    </button>
+                  ))}
+                </div>
+                <label className="flex min-h-11 items-center gap-3 text-xs text-muted-foreground">
+                  Bereich
+                  <select
+                    aria-label="App-Bereich auswählen"
+                    value={launcherCategory}
+                    onChange={(event) =>
+                      setLauncherCategory(event.target.value as HomeAppLauncherCategory)
+                    }
+                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <option value="all">Alle Bereiche</option>
+                    {HOME_APP_GROUPS.map((group) => (
+                      <option key={group.id} value={group.id}>
+                        {group.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
               <div className="flex-1 overflow-y-auto p-4">
-                {renderHomeGroup("launcher", "Apps", orderedTiles)}
+                <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">
+                    {launcherVisibleCount} {launcherVisibleCount === 1 ? "App" : "Apps"}
+                  </span>
+                  <span>Tippe eine Kachel zum Öffnen an.</span>
+                </div>
+                {launcherGroups.length > 0 ? (
+                  <div className="space-y-6">
+                    {launcherGroups.map((group) =>
+                      renderHomeGroup(
+                        group.id,
+                        group.label,
+                        group.tiles.map(({ tile }) => tile),
+                        { collapsible: false },
+                      ),
+                    )}
+                  </div>
+                ) : (
+                  <div role="status" className="rounded-2xl border border-border/70 bg-card/60 p-5">
+                    <p className="text-sm font-medium text-foreground">
+                      {launcherQuery.trim()
+                        ? "Keine Apps gefunden. Ändere Suche oder Filter."
+                        : launcherMode === "favorites"
+                          ? launcherModeCounts.favorites > 0
+                            ? "Keine passenden Favoriten in diesem Bereich."
+                            : "Noch keine Favoriten. Füge eine App über ihr Aktionsmenü hinzu."
+                          : launcherMode === "recent"
+                            ? launcherModeCounts.recent > 0
+                              ? "Keine zuletzt geöffneten Apps in diesem Bereich."
+                              : "Du hast hier noch keine Apps geöffnet."
+                            : "In diesem Bereich sind keine Apps verfügbar."}
+                    </p>
+                    {launcherQuery.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => setLauncherQuery("")}
+                        className="mt-3 inline-flex min-h-11 items-center rounded-full border border-border px-3 text-xs font-semibold text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        Suche löschen
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </DialogContent>
           </Dialog>
