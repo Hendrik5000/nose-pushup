@@ -135,11 +135,7 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
 
       {state === "ready" && hasAnyEntry && runningWeek && (
         <>
-          <dl
-            role="group"
-            aria-label="Wochen-Kennzahlen"
-            className="mt-4 grid grid-cols-3 gap-2"
-          >
+          <dl role="group" aria-label="Wochen-Kennzahlen" className="mt-4 grid grid-cols-3 gap-2">
             {[
               {
                 label: "Diese Woche",
@@ -178,12 +174,8 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
                   }`}
                 >
                   {metric.value.toLocaleString("de-DE")}
-                  <span className="ml-1 text-[10px] font-semibold text-muted-foreground">
-                    Wdh.
-                  </span>
-                  <span
-                    className="mt-1 block truncate text-[9px] text-muted-foreground sm:text-[10px]"
-                  >
+                  <span className="ml-1 text-[10px] font-semibold text-muted-foreground">Wdh.</span>
+                  <span className="mt-1 block truncate text-[9px] text-muted-foreground sm:text-[10px]">
                     {metric.detail}
                   </span>
                 </dd>

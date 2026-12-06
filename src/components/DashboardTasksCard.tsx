@@ -359,11 +359,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
       )}
 
       {loaded && doneChipsTotal > 0 && (
-        <div
-          role="group"
-          aria-label="Erledigt in den letzten 7 Tagen"
-          className="mt-2"
-        >
+        <div role="group" aria-label="Erledigt in den letzten 7 Tagen" className="mt-2">
           <p className="mb-1 text-[10px] font-medium text-muted-foreground">
             Erledigt · letzte 7 Tage
           </p>

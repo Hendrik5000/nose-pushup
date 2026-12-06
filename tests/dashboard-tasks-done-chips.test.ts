@@ -55,10 +55,7 @@ describe("doneDayChips (Alo 1.284)", () => {
 describe("Aufgaben-Widget-Verdrahtung (Alo 1.284)", () => {
   it("visualisiert die echten Tageswerte als zugängliche, theme-farbige 7-Tage-Balken", () => {
     assert.match(cardSource, /grid grid-cols-7 gap-1\.5/);
-    assert.match(
-      cardSource,
-      /Math\.max\(1, \.\.\.doneChips\.map\(\(chip\) => chip\.count\)\)/,
-    );
+    assert.match(cardSource, /Math\.max\(1, \.\.\.doneChips\.map\(\(chip\) => chip\.count\)\)/);
     assert.match(
       cardSource,
       /const barHeight = Math\.round\(\(chip\.count \/ doneChipsMax\) \* 100\)/,
