@@ -9,6 +9,7 @@ import {
   upcomingTimetableWeekCounts,
   weekendSlotsCount,
 } from "../src/lib/timetable";
+import { formatAloCalendarDayLabel } from "../src/lib/alo-calendar-day.ts";
 
 const weekSource = readFileSync(
   new URL("../src/components/DashboardWeekCard.tsx", import.meta.url),
@@ -93,6 +94,28 @@ describe("upcomingTimetableWeekCounts", () => {
       [0, 0, 0, 0, 0, 0, 0],
     );
   });
+
+  it("keeps compact calendar labels aligned across the year boundary", () => {
+    const days = upcomingTimetableWeekCounts(
+      [{ date: new Date(2027, 0, 1, 9) }],
+      new Date(2026, 11, 30, 12),
+    );
+
+    assert.deepEqual(
+      days.map(({ date, count }) => [formatAloCalendarDayLabel(date), count]),
+      [
+        [{ dayOfMonth: 30, weekday: "Mi" }, 0],
+        [{ dayOfMonth: 31, weekday: "Do" }, 0],
+        [{ dayOfMonth: 1, weekday: "Fr" }, 1],
+        [{ dayOfMonth: 2, weekday: "Sa" }, 0],
+        [{ dayOfMonth: 3, weekday: "So" }, 0],
+        [{ dayOfMonth: 4, weekday: "Mo" }, 0],
+        [{ dayOfMonth: 5, weekday: "Di" }, 0],
+      ],
+    );
+    assert.match(weekSource, /formatAloCalendarDayLabel\(date\)/);
+    assert.match(weekSource, /\{dayOfMonth\}[\s\S]*?\{weekday\}/);
+  });
 });
 
 describe("Widget-Verdrahtung", () => {
@@ -104,6 +127,10 @@ describe("Widget-Verdrahtung", () => {
     );
     assert.match(weekSource, /role="listitem"/);
     assert.match(weekSource, /bg-primary/);
+    assert.match(
+      weekSource,
+      /aria-hidden="true"[\s\S]*?text-foreground\/80[\s\S]*?\{dayOfMonth\}[\s\S]*?\{weekday\}/,
+    );
     assert.doesNotMatch(weekSource, /Morgen: \{tomorrowCount\}/);
     assert.doesNotMatch(weekSource, /Am Wochenende:/);
     assert.doesNotMatch(weekSource, /Terminfrei in den n\u00e4chsten 7 Tagen:/);

@@ -2,6 +2,7 @@ import {
   summarizeMiraSessionActivity,
   type MiraSessionActivityRecord,
 } from "@/lib/mira-session-activity";
+import { formatAloCalendarDayLabel } from "@/lib/alo-calendar-day";
 
 export function MiraConversationActivity({
   sessions,
@@ -36,7 +37,7 @@ export function MiraConversationActivity({
         className="mt-3 grid grid-cols-7 gap-1.5"
       >
         {days.map(({ date, count }) => {
-          const weekday = date.toLocaleDateString("de-DE", { weekday: "short" }).replace(/\.$/, "");
+          const { dayOfMonth, weekday } = formatAloCalendarDayLabel(date);
           const fullDate = date.toLocaleDateString("de-DE", {
             weekday: "long",
             day: "numeric",
@@ -62,6 +63,12 @@ export function MiraConversationActivity({
                   className={`w-3 rounded-full transition-[height] duration-300 ${barColor}`}
                   style={{ height: `${barHeight}px` }}
                 />
+              </span>
+              <span
+                aria-hidden="true"
+                className="text-[9px] font-semibold tabular-nums text-foreground/80"
+              >
+                {dayOfMonth}
               </span>
               <span aria-hidden="true" className="text-[9px] text-muted-foreground">
                 {weekday}
