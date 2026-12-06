@@ -571,6 +571,14 @@ test("ordinary German chat distinguishes app creation, local-draft edits, publis
   );
   assert.equal(classifyMarketplaceChatIntent("Do I need a habit tracker?"), null);
   assert.equal(classifyMarketplaceChatIntent("How does a habit tracker work?"), null);
+  assert.equal(classifyMarketplaceChatIntent("I could use a habit tracker?"), null);
+  assert.equal(classifyMarketplaceChatIntent("Could I use a habit tracker?"), null);
+  assert.equal(
+    classifyMarketplaceChatIntent("If I could use a habit tracker, I would track habits."),
+    null,
+  );
+  assert.equal(classifyMarketplaceChatIntent("I could use advice about a habit tracker."), null);
+  assert.equal(classifyMarketplaceChatIntent("I couldn't use a habit tracker."), null);
   assert.equal(classifyMarketplaceChatIntent("I don't need a habit tracker"), null);
   assert.equal(classifyMarketplaceChatIntent("I do not want a budget planner"), null);
   assert.equal(classifyMarketplaceChatIntent("I don't want you to build a habit tracker"), null);
