@@ -89,6 +89,16 @@ test("Mira chart hides an empty week and renders seven accessible theme-colored 
   assert.ok(list);
   assert.equal(list.props.children.length, 7);
   assert.equal(list.props.children[6].props.role, "listitem");
+  const dayItems = list.props.children;
+  assert.deepEqual(
+    dayItems.map((item) => item.props.children[2].props.children),
+    [3, 4, 5, 6, 7, 8, 9],
+  );
+  assert.deepEqual(
+    dayItems.map((item) => item.props.children[3].props.children),
+    ["Do", "Fr", "Sa", "So", "Mo", "Di", "Mi"],
+  );
+  assert.match(list.props.children[0].props["aria-label"], /3\. Dezember/);
 });
 
 test("the compact chart appears only in history and exposes each day accessibly", () => {
@@ -104,6 +114,7 @@ test("the compact chart appears only in history and exposes each day accessibly"
   assert.match(component, /role="list"/);
   assert.match(component, /role="listitem"/);
   assert.match(component, /aria-label=\{`\$\{fullDate\}: \$\{count\}/);
+  assert.match(component, /formatAloCalendarDayLabel\(date\)/);
   assert.match(component, /bg-primary/);
   assert.match(component, /text-muted-foreground/);
   assert.doesNotMatch(component, /supabase|listAlo|loadSessions/);
