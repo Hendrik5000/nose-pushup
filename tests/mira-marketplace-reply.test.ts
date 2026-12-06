@@ -142,6 +142,26 @@ test("explicit tool-purpose wishes enter authoring while questions, negations an
   }
 });
 
+test("explicit personal value-recording wishes enter authoring without misclassifying questions, lists or negations", () => {
+  for (const request of [
+    "Ich möchte täglich Ausgaben festhalten",
+    "Ich will meine Einnahmen regelmäßig notieren",
+    "Ich möchte mein Gewicht tracken",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), "create", request);
+  }
+
+  for (const request of [
+    "Wie kann ich meine Ausgaben festhalten?",
+    "Ich möchte wissen, wie ich meine Ausgaben erfasse",
+    "Ich möchte nicht, dass du meine Ausgaben festhältst",
+    "Ich möchte meine Ausgaben nicht festhalten",
+    "Erstelle eine Liste mit Kategorien, in denen ich Ausgaben erfasse",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), null, request);
+  }
+});
+
 test("Haushaltsbuch- und Medikamentenplan-Wünsche werden sicher klassifiziert", () => {
   for (const request of [
     "Erstelle mir ein digitales Haushaltsbuch mit Einnahmen und Ausgaben",

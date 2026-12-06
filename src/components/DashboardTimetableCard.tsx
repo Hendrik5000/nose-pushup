@@ -38,6 +38,7 @@ import {
   timetableEntryDuration,
   totalTimetableMinutes,
   saveTimetable,
+  getTimetableFormDay,
   timetableDayIndex,
   TIMETABLE_DAYS,
   type TimetableEntry,
@@ -51,7 +52,7 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [day, setDay] = useState(0);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [start, setStart] = useState("08:00");
   const [end, setEnd] = useState("09:00");
   const [title, setTitle] = useState("");
@@ -60,11 +61,12 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
 
   useEffect(() => {
     setEntries(loadTimetable(window.localStorage, userId));
-    setDay(timetableDayIndex(new Date()));
+    setSelectedDay(null);
     setLoaded(true);
   }, [userId]);
 
   const today = timetableDayIndex(now);
+  const day = getTimetableFormDay(selectedDay, today);
   const todays = entries.filter((entry) => entry.day === today);
   const others = entries.filter((entry) => entry.day !== today);
 
@@ -384,7 +386,7 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
             Tag
             <select
               value={day}
-              onChange={(event) => setDay(Number(event.target.value))}
+              onChange={(event) => setSelectedDay(Number(event.target.value))}
               className={INPUT_CLASS}
               aria-label="Wochentag"
             >
