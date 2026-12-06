@@ -152,7 +152,7 @@ import {
   buildMiraMarketplaceAppCreationReply,
   presentMiraMarketplaceReply,
 } from "@/lib/mira-marketplace-reply";
-import { installMiraPersonalApp } from "@/lib/mira-personal-apps";
+import { installMiraPersonalApp, listMiraPersonalApps } from "@/lib/mira-personal-apps";
 import {
   getMiraMarketplaceDraft,
   listMiraMarketplaceDrafts,
@@ -1341,7 +1341,7 @@ export function SuperAiPage({
       }
       if (generation !== generationRef.current) return null;
       let pointerNote = "";
-      const pointerSteps = planMiraPointerSteps(userContent);
+      const pointerSteps = planMiraPointerSteps(userContent, listMiraPersonalApps(userId));
       if (pointerSteps.length > 0) {
         setWebActivity(null);
         setPointerActivity(pointerSteps);

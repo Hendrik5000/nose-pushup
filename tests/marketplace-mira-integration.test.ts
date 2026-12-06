@@ -14,6 +14,7 @@ const chatIntent = read("lib/marketplace-chat-intent.ts");
 const authoring = read("lib/marketplace-authoring.ts");
 const marketplaceReply = read("lib/mira-marketplace-reply.ts");
 const manifestRenderer = read("components/marketplace/MarketplaceManifestView.tsx");
+const computerUse = read("lib/mira-computer-use.ts");
 
 test("Alo apps are authored from ordinary Mira chat messages without a separate builder", () => {
   assert.doesNotMatch(miraPage, /MarketplaceMiraAuthoring/);
@@ -176,6 +177,8 @@ test("successful personal installation hands off directly to a full-screen perso
   assert.match(miraPage, /hash: `openMiraApp=/);
   assert.match(marketplaceRoute, /getMiraPersonalAppIdFromHash\(window\.location\.hash\)/);
   assert.match(marketplaceRoute, /initialOpenAppId=\{initialOpenMiraAppId\}/);
+  assert.match(miraPage, /planMiraPointerSteps\(userContent,\s*listMiraPersonalApps\(userId\)\)/);
+  assert.match(computerUse, /navigateMiraRoute\(step\.route, step\.hash\)/);
   assert.match(personalAppsPanel, /nextApps\.some\(\(app\) => app\.appId === initialOpenAppId\)/);
   assert.match(personalAppsPanel, /setOpenAppId\(/);
   assert.match(personalAppsPanel, /<DialogContent className=.*100dvh/);
