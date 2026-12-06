@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { getWeeklyVolumeBuckets } from "../src/lib/training-dates.ts";
+import { getWeeklyVolumeChartMetrics } from "../src/lib/weekly-volume-chart.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -46,6 +47,31 @@ test("Nur echte Einträge zählen: Binning über Wochen, ungültige Werte werden
   assert.equal(old?.reps, 0); // Eintrag vor dem Fenster bleibt draußen
 });
 
+test("Chartmetriken zählen Nullwochen und schließen die laufende Woche vom Bestwert aus", () => {
+  const buckets = [0, 20, 0, 40, 0, 10, 0, 100].map((reps) => ({ reps }));
+  const metrics = getWeeklyVolumeChartMetrics(buckets);
+
+  assert.equal(metrics.maxReps, 100);
+  assert.equal(metrics.totalReps, 170);
+  assert.equal(metrics.average, 21);
+  assert.equal(metrics.bestCompletedReps, 40);
+  assert.equal(metrics.middleScaleReps, 50);
+  assert.equal(metrics.middleScaleY, 61);
+  assert.equal(metrics.runningWeekIndex, 7);
+  assert.ok(Math.abs(metrics.averageY - 90.58) < 1e-9);
+
+  const empty = getWeeklyVolumeChartMetrics(Array.from({ length: 8 }, () => ({ reps: 0 })));
+  assert.equal(empty.average, 0);
+  assert.equal(empty.bestCompletedReps, 0);
+  assert.equal(empty.averageY, 112);
+  assert.equal(empty.middleScaleReps, 0);
+  assert.equal(empty.middleScaleY, 112);
+
+  const oddMaximum = getWeeklyVolumeChartMetrics([{ reps: 3 }]);
+  assert.equal(oddMaximum.middleScaleReps, 2);
+  assert.equal(oddMaximum.middleScaleY, 112 - (2 / 3) * 102);
+});
+
 test("Die Karte holt echte Einträge und bleibt in jedem Zustand ehrlich", () => {
   const card = read("src/components/WeeklyVolumeCard.tsx");
   // Echte Datenquelle: Supabase workouts, nur Push-ups, Zeitfenster real
@@ -61,9 +87,51 @@ test("Die Karte holt echte Einträge und bleibt in jedem Zustand ehrlich", () =>
   // Zugängliches SVG-Chart mit Zusammenfassung statt Deko
   assert.match(card, /role="img"/);
   assert.match(card, /aria-label=\{`Wochen-Volumen: \$\{totalReps\}/);
-  assert.match(card, /<title>\{bucketBarTitle\(bucket\)\}<\/title>/);
-  // Vorherige Woche gedimmt, laufende Woche voll — keine Fake-Unterscheidung
-  assert.match(card, /index === buckets\.length - 1 \? "fill-primary" : "fill-primary\/45"/);
+  assert.match(card, /bucketBarTitle\(bucket\)/);
+  assert.match(card, /<table className="sr-only">/);
+  assert.match(card, /<caption>/);
+  assert.match(card, /<th scope="col">Wiederholungen<\/th>/);
+  assert.match(card, /<td>\{bucket\.sessions\}<\/td>/);
+  assert.match(card, /zusätzlich als Textliste verfügbar/);
+  // Laufende Woche bleibt voll, abgeschlossene Bestwert-Wochen erhalten den Theme-Akzent.
+  assert.match(card, /isRunningWeek\s*\?\s*"fill-primary"/);
+  assert.match(card, /isBestCompletedWeek\s*\?\s*"fill-chart-accent"/);
+  assert.match(card, /:\s*"fill-primary\/45"/);
+});
+
+test("Der Wochenchart zeigt den Durchschnitt als zugängliche Akzent-Referenzlinie", () => {
+  const card = read("src/components/WeeklyVolumeCard.tsx");
+  const chart = read("src/lib/weekly-volume-chart.ts");
+  assert.match(chart, /const averageY =/);
+  assert.match(chart, /maxReps > 0/);
+  assert.match(card, /y1=\{averageY\}/);
+  assert.match(card, /y2=\{averageY\}/);
+  assert.match(card, /className="stroke-chart-accent"/);
+  assert.match(card, /strokeDasharray="4 4"/);
+  assert.match(card, /Die gestrichelte Linie zeigt diesen Durchschnitt/);
+  assert.match(card, /Ø \{average\} WH\/Woche/);
+});
+
+test("Das Home-Chart erklärt Skala und Farbakzente für abgeschlossene Wochen", () => {
+  const card = read("src/components/WeeklyVolumeCard.tsx");
+  const chart = read("src/lib/weekly-volume-chart.ts");
+  assert.match(chart, /const bestCompletedReps = Math\.max\(0, \.\.\.buckets\.slice\(0, -1\)/);
+  assert.match(card, /bestCompletedReps > 0 && bucket\.reps === bestCompletedReps/);
+  assert.match(card, /fill-chart-accent/);
+  assert.match(card, /className="size-2 rounded-sm bg-chart-accent"/);
+  assert.match(card, /border-chart-accent/);
+  assert.match(card, /stroke-border\/50/);
+  assert.match(card, /maxReps > 1/);
+  assert.match(card, /Skalenwerte links zeigen Wiederholungen/);
+  assert.match(card, /aria-label="Diagrammlegende"/);
+  assert.match(card, /Stärkster abgeschlossener Wochenwert/);
+  assert.match(card, /fontSize="18"/);
+  assert.match(card, /middleScaleReps/);
+  assert.match(read("src/lib/weekly-volume-chart.ts"), /left: 60/);
+  assert.match(
+    read("src/styles.css"),
+    /--color-chart-accent: color-mix\(in srgb, var\(--accent\) 50%, var\(--foreground\)\)/,
+  );
 });
 
 test("Das Widget ist im Katalog, im Dashboard und im Layout-Test verdrahtet", () => {
