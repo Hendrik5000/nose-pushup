@@ -1,6 +1,6 @@
 /**
  * WorkoutHistory — last 35 days heatmap + weekly bar chart.
- * Reads from daily_stats.total_reps and workouts (for exercise breakdown).
+ * Derives activity charts and exercise breakdown from already-loaded workout rows.
  */
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,9 +12,12 @@ import {
   historyExercise,
   loadWorkoutHistory,
   serializeWorkoutHistoryCsv,
+  summarizeWorkoutActivityByDay,
   summarizeWorkoutDays,
+  workoutActivityUnit,
   workoutHistoryStartDay,
   type HistoryWorkout,
+  type WorkoutActivityUnit,
   type WorkoutHistoryRange,
 } from "@/lib/workout-history";
 import { TrainingStudio } from "./TrainingStudio";
@@ -33,13 +36,23 @@ function dayOfWeek(dateStr: string): number {
   return (d.getDay() + 6) % 7;
 }
 
-function intensity(reps: number, max: number): 0 | 1 | 2 | 3 | 4 {
-  if (reps === 0 || max === 0) return 0;
-  const pct = reps / max;
+function intensity(value: number, maxValue: number): 0 | 1 | 2 | 3 | 4 {
+  if (value === 0 || maxValue === 0) return 0;
+  const pct = value / maxValue;
   if (pct < 0.25) return 1;
   if (pct < 0.5) return 2;
   if (pct < 0.75) return 3;
   return 4;
+}
+
+function formatActivityUnit(unit: WorkoutActivityUnit, value: number): string {
+  if (unit === "seconds") return value === 1 ? "Sekunde" : "Sekunden";
+  if (unit === "reps") return value === 1 ? "Wiederholung" : "Wiederholungen";
+  return value === 1 ? "Trainingseinheit" : "Trainingseinheiten";
+}
+
+function formatActivityValue(day: string, value: number, unit: WorkoutActivityUnit): string {
+  return `${day}: ${value.toLocaleString("de-DE")} ${formatActivityUnit(unit, value)}`;
 }
 
 const CELL_COLORS: Record<number, string> = {
@@ -102,13 +115,20 @@ export function WorkoutHistory({ userId }: { userId: string }) {
     history.ownerId === userId && history.status === "ready" ? history.rows : [];
   const filteredSessions = filterWorkoutHistory(recentWorkouts, exerciseFilter);
   const daySummaries = summarizeWorkoutDays(filteredSessions);
-  const stats = new Map<string, number>();
-  for (const row of recentWorkouts) {
-    if (row.exercise_id !== "pushup") continue;
-    const day = localDateKey(new Date(row.created_at));
-    if (day < dateStr(DAYS - 1)) continue;
-    stats.set(day, (stats.get(day) ?? 0) + row.count);
-  }
+  const activityUnit = workoutActivityUnit(exerciseFilter);
+  const activityUnitLabel =
+    activityUnit === "seconds"
+      ? "Sekunden"
+      : activityUnit === "reps"
+        ? "Wiederholungen"
+        : "Trainingseinheiten";
+  const activityExerciseLabel =
+    exerciseFilter === "all" ? "Alle Übungen" : historyExercise(exerciseFilter).name;
+  const stats = new Map(
+    Array.from(summarizeWorkoutActivityByDay(filteredSessions, exerciseFilter)).filter(
+      ([day]) => day >= dateStr(DAYS - 1),
+    ),
+  );
   const exerciseOptions = [...new Set(recentWorkouts.map((row) => row.exercise_id))].sort((a, b) =>
     historyExercise(a).name.localeCompare(historyExercise(b).name, "de"),
   );
@@ -117,7 +137,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
   const days: string[] = [];
   for (let i = DAYS - 1; i >= 0; i--) days.push(dateStr(i));
 
-  const maxWiederholungen = Math.max(1, ...Array.from(stats.values()));
+  const maxActivity = Math.max(1, ...Array.from(stats.values()));
 
   // Pad so the grid starts on Monday
   const firstDow = dayOfWeek(days[0]);
@@ -139,7 +159,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
   const trainedDays = days.filter((d) => (stats.get(d) ?? 0) > 0).length;
   const rangeControl = (
     <label className="flex min-h-11 items-center gap-2 text-xs text-muted-foreground">
-      Einheiten
+      Zeitraum
       <select
         aria-label="Zeitraum für Trainingsverlauf"
         value={rangeDays}
@@ -149,6 +169,25 @@ export function WorkoutHistory({ userId }: { userId: string }) {
         <option value={35}>35 Tage</option>
         <option value={90}>90 Tage</option>
         <option value={180}>180 Tage</option>
+      </select>
+    </label>
+  );
+  const exerciseControl = (
+    <label className="flex min-h-11 items-center gap-2 text-xs text-muted-foreground">
+      Übung
+      <select
+        id="alo-history-exercise-filter"
+        aria-label="Trainings nach Übung filtern"
+        value={exerciseFilter}
+        onChange={(event) => setExerciseFilter(event.target.value)}
+        className="min-h-11 rounded-lg border border-border bg-background px-2 text-xs text-foreground"
+      >
+        <option value="all">Alle Übungen</option>
+        {exerciseOptions.map((id) => (
+          <option key={id} value={id}>
+            {historyExercise(id).name}
+          </option>
+        ))}
       </select>
     </label>
   );
@@ -215,22 +254,26 @@ export function WorkoutHistory({ userId }: { userId: string }) {
   return (
     <div className="rounded-2xl border border-border bg-card/50 p-4 backdrop-blur space-y-4">
       {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-          Verlauf
-        </h3>
-        {rangeControl}
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
-          <span>
-            <span className="font-semibold text-foreground">{trainedDays}</span> Tage mit
-            Liegestützen
-          </span>
-          <span>
-            <span className="font-semibold text-foreground">
-              {totalThisWeek.toLocaleString("de-DE")}
-            </span>{" "}
-            Liegestütze diese Woche
-          </span>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+            Verlauf
+          </h3>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {rangeControl}
+            {exerciseControl}
+          </div>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+            <span>
+              <span className="font-semibold text-foreground">{trainedDays}</span> aktive Tage
+            </span>
+            <span>
+              <span className="font-semibold text-foreground">
+                {totalThisWeek.toLocaleString("de-DE")}
+              </span>{" "}
+              {formatActivityUnit(activityUnit, totalThisWeek)} diese Woche
+            </span>
+          </div>
         </div>
       </div>
       {copyStatus && (
@@ -246,13 +289,28 @@ export function WorkoutHistory({ userId }: { userId: string }) {
           : "Ein paar kleine Sessions reichen schon, um den Rhythmus zu halten."}
       </div>
 
+      <p className="flex flex-wrap items-center gap-x-2 text-[10px] text-muted-foreground">
+        <span>{activityExerciseLabel}</span>
+        <span aria-hidden="true">·</span>
+        <span>{activityUnitLabel}</span>
+      </p>
+
       {/* 7-day bar chart */}
-      <div className="flex items-end gap-1 h-14">
-        {weeklyTotals.map((reps, i) => {
-          const pct = reps / weekMax;
+      <div
+        className="flex h-14 items-end gap-1"
+        role="group"
+        aria-label={`Letzte sieben Tage: ${activityExerciseLabel}, ${activityUnitLabel}`}
+      >
+        {weeklyTotals.map((value, i) => {
+          const pct = value / weekMax;
           const isToday = i === 6;
           return (
-            <div key={i} className="flex flex-1 flex-col items-center gap-1">
+            <div
+              key={i}
+              role="img"
+              aria-label={formatActivityValue(dateStr(6 - i), value, activityUnit)}
+              className="flex flex-1 flex-col items-center gap-1"
+            >
               <div className="w-full flex-1 flex items-end">
                 <div
                   className={`w-full rounded-sm transition-all duration-500 ${
@@ -283,7 +341,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
         <div
           className="grid grid-cols-7 gap-[3px]"
           role="group"
-          aria-label="Trainingsaktivität nach Tag der letzten fünf Wochen"
+          aria-label={`Trainingsaktivität nach Tag der letzten fünf Wochen: ${activityExerciseLabel}, ${activityUnitLabel}`}
         >
           {/* padding before first day */}
           {Array(padBefore)
@@ -292,15 +350,15 @@ export function WorkoutHistory({ userId }: { userId: string }) {
               <div key={`pad-${i}`} className="aspect-square" aria-hidden="true" />
             ))}
           {days.map((d) => {
-            const reps = stats.get(d) ?? 0;
-            const level = intensity(reps, maxWiederholungen);
+            const value = stats.get(d) ?? 0;
+            const level = intensity(value, maxActivity);
             const isToday = d === dateStr(0);
             return (
               <div
                 key={d}
-                title={reps > 0 ? `${d}: ${reps} Wiederholungen` : d}
+                title={formatActivityValue(d, value, activityUnit)}
                 role="img"
-                aria-label={`${d}: ${reps} Wiederholungen`}
+                aria-label={formatActivityValue(d, value, activityUnit)}
                 className={`aspect-square rounded-[3px] ${CELL_COLORS[level]} ${
                   isToday ? "ring-1 ring-primary ring-offset-1 ring-offset-background" : ""
                 }`}
@@ -360,23 +418,6 @@ export function WorkoutHistory({ userId }: { userId: string }) {
               Letzte Trainings
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="sr-only" htmlFor="alo-history-exercise-filter">
-                Trainings nach Übung filtern
-              </label>
-              <select
-                id="alo-history-exercise-filter"
-                aria-label="Trainings nach Übung filtern"
-                value={exerciseFilter}
-                onChange={(event) => setExerciseFilter(event.target.value)}
-                className="min-h-11 rounded-lg border border-border bg-background px-2 text-xs"
-              >
-                <option value="all">Alle Übungen</option>
-                {exerciseOptions.map((id) => (
-                  <option key={id} value={id}>
-                    {historyExercise(id).name}
-                  </option>
-                ))}
-              </select>
               <button
                 type="button"
                 disabled={filteredSessions.length === 0}

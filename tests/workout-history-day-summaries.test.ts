@@ -58,7 +58,16 @@ test("workout history heatmap exposes each date and total without relying on hov
     "utf8",
   );
   assert.match(source, /Trainingsaktivität nach Tag der letzten fünf Wochen/);
+  assert.match(source, /summarizeWorkoutActivityByDay\(filteredSessions, exerciseFilter\)/);
+  assert.ok(
+    source.indexOf('id="alo-history-exercise-filter"') <
+      source.indexOf("{/* 7-day bar chart */}"),
+  );
+  assert.match(
+    source,
+    /aria-label=\{`Letzte sieben Tage: \$\{activityExerciseLabel\}, \$\{activityUnitLabel\}`\}/,
+  );
   assert.match(source, /role="img"/);
-  assert.match(source, /aria-label=\{`\$\{d\}: \$\{reps\} Wiederholungen`\}/);
+  assert.match(source, /formatActivityValue\(d, value, activityUnit\)/);
   assert.match(source, /<p className="text-xs text-muted-foreground">/);
 });
