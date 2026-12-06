@@ -252,7 +252,9 @@ function MarketplaceChecklistView({
       ? "Dein Abhakstand wird auf diesem Gerät geladen."
       : storageError ||
         "Dein Abhakstand wird auf diesem Gerät gespeichert und nicht mit deinem Alo-Konto synchronisiert.";
-  const storageNoticeHasError = Boolean(storageScope && loadedScope === contentScope && storageError);
+  const storageNoticeHasError = Boolean(
+    storageScope && loadedScope === contentScope && storageError,
+  );
 
   return (
     <section
