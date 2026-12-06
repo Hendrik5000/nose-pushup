@@ -129,7 +129,10 @@ test("personal app removal explains Workspace-Sync effects accurately", () => {
   );
   assert.match(panel, /Bei aktiviertem Workspace-Sync kann die App-Entfernung/);
   assert.match(panel, /eigenen Geräte übertragen werden/);
-  assert.match(panel, /Deren lokal gespeicherte Eingabeprotokolle werden dadurch nicht gelöscht/);
+  assert.match(
+    panel,
+    /Deren lokal gespeicherte\s+Eingabeprotokolle werden dadurch nicht gelöscht/,
+  );
   assert.doesNotMatch(panel, /Andere Geräte werden nicht verändert/);
 });
 
