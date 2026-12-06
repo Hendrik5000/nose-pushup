@@ -255,6 +255,41 @@ export function doneDayChips(tasks: DashboardTask[], today: string): DoneDayChip
   return chips;
 }
 
+export type DueDayChip = Readonly<{
+  /** Echtes lokales Kalenderdatum (YYYY-MM-DD) des Fälligkeitstags. */
+  day: string;
+  /** Kurzes, echtes Wochentags-/Datumslabel des lokalen Kalendertags. */
+  label: string;
+  /** Anzahl offener Aufgaben, die an diesem Tag fällig sind. */
+  count: number;
+  /** true nur für den heutigen lokalen Kalendertag. */
+  isToday: boolean;
+}>;
+
+/**
+ * Ehrliche 7-Tage-Fälligkeitsvorschau: heute plus die folgenden sechs lokalen
+ * Kalendertage. Überfällige, erledigte, undatierte und außerhalb des Fensters
+ * fällige Aufgaben zählen nicht. Ein ungültiges `today` liefert keine Tage.
+ */
+export function dueDayChips(tasks: DashboardTask[], today: string): DueDayChip[] {
+  if (!isValidDueDate(today)) return [];
+  const weekday = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  const chips: DueDayChip[] = [];
+  for (let offset = 0; offset < 7; offset += 1) {
+    const day = dateKeyAfter(today, offset);
+    if (day === null) return [];
+    const date = new Date(`${day}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return [];
+    chips.push({
+      day,
+      label: `${weekday[date.getDay()]} ${date.getDate()}.${date.getMonth() + 1}.`,
+      count: tasks.filter((task) => !task.done && task.due === day).length,
+      isToday: offset === 0,
+    });
+  }
+  return chips;
+}
+
 export type TaskStreak = Readonly<{
   /** Echte Anzahl aufeinanderfolgender Tage mit mindestens einer Erledigung. */
   days: number;

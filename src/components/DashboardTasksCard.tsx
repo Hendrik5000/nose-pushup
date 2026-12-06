@@ -17,6 +17,7 @@ import {
   doneTimesToday,
   countTasksWithoutDue,
   dueGroups,
+  dueDayChips,
   dueLabelForTask,
   dueTodayTitles,
   taskDueSpread,
@@ -67,8 +68,32 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   // Echtes heutiges Datum (YYYY-MM-DD, lokal) für ehrliche Fälligkeits-Anzeige.
   const [today, setToday] = useState("");
   useEffect(() => {
-    // Alo 1.341: Zentraler Tages-Schlüssel aus der Timetable-Lib.
-    setToday(formatDayKey(new Date()));
+    const updateToday = () => setToday(formatDayKey(new Date()));
+    let midnightTimer: number | null = null;
+    const scheduleNextMidnight = () => {
+      const now = new Date();
+      const nextMidnight = new Date(now);
+      nextMidnight.setHours(24, 0, 0, 0);
+      midnightTimer = window.setTimeout(() => {
+        updateToday();
+        scheduleNextMidnight();
+      }, Math.max(0, nextMidnight.getTime() - now.getTime()));
+    };
+    const refreshLocalDay = () => {
+      if (document.visibilityState === "hidden") return;
+      if (midnightTimer !== null) window.clearTimeout(midnightTimer);
+      updateToday();
+      scheduleNextMidnight();
+    };
+    updateToday();
+    scheduleNextMidnight();
+    window.addEventListener("focus", refreshLocalDay);
+    document.addEventListener("visibilitychange", refreshLocalDay);
+    return () => {
+      if (midnightTimer !== null) window.clearTimeout(midnightTimer);
+      window.removeEventListener("focus", refreshLocalDay);
+      document.removeEventListener("visibilitychange", refreshLocalDay);
+    };
   }, []);
 
   useEffect(() => {
@@ -117,6 +142,13 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
     [doneChips],
   );
   const doneChipsMax = Math.max(1, ...doneChips.map((chip) => chip.count));
+  // Ehrliche Fälligkeitsvorschau heute plus sechs lokale Kalendertage.
+  const dueChips = useMemo(() => dueDayChips(tasks, today), [tasks, today]);
+  const dueChipsTotal = useMemo(
+    () => dueChips.reduce((sum, chip) => sum + chip.count, 0),
+    [dueChips],
+  );
+  const dueChipsMax = Math.max(1, ...dueChips.map((chip) => chip.count));
   // Alo 1.287: Echter Erledigt-Streak — nur aus echten doneAt-Zeitstempeln.
   const streak = useMemo(() => taskStreak(tasks, today), [tasks, today]);
   // Alo 1.288: Bester Erledigt-Wochentag der letzten 30 Tage (echte Stempel).
@@ -433,6 +465,68 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         >
           Erledigte aufräumen ({done})
         </button>
+      )}
+
+      {loaded && dueChipsTotal > 0 && (
+        <div
+          role="group"
+          aria-label="Fälligkeiten in den nächsten 7 Tagen"
+          className="mt-3"
+        >
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <p className="text-[10px] font-medium text-muted-foreground">
+              Fällig · nächste 7 Tage
+            </p>
+            <span className="text-[10px] font-semibold tabular-nums text-foreground">
+              {dueChipsTotal} gesamt
+            </span>
+          </div>
+          <ul className="grid grid-cols-7 gap-1.5">
+            {dueChips.map((chip) => {
+              const barHeight = Math.round((chip.count / dueChipsMax) * 100);
+              const taskLabel = chip.count === 1 ? "Aufgabe" : "Aufgaben";
+              return (
+                <li
+                  key={chip.day}
+                  title={`${chip.label}: ${chip.count} ${taskLabel} fällig${
+                    chip.isToday ? " (heute)" : ""
+                  }`}
+                  className="flex min-w-0 flex-col items-center gap-1"
+                >
+                  <span className="sr-only">
+                    {chip.label}: {chip.count} {taskLabel} fällig{chip.isToday ? ", heute" : ""}
+                  </span>
+                  <span aria-hidden="true" className="text-[10px] font-semibold tabular-nums">
+                    {chip.count}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 w-full max-w-5 items-end overflow-hidden rounded-full bg-muted/70"
+                  >
+                    {chip.count > 0 && (
+                      <span
+                        className={`block min-h-[2px] w-full rounded-full ${
+                          chip.isToday ? "bg-primary" : "bg-chart-accent"
+                        }`}
+                        style={{ height: `${barHeight}%` }}
+                      />
+                    )}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={
+                      chip.isToday
+                        ? "text-[9px] font-semibold text-primary"
+                        : "text-[9px] text-muted-foreground"
+                    }
+                  >
+                    {chip.isToday ? "Heute" : chip.label.slice(0, 2)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
 
       {loaded && tasks.length > 0 && doneChips.length > 0 && (
