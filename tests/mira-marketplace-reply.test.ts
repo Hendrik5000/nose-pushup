@@ -118,26 +118,23 @@ test("clear app-like product wishes enter authoring even when they omit the word
   }
 });
 
-test(
-  "first-person app-building questions stay informational while direct requests enter authoring",
-  () => {
-    for (const request of [
-      "Kann ich eine App bauen?",
-      "Kann ich eine App bauen",
-      "Kann ich einen Habit-Tracker erstellen?",
-    ]) {
-      assert.equal(classifyMarketplaceChatIntent(request), null, request);
-    }
+test("first-person app-building questions stay informational while direct requests enter authoring", () => {
+  for (const request of [
+    "Kann ich eine App bauen?",
+    "Kann ich eine App bauen",
+    "Kann ich einen Habit-Tracker erstellen?",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), null, request);
+  }
 
-    for (const request of [
-      "Kannst du mir eine App bauen?",
-      "Kannst du mir einen Habit-Tracker erstellen?",
-      "Kann ich eine App bauen und kannst du mir eine erstellen?",
-    ]) {
-      assert.equal(classifyMarketplaceChatIntent(request), "create", request);
-    }
-  },
-);
+  for (const request of [
+    "Kannst du mir eine App bauen?",
+    "Kannst du mir einen Habit-Tracker erstellen?",
+    "Kann ich eine App bauen und kannst du mir eine erstellen?",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), "create", request);
+  }
+});
 
 test("ordinary list requests stay out of authoring without blocking explicit app or quiz requests", () => {
   for (const request of [

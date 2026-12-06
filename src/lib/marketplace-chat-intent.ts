@@ -103,9 +103,7 @@ function isPlainListResultRequest(message: string): boolean {
 
 function hasNonProductAppLikePrefix(clause: string): boolean {
   const product = APP_LIKE_PRODUCT.exec(clause);
-  return product
-    ? NON_PRODUCT_APP_LIKE_ALTERNATIVE.test(clause.slice(0, product.index))
-    : false;
+  return product ? NON_PRODUCT_APP_LIKE_ALTERNATIVE.test(clause.slice(0, product.index)) : false;
 }
 
 function hasPositiveAppLikeProductRequest(message: string): boolean {
@@ -126,8 +124,7 @@ function hasPositiveAppLikeProductRequest(message: string): boolean {
     if (
       index >= 2 &&
       /\b(?:aber|sondern|jedoch|dafür|stattdessen|but|instead|rather)\b/iu.test(separator) &&
-      (NEGATED_APP_LIKE_REQUEST.test(previousClause) ||
-        NEGATED_APP_REQUEST.test(previousClause)) &&
+      (NEGATED_APP_LIKE_REQUEST.test(previousClause) || NEGATED_APP_REQUEST.test(previousClause)) &&
       (CREATE_REQUEST.test(previousClause) || WANTS_APP.test(previousClause)) &&
       POSITIVE_APP_LIKE_ALTERNATIVE.test(clause)
     ) {
