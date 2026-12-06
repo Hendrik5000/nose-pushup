@@ -1,3 +1,11 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
 import { describeMarketplaceFunctionality } from "@/lib/marketplace-runtime";
@@ -53,6 +61,7 @@ export function MiraMarketplaceDraftPreview({
 }: MiraMarketplaceDraftPreviewProps) {
   const { manifest, target } = draft;
   const [name, setName] = useState(manifest.name);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const nextVersion = target ? target.expectedVersion + 1 : 1;
   const permissions = describeMarketplaceAuthoredPermissions(manifest);
 
@@ -115,6 +124,70 @@ export function MiraMarketplaceDraftPreview({
           {describeMarketplaceFunctionality(manifest).detail}
         </p>
       </aside>
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogTrigger asChild>
+          <button
+            type="button"
+            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl border border-primary/20 bg-primary/5 px-4 text-sm font-semibold text-primary transition hover:border-primary/40 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            Vollbild-Vorschau öffnen
+          </button>
+        </DialogTrigger>
+        <DialogContent className="!fixed !inset-0 !z-[70] !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none [&>button]:!right-[calc(env(safe-area-inset-right)+1rem)] [&>button]:!top-[calc(env(safe-area-inset-top)+1rem)] [&>button]:!flex [&>button]:!min-h-11 [&>button]:!min-w-11 [&>button]:!items-center [&>button]:!justify-center">
+          <div className="min-h-[100dvh] bg-gradient-to-b from-background via-background to-primary/5">
+            <main className="mx-auto min-h-[100dvh] w-full max-w-3xl px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(4.5rem,env(safe-area-inset-top))] sm:px-8 sm:pt-8">
+              <DialogHeader className="pr-14 text-left">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary shadow-sm ring-1 ring-primary/10">
+                    <MarketplaceIcon icon={manifest.icon} className="h-6 w-6" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+                      Persönliche App-Vorschau
+                    </p>
+                    <DialogTitle className="mt-1 break-words text-xl font-bold">
+                      {manifest.name}
+                    </DialogTitle>
+                  </div>
+                </div>
+                <DialogDescription className="mt-3 leading-relaxed">
+                  Noch nicht installiert oder veröffentlicht. Alo-Aktionen sind deaktiviert;
+                  Eingaben in der Vorschau werden nicht dauerhaft gespeichert.
+                </DialogDescription>
+              </DialogHeader>
+              <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
+                {manifest.description}
+              </p>
+              <aside className="mt-4 rounded-2xl border border-border/60 bg-card/55 p-4 shadow-sm backdrop-blur-xl">
+                <h2 className="text-sm font-semibold">
+                  {describeMarketplaceFunctionality(manifest).label}
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  {describeMarketplaceFunctionality(manifest).detail}
+                </p>
+              </aside>
+              <MarketplaceManifestView manifest={manifest} preview />
+              <section
+                className="mt-4 rounded-2xl border border-border/60 bg-card/55 p-4 shadow-sm backdrop-blur-xl"
+                aria-label={`Berechtigungen für ${manifest.name}`}
+              >
+                <h2 className="text-xs font-bold uppercase tracking-wide">Feste Aktionen</h2>
+                {permissions.length > 0 ? (
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-sm leading-relaxed text-muted-foreground">
+                    {permissions.map((permission, index) => (
+                      <li key={`${index}-${permission}`}>{permission}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    Dieses Quiz läuft lokal und benötigt keine zusätzlichen Alo-Berechtigungen.
+                  </p>
+                )}
+              </section>
+            </main>
+          </div>
+        </DialogContent>
+      </Dialog>
       <MarketplaceManifestView manifest={manifest} preview />
       <section
         className="mt-3 rounded-xl border border-border/60 bg-background/50 p-3"

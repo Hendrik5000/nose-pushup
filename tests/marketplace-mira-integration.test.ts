@@ -71,7 +71,28 @@ test("the local chat preview uses the fixed manifest renderer and inline explici
   assert.match(draftPreview, /role="group"/);
   assert.match(draftPreview, /Ja, veröffentlichen/);
   assert.match(draftPreview, /Persönliche Vorschau · nicht im Marketplace veröffentlicht/);
-  assert.doesNotMatch(draftPreview, /\bDialog(?:Content|Description)?\b/);
+  assert.match(draftPreview, /Dialog open=\{previewOpen\} onOpenChange=\{setPreviewOpen\}/);
+  assert.match(draftPreview, /Vollbild-Vorschau öffnen/);
+  const previewTrigger = draftPreview.match(
+    /<DialogTrigger asChild>([\s\S]*?)<\/DialogTrigger>/,
+  )?.[1];
+  assert.ok(previewTrigger, "Der Vorschauaufruf muss ein zugänglicher Dialogauslöser sein.");
+  assert.match(previewTrigger, /min-h-11/);
+  const fullScreenPreview = draftPreview.match(/<DialogContent\b[\s\S]*?<\/DialogContent>/)?.[0];
+  assert.ok(fullScreenPreview, "Der Entwurf muss eine echte Vollbildvorschau öffnen können.");
+  assert.match(fullScreenPreview, /!h-\[100dvh\].*!w-screen.*!max-w-none/);
+  assert.match(fullScreenPreview, /safe-area-inset-bottom/);
+  assert.match(fullScreenPreview, /safe-area-inset-right/);
+  assert.match(fullScreenPreview, /safe-area-inset-top/);
+  assert.match(fullScreenPreview, /\[&>button\]:!min-h-11.*\[&>button\]:!min-w-11/);
+  assert.match(fullScreenPreview, /<DialogTitle/);
+  assert.match(fullScreenPreview, /Noch nicht installiert oder veröffentlicht/);
+  assert.match(fullScreenPreview, /Eingaben[\s\S]*?nicht dauerhaft gespeichert/);
+  assert.match(fullScreenPreview, /<MarketplaceManifestView manifest=\{manifest\} preview \/>/);
+  assert.doesNotMatch(
+    fullScreenPreview,
+    /localStorageScope|checklistStorageScope|canRunActions=\{true\}|onAction=/,
+  );
 });
 
 test("Mira authoring shows only a validated structured manifest as the local chat preview", () => {

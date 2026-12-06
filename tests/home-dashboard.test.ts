@@ -45,6 +45,10 @@ test("Der Home-Hero nutzt eine responsive Glass-Oberfläche mit Theme- und CTA-Z
     homeDashboard,
     /bg-card\/70 .*hover:border-primary\/40 hover:bg-card\/95 hover:shadow-md/,
   );
+  assert.match(
+    homeDashboard,
+    /rounded-2xl border border-border\/60 bg-gradient-to-br from-card\/75 via-card\/55 to-primary\/5 p-4 shadow-sm backdrop-blur-xl transition-\[border-color,box-shadow\] hover:border-primary\/20 hover:shadow-md sm:max-w-3xl sm:p-5/,
+  );
   assert.match(homeDashboard, /focus-visible:ring-2 focus-visible:ring-ring/);
   // Nur ab sm wird die Hero-Beschreibung begrenzt; schmale Ansichten behalten die volle Breite.
   assert.match(homeDashboard, /mt-1 text-sm text-muted-foreground sm:max-w-2xl sm:leading-relaxed/);

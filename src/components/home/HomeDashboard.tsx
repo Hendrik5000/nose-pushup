@@ -83,7 +83,7 @@ function HomeDashboardHero({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-br from-background/95 via-background/85 to-background/75 backdrop-blur-md"
       />
-      <div className="relative z-10">
+      <div className="relative z-10 rounded-2xl border border-border/60 bg-gradient-to-br from-card/75 via-card/55 to-primary/5 p-4 shadow-sm backdrop-blur-xl transition-[border-color,box-shadow] hover:border-primary/20 hover:shadow-md sm:max-w-3xl sm:p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           {timeGreeting(now)}
           {displayName ? `, ${displayName}` : ""} · {dateLabel(now)}
