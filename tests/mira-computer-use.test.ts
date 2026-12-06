@@ -63,6 +63,18 @@ test("pointer plan recognizes an App descriptor for a personal app", () => {
   });
 });
 
+test("pointer plan opens a personal app after a possessive App descriptor", () => {
+  const steps = planMiraPointerSteps("Öffne meine App Trainingsstart", [
+    { appId: "draft/42", name: "Trainingsstart" },
+  ]);
+  assert.deepEqual(steps[0], {
+    kind: "open",
+    label: "Trainingsstart",
+    route: "/marketplace",
+    hash: "openMiraApp=draft%2F42",
+  });
+});
+
 test("pointer plan does not launch a partial static route or choose an ambiguous personal app", () => {
   const unmatched = planMiraPointerSteps("Öffne Trainingsstart");
   assert.deepEqual(unmatched[0], {
