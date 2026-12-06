@@ -33,11 +33,18 @@ const NEGATED_APP_REQUEST =
 const APP_LIKE_PRODUCT =
   /\b[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)\b/iu;
 const PERSONAL_VALUE_RECORD_TARGET =
-  /\b(?:ausgaben?|einnahmen?|kosten|arbeitszeiten?|arbeitsstunden?|gewicht|schlaf|stimmung|trinkmenge|wasser(?:menge)?|mahlzeiten?|schritte|gewohnheiten?)\b/iu;
+  /\b(?:ausgaben?|einnahmen?|kosten|arbeitszeiten?|arbeitsstunden?|gewicht|schlaf|stimmung|trinkmenge|wasser(?:menge)?|mahlzeiten?|schritte|gewohnheiten?|expenses?|spending|incomes?|costs?|work(?:ing)?\s+hours?|weight|sleep|mood|water(?:\s+intake)?|meals?|steps|habits)\b/iu;
 const PERSONAL_VALUE_RECORD_ACTION =
-  /\b(?:festhalt\w*|festhält\w*|festhielt\w*|erfass\w*|protokollier\w*|eintrag\w*|notier\w*|aufzeichn\w*|track\w*|logg\w*|dokumentier\w*|verfolg\w*|speicher\w*)\b/iu;
+  /\b(?:festhalt\w*|festhält\w*|festhielt\w*|erfass\w*|protokollier\w*|eintrag\w*|notier\w*|aufzeichn\w*|track\w*|log(?:s|ged|ging)?|record\w*|dokumentier\w*|verfolg\w*|speicher\w*)\b/iu;
 const NEGATED_PERSONAL_VALUE_RECORD =
   /\b(?:nicht(?!\s+nur\b)|kein(?:e[nr]?)?|keinesfalls|nie|niemals)\b/iu;
+const ENGLISH_PERSONAL_VALUE_RECORD_ACTION = String.raw`(?:track\w*|log(?:s|ged|ging)?|record\w*)`;
+const ENGLISH_NEGATED_PERSONAL_VALUE_RECORD = new RegExp(
+  String.raw`\b(?:(?:don't|do\s+not|doesn't|does\s+not|didn't|did\s+not|won't|will\s+not|wouldn't|would\s+not|can't|cannot|shouldn't|should\s+not)\b[^.!?]{0,80}\b${ENGLISH_PERSONAL_VALUE_RECORD_ACTION}|(?:not|never)\s+(?:to\s+)?${ENGLISH_PERSONAL_VALUE_RECORD_ACTION}|(?:stop|avoid|quit|cease|give\s+up)\s+${ENGLISH_PERSONAL_VALUE_RECORD_ACTION})\b`,
+  "iu",
+);
+const ENGLISH_LIST_OR_ADVICE_REQUEST =
+  /\b(?:i|we)\s+(?:want|need|would\s+like|would\s+love)\s+(?:(?:a|some|the)\s+)?(?:lists?\s+of|tips?|ways?\s+to|advice|recommendations?|suggestions?|guidance|strategies?|methods?|approaches?|ideas?|examples?)\b/iu;
 const EXPLICIT_TOOL_PURPOSE =
   /\b(?:tools?|werkzeuge?|hilfsmittel)\b[\s\S]{0,80}\b(?:für|fuer|zum|zur|um|mit\s+dem|mit\s+der|damit|to|for)\b/iu;
 const NEGATED_TOOL_REQUEST =
@@ -52,6 +59,8 @@ const ENGLISH_NEGATED_APP_CREATION_REQUEST =
   /\b(?:don't|do\s+not|doesn't|does\s+not|didn't|did\s+not|couldn't|could\s+not|won't|will\s+not|wouldn't|would\s+not|can't|cannot|can\s+not|shouldn't|should\s+not)\b[^.!?]{0,160}\b(?:create|build|design|make)\b[^.!?]{0,80}\bapps?\b/iu;
 const APP_LIKE_INTENT_CLAUSE_BREAK =
   /([.!?;\n]+|\b(?:aber|sondern|jedoch|dafür|stattdessen|but|instead|rather)\b|,\s*(?=nicht\b))/iu;
+const PERSONAL_VALUE_RECORD_INTENT_CLAUSE_BREAK =
+  /[.!?;\n]+|\b(?:aber|sondern|jedoch|dafür|stattdessen|but|instead|rather)\b|,\s*(?=(?:i|we)\b)|\band\s+(?=(?:i|we)\b)/iu;
 const POSITIVE_APP_LIKE_ALTERNATIVE =
   /^\s*(?:(?:bitte|lieber)\s+)?ein(?:e[nmr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)\b/iu;
 const NON_PRODUCT_APP_LIKE_ALTERNATIVE = new RegExp(
@@ -93,6 +102,8 @@ const INDIRECT_INFORMATION_REQUEST =
   /\b(?:ich\s+(?:(?:möchte|moechte|will|(?:würde|wuerde)\s+gern(?:e)?)\s+(?:(?:mal|mehr|noch\s+mehr)\s+)?(?:wissen|erfahren|herausfinden|rausfinden|lernen|nachsehen|nachschauen|prüfen|pruefen|sehen|schauen|verstehen|checken)|(?:(?:möchte|moechte|will|(?:würde|wuerde)\s+gern(?:e)?)\s+)(?:(?:noch\s+)?mehr)\s+(?:über|ueber)\b)|kannst\s+du\s+(?:mir\s+)?(?:erklären|erklaeren|sagen))\b/iu;
 const ENGLISH_INDIRECT_INFORMATION_REQUEST =
   /\b(?:i|we)(?:\s+would|['’]d)\s+(?:like|love)\s+to\s+(?:know|learn|find\s+out|understand|see|check)\b/iu;
+const ENGLISH_WANT_TO_KNOW_INFORMATION_REQUEST =
+  /\b(?:i|we)\s+(?:want|need)\s+to\s+(?:know|learn|find\s+out|understand)\b/iu;
 
 function isDirectAppCreationQuestion(message: string): boolean {
   return (
@@ -304,15 +315,19 @@ function hasExplicitToolPurposeRequest(message: string): boolean {
 }
 
 function hasExplicitPersonalValueRecordRequest(message: string): boolean {
-  return message.split(APP_LIKE_INTENT_CLAUSE_BREAK).some((clause) => {
+  return message.split(PERSONAL_VALUE_RECORD_INTENT_CLAUSE_BREAK).some((clause) => {
     return (
       PERSONAL_VALUE_RECORD_TARGET.test(clause) &&
       PERSONAL_VALUE_RECORD_ACTION.test(clause) &&
       (CREATE_REQUEST.test(clause) || WANTS_APP.test(clause)) &&
       !NEGATED_PERSONAL_VALUE_RECORD.test(clause) &&
+      !ENGLISH_NEGATED_PERSONAL_VALUE_RECORD.test(clause) &&
+      !ENGLISH_LIST_OR_ADVICE_REQUEST.test(clause) &&
       !isPlainListResultRequest(clause) &&
       !INFORMATION_QUESTION.test(clause) &&
-      !INDIRECT_INFORMATION_REQUEST.test(clause)
+      !INDIRECT_INFORMATION_REQUEST.test(clause) &&
+      !ENGLISH_INDIRECT_INFORMATION_REQUEST.test(clause) &&
+      !ENGLISH_WANT_TO_KNOW_INFORMATION_REQUEST.test(clause)
     );
   });
 }
@@ -339,13 +354,17 @@ export function classifyMarketplaceChatIntent(
       ENGLISH_APP_CAPABILITY_QUESTION.test(message) ||
       INDIRECT_APP_CAPABILITY_QUESTION.test(message)) &&
     !isDirectAppCreationQuestion(message);
+  const hasPersonalValueRecordRequest = hasExplicitPersonalValueRecordRequest(message);
   const isInformationalOnly =
     (INFORMATION_QUESTION.test(message) ||
       ENGLISH_INFORMATION_QUESTION.test(message) ||
       INDIRECT_INFORMATION_REQUEST.test(message) ||
       ENGLISH_INDIRECT_INFORMATION_REQUEST.test(message) ||
+      ENGLISH_WANT_TO_KNOW_INFORMATION_REQUEST.test(message) ||
+      ENGLISH_LIST_OR_ADVICE_REQUEST.test(message) ||
       isAppCapabilityQuestion) &&
     !hasSubsequentExplicitAppCreation(message) &&
+    !hasPersonalValueRecordRequest &&
     !isDirectAppCreationQuestion(message);
   if (
     (isPlainListResultRequest(message) &&
@@ -369,7 +388,7 @@ export function classifyMarketplaceChatIntent(
 
   if (wantsInteractiveShoppingList || wantsInteractiveChecklist) return "create";
   if (hasExplicitToolPurposeRequest(message)) return "create";
-  if (hasExplicitPersonalValueRecordRequest(message)) return "create";
+  if (hasPersonalValueRecordRequest) return "create";
 
   if (hasAppWord && EXPLICITLY_NEW.test(message) && CREATE_REQUEST.test(message)) {
     return "create";
