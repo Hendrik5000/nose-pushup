@@ -74,6 +74,7 @@ jobs:
               "app.alo.miraagent.ConnectionStartPolicyTest",
               "app.alo.miraagent.PairingClientTest",
               "app.alo.miraagent.GatewayRetryPolicyTest",
+              "app.alo.miraagent.GatewayConnectionControllerTest",
           }
           reports = list(report_dir.glob("TEST-*.xml"))
           results = {}

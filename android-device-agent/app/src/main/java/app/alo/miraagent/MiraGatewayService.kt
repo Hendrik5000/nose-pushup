@@ -35,11 +35,7 @@ class MiraGatewayService : Service() {
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
         .build()
-    private val connectionGeneration = ConnectionGeneration()
-    private var socket: WebSocket? = null
-    private var retryMs = 1_000L
-    private var stopped = false
-    private var reconnectPending = false
+    private val connectionController = GatewayConnectionController<WebSocket>()
 
     override fun onCreate() {
         super.onCreate()
@@ -53,13 +49,8 @@ class MiraGatewayService : Service() {
             return START_NOT_STICKY
         }
 
-        if (
-            ConnectionStartPolicy.shouldIgnoreStart(
-                stopped = stopped,
-                hasSocket = socket != null,
-                reconnectPending = reconnectPending,
-            )
-        ) {
+        val generation = connectionController.prepareServiceStart()
+        if (generation == null) {
             updateNotification("Mira-Verbindung ist bereits aktiv")
             return START_STICKY
         }
@@ -70,79 +61,79 @@ class MiraGatewayService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        stopped = false
-        connect(identity.first, identity.second, identity.third)
+        connect(identity.first, identity.second, identity.third, generation)
         return START_STICKY
     }
 
-    private fun connect(deviceId: String, token: String, gatewayUrl: String) {
-        if (stopped) return
-        val generation = connectionGeneration.begin()
+    private fun connect(deviceId: String, token: String, gatewayUrl: String, generation: Long) {
+        if (!connectionController.canStartConnection(generation)) return
         val request = Request.Builder()
             .url(gatewayUrl.replaceFirst("https://", "wss://") + "/v1/ws")
             .header("Authorization", "Bearer $token")
             .header("X-Mira-Device", deviceId)
             .build()
 
-        socket?.cancel()
-        val newSocket = client.newWebSocket(request, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) {
-                if (!connectionGeneration.isCurrent(generation)) return
-                handler.removeCallbacksAndMessages(null)
-                reconnectPending = false
-                retryMs = 1_000L
-                updateNotification("Mit Mira Gateway verbunden")
-                sendEnvelope(
-                    webSocket,
-                    "hello",
-                    JSONObject()
-                        .put("deviceId", deviceId)
-                        .put("platform", "android")
-                        .put("agentVersion", "0.1.0"),
-                )
-                scheduleHeartbeat(webSocket, generation)
-            }
-
-            override fun onMessage(webSocket: WebSocket, text: String) {
-                if (connectionGeneration.isCurrent(generation)) {
-                    handleEnvelope(webSocket, text)
+        connectionController.currentSocket()?.cancel()
+        connectionController.createAndAttachSocket(
+            generation,
+            cancelCreatedSocket = { it.cancel() },
+        ) {
+            client.newWebSocket(request, object : WebSocketListener() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    if (!connectionController.onSocketOpened(generation)) return
+                    handler.removeCallbacksAndMessages(null)
+                    updateNotification("Mit Mira Gateway verbunden")
+                    sendEnvelope(
+                        webSocket,
+                        "hello",
+                        JSONObject()
+                            .put("deviceId", deviceId)
+                            .put("platform", "android")
+                            .put("agentVersion", "0.1.0"),
+                    )
+                    scheduleHeartbeat(webSocket, generation)
                 }
-            }
 
-            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                if (connectionGeneration.isCurrent(generation)) {
-                    webSocket.close(1000, null)
-                }
-            }
-
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                handleSocketEnded(webSocket, generation, deviceId, token, gatewayUrl)
-            }
-
-            override fun onFailure(webSocket: WebSocket, error: Throwable, response: Response?) {
-                if (!connectionGeneration.isCurrent(generation)) return
-                when {
-                    GatewayRetryPolicy.isAuthenticationFailure(response?.code) -> {
-                        DeviceIdentityStore.clearPairing(this@MiraGatewayService)
-                        stopConnection()
-                        updateNotification(
-                            "Kopplung ungültig (HTTP ${response?.code}) – App öffnen und erneut koppeln",
-                        )
-                    }
-                    GatewayRetryPolicy.shouldRetry(response?.code) -> {
-                        updateNotification("Offline – erneuter Verbindungsversuch")
-                        handleSocketEnded(webSocket, generation, deviceId, token, gatewayUrl)
-                    }
-                    else -> {
-                        stopConnection()
-                        updateNotification(
-                            "Gateway-Fehler (HTTP ${response?.code}) – bitte prüfen und neu starten",
-                        )
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    if (connectionController.isCurrentGeneration(generation)) {
+                        handleEnvelope(webSocket, text)
                     }
                 }
-            }
-        })
-        socket = newSocket
+
+                override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                    if (connectionController.isCurrentGeneration(generation)) {
+                        webSocket.close(1000, null)
+                    }
+                }
+
+                override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                    handleSocketEnded(webSocket, generation, deviceId, token, gatewayUrl)
+                }
+
+                override fun onFailure(webSocket: WebSocket, error: Throwable, response: Response?) {
+                    if (!connectionController.isCurrentGeneration(generation)) return
+                    when {
+                        GatewayRetryPolicy.isAuthenticationFailure(response?.code) -> {
+                            DeviceIdentityStore.clearPairing(this@MiraGatewayService)
+                            stopConnection()
+                            updateNotification(
+                                "Kopplung ungültig (HTTP ${response?.code}) – App öffnen und erneut koppeln",
+                            )
+                        }
+                        GatewayRetryPolicy.shouldRetry(response?.code) -> {
+                            updateNotification("Offline – erneuter Verbindungsversuch")
+                            handleSocketEnded(webSocket, generation, deviceId, token, gatewayUrl)
+                        }
+                        else -> {
+                            stopConnection()
+                            updateNotification(
+                                "Gateway-Fehler (HTTP ${response?.code}) – bitte prüfen und neu starten",
+                            )
+                        }
+                    }
+                }
+            })
+        } ?: return
     }
 
     private fun handleSocketEnded(
@@ -152,16 +143,14 @@ class MiraGatewayService : Service() {
         token: String,
         gatewayUrl: String,
     ) {
-        if (!connectionGeneration.isCurrent(generation)) return
-        if (socket === webSocket) socket = null
+        if (!connectionController.onSocketEnded(webSocket, generation)) return
         scheduleReconnect(generation, deviceId, token, gatewayUrl)
     }
 
     private fun scheduleHeartbeat(webSocket: WebSocket, generation: Long) {
         val heartbeat = object : Runnable {
             override fun run() {
-                if (stopped || !connectionGeneration.isCurrent(generation)) return
-                if (socket !== webSocket) return
+                if (!connectionController.canSendHeartbeat(generation, webSocket)) return
                 sendEnvelope(webSocket, "heartbeat")
                 handler.postDelayed(this, 30_000L)
             }
@@ -170,7 +159,7 @@ class MiraGatewayService : Service() {
     }
 
     private fun handleEnvelope(webSocket: WebSocket, raw: String) {
-        if (socket !== webSocket) return
+        if (!connectionController.isCurrentSocket(webSocket)) return
         try {
             val envelope = JSONObject(raw)
             when (envelope.optString("type")) {
@@ -260,7 +249,7 @@ class MiraGatewayService : Service() {
     }
 
     private fun sendEnvelope(webSocket: WebSocket, type: String, payload: JSONObject? = null) {
-        if (socket !== webSocket) return
+        if (!connectionController.isCurrentSocket(webSocket)) return
         val envelope = JSONObject()
             .put("version", 1)
             .put("id", UUID.randomUUID().toString())
@@ -276,24 +265,18 @@ class MiraGatewayService : Service() {
         token: String,
         gatewayUrl: String,
     ) {
-        if (stopped || !connectionGeneration.isCurrent(generation) || reconnectPending) return
-        reconnectPending = true
-        val delay = retryMs
-        retryMs = (retryMs * 2).coerceAtMost(60_000L)
+        val delay = connectionController.nextReconnectDelayMs(generation) ?: return
         handler.postDelayed({
-            if (!connectionGeneration.isCurrent(generation)) return@postDelayed
-            reconnectPending = false
-            if (!stopped) connect(deviceId, token, gatewayUrl)
+            val reconnectGeneration = connectionController.beginReconnect(generation)
+                ?: return@postDelayed
+            connect(deviceId, token, gatewayUrl, reconnectGeneration)
         }, delay)
     }
 
     private fun stopConnection() {
-        stopped = true
-        connectionGeneration.invalidate()
+        val currentSocket = connectionController.stop()
         handler.removeCallbacksAndMessages(null)
-        reconnectPending = false
-        socket?.close(1000, "vom-nutzer-getrennt")
-        socket = null
+        currentSocket?.close(1000, "vom-nutzer-getrennt")
     }
 
     private fun notification(text: String): Notification {
