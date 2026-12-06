@@ -136,12 +136,12 @@ test("Alle vorhandenen Dashboard-Bearbeitungsschaltflächen zeigen Hover und Tas
 
 test("Das Dashboard meldet nicht verfügbare lokale Speicherung, ohne Sitzungsänderungen zu verwerfen", () => {
   const grid = read("src/components/dashboard/DashboardGrid.tsx");
-  assert.match(grid, /Änderungen gelten nur für diese Sitzung; lokales Speichern ist nicht verfügbar/);
-  assert.match(grid, /setStorageStatus\(saveLayout\(next\) \? "" : LAYOUT_STORAGE_WARNING\)/);
   assert.match(
     grid,
-    /setStorageStatus\(saveLayout\(layout\) \? "" : LAYOUT_STORAGE_WARNING\)/,
+    /Änderungen gelten nur für diese Sitzung; lokales Speichern ist nicht verfügbar/,
   );
+  assert.match(grid, /setStorageStatus\(saveLayout\(next\) \? "" : LAYOUT_STORAGE_WARNING\)/);
+  assert.match(grid, /setStorageStatus\(saveLayout\(layout\) \? "" : LAYOUT_STORAGE_WARNING\)/);
   assert.match(grid, /role="status"[\s\S]*?aria-live="polite"[\s\S]*?\{storageStatus\}/);
 });
 
