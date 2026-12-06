@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { getWeeklyVolumeBuckets } from "../src/lib/training-dates.ts";
-import { getWeeklyVolumeChartMetrics } from "../src/lib/weekly-volume-chart.ts";
+import {
+  getCompletedWeekComparison,
+  getWeeklyVolumeChartMetrics,
+} from "../src/lib/weekly-volume-chart.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -72,6 +75,20 @@ test("Chartmetriken zählen Nullwochen und schließen die laufende Woche vom Bes
   assert.equal(oddMaximum.middleScaleY, 112 - (2 / 3) * 102);
 });
 
+test("Wochenvergleich nutzt die zwei letzten abgeschlossenen Wochen, nie die laufende", () => {
+  const buckets = (reps: number[]) =>
+    reps.map((value, index) => ({ label: `Woche ${index + 1}`, reps: value }));
+
+  assert.deepEqual(getCompletedWeekComparison(buckets([12, 0, 40, 999])), {
+    earlier: { label: "Woche 2", reps: 0 },
+    latest: { label: "Woche 3", reps: 40 },
+    delta: 40,
+  });
+  assert.equal(getCompletedWeekComparison(buckets([12, 50, 0, 999]))?.delta, -50);
+  assert.equal(getCompletedWeekComparison(buckets([12, 20, 20, 999]))?.delta, 0);
+  assert.equal(getCompletedWeekComparison(buckets([12, 20])), null);
+});
+
 test("Die Karte holt echte Einträge und bleibt in jedem Zustand ehrlich", () => {
   const card = read("src/components/WeeklyVolumeCard.tsx");
   // Echte Datenquelle: Supabase workouts, nur Push-ups, Zeitfenster real
@@ -132,6 +149,18 @@ test("Das Home-Chart erklärt Skala und Farbakzente für abgeschlossene Wochen",
     read("src/styles.css"),
     /--color-chart-accent: color-mix\(in srgb, var\(--accent\) 50%, var\(--foreground\)\)/,
   );
+});
+
+test("Das Home-Chart ergänzt einen farbigen und textlich erklärten Zwei-Wochen-Vergleich", () => {
+  const card = read("src/components/WeeklyVolumeCard.tsx");
+  assert.match(card, /getCompletedWeekComparison\(buckets\)/);
+  assert.match(card, /Vergleich der letzten abgeschlossenen Wochen/);
+  assert.match(card, /Letzte abgeschlossene Wochen/);
+  assert.match(card, /bg-chart-accent/);
+  assert.match(card, /bg-primary/);
+  assert.match(card, /aria-hidden="true" className="h-1\.5 rounded-full bg-muted\/70"/);
+  assert.match(card, /Wdh\. gegenüber davor/);
+  assert.match(card, /Unverändert/);
 });
 
 test("Das Widget ist im Katalog, im Dashboard und im Layout-Test verdrahtet", () => {

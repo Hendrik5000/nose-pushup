@@ -12,6 +12,7 @@ import {
   type TrainingWeekVolumeBucket,
 } from "@/lib/training-dates";
 import {
+  getCompletedWeekComparison,
   getWeeklyVolumeChartMetrics,
   WEEKLY_VOLUME_CHART_GEOMETRY,
 } from "@/lib/weekly-volume-chart";
@@ -84,6 +85,18 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
   } = getWeeklyVolumeChartMetrics(buckets);
   const hasAnyEntry = buckets.some((bucket) => bucket.sessions > 0);
   const runningWeek = buckets[runningWeekIndex];
+  const comparison = getCompletedWeekComparison(buckets);
+  const comparisonMaxReps = Math.max(
+    1,
+    comparison?.earlier.reps ?? 0,
+    comparison?.latest.reps ?? 0,
+  );
+  const comparisonDeltaLabel =
+    comparison === null
+      ? ""
+      : comparison.delta === 0
+        ? "Unverändert"
+        : `${comparison.delta > 0 ? "+" : "−"}${Math.abs(comparison.delta)} Wdh. gegenüber davor`;
 
   return (
     <section
@@ -280,6 +293,45 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
             </span>
             <span className="text-muted-foreground">{buckets[buckets.length - 1]?.label}</span>
           </div>
+          {comparison && (
+            <div
+              role="group"
+              aria-label={`Vergleich der letzten abgeschlossenen Wochen: ${comparison.earlier.label}, ${comparison.earlier.reps} Wiederholungen; ${comparison.latest.label}, ${comparison.latest.reps} Wiederholungen`}
+              className="mt-3 rounded-2xl border border-chart-accent/25 bg-chart-accent/5 p-3"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-xs font-semibold">Letzte abgeschlossene Wochen</h3>
+                <span className="text-[11px] font-semibold tabular-nums text-foreground">
+                  {comparisonDeltaLabel}
+                </span>
+              </div>
+              <div className="mt-2 space-y-1.5">
+                {[
+                  { bucket: comparison.earlier, caption: "Davor", color: "bg-chart-accent" },
+                  { bucket: comparison.latest, caption: "Zuletzt", color: "bg-primary" },
+                ].map(({ bucket, caption, color }) => (
+                  <div
+                    key={bucket.label}
+                    className="grid grid-cols-[60px_minmax(0,1fr)_56px] items-center gap-2 text-[10px]"
+                    title={bucket.label}
+                  >
+                    <span className="text-muted-foreground">{caption}</span>
+                    <span aria-hidden="true" className="h-1.5 rounded-full bg-muted/70">
+                      <span
+                        className={`block h-full rounded-full ${color}`}
+                        style={{
+                          width: `${Math.max(0, Math.min(100, (bucket.reps / comparisonMaxReps) * 100))}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="text-right font-semibold tabular-nums">
+                      {bucket.reps.toLocaleString("de-DE")} Wdh.
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <div
             role="group"
             aria-label="Diagrammlegende"
