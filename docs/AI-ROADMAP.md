@@ -2011,3 +2011,10 @@ Die getrennte Dashboard-Battle-Farbkennzeichnung läuft weiter auf `fix/dashboar
 Der bestehende Battle-Eintrag auf dem Dashboard verwendet jetzt die semantischen Theme-Tokens `text-primary` für einen Sieg, `text-destructive` für eine Niederlage und `text-muted-foreground` für ein Unentschieden. Die sichtbaren Ergebniswörter, bestehenden Datenquellen, Dashboard-Struktur und Widget-Auswahl bleiben unverändert. Geändert: `src/components/DashboardBattleCard.tsx`; Regressionstest: `tests/dashboard-battle.test.ts`.
 
 Fokussierte Battle-, Home-Dashboard-, Layout- und Design-Suites bestanden 39/39; `git diff --check` bestanden. Keine lokale Installation oder Build-/Typecheck-/Lint-Ausführung, da der gemeinsame `node_modules`-Symlink in den geschützten Checkout `/workspace/nose-pushup` zeigt. Noch kein Commit, Push, PR oder CI für diese Änderung. Keine Datenbank-/Produktionsänderung und kein Publish. Echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen.
+
+
+### Statusnachtrag · 06.12.2026, 12:30 MEZ – Dashboard Battle-Folgefix als PR #447 offen
+
+Die schmale Battle-Ergebniskennzeichnung wurde in Commit `59b42c408036e69c4e0f2845b3c577d5a5a3b553` auf Branch `fix/dashboard-battle-result-accents-20261206` gepusht. [PR #447](https://github.com/Hendrik5000/nose-pushup/pull/447) zielt auf `main` mit Basis `cbe194258b8e11aa9437a02ab61b3fabbd1ec526`; exakt dieser Commit ist der PR-Head. Branch Protection verlangt `Lint & Build`; PR- und Push-CI laufen noch. Beide Android-Agent-Builds laufen ebenfalls. Zwei optionale Vercel-Previewchecks scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
+
+Battle-/Home-Dashboard-/Layout-/Design-Fokustests 39/39 und `git diff --check` bestanden. Lokaler Build, Lint und Typecheck wurden wegen des gemeinsamen `node_modules`-Symlinks in den geschützten Checkout nicht ausgeführt; die normale PR-CI prüft sie. Umfang: `src/components/DashboardBattleCard.tsx`, `tests/dashboard-battle.test.ts`, Register und Roadmap. Keine Datenbank-/Produktionsänderung, kein Publish; echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen. Merge und Post-Merge-CI stehen aus.
