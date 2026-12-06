@@ -177,11 +177,21 @@ function resolvePointerOpenTarget(
   text: string,
   personalApps: readonly MiraPointerPersonalApp[],
 ): MiraPointerStep | null {
-  const requestedName = normalizePointerTokens(text).join(" ");
-  const personalMatches = personalApps.filter((app) => {
-    const installedName = normalizePointerTokens(app.name).join(" ");
-    return requestedName && installedName === requestedName && app.appId.trim();
-  });
+  const requestedTokens = normalizePointerTokens(text);
+  const matchesForTokens = (tokens: readonly string[]) => {
+    const requestedName = tokens.join(" ");
+    if (!requestedName) return [];
+    return personalApps.filter((app) => {
+      const installedName = normalizePointerTokens(app.name).join(" ");
+      return installedName === requestedName && app.appId.trim();
+    });
+  };
+  const exactMatches = matchesForTokens(requestedTokens);
+  const descriptorMatches =
+    exactMatches.length === 0 && requestedTokens[0] === "app" && requestedTokens.length > 1
+      ? matchesForTokens(requestedTokens.slice(1))
+      : [];
+  const personalMatches = exactMatches.length > 0 ? exactMatches : descriptorMatches;
 
   if (personalMatches.length > 1) {
     return { kind: "unresolved", label: text, reason: "ambiguous_personal_app" };

@@ -30,6 +30,39 @@ test("pointer plan opens a uniquely named installed personal app before static r
   });
 });
 
+test("pointer plan recognizes an App descriptor for a personal app", () => {
+  const steps = planMiraPointerSteps("Öffne die App Trainingsstart", [
+    { appId: "draft/42", name: "Trainingsstart" },
+  ]);
+  assert.deepEqual(steps[0], {
+    kind: "open",
+    label: "Trainingsstart",
+    route: "/marketplace",
+    hash: "openMiraApp=draft%2F42",
+  });
+
+  const exactFullName = planMiraPointerSteps("Öffne die App Trainingsstart", [
+    { appId: "draft/full", name: "App Trainingsstart" },
+    { appId: "draft/base", name: "Trainingsstart" },
+  ]);
+  assert.deepEqual(exactFullName[0], {
+    kind: "open",
+    label: "App Trainingsstart",
+    route: "/marketplace",
+    hash: "openMiraApp=draft%2Ffull",
+  });
+
+  const ambiguous = planMiraPointerSteps("Öffne die App Trainingsstart", [
+    { appId: "draft/one", name: "Trainingsstart" },
+    { appId: "draft/two", name: "Trainingsstart" },
+  ]);
+  assert.deepEqual(ambiguous[0], {
+    kind: "unresolved",
+    label: "App Trainingsstart",
+    reason: "ambiguous_personal_app",
+  });
+});
+
 test("pointer plan does not launch a partial static route or choose an ambiguous personal app", () => {
   const unmatched = planMiraPointerSteps("Öffne Trainingsstart");
   assert.deepEqual(unmatched[0], {
