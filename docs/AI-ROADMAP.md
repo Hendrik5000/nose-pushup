@@ -1540,3 +1540,7 @@ Der vorherige PR-#412-Abschluss bleibt unverändert als Verlauf. Das übergeordn
 ### Statusaktualisierung · 06.12.2026 – Code-Commit erstellt
 
 Der lokale Code-/Dokumentationsstand ist nun als Commit `96968f31276a1c591d4171aa918653943dd39aa1` auf `fix/mira-negated-draft-dashboard-status-20261206` gesichert. Der Commit enthält die vorstehend beschriebenen vier Code-/Testdateien und Statusdokumentation. Push, PR, Pflicht-CI, Merge und Post-Merge-CI stehen noch aus; keine Datenbank- oder Publish-Aktion.
+
+### Statusaktualisierung · 06.12.2026 – Branch-Push bestätigt
+
+Der bestätigte Branch `fix/mira-negated-draft-dashboard-status-20261206` wurde in `Hendrik5000/nose-pushup` gepusht und enthält Code-Commit `96968f31276a1c591d4171aa918653943dd39aa1` sowie den zugehörigen Statuscommit. Repository-/Branch-/Dateiumfang wurden unmittelbar vor dem Push verifiziert. Ein Pull Request wurde noch nicht erstellt; Pflicht-CI, Merge und Post-Merge-CI stehen aus. Kein Publish und keine Datenbankänderung.
