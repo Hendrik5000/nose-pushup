@@ -106,6 +106,8 @@ test("clear app-like product wishes enter authoring even when they omit the word
     "Erstelle ein Lesetagebuch",
     "Ich möchte einen Budget-Planer",
     "Mach mir ein Reisejournal",
+    "Ich möchte ein Rezeptbuch",
+    "Mach mir ein Kochbuch",
   ]) {
     assert.equal(classifyMarketplaceChatIntent(request), "create", request);
   }
@@ -224,6 +226,11 @@ test("information, negations, existing apps and requested source stay out of aut
     "Kennst du ein Lesetagebuch?",
     "Wie funktioniert ein Trainingsjournal?",
     "Wie funktioniert ein Budget-Planer?",
+    "Ich möchte kein Rezeptbuch",
+    "Ich möchte kein Kochbuch",
+    "Wie funktioniert ein Kochbuch?",
+    "Erstelle eine Liste mit Rezepten",
+    "Erstelle eine Rezeptsammlung",
     "Ich möchte wissen, wie ich einen Habit-Tracker erstelle",
     "Kannst du mir erklären, wie ein Budget-Planer funktioniert?",
     "Erstelle eine Trainingsliste",

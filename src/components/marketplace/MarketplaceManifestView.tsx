@@ -311,13 +311,15 @@ function MarketplaceEntryLogView({
 }) {
   const [records, setRecords] = useState<readonly MarketplaceEntryLogRecord[]>([]);
   const [loadedScope, setLoadedScope] = useState<string | null>(null);
+  const [loadedFromStorage, setLoadedFromStorage] = useState(false);
   const [error, setError] = useState("");
+  const [storageError, setStorageError] = useState("");
   const contentSignature = marketplaceChecklistContentSignature(
     block.title,
     block.fields.map((field) => JSON.stringify(field)),
   );
   const contentScope = storageScope ? `${storageScope}:${contentSignature}` : null;
-  const ready = !storageScope || loadedScope === contentScope;
+  const ready = !storageScope || (loadedScope === contentScope && loadedFromStorage);
   const visibleRecords = ready ? records : [];
   const full = visibleRecords.length >= MARKETPLACE_MAX_ENTRY_LOG_ENTRIES;
 
@@ -325,16 +327,24 @@ function MarketplaceEntryLogView({
     if (!storageScope) {
       setRecords([]);
       setLoadedScope(null);
+      setLoadedFromStorage(false);
       setError("");
+      setStorageError("");
       return;
     }
     setLoadedScope(null);
+    setLoadedFromStorage(false);
+    setStorageError("");
     try {
       setRecords(
         loadMarketplaceEntryLogRecords(window.localStorage, storageScope, blockIndex, block.fields),
       );
+      setLoadedFromStorage(true);
     } catch {
       setRecords([]);
+      setStorageError(
+        "Vorhandene Einträge konnten nicht sicher geladen werden. Speichern ist gesperrt, damit sie nicht überschrieben werden. Öffne die App erneut, um es noch einmal zu versuchen.",
+      );
     }
     setError("");
     setLoadedScope(contentScope);
@@ -406,7 +416,11 @@ function MarketplaceEntryLogView({
           <h4 className="text-sm font-bold">{block.title}</h4>
           <p className="mt-1 text-xs text-muted-foreground" role="status" aria-live="polite">
             {storageScope
-              ? `${visibleRecords.length} von ${MARKETPLACE_MAX_ENTRY_LOG_ENTRIES} Einträgen · nur auf diesem Gerät`
+              ? ready
+                ? `${visibleRecords.length} von ${MARKETPLACE_MAX_ENTRY_LOG_ENTRIES} Einträgen · nur auf diesem Gerät`
+                : storageError
+                  ? "Speichern gesperrt"
+                  : "Gespeicherte Einträge werden geladen …"
               : "Vorschau · neue Einträge werden nicht gespeichert"}
           </p>
         </div>
@@ -449,8 +463,12 @@ function MarketplaceEntryLogView({
       )}
       <div className="space-y-2">
         {storageScope && !ready ? (
-          <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
-            Gespeicherte Einträge werden geladen …
+          <p
+            className={`text-xs ${storageError ? "rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-destructive" : "text-muted-foreground"}`}
+            role={storageError ? "alert" : "status"}
+            aria-live={storageError ? "assertive" : "polite"}
+          >
+            {storageError || "Gespeicherte Einträge werden geladen …"}
           </p>
         ) : visibleRecords.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border/70 px-3 py-4 text-center text-xs text-muted-foreground">

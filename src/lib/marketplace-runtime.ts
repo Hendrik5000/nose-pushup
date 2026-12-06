@@ -322,14 +322,16 @@ export function loadMarketplaceEntryLogRecords(
   blockIndex: number,
   fields: readonly MarketplaceEntryLogField[],
 ): readonly MarketplaceEntryLogRecord[] {
+  const key = marketplaceEntryLogStorageKey(scope, blockIndex, fields);
+  const raw = storage.getItem(key);
+  if (raw === null) return Object.freeze([]);
+  if (new TextEncoder().encode(raw).byteLength > MARKETPLACE_MAX_LOCAL_STATE_BYTES) {
+    throw new Error("Gespeicherte Einträge konnten nicht sicher geladen werden.");
+  }
   try {
-    const raw = storage.getItem(marketplaceEntryLogStorageKey(scope, blockIndex, fields));
-    if (!raw || new TextEncoder().encode(raw).byteLength > MARKETPLACE_MAX_LOCAL_STATE_BYTES) {
-      return Object.freeze([]);
-    }
     return normalizeMarketplaceEntryLogRecords(JSON.parse(raw) as unknown, fields);
   } catch {
-    return Object.freeze([]);
+    throw new Error("Gespeicherte Einträge konnten nicht sicher geladen werden.");
   }
 }
 
