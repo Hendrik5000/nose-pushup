@@ -10,6 +10,7 @@ export function ContentActionButton({
   onClick,
   pressed,
   className = "text-xs font-semibold text-primary",
+  iconClassName,
 }: {
   label: string;
   icon: LucideIcon;
@@ -17,6 +18,7 @@ export function ContentActionButton({
   onClick: () => void;
   pressed?: boolean;
   className?: string;
+  iconClassName?: string;
 }) {
   return (
     <button
@@ -27,7 +29,14 @@ export function ContentActionButton({
       aria-pressed={pressed}
       onClick={onClick}
     >
-      {iconOnly ? <Icon className="h-4 w-4" aria-hidden="true" /> : label}
+      {iconOnly ? (
+        <Icon
+          className={iconClassName ? `h-4 w-4 ${iconClassName}` : "h-4 w-4"}
+          aria-hidden="true"
+        />
+      ) : (
+        label
+      )}
     </button>
   );
 }

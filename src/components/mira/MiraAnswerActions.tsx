@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Bookmark, Copy, Info, Volume2, VolumeX } from "lucide-react";
+import { Bookmark, Check, CircleAlert, Copy, Info, Volume2, VolumeX } from "lucide-react";
 import { ContentActionButton, CONTENT_ICON_ACTION_CLASS } from "../alo/ContentActionButton";
 import { providerLabel } from "../../lib/ai-providers";
+import type { MiraCopyResult } from "../../lib/mira-copy";
 
 export type MiraAnswerMeta = {
   provider?: string;
@@ -15,6 +16,7 @@ export function MiraAnswerActions({
   speaking,
   onSpeak,
   onCopy,
+  copyStatus,
   onBookmark,
   children,
 }: {
@@ -22,9 +24,23 @@ export function MiraAnswerActions({
   speaking: boolean;
   onSpeak: () => void;
   onCopy: () => void;
+  copyStatus?: MiraCopyResult;
   onBookmark: () => void;
   children?: ReactNode;
 }) {
+  const copyLabel =
+    copyStatus === "copied"
+      ? "Kopiert"
+      : copyStatus === "failed"
+        ? "Kopieren fehlgeschlagen"
+        : "Kopieren";
+  const copyAnnouncement =
+    copyStatus === "copied"
+      ? "In die Zwischenablage kopiert."
+      : copyStatus === "failed"
+        ? "Kopieren fehlgeschlagen. Prüfe den Zwischenablagezugriff und versuche es erneut."
+        : "";
+
   return (
     <div
       className="mira-answer-actions mt-2 flex flex-wrap items-center gap-1"
@@ -60,7 +76,16 @@ export function MiraAnswerActions({
         pressed={speaking}
         onClick={onSpeak}
       />
-      <ContentActionButton iconOnly icon={Copy} label="Kopieren" onClick={onCopy} />
+      <ContentActionButton
+        iconOnly
+        icon={copyStatus === "copied" ? Check : copyStatus === "failed" ? CircleAlert : Copy}
+        iconClassName={copyStatus === "failed" ? "text-destructive" : undefined}
+        label={copyLabel}
+        onClick={onCopy}
+      />
+      <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {copyAnnouncement}
+      </span>
       <ContentActionButton iconOnly icon={Bookmark} label="Merken" onClick={onBookmark} />
     </div>
   );

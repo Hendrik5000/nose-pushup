@@ -112,6 +112,33 @@ test("speech, copy and bookmark icon buttons invoke the supplied existing action
   assert.deepEqual(calls, { speak: 1, copy: 1, bookmark: 1 });
 });
 
+test("copy success and failure are named, visually distinct and announced", () => {
+  const copied = renderToStaticMarkup(
+    createElement(MiraAnswerActions, { speaking: false, copyStatus: "copied", ...callbacks }),
+  );
+  assert.match(copied, /aria-label="Kopiert"/);
+  assert.match(copied, /title="Kopiert"/);
+  assert.match(
+    copied,
+    /role="status" aria-live="polite" aria-atomic="true">In die Zwischenablage kopiert\.<\/span>/,
+  );
+
+  const failed = renderToStaticMarkup(
+    createElement(MiraAnswerActions, { speaking: false, copyStatus: "failed", ...callbacks }),
+  );
+  assert.match(failed, /aria-label="Kopieren fehlgeschlagen"/);
+  assert.match(failed, /class="[^"]*text-destructive"/);
+  assert.match(
+    failed,
+    /role="status" aria-live="polite" aria-atomic="true">Kopieren fehlgeschlagen\. Prüfe den Zwischenablagezugriff und versuche es erneut\.<\/span>/,
+  );
+
+  const pending = renderToStaticMarkup(
+    createElement(MiraAnswerActions, { speaking: false, ...callbacks }),
+  );
+  assert.match(pending, /role="status" aria-live="polite" aria-atomic="true"><\/span>/);
+});
+
 test("chat and Alo icon triggers invoke their supplied handlers; default labels elsewhere remain", () => {
   for (const [icon, label] of [
     [MessageCircle, "Mit Mira besprechen"],
@@ -160,7 +187,8 @@ test("both message layouts preserve original action inputs and their Nexus-draft
     assert.match(block, /meta=\{m\.meta\}/);
     assert.match(block, /speaking=\{speakingMessage === i\}/);
     assert.match(block, /onSpeak=\{\(\) => speakMiraMessage\(i, m\.content\)\}/);
-    assert.match(block, /onCopy=\{\(\) => void copyText\(m\.content\)\}/);
+    assert.match(block, /copyStatus=\{copyStatusFor\(m\)\}/);
+    assert.match(block, /onCopy=\{\(\) => void copyAnswer\(m\)\}/);
     assert.match(
       block,
       /onBookmark=\{\(\) => setFavs\(toggleFavPrompt\(m\.content\.slice\(0, 120\)\)\)\}/,
@@ -176,6 +204,28 @@ test("both message layouts preserve original action inputs and their Nexus-draft
   assert.equal((page.match(/<MiraProgressiveAnswer\s+text=\{m\.content\}/g) ?? []).length, 2);
   for (const feature of ["MiraInteractiveCard", "MiraVisualAnswerCard", "MiraRunwareResult"])
     assert.equal((page.match(new RegExp(`<${feature}\\b`, "g")) ?? []).length, 2);
+});
+
+test("stale answer-copy and chat-export feedback is ignored after another operation or chat switch", () => {
+  const answerCopy = page.match(
+    /const copyAnswer = async \(message: Msg\) => \{[\s\S]*?\n {2}\};/,
+  )?.[0];
+  const chatExport = page.match(/const exportChat = \(\) => \{[\s\S]*?\n {2}\};/)?.[0];
+  const sessionSwitch = page.match(/const setActiveId = useCallback\([\s\S]*?\n {2}\);/)?.[0];
+  assert.ok(answerCopy);
+  assert.ok(chatExport);
+  assert.ok(sessionSwitch);
+  assert.match(
+    sessionSwitch,
+    /if \(activeIdRef\.current !== id\) \{[\s\S]*clipboardOperationIdRef\.current \+= 1;[\s\S]*setCopyFeedback\(null\)/,
+  );
+  for (const block of [answerCopy, chatExport]) {
+    assert.match(block, /const operationId = \+\+clipboardOperationIdRef\.current;/);
+    assert.match(
+      block,
+      /activeIdRef\.current !== sessionId \|\|\s*clipboardOperationIdRef\.current !== operationId/,
+    );
+  }
 });
 
 test("message layouts cannot bypass the shared closed details with old inline diagnostics", () => {
