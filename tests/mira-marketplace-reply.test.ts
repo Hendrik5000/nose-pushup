@@ -136,6 +136,7 @@ test("interactive shopping-list wishes enter authoring but ordinary lists do not
     "Ich möchte eine Einkaufsliste, die ich abhaken kann",
     "Erstelle eine Einkaufsliste zum Abhaken",
     "Mach mir einen Einkaufszettel zum Abhaken",
+    "Erstelle eine Einkaufsliste zum Abhaken und sag mir, ob ich keine Einkaufsliste brauche",
   ]) {
     assert.equal(classifyMarketplaceChatIntent(request), "create", request);
   }
@@ -148,6 +149,8 @@ test("interactive shopping-list wishes enter authoring but ordinary lists do not
     "Ich möchte keine Einkaufsliste zum Abhaken",
     "Erstelle keine Einkaufsliste zum Abhaken",
     "Wie erstelle ich eine Einkaufsliste zum Abhaken?",
+    "Erstelle eine Einkaufsliste und sag mir, ob Einkaufszettel zum Abhaken sinnvoll sind",
+    "Erstelle eine Einkaufsliste. Und sag mir, ob Einkaufszettel zum Abhaken sinnvoll sind",
   ]) {
     assert.equal(classifyMarketplaceChatIntent(request), null, request);
   }
@@ -166,6 +169,10 @@ test("explicitly interactive everyday checklists enter authoring while ordinary 
     "Erstelle mir eine Putzroutine, die ich abhaken kann",
     "Baue mir eine Putz-Routine zum Abhaken",
     "Erstelle mir eine Liste mit Aufgaben zum Abhaken",
+    "Erstelle einen Lernplan, den ich abhaken kann",
+    "Mach mir einen Studienplan zum Abhaken",
+    "Ich möchte eine Leseliste, die ich abhaken kann",
+    "Erstelle einen Lernplan und eine Aufgabenliste zum Abhaken",
   ]) {
     assert.equal(classifyMarketplaceChatIntent(request), "create", request);
   }
@@ -190,6 +197,13 @@ test("explicitly interactive everyday checklists enter authoring while ordinary 
     "Erstelle eine Putzroutine, aber nicht mit Kontrollkästchen",
     "Erstelle eine Putzroutine, aber keine zum Abhaken",
     "Erstelle eine Packliste, aber nicht zum Abhaken",
+    "Erstelle einen Lernplan",
+    "Erstelle eine Leseliste",
+    "Wie erstelle ich einen Lernplan zum Abhaken?",
+    "Erstelle einen Lernplan und sag mir, ob Aufgabenlisten zum Abhaken sinnvoll sind",
+    "Erstelle einen Lernplan. Und sag mir, ob Aufgabenlisten zum Abhaken sinnvoll sind",
+    "Ich möchte keinen Studienplan zum Abhaken",
+    "Erstelle einen Lernplan, aber nicht zum Abhaken",
     "Wie erstelle ich eine Putzroutine zum Abhaken?",
     "Wie erstelle ich eine Packliste zum Abhaken?",
     "Kannst du mir erklären, wie eine Checkliste funktioniert?",

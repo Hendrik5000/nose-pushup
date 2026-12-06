@@ -4,6 +4,20 @@ import test from "node:test";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
+const buttonFor = (source: string, pattern: RegExp, label: string) => {
+  const button = (source.match(/<button\b[\s\S]*?<\/button>/g) ?? []).find((markup) =>
+    pattern.test(markup),
+  );
+  assert.ok(button, `${label} muss als eigene Schaltfläche vorhanden sein.`);
+  return button;
+};
+
+const classesForButton = (button: string, label: string) => {
+  const classes = button.match(/className="([^"]+)"/)?.[1];
+  assert.ok(classes, `${label} muss einen prüfbaren Klassenwert haben.`);
+  return classes;
+};
+
 test("Das Home-Dashboard rendert genau die vier eigenständigen Zentrale-Widgets", () => {
   const homeDashboard = read("src/components/home/HomeDashboard.tsx");
   assert.match(homeDashboard, /export const HOME_DASHBOARD_WIDGET_IDS = \[/);
@@ -55,30 +69,69 @@ test("DashboardGrid unterstützt begrenzte Widget-Listen ohne Platzhalter-Slots"
 
 test("Der bestehende Dashboard-Anpassungsschalter erfüllt das 44px-Touchziel", () => {
   const grid = read("src/components/dashboard/DashboardGrid.tsx");
-  const toggle = grid.match(/<button\s+type="button"\s+aria-pressed=\{editing\}[\s\S]*?<\/button>/);
-  assert.ok(toggle, "Der Dashboard-Anpassungsschalter muss vorhanden sein.");
-  assert.match(toggle[0], /inline-flex min-h-11 items-center justify-center/);
+  const toggle = buttonFor(grid, /aria-pressed=\{editing\}/, "Dashboard-Anpassungsschalter");
+  assert.match(toggle, /inline-flex min-h-11 items-center justify-center/);
 });
 
 test("Die bestehenden Dashboard-Bearbeitungsaktionen erfüllen das 44px-Touchziel", () => {
   const grid = read("src/components/dashboard/DashboardGrid.tsx");
-  const addWidget = grid.match(
-    /onClick=\{\(\) => setAddOpen\(\(v\) => !v\)\}[\s\S]*?className="([^"]*)"/,
+  const addWidget = buttonFor(
+    grid,
+    /onClick=\{\(\) => setAddOpen\(\(v\) => !v\)\}/,
+    "Widget hinzufügen",
   );
-  assert.ok(addWidget, "Die bestehende Widget-Hinzufügen-Schaltfläche muss vorhanden sein.");
-  assert.match(addWidget[1], /inline-flex min-h-11 items-center justify-center/);
+  assert.match(
+    classesForButton(addWidget, "Widget hinzufügen"),
+    /inline-flex min-h-11 items-center justify-center/,
+  );
 
-  const reset = grid.match(/setLayout\(resetLayout\(\)\);[\s\S]*?className="([^"]*)"/);
-  assert.ok(reset, "Die bestehende Standard-Schaltfläche muss vorhanden sein.");
-  assert.match(reset[1], /inline-flex min-h-11 items-center justify-center/);
+  const reset = buttonFor(grid, /setLayout\(resetLayout\(\)\);/, "Standard wiederherstellen");
+  assert.match(
+    classesForButton(reset, "Standard wiederherstellen"),
+    /inline-flex min-h-11 items-center justify-center/,
+  );
 
-  const addChoice = grid.match(/onClick=\{\(\) => add\(w\.id\)\}[\s\S]*?className="([^"]*)"/);
-  assert.ok(addChoice, "Die vorhandene Widget-Auswahl muss anklickbar bleiben.");
-  assert.match(addChoice[1], /min-h-11/);
-  assert.match(addChoice[1], /hover:bg-accent/);
-  assert.match(addChoice[1], /focus-visible:outline-none/);
-  assert.match(addChoice[1], /focus-visible:ring-2 focus-visible:ring-ring/);
-  assert.match(addChoice[1], /focus-visible:ring-offset-2/);
+  const addChoice = buttonFor(grid, /onClick=\{\(\) => add\(w\.id\)\}/, "Widget-Auswahl");
+  const addChoiceClasses = classesForButton(addChoice, "Widget-Auswahl");
+  assert.match(addChoiceClasses, /min-h-11/);
+  assert.match(addChoiceClasses, /hover:bg-accent/);
+  assert.match(addChoiceClasses, /focus-visible:outline-none/);
+  assert.match(addChoiceClasses, /focus-visible:ring-2 focus-visible:ring-ring/);
+  assert.match(addChoiceClasses, /focus-visible:ring-offset-2/);
+});
+
+test("Alle vorhandenen Dashboard-Bearbeitungsschaltflächen zeigen Hover und Tastaturfokus", () => {
+  const grid = read("src/components/dashboard/DashboardGrid.tsx");
+  const toggle = buttonFor(grid, /aria-pressed=\{editing\}/, "Dashboard-Anpassungsschalter");
+  assert.match(toggle, /hover:bg-primary\/90/);
+  assert.match(toggle, /hover:border-primary\/40 hover:bg-secondary/);
+  assert.match(toggle, /focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2/);
+  const controls = [
+    ["Widget hinzufügen", /onClick=\{\(\) => setAddOpen\(\(v\) => !v\)\}/],
+    ["Standard wiederherstellen", /setLayout\(resetLayout\(\)\);/],
+    ["Widget-Auswahl", /onClick=\{\(\) => add\(w\.id\)\}/],
+    ["Nach oben sortieren", /onClick=\{\(\) => move\(item\.id, -1\)\}/],
+    ["Nach unten sortieren", /onClick=\{\(\) => move\(item\.id, 1\)\}/],
+    ["Widget-Größe ändern", /onClick=\{\(\) => resize\(item\.id\)\}/],
+    ["Widget entfernen", /onClick=\{\(\) => remove\(item\.id\)\}/],
+  ] as const;
+
+  for (const [label, pattern] of controls) {
+    const button = buttonFor(grid, pattern, label);
+    const classes = classesForButton(button, label);
+    assert.match(classes, /min-h-11/);
+    assert.match(classes, /transition(?:-colors)?/);
+    assert.match(classes, /hover:/);
+    assert.match(classes, /focus-visible:outline-none/);
+    assert.match(classes, /focus-visible:ring-2/);
+    assert.match(classes, /focus-visible:ring-(?:ring|destructive)/);
+    assert.match(classes, /focus-visible:ring-offset-2/);
+  }
+
+  assert.match(
+    classesForButton(buttonFor(grid, controls[6][1], "Widget entfernen"), "Widget entfernen"),
+    /hover:bg-destructive\/10/,
+  );
 });
 
 test("Alo 1.270: Die Startseite IST das Dashboard; Apps öffnen über das App-Bereiche-Menü", () => {
