@@ -1,4 +1,4 @@
-import { listAlo, putAlo, removeAlo } from "@/lib/alo-store";
+import { ALO_EVENT, ALO_REMOTE_EVENT, aloKey, listAlo, putAlo, removeAlo } from "@/lib/alo-store";
 import {
   MARKETPLACE_MAX_LOCAL_INSTALLS,
   getMarketplaceAuthoredActions,
@@ -86,6 +86,31 @@ export function listMiraPersonalApps(userId: string): MiraPersonalAppSummary[] {
     })
     .filter((entry): entry is MiraPersonalAppSummary => entry !== null)
     .sort((a, b) => b.installedAt.localeCompare(a.installedAt));
+}
+
+/** Subscribe to this account's local, remote-sync and cross-tab personal-app changes. */
+export function subscribeToMiraPersonalAppChanges(
+  userId: string,
+  onChange: () => void,
+  target?: EventTarget,
+): () => void {
+  const eventTarget = target ?? (typeof window !== "undefined" ? window : null);
+  if (!userId || !eventTarget) return () => {};
+
+  const storageKey = aloKey(userId);
+  const onStorage = (event: Event) => {
+    const key = (event as Event & { key?: string | null }).key;
+    if (key === null || key === storageKey) onChange();
+  };
+
+  eventTarget.addEventListener(ALO_EVENT, onChange);
+  eventTarget.addEventListener(ALO_REMOTE_EVENT, onChange);
+  eventTarget.addEventListener("storage", onStorage);
+  return () => {
+    eventTarget.removeEventListener(ALO_EVENT, onChange);
+    eventTarget.removeEventListener(ALO_REMOTE_EVENT, onChange);
+    eventTarget.removeEventListener("storage", onStorage);
+  };
 }
 
 export function getMiraPersonalApp(userId: string, sessionId: string): MiraPersonalApp | null {

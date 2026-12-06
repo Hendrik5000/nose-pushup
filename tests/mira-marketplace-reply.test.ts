@@ -118,6 +118,30 @@ test("clear app-like product wishes enter authoring even when they omit the word
   }
 });
 
+test("explicit tool-purpose wishes enter authoring while questions, negations and lists stay in chat", () => {
+  for (const request of [
+    "Ich möchte ein Tool, mit dem ich meine Ausgaben erfasse",
+    "Ich brauche ein Werkzeug, um meine Aufgaben zu planen",
+    "Erstelle mir ein Tool für meine Wochenplanung",
+    "Ich möchte nicht nur ein Tool für meine Wochenplanung",
+    "Ich möchte kein Tool für meine Wochenplanung. Erstelle mir stattdessen eine Fußball-App.",
+    "Ich möchte kein Tool für meine Wochenplanung, aber erstelle mir stattdessen eine Fußball-App.",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), "create", request);
+  }
+
+  for (const request of [
+    "Was ist ein Tool, mit dem ich Ausgaben erfasse?",
+    "Ich möchte kein Tool, mit dem ich meine Ausgaben erfasse",
+    "Ich möchte nicht, dass du ein Tool für meine Wochenplanung baust",
+    "Ich möchte eine Liste mit Tools für die Wochenplanung",
+    "Ich möchte wissen, ob du ein Tool für Ausgaben erstellen kannst",
+    "Kannst du mir ein Tool empfehlen?",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), null, request);
+  }
+});
+
 test("Haushaltsbuch- und Medikamentenplan-Wünsche werden sicher klassifiziert", () => {
   for (const request of [
     "Erstelle mir ein digitales Haushaltsbuch mit Einnahmen und Ausgaben",

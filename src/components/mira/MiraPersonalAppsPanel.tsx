@@ -15,6 +15,7 @@ import {
   listMiraPersonalApps,
   removeMiraPersonalApp,
   runMiraPersonalAppAction,
+  subscribeToMiraPersonalAppChanges,
   type MiraPersonalAppSummary,
 } from "@/lib/mira-personal-apps";
 
@@ -27,7 +28,11 @@ export function MiraPersonalAppsPanel({
   initialOpenSessionId?: string | null;
 }) {
   const navigate = useNavigate();
-  const [apps, setApps] = useState<MiraPersonalAppSummary[]>([]);
+  const [appsState, setAppsState] = useState<{ userId: string; items: MiraPersonalAppSummary[] }>({
+    userId,
+    items: [],
+  });
+  const apps = appsState.userId === userId ? appsState.items : [];
   const [openSessionId, setOpenSessionId] = useState<string | null>(null);
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
@@ -38,7 +43,7 @@ export function MiraPersonalAppsPanel({
 
   useEffect(() => {
     const nextApps = listMiraPersonalApps(userId);
-    setApps(nextApps);
+    setAppsState({ userId, items: nextApps });
     setOpenSessionId(
       initialOpenSessionId && nextApps.some((app) => app.sessionId === initialOpenSessionId)
         ? initialOpenSessionId
@@ -49,6 +54,18 @@ export function MiraPersonalAppsPanel({
     setConfirmingId(null);
     setRemovalError("");
   }, [userId, initialOpenSessionId]);
+
+  useEffect(
+    () =>
+      subscribeToMiraPersonalAppChanges(userId, () => {
+        const nextApps = listMiraPersonalApps(userId);
+        setAppsState({ userId, items: nextApps });
+        setOpenSessionId((current) =>
+          current && nextApps.some((app) => app.sessionId === current) ? current : null,
+        );
+      }),
+    [userId],
+  );
 
   useEffect(() => {
     if (!initialOpenSessionId || openSessionId !== initialOpenSessionId) return;
@@ -100,7 +117,11 @@ export function MiraPersonalAppsPanel({
       return;
     }
     removeMiraPersonalApp(userId, sessionId);
-    setApps((items) => items.filter((entry) => entry.sessionId !== sessionId));
+    setAppsState((current) =>
+      current.userId === userId
+        ? { ...current, items: current.items.filter((entry) => entry.sessionId !== sessionId) }
+        : current,
+    );
     if (openSessionId === sessionId) setOpenSessionId(null);
     setConfirmingId(null);
     setRemovalError("");
