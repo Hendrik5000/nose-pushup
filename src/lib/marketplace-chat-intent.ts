@@ -18,20 +18,20 @@ const EDIT_REQUEST =
 const DIRECT_DRAFT_EDIT =
   /^(?:mira[,:\s]+)?(?:bitte\s+)?(?:änder(?:e|n)?|aender(?:e|n)?|bearbeit(?:e|en)|aktualisier(?:e|en)|verbesser(?:e|n)|überarbeit(?:e|n)|ueberarbeit(?:e|en)|pass(?:e|t)?\s+an|mach(?:e|en)?|füge|fuege|ergänz(?:e|en)|ergaenz(?:e|en)|entfern(?:e|en)|ersetz(?:e|en)|benenn(?:e|en)|setz(?:e|en)|kürz(?:e|n)|kuerz(?:e|n)|verlänger(?:e|en)|verlaenger(?:e|en)|gestalt(?:e|en)|edit|update|change|redesign|add|remove|replace)\b/i;
 const DRAFT_OBJECT =
-  /\b(?:app|entwurf|vorschau|spiel|quiz|button|schaltfläche|schaltflaeche|text|farbe|liste|überschrift|ueberschrift|aktion|layout|seite|block|absatz|[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner))\b/iu;
+  /\b(?:app|entwurf|vorschau|spiel|quiz|button|schaltfläche|schaltflaeche|text|farbe|liste|überschrift|ueberschrift|aktion|layout|seite|block|absatz|[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne))\b/iu;
 const EXPLICITLY_NEW = /\b(?:neue|weiter(?:e|en)?|ander(?:e|en))\s+(?:alo\s*[- ]?\s*)?apps?\b/i;
 const WANTS_APP =
   /\b(?:ich\s+(?:möchte|moechte|will|brauche|hätte\s+gern(?:e)?|haette\s+gern(?:e)?|wünsche\s+mir|wuensche\s+mir)|wir\s+(?:möchten|moechten|wollen|brauchen))\b/i;
 const NEGATED_APP_REQUEST =
   /\b(?:kein(?:e[nr]?)?|ohne)\s+(?:(?:neu(?:e|en|er)|weitere[nr]?|eigene[nr]?|alo)\s+)*(?:[\p{L}]{2,})?apps?\b/iu;
 const APP_LIKE_PRODUCT =
-  /\b[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)\b/iu;
+  /\b[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)\b/iu;
 const NEGATED_APP_LIKE_REQUEST =
-  /\b(?:kein(?:e[nr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)|nicht\b\s*,?\s*(?:(?:dass\s+)?(?:(?:du|ich|wir|man)\s+)?(?:(?:mir|dir|uns)\s+)?|(?:(?:unbedingt|noch|weiter(?:e|n)?|mehr)\s+)?)?(?:ein(?:e[nmr]?)?\s+)?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch))\b/iu;
+  /\b(?:kein(?:e[nr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)|nicht\b\s*,?\s*(?:(?:dass\s+)?(?:(?:du|ich|wir|man)\s+)?(?:(?:mir|dir|uns)\s+)?|(?:(?:unbedingt|noch|weiter(?:e|n)?|mehr)\s+)?)?(?:ein(?:e[nmr]?)?\s+)?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne))\b/iu;
 const APP_LIKE_INTENT_CLAUSE_BREAK =
   /([.!?;\n]+|\b(?:aber|sondern|jedoch|dafür|stattdessen|but|instead|rather)\b|,\s*(?=nicht\b))/iu;
 const POSITIVE_APP_LIKE_ALTERNATIVE =
-  /^\s*(?:(?:bitte|lieber)\s+)?ein(?:e[nmr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)\b/iu;
+  /^\s*(?:(?:bitte|lieber)\s+)?ein(?:e[nmr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)\b/iu;
 const NON_PRODUCT_APP_LIKE_ALTERNATIVE = new RegExp(
   [
     "\\b(?:liste|sammlung|ideen|beispiele|tipp(?:s)?|vergleich|",
@@ -44,14 +44,53 @@ const NON_PRODUCT_APP_LIKE_ALTERNATIVE = new RegExp(
 );
 const FIRST_PERSON_APP_CAPABILITY_QUESTION =
   /^(?:mira[,:]\s*)?(?:kann|könnte|koennte|darf|soll)\s+ich\b[^.!?]*\??\s*$/iu;
+const APP_CAPABILITY_QUESTION =
+  /^(?:mira[,:]\s*)?(?:kannst|könntest|koenntest)\s+du\b[^.!?]*\??\s*$/iu;
+const INDIRECT_APP_CAPABILITY_QUESTION =
+  /^(?:mira[,:]\s*)?(?:sag(?:e)?\s+mir|erklär(?:e|en)?\s+mir|erklaer(?:e|en)?\s+mir)\s*,?\s*ob\s+du\b[^.!?]*\b(?:kannst|könntest|koenntest)\b[.!?]?\s*$/iu;
+const APP_LIKE_TARGET_NOUN = String.raw`[\p{L}\p{N}-]*(?:apps?|tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)`;
+const DETERMINED_APP_TARGET = new RegExp(
+  String.raw`\b(?:ein(?:e[nmr]?)?|neue[nr]?|eigene[nr]?|diese[nr]?|dieses|die|mein(?:e[nr]?)?|dein(?:e[nr]?)?|unser(?:e[nr]?)?|euer(?:e[nr]?)?)\s+${APP_LIKE_TARGET_NOUN}\b`,
+  "iu",
+);
+const PERSONAL_APP_TARGET = new RegExp(
+  String.raw`(?:\b(?:mir|uns|für\s+mich|fuer\s+mich|für\s+uns|fuer\s+uns)\b[^.!?]*\b${APP_LIKE_TARGET_NOUN}\b|\b${APP_LIKE_TARGET_NOUN}\b[^.!?]*\b(?:für\s+mich|fuer\s+mich|für\s+uns|fuer\s+uns)\b)`,
+  "iu",
+);
 const INFORMATION_QUESTION =
   /^(?:mira[,:]\s*)?(?:wie|warum|wo|wann|wer|was|welche|kennst|gibt)\b|^(?:mira[,:]\s*)?(?:erklär(?:e|en)?|erklaer(?:e|en)?)\b/i;
 const INDIRECT_INFORMATION_REQUEST =
   /\b(?:ich\s+(?:möchte|moechte|will)\s+wissen|kannst\s+du\s+(?:mir\s+)?(?:erklären|erklaeren|sagen))\b/i;
+
+function isDirectAppCreationQuestion(message: string): boolean {
+  return (
+    APP_CAPABILITY_QUESTION.test(message) &&
+    CREATE_REQUEST.test(message) &&
+    (DETERMINED_APP_TARGET.test(message) || PERSONAL_APP_TARGET.test(message))
+  );
+}
+
 const APP_OVERVIEW_REQUEST =
   /\bapps?\s*[- ]\s*(?:übersicht|uebersicht|liste|tipps|vergleich|ratgeber|erklärung|erklaerung)\b|\b(?:übersicht|uebersicht|liste|tipps|vergleich|ratgeber|erklärung|erklaerung)\s+(?:zu|über|ueber|von)\s+apps?\b/i;
 const PLAIN_LIST_RESULT_REQUEST =
   /^(?:mira[,:]\s*)?(?:bitte\s+)?(?:(?:erstell(?:e|en)?|mach(?:e|en)?|bau(?:e|en)?|schreib(?:e|en)?|gib|zeig(?:e|en)?)\s+(?:(?:mir|für mich)\s+)?|(?:kannst|könntest)\s+du\s+(?:(?:mir|für mich)\s+)?|ich\s+(?:möchte|moechte|will|brauche|hätte\s+gern(?:e)?|haette\s+gern(?:e)?)\s+)(?:(?:ein(?:e[nmr]?)?|die|der|den|das|keine[nr]?)\s+)?(?:[\p{L}\p{N}-]+\s+){0,2}(?:liste|sammlung)\b/iu;
+const APP_SEQUENCE_WORDS = String.raw`(?:danach|dann|anschließend|anschliessend|zusätzlich|außerdem)`;
+const COORDINATED_APP_TARGET_AFTER_LIST = new RegExp(
+  String.raw`\b(?:und\s+)?${APP_SEQUENCE_WORDS}\s+(?:(?:mir|für\s+mich)\s+)?(?:ein(?:e[nmr]?)?|neue[nr]?|eigene[nr]?)\s+(?:[\p{L}\p{N}-]+\s+){0,2}(?:apps?|tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)\b`,
+  "iu",
+);
+const COORDINATED_LIST_RESULT_AFTER_LIST = new RegExp(
+  String.raw`\b(?:und\s+)?${APP_SEQUENCE_WORDS}\s+(?:(?:mir|für\s+mich)\s+)?(?:ein(?:e[nmr]?)?|neue[nr]?|eigene[nr]?)\s+(?:[\p{L}\p{N}-]+\s+){0,2}(?:[\p{L}\p{N}-]*liste|[\p{L}\p{N}-]*sammlung)\b`,
+  "iu",
+);
+const PLAIN_LIST_FOLLOWUP_REQUEST = new RegExp(
+  String.raw`^(?:mira[,:]\s*)?(?:bitte\s+)?(?:(?:${APP_SEQUENCE_WORDS})\s+)?${CREATE_REQUEST.source}\s+(?:(?:${APP_SEQUENCE_WORDS})\s+)?(?:(?:mir|für\s+mich)\s+)?(?:(?:${APP_SEQUENCE_WORDS})\s+)?(?:(?:ein(?:e[nmr]?)?|die|der|den|das|keine[nr]?)\s+)?(?:[\p{L}\p{N}-]+\s+){0,2}(?:liste|sammlung)\b`,
+  "iu",
+);
+const APP_CREATION_LEAD = new RegExp(
+  String.raw`^(?:mira[,:]\s*)?(?:bitte\s+)?(?:(?:${APP_SEQUENCE_WORDS})\s+)?${CREATE_REQUEST.source}`,
+  "iu",
+);
 const INTERACTIVE_SHOPPING_LIST_REQUEST =
   /\beinkaufs(?:liste|zettel)\b[\s\S]{0,80}\b(?:zum\s+abhaken|die\s+(?:(?:ich|man)\s+)?abhaken\s+kann|die\s+sich\s+abhaken\s+(?:lässt|laesst))\b/iu;
 const NEGATED_SHOPPING_LIST_REQUEST =
@@ -95,10 +134,54 @@ function hasExplicitInteractiveChecklistRequest(message: string): boolean {
     );
 }
 
+function hasSubsequentExplicitAppCreation(message: string): boolean {
+  return message
+    .split(/[.!?;\n]+/u)
+    .slice(1)
+    .some((clause) => {
+      const trimmedClause = clause.trim();
+      const hasAppTarget =
+        APP_WORD.test(trimmedClause) ||
+        COMPOUND_APP_REQUEST.test(trimmedClause) ||
+        APP_LIKE_PRODUCT.test(trimmedClause);
+      return (
+        hasAppTarget &&
+        !isPlainListResultRequest(trimmedClause) &&
+        (CREATE_REQUEST.test(trimmedClause) || WANTS_APP.test(trimmedClause))
+      );
+    });
+}
+
+function hasExplicitAppCreationAfterList(remainder: string): boolean {
+  return remainder
+    .split(/[.!?;\n]+|\bund\b/iu)
+    .slice(1)
+    .some((clause) => {
+      const candidate = clause.trim();
+      const hasAppTarget =
+        APP_WORD.test(candidate) ||
+        COMPOUND_APP_REQUEST.test(candidate) ||
+        APP_LIKE_PRODUCT.test(candidate);
+      return (
+        hasAppTarget &&
+        !PLAIN_LIST_RESULT_REQUEST.test(candidate) &&
+        !PLAIN_LIST_FOLLOWUP_REQUEST.test(candidate) &&
+        APP_CREATION_LEAD.test(candidate)
+      );
+    });
+}
+
 function isPlainListResultRequest(message: string): boolean {
   const match = PLAIN_LIST_RESULT_REQUEST.exec(message);
   if (!match) return false;
-  return !APP_WORD.test(match[0]) && !COMPOUND_APP_REQUEST.test(match[0]);
+  const remainder = message.slice(match[0].length);
+  return (
+    !APP_WORD.test(match[0]) &&
+    !COMPOUND_APP_REQUEST.test(match[0]) &&
+    (!COORDINATED_APP_TARGET_AFTER_LIST.test(remainder) ||
+      COORDINATED_LIST_RESULT_AFTER_LIST.test(remainder)) &&
+    !hasExplicitAppCreationAfterList(remainder)
+  );
 }
 
 function hasNonProductAppLikePrefix(clause: string): boolean {
@@ -149,12 +232,21 @@ export function classifyMarketplaceChatIntent(
     FIRST_PERSON_APP_CAPABILITY_QUESTION.test(message) &&
     !/\b(?:kannst|könntest|koenntest)\s+du\b/iu.test(message) &&
     (hasAppWord || APP_LIKE_PRODUCT.test(message));
+  const hasAppCapabilityTarget = hasAppWord || APP_LIKE_PRODUCT.test(message);
+  const isAppCapabilityQuestion =
+    hasAppCapabilityTarget &&
+    (APP_CAPABILITY_QUESTION.test(message) || INDIRECT_APP_CAPABILITY_QUESTION.test(message)) &&
+    !isDirectAppCreationQuestion(message);
+  const isInformationalOnly =
+    (INFORMATION_QUESTION.test(message) ||
+      INDIRECT_INFORMATION_REQUEST.test(message) ||
+      isAppCapabilityQuestion) &&
+    !hasSubsequentExplicitAppCreation(message);
   if (
     (isPlainListResultRequest(message) &&
       !wantsInteractiveShoppingList &&
       !wantsInteractiveChecklist) ||
-    INFORMATION_QUESTION.test(message) ||
-    INDIRECT_INFORMATION_REQUEST.test(message) ||
+    isInformationalOnly ||
     isFirstPersonAppCapabilityQuestion ||
     (NEGATED_APP_REQUEST.test(message) && !hasPositiveAppLikeProductRequest(message)) ||
     (NEGATED_SHOPPING_LIST_REQUEST.test(message) && !wantsInteractiveShoppingList) ||

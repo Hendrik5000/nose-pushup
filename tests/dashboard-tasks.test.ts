@@ -130,7 +130,10 @@ test("Alo 1.273: Verdrahtung — Widget im Katalog, Union, Standard und beiden D
 
   assert.match(home, /"tasks"/);
   assert.match(home, /import \{ DashboardTasksCard \} from "@\/components\/DashboardTasksCard";/);
-  assert.match(home, /case "tasks":\s*\n\s*return <DashboardTasksCard userId=\{userId\} \/>;/);
+  assert.match(
+    home,
+    /case "tasks":\s*\n\s*return \{\s*body: <DashboardTasksCard userId=\{userId\} \/>,\s*hasRenderableContent: true\s*\};/,
+  );
 });
 
 test("Alo 1.273: Das Widget bleibt ehrlich — keine Cloud-Sync-Behauptung, echte Aktionen", () => {

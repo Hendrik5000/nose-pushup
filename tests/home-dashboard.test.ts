@@ -59,7 +59,8 @@ test("DashboardGrid unterstützt begrenzte Widget-Listen ohne Platzhalter-Slots"
   );
   // Auswahlliste und Rendern respektieren die Grenze
   assert.match(grid, /isSupported\(w\.id\) && !layout\.some\(\(l\) => l\.id === w\.id\)/);
-  assert.match(grid, /if \(!isSupported\(item\.id\)\) return null;/);
+  assert.match(grid, /resolveDashboardWidgets\(layout, supportedIds, renderWidget\)/);
+  assert.match(grid, /resolvedLayout\.widgets\.map/);
   // Default bleibt unverändert: volle Liste + Cockpit-Beschriftung
   assert.match(grid, /sectionNumber = "04"/);
   assert.match(grid, /customizeTitle = "Dein Cockpit"/);
@@ -67,20 +68,29 @@ test("DashboardGrid unterstützt begrenzte Widget-Listen ohne Platzhalter-Slots"
   assert.match(grid, /sectionNumber\?: string/);
 });
 
-test("Home-Dashboard zeigt einen Leerezustand, wenn keine gespeicherten Widgets unterstützt sind", () => {
+test("Home-Dashboard zeigt einen Leerezustand, wenn kein gespeichertes Widget Inhalt rendert", () => {
   const grid = read("src/components/dashboard/DashboardGrid.tsx");
   assert.match(
     grid,
-    /const hasSupportedWidgets = layout\.some\(\(item\) => isSupported\(item\.id\)\)/,
+    /const resolvedLayout = resolveDashboardWidgets\(layout, supportedIds, renderWidget\)/,
   );
-  assert.match(grid, /\{!hasSupportedWidgets && \(/);
-  const emptyState = grid.match(/\{!hasSupportedWidgets && \(([\s\S]*?)\n {6}\)\}/)?.[1];
+  assert.match(grid, /const hasRenderableWidgets = resolvedLayout\.hasRenderableWidgets/);
+  assert.match(grid, /\{!hasRenderableWidgets && \(/);
+  const layout = read("src/lib/dashboard-layout.ts");
+  assert.match(layout, /rendered\.hasRenderableContent/);
+  const homeRenderer = read("src/components/home/HomeDashboard.tsx");
+  assert.match(homeRenderer, /hasRenderableContent: true/);
+  assert.match(homeRenderer, /hasRenderableContent: false/);
+  const emptyState = grid.match(/\{!hasRenderableWidgets && \(([\s\S]*?)\n {6}\)\}/)?.[1];
   assert.ok(emptyState, "Der Leerezustand muss im Dashboard erscheinen.");
   assert.match(emptyState, /Deine Dashboard-Übersicht ist leer/);
   assert.match(emptyState, /Widgets auswählen/);
   assert.match(emptyState, /setEditing\(true\)[\s\S]*setAddOpen\(true\)/);
   assert.match(emptyState, /Standard wiederherstellen/);
-  assert.match(emptyState, /commit\(resetLayout\(\)\)/);
+  assert.match(emptyState, /onClick=\{restoreDefaultLayout\}/);
+  assert.match(grid, /const restoreDefaultLayout = \(\) => \{/);
+  assert.match(grid, /persistLayoutIfReadable\(next, false\)/);
+  assert.match(grid, /setStorageReadFailed\(false\)/);
   assert.match(emptyState, /bg-gradient-to-br from-card\/90 via-card\/70 to-background\/85/);
 });
 
@@ -123,7 +133,7 @@ test("Die bestehenden Dashboard-Bearbeitungsaktionen erfüllen das 44px-Touchzie
     /inline-flex min-h-11 items-center justify-center/,
   );
 
-  const reset = buttonFor(grid, /commit\(resetLayout\(\)\);/, "Standard wiederherstellen");
+  const reset = buttonFor(grid, /onClick=\{restoreDefaultLayout\}/, "Standard wiederherstellen");
   assert.match(
     classesForButton(reset, "Standard wiederherstellen"),
     /inline-flex min-h-11 items-center justify-center/,
@@ -146,7 +156,7 @@ test("Alle vorhandenen Dashboard-Bearbeitungsschaltflächen zeigen Hover und Tas
   assert.match(toggle, /focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2/);
   const controls = [
     ["Widget hinzufügen", /onClick=\{\(\) => setAddOpen\(\(v\) => !v\)\}/],
-    ["Standard wiederherstellen", /commit\(resetLayout\(\)\);/],
+    ["Standard wiederherstellen", /onClick=\{restoreDefaultLayout\}/],
     ["Widget-Auswahl", /onClick=\{\(\) => add\(w\.id\)\}/],
     ["Nach oben sortieren", /onClick=\{\(\) => move\(item\.id, -1\)\}/],
     ["Nach unten sortieren", /onClick=\{\(\) => move\(item\.id, 1\)\}/],
@@ -170,6 +180,15 @@ test("Alle vorhandenen Dashboard-Bearbeitungsschaltflächen zeigen Hover und Tas
     classesForButton(buttonFor(grid, controls[6][1], "Widget entfernen"), "Widget entfernen"),
     /hover:bg-destructive\/10/,
   );
+});
+
+test("Dashboard-Bearbeitungsaktionen nennen das jeweilige Widget für Screenreader", () => {
+  const grid = read("src/components/dashboard/DashboardGrid.tsx");
+  assert.match(grid, /const widgetLabel = widgetMeta\(item\.id\)\.label/);
+  assert.match(grid, /aria-label=\{`\$\{widgetLabel\} nach oben`\}/);
+  assert.match(grid, /aria-label=\{`\$\{widgetLabel\} nach unten`\}/);
+  assert.match(grid, /aria-label=\{`\$\{widgetLabel\}: Größe ändern/);
+  assert.match(grid, /aria-label=\{`\$\{widgetLabel\} entfernen`\}/);
 });
 
 test("Das Dashboard meldet nicht verfügbare lokale Speicherung, ohne Sitzungsänderungen zu verwerfen", () => {

@@ -206,16 +206,17 @@ export function loadLayoutResult(): LayoutLoadResult {
     return { layout: defaults(), storageReadFailed: true };
   }
 
-  if (!raw) return { layout: defaults(), storageReadFailed: false };
+  if (raw === null) return { layout: defaults(), storageReadFailed: false };
 
   try {
     const parsed = JSON.parse(raw) as LayoutItem[];
-    if (!Array.isArray(parsed)) return { layout: defaults(), storageReadFailed: false };
+    if (!Array.isArray(parsed)) return { layout: defaults(), storageReadFailed: true };
     // An explicitly empty overview is a personal choice, not a missing default.
     if (parsed.length === 0) return { layout: [], storageReadFailed: false };
     const cleaned = parsed
       .filter((i) => i && isWidgetId(i.id) && isSize(i.size))
       .map((i) => ({ id: i.id, size: i.size }));
+    const hasInvalidItems = cleaned.length !== parsed.length;
     // dedupe
     const seen = new Set<string>();
     const unique = cleaned.filter((i) => {
@@ -223,9 +224,13 @@ export function loadLayoutResult(): LayoutLoadResult {
       seen.add(i.id);
       return true;
     });
-    return { layout: unique.length ? unique : defaults(), storageReadFailed: false };
+    const hasDuplicateItems = unique.length !== cleaned.length;
+    return {
+      layout: unique.length ? unique : defaults(),
+      storageReadFailed: hasInvalidItems || hasDuplicateItems,
+    };
   } catch {
-    return { layout: defaults(), storageReadFailed: false };
+    return { layout: defaults(), storageReadFailed: true };
   }
 }
 
@@ -244,6 +249,43 @@ export function saveLayout(layout: LayoutItem[]): boolean {
 }
 
 export type LayoutPersistResult = "saved" | "read-failed" | "write-failed";
+
+export type ResolvedDashboardWidget<T> = {
+  item: LayoutItem;
+  body: T | null | undefined;
+};
+
+/** Renderers must report whether their React element is expected to produce visible widget content. */
+export type DashboardWidgetRender<T> = {
+  body: T | null | undefined;
+  hasRenderableContent: boolean;
+};
+
+function hasRenderableContent(value: unknown): boolean {
+  if (value === null || value === undefined || typeof value === "boolean" || value === "") {
+    return false;
+  }
+  return !Array.isArray(value) || value.some(hasRenderableContent);
+}
+
+export function resolveDashboardWidgets<T>(
+  layout: readonly LayoutItem[],
+  supportedIds: readonly WidgetId[] | undefined,
+  renderWidget: (id: WidgetId, size: WidgetSize) => DashboardWidgetRender<T>,
+): { widgets: ResolvedDashboardWidget<T>[]; hasRenderableWidgets: boolean } {
+  const supported = supportedIds ? new Set(supportedIds) : null;
+  const widgets: ResolvedDashboardWidget<T>[] = [];
+  let hasRenderableWidgets = false;
+  for (const item of layout) {
+    if (supported && !supported.has(item.id)) continue;
+    const rendered = renderWidget(item.id, item.size);
+    widgets.push({ item, body: rendered.body });
+    if (rendered.hasRenderableContent && hasRenderableContent(rendered.body)) {
+      hasRenderableWidgets = true;
+    }
+  }
+  return { widgets, hasRenderableWidgets };
+}
 
 export function persistLayoutIfReadable(
   layout: LayoutItem[],

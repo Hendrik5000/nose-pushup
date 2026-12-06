@@ -48,7 +48,7 @@ import { DashboardWeekCard } from "@/components/DashboardWeekCard";
 import { DashboardTimetableCard } from "@/components/DashboardTimetableCard";
 import { DashboardSuggestionsCard } from "@/components/DashboardSuggestionsCard";
 import { DashboardGrid } from "@/components/dashboard/DashboardGrid";
-import type { WidgetId, WidgetSize } from "@/lib/dashboard-layout";
+import type { DashboardWidgetRender, WidgetId, WidgetSize } from "@/lib/dashboard-layout";
 import { SportSectionLabel } from "@/components/SportPageIntro";
 import {
   Activity,
@@ -238,7 +238,7 @@ export function TrainingDashboard({ user }: { user: User }) {
     </div>
   );
 
-  const renderWidget = (id: WidgetId, size: WidgetSize): ReactNode => {
+  const renderWidgetBody = (id: WidgetId, size: WidgetSize): ReactNode => {
     switch (id) {
       case "trainingProgress":
         return wrap(
@@ -586,6 +586,11 @@ export function TrainingDashboard({ user }: { user: User }) {
       default:
         return null;
     }
+  };
+
+  const renderWidget = (id: WidgetId, size: WidgetSize): DashboardWidgetRender<ReactNode> => {
+    const body = renderWidgetBody(id, size);
+    return { body, hasRenderableContent: body !== null && body !== undefined };
   };
 
   return (

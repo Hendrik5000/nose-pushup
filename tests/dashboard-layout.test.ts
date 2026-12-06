@@ -5,6 +5,7 @@ import {
   loadLayout,
   loadLayoutResult,
   persistLayoutIfReadable,
+  resolveDashboardWidgets,
   resetLayout,
   saveLayout,
   WIDGET_CATALOG,
@@ -161,14 +162,99 @@ test("an explicitly empty layout remains empty", () => {
   assert.deepEqual(writes, []);
 });
 
+test("an empty saved string is malformed and is protected from normal edits", () => {
+  const { storage, writes } = mockGlobals({ stored: "" });
+  const result = loadLayoutResult();
+
+  assert.deepEqual(result, { layout: DEFAULT, storageReadFailed: true });
+  assert.equal(
+    persistLayoutIfReadable([{ id: "week", size: "md" }], result.storageReadFailed),
+    "read-failed",
+  );
+  assert.deepEqual(writes, []);
+  assert.equal(storage.get(STORAGE_KEY), "");
+});
+
+test("rendered empty slots count as empty and unsupported widgets are not resolved", () => {
+  const calls: string[] = [];
+  const result = resolveDashboardWidgets(
+    [
+      { id: "news", size: "md" },
+      { id: "games", size: "md" },
+    ],
+    ["news"],
+    (id) => {
+      calls.push(id);
+      return { body: null, hasRenderableContent: false };
+    },
+  );
+
+  assert.deepEqual(calls, ["news"]);
+  assert.deepEqual(result.widgets, [{ item: { id: "news", size: "md" }, body: null }]);
+  assert.equal(result.hasRenderableWidgets, false);
+  assert.equal(
+    resolveDashboardWidgets([{ id: "news", size: "md" }], ["news"], () => ({
+      body: "visible",
+      hasRenderableContent: true,
+    })).hasRenderableWidgets,
+    true,
+  );
+  assert.equal(
+    resolveDashboardWidgets([{ id: "news", size: "md" }], ["news"], () => ({
+      body: false,
+      hasRenderableContent: true,
+    })).hasRenderableWidgets,
+    false,
+  );
+  assert.equal(
+    resolveDashboardWidgets([{ id: "news", size: "md" }], ["news"], () => ({
+      body: "",
+      hasRenderableContent: true,
+    })).hasRenderableWidgets,
+    false,
+  );
+  assert.equal(
+    resolveDashboardWidgets([{ id: "news", size: "md" }], ["news"], () => ({
+      body: [null, false, ""],
+      hasRenderableContent: true,
+    })).hasRenderableWidgets,
+    false,
+  );
+  assert.equal(
+    resolveDashboardWidgets([{ id: "news", size: "md" }], ["news"], () => ({
+      body: 0,
+      hasRenderableContent: true,
+    })).hasRenderableWidgets,
+    true,
+  );
+});
+
+test("renderers explicitly mark empty fragments and null-returning components as not renderable", () => {
+  const emptyFragment = { type: Symbol.for("react.fragment"), props: { children: null } };
+  const NullWidget = () => null;
+  const nullReturningComponent = { type: NullWidget, props: {} };
+
+  for (const body of [emptyFragment, nullReturningComponent]) {
+    assert.equal(
+      resolveDashboardWidgets([{ id: "news", size: "md" }], ["news"], () => ({
+        body,
+        hasRenderableContent: false,
+      })).hasRenderableWidgets,
+      false,
+    );
+  }
+});
+
 test("invalid JSON, wrong top-level types, invalid items, and duplicates recover safely", () => {
   for (const stored of ["{", "null", "42", '"layout"', "{}", "true"]) {
     mockGlobals({ stored });
     assert.deepEqual(loadLayout(), DEFAULT, `unexpected result for ${stored}`);
+    assert.equal(loadLayoutResult().storageReadFailed, true, `must protect ${stored}`);
   }
 
   mockGlobals({ stored: JSON.stringify([null, 3, "mood", {}, { id: "unknown", size: "sm" }]) });
   assert.deepEqual(loadLayout(), DEFAULT);
+  assert.equal(loadLayoutResult().storageReadFailed, true);
 
   mockGlobals({
     stored: JSON.stringify([
@@ -179,6 +265,7 @@ test("invalid JSON, wrong top-level types, invalid items, and duplicates recover
       { id: "notes", size: "md" },
     ]),
   });
+  assert.equal(loadLayoutResult().storageReadFailed, true);
   assert.deepEqual(loadLayout(), [
     { id: "mood", size: "sm" },
     { id: "readiness", size: "lg" },
@@ -186,9 +273,36 @@ test("invalid JSON, wrong top-level types, invalid items, and duplicates recover
   ]);
 });
 
-test("corrupt saved JSON falls back without reporting a storage read exception", () => {
-  mockGlobals({ stored: "{" });
-  assert.deepEqual(loadLayoutResult(), { layout: DEFAULT, storageReadFailed: false });
+test("corrupt saved JSON blocks edits from overwriting it until an explicit reset", () => {
+  const corrupt = "{";
+  const { storage, writes } = mockGlobals({ stored: corrupt });
+  const result = loadLayoutResult();
+
+  assert.deepEqual(result, { layout: DEFAULT, storageReadFailed: true });
+  assert.equal(
+    persistLayoutIfReadable([{ id: "week", size: "md" }], result.storageReadFailed),
+    "read-failed",
+  );
+  assert.deepEqual(writes, []);
+  assert.equal(storage.get(STORAGE_KEY), corrupt);
+
+  assert.equal(persistLayoutIfReadable(resetLayout(), false), "saved");
+  assert.equal(storage.get(STORAGE_KEY), JSON.stringify(DEFAULT));
+  assert.deepEqual(writes, [[STORAGE_KEY, JSON.stringify(DEFAULT)]]);
+});
+
+test("lossy stored arrays cannot be overwritten by ordinary layout edits", () => {
+  const stored = JSON.stringify([{ id: "mood", size: "sm" }, null, { id: "mood", size: "lg" }]);
+  const { storage, writes } = mockGlobals({ stored });
+  const result = loadLayoutResult();
+
+  assert.deepEqual(result, {
+    layout: [{ id: "mood", size: "sm" }],
+    storageReadFailed: true,
+  });
+  assert.equal(persistLayoutIfReadable(result.layout, result.storageReadFailed), "read-failed");
+  assert.deepEqual(writes, []);
+  assert.equal(storage.get(STORAGE_KEY), stored);
 });
 
 test("save reports persistence and callers can persist the exact reset layout", () => {

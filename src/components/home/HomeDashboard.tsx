@@ -22,7 +22,7 @@ import { DashboardTimetableCard } from "@/components/DashboardTimetableCard";
 import { DashboardTasksCard } from "@/components/DashboardTasksCard";
 import { DashboardWeekCard } from "@/components/DashboardWeekCard";
 import { WeeklyVolumeCard } from "@/components/WeeklyVolumeCard";
-import type { WidgetId, WidgetSize } from "@/lib/dashboard-layout";
+import type { DashboardWidgetRender, WidgetId, WidgetSize } from "@/lib/dashboard-layout";
 import type { ReactNode } from "react";
 
 /** Widgets, die das Home-Dashboard ohne Trainings-Seiten-Kontext ehrlich rendern kann. */
@@ -122,30 +122,30 @@ export function HomeDashboard({
   // bewusst OHNE fallbackName — das Hero legt keine Profile an). Ohne Name
   // bleibt der Gruß ehrlich allgemein.
   const { displayName } = useHomeDayData(userId, { fallbackName: null });
-  const renderWidget = (id: WidgetId, _size: WidgetSize): ReactNode => {
+  const renderWidget = (id: WidgetId, _size: WidgetSize): DashboardWidgetRender<ReactNode> => {
     switch (id) {
       case "dayStats":
-        return <DashboardDayStatsCard userId={userId} />;
+        return { body: <DashboardDayStatsCard userId={userId} />, hasRenderableContent: true };
       case "news":
-        return <DashboardNewsCard userId={userId} />;
+        return { body: <DashboardNewsCard userId={userId} />, hasRenderableContent: true };
       case "games":
-        return <DashboardGamesCard />;
+        return { body: <DashboardGamesCard />, hasRenderableContent: true };
       case "nexus":
-        return <DashboardNexusCard userId={userId} />;
+        return { body: <DashboardNexusCard userId={userId} />, hasRenderableContent: true };
       case "weeklyVolume":
-        return <WeeklyVolumeCard userId={userId} />;
+        return { body: <WeeklyVolumeCard userId={userId} />, hasRenderableContent: true };
       case "battleStats":
-        return <DashboardBattleCard userId={userId} />;
+        return { body: <DashboardBattleCard userId={userId} />, hasRenderableContent: true };
       case "timetable":
-        return <DashboardTimetableCard userId={userId} />;
+        return { body: <DashboardTimetableCard userId={userId} />, hasRenderableContent: true };
       case "suggestions":
-        return <DashboardSuggestionsCard userId={userId} />;
+        return { body: <DashboardSuggestionsCard userId={userId} />, hasRenderableContent: true };
       case "tasks":
-        return <DashboardTasksCard userId={userId} />;
+        return { body: <DashboardTasksCard userId={userId} />, hasRenderableContent: true };
       case "week":
-        return <DashboardWeekCard userId={userId} />;
+        return { body: <DashboardWeekCard userId={userId} />, hasRenderableContent: true };
       default:
-        return null;
+        return { body: null, hasRenderableContent: false };
     }
   };
 
