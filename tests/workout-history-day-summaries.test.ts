@@ -60,8 +60,7 @@ test("workout history heatmap exposes each date and total without relying on hov
   assert.match(source, /Trainingsaktivität nach Tag der letzten fünf Wochen/);
   assert.match(source, /summarizeWorkoutActivityByDay\(filteredSessions, exerciseFilter\)/);
   assert.ok(
-    source.indexOf('id="alo-history-exercise-filter"') <
-      source.indexOf("{/* 7-day bar chart */}"),
+    source.indexOf('id="alo-history-exercise-filter"') < source.indexOf("{/* 7-day bar chart */}"),
   );
   assert.match(
     source,

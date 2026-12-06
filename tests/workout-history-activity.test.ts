@@ -49,8 +49,11 @@ test("activity aggregation excludes malformed rows and keeps separate local cale
     { ...workout("bad-exercise", "pushup", 7), exercise_id: "" },
     null as unknown as HistoryWorkout,
   ];
-  assert.deepEqual([...summarizeWorkoutActivityByDay(rows, "pushup")], [
-    ["2026-05-02", 10],
-    ["2026-05-03", 5],
-  ]);
+  assert.deepEqual(
+    [...summarizeWorkoutActivityByDay(rows, "pushup")],
+    [
+      ["2026-05-02", 10],
+      ["2026-05-03", 5],
+    ],
+  );
 });
