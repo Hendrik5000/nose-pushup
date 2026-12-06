@@ -4,6 +4,7 @@ import {
   DEFAULT_LAYOUT,
   loadLayout,
   loadLayoutResult,
+  moveDashboardWidget,
   persistLayoutIfReadable,
   resolveDashboardWidgets,
   resetLayout,
@@ -227,6 +228,57 @@ test("rendered empty slots count as empty and unsupported widgets are not resolv
     })).hasRenderableWidgets,
     true,
   );
+});
+
+test("Home widget moves skip hidden items and preserve their saved data", () => {
+  const layout = [
+    { id: "dayStats", size: "md" },
+    { id: "readiness", size: "sm" },
+    { id: "news", size: "lg" },
+  ] as const;
+  const supportedIds = [
+    "dayStats",
+    "news",
+    "games",
+    "nexus",
+    "weeklyVolume",
+    "battleStats",
+    "timetable",
+    "suggestions",
+    "tasks",
+    "week",
+  ] as const;
+
+  const next = moveDashboardWidget(layout, "news", -1, supportedIds);
+
+  assert.deepEqual(next, [
+    { id: "news", size: "lg" },
+    { id: "readiness", size: "sm" },
+    { id: "dayStats", size: "md" },
+  ]);
+  assert.deepEqual(
+    next?.filter(({ id }) => id !== "readiness").map(({ id }) => id),
+    ["news", "dayStats"],
+  );
+  assert.deepEqual(next?.[1], layout[1]);
+  assert.deepEqual(layout, [
+    { id: "dayStats", size: "md" },
+    { id: "readiness", size: "sm" },
+    { id: "news", size: "lg" },
+  ]);
+});
+
+test("Unfiltered moves keep adjacent behavior and no-op at an edge", () => {
+  const layout = [
+    { id: "dayStats", size: "md" },
+    { id: "news", size: "lg" },
+  ] as const;
+
+  assert.deepEqual(moveDashboardWidget(layout, "dayStats", 1), [
+    { id: "news", size: "lg" },
+    { id: "dayStats", size: "md" },
+  ]);
+  assert.equal(moveDashboardWidget(layout, "dayStats", -1), null);
 });
 
 test("renderers explicitly mark empty fragments and null-returning components as not renderable", () => {

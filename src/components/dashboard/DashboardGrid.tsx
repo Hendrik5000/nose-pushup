@@ -2,6 +2,7 @@ import { SportSectionLabel } from "@/components/SportPageIntro";
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   loadLayoutResult,
+  moveDashboardWidget,
   nextSize,
   persistLayoutIfReadable,
   resetLayout,
@@ -87,15 +88,8 @@ export function DashboardGrid({
   };
 
   const move = (id: WidgetId, dir: -1 | 1) => {
-    const idx = layout.findIndex((x) => x.id === id);
-    if (idx < 0) return;
-    const j = idx + dir;
-    if (j < 0 || j >= layout.length) return;
-    const next = [...layout];
-    const tmp = next[idx]!;
-    next[idx] = next[j]!;
-    next[j] = tmp;
-    commit(next);
+    const next = moveDashboardWidget(layout, id, dir, supportedIds);
+    if (next) commit(next);
   };
 
   const resize = (id: WidgetId) => {
