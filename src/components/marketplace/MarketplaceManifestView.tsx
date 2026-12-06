@@ -184,6 +184,8 @@ function MarketplaceChecklistView({
 }) {
   const [checked, setChecked] = useState<Record<number, boolean>>({});
   const [loadedScope, setLoadedScope] = useState<string | null>(null);
+  const [loadedFromStorage, setLoadedFromStorage] = useState(false);
+  const [storageError, setStorageError] = useState("");
   const contentSignature = marketplaceChecklistContentSignature(title, items);
   const contentScope = storageScope ? `${storageScope}:${contentSignature}` : null;
 
@@ -191,8 +193,13 @@ function MarketplaceChecklistView({
     if (!storageScope) {
       setChecked({});
       setLoadedScope(null);
+      setLoadedFromStorage(false);
+      setStorageError("");
       return;
     }
+    setLoadedScope(null);
+    setLoadedFromStorage(false);
+    setStorageError("");
     try {
       const progress = loadMarketplaceChecklistProgress(
         window.localStorage,
@@ -202,14 +209,18 @@ function MarketplaceChecklistView({
         contentSignature,
       );
       setChecked(Object.fromEntries(progress.map((value, index) => [index, value])));
+      setLoadedFromStorage(true);
     } catch {
       setChecked({});
+      setStorageError(
+        "Der gespeicherte Abhakstand konnte nicht geladen werden. Änderungen bleiben nur erhalten, solange diese Ansicht geöffnet ist.",
+      );
     }
     setLoadedScope(contentScope);
   }, [storageScope, blockIndex, items.length, contentSignature, contentScope]);
 
   useEffect(() => {
-    if (!storageScope || loadedScope !== contentScope) return;
+    if (!storageScope || loadedScope !== contentScope || !loadedFromStorage) return;
     try {
       saveMarketplaceChecklistProgress(
         window.localStorage,
@@ -218,11 +229,30 @@ function MarketplaceChecklistView({
         items.map((_, index) => Boolean(checked[index])),
         contentSignature,
       );
+      setStorageError("");
     } catch {
-      // Storage can be unavailable or full; checklist interaction remains usable in memory.
+      setStorageError(
+        "Dein Abhakstand konnte nicht gespeichert werden. Änderungen bleiben nur erhalten, solange diese Ansicht geöffnet ist.",
+      );
     }
-  }, [checked, loadedScope, storageScope, blockIndex, items, contentSignature, contentScope]);
+  }, [
+    checked,
+    loadedScope,
+    loadedFromStorage,
+    storageScope,
+    blockIndex,
+    items,
+    contentSignature,
+    contentScope,
+  ]);
   const done = items.filter((_, itemIndex) => checked[itemIndex]).length;
+  const storageNotice = !storageScope
+    ? "Der Abhakstand dieser Vorschau wird nicht gespeichert."
+    : loadedScope !== contentScope
+      ? "Dein Abhakstand wird auf diesem Gerät geladen."
+      : storageError ||
+        "Dein Abhakstand wird auf diesem Gerät gespeichert und nicht mit deinem Alo-Konto synchronisiert.";
+  const storageNoticeHasError = Boolean(storageScope && loadedScope === contentScope && storageError);
 
   return (
     <section
@@ -255,10 +285,14 @@ function MarketplaceChecklistView({
           </li>
         ))}
       </ul>
-      <p className="mt-1 text-[10px] text-muted-foreground">
-        {storageScope
-          ? "Dein Abhakstand wird auf diesem Gerät gespeichert und nicht mit deinem Alo-Konto synchronisiert."
-          : "Der Abhakstand dieser Vorschau wird nicht gespeichert."}
+      <p
+        className={`mt-1 text-[10px] ${
+          storageNoticeHasError ? "text-destructive" : "text-muted-foreground"
+        }`}
+        role="status"
+        aria-live="polite"
+      >
+        {storageNotice}
       </p>
     </section>
   );

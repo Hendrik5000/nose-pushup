@@ -377,6 +377,38 @@ test("checklist storage rejects invalid indexes, counts and values", () => {
   );
 });
 
+test("checklist storage failures propagate so the renderer can show a truthful status", () => {
+  const scope = JSON.stringify(["user-1", appId, 1]);
+  assert.throws(
+    () =>
+      loadMarketplaceChecklistProgress(
+        {
+          getItem: () => {
+            throw new Error("Storage read blocked");
+          },
+        },
+        scope,
+        0,
+        1,
+      ),
+    /Storage read blocked/,
+  );
+  assert.throws(
+    () =>
+      saveMarketplaceChecklistProgress(
+        {
+          setItem: () => {
+            throw new Error("Storage write blocked");
+          },
+        },
+        scope,
+        0,
+        [true],
+      ),
+    /Storage write blocked/,
+  );
+});
+
 test("installed app viewer scopes checklist progress to account, app and installed version", () => {
   const source = readFileSync(
     new URL("../src/components/marketplace/MarketplacePublishedAppViewer.tsx", import.meta.url),
