@@ -24,9 +24,14 @@ const WANTS_APP =
   /\b(?:ich\s+(?:möchte|moechte|will|brauche|hätte\s+gern(?:e)?|haette\s+gern(?:e)?|wünsche\s+mir|wuensche\s+mir)|wir\s+(?:möchten|moechten|wollen|brauchen))\b/i;
 const NEGATED_APP_REQUEST =
   /\b(?:kein(?:e[nr]?)?|ohne)\s+(?:(?:neu(?:e|en|er)|weitere[nr]?|eigene[nr]?|alo)\s+)*(?:[\p{L}]{2,})?apps?\b/iu;
-const APP_LIKE_PRODUCT = /\b[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner)\b/iu;
+const APP_LIKE_PRODUCT =
+  /\b[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)\b/iu;
 const NEGATED_APP_LIKE_REQUEST =
-  /\bkein(?:e[nr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner)\b/iu;
+  /\b(?:kein(?:e[nr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)|nicht\b\s*,?\s*(?:(?:dass\s+)?(?:(?:du|ich|wir|man)\s+)?(?:(?:mir|dir|uns)\s+)?|(?:(?:unbedingt|noch|weiter(?:e|n)?|mehr)\s+)?)?(?:ein(?:e[nmr]?)?\s+)?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch))\b/iu;
+const APP_LIKE_INTENT_CLAUSE_BREAK =
+  /([.!?;\n]+|\b(?:aber|sondern|jedoch|dafür|stattdessen|but|instead|rather)\b|,\s*(?=nicht\b))/iu;
+const POSITIVE_APP_LIKE_ALTERNATIVE =
+  /^\s*(?:(?:bitte|lieber)\s+)?ein(?:e[nmr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch)\b/iu;
 const INFORMATION_QUESTION =
   /^(?:mira[,:]\s*)?(?:wie|warum|wo|wann|wer|was|welche|kennst|gibt)\b|^(?:mira[,:]\s*)?(?:erklär(?:e|en)?|erklaer(?:e|en)?)\b/i;
 const INDIRECT_INFORMATION_REQUEST =
@@ -84,6 +89,28 @@ function isPlainListResultRequest(message: string): boolean {
   return !APP_WORD.test(match[0]) && !COMPOUND_APP_REQUEST.test(match[0]);
 }
 
+function hasPositiveAppLikeProductRequest(message: string): boolean {
+  const clauses = message.split(APP_LIKE_INTENT_CLAUSE_BREAK);
+  for (let index = 0; index < clauses.length; index += 2) {
+    const clause = clauses[index] ?? "";
+    if (!APP_LIKE_PRODUCT.test(clause) || NEGATED_APP_LIKE_REQUEST.test(clause)) continue;
+    if (CREATE_REQUEST.test(clause) || WANTS_APP.test(clause)) return true;
+
+    const previousClause = clauses[index - 2] ?? "";
+    const separator = clauses[index - 1] ?? "";
+    if (
+      index >= 2 &&
+      /\b(?:aber|sondern|jedoch|dafür|stattdessen|but|instead|rather)\b/iu.test(separator) &&
+      NEGATED_APP_LIKE_REQUEST.test(previousClause) &&
+      (CREATE_REQUEST.test(previousClause) || WANTS_APP.test(previousClause)) &&
+      POSITIVE_APP_LIKE_ALTERNATIVE.test(clause)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Recognize explicit app-building requests in a single ordinary Mira message only. */
 export function classifyMarketplaceChatIntent(
   text: string,
@@ -103,7 +130,7 @@ export function classifyMarketplaceChatIntent(
     INDIRECT_INFORMATION_REQUEST.test(message) ||
     NEGATED_APP_REQUEST.test(message) ||
     (NEGATED_SHOPPING_LIST_REQUEST.test(message) && !wantsInteractiveShoppingList) ||
-    NEGATED_APP_LIKE_REQUEST.test(message) ||
+    (NEGATED_APP_LIKE_REQUEST.test(message) && !hasPositiveAppLikeProductRequest(message)) ||
     APP_OVERVIEW_REQUEST.test(message) ||
     isExplicitMiraCodeRequest(message)
   ) {
@@ -133,9 +160,7 @@ export function classifyMarketplaceChatIntent(
     }
   }
 
-  if (APP_LIKE_PRODUCT.test(message) && (CREATE_REQUEST.test(message) || WANTS_APP.test(message))) {
-    return "create";
-  }
+  if (hasPositiveAppLikeProductRequest(message)) return "create";
 
   if (GAME_WORD.test(message) && (CREATE_REQUEST.test(message) || WANTS_APP.test(message))) {
     return "create";

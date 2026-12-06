@@ -184,18 +184,20 @@ test("invalid JSON, wrong top-level types, invalid items, and duplicates recover
   ]);
 });
 
-test("save reloads the exact personal layout and reset persists the default", () => {
+test("save reports persistence and callers can persist the exact reset layout", () => {
   const { storage, writes } = mockGlobals();
   const personal = [
     { id: "weekPlan", size: "sm" },
     { id: "trainingProgress", size: "md" },
   ];
-  saveLayout(personal);
+  assert.equal(saveLayout(personal), true);
   assert.deepEqual(writes, [[STORAGE_KEY, JSON.stringify(personal)]]);
   assert.deepEqual(loadLayout(), personal);
 
   const reset = resetLayout();
   assert.deepEqual(reset, DEFAULT);
+  assert.deepEqual(loadLayout(), personal);
+  assert.equal(saveLayout(reset), true);
   assert.deepEqual(loadLayout(), DEFAULT);
   assert.equal(storage.get(STORAGE_KEY), JSON.stringify(DEFAULT));
   assert.deepEqual(writes, [
@@ -209,7 +211,7 @@ test("blocked storage reads and writes do not crash", () => {
   assert.doesNotThrow(() => assert.deepEqual(loadLayout(), DEFAULT));
 
   const { storage, writes } = mockGlobals({ blockedWrite: true });
-  assert.doesNotThrow(() => saveLayout([{ id: "mood", size: "sm" }]));
+  assert.equal(saveLayout([{ id: "mood", size: "sm" }]), false);
   assert.deepEqual(writes, []);
   assert.equal(storage.has(STORAGE_KEY), false);
   assert.doesNotThrow(() => resetLayout());

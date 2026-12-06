@@ -85,7 +85,7 @@ test("Die bestehenden Dashboard-Bearbeitungsaktionen erfüllen das 44px-Touchzie
     /inline-flex min-h-11 items-center justify-center/,
   );
 
-  const reset = buttonFor(grid, /setLayout\(resetLayout\(\)\);/, "Standard wiederherstellen");
+  const reset = buttonFor(grid, /commit\(resetLayout\(\)\);/, "Standard wiederherstellen");
   assert.match(
     classesForButton(reset, "Standard wiederherstellen"),
     /inline-flex min-h-11 items-center justify-center/,
@@ -108,7 +108,7 @@ test("Alle vorhandenen Dashboard-Bearbeitungsschaltflächen zeigen Hover und Tas
   assert.match(toggle, /focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2/);
   const controls = [
     ["Widget hinzufügen", /onClick=\{\(\) => setAddOpen\(\(v\) => !v\)\}/],
-    ["Standard wiederherstellen", /setLayout\(resetLayout\(\)\);/],
+    ["Standard wiederherstellen", /commit\(resetLayout\(\)\);/],
     ["Widget-Auswahl", /onClick=\{\(\) => add\(w\.id\)\}/],
     ["Nach oben sortieren", /onClick=\{\(\) => move\(item\.id, -1\)\}/],
     ["Nach unten sortieren", /onClick=\{\(\) => move\(item\.id, 1\)\}/],
@@ -132,6 +132,17 @@ test("Alle vorhandenen Dashboard-Bearbeitungsschaltflächen zeigen Hover und Tas
     classesForButton(buttonFor(grid, controls[6][1], "Widget entfernen"), "Widget entfernen"),
     /hover:bg-destructive\/10/,
   );
+});
+
+test("Das Dashboard meldet nicht verfügbare lokale Speicherung, ohne Sitzungsänderungen zu verwerfen", () => {
+  const grid = read("src/components/dashboard/DashboardGrid.tsx");
+  assert.match(
+    grid,
+    /Änderungen gelten nur für diese Sitzung; lokales Speichern ist nicht verfügbar/,
+  );
+  assert.match(grid, /setStorageStatus\(saveLayout\(next\) \? "" : LAYOUT_STORAGE_WARNING\)/);
+  assert.match(grid, /setStorageStatus\(saveLayout\(layout\) \? "" : LAYOUT_STORAGE_WARNING\)/);
+  assert.match(grid, /role="status"[\s\S]*?aria-live="polite"[\s\S]*?\{storageStatus\}/);
 });
 
 test("Alo 1.270: Die Startseite IST das Dashboard; Apps öffnen über das App-Bereiche-Menü", () => {

@@ -14,6 +14,9 @@ import {
   type WidgetSize,
 } from "@/lib/dashboard-layout";
 
+const LAYOUT_STORAGE_WARNING =
+  "Änderungen gelten nur für diese Sitzung; lokales Speichern ist nicht verfügbar.";
+
 export function DashboardGrid({
   renderWidget,
   supportedIds,
@@ -32,6 +35,7 @@ export function DashboardGrid({
   const [editing, setEditing] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [dragId, setDragId] = useState<WidgetId | null>(null);
+  const [storageStatus, setStorageStatus] = useState("");
 
   // Server and first client render match. Never persist defaults during hydration.
   useEffect(() => {
@@ -40,7 +44,7 @@ export function DashboardGrid({
 
   const commit = (next: LayoutItem[]) => {
     setLayout(next);
-    saveLayout(next);
+    setStorageStatus(saveLayout(next) ? "" : LAYOUT_STORAGE_WARNING);
   };
 
   const move = (id: WidgetId, dir: -1 | 1) => {
@@ -84,7 +88,7 @@ export function DashboardGrid({
     setLayout(next);
   };
   const onDragEnd = () => {
-    if (dragId) saveLayout(layout);
+    if (dragId) setStorageStatus(saveLayout(layout) ? "" : LAYOUT_STORAGE_WARNING);
     setDragId(null);
   };
 
@@ -131,7 +135,7 @@ export function DashboardGrid({
             <button
               type="button"
               onClick={() => {
-                setLayout(resetLayout());
+                commit(resetLayout());
                 setAddOpen(false);
               }}
               className="inline-flex min-h-11 items-center justify-center rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -141,6 +145,16 @@ export function DashboardGrid({
           </>
         )}
       </div>
+
+      {storageStatus && (
+        <p
+          className="mb-3 rounded-2xl border border-border bg-card/80 px-3 py-2 text-xs text-muted-foreground shadow-sm backdrop-blur-sm"
+          role="status"
+          aria-live="polite"
+        >
+          {storageStatus}
+        </p>
+      )}
 
       {editing && addOpen && (
         <div className="mb-3 rounded-2xl border border-border bg-card/80 p-3">

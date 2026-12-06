@@ -185,10 +185,31 @@ test("Einträge werden scoped, begrenzt und nur in der übergebenen lokalen Stor
   );
 });
 
-test("beschädigte lokale Einträge werden nicht als App-Inhalt angezeigt", () => {
+test("unlesbare gespeicherte Einträge werden blockiert statt als leerer Speicher behandelt", () => {
   const scope = "mira-personal:user-a:app-a";
   const corruptStorage = { getItem: () => "not-json" };
-  assert.deepEqual(loadMarketplaceEntryLogRecords(corruptStorage, scope, 0, fields), []);
+  assert.throws(
+    () => loadMarketplaceEntryLogRecords(corruptStorage, scope, 0, fields),
+    /nicht sicher geladen/,
+  );
+  assert.throws(
+    () => loadMarketplaceEntryLogRecords({ getItem: () => "" }, scope, 0, fields),
+    /nicht sicher geladen/,
+  );
+  assert.throws(
+    () =>
+      loadMarketplaceEntryLogRecords(
+        {
+          getItem: () => {
+            throw new Error("blocked storage read");
+          },
+        },
+        scope,
+        0,
+        fields,
+      ),
+    /blocked storage read/,
+  );
 
   const renderer = readFileSync("src/components/marketplace/MarketplaceManifestView.tsx", "utf8");
   const preview = readFileSync(
@@ -197,6 +218,9 @@ test("beschädigte lokale Einträge werden nicht als App-Inhalt angezeigt", () =
   );
   assert.ok(renderer.includes("MarketplaceEntryLogView"));
   assert.ok(renderer.includes("saveMarketplaceEntryLogRecords"));
+  assert.match(renderer, /loadedScope === contentScope && loadedFromStorage/);
+  assert.match(renderer, /Speichern ist gesperrt, damit sie nicht überschrieben werden/);
+  assert.match(renderer, /if \(storageScope && !ready\) return false;/);
   assert.ok(preview.includes("manifest.schemaVersion <= MARKETPLACE_MANIFEST_SCHEMA_VERSION"));
 });
 

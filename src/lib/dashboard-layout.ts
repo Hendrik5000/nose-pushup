@@ -215,19 +215,18 @@ export function loadLayout(): LayoutItem[] {
   }
 }
 
-export function saveLayout(layout: LayoutItem[]) {
-  if (typeof window === "undefined") return;
+export function saveLayout(layout: LayoutItem[]): boolean {
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(layout));
+    return true;
   } catch {
-    // Editing still works for this session when browser storage is unavailable.
+    return false;
   }
 }
 
 export function resetLayout(): LayoutItem[] {
-  const next = DEFAULT_LAYOUT.map((x) => ({ ...x }));
-  saveLayout(next);
-  return next;
+  return DEFAULT_LAYOUT.map((x) => ({ ...x }));
 }
 
 export function widgetMeta(id: WidgetId): WidgetMeta {
