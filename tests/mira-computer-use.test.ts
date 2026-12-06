@@ -30,6 +30,27 @@ test("pointer plan opens a uniquely named installed personal app before static r
   });
 });
 
+test("pointer plan opens installed personal apps from polite German and English commands", () => {
+  const app = [{ appId: "draft/42", name: "Trainingsstart" }];
+  for (const instruction of [
+    "Öffne bitte Trainingsstart",
+    "Open Trainingsstart",
+    "Launch Trainingsstart",
+    "Please open Trainingsstart",
+    "Open the app Trainingsstart",
+    "Please open my app Trainingsstart",
+  ]) {
+    assert.deepEqual(planMiraPointerSteps(instruction, app)[0], {
+      kind: "open",
+      label: "Trainingsstart",
+      route: "/marketplace",
+      hash: "openMiraApp=draft%2F42",
+    });
+  }
+
+  assert.deepEqual(planMiraPointerSteps("Please open-minded Trainingsstart", app), []);
+});
+
 test("pointer plan recognizes an App descriptor for a personal app", () => {
   const steps = planMiraPointerSteps("Öffne die App Trainingsstart", [
     { appId: "draft/42", name: "Trainingsstart" },
@@ -60,6 +81,29 @@ test("pointer plan recognizes an App descriptor for a personal app", () => {
     kind: "unresolved",
     label: "App Trainingsstart",
     reason: "ambiguous_personal_app",
+  });
+});
+
+test("pointer plan checks exact English app titles before removing the article", () => {
+  const exactTitle = planMiraPointerSteps("Open The Fitness Tracker", [
+    { appId: "draft/the", name: "The Fitness Tracker" },
+    { appId: "draft/base", name: "Fitness Tracker" },
+  ]);
+  assert.deepEqual(exactTitle[0], {
+    kind: "open",
+    label: "The Fitness Tracker",
+    route: "/marketplace",
+    hash: "openMiraApp=draft%2Fthe",
+  });
+
+  const article = planMiraPointerSteps("Open the Fitness Tracker", [
+    { appId: "draft/base", name: "Fitness Tracker" },
+  ]);
+  assert.deepEqual(article[0], {
+    kind: "open",
+    label: "Fitness Tracker",
+    route: "/marketplace",
+    hash: "openMiraApp=draft%2Fbase",
   });
 });
 
