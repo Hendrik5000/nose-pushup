@@ -6,6 +6,7 @@ import {
   describeSlotsDaySpread,
   freeUpcomingDays,
   slotsTomorrowCount,
+  upcomingTimetableWeekCounts,
   weekendSlotsCount,
 } from "../src/lib/timetable";
 
@@ -61,12 +62,47 @@ describe("describeSlotsDaySpread (Alo 1.340)", () => {
   });
 });
 
-describe("Widget-Verdrahtung (Alo 1.337\u20131.340)", () => {
-  it("zeigt Verteilung, Morgen, Wochenende und terminfreie Tage", () => {
-    assert.match(weekSource, /describeSlotsDaySpread\(slots\)/);
-    assert.match(weekSource, /Morgen: \{tomorrowCount\}/);
-    assert.match(weekSource, /Am Wochenende:/);
-    assert.match(weekSource, /Terminfrei in den n\u00e4chsten 7 Tagen:/);
-    assert.match(weekSource, /freeUpcomingDays\(slots, now\)/);
+describe("upcomingTimetableWeekCounts", () => {
+  it("liefert heute plus sechs weitere echte lokale Kalendertage mit korrekten Zählungen", () => {
+    const days = upcomingTimetableWeekCounts(slots, wednesday);
+    assert.deepEqual(
+      days.map(({ date, count }) => [date.getDate(), count]),
+      [
+        [9, 0],
+        [10, 2],
+        [11, 0],
+        [12, 1],
+        [13, 0],
+        [14, 1],
+        [15, 0],
+      ],
+    );
+    assert.equal(days.length, 7);
+    assert.equal(wednesday.getHours(), 12, "die Eingabezeit wird nicht verändert");
+  });
+
+  it("hält Termine außerhalb des 7-Tage-Fensters heraus und zeigt leere Tage", () => {
+    const outside = [...slots, { date: new Date(2026, 11, 16, 8, 0, 0, 0) }];
+    const outsideWindowTotal = upcomingTimetableWeekCounts(outside, wednesday).reduce(
+      (sum, day) => sum + day.count,
+      0,
+    );
+    assert.equal(outsideWindowTotal, 4);
+    assert.deepEqual(
+      upcomingTimetableWeekCounts([], wednesday).map(({ count }) => count),
+      [0, 0, 0, 0, 0, 0, 0],
+    );
+  });
+});
+
+describe("Widget-Verdrahtung", () => {
+  it("zeigt ein zugängliches 7-Tage-Diagramm statt mehrfacher Textzusammenfassungen", () => {
+    assert.match(weekSource, /upcomingTimetableWeekCounts\(slots, now\)/);
+    assert.match(weekSource, /role="list"[\s\S]*?Termine pro Tag in den n\u00e4chsten sieben Tagen/);
+    assert.match(weekSource, /role="listitem"/);
+    assert.match(weekSource, /bg-primary/);
+    assert.doesNotMatch(weekSource, /Morgen: \{tomorrowCount\}/);
+    assert.doesNotMatch(weekSource, /Am Wochenende:/);
+    assert.doesNotMatch(weekSource, /Terminfrei in den n\u00e4chsten 7 Tagen:/);
   });
 });
