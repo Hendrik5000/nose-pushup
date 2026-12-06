@@ -18,17 +18,12 @@ export function isAloSidebarLinkCurrent(
   hasMatchingMainEntry = false,
 ): boolean {
   return (
-    isAloSidebarDestinationActive(href, pathname, hash) &&
-    (!isQuickAction || !hasMatchingMainEntry)
+    isAloSidebarDestinationActive(href, pathname, hash) && (!isQuickAction || !hasMatchingMainEntry)
   );
 }
 
 /** Match an internal route or fragment against the router's current location. */
-export function isAloSidebarDestinationActive(
-  href: string,
-  pathname: string,
-  hash = "",
-): boolean {
+export function isAloSidebarDestinationActive(href: string, pathname: string, hash = ""): boolean {
   if (href.startsWith("#")) return normalizeHash(hash) === normalizeHash(href);
   if (!href.startsWith("/")) return false;
 

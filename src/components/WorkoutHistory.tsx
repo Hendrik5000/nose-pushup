@@ -303,9 +303,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
       >
         {weeklyTotals.map((value, i) => {
           const dayKey = dateStr(6 - i);
-          const { dayOfMonth, weekday } = formatAloCalendarDayLabel(
-            new Date(`${dayKey}T12:00:00`),
-          );
+          const { dayOfMonth, weekday } = formatAloCalendarDayLabel(new Date(`${dayKey}T12:00:00`));
           const pct = value / weekMax;
           const isToday = i === 6;
           return (
