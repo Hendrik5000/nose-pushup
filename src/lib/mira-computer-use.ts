@@ -107,8 +107,16 @@ function planSinglePointerStep(
   const text = fragment.trim().replace(/^[,.!?]+|[,.!?]+$/g, "");
   if (!text) return null;
 
+  const exactOpenMatch = text.match(
+    /^(?:(?:bitte|please)\s+)?(?:öffne|oeffne|starte|open|launch|wechsle\s+zu|geh\s+(?:zu|zur|zum|auf)|gehe\s+(?:zu|zur|zum|auf)|mach\s+auf)\s+(?:(?:bitte|please)\s+)?(.+)$/i,
+  );
+  if (exactOpenMatch) {
+    const exactPersonalApp = resolvePointerOpenTarget(exactOpenMatch[1].trim(), personalApps, true);
+    if (exactPersonalApp) return exactPersonalApp;
+  }
+
   const openMatch = text.match(
-    /^(?:öffne|oeffne|starte|wechsle\s+zu|geh\s+(?:zu|zur|zum|auf)|gehe\s+(?:zu|zur|zum|auf)|mach\s+auf)\s+(?:die\s+|den\s+|das\s+|der\s+)?(.+)$/i,
+    /^(?:(?:bitte|please)\s+)?(?:öffne|oeffne|starte|open|launch|wechsle\s+zu|geh\s+(?:zu|zur|zum|auf)|gehe\s+(?:zu|zur|zum|auf)|mach\s+auf)\s+(?:(?:bitte|please)\s+)?(?:die\s+|den\s+|das\s+|der\s+|the\s+)?(.+)$/i,
   );
   if (openMatch) {
     const rest = openMatch[1].trim();
@@ -176,6 +184,7 @@ function containsPointerPhrase(textTokens: readonly string[], phraseTokens: read
 function resolvePointerOpenTarget(
   text: string,
   personalApps: readonly MiraPointerPersonalApp[],
+  exactOnly = false,
 ): MiraPointerStep | null {
   const requestedTokens = normalizePointerTokens(text);
   const matchesForTokens = (tokens: readonly string[]) => {
@@ -187,10 +196,27 @@ function resolvePointerOpenTarget(
     });
   };
   const exactMatches = matchesForTokens(requestedTokens);
+  if (exactOnly) {
+    if (exactMatches.length > 1) {
+      return { kind: "unresolved", label: text, reason: "ambiguous_personal_app" };
+    }
+    const exactPersonalApp = exactMatches[0];
+    return exactPersonalApp
+      ? {
+          kind: "open",
+          label: exactPersonalApp.name,
+          route: "/marketplace",
+          hash: `openMiraApp=${encodeURIComponent(exactPersonalApp.appId)}`,
+        }
+      : null;
+  }
   let descriptorOffset = 0;
   if (requestedTokens[0] === "app") {
     descriptorOffset = 1;
-  } else if (requestedTokens[0] === "meine" && requestedTokens[1] === "app") {
+  } else if (
+    requestedTokens[1] === "app" &&
+    (requestedTokens[0] === "meine" || requestedTokens[0] === "my")
+  ) {
     descriptorOffset = 2;
   }
   const descriptorMatches =

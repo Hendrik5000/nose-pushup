@@ -108,7 +108,7 @@ const GERMAN_DIRECT_APP_LIKE_PRODUCT_WISH = new RegExp(
   "iu",
 );
 const ENGLISH_DIRECT_APP_CREATION_QUESTION = new RegExp(
-  String.raw`^(?:mira[,:]\s*)?(?:can|could|would)\s+you\s+(?:please\s+)?(?:create|build|design|make)\s+(?:(?:me|for\s+me)\s+)?(?:a|an|the|my|your|our|their)\s+${APP_LIKE_TARGET_NOUN}\b`,
+  String.raw`^(?:mira[,:]\s*)?(?:can|could|would)\s+you\s+(?:please\s+)?(?:help\s+(?:me|us)\s+(?:to\s+)?)?(?:create|build|design|make)\s+(?:(?:me|for\s+me)\s+)?(?:a|an|the|my|your|our|their)\s+${APP_LIKE_TARGET_NOUN}\b`,
   "iu",
 );
 const PERSONAL_APP_TARGET = new RegExp(
