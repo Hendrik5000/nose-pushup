@@ -12,11 +12,14 @@ import { ALO_APP_REGISTRY } from "@/lib/app-registry";
 import { findSensitiveActionLabel } from "@/lib/alo-permissions";
 
 export type MiraPointerStep =
-  | { kind: "open"; label: string; route: string }
+  | { kind: "open"; label: string; route: string; hash?: string }
   | { kind: "click"; label: string; target: string }
   | { kind: "type"; label: string; target: string; text: string }
   | { kind: "scroll"; label: string; direction: "up" | "down" }
-  | { kind: "search"; label: string; query: string };
+  | { kind: "search"; label: string; query: string }
+  | { kind: "unresolved"; label: string; reason: "ambiguous_personal_app" };
+
+export type MiraPointerPersonalApp = Readonly<{ appId: string; name: string }>;
 
 export const MIRA_POINTER_EVENT = "mira-pointer";
 
@@ -44,26 +47,28 @@ export function describePointerStep(step: MiraPointerStep): string {
       return step.label;
     case "search":
       return `Suche nach „${step.query}“`;
+    case "unresolved":
+      return `„${step.label}“ ist mehrfach installiert; wähle die App im Marketplace aus`;
   }
 }
 
-type MinimalRouter = { navigate: (opts: { to: string }) => unknown };
+type MinimalRouter = { navigate: (opts: { to: string; hash?: string }) => unknown };
 const registered: { router: MinimalRouter | null } = { router: null };
 
 export function setActiveMiraRouter(router: MinimalRouter | null) {
   registered.router = router;
 }
 
-export function navigateMiraRoute(route: string) {
+export function navigateMiraRoute(route: string, hash?: string) {
   if (registered.router) {
     try {
-      registered.router.navigate({ to: route });
+      registered.router.navigate(hash ? { to: route, hash } : { to: route });
       return;
     } catch {
       /* Fallback unten */
     }
   }
-  if (typeof window !== "undefined") window.location.assign(route);
+  if (typeof window !== "undefined") window.location.assign(hash ? `${route}#${hash}` : route);
 }
 
 export const MIRA_POINTER_ROUTES: Array<{ keys: string[]; route: string; label: string }> =
@@ -76,7 +81,10 @@ export const MIRA_POINTER_ROUTES: Array<{ keys: string[]; route: string; label: 
 const SPLIT_PATTERN =
   /(?:,\s*)?\bund\s+(?=(?:klicke|tippe|schreibe|gib|scrolle|öffne|oeffne|geh|gehe|suche|bewege)\b)|\s*\bdann\s+(?=(?:klicke|tippe|schreibe|gib|scrolle|öffne|oeffne|geh|gehe|suche|bewege)\b)|;\s*/i;
 
-export function planMiraPointerSteps(instruction: string): MiraPointerStep[] {
+export function planMiraPointerSteps(
+  instruction: string,
+  personalApps: readonly MiraPointerPersonalApp[] = [],
+): MiraPointerStep[] {
   const clean = instruction.trim();
   if (!clean) return [];
   const fragments = clean
@@ -86,13 +94,16 @@ export function planMiraPointerSteps(instruction: string): MiraPointerStep[] {
 
   const steps: MiraPointerStep[] = [];
   for (const fragment of fragments) {
-    const step = planSinglePointerStep(fragment);
+    const step = planSinglePointerStep(fragment, personalApps);
     if (step) steps.push(step);
   }
   return steps;
 }
 
-function planSinglePointerStep(fragment: string): MiraPointerStep | null {
+function planSinglePointerStep(
+  fragment: string,
+  personalApps: readonly MiraPointerPersonalApp[],
+): MiraPointerStep | null {
   const text = fragment.trim().replace(/^[,.!?]+|[,.!?]+$/g, "");
   if (!text) return null;
 
@@ -101,9 +112,9 @@ function planSinglePointerStep(fragment: string): MiraPointerStep | null {
   );
   if (openMatch) {
     const rest = openMatch[1].trim();
-    const route = findPointerRoute(rest);
-    return route
-      ? { kind: "open", label: route.label, route: route.route }
+    const openStep = resolvePointerOpenTarget(rest, personalApps);
+    return openStep
+      ? openStep
       : { kind: "click", label: rest, target: rest };
   }
 
@@ -112,9 +123,9 @@ function planSinglePointerStep(fragment: string): MiraPointerStep | null {
   );
   if (clickMatch) {
     const rest = clickMatch[1].trim();
-    const route = findPointerRoute(rest);
-    return route
-      ? { kind: "open", label: route.label, route: route.route }
+    const openStep = resolvePointerOpenTarget(rest, personalApps);
+    return openStep
+      ? openStep
       : { kind: "click", label: rest, target: rest };
   }
 
@@ -149,9 +160,57 @@ function planSinglePointerStep(fragment: string): MiraPointerStep | null {
   return null;
 }
 
+function normalizePointerTokens(text: string): string[] {
+  return text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+
+function containsPointerPhrase(textTokens: readonly string[], phraseTokens: readonly string[]) {
+  if (!phraseTokens.length || phraseTokens.length > textTokens.length) return false;
+  for (let start = 0; start <= textTokens.length - phraseTokens.length; start += 1) {
+    if (phraseTokens.every((token, offset) => textTokens[start + offset] === token)) return true;
+  }
+  return false;
+}
+
+function resolvePointerOpenTarget(
+  text: string,
+  personalApps: readonly MiraPointerPersonalApp[],
+): MiraPointerStep | null {
+  const requestedName = normalizePointerTokens(text).join(" ");
+  const personalMatches = personalApps.filter((app) => {
+    const installedName = normalizePointerTokens(app.name).join(" ");
+    return requestedName && installedName === requestedName && app.appId.trim();
+  });
+
+  if (personalMatches.length > 1) {
+    return { kind: "unresolved", label: text, reason: "ambiguous_personal_app" };
+  }
+  const personalApp = personalMatches[0];
+  if (personalApp) {
+    return {
+      kind: "open",
+      label: personalApp.name,
+      route: "/marketplace",
+      hash: `openMiraApp=${encodeURIComponent(personalApp.appId)}`,
+    };
+  }
+
+  const route = findPointerRoute(text);
+  return route ? { kind: "open", label: route.label, route: route.route } : null;
+}
+
 function findPointerRoute(text: string) {
-  const lower = text.toLowerCase();
-  return MIRA_POINTER_ROUTES.find((entry) => entry.keys.some((key) => lower.includes(key)));
+  const textTokens = normalizePointerTokens(text);
+  const normalizedText = textTokens.join(" ");
+  const exactMatch = MIRA_POINTER_ROUTES.find((entry) =>
+    entry.keys.some((key) => normalizePointerTokens(key).join(" ") === normalizedText),
+  );
+  if (exactMatch) return exactMatch;
+  return MIRA_POINTER_ROUTES.find((entry) =>
+    entry.keys.some((key) =>
+      containsPointerPhrase(textTokens, normalizePointerTokens(key)),
+    ),
+  );
 }
 
 export function findPointerTarget(target: string): HTMLElement | null {
@@ -274,9 +333,12 @@ export async function performMiraPointerStep(
         label: `Öffne ${step.label}`,
         active: true,
       });
-      navigateMiraRoute(step.route);
+      navigateMiraRoute(step.route, step.hash);
       return `${step.label} geöffnet`;
     }
+    case "unresolved":
+      emitMiraPointer({ x: 0, y: 0, label: "", active: false });
+      return `„${step.label}“ ist mehrfach installiert. Öffne die gewünschte Version im Marketplace.`;
     case "click": {
       const el = findPointerTarget(step.target);
       if (!el) {

@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { planMiraPointerSteps } from "../src/lib/mira-computer-use.ts";
+import {
+  navigateMiraRoute,
+  planMiraPointerSteps,
+  setActiveMiraRouter,
+} from "../src/lib/mira-computer-use.ts";
 
 test("pointer plan: apps are opened via the route map", () => {
   const steps = planMiraPointerSteps("Öffne die Einstellungen");
@@ -12,6 +16,56 @@ test("pointer plan: apps are opened via the route map", () => {
   const sport = planMiraPointerSteps("geh zur Fußball-App");
   assert.equal(sport.length, 1);
   assert.deepEqual(sport[0], { kind: "open", label: "Alo Fußball", route: "/football" });
+});
+
+test("pointer plan opens a uniquely named installed personal app before static routes", () => {
+  const steps = planMiraPointerSteps("Öffne Trainingsstart", [
+    { appId: "draft/42", name: "Trainingsstart" },
+  ]);
+  assert.deepEqual(steps[0], {
+    kind: "open",
+    label: "Trainingsstart",
+    route: "/marketplace",
+    hash: "openMiraApp=draft%2F42",
+  });
+});
+
+test("pointer plan does not launch a partial static route or choose an ambiguous personal app", () => {
+  const unmatched = planMiraPointerSteps("Öffne Trainingsstart");
+  assert.deepEqual(unmatched[0], {
+    kind: "click",
+    label: "Trainingsstart",
+    target: "Trainingsstart",
+  });
+
+  const ambiguous = planMiraPointerSteps("Öffne Trainingsstart", [
+    { appId: "draft/one", name: "Trainingsstart" },
+    { appId: "draft/two", name: "Trainingsstart" },
+  ]);
+  assert.deepEqual(ambiguous[0], {
+    kind: "unresolved",
+    label: "Trainingsstart",
+    reason: "ambiguous_personal_app",
+  });
+
+  assert.deepEqual(planMiraPointerSteps("Öffne Training")[0], {
+    kind: "open",
+    label: "Training",
+    route: "/training",
+  });
+});
+
+test("personal-app navigation preserves the encoded app ID in the route hash", () => {
+  const navigations: Array<{ to: string; hash?: string }> = [];
+  setActiveMiraRouter({ navigate: (options) => navigations.push(options) });
+  try {
+    navigateMiraRoute("/marketplace", "openMiraApp=draft%2F42");
+    assert.deepEqual(navigations, [
+      { to: "/marketplace", hash: "openMiraApp=draft%2F42" },
+    ]);
+  } finally {
+    setActiveMiraRouter(null);
+  }
 });
 
 test("pointer plan: multi-step instructions are split into ordered steps", () => {
