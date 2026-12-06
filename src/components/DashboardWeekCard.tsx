@@ -304,10 +304,7 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                       <span aria-hidden="true" className="text-[10px] font-semibold tabular-nums">
                         {count || "–"}
                       </span>
-                      <span
-                        aria-hidden="true"
-                        className="flex h-8 w-full items-end justify-center"
-                      >
+                      <span aria-hidden="true" className="flex h-8 w-full items-end justify-center">
                         <span
                           className={`w-3 rounded-full transition-[height] duration-300 ${barColor}`}
                           style={{ height: `${barHeight}px` }}

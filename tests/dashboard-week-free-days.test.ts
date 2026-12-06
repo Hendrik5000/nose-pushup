@@ -98,7 +98,10 @@ describe("upcomingTimetableWeekCounts", () => {
 describe("Widget-Verdrahtung", () => {
   it("zeigt ein zugängliches 7-Tage-Diagramm statt mehrfacher Textzusammenfassungen", () => {
     assert.match(weekSource, /upcomingTimetableWeekCounts\(slots, now\)/);
-    assert.match(weekSource, /role="list"[\s\S]*?Termine pro Tag in den n\u00e4chsten sieben Tagen/);
+    assert.match(
+      weekSource,
+      /role="list"[\s\S]*?Termine pro Tag in den n\u00e4chsten sieben Tagen/,
+    );
     assert.match(weekSource, /role="listitem"/);
     assert.match(weekSource, /bg-primary/);
     assert.doesNotMatch(weekSource, /Morgen: \{tomorrowCount\}/);

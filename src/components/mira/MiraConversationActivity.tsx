@@ -36,9 +36,7 @@ export function MiraConversationActivity({
         className="mt-3 grid grid-cols-7 gap-1.5"
       >
         {days.map(({ date, count }) => {
-          const weekday = date
-            .toLocaleDateString("de-DE", { weekday: "short" })
-            .replace(/\.$/, "");
+          const weekday = date.toLocaleDateString("de-DE", { weekday: "short" }).replace(/\.$/, "");
           const fullDate = date.toLocaleDateString("de-DE", {
             weekday: "long",
             day: "numeric",

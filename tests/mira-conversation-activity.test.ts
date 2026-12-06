@@ -53,15 +53,18 @@ test("Mira activity handles a month boundary and returns seven empty days withou
     now,
   );
 
-  assert.deepEqual(activity.map(({ date, count }) => [date.getMonth(), date.getDate(), count]), [
-    [11, 28, 1],
-    [11, 29, 0],
-    [11, 30, 0],
-    [11, 31, 0],
-    [0, 1, 0],
-    [0, 2, 0],
-    [0, 3, 1],
-  ]);
+  assert.deepEqual(
+    activity.map(({ date, count }) => [date.getMonth(), date.getDate(), count]),
+    [
+      [11, 28, 1],
+      [11, 29, 0],
+      [11, 30, 0],
+      [11, 31, 0],
+      [0, 1, 0],
+      [0, 2, 0],
+      [0, 3, 1],
+    ],
+  );
   assert.deepEqual(
     summarizeMiraSessionActivity([], now).map(({ count }) => count),
     [0, 0, 0, 0, 0, 0, 0],

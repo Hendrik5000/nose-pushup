@@ -16,8 +16,10 @@ export function summarizeMiraSessionActivity(
   sessions: readonly MiraSessionActivityRecord[],
   now: Date,
 ): MiraSessionActivityDay[] {
-  const dates = Array.from({ length: 7 }, (_, offset) =>
-    new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + offset),
+  const dates = Array.from(
+    { length: 7 },
+    (_, offset) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + offset),
   );
   const counts = new Map<string, number>(dates.map((date) => [localDayKey(date), 0]));
 
