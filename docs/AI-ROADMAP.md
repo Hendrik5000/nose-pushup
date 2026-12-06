@@ -1958,3 +1958,12 @@ Das Home bleibt das vorhandene Dashboard ohne Swipe- oder Paginierungsansicht. D
 - <b>Geänderte Dateien:</b> `src/components/DashboardTimetableCard.tsx`, `tests/dashboard-days-window-outlook.test.ts`.
 - <b>Lokale Prüfung:</b> `tests/dashboard-days-window-outlook.test.ts` und `tests/dashboard-design.test.ts`: 9/9 bestanden; `git diff --check` bestanden. Dependencyfreier Node-24-Testlauf mit einem temporären Importloader; keine Pakete installiert.
 - <b>Status und Grenzen:</b> Branch `feat/dashboard-timetable-count-bars-20261206`, Basis `aaed0cdc8e3661ccba78fbd09b7fd5cb33ce0b22`; noch kein Commit, Push, PR oder CI. Vollsuite, Build, Typecheck, ESLint und Prettier lokal nicht ausgeführt, da `node_modules` in den geschützten Checkout symlinkt. Echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen. Keine Datenbankarbeit und kein Lovable-/Production-Publish.
+
+
+### CI-Folge · 06.12.2026, 12:03 MEZ – PR #444: Formatkorrektur in den Regressionstests
+
+Der Stundenplan-Visualschritt aus dem vorherigen Eintrag ist in [PR #444](https://github.com/Hendrik5000/nose-pushup/pull/444) auf Branch `feat/dashboard-timetable-count-bars-20261206` eröffnet; Basis `aaed0cdc8e3661ccba78fbd09b7fd5cb33ce0b22`, bisheriger PR-Head `f6c3c22f47e25387be6833611c507a9e61bea9e6`. Der PR ist offen und mergeable, aber noch nicht gemergt.
+
+Die initialen Push- und PR-Läufe `47641446890` und `47641470200` meldeten in `tests/dashboard-days-window-outlook.test.ts` zwei Prettier-Formatierungsstellen; es wurde kein Verhaltensfehler aus den fokussierten Tests gemeldet. Beide Assertions sind lokal an das von CI erwartete Format angepasst. Der dependencyfreie Node-24-Fokustest aus `tests/dashboard-days-window-outlook.test.ts` und `tests/dashboard-design.test.ts` bestand erneut 9/9; `git diff --check` bestand. Lokale Vollsuite, Prettier, ESLint, Typecheck und Build bleiben wegen des auf den geschützten Checkout symlinkenden `node_modules` ausgelassen; keine Installation ausgeführt.
+
+Auf dem bisherigen PR-Head bestanden beide Android-Agent-Builds. Die zwei optionalen Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Der Formatierungsfix ist noch nicht committet oder gepusht; neuer PR-Head und Pflicht-CI stehen aus. Kein Merge, kein Datenbankzugriff oder -änderung und kein Lovable-/Production-Publish. Echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen.

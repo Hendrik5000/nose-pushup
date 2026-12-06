@@ -94,11 +94,11 @@ describe("Verdrahtung (Alo 1.314–1.316)", () => {
       cardSource,
       /aria-hidden="true"\s+className="mt-1 h-1 w-full overflow-hidden rounded-full bg-muted\/70"/,
     );
+    assert.match(cardSource, /width: `\$\{\(perDay\[index\] \/ maxEntriesPerDay\) \* 100\}%`/);
     assert.match(
       cardSource,
-      /width: `\$\{\(perDay\[index\] \/ maxEntriesPerDay\) \* 100\}%`/,
+      /className="text-xs font-bold tabular-nums">\{perDay\[index\]\}<\/span>/,
     );
-    assert.match(cardSource, /className="text-xs font-bold tabular-nums">\{perDay\[index\]\}<\/span>/);
     assert.match(cardSource, /index === todayIdx/);
   });
 
