@@ -53,6 +53,22 @@ describe("doneDayChips (Alo 1.284)", () => {
 });
 
 describe("Aufgaben-Widget-Verdrahtung (Alo 1.284)", () => {
+  it("visualisiert die echten Tageswerte als zugängliche, theme-farbige 7-Tage-Balken", () => {
+    assert.match(cardSource, /grid grid-cols-7 gap-1\.5/);
+    assert.match(cardSource, /Math\.max\(1, \.\.\.doneChips\.map\(\(chip\) => chip\.count\)\)/);
+    assert.match(
+      cardSource,
+      /const barHeight = Math\.round\(\(chip\.count \/ doneChipsMax\) \* 100\)/,
+    );
+    assert.match(cardSource, /chip\.isToday\s*\?\s*"bg-primary"\s*:\s*"bg-chart-accent"/);
+    assert.match(cardSource, /chip\.isToday \? "Heute" : chip\.label\.slice\(0, 2\)/);
+    assert.match(
+      cardSource,
+      /<span className="sr-only">\s*\{chip\.label\}: \{chip\.count\} erledigt/,
+    );
+    assert.match(cardSource, /chip\.count > 0 && \(/);
+  });
+
   it("das Widget rendert die 7-Tage-Erledigt-Chips aus der echten Lib", () => {
     assert.match(cardSource, /doneDayChips\(tasks, today\)/);
     assert.match(cardSource, /aria-label="Erledigt in den letzten 7 Tagen"/);

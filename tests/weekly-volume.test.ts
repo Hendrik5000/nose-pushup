@@ -99,7 +99,7 @@ test("Die Karte holt echte Einträge und bleibt in jedem Zustand ehrlich", () =>
   // Ehrliche Zustände statt erfundener Balken
   assert.match(card, /Verlauf gerade nicht verf\u00fcgbar/);
   assert.match(card, /Noch keine Eintr\u00e4ge in den letzten \{WEEKS_SHOWN\} Wochen/);
-  assert.match(card, /die laufende Woche ist/);
+  assert.match(card, /Echte Einträge · Nullwochen zählen im Durchschnitt mit/);
   assert.match(card, /Nullwochen/);
   // Zugängliches SVG-Chart mit Zusammenfassung statt Deko
   assert.match(card, /role="img"/);
@@ -109,7 +109,12 @@ test("Die Karte holt echte Einträge und bleibt in jedem Zustand ehrlich", () =>
   assert.match(card, /<caption>/);
   assert.match(card, /<th scope="col">Wiederholungen<\/th>/);
   assert.match(card, /<td>\{bucket\.sessions\}<\/td>/);
-  assert.match(card, /zusätzlich als Textliste verfügbar/);
+  assert.match(card, /aria-label="Wochen-Kennzahlen"/);
+  assert.match(card, /grid grid-cols-3 gap-2/);
+  assert.match(card, /label: "Diese Woche",[\s\S]*?value: runningWeek\.reps/);
+  assert.match(card, /label: "8-Wochen-Ø",[\s\S]*?value: average/);
+  assert.match(card, /label: "Beste Woche",[\s\S]*?value: bestCompletedReps/);
+  assert.match(card, /metric\.value\.toLocaleString\("de-DE"\)/);
   // Laufende Woche bleibt voll, abgeschlossene Bestwert-Wochen erhalten den Theme-Akzent.
   assert.match(card, /isRunningWeek\s*\?\s*"fill-primary"/);
   assert.match(card, /isBestCompletedWeek\s*\?\s*"fill-chart-accent"/);

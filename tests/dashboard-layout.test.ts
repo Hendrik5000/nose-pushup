@@ -34,6 +34,11 @@ const DEFAULT = [
   { id: "tasks", size: "md" },
   { id: "week", size: "md" },
 ] as const;
+const HOME_DEFAULT = [
+  { id: "dayStats", size: "md" },
+  { id: "weeklyVolume", size: "lg" },
+  { id: "news", size: "md" },
+] as const;
 const PREVIOUS_CATALOG_IDS = [
   "readiness",
   "briefing",
@@ -138,6 +143,28 @@ test("SSR defaults are fresh copies and a missing stored value defaults without 
   const { writes } = mockGlobals();
   assert.deepEqual(loadLayout(), DEFAULT);
   assert.deepEqual(writes, []);
+});
+
+test("Home-specific defaults preserve saved layouts and leave training defaults untouched", () => {
+  const { writes } = mockGlobals();
+  const homeScope = "home:user-1";
+  const trainingScope = "training:user-1";
+
+  assert.deepEqual(loadLayout(homeScope, HOME_DEFAULT), HOME_DEFAULT);
+  assert.deepEqual(loadLayout(trainingScope), DEFAULT);
+  assert.deepEqual(writes, [], "missing preferences should not be saved implicitly");
+
+  const personal = [{ id: "tasks", size: "sm" }] as const;
+  assert.equal(saveLayout([...personal], homeScope), true);
+  assert.deepEqual(loadLayout(homeScope, HOME_DEFAULT), personal);
+
+  const reset = resetLayout(HOME_DEFAULT);
+  assert.deepEqual(reset, HOME_DEFAULT);
+  assert.notStrictEqual(reset, HOME_DEFAULT);
+  assert.notStrictEqual(reset[0], HOME_DEFAULT[0]);
+  assert.equal(saveLayout(reset, homeScope), true);
+  assert.deepEqual(loadLayout(homeScope, HOME_DEFAULT), HOME_DEFAULT);
+  assert.deepEqual(loadLayout(trainingScope), DEFAULT);
 });
 
 test("personal saved arrays preserve order, sizes, and omitted default widgets without writing", () => {

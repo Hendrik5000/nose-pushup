@@ -29,6 +29,7 @@ const LAYOUT_READ_WARNING =
 export function DashboardGrid({
   renderWidget,
   supportedIds,
+  defaultLayout,
   layoutScopeId,
   sectionNumber = "04",
   customizeTitle = "Dein Cockpit",
@@ -36,6 +37,8 @@ export function DashboardGrid({
   renderWidget: (id: WidgetId, size: WidgetSize) => DashboardWidgetRender<ReactNode>;
   /** Optional: nur diese Widgets anbieten/rendern (z. B. Home-Dashboard). */
   supportedIds?: readonly WidgetId[];
+  /** Optional: Bereichs-Standard für neue und ausdrücklich zurückgesetzte Layouts. */
+  defaultLayout?: readonly LayoutItem[];
   layoutScopeId: string;
   sectionNumber?: string;
   customizeTitle?: string;
@@ -61,11 +64,11 @@ export function DashboardGrid({
 
   // Server and first client render match. Never persist defaults during hydration.
   useEffect(() => {
-    const result = loadLayoutResult(layoutScopeId);
+    const result = loadLayoutResult(layoutScopeId, defaultLayout);
     setLayout(result.layout);
     setStorageReadFailed(result.storageReadFailed);
     if (result.storageReadFailed) setStorageStatus(LAYOUT_READ_WARNING);
-  }, [layoutScopeId]);
+  }, [defaultLayout, layoutScopeId]);
 
   useEffect(() => {
     if (!focusEmptyStateAfterRemovalRef.current || hasRenderableWidgets) return;
@@ -88,7 +91,7 @@ export function DashboardGrid({
   };
 
   const restoreDefaultLayout = () => {
-    const next = resetLayout();
+    const next = resetLayout(defaultLayout);
     setLayout(next);
     const result = persistLayoutIfReadable(next, false, layoutScopeId);
     if (result === "saved") {

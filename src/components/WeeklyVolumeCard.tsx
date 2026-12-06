@@ -113,8 +113,7 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
         </span>
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        Liegestütz-Wiederholungen aus gespeicherten Einträgen; die laufende Woche ist noch
-        unvollständig.
+        Echte Einträge · Nullwochen zählen im Durchschnitt mit.
       </p>
 
       {state === "loading" && (
@@ -136,6 +135,53 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
 
       {state === "ready" && hasAnyEntry && runningWeek && (
         <>
+          <dl role="group" aria-label="Wochen-Kennzahlen" className="mt-4 grid grid-cols-3 gap-2">
+            {[
+              {
+                label: "Diese Woche",
+                value: runningWeek.reps,
+                detail: `${runningWeek.sessions} ${
+                  runningWeek.sessions === 1 ? "Eintrag" : "Einträge"
+                }`,
+                surface: "border-primary/20 bg-primary/5",
+                valueColor: "text-primary",
+              },
+              {
+                label: "8-Wochen-Ø",
+                value: average,
+                detail: "Wdh. pro Woche",
+                surface: "border-chart-accent/25 bg-chart-accent/5",
+                valueColor: "text-foreground",
+              },
+              {
+                label: "Beste Woche",
+                value: bestCompletedReps,
+                detail: "abgeschlossen",
+                surface: "border-secondary/50 bg-secondary/30",
+                valueColor: "text-foreground",
+              },
+            ].map((metric) => (
+              <div
+                key={metric.label}
+                className={`min-w-0 rounded-2xl border p-2.5 sm:p-3 ${metric.surface}`}
+              >
+                <dt className="truncate text-[10px] font-medium text-muted-foreground sm:text-xs">
+                  {metric.label}
+                </dt>
+                <dd
+                  className={`mt-1 text-lg font-bold leading-none tabular-nums sm:text-xl ${
+                    metric.valueColor
+                  }`}
+                >
+                  {metric.value.toLocaleString("de-DE")}
+                  <span className="ml-1 text-[10px] font-semibold text-muted-foreground">Wdh.</span>
+                  <span className="mt-1 block truncate text-[9px] text-muted-foreground sm:text-[10px]">
+                    {metric.detail}
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
           <svg
             className="mt-4 w-full"
             viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
@@ -287,10 +333,6 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
           </table>
           <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-xs">
             <span className="text-muted-foreground">{buckets[0]?.label}</span>
-            <span className="font-medium tabular-nums">
-              Diese Woche: {runningWeek.reps} WH · {runningWeek.sessions}{" "}
-              {runningWeek.sessions === 1 ? "Eintrag" : "Einträge"}
-            </span>
             <span className="text-muted-foreground">{buckets[buckets.length - 1]?.label}</span>
           </div>
           {comparison && (
@@ -355,10 +397,6 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
               Ø {average} WH/Woche
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            Durchschnitt über alle {WEEKS_SHOWN} Wochen; Nullwochen zählen mit. Alle Einzelwerte
-            sind zusätzlich als Textliste verfügbar.
-          </p>
         </>
       )}
     </section>
