@@ -499,6 +499,48 @@ test("ordinary German chat distinguishes app creation, local-draft edits, publis
   assert.equal(classifyMarketplaceChatIntent("Kannst du mir eine App bauen?"), "create");
   assert.equal(classifyMarketplaceChatIntent("Erstelle mir ein Quiz zum Thema Planeten"), "create");
   assert.equal(classifyMarketplaceChatIntent("Ich möchte ein Ratespiel"), "create");
+  assert.equal(classifyMarketplaceChatIntent("I need a habit tracker"), "create");
+  assert.equal(classifyMarketplaceChatIntent("I want a budget planner"), "create");
+  assert.equal(classifyMarketplaceChatIntent("Can you build me a habit tracker?"), "create");
+  assert.equal(classifyMarketplaceChatIntent("Could you make me a habit tracker?"), "create");
+  assert.equal(
+    classifyMarketplaceChatIntent("Can you explain how to build a habit tracker?"),
+    null,
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent("Could you tell me how to make a habit tracker?"),
+    null,
+  );
+  assert.equal(classifyMarketplaceChatIntent("Do I need a habit tracker?"), null);
+  assert.equal(classifyMarketplaceChatIntent("How does a habit tracker work?"), null);
+  assert.equal(classifyMarketplaceChatIntent("I don't need a habit tracker"), null);
+  assert.equal(classifyMarketplaceChatIntent("I do not want a budget planner"), null);
+  assert.equal(classifyMarketplaceChatIntent("I don't want you to build a habit tracker"), null);
+  assert.equal(classifyMarketplaceChatIntent("I do not want you to make a budget planner"), null);
+  assert.equal(classifyMarketplaceChatIntent("Don't build me an app"), null);
+  assert.equal(classifyMarketplaceChatIntent("I don't want you to update my app"), null);
+  assert.equal(
+    classifyMarketplaceChatIntent("I don't want you to update my app", true, "Fitness"),
+    null,
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent("Don't build me an app, but create a habit tracker"),
+    "create",
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent(
+      "I don't want you to update my app, but please update my fitness app",
+      true,
+      "Fitness",
+    ),
+    "edit-draft",
+  );
+  assert.equal(
+    classifyMarketplaceChatIntent(
+      "I don't want you to build a habit tracker, but I want a budget planner",
+    ),
+    "create",
+  );
   assert.equal(classifyMarketplaceChatIntent("Wie erstelle ich ein Quiz?"), null);
   assert.equal(classifyMarketplaceChatIntent("Mach ein Spiel daraus", true), "edit-draft");
 });

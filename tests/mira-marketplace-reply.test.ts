@@ -246,6 +246,12 @@ test("general app-capability questions stay informational while direct personal 
     "Kannst du mir eine App bauen?",
     "Kannst du eine App bauen?",
     "Kannst du mir bitte eine App bauen?",
+    "Kannst du mir sagen, ob du eine App erstellen kannst und erstelle mir bitte eine.",
+    "Kannst du mir sagen, ob du eine App erstellen kannst und wenn ja, erstelle mir bitte eine.",
+    "Kannst du mir sagen, ob du eine App erstellen kannst, erstelle mir bitte eine.",
+    "Sag mir, ob du eine App erstellen kannst und erstelle mir bitte eine.",
+    "Sag mir, ob du eine App erstellen kannst und wenn ja, erstelle mir bitte eine.",
+    "Sag mir, ob du eine App erstellen kannst, erstelle mir bitte eine.",
     "Kannst du mir einen Habit-Tracker erstellen?",
     "Kannst du für mich eine App bauen?",
     "Kannst du eine App für mich bauen?",
@@ -261,6 +267,7 @@ test("general app-capability questions stay informational while direct personal 
     "Erstelle eine Liste mit Apps für den Garten; baue mir danach eine App für meine Wochenplanung.",
     "Erstelle eine Liste mit Apps für den Garten; danach baue für mich eine App für meine Wochenplanung.",
     "Erstelle eine Liste mit Apps für den Garten; danach baue mir eine App für meine Wochenplanung.",
+    "Erstelle eine Liste mit Apps für den Garten, danach erstelle mir bitte eine App für meine Wochenplanung.",
   ]) {
     assert.equal(classifyMarketplaceChatIntent(request), "create", request);
   }
@@ -277,6 +284,14 @@ test("ordinary list requests stay out of authoring without blocking explicit app
     "Erstelle eine Liste mit Apps für den Garten und baue danach eine Liste mit Apps für die Wohnung.",
     "Erstelle eine Liste mit Apps für den Garten; baue danach für mich eine Liste mit Apps für die Wohnung.",
     "Erstelle eine Liste mit Apps für den Garten; danach baue für mich eine Liste mit Apps für die Wohnung.",
+    "Kannst du mir sagen, ob du eine App erstellen kannst und wenn ja, erstelle mir bitte eine Liste mit Apps.",
+    "Kannst du mir sagen, ob du eine App erstellen kannst und erstelle mir bitte eine Liste mit Apps.",
+    "Erstelle eine Liste mit Apps für den Garten, danach baue eine Liste mit Apps für die Wohnung.",
+    "Kannst du mir sagen, ob du eine App erstellen kannst und wenn ja, erstelle mir bitte eine To-do-Liste.",
+    "Kannst du mir sagen, ob du eine App erstellen kannst und wenn ja, erstelle mir bitte eine Einkaufsliste.",
+    "Sag mir, ob du Apps erstellen kannst und baue anschließend eine To-do-Liste.",
+    "Sag mir, ob du eine App erstellen kannst und wenn ja, erstelle sie nicht.",
+    "Sag mir, ob du eine App erstellen kannst, erstelle mir bitte keine.",
   ]) {
     assert.equal(classifyMarketplaceChatIntent(request), null, request);
   }

@@ -11,7 +11,7 @@ import { MarketplaceCustomApps } from "@/components/marketplace/MarketplaceCusto
 import { MiraPersonalAppsPanel } from "@/components/mira/MiraPersonalAppsPanel";
 import { getAdminAreaAccess } from "@/lib/admin.functions";
 import { supabase } from "@/integrations/supabase/client";
-import { getMiraPersonalAppSessionIdFromHash } from "@/lib/mira-personal-apps";
+import { getMiraPersonalAppIdFromHash } from "@/lib/mira-personal-apps";
 import {
   disableMarketplacePlugin,
   EMPTY_MARKETPLACE_INSTALL_STATE,
@@ -153,10 +153,8 @@ function MarketplaceFooterInfo({ description }: { description: string }) {
 
 function MarketplaceContent({ userId }: { userId: string }) {
   const navigate = useNavigate();
-  const initialOpenMiraAppSessionId =
-    typeof window === "undefined"
-      ? null
-      : getMiraPersonalAppSessionIdFromHash(window.location.hash);
+  const initialOpenMiraAppId =
+    typeof window === "undefined" ? null : getMiraPersonalAppIdFromHash(window.location.hash);
   const [activeCollection, setActiveCollection] = useState<MarketplaceCollectionId>("official");
   const [adminAccess, setAdminAccess] = useState<{ userId: string; isAdmin: boolean } | null>(null);
   const isMarketplaceAdmin = isMarketplaceAdminForUser(adminAccess, userId);
@@ -294,7 +292,7 @@ function MarketplaceContent({ userId }: { userId: string }) {
 
       {isMarketplaceAdmin && <MarketplaceCustomApps userId={userId} isAdmin={isMarketplaceAdmin} />}
 
-      <MiraPersonalAppsPanel userId={userId} initialOpenSessionId={initialOpenMiraAppSessionId} />
+      <MiraPersonalAppsPanel userId={userId} initialOpenAppId={initialOpenMiraAppId} />
 
       {!ready && !storageError && (
         <p className="text-center text-xs text-muted-foreground" role="status">

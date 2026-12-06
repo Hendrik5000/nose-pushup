@@ -896,7 +896,11 @@ export function TrainingDashboard({ user }: { user: User }) {
             </details>
           </section>
 
-          <DashboardGrid renderWidget={renderWidget} />
+          <DashboardGrid
+            key={user.id}
+            renderWidget={renderWidget}
+            layoutScopeId={`training:${user.id}`}
+          />
         </div>
       </div>
     </main>

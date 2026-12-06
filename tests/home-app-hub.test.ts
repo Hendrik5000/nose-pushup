@@ -6,6 +6,7 @@ import { test } from "node:test";
 const root = process.cwd();
 const homePath = resolve(root, "src/routes/_authenticated/index.tsx");
 const home = readFileSync(homePath, "utf8");
+const homeDashboard = readFileSync(resolve(root, "src/components/home/HomeDashboard.tsx"), "utf8");
 const menusPath = resolve(root, "src/lib/home-app-menus.ts");
 const menus = readFileSync(menusPath, "utf8");
 const hubStart = home.indexOf("function HomeAppHub");
@@ -334,9 +335,10 @@ test("app artwork is square and original, and training is no longer a collapsibl
   // auf der Trainings-Seite (kein GymPartnerPanel auf Home).
   assert.doesNotMatch(home, /<GymPartnerPanel/);
   assert.match(home, /<HomeDashboard\b[^>]*userId=\{user\.id\}/);
+  assert.match(homeDashboard, /layoutScopeId=\{`home:\$\{userId\}`\}/);
   const training = readFileSync(resolve(root, "src/components/TrainingDashboard.tsx"), "utf8");
   assert.match(training, /<GymPartnerPanel \/>/);
-  assert.match(training, /<DashboardGrid renderWidget=\{renderWidget\} \/>/);
+  assert.match(training, /layoutScopeId=\{`training:\$\{user\.id\}`\}/);
 });
 
 test("every primary app offers a visible route back to the Alo home screen", () => {

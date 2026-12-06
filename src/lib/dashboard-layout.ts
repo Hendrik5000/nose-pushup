@@ -180,7 +180,13 @@ export const DEFAULT_LAYOUT: LayoutItem[] = [
   { id: "week", size: "md" },
 ];
 
-const STORAGE_KEY = "np-dashboard-layout-v2";
+// v2 was browser-wide. Its owner cannot be verified, so never assign it to an account.
+const STORAGE_KEY_PREFIX = "np-dashboard-layout-v3:";
+
+export function dashboardLayoutStorageKey(scopeId?: string): string {
+  const scope = scopeId?.trim();
+  return `${STORAGE_KEY_PREFIX}${scope ? encodeURIComponent(scope) : "anonymous"}`;
+}
 
 function isWidgetId(v: unknown): v is WidgetId {
   return typeof v === "string" && WIDGET_CATALOG.some((w) => w.id === v);
@@ -195,13 +201,13 @@ export type LayoutLoadResult = {
   storageReadFailed: boolean;
 };
 
-export function loadLayoutResult(): LayoutLoadResult {
+export function loadLayoutResult(scopeId?: string): LayoutLoadResult {
   const defaults = () => DEFAULT_LAYOUT.map((x) => ({ ...x }));
   if (typeof window === "undefined") return { layout: defaults(), storageReadFailed: false };
 
   let raw: string | null;
   try {
-    raw = window.localStorage.getItem(STORAGE_KEY);
+    raw = window.localStorage.getItem(dashboardLayoutStorageKey(scopeId));
   } catch {
     return { layout: defaults(), storageReadFailed: true };
   }
@@ -234,14 +240,14 @@ export function loadLayoutResult(): LayoutLoadResult {
   }
 }
 
-export function loadLayout(): LayoutItem[] {
-  return loadLayoutResult().layout;
+export function loadLayout(scopeId?: string): LayoutItem[] {
+  return loadLayoutResult(scopeId).layout;
 }
 
-export function saveLayout(layout: LayoutItem[]): boolean {
+export function saveLayout(layout: LayoutItem[], scopeId?: string): boolean {
   if (typeof window === "undefined") return false;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(layout));
+    window.localStorage.setItem(dashboardLayoutStorageKey(scopeId), JSON.stringify(layout));
     return true;
   } catch {
     return false;
@@ -312,9 +318,10 @@ export function moveDashboardWidget(
 export function persistLayoutIfReadable(
   layout: LayoutItem[],
   storageReadFailed: boolean,
+  scopeId?: string,
 ): LayoutPersistResult {
   if (storageReadFailed) return "read-failed";
-  return saveLayout(layout) ? "saved" : "write-failed";
+  return saveLayout(layout, scopeId) ? "saved" : "write-failed";
 }
 
 export function resetLayout(): LayoutItem[] {
