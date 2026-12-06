@@ -61,5 +61,11 @@ test("Design-Politur ändert keine Inhalte: Datenquellen, Zustände und Klickweg
   // Wochen-Volumen-Quelle unangetastet (Pin aus weekly-volume.test.ts bleibt gültig)
   assert.match(weekly, /from\("workouts"\)/);
   assert.match(weekly, /\.eq\("exercise_id", "pushup"\)/);
-  assert.match(weekly, /index === buckets\.length - 1 \? "fill-primary" : "fill-primary\/45"/);
+  assert.match(weekly, /isRunningWeek\s*\?\s*"fill-primary"/);
+  assert.match(weekly, /isBestCompletedWeek\s*\?\s*"fill-chart-accent"/);
+  assert.match(weekly, /:\s*"fill-primary\/45"/);
+  assert.match(
+    read("src/styles.css"),
+    /--color-chart-accent: color-mix\(in srgb, var\(--accent\) 50%, var\(--foreground\)\)/,
+  );
 });

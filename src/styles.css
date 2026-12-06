@@ -22,6 +22,7 @@
   --color-ring: var(--ring);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-chart-accent: color-mix(in srgb, var(--accent) 50%, var(--foreground));
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-ring: var(--ring);
@@ -2285,7 +2286,6 @@ body:has(main.alo-oneui9-fullscreen-home) .alo-mira-home-handoff-actions {
   .alo-oneui9-fullscreen-home .alo-launcher-greeting dl {
     display: none;
   }
-
 }
 @media (prefers-reduced-motion: reduce) {
   body:has(main.alo-oneui9-fullscreen-home),
