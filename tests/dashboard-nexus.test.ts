@@ -39,6 +39,17 @@ test("Ehrliche Zustände: keine Favoriten, nichts ungelesen, Ausfall — plus eh
   assert.match(card, /to="\/chat"/);
 });
 
+test("Die ungelesene Gesamtzahl umfasst alle Favoriten, nicht nur die vier Vorschau-Räume", () => {
+  const card = read("src/components/DashboardNexusCard.tsx");
+  assert.match(
+    card,
+    /const unreadCount = aggregated\.targets\.reduce\(\(sum, target\) => sum \+ target\.unread, 0\)/,
+  );
+  assert.match(card, /setTotalUnread\(unreadCount\)/);
+  assert.match(card, /\.slice\(0, SHOWN_ROOMS\)/);
+  assert.doesNotMatch(card, /previews\.reduce/);
+});
+
 test("Widget ist im Katalog, im Dashboard und im Layout-Pin verdrahtet", () => {
   const layout = read("src/lib/dashboard-layout.ts");
   assert.match(layout, /id: "nexus"/);

@@ -1,6 +1,9 @@
 import { SportSectionLabel } from "@/components/SportPageIntro";
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { focusFirstDashboardWidgetChoice } from "@/lib/dashboard-accessibility";
+import {
+  dashboardWidgetPositionAnnouncement,
+  focusFirstDashboardWidgetChoice,
+} from "@/lib/dashboard-accessibility";
 import {
   loadLayoutResult,
   moveDashboardWidget,
@@ -45,6 +48,7 @@ export function DashboardGrid({
   const [dragId, setDragId] = useState<WidgetId | null>(null);
   const [storageReadFailed, setStorageReadFailed] = useState(false);
   const [storageStatus, setStorageStatus] = useState("");
+  const [sortAnnouncement, setSortAnnouncement] = useState("");
   const focusEmptyStateAfterRemovalRef = useRef(false);
   const emptyStateActionRef = useRef<HTMLButtonElement>(null);
   const firstWidgetChoiceRef = useRef<HTMLButtonElement>(null);
@@ -95,7 +99,15 @@ export function DashboardGrid({
 
   const move = (id: WidgetId, dir: -1 | 1) => {
     const next = moveDashboardWidget(layout, id, dir, supportedIds);
-    if (next) commit(next);
+    if (!next) return;
+    commit(next);
+    const visibleItems = next.filter((item) => isSupported(item.id));
+    const position = visibleItems.findIndex((item) => item.id === id) + 1;
+    if (position > 0) {
+      setSortAnnouncement(
+        dashboardWidgetPositionAnnouncement(widgetMeta(id).label, position, visibleItems.length),
+      );
+    }
   };
 
   const resize = (id: WidgetId) => {
@@ -218,6 +230,10 @@ export function DashboardGrid({
           {storageStatus}
         </p>
       )}
+
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {sortAnnouncement}
+      </p>
 
       <div
         id={widgetPickerId}

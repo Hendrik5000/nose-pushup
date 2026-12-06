@@ -32,11 +32,13 @@ function previewOf(content: string | undefined): string {
 export function DashboardNexusCard({ userId }: { userId: string }) {
   const [state, setState] = useState<LoadState>("loading");
   const [previews, setPreviews] = useState<NexusPreview[]>([]);
+  const [totalUnread, setTotalUnread] = useState(0);
   const [favoritesMissing, setFavoritesMissing] = useState(false);
 
   useEffect(() => {
     let active = true;
     setState("loading");
+    setTotalUnread(0);
     void (async () => {
       try {
         const prefs = loadChatPrefs(userId);
@@ -47,6 +49,7 @@ export function DashboardNexusCard({ userId }: { userId: string }) {
         if (rooms.length === 0) {
           setFavoritesMissing(true);
           setPreviews([]);
+          setTotalUnread(0);
           setState("ready");
           return;
         }
@@ -71,6 +74,8 @@ export function DashboardNexusCard({ userId }: { userId: string }) {
           })),
           userId,
         );
+        const unreadCount = aggregated.targets.reduce((sum, target) => sum + target.unread, 0);
+        setTotalUnread(unreadCount);
         setPreviews(
           aggregated.targets
             .map((target) => ({
@@ -94,8 +99,6 @@ export function DashboardNexusCard({ userId }: { userId: string }) {
       active = false;
     };
   }, [userId]);
-
-  const totalUnread = previews.reduce((sum, entry) => sum + entry.unread, 0);
 
   return (
     <section
