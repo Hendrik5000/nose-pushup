@@ -1988,3 +1988,43 @@ Der vorherige Roadmap- und Dashboard-Verlauf bleibt unverändert. Dieser begrenz
 - **Geändert / geprüft:** `src/lib/marketplace-chat-intent.ts`, `tests/mira-marketplace-reply.test.ts`. Regressionen ergänzen beide positiven Fälle und sechs ähnlich formulierte, aber nicht als Erstellungswunsch gemeinte Aussagen. Dependencyfreier Mira-Intent-/Reply-Test: 19/19; Mira-Authoring-, persönliche App-Routing- und persönliche App-Regressionen (`tests/marketplace-mira-integration.test.ts`, `tests/mira-personal-app-routing.test.ts`, `tests/mira-personal-apps.test.ts`): 25/25. Gesamt 44/44 bestanden; `git diff --check` erfolgreich. Keine echten Provideraufrufe.
 - **Branch / Basis:** `fix/mira-app-wish-intent-20261206`, Start exakt von `origin/main` `6650c0c2c5740a7be459d805985c28eef1ce99e0`. Änderung ist lokal; Commit, Push und PR stehen noch aus.
 - **Noch ausstehend / Grenzen:** Review mit Formatter/Lint/Build/Typecheck sowie normale PR-Pflicht-CI noch aus. Lokale Format-, Lint-, Build- und Typecheck-Werkzeuge wurden nicht gestartet, da kein globales Werkzeug verfügbar ist, `node_modules` in den geschützten Checkout symlinkt und `/workspace` 100 % Inode-Belegung meldet. Die zugehörigen Mira-Öffnungsprüfungen bestanden, aber der Öffnungspfad wurde nicht geändert. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer-, Secret- oder Produktionsänderung; kein Lovable-/Production-Publish. Gesamtziel und echte Geräte-/visuelle Abnahme bleiben offen.
+
+
+### Statusnachtrag · 06.12.2026, 12:27 MEZ – Mira-Intent-Fix PR #446 gemergt; Post-Merge-CI läuft
+
+Der vorherige Mira- und Dashboard-Verlauf bleibt erhalten. PR [#446](https://github.com/Hendrik5000/nose-pushup/pull/446) wurde per Squash gemergt. PR-Head `b87db17f6ea397c562bb8cd99121765eeb27b097`; Merge-Commit und bestätigtes `origin/main` `cbe194258b8e11aa9437a02ab61b3fabbd1ec526`. Die Branch Protection verlangt `Lint & Build`; PR- und Push-Lauf bestanden auf exakt dem PR-Head. Beide Android Agent Builds waren ebenfalls erfolgreich. Ein optionaler Vercel-Preview-Check scheiterte am Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Post-Merge-CI [47643794892](https://github.com/Hendrik5000/nose-pushup/actions/runs/47643794892) läuft noch auf exakt dem Merge-Commit.
+
+Die lokale Mira-Intent-/Reply-Suite bestand 19/19, benachbarte Mira-Authoring-/persönliche App-Öffnungsprüfungen 25/25 (insgesamt 44/44); `git diff --check` bestand. Kein Datenbankzugriff/-änderung, kein Provideraufruf und kein Lovable-/Production-Publish. Der vollständige Mira-App-Erstellungsumfang und echte visuelle/Device-Abnahme bleiben offen.
+
+Getrennte Dashboard-Folgearbeit hat auf frischem Branch `fix/dashboard-battle-result-accents-20261206`, exakt vom Merge-Commit `cbe194258b8e11aa9437a02ab61b3fabbd1ec526`, begonnen. Die bestehende Dashboard-/Battle-Baseline bestand 38/38. Geplant ist nur eine dezente Theme-Kennzeichnung der bereits vorhandenen Ergebnisse in der Battle-Karte; Layout, Widget-Auswahl und Datenquellen bleiben unverändert. Die Codeänderung ist noch nicht erfolgt. 320-px-, Light-/Dark- und echte Geräteabnahme bleiben offen.
+
+
+### Abschlussnachtrag · 06.12.2026, 12:28 MEZ – PR #446 und Post-Merge-CI abgeschlossen
+
+Post-Merge-CI [47643794892](https://github.com/Hendrik5000/nose-pushup/actions/runs/47643794892) ist auf exakt dem Merge-Commit `cbe194258b8e11aa9437a02ab61b3fabbd1ec526` erfolgreich: Lint, Regressionstests, Typecheck, Build, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK bestanden. Es gab nur Node.js-20-/setup-java-v4-Deprecation-Warnungen, keine fehlgeschlagenen Jobs. Damit ist PR #446 vollständig abgeschlossen; der optionale Vercel-Preview-Rate-Limit-Fehler änderte nichts an den erfolgreichen Pflichtchecks. Keine Datenbankänderung und kein Lovable-/Production-Publish.
+
+Die getrennte Dashboard-Battle-Farbkennzeichnung läuft weiter auf `fix/dashboard-battle-result-accents-20261206`, Basis `cbe194258b8e11aa9437a02ab61b3fabbd1ec526`; Code und Regressionstest wurden begonnen. PR-CI und Post-Merge-CI für diese Dashboard-Änderung sind noch ausstehend.
+
+
+### Fortschrittsnachtrag · 06.12.2026, 12:29 MEZ – Battle-Ergebnisfarben lokal umgesetzt
+
+Der bestehende Battle-Eintrag auf dem Dashboard verwendet jetzt die semantischen Theme-Tokens `text-primary` für einen Sieg, `text-destructive` für eine Niederlage und `text-muted-foreground` für ein Unentschieden. Die sichtbaren Ergebniswörter, bestehenden Datenquellen, Dashboard-Struktur und Widget-Auswahl bleiben unverändert. Geändert: `src/components/DashboardBattleCard.tsx`; Regressionstest: `tests/dashboard-battle.test.ts`.
+
+Fokussierte Battle-, Home-Dashboard-, Layout- und Design-Suites bestanden 39/39; `git diff --check` bestanden. Keine lokale Installation oder Build-/Typecheck-/Lint-Ausführung, da der gemeinsame `node_modules`-Symlink in den geschützten Checkout `/workspace/nose-pushup` zeigt. Noch kein Commit, Push, PR oder CI für diese Änderung. Keine Datenbank-/Produktionsänderung und kein Publish. Echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen.
+
+
+### Statusnachtrag · 06.12.2026, 12:30 MEZ – Dashboard Battle-Folgefix als PR #447 offen
+
+Die schmale Battle-Ergebniskennzeichnung wurde in Commit `59b42c408036e69c4e0f2845b3c577d5a5a3b553` auf Branch `fix/dashboard-battle-result-accents-20261206` gepusht. [PR #447](https://github.com/Hendrik5000/nose-pushup/pull/447) zielt auf `main` mit Basis `cbe194258b8e11aa9437a02ab61b3fabbd1ec526`; exakt dieser Commit ist der PR-Head. Branch Protection verlangt `Lint & Build`; PR- und Push-CI laufen noch. Beide Android-Agent-Builds laufen ebenfalls. Zwei optionale Vercel-Previewchecks scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
+
+Battle-/Home-Dashboard-/Layout-/Design-Fokustests 39/39 und `git diff --check` bestanden. Lokaler Build, Lint und Typecheck wurden wegen des gemeinsamen `node_modules`-Symlinks in den geschützten Checkout nicht ausgeführt; die normale PR-CI prüft sie. Umfang: `src/components/DashboardBattleCard.tsx`, `tests/dashboard-battle.test.ts`, Register und Roadmap. Keine Datenbank-/Produktionsänderung, kein Publish; echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen. Merge und Post-Merge-CI stehen aus.
+
+
+### CI-Nachtrag · 06.12.2026, 12:33 MEZ – PR #447 Formatkorrektur offen
+
+Auf dem PR-Head `a7b8ce4ade3bbf3e1edaaa515c4ccdc4e038eb77` scheiterten beide erforderlichen `Lint & Build`-Läufe, weil Prettier das neue Ergebnis-`span` in `src/components/DashboardBattleCard.tsx:233` kompakt in einer Zeile erwartet. Die vollständigen Logs melden keinen weiteren Fehler in den geänderten Dateien; übrige ESLint-Warnungen bestehen in unberührten Dateien. Beide Android-Agent-Builds bestanden. Zwei optionale Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Es ist nur eine gezielte Formatkorrektur vorgesehen; die Pflichtchecks müssen danach auf dem neuen PR-Head erneut bestehen, bevor gemergt wird.
+
+
+### Lokaler CI-Formatfix · 06.12.2026, 12:34 MEZ
+
+Der CI-Hinweis wurde punktgenau umgesetzt: Das Ergebnis-`span` in `src/components/DashboardBattleCard.tsx` steht nun einzeilig; Ergebnislogik, Labels und Farbklassen bleiben unverändert. Die Battle-/Home-Dashboard-/Layout-/Design-Suiten liefen erneut mit 39/39 Tests durch, `git diff --check` ist erfolgreich. Commit, Push und Wiederholung der erforderlichen PR-CI stehen noch aus; PR #447 bleibt bis zu grünen Pflichtchecks offen.
