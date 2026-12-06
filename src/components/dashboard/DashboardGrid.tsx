@@ -5,10 +5,12 @@ import {
   nextSize,
   persistLayoutIfReadable,
   resetLayout,
+  resolveDashboardWidgets,
   sizeLabel,
   sizeClass,
   widgetMeta,
   WIDGET_CATALOG,
+  type DashboardWidgetRender,
   type LayoutItem,
   type WidgetId,
   type WidgetSize,
@@ -25,7 +27,7 @@ export function DashboardGrid({
   sectionNumber = "04",
   customizeTitle = "Dein Cockpit",
 }: {
-  renderWidget: (id: WidgetId, size: WidgetSize) => ReactNode;
+  renderWidget: (id: WidgetId, size: WidgetSize) => DashboardWidgetRender<ReactNode>;
   /** Optional: nur diese Widgets anbieten/rendern (z. B. Home-Dashboard). */
   supportedIds?: readonly WidgetId[];
   sectionNumber?: string;
@@ -60,6 +62,18 @@ export function DashboardGrid({
   const commit = (next: LayoutItem[]) => {
     setLayout(next);
     persist(next);
+  };
+
+  const restoreDefaultLayout = () => {
+    const next = resetLayout();
+    setLayout(next);
+    const result = persistLayoutIfReadable(next, false);
+    if (result === "saved") {
+      setStorageReadFailed(false);
+      setStorageStatus("");
+    } else {
+      setStorageStatus(LAYOUT_STORAGE_WARNING);
+    }
   };
 
   const move = (id: WidgetId, dir: -1 | 1) => {
@@ -110,7 +124,8 @@ export function DashboardGrid({
   const missing = WIDGET_CATALOG.filter(
     (w) => isSupported(w.id) && !layout.some((l) => l.id === w.id),
   );
-  const hasSupportedWidgets = layout.some((item) => isSupported(item.id));
+  const resolvedLayout = resolveDashboardWidgets(layout, supportedIds, renderWidget);
+  const hasRenderableWidgets = resolvedLayout.hasRenderableWidgets;
 
   if (loadedLayout === null) {
     return (
@@ -151,7 +166,7 @@ export function DashboardGrid({
             <button
               type="button"
               onClick={() => {
-                commit(resetLayout());
+                restoreDefaultLayout();
                 setAddOpen(false);
               }}
               className="inline-flex min-h-11 items-center justify-center rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -209,13 +224,10 @@ export function DashboardGrid({
       )}
 
       <div className="dashboard-widget-grid grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-4">
-        {layout.map((item) => {
-          // Nicht unterstützte Slots (z. B. Trainings-Widgets auf dem Home-Dashboard)
-          // werden gar nicht erst gerendert — kein „noch nicht verfügbar“-Platzhalter.
-          if (!isSupported(item.id)) return null;
-          const body = renderWidget(item.id, item.size);
+        {resolvedLayout.widgets.map(({ item, body }) => {
           // Hide empty slots (e.g. challenges before login id is ready) unless editing
           if (body == null && !editing) return null;
+          const widgetLabel = widgetMeta(item.id).label;
           return (
             <div
               key={item.id}
@@ -233,7 +245,7 @@ export function DashboardGrid({
                     type="button"
                     className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-[10px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     onClick={() => move(item.id, -1)}
-                    aria-label="Nach oben"
+                    aria-label={`${widgetLabel} nach oben`}
                   >
                     ↑
                   </button>
@@ -241,7 +253,7 @@ export function DashboardGrid({
                     type="button"
                     className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-[10px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     onClick={() => move(item.id, 1)}
-                    aria-label="Nach unten"
+                    aria-label={`${widgetLabel} nach unten`}
                   >
                     ↓
                   </button>
@@ -249,7 +261,7 @@ export function DashboardGrid({
                     type="button"
                     className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-[10px] font-bold uppercase text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     onClick={() => resize(item.id)}
-                    aria-label={`Größe ändern (aktuell ${sizeLabel(item.size)})`}
+                    aria-label={`${widgetLabel}: Größe ändern (aktuell ${sizeLabel(item.size)})`}
                   >
                     {sizeLabel(item.size)}
                   </button>
@@ -257,7 +269,7 @@ export function DashboardGrid({
                     type="button"
                     className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-xs text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
                     onClick={() => remove(item.id)}
-                    aria-label="Entfernen"
+                    aria-label={`${widgetLabel} entfernen`}
                   >
                     ×
                   </button>
@@ -272,7 +284,7 @@ export function DashboardGrid({
               <div className={editing ? "pt-3 opacity-95" : ""}>
                 {body ?? (
                   <div className="rounded-2xl border border-dashed border-border p-4 text-xs text-muted-foreground">
-                    {widgetMeta(item.id).label} (noch nicht verfügbar)
+                    {widgetLabel} (noch nicht verfügbar)
                   </div>
                 )}
               </div>
@@ -281,7 +293,7 @@ export function DashboardGrid({
         })}
       </div>
 
-      {!hasSupportedWidgets && (
+      {!hasRenderableWidgets && (
         <div className="rounded-2xl border border-dashed border-primary/30 bg-gradient-to-br from-card/90 via-card/70 to-background/85 p-6 text-center shadow-sm backdrop-blur-sm">
           <h3 className="font-semibold text-foreground">Deine Dashboard-Übersicht ist leer</h3>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -300,7 +312,7 @@ export function DashboardGrid({
             </button>
             <button
               type="button"
-              onClick={() => commit(resetLayout())}
+              onClick={restoreDefaultLayout}
               className="inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-card/70 px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               Standard wiederherstellen

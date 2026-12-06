@@ -136,6 +136,44 @@ test("first-person app-building questions stay informational while direct reques
   }
 });
 
+test("general app-capability questions stay informational while direct personal creation requests and follow-ups enter authoring", () => {
+  for (const request of [
+    "Kannst du überhaupt Apps bauen?",
+    "Kannst du Apps erstellen?",
+    "Sag mir, ob du Apps bauen kannst.",
+    "Erklär mir, ob du Apps erstellen kannst.",
+    "Kannst du mir sagen, ob du überhaupt Apps bauen kannst?",
+    "Kannst du mir sagen, ob du eine App bauen kannst?",
+    "Kannst du mir erklären, wie du Apps baust?",
+    "Kannst du mir eine App empfehlen?",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), null, request);
+  }
+
+  for (const request of [
+    "Kannst du mir eine App bauen?",
+    "Kannst du eine App bauen?",
+    "Kannst du mir bitte eine App bauen?",
+    "Kannst du mir einen Habit-Tracker erstellen?",
+    "Kannst du für mich eine App bauen?",
+    "Kannst du eine App für mich bauen?",
+    "Kannst du mir für meine Wochenplanung eine App erstellen?",
+    "Kannst du Apps für mich erstellen?",
+    "Kannst du meine App erstellen?",
+    "Wie funktionieren Apps? Erstelle mir bitte eine App für meine Wochenplanung.",
+    "Wie funktionieren Apps? Ich möchte eine App für meinen Trainingsplan.",
+    "Wie funktionieren Apps? Erstelle eine Liste mit Apps für den Garten und danach eine App für meine Woche.",
+    "Erstelle eine Liste mit Apps für den Garten und baue danach eine App für meine Wochenplanung.",
+    "Erstelle eine Liste mit Apps für den Garten und baue mir danach eine App für meine Wochenplanung.",
+    "Erstelle eine Liste mit Apps für den Garten; baue danach für mich eine App für meine Wochenplanung.",
+    "Erstelle eine Liste mit Apps für den Garten; baue mir danach eine App für meine Wochenplanung.",
+    "Erstelle eine Liste mit Apps für den Garten; danach baue für mich eine App für meine Wochenplanung.",
+    "Erstelle eine Liste mit Apps für den Garten; danach baue mir eine App für meine Wochenplanung.",
+  ]) {
+    assert.equal(classifyMarketplaceChatIntent(request), "create", request);
+  }
+});
+
 test("ordinary list requests stay out of authoring without blocking explicit app or quiz requests", () => {
   for (const request of [
     "Erstelle eine Liste mit Spielen zum Thema Planeten",
@@ -143,6 +181,10 @@ test("ordinary list requests stay out of authoring without blocking explicit app
     "Kannst du mir eine Liste mit Quiz-Ideen erstellen?",
     "Ich möchte eine Liste mit Habit-Tracker-Beispielen",
     "Erstelle eine Liste mit Apps für den Garten",
+    "Wie funktionieren Apps? Erstelle eine Liste mit Apps für den Garten.",
+    "Erstelle eine Liste mit Apps für den Garten und baue danach eine Liste mit Apps für die Wohnung.",
+    "Erstelle eine Liste mit Apps für den Garten; baue danach für mich eine Liste mit Apps für die Wohnung.",
+    "Erstelle eine Liste mit Apps für den Garten; danach baue für mich eine Liste mit Apps für die Wohnung.",
   ]) {
     assert.equal(classifyMarketplaceChatIntent(request), null, request);
   }
