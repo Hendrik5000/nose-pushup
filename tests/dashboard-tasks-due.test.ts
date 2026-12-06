@@ -61,4 +61,10 @@ test("Alo 1.276: Verdrahtung — Fälligkeit in beiden Widgets, ehrliche Anzeige
   assert.match(week, /countTasksDue\(tasks, today\)/);
   assert.match(week, /überfällig/);
   assert.match(week, /heute fällig/);
+  assert.match(week, /loaded && due\.overdue > 0 && \(/);
+  assert.match(week, /\{due\.overdue\} überfällig/);
+  assert.match(week, /border-destructive\/30 bg-destructive\/10 .*text-destructive/);
+  assert.match(week, /flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1/);
+  assert.match(week, /\{due\.dueToday > 0 && \(/);
+  assert.doesNotMatch(week, /\(due\.dueToday > 0 \|\| due\.overdue > 0\)/);
 });

@@ -113,16 +113,23 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
       className="rounded-3xl border border-border bg-card/60 p-4"
       aria-label="Wochenblick — kommende Termine und offene Aufgaben"
     >
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
           <CalendarRange aria-hidden="true" className="size-4" />
           Wochenblick
         </h2>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {counts.open === 0 && counts.total > 0
-            ? "Alle Aufgaben erledigt"
-            : `${counts.open} ${counts.open === 1 ? "Aufgabe" : "Aufgaben"} offen`}
-        </span>
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5 text-right">
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {counts.open === 0 && counts.total > 0
+              ? "Alle Aufgaben erledigt"
+              : `${counts.open} ${counts.open === 1 ? "Aufgabe" : "Aufgaben"} offen`}
+          </span>
+          {loaded && due.overdue > 0 && (
+            <span className="inline-flex shrink-0 items-center rounded-full border border-destructive/30 bg-destructive/10 px-2 py-1 text-[10px] font-semibold leading-none tabular-nums text-destructive">
+              {due.overdue} überfällig
+            </span>
+          )}
+        </div>
       </div>
       {loaded && (
         // Alo 1.286 + 1.315: sr-only Zusammenfassung — nur wahre Teile,
@@ -353,18 +360,8 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
               </div>
             </div>
           )}
-          {(due.dueToday > 0 || due.overdue > 0) && (
-            <p
-              className={
-                due.overdue > 0
-                  ? "mt-2 text-xs font-semibold text-destructive"
-                  : "mt-2 text-xs font-semibold text-primary"
-              }
-            >
-              {due.dueToday > 0 ? `${due.dueToday} heute fällig` : ""}
-              {due.dueToday > 0 && due.overdue > 0 ? " · " : ""}
-              {due.overdue > 0 ? `${due.overdue} überfällig` : ""}
-            </p>
+          {due.dueToday > 0 && (
+            <p className="mt-2 text-xs font-semibold text-primary">{due.dueToday} heute fällig</p>
           )}
           {doneToday > 0 && (
             <p className="mt-2 text-xs font-semibold text-primary">Heute erledigt: {doneToday}</p>
