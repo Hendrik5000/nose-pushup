@@ -108,6 +108,9 @@ test("clear app-like product wishes enter authoring even when they omit the word
     "Mach mir ein Reisejournal",
     "Ich möchte ein Rezeptbuch",
     "Mach mir ein Kochbuch",
+    "Mach mir einen Habit-Tracker, nicht einen Budget-Planer",
+    "Erstelle keinen Budget-Planer, sondern einen Habit-Tracker",
+    "Ich möchte nicht unbedingt einen Budget-Planer, aber einen Habit-Tracker",
   ]) {
     assert.equal(classifyMarketplaceChatIntent(request), "create", request);
   }
@@ -232,6 +235,8 @@ test("information, negations, existing apps and requested source stay out of aut
     "Ich möchte nicht, dass du mir ein Kochbuch machst",
     "Ich möchte nicht unbedingt einen Budget-Planer",
     "Mach mir nicht noch einen Habit-Tracker",
+    "Ich möchte nicht, dass du ein Rezeptbuch erstellst, aber mein Habit-Tracker funktioniert",
+    "Ich möchte nicht, dass du ein Rezeptbuch erstellst, aber wie funktioniert ein Habit-Tracker?",
     "Wie funktioniert ein Kochbuch?",
     "Erstelle eine Liste mit Rezepten",
     "Erstelle eine Rezeptsammlung",

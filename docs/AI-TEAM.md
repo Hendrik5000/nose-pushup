@@ -20,6 +20,12 @@ Eine detaillierte Übersicht über Aufbau, Routen, Datenbank, Mira, Nexus, Tests
 
 Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein ist kein Beleg für einen erfolgreichen Push, Test oder Live-Deploy; solche Ergebnisse müssen separat geprüft werden.
 
+## Laufender Arbeitsnachweis – 2026-12-06
+
+| Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
+| --------- | ----------------- | ------- | ------ | ------------ | --------------------------------------- |
+| Cue Coding Assistant | unbekannt | Alo-Fortführung bis 06.12.: Miras natürliche App-Erstellung und bestehendes Home-Dashboard verbessern | PR #409 offen auf dem gepushten Head `67d2edd8bdcc85d13cd3e8fbf7bc1be7914c182a`; `Lint & Build` und Android Agent Build in Push- und PR-CI erfolgreich. Optionale Vercel-Previews am Deployment-Rate-Limit fehlgeschlagen, Supabase Preview übersprungen. Uncommittete Mira-Kontrastkorrektur lokal 15/15 Helper-Prüfungen; `git diff --check` bestanden. Finale Tests/CI und Merge ausstehend. Keine DB-/Publish-Aktion. | 2026-12-06 | Repository `Hendrik5000/nose-pushup`, Basis `main`, Branch `feat/alo-mira-home-improvements-20261206`; [PR #409](https://github.com/Hendrik5000/nose-pushup/pull/409). Noch uncommittet: `src/lib/marketplace-chat-intent.ts`, `tests/mira-marketplace-reply.test.ts`. Geprüfte CI auf dem vorherigen Push-Head; Follow-up noch nicht remote. |
+
 ## Statusnachtrag – 2026-12-05
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
