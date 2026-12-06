@@ -42,6 +42,13 @@ test("Alo 1.270: Vorschläge sind regelbasiert aus echten Kennzahlen, max 3, kei
   assert.match(home, /DashboardSuggestionsCard/);
 });
 
+test("Alo 1.270: Vorschlags-Icon nutzt einen dekorativen Theme-Akzent", () => {
+  const card = read("src/components/DashboardSuggestionsCard.tsx");
+  assert.match(card, /className="inline-flex size-7[^"]*bg-primary\/10 text-primary"/);
+  assert.match(card, /<Lightbulb aria-hidden="true" className="size-4" \/>/);
+  assert.doesNotMatch(card, /#[\da-f]{3,8}\b/i);
+});
+
 test("Alo 1.270: Home-Hero nutzt echte Alo-Bild-Assets und ein deterministisches Tagesbild", () => {
   const home = read("src/components/home/HomeDashboard.tsx");
   // Nur echte Assets aus public/ — keine Fremdquelle
