@@ -67,14 +67,27 @@ test("the home launcher groups apps into task areas instead of one flat grid", (
   assert.match(route, /toggleHomeAppGroupCollapsed\(settings, groupId\)/);
 });
 
-test("the launcher keeps the flat drag grid for edit mode and paged app pages otherwise", () => {
+test("the editable Home grid remains separate while the drawer uses its filtered launcher", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/_authenticated/index.tsx"), "utf8");
   assert.match(route, /\{isEditingHub \? \(/);
   assert.match(route, /onPointerMoveCapture=\{moveHomeTileDrag\}/);
-  // Alo 1.270: Die Kachel-Liste lebt im „App-Bereiche“-Menü (Dialog) statt
-  // auf der Startseite — dieselbe renderHomeGroup-Pipeline, alle Kacheln.
-  assert.match(route, /renderHomeGroup\("launcher", "Apps", orderedTiles\)/);
+  assert.match(route, /filterHomeAppLauncher\(searchableTiles/);
+  assert.match(route, /group\.tiles\.map\(\(\{ tile \}\) => tile\)/);
+  assert.match(route, /aria-label="App-Bereiche öffnen"/);
+  assert.match(route, /\(options\.collapsible \?\? true\) && HOME_APP_GROUPS\.some/);
+  assert.match(route, /\{ collapsible: false \}/);
+});
+
+test("the App-Bereiche drawer exposes search, favorites, recents, categories and empty states", () => {
+  const root = process.cwd();
+  const route = readFileSync(resolve(root, "src/routes/_authenticated/index.tsx"), "utf8");
+  assert.match(route, /aria-label="Apps durchsuchen"/);
+  assert.match(route, /aria-label="App-Schnellfilter"/);
+  assert.match(route, /aria-label="App-Bereich auswählen"/);
+  assert.match(route, /loadRecentHomeAppIds\(window\.localStorage, user\.id\)/);
+  assert.match(route, /Zuletzt geöffnet/);
+  assert.match(route, /Keine Apps gefunden/);
 });
 
 test("the app action menu can add and remove favorites", () => {

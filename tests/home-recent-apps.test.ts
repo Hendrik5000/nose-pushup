@@ -61,15 +61,19 @@ test("the greeting stays honest around the clock and rejects garbage", () => {
   assert.equal(homeDayGreeting(Number.NaN), "Guten Tag");
 });
 
-test("the home screen omits the daily overview and keeps the paginated launcher actions", () => {
+test("the Home screen remains a dashboard while the App-Bereiche drawer surfaces recents", () => {
   const home = readFileSync(
     new URL("../src/routes/_authenticated/index.tsx", import.meta.url),
     "utf8",
   );
   assert.ok(home.includes('from "@/lib/home-recent-apps"'));
   assert.ok(!home.includes('<AloErrorBoundary section="Dein Tag">'));
-  // Alo 1.270: Kacheln im App-Bereiche-Menü, Startseite = Dashboard ohne Dots
-  assert.ok(home.includes('renderHomeGroup("launcher", "Apps", orderedTiles)'));
+  assert.ok(home.includes("filterHomeAppLauncher(searchableTiles"));
+  assert.ok(
+    home.includes("setRecentAppIds(rememberHomeAppOpen(window.localStorage, user.id, appId))"),
+  );
+  assert.ok(home.includes('aria-label="Apps durchsuchen"'));
+  assert.ok(home.includes("Zuletzt geöffnet"));
   assert.ok(home.includes("rememberAppOpen(tile.id)"));
   assert.doesNotMatch(home, /alo-launcher-page-dot/);
   const lib = readFileSync(new URL("../src/lib/home-recent-apps.ts", import.meta.url), "utf8");

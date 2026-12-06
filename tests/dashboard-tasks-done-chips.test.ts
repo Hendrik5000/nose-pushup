@@ -72,7 +72,19 @@ describe("Aufgaben-Widget-Verdrahtung (Alo 1.284)", () => {
   it("das Widget rendert die 7-Tage-Erledigt-Chips aus der echten Lib", () => {
     assert.match(cardSource, /doneDayChips\(tasks, today\)/);
     assert.match(cardSource, /aria-label="Erledigt in den letzten 7 Tagen"/);
-    assert.match(cardSource, /doneChipsTotal > 0/);
+    assert.match(cardSource, /loaded && tasks\.length > 0 && doneChips\.length > 0/);
+    assert.match(cardSource, /\{doneChipsTotal\} gesamt/);
     assert.match(cardSource, /chip\.isToday/);
+  });
+
+  it("zeigt die Kernzahlen als kompakte Karten und klappt erklärende Detailtexte ein", () => {
+    assert.match(cardSource, /aria-label="Aufgaben-Kennzahlen"/);
+    for (const label of ["Offen", "Erledigt", "Heute fällig", "Überfällig"]) {
+      assert.ok(cardSource.includes(`>${label}</span>`), `Kennzahl muss sichtbar sein: ${label}`);
+    }
+    assert.match(cardSource, /<details className="mt-3/);
+    assert.match(cardSource, /Weitere Einblicke/);
+    assert.match(cardSource, /dueTodayList\.titles/);
+    assert.match(cardSource, /overdue\.titles/);
   });
 });

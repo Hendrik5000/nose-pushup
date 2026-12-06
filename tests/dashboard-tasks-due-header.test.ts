@@ -10,7 +10,7 @@ test("Alo 1.282: Aufgaben-Kopf zeigt echte Fälligkeits-Zählung — nur wahre A
   assert.match(card, /countTasksDue\(tasks, today\)/);
   // "heute fällig" in Signalfarbe, nur wenn > 0
   assert.match(card, /dueCounts\.dueToday > 0/);
-  assert.match(card, /heute fällig/);
+  assert.match(card, /Heute fällig/);
   // "überfällig" in Warnfarbe, nur wenn > 0
   assert.match(card, /dueCounts\.overdue > 0/);
   assert.match(card, /überfällig/);

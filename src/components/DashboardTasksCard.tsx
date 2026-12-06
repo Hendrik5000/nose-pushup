@@ -3,7 +3,7 @@
 // Synchronisation und keine erfundenen Aufgaben.
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ListTodo, Pencil, Plus, Trash2, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, ListTodo, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   addTask,
   bestDoneWeekday,
@@ -195,134 +195,211 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
       className="rounded-3xl border border-border bg-card/60 p-4"
       aria-label="Aufgaben — deine eigene To-do-Liste"
     >
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
           <ListTodo aria-hidden="true" className="size-4" />
           Aufgaben
         </h2>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {open} offen · {tasks.length} gesamt
-          {doneTodayCount > 0 ? (
-            // Alo 1.344: Echte Erledigt-Zählung des heutigen Tags.
-            <span className="ml-1">· {doneTodayCount} heute erledigt</span>
-          ) : null}
-          {dueCounts.dueToday > 0 ? (
-            <span className="ml-1 font-semibold text-primary">
-              · {dueCounts.dueToday} heute fällig
-            </span>
-          ) : null}
-          {dueCounts.overdue > 0 ? (
-            <span className="ml-1 font-semibold text-destructive">
-              · {dueCounts.overdue} überfällig
-            </span>
-          ) : null}
-          {dueTomorrow > 0 ? (
-            // Alo 1.317: Echte Morgen-Vorschau aus den echten Fälligkeiten.
-            <span className="ml-1">· {dueTomorrow} morgen fällig</span>
-          ) : null}
-          {dueCounts.overdue > 0 && oldestOverdue !== null && oldestOverdue > 0 ? (
-            // Alo 1.291: Ehrliches Alter der ältesten überfälligen Aufgabe.
-            <span className="ml-1 text-destructive/80">
-              · älteste seit {oldestOverdue} {oldestOverdue === 1 ? "Tag" : "Tagen"}
-            </span>
-          ) : null}
+        <span className="rounded-full border border-border/70 bg-background/60 px-2.5 py-1 text-xs font-medium tabular-nums text-muted-foreground">
+          {open} offen
         </span>
       </div>
       {loaded && <p className="sr-only">{tasksSummary}</p>}
 
-      {loaded && dueTodayList.titles.length > 0 && (
-        // Alo 1.318: Ehrliche Heute-Vorschau — echte Titel, Rest benannt.
-        <p className="mt-2 text-[11px] text-primary">
-          Heute fällig: <span className="font-semibold">{dueTodayList.titles.join(", ")}</span>
-          {dueTodayList.hidden > 0 ? ` (+${dueTodayList.hidden} weitere)` : ""}
-        </p>
+      {loaded && tasks.length > 0 && (
+        <div
+          role="group"
+          aria-label="Aufgaben-Kennzahlen"
+          className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"
+        >
+          <div className="min-h-[84px] rounded-2xl border border-border/70 bg-background/50 p-3">
+            <span className="text-[11px] font-medium text-muted-foreground">Offen</span>
+            <span className="mt-1 block text-2xl font-semibold tabular-nums text-foreground">
+              {open}
+            </span>
+          </div>
+          <div className="min-h-[84px] rounded-2xl border border-border/70 bg-background/50 p-3">
+            <span className="text-[11px] font-medium text-muted-foreground">Erledigt</span>
+            <span className="mt-1 block text-2xl font-semibold tabular-nums text-primary">
+              {done}
+            </span>
+            {doneTodayCount > 0 && (
+              <span className="block text-[10px] text-muted-foreground">
+                {doneTodayCount} heute
+              </span>
+            )}
+          </div>
+          <div className="min-h-[84px] rounded-2xl border border-border/70 bg-background/50 p-3">
+            <span className="text-[11px] font-medium text-muted-foreground">Heute fällig</span>
+            <span
+              className={`mt-1 block text-2xl font-semibold tabular-nums ${dueCounts.dueToday > 0 ? "text-primary" : "text-foreground"}`}
+            >
+              {dueCounts.dueToday}
+            </span>
+          </div>
+          <div className="min-h-[84px] rounded-2xl border border-border/70 bg-background/50 p-3">
+            <span className="text-[11px] font-medium text-muted-foreground">Überfällig</span>
+            <span
+              className={`mt-1 block text-2xl font-semibold tabular-nums ${dueCounts.overdue > 0 ? "text-destructive" : "text-foreground"}`}
+            >
+              {dueCounts.overdue}
+            </span>
+          </div>
+        </div>
       )}
 
-      {loaded && open > 0 && groupParts.length > 0 && (
-        // Alo 1.319: Ehrliche Verteilung — nur wahre Anteile werden genannt.
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          Verteilung: {groupParts.join(" · ")}
-        </p>
-      )}
+      {loaded && tasks.length > 0 && (
+        <details className="mt-3 rounded-2xl border border-border/70 bg-background/40 px-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+            Weitere Einblicke
+            <span className="text-[10px] font-medium text-muted-foreground">
+              {streak.days > 0
+                ? `${streak.days} Tage Serie`
+                : dueTomorrow > 0
+                  ? `${dueTomorrow} morgen fällig`
+                  : "Details"}
+            </span>
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          </summary>
+          <div className="space-y-1 border-t border-border/60 py-3">
+            {loaded && dueTodayList.titles.length > 0 && (
+              // Alo 1.318: Ehrliche Heute-Vorschau — echte Titel, Rest benannt.
+              <p className="mt-2 text-[11px] text-primary">
+                Heute fällig:{" "}
+                <span className="font-semibold">{dueTodayList.titles.join(", ")}</span>
+                {dueTodayList.hidden > 0 ? ` (+${dueTodayList.hidden} weitere)` : ""}
+              </p>
+            )}
 
-      {loaded && dueSpread !== null && (
-        // Alo 1.320: Ehrliche Spannweite nur mit zwei echten Daten.
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          Fälligkeiten zwischen {dueSpread.earliest.split("-").reverse().join(".")} und{" "}
-          {dueSpread.latest.split("-").reverse().join(".")}
-        </p>
-      )}
+            {loaded && open > 0 && groupParts.length > 0 && (
+              // Alo 1.319: Ehrliche Verteilung — nur wahre Anteile werden genannt.
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Verteilung: {groupParts.join(" · ")}
+              </p>
+            )}
 
-      {loaded && dueWeekend > 0 && (
-        // Alo 1.323: Echte Wochenend-Vorschau aus echten Fälligkeiten.
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          {dueWeekend} {dueWeekend === 1 ? "Aufgabe fällt" : "Aufgaben fallen"} am Wochenende fällig
-        </p>
-      )}
+            {loaded && dueSpread !== null && (
+              // Alo 1.320: Ehrliche Spannweite nur mit zwei echten Daten.
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Fälligkeiten zwischen {dueSpread.earliest.split("-").reverse().join(".")} und{" "}
+                {dueSpread.latest.split("-").reverse().join(".")}
+              </p>
+            )}
 
-      {loaded && open > 0 && (
-        // Alo 1.324: Ehrliche Abdeckung — wie viel ist wirklich terminiert.
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          {openWithDue} von {open} offenen {open === 1 ? "Aufgabe hat" : "Aufgaben haben"} eine
-          Fälligkeit
-        </p>
-      )}
+            {loaded && dueWeekend > 0 && (
+              // Alo 1.323: Echte Wochenend-Vorschau aus echten Fälligkeiten.
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {dueWeekend} {dueWeekend === 1 ? "Aufgabe fällt" : "Aufgaben fallen"} am Wochenende
+                fällig
+              </p>
+            )}
 
-      {loaded && doneTimes.times.length > 0 && (
-        // Alo 1.325: Echte Uhrzeiten aus echten doneAt-Zeitstempeln.
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          Heute erledigt: {doneTimes.times.join(", ")} Uhr
-          {doneTimes.hidden > 0 ? ` (+${doneTimes.hidden} weitere)` : ""}
-        </p>
-      )}
+            {loaded && open > 0 && (
+              // Alo 1.324: Ehrliche Abdeckung — wie viel ist wirklich terminiert.
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {openWithDue} von {open} offenen {open === 1 ? "Aufgabe hat" : "Aufgaben haben"}{" "}
+                eine Fälligkeit
+              </p>
+            )}
 
-      {loaded && duplicateTitles > 0 && (
-        // Alo 1.326: Ehrlicher Datenqualitäts-Hinweis — keine stillen Duplikate.
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          {duplicateTitles} {duplicateTitles === 1 ? "offene Aufgabe hat" : "offene Aufgaben haben"}{" "}
-          denselben Titel
-        </p>
-      )}
+            {loaded && doneTimes.times.length > 0 && (
+              // Alo 1.325: Echte Uhrzeiten aus echten doneAt-Zeitstempeln.
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Heute erledigt: {doneTimes.times.join(", ")} Uhr
+                {doneTimes.hidden > 0 ? ` (+${doneTimes.hidden} weitere)` : ""}
+              </p>
+            )}
 
-      {loaded && doneWithoutStamp > 0 && (
-        // Alo 1.321: Ehrlicher Datenqualitäts-Hinweis — nichts erfunden.
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          {doneWithoutStamp}{" "}
-          {doneWithoutStamp === 1 ? "erledigte Aufgabe ohne" : "erledigte Aufgaben ohne"}{" "}
-          Zeitstempel
-        </p>
-      )}
+            {loaded && duplicateTitles > 0 && (
+              // Alo 1.326: Ehrlicher Datenqualitäts-Hinweis — keine stillen Duplikate.
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {duplicateTitles}{" "}
+                {duplicateTitles === 1 ? "offene Aufgabe hat" : "offene Aufgaben haben"} denselben
+                Titel
+              </p>
+            )}
 
-      {loaded && nextDue !== null && nextDue.due ? (
-        // Alo 1.297: Ehrlicher Vorausblick — die nächste offene Fälligkeit.
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          Nächste fällig: <span className="font-semibold text-foreground">{nextDue.title}</span> (
-          {formatDueLong(nextDue.due)})
-        </p>
-      ) : null}
+            {loaded && doneWithoutStamp > 0 && (
+              // Alo 1.321: Ehrlicher Datenqualitäts-Hinweis — nichts erfunden.
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {doneWithoutStamp}{" "}
+                {doneWithoutStamp === 1 ? "erledigte Aufgabe ohne" : "erledigte Aufgaben ohne"}{" "}
+                Zeitstempel
+              </p>
+            )}
 
-      {loaded && withoutDue > 0 && (
-        // Alo 1.298: Ehrliche Lückenzählung — offene Aufgaben ohne Datum.
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          {withoutDue} {withoutDue === 1 ? "offene Aufgabe ohne" : "offene Aufgaben ohne"}{" "}
-          Fälligkeit
-        </p>
-      )}
+            {loaded && nextDue !== null && nextDue.due ? (
+              // Alo 1.297: Ehrlicher Vorausblick — die nächste offene Fälligkeit.
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                Nächste fällig:{" "}
+                <span className="font-semibold text-foreground">{nextDue.title}</span> (
+                {formatDueLong(nextDue.due)})
+              </p>
+            ) : null}
 
-      {loaded && overdue.titles.length > 0 && (
-        // Alo 1.301: Ehrliche Überfällig-Vorschau — älteste zuerst, Rest benannt.
-        <p className="mt-1 text-[11px] text-destructive">
-          Überfällig: {overdue.titles.join(", ")}
-          {overdue.hidden > 0 ? ` (+${overdue.hidden} weitere)` : ""}
-        </p>
-      )}
+            {loaded && withoutDue > 0 && (
+              // Alo 1.298: Ehrliche Lückenzählung — offene Aufgaben ohne Datum.
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {withoutDue} {withoutDue === 1 ? "offene Aufgabe ohne" : "offene Aufgaben ohne"}{" "}
+                Fälligkeit
+              </p>
+            )}
 
-      {loaded && bestStreak > 0 && (
-        // Alo 1.302: Echte Best-Serie aus dem ganzen verfügbaren Verlauf.
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          Beste Serie: <span className="font-semibold tabular-nums text-primary">{bestStreak}</span>{" "}
-          {bestStreak === 1 ? "Tag" : "Tage"} in Folge
-        </p>
+            {loaded && overdue.titles.length > 0 && (
+              // Alo 1.301: Ehrliche Überfällig-Vorschau — älteste zuerst, Rest benannt.
+              <p className="mt-1 text-[11px] text-destructive">
+                Überfällig: {overdue.titles.join(", ")}
+                {overdue.hidden > 0 ? ` (+${overdue.hidden} weitere)` : ""}
+              </p>
+            )}
+
+            {loaded && oldestOverdue !== null && (
+              // Alo 1.291: Ehrliche Dauer der längsten echten Überfälligkeit.
+              <p className="mt-1 text-[11px] text-destructive">
+                Längste Überfälligkeit: {oldestOverdue} {oldestOverdue === 1 ? "Tag" : "Tage"}
+              </p>
+            )}
+
+            {loaded && bestStreak > 0 && (
+              // Alo 1.302: Echte Best-Serie aus dem ganzen verfügbaren Verlauf.
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Beste Serie:{" "}
+                <span className="font-semibold tabular-nums text-primary">{bestStreak}</span>{" "}
+                {bestStreak === 1 ? "Tag" : "Tage"} in Folge
+              </p>
+            )}
+            {loaded && streak.days > 0 && (
+              // Alo 1.287: Echter Erledigt-Streak — ehrlich benannt, auch wenn heute
+              // noch nichts erledigt wurde (dann läuft er "bis gestern").
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                <span className="font-semibold tabular-nums text-primary">
+                  {streak.days} {streak.days === 1 ? "Tag" : "Tage"} in Folge erledigt
+                </span>
+                {!streak.endedToday ? " (zuletzt gestern)" : ""}
+              </p>
+            )}
+            {loaded && bestWeekday.weekday !== null && (
+              // Alo 1.288: Ehrlicher Rückblick aus echten Zeitstempeln — nichts geschätzt.
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Meist erledigt am:{" "}
+                <span className="font-semibold tabular-nums text-foreground">
+                  {
+                    [
+                      "Sonntag",
+                      "Montag",
+                      "Dienstag",
+                      "Mittwoch",
+                      "Donnerstag",
+                      "Freitag",
+                      "Samstag",
+                    ][bestWeekday.weekday]
+                  }
+                </span>{" "}
+                ({bestWeekday.count}× in 30 Tagen)
+              </p>
+            )}
+          </div>
+        </details>
       )}
 
       {loaded && tasks.length > 0 && (
@@ -358,11 +435,16 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         </button>
       )}
 
-      {loaded && doneChipsTotal > 0 && (
-        <div role="group" aria-label="Erledigt in den letzten 7 Tagen" className="mt-2">
-          <p className="mb-1 text-[10px] font-medium text-muted-foreground">
-            Erledigt · letzte 7 Tage
-          </p>
+      {loaded && tasks.length > 0 && doneChips.length > 0 && (
+        <div role="group" aria-label="Erledigt in den letzten 7 Tagen" className="mt-3">
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <p className="text-[10px] font-medium text-muted-foreground">
+              Erledigt · letzte 7 Tage
+            </p>
+            <span className="text-[10px] font-semibold tabular-nums text-foreground">
+              {doneChipsTotal} gesamt
+            </span>
+          </div>
           <ul className="grid grid-cols-7 gap-1.5">
             {doneChips.map((chip) => {
               const barHeight = Math.round((chip.count / doneChipsMax) * 100);
@@ -406,32 +488,6 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
             })}
           </ul>
         </div>
-      )}
-
-      {loaded && streak.days > 0 && (
-        // Alo 1.287: Echter Erledigt-Streak — ehrlich benannt, auch wenn heute
-        // noch nichts erledigt wurde (dann läuft er "bis gestern").
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          <span className="font-semibold tabular-nums text-primary">
-            {streak.days} {streak.days === 1 ? "Tag" : "Tage"} in Folge erledigt
-          </span>
-          {!streak.endedToday ? " (zuletzt gestern)" : ""}
-        </p>
-      )}
-
-      {loaded && bestWeekday.weekday !== null && (
-        // Alo 1.288: Ehrlicher Rückblick aus echten Zeitstempeln — nichts geschätzt.
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          Meist erledigt am:{" "}
-          <span className="font-semibold tabular-nums text-foreground">
-            {
-              ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][
-                bestWeekday.weekday
-              ]
-            }
-          </span>{" "}
-          ({bestWeekday.count}× in 30 Tagen)
-        </p>
       )}
 
       {error && (
