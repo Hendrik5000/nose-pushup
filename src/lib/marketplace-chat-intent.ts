@@ -96,8 +96,16 @@ const ENGLISH_DIRECT_APP_LIKE_PRODUCT_WISH = new RegExp(
   String.raw`^(?:mira[,:]\s*)?i\s+could\s+(?:really\s+)?use\s+${DETERMINED_APP_TARGET.source}[.!]?$`,
   "iu",
 );
+// German book and planner nouns can mean physical products, so this direct-wish
+// shortcut is limited to explicit app and tracker targets.
+const GERMAN_DIRECT_APP_TARGET_NOUN =
+  String.raw`(?:[\p{L}\p{N}-]+\s+){0,2}[\p{L}\p{N}-]*(?:apps?|tracker)`;
+const GERMAN_DIRECT_DETERMINED_APP_TARGET = new RegExp(
+  String.raw`\b(?:ein(?:e[nmr]?)?|neue[nmr]?|eigene[nmr]?|diese[nmr]?|dieses|die|mein(?:e[nmr]?)?|dein(?:e[nmr]?)?|unser(?:e[nmr]?)?|euer(?:e[nmr]?)?)\s+${GERMAN_DIRECT_APP_TARGET_NOUN}\b`,
+  "iu",
+);
 const GERMAN_DIRECT_APP_LIKE_PRODUCT_WISH = new RegExp(
-  String.raw`^(?:mira[,:]\s*)?ich\s+könnte\s+(?:wirklich\s+)?${DETERMINED_APP_TARGET.source}\s+gebrauchen[.!]?$`,
+  String.raw`^(?:mira[,:]\s*)?ich\s+könnte\s+(?:wirklich\s+)?${GERMAN_DIRECT_DETERMINED_APP_TARGET.source}\s+gebrauchen[.!]?$`,
   "iu",
 );
 const ENGLISH_DIRECT_APP_CREATION_QUESTION = new RegExp(
