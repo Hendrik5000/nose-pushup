@@ -99,6 +99,31 @@ test("DashboardGrid unterstützt begrenzte Widget-Listen ohne Platzhalter-Slots"
   assert.match(grid, /sectionNumber\?: string/);
 });
 
+test("Home priorisiert Tages- und Wochenkennzahlen, ohne Trainings-Defaults zu verändern", () => {
+  const homeDashboard = read("src/components/home/HomeDashboard.tsx");
+  const grid = read("src/components/dashboard/DashboardGrid.tsx");
+  const layout = read("src/lib/dashboard-layout.ts");
+  const homeDefaultStart = homeDashboard.indexOf("export const HOME_DASHBOARD_DEFAULT_LAYOUT");
+  const homeDefaultEnd = homeDashboard.indexOf("];", homeDefaultStart);
+
+  assert.ok(homeDefaultStart >= 0 && homeDefaultEnd > homeDefaultStart);
+  const homeDefault = homeDashboard.slice(homeDefaultStart, homeDefaultEnd);
+  const dayStatsPosition = homeDefault.indexOf('id: "dayStats", size: "md"');
+  const weeklyVolumePosition = homeDefault.indexOf('id: "weeklyVolume", size: "lg"');
+  const newsPosition = homeDefault.indexOf('id: "news", size: "md"');
+  assert.ok(
+    dayStatsPosition >= 0 &&
+      dayStatsPosition < weeklyVolumePosition &&
+      weeklyVolumePosition < newsPosition,
+    "Das Home-Standardlayout soll echte Kennzahlen vor sekundären Apps zeigen.",
+  );
+  assert.match(homeDashboard, /defaultLayout=\{HOME_DASHBOARD_DEFAULT_LAYOUT\}/);
+  assert.match(grid, /defaultLayout\?: readonly LayoutItem\[\]/);
+  assert.match(grid, /loadLayoutResult\(layoutScopeId, defaultLayout\)/);
+  assert.match(grid, /resetLayout\(defaultLayout\)/);
+  assert.match(layout, /defaultLayout: readonly LayoutItem\[\] = DEFAULT_LAYOUT/);
+});
+
 test("Home-Dashboard zeigt einen Leerezustand, wenn kein gespeichertes Widget Inhalt rendert", () => {
   const grid = read("src/components/dashboard/DashboardGrid.tsx");
   assert.match(
@@ -158,7 +183,7 @@ test("Der Widget-Picker fokussiert seine erste Option nur beim Öffnen mit einer
 test("Layout-Lesefehler werden gemeldet und spätere Änderungen überschreiben keine gespeicherte Ansicht", () => {
   const grid = read("src/components/dashboard/DashboardGrid.tsx");
   assert.match(grid, /const LAYOUT_READ_WARNING =/);
-  assert.match(grid, /const result = loadLayoutResult\(layoutScopeId\)/);
+  assert.match(grid, /const result = loadLayoutResult\(layoutScopeId, defaultLayout\)/);
   assert.match(grid, /setStorageReadFailed\(result\.storageReadFailed\)/);
   const persist = grid.match(
     /const persist = \(next: LayoutItem\[\]\) => \{([\s\S]*?)\n {2}\};/,

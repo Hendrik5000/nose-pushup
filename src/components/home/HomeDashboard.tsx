@@ -22,7 +22,12 @@ import { DashboardTimetableCard } from "@/components/DashboardTimetableCard";
 import { DashboardTasksCard } from "@/components/DashboardTasksCard";
 import { DashboardWeekCard } from "@/components/DashboardWeekCard";
 import { WeeklyVolumeCard } from "@/components/WeeklyVolumeCard";
-import type { DashboardWidgetRender, WidgetId, WidgetSize } from "@/lib/dashboard-layout";
+import type {
+  DashboardWidgetRender,
+  LayoutItem,
+  WidgetId,
+  WidgetSize,
+} from "@/lib/dashboard-layout";
 import type { ReactNode } from "react";
 
 /** Widgets, die das Home-Dashboard ohne Trainings-Seiten-Kontext ehrlich rendern kann. */
@@ -38,6 +43,20 @@ export const HOME_DASHBOARD_WIDGET_IDS = [
   "tasks",
   "week",
 ] as const satisfies readonly WidgetId[];
+
+/** Home's fresh/reset layout foregrounds real personal progress and the weekly chart. */
+export const HOME_DASHBOARD_DEFAULT_LAYOUT: readonly LayoutItem[] = [
+  { id: "dayStats", size: "md" },
+  { id: "weeklyVolume", size: "lg" },
+  { id: "battleStats", size: "md" },
+  { id: "timetable", size: "md" },
+  { id: "tasks", size: "md" },
+  { id: "week", size: "md" },
+  { id: "suggestions", size: "md" },
+  { id: "news", size: "md" },
+  { id: "games", size: "md" },
+  { id: "nexus", size: "md" },
+];
 
 /** Echte Alo-Bilder (liegen im Repo, werden bewusst ohne Fremdquelle genutzt). */
 const HERO_IMAGES = [
@@ -154,6 +173,7 @@ export function HomeDashboard({
       <HomeDashboardHero displayName={displayName} onOpenApps={onOpenApps} />
       <DashboardGrid
         renderWidget={renderWidget}
+        defaultLayout={HOME_DASHBOARD_DEFAULT_LAYOUT}
         layoutScopeId={`home:${userId}`}
         supportedIds={HOME_DASHBOARD_WIDGET_IDS}
         sectionNumber="01"

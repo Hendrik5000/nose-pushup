@@ -116,6 +116,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
     () => doneChips.reduce((sum, chip) => sum + chip.count, 0),
     [doneChips],
   );
+  const doneChipsMax = Math.max(1, ...doneChips.map((chip) => chip.count));
   // Alo 1.287: Echter Erledigt-Streak — nur aus echten doneAt-Zeitstempeln.
   const streak = useMemo(() => taskStreak(tasks, today), [tasks, today]);
   // Alo 1.288: Bester Erledigt-Wochentag der letzten 30 Tage (echte Stempel).
@@ -361,27 +362,53 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         <div
           role="group"
           aria-label="Erledigt in den letzten 7 Tagen"
-          className="mt-2 flex flex-wrap items-center gap-1.5"
+          className="mt-2"
         >
-          {doneChips.map((chip) => (
-            <span
-              key={chip.day}
-              title={
-                chip.count > 0
-                  ? `${chip.count} erledigt am ${chip.label}`
-                  : `${chip.label}: an diesem Tag nichts erledigt`
-              }
-              className={
-                chip.isToday && chip.count > 0
-                  ? "inline-flex min-h-7 items-center rounded-full border border-primary/50 bg-primary/10 px-2 text-[11px] font-semibold tabular-nums text-primary"
-                  : chip.count > 0
-                    ? "inline-flex min-h-7 items-center rounded-full border border-border/70 bg-background/50 px-2 text-[11px] tabular-nums text-muted-foreground"
-                    : "inline-flex min-h-7 items-center rounded-full border border-border/40 px-2 text-[11px] tabular-nums text-muted-foreground/60"
-              }
-            >
-              {chip.label} · {chip.count}
-            </span>
-          ))}
+          <p className="mb-1 text-[10px] font-medium text-muted-foreground">
+            Erledigt · letzte 7 Tage
+          </p>
+          <ul className="grid grid-cols-7 gap-1.5">
+            {doneChips.map((chip) => {
+              const barHeight = Math.round((chip.count / doneChipsMax) * 100);
+              return (
+                <li
+                  key={chip.day}
+                  title={`${chip.label}: ${chip.count} erledigt${chip.isToday ? " (heute)" : ""}`}
+                  className="flex min-w-0 flex-col items-center gap-1"
+                >
+                  <span className="sr-only">
+                    {chip.label}: {chip.count} erledigt{chip.isToday ? ", heute" : ""}
+                  </span>
+                  <span aria-hidden="true" className="text-[10px] font-semibold tabular-nums">
+                    {chip.count}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 w-full max-w-5 items-end overflow-hidden rounded-full bg-muted/70"
+                  >
+                    {chip.count > 0 && (
+                      <span
+                        className={`block min-h-[2px] w-full rounded-full ${
+                          chip.isToday ? "bg-primary" : "bg-chart-accent"
+                        }`}
+                        style={{ height: `${barHeight}%` }}
+                      />
+                    )}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={
+                      chip.isToday
+                        ? "text-[9px] font-semibold text-primary"
+                        : "text-[9px] text-muted-foreground"
+                    }
+                  >
+                    {chip.isToday ? "Heute" : chip.label.slice(0, 2)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
 

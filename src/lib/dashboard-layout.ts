@@ -201,8 +201,11 @@ export type LayoutLoadResult = {
   storageReadFailed: boolean;
 };
 
-export function loadLayoutResult(scopeId?: string): LayoutLoadResult {
-  const defaults = () => DEFAULT_LAYOUT.map((x) => ({ ...x }));
+export function loadLayoutResult(
+  scopeId?: string,
+  defaultLayout: readonly LayoutItem[] = DEFAULT_LAYOUT,
+): LayoutLoadResult {
+  const defaults = () => defaultLayout.map((x) => ({ ...x }));
   if (typeof window === "undefined") return { layout: defaults(), storageReadFailed: false };
 
   let raw: string | null;
@@ -240,8 +243,11 @@ export function loadLayoutResult(scopeId?: string): LayoutLoadResult {
   }
 }
 
-export function loadLayout(scopeId?: string): LayoutItem[] {
-  return loadLayoutResult(scopeId).layout;
+export function loadLayout(
+  scopeId?: string,
+  defaultLayout: readonly LayoutItem[] = DEFAULT_LAYOUT,
+): LayoutItem[] {
+  return loadLayoutResult(scopeId, defaultLayout).layout;
 }
 
 export function saveLayout(layout: LayoutItem[], scopeId?: string): boolean {
@@ -324,8 +330,8 @@ export function persistLayoutIfReadable(
   return saveLayout(layout, scopeId) ? "saved" : "write-failed";
 }
 
-export function resetLayout(): LayoutItem[] {
-  return DEFAULT_LAYOUT.map((x) => ({ ...x }));
+export function resetLayout(defaultLayout: readonly LayoutItem[] = DEFAULT_LAYOUT): LayoutItem[] {
+  return defaultLayout.map((x) => ({ ...x }));
 }
 
 export function widgetMeta(id: WidgetId): WidgetMeta {
