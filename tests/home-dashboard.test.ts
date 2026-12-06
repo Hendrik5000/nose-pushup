@@ -172,11 +172,20 @@ test("Alle vorhandenen Dashboard-Bearbeitungsschaltflächen zeigen Hover und Tas
     ["Widget-Größe ändern", /onClick=\{\(\) => resize\(item\.id\)\}/],
     ["Widget entfernen", /onClick=\{\(\) => remove\(item\.id\)\}/],
   ] as const;
+  const squareTouchTargets = new Set([
+    "Nach oben sortieren",
+    "Nach unten sortieren",
+    "Widget-Größe ändern",
+    "Widget entfernen",
+  ]);
 
   for (const [label, pattern] of controls) {
     const button = buttonFor(grid, pattern, label);
     const classes = classesForButton(button, label);
     assert.match(classes, /min-h-11/);
+    if (squareTouchTargets.has(label)) {
+      assert.match(classes, /min-w-11/);
+    }
     assert.match(classes, /transition(?:-colors)?/);
     assert.match(classes, /hover:/);
     assert.match(classes, /focus-visible:outline-none/);
