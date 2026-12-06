@@ -101,6 +101,28 @@ test("checklist preview explains local saving and resets progress when its conte
   assert.match(manifestRenderer, /loadedScope !== contentScope/);
 });
 
+test("checklist storage failures are disclosed without overwriting after a read error", () => {
+  assert.match(manifestRenderer, /setLoadedFromStorage\(true\)/);
+  assert.match(
+    manifestRenderer,
+    /setStorageError\(\s*"Der gespeicherte Abhakstand konnte nicht geladen werden/,
+  );
+  assert.match(
+    manifestRenderer,
+    /if \(!storageScope \|\| loadedScope !== contentScope \|\| !loadedFromStorage\) return;/,
+  );
+  assert.match(
+    manifestRenderer,
+    /setStorageError\(\s*"Dein Abhakstand konnte nicht gespeichert werden/,
+  );
+  assert.match(
+    manifestRenderer,
+    /Änderungen bleiben nur erhalten, solange diese Ansicht geöffnet ist/,
+  );
+  assert.match(manifestRenderer, /Dein Abhakstand wird auf diesem Gerät geladen/);
+  assert.match(manifestRenderer, /storageNoticeHasError/);
+});
+
 test("renaming a Mira app draft updates the visible manifest only after local persistence succeeds", () => {
   const renameStart = miraPage.indexOf("onRename={(name) => {");
   const renameEnd = miraPage.indexOf("\n                        }}", renameStart);
