@@ -113,9 +113,7 @@ function planSinglePointerStep(
   if (openMatch) {
     const rest = openMatch[1].trim();
     const openStep = resolvePointerOpenTarget(rest, personalApps);
-    return openStep
-      ? openStep
-      : { kind: "click", label: rest, target: rest };
+    return openStep ? openStep : { kind: "click", label: rest, target: rest };
   }
 
   const clickMatch = text.match(
@@ -124,9 +122,7 @@ function planSinglePointerStep(
   if (clickMatch) {
     const rest = clickMatch[1].trim();
     const openStep = resolvePointerOpenTarget(rest, personalApps);
-    return openStep
-      ? openStep
-      : { kind: "click", label: rest, target: rest };
+    return openStep ? openStep : { kind: "click", label: rest, target: rest };
   }
 
   const typeMatch = text.match(
@@ -161,7 +157,12 @@ function planSinglePointerStep(
 }
 
 function normalizePointerTokens(text: string): string[] {
-  return text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  return (
+    text
+      .normalize("NFKC")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+/gu) ?? []
+  );
 }
 
 function containsPointerPhrase(textTokens: readonly string[], phraseTokens: readonly string[]) {
@@ -207,9 +208,7 @@ function findPointerRoute(text: string) {
   );
   if (exactMatch) return exactMatch;
   return MIRA_POINTER_ROUTES.find((entry) =>
-    entry.keys.some((key) =>
-      containsPointerPhrase(textTokens, normalizePointerTokens(key)),
-    ),
+    entry.keys.some((key) => containsPointerPhrase(textTokens, normalizePointerTokens(key))),
   );
 }
 

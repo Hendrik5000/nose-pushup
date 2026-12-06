@@ -60,9 +60,7 @@ test("personal-app navigation preserves the encoded app ID in the route hash", (
   setActiveMiraRouter({ navigate: (options) => navigations.push(options) });
   try {
     navigateMiraRoute("/marketplace", "openMiraApp=draft%2F42");
-    assert.deepEqual(navigations, [
-      { to: "/marketplace", hash: "openMiraApp=draft%2F42" },
-    ]);
+    assert.deepEqual(navigations, [{ to: "/marketplace", hash: "openMiraApp=draft%2F42" }]);
   } finally {
     setActiveMiraRouter(null);
   }
