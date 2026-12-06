@@ -111,10 +111,10 @@ export function DashboardGrid({
             setEditing((e) => !e);
             setAddOpen(false);
           }}
-          className={`inline-flex min-h-11 items-center justify-center rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+          className={`inline-flex min-h-11 items-center justify-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
             editing
-              ? "bg-primary text-primary-foreground"
-              : "border border-border bg-secondary/50 text-muted-foreground"
+              ? "bg-primary text-primary-foreground hover:bg-primary/90"
+              : "border border-border bg-secondary/50 text-muted-foreground hover:border-primary/40 hover:bg-secondary"
           }`}
         >
           {editing ? "Fertig" : "Übersicht anpassen"}
@@ -124,7 +124,7 @@ export function DashboardGrid({
             <button
               type="button"
               onClick={() => setAddOpen((v) => !v)}
-              className="inline-flex min-h-11 items-center justify-center rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               + Widget
             </button>
@@ -134,7 +134,7 @@ export function DashboardGrid({
                 setLayout(resetLayout());
                 setAddOpen(false);
               }}
-              className="inline-flex min-h-11 items-center justify-center rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               Standard
             </button>
@@ -201,7 +201,7 @@ export function DashboardGrid({
                 <div className="absolute -top-2 right-1 z-10 flex items-center gap-0.5 rounded-full border border-border bg-background/95 px-1 py-0.5 shadow-md backdrop-blur">
                   <button
                     type="button"
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center px-1.5 text-[10px] text-muted-foreground"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-[10px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     onClick={() => move(item.id, -1)}
                     aria-label="Nach oben"
                   >
@@ -209,7 +209,7 @@ export function DashboardGrid({
                   </button>
                   <button
                     type="button"
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center px-1.5 text-[10px] text-muted-foreground"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-[10px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     onClick={() => move(item.id, 1)}
                     aria-label="Nach unten"
                   >
@@ -217,7 +217,7 @@ export function DashboardGrid({
                   </button>
                   <button
                     type="button"
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-[10px] font-bold uppercase text-primary"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-[10px] font-bold uppercase text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     onClick={() => resize(item.id)}
                     aria-label={`Größe ändern (aktuell ${sizeLabel(item.size)})`}
                   >
@@ -225,7 +225,7 @@ export function DashboardGrid({
                   </button>
                   <button
                     type="button"
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center px-1.5 text-xs text-destructive"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-xs text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
                     onClick={() => remove(item.id)}
                     aria-label="Entfernen"
                   >

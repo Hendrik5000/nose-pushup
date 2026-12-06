@@ -39,11 +39,13 @@ const INTERACTIVE_SHOPPING_LIST_REQUEST =
   /\beinkaufs(?:liste|zettel)\b[\s\S]{0,80}\b(?:zum\s+abhaken|die\s+(?:(?:ich|man)\s+)?abhaken\s+kann|die\s+sich\s+abhaken\s+(?:lässt|laesst))\b/iu;
 const NEGATED_SHOPPING_LIST_REQUEST =
   /\b(?:kein(?:e[nr]?)?|ohne)\s+(?:(?:eine[nmr]?|den|der|das|meine[nr]?|eigene[nr]?|neue[nr]?)\s+)?einkaufs(?:liste|zettel)\b/iu;
-const CHECKLIST_PRODUCT = String.raw`(?:to[\s-]?dos?(?:[\s-]?listen?)?|aufgaben(?:[\s-]?listen?)?|checklist(?:e|en)?|packlisten?|putz(?:[\s-]?(?:listen?|plan|pläne|plaene|routinen?))|haushalts(?:listen?|plan|pläne|plaene)|(?:(?:morgen|abend)[\s-]?)?routinen?(?:[\s-]?(?:listen?|plan|pläne|plaene))?|wochenplan|wochenpläne|wochenplaene)`;
+const CHECKLIST_PRODUCT = String.raw`(?:to[\s-]?dos?(?:[\s-]?listen?)?|aufgaben(?:[\s-]?listen?)?|checklist(?:e|en)?|packlisten?|putz(?:[\s-]?(?:listen?|plan|pläne|plaene|routinen?))|haushalts(?:listen?|plan|pläne|plaene)|(?:(?:morgen|abend)[\s-]?)?routinen?(?:[\s-]?(?:listen?|plan|pläne|plaene))?|wochenplan|wochenpläne|wochenplaene|lernpl(?:an|äne|aene)|studienpl(?:an|äne|aene)|leselisten?)`;
 const INTERACTIVE_CHECKLIST_REQUEST = new RegExp(
   String.raw`\b${CHECKLIST_PRODUCT}\b[\s\S]{0,80}\b(?:zum\s+abhaken|(?:den|die|das|welche)\s+(?:(?:ich|man)\s+)?abhaken\s+kann|die\s+sich\s+abhaken\s+(?:lässt|laesst)|abhakbar(?:e[nr]?)?|mit\s+(?:checkboxen|kontrollkästchen|kontrollkaestchen|kästchen))\b`,
   "iu",
 );
+const CHECKLIST_INTENT_CLAUSE_BREAK =
+  /[.!?;\n]+|\b(?:und|aber|oder|and|but|or)\b(?=\s+(?:bitte\s+)?(?:sag(?:e)?|erklär(?:e|en)?|erklaer(?:e|en)?|frag(?:e)?|frage|prüf(?:e|en)?|pruef(?:e|en)?|ob|wie|warum|was|wer|wo|wann|welch\w*|tell|ask|explain|whether|how|why|what|who|where|when|which)\b)/iu;
 const NEGATED_CHECKLIST_REQUEST = new RegExp(
   String.raw`\b(?:kein(?:e[nr]?)?|ohne|nicht)\s+(?:(?:ein(?:e[nmr]?)?|meine[nr]?|eigene[nr]?|neue[nr]?|interaktive[nr]?|weitere[nr]?)\s+){0,2}(?:liste\s+(?:mit|aus|von)\s+)?\b${CHECKLIST_PRODUCT}\b`,
   "iu",
@@ -52,6 +54,29 @@ const NEGATED_INTERACTIVE_CHECKLIST_REQUEST = new RegExp(
   String.raw`\b${CHECKLIST_PRODUCT}\b[\s\S]{0,80}\b(?:nicht|kein(?:e[nr]?)?)\s+(?:zum\s+abhaken|abhakbar(?:e[nr]?)?|(?:den|die|das|welche)\s+(?:(?:ich|man)\s+)?abhaken\s+kann|die\s+sich\s+abhaken\s+(?:lässt|laesst)|mit\s+(?:checkboxen|kontrollkästchen|kontrollkaestchen|kästchen))\b`,
   "iu",
 );
+
+function hasExplicitInteractiveShoppingListRequest(message: string): boolean {
+  return message
+    .split(CHECKLIST_INTENT_CLAUSE_BREAK)
+    .some(
+      (clause) =>
+        INTERACTIVE_SHOPPING_LIST_REQUEST.test(clause) &&
+        (CREATE_REQUEST.test(clause) || WANTS_APP.test(clause)) &&
+        !NEGATED_SHOPPING_LIST_REQUEST.test(clause),
+    );
+}
+
+function hasExplicitInteractiveChecklistRequest(message: string): boolean {
+  return message
+    .split(CHECKLIST_INTENT_CLAUSE_BREAK)
+    .some(
+      (clause) =>
+        INTERACTIVE_CHECKLIST_REQUEST.test(clause) &&
+        (CREATE_REQUEST.test(clause) || WANTS_APP.test(clause)) &&
+        !NEGATED_CHECKLIST_REQUEST.test(clause) &&
+        !NEGATED_INTERACTIVE_CHECKLIST_REQUEST.test(clause),
+    );
+}
 
 function isPlainListResultRequest(message: string): boolean {
   const match = PLAIN_LIST_RESULT_REQUEST.exec(message);
@@ -68,15 +93,8 @@ export function classifyMarketplaceChatIntent(
   const message = text.normalize("NFKC").trim();
   if (!message) return null;
   const hasAppWord = APP_WORD.test(message) || COMPOUND_APP_REQUEST.test(message);
-  const wantsInteractiveShoppingList =
-    INTERACTIVE_SHOPPING_LIST_REQUEST.test(message) &&
-    (CREATE_REQUEST.test(message) || WANTS_APP.test(message)) &&
-    !NEGATED_SHOPPING_LIST_REQUEST.test(message);
-  const wantsInteractiveChecklist =
-    INTERACTIVE_CHECKLIST_REQUEST.test(message) &&
-    (CREATE_REQUEST.test(message) || WANTS_APP.test(message)) &&
-    !NEGATED_CHECKLIST_REQUEST.test(message) &&
-    !NEGATED_INTERACTIVE_CHECKLIST_REQUEST.test(message);
+  const wantsInteractiveShoppingList = hasExplicitInteractiveShoppingListRequest(message);
+  const wantsInteractiveChecklist = hasExplicitInteractiveChecklistRequest(message);
   if (
     (isPlainListResultRequest(message) &&
       !wantsInteractiveShoppingList &&
@@ -84,7 +102,7 @@ export function classifyMarketplaceChatIntent(
     INFORMATION_QUESTION.test(message) ||
     INDIRECT_INFORMATION_REQUEST.test(message) ||
     NEGATED_APP_REQUEST.test(message) ||
-    NEGATED_SHOPPING_LIST_REQUEST.test(message) ||
+    (NEGATED_SHOPPING_LIST_REQUEST.test(message) && !wantsInteractiveShoppingList) ||
     NEGATED_APP_LIKE_REQUEST.test(message) ||
     APP_OVERVIEW_REQUEST.test(message) ||
     isExplicitMiraCodeRequest(message)
