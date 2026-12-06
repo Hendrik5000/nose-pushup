@@ -1595,3 +1595,32 @@ Der vorher dokumentierte PR-#416-Abschluss bleibt unverändert; dieser Test-only
 - <b>PR und Merge:</b> [PR #417](https://github.com/Hendrik5000/nose-pushup/pull/417) wurde am 06.12.2026 regulär per Squash gemergt. Finaler PR-Head `e1d39b18eadb5e44378b00707c7e03ddd2dddb1e`; Merge-Commit und nach Fetch bestätigtes `origin/main` `3693f1ee7b1fe95f4e745ae9721a456d7fca21f7`. PR-CI [47606204928](https://github.com/Hendrik5000/nose-pushup/actions/runs/47606204928) und Push-CI [47606195002](https://github.com/Hendrik5000/nose-pushup/actions/runs/47606195002) bestanden auf exakt dem PR-Head jeweils `Lint & Build` und `Android Agent Build`. Zwei optionale Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
 - <b>Post-Merge-CI:</b> [Run 47606415602](https://github.com/Hendrik5000/nose-pushup/actions/runs/47606415602) bestand auf exakt `3693f1ee7b1fe95f4e745ae9721a456d7fca21f7` mit Lint, Regressionstests, Typecheck, Produktionsbuild, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK. Es blieben nur vorhandene Lint-/Action-Deprecation-Warnungen.
 - <b>Weiter offen / Grenzen:</b> Keine echte Browser-/Geräte-/Screenreader-/Light-/Dark-/Responsive-Abnahme. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish und kein Nachweis zum öffentlichen Live-Stand.
+
+
+### Zwischenstand · 06.12.2026 – Mira-Löschhinweis bei Workspace-Sync (lokale Änderung, PR ausstehend)
+
+Der vorherige Abschluss für PR #417 bleibt unverändert. Ein aktueller Codeabgleich bestätigte eine irreführende Aussage im Bestätigungsdialog persönlicher Mira-Apps: Das Entfernen erstellt im Alo-Store einen `deleted: true`, `dirty: true`-Tombstone; der Workspace-Sync übermittelt `p_deleted`. Bei aktivem Sync kann sich die App-Entfernung somit auf andere eigene Geräte auswirken. Die separaten persönlichen Eingabeprotokolle werden dagegen nur im lokalen `localStorage` des entfernenden Geräts gelöscht (`clearMarketplaceEntryLogRecords`); der Sync-Tombstone-Test steht in `tests/alo-workspace.test.ts`.
+
+- <b>Änderung:</b> Der Bestätigungstext erklärt nun, dass die Entfernung bei aktiviertem Workspace-Sync auch auf andere eigene Geräte übertragen werden kann und dass deren lokal gespeicherte Eingabeprotokolle dabei nicht gelöscht werden. Das Lösch- und Sync-Verhalten selbst bleibt unverändert.
+- <b>Regressionstest:</b> `tests/mira-personal-apps.test.ts` sichert die drei Aussagen ab und verbietet die bisherige falsche Behauptung, andere Geräte würden nicht verändert.
+- <b>Dateien:</b> `src/components/mira/MiraPersonalAppsPanel.tsx`, `tests/mira-personal-apps.test.ts`, `docs/AI-TEAM.md` und dieser Roadmap-Nachtrag.
+- <b>Lokale Prüfungen:</b> `git diff --check` bestanden. Der gezielte Testlauf wurde nicht ausgeführt, weil `node_modules/.bin/tsx` fehlt; Prettier war wegen fehlendem `node_modules/.bin/prettier` nicht verfügbar. Keine Pakete installiert. Branch `fix/mira-personal-app-removal-sync-copy-20261206`, bestätigt auf Basis `main`/`origin/main` `5db80e67e7bb1d5631624dee79491b747ce62422`; Code-Commit, Push, PR und CI ausstehend.
+- <b>Grenzen:</b> Keine Änderung an Datenbank, Schema, Migration, Policies, tatsächlichem Lösch-/Sync-Verhalten, Nutzerdaten oder Secrets. Keine Browser-/Geräte-/Screenreader-Abnahme und kein Lovable-/Production-Publish; Live-Stand unverifiziert.
+
+
+### Statusaktualisierung · 06.12.2026 – PR #419: erster CI-Lauf und Formatkorrektur
+
+- <b>PR:</b> [PR #419](https://github.com/Hendrik5000/nose-pushup/pull/419) ist offen auf Branch `fix/mira-personal-app-removal-sync-copy-20261206`, initialer Code-/Dokumentations-Commit `0ee1fe4d914a523b85144c50df7599f60842fc74`.
+- <b>Erster Push-CI-Lauf:</b> [Run 47607804222](https://github.com/Hendrik5000/nose-pushup/actions/runs/47607804222) scheiterte im `Lint & Build`-Schritt ausschließlich an drei Prettier-Formatfehlern im Dialog und Regressionstest. Die CI zeigte keine Verhaltens- oder Testassertionsfehler; der Build-Schritt in diesem Job lief nach dem Lintfehler nicht weiter. Die zwei optionalen Vercel-Previewchecks scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
+- <b>Folgeschritt:</b> Die von CI benannten Zeilenumbrüche wurden korrigiert. Der neue Commit/Push und die erneuten PR-/Push-Pflichtchecks stehen noch aus; die verbleibende Android-CI läuft/steht ebenfalls noch aus. Die frühere lokale Einschränkung bleibt bestehen: `tsx` und Prettier fehlen im Worktree, keine Pakete installiert.
+- <b>Grenzen:</b> Kein Datenbank-/Schema-/Migrations-/Policy-/Nutzerdaten-/Secret-Zugriff und kein Publish. Der bestehende Lösch- und Sync-Code wurde nicht geändert; echte Geräte-/Screenreader-Abnahme bleibt offen.
+
+
+### Statusaktualisierung · 06.12.2026 – PR #419: Regressionstest korrigiert
+
+Nach dem Formatfix liefen die Pflicht-CI-Jobs erneut auf exakt `969611072cb933cddc46f5d195205c55773d0406`. Push-CI [47607957845](https://github.com/Hendrik5000/nose-pushup/actions/runs/47607957845) und PR-CI [47607961887](https://github.com/Hendrik5000/nose-pushup/actions/runs/47607961887) scheiterten beide im Regressionstest an einer zu strengen Quelltext-Assertion: Die Aussage im JSX war lediglich über Zeilen umbrochen, die Assertion behandelte den Umbruch nicht als Leerraum. Das ist ein Testproblem, kein Fehler im Lösch-/Sync-Verhalten. Die Assertion wurde jetzt whitespace-tolerant gemacht; dritter Commit/Push und neue Pflicht-CI stehen aus. Frühere Runs und Fixes bleiben hier als Verlauf erhalten.
+
+
+### Statusaktualisierung · 06.12.2026 – PR #419: letzter lokaler Prettier-Fund
+
+Auf dem gepushten Head `d5363a6003a5aad1d3165f5b483bb3f857adf9bf` bestanden die Android Agent Builds in Push-CI [47608270765](https://github.com/Hendrik5000/nose-pushup/actions/runs/47608270765) und PR-CI [47608276241](https://github.com/Hendrik5000/nose-pushup/actions/runs/47608276241). Beide `Lint & Build`-Jobs scheiterten ausschließlich im Lint-Schritt an Prettier, das die kurze whitespace-tolerante Regex-Assertion als Einzeiler erwartet; die Testschritte liefen in diesen beiden Jobs deshalb nicht. Die Assertionslogik selbst war mit dem vorherigen Fix korrigiert. Die von CI exakt verlangte Einzeilenformatierung ist nun gesetzt; neuer Commit/Push und erneute CI stehen aus.
