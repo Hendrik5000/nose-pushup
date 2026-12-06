@@ -72,13 +72,10 @@ test("pointer plan opens installed personal apps from polite English and German 
     assert.deepEqual(planMiraPointerSteps(instruction, app)[0], expected, instruction);
   }
 
-  const exactFullTitle = planMiraPointerSteps(
-    "Würdest du bitte die App Trainingsstart öffnen?",
-    [
-      { appId: "draft/full", name: "Die App Trainingsstart" },
-      { appId: "draft/base", name: "Trainingsstart" },
-    ],
-  );
+  const exactFullTitle = planMiraPointerSteps("Würdest du bitte die App Trainingsstart öffnen?", [
+    { appId: "draft/full", name: "Die App Trainingsstart" },
+    { appId: "draft/base", name: "Trainingsstart" },
+  ]);
   assert.deepEqual(exactFullTitle[0], {
     kind: "open",
     label: "Die App Trainingsstart",
