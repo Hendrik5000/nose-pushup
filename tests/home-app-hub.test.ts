@@ -333,7 +333,7 @@ test("app artwork is square and original, and training is no longer a collapsibl
   // DashboardGrid + supportedIds); das Trainings-Dashboard bleibt exklusiv
   // auf der Trainings-Seite (kein GymPartnerPanel auf Home).
   assert.doesNotMatch(home, /<GymPartnerPanel/);
-  assert.match(home, /<HomeDashboard\s+userId=\{user\.id\}/);
+  assert.match(home, /<HomeDashboard\b[^>]*userId=\{user\.id\}/);
   const training = readFileSync(resolve(root, "src/components/TrainingDashboard.tsx"), "utf8");
   assert.match(training, /<GymPartnerPanel \/>/);
   assert.match(training, /<DashboardGrid renderWidget=\{renderWidget\} \/>/);

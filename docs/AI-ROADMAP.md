@@ -1778,3 +1778,14 @@ Dieser Nachtrag ergänzt den vorherigen Zwischenstand; er lässt das bestehende 
 - **Lokale Prüfungen:** Diese drei Testdateien 38/38 bestanden; vollständiger `npm run lint`: 0 Fehler/18 Warnungen in unveränderten Dateien; Prettier-Check und `git diff --check` bestanden. Lokaler Typecheck nicht erneut ausgeführt; der zuvor dokumentierte Paketbaum fehlte `@google/genai`. Lokaler Build wegen 28 freier Inodes nicht gestartet. Keine Abhängigkeiten installiert.
 - **Git/CI-Status:** Basis und zuvor bestätigtes `origin/main` `d13c98c1cb6f105082f5b19409338d5aadf4d080`; Branch `fix/mira-personal-capture-dashboard-day-20261206`; PR #431s vorheriger Head `42458474cbf911b6c1f6212be4aa90feb6fd563b` bestand Push- und PR-CI (`47619619779`, `47619707449`). Die hier beschriebenen Folgeänderungen sind lokal, noch nicht committed oder gepusht; neue Pflicht-CI und Merge stehen aus.
 - **Grenzen:** Keine Datenbankabfrage, -änderung oder Migration; kein Lovable-/Production-Publish. Echte Responsive-, Light-/Dark-, Screenreader- und Geräteabnahme bleibt offen.
+
+
+### CI-Folgekorrektur · 06.12.2026, 07:59 MEZ – Dashboard-Quellverträge berücksichtigen den account-key
+
+Der vorherige Status bleibt als Verlauf erhalten. PR #431 wird erst nach erfolgreichen Pflichtläufen gemergt; die CI-Fehler wurden nicht übergangen.
+
+- **Befund:** Auf dem gepushten Head `0eb2416250e983f9148c4e8df2873e421b001b63` scheiterten Push-CI `47620313877` und PR-CI `47620316532` im Regressionstestschritt. Drei ältere statische Quelltests erwarteten `<HomeDashboard userId=...` als exakte Prop-Reihenfolge; der neue `key={user.id}` stand davor. Lint und Android Agent Build bestanden. Es gab keinen belegten Laufzeitfehler.
+- **Korrektur:** Die drei bestehenden Quelltests prüfen nun, dass `HomeDashboard` weiterhin die `user.id` erhält, ohne Prop-Reihenfolge vorzugeben. `tests/home-dashboard.test.ts` verlangt weiterhin explizit `key={user.id}`. Geändert: `tests/dashboard-day-suggestions.test.ts`, `tests/home-app-hub.test.ts`, `tests/home-widgets.test.ts`.
+- **Lokale Folgeprüfungen:** Die sechs relevanten Mira-/Home-Dashboard-Testdateien bestehen 61/61; Prettier-Check der neun betroffenen Code-/Testdateien, vollständiger Lint (0 Fehler, 18 Warnungen in unveränderten Dateien) und `git diff --check` bestanden.
+- **Git-/CI-Status:** Die Korrektur ist noch nicht committed oder gepusht; neue Pflicht-CI steht aus. Kein Merge erfolgt.
+- **Grenzen:** Der lokale Testlauf verwendete die vorhandene Toolchain; zehn eindeutig selbst erzeugte TSX-Cachedateien wurden entfernt, wodurch der Inode-Spielraum auf 15 freie Dateien stieg. Keine Pakete installiert, keine Datenbankabfrage/-änderung und kein Lovable-/Production-Publish; visuelle, Screenreader-, Responsive- und echte Geräteabnahme offen.

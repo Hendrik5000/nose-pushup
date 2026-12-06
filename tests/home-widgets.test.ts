@@ -135,7 +135,7 @@ test("Alo 1.269: Das Dashboard hat die Widget-Sektion ersetzt — Apps bleiben �
   const home = readRepoFile("src/routes/_authenticated/index.tsx");
   // Owner-Entscheidung („Ersetze den Home-Bildschirm mit dem Dashboard"): Home
   // zeigt das anpassbare Dashboard statt der alten statischen Widget-Sektion.
-  assert.match(home, /<HomeDashboard\s+userId=\{user\.id\}/);
+  assert.match(home, /<HomeDashboard\b[^>]*userId=\{user\.id\}/);
   assert.doesNotMatch(home, /data-home-widget-id/);
   assert.doesNotMatch(home, /renderHomeWidget/);
   assert.doesNotMatch(home, /widgetViewModels/);
