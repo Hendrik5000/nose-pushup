@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { countEntriesPerDay, parseTimetableEntries, timetableDayIndex } from "../src/lib/timetable";
+import {
+  countEntriesPerDay,
+  getTimetableFormDay,
+  parseTimetableEntries,
+  timetableDayIndex,
+} from "../src/lib/timetable";
 
 const read = (path: string) => readFileSync(path, "utf-8");
 
@@ -25,6 +30,27 @@ test("Stundenplan wechselt bei Mitternacht zum nächsten lokalen Wochentag", () 
   const timetableCard = read("src/components/DashboardTimetableCard.tsx");
   assert.match(timetableCard, /const today = timetableDayIndex\(now\)/);
   assert.match(timetableCard, /setInterval\(\(\) => setNow\(new Date\(\)\), 30_000\)/);
+});
+
+test("Stundenplan-Formular folgt bis zur manuellen Wahl dem aktuellen lokalen Tag", () => {
+  const beforeMidnight = new Date(2026, 11, 5, 23, 59, 59);
+  const afterMidnight = new Date(2026, 11, 6, 0, 0, 1);
+  const todayBefore = timetableDayIndex(beforeMidnight);
+  const todayAfter = timetableDayIndex(afterMidnight);
+  assert.equal(getTimetableFormDay(null, todayBefore), 5);
+  assert.equal(getTimetableFormDay(null, todayAfter), 6);
+  assert.equal(getTimetableFormDay(2, todayAfter), 2);
+
+  const timetableCard = read("src/components/DashboardTimetableCard.tsx");
+  assert.match(
+    timetableCard,
+    /const \[selectedDay, setSelectedDay\] = useState<number \| null>\(null\)/,
+  );
+  assert.match(timetableCard, /const day = getTimetableFormDay\(selectedDay, today\)/);
+  assert.match(
+    timetableCard,
+    /onChange=\{\(event\) => setSelectedDay\(Number\(event\.target\.value\)\)\}/,
+  );
 });
 
 test("Alo 1.281: Verdrahtung — Wochen-Chips im Stundenplan, Kopfzähler im Wochenblick", () => {

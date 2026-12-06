@@ -25,6 +25,11 @@ export function timetableDayIndex(date: Date): number {
   return (date.getDay() + 6) % 7;
 }
 
+/** Verwendet den aktuellen lokalen Tag, bis die Person im Formular selbst wählt. */
+export function getTimetableFormDay(selectedDay: number | null, today: number): number {
+  return selectedDay ?? today;
+}
+
 export type TimetableEntry = Readonly<{
   id: string;
   day: number;

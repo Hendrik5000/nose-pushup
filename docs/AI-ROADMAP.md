@@ -1751,3 +1751,41 @@ Dieser Nachtrag dokumentiert nur den aktuellen lokalen Code- und Teststand. Das 
 - **Lokale Prüfungen:** Fokussierte vier Testdateien 25/25 bestanden; UTC-Vollsuite 1.622 bestanden, 0 fehlgeschlagen, 1 übersprungen. Repository-Lint: 0 Fehler, 18 Warnungen in unveränderten Dateien. Prettier-Check der geänderten TS-/TSX-Dateien und `git diff --check` bestanden. `tsc --noEmit` lokal durch fehlendes `@google/genai` blockiert. Ein lokaler Vite-/TanStack-Buildversuch scheiterte beim Schreiben in `.output` wegen erschöpfter Inodes (`No space left on device`); die 87 dabei erzeugten Builddateien wurden entfernt und `src/routeTree.gen.ts` auf den vorher sauberen Stand zurückgesetzt. Keine Abhängigkeiten installiert.
 - **Branch und Status:** Repository `Hendrik5000/nose-pushup`; Branch `feat/alo-dashboard-accessibility-20261206`; Basis und `origin/main` `8e7cebeb66b8e3de811e855294508423dbade947`. Zum Eintragszeitpunkt noch kein Commit, Push oder PR; reguläre Pflicht-CI steht aus.
 - **Noch offen / Grenzen:** Kein echter Browser-, Responsive-, Light-/Dark-, Screenreader- oder Geräteabnahmelauf. Kein Lovable-/Production-Publish; Live-Stand unverifiziert. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung.
+
+
+### Zwischenstand · 06.12.2026, 07:46 MEZ – Mira-Erfassung, Formular-Tag und Checklisten-Touchfläche
+
+Dieser Nachtrag ergänzt den Verlauf; die allgemeine Roadmap-Anforderung an Miras App-Erstellung bleibt TEILWEISE, weil die eigentliche App-Erstellung weiterhin im festen, validierten Manifestumfang liegt und keine visuelle/echte Geräteabnahme erfolgt ist.
+
+- **Mira-Intent:** Eine klare Ich-Bitte wie „Ich möchte täglich Ausgaben festhalten“ geht in Miras bereits vorhandenen App-Entwurfsweg, wenn persönlicher Datentyp, Erfassungsaktion und Erstellungswunsch zusammenpassen. Informationsfragen, ausdrückliche Negationen und reine Listen bleiben im normalen Chat. Persönliche Eingaben bleiben gemäß bestehendem Manifest v4 lokal auf dem Gerät; keine Datenbank- oder Synchronisationsfunktion hinzugefügt.
+- **Dashboard-Stundenplan:** Das bestehende Home-Dashboard bleibt unverändert als Dashboard. Das Formular folgt bis zu einer bewussten Tagesauswahl dem aktuellen lokalen Wochentag und wechselt nach Mitternacht mit der Gerätezeit; eine manuelle Wahl bleibt bestehen, bis der Nutzer die Sitzung/das Konto wechselt.
+- **Touch-Ziel:** Interaktive Zeilen in der Checklisten-Vorschau erhalten `min-h-11` (44 px Mindesthöhe); der bestehende Renderer, Inhalt und Speicherweg bleiben gleich.
+- **Geänderte Code-/Testdateien:** `src/lib/marketplace-chat-intent.ts`, `src/components/DashboardTimetableCard.tsx`, `src/lib/timetable.ts`, `src/components/marketplace/MarketplaceManifestView.tsx`; Regressionen in `tests/mira-marketplace-reply.test.ts`, `tests/timetable-week-overview.test.ts` und `tests/marketplace-mira-integration.test.ts`.
+- **Lokale Prüfungen:** Fokussierte Mira-/Stundenplan-/Marketplace-Suiten 35/35 bestanden; `npm run lint`: 0 Fehler und 18 Warnungen in unveränderten Dateien; Prettier-Check und `git diff --check` bestanden. `tsc --noEmit --incremental false` lokal durch fehlendes `@google/genai` blockiert. Lokaler Build nicht ausgeführt: nur 54 freie Inodes (100 % Belegung), daher kein sicheres Build-Ausgabebudget. Keine Pakete installiert.
+- **PR #430 Post-Merge-CI:** Lauf `47619111299` ist seit 07:43 MEZ erfolgreich auf dem Merge-Commit `d13c98c1cb6f105082f5b19409338d5aadf4d080` (Lint, Regressionstests, Typecheck, Build, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK).
+- **Branch / Status:** Repository `Hendrik5000/nose-pushup`; lokaler Folgebranch `fix/mira-personal-capture-dashboard-day-20261206`, Basis und `origin/main` `d13c98c1cb6f105082f5b19409338d5aadf4d080`. Diese Folgeänderungen sind lokal und uncommitted; Push, PR-CI und Merge stehen aus.
+- **Grenzen:** Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish. Visuelle, Screenreader- und echte Geräteabnahme weiterhin offen.
+
+
+### Zwischenstand · 06.12.2026, 07:55 MEZ – „nicht nur“, Konto-Wechsel und Aufgaben-Touchziele
+
+Dieser Nachtrag ergänzt den vorherigen Zwischenstand; er lässt das bestehende Home-Dashboard bestehen. Miras App-Erstellung bleibt insgesamt TEILWEISE, weil der feste, validierte Manifestumfang und eine echte visuelle/Geräteabnahme weiterhin Grenzen sind.
+
+- **Mira-Intent:** „Ich möchte meine Ausgaben nicht nur erfassen, sondern täglich ergänzen“ wird nun als Erstellungswunsch erkannt, während ausdrückliche Verneinungen wie „Ich möchte meine Ausgaben nicht festhalten“ im normalen Chat bleiben. Regression in `tests/mira-marketplace-reply.test.ts`.
+- **Konto-Wechsel:** `HomeDashboard` erhält `key={user.id}`; dadurch werden lokale Widget-Zustände beim Kontowechsel remountet statt mit der neuen Nutzer-ID weiterverwendet. Das Dashboard-Layout bleibt unverändert. Der Vertrag ist in `tests/home-dashboard.test.ts` abgesichert.
+- **Aufgaben-Touchziele:** Filter, Aufräumen, Umbenennen, Speichern/Abbrechen, Entfernen und die Checkbox-Klickfläche erfüllen mindestens 44 px. Regression in `tests/dashboard-ui-completion.test.ts`.
+- **Geänderte Code-/Testdateien:** `src/lib/marketplace-chat-intent.ts`, `src/routes/_authenticated/index.tsx`, `src/components/DashboardTasksCard.tsx`; Tests `tests/mira-marketplace-reply.test.ts`, `tests/home-dashboard.test.ts`, `tests/dashboard-ui-completion.test.ts`.
+- **Lokale Prüfungen:** Diese drei Testdateien 38/38 bestanden; vollständiger `npm run lint`: 0 Fehler/18 Warnungen in unveränderten Dateien; Prettier-Check und `git diff --check` bestanden. Lokaler Typecheck nicht erneut ausgeführt; der zuvor dokumentierte Paketbaum fehlte `@google/genai`. Lokaler Build wegen 28 freier Inodes nicht gestartet. Keine Abhängigkeiten installiert.
+- **Git/CI-Status:** Basis und zuvor bestätigtes `origin/main` `d13c98c1cb6f105082f5b19409338d5aadf4d080`; Branch `fix/mira-personal-capture-dashboard-day-20261206`; PR #431s vorheriger Head `42458474cbf911b6c1f6212be4aa90feb6fd563b` bestand Push- und PR-CI (`47619619779`, `47619707449`). Die hier beschriebenen Folgeänderungen sind lokal, noch nicht committed oder gepusht; neue Pflicht-CI und Merge stehen aus.
+- **Grenzen:** Keine Datenbankabfrage, -änderung oder Migration; kein Lovable-/Production-Publish. Echte Responsive-, Light-/Dark-, Screenreader- und Geräteabnahme bleibt offen.
+
+
+### CI-Folgekorrektur · 06.12.2026, 07:59 MEZ – Dashboard-Quellverträge berücksichtigen den account-key
+
+Der vorherige Status bleibt als Verlauf erhalten. PR #431 wird erst nach erfolgreichen Pflichtläufen gemergt; die CI-Fehler wurden nicht übergangen.
+
+- **Befund:** Auf dem gepushten Head `0eb2416250e983f9148c4e8df2873e421b001b63` scheiterten Push-CI `47620313877` und PR-CI `47620316532` im Regressionstestschritt. Drei ältere statische Quelltests erwarteten `<HomeDashboard userId=...` als exakte Prop-Reihenfolge; der neue `key={user.id}` stand davor. Lint und Android Agent Build bestanden. Es gab keinen belegten Laufzeitfehler.
+- **Korrektur:** Die drei bestehenden Quelltests prüfen nun, dass `HomeDashboard` weiterhin die `user.id` erhält, ohne Prop-Reihenfolge vorzugeben. `tests/home-dashboard.test.ts` verlangt weiterhin explizit `key={user.id}`. Geändert: `tests/dashboard-day-suggestions.test.ts`, `tests/home-app-hub.test.ts`, `tests/home-widgets.test.ts`.
+- **Lokale Folgeprüfungen:** Die sechs relevanten Mira-/Home-Dashboard-Testdateien bestehen 61/61; Prettier-Check der neun betroffenen Code-/Testdateien, vollständiger Lint (0 Fehler, 18 Warnungen in unveränderten Dateien) und `git diff --check` bestanden.
+- **Git-/CI-Status:** Die Korrektur ist noch nicht committed oder gepusht; neue Pflicht-CI steht aus. Kein Merge erfolgt.
+- **Grenzen:** Der lokale Testlauf verwendete die vorhandene Toolchain; zehn eindeutig selbst erzeugte TSX-Cachedateien wurden entfernt, wodurch der Inode-Spielraum auf 15 freie Dateien stieg. Keine Pakete installiert, keine Datenbankabfrage/-änderung und kein Lovable-/Production-Publish; visuelle, Screenreader-, Responsive- und echte Geräteabnahme offen.

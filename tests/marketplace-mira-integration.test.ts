@@ -120,6 +120,7 @@ test("checklist preview explains local saving and resets progress when its conte
   assert.match(manifestRenderer, /Dein Abhakstand wird auf diesem Gerät gespeichert/);
   assert.match(manifestRenderer, /Der Abhakstand dieser Vorschau wird nicht gespeichert/);
   assert.match(manifestRenderer, /loadedScope !== contentScope/);
+  assert.match(manifestRenderer, /className="flex min-h-11 cursor-pointer items-center/);
 });
 
 test("checklist storage failures are disclosed without overwriting after a read error", () => {

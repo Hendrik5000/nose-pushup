@@ -270,7 +270,7 @@ function MarketplaceChecklistView({
       <ul className="mt-2 space-y-1">
         {items.map((item, itemIndex) => (
           <li key={`checklist-${itemIndex}`}>
-            <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-1 text-sm">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-1 text-sm">
               <input
                 type="checkbox"
                 className="h-4 w-4 shrink-0 accent-primary"
