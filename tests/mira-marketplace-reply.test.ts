@@ -573,7 +573,8 @@ test("both layouts and answer actions consume presented text, not raw app artifa
   );
   assert.match(page, /return assistantPresentation\.reply/);
   assert.match(page, /onSpeak=\{\(\) => speakMiraMessage\(i, m\.content\)\}/);
-  assert.match(page, /onCopy=\{\(\) => void copyText\(m\.content\)\}/);
+  assert.match(page, /copyStatus=\{copyStatusFor\(m\)\}/);
+  assert.match(page, /onCopy=\{\(\) => void copyAnswer\(m\)\}/);
   assert.doesNotMatch(page, /\{messages\.map\(\(m, i\)/);
 });
 

@@ -12,6 +12,7 @@ import { MiraSpark } from "@/components/mira/MiraSpark";
 import { MiraConversationActivity } from "@/components/mira/MiraConversationActivity";
 import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
 import { MiraAnswerActions } from "@/components/mira/MiraAnswerActions";
+import { copyMiraText, type MiraCopyResult } from "@/lib/mira-copy";
 import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
 import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversationDialog";
 import { MiraGithubRepository } from "@/components/mira/MiraGithubRepository";
@@ -364,12 +365,22 @@ export function SuperAiPage({
   const [selectedMarketplaceDraftId, setSelectedMarketplaceDraftId] = useState<string | null>(null);
   const selectedMarketplaceDraftIdRef = useRef(selectedMarketplaceDraftId);
   const activeIdRef = useRef(activeId);
+  const clipboardOperationIdRef = useRef(0);
+  const [copyFeedback, setCopyFeedback] = useState<{
+    sessionId: string;
+    message: Msg;
+    status: MiraCopyResult;
+  } | null>(null);
   const selectMarketplaceDraft = useCallback((draftId: string | null) => {
     selectedMarketplaceDraftIdRef.current = draftId;
     setSelectedMarketplaceDraftId(draftId);
   }, []);
   const setActiveId = useCallback(
     (id: string, draftId: string | null = null) => {
+      if (activeIdRef.current !== id) {
+        clipboardOperationIdRef.current += 1;
+        setCopyFeedback(null);
+      }
       activeIdRef.current = id;
       setActiveIdState(id);
       selectMarketplaceDraft(draftId);
@@ -377,6 +388,13 @@ export function SuperAiPage({
     [selectMarketplaceDraft],
   );
   const [messages, setMessages] = useState<Msg[]>([]);
+  useEffect(() => {
+    if (!copyFeedback) return;
+    const timer = window.setTimeout(() => {
+      setCopyFeedback((current) => (current === copyFeedback ? null : current));
+    }, 2200);
+    return () => window.clearTimeout(timer);
+  }, [copyFeedback]);
   const displayMessages = useMemo<
     Array<Msg & { marketplaceManifest?: MarketplaceAuthoredManifest }>
   >(() => {
@@ -1541,19 +1559,57 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     void submit(lastUser.content, messages.slice(0, cut));
   };
 
-  const copyText = async (text: string) => {
+  const copyText = async (text: string): Promise<MiraCopyResult> => {
     try {
-      await navigator.clipboard.writeText(text);
+      return await copyMiraText(
+        text,
+        typeof navigator === "undefined" ? undefined : navigator.clipboard,
+      );
     } catch {
-      /* ignore */
+      return "failed";
     }
   };
 
+  const copyAnswer = async (message: Msg) => {
+    const sessionId = activeId;
+    const operationId = ++clipboardOperationIdRef.current;
+    setCopyFeedback(null);
+    const status = await copyText(message.content);
+    if (
+      activeIdRef.current !== sessionId ||
+      clipboardOperationIdRef.current !== operationId
+    ) {
+      return;
+    }
+    setCopyFeedback({ sessionId, message, status });
+  };
+
+  const copyStatusFor = (message: Msg): MiraCopyResult | undefined =>
+    copyFeedback?.sessionId === activeId && copyFeedback.message === message
+      ? copyFeedback.status
+      : undefined;
+
   const exportChat = () => {
     const md = exportChatMarkdown(activeTitle, messages);
-    void copyText(md);
-    setError(null);
-    setContextHint("Chat als Markdown in die Zwischenablage kopiert.");
+    const sessionId = activeId;
+    const operationId = ++clipboardOperationIdRef.current;
+    setCopyFeedback(null);
+    void copyText(md).then((result) => {
+      if (
+        activeIdRef.current !== sessionId ||
+        clipboardOperationIdRef.current !== operationId
+      ) {
+        return;
+      }
+      if (result === "copied") {
+        setError(null);
+        setContextHint("Chat als Markdown in die Zwischenablage kopiert.");
+      } else {
+        setContextHint(
+          "Kopieren fehlgeschlagen. Prüfe den Zwischenablagezugriff und versuche es erneut.",
+        );
+      }
+    });
   };
 
   const speakMiraMessage = (index: number, text: string) => {
@@ -2315,7 +2371,8 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                       meta={m.meta}
                       speaking={speakingMessage === i}
                       onSpeak={() => speakMiraMessage(i, m.content)}
-                      onCopy={() => void copyText(m.content)}
+                      copyStatus={copyStatusFor(m)}
+                      onCopy={() => void copyAnswer(m)}
                       onBookmark={() => setFavs(toggleFavPrompt(m.content.slice(0, 120)))}
                     >
                       {userId && (
@@ -3089,7 +3146,8 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                             meta={m.meta}
                             speaking={speakingMessage === i}
                             onSpeak={() => speakMiraMessage(i, m.content)}
-                            onCopy={() => void copyText(m.content)}
+                            copyStatus={copyStatusFor(m)}
+                            onCopy={() => void copyAnswer(m)}
                             onBookmark={() => setFavs(toggleFavPrompt(m.content.slice(0, 120)))}
                           >
                             {userId && (
