@@ -96,6 +96,10 @@ const ENGLISH_DIRECT_APP_LIKE_PRODUCT_WISH = new RegExp(
   String.raw`^(?:mira[,:]\s*)?i\s+could\s+(?:really\s+)?use\s+${DETERMINED_APP_TARGET.source}[.!]?$`,
   "iu",
 );
+const GERMAN_DIRECT_APP_LIKE_PRODUCT_WISH = new RegExp(
+  String.raw`^(?:mira[,:]\s*)?ich\s+könnte\s+(?:wirklich\s+)?${DETERMINED_APP_TARGET.source}\s+gebrauchen[.!]?$`,
+  "iu",
+);
 const ENGLISH_DIRECT_APP_CREATION_QUESTION = new RegExp(
   String.raw`^(?:mira[,:]\s*)?(?:can|could|would)\s+you\s+(?:please\s+)?(?:create|build|design|make)\s+(?:(?:me|for\s+me)\s+)?(?:a|an|the|my|your|our|their)\s+${APP_LIKE_TARGET_NOUN}\b`,
   "iu",
@@ -282,7 +286,12 @@ function isNegatedAppLikeRequest(clause: string): boolean {
 
 function hasPositiveAppLikeProductRequest(message: string): boolean {
   const clauses = message.split(APP_LIKE_INTENT_CLAUSE_BREAK);
-  if (ENGLISH_DIRECT_APP_LIKE_PRODUCT_WISH.test(message)) return true;
+  if (
+    ENGLISH_DIRECT_APP_LIKE_PRODUCT_WISH.test(message) ||
+    GERMAN_DIRECT_APP_LIKE_PRODUCT_WISH.test(message)
+  ) {
+    return true;
+  }
   for (let index = 0; index < clauses.length; index += 2) {
     const clause = clauses[index] ?? "";
     if (
