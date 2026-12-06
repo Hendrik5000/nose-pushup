@@ -118,6 +118,18 @@ test("the marketplace page lists personal installs and stays creator-only", () =
   assert.match(route, /initialOpenSessionId=\{initialOpenMiraAppSessionId\}/);
 });
 
+test("personal app removal explains Workspace-Sync effects accurately", () => {
+  const panel = readFileSync(
+    resolve(process.cwd(), "src/components/mira/MiraPersonalAppsPanel.tsx"),
+    "utf8",
+  );
+  assert.match(panel, /Die App und ihre lokalen Eingabeprotokolle werden auf diesem Gerät gelöscht/);
+  assert.match(panel, /Bei aktiviertem Workspace-Sync kann die App-Entfernung/);
+  assert.match(panel, /eigenen Geräte übertragen werden/);
+  assert.match(panel, /Deren lokal gespeicherte Eingabeprotokolle werden dadurch nicht gelöscht/);
+  assert.doesNotMatch(panel, /Andere Geräte werden nicht verändert/);
+});
+
 test("the Mira page wires the personal install flow without auto-publishing", () => {
   const page = readFileSync(resolve(process.cwd(), "src/components/mira/SuperAiPage.tsx"), "utf8");
   assert.match(page, /installMiraPersonalApp/);
