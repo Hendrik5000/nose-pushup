@@ -353,6 +353,13 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
               </p>
             )}
 
+            {loaded && oldestOverdue !== null && (
+              // Alo 1.291: Ehrliche Dauer der längsten echten Überfälligkeit.
+              <p className="mt-1 text-[11px] text-destructive">
+                Längste Überfälligkeit: {oldestOverdue} {oldestOverdue === 1 ? "Tag" : "Tage"}
+              </p>
+            )}
+
             {loaded && bestStreak > 0 && (
               // Alo 1.302: Echte Best-Serie aus dem ganzen verfügbaren Verlauf.
               <p className="mt-1 text-[11px] text-muted-foreground">

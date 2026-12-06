@@ -42,6 +42,7 @@ describe("oldestOverdueAgeDays (Alo 1.291)", () => {
 describe("Aufgaben-Widget-Verdrahtung (Alo 1.291)", () => {
   it("das Widget nennt das Alter der ältesten Überfälligkeit", () => {
     assert.match(cardSource, /oldestOverdueAgeDays\(tasks, today\)/);
-    assert.match(cardSource, /älteste seit \{oldestOverdue\}/);
+    assert.match(cardSource, /Längste Überfälligkeit:[\s\S]{0,80}\{oldestOverdue\}/);
+    assert.match(cardSource, /oldestOverdue === 1 \? "Tag" : "Tage"/);
   });
 });

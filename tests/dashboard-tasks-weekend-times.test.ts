@@ -102,10 +102,10 @@ describe("countDuplicateTaskTitles (Alo 1.326)", () => {
 
 describe("Widget-Verdrahtung (Alo 1.323–1.326)", () => {
   it("zeigt Wochenende, Abdeckung, Uhrzeiten und Duplikat-Hinweis", () => {
-    assert.match(cardSource, /am Wochenende fällig/);
+    assert.match(cardSource, /am Wochenende\s+fällig/);
     assert.match(cardSource, /eine\s*\n?\s*Fälligkeit/);
     assert.match(cardSource, /Heute erledigt:/);
-    assert.match(cardSource, /denselben Titel/);
+    assert.match(cardSource, /denselben\s+Titel/);
     assert.match(cardSource, /doneTimesToday\(tasks, today\)/);
   });
 });
