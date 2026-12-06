@@ -86,6 +86,10 @@ const DETERMINED_APP_TARGET = new RegExp(
   String.raw`\b(?:ein(?:e[nmr]?)?|neue[nr]?|eigene[nr]?|diese[nr]?|dieses|die|mein(?:e[nr]?)?|dein(?:e[nr]?)?|unser(?:e[nr]?)?|euer(?:e[nr]?)?|a|an|the|my|your|our|their)\s+${APP_LIKE_TARGET_NOUN}\b`,
   "iu",
 );
+const FIRST_PERSON_APP_LIKE_PRODUCT_WISH = new RegExp(
+  String.raw`\b(?:i\s+wish\s+i\s+had|ich\s+wünschte,?\s+ich\s+hätte)\s+${DETERMINED_APP_TARGET.source}`,
+  "iu",
+);
 const ENGLISH_DIRECT_APP_CREATION_QUESTION = new RegExp(
   String.raw`^(?:mira[,:]\s*)?(?:can|could|would)\s+you\s+(?:please\s+)?(?:create|build|design|make)\s+(?:(?:me|for\s+me)\s+)?(?:a|an|the|my|your|our|their)\s+${APP_LIKE_TARGET_NOUN}\b`,
   "iu",
@@ -281,7 +285,13 @@ function hasPositiveAppLikeProductRequest(message: string): boolean {
     ) {
       continue;
     }
-    if (CREATE_REQUEST.test(clause) || WANTS_APP.test(clause)) return true;
+    if (
+      CREATE_REQUEST.test(clause) ||
+      WANTS_APP.test(clause) ||
+      FIRST_PERSON_APP_LIKE_PRODUCT_WISH.test(clause)
+    ) {
+      return true;
+    }
 
     const previousClause = clauses[index - 2] ?? "";
     const separator = clauses[index - 1] ?? "";
