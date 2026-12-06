@@ -1868,3 +1868,7 @@ Mira erkennt gewöhnliche Wünsche auf Deutsch („Ich würde gern …“) sowie
 - **Lokale Prüfungen:** Vier fokussierte Mira-Testdateien bestanden 38/38; gezieltes ESLint, Prettier-Check und `git diff --check` bestanden. Ein zweiter unabhängiger Read-only-Review fand keine weiteren konkreten Befunde. Lokaler Build/Typecheck wurde wegen des gemeinsam genutzten, geschützten `node_modules`-Symlinks nicht ausgeführt.
 - **Git-Status:** Lokaler Branch `fix/mira-natural-app-intent-contractions-20261206`, Basis `ab695d9e7afe3bc10b594676aead5212f93b68b9`. Commit, Push, PR und CI für diesen Mira-Fix stehen noch aus.
 - **Grenzen:** Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung; kein Lovable-/Production-Publish. Die bestätigte Notion-Roadmap wird nach Abschluss des Mira-PRs append-only aktualisiert.
+
+### Statusnachtrag · 06.12.2026, 10:55 MEZ – lokaler Mira-Intent-Commit
+
+Der getestete Mira-Fix und die vorläufigen Register-/Roadmap-Einträge wurden lokal auf Branch `fix/mira-natural-app-intent-contractions-20261206` committed: `89b640ff4c5a88982ef417954e07622da8c15c26`, Parent exakt `ab695d9e7afe3bc10b594676aead5212f93b68b9`. Der Commit enthält `src/lib/marketplace-chat-intent.ts`, `tests/marketplace-authoring.test.ts`, `docs/AI-TEAM.md` und `docs/AI-ROADMAP.md`. Er ist noch nicht gepusht; PR und CI stehen aus. Lokale fokussierte Tests 38/38, Prettier, gezieltes ESLint und `git diff --check` bestanden; kein DB-Zugriff und kein Publish.
