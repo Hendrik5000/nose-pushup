@@ -90,6 +90,12 @@ const FIRST_PERSON_APP_LIKE_PRODUCT_WISH = new RegExp(
   String.raw`\b(?:i\s+wish\s+i\s+had|ich\s+wünschte,?\s+ich\s+hätte)\s+${DETERMINED_APP_TARGET.source}`,
   "iu",
 );
+// Only the complete declarative sentence is a wish; anchoring avoids questions,
+// conditionals, advice requests, and negations becoming creation commands.
+const ENGLISH_DIRECT_APP_LIKE_PRODUCT_WISH = new RegExp(
+  String.raw`^(?:mira[,:]\s*)?i\s+could\s+(?:really\s+)?use\s+${DETERMINED_APP_TARGET.source}[.!]?$`,
+  "iu",
+);
 const ENGLISH_DIRECT_APP_CREATION_QUESTION = new RegExp(
   String.raw`^(?:mira[,:]\s*)?(?:can|could|would)\s+you\s+(?:please\s+)?(?:create|build|design|make)\s+(?:(?:me|for\s+me)\s+)?(?:a|an|the|my|your|our|their)\s+${APP_LIKE_TARGET_NOUN}\b`,
   "iu",
@@ -276,6 +282,7 @@ function isNegatedAppLikeRequest(clause: string): boolean {
 
 function hasPositiveAppLikeProductRequest(message: string): boolean {
   const clauses = message.split(APP_LIKE_INTENT_CLAUSE_BREAK);
+  if (ENGLISH_DIRECT_APP_LIKE_PRODUCT_WISH.test(message)) return true;
   for (let index = 0; index < clauses.length; index += 2) {
     const clause = clauses[index] ?? "";
     if (

@@ -2028,3 +2028,39 @@ Auf dem PR-Head `a7b8ce4ade3bbf3e1edaaa515c4ccdc4e038eb77` scheiterten beide erf
 ### Lokaler CI-Formatfix · 06.12.2026, 12:34 MEZ
 
 Der CI-Hinweis wurde punktgenau umgesetzt: Das Ergebnis-`span` in `src/components/DashboardBattleCard.tsx` steht nun einzeilig; Ergebnislogik, Labels und Farbklassen bleiben unverändert. Die Battle-/Home-Dashboard-/Layout-/Design-Suiten liefen erneut mit 39/39 Tests durch, `git diff --check` ist erfolgreich. Commit, Push und Wiederholung der erforderlichen PR-CI stehen noch aus; PR #447 bleibt bis zu grünen Pflichtchecks offen.
+
+
+### PR-Head nach Formatfix · 06.12.2026, 12:35 MEZ
+
+Commit `6955b76bae8a5dc618a80ea978f2885944719921` ist auf den bestehenden Branch gepusht. [PR #447](https://github.com/Hendrik5000/nose-pushup/pull/447) ist offen und mergeable, mit exakt diesem Head und Basis `cbe194258b8e11aa9437a02ab61b3fabbd1ec526`. Die beiden erforderlichen `Lint & Build`-Läufe `47644601571` und `47644605610` laufen; Android-Agent-Builds sind pending/in progress. Zwei optionale Vercel-Previews scheiterten erneut am Deployment-Rate-Limit; Supabase Preview übersprungen. Merge folgt nur nach grünen Pflichtchecks.
+
+
+### Abschlussnachtrag · 06.12.2026, 12:39 MEZ – PR #447 gemergt, Post-Merge-CI grün
+
+[PR #447](https://github.com/Hendrik5000/nose-pushup/pull/447) wurde regulär per Squash gemergt. Finaler PR-Head `6955b76bae8a5dc618a80ea978f2885944719921`; Merge-Commit und nach Fetch bestätigtes `origin/main` `85b1684408761312aeba30c335b3ba26d9f8799e`. Geändert im PR: `src/components/DashboardBattleCard.tsx`, `tests/dashboard-battle.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`. Sieg/Niederlage/Unentschieden werden im bestehenden Battle-Eintrag semantisch mit Theme-Farben markiert; Wortlabels, Dashboard-Layout, Widget-Auswahl und Datenquelle bleiben unverändert.
+
+Battle-/Home-Dashboard-/Layout-/Design-Fokustests 39/39 und `git diff --check` bestanden. PR-CI [47644605610](https://github.com/Hendrik5000/nose-pushup/actions/runs/47644605610) und Push-CI [47644601571](https://github.com/Hendrik5000/nose-pushup/actions/runs/47644601571) bestanden auf exakt dem PR-Head beide erforderlichen `Lint & Build`-Checks und beide Android Agent Builds. Post-Merge-CI [47644824928](https://github.com/Hendrik5000/nose-pushup/actions/runs/47644824928) bestand auf exakt dem Merge-Commit mit Lint, Regressionstests, Typecheck, Build, privater Spiele-Payload-Prüfung, Android-Verhaltenstests und Debug-APK. Der initiale CI-Fehler war ausschließlich Prettier-Formatierung und wurde vor dem finalen Head behoben. Zwei optionale Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
+
+Keine Datenbank-/Schema-/Migrations-/Policy-/Nutzerdaten-/Secretänderung und kein Lovable-/Production-Publish; der Live-Stand wurde nicht geprüft. Echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen. Die freigegebene Arbeit läuft bis 15:00 MEZ weiter; eine weitere gezielte Dashboard-Verbesserung wird auf dem frischen Merge-Stand geprüft.
+
+
+### Read-only-Folgeprüfung · 06.12.2026, 12:41 MEZ – Dashboard bewusst nicht weiter verdichten; Mira-Intent-Kandidat offen
+
+Ein Review der aktuellen Home-Karten empfiehlt vorerst keine zusätzliche Mikrovisualisierung: Tages-/Wochenfortschritt, Wochenchart, Terminverteilung, Aufgabenbalken, Battle-Ergebnisfarben und News-Akzent decken die vorhandenen klaren Kennzahlen ab. Eine weitere Karte oder doppelte Balken/Abzeichen würden das Dashboard eher verdichten als besser erklären. Das Home bleibt ein Dashboard ohne neue Widgets oder Swipe-/Paginierungsrückbau.
+
+Ein separater read-only-Review schlägt den englischen Alltagssatz „I could use a habit tracker.“ als möglichen, noch nicht lokal bestätigten Mira-Erstellungswunsch vor. Vor Quelländerung werden der aktuelle Matcher und die angrenzenden Fragen-/Negations-/Ratgeberguards geprüft. Erwartete Grenzen: kein Erstellen für hypothetische If-Sätze, Informationsfragen oder Tipps/Advice; vorhandene Installations-/Öffnungsroute bleibt unverändert. Bis hierher keine Codeänderung, kein Provideraufruf und kein DB-/Publish-Zugriff.
+
+
+### Mira-Intent-Folge · 06.12.2026, 12:46 MEZ – „I could use a habit tracker“
+
+Der Read-only-Hinweis wurde lokal bestätigt: Vor dem Quellfix klassifizierte „I could use a habit tracker.“ als `null`; der neue Regressionstest erwartete `create`. Der Fix erkennt nur einen vollständigen, bejahenden Satz der Form „I could [really] use <bekanntes app-artiges Ziel>“. Fragezeichen, umgestellte Fragen („Could I use …?“), Konditionale, Ratwünsche und Verneinungen bleiben außerhalb. Die Prüfung erfolgt vor der Klauselzerlegung und ist an die ganze Nachricht gebunden. Der vorhandene Installations-/Öffnungspfad ist unverändert.
+
+- **Änderungen:** `src/lib/marketplace-chat-intent.ts`; positive Regressionen in `tests/mira-marketplace-reply.test.ts`; Negativfälle in `tests/marketplace-authoring.test.ts`.
+- **Prüfungen:** Mira-/Authoring-/Integration-/Routing-/Personal-App-Fokussuite 57/57 bestanden; zuvor wurde der neue Positivfall gegen den alten Code rot bestätigt; `git diff --check` bestanden. Build, Typecheck und Projekt-Lint wurden lokal nicht ausgeführt, um den geschützten gemeinsamen `node_modules`-Symlink nicht zu beschreiben; CI steht aus.
+- **Status:** lokaler Branch `fix/mira-could-use-app-intent-20261206` auf Basis `origin/main` `85b1684408761312aeba30c335b3ba26d9f8799e`; Commit, Push, PR und Pflicht-CI noch ausstehend. Der Home-Bildschirm bleibt das bestehende Dashboard; diese Mira-Änderung ergänzt weder Widgets noch eine zusätzliche Dashboard-Visualisierung.
+- **Grenzen:** Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung; kein Lovable-/Production-Publish und kein Live-Aufruf. Echte 320-px-, Light-/Dark- und Geräteabnahme bleiben offen; der deklarative Manifestumfang bleibt unverändert.
+
+
+### Read-only-Review zur Mira-Intent-Folge · 06.12.2026, 12:47 MEZ
+
+Ein unabhängiger Review bestätigt, dass der neue Matcher an die gesamte normalisierte Nachricht gebunden und auf das bekannte App-Zielvokabular begrenzt ist. Frage, Bedingung, Ratwunsch und Verneinung bleiben außerhalb; die bestehende Installations-/Öffnungsroute wurde nicht verändert. Der optionale Anredefall „Mira, I could really use a habit tracker!“ ist nun ebenfalls regressionstest-gesichert. Erweiterte Sätze mit weiterem Inhalt nach dem Wunsch bleiben bewusst außerhalb dieses eng begrenzten Musters. Alle fünf fokussierten Mira-/Authoring-/Installations-/Öffnungsdateien liefen erneut mit 57/57; `git diff --check` ist erfolgreich. Commit, PR und CI stehen noch aus.
