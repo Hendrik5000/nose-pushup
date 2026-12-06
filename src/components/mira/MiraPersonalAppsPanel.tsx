@@ -22,10 +22,10 @@ import {
 /** Personal installs of the user's own Mira drafts; publication and workspace sync are separate. */
 export function MiraPersonalAppsPanel({
   userId,
-  initialOpenSessionId = null,
+  initialOpenAppId = null,
 }: {
   userId: string;
-  initialOpenSessionId?: string | null;
+  initialOpenAppId?: string | null;
 }) {
   const navigate = useNavigate();
   const [appsState, setAppsState] = useState<{ userId: string; items: MiraPersonalAppSummary[] }>({
@@ -33,7 +33,7 @@ export function MiraPersonalAppsPanel({
     items: [],
   });
   const apps = appsState.userId === userId ? appsState.items : [];
-  const [openSessionId, setOpenSessionId] = useState<string | null>(null);
+  const [openAppId, setOpenAppId] = useState<string | null>(null);
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -44,50 +44,50 @@ export function MiraPersonalAppsPanel({
   useEffect(() => {
     const nextApps = listMiraPersonalApps(userId);
     setAppsState({ userId, items: nextApps });
-    setOpenSessionId(
-      initialOpenSessionId && nextApps.some((app) => app.sessionId === initialOpenSessionId)
-        ? initialOpenSessionId
+    setOpenAppId(
+      initialOpenAppId && nextApps.some((app) => app.appId === initialOpenAppId)
+        ? initialOpenAppId
         : null,
     );
     setPendingActionId(null);
     setActionError("");
     setConfirmingId(null);
     setRemovalError("");
-  }, [userId, initialOpenSessionId]);
+  }, [userId, initialOpenAppId]);
 
   useEffect(
     () =>
       subscribeToMiraPersonalAppChanges(userId, () => {
         const nextApps = listMiraPersonalApps(userId);
         setAppsState({ userId, items: nextApps });
-        setOpenSessionId((current) =>
-          current && nextApps.some((app) => app.sessionId === current) ? current : null,
+        setOpenAppId((current) =>
+          current && nextApps.some((app) => app.appId === current) ? current : null,
         );
       }),
     [userId],
   );
 
   useEffect(() => {
-    if (!initialOpenSessionId || openSessionId !== initialOpenSessionId) return;
+    if (!initialOpenAppId || openAppId !== initialOpenAppId) return;
     const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ? "auto"
       : "smooth";
     requestedAppRef.current?.scrollIntoView({ behavior, block: "center" });
-  }, [initialOpenSessionId, openSessionId]);
+  }, [initialOpenAppId, openAppId]);
 
-  const openApp = openSessionId === null ? null : getMiraPersonalApp(userId, openSessionId);
+  const openApp = openAppId === null ? null : getMiraPersonalApp(userId, openAppId);
 
   const closeApp = () => {
-    setOpenSessionId(null);
+    setOpenAppId(null);
     setActionError("");
   };
 
-  const runAction = async (sessionId: string, actionId: string) => {
+  const runAction = async (appId: string, actionId: string) => {
     if (pendingActionId) return;
     setPendingActionId(actionId);
     setActionError("");
     try {
-      const registered = runMiraPersonalAppAction(userId, sessionId, actionId);
+      const registered = runMiraPersonalAppAction(userId, appId, actionId);
       await dispatchMarketplaceHostAction(registered.action, {
         navigate: (to, gameId) =>
           gameId
@@ -107,22 +107,22 @@ export function MiraPersonalAppsPanel({
     }
   };
 
-  const remove = (sessionId: string) => {
+  const remove = (appId: string) => {
     try {
-      clearMarketplaceEntryLogRecords(window.localStorage, `mira-personal:${userId}:${sessionId}`);
+      clearMarketplaceEntryLogRecords(window.localStorage, `mira-personal:${userId}:${appId}`);
     } catch {
       setRemovalError(
         "Die App bleibt installiert, weil Alo die lokalen Eingabeprotokolle auf diesem Gerät nicht sicher löschen konnte.",
       );
       return;
     }
-    removeMiraPersonalApp(userId, sessionId);
+    removeMiraPersonalApp(userId, appId);
     setAppsState((current) =>
       current.userId === userId
-        ? { ...current, items: current.items.filter((entry) => entry.sessionId !== sessionId) }
+        ? { ...current, items: current.items.filter((entry) => entry.appId !== appId) }
         : current,
     );
-    if (openSessionId === sessionId) setOpenSessionId(null);
+    if (openAppId === appId) setOpenAppId(null);
     setConfirmingId(null);
     setRemovalError("");
   };
@@ -155,8 +155,8 @@ export function MiraPersonalAppsPanel({
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {apps.map((app) => (
               <li
-                key={app.sessionId}
-                ref={app.sessionId === initialOpenSessionId ? requestedAppRef : undefined}
+                key={app.appId}
+                ref={app.appId === initialOpenAppId ? requestedAppRef : undefined}
                 className="group rounded-2xl border border-border/60 bg-background/45 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-background/70 hover:shadow-md hover:shadow-primary/5 sm:p-4"
               >
                 <div className="flex min-w-0 items-center gap-3">
@@ -184,14 +184,14 @@ export function MiraPersonalAppsPanel({
                     type="button"
                     onClick={() => {
                       setActionError("");
-                      setOpenSessionId(app.sessionId);
+                      setOpenAppId(app.appId);
                     }}
                     aria-label={`${app.name} öffnen`}
                     className="min-h-11 flex-1 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
                     Öffnen
                   </button>
-                  {confirmingId === app.sessionId ? (
+                  {confirmingId === app.appId ? (
                     <span className="flex w-full flex-wrap gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-3">
                       <span className="basis-full text-xs leading-relaxed text-muted-foreground">
                         Die App und ihre lokalen Eingabeprotokolle werden auf diesem Gerät gelöscht.
@@ -199,14 +199,14 @@ export function MiraPersonalAppsPanel({
                         anderen eigenen Geräte übertragen werden. Deren lokal gespeicherte
                         Eingabeprotokolle werden dadurch nicht gelöscht.
                       </span>
-                      {removalError && confirmingId === app.sessionId && (
+                      {removalError && confirmingId === app.appId && (
                         <span role="alert" className="basis-full text-xs text-destructive">
                           {removalError}
                         </span>
                       )}
                       <button
                         type="button"
-                        onClick={() => remove(app.sessionId)}
+                        onClick={() => remove(app.appId)}
                         className="min-h-10 rounded-lg border border-destructive/40 px-3 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive"
                       >
                         Endgültig löschen
@@ -225,7 +225,7 @@ export function MiraPersonalAppsPanel({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setConfirmingId(app.sessionId)}
+                      onClick={() => setConfirmingId(app.appId)}
                       aria-label={`${app.name} von deinem Alo-Konto entfernen`}
                       className="min-h-11 rounded-xl px-3 text-xs font-semibold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
@@ -240,7 +240,7 @@ export function MiraPersonalAppsPanel({
       </section>
 
       <Dialog
-        open={openSessionId !== null}
+        open={openAppId !== null}
         onOpenChange={(open) => {
           if (!open) closeApp();
         }}
@@ -293,8 +293,8 @@ export function MiraPersonalAppsPanel({
                     canRunActions
                     allowedActionIds={openApp.grantedActionIds}
                     pendingActionId={pendingActionId}
-                    onAction={(actionId) => void runAction(openApp.sessionId, actionId)}
-                    localStorageScope={`mira-personal:${userId}:${openApp.sessionId}`}
+                    onAction={(actionId) => void runAction(openApp.appId, actionId)}
+                    localStorageScope={`mira-personal:${userId}:${openApp.appId}`}
                   />
                   {actionError && (
                     <p

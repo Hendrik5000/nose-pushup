@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import {
   DEFAULT_LAYOUT,
+  dashboardLayoutStorageKey,
   loadLayout,
   loadLayoutResult,
   moveDashboardWidget,
@@ -14,7 +15,8 @@ import {
 
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
 const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-const STORAGE_KEY = "np-dashboard-layout-v2";
+const STORAGE_KEY = dashboardLayoutStorageKey();
+const LEGACY_STORAGE_KEY = "np-dashboard-layout-v2";
 // Alo 1.265: Dashboard-Standard mit Zentrale-Widgets (News, Spiele, Nexus,
 // Wochen-Volumen) statt nur einem Widget.
 // Alo 1.270: Standard um Kennzahlen (dayStats), Stundenplan und Vorschläge erweitert
@@ -155,6 +157,33 @@ test("personal saved arrays preserve order, sizes, and omitted default widgets w
   ];
   mockGlobals({ stored: JSON.stringify(oldDefault) });
   assert.deepEqual(loadLayout(), oldDefault);
+});
+
+test("dashboard layouts are account-scoped and the browser-wide legacy layout is not migrated", () => {
+  const { storage, writes } = mockGlobals();
+  const legacy = JSON.stringify([{ id: "mood", size: "sm" }]);
+  storage.set(LEGACY_STORAGE_KEY, legacy);
+  const homeUserOne = "home:user-1";
+  const homeUserTwo = "home:user-2";
+  const trainingUserOne = "training:user-1";
+  const userOneLayout = [{ id: "tasks", size: "lg" }] as const;
+  const userTwoLayout = [{ id: "news", size: "sm" }] as const;
+
+  assert.notEqual(dashboardLayoutStorageKey(homeUserOne), dashboardLayoutStorageKey(homeUserTwo));
+  assert.notEqual(
+    dashboardLayoutStorageKey(homeUserOne),
+    dashboardLayoutStorageKey(trainingUserOne),
+  );
+  assert.deepEqual(loadLayout(homeUserOne), DEFAULT);
+  assert.equal(storage.get(LEGACY_STORAGE_KEY), legacy);
+  assert.deepEqual(writes, []);
+
+  assert.equal(saveLayout([...userOneLayout], homeUserOne), true);
+  assert.equal(saveLayout([...userTwoLayout], homeUserTwo), true);
+  assert.deepEqual(loadLayout(homeUserOne), userOneLayout);
+  assert.deepEqual(loadLayout(homeUserTwo), userTwoLayout);
+  assert.deepEqual(loadLayout(trainingUserOne), DEFAULT);
+  assert.equal(storage.get(LEGACY_STORAGE_KEY), legacy);
 });
 
 test("an explicitly empty layout remains empty", () => {

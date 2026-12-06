@@ -16,6 +16,7 @@ import {
 } from "../src/lib/mira-personal-apps";
 import { validateMarketplaceAuthoredManifest } from "../src/lib/marketplace-authoring";
 import { MARKETPLACE_AUTHOR_ACTIONS } from "../src/lib/marketplace";
+import { miraMarketplaceDraftRecordId } from "../src/lib/mira-marketplace-drafts";
 
 const VALID_MANIFEST = {
   schemaVersion: 1,
@@ -116,8 +117,8 @@ test("the marketplace page lists personal installs and stays creator-only", () =
   assert.match(panel, /Workspace-Sync/);
   assert.match(panel, /im öffentlichen Marketplace veröffentlicht/);
   const route = readFileSync(resolve(process.cwd(), "src/routes/marketplace.tsx"), "utf8");
-  assert.match(route, /getMiraPersonalAppSessionIdFromHash\(window\.location\.hash\)/);
-  assert.match(route, /initialOpenSessionId=\{initialOpenMiraAppSessionId\}/);
+  assert.match(route, /getMiraPersonalAppIdFromHash\(window\.location\.hash\)/);
+  assert.match(route, /initialOpenAppId=\{initialOpenMiraAppId\}/);
 });
 
 test("personal app removal explains Workspace-Sync effects accurately", () => {
@@ -145,7 +146,7 @@ test("the Mira page wires the personal install flow without auto-publishing", ()
   assert.match(page, /onCancelInstall=\{\(\) => setMarketplaceInstallConfirmOpen\(false\)\}/);
   assert.match(page, /await navigate\(\{/);
   assert.match(page, /if \(installed\) \{\s*toast\.error\(/);
-  assert.match(page, /else if \(activeIdRef\.current === submissionSessionId\)/);
+  assert.match(page, /restoreMiraComposerTextAfterFailure\(/);
   assert.match(
     page,
     /wurde gespeichert, aber nicht automatisch geöffnet\. Du findest sie unter „Meine Mira-Apps“ im Marketplace\./,
@@ -161,6 +162,60 @@ test("the personal app store stays separate from the admin draft store", () => {
   assert.match(lib, /MARKETPLACE_MAX_LOCAL_INSTALLS/);
   assert.match(lib, /validateMarketplaceAuthoredManifest/);
   assert.match(lib, /getMarketplaceAuthorAction/);
+});
+
+test("two personal apps created in one source chat install under their own draft IDs", () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const values = new Map<string, string>();
+  const fakeWindow = Object.assign(new EventTarget(), {
+    localStorage: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+      removeItem: (key: string) => values.delete(key),
+    },
+  });
+  Object.defineProperty(globalThis, "window", { configurable: true, value: fakeWindow });
+  try {
+    const sourceChatId = "shared-source-chat";
+    const draft = (draftId: string, name: string): AloRecord => ({
+      id: miraMarketplaceDraftRecordId(draftId),
+      kind: "draft",
+      body: {
+        target: "mira-marketplace",
+        draftId,
+        sessionId: sourceChatId,
+        manifest: validateMarketplaceAuthoredManifest({ ...VALID_MANIFEST, name }),
+        targetApp: null,
+        providerLabel: "test",
+      },
+      updatedAt: "2026-12-06T07:00:00.000Z",
+      revision: 0,
+      dirty: false,
+      deleted: false,
+    });
+    writeRecords(
+      "user-1",
+      [draft("draft-habits", "Gewohnheiten"), draft("draft-budget", "Budget")],
+      true,
+    );
+
+    const habits = installMiraPersonalApp("user-1", "draft-habits");
+    const budget = installMiraPersonalApp("user-1", "draft-budget");
+    assert.equal(habits.appId, "draft-habits");
+    assert.equal(budget.appId, "draft-budget");
+    assert.equal(habits.sessionId, sourceChatId);
+    assert.equal(budget.sessionId, sourceChatId);
+    assert.deepEqual(
+      listMiraPersonalApps("user-1")
+        .map((app) => app.appId)
+        .sort(),
+      ["draft-budget", "draft-habits"],
+    );
+    assert.deepEqual(listMiraPersonalApps("user-2"), []);
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
 });
 
 test("personal app subscriptions refresh for Alo and matching storage events and clean up", () => {

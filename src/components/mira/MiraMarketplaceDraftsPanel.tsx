@@ -12,13 +12,13 @@ import {
 
 type Props = Readonly<{
   userId: string;
-  onOpenSession: (sessionId: string) => void;
+  onOpenDraft: (draftId: string, sessionId: string) => void;
 }>;
 
-export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
+export function MiraMarketplaceDraftsPanel({ userId, onOpenDraft }: Props) {
   const [drafts, setDrafts] = useState<MiraMarketplaceDraftSummary[]>([]);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const [sharedSessionIds, setSharedSessionIds] = useState<string[]>([]);
+  const [sharedDraftIds, setSharedDraftIds] = useState<string[]>([]);
   const [pendingShareId, setPendingShareId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -26,7 +26,7 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
     refreshDrafts();
     setConfirmingId(null);
     setPendingShareId(null);
-    setSharedSessionIds([]);
+    setSharedDraftIds([]);
     let active = true;
     window.addEventListener(ALO_EVENT, refreshDrafts);
     window.addEventListener(ALO_REMOTE_EVENT, refreshDrafts);
@@ -35,12 +35,12 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
       .listShares()
       .then((shares) => {
         if (!active) return;
-        setSharedSessionIds(
+        setSharedDraftIds(
           shares.filter((share) => share.sharerId === userId).map((share) => share.sessionId),
         );
       })
       .catch(() => {
-        if (active) setSharedSessionIds([]);
+        if (active) setSharedDraftIds([]);
       });
     return () => {
       active = false;
@@ -50,22 +50,28 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
     };
   }, [userId]);
 
-  const remove = (sessionId: string) => {
-    removeMiraMarketplaceDraft(userId, sessionId);
-    setDrafts((items) => items.filter((entry) => entry.sessionId !== sessionId));
+  const remove = (draftId: string) => {
+    removeMiraMarketplaceDraft(userId, draftId);
+    setDrafts((items) => items.filter((entry) => entry.draftId !== draftId));
     setConfirmingId(null);
   };
 
-  const share = async (sessionId: string) => {
-    setPendingShareId(sessionId);
+  const share = async (draftId: string) => {
+    setPendingShareId(draftId);
     try {
-      const manifest = getMiraMarketplaceDraftManifest(userId, sessionId);
+      const manifest = getMiraMarketplaceDraftManifest(userId, draftId);
       if (!manifest) {
         toast.error("Entwurf konnte nicht geladen werden.");
         return;
       }
-      await friendAppSharesClient.shareDraft({ sessionId, appName: manifest.name, manifest });
-      setSharedSessionIds((ids) => (ids.includes(sessionId) ? ids : [...ids, sessionId]));
+      // The existing share record's session_id is an opaque unique share key; draft IDs
+      // let two apps from the same Mira chat be shared independently without a schema change.
+      await friendAppSharesClient.shareDraft({
+        sessionId: draftId,
+        appName: manifest.name,
+        manifest,
+      });
+      setSharedDraftIds((ids) => (ids.includes(draftId) ? ids : [...ids, draftId]));
       toast.success("App mit deinen Freunden geteilt.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Teilen fehlgeschlagen.");
@@ -74,19 +80,19 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
     }
   };
 
-  const unshare = async (sessionId: string) => {
-    setPendingShareId(sessionId);
+  const unshare = async (draftId: string) => {
+    setPendingShareId(draftId);
     try {
       const shares = await friendAppSharesClient.listShares();
       const share = shares.find(
-        (entry) => entry.sharerId === userId && entry.sessionId === sessionId,
+        (entry) => entry.sharerId === userId && entry.sessionId === draftId,
       );
       if (!share) {
-        setSharedSessionIds((ids) => ids.filter((id) => id !== sessionId));
+        setSharedDraftIds((ids) => ids.filter((id) => id !== draftId));
         return;
       }
       await friendAppSharesClient.unshare(share.id);
-      setSharedSessionIds((ids) => ids.filter((id) => id !== sessionId));
+      setSharedDraftIds((ids) => ids.filter((id) => id !== draftId));
       toast.success("Freigabe beendet.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Freigabe konnte nicht beendet werden.");
@@ -112,7 +118,7 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
         <ul className="max-h-64 space-y-1 overflow-y-auto">
           {drafts.map((draft) => (
             <li
-              key={draft.sessionId}
+              key={draft.draftId}
               className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-secondary/50"
             >
               <MarketplaceIcon icon={draft.icon} className="h-6 w-6 shrink-0" />
@@ -130,16 +136,16 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
               </span>
               <button
                 type="button"
-                onClick={() => onOpenSession(draft.sessionId)}
+                onClick={() => onOpenDraft(draft.draftId, draft.sessionId)}
                 className="min-h-11 min-w-11 shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Öffnen
               </button>
-              {sharedSessionIds.includes(draft.sessionId) ? (
+              {sharedDraftIds.includes(draft.draftId) ? (
                 <button
                   type="button"
-                  disabled={pendingShareId === draft.sessionId}
-                  onClick={() => void unshare(draft.sessionId)}
+                  disabled={pendingShareId === draft.draftId}
+                  onClick={() => void unshare(draft.draftId)}
                   aria-label={`${draft.name} nicht mehr teilen`}
                   className="min-h-11 min-w-11 shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
                 >
@@ -148,19 +154,19 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
               ) : (
                 <button
                   type="button"
-                  disabled={pendingShareId === draft.sessionId}
-                  onClick={() => void share(draft.sessionId)}
+                  disabled={pendingShareId === draft.draftId}
+                  onClick={() => void share(draft.draftId)}
                   aria-label={`${draft.name} mit Freunden teilen`}
                   className="min-h-11 min-w-11 shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
                 >
                   Teilen
                 </button>
               )}
-              {confirmingId === draft.sessionId ? (
+              {confirmingId === draft.draftId ? (
                 <span className="flex shrink-0 flex-wrap gap-1">
                   <button
                     type="button"
-                    onClick={() => remove(draft.sessionId)}
+                    onClick={() => remove(draft.draftId)}
                     aria-label={`${draft.name} endgültig löschen`}
                     className="min-h-11 min-w-11 rounded-lg bg-destructive px-2 py-1 text-[10px] font-semibold text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
@@ -177,7 +183,7 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenSession }: Props) {
               ) : (
                 <button
                   type="button"
-                  onClick={() => setConfirmingId(draft.sessionId)}
+                  onClick={() => setConfirmingId(draft.draftId)}
                   aria-label={`${draft.name} löschen`}
                   className="min-h-11 min-w-11 shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >

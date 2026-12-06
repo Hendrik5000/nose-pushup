@@ -154,6 +154,13 @@ import {
 } from "@/lib/mira-marketplace-reply";
 import { installMiraPersonalApp } from "@/lib/mira-personal-apps";
 import {
+  getMiraMarketplaceDraft,
+  listMiraMarketplaceDrafts,
+  miraMarketplaceDraftRecordId,
+  removeMiraMarketplaceDraft,
+  resolveMiraMarketplaceDraftSelection,
+} from "@/lib/mira-marketplace-drafts";
+import {
   generateMarketplaceManifestDraft,
   validateMarketplaceAuthoredManifest,
   type MarketplaceAuthoredManifest,
@@ -190,8 +197,7 @@ type MiraSubmitOptions = {
   preserveComposer?: boolean;
   skipMarketplaceAuthoring?: boolean;
 };
-type LocalMarketplaceMiraDraft = MarketplaceMiraDraft & { sessionId: string };
-const marketplaceDraftRecordId = (sessionId: string) => `mira-marketplace-draft:${sessionId}`;
+type LocalMarketplaceMiraDraft = MarketplaceMiraDraft & { draftId: string; sessionId: string };
 // Legacy MIRA_CONTEXT_KEY (alo-mira-context-enabled) is deliberately not migrated: consent defaults off per account.
 function getMiraContextPreference() {
   const grants = getMiraGrants();
@@ -355,11 +361,21 @@ export function SuperAiPage({
   const publishMarketplaceAppFn = useServerFn(publishMarketplaceApp);
   const [sessions, setSessions] = useState<AiSession[]>(() => loadSessions());
   const [activeId, setActiveIdState] = useState<string>(() => newSessionId());
+  const [selectedMarketplaceDraftId, setSelectedMarketplaceDraftId] = useState<string | null>(null);
+  const selectedMarketplaceDraftIdRef = useRef(selectedMarketplaceDraftId);
   const activeIdRef = useRef(activeId);
-  const setActiveId = (id: string) => {
-    activeIdRef.current = id;
-    setActiveIdState(id);
-  };
+  const selectMarketplaceDraft = useCallback((draftId: string | null) => {
+    selectedMarketplaceDraftIdRef.current = draftId;
+    setSelectedMarketplaceDraftId(draftId);
+  }, []);
+  const setActiveId = useCallback(
+    (id: string, draftId: string | null = null) => {
+      activeIdRef.current = id;
+      setActiveIdState(id);
+      selectMarketplaceDraft(draftId);
+    },
+    [selectMarketplaceDraft],
+  );
   const [messages, setMessages] = useState<Msg[]>([]);
   const displayMessages = useMemo<
     Array<Msg & { marketplaceManifest?: MarketplaceAuthoredManifest }>
@@ -412,26 +428,23 @@ export function SuperAiPage({
     sendingRef.current = false;
   }, [activeId]);
   useEffect(() => {
-    const record = userId
-      ? listAlo("draft", userId).find(
-          (candidate) => candidate.id === marketplaceDraftRecordId(activeId),
-        )
-      : undefined;
-    const body = record?.body;
-    if (
-      !body ||
-      body.target !== "mira-marketplace" ||
-      body.sessionId !== activeId ||
-      typeof body.providerLabel !== "string"
-    ) {
-      setMarketplaceDraft(null);
-      setMarketplacePublishConfirmationOpen(false);
-      setMarketplaceInstallConfirmOpen(false);
-      return;
-    }
-    try {
-      const manifest = validateMarketplaceAuthoredManifest(body.manifest);
-      const rawTarget = body.targetApp;
+    const refreshDraft = () => {
+      const drafts = userId
+        ? listMiraMarketplaceDrafts(userId).filter((draft) => draft.sessionId === activeId)
+        : [];
+      const summary = resolveMiraMarketplaceDraftSelection(drafts, selectedMarketplaceDraftId);
+      if (summary && selectedMarketplaceDraftId === null) {
+        selectMarketplaceDraft(summary.draftId);
+      }
+      const storedDraft =
+        summary && userId ? getMiraMarketplaceDraft(userId, summary.draftId) : null;
+      if (!storedDraft || storedDraft.sessionId !== activeId) {
+        setMarketplaceDraft(null);
+        setMarketplacePublishConfirmationOpen(false);
+        setMarketplaceInstallConfirmOpen(false);
+        return;
+      }
+      const rawTarget = storedDraft.targetApp;
       const target =
         rawTarget === null
           ? null
@@ -443,16 +456,22 @@ export function SuperAiPage({
             ? (rawTarget as MarketplaceMiraDraftTarget)
             : null;
       setMarketplaceDraft({
-        manifest,
+        draftId: storedDraft.draftId,
+        manifest: storedDraft.manifest,
         target,
-        providerLabel: body.providerLabel,
-        sessionId: activeId,
+        providerLabel: storedDraft.providerLabel,
+        sessionId: storedDraft.sessionId,
       });
-    } catch {
-      setMarketplaceDraft(null);
-    }
-    setMarketplacePublishConfirmationOpen(false);
-  }, [activeId, userId]);
+      setMarketplacePublishConfirmationOpen(false);
+    };
+    refreshDraft();
+    window.addEventListener(ALO_EVENT, refreshDraft);
+    window.addEventListener(ALO_REMOTE_EVENT, refreshDraft);
+    return () => {
+      window.removeEventListener(ALO_EVENT, refreshDraft);
+      window.removeEventListener(ALO_REMOTE_EVENT, refreshDraft);
+    };
+  }, [activeId, selectMarketplaceDraft, selectedMarketplaceDraftId, userId]);
   useEffect(() => {
     if (!replyAnimation) return;
     const timeout = window.setTimeout(() => setReplyAnimation(null), 2200);
@@ -539,7 +558,14 @@ export function SuperAiPage({
   const pendingQuestionRef = useRef<HTMLDivElement>(null);
   const activePendingUserMessage =
     pendingUserMessage?.sessionId === activeId ? pendingUserMessage.message : null;
-  const activeMarketplaceDraft = marketplaceDraft?.sessionId === activeId ? marketplaceDraft : null;
+  const activeMarketplaceDraft =
+    marketplaceDraft?.sessionId === activeId &&
+    marketplaceDraft.draftId === selectedMarketplaceDraftId
+      ? marketplaceDraft
+      : null;
+  const isActiveMarketplaceDraft = (draft: LocalMarketplaceMiraDraft) =>
+    activeIdRef.current === draft.sessionId &&
+    selectedMarketplaceDraftIdRef.current === draft.draftId;
   const generationRef = useRef(0);
   const dictationOpenRef = useRef(false);
   const draftBeforeDictationRef = useRef("");
@@ -819,7 +845,7 @@ export function SuperAiPage({
       if (autoSendRequested && requested && draftText.trim()) setAutoSendText(draftText);
     }
     return () => window.removeEventListener(ALO_REMOTE_EVENT, refresh);
-  }, [activeId, cancelInlineDictation, loading]);
+  }, [activeId, cancelInlineDictation, loading, setActiveId]);
   useEffect(() => {
     try {
       putAlo("draft", { target: "mira", text: input }, miraDraftId(activeId));
@@ -878,7 +904,7 @@ export function SuperAiPage({
     container.scrollTo({ top: container.scrollHeight, behavior });
   }, [messages, loading, activeId, activePendingUserMessage]);
 
-  const switchSession = (id: string) => {
+  const switchSession = (id: string, draftId: string | null = null) => {
     generationRef.current += 1;
     setPendingUserMessage(null);
     stopVoiceConversation();
@@ -887,7 +913,7 @@ export function SuperAiPage({
     setVoiceConversationOpen(false);
     setLoading(false);
     const s = sessions.find((x) => x.id === id);
-    setActiveId(id);
+    setActiveId(id, draftId);
     setMessages(s?.messages ?? []);
     setInput(readMiraDraft(id));
     setSessionsOpen(false);
@@ -910,7 +936,7 @@ export function SuperAiPage({
     setSessionsOpen(false);
     setError(null);
     setSportAiView("chat");
-  }, [cancelInlineDictation, stopMiraSpeech, stopVoiceConversation]);
+  }, [cancelInlineDictation, setActiveId, stopMiraSpeech, stopVoiceConversation]);
 
   const activeSidebarItem = settingsOpen
     ? "mira-open-settings"
@@ -1015,6 +1041,10 @@ export function SuperAiPage({
       // require the admin catalogue, and the publish action re-checks admin access below.
       if (marketplaceIntent !== "edit-published" || hasMarketplaceAdminAccess) {
         const submissionSessionId = activeId;
+        const submissionDraftId =
+          marketplaceIntent === "edit-draft" && activeMarketplaceDraft
+            ? activeMarketplaceDraft.draftId
+            : newSessionId();
         let submittedComposerRevision = composerRevisionAtStart;
         let submittedComposerText: string | null = null;
         try {
@@ -1105,23 +1135,26 @@ export function SuperAiPage({
 
           setLastTask("general");
           const nextMarketplaceDraft: LocalMarketplaceMiraDraft = {
+            draftId: submissionDraftId,
             manifest,
             target,
             providerLabel: marketplaceSelection.provider.label,
             sessionId: submissionSessionId,
           };
+          selectMarketplaceDraft(submissionDraftId);
           setMarketplaceDraft(nextMarketplaceDraft);
           try {
             putAlo(
               "draft",
               {
                 target: "mira-marketplace",
+                draftId: submissionDraftId,
                 sessionId: submissionSessionId,
                 targetApp: target,
                 manifest,
                 providerLabel: marketplaceSelection.provider.label,
               },
-              marketplaceDraftRecordId(submissionSessionId),
+              miraMarketplaceDraftRecordId(submissionDraftId),
               userId,
             );
           } catch {
@@ -1575,10 +1608,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
 
   const requestMarketplacePublishConfirmation = async () => {
     const draft = activeMarketplaceDraft;
-    if (!draft || isPublishingMarketplaceApp) return;
+    if (!draft || !isActiveMarketplaceDraft(draft) || isPublishingMarketplaceApp) return;
     try {
       const allowed = isMarketplaceAdminAccessGranted(await checkMarketplaceAdmin());
-      if (activeIdRef.current !== draft.sessionId) return;
+      if (!isActiveMarketplaceDraft(draft)) return;
       if (!allowed) {
         setMarketplacePublishConfirmationOpen(false);
         setError("Admin-Zugriff ist nicht mehr bestätigt. Der Entwurf bleibt unveröffentlicht.");
@@ -1587,7 +1620,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       setError(null);
       setMarketplacePublishConfirmationOpen(true);
     } catch {
-      if (activeIdRef.current === draft.sessionId) {
+      if (isActiveMarketplaceDraft(draft)) {
         setMarketplacePublishConfirmationOpen(false);
         setError(
           "Admin-Zugriff konnte nicht bestätigt werden. Der Entwurf bleibt unveröffentlicht.",
@@ -1605,14 +1638,19 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
 
   const confirmMarketplaceInstall = async () => {
     const draft = activeMarketplaceDraft;
-    if (!draft || !marketplaceInstallConfirmOpen || isInstallingPersonalApp) return;
-    const submissionSessionId = draft.sessionId;
+    if (
+      !draft ||
+      !isActiveMarketplaceDraft(draft) ||
+      !marketplaceInstallConfirmOpen ||
+      isInstallingPersonalApp
+    )
+      return;
     setIsInstallingPersonalApp(true);
     let installed = false;
     try {
-      installMiraPersonalApp(userId, submissionSessionId, draft.providerLabel);
+      installMiraPersonalApp(userId, draft.draftId, draft.providerLabel);
       installed = true;
-      if (activeIdRef.current === submissionSessionId) {
+      if (isActiveMarketplaceDraft(draft)) {
         setMarketplaceInstallConfirmOpen(false);
         setMessages((current) => [
           ...current,
@@ -1623,7 +1661,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         ]);
         await navigate({
           to: "/marketplace",
-          hash: `openMiraApp=${encodeURIComponent(submissionSessionId)}`,
+          hash: `openMiraApp=${encodeURIComponent(draft.draftId)}`,
         });
       }
     } catch (cause) {
@@ -1631,7 +1669,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         toast.error(
           `„${draft.manifest.name}“ wurde gespeichert, aber nicht automatisch geöffnet. Du findest sie unter „Meine Mira-Apps“ im Marketplace.`,
         );
-      } else if (activeIdRef.current === submissionSessionId) {
+      } else if (isActiveMarketplaceDraft(draft)) {
         setMarketplaceInstallConfirmOpen(false);
         setError(
           cause instanceof Error && cause.message
@@ -1646,8 +1684,13 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
 
   const publishMarketplaceDraft = async () => {
     const draft = activeMarketplaceDraft;
-    if (!draft || !marketplacePublishConfirmationOpen || isPublishingMarketplaceApp) return;
-    const submissionSessionId = draft.sessionId;
+    if (
+      !draft ||
+      !isActiveMarketplaceDraft(draft) ||
+      !marketplacePublishConfirmationOpen ||
+      isPublishingMarketplaceApp
+    )
+      return;
     setIsPublishingMarketplaceApp(true);
     setError(null);
     try {
@@ -1660,8 +1703,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           }
         : { manifest: draft.manifest, confirmed: true as const };
       const result = await publishMarketplaceAppFn({ data: request });
-      if (activeIdRef.current === submissionSessionId) {
+      if (isActiveMarketplaceDraft(draft)) {
         setMarketplaceDraft(null);
+        selectMarketplaceDraft(null);
         setMarketplacePublishConfirmationOpen(false);
         const appName = draft.manifest.name;
         setMessages((current) => [
@@ -1673,7 +1717,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         ]);
       }
     } catch (error) {
-      if (activeIdRef.current === submissionSessionId) {
+      if (isActiveMarketplaceDraft(draft)) {
         setMarketplacePublishConfirmationOpen(false);
         setError(
           error instanceof Error && error.message
@@ -2020,7 +2064,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           {sessionsOpen && userId && (
             <MiraMarketplaceDraftsPanel
               userId={userId}
-              onOpenSession={(sessionId) => switchSession(sessionId)}
+              onOpenDraft={(draftId, sessionId) => switchSession(sessionId, draftId)}
             />
           )}
 
@@ -3077,10 +3121,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         onConfirmInstall={confirmMarketplaceInstall}
                         onCancelInstall={() => setMarketplaceInstallConfirmOpen(false)}
                         onDiscard={() => {
+                          removeMiraMarketplaceDraft(userId, activeMarketplaceDraft.draftId);
                           setMarketplaceDraft(null);
                           setMarketplacePublishConfirmationOpen(false);
                           setMarketplaceInstallConfirmOpen(false);
-                          removeAlo(marketplaceDraftRecordId(activeId), userId);
                         }}
                         onRename={(name) => {
                           try {
@@ -3093,12 +3137,13 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                               "draft",
                               {
                                 target: "mira-marketplace",
-                                sessionId: activeId,
+                                draftId: activeMarketplaceDraft.draftId,
+                                sessionId: activeMarketplaceDraft.sessionId,
                                 targetApp: nextDraft.target,
                                 manifest,
                                 providerLabel: nextDraft.providerLabel,
                               },
-                              marketplaceDraftRecordId(activeId),
+                              miraMarketplaceDraftRecordId(activeMarketplaceDraft.draftId),
                               userId,
                             );
                             setMarketplaceDraft(nextDraft);

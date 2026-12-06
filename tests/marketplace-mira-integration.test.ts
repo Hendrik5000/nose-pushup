@@ -46,7 +46,7 @@ test("Alo apps are authored from ordinary Mira chat messages without a separate 
   assert.match(miraPage, /confirmed: true as const/);
   assert.match(
     miraPage,
-    /if \(!draft \|\| !marketplacePublishConfirmationOpen \|\| isPublishingMarketplaceApp\) return/,
+    /if \(\s*!draft\s*\|\|\s*!isActiveMarketplaceDraft\(draft\)\s*\|\|\s*!marketplacePublishConfirmationOpen\s*\|\|\s*isPublishingMarketplaceApp\s*\)\s*return/,
   );
   assert.match(
     miraPage,
@@ -107,7 +107,7 @@ test("Mira authoring shows only a validated structured manifest as the local cha
     manifestIndex,
   );
   assert.ok(manifestIndex >= 0 && previewStateIndex > manifestIndex);
-  assert.match(miraPage, /mira-marketplace-draft:/);
+  assert.match(miraPage, /miraMarketplaceDraftRecordId\(submissionDraftId\)/);
   assert.match(miraPage, /target: "mira-marketplace"/);
   assert.match(draftPreview, /Umbenennen/);
   assert.match(draftPreview, /Persönliche Vorschau · nicht im Marketplace veröffentlicht/);
@@ -174,18 +174,30 @@ test("successful personal installation hands off directly to a full-screen perso
   const personalAppsPanel = read("components/mira/MiraPersonalAppsPanel.tsx");
   assert.match(miraPage, /to: "\/marketplace"/);
   assert.match(miraPage, /hash: `openMiraApp=/);
-  assert.match(marketplaceRoute, /getMiraPersonalAppSessionIdFromHash\(window\.location\.hash\)/);
-  assert.match(marketplaceRoute, /initialOpenSessionId=\{initialOpenMiraAppSessionId\}/);
-  assert.match(
-    personalAppsPanel,
-    /nextApps\.some\(\(app\) => app\.sessionId === initialOpenSessionId\)/,
-  );
-  assert.match(personalAppsPanel, /setOpenSessionId\(/);
+  assert.match(marketplaceRoute, /getMiraPersonalAppIdFromHash\(window\.location\.hash\)/);
+  assert.match(marketplaceRoute, /initialOpenAppId=\{initialOpenMiraAppId\}/);
+  assert.match(personalAppsPanel, /nextApps\.some\(\(app\) => app\.appId === initialOpenAppId\)/);
+  assert.match(personalAppsPanel, /setOpenAppId\(/);
   assert.match(personalAppsPanel, /<DialogContent className=.*100dvh/);
   assert.match(personalAppsPanel, /<header className="flex items-start gap-4 pr-12 lg:pr-0">/);
   assert.match(personalAppsPanel, /<MarketplaceIcon\s+icon=\{openApp\.manifest\.icon\}/);
   assert.match(personalAppsPanel, /<MarketplaceManifestView/);
   assert.match(personalAppsPanel, /Funktionsumfang/);
+});
+
+test("Mira app drafts use independent IDs for open, install, rename and discard within one chat", () => {
+  const draftsPanel = read("components/mira/MiraMarketplaceDraftsPanel.tsx");
+  assert.match(miraPage, /const submissionDraftId =/);
+  assert.match(miraPage, /draftId: submissionDraftId/);
+  assert.match(miraPage, /miraMarketplaceDraftRecordId\(submissionDraftId\)/);
+  assert.match(miraPage, /installMiraPersonalApp\(userId, draft\.draftId/);
+  assert.match(miraPage, /openMiraApp=\$\{encodeURIComponent\(draft\.draftId\)\}/);
+  assert.match(miraPage, /removeMiraMarketplaceDraft\(userId, activeMarketplaceDraft\.draftId\)/);
+  assert.match(miraPage, /miraMarketplaceDraftRecordId\(activeMarketplaceDraft\.draftId\)/);
+  assert.match(miraPage, /switchSession\(sessionId, draftId\)/);
+  assert.match(draftsPanel, /key=\{draft\.draftId\}/);
+  assert.match(draftsPanel, /onOpenDraft\(draft\.draftId, draft\.sessionId\)/);
+  assert.match(draftsPanel, /removeMiraMarketplaceDraft\(userId, draftId\)/);
 });
 
 test("curated Marketplace catalog uses a Play-Store-style search, rows and full-screen detail page", () => {

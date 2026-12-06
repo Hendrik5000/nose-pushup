@@ -154,6 +154,7 @@ export function HomeDashboard({
       <HomeDashboardHero displayName={displayName} onOpenApps={onOpenApps} />
       <DashboardGrid
         renderWidget={renderWidget}
+        layoutScopeId={`home:${userId}`}
         supportedIds={HOME_DASHBOARD_WIDGET_IDS}
         sectionNumber="01"
         customizeTitle="Dein Dashboard"

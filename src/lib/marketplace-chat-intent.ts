@@ -12,20 +12,22 @@ const APP_DESCRIPTION =
 const GAME_WORD =
   /\b(?:spiel(?:e|en)?|(?:rate|wort|denk|karten|memory|wissens|logik|brett|lern|mathe|zahlen|quiz)spiel(?:e|en)?|games?|quiz|puzzles?|rätsel|raetsel)\b/i;
 const CREATE_REQUEST =
-  /\b(?:bau(?:e|en)?|erstell(?:e|en)?|entwerf(?:e|en)?|entwickl(?:e|en)?|gestalt(?:e|en)?|mach(?:e|en)?|programmier(?:e|en)?|create|build|design)\b/i;
+  /\b(?:bau(?:e|en)?|erstell(?:e|n)?|entwerf(?:e|n)?|entwickl(?:e|en)?|gestalt(?:e|n)?|mach(?:e|en)?|programmier(?:e|en)?|create|build|design|make)\b/i;
 const EDIT_REQUEST =
-  /(?:^|[^\p{L}\p{N}_])(?:änder(?:e|n)?|aender(?:e|n)?|bearbeit(?:e|en)|aktualisier(?:e|en)|verbesser(?:e|en)|überarbeit(?:e|en)|ueberarbeit(?:e|en)|pass(?:e|t)?\s+an|anpass(?:e|en)|mach(?:e|en)?|füge|fuege|ergänz(?:e|en)|ergaenz(?:e|en)|entfern(?:e|en)|ersetz(?:e|en)|benenn(?:e|en)|setz(?:e|en)|kürz(?:e|n)|kuerz(?:e|n)|verlänger(?:e|n)|verlaenger(?:e|n)|gestalt(?:e|en)|edit|update|change|redesign|add|remove|replace)\b/iu;
+  /(?:^|[^\p{L}\p{N}_])(?:änder(?:e|n)?|aender(?:e|n)?|bearbeit(?:e|en)|aktualisier(?:e|en)|verbesser(?:e|en)|überarbeit(?:e|en)|ueberarbeit(?:e|en)|pass(?:e|t)?\s+an|anpass(?:e|n)|mach(?:e|en)?|füge|fuege|ergänz(?:e|en)|ergaenz(?:e|en)|entfern(?:e|en)|ersetz(?:e|en)|benenn(?:e|en)|setz(?:e|en)|kürz(?:e|n)|kuerz(?:e|n)|verlänger(?:e|n)|verlaenger(?:e|n)|gestalt(?:e|en)|edit|update|change|redesign|add|remove|replace)\b/iu;
 const NEGATED_EDIT_COMMAND_PREFIX =
   /^(?:(?:mira[,:\s]+)?(?:bitte|please)\s+)?(?:(?:nicht|not)(?!\s+(?:nur|only))|kein(?:e[nr]?)?|nie|niemals|no|never|don['’]?t|do\s+not)\b/iu;
 const NEGATED_EDIT_COMMAND_SUFFIX =
   /\b(?:nicht|kein(?:e[nr]?)?|nie|niemals|no|not|never|don['’]?t|do\s+not)\b(?:[.!?,]?\s+(?:bitte|please|danke|thanks))?[.!?,\s]*$/iu;
+const ENGLISH_NEGATED_EDIT_REQUEST =
+  /\b(?:i|we)\s+(?:do\s+not|don't|doesn't|does\s+not|won't|will\s+not|wouldn't|would\s+not|can't|cannot|can\s+not|couldn't|could\s+not|shouldn't|should\s+not)\s+(?:want|need|like|expect)\s+(?:you\s+to\s+)?(?:edit|update|change|redesign|add|remove|replace)\b/iu;
 const DIRECT_DRAFT_EDIT =
   /^(?:mira[,:\s]+)?(?:bitte\s+)?(?:änder(?:e|n)?|aender(?:e|n)?|bearbeit(?:e|en)|aktualisier(?:e|en)|verbesser(?:e|en)|überarbeit(?:e|en)|ueberarbeit(?:e|en)|pass(?:e|t)?\s+an|mach(?:e|en)?|füge|fuege|ergänz(?:e|en)|ergaenz(?:e|en)|entfern(?:e|en)|ersetz(?:e|en)|benenn(?:e|en)|setz(?:e|en)|kürz(?:e|n)|kuerz(?:e|n)|verlänger(?:e|n)|verlaenger(?:e|n)|gestalt(?:e|en)|edit|update|change|redesign|add|remove|replace)\b/i;
 const DRAFT_OBJECT =
   /\b(?:app|entwurf|vorschau|spiel|quiz|button|schaltfläche|schaltflaeche|text|farbe|liste|überschrift|ueberschrift|aktion|layout|seite|block|absatz|[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne))\b/iu;
 const EXPLICITLY_NEW = /\b(?:neue|weiter(?:e|en)?|ander(?:e|en))\s+(?:alo\s*[- ]?\s*)?apps?\b/i;
 const WANTS_APP =
-  /\b(?:ich\s+(?:möchte|moechte|will|brauche|hätte\s+gern(?:e)?|haette\s+gern(?:e)?|wünsche\s+mir|wuensche\s+mir)|wir\s+(?:möchten|moechten|wollen|brauchen))\b/i;
+  /\b(?:ich\s+(?:möchte|moechte|will|brauche|hätte\s+gern(?:e)?|haette\s+gern(?:e)?|wünsche\s+mir|wuensche\s+mir)|wir\s+(?:möchten|moechten|wollen|brauchen)|i\s+(?:want|need|would\s+like|would\s+love)|we\s+(?:want|need|would\s+like|would\s+love))\b/iu;
 const NEGATED_APP_REQUEST =
   /\b(?:kein(?:e[nr]?)?|ohne)\s+(?:(?:neu(?:e|en|er)|weitere[nr]?|eigene[nr]?|alo)\s+)*(?:[\p{L}]{2,})?apps?\b/iu;
 const APP_LIKE_PRODUCT =
@@ -44,6 +46,10 @@ const NEGATED_TOOL_PURPOSE =
   /\b(?:nicht(?!\s+nur\b)|not(?!\s+only\b))\b[^.!?]{0,160}\b(?:tools?|werkzeuge?|hilfsmittel)\b/iu;
 const NEGATED_APP_LIKE_REQUEST =
   /\b(?:kein(?:e[nr]?)?\s+(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)|nicht\b\s*,?\s*(?:(?:dass\s+)?(?:(?:du|ich|wir|man)\s+)?(?:(?:mir|dir|uns)\s+)?|(?:(?:unbedingt|noch|weiter(?:e|n)?|mehr)\s+)?)?(?:ein(?:e[nmr]?)?\s+)?[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne))\b/iu;
+const ENGLISH_NEGATED_APP_LIKE_REQUEST =
+  /\b(?:don't|do\s+not|doesn't|does\s+not|didn't|did\s+not|couldn't|could\s+not|won't|will\s+not|wouldn't|would\s+not|can't|cannot|can\s+not|shouldn't|should\s+not)\b[^.!?]{0,160}\b[\p{L}\p{N}-]*(?:tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)\b/iu;
+const ENGLISH_NEGATED_APP_CREATION_REQUEST =
+  /\b(?:don't|do\s+not|doesn't|does\s+not|didn't|did\s+not|couldn't|could\s+not|won't|will\s+not|wouldn't|would\s+not|can't|cannot|can\s+not|shouldn't|should\s+not)\b[^.!?]{0,160}\b(?:create|build|design|make)\b[^.!?]{0,80}\bapps?\b/iu;
 const APP_LIKE_INTENT_CLAUSE_BREAK =
   /([.!?;\n]+|\b(?:aber|sondern|jedoch|dafür|stattdessen|but|instead|rather)\b|,\s*(?=nicht\b))/iu;
 const POSITIVE_APP_LIKE_ALTERNATIVE =
@@ -62,11 +68,17 @@ const FIRST_PERSON_APP_CAPABILITY_QUESTION =
   /^(?:mira[,:]\s*)?(?:kann|könnte|koennte|darf|soll)\s+ich\b[^.!?]*\??\s*$/iu;
 const APP_CAPABILITY_QUESTION =
   /^(?:mira[,:]\s*)?(?:kannst|könntest|koenntest)\s+du\b[^.!?]*\??\s*$/iu;
+const ENGLISH_APP_CAPABILITY_QUESTION =
+  /^(?:mira[,:]\s*)?(?:can|could|would)\s+you\b[^.!?]*\??\s*$/iu;
 const INDIRECT_APP_CAPABILITY_QUESTION =
   /^(?:mira[,:]\s*)?(?:sag(?:e)?\s+mir|erklär(?:e|en)?\s+mir|erklaer(?:e|en)?\s+mir)\s*,?\s*ob\s+du\b[^.!?]*\b(?:kannst|könntest|koenntest)\b[.!?]?\s*$/iu;
-const APP_LIKE_TARGET_NOUN = String.raw`[\p{L}\p{N}-]*(?:apps?|tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)`;
+const APP_LIKE_TARGET_NOUN = String.raw`(?:(?:[\p{L}\p{N}-]+\s+){0,2})?[\p{L}\p{N}-]*(?:apps?|tracker|tagebuch|journal|logbuch|planer|planner|rezeptbuch|kochbuch|haushalts-?buch|haushaltsbücher|medikamenten-?plan|medikamentenpläne)`;
 const DETERMINED_APP_TARGET = new RegExp(
-  String.raw`\b(?:ein(?:e[nmr]?)?|neue[nr]?|eigene[nr]?|diese[nr]?|dieses|die|mein(?:e[nr]?)?|dein(?:e[nr]?)?|unser(?:e[nr]?)?|euer(?:e[nr]?)?)\s+${APP_LIKE_TARGET_NOUN}\b`,
+  String.raw`\b(?:ein(?:e[nmr]?)?|neue[nr]?|eigene[nr]?|diese[nr]?|dieses|die|mein(?:e[nr]?)?|dein(?:e[nr]?)?|unser(?:e[nr]?)?|euer(?:e[nr]?)?|a|an|the|my|your|our|their)\s+${APP_LIKE_TARGET_NOUN}\b`,
+  "iu",
+);
+const ENGLISH_DIRECT_APP_CREATION_QUESTION = new RegExp(
+  String.raw`^(?:mira[,:]\s*)?(?:can|could|would)\s+you\s+(?:please\s+)?(?:create|build|design|make)\s+(?:(?:me|for\s+me)\s+)?(?:a|an|the|my|your|our|their)\s+${APP_LIKE_TARGET_NOUN}\b`,
   "iu",
 );
 const PERSONAL_APP_TARGET = new RegExp(
@@ -75,14 +87,17 @@ const PERSONAL_APP_TARGET = new RegExp(
 );
 const INFORMATION_QUESTION =
   /^(?:mira[,:]\s*)?(?:wie|warum|wo|wann|wer|was|welche|kennst|gibt)\b|^(?:mira[,:]\s*)?(?:erklär(?:e|en)?|erklaer(?:e|en)?)\b/i;
+const ENGLISH_INFORMATION_QUESTION =
+  /^(?:mira[,:]\s*)?(?:what|why|how|where|when|who|which|do|does|did|is|are|am|should|would)\b/i;
 const INDIRECT_INFORMATION_REQUEST =
   /\b(?:ich\s+(?:möchte|moechte|will)\s+wissen|kannst\s+du\s+(?:mir\s+)?(?:erklären|erklaeren|sagen))\b/i;
 
 function isDirectAppCreationQuestion(message: string): boolean {
   return (
-    APP_CAPABILITY_QUESTION.test(message) &&
-    CREATE_REQUEST.test(message) &&
-    (DETERMINED_APP_TARGET.test(message) || PERSONAL_APP_TARGET.test(message))
+    ENGLISH_DIRECT_APP_CREATION_QUESTION.test(message) ||
+    (APP_CAPABILITY_QUESTION.test(message) &&
+      CREATE_REQUEST.test(message) &&
+      (DETERMINED_APP_TARGET.test(message) || PERSONAL_APP_TARGET.test(message)))
   );
 }
 
@@ -205,13 +220,17 @@ function hasNonProductAppLikePrefix(clause: string): boolean {
   return product ? NON_PRODUCT_APP_LIKE_ALTERNATIVE.test(clause.slice(0, product.index)) : false;
 }
 
+function isNegatedAppLikeRequest(clause: string): boolean {
+  return NEGATED_APP_LIKE_REQUEST.test(clause) || ENGLISH_NEGATED_APP_LIKE_REQUEST.test(clause);
+}
+
 function hasPositiveAppLikeProductRequest(message: string): boolean {
   const clauses = message.split(APP_LIKE_INTENT_CLAUSE_BREAK);
   for (let index = 0; index < clauses.length; index += 2) {
     const clause = clauses[index] ?? "";
     if (
       !APP_LIKE_PRODUCT.test(clause) ||
-      NEGATED_APP_LIKE_REQUEST.test(clause) ||
+      isNegatedAppLikeRequest(clause) ||
       hasNonProductAppLikePrefix(clause)
     ) {
       continue;
@@ -223,7 +242,7 @@ function hasPositiveAppLikeProductRequest(message: string): boolean {
     if (
       index >= 2 &&
       /\b(?:aber|sondern|jedoch|dafür|stattdessen|but|instead|rather)\b/iu.test(separator) &&
-      (NEGATED_APP_LIKE_REQUEST.test(previousClause) || NEGATED_APP_REQUEST.test(previousClause)) &&
+      (isNegatedAppLikeRequest(previousClause) || NEGATED_APP_REQUEST.test(previousClause)) &&
       (CREATE_REQUEST.test(previousClause) || WANTS_APP.test(previousClause)) &&
       POSITIVE_APP_LIKE_ALTERNATIVE.test(clause)
     ) {
@@ -281,13 +300,17 @@ export function classifyMarketplaceChatIntent(
   const hasAppCapabilityTarget = hasAppWord || APP_LIKE_PRODUCT.test(message);
   const isAppCapabilityQuestion =
     hasAppCapabilityTarget &&
-    (APP_CAPABILITY_QUESTION.test(message) || INDIRECT_APP_CAPABILITY_QUESTION.test(message)) &&
+    (APP_CAPABILITY_QUESTION.test(message) ||
+      ENGLISH_APP_CAPABILITY_QUESTION.test(message) ||
+      INDIRECT_APP_CAPABILITY_QUESTION.test(message)) &&
     !isDirectAppCreationQuestion(message);
   const isInformationalOnly =
     (INFORMATION_QUESTION.test(message) ||
+      ENGLISH_INFORMATION_QUESTION.test(message) ||
       INDIRECT_INFORMATION_REQUEST.test(message) ||
       isAppCapabilityQuestion) &&
-    !hasSubsequentExplicitAppCreation(message);
+    !hasSubsequentExplicitAppCreation(message) &&
+    !isDirectAppCreationQuestion(message);
   if (
     (isPlainListResultRequest(message) &&
       !wantsInteractiveShoppingList &&
@@ -297,9 +320,11 @@ export function classifyMarketplaceChatIntent(
     ((NEGATED_TOOL_REQUEST.test(message) || NEGATED_TOOL_PURPOSE.test(message)) &&
       !hasExplicitToolPurposeRequest(message) &&
       !hasSubsequentExplicitAppCreation(message)) ||
+    (ENGLISH_NEGATED_APP_CREATION_REQUEST.test(message) &&
+      !hasSubsequentExplicitAppCreation(message)) ||
     (NEGATED_APP_REQUEST.test(message) && !hasPositiveAppLikeProductRequest(message)) ||
     (NEGATED_SHOPPING_LIST_REQUEST.test(message) && !wantsInteractiveShoppingList) ||
-    (NEGATED_APP_LIKE_REQUEST.test(message) && !hasPositiveAppLikeProductRequest(message)) ||
+    (isNegatedAppLikeRequest(message) && !hasPositiveAppLikeProductRequest(message)) ||
     APP_OVERVIEW_REQUEST.test(message) ||
     isExplicitMiraCodeRequest(message)
   ) {
@@ -358,10 +383,20 @@ function normalizeAppName(value: string) {
 }
 
 function isNegatedEditRequest(message: string) {
-  const candidate = message.trim();
+  const commandClauses = message
+    .trim()
+    .split(/[.!?;\n]+|\b(?:aber|sondern|jedoch|dafür|stattdessen|but|instead|rather)\b/iu)
+    .filter((clause) => EDIT_REQUEST.test(clause));
   return (
-    EDIT_REQUEST.test(candidate) &&
-    (NEGATED_EDIT_COMMAND_PREFIX.test(candidate) || NEGATED_EDIT_COMMAND_SUFFIX.test(candidate))
+    commandClauses.length > 0 &&
+    commandClauses.every((clause) => {
+      const candidate = clause.trim();
+      return (
+        NEGATED_EDIT_COMMAND_PREFIX.test(candidate) ||
+        NEGATED_EDIT_COMMAND_SUFFIX.test(candidate) ||
+        ENGLISH_NEGATED_EDIT_REQUEST.test(candidate)
+      );
+    })
   );
 }
 

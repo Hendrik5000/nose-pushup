@@ -6,10 +6,11 @@ import {
   type MarketplaceAuthoredManifest,
 } from "@/lib/marketplace-authoring";
 import { getMarketplaceAuthorAction, type MarketplaceAuthorAction } from "@/lib/marketplace";
-import { getMiraMarketplaceDraftManifest } from "@/lib/mira-marketplace-drafts";
+import { getMiraMarketplaceDraft } from "@/lib/mira-marketplace-drafts";
 import type { MarketplaceIconId } from "@/lib/marketplace";
 
 export type MiraPersonalAppSummary = Readonly<{
+  appId: string;
   sessionId: string;
   name: string;
   icon: MarketplaceIconId;
@@ -19,6 +20,7 @@ export type MiraPersonalAppSummary = Readonly<{
 }>;
 
 export type MiraPersonalApp = Readonly<{
+  appId: string;
   sessionId: string;
   manifest: MarketplaceAuthoredManifest;
   grantedActionIds: readonly string[];
@@ -26,8 +28,8 @@ export type MiraPersonalApp = Readonly<{
   providerLabel: string;
 }>;
 
-export function miraPersonalAppRecordId(sessionId: string): string {
-  return `mira-personal-app:${sessionId}`;
+export function miraPersonalAppRecordId(appId: string): string {
+  return `mira-personal-app:${appId}`;
 }
 
 /** Grants exactly the declared, host-registered actions of this manifest; nothing else. */
@@ -37,17 +39,28 @@ export function computePersonalActionGrants(manifestInput: unknown): readonly st
 }
 
 /** Reads only the requested app ID from a URL fragment, which is not sent to the hosting server. */
-export function getMiraPersonalAppSessionIdFromHash(hash: string): string | null {
+export function getMiraPersonalAppIdFromHash(hash: string): string | null {
   const fragment = hash.startsWith("#") ? hash.slice(1) : hash;
-  const sessionId = new URLSearchParams(fragment).get("openMiraApp");
-  return sessionId && sessionId.trim() && sessionId.length <= 160 ? sessionId : null;
+  const appId = new URLSearchParams(fragment).get("openMiraApp");
+  return appId && appId.trim() && appId.length <= 160 ? appId : null;
 }
 
-function readPersonalAppRecord(userId: string, sessionId: string) {
-  if (!userId || !sessionId.trim()) return null;
-  const recordId = miraPersonalAppRecordId(sessionId);
+/** @deprecated Use getMiraPersonalAppIdFromHash; kept for existing local integrations. */
+export const getMiraPersonalAppSessionIdFromHash = getMiraPersonalAppIdFromHash;
+
+function storedAppId(body: Record<string, unknown>, sessionId: string): string {
+  const appId = body.appId ?? body.draftId;
+  return typeof appId === "string" && appId.trim() ? appId : sessionId;
+}
+
+function readPersonalAppRecord(userId: string, appId: string) {
+  if (!userId || !appId.trim()) return null;
+  const recordId = miraPersonalAppRecordId(appId);
   const row = listAlo("draft", userId).find((entry) => entry.id === recordId);
-  if (!row || row.body.target !== "mira-personal-app") return null;
+  if (!row || row.body.target !== "mira-personal-app" || typeof row.body.sessionId !== "string") {
+    return null;
+  }
+  if (storedAppId(row.body, String(row.body.sessionId)) !== appId) return null;
   return row;
 }
 
@@ -65,14 +78,18 @@ export function listMiraPersonalApps(userId: string): MiraPersonalAppSummary[] {
       (row) =>
         !row.deleted &&
         row.body.target === "mira-personal-app" &&
-        typeof row.body.sessionId === "string",
+        typeof row.body.sessionId === "string" &&
+        Boolean(row.body.sessionId.trim()),
     )
     .map((row) => {
       try {
+        const sessionId = String(row.body.sessionId);
+        const appId = storedAppId(row.body, sessionId);
         const manifest = validateMarketplaceAuthoredManifest(row.body.manifest);
         const granted = grantedIdsFrom(row.body);
         return {
-          sessionId: String(row.body.sessionId),
+          appId,
+          sessionId,
           name: manifest.name,
           icon: manifest.icon,
           installedAt:
@@ -113,13 +130,14 @@ export function subscribeToMiraPersonalAppChanges(
   };
 }
 
-export function getMiraPersonalApp(userId: string, sessionId: string): MiraPersonalApp | null {
-  const row = readPersonalAppRecord(userId, sessionId);
+export function getMiraPersonalApp(userId: string, appId: string): MiraPersonalApp | null {
+  const row = readPersonalAppRecord(userId, appId);
   if (!row) return null;
   try {
     const manifest = validateMarketplaceAuthoredManifest(row.body.manifest);
     return {
-      sessionId,
+      appId,
+      sessionId: String(row.body.sessionId),
       manifest,
       grantedActionIds: grantedIdsFrom(row.body),
       installedAt: typeof row.body.installedAt === "string" ? row.body.installedAt : row.updatedAt,
@@ -133,17 +151,19 @@ export function getMiraPersonalApp(userId: string, sessionId: string): MiraPerso
 /** Installs the user's own Mira draft for personal use; nothing is published or shared. */
 export function installMiraPersonalApp(
   userId: string,
-  sessionId: string,
+  draftId: string,
   providerLabel = "",
 ): MiraPersonalAppSummary {
-  if (!userId || !sessionId.trim()) throw new Error("Bitte zuerst anmelden.");
-  const manifest = getMiraMarketplaceDraftManifest(userId, sessionId);
-  if (!manifest) {
+  if (!userId || !draftId.trim()) throw new Error("Bitte zuerst anmelden.");
+  const draft = getMiraMarketplaceDraft(userId, draftId);
+  if (!draft) {
     throw new Error("Entwurf wurde nicht gefunden oder ist ungültig. Es wurde nichts installiert.");
   }
+  const manifest = draft.manifest;
+  const appId = draft.draftId;
   const existing = listMiraPersonalApps(userId);
   if (
-    !existing.some((entry) => entry.sessionId === sessionId) &&
+    !existing.some((entry) => entry.appId === appId) &&
     existing.length >= MARKETPLACE_MAX_LOCAL_INSTALLS
   ) {
     throw new Error("Limit für persönliche App-Installationen erreicht. Entferne zuerst eine App.");
@@ -154,17 +174,20 @@ export function installMiraPersonalApp(
     "draft",
     {
       target: "mira-personal-app",
-      sessionId,
+      appId,
+      draftId,
+      sessionId: draft.sessionId,
       manifest,
       grantedActionIds,
       installedAt,
       providerLabel,
     },
-    miraPersonalAppRecordId(sessionId),
+    miraPersonalAppRecordId(appId),
     userId,
   );
   return {
-    sessionId,
+    appId,
+    sessionId: draft.sessionId,
     name: manifest.name,
     icon: manifest.icon,
     installedAt,
@@ -173,9 +196,9 @@ export function installMiraPersonalApp(
   };
 }
 
-export function removeMiraPersonalApp(userId: string, sessionId: string): void {
-  if (!userId || !sessionId.trim()) return;
-  removeAlo(miraPersonalAppRecordId(sessionId), userId);
+export function removeMiraPersonalApp(userId: string, appId: string): void {
+  if (!userId || !appId.trim()) return;
+  removeAlo(miraPersonalAppRecordId(appId), userId);
 }
 
 /** Permission check: declared in this manifest, granted locally, registered in the host. */
@@ -201,10 +224,10 @@ export function assertPersonalActionAllowed(
 /** Resolves a personal app action; the caller executes and dispatches it in the UI. */
 export function runMiraPersonalAppAction(
   userId: string,
-  sessionId: string,
+  appId: string,
   actionId: unknown,
 ): MarketplaceAuthorAction {
-  const app = getMiraPersonalApp(userId, sessionId);
+  const app = getMiraPersonalApp(userId, appId);
   if (!app) throw new Error("App wurde nicht gefunden oder wurde entfernt.");
   return assertPersonalActionAllowed(app, actionId);
 }
