@@ -51,6 +51,52 @@ test("pointer plan opens installed personal apps from polite German and English 
   assert.deepEqual(planMiraPointerSteps("Please open-minded Trainingsstart", app), []);
 });
 
+test("pointer plan opens installed personal apps from polite English and German questions", () => {
+  const app = [{ appId: "draft/42", name: "Trainingsstart" }];
+  const expected = {
+    kind: "open",
+    label: "Trainingsstart",
+    route: "/marketplace",
+    hash: "openMiraApp=draft%2F42",
+  };
+
+  for (const instruction of [
+    "Can you open Trainingsstart?",
+    "Could you open my app Trainingsstart?",
+    "Would you please launch Trainingsstart?",
+    "Can you please open the app Trainingsstart?",
+    "Kannst du Trainingsstart öffnen?",
+    "Könntest du bitte meine App Trainingsstart öffnen?",
+    "Würdest du bitte die App Trainingsstart öffnen?",
+  ]) {
+    assert.deepEqual(planMiraPointerSteps(instruction, app)[0], expected, instruction);
+  }
+
+  const exactFullTitle = planMiraPointerSteps("Würdest du bitte die App Trainingsstart öffnen?", [
+    { appId: "draft/full", name: "Die App Trainingsstart" },
+    { appId: "draft/base", name: "Trainingsstart" },
+  ]);
+  assert.deepEqual(exactFullTitle[0], {
+    kind: "open",
+    label: "Die App Trainingsstart",
+    route: "/marketplace",
+    hash: "openMiraApp=draft%2Ffull",
+  });
+
+  const ambiguous = planMiraPointerSteps("Can you open Trainingsstart?", [
+    { appId: "draft/one", name: "Trainingsstart" },
+    { appId: "draft/two", name: "Trainingsstart" },
+  ]);
+  assert.deepEqual(ambiguous[0], {
+    kind: "unresolved",
+    label: "Trainingsstart",
+    reason: "ambiguous_personal_app",
+  });
+
+  assert.deepEqual(planMiraPointerSteps("Could you tell me how to open Trainingsstart?", app), []);
+  assert.deepEqual(planMiraPointerSteps("Can you not open Trainingsstart?", app), []);
+});
+
 test("pointer plan recognizes an App descriptor for a personal app", () => {
   const steps = planMiraPointerSteps("Öffne die App Trainingsstart", [
     { appId: "draft/42", name: "Trainingsstart" },
