@@ -48,9 +48,10 @@ describe("busiestUpcomingDay (Alo 1.311)", () => {
 });
 
 describe("Verdrahtung (Alo 1.311–1.313)", () => {
-  it("Wochenblick: vollster Tag + echte Aufgaben-Progressbar", () => {
-    assert.match(weekCardSource, /busiestUpcomingDay\(slots\)/);
-    assert.match(weekCardSource, /Vollster Tag:/);
+  it("Wochenblick: echte 7-Tage-Verteilung + Aufgaben-Progressbar bleiben sichtbar", () => {
+    assert.match(weekCardSource, /upcomingTimetableWeekCounts\(slots, now\)/);
+    assert.match(weekCardSource, /Termine pro Tag in den nächsten sieben Tagen/);
+    assert.doesNotMatch(weekCardSource, /Vollster Tag:/);
     assert.match(weekCardSource, /role="progressbar"/);
     assert.match(weekCardSource, /aria-valuenow=\{counts\.done\}/);
     assert.match(weekCardSource, /\(counts\.done \/ counts\.total\) \* 100/);

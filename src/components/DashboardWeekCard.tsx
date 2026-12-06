@@ -5,22 +5,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarRange, ListTodo } from "lucide-react";
 import {
-  busiestUpcomingDay,
   currentTimetableSlot,
   describeTimetableEntry,
   formatDuration,
-  describeSlotsDaySpread,
   describeWeekOutlook,
   formatDayKey,
-  freeUpcomingDays,
   loadTimetable,
   minutesRemaining,
   minutesUntil,
-  slotsTomorrowCount,
   sumSlotMinutes,
   todayTimetableWindow,
   upcomingTimetableSlots,
-  weekendSlotsCount,
+  upcomingTimetableWeekCounts,
   type TimetableEntry,
 } from "@/lib/timetable";
 import {
@@ -74,16 +70,12 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
   const doneToday = useMemo(() => countTasksDoneOn(tasks, today), [tasks, today]);
   // Alo 1.310: Ehrlicher Wochen-Vorausblick aus echten Fälligkeiten.
   const dueWeek = useMemo(() => countTasksDueUntil(tasks, today), [tasks, today]);
-  // Alo 1.311: Ehrlicher vollster kommender Tag aus den echten Vorschau-Slots.
-  const busiestUpcoming = useMemo(() => busiestUpcomingDay(slots), [slots]);
   // Alo 1.316: Echtes heutiges Zeitfenster aus den eingetragenen Zeiten.
   const todayWindow = useMemo(() => todayTimetableWindow(entries, now), [entries, now]);
-  // Alo 1.337–1.340: Echte Morgen-Zählung, terminfreie Tage, Wochenend-
-  // Termine und echte Tagesverteilung der Vorschau.
-  const tomorrowCount = useMemo(() => slotsTomorrowCount(slots, now), [slots, now]);
-  const freeDays = useMemo(() => freeUpcomingDays(slots, now), [slots, now]);
-  const weekendCount = useMemo(() => weekendSlotsCount(slots), [slots]);
-  const daySpread = useMemo(() => describeSlotsDaySpread(slots), [slots]);
+  // Die kompakte Grafik fasst dieselben echten Vorschau-Slots pro Kalendertag zusammen.
+  const weekDays = useMemo(() => upcomingTimetableWeekCounts(slots, now), [slots, now]);
+  const weekEventCount = weekDays.reduce((total, day) => total + day.count, 0);
+  const maxWeekDayCount = Math.max(1, ...weekDays.map((day) => day.count));
   // Alo 1.279: Echte 7-Tage-Rückblick-Zählung aus den echten Zeitstempeln.
   const doneWeek = useMemo(() => {
     const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -274,41 +266,58 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
             </p>
           )}
 
-          {slots.length > 0 && (
-            // Alo 1.340: Ehrliche Tagesverteilung der echten Vorschau.
-            <p className="mt-2 text-xs text-muted-foreground">{daySpread}</p>
-          )}
-          {tomorrowCount > 0 && (
-            // Alo 1.337: Echte Morgen-Zählung aus der Vorschau.
-            <p className="mt-1 text-xs font-semibold text-primary">
-              Morgen: {tomorrowCount} {tomorrowCount === 1 ? "Termin" : "Termine"}
-            </p>
-          )}
-          {weekendCount > 0 && (
-            // Alo 1.339: Echte Wochenend-Termine aus der Vorschau.
-            <p className="mt-1 text-xs text-muted-foreground">
-              Am Wochenende: {weekendCount} {weekendCount === 1 ? "Termin" : "Termine"}
-            </p>
-          )}
-          {slots.length >= 0 && freeDays.length > 0 && freeDays.length < 7 && (
-            // Alo 1.338: Ehrliche terminfreie Tage (echte Kalendertage laut Plan).
-            <p className="mt-1 text-xs text-muted-foreground">
-              Terminfrei in den nächsten 7 Tagen:{" "}
-              {freeDays
-                .map((day) => day.toLocaleDateString("de-DE", { weekday: "short" }))
-                .join(", ")}
-            </p>
-          )}
-
-          {busiestUpcoming !== null && (
-            // Alo 1.311: Ehrlicher Hinweis aus den echten Vorschau-Slots.
-            <p className="mt-2 text-xs text-muted-foreground">
-              Vollster Tag:{" "}
-              <span className="font-semibold text-foreground">
-                {busiestUpcoming.date.toLocaleDateString("de-DE", { weekday: "long" })}
-              </span>{" "}
-              mit {busiestUpcoming.count} {busiestUpcoming.count === 1 ? "Termin" : "Terminen"}
-            </p>
+          {weekEventCount > 0 && (
+            <div className="mt-3 rounded-xl border border-border/70 bg-background/40 p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-muted-foreground">
+                  Termine · nächste 7 Tage
+                </span>
+                <span className="text-[11px] font-semibold tabular-nums text-foreground">
+                  {weekEventCount} {weekEventCount === 1 ? "Termin" : "Termine"}
+                </span>
+              </div>
+              <div
+                role="list"
+                aria-label="Termine pro Tag in den nächsten sieben Tagen"
+                className="grid grid-cols-7 gap-1.5"
+              >
+                {weekDays.map(({ date, count }) => {
+                  const weekday = date
+                    .toLocaleDateString("de-DE", { weekday: "short" })
+                    .replace(/\.$/, "");
+                  const fullDate = date.toLocaleDateString("de-DE", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                  });
+                  const barHeight = count
+                    ? Math.max(6, Math.round((count / maxWeekDayCount) * 32))
+                    : 2;
+                  const barColor = count ? "bg-primary" : "bg-border";
+                  return (
+                    <div
+                      key={formatDayKey(date)}
+                      role="listitem"
+                      aria-label={`${fullDate}: ${count} ${count === 1 ? "Termin" : "Termine"}`}
+                      className="flex min-w-0 flex-col items-center gap-1"
+                    >
+                      <span aria-hidden="true" className="text-[10px] font-semibold tabular-nums">
+                        {count || "–"}
+                      </span>
+                      <span aria-hidden="true" className="flex h-8 w-full items-end justify-center">
+                        <span
+                          className={`w-3 rounded-full transition-[height] duration-300 ${barColor}`}
+                          style={{ height: `${barHeight}px` }}
+                        />
+                      </span>
+                      <span aria-hidden="true" className="text-[9px] text-muted-foreground">
+                        {weekday}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           )}
 
           <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-background/40 p-3">

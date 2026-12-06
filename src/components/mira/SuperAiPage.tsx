@@ -9,6 +9,7 @@ import {
   MiraAttachmentPreview,
 } from "@/components/mira/MiraAttachments";
 import { MiraSpark } from "@/components/mira/MiraSpark";
+import { MiraConversationActivity } from "@/components/mira/MiraConversationActivity";
 import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
 import { MiraAnswerActions } from "@/components/mira/MiraAnswerActions";
 import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
@@ -58,7 +59,6 @@ import {
   BookOpen,
   Mic,
   ArrowUp,
-  Plus,
   Settings2,
   ArrowUpRight,
   House,
@@ -2633,9 +2633,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   </p>
                 </div>
                 <button type="button" onClick={startNewSession} className="sport-ai-new-chat">
-                  <span aria-hidden="true">＋</span> Neuer Chat
+                  Neuer Chat
                 </button>
               </div>
+              <MiraConversationActivity sessions={sessions} />
               <label className="sport-ai-session-search">
                 <span aria-hidden="true">⌕</span>
                 <input
@@ -2755,7 +2756,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     <div className="mira-chat-quick-actions" aria-label="Mira-Aktionen">
                       <AloHomeLink />
                       <button type="button" onClick={startNewSession} aria-label="Neuer Chat">
-                        <Plus aria-hidden="true" /> Neuer Chat
+                        Neuer Chat
                       </button>
                       <button
                         type="button"

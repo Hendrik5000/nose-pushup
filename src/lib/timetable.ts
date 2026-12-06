@@ -707,6 +707,25 @@ function sameCalendarDay(a: Date, b: Date): boolean {
   );
 }
 
+export type UpcomingTimetableDayCount = Readonly<{
+  date: Date;
+  count: number;
+}>;
+
+/** Counts the real preview slots across today and the next six local calendar days. */
+export function upcomingTimetableWeekCounts(
+  slots: readonly { date: Date }[],
+  now: Date,
+): UpcomingTimetableDayCount[] {
+  return Array.from({ length: 7 }, (_, offset) => {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    return {
+      date,
+      count: slots.filter((slot) => sameCalendarDay(slot.date, date)).length,
+    };
+  });
+}
+
 /**
  * Alo 1.337 — Echte Morgen-Zählung: wie viele der Vorschau-Termine liegen
  * morgen (echtes Kalenderdatum, lokale Zeit)? Reine Zählung.
