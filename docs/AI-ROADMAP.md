@@ -2375,3 +2375,8 @@ Der vorherige lokale Prüfstand bleibt unverändert als Verlauf erhalten. Dieser
 - **Prüfungen:** Der fokussierte Node-24-Test `node --experimental-strip-types --test tests/marketplace-detail.test.ts` bestand 5/5; `git diff --check` bestand. Voll-Lint, Typecheck und Build wurden lokal nicht ausgeführt: `node_modules` fehlen und die Inode-Auslastung liegt bei 100 % (zuletzt 3.011 frei); keine Pakete installiert oder fremde Dateien entfernt. Normale PR-Pflicht-CI steht aus.
 - **Repository-Status:** Checkout `/workspace/alo-home-mira-work-20261207`, Branch `fix/marketplace-mobile-touch-targets-20261208`, Basis exakt `31ea7217b280b9dc4b07958255cd0e1ca5dd6104`; GitHub-`main` und Vercel-Production waren zuvor unabhängig auf diesem Commit bestätigt. Noch kein Commit, Push, PR, Merge oder Post-Merge-CI.
 - **Grenzen:** Keine Datenbankänderung und kein Lovable-/Production-Publish. Vor einer Veröffentlichung müssen weiterhin das verknüpfte Lovable-Projekt, Repository, Branch und exakte Commit-Zuordnung separat bestätigt sein. Keine echte Geräte-, Light-/Dark- oder Screenreader-Abnahme behauptet.
+
+
+### Commitstatus · 08.12.2026 – Marketplace-Touchflächen
+
+Der Code-/Regressionstest-Commit `b389c6eb334812d29b2b3b4ed3e18040318a8382` liegt auf `fix/marketplace-mobile-touch-targets-20261208`; sein Parent ist exakt der bestätigte Basis-/`main`-Commit `31ea7217b280b9dc4b07958255cd0e1ca5dd6104`. Der Commit umfasst die Marketplace-Touchflächen, den Regressionstest und den initialen Arbeits-/Roadmap-Nachtrag. Fokustest 5/5 und `git diff --check` bestanden. Noch nicht gepusht; PR, Pflicht-CI und Merge stehen aus. Kein Datenbankzugriff, keine Datenänderung, kein Lovable-/Production-Publish.
