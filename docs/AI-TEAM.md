@@ -20,6 +20,12 @@ Eine detaillierte Übersicht über Aufbau, Routen, Datenbank, Mira, Nexus, Tests
 
 Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein ist kein Beleg für einen erfolgreichen Push, Test oder Live-Deploy; solche Ergebnisse müssen separat geprüft werden.
 
+## Laufender Arbeitsnachweis – 2026-12-08
+
+| Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
+| --------- | ----------------- | ------- | ------ | ------------ | --------------------------------------- |
+| Cue Coding Assistant | unbekannt | Alo mobil optimieren: durch Firecrawl bestätigte Marketplace-Touchflächen anpassen, keine weiteren unbelegten Änderungen | Roadmap und Notion additiv ergänzt; Marketplace-Touchflächen lokal umgesetzt. Erneuter Fokustest bestand 5/5 und `git diff --check` bestand. Commit, Push, PR und Pflicht-CI stehen aus. | 2026-12-08 | Repository `Hendrik5000/nose-pushup`; Checkout `/workspace/alo-home-mira-work-20261207`, Branch `fix/marketplace-mobile-touch-targets-20261208`, Basis `31ea7217b280b9dc4b07958255cd0e1ca5dd6104`. Geändert: `src/components/marketplace/MarketplaceAppCatalog.tsx`, `tests/marketplace-detail.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`; die Alo-Notion-Seite erhielt einen append-only Statusnachtrag. `node --experimental-strip-types --test tests/marketplace-detail.test.ts`: 5/5; `git diff --check`: bestanden. Voll-Lint, Typecheck und Build lokal nicht ausgeführt: `node_modules` fehlen und Inode-Auslastung 100 % (3.011 frei); keine Pakete installiert oder fremde Dateien entfernt. Noch kein Commit, Push, PR, CI, Merge oder Publish. Keine Datenbankänderung; vor Veröffentlichung Lovable-Projekt-/Repository-/Branch-/Commit-Zuordnung erneut exakt bestätigen. |
+
 ## Laufender Arbeitsnachweis – 2026-12-06
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |

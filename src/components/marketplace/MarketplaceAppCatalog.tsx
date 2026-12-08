@@ -243,7 +243,7 @@ export function MarketplaceAppCatalog({
               onCollectionChange(collection.id);
               setQuery("");
             }}
-            className={`min-h-10 shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${activeCollection === collection.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card/70 text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
+            className={`min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${activeCollection === collection.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card/70 text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
           >
             {collection.label}
           </button>
@@ -311,7 +311,7 @@ export function MarketplaceAppCatalog({
                   <button
                     type="button"
                     onClick={() => onCollectionChange("recommended")}
-                    className="rounded-full p-2 text-muted-foreground hover:bg-background hover:text-foreground"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
                     aria-label="Empfehlungen anzeigen"
                   >
                     <ArrowRight className="h-5 w-5" />
