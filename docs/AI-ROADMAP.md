@@ -2380,3 +2380,8 @@ Der vorherige lokale Prüfstand bleibt unverändert als Verlauf erhalten. Dieser
 ### Commitstatus · 08.12.2026 – Marketplace-Touchflächen
 
 Der Code-/Regressionstest-Commit `b389c6eb334812d29b2b3b4ed3e18040318a8382` liegt auf `fix/marketplace-mobile-touch-targets-20261208`; sein Parent ist exakt der bestätigte Basis-/`main`-Commit `31ea7217b280b9dc4b07958255cd0e1ca5dd6104`. Der Commit umfasst die Marketplace-Touchflächen, den Regressionstest und den initialen Arbeits-/Roadmap-Nachtrag. Fokustest 5/5 und `git diff --check` bestanden. Noch nicht gepusht; PR, Pflicht-CI und Merge stehen aus. Kein Datenbankzugriff, keine Datenänderung, kein Lovable-/Production-Publish.
+
+
+### PR-Status · 08.12.2026 – Marketplace-Touchflächen, PR #482 offen
+
+[PR #482](https://github.com/Hendrik5000/nose-pushup/pull/482) wurde gegen `main` eröffnet. Beim ersten Check stand der PR-Head auf `a7b9b434548cf89135f8b8410a97f2f6a1dd27d7`, Basis `31ea7217b280b9dc4b07958255cd0e1ca5dd6104`. Die Branch-Protection-Abfrage bestätigt `Lint & Build` als erforderlichen Status; PR- und Push-Pflichtläufe waren zu diesem Zeitpunkt noch ausstehend. Der Android-Agent-Build für den Push war erfolgreich, der PR-Lauf stand noch aus. Der PR wurde noch nicht gemergt. Dieser Dokumentationsnachtrag wird den PR-Head ändern; Pflicht-CI muss anschließend auf dem dann exakten finalen Head erneut grün sein.
