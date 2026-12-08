@@ -20,6 +20,12 @@ Eine detaillierte Übersicht über Aufbau, Routen, Datenbank, Mira, Nexus, Tests
 
 Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein ist kein Beleg für einen erfolgreichen Push, Test oder Live-Deploy; solche Ergebnisse müssen separat geprüft werden.
 
+## Laufender Arbeitsnachweis – 2026-12-08
+
+| Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
+| --------- | ----------------- | ------- | ------ | ------------ | --------------------------------------- |
+| Cue Coding Assistant | unbekannt | Alo mobil optimieren: durch Firecrawl bestätigte Marketplace-Touchflächen anpassen, keine weiteren unbelegten Änderungen | Branch gepusht; PR #482 offen. Erster PR-Head `a7b9b434548cf89135f8b8410a97f2f6a1dd27d7` auf Basis `31ea7217b280b9dc4b07958255cd0e1ca5dd6104`; erforderliches `Lint & Build` noch ausstehend. Der nun folgende Statuscommit verändert den Head und löst neue Pflicht-CI aus. | 2026-12-08 | Repository `Hendrik5000/nose-pushup`; Checkout `/workspace/alo-home-mira-work-20261207`, Branch `fix/marketplace-mobile-touch-targets-20261208`. Code-Commit `b389c6eb334812d29b2b3b4ed3e18040318a8382`, Parent exakt `31ea7217b280b9dc4b07958255cd0e1ca5dd6104`; PR [#482](https://github.com/Hendrik5000/nose-pushup/pull/482). Geändert: `src/components/marketplace/MarketplaceAppCatalog.tsx`, `tests/marketplace-detail.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`; Alo-Notion-Seite append-only ergänzt. Fokustest `node --experimental-strip-types --test tests/marketplace-detail.test.ts`: 5/5; `git diff --check`: bestanden. Voll-Lint, Typecheck und Build lokal nicht ausgeführt: `node_modules` fehlen und Inode-Auslastung 100 % (3.011 frei); keine Pakete installiert oder fremde Dateien entfernt. Branch ist gepusht. PR-Head beim ersten Abruf `a7b9b434548cf89135f8b8410a97f2f6a1dd27d7`; erforderlicher Check `Lint & Build` pending, ein Android-Agent-Build erfolgreich, der zweite ausstehend. Kein Merge oder Publish. Keine Datenbankänderung; Lovable-Projekt-/Repository-/Branch-/Commit-Zuordnung vor Veröffentlichung erneut exakt bestätigen. |
+
 ## Laufender Arbeitsnachweis – 2026-12-06
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |

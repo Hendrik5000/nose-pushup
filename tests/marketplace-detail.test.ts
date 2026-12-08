@@ -16,6 +16,27 @@ test("the marketplace detail page shows a stylized preview strip", () => {
   assert.match(catalog, /Stilisierte Darstellung — Alo-Apps nutzen keine externen Screenshots\./);
 });
 
+test("mobile marketplace filters and recommendation action meet 44px touch targets", () => {
+  const root = process.cwd();
+  const catalog = readFileSync(
+    resolve(root, "src/components/marketplace/MarketplaceAppCatalog.tsx"),
+    "utf8",
+  );
+  const mobileFilterNav = catalog.match(
+    /<nav\s+className="alo-marketplace-categories[^"]*"[\s\S]*?<\/nav>/,
+  );
+  assert.ok(mobileFilterNav, "mobile marketplace filters should be present");
+  assert.match(mobileFilterNav[0], /min-h-11/);
+  assert.doesNotMatch(mobileFilterNav[0], /min-h-10/);
+
+  const recommendationButton = catalog.match(
+    /<button\b(?:(?!<\/button>)[\s\S])*aria-label="Empfehlungen anzeigen"[\s\S]*?<\/button>/,
+  );
+  assert.ok(recommendationButton, "recommendation action should be present");
+  assert.match(recommendationButton[0], /h-11/);
+  assert.match(recommendationButton[0], /w-11/);
+});
+
 test("the marketplace detail page suggests similar apps of the same category", () => {
   const root = process.cwd();
   const catalog = readFileSync(
