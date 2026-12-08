@@ -71,6 +71,17 @@ test("bundled Marketplace manifests are canonical, declarative and host-register
   assert.match(describeMarketplacePermissions(gameManifest)[0], /abgesicherten Ansicht/);
 });
 
+test("Marketplace game cards describe guest access and do not falsely claim Admin-only access", () => {
+  const games = MARKETPLACE_CATALOG.filter(({ action }) => action.type === "open-game");
+  assert.deepEqual(
+    games.map(({ id }) => id),
+    ["alo-grid-defense", "alo-kupferkern", "alo-neon-starfighter"],
+  );
+  for (const game of games) {
+    assert.match(game.description, /Gastzugang/);
+    assert.doesNotMatch(game.description, /nur für Admin-Konten verfügbar/i);
+  }
+});
 test("Marketplace covers all existing first-party app, area, tool and game registrations", () => {
   const appRoutes = [
     "/ai",
@@ -134,7 +145,7 @@ test("Marketplace covers all existing first-party app, area, tool and game regis
   for (const gameId of marketplaceGameIds) {
     assert.ok(
       PRIVATE_GAME_IDS.includes(gameId),
-      `Marketplace game ${gameId} must be Admin-protected`,
+      `Marketplace game ${gameId} must be registered in the server-side game allowlist`,
     );
   }
 

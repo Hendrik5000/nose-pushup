@@ -11,6 +11,7 @@ const privateServerFunction = readFileSync(
   "utf8",
 );
 const privatePolicy = readFileSync(resolve(root, "src/lib/private-game-policy.ts"), "utf8");
+const accessHook = readFileSync(resolve(root, "src/lib/use-private-game-access.ts"), "utf8");
 const gameDocuments = Object.fromEntries(
   ["grid-defense", "kupferkern", "neon-starfighter", "chess"].map((id) => [
     id,
@@ -18,7 +19,7 @@ const gameDocuments = Object.fromEntries(
   ]),
 );
 
-test("`/games` is an authenticated child route available to all signed-in accounts", () => {
+test("`/games` is available to authenticated accounts and guest sessions", () => {
   assert.match(route, /createFileRoute\("\/_authenticated\/games"\)/);
   assert.doesNotMatch(route, /getAdminAreaAccess|beforeLoad: async|redirect/);
   assert.match(route, /usePrivateGameAccess\(user\.id\)/);
@@ -59,7 +60,9 @@ test("the private content endpoint validates four IDs and fails closed through e
   for (const id of ["grid-defense", "kupferkern", "neon-starfighter", "chess"]) {
     assert.ok(privatePolicy.includes(`"${id}"`));
   }
-  assert.match(privatePolicy, /isAnonymousClaim === true/);
+  assert.doesNotMatch(privatePolicy, /isAnonymousClaim === true/);
+  assert.ok(accessHook.includes("allowed = Boolean(session?.user)"));
+  assert.doesNotMatch(accessHook, /is_anonymous/);
   assert.doesNotMatch(privatePolicy, /AdminRoleResult|checkAdminRole/);
 });
 

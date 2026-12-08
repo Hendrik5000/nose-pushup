@@ -69,7 +69,7 @@ export function usePrivateGameAccess(userId: string | null) {
           return;
         }
 
-        allowed = session?.user.is_anonymous !== true;
+        allowed = Boolean(session?.user);
 
         const {
           data: { session: verifiedSession },
