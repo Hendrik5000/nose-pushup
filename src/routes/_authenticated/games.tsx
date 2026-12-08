@@ -45,7 +45,7 @@ export const Route = createFileRoute("/_authenticated/games")({
   head: () => ({
     meta: [
       { title: "Alo-Spiele" },
-      { name: "description", content: "Alo-Spiele für alle angemeldeten Alo-Nutzer." },
+      { name: "description", content: "Alo-Spiele für Alo-Konten und Gastzugänge." },
     ],
   }),
   component: GamesHub,
@@ -153,9 +153,9 @@ function GamesHub() {
           className="mx-auto mt-24 max-w-xl rounded-3xl border border-white/10 bg-slate-900 p-6"
           role="alert"
         >
-          <h1 className="text-xl font-bold">Anmeldung erforderlich</h1>
+          <h1 className="text-xl font-bold">Spielzugriff nicht verfügbar</h1>
           <p className="mt-3 text-sm text-slate-300">
-            Melde dich bei Alo an, um die Spiele zu öffnen.
+            Der Zugriff konnte nicht bestätigt werden. Prüfe deine Verbindung und versuche es erneut.
           </p>
           <Link
             to="/"

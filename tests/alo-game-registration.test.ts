@@ -30,7 +30,7 @@ function blockAt(source: string, start: number): string {
   return "";
 }
 
-test("all four Home game tiles are visible to signed-in users while Admin tiles stay gated", () => {
+test("all four Home game tiles are available to Alo users while Admin tiles stay gated", () => {
   const adminGates: string[] = [];
   let searchFrom = 0;
   while (true) {
@@ -60,7 +60,9 @@ test("the authenticated route serves game content through the private server fun
   assert.match(privateServerFunction, /withAuthenticatedGameAccess/);
   assert.doesNotMatch(privateServerFunction, /has_global_role|p_role_name: "admin"/);
   assert.match(privateServerFunction, /Cache-Control", "private, no-store/);
-  assert.match(privatePolicy, /isAnonymousClaim === true/);
+  assert.doesNotMatch(privatePolicy, /isAnonymousClaim === true/);
+  assert.ok(accessHook.includes("allowed = Boolean(session?.user)"));
+  assert.doesNotMatch(accessHook, /is_anonymous/);
   assert.match(accessHook, /onAuthStateChange/);
 });
 

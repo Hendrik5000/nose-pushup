@@ -158,7 +158,7 @@ function AuthPage() {
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 {mode === "signin"
-                  ? "Melde dich an, um deine Alo-Module zu nutzen."
+                  ? "Du kannst Alo ohne E-Mail als Gast nutzen. Ein Konto brauchst du für den Zugriff auf deine Daten auf anderen Geräten."
                   : "Nutze Alo mit Training, Mira und Nexus auf allen Geräten."}
               </p>
 
@@ -313,7 +313,7 @@ function AuthPage() {
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               {mode === "signin"
-                ? "Melde dich an, um deine Alo-Module zu nutzen."
+                ? "Du kannst Alo ohne E-Mail als Gast nutzen. Ein Konto brauchst du für den Zugriff auf deine Daten auf anderen Geräten."
                 : "Nutze Alo mit Training, Mira und Nexus auf allen Geräten."}
             </p>
             <div className="mt-6 grid gap-2">
