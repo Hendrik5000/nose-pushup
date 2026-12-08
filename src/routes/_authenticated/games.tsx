@@ -155,7 +155,7 @@ function GamesHub() {
         >
           <h1 className="text-xl font-bold">Spielzugriff nicht verfügbar</h1>
           <p className="mt-3 text-sm text-slate-300">
-            Der Zugriff konnte nicht bestätigt werden. Prüfe deine Verbindung und versuche es erneut.
+            Der Zugriff wurde nicht bestätigt. Bitte versuche es erneut.
           </p>
           <Link
             to="/"
