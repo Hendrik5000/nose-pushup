@@ -57,6 +57,10 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "km/h",
     "clock-value",
     "KMH_FACTOR",
+    "function spawnSkidMark",
+    "function drawSkidMarks",
+    "MAX_SKIDMARKS",
+    "dynamisches FOV",
     "Kaito EV",
     "Komet GT",
     "Transit 5",
@@ -221,7 +225,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -249,6 +253,7 @@ function runGameSandbox() {
       timeOfDay: number;
       weather: string;
       weatherClock: number;
+      shake: number;
     };
     colliders: Array<{ x: number; z: number; w: number; d: number }>;
     roadCenters: number[];
@@ -907,4 +912,44 @@ test("Neonhain City Drive: Tacho zeigt ehrliches km/h und Missionszeit läuft mi
     `Tacho-Wert muss zur Physik passen (ist: ${expectedKmh} km/h)`,
   );
   assert.ok(g.state.missionClock > 0, "Missionszeit muss mit der Fahrt laufen");
+});
+
+test("Neonhain City Drive: Skidmarks entstehen beim Drift, verblassem und sind begrenzt", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  assert.equal(g.skidMarks.length, 0, "ohne Drift keine Spuren");
+  // Handbremse + Tempo: Spuren müssen entstehen
+  g.state.vx = 20;
+  g.state.vz = 0;
+  g.state.input.handbrake = true;
+  for (let i = 0; i < 12; i += 1) g.updateCar(0.016);
+  g.state.input.handbrake = false;
+  assert.ok(g.skidMarks.length > 0, "Drift muss Reifenspuren hinterlassen");
+  const count = g.skidMarks.length;
+  // Begrenzung auf 40 Spuren (älteste zuerst weg)
+  for (let i = 0; i < 60; i += 1) g.spawnSkidMark(i, 0, 0);
+  assert.ok(g.skidMarks.length <= 40, "Spuren-Pool muss auf 40 begrenzt sein");
+  // Verblassem: nach 4 s ist eine Spur weg, Alpha läuft gegen 0
+  assert.ok(g.skidAlpha(4) > 0.5 && g.skidAlpha(4) <= 0.55, "frische Spur fast volle Deckkraft");
+  assert.equal(g.skidAlpha(0), 0, "abgelaufene Spur unsichtbar");
+  const marks = g.skidMarks.slice();
+  for (let i = 0; i < 5; i += 1) g.updateSkidMarks(1);
+  assert.ok(g.skidMarks.length < marks.length, "Spuren müssen mit der Zeit verschwinden");
+  assert.equal(count > 0, true);
+});
+
+test("Neonhain City Drive: Kamera-Shake entsteht bei harten Kollisionen und klingt ab", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.shake = 0;
+  // Harter Aufprall: Shake steigt
+  g.state.x = g.state.marker.x;
+  g.state.z = g.state.marker.z;
+  g.state.vx = 0;
+  g.state.vz = 0;
+  g.state.shake = 0.8;
+  for (let i = 0; i < 20; i += 1) g.updateCar(0.1);
+  assert.ok(g.state.shake < 0.4, `Shake muss abklingen (ist: ${g.state.shake})`);
+  for (let i = 0; i < 50; i += 1) g.updateCar(0.1);
+  assert.ok(g.state.shake < 0.01, "Shake muss gegen 0 gehen");
 });

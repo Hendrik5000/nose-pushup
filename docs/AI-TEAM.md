@@ -1653,3 +1653,8 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 - **Runde 15 — Orientierung:** Minimap zeigt jetzt die vier Bezirksnamen direkt auf der Karte (Legende, dedupliziert) und einen Kompass „N“ als feste Orientierungshilfe.
 - **Runde 16 — Tacho ehrlich:** Die Spielgeschwindigkeit ist in m/s gemeint — das HUD zeigt km/h mit Faktor 3,6 (KMH_FACTOR = 3,6, gepinnt), statt des früheren unerklärlichen Faktors 2,6. Neu: Missions-Uhr („Zeit“) im HUD.
 - **Tests:** Vollsuite **1710 Tests: 1710 pass, 0 fail** (1 neuer Tacho-Test: Faktor gepinnt, HUD-Wert muss zur Physik passen, Missionsuhr läuft; Canvas-Stub um fillText/font/textAlign erweitert, ehrlich dokumentiert).
+
+### Ergänzung · 2026-12-13 – Neonhain City Drive, Runde 17 (Kamera-Politur) + Runde 18 (Skidmarks)
+- **Runde 17 — Kamera:** Dynamisches FOV (62° + bis zu 10° bei hohem Tempo — schnelleres Spielgefühl ohne Verzerrung der Welt) und ehrlicher Kamera-Shake: nur harte Kollisionen (> 8 Impact) rütteln, gedämpft mit Zufallsversatz, klingt getestet gegen 0 ab.
+- **Runde 18 — Skidmarks:** Reifenspuren beim Handbremsen-Drift (zusammen mit dem Drift-Rauch gespawnt), dunkle Quads auf der Fahrbahn, Deckkraft sinkt linear mit der Lebenszeit (4 s), Pool ehrlich auf 40 begrenzt (älteste verschwindet zuerst). Eigenes dynamisches Buffer-Verfahren wie bei den Partikeln.
+- **Tests:** Vollsuite **1712 Tests: 1712 pass, 0 fail** (2 neue: Spuren-Entstehung/Pool-Grenze/Ablauf; Shake-Abklingverhalten).

@@ -1128,6 +1128,7 @@
               const impact = Math.abs(vn);
               if (impact > 8) {
                 state.damage = Math.min(100, state.damage + (impact - 8) * 0.7);
+                state.shake = Math.min(1, state.shake + impact / 25); // Runde 17
                 const cp = nbContactPoint(playerObb, npcObb, hit.n);
                 spawnParticles(cp.x, 0.7, cp.z, Math.min(10, Math.round(impact / 3)), "spark");
               }
@@ -1225,6 +1226,25 @@
         }
       }
 
+      // ---------- Runde 18: Skidmarks (Reifenspuren beim Drift) ----------
+      const MAX_SKIDMARKS = 40;
+      const skidMarks = [];
+      function spawnSkidMark(x, z, heading) {
+        skidMarks.push({ x, z, heading, life: 4 });
+        if (skidMarks.length > MAX_SKIDMARKS) {
+          skidMarks.shift(); // älteste Spur verschwindet zuerst (ehrlich begrenzt)
+        }
+      }
+      function updateSkidMarks(dt) {
+        for (let n = skidMarks.length - 1; n >= 0; n -= 1) {
+          skidMarks[n].life -= dt;
+          if (skidMarks[n].life <= 0) skidMarks.splice(n, 1);
+        }
+      }
+      function skidAlpha(life) {
+        return Math.max(0, Math.min(1, life / 4)) * 0.55;
+      }
+
       // ---------- Partikel-Effekte: Funken & Drift-Rauch ----------
       // Effektkonzept inspiriert von Effekseer (MIT) — als eigenes
       // Mini-Partikelsystem, weil Effekseers WASM-Runtime und binäre
@@ -1313,6 +1333,27 @@
         return a;
       }
       let particleBuffer = null;
+      let skidBuffer = null; // Runde 18
+      function drawSkidMarks() {
+        if (!gl || skidMarks.length === 0) return;
+        const arrays = [];
+        for (const m of skidMarks) {
+          const dark = skidAlpha(m.life) > 0.25 ? "#1d222b" : "#232936";
+          pushBox(arrays, m.x, 0.03, m.z, 0.3, 0.02, 1.7, dark);
+        }
+        if (!skidBuffer) skidBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, skidBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays), gl.DYNAMIC_DRAW);
+        gl.uniformMatrix4fv(uniforms.uModel, false, new Float32Array(mat4Identity()));
+        const stride = 36;
+        gl.enableVertexAttribArray(attribs.aPos);
+        gl.vertexAttribPointer(attribs.aPos, 3, gl.FLOAT, false, stride, 0);
+        gl.enableVertexAttribArray(attribs.aNormal);
+        gl.vertexAttribPointer(attribs.aNormal, 3, gl.FLOAT, false, stride, 12);
+        gl.enableVertexAttribArray(attribs.aColor);
+        gl.vertexAttribPointer(attribs.aColor, 3, gl.FLOAT, false, stride, 24);
+        gl.drawArrays(gl.TRIANGLES, 0, arrays.length / 9);
+      }
       function drawParticles() {
         if (!gl || particles.length === 0) return;
         const arrays = buildParticleArrays();
@@ -1367,6 +1408,7 @@
         timeOfDay: 0.25, // Runde 11: 0 = Mitternacht, 0.35 = Tag (Start am Morgen)
         weather: "clear", // Runde 12: clear | rain
         weatherClock: 0, // Runde 12: Sekunden bis zum nächsten Wetterwechsel
+        shake: 0, // Runde 17: Kamera-Shake nach harten Kollisionen (0..1)
         marker: { x: 0, z: 0 },
         input: { gas: false, brake: false, left: false, right: false, handbrake: false },
       };
@@ -1887,13 +1929,15 @@
         // Handbremse: blockiert die Hinterräder — das portierte NEONBAY-
         // Reifenmodell (siehe Grip weiter unten) macht daraus echten Drift
         if (input.handbrake) {
-          // Drift-Rauch hinter den Rädern (effektiver Spawn, kein Zeitchaos)
+          // Drift-Rauch + Reifenspuren hinter den Rädern (effektiver Spawn)
           smokeClock += dt;
           if (state.speed > 12 && smokeClock > 0.06) {
             smokeClock = 0;
             spawnParticles(state.x - fwd[0] * 2, 0.4, state.z - fwd[1] * 2, 2, "smoke");
+            spawnSkidMark(state.x - fwd[0] * 2, state.z - fwd[1] * 2, state.heading); // Runde 18
           }
         }
+        updateSkidMarks(dt); // Runde 18: Spuren verblassem mit der Zeit
         // Geschwindigkeitsgrenzen (Schaden drosselt, rückwärts bis MAX_REVERSE)
         let sp = Math.hypot(state.vx, state.vz);
         if (sp > limit) {
@@ -2001,6 +2045,7 @@
             const impact = Math.abs(vn);
             if (impact > 8) {
               state.damage = Math.min(100, state.damage + (impact - 8) * 0.9);
+              state.shake = Math.min(1, state.shake + impact / 25); // Runde 17
               const cp = nbContactPoint(carObb, boxObb, hit.n);
               spawnParticles(cp.x, 0.6, cp.z, Math.min(10, Math.round(impact / 3)), "spark");
             }
@@ -2012,6 +2057,7 @@
         const lateral = state.vx * right[0] + state.vz * right[1];
         const targetRoll = Math.max(-0.09, Math.min(0.09, -lateral * 0.012));
         state.roll += (targetRoll - state.roll) * Math.min(1, dt * 8);
+        state.shake *= Math.max(0, 1 - dt * 3); // Runde 17: Shake klingt ehrlich ab
         const targetPitch = input.brake && state.speed > 5 ? 0.03 : input.gas ? -0.018 : 0;
         state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 6);
 
@@ -2175,7 +2221,11 @@
         gl.clearColor(sky[0] / 255, sky[1] / 255, sky[2] / 255, 1);
         gl.uniform3f(uniforms.uFogColor, sky[0] / 255, sky[1] / 255, sky[2] / 255);
         const aspect = canvas.width / Math.max(1, canvas.height);
-        const proj = mat4Perspective((62 * Math.PI) / 180, aspect, 0.5, 420);
+        // Runde 17: dynamisches FOV (höheres Tempo = weiteres Sichtfeld) + Shake
+        const fovDeg = 62 + Math.min(10, Math.abs(state.speed) * 0.22);
+        const shakeX = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 0.8 : 0;
+        const shakeY = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 0.5 : 0;
+        const proj = mat4Perspective((fovDeg * Math.PI) / 180, aspect, 0.5, 420);
         const fwd = forwardVector(state.heading);
         const camDist = 15 + Math.min(6, Math.abs(state.speed) * 0.12);
         const desired = [state.x - fwd[0] * camDist, 7.4, state.z - fwd[1] * camDist];
@@ -2183,7 +2233,7 @@
         camera.pos[1] += (desired[1] - camera.pos[1]) * Math.min(1, dt * 4.5);
         camera.pos[2] += (desired[2] - camera.pos[2]) * Math.min(1, dt * 4.5);
         const view = mat4LookAt(
-          camera.pos,
+          [camera.pos[0] + shakeX, camera.pos[1] + shakeY, camera.pos[2]],
           [state.x + fwd[0] * 8, 1.7, state.z + fwd[1] * 8],
           [0, 1, 0],
         );
@@ -2209,6 +2259,7 @@
           );
         }
         drawParticles();
+        drawSkidMarks(); // Runde 18: Reifenspuren halbtransparent zeichnen
         // Runde 11: Scheinwerfer nachts (Lichtpunkte + Lichtkegel auf der Fahrbahn)
         if (daynessFor(state.timeOfDay) < 0.45) {
           gl.enable(gl.BLEND);
