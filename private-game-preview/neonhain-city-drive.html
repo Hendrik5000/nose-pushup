@@ -550,11 +550,12 @@
 
       // ---------- Verkehr: NPC-Fahrzeuge mit Wegpunkt-Navigation ----------
       // Navigationskonzept (Wegpunkte auf dem Straßen-Graphen, keine
-      // Kehrtwenden, vorausschauendes Bremsen) inspiriert von Recast
+      // Kehrtwenden, vorausschauendes Bremsen, A*-Routen zu gewürfelten
+      // Fahrzielen, Gegenseitig-Vermeidung) inspiriert von Recast
       // Navigation (MIT) — als Wegpunkt-Graph statt Navmesh, weil Recasts
       // C++/WASM-Runtime unter der Spiel-CSP nicht lauffähig ist.
       // Eigenständige Implementierung für Neonhains Straßenraster.
-      const TRAFFIC_COLORS = ["#8a93a6", "#a67c52", "#7c8fa6", "#96a67c", "#a68c96", "#6b7d8f"];
+      const TRAFFIC_COLORS = ["#8a93a6", "#a67c52", "#7c8fa6", "#96a67c", "#a68c96", "#6b7d8f", "#7f9a8f", "#9a8f7f"];
       function buildTrafficCar(hex) {
         const a = [];
         const dark = "#1d2b38";
@@ -568,7 +569,7 @@
         pushBox(a, 0.6, 0.55, 2.12, 0.4, 0.18, 0.1, "#fff3c4");
         return a;
       }
-      const TRAFFIC_COUNT = 6;
+      const TRAFFIC_COUNT = 8;
       const trafficCars = [];
       const LANE_OFFSET = 3.5; // Rechtsverkehr: Fahrbahnrand statt Straßenmitte
       function angleDiff(a, b) {
@@ -590,6 +591,45 @@
         return nextX >= -WORLD_HALF - 0.5 && nextX <= WORLD_HALF + 0.5 &&
           nextZ >= -WORLD_HALF - 0.5 && nextZ <= WORLD_HALF + 0.5;
       }
+      function routeHeadings(fromI, fromJ, toI, toJ) {
+        // A*-Routenplanung über das 7x7-Straßenraster (uniforme Kantenkosten):
+        // liefert die kürzeste Folge von Fahrtrichtungen (Headings) oder null.
+        const N = roadCenters.length;
+        const key = (i, j) => j * N + i;
+        const open = [{
+          i: fromI,
+          j: fromJ,
+          g: 0,
+          path: [],
+          f: Math.abs(toI - fromI) + Math.abs(toJ - fromJ),
+        }];
+        const bestG = new Map([[key(fromI, fromJ), 0]]);
+        while (open.length > 0) {
+          let bi = 0;
+          for (let k = 1; k < open.length; k += 1) {
+            if (open[k].f < open[bi].f) bi = k;
+          }
+          const cur = open.splice(bi, 1)[0];
+          if (cur.i === toI && cur.j === toJ) return cur.path;
+          for (const h of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+            const ni = cur.i + Math.round(Math.sin(h));
+            const nj = cur.j + Math.round(Math.cos(h));
+            if (!canDrive(roadCenters[cur.i], roadCenters[cur.j], h)) continue;
+            const g = cur.g + 1;
+            const nk = key(ni, nj);
+            if (bestG.has(nk) && bestG.get(nk) <= g) continue;
+            bestG.set(nk, g);
+            open.push({
+              i: ni,
+              j: nj,
+              g,
+              f: g + Math.abs(toI - ni) + Math.abs(toJ - nj),
+              path: cur.path.concat([h]),
+            });
+          }
+        }
+        return null;
+      }
       function chooseNextWaypoint(t) {
         // Nächste Kreuzung suchen und eine Richtung wählen (keine Kehrtwende)
         let bestI = 0, bestJ = 0, bestDx = Infinity, bestDz = Infinity;
@@ -603,11 +643,39 @@
         }
         const nodeX = roadCenters[bestI];
         const nodeZ = roadCenters[bestJ];
-        const options = [t.waypointHeading, t.waypointHeading + Math.PI / 2,
-          t.waypointHeading - Math.PI / 2].filter((h) => canDrive(nodeX, nodeZ, h));
-        const pick = options.length > 0
-          ? options[Math.floor(cityRandom() * options.length)]
-          : t.waypointHeading + Math.PI;
+        let pick = null;
+        if (Array.isArray(t.route) && t.routeIndex < t.route.length) {
+          // Aktivem A*-Ziel folgen
+          const planned = t.route[t.routeIndex];
+          t.routeIndex += 1;
+          if (canDrive(nodeX, nodeZ, planned)) pick = planned;
+        }
+        if (pick === null) {
+          // Neues Fahrziel würfeln und per A* die kürzeste Route dorthin planen
+          for (let tries = 0; tries < 20; tries += 1) {
+            const toI = Math.floor(cityRandom() * roadCenters.length);
+            const toJ = Math.floor(cityRandom() * roadCenters.length);
+            if (toI === bestI && toJ === bestJ) continue;
+            const route = routeHeadings(bestI, bestJ, toI, toJ);
+            if (route && route.length > 0) {
+              t.route = route;
+              t.routeIndex = 0;
+              break;
+            }
+          }
+          if (Array.isArray(t.route) && t.routeIndex < t.route.length) {
+            pick = t.route[t.routeIndex];
+            t.routeIndex += 1;
+          }
+        }
+        if (pick === null) {
+          // Notfall: freie Richtung ohne Kehrtwende (wie bisher)
+          const options = [t.waypointHeading, t.waypointHeading + Math.PI / 2,
+            t.waypointHeading - Math.PI / 2].filter((h) => canDrive(nodeX, nodeZ, h));
+          pick = options.length > 0
+            ? options[Math.floor(cityRandom() * options.length)]
+            : t.waypointHeading + Math.PI;
+        }
         // Wegpunkt am NÄCHSTEN Knoten (nicht am aktuellen), sonst kreist der NPC
         const nextX = nodeX + Math.sin(pick) * CELL;
         const nextZ = nodeZ + Math.cos(pick) * CELL;
@@ -634,6 +702,8 @@
           heading,
           waypointHeading: heading,
           waypoint: lanePoint(nextX, nextZ, heading),
+          route: null,
+          routeIndex: 0,
           speed: 0,
           target: 9 + cityRandom() * 5,
           stopTimer: 0,
@@ -656,7 +726,20 @@
             const lookZ = t.z + Math.cos(t.heading) * 6;
             const playerAhead = state.phase === "running" &&
               Math.hypot(state.x - lookX, state.z - lookZ) < 9;
-            if (playerAhead) {
+            // Gegenseitig-Vermeidung: vorausfahrender Verkehr wird ebenfalls
+            // vorausschauend gebremst (Stau statt Durchfahren)
+            let npcAhead = false;
+            for (const o of trafficCars) {
+              if (o === t) continue;
+              const relX = o.x - t.x;
+              const relZ = o.z - t.z;
+              const fwd = relX * Math.sin(t.heading) + relZ * Math.cos(t.heading);
+              if (fwd > 0.5 && fwd < 7 && Math.hypot(relX, relZ) < 9) {
+                npcAhead = true;
+                break;
+              }
+            }
+            if (playerAhead || npcAhead) {
               t.speed = Math.max(0, t.speed - 22 * dt);
             } else if (t.speed < desiredSpeed) {
               t.speed = Math.min(desiredSpeed, t.speed + 10 * dt);

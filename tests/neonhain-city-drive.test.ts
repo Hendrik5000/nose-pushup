@@ -48,6 +48,9 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "function updateParticles",
     "function spawnParticles",
     "function chooseNextWaypoint",
+    "function routeHeadings",
+    "const TRAFFIC_COUNT = 8",
+    "Gegenseitig-Vermeidung",
     "function resetCarOnRoad",
     "function mat4Tilt",
     "buildTrafficCar",
@@ -192,7 +195,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -225,7 +228,10 @@ function runGameSandbox() {
       speed: number;
       target: number;
       stopTimer: number;
+      route: Array<number> | null;
+      routeIndex: number;
     }>;
+    routeHeadings: (fromI: number, fromJ: number, toI: number, toJ: number) => Array<number> | null;
     updateTraffic: (dt: number) => void;
     updateParticles: (dt: number) => void;
     resetCarOnRoad: () => void;
@@ -451,4 +457,83 @@ test("Neonhain City Drive: Kollisionen erzeugen Funken, Handbremsen Drift-Rauch,
   }
   assert.ok(g.particles.length < 120, "Partikel-Pool darf nicht unbegrenzt wachsen");
   assert.ok(g.particles.length >= 0);
+});
+
+test("Neonhain City Drive: A*-Routenplanung liefert kürzeste Fahrtrichtungen", () => {
+  const { routeHeadings, roadCenters } = runGameSandbox();
+  assert.ok(routeHeadings, "routeHeadings muss exportiert sein");
+  // Ecke zu Ecke: 6 Schritte +x und 6 Schritte +z = 12 Heading-Schritte
+  const route = routeHeadings(0, 0, 6, 6);
+  assert.ok(
+    route && route.length === 12,
+    `Route Ecke-zu-Ecke muss 12 Schritte haben (hat ${route?.length})`,
+  );
+  const allowed = new Set([0, Math.PI / 2, Math.PI, -Math.PI / 2]);
+  // Route auf dem Raster nachfahren: Ende muss am Zielknoten ankommen
+  let i = 0;
+  let j = 0;
+  for (const h of route ?? []) {
+    assert.ok(allowed.has(h), "nur Kreuzungs-Headings sind erlaubt");
+    i += Math.round(Math.sin(h));
+    j += Math.round(Math.cos(h));
+  }
+  assert.equal(i, 6);
+  assert.equal(j, 6);
+  // Grenzknoten: Route von der Südgrenze nach Norden darf nicht aus der Stadt führen
+  const border = routeHeadings(6, 0, 0, 3);
+  assert.ok(border && border.length === 9, "Border-Route muss 9 Schritte haben");
+  // Start = Ziel: leere Route
+  const same = routeHeadings(2, 2, 2, 2);
+  assert.ok(same && same.length === 0, "Start = Ziel muss eine leere Route liefern");
+  assert.ok(roadCenters.length === 7, "7x7-Straßenraster bleibt Basis der Planung");
+});
+
+test("Neonhain City Drive: NPC-Gegenseitig-Vermeidung — Verkehr bremst vor anderem Fahrzeug", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = 500;
+  g.state.z = 500;
+  const rear = g.trafficCars[0];
+  const front = g.trafficCars[1];
+  // Beide auf derselben Spur (heading 0 = +z), Wartender 5 Einheiten voraus
+  const laneX = g.roadCenters[2] + 3.5; // Rechtsverkehr-Spur von heading 0
+  const zBase = g.roadCenters[2];
+  rear.x = laneX;
+  rear.z = zBase;
+  rear.heading = 0;
+  rear.waypoint = { x: laneX, z: zBase + 40 };
+  rear.waypointHeading = 0;
+  rear.route = [0, 0, 0];
+  rear.routeIndex = 0;
+  rear.speed = 12;
+  rear.target = 12;
+  rear.stopTimer = 0;
+  front.x = laneX;
+  front.z = zBase + 5;
+  front.heading = 0;
+  front.speed = 0;
+  front.stopTimer = 2;
+  const speedBefore = rear.speed;
+  for (let step = 0; step < 45; step += 1) {
+    g.updateTraffic(0.016);
+  }
+  assert.ok(
+    rear.speed < speedBefore,
+    `NPC muss vor vorausfahrendem NPC bremsen (${rear.speed} < ${speedBefore})`,
+  );
+  assert.ok(rear.speed === 0, "NPC muss hinter dem anderen zum Stehen kommen");
+  assert.ok(rear.z < front.z, "NPC darf den Vordermann nicht durchfahren");
+});
+
+test("Neonhain City Drive: 8 NPC-Fahrzeuge mit Routen-Feldern im Verkehr", () => {
+  const g = runGameSandbox();
+  assert.equal(g.trafficCars.length, 8, "Verkehrsdichte ist auf 8 NPCs erhöht");
+  for (const npc of g.trafficCars) {
+    assert.ok(npc.route === null || Array.isArray(npc.route), "route-Feld muss existieren");
+    assert.equal(typeof npc.routeIndex, "number", "routeIndex muss existieren");
+    assert.ok(
+      Number.isFinite(npc.x) && Number.isFinite(npc.z),
+      "NPC-Positionen müssen endlich sein",
+    );
+  }
 });
