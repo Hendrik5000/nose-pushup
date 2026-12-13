@@ -752,6 +752,15 @@
               }
               colliders.push({ x0: bx, x1: bx + w, z0: bz, z1: bz + d });
             }
+            // Runde 13: Straßenbäume am Blockrand (auf dem Gehweg, mit echten
+            // Kollidern) — die Stadt wirkt gewachsener, Fahren bleibt frei.
+            for (let s = 0; s < 2; s += 1) {
+              const tx = ox + 1.5 + cityRandom() * (BLOCK_W - 3);
+              const tz = s === 0 ? oz + 1.5 : oz + BLOCK_W - 1.5;
+              pushBox(a, tx, 0.28, tz, 0.55, 1.5, 0.55, "#5a4634");
+              pushBox(a, tx, 1.8, tz, 2.2, 2.0, 2.2, "#48704c");
+              colliders.push({ x0: tx - 0.5, x1: tx + 0.5, z0: tz - 0.5, z1: tz + 0.5 });
+            }
           }
         }
         // Straßenlaternen an Knotenpunkten (jeder zweite Kreuzungspunkt)
@@ -832,6 +841,19 @@
       );
       let carMesh = makeBuffer(carArrays); // Runde 9: let, damit die Garage das Auto neu einfärben kann
       const markerMesh = makeBuffer(markerArrays);
+      // Runde 14: Fußgänger-Meshes (3 Shirt-Farben, eigene Figurenform).
+      // Farben hier als Literal, weil die Fußgänger-Sektion erst später im
+      // Skript deklariert ist (keine TDZ-Falle).
+      const pedestrianMeshes = ["#c9b18a", "#8fa6c9", "#c98f8f"].map((shirt) =>
+        makeBuffer(
+          (() => {
+            const a = [];
+            pushBox(a, 0, 0.45, 0, 0.5, 0.9, 0.35, shirt);
+            pushBox(a, 0, 1.05, 0, 0.3, 0.3, 0.3, "#e8c9a8");
+            return a;
+          })(),
+        ),
+      );
       // Runde 8: Reparatur-Pickup-Mesh (grünes Paket mit Leucht-Kappe)
       const repairKitMesh = makeBuffer(
         (() => {
@@ -1151,6 +1173,52 @@
         state.speed = 0;
         state.roll = 0;
         state.pitch = 0;
+      }
+
+      // ---------- Runde 14: Fußgänger (eigene Figuren auf dem Gehweg) ----------
+      // 12 Figuren laufen auf dem Blockrand (Gehweg) entlang. Ehrliche Regel:
+      // sie halten respektvoll Abstand, wenn das Auto naht — es gibt keinen
+      // Anfahr-Schaden und keine Treffer, weil sie auf dem Gehweg bleiben.
+      const PEDESTRIAN_COUNT = 12;
+      const pedestrians = [];
+      const PEDESTRIAN_COLORS = ["#c9b18a", "#8fa6c9", "#c98f8f"];
+      function pedestrianPos(p) {
+        const ox = blockOrigin(p.i);
+        const oz = blockOrigin(p.j);
+        const t = p.t * (BLOCK_W - 3);
+        if (p.edge === 0) return { x: ox + 1.5 + t, z: oz + 1.5 };
+        if (p.edge === 1) return { x: ox + BLOCK_W - 1.5, z: oz + 1.5 + t };
+        if (p.edge === 2) return { x: ox + BLOCK_W - 1.5 - t, z: oz + BLOCK_W - 1.5 };
+        return { x: ox + 1.5, z: oz + BLOCK_W - 1.5 - t };
+      }
+      function initPedestrians() {
+        pedestrians.length = 0;
+        for (let n = 0; n < PEDESTRIAN_COUNT; n += 1) {
+          pedestrians.push({
+            i: Math.floor(cityRandom() * BLOCKS),
+            j: Math.floor(cityRandom() * BLOCKS),
+            edge: Math.floor(cityRandom() * 4),
+            t: cityRandom(),
+            speed: 0.02 + cityRandom() * 0.02, // Streckenanteil pro Sekunde
+            colorIdx: n % PEDESTRIAN_COLORS.length,
+            moving: true,
+          });
+        }
+      }
+      function updatePedestrians(dt) {
+        for (const p of pedestrians) {
+          const pos = pedestrianPos(p);
+          // Respektvoller Abstand: Auto nahe → Figur bleibt stehen
+          const near = Math.hypot(pos.x - state.x, pos.z - state.z) < 5;
+          p.moving = !near;
+          if (!near) {
+            p.t += p.speed * dt;
+            if (p.t > 1) {
+              p.t = 0;
+              p.edge = (p.edge + 1) % 4;
+            }
+          }
+        }
       }
 
       // ---------- Partikel-Effekte: Funken & Drift-Rauch ----------
@@ -2063,6 +2131,7 @@
         if (state.phase === "running") {
           updateCar(dt);
           updateTraffic(dt);
+          updatePedestrians(dt);
           updateParticles(dt);
           updateMissionRoute(dt);
           updateHud(dt);
@@ -2102,6 +2171,14 @@
         for (const kit of repairKits) {
           drawMesh(repairKitMesh, mat4Transform(kit.x, 0, kit.z, 0, 1));
         }
+        // Runde 14: Fußgänger auf dem Gehweg zeichnen
+        for (const p of pedestrians) {
+          const pos = pedestrianPos(p);
+          drawMesh(
+            pedestrianMeshes[p.colorIdx],
+            mat4Transform(pos.x, 0, pos.z, p.edge * (Math.PI / 2), 1),
+          );
+        }
         drawParticles();
         // Runde 11: Scheinwerfer nachts (Lichtpunkte + Lichtkegel auf der Fahrbahn)
         if (daynessFor(state.timeOfDay) < 0.45) {
@@ -2136,6 +2213,7 @@
       });
 
       if (gl) {
+        initPedestrians(); // Runde 14: Fußgänger starten
         applyCar(); // Runde 9: gewähltes Fahrzeug anwenden
         state.marker = { x: roadCenters[2], z: roadCenters[4] };
         placeRepairKits();

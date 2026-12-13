@@ -50,6 +50,10 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "quality-select",
     "car-select",
     "weather-value",
+    "Straßenbäume am Blockrand",
+    "Respektvoller Abstand",
+    "function updatePedestrians",
+    "function pedestrianPos",
     "Kaito EV",
     "Komet GT",
     "Transit 5",
@@ -211,7 +215,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -845,4 +849,40 @@ test("Neonhain City Drive: Regen macht die Straße ehrlich rutschiger und kündi
     g.particles.some((p) => p.kind === "rain"),
     "Regen muss Tropfen erzeugen",
   );
+});
+
+test("Neonhain City Drive: Fußgänger bewegen sich auf dem Gehweg und halten Abstand", () => {
+  const g = runGameSandbox();
+  g.initPedestrians();
+  assert.ok(g.pedestrians.length === 12, "es muss 12 Fußgänger geben");
+  g.state.phase = "running";
+  g.state.x = -9999; // weit weg: alle laufen frei
+  const before = g.pedestrians.map((p) => {
+    const pos = g.pedestrianPos(p);
+    return { x: pos.x, z: pos.z };
+  });
+  for (let i = 0; i < 20; i += 1) g.updatePedestrians(0.5);
+  const moved = g.pedestrians.filter((p, idx) => {
+    const pos = g.pedestrianPos(p);
+    return Math.hypot(pos.x - before[idx].x, pos.z - before[idx].z) > 0.1;
+  });
+  assert.ok(moved.length >= 10, "mindestens 10 Fußgänger müssen sich bewegen");
+  // Nahes Auto: Figuren in der Nähe bleiben respektvoll stehen
+  g.state.x = g.pedestrianPos(g.pedestrians[0]).x;
+  g.state.z = g.pedestrianPos(g.pedestrians[0]).z;
+  for (let i = 0; i < 10; i += 1) g.updatePedestrians(0.5);
+  const near = g.pedestrians[0];
+  assert.equal(near.moving, false, "Fußgänger beim Auto muss stehen bleiben");
+  const frozenPos = g.pedestrianPos(near);
+  for (let i = 0; i < 5; i += 1) g.updatePedestrians(0.5);
+  const after = g.pedestrianPos(near);
+  assert.ok(
+    Math.hypot(after.x - frozenPos.x, after.z - frozenPos.z) < 0.001,
+    "stehender Fußgänger darf sich nicht bewegen",
+  );
+  // Fußgänger bleiben im Stadtbereich und auf Gehwegen (nicht auf der Straße)
+  for (const p of g.pedestrians) {
+    const pos = g.pedestrianPos(p);
+    assert.ok(Math.abs(pos.x) <= 157 && Math.abs(pos.z) <= 157, "Fußgänger bleiben in der Stadt");
+  }
 });
