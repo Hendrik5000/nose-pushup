@@ -49,6 +49,7 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "Grafikqualität",
     "quality-select",
     "car-select",
+    "weather-value",
     "Kaito EV",
     "Komet GT",
     "Transit 5",
@@ -210,7 +211,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -235,6 +236,9 @@ function runGameSandbox() {
       missionClock: number;
       missionLimit: number | null;
       carId: string;
+      timeOfDay: number;
+      weather: string;
+      weatherClock: number;
     };
     colliders: Array<{ x: number; z: number; w: number; d: number }>;
     roadCenters: number[];
@@ -799,5 +803,46 @@ test("Neonhain City Drive: Zeitlimit-Missionen kündigen sich an und verfallen e
   assert.ok(
     g.state.marker.x !== beforeMarker.x || g.state.marker.z !== beforeMarker.z,
     "nach Ablauf muss ein neues Missionsziel stehen",
+  );
+});
+
+test("Neonhain City Drive: Tag/Nacht-Zyklus leitet Himmel und Helligkeit ehrlich ab", () => {
+  const g = runGameSandbox();
+  const day = g.skyColorFor(0.5);
+  const night = g.skyColorFor(0.0);
+  const dusk = g.skyColorFor(0.8);
+  assert.notEqual(day, night, "Tag und Nacht müssen verschiedene Himmelfarben haben");
+  assert.notEqual(dusk, day, "Abendrot muss sich vom Tag unterscheiden");
+  assert.ok(g.daynessFor(0.5) > 0.9, "Tagsüber volle Helligkeit");
+  assert.ok(g.daynessFor(0.0) < 0.2, "Nachts deutliche Dunkelheit");
+  // Zyklus: Farbe wiederholt sich nach einer vollen Periode
+  assert.equal(g.skyColorFor(1.0), g.skyColorFor(0.0), "Der Zyklus muss geschlossen sein");
+  // Spielfahrt schiebt die Uhr: 90 s = exakt ein halber Zyklus
+  g.state.phase = "running";
+  g.state.timeOfDay = 0.0;
+  for (let i = 0; i < 20; i += 1) g.updateCar(4.5);
+  assert.ok(
+    Math.abs(g.state.timeOfDay - 0.5) < 0.01,
+    `90 s Fahrt müssen einen halben Zyklus ergeben (ist: ${g.state.timeOfDay})`,
+  );
+});
+
+test("Neonhain City Drive: Regen macht die Straße ehrlich rutschiger und kündigt sich an", () => {
+  const g = runGameSandbox();
+  assert.equal(g.rainGripFactor("clear"), 1, "trockene Straße: voller Grip");
+  assert.ok(g.rainGripFactor("rain") < 1, "Regen: messbar weniger Grip");
+  // Wetter wechselt deterministisch nach 75 s Fahrt
+  g.state.phase = "running";
+  g.state.weatherClock = 0;
+  const startWeather = g.state.weather;
+  for (let i = 0; i < 20; i += 1) g.updateCar(4.0); // 80 s
+  assert.notEqual(g.state.weather, startWeather, "nach 75 s muss das Wetter wechseln");
+  assert.ok(g.state.weatherClock < 75, "Uhr beginnt danach erneut bei 0");
+  // Regen erzeugt sichtbare Tropfen im Partikelpool
+  g.state.weather = "rain";
+  for (let i = 0; i < 10; i += 1) g.updateCar(0.016);
+  assert.ok(
+    g.particles.some((p) => p.kind === "rain"),
+    "Regen muss Tropfen erzeugen",
   );
 });

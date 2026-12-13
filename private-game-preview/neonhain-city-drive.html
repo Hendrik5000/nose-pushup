@@ -314,6 +314,10 @@
           ><span class="metric-label">Serie</span
           ><span class="metric-value" id="streak-value">0</span></span
         >
+        <span class="metric"
+          ><span class="metric-label">Wetter</span
+          ><span class="metric-value" id="weather-value">Klar</span></span
+        >
       </div>
       <div id="mission-panel" class="panel">
         <span class="metric-label">Missionsziel</span>
@@ -814,6 +818,18 @@
         return { buffer, count: arrays.length / 9 };
       }
       const cityMesh = makeBuffer(city.arrays);
+      // Runde 11: Scheinwerfer-Mesh (zwei Lichtpunkte + zwei Lichtkegel),
+      // nachts halbtransparent über dem Auto gezeichnet
+      const headlightMesh = makeBuffer(
+        (() => {
+          const a = [];
+          pushBox(a, -0.6, 0.55, 2.2, 0.5, 0.25, 0.15, "#fff3c4");
+          pushBox(a, 0.6, 0.55, 2.2, 0.5, 0.25, 0.15, "#fff3c4");
+          pushBox(a, -0.7, 0.06, 6, 1.3, 0.02, 7, "#f5e9b8");
+          pushBox(a, 0.7, 0.06, 6, 1.3, 0.02, 7, "#f5e9b8");
+          return a;
+        })(),
+      );
       let carMesh = makeBuffer(carArrays); // Runde 9: let, damit die Garage das Auto neu einfärben kann
       const markerMesh = makeBuffer(markerArrays);
       // Runde 8: Reparatur-Pickup-Mesh (grünes Paket mit Leucht-Kappe)
@@ -1145,17 +1161,32 @@
       const particles = [];
       function spawnParticles(x, y, z, count, kind) {
         for (let n = 0; n < count && particles.length < MAX_PARTICLES; n += 1) {
-          const life = kind === "smoke" ? 0.7 + Math.random() * 0.4 : 0.3 + Math.random() * 0.25;
+          const life =
+            kind === "smoke"
+              ? 0.7 + Math.random() * 0.4
+              : kind === "rain"
+                ? 0.9 + Math.random() * 0.3
+                : 0.3 + Math.random() * 0.25;
           particles.push({
             x,
             y,
             z,
-            vx: (Math.random() - 0.5) * (kind === "smoke" ? 2 : 9),
-            vy: kind === "smoke" ? 1.2 + Math.random() * 1.2 : 2 + Math.random() * 5,
-            vz: (Math.random() - 0.5) * (kind === "smoke" ? 2 : 9),
+            vx: (Math.random() - 0.5) * (kind === "smoke" ? 2 : kind === "rain" ? 1.5 : 9),
+            vy:
+              kind === "smoke"
+                ? 1.2 + Math.random() * 1.2
+                : kind === "rain"
+                  ? -9 - Math.random() * 3
+                  : 2 + Math.random() * 5,
+            vz: (Math.random() - 0.5) * (kind === "smoke" ? 2 : kind === "rain" ? 1.5 : 9),
             life,
             maxLife: life,
-            size: kind === "smoke" ? 0.5 + Math.random() * 0.4 : 0.16 + Math.random() * 0.12,
+            size:
+              kind === "smoke"
+                ? 0.5 + Math.random() * 0.4
+                : kind === "rain"
+                  ? 0.09
+                  : 0.16 + Math.random() * 0.12,
             kind,
           });
         }
@@ -1168,7 +1199,7 @@
             particles.splice(n, 1);
             continue;
           }
-          p.vy += (p.kind === "smoke" ? 1.6 : -22) * dt;
+          p.vy += (p.kind === "smoke" ? 1.6 : p.kind === "rain" ? 0 : -22) * dt;
           const drag = Math.max(0, 1 - (p.kind === "smoke" ? 1.2 : 0.8) * dt);
           p.vx *= drag;
           p.vz *= drag;
@@ -1176,6 +1207,11 @@
           p.y += p.vy * dt;
           p.z += p.vz * dt;
           if (p.y < 0.1) {
+            if (p.kind === "rain") {
+              // Regentropfen verschwinden am Boden (keine Pfützen-Ansammlung)
+              particles.splice(n, 1);
+              continue;
+            }
             p.y = 0.1;
             p.vy = 0;
           }
@@ -1195,7 +1231,10 @@
         const a = [];
         for (const p of particles) {
           const fade = Math.max(0, p.life / p.maxLife);
-          const hex = particleColor(p.kind === "smoke" ? "#8b93a2" : "#ffb347", fade);
+          const hex = particleColor(
+            p.kind === "smoke" ? "#8b93a2" : p.kind === "rain" ? "#9fc4e8" : "#ffb347",
+            fade,
+          );
           const grow = p.kind === "smoke" ? 1 + (1 - fade) * 1.5 : 1;
           pushBox(a, p.x, p.y, p.z, p.size * grow, p.size, p.size * grow, hex);
         }
@@ -1253,6 +1292,9 @@
         streak: 0, // Runde 7: Missionen in Serie
         missionClock: 0, // Runde 7: Sekunden seit Missionsstart (Zeitbonus)
         missionLimit: null, // Runde 10: Zeitlimit in Sekunden (jede 3. Mission) oder null
+        timeOfDay: 0.25, // Runde 11: 0 = Mitternacht, 0.35 = Tag (Start am Morgen)
+        weather: "clear", // Runde 12: clear | rain
+        weatherClock: 0, // Runde 12: Sekunden bis zum nächsten Wetterwechsel
         marker: { x: 0, z: 0 },
         input: { gas: false, brake: false, left: false, right: false, handbrake: false },
       };
@@ -1275,6 +1317,63 @@
       let carAccel = ACCEL;
       let carTurnRate = TURN_RATE;
       let carGripRate = GRIP_RATE;
+
+      // ---------- Runde 11: Tag/Nacht-Zyklus (Himmel, Nebel, Scheinwerfer) ----------
+      // Ein Zyklus dauert 180 Spielminuten-Sekunden; die Himmelfarbe und die
+      // Helligkeit werden ehrlich aus der Spielzeit abgeleitet (kein Zufall).
+      const DAY_CYCLE = 180;
+      const SKY_KEYS = [
+        { t: 0.0, hex: "#0a1220", b: 0.14 }, // Mitternacht
+        { t: 0.2, hex: "#7f94b8", b: 0.75 }, // Morgen
+        { t: 0.35, hex: "#a9c4e0", b: 1.0 }, // Tag
+        { t: 0.65, hex: "#9fb6d8", b: 0.95 }, // Nachmittag
+        { t: 0.8, hex: "#c47a5a", b: 0.55 }, // Abendrot
+        { t: 0.9, hex: "#16233a", b: 0.25 }, // Dämmerung
+        { t: 1.0, hex: "#0a1220", b: 0.14 }, // Mitternacht
+      ];
+      function skyLerp(t) {
+        const tt = ((t % 1) + 1) % 1;
+        let a = SKY_KEYS[0];
+        let b = SKY_KEYS[SKY_KEYS.length - 1];
+        for (let k = 0; k < SKY_KEYS.length - 1; k += 1) {
+          if (tt >= SKY_KEYS[k].t && tt <= SKY_KEYS[k + 1].t) {
+            a = SKY_KEYS[k];
+            b = SKY_KEYS[k + 1];
+            break;
+          }
+        }
+        const span = b.t - a.t || 1;
+        const f = Math.max(0, Math.min(1, (tt - a.t) / span));
+        const ca = hexToRgb(a.hex);
+        const cb = hexToRgb(b.hex);
+        return {
+          hex:
+            "#" +
+            [0, 1, 2]
+              .map((i) =>
+                Math.round(ca[i] + (cb[i] - ca[i]) * f)
+                  .toString(16)
+                  .padStart(2, "0"),
+              )
+              .join(""),
+          b: a.b + (b.b - a.b) * f,
+        };
+      }
+      function skyColorFor(t) {
+        return skyLerp(t).hex;
+      }
+      function daynessFor(t) {
+        return skyLerp(t).b;
+      }
+
+      // ---------- Runde 12: Wetter (Regen mit echtem Grip-Verlust) ----------
+      // Alle 75 s wechselt das Wetter deterministisch; Regen macht die Straße
+      // ehrlich rutschiger (Grip-Faktor 0,75 auf Arcade-Grip UND Reifenmodell)
+      // und zeigt sichtbare Regentropfen um das Auto.
+      const WEATHER_INTERVAL = 75;
+      function rainGripFactor(weather) {
+        return weather === "rain" ? 0.75 : 1;
+      }
 
       // ---------- NEONBAY-Port: übernommener Code (MIT) ----------
       // Aus NEONBAY (github.com/L1vsun/NEONBAY, src/vehicle.js,
@@ -1488,6 +1587,7 @@
       const stateValue = document.getElementById("state-value");
       const scoreValue = document.getElementById("score-value");
       const streakValue = document.getElementById("streak-value");
+      const weatherValue = document.getElementById("weather-value");
       const missionValue = document.getElementById("mission-value");
       const finalScore = document.getElementById("final-score");
       const finalCheckpoints = document.getElementById("final-checkpoints");
@@ -1651,6 +1751,23 @@
       function updateCar(dt) {
         const input = state.input;
         state.missionClock += dt; // Runde 7: Zeitbonus läuft mit der Fahrt
+        // Runden 11/12: Tag/Nacht-Zyklus und Wetterwechsel nur während der Fahrt
+        state.timeOfDay = (state.timeOfDay + dt / DAY_CYCLE) % 1;
+        state.weatherClock += dt;
+        if (state.weatherClock >= WEATHER_INTERVAL) {
+          state.weatherClock = 0;
+          state.weather = state.weather === "rain" ? "clear" : "rain";
+        }
+        if (state.weather === "rain") {
+          // Regentropfen um das Auto (Pool-Grenze greift ehrlich)
+          spawnParticles(
+            state.x + (Math.random() - 0.5) * 16,
+            7,
+            state.z + (Math.random() - 0.5) * 16,
+            2,
+            "rain",
+          );
+        }
         // Runde 10: Zeitlimit-Mission ehrlich verpassen — Serie geht verloren,
         // es gibt keine Punkte, eine neue Mission startet sofort.
         if (
@@ -1746,8 +1863,9 @@
           const syN = state.slipAlpha / 0.141;
           const sxN = sr / 0.119;
           const sN = Math.max(1e-6, Math.hypot(sxN, syN));
-          let fy = -((NB_MFy(sN * 0.141) * syN) / sN) * TIRE_GRIP;
-          let fx = ((NB_MFx(sN * 0.119) * sxN) / sN) * TIRE_GRIP * 0.55; // nur Hinterachse bremst
+          const wetK = rainGripFactor(state.weather); // Runde 12: Regen nimmt Grip
+          let fy = -((NB_MFy(sN * 0.141) * syN) / sN) * TIRE_GRIP * wetK;
+          let fx = ((NB_MFx(sN * 0.119) * sxN) / sN) * TIRE_GRIP * wetK * 0.55; // nur Hinterachse bremst
           // NEONBAYs Niedriggeschwindigkeits-Dämpfer: verhindert Standzittern
           const sstep = (a, b, x) => {
             const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -1761,7 +1879,7 @@
           state.vx += (rightV[0] * fy + fwd[0] * fx) * dt;
           state.vz += (rightV[1] * fy + fwd[1] * fx) * dt;
         } else {
-          const align = 1 - Math.exp(-carGripRate * dt);
+          const align = 1 - Math.exp(-carGripRate * rainGripFactor(state.weather) * dt);
           state.vx += (fwd[0] * along - state.vx) * align;
           state.vz += (fwd[1] * along - state.vz) * align;
           state.slipAlpha *= Math.max(0, 1 - dt * 4);
@@ -1926,6 +2044,7 @@
         stateValue.classList.toggle("damaged", condition < 45);
         scoreValue.textContent = String(state.score);
         streakValue.textContent = String(state.streak);
+        weatherValue.textContent = state.weather === "rain" ? "Regen" : "Klar";
         if (state.missionLimit !== null && state.phase === "running") {
           const remain = Math.max(0, Math.ceil(state.missionLimit - state.missionClock));
           missionValue.textContent = missionBaseText + " · noch " + remain + " s";
@@ -1953,6 +2072,10 @@
         }
 
         resize();
+        // Runde 11: Himmel und Nebel folgen ehrlich der Spielzeit
+        const sky = hexToRgb(skyColorFor(state.timeOfDay));
+        gl.clearColor(sky[0] / 255, sky[1] / 255, sky[2] / 255, 1);
+        gl.uniform3f(uniforms.uFogColor, sky[0] / 255, sky[1] / 255, sky[2] / 255);
         const aspect = canvas.width / Math.max(1, canvas.height);
         const proj = mat4Perspective((62 * Math.PI) / 180, aspect, 0.5, 420);
         const fwd = forwardVector(state.heading);
@@ -1980,6 +2103,19 @@
           drawMesh(repairKitMesh, mat4Transform(kit.x, 0, kit.z, 0, 1));
         }
         drawParticles();
+        // Runde 11: Scheinwerfer nachts (Lichtpunkte + Lichtkegel auf der Fahrbahn)
+        if (daynessFor(state.timeOfDay) < 0.45) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);
+          gl.uniform1f(uniforms.uAlpha, 0.8);
+          drawMesh(
+            headlightMesh,
+            mat4Tilt(state.x, 0, state.z, state.heading, state.roll, state.pitch, 1),
+          );
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
+        }
         // Checkpoint-Marker halbtransparent oberhalb der Stadt zeichnen
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
