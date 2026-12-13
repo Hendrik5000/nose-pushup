@@ -203,7 +203,11 @@
          Fahrphysik- und Verkehrskonzepte (Drift/Grip, vorausschauender
          Verkehr, Reset) sind inspiriert von NEONBAY (MIT,
          (c) 2026 neonbay contributors) und drive-thru-mnl (MIT);
-         eigenständige Implementierung, kein übernommener Code.
+         Wegpunkt-Navigation nach dem Vorbild von Recast Navigation (MIT),
+         Partikel-Effekte nach dem Vorbild von Effekseer (MIT).
+         Eigenständige Implementierung, kein übernommener Code.
+         Jolt Physics (WASM), Terrain3D und godot_voxel (Godot-Module)
+         sind unter der Spiel-CSP bzw. der Engine-Architektur nicht lauffähig.
          Eigene fiktive Welt „Neonhain", eigene kompakte WebGL-Engine.
          Keine externen Assets, kein Netzwerk, kein Speicher-Zugriff
          (streng CSP-gebunden, Spielstand nur für diese Sitzung).
@@ -544,10 +548,12 @@
       const carMesh = makeBuffer(carArrays);
       const markerMesh = makeBuffer(markerArrays);
 
-      // ---------- Verkehr: NPC-Fahrzeuge auf Rundkursen ----------
-      // Konzept (Lane-Following, vorausschauendes Bremsen, Bump-Kollision)
-      // inspiriert von NEONBAY (MIT) und drive-thru-mnl (MIT) —
-      // eigenständige Implementierung für Neonhains Straßenraster.
+      // ---------- Verkehr: NPC-Fahrzeuge mit Wegpunkt-Navigation ----------
+      // Navigationskonzept (Wegpunkte auf dem Straßen-Graphen, keine
+      // Kehrtwenden, vorausschauendes Bremsen) inspiriert von Recast
+      // Navigation (MIT) — als Wegpunkt-Graph statt Navmesh, weil Recasts
+      // C++/WASM-Runtime unter der Spiel-CSP nicht lauffähig ist.
+      // Eigenständige Implementierung für Neonhains Straßenraster.
       const TRAFFIC_COLORS = ["#8a93a6", "#a67c52", "#7c8fa6", "#96a67c", "#a68c96", "#6b7d8f"];
       function buildTrafficCar(hex) {
         const a = [];
@@ -564,58 +570,107 @@
       }
       const TRAFFIC_COUNT = 6;
       const trafficCars = [];
+      const LANE_OFFSET = 3.5; // Rechtsverkehr: Fahrbahnrand statt Straßenmitte
+      function angleDiff(a, b) {
+        let d = a - b;
+        while (d > Math.PI) d -= 2 * Math.PI;
+        while (d < -Math.PI) d += 2 * Math.PI;
+        return d;
+      }
+      function lanePoint(nodeX, nodeZ, heading) {
+        // Spurpunkt: Kreuzungsmittelpunkt + Rechtsversatz der Fahrtrichtung
+        return {
+          x: nodeX + Math.cos(heading) * LANE_OFFSET,
+          z: nodeZ - Math.sin(heading) * LANE_OFFSET,
+        };
+      }
+      function canDrive(nodeX, nodeZ, heading) {
+        const nextX = nodeX + Math.sin(heading) * CELL;
+        const nextZ = nodeZ + Math.cos(heading) * CELL;
+        return nextX >= -WORLD_HALF - 0.5 && nextX <= WORLD_HALF + 0.5 &&
+          nextZ >= -WORLD_HALF - 0.5 && nextZ <= WORLD_HALF + 0.5;
+      }
+      function chooseNextWaypoint(t) {
+        // Nächste Kreuzung suchen und eine Richtung wählen (keine Kehrtwende)
+        let bestI = 0, bestJ = 0, bestDx = Infinity, bestDz = Infinity;
+        for (let i = 0; i < roadCenters.length; i += 1) {
+          const dx = Math.abs(roadCenters[i] - t.x);
+          if (dx < bestDx) { bestDx = dx; bestI = i; }
+        }
+        for (let j = 0; j < roadCenters.length; j += 1) {
+          const dz = Math.abs(roadCenters[j] - t.z);
+          if (dz < bestDz) { bestDz = dz; bestJ = j; }
+        }
+        const nodeX = roadCenters[bestI];
+        const nodeZ = roadCenters[bestJ];
+        const options = [t.waypointHeading, t.waypointHeading + Math.PI / 2,
+          t.waypointHeading - Math.PI / 2].filter((h) => canDrive(nodeX, nodeZ, h));
+        const pick = options.length > 0
+          ? options[Math.floor(cityRandom() * options.length)]
+          : t.waypointHeading + Math.PI;
+        // Wegpunkt am NÄCHSTEN Knoten (nicht am aktuellen), sonst kreist der NPC
+        const nextX = nodeX + Math.sin(pick) * CELL;
+        const nextZ = nodeZ + Math.cos(pick) * CELL;
+        t.waypoint = lanePoint(nextX, nextZ, pick);
+        t.waypointHeading = pick;
+      }
       for (let tI = 0; tI < TRAFFIC_COUNT; tI += 1) {
-        const i = Math.floor(cityRandom() * BLOCKS);
-        const j = Math.floor(cityRandom() * BLOCKS);
-        const lane = 3.5; // Rechtsverkehr: Fahrbahnrand statt Straßenmitte
+        let nodeX = 0;
+        let nodeZ = 0;
+        let heading = 0;
+        // Startknoten + Richtung wählen, die tatsächlich in die Stadt führt
+        for (let tries = 0; tries < 20; tries += 1) {
+          nodeX = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
+          nodeZ = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
+          heading = Math.floor(cityRandom() * 4) * (Math.PI / 2);
+          if (canDrive(nodeX, nodeZ, heading)) break;
+        }
+        const nextX = nodeX + Math.sin(heading) * CELL;
+        const nextZ = nodeZ + Math.cos(heading) * CELL;
         const npc = {
-          x1: roadCenters[i] + lane,
-          z1: roadCenters[j] + lane,
-          x2: roadCenters[i + 1] - lane,
-          z2: roadCenters[j + 1] - lane,
-          s: 40 + cityRandom() * 220,
+          // Start auf einer Fahrbahnspur halbe Straßenlänge vor der Kreuzung
+          x: nodeX - Math.sin(heading) * (CELL / 2) + Math.cos(heading) * LANE_OFFSET,
+          z: nodeZ - Math.cos(heading) * (CELL / 2) - Math.sin(heading) * LANE_OFFSET,
+          heading,
+          waypointHeading: heading,
+          waypoint: lanePoint(nextX, nextZ, heading),
           speed: 0,
           target: 9 + cityRandom() * 5,
           stopTimer: 0,
-          x: 0, z: 0, heading: 0,
           mesh: makeBuffer(buildTrafficCar(TRAFFIC_COLORS[tI % TRAFFIC_COLORS.length])),
         };
-        const p0 = trafficPose(npc);
-        npc.x = p0.x; npc.z = p0.z; npc.heading = p0.heading;
         trafficCars.push(npc);
-      }
-      function trafficPose(t) {
-        const segW = t.x2 - t.x1, segH = t.z2 - t.z1;
-        const perim = 2 * (segW + segH);
-        let s = ((t.s % perim) + perim) % perim;
-        if (s < segW) return { x: t.x1 + s, z: t.z1, heading: Math.PI / 2 };
-        s -= segW;
-        if (s < segH) return { x: t.x2, z: t.z1 + s, heading: 0 };
-        s -= segH;
-        if (s < segW) return { x: t.x2 - s, z: t.z2, heading: -Math.PI / 2 };
-        s -= segW;
-        return { x: t.x1, z: t.z2 - s, heading: Math.PI };
       }
       function updateTraffic(dt) {
         for (const t of trafficCars) {
-          const pose = trafficPose(t);
-          t.x = pose.x; t.z = pose.z; t.heading = pose.heading;
-          // Vorausschau: steht der Spieler nahe vor dem Wagen, wird gebremst
-          const savedS = t.s;
-          t.s = t.s + 6;
-          const look = trafficPose(t);
-          t.s = savedS;
-          const playerAhead = state.phase === "running" &&
-            Math.hypot(state.x - look.x, state.z - look.z) < 9;
           if (t.stopTimer > 0) {
             t.stopTimer -= dt;
             t.speed = 0;
-          } else if (playerAhead) {
-            t.speed = Math.max(0, t.speed - 22 * dt);
           } else {
-            t.speed = Math.min(t.target, t.speed + 10 * dt);
+            const distWp = Math.hypot(t.waypoint.x - t.x, t.waypoint.z - t.z);
+            if (distWp < 3) chooseNextWaypoint(t);
+            const turning = Math.abs(angleDiff(t.waypointHeading, t.heading)) > 0.1;
+            const desiredSpeed = turning ? Math.min(t.target, 6) : t.target;
+            // Vorausschau: steht der Spieler vor dem Wagen, wird gebremst
+            const lookX = t.x + Math.sin(t.heading) * 6;
+            const lookZ = t.z + Math.cos(t.heading) * 6;
+            const playerAhead = state.phase === "running" &&
+              Math.hypot(state.x - lookX, state.z - lookZ) < 9;
+            if (playerAhead) {
+              t.speed = Math.max(0, t.speed - 22 * dt);
+            } else if (t.speed < desiredSpeed) {
+              t.speed = Math.min(desiredSpeed, t.speed + 10 * dt);
+            } else {
+              t.speed = Math.max(desiredSpeed, t.speed - 14 * dt);
+            }
           }
-          t.s += t.speed * dt;
+          // Zum Wegpunkt lenken (begrenzte Lenkrate) und fahren
+          const toWp = Math.atan2(t.waypoint.x - t.x, t.waypoint.z - t.z);
+          const turn = angleDiff(toWp, t.heading);
+          const maxTurn = 2.4 * dt;
+          t.heading += Math.max(-maxTurn, Math.min(maxTurn, turn));
+          t.x += Math.sin(t.heading) * t.speed * dt;
+          t.z += Math.cos(t.heading) * t.speed * dt;
           // Zusammenstoß mit dem Spieler: Anrempeln schadet und stoppt den NPC
           const dx = state.x - t.x, dz = state.z - t.z;
           const dist = Math.hypot(dx, dz);
@@ -631,6 +686,8 @@
               const impact = Math.abs(vn);
               if (impact > 8) {
                 state.damage = Math.min(100, state.damage + (impact - 8) * 0.7);
+                spawnParticles((state.x + t.x) / 2, 0.7, (state.z + t.z) / 2,
+                  Math.min(10, Math.round(impact / 3)), "spark");
               }
               t.stopTimer = 1.4;
             }
@@ -653,6 +710,80 @@
         state.speed = 0;
         state.roll = 0;
         state.pitch = 0;
+      }
+
+      // ---------- Partikel-Effekte: Funken & Drift-Rauch ----------
+      // Effektkonzept inspiriert von Effekseer (MIT) — als eigenes
+      // Mini-Partikelsystem, weil Effekseers WASM-Runtime und binäre
+      // Effektdateien unter der Spiel-CSP nicht ladbar sind.
+      const MAX_PARTICLES = 120;
+      const particles = [];
+      function spawnParticles(x, y, z, count, kind) {
+        for (let n = 0; n < count && particles.length < MAX_PARTICLES; n += 1) {
+          const life = kind === "smoke" ? 0.7 + Math.random() * 0.4 : 0.3 + Math.random() * 0.25;
+          particles.push({
+            x, y, z,
+            vx: (Math.random() - 0.5) * (kind === "smoke" ? 2 : 9),
+            vy: kind === "smoke" ? 1.2 + Math.random() * 1.2 : 2 + Math.random() * 5,
+            vz: (Math.random() - 0.5) * (kind === "smoke" ? 2 : 9),
+            life, maxLife: life,
+            size: kind === "smoke" ? 0.5 + Math.random() * 0.4 : 0.16 + Math.random() * 0.12,
+            kind,
+          });
+        }
+      }
+      function updateParticles(dt) {
+        for (let n = particles.length - 1; n >= 0; n -= 1) {
+          const p = particles[n];
+          p.life -= dt;
+          if (p.life <= 0) {
+            particles.splice(n, 1);
+            continue;
+          }
+          p.vy += (p.kind === "smoke" ? 1.6 : -22) * dt;
+          const drag = Math.max(0, 1 - (p.kind === "smoke" ? 1.2 : 0.8) * dt);
+          p.vx *= drag;
+          p.vz *= drag;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+          if (p.y < 0.1) { p.y = 0.1; p.vy = 0; }
+        }
+      }
+      function particleColor(hex, fade) {
+        // Farbe blendet mit der Lebenszeit in den Himmelton über
+        const c = hexToRgb(hex);
+        const s = hexToRgb("#141b26");
+        const ch = (i) => Math.round((c[i] * fade + s[i] * (1 - fade)) * 255)
+          .toString(16).padStart(2, "0");
+        return "#" + ch(0) + ch(1) + ch(2);
+      }
+      function buildParticleArrays() {
+        const a = [];
+        for (const p of particles) {
+          const fade = Math.max(0, p.life / p.maxLife);
+          const hex = particleColor(p.kind === "smoke" ? "#8b93a2" : "#ffb347", fade);
+          const grow = p.kind === "smoke" ? 1 + (1 - fade) * 1.5 : 1;
+          pushBox(a, p.x, p.y, p.z, p.size * grow, p.size, p.size * grow, hex);
+        }
+        return a;
+      }
+      let particleBuffer = null;
+      function drawParticles() {
+        if (!gl || particles.length === 0) return;
+        const arrays = buildParticleArrays();
+        if (!particleBuffer) particleBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays), gl.DYNAMIC_DRAW);
+        gl.uniformMatrix4fv(uniforms.uModel, false, new Float32Array(mat4Identity()));
+        const stride = 36;
+        gl.enableVertexAttribArray(attribs.aPos);
+        gl.vertexAttribPointer(attribs.aPos, 3, gl.FLOAT, false, stride, 0);
+        gl.enableVertexAttribArray(attribs.aNormal);
+        gl.vertexAttribPointer(attribs.aNormal, 3, gl.FLOAT, false, stride, 12);
+        gl.enableVertexAttribArray(attribs.aColor);
+        gl.vertexAttribPointer(attribs.aColor, 3, gl.FLOAT, false, stride, 24);
+        gl.drawArrays(gl.TRIANGLES, 0, arrays.length / 9);
       }
 
       function bindMesh(mesh) {
@@ -868,6 +999,7 @@
       });
 
       // ---------- Physik + Kollision ----------
+      let smokeClock = 0;
       function updateCar(dt) {
         const input = state.input;
         let fwd = forwardVector(state.heading);
@@ -903,6 +1035,12 @@
           const hb = Math.max(0, 1 - 1.9 * dt);
           state.vx *= hb;
           state.vz *= hb;
+          // Drift-Rauch hinter den Rädern (effektiver Spawn, kein Zeitchaos)
+          smokeClock += dt;
+          if (state.speed > 12 && smokeClock > 0.06) {
+            smokeClock = 0;
+            spawnParticles(state.x - fwd[0] * 2, 0.4, state.z - fwd[1] * 2, 2, "smoke");
+          }
         }
         // Geschwindigkeitsgrenzen (Schaden drosselt, rückwärts bis MAX_REVERSE)
         let sp = Math.hypot(state.vx, state.vz);
@@ -978,6 +1116,8 @@
             const impact = Math.abs(vn);
             if (impact > 8) {
               state.damage = Math.min(100, state.damage + (impact - 8) * 0.9);
+              spawnParticles(state.x - nx * CAR_RADIUS, 0.6, state.z - nz * CAR_RADIUS,
+                Math.min(10, Math.round(impact / 3)), "spark");
             }
           }
         }
@@ -1080,6 +1220,7 @@
         if (state.phase === "running") {
           updateCar(dt);
           updateTraffic(dt);
+          updateParticles(dt);
           updateHud(dt);
           drawMinimap();
         } else if (state.phase === "intro") {
@@ -1109,6 +1250,7 @@
         for (const t of trafficCars) {
           drawMesh(t.mesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
         }
+        drawParticles();
         // Checkpoint-Marker halbtransparent oberhalb der Stadt zeichnen
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
