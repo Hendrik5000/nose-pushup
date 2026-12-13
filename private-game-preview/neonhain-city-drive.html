@@ -157,6 +157,7 @@
       <div id="drive-pad" class="touch-pad">
         <button class="touch-key" id="key-brake" type="button" aria-label="Bremsen">▼</button>
         <button class="touch-key" id="key-gas" type="button" aria-label="Gas geben">▲</button>
+        <button class="touch-key" id="key-handbrake" type="button" aria-label="Handbremse für Drift">HB</button>
       </div>
     </div>
 
@@ -174,7 +175,7 @@
           <span>Checkpoints: <b id="final-checkpoints">0</b></span>
         </div>
         <ul class="controls-list">
-          <li><b>Tastatur:</b> W/↑ Gas · S/↓ Bremse &amp; Rückwärts · A/D oder ←/→ Lenken · P oder Esc Pause</li>
+          <li><b>Tastatur:</b> W/↑ Gas · S/↓ Bremse &amp; Rückwärts · A/D oder ←/→ Lenken · Leertaste Handbremse (Drift) · R zurück auf die Straße · P oder Esc Pause</li>
           <li><b>Touch:</b> ◄ ► zum Lenken, ▲ Gas, ▼ Bremse — Taste „Pause“ oben rechts</li>
           <li>Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für diese Sitzung</li>
         </ul>
@@ -199,6 +200,10 @@
       "use strict";
       /* ============================================================
          Neonhain City Drive — eigenständiges Alo-Spiel.
+         Fahrphysik- und Verkehrskonzepte (Drift/Grip, vorausschauender
+         Verkehr, Reset) sind inspiriert von NEONBAY (MIT,
+         (c) 2026 neonbay contributors) und drive-thru-mnl (MIT);
+         eigenständige Implementierung, kein übernommener Code.
          Eigene fiktive Welt „Neonhain", eigene kompakte WebGL-Engine.
          Keine externen Assets, kein Netzwerk, kein Speicher-Zugriff
          (streng CSP-gebunden, Spielstand nur für diese Sitzung).
@@ -264,6 +269,18 @@
           c * scale, 0, -s * scale, 0,
           0, scale, 0, 0,
           s * scale, 0, c * scale, 0,
+          px, py, pz, 1,
+        ];
+      }
+      // Fahrzeug-Matrix mitrollen/nicken: Ry(Gieren) * Rx(Nicken) * Rz(Seitenneigung)
+      function mat4Tilt(px, py, pz, rotY, roll, pitch, scale) {
+        const cy = Math.cos(rotY), sy = Math.sin(rotY);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const cr = Math.cos(roll), sr = Math.sin(roll);
+        return [
+          (cy * cr + sy * sp * sr) * scale, cp * sr * scale, (-sy * cr + cy * sp * sr) * scale, 0,
+          (-cy * sr + sy * sp * cr) * scale, cp * cr * scale, (sy * sr + cy * sp * cr) * scale, 0,
+          sy * cp * scale, -sp * scale, cy * cp * scale, 0,
           px, py, pz, 1,
         ];
       }
@@ -527,6 +544,117 @@
       const carMesh = makeBuffer(carArrays);
       const markerMesh = makeBuffer(markerArrays);
 
+      // ---------- Verkehr: NPC-Fahrzeuge auf Rundkursen ----------
+      // Konzept (Lane-Following, vorausschauendes Bremsen, Bump-Kollision)
+      // inspiriert von NEONBAY (MIT) und drive-thru-mnl (MIT) —
+      // eigenständige Implementierung für Neonhains Straßenraster.
+      const TRAFFIC_COLORS = ["#8a93a6", "#a67c52", "#7c8fa6", "#96a67c", "#a68c96", "#6b7d8f"];
+      function buildTrafficCar(hex) {
+        const a = [];
+        const dark = "#1d2b38";
+        pushBox(a, 0, 0.32, 0.1, 1.9, 0.72, 4.1, hex);
+        pushBox(a, 0, 1.04, -0.35, 1.6, 0.54, 1.9, "#a9d6e8");
+        pushBox(a, -0.95, 0.02, 1.3, 0.34, 0.62, 0.7, dark);
+        pushBox(a, 0.95, 0.02, 1.3, 0.34, 0.62, 0.7, dark);
+        pushBox(a, -0.95, 0.02, -1.3, 0.34, 0.62, 0.7, dark);
+        pushBox(a, 0.95, 0.02, -1.3, 0.34, 0.62, 0.7, dark);
+        pushBox(a, -0.6, 0.55, 2.12, 0.4, 0.18, 0.1, "#fff3c4");
+        pushBox(a, 0.6, 0.55, 2.12, 0.4, 0.18, 0.1, "#fff3c4");
+        return a;
+      }
+      const TRAFFIC_COUNT = 6;
+      const trafficCars = [];
+      for (let tI = 0; tI < TRAFFIC_COUNT; tI += 1) {
+        const i = Math.floor(cityRandom() * BLOCKS);
+        const j = Math.floor(cityRandom() * BLOCKS);
+        const lane = 3.5; // Rechtsverkehr: Fahrbahnrand statt Straßenmitte
+        const npc = {
+          x1: roadCenters[i] + lane,
+          z1: roadCenters[j] + lane,
+          x2: roadCenters[i + 1] - lane,
+          z2: roadCenters[j + 1] - lane,
+          s: 40 + cityRandom() * 220,
+          speed: 0,
+          target: 9 + cityRandom() * 5,
+          stopTimer: 0,
+          x: 0, z: 0, heading: 0,
+          mesh: makeBuffer(buildTrafficCar(TRAFFIC_COLORS[tI % TRAFFIC_COLORS.length])),
+        };
+        const p0 = trafficPose(npc);
+        npc.x = p0.x; npc.z = p0.z; npc.heading = p0.heading;
+        trafficCars.push(npc);
+      }
+      function trafficPose(t) {
+        const segW = t.x2 - t.x1, segH = t.z2 - t.z1;
+        const perim = 2 * (segW + segH);
+        let s = ((t.s % perim) + perim) % perim;
+        if (s < segW) return { x: t.x1 + s, z: t.z1, heading: Math.PI / 2 };
+        s -= segW;
+        if (s < segH) return { x: t.x2, z: t.z1 + s, heading: 0 };
+        s -= segH;
+        if (s < segW) return { x: t.x2 - s, z: t.z2, heading: -Math.PI / 2 };
+        s -= segW;
+        return { x: t.x1, z: t.z2 - s, heading: Math.PI };
+      }
+      function updateTraffic(dt) {
+        for (const t of trafficCars) {
+          const pose = trafficPose(t);
+          t.x = pose.x; t.z = pose.z; t.heading = pose.heading;
+          // Vorausschau: steht der Spieler nahe vor dem Wagen, wird gebremst
+          const savedS = t.s;
+          t.s = t.s + 6;
+          const look = trafficPose(t);
+          t.s = savedS;
+          const playerAhead = state.phase === "running" &&
+            Math.hypot(state.x - look.x, state.z - look.z) < 9;
+          if (t.stopTimer > 0) {
+            t.stopTimer -= dt;
+            t.speed = 0;
+          } else if (playerAhead) {
+            t.speed = Math.max(0, t.speed - 22 * dt);
+          } else {
+            t.speed = Math.min(t.target, t.speed + 10 * dt);
+          }
+          t.s += t.speed * dt;
+          // Zusammenstoß mit dem Spieler: Anrempeln schadet und stoppt den NPC
+          const dx = state.x - t.x, dz = state.z - t.z;
+          const dist = Math.hypot(dx, dz);
+          const minDist = CAR_RADIUS + 2.1;
+          if (dist > 0.001 && dist < minDist) {
+            const nx = dx / dist, nz = dz / dist;
+            state.x += nx * (minDist - dist);
+            state.z += nz * (minDist - dist);
+            const vn = state.vx * nx + state.vz * nz;
+            if (vn < 0) {
+              state.vx -= vn * nx * 1.4;
+              state.vz -= vn * nz * 1.4;
+              const impact = Math.abs(vn);
+              if (impact > 8) {
+                state.damage = Math.min(100, state.damage + (impact - 8) * 0.7);
+              }
+              t.stopTimer = 1.4;
+            }
+          }
+        }
+      }
+      function resetCarOnRoad() {
+        let best = null;
+        let bestDist = Infinity;
+        for (const c of roadCenters) {
+          const dx = Math.abs(state.x - c);
+          if (dx < bestDist) { bestDist = dx; best = { x: c, z: state.z }; }
+          const dz = Math.abs(state.z - c);
+          if (dz < bestDist) { bestDist = dz; best = { x: state.x, z: c }; }
+        }
+        state.x = best.x;
+        state.z = best.z;
+        state.vx = 0;
+        state.vz = 0;
+        state.speed = 0;
+        state.roll = 0;
+        state.pitch = 0;
+      }
+
       function bindMesh(mesh) {
         gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
         const stride = 36;
@@ -549,12 +677,16 @@
         x: roadCenters[3],
         z: roadCenters[3],
         heading: 0,
-        speed: 0,
+        vx: 0, // Geschwindigkeitsvektor: erlaubt echten Drift (Queranteil)
+        vz: 0,
+        speed: 0, // abgeleitet: |v|, für HUD und Kamera
+        roll: 0, // optischer Gewichtstransfer: Seitenneigung
+        pitch: 0, // optischer Gewichtstransfer: Nicken
         damage: 0,
         score: 0,
         checkpoints: 0,
         marker: { x: 0, z: 0 },
-        input: { gas: false, brake: false, left: false, right: false },
+        input: { gas: false, brake: false, left: false, right: false, handbrake: false },
       };
       const CAR_RADIUS = 2.3;
       const MAX_SPEED = 46;
@@ -562,6 +694,8 @@
       const ACCEL = 34;
       const BRAKE = 58;
       const TURN_RATE = 1.9;
+      const GRIP_RATE = 6.5; // wie stark v zur Fahrzeugfront zurückgezogen wird
+      const HANDBRAKE_GRIP_RATE = 1.15; // Handbremse lässt Querdrift zu
 
       function forwardVector(heading) {
         return [Math.sin(heading), Math.cos(heading)];
@@ -606,6 +740,7 @@
         KeyS: "brake", ArrowDown: "brake",
         KeyA: "left", ArrowLeft: "left",
         KeyD: "right", ArrowRight: "right",
+        Space: "handbrake",
       };
       window.addEventListener("keydown", (event) => {
         if (KEY_MAP[event.code]) {
@@ -613,6 +748,9 @@
           event.preventDefault();
         } else if (event.code === "KeyP" || event.code === "Escape") {
           togglePause();
+          event.preventDefault();
+        } else if (event.code === "KeyR" && state.phase === "running") {
+          resetCarOnRoad();
           event.preventDefault();
         }
       });
@@ -645,6 +783,7 @@
       bindTouchKey("key-brake", "brake");
       bindTouchKey("key-left", "left");
       bindTouchKey("key-right", "right");
+      bindTouchKey("key-handbrake", "handbrake");
       if (window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window) {
         document.body.classList.add("touch");
       }
@@ -708,7 +847,11 @@
         state.x = roadCenters[3];
         state.z = roadCenters[3];
         state.heading = 0;
+        state.vx = 0;
+        state.vz = 0;
         state.speed = 0;
+        state.roll = 0;
+        state.pitch = 0;
         state.damage = 0;
         state.score = 0;
         state.checkpoints = 0;
@@ -727,24 +870,82 @@
       // ---------- Physik + Kollision ----------
       function updateCar(dt) {
         const input = state.input;
-        if (input.gas) state.speed += ACCEL * dt;
-        if (input.brake) state.speed -= (state.speed > 0 ? BRAKE : ACCEL * 0.55) * dt;
-        state.speed -= state.speed * 0.45 * dt; // Rollwiderstand
+        let fwd = forwardVector(state.heading);
         const limit = state.damage >= 100 ? MAX_SPEED * 0.35 : MAX_SPEED;
-        state.speed = Math.max(-MAX_REVERSE, Math.min(limit, state.speed));
-        if (Math.abs(state.speed) < 0.02) state.speed = 0;
 
-        const steer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-        if (steer !== 0 && state.speed !== 0) {
-          const grip = Math.min(1, Math.abs(state.speed) / 12);
-          state.heading += steer * TURN_RATE * grip * dt * Math.sign(state.speed);
+        // Antrieb: Gas entlang der Fahrzeugfront
+        if (input.gas) {
+          const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
+          if (forwardSpeed < limit) {
+            state.vx += fwd[0] * ACCEL * dt;
+            state.vz += fwd[1] * ACCEL * dt;
+          }
+        }
+        if (input.brake) {
+          const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
+          if (forwardSpeed > 0.5) {
+            const brake = Math.min(BRAKE * dt, forwardSpeed);
+            const inv = forwardSpeed > 0 ? 1 / forwardSpeed : 0;
+            state.vx -= state.vx * inv * brake;
+            state.vz -= state.vz * inv * brake;
+          } else {
+            // Standgas überschreiten: Rückwärtsgang
+            state.vx -= fwd[0] * ACCEL * 0.55 * dt;
+            state.vz -= fwd[1] * ACCEL * 0.55 * dt;
+          }
+        }
+        // Rollwiderstand
+        const drag = Math.max(0, 1 - 0.45 * dt);
+        state.vx *= drag;
+        state.vz *= drag;
+        // Handbremse: blockt stark ab und lässt die Hinterachse wegrutschen
+        if (input.handbrake) {
+          const hb = Math.max(0, 1 - 1.9 * dt);
+          state.vx *= hb;
+          state.vz *= hb;
+        }
+        // Geschwindigkeitsgrenzen (Schaden drosselt, rückwärts bis MAX_REVERSE)
+        let sp = Math.hypot(state.vx, state.vz);
+        if (sp > limit) {
+          state.vx *= limit / sp;
+          state.vz *= limit / sp;
+          sp = limit;
+        }
+        fwd = forwardVector(state.heading);
+        const fwdSp = state.vx * fwd[0] + state.vz * fwd[1];
+        if (fwdSp < -MAX_REVERSE) {
+          state.vx -= fwd[0] * (fwdSp + MAX_REVERSE);
+          state.vz -= fwd[1] * (fwdSp + MAX_REVERSE);
         }
 
-        const fwd = forwardVector(state.heading);
-        let vx = fwd[0] * state.speed;
-        let vz = fwd[1] * state.speed;
-        state.x += vx * dt;
-        state.z += vz * dt;
+        // Lenkung: geschwindigkeitsabhängig, Handbremse erlaubt mehr Gieren
+        const steer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+        if (steer !== 0 && sp > 0.5) {
+          const speedGrip = Math.min(1, sp / 12);
+          const highSpeedDamp = 1 - 0.35 * Math.min(1, sp / MAX_SPEED);
+          const hbBoost = input.handbrake ? 1.5 : 1;
+          state.heading += steer * TURN_RATE * speedGrip * highSpeedDamp * hbBoost * dt *
+            (fwdSp >= 0 ? 1 : -1);
+        }
+
+        // Grip: die Geschwindigkeit wird zur Fahrzeugfront zurückgezogen.
+        // Ohne Handbremse klebt das Auto an der Fahrtrichtung, mit Handbremse
+        // bleibt ein Queranteil übrig — das ist der Drift.
+        const gripRate = input.handbrake ? HANDBRAKE_GRIP_RATE : GRIP_RATE;
+        const align = 1 - Math.exp(-gripRate * dt);
+        fwd = forwardVector(state.heading);
+        const along = state.vx * fwd[0] + state.vz * fwd[1];
+        state.vx += (fwd[0] * along - state.vx) * align;
+        state.vz += (fwd[1] * along - state.vz) * align;
+
+        state.x += state.vx * dt;
+        state.z += state.vz * dt;
+        state.speed = Math.hypot(state.vx, state.vz);
+        if (state.speed < 0.02) {
+          state.vx = 0;
+          state.vz = 0;
+          state.speed = 0;
+        }
 
         // Kreis-vs-AABB-Kollision mit Gebäuden und Stadtgrenze
         for (const box of city.colliders) {
@@ -770,17 +971,24 @@
           }
           state.x += nx * push;
           state.z += nz * push;
-          const vn = vx * nx + vz * nz;
+          const vn = state.vx * nx + state.vz * nz;
           if (vn < 0) {
-            vx -= vn * nx * 1.35;
-            vz -= vn * nz * 1.35;
+            state.vx -= vn * nx * 1.35;
+            state.vz -= vn * nz * 1.35;
             const impact = Math.abs(vn);
             if (impact > 8) {
               state.damage = Math.min(100, state.damage + (impact - 8) * 0.9);
             }
-            state.speed = Math.max(-MAX_REVERSE, Math.min(MAX_SPEED, vx * fwd[0] + vz * fwd[1]));
           }
         }
+
+        // Gewichtstransfer-Optik: Seitenneigung in Kurven, Nicken beim Bremsen
+        const right = [Math.cos(state.heading), -Math.sin(state.heading)];
+        const lateral = state.vx * right[0] + state.vz * right[1];
+        const targetRoll = Math.max(-0.09, Math.min(0.09, -lateral * 0.012));
+        state.roll += (targetRoll - state.roll) * Math.min(1, dt * 8);
+        const targetPitch = input.brake && state.speed > 5 ? 0.03 : input.gas ? -0.018 : 0;
+        state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 6);
 
         // Checkpoint-Erfolg
         if (Math.hypot(state.x - state.marker.x, state.z - state.marker.z) < 5.2) {
@@ -826,6 +1034,13 @@
         mapCtx.beginPath();
         mapCtx.arc(toMap(state.marker.x), toMap(state.marker.z), 6, 0, Math.PI * 2);
         mapCtx.fill();
+        // Verkehr als graue Punkte
+        mapCtx.fillStyle = "#9aa4b5";
+        for (const t of trafficCars) {
+          mapCtx.beginPath();
+          mapCtx.arc(toMap(t.x), toMap(t.z), 3, 0, Math.PI * 2);
+          mapCtx.fill();
+        }
         // Fahrzeug als Pfeil in Fahrtrichtung
         mapCtx.save();
         mapCtx.translate(toMap(state.x), toMap(state.z));
@@ -864,6 +1079,7 @@
         lastTime = now;
         if (state.phase === "running") {
           updateCar(dt);
+          updateTraffic(dt);
           updateHud(dt);
           drawMinimap();
         } else if (state.phase === "intro") {
@@ -889,7 +1105,10 @@
         gl.uniformMatrix4fv(uniforms.uView, false, new Float32Array(view));
         gl.uniform1f(uniforms.uAlpha, 1);
         drawMesh(cityMesh, mat4Identity());
-        drawMesh(carMesh, mat4Transform(state.x, 0, state.z, state.heading, 1));
+        drawMesh(carMesh, mat4Tilt(state.x, 0, state.z, state.heading, state.roll, state.pitch, 1));
+        for (const t of trafficCars) {
+          drawMesh(t.mesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
+        }
         // Checkpoint-Marker halbtransparent oberhalb der Stadt zeichnen
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);

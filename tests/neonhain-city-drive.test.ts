@@ -44,6 +44,12 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "quality-select",
     "function buildCity",
     "function updateCar",
+    "function updateTraffic",
+    "function resetCarOnRoad",
+    "function mat4Tilt",
+    "buildTrafficCar",
+    "Leertaste Handbremse",
+    "key-handbrake",
     "function drawMinimap",
     "function placeMarker",
     "mulberry32",
@@ -181,7 +187,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, state, colliders: city.colliders, roadCenters };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -197,10 +203,25 @@ function runGameSandbox() {
       score: number;
       checkpoints: number;
       marker: { x: number; z: number };
-      input: { gas: boolean; brake: boolean; left: boolean; right: boolean };
+      input: { gas: boolean; brake: boolean; left: boolean; right: boolean; handbrake: boolean };
+      vx: number;
+      vz: number;
+      roll: number;
+      pitch: number;
     };
     colliders: Array<{ x: number; z: number; w: number; d: number }>;
     roadCenters: number[];
+    trafficCars: Array<{
+      x: number;
+      z: number;
+      heading: number;
+      s: number;
+      speed: number;
+      target: number;
+      stopTimer: number;
+    }>;
+    updateTraffic: (dt: number) => void;
+    resetCarOnRoad: () => void;
   };
 }
 
@@ -226,8 +247,9 @@ test("Neonhain City Drive: Kollision drückt das Auto aus einem Gebäude heraus"
   const centerX = (box.x0 + box.x1) / 2;
   state.x = centerX;
   state.z = box.z1 + 3;
-  state.heading = Math.PI; // Fahrt in -z-Richtung auf das Gebäude zu
-  state.speed = 40;
+  state.heading = Math.PI; // Front zeigt in -z-Richtung auf das Gebäude
+  state.vx = 0;
+  state.vz = -40; // volle Fahrt Richtung Gebäude
   for (let step = 0; step < 20; step += 1) {
     updateCar(0.05);
   }
@@ -244,8 +266,9 @@ test("Neonhain City Drive: Checkpoint-Erreichen gibt Punkte und neuen Marker", (
   const markerBefore = { ...state.marker };
   state.x = state.marker.x;
   state.z = state.marker.z + 4;
-  state.heading = Math.PI; // Fahrt in -z-Richtung auf den Marker zu
-  state.speed = 6;
+  state.heading = Math.PI; // Front zeigt in -z-Richtung auf den Marker
+  state.vx = 0;
+  state.vz = -6;
   updateCar(0.1);
   assert.ok(state.score > 0, "Checkpoint muss Punkte geben");
   assert.equal(state.checkpoints, 1, "Checkpoint-Zähler muss steigen");
@@ -255,4 +278,97 @@ test("Neonhain City Drive: Checkpoint-Erreichen gibt Punkte und neuen Marker", (
     state.marker.x !== markerBefore.x || state.marker.z !== markerBefore.z,
     "Marker-Koordinaten müssen sich ändern",
   );
+});
+
+test("Neonhain City Drive: Handbremse erzeugt Drift, normales Grip zieht zur Fahrtrichtung", () => {
+  const normal = runGameSandbox();
+  const drift = runGameSandbox();
+  for (const g of [normal, drift]) {
+    g.state.phase = "running";
+    g.state.x = 0; // Straßenmitte (roadCenters[3] = 0)
+    g.state.z = 0;
+    g.state.heading = 0; // Front zeigt +z
+    g.state.vx = 0;
+    g.state.vz = 20;
+    g.state.input.left = true;
+  }
+  drift.state.input.handbrake = true;
+  for (let step = 0; step < 20; step += 1) {
+    normal.updateCar(0.05);
+    drift.updateCar(0.05);
+  }
+  const slipAngle = (g: ReturnType<typeof runGameSandbox>) => {
+    const v = Math.hypot(g.state.vx, g.state.vz);
+    if (v < 0.01) return 0;
+    const fx = Math.sin(g.state.heading);
+    const fz = Math.cos(g.state.heading);
+    const cross = Math.abs((g.state.vx * fz - g.state.vz * fx) / v);
+    return Math.asin(Math.max(-1, Math.min(1, cross)));
+  };
+  assert.ok(
+    slipAngle(drift) > slipAngle(normal),
+    `Handbremse muss mehr Drift erlassen (drift: ${slipAngle(drift)}, normal: ${slipAngle(normal)})`,
+  );
+});
+
+test("Neonhain City Drive: Gewichtstransfer-Optik neigt das Auto in Kurven", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = 0;
+  g.state.z = 0;
+  g.state.heading = 0;
+  g.state.vx = 8; // Querfahrtempo relativ zur Front (+z) erzeugt Seitenneigung
+  g.state.vz = 0;
+  for (let step = 0; step < 20; step += 1) {
+    g.updateCar(0.05);
+  }
+  assert.notEqual(g.state.roll, 0, "Seitenneigung sollte sich einstellen");
+  assert.ok(Math.abs(g.state.roll) <= 0.09, "Seitenneigung bleibt begrenzt");
+});
+
+test("Neonhain City Drive: Reset setzt auf die nächste Straßenmitte und stoppt", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = 5;
+  g.state.z = 7;
+  g.state.vx = 10;
+  g.state.vz = 5;
+  g.resetCarOnRoad();
+  const onRoad = g.roadCenters.includes(g.state.x) || g.roadCenters.includes(g.state.z);
+  assert.ok(onRoad, "Auto muss auf einer Straßenachse landen");
+  assert.equal(g.state.vx, 0);
+  assert.equal(g.state.vz, 0);
+  assert.equal(g.state.speed, 0);
+});
+
+test("Neonhain City Drive: Verkehr fährt, bremst vor dem Spieler und Kollisionen schaden", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  assert.ok(g.trafficCars.length >= 4, "es muss Verkehr in der Stadt geben");
+  const npc = g.trafficCars[0];
+  // Spieler weit weg: NPC beschleunigt auf sein Zieltempo und kommt voran
+  g.state.x = 500;
+  g.state.z = 500;
+  npc.speed = npc.target;
+  const sBefore = npc.s;
+  g.updateTraffic(0.1);
+  assert.ok(npc.s > sBefore, "NPC muss auf seinem Rundkurs vorankommen");
+  assert.ok(Math.abs(npc.x) <= 160 && Math.abs(npc.z) <= 160, "NPC bleibt in der Stadt");
+  // Spieler direkt auf der Vorschau-Position: NPC bremst
+  g.updateTraffic(0.016); // Positionen übernehmen
+  g.state.x = npc.x + Math.sin(npc.heading) * 6;
+  g.state.z = npc.z + Math.cos(npc.heading) * 6;
+  npc.stopTimer = 0;
+  npc.speed = npc.target;
+  g.updateTraffic(0.1);
+  assert.ok(npc.speed < npc.target, "NPC muss vor dem Spieler bremsen");
+  // Anrempeln: Schaden für den Spieler, NPC stoppt kurz
+  g.state.x = npc.x + 4;
+  g.state.z = npc.z;
+  g.state.vx = -30;
+  g.state.vz = 0;
+  const damageBefore = g.state.damage;
+  g.updateTraffic(0.016);
+  assert.ok(g.state.damage > damageBefore, "Zusammenstoß muss Schaden verursachen");
+  assert.ok(npc.stopTimer > 0, "gerammter NPC hält kurz an");
 });
