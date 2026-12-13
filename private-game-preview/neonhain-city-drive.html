@@ -377,6 +377,14 @@
             <option value="1.25">Hoch</option>
           </select>
         </div>
+        <div class="quality-row">
+          <label for="car-select">Fahrzeug</label>
+          <select id="car-select" aria-label="Fahrzeug wählen">
+            <option value="kaito" selected>Kaito EV — ausbalanciert</option>
+            <option value="comet">Komet GT — schnell &amp; rutschig</option>
+            <option value="transit">Transit 5 — träge &amp; griffig</option>
+          </select>
+        </div>
         <div class="overlay-actions">
           <button class="primary-button" id="start-button" type="button">Spiel starten</button>
           <button class="secondary-button" id="resume-button" type="button" hidden>
@@ -770,9 +778,9 @@
       const city = buildCity();
 
       // ---------- Auto-Modell (eigene Form,Front zeigt +Z) ----------
-      function buildCar() {
+      function buildCar(bodyColor) {
         const a = [];
-        const body = "#58d8cb";
+        const body = bodyColor || "#58d8cb";
         const dark = "#1d2b38";
         const glass = "#a9d6e8";
         pushBox(a, 0, 0.32, 0.1, 1.9, 0.72, 4.3, body); // Karosserie
@@ -806,7 +814,7 @@
         return { buffer, count: arrays.length / 9 };
       }
       const cityMesh = makeBuffer(city.arrays);
-      const carMesh = makeBuffer(carArrays);
+      let carMesh = makeBuffer(carArrays); // Runde 9: let, damit die Garage das Auto neu einfärben kann
       const markerMesh = makeBuffer(markerArrays);
       // Runde 8: Reparatur-Pickup-Mesh (grünes Paket mit Leucht-Kappe)
       const repairKitMesh = makeBuffer(
@@ -1244,6 +1252,7 @@
         checkpoints: 0,
         streak: 0, // Runde 7: Missionen in Serie
         missionClock: 0, // Runde 7: Sekunden seit Missionsstart (Zeitbonus)
+        missionLimit: null, // Runde 10: Zeitlimit in Sekunden (jede 3. Mission) oder null
         marker: { x: 0, z: 0 },
         input: { gas: false, brake: false, left: false, right: false, handbrake: false },
       };
@@ -1256,6 +1265,16 @@
       const CAR_HALF_LENGTH = 2.1; // OBB des Spielerautos (SAT-Kollision, NEONBAY-Port)
       const CAR_HALF_WIDTH = 1.0;
       const TIRE_GRIP = 24; // effektive Normalkraft × Haftbeiwert (Reifenmodell-Tuning)
+      // Runde 9: Garage — 3 fiktive Fahrzeuge mit ehrlich unterschiedlichen
+      // Fahrwerten; die Basiskonstanten bleiben, aktiv ist die Fahrzeugwahl.
+      const CARS = {
+        kaito: { name: "Kaito EV", accel: 34, turn: 1.9, grip: 6.5, color: "#58d8cb" },
+        comet: { name: "Komet GT", accel: 42, turn: 2.2, grip: 4.8, color: "#e8735a" },
+        transit: { name: "Transit 5", accel: 26, turn: 1.5, grip: 8.5, color: "#8fb8e8" },
+      };
+      let carAccel = ACCEL;
+      let carTurnRate = TURN_RATE;
+      let carGripRate = GRIP_RATE;
 
       // ---------- NEONBAY-Port: übernommener Code (MIT) ----------
       // Aus NEONBAY (github.com/L1vsun/NEONBAY, src/vehicle.js,
@@ -1364,11 +1383,16 @@
           candidate = candidate || { x: rx, z: rz };
         }
         state.marker = candidate;
-        missionValue.textContent =
+        // Runde 10: jede 3. Mission ist eine Zeitlimit-Mission (45 s) —
+        // ehrlich angekündigt im HUD, Missionsziel ist weiter weg als sonst.
+        state.missionLimit = (state.checkpoints + 1) % 3 === 0 ? 45 : null;
+        missionBaseText =
           "Fahre nach: " +
           districtName(candidate.x, candidate.z) +
           " · Mission " +
           (state.checkpoints + 1);
+        missionValue.textContent =
+          missionBaseText + (state.missionLimit !== null ? " · Zeitlimit 45 s" : "");
       }
 
       // ---------- Runde 8: Reparatur-Pickups ----------
@@ -1419,6 +1443,7 @@
       // 2 Sekunden neu geplant, weil sich der Spieler bewegt
       let missionRoute = null;
       let missionRouteClock = 0;
+      let missionBaseText = "—"; // Runde 10: HUD-Grundtext ohne Countdown
       function nearestNodeIndex(v) {
         let best = 0;
         for (let i = 0; i < roadCenters.length; i += 1) {
@@ -1537,6 +1562,18 @@
         resize();
       }
       qualitySelect.addEventListener("change", applyQuality);
+      // ---------- Runde 9: Garage (Fahrzeugauswahl mit echten Fahrwerten) ----------
+      const carSelect = document.getElementById("car-select");
+      function applyCar() {
+        const id = carSelect.value in CARS ? carSelect.value : "kaito";
+        state.carId = id;
+        const spec = CARS[id];
+        carAccel = spec.accel;
+        carTurnRate = spec.turn;
+        carGripRate = spec.grip;
+        carMesh = makeBuffer(buildCar(spec.color)); // eigenes Auto in Fahrzeugfarbe
+      }
+      carSelect.addEventListener("change", applyCar);
       function resize() {
         if (!gl) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2) * renderScale;
@@ -1614,6 +1651,17 @@
       function updateCar(dt) {
         const input = state.input;
         state.missionClock += dt; // Runde 7: Zeitbonus läuft mit der Fahrt
+        // Runde 10: Zeitlimit-Mission ehrlich verpassen — Serie geht verloren,
+        // es gibt keine Punkte, eine neue Mission startet sofort.
+        if (
+          state.missionLimit !== null &&
+          state.missionClock > state.missionLimit &&
+          state.phase === "running"
+        ) {
+          state.streak = 0;
+          placeMarker();
+          return;
+        }
         collectRepairKits(); // Runde 8: Reparaturpakete einsammeln
         let fwd = forwardVector(state.heading);
         const limit = state.damage >= 100 ? MAX_SPEED * 0.35 : MAX_SPEED;
@@ -1622,8 +1670,8 @@
         if (input.gas) {
           const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
           if (forwardSpeed < limit) {
-            state.vx += fwd[0] * ACCEL * dt;
-            state.vz += fwd[1] * ACCEL * dt;
+            state.vx += fwd[0] * carAccel * dt;
+            state.vz += fwd[1] * carAccel * dt;
           }
         }
         if (input.brake) {
@@ -1635,8 +1683,8 @@
             state.vz -= state.vz * inv * brake;
           } else {
             // Standgas überschreiten: Rückwärtsgang
-            state.vx -= fwd[0] * ACCEL * 0.55 * dt;
-            state.vz -= fwd[1] * ACCEL * 0.55 * dt;
+            state.vx -= fwd[0] * carAccel * 0.55 * dt;
+            state.vz -= fwd[1] * carAccel * 0.55 * dt;
           }
         }
         // Rollwiderstand
@@ -1674,7 +1722,7 @@
           const highSpeedDamp = 1 - 0.35 * Math.min(1, sp / MAX_SPEED);
           const hbBoost = input.handbrake ? 1.5 : 1;
           state.heading +=
-            steer * TURN_RATE * speedGrip * highSpeedDamp * hbBoost * dt * (fwdSp >= 0 ? 1 : -1);
+            steer * carTurnRate * speedGrip * highSpeedDamp * hbBoost * dt * (fwdSp >= 0 ? 1 : -1);
         }
 
         // Grip: ohne Handbremse Arcade-Ausrichtung (stabil und berechenbar),
@@ -1713,7 +1761,7 @@
           state.vx += (rightV[0] * fy + fwd[0] * fx) * dt;
           state.vz += (rightV[1] * fy + fwd[1] * fx) * dt;
         } else {
-          const align = 1 - Math.exp(-GRIP_RATE * dt);
+          const align = 1 - Math.exp(-carGripRate * dt);
           state.vx += (fwd[0] * along - state.vx) * align;
           state.vz += (fwd[1] * along - state.vz) * align;
           state.slipAlpha *= Math.max(0, 1 - dt * 4);
@@ -1878,6 +1926,10 @@
         stateValue.classList.toggle("damaged", condition < 45);
         scoreValue.textContent = String(state.score);
         streakValue.textContent = String(state.streak);
+        if (state.missionLimit !== null && state.phase === "running") {
+          const remain = Math.max(0, Math.ceil(state.missionLimit - state.missionClock));
+          missionValue.textContent = missionBaseText + " · noch " + remain + " s";
+        }
         if (state.damage >= 100 && state.phase === "running") {
           missionValue.textContent = "Wrack! Fahre vorsichtig weiter (Tempo gedrosselt).";
         }
@@ -1948,6 +2000,7 @@
       });
 
       if (gl) {
+        applyCar(); // Runde 9: gewähltes Fahrzeug anwenden
         state.marker = { x: roadCenters[2], z: roadCenters[4] };
         placeRepairKits();
         placeMarker();

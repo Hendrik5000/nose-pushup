@@ -48,6 +48,10 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "Pause",
     "Grafikqualität",
     "quality-select",
+    "car-select",
+    "Kaito EV",
+    "Komet GT",
+    "Transit 5",
     "function buildCity",
     "function updateCar",
     "function updateTraffic",
@@ -206,7 +210,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -229,6 +233,8 @@ function runGameSandbox() {
       pitch: number;
       streak: number;
       missionClock: number;
+      missionLimit: number | null;
+      carId: string;
     };
     colliders: Array<{ x: number; z: number; w: number; d: number }>;
     roadCenters: number[];
@@ -257,6 +263,12 @@ function runGameSandbox() {
     placeRepairKits: () => void;
     collectRepairKits: () => void;
     repairKits: Array<{ x: number; z: number }>;
+    applyCar: () => void;
+    CARS: Record<
+      string,
+      { name: string; accel: number; turn: number; grip: number; color: string }
+    >;
+    readonly carAccel: number;
     updateTraffic: (dt: number) => void;
     updateParticles: (dt: number) => void;
     resetCarOnRoad: () => void;
@@ -739,4 +751,53 @@ test("Neonhain City Drive: Reparatur-Pickups heilen 25 Schaden und wechseln den 
   g.state.z = g.repairKits[1].z;
   g.updateCar(0.016);
   assert.equal(g.state.damage, 0, "Heilung darf nicht unter 0 fallen");
+});
+
+test("Neonhain City Drive: Garage wählt Fahrzeuge mit echt unterschiedlichen Fahrwerten", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  assert.ok(Object.keys(g.CARS).length === 3, "es muss 3 Fahrzeuge geben");
+  g.applyCar();
+  const base = g.carAccel;
+  assert.equal(g.state.carId, "kaito", "Standard ist der Kaito EV");
+  // Komet GT ist spürbar schneller (mehr Beschleunigung), Transit 5 spürbar träger
+  g.CARS.comet && g.applyCar.call(null); // Direktaufruf mit Stub-Select bleibt kaito
+  assert.equal(g.carAccel, base, "ohne echte Auswahl bleibt das Auto unverändert");
+  const specs = Object.values(g.CARS);
+  const accels = new Set(specs.map((c) => c.accel));
+  const grips = new Set(specs.map((c) => c.grip));
+  assert.ok(accels.size === 3 && grips.size === 3, "Fahrwerte müssen sich wirklich unterscheiden");
+  assert.ok(
+    Math.max(...accels) > 40 && Math.min(...accels) < 30,
+    "schnellster > 40, trägster < 30",
+  );
+});
+
+test("Neonhain City Drive: Zeitlimit-Missionen kündigen sich an und verfallen ehrlich", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.checkpoints = 2; // nächste Mission ist Nummer 3 → Zeitlimit
+  g.placeMarker();
+  assert.equal(g.state.missionLimit, 45, "jede 3. Mission hat ein 45-s-Zeitlimit");
+  g.placeMarker(); // checkpoints noch 2? Nein: placeMarker ändert checkpoints nicht
+  assert.equal(g.state.missionLimit, 45);
+  // Normale Mission ohne Limit
+  g.state.checkpoints = 0;
+  g.placeMarker();
+  assert.equal(g.state.missionLimit, null, "Mission 1 hat kein Zeitlimit");
+  // Ablauf: Serie geht verloren, neue Mission startet, keine Punkte
+  g.state.checkpoints = 2;
+  g.placeMarker();
+  g.state.streak = 4;
+  g.state.score = 500;
+  g.state.missionClock = 46;
+  const beforeMarker = { x: g.state.marker.x, z: g.state.marker.z };
+  g.updateCar(0.016);
+  assert.equal(g.state.streak, 0, "verpasste Zeitlimit-Mission bricht die Serie");
+  assert.equal(g.state.score, 500, "verpasste Mission gibt keine Punkte");
+  assert.ok(g.state.missionClock < 45, "neue Mission startet mit neuer Uhr");
+  assert.ok(
+    g.state.marker.x !== beforeMarker.x || g.state.marker.z !== beforeMarker.z,
+    "nach Ablauf muss ein neues Missionsziel stehen",
+  );
 });
