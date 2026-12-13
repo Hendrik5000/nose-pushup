@@ -69,6 +69,15 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "Museum",
     "function initParkedCars",
     "PARKED_COUNT",
+    "function checkAchievements",
+    "Erfolg: ",
+    "final-distance",
+    "final-top",
+    "final-crashes",
+    "final-playtime",
+    "Top-Tempo",
+    "Kollisionen",
+    "Spielzeit",
     "Kaito EV",
     "Komet GT",
     "Transit 5",
@@ -233,7 +242,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -262,6 +271,11 @@ function runGameSandbox() {
       weather: string;
       weatherClock: number;
       shake: number;
+      distance: number;
+      cleanStreak: number;
+      missionStartDamage: number;
+      toastTimer: number;
+      stats: { topSpeed: number; crashes: number; playTime: number };
     };
     colliders: Array<{ x: number; z: number; w: number; d: number }>;
     roadCenters: number[];
@@ -1008,4 +1022,48 @@ test("Neonhain City Drive: parkende Autos blockieren ehrlich und stehen am Rand"
   for (let i = 0; i < 30; i += 1) g.updateCar(0.016);
   const speedAfter = g.state.speed;
   assert.ok(speedAfter < speedBefore, "parkende Autos müssen gebremst werden");
+});
+
+test("Neonhain City Drive: Erfolge schalten ehrlich frei und nur einmal", () => {
+  const g = runGameSandbox();
+  assert.ok(g.ACHIEVEMENTS.length === 5, "es muss 5 Erfolge geben");
+  g.state.phase = "running";
+  g.state.checkpoints = 0;
+  g.state.score = 0;
+  g.state.streak = 0;
+  g.state.distance = 0;
+  g.state.cleanStreak = 0;
+  g.checkAchievements();
+  assert.equal(g.unlockedAchievements.length, 0, "ohne Leistung kein Erfolg");
+  g.state.checkpoints = 1;
+  g.checkAchievements();
+  assert.ok(g.unlockedAchievements.includes("first"), "\u201eErste Fahrt\u201c muss frei sein");
+  const afterFirst = g.unlockedAchievements.length;
+  g.checkAchievements();
+  assert.equal(
+    g.unlockedAchievements.length,
+    afterFirst,
+    "Erfolge dürfen nicht doppelt freigeschaltet werden",
+  );
+  g.state.distance = 1000;
+  g.checkAchievements();
+  assert.ok(g.unlockedAchievements.includes("distance"), "Distanz-Erfolg muss frei sein");
+  assert.equal(g.unlockedAchievements.length, afterFirst + 1);
+});
+
+test("Neonhain City Drive: Statistiken zählen ehrlich Distanz, Tempo, Kollisionen und Zeit", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.stats.playTime = 0;
+  g.state.stats.topSpeed = 0;
+  g.state.stats.crashes = 0;
+  g.state.distance = 0;
+  g.state.input.gas = true;
+  for (let i = 0; i < 30; i += 1) g.updateCar(0.1);
+  assert.ok(g.state.distance > 0, "Distanz muss mit der Fahrt wachsen");
+  assert.ok(g.state.stats.topSpeed > 0, "Top-Tempo muss aufgezeichnet werden");
+  assert.ok(Math.abs(g.state.stats.playTime - 3) < 0.01, "3 s Fahrt = 3 s Spielzeit");
+  const dist1 = g.state.distance;
+  for (let i = 0; i < 10; i += 1) g.updateCar(0.1);
+  assert.ok(g.state.distance > dist1, "Distanz integriert weiter");
 });

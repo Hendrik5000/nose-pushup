@@ -291,6 +291,21 @@
         white-space: nowrap;
         border: 0;
       }
+      #toast {
+        position: fixed;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 10px 18px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(13, 22, 36, 0.92);
+        color: #f3cf85;
+        font-size: 13px;
+        font-weight: 700;
+        pointer-events: none;
+        z-index: 5;
+      }
     </style>
   </head>
   <body>
@@ -328,6 +343,7 @@
         <span id="mission-value">—</span>
       </div>
       <button id="pause-button" type="button" aria-label="Spiel pausieren">Pause</button>
+      <div id="toast" role="status" hidden></div>
       <div id="map-panel" class="panel" aria-hidden="true">
         <canvas id="minimap" width="264" height="264"></canvas>
       </div>
@@ -365,6 +381,10 @@
         <div class="stats" id="overlay-stats" hidden>
           <span>Punkte: <b id="final-score">0</b></span>
           <span>Checkpoints: <b id="final-checkpoints">0</b></span>
+          <span>Distanz: <b id="final-distance">0 m</b></span>
+          <span>Top-Tempo: <b id="final-top">0 km/h</b></span>
+          <span>Kollisionen: <b id="final-crashes">0</b></span>
+          <span>Spielzeit: <b id="final-playtime">0 s</b></span>
         </div>
         <ul class="controls-list">
           <li>
@@ -1196,6 +1216,7 @@
               if (impact > 8) {
                 state.damage = Math.min(100, state.damage + (impact - 8) * 0.7);
                 state.shake = Math.min(1, state.shake + impact / 25); // Runde 17
+                state.stats.crashes += 1; // Runde 22
                 const cp = nbContactPoint(playerObb, npcObb, hit.n);
                 spawnParticles(cp.x, 0.7, cp.z, Math.min(10, Math.round(impact / 3)), "spark");
               }
@@ -1289,6 +1310,26 @@
               p.t = 0;
               p.edge = (p.edge + 1) % 4;
             }
+          }
+        }
+      }
+
+      // ---------- Runde 21: Erfolge (ehrlich erreichbar, einmalig) ----------
+      const ACHIEVEMENTS = [
+        { id: "first", label: "Erste Fahrt", test: (s) => s.checkpoints >= 1 },
+        { id: "streak3", label: "Serie ×3", test: (s) => s.streak >= 3 },
+        { id: "points500", label: "500 Punkte", test: (s) => s.score >= 500 },
+        { id: "distance", label: "1000 m gefahren", test: (s) => s.distance >= 1000 },
+        { id: "careful", label: "3 Missionen schadenfrei", test: (s) => s.cleanStreak >= 3 },
+      ];
+      const unlockedAchievements = [];
+      function checkAchievements() {
+        for (const a of ACHIEVEMENTS) {
+          if (unlockedAchievements.includes(a.id)) continue;
+          if (a.test(state)) {
+            unlockedAchievements.push(a.id);
+            state.toastTimer = 3;
+            toastEl.textContent = "Erfolg: " + a.label;
           }
         }
       }
@@ -1476,6 +1517,11 @@
         weather: "clear", // Runde 12: clear | rain
         weatherClock: 0, // Runde 12: Sekunden bis zum nächsten Wetterwechsel
         shake: 0, // Runde 17: Kamera-Shake nach harten Kollisionen (0..1)
+        distance: 0, // Runde 21/22: gefahrene Meter (ehrlich integriert)
+        cleanStreak: 0, // Runde 21: Missionen ohne neuen Schaden in Serie
+        missionStartDamage: 0, // Runde 21: Schaden bei Missionsstart
+        toastTimer: 0, // Runde 21: Erfolgs-Einblendung (Sekunden)
+        stats: { topSpeed: 0, crashes: 0, playTime: 0 }, // Runde 22
         marker: { x: 0, z: 0 },
         input: { gas: false, brake: false, left: false, right: false, handbrake: false },
       };
@@ -1649,6 +1695,7 @@
         // Hängen). Kandidaten liegen immer auf Straßenkreuzungen.
         const previousDistrict = districtName(state.marker.x, state.marker.z);
         state.missionClock = 0; // Runde 7: Zeitbonus-Zähler startet mit jeder Mission neu
+        state.missionStartDamage = state.damage; // Runde 21: für schadenfreie Serie
         let candidate = null;
         for (let attempt = 0; attempt < 24; attempt += 1) {
           const rx = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
@@ -1773,6 +1820,11 @@
       const streakValue = document.getElementById("streak-value");
       const weatherValue = document.getElementById("weather-value");
       const clockValue = document.getElementById("clock-value");
+      const toastEl = document.getElementById("toast");
+      const finalDistance = document.getElementById("final-distance");
+      const finalTop = document.getElementById("final-top");
+      const finalCrashes = document.getElementById("final-crashes");
+      const finalPlaytime = document.getElementById("final-playtime");
       const missionValue = document.getElementById("mission-value");
       const finalScore = document.getElementById("final-score");
       const finalCheckpoints = document.getElementById("final-checkpoints");
@@ -1886,6 +1938,11 @@
         } else if (mode === "ended") {
           finalScore.textContent = String(state.score);
           finalCheckpoints.textContent = String(state.checkpoints);
+          // Runde 22: ehrliche Session-Statistiken im Endschirm
+          finalDistance.textContent = Math.round(state.distance) + " m";
+          finalTop.textContent = Math.round(state.stats.topSpeed * KMH_FACTOR) + " km/h";
+          finalCrashes.textContent = String(state.stats.crashes);
+          finalPlaytime.textContent = Math.round(state.stats.playTime) + " s";
           document.getElementById("overlay-title").textContent = "Fahrt beendet";
         } else {
           document.getElementById("overlay-title").textContent = "Neonhain City Drive";
@@ -1936,6 +1993,7 @@
       function updateCar(dt) {
         const input = state.input;
         state.missionClock += dt; // Runde 7: Zeitbonus läuft mit der Fahrt
+        state.stats.playTime += dt; // Runde 22: ehrliche Spielzeit
         // Runden 11/12: Tag/Nacht-Zyklus und Wetterwechsel nur während der Fahrt
         state.timeOfDay = (state.timeOfDay + dt / DAY_CYCLE) % 1;
         state.weatherClock += dt;
@@ -2075,6 +2133,10 @@
         state.x += state.vx * dt;
         state.z += state.vz * dt;
         state.speed = Math.hypot(state.vx, state.vz);
+        // Runde 21/22: gefahrene Meter + Top-Tempo ehrlich aufzeichnen
+        state.distance += state.speed * dt;
+        state.stats.topSpeed = Math.max(state.stats.topSpeed, state.speed);
+        checkAchievements();
         if (state.speed < 0.02) {
           state.vx = 0;
           state.vz = 0;
@@ -2113,6 +2175,7 @@
             if (impact > 8) {
               state.damage = Math.min(100, state.damage + (impact - 8) * 0.9);
               state.shake = Math.min(1, state.shake + impact / 25); // Runde 17
+              state.stats.crashes += 1; // Runde 22
               const cp = nbContactPoint(carObb, boxObb, hit.n);
               spawnParticles(cp.x, 0.6, cp.z, Math.min(10, Math.round(impact / 3)), "spark");
             }
@@ -2137,6 +2200,7 @@
             if (impact > 8) {
               state.damage = Math.min(100, state.damage + (impact - 8) * 0.6);
               state.shake = Math.min(1, state.shake + impact / 25);
+              state.stats.crashes += 1; // Runde 22
               spawnParticles(state.x, 0.6, state.z, 4, "spark");
             }
           }
@@ -2162,6 +2226,12 @@
           if (state.streak >= 3) gained += 25;
           state.score += gained;
           state.checkpoints += 1;
+          // Runde 21: schadenfreie Mission zählt für die Serie, sonst Reset
+          if (state.damage <= state.missionStartDamage + 0.001) {
+            state.cleanStreak += 1;
+          } else {
+            state.cleanStreak = 0;
+          }
           placeMarker();
         }
       }
@@ -2289,6 +2359,9 @@
           const remain = Math.max(0, Math.ceil(state.missionLimit - state.missionClock));
           missionValue.textContent = missionBaseText + " · noch " + remain + " s";
         }
+        // Runde 21: Erfolgs-Einblendung mit ehrlichem Timer
+        state.toastTimer = Math.max(0, state.toastTimer - dt);
+        toastEl.hidden = state.toastTimer <= 0;
         if (state.damage >= 100 && state.phase === "running") {
           missionValue.textContent = "Wrack! Fahre vorsichtig weiter (Tempo gedrosselt).";
         }
