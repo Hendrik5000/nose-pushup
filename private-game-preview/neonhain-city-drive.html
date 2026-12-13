@@ -291,6 +291,12 @@
         white-space: nowrap;
         border: 0;
       }
+      .version-banner {
+        margin-top: 12px;
+        font-size: 11px;
+        color: var(--muted);
+        text-align: center;
+      }
       #toast {
         position: fixed;
         top: 14px;
@@ -408,6 +414,7 @@
         <div class="quality-row">
           <label for="quality-select">Grafikqualität</label>
           <select id="quality-select" aria-label="Grafikqualität wählen">
+            <option value="auto">Auto (empfohlen)</option>
             <option value="0.6">Niedrig (schwache Geräte)</option>
             <option value="0.85" selected>Mittel</option>
             <option value="1.25">Hoch</option>
@@ -430,6 +437,16 @@
             Neu starten
           </button>
         </div>
+        <p class="version-banner" id="version-banner">
+          Ausbau-Stand: Runde 26 · Dezember 2026 · Neonhain City Drive
+        </p>
+        <ul class="controls-list">
+          <li>
+            Ehrliche Grenzen: keine Musik (CSP schließt Audio aus), Spielstand nur für diese
+            Sitzung, Fahrphysik als Arcade-Hybrid mit echtem NEONBAY-Reifenmodell — keine
+            realistische Federung.
+          </li>
+        </ul>
         <p id="webgl-warning" class="sr-only" role="alert"></p>
       </div>
     </div>
@@ -1919,8 +1936,27 @@
 
       // ---------- Auflösung / Qualität ----------
       let renderScale = 0.85;
+      // Runde 25: ehrliche Auto-Erkennung — hohe Pixeldichte + wenige Kerne
+      // (typisches Handy) → Niedrig, starke Desktops → Hoch, sonst Mittel.
+      function pickAutoScale(dpr, cores) {
+        const cc = Number.isFinite(cores) ? cores : 4;
+        if (dpr >= 2 && cc <= 4) return 0.6;
+        if (dpr <= 1.25 && cc >= 8) return 1.25;
+        return 0.85;
+      }
+      // Runde 25: Ambient-Effekte folgen der Qualität (Funken bleiben voll)
+      function rainSpawnCount() {
+        return renderScale <= 0.6 ? 1 : 2;
+      }
       function applyQuality() {
-        renderScale = parseFloat(qualitySelect.value) || 0.85;
+        if (qualitySelect.value === "auto") {
+          renderScale = pickAutoScale(
+            window.devicePixelRatio || 1,
+            navigator.hardwareConcurrency || 4,
+          );
+        } else {
+          renderScale = parseFloat(qualitySelect.value) || 0.85;
+        }
         resize();
       }
       qualitySelect.addEventListener("change", applyQuality);
@@ -2030,12 +2066,12 @@
           state.weather = state.weather === "rain" ? "clear" : "rain";
         }
         if (state.weather === "rain") {
-          // Regentropfen um das Auto (Pool-Grenze greift ehrlich)
+          // Regentropfen um das Auto; auf niedriger Qualität ehrlich sparsamer
           spawnParticles(
             state.x + (Math.random() - 0.5) * 16,
             7,
             state.z + (Math.random() - 0.5) * 16,
-            2,
+            rainSpawnCount(),
             "rain",
           );
         }

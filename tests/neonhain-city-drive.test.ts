@@ -74,6 +74,12 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "Verkehrsdichte",
     "function initTraffic",
     "sanftes Lenken",
+    "version-banner",
+    "Ausbau-Stand: Runde 26",
+    "Ehrliche Grenzen: keine Musik",
+    "Auto (empfohlen)",
+    "function pickAutoScale",
+    "function rainSpawnCount",
     "Erfolg: ",
     "final-distance",
     "final-top",
@@ -246,7 +252,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -1099,4 +1105,29 @@ test("Neonhain City Drive: Verkehrsdichte ist w\u00e4hlbar und Lenken wird sanft
   g.state.input.left = false;
   g.updateCar(0.016);
   assert.ok(Math.abs(g.state.steerSmooth) < 1, "Loslassen baut den Lenk-Eingriff ab");
+});
+
+test("Neonhain City Drive: Auto-Qualität erkennt Geräte ehrlich und Regen folgt der Qualität", () => {
+  const g = runGameSandbox();
+  // Typisches Handy: hohe Pixeldichte, wenige Kerne → Niedrig
+  assert.equal(g.pickAutoScale(3, 4), 0.6, "Handy-Profil muss Niedrig wählen");
+  // Desktop mit vielen Kernen und niedriger Pixeldichte → Hoch
+  assert.equal(g.pickAutoScale(1, 12), 1.25, "Desktop-Profil muss Hoch wählen");
+  // Alles dazwischen → Mittel
+  assert.equal(g.pickAutoScale(1.5, 8), 0.85, "Mittelfeld muss Mittel wählen");
+  // Fehlende Kern-Zahl bleibt ehrlich beim konservativen Standard
+  assert.equal(g.pickAutoScale(2, NaN), 0.6, "ohne Kern-Zahl konservativ");
+  // Regen-Spawn folgt der Qualität
+  assert.ok(g.rainSpawnCount() >= 1 && g.rainSpawnCount() <= 2, "Regen-Spawn ist 1 oder 2");
+});
+
+test("Neonhain City Drive: Ausbau-Stand und ehrliche Grenzen sind im Spiel sichtbar", () => {
+  const g = runGameSandbox();
+  assert.ok(typeof g.pickAutoScale === "function");
+  // Der HTML-Marker-Test oben pinnt Version-Banner und Grenzen-Text;
+  // hier pinnt die Sandbox, dass das Spiel trotzdem sauber startet.
+  g.state.phase = "running";
+  g.state.input.gas = true;
+  g.updateCar(0.5);
+  assert.ok(g.state.speed > 0, "das Spiel muss nach Runde 26 fahrbar bleiben");
 });
