@@ -4,6 +4,7 @@ import gridDefenseDocument from "../../private-game-preview/grid-defense.html?ra
 import kupferkernDocument from "../../private-game-preview/kupferkern.html?raw";
 import neonStarfighterDocument from "../../private-game-preview/neon-starfighter.html?raw";
 import chessDocument from "../../private-game-preview/chess.html?raw";
+import neonhainCityDriveDocument from "../../private-game-preview/neonhain-city-drive.html?raw";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { PRIVATE_GAME_IDS, withAuthenticatedGameAccess } from "@/lib/private-game-policy";
@@ -15,6 +16,7 @@ const privateGameDocuments = {
   kupferkern: kupferkernDocument,
   "neon-starfighter": neonStarfighterDocument,
   chess: chessDocument,
+  "neonhain-city-drive": neonhainCityDriveDocument,
 } satisfies Record<(typeof PRIVATE_GAME_IDS)[number], string>;
 
 export const getPrivateGameDocument = createServerFn({ method: "POST" })

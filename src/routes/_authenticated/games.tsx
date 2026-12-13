@@ -38,6 +38,11 @@ const GAMES = [
   { game: "kupferkern", title: "Kupferkern", description: "Energiepfad-Puzzle" },
   { game: "neon-starfighter", title: "Neon Starfighter", description: "Arcade-Shooter" },
   { game: "chess", title: "Alo Schach", description: "Schach" },
+  {
+    game: "neonhain-city-drive",
+    title: "Neonhain City Drive",
+    description: "3D-Stadterkundung",
+  },
 ] as const;
 export const Route = createFileRoute("/_authenticated/games")({
   ssr: false,

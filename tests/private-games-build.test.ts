@@ -27,6 +27,7 @@ test(
       ["kupferkern.html", "kupferkern-server-only-v1"],
       ["neon-starfighter.html", "neon-starfighter-server-only-v2"],
       ["chess.html", "alo-chess-server-only-v1"],
+      ["neonhain-city-drive.html", "neonhain-city-drive-server-only-v1"],
     ] as const;
     for (const [gameFile, marker] of privateGameSentinels) {
       const source = readFileSync(resolve(process.cwd(), "private-game-preview", gameFile), "utf8");
@@ -42,7 +43,9 @@ test(
     }
     for (const file of files) {
       assert.ok(
-        !/\/(?:grid-defense|kupferkern|neon-starfighter|chess)\.html$/i.test(file),
+        !/\/(?:grid-defense|kupferkern|neon-starfighter|chess|neonhain-city-drive)\.html$/i.test(
+          file,
+        ),
         `${file} must not be public`,
       );
     }

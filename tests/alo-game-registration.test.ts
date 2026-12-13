@@ -66,12 +66,13 @@ test("the authenticated route serves game content through the private server fun
   assert.match(accessHook, /onAuthStateChange/);
 });
 
-test("the four game documents are listed and only rendered in a sandboxed frame", () => {
+test("the five game documents are listed and only rendered in a sandboxed frame", () => {
   for (const [id, title] of [
     ["grid-defense", "Grid Defense"],
     ["kupferkern", "Kupferkern"],
     ["neon-starfighter", "Neon Starfighter"],
     ["chess", "Alo Schach"],
+    ["neonhain-city-drive", "Neonhain City Drive"],
   ] as const) {
     assert.match(route, new RegExp(`game: "${id}"`));
     assert.match(route, new RegExp(title));
@@ -81,7 +82,13 @@ test("the four game documents are listed and only rendered in a sandboxed frame"
 });
 
 test("game documents do not claim that an Admin account is required", () => {
-  for (const id of ["grid-defense", "kupferkern", "neon-starfighter", "chess"]) {
+  for (const id of [
+    "grid-defense",
+    "kupferkern",
+    "neon-starfighter",
+    "chess",
+    "neonhain-city-drive",
+  ]) {
     const document = readFileSync(resolve(root, `private-game-preview/${id}.html`), "utf8");
     assert.doesNotMatch(document, /Admin-Konto erforderlich|Geschützte Admin-Auslieferung/i);
   }

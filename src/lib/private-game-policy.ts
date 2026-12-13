@@ -3,6 +3,7 @@ export const PRIVATE_GAME_IDS = [
   "kupferkern",
   "neon-starfighter",
   "chess",
+  "neonhain-city-drive",
 ] as const;
 
 export type PrivateGameId = (typeof PRIVATE_GAME_IDS)[number];
