@@ -206,7 +206,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -227,6 +227,8 @@ function runGameSandbox() {
       vz: number;
       roll: number;
       pitch: number;
+      streak: number;
+      missionClock: number;
     };
     colliders: Array<{ x: number; z: number; w: number; d: number }>;
     roadCenters: number[];
@@ -252,6 +254,9 @@ function runGameSandbox() {
     placeMarker: () => void;
     updateMissionRoute: (dt: number) => void;
     readonly missionRoute: Array<{ x: number; z: number }> | null;
+    placeRepairKits: () => void;
+    collectRepairKits: () => void;
+    repairKits: Array<{ x: number; z: number }>;
     updateTraffic: (dt: number) => void;
     updateParticles: (dt: number) => void;
     resetCarOnRoad: () => void;
@@ -676,4 +681,62 @@ test("Neonhain City Drive: A*-Route führt auf der Minimap vom Spieler zum Missi
   // Planung wird nur alle 2 Sekunden neu gerechnet (Clock verhindert Flackern)
   g.updateMissionRoute(0.016);
   assert.equal(g.missionRoute, route, "innerhalb der 2s bleibt die Route stabil");
+});
+
+test("Neonhain City Drive: Zeitbonus und Serie erhöhen die Missionsbelohnung ehrlich", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.streak = 0;
+  g.state.score = 0;
+  // Mission 1: direkt am Marker → volle Zeitbonus-Stufe (missionClock ≈ 0)
+  g.state.x = g.state.marker.x;
+  g.state.z = g.state.marker.z;
+  g.updateCar(0.016);
+  assert.equal(g.state.checkpoints, 1, "Checkpoint muss gezählt werden");
+  assert.equal(g.state.score, 150, "schnelle Mission: 100 Basis + 50 Zeitbonus");
+  assert.equal(g.state.streak, 1);
+  // Mission 2: langsame Fahrt → nur Basiswert, Serie noch nicht belohnt
+  g.state.x = g.state.marker.x;
+  g.state.z = g.state.marker.z;
+  g.state.missionClock = 40;
+  g.updateCar(0.016);
+  assert.equal(g.state.score, 250, "langsame Mission: +100 ohne Zeitbonus");
+  // Mission 3: Serie ab 3 gibt zusätzlichen Serienbonus
+  g.state.x = g.state.marker.x;
+  g.state.z = g.state.marker.z;
+  g.state.missionClock = 40;
+  g.updateCar(0.016);
+  assert.equal(g.state.score, 375, "dritte Mission: +100 + 25 Serienbonus");
+  assert.equal(g.state.streak, 3);
+});
+
+test("Neonhain City Drive: Reparatur-Pickups heilen 25 Schaden und wechseln den Ort", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.placeRepairKits();
+  assert.ok(g.repairKits.length === 3, "es muss 3 Reparaturpakete geben");
+  for (const kit of g.repairKits) {
+    assert.ok(
+      g.roadCenters.includes(kit.x) && g.roadCenters.includes(kit.z),
+      "Pakete liegen auf Kreuzungen",
+    );
+  }
+  g.state.damage = 40;
+  g.state.x = g.repairKits[0].x;
+  g.state.z = g.repairKits[0].z;
+  const oldKit = { x: g.repairKits[0].x, z: g.repairKits[0].z };
+  g.updateCar(0.016);
+  assert.equal(g.state.damage, 15, "Überfahren muss genau 25 Schaden heilen");
+  const moved = g.repairKits[0].x !== oldKit.x || g.repairKits[0].z !== oldKit.z;
+  assert.ok(moved, "eingesammeltes Paket muss woanders neu erscheinen");
+  assert.ok(
+    g.roadCenters.includes(g.repairKits[0].x) && g.roadCenters.includes(g.repairKits[0].z),
+    "neues Paket liegt wieder auf einer Kreuzung",
+  );
+  // Kein Heil-Overkill: Schaden geht nie über 0 hinaus
+  g.state.damage = 10;
+  g.state.x = g.repairKits[1].x;
+  g.state.z = g.repairKits[1].z;
+  g.updateCar(0.016);
+  assert.equal(g.state.damage, 0, "Heilung darf nicht unter 0 fallen");
 });

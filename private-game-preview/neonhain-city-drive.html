@@ -310,6 +310,10 @@
           ><span class="metric-label">Punkte</span
           ><span class="metric-value" id="score-value">0</span></span
         >
+        <span class="metric"
+          ><span class="metric-label">Serie</span
+          ><span class="metric-value" id="streak-value">0</span></span
+        >
       </div>
       <div id="mission-panel" class="panel">
         <span class="metric-label">Missionsziel</span>
@@ -804,6 +808,15 @@
       const cityMesh = makeBuffer(city.arrays);
       const carMesh = makeBuffer(carArrays);
       const markerMesh = makeBuffer(markerArrays);
+      // Runde 8: Reparatur-Pickup-Mesh (grünes Paket mit Leucht-Kappe)
+      const repairKitMesh = makeBuffer(
+        (() => {
+          const a = [];
+          pushBox(a, 0, 0, 0, 2.2, 1.1, 2.2, "#3f9e68");
+          pushBox(a, 0, 1.1, 0, 1.2, 0.35, 1.2, "#7ce8a9");
+          return a;
+        })(),
+      );
 
       // ---------- Verkehr: NPC-Fahrzeuge mit Wegpunkt-Navigation ----------
       // Navigationskonzept (Wegpunkte auf dem Straßen-Graphen, keine
@@ -1229,6 +1242,8 @@
         damage: 0,
         score: 0,
         checkpoints: 0,
+        streak: 0, // Runde 7: Missionen in Serie
+        missionClock: 0, // Runde 7: Sekunden seit Missionsstart (Zeitbonus)
         marker: { x: 0, z: 0 },
         input: { gas: false, brake: false, left: false, right: false, handbrake: false },
       };
@@ -1331,6 +1346,7 @@
         // vorherigen, damit Neonhain komplett erkundet wird (kein Quadrant-
         // Hängen). Kandidaten liegen immer auf Straßenkreuzungen.
         const previousDistrict = districtName(state.marker.x, state.marker.z);
+        state.missionClock = 0; // Runde 7: Zeitbonus-Zähler startet mit jeder Mission neu
         let candidate = null;
         for (let attempt = 0; attempt < 24; attempt += 1) {
           const rx = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
@@ -1353,6 +1369,51 @@
           districtName(candidate.x, candidate.z) +
           " · Mission " +
           (state.checkpoints + 1);
+      }
+
+      // ---------- Runde 8: Reparatur-Pickups ----------
+      // Drei grüne Reparaturpakete auf Kreuzungen; Überfahren reduziert den
+      // Schaden ehrlich um 25 und das Paket erscheint danach an einer anderen
+      // Kreuzung (deterministisch über cityRandom).
+      const repairKits = [];
+      function randomIntersection(minDistFromPlayer, taken) {
+        for (let attempt = 0; attempt < 40; attempt += 1) {
+          const rx = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
+          const rz = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
+          const farEnough = Math.hypot(rx - state.x, rz - state.z) >= minDistFromPlayer;
+          const unique = !taken || !taken.some((k) => k.x === rx && k.z === rz);
+          if (farEnough && unique) {
+            return { x: rx, z: rz };
+          }
+        }
+        // Ehrlicher Rückfall: freie Kreuzung, auch wenn sie nah liegt
+        for (const rx of roadCenters) {
+          for (const rz of roadCenters) {
+            if (!taken || !taken.some((k) => k.x === rx && k.z === rz)) {
+              return { x: rx, z: rz };
+            }
+          }
+        }
+        return { x: roadCenters[0], z: roadCenters[0] };
+      }
+      function placeRepairKits() {
+        repairKits.length = 0;
+        for (let k = 0; k < 3; k += 1) {
+          repairKits.push(randomIntersection(40, repairKits));
+        }
+      }
+      function collectRepairKits() {
+        for (const kit of repairKits) {
+          if (Math.hypot(kit.x - state.x, kit.z - state.z) < 4) {
+            state.damage = Math.max(0, state.damage - 25);
+            // Neu-Platzierung: nie auf einem der anderen Pakete (ehrlich
+            // einsammelbar, keine Doppel-Heilung an einer Kreuzung)
+            const fresh = randomIntersection(30, repairKits);
+            kit.x = fresh.x;
+            kit.z = fresh.z;
+            spawnParticles(kit.x, 1.2, kit.z, 6, "spark");
+          }
+        }
       }
       // A*-Route zum Missionsziel (Spielerführung auf der Minimap); wird alle
       // 2 Sekunden neu geplant, weil sich der Spieler bewegt
@@ -1401,6 +1462,7 @@
       const speedValue = document.getElementById("speed-value");
       const stateValue = document.getElementById("state-value");
       const scoreValue = document.getElementById("score-value");
+      const streakValue = document.getElementById("streak-value");
       const missionValue = document.getElementById("mission-value");
       const finalScore = document.getElementById("final-score");
       const finalCheckpoints = document.getElementById("final-checkpoints");
@@ -1532,6 +1594,9 @@
         state.damage = 0;
         state.score = 0;
         state.checkpoints = 0;
+        state.streak = 0;
+        state.missionClock = 0;
+        placeRepairKits();
         state.marker = { x: 0, z: 0 };
         placeMarker();
         startGame();
@@ -1548,6 +1613,8 @@
       let smokeClock = 0;
       function updateCar(dt) {
         const input = state.input;
+        state.missionClock += dt; // Runde 7: Zeitbonus läuft mit der Fahrt
+        collectRepairKits(); // Runde 8: Reparaturpakete einsammeln
         let fwd = forwardVector(state.heading);
         const limit = state.damage >= 100 ? MAX_SPEED * 0.35 : MAX_SPEED;
 
@@ -1708,7 +1775,14 @@
 
         // Checkpoint-Erfolg
         if (Math.hypot(state.x - state.marker.x, state.z - state.marker.z) < 5.2) {
-          state.score += 100;
+          // Runde 7: ehrliche Belohnung — Basis 100, Zeitbonus für schnelle
+          // Missionen, Serienbonus ab 3 Missionen in Folge.
+          let gained = 100;
+          if (state.missionClock < 20) gained += 50;
+          else if (state.missionClock < 35) gained += 25;
+          state.streak += 1;
+          if (state.streak >= 3) gained += 25;
+          state.score += gained;
           state.checkpoints += 1;
           placeMarker();
         }
@@ -1764,6 +1838,13 @@
         mapCtx.beginPath();
         mapCtx.arc(toMap(state.marker.x), toMap(state.marker.z), 6, 0, Math.PI * 2);
         mapCtx.fill();
+        // Runde 8: Reparaturpakete als grüne Punkte
+        mapCtx.fillStyle = "#7ce8a9";
+        for (const kit of repairKits) {
+          mapCtx.beginPath();
+          mapCtx.arc(toMap(kit.x), toMap(kit.z), 3, 0, Math.PI * 2);
+          mapCtx.fill();
+        }
         // Verkehr als graue Punkte
         mapCtx.fillStyle = "#9aa4b5";
         for (const t of trafficCars) {
@@ -1796,6 +1877,7 @@
         stateValue.textContent = String(condition);
         stateValue.classList.toggle("damaged", condition < 45);
         scoreValue.textContent = String(state.score);
+        streakValue.textContent = String(state.streak);
         if (state.damage >= 100 && state.phase === "running") {
           missionValue.textContent = "Wrack! Fahre vorsichtig weiter (Tempo gedrosselt).";
         }
@@ -1841,6 +1923,10 @@
         for (const t of trafficCars) {
           drawMesh(t.mesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
         }
+        // Runde 8: Reparaturpakete in der Welt zeichnen
+        for (const kit of repairKits) {
+          drawMesh(repairKitMesh, mat4Transform(kit.x, 0, kit.z, 0, 1));
+        }
         drawParticles();
         // Checkpoint-Marker halbtransparent oberhalb der Stadt zeichnen
         gl.enable(gl.BLEND);
@@ -1863,6 +1949,7 @@
 
       if (gl) {
         state.marker = { x: roadCenters[2], z: roadCenters[4] };
+        placeRepairKits();
         placeMarker();
         showOverlay("intro");
         drawMinimap();
