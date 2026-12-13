@@ -398,6 +398,14 @@
           </li>
         </ul>
         <div class="quality-row">
+          <label for="traffic-select">Verkehr</label>
+          <select id="traffic-select" aria-label="Verkehrsdichte wählen">
+            <option value="4">Wenig (4 Autos)</option>
+            <option value="8" selected>Normal (8 Autos)</option>
+            <option value="12">Viel (12 Autos)</option>
+          </select>
+        </div>
+        <div class="quality-row">
           <label for="quality-select">Grafikqualität</label>
           <select id="quality-select" aria-label="Grafikqualität wählen">
             <option value="0.6">Niedrig (schwache Geräte)</option>
@@ -1096,35 +1104,51 @@
         t.waypoint = lanePoint(nextX, nextZ, pick);
         t.waypointHeading = pick;
       }
-      for (let tI = 0; tI < TRAFFIC_COUNT; tI += 1) {
-        let nodeX = 0;
-        let nodeZ = 0;
-        let heading = 0;
-        // Startknoten + Richtung wählen, die tatsächlich in die Stadt führt
-        for (let tries = 0; tries < 20; tries += 1) {
-          nodeX = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
-          nodeZ = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
-          heading = Math.floor(cityRandom() * 4) * (Math.PI / 2);
-          if (canDrive(nodeX, nodeZ, heading)) break;
+      // Runde 24: Verkehrsdichte ist wählbar (wenig/normal/viel); der
+      // Standard bleibt 8 — der initiale Aufbau steckt jetzt in initTraffic.
+      // Das Select-Element wird lazy gesucht (TDZ-sicher, Standard = 8).
+      let trafficSelectEl = null;
+      function trafficTargetCount() {
+        if (!trafficSelectEl) {
+          const el = document.getElementById("traffic-select");
+          trafficSelectEl = el && el.value ? el : null;
         }
-        const nextX = nodeX + Math.sin(heading) * CELL;
-        const nextZ = nodeZ + Math.cos(heading) * CELL;
-        const npc = {
-          // Start auf einer Fahrbahnspur halbe Straßenlänge vor der Kreuzung
-          x: nodeX - Math.sin(heading) * (CELL / 2) + Math.cos(heading) * LANE_OFFSET,
-          z: nodeZ - Math.cos(heading) * (CELL / 2) - Math.sin(heading) * LANE_OFFSET,
-          heading,
-          waypointHeading: heading,
-          waypoint: lanePoint(nextX, nextZ, heading),
-          route: null,
-          routeIndex: 0,
-          speed: 0,
-          target: 9 + cityRandom() * 5,
-          stopTimer: 0,
-          mesh: makeBuffer(buildTrafficCar(TRAFFIC_COLORS[tI % TRAFFIC_COLORS.length])),
-        };
-        trafficCars.push(npc);
+        const v = trafficSelectEl ? parseInt(trafficSelectEl.value, 10) : NaN;
+        return Number.isFinite(v) && v > 0 ? v : TRAFFIC_COUNT;
       }
+      function initTraffic() {
+        trafficCars.length = 0;
+        for (let tI = 0; tI < trafficTargetCount(); tI += 1) {
+          let nodeX = 0;
+          let nodeZ = 0;
+          let heading = 0;
+          // Startknoten + Richtung wählen, die tatsächlich in die Stadt führt
+          for (let tries = 0; tries < 20; tries += 1) {
+            nodeX = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
+            nodeZ = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
+            heading = Math.floor(cityRandom() * 4) * (Math.PI / 2);
+            if (canDrive(nodeX, nodeZ, heading)) break;
+          }
+          const nextX = nodeX + Math.sin(heading) * CELL;
+          const nextZ = nodeZ + Math.cos(heading) * CELL;
+          const npc = {
+            // Start auf einer Fahrbahnspur halbe Straßenlänge vor der Kreuzung
+            x: nodeX - Math.sin(heading) * (CELL / 2) + Math.cos(heading) * LANE_OFFSET,
+            z: nodeZ - Math.cos(heading) * (CELL / 2) - Math.sin(heading) * LANE_OFFSET,
+            heading,
+            waypointHeading: heading,
+            waypoint: lanePoint(nextX, nextZ, heading),
+            route: null,
+            routeIndex: 0,
+            speed: 0,
+            target: 9 + cityRandom() * 5,
+            stopTimer: 0,
+            mesh: makeBuffer(buildTrafficCar(TRAFFIC_COLORS[tI % TRAFFIC_COLORS.length])),
+          };
+          trafficCars.push(npc);
+        }
+      }
+      initTraffic();
       // ---------- Runde 20: Parkende Autos am Fahrbahnrand ----------
       const PARKED_COUNT = 10;
       const parkedCars = [];
@@ -1517,6 +1541,7 @@
         weather: "clear", // Runde 12: clear | rain
         weatherClock: 0, // Runde 12: Sekunden bis zum nächsten Wetterwechsel
         shake: 0, // Runde 17: Kamera-Shake nach harten Kollisionen (0..1)
+        steerSmooth: 0, // Runde 23: geglätteter Lenk-Eingriff (-1..1)
         distance: 0, // Runde 21/22: gefahrene Meter (ehrlich integriert)
         cleanStreak: 0, // Runde 21: Missionen ohne neuen Schaden in Serie
         missionStartDamage: 0, // Runde 21: Schaden bei Missionsstart
@@ -1899,6 +1924,9 @@
         resize();
       }
       qualitySelect.addEventListener("change", applyQuality);
+      // Runde 24: Verkehrsdichte im Intro und in der Pause wählbar
+      const trafficSelect = document.getElementById("traffic-select");
+      trafficSelect.addEventListener("change", initTraffic);
       // ---------- Runde 9: Garage (Fahrzeugauswahl mit echten Fahrwerten) ----------
       const carSelect = document.getElementById("car-select");
       function applyCar() {
@@ -2077,8 +2105,12 @@
           state.vz -= fwd[1] * (fwdSp + MAX_REVERSE);
         }
 
-        // Lenkung: geschwindigkeitsabhängig, Handbremse erlaubt mehr Gieren
-        const steer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+        // Lenkung: geschwindigkeitsabhängig, Handbremse erlaubt mehr Gieren.
+        // Runde 23: sanftes Lenken — der Lenk-Eingriff wird über 0,1 s
+        // eingeblendet (erleichert feine Korrekturen auf Touch und Tastatur).
+        const steerTarget = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+        state.steerSmooth += (steerTarget - state.steerSmooth) * Math.min(1, dt * 10);
+        const steer = Math.abs(state.steerSmooth) < 0.01 ? 0 : state.steerSmooth;
         if (steer !== 0 && sp > 0.5) {
           const speedGrip = Math.min(1, sp / 12);
           const highSpeedDamp = 1 - 0.35 * Math.min(1, sp / MAX_SPEED);

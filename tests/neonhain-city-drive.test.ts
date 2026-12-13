@@ -70,6 +70,10 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "function initParkedCars",
     "PARKED_COUNT",
     "function checkAchievements",
+    "traffic-select",
+    "Verkehrsdichte",
+    "function initTraffic",
+    "sanftes Lenken",
     "Erfolg: ",
     "final-distance",
     "final-top",
@@ -242,7 +246,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -275,6 +279,7 @@ function runGameSandbox() {
       cleanStreak: number;
       missionStartDamage: number;
       toastTimer: number;
+      steerSmooth: number;
       stats: { topSpeed: number; crashes: number; playTime: number };
     };
     colliders: Array<{ x: number; z: number; w: number; d: number }>;
@@ -1066,4 +1071,32 @@ test("Neonhain City Drive: Statistiken zählen ehrlich Distanz, Tempo, Kollision
   const dist1 = g.state.distance;
   for (let i = 0; i < 10; i += 1) g.updateCar(0.1);
   assert.ok(g.state.distance > dist1, "Distanz integriert weiter");
+});
+
+test("Neonhain City Drive: Verkehrsdichte ist w\u00e4hlbar und Lenken wird sanft gegl\u00e4ttet", () => {
+  const g = runGameSandbox();
+  // Standard bleibt 8 NPC-Fahrzeuge
+  assert.equal(g.trafficCars.length, 8, "Standard-Verkehrsdichte ist 8");
+  assert.equal(g.trafficTargetCount(), 8, "ohne Auswahl gilt der Standard");
+  // Neu aufbauen erh\u00e4lt die NPC-Struktur (route-Felder bleiben gepinnt)
+  g.initTraffic();
+  assert.equal(g.trafficCars.length, 8);
+  for (const t of g.trafficCars) {
+    assert.ok("route" in t && "waypoint" in t, "NPCs behalten ihre Navigationsfelder");
+  }
+  // Sanftes Lenken: Einzelframes bauen den Lenkwinkel erst auf
+  g.state.phase = "running";
+  g.state.steerSmooth = 0;
+  g.state.speed = 20;
+  g.state.vx = 20;
+  g.state.vz = 0;
+  g.state.input.left = true;
+  g.updateCar(0.016);
+  const smoothEarly = Math.abs(g.state.steerSmooth);
+  for (let i = 0; i < 30; i += 1) g.updateCar(0.016);
+  assert.ok(smoothEarly < 0.2, "erster Frame darf noch nicht voll lenken");
+  assert.ok(Math.abs(g.state.steerSmooth) > 0.9, "nach 0,5 s ist der Lenk-Eingriff voll da");
+  g.state.input.left = false;
+  g.updateCar(0.016);
+  assert.ok(Math.abs(g.state.steerSmooth) < 1, "Loslassen baut den Lenk-Eingriff ab");
 });
