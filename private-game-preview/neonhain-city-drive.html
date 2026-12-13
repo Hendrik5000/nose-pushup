@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c141f" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="private-game-payload" content="neonhain-city-drive-server-only-v1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; base-uri 'none'; connect-src 'none'; font-src 'none'; form-action 'none'; frame-src 'none'; img-src 'none'; media-src 'none'; object-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+    />
+    <title>Neonhain City Drive — Alo-Spiel</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0c141f;
+        --line: #2a3a4e;
+        --text: #eef6ff;
+        --muted: #9db0c6;
+        --teal: #58d8cb;
+        --amber: #f3cf85;
+        --danger: #ff8b95;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      button { color: inherit; font: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+      button:focus-visible, select:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+      #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+      .hud { position: fixed; inset: 0; pointer-events: none; }
+      .hud > * { pointer-events: auto; }
+      .panel {
+        position: absolute;
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(10, 18, 28, 0.72);
+        backdrop-filter: blur(4px);
+      }
+      #drive-panel { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: flex; gap: 14px; }
+      #drive-panel .metric { min-width: 62px; }
+      .metric-label { display: block; color: var(--muted); font-size: 9px; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; }
+      .metric-value { display: block; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+      #speed-value { color: var(--teal); }
+      #state-value.damaged { color: var(--danger); }
+      #mission-panel { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); max-width: min(46vw, 300px); text-align: right; }
+      #mission-value { display: block; color: var(--amber); font-size: 13px; font-weight: 750; margin-top: 2px; }
+      #score-value { font-variant-numeric: tabular-nums; }
+      #map-panel { bottom: max(10px, env(safe-area-inset-bottom)); left: max(10px, env(safe-area-inset-left)); padding: 6px; }
+      #minimap { display: block; width: 132px; height: 132px; border-radius: 8px; }
+      #pause-button {
+        position: absolute;
+        right: max(10px, env(safe-area-inset-right));
+        top: max(74px, calc(env(safe-area-inset-top) + 74px));
+        min-height: 40px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(10, 18, 28, 0.72);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .touch-pad { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); display: none; gap: 10px; }
+      body.touch .touch-pad { display: flex; }
+      #steer-pad { left: max(14px, env(safe-area-inset-left)); }
+      #drive-pad { right: max(14px, env(safe-area-inset-right)); }
+      .touch-key {
+        width: 62px; height: 62px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: rgba(16, 28, 42, 0.66);
+        color: var(--text);
+        font-size: 22px;
+        font-weight: 800;
+      }
+      .touch-key.active { border-color: var(--teal); color: var(--teal); background: rgba(20, 44, 54, 0.85); }
+      #overlay {
+        position: fixed; inset: 0; z-index: 5;
+        display: grid; place-items: center;
+        padding: 16px;
+        background: radial-gradient(ellipse at 50% -10%, #17304a 0%, var(--bg) 60%);
+      }
+      #overlay.hidden { display: none; }
+      .overlay-card {
+        width: min(560px, 100%);
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: rgba(11, 20, 31, 0.92);
+        box-shadow: 0 24px 70px #0008;
+      }
+      .overlay-card h1 { margin: 0; font-size: clamp(22px, 4.4vw, 32px); letter-spacing: -0.03em; }
+      .overlay-card .eyebrow { margin: 0 0 6px; color: var(--teal); font-size: 10px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; }
+      .overlay-card p { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+      .overlay-card .stats { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
+      .overlay-card .stats span { color: var(--text); font-weight: 800; font-variant-numeric: tabular-nums; }
+      .controls-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
+      .controls-list b { color: var(--text); }
+      .overlay-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+      .primary-button {
+        min-height: 46px; padding: 0 22px;
+        border: 1px solid var(--teal);
+        border-radius: 12px;
+        background: rgba(88, 216, 203, 0.14);
+        color: var(--teal);
+        font-size: 14px; font-weight: 800;
+      }
+      .secondary-button {
+        min-height: 46px; padding: 0 18px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13px; font-weight: 700;
+      }
+      .quality-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 12px; color: var(--muted); }
+      .quality-row select {
+        min-height: 34px; padding: 0 8px;
+        border: 1px solid var(--line); border-radius: 9px;
+        background: #101c2b; color: var(--text);
+      }
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="3D-Ansicht von Neonhain"></canvas>
+
+    <div class="hud">
+      <div id="drive-panel" class="panel">
+        <span class="metric"><span class="metric-label">Tempo</span><span class="metric-value" id="speed-value">0</span></span>
+        <span class="metric"><span class="metric-label">Zustand</span><span class="metric-value" id="state-value">100</span></span>
+        <span class="metric"><span class="metric-label">Punkte</span><span class="metric-value" id="score-value">0</span></span>
+      </div>
+      <div id="mission-panel" class="panel">
+        <span class="metric-label">Missionsziel</span>
+        <span id="mission-value">—</span>
+      </div>
+      <button id="pause-button" type="button" aria-label="Spiel pausieren">Pause</button>
+      <div id="map-panel" class="panel" aria-hidden="true">
+        <canvas id="minimap" width="264" height="264"></canvas>
+      </div>
+      <div id="steer-pad" class="touch-pad">
+        <button class="touch-key" id="key-left" type="button" aria-label="Nach links lenken">◄</button>
+        <button class="touch-key" id="key-right" type="button" aria-label="Nach rechts lenken">►</button>
+      </div>
+      <div id="drive-pad" class="touch-pad">
+        <button class="touch-key" id="key-brake" type="button" aria-label="Bremsen">▼</button>
+        <button class="touch-key" id="key-gas" type="button" aria-label="Gas geben">▲</button>
+      </div>
+    </div>
+
+    <div id="overlay">
+      <div class="overlay-card" role="dialog" aria-labelledby="overlay-title" aria-modal="true">
+        <p class="eyebrow">Alo Arcade · Alo Open-World-Fahrt · Erste Ausgabe</p>
+        <h1 id="overlay-title">Neonhain City Drive</h1>
+        <p id="overlay-text">
+          Erkunde die fiktive Stadt Neonhain mit ihren vier Bezirken — Funkwerk, Hafenkante,
+          Lindenring und Kupferviertel. Fahre zum leuchtenden Marker, um Checkpoints zu sammeln.
+          Neonhain ist eine frei erfundene Welt.
+        </p>
+        <div class="stats" id="overlay-stats" hidden>
+          <span>Punkte: <b id="final-score">0</b></span>
+          <span>Checkpoints: <b id="final-checkpoints">0</b></span>
+        </div>
+        <ul class="controls-list">
+          <li><b>Tastatur:</b> W/↑ Gas · S/↓ Bremse &amp; Rückwärts · A/D oder ←/→ Lenken · P oder Esc Pause</li>
+          <li><b>Touch:</b> ◄ ► zum Lenken, ▲ Gas, ▼ Bremse — Taste „Pause“ oben rechts</li>
+          <li>Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für diese Sitzung</li>
+        </ul>
+        <div class="quality-row">
+          <label for="quality-select">Grafikqualität</label>
+          <select id="quality-select" aria-label="Grafikqualität wählen">
+            <option value="0.6">Niedrig (schwache Geräte)</option>
+            <option value="0.85" selected>Mittel</option>
+            <option value="1.25">Hoch</option>
+          </select>
+        </div>
+        <div class="overlay-actions">
+          <button class="primary-button" id="start-button" type="button">Spiel starten</button>
+          <button class="secondary-button" id="resume-button" type="button" hidden>Weiterfahren</button>
+          <button class="secondary-button" id="restart-button" type="button" hidden>Neu starten</button>
+        </div>
+        <p id="webgl-warning" class="sr-only" role="alert"></p>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      /* ============================================================
+         Neonhain City Drive — eigenständiges Alo-Spiel.
+         Eigene fiktive Welt „Neonhain", eigene kompakte WebGL-Engine.
+         Keine externen Assets, kein Netzwerk, kein Speicher-Zugriff
+         (streng CSP-gebunden, Spielstand nur für diese Sitzung).
+         ============================================================ */
+
+      // ---------- Deterministische Zufallsquelle (feste Stadt) ----------
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const cityRandom = mulberry32(20261209);
+
+      // ---------- Kleine Matrix-Mathematik (column-major, WebGL-Konvention) ----------
+      function mat4Identity() {
+        return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+      }
+      function mat4Mul(a, b) {
+        const out = new Array(16);
+        for (let c = 0; c < 4; c += 1) {
+          for (let r = 0; r < 4; r += 1) {
+            out[c * 4 + r] =
+              a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+          }
+        }
+        return out;
+      }
+      function mat4Perspective(fovy, aspect, near, far) {
+        const f = 1 / Math.tan(fovy / 2);
+        const nf = 1 / (near - far);
+        return [
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0,
+        ];
+      }
+      function mat4LookAt(eye, center, up) {
+        let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+        let len = Math.hypot(zx, zy, zz) || 1;
+        zx /= len; zy /= len; zz /= len;
+        let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+        len = Math.hypot(xx, xy, xz) || 1;
+        xx /= len; xy /= len; xz /= len;
+        const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+        return [
+          xx, yx, zx, 0,
+          xy, yy, zy, 0,
+          xz, yz, zz, 0,
+          -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+          -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+          -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+          1,
+        ];
+      }
+      function mat4Transform(px, py, pz, rotY, scale) {
+        const c = Math.cos(rotY), s = Math.sin(rotY);
+        return [
+          c * scale, 0, -s * scale, 0,
+          0, scale, 0, 0,
+          s * scale, 0, c * scale, 0,
+          px, py, pz, 1,
+        ];
+      }
+      function hexToRgb(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      // ---------- WebGL-Grundlagen ----------
+      const canvas = document.getElementById("scene");
+      const gl = canvas.getContext("webgl", { antialias: true, powerPreference: "high-performance" }) ||
+        canvas.getContext("experimental-webgl");
+      const warning = document.getElementById("webgl-warning");
+      if (!gl) {
+        warning.textContent =
+          "Dieses Gerät unterstützt kein WebGL. Neonhain City Drive kann auf diesem Browser leider nicht starten.";
+        warning.classList.remove("sr-only");
+      }
+
+      const VERT_SRC = [
+        "attribute vec3 aPos;",
+        "attribute vec3 aNormal;",
+        "attribute vec3 aColor;",
+        "uniform mat4 uProj;",
+        "uniform mat4 uView;",
+        "uniform mat4 uModel;",
+        "varying vec3 vColor;",
+        "varying vec3 vNormal;",
+        "varying float vDist;",
+        "void main() {",
+        "  vec4 world = uModel * vec4(aPos, 1.0);",
+        "  gl_Position = uProj * uView * world;",
+        "  vNormal = (uModel * vec4(aNormal, 0.0)).xyz;",
+        "  vColor = aColor;",
+        "  vDist = gl_Position.w;",
+        "}",
+      ].join("\n");
+
+      const FRAG_SRC = [
+        "precision mediump float;",
+        "varying vec3 vColor;",
+        "varying vec3 vNormal;",
+        "varying float vDist;",
+        "uniform vec3 uLightDir;",
+        "uniform vec3 uFogColor;",
+        "uniform vec2 uFogRange;",
+        "uniform float uAlpha;",
+        "void main() {",
+        "  vec3 n = normalize(vNormal);",
+        "  float light = 0.6 + 0.4 * max(dot(n, uLightDir), 0.0);",
+        "  float fog = clamp((vDist - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);",
+        "  gl_FragColor = vec4(mix(vColor * light, uFogColor, fog), uAlpha);",
+        "}",
+      ].join("\n");
+
+      function compileShader(type, src) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, src);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          throw new Error("Shader-Fehler: " + gl.getShaderInfoLog(shader));
+        }
+        return shader;
+      }
+
+      let program = null;
+      let uniforms = {};
+      let attribs = {};
+      if (gl) {
+        program = gl.createProgram();
+        gl.attachShader(program, compileShader(gl.VERTEX_SHADER, VERT_SRC));
+        gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, FRAG_SRC));
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          throw new Error("Programm-Fehler: " + gl.getProgramInfoLog(program));
+        }
+        gl.useProgram(program);
+        ["uProj", "uView", "uModel", "uLightDir", "uFogColor", "uFogRange", "uAlpha"].forEach((name) => {
+          uniforms[name] = gl.getUniformLocation(program, name);
+        });
+        ["aPos", "aNormal", "aColor"].forEach((name) => {
+          attribs[name] = gl.getAttribLocation(program, name);
+        });
+        gl.enable(gl.DEPTH_TEST);
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.BACK);
+        gl.clearColor(0.055, 0.08, 0.13, 1);
+        gl.uniform3f(uniforms.uLightDir, 0.45, 0.8, 0.35);
+        gl.uniform3f(uniforms.uFogColor, 0.055, 0.08, 0.13);
+        gl.uniform2f(uniforms.uFogRange, 120, 320);
+        gl.uniform1f(uniforms.uAlpha, 1);
+      }
+
+      // ---------- Geometrie-Builder: Achsen-ausgerichtete Boxen ----------
+      // Reihenfolge je Vertex: x,y,z, nx,ny,nz, r,g,b. Unterseite wird gespart.
+      function pushQuad(a, p1, p2, p3, p4, n, col) {
+        const faces = [p1, p2, p3, p1, p3, p4];
+        for (const p of faces) {
+          a.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2]);
+        }
+      }
+      function pushBox(a, cx, baseY, cz, w, h, d, hex) {
+        const col = hexToRgb(hex);
+        const x0 = cx - w / 2, x1 = cx + w / 2;
+        const z0 = cz - d / 2, z1 = cz + d / 2;
+        const y0 = baseY, y1 = baseY + h;
+        const top = [col[0] * 1.06, col[1] * 1.06, col[2] * 1.06];
+        const front = [col[0] * 0.94, col[1] * 0.94, col[2] * 0.94];
+        const side = [col[0] * 0.82, col[1] * 0.82, col[2] * 0.82];
+        const back = [col[0] * 0.72, col[1] * 0.72, col[2] * 0.72];
+        pushQuad(a, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], top);
+        pushQuad(a, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], front);
+        pushQuad(a, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], back);
+        pushQuad(a, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], side);
+        pushQuad(a, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], side);
+      }
+
+      // ---------- Stadt Neonhain: Layout, Gebäude, Straßen ----------
+      const BLOCKS = 6;          // 6x6 Häuserblocks
+      const ROAD_W = 14;         // Straßenbreite
+      const BLOCK_W = 36;        // Blockgröße
+      const CELL = BLOCK_W + ROAD_W; // 50
+      const WORLD_HALF = (BLOCKS * CELL + ROAD_W) / 2; // 157
+      const roadCenters = [];
+      for (let k = 0; k <= BLOCKS; k += 1) {
+        roadCenters.push(-WORLD_HALF + ROAD_W / 2 + k * CELL);
+      }
+      function blockOrigin(i) {
+        return -WORLD_HALF + ROAD_W + i * CELL;
+      }
+      function districtName(x, z) {
+        if (x < 0 && z < 0) return "Funkwerk";
+        if (x >= 0 && z < 0) return "Hafenkante";
+        if (x < 0 && z >= 0) return "Lindenring";
+        return "Kupferviertel";
+      }
+
+      const PARK_COLOR = "#3d5a40";
+      const SIDEWALK = "#3c4453";
+      const ASPHALT = "#272c35";
+      const BUILDING_PALETTE = ["#41506b", "#4f5a75", "#6b594c", "#4d5c50", "#584a66", "#46586a"];
+      const ROOF_ACCENTS = ["#58d8cb", "#f3cf85", "#8fb8e8"];
+
+      function buildCity() {
+        const a = [];
+        // Boden: eine große Asphalt-Platte
+        pushBox(a, 0, -1, 0, WORLD_HALF * 2, 1, WORLD_HALF * 2, ASPHALT);
+        // Mittelstreifen auf allen Straßen (gestrichelt)
+        const stripe = "#c9bd8a";
+        for (const c of roadCenters) {
+          for (let p = -WORLD_HALF + 4; p < WORLD_HALF - 4; p += 7) {
+            pushBox(a, p, 0.02, c, 3.2, 0.03, 0.4, stripe);
+            pushBox(a, c, 0.02, p, 0.4, 0.03, 3.2, stripe);
+          }
+        }
+        const colliders = [];
+        for (let i = 0; i < BLOCKS; i += 1) {
+          for (let j = 0; j < BLOCKS; j += 1) {
+            const ox = blockOrigin(i);
+            const oz = blockOrigin(j);
+            const cx = ox + BLOCK_W / 2;
+            const cz = oz + BLOCK_W / 2;
+            // Gehwegplatte
+            pushBox(a, cx, 0, cz, BLOCK_W, 0.28, BLOCK_W, SIDEWALK);
+            const isPark = cityRandom() < 0.18;
+            if (isPark) {
+              // Kleiner Stadtpark: Wiese, Bäume, Bank-Boxen
+              pushBox(a, cx, 0.28, cz, BLOCK_W - 4, 0.06, BLOCK_W - 4, PARK_COLOR);
+              const trees = 4 + Math.floor(cityRandom() * 3);
+              for (let t = 0; t < trees; t += 1) {
+                const tx = ox + 4 + cityRandom() * (BLOCK_W - 8);
+                const tz = oz + 4 + cityRandom() * (BLOCK_W - 8);
+                pushBox(a, tx, 0.34, tz, 0.7, 1.7, 0.7, "#5a4634");
+                pushBox(a, tx, 2.0, tz, 2.6, 2.4, 2.6, "#48704c");
+              }
+              continue;
+            }
+            // 2–4 Gebäude je Block
+            const count = 2 + Math.floor(cityRandom() * 3);
+            for (let b = 0; b < count; b += 1) {
+              const w = 8 + cityRandom() * (BLOCK_W / count - 6);
+              const d = 10 + cityRandom() * (BLOCK_W - 18);
+              const bx = ox + 3 + cityRandom() * (BLOCK_W - 6 - w);
+              const bz = oz + 3 + cityRandom() * (BLOCK_W - 6 - d);
+              const h = 6 + cityRandom() * cityRandom() * 38;
+              const hex = BUILDING_PALETTE[Math.floor(cityRandom() * BUILDING_PALETTE.length)];
+              pushBox(a, bx + w / 2, 0.28, bz + d / 2, w, h, d, hex);
+              // Dach-Akzent (Neonkante) — Neonhains gestalterische Signatur
+              if (cityRandom() < 0.5 && h > 12) {
+                const accent = ROOF_ACCENTS[Math.floor(cityRandom() * ROOF_ACCENTS.length)];
+                pushBox(a, bx + w / 2, 0.28 + h, bz + d / 2, w * 0.6, 0.5, d * 0.6, accent);
+              }
+              colliders.push({ x0: bx, x1: bx + w, z0: bz, z1: bz + d });
+            }
+          }
+        }
+        // Straßenlaternen an Knotenpunkten (jeder zweite Kreuzungspunkt)
+        for (let k = 0; k < roadCenters.length; k += 2) {
+          for (let l = 0; l < roadCenters.length; l += 2) {
+            const lx = roadCenters[k] + ROAD_W / 2 - 1.2;
+            const lz = roadCenters[l] + ROAD_W / 2 - 1.2;
+            pushBox(a, lx, 0, lz, 0.35, 5.4, 0.35, "#5d6673");
+            pushBox(a, lx, 5.4, lz, 0.9, 0.5, 0.9, "#f3cf85");
+          }
+        }
+        // Stadtgrenze: niedrige Mauern rundherum
+        const wall = "#3a4250";
+        pushBox(a, 0, 0, -WORLD_HALF, WORLD_HALF * 2, 2.4, 2, wall);
+        pushBox(a, 0, 0, WORLD_HALF, WORLD_HALF * 2, 2.4, 2, wall);
+        pushBox(a, -WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
+        pushBox(a, WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
+        for (const c of roadCenters) {
+          colliders.push({ x0: -WORLD_HALF, x1: -WORLD_HALF + 2, z0: -WORLD_HALF, z1: WORLD_HALF });
+          colliders.push({ x0: WORLD_HALF - 2, x1: WORLD_HALF, z0: -WORLD_HALF, z1: WORLD_HALF });
+          colliders.push({ x0: -WORLD_HALF, x1: WORLD_HALF, z0: -WORLD_HALF, z1: -WORLD_HALF + 2 });
+          colliders.push({ x0: -WORLD_HALF, x1: WORLD_HALF, z0: WORLD_HALF - 2, z1: WORLD_HALF });
+          break; // Grenz-Mauern genügen einmal als AABBs
+        }
+        return { arrays: a, colliders };
+      }
+
+      const city = buildCity();
+
+      // ---------- Auto-Modell (eigene Form,Front zeigt +Z) ----------
+      function buildCar() {
+        const a = [];
+        const body = "#58d8cb";
+        const dark = "#1d2b38";
+        const glass = "#a9d6e8";
+        pushBox(a, 0, 0.32, 0.1, 1.9, 0.72, 4.3, body);        // Karosserie
+        pushBox(a, 0, 1.04, -0.25, 1.66, 0.56, 2.1, glass);    // Kabine
+        pushBox(a, 0, 1.62, -0.25, 1.5, 0.1, 1.9, body);       // Dach
+        pushBox(a, -0.97, 0.02, 1.35, 0.34, 0.62, 0.72, dark); // Räder
+        pushBox(a, 0.97, 0.02, 1.35, 0.34, 0.62, 0.72, dark);
+        pushBox(a, -0.97, 0.02, -1.35, 0.34, 0.62, 0.72, dark);
+        pushBox(a, 0.97, 0.02, -1.35, 0.34, 0.62, 0.72, dark);
+        pushBox(a, -0.6, 0.55, 2.26, 0.5, 0.2, 0.1, "#fff3c4"); // Scheinwerfer
+        pushBox(a, 0.6, 0.55, 2.26, 0.5, 0.2, 0.1, "#fff3c4");
+        pushBox(a, -0.6, 0.55, -2.16, 0.5, 0.18, 0.1, "#ff8b95"); // Rücklichter
+        pushBox(a, 0.6, 0.55, -2.16, 0.5, 0.18, 0.1, "#ff8b95");
+        return a;
+      }
+      const carArrays = buildCar();
+
+      // ---------- Checkpoint-Marker ----------
+      function buildMarker() {
+        const a = [];
+        pushBox(a, 0, 0, 0, 3.4, 0.5, 3.4, "#58d8cb");
+        pushBox(a, 0, 0.5, 0, 1.1, 24, 1.1, "#8ff2e6");
+        return a;
+      }
+      const markerArrays = buildMarker();
+
+      function makeBuffer(arrays) {
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays), gl.STATIC_DRAW);
+        return { buffer, count: arrays.length / 9 };
+      }
+      const cityMesh = makeBuffer(city.arrays);
+      const carMesh = makeBuffer(carArrays);
+      const markerMesh = makeBuffer(markerArrays);
+
+      function bindMesh(mesh) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
+        const stride = 36;
+        gl.enableVertexAttribArray(attribs.aPos);
+        gl.vertexAttribPointer(attribs.aPos, 3, gl.FLOAT, false, stride, 0);
+        gl.enableVertexAttribArray(attribs.aNormal);
+        gl.vertexAttribPointer(attribs.aNormal, 3, gl.FLOAT, false, stride, 12);
+        gl.enableVertexAttribArray(attribs.aColor);
+        gl.vertexAttribPointer(attribs.aColor, 3, gl.FLOAT, false, stride, 24);
+      }
+      function drawMesh(mesh, model) {
+        gl.uniformMatrix4fv(uniforms.uModel, false, new Float32Array(model));
+        bindMesh(mesh);
+        gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+      }
+
+      // ---------- Spielzustand ----------
+      const state = {
+        phase: "intro", // intro | running | paused | ended
+        x: roadCenters[3],
+        z: roadCenters[3],
+        heading: 0,
+        speed: 0,
+        damage: 0,
+        score: 0,
+        checkpoints: 0,
+        marker: { x: 0, z: 0 },
+        input: { gas: false, brake: false, left: false, right: false },
+      };
+      const CAR_RADIUS = 2.3;
+      const MAX_SPEED = 46;
+      const MAX_REVERSE = 13;
+      const ACCEL = 34;
+      const BRAKE = 58;
+      const TURN_RATE = 1.9;
+
+      function forwardVector(heading) {
+        return [Math.sin(heading), Math.cos(heading)];
+      }
+      function placeMarker() {
+        let candidate = null;
+        for (let attempt = 0; attempt < 24; attempt += 1) {
+          const rx = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
+          const rz = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
+          const dist = Math.hypot(rx - state.x, rz - state.z);
+          if (dist > 60 && !(state.marker.x === rx && state.marker.z === rz)) {
+            candidate = { x: rx, z: rz };
+            break;
+          }
+          candidate = candidate || { x: rx, z: rz };
+        }
+        state.marker = candidate;
+        missionValue.textContent = "Fahre zum Marker: " + districtName(candidate.x, candidate.z);
+      }
+
+      // ---------- DOM-Bezüge ----------
+      const overlay = document.getElementById("overlay");
+      const overlayText = document.getElementById("overlay-text");
+      const overlayStats = document.getElementById("overlay-stats");
+      const startButton = document.getElementById("start-button");
+      const resumeButton = document.getElementById("resume-button");
+      const restartButton = document.getElementById("restart-button");
+      const pauseButton = document.getElementById("pause-button");
+      const qualitySelect = document.getElementById("quality-select");
+      const speedValue = document.getElementById("speed-value");
+      const stateValue = document.getElementById("state-value");
+      const scoreValue = document.getElementById("score-value");
+      const missionValue = document.getElementById("mission-value");
+      const finalScore = document.getElementById("final-score");
+      const finalCheckpoints = document.getElementById("final-checkpoints");
+      const minimap = document.getElementById("minimap");
+      const mapCtx = minimap.getContext("2d");
+
+      // ---------- Eingaben: Tastatur ----------
+      const KEY_MAP = {
+        KeyW: "gas", ArrowUp: "gas",
+        KeyS: "brake", ArrowDown: "brake",
+        KeyA: "left", ArrowLeft: "left",
+        KeyD: "right", ArrowRight: "right",
+      };
+      window.addEventListener("keydown", (event) => {
+        if (KEY_MAP[event.code]) {
+          state.input[KEY_MAP[event.code]] = true;
+          event.preventDefault();
+        } else if (event.code === "KeyP" || event.code === "Escape") {
+          togglePause();
+          event.preventDefault();
+        }
+      });
+      window.addEventListener("keyup", (event) => {
+        if (KEY_MAP[event.code]) {
+          state.input[KEY_MAP[event.code]] = false;
+          event.preventDefault();
+        }
+      });
+
+      // ---------- Eingaben: Touch ----------
+      function bindTouchKey(id, action) {
+        const el = document.getElementById(id);
+        const press = (event) => {
+          event.preventDefault();
+          state.input[action] = true;
+          el.classList.add("active");
+        };
+        const release = (event) => {
+          event.preventDefault();
+          state.input[action] = false;
+          el.classList.remove("active");
+        };
+        el.addEventListener("pointerdown", press);
+        el.addEventListener("pointerup", release);
+        el.addEventListener("pointercancel", release);
+        el.addEventListener("pointerleave", release);
+      }
+      bindTouchKey("key-gas", "gas");
+      bindTouchKey("key-brake", "brake");
+      bindTouchKey("key-left", "left");
+      bindTouchKey("key-right", "right");
+      if (window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window) {
+        document.body.classList.add("touch");
+      }
+      if (typeof qualitySelect.value === "string" && document.body.classList.contains("touch")) {
+        qualitySelect.value = "0.85"; // Mittel ist auf Handys der ehrliche Standard
+      }
+
+      // ---------- Auflösung / Qualität ----------
+      let renderScale = 0.85;
+      function applyQuality() {
+        renderScale = parseFloat(qualitySelect.value) || 0.85;
+        resize();
+      }
+      qualitySelect.addEventListener("change", applyQuality);
+      function resize() {
+        if (!gl) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2) * renderScale;
+        const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+        const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          gl.viewport(0, 0, w, h);
+        }
+      }
+      window.addEventListener("resize", resize);
+
+      // ---------- Start / Pause / Neustart ----------
+      let lastTime = 0;
+      function showOverlay(mode) {
+        overlay.classList.remove("hidden");
+        overlayStats.hidden = mode !== "ended";
+        startButton.hidden = mode !== "intro";
+        resumeButton.hidden = mode !== "paused";
+        restartButton.hidden = mode === "intro";
+        overlayText.hidden = mode === "ended";
+        if (mode === "paused") {
+          document.getElementById("overlay-title").textContent = "Pause";
+        } else if (mode === "ended") {
+          finalScore.textContent = String(state.score);
+          finalCheckpoints.textContent = String(state.checkpoints);
+          document.getElementById("overlay-title").textContent = "Fahrt beendet";
+        } else {
+          document.getElementById("overlay-title").textContent = "Neonhain City Drive";
+        }
+      }
+      function startGame() {
+        overlay.classList.add("hidden");
+        state.phase = "running";
+        lastTime = performance.now();
+      }
+      function togglePause() {
+        if (state.phase === "running") {
+          state.phase = "paused";
+          showOverlay("paused");
+        } else if (state.phase === "paused") {
+          startGame();
+        }
+      }
+      function restartGame() {
+        state.x = roadCenters[3];
+        state.z = roadCenters[3];
+        state.heading = 0;
+        state.speed = 0;
+        state.damage = 0;
+        state.score = 0;
+        state.checkpoints = 0;
+        state.marker = { x: 0, z: 0 };
+        placeMarker();
+        startGame();
+      }
+      startButton.addEventListener("click", startGame);
+      resumeButton.addEventListener("click", startGame);
+      restartButton.addEventListener("click", restartGame);
+      pauseButton.addEventListener("click", togglePause);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && state.phase === "running") togglePause();
+      });
+
+      // ---------- Physik + Kollision ----------
+      function updateCar(dt) {
+        const input = state.input;
+        if (input.gas) state.speed += ACCEL * dt;
+        if (input.brake) state.speed -= (state.speed > 0 ? BRAKE : ACCEL * 0.55) * dt;
+        state.speed -= state.speed * 0.45 * dt; // Rollwiderstand
+        const limit = state.damage >= 100 ? MAX_SPEED * 0.35 : MAX_SPEED;
+        state.speed = Math.max(-MAX_REVERSE, Math.min(limit, state.speed));
+        if (Math.abs(state.speed) < 0.02) state.speed = 0;
+
+        const steer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+        if (steer !== 0 && state.speed !== 0) {
+          const grip = Math.min(1, Math.abs(state.speed) / 12);
+          state.heading += steer * TURN_RATE * grip * dt * Math.sign(state.speed);
+        }
+
+        const fwd = forwardVector(state.heading);
+        let vx = fwd[0] * state.speed;
+        let vz = fwd[1] * state.speed;
+        state.x += vx * dt;
+        state.z += vz * dt;
+
+        // Kreis-vs-AABB-Kollision mit Gebäuden und Stadtgrenze
+        for (const box of city.colliders) {
+          const closestX = Math.max(box.x0, Math.min(state.x, box.x1));
+          const closestZ = Math.max(box.z0, Math.min(state.z, box.z1));
+          let dx = state.x - closestX;
+          let dz = state.z - closestZ;
+          let d2 = dx * dx + dz * dz;
+          if (d2 >= CAR_RADIUS * CAR_RADIUS) continue;
+          let nx = 0, nz = 0, push = 0;
+          if (d2 > 0.0001) {
+            const d = Math.sqrt(d2);
+            nx = dx / d; nz = dz / d; push = CAR_RADIUS - d;
+          } else {
+            // Innen: auf der kürzesten Achse hinausdrängen
+            const toLeft = state.x - box.x0, toRight = box.x1 - state.x;
+            const toBack = state.z - box.z0, toFront = box.z1 - state.z;
+            const minDist = Math.min(toLeft, toRight, toBack, toFront);
+            if (minDist === toLeft) { nx = -1; push = toLeft + CAR_RADIUS; }
+            else if (minDist === toRight) { nx = 1; push = toRight + CAR_RADIUS; }
+            else if (minDist === toBack) { nz = -1; push = toBack + CAR_RADIUS; }
+            else { nz = 1; push = toFront + CAR_RADIUS; }
+          }
+          state.x += nx * push;
+          state.z += nz * push;
+          const vn = vx * nx + vz * nz;
+          if (vn < 0) {
+            vx -= vn * nx * 1.35;
+            vz -= vn * nz * 1.35;
+            const impact = Math.abs(vn);
+            if (impact > 8) {
+              state.damage = Math.min(100, state.damage + (impact - 8) * 0.9);
+            }
+            state.speed = Math.max(-MAX_REVERSE, Math.min(MAX_SPEED, vx * fwd[0] + vz * fwd[1]));
+          }
+        }
+
+        // Checkpoint-Erfolg
+        if (Math.hypot(state.x - state.marker.x, state.z - state.marker.z) < 5.2) {
+          state.score += 100;
+          state.checkpoints += 1;
+          placeMarker();
+        }
+      }
+
+      // ---------- Minimap (vorgerenderte Stadt + Fahrzeug + Marker) ----------
+      const mapBase = document.createElement("canvas");
+      mapBase.width = 264;
+      mapBase.height = 264;
+      function prerenderMap() {
+        const ctx = mapBase.getContext("2d");
+        const scale = 264 / (WORLD_HALF * 2);
+        const toMap = (v) => (v + WORLD_HALF) * scale;
+        ctx.fillStyle = "#141b26";
+        ctx.fillRect(0, 0, 264, 264);
+        for (let i = 0; i < BLOCKS; i += 1) {
+          for (let j = 0; j < BLOCKS; j += 1) {
+            ctx.fillStyle = "#2b3547";
+            ctx.fillRect(toMap(blockOrigin(i)), toMap(blockOrigin(j)), BLOCK_W * scale, BLOCK_W * scale);
+          }
+        }
+        for (const box of city.colliders) {
+          const w = (box.x1 - box.x0) * scale;
+          const h = (box.z1 - box.z0) * scale;
+          if (w < 3 || h < 3) continue; // Stadtmauern weglassen
+          ctx.fillStyle = "#3f4d64";
+          ctx.fillRect(toMap(box.x0), toMap(box.z0), w, h);
+        }
+      }
+      prerenderMap();
+      function drawMinimap() {
+        const scale = 264 / (WORLD_HALF * 2);
+        const toMap = (v) => (v + WORLD_HALF) * scale;
+        mapCtx.clearRect(0, 0, 264, 264);
+        mapCtx.drawImage(mapBase, 0, 0);
+        // Marker
+        const pulse = 0.55 + 0.45 * Math.sin(performance.now() / 240);
+        mapCtx.fillStyle = "rgba(88, 216, 203, " + pulse.toFixed(2) + ")";
+        mapCtx.beginPath();
+        mapCtx.arc(toMap(state.marker.x), toMap(state.marker.z), 6, 0, Math.PI * 2);
+        mapCtx.fill();
+        // Fahrzeug als Pfeil in Fahrtrichtung
+        mapCtx.save();
+        mapCtx.translate(toMap(state.x), toMap(state.z));
+        mapCtx.rotate(Math.atan2(Math.sin(state.heading), Math.cos(state.heading)));
+        mapCtx.fillStyle = "#f3cf85";
+        mapCtx.beginPath();
+        mapCtx.moveTo(0, -8);
+        mapCtx.lineTo(5.5, 7);
+        mapCtx.lineTo(-5.5, 7);
+        mapCtx.closePath();
+        mapCtx.fill();
+        mapCtx.restore();
+      }
+
+      // ---------- HUD ----------
+      let hudClock = 0;
+      function updateHud(dt) {
+        hudClock += dt;
+        if (hudClock < 0.12) return;
+        hudClock = 0;
+        speedValue.textContent = String(Math.round(Math.abs(state.speed) * 2.6));
+        const condition = Math.max(0, Math.round(100 - state.damage));
+        stateValue.textContent = String(condition);
+        stateValue.classList.toggle("damaged", condition < 45);
+        scoreValue.textContent = String(state.score);
+        if (state.damage >= 100 && state.phase === "running") {
+          missionValue.textContent = "Wrack! Fahre vorsichtig weiter (Tempo gedrosselt).";
+        }
+      }
+
+      // ---------- Render-Schleife ----------
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (!gl) return;
+        const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
+        lastTime = now;
+        if (state.phase === "running") {
+          updateCar(dt);
+          updateHud(dt);
+          drawMinimap();
+        } else if (state.phase === "intro") {
+          drawMinimap();
+        }
+
+        resize();
+        const aspect = canvas.width / Math.max(1, canvas.height);
+        const proj = mat4Perspective((62 * Math.PI) / 180, aspect, 0.5, 420);
+        const fwd = forwardVector(state.heading);
+        const camDist = 15 + Math.min(6, Math.abs(state.speed) * 0.12);
+        const desired = [state.x - fwd[0] * camDist, 7.4, state.z - fwd[1] * camDist];
+        camera.pos[0] += (desired[0] - camera.pos[0]) * Math.min(1, dt * 4.5);
+        camera.pos[1] += (desired[1] - camera.pos[1]) * Math.min(1, dt * 4.5);
+        camera.pos[2] += (desired[2] - camera.pos[2]) * Math.min(1, dt * 4.5);
+        const view = mat4LookAt(
+          camera.pos,
+          [state.x + fwd[0] * 8, 1.7, state.z + fwd[1] * 8],
+          [0, 1, 0],
+        );
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.uniformMatrix4fv(uniforms.uProj, false, new Float32Array(proj));
+        gl.uniformMatrix4fv(uniforms.uView, false, new Float32Array(view));
+        gl.uniform1f(uniforms.uAlpha, 1);
+        drawMesh(cityMesh, mat4Identity());
+        drawMesh(carMesh, mat4Transform(state.x, 0, state.z, state.heading, 1));
+        // Checkpoint-Marker halbtransparent oberhalb der Stadt zeichnen
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        gl.uniform1f(uniforms.uAlpha, 0.42);
+        drawMesh(markerMesh, mat4Transform(state.marker.x, 0, state.marker.z, 0, 1));
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
+      const camera = { pos: [roadCenters[3], 7.4, roadCenters[3] - 15] };
+
+      // WebGL-Kontextverlust ehrlich melden (kein stiller schwarzer Bildschirm)
+      canvas.addEventListener("webglcontextlost", (event) => {
+        event.preventDefault();
+        warning.textContent = "Grafikkontext verloren. Bitte die Seite neu laden, um weiterzufahren.";
+        warning.classList.remove("sr-only");
+      });
+
+      if (gl) {
+        state.marker = { x: roadCenters[2], z: roadCenters[4] };
+        placeMarker();
+        showOverlay("intro");
+        drawMinimap();
+        requestAnimationFrame(frame);
+      }
+    </script>
+  </body>
+</html>

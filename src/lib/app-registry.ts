@@ -31,7 +31,15 @@ export const ALO_APP_REGISTRY: readonly AloAppRegistryEntry[] = Object.freeze([
     id: "games",
     title: "Alo Spiele",
     route: "/games",
-    aliases: ["spiele", "games", "grid defense", "kupferkern", "starfighter"],
+    aliases: [
+      "spiele",
+      "games",
+      "grid defense",
+      "kupferkern",
+      "starfighter",
+      "neonhain",
+      "city drive",
+    ],
   },
   {
     id: "marketplace",
