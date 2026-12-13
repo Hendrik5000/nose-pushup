@@ -200,12 +200,11 @@
       "use strict";
       /* ============================================================
          Neonhain City Drive — eigenständiges Alo-Spiel.
-         Fahrphysik- und Verkehrskonzepte (Drift/Grip, vorausschauender
-         Verkehr, Reset) sind inspiriert von NEONBAY (MIT,
-         (c) 2026 neonbay contributors) und drive-thru-mnl (MIT);
-         Wegpunkt-Navigation nach dem Vorbild von Recast Navigation (MIT),
-         Partikel-Effekte nach dem Vorbild von Effekseer (MIT).
-         Eigenständige Implementierung, kein übernommener Code.
+         Echter übernommener Code aus NEONBAY (MIT, (c) 2026 neonbay
+         contributors): Reifenmodell (Magic-Formula MFx/MFy, Combined-Slip,
+         Relaxationslänge) und SAT-Boxkollision — siehe „NEONBAY-Port“ im
+         Skript. Weitere Konzepte inspiriert von NEONBAY, drive-thru-mnl
+         (MIT), Recast Navigation (MIT) und Effekseer (MIT).
          Jolt Physics (WASM), Terrain3D und godot_voxel (Godot-Module)
          sind unter der Spiel-CSP bzw. der Engine-Architektur nicht lauffähig.
          Eigene fiktive Welt „Neonhain", eigene kompakte WebGL-Engine.
@@ -754,26 +753,54 @@
           t.heading += Math.max(-maxTurn, Math.min(maxTurn, turn));
           t.x += Math.sin(t.heading) * t.speed * dt;
           t.z += Math.cos(t.heading) * t.speed * dt;
-          // Zusammenstoß mit dem Spieler: Anrempeln schadet und stoppt den NPC
-          const dx = state.x - t.x, dz = state.z - t.z;
-          const dist = Math.hypot(dx, dz);
-          const minDist = CAR_RADIUS + 2.1;
-          if (dist > 0.001 && dist < minDist) {
-            const nx = dx / dist, nz = dz / dist;
-            state.x += nx * (minDist - dist);
-            state.z += nz * (minDist - dist);
-            const vn = state.vx * nx + state.vz * nz;
+          // Zusammenstoß mit dem Spieler: SAT-Boxkollision (NEONBAY-Port),
+          // Anrempeln schadet und stoppt den NPC
+          const playerObb = {
+            x: state.x, z: state.z, h: state.heading,
+            hl: CAR_HALF_LENGTH, hw: CAR_HALF_WIDTH,
+          };
+          const npcObb = { x: t.x, z: t.z, h: t.heading, hl: 2.05, hw: 0.95 };
+          const hit = nbSat(playerObb, npcObb);
+          if (hit) {
+            const [nx, nz] = hit.n;
+            state.x += nx * hit.d * 0.6;
+            state.z += nz * hit.d * 0.6;
+            t.x -= nx * hit.d * 0.4;
+            t.z -= nz * hit.d * 0.4;
+            const nvx = Math.sin(t.heading) * t.speed;
+            const nvz = Math.cos(t.heading) * t.speed;
+            const vn = (state.vx - nvx) * nx + (state.vz - nvz) * nz;
             if (vn < 0) {
               state.vx -= vn * nx * 1.4;
               state.vz -= vn * nz * 1.4;
               const impact = Math.abs(vn);
               if (impact > 8) {
                 state.damage = Math.min(100, state.damage + (impact - 8) * 0.7);
-                spawnParticles((state.x + t.x) / 2, 0.7, (state.z + t.z) / 2,
+                const cp = nbContactPoint(playerObb, npcObb, hit.n);
+                spawnParticles(cp.x, 0.7, cp.z,
                   Math.min(10, Math.round(impact / 3)), "spark");
               }
               t.stopTimer = 1.4;
             }
+          }
+        }
+        // NPC-Gegeneinander: SAT-Boxkollision verhindert Durchfahren
+        for (let i = 0; i < trafficCars.length; i += 1) {
+          for (let j = i + 1; j < trafficCars.length; j += 1) {
+            const a = trafficCars[i];
+            const b = trafficCars[j];
+            const hit = nbSat(
+              { x: a.x, z: a.z, h: a.heading, hl: 2.05, hw: 0.95 },
+              { x: b.x, z: b.z, h: b.heading, hl: 2.05, hw: 0.95 },
+            );
+            if (!hit) continue;
+            const [nx, nz] = hit.n;
+            a.x += nx * hit.d * 0.5;
+            a.z += nz * hit.d * 0.5;
+            b.x -= nx * hit.d * 0.5;
+            b.z -= nz * hit.d * 0.5;
+            a.speed *= 0.5;
+            b.speed *= 0.5;
           }
         }
       }
@@ -896,21 +923,67 @@
         speed: 0, // abgeleitet: |v|, für HUD und Kamera
         roll: 0, // optischer Gewichtstransfer: Seitenneigung
         pitch: 0, // optischer Gewichtstransfer: Nicken
+        slipAlpha: 0, // NEONBAY-Reifenmodell: Slipwinkel mit Relaxationslänge
         damage: 0,
         score: 0,
         checkpoints: 0,
         marker: { x: 0, z: 0 },
         input: { gas: false, brake: false, left: false, right: false, handbrake: false },
       };
-      const CAR_RADIUS = 2.3;
       const MAX_SPEED = 46;
       const MAX_REVERSE = 13;
       const ACCEL = 34;
       const BRAKE = 58;
       const TURN_RATE = 1.9;
-      const GRIP_RATE = 6.5; // wie stark v zur Fahrzeugfront zurückgezogen wird
-      const HANDBRAKE_GRIP_RATE = 1.15; // Handbremse lässt Querdrift zu
+      const GRIP_RATE = 6.5; // Arcade-Basisgrip: wie stark v zur Fahrzeugfront zurückgezogen wird
+      const CAR_HALF_LENGTH = 2.1; // OBB des Spielerautos (SAT-Kollision, NEONBAY-Port)
+      const CAR_HALF_WIDTH = 1.0;
+      const TIRE_GRIP = 24; // effektive Normalkraft × Haftbeiwert (Reifenmodell-Tuning)
 
+      // ---------- NEONBAY-Port: übernommener Code (MIT) ----------
+      // Aus NEONBAY (github.com/L1vsun/NEONBAY, src/vehicle.js,
+      // (c) 2026 neonbay contributors, MIT-Lizenz) übernommen und an die
+      // 2D-Fahrphysik angepasst: Magic-Formula-Reifenkurven, Combined-Slip
+      // mit Relaxationslänge sowie SAT-Boxkollision (sat/corners/inside/
+      // contactPoint). Anpassungen: 2D statt 3D, kinematische Lenkung,
+      // effektive Normalkraft als Tuning-Parameter (TIRE_GRIP).
+      const NB_MFx = (s) => Math.sin(1.54 * Math.atan(19.5 * s - 0.6 * (19.5 * s - Math.atan(19.5 * s))));
+      const NB_MFy = (a) => Math.sin(1.48 * Math.atan(13 * a - 0.05 * (13 * a - Math.atan(13 * a))));
+      function nbCorners(o) {
+        const f = [Math.sin(o.h), Math.cos(o.h)], r = [Math.cos(o.h), -Math.sin(o.h)];
+        return [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) =>
+          [o.x + f[0] * o.hl * a + r[0] * o.hw * b, o.z + f[1] * o.hl * a + r[1] * o.hw * b]);
+      }
+      function nbInside(o, p, m = 0) {
+        const dx = p[0] - o.x, dz = p[1] - o.z;
+        return Math.abs(dx * Math.sin(o.h) + dz * Math.cos(o.h)) <= o.hl + m &&
+          Math.abs(dx * Math.cos(o.h) - dz * Math.sin(o.h)) <= o.hw + m;
+      }
+      function nbSat(a, b) {
+        const axes = [[Math.sin(a.h), Math.cos(a.h)], [Math.cos(a.h), -Math.sin(a.h)],
+          [Math.sin(b.h), Math.cos(b.h)], [Math.cos(b.h), -Math.sin(b.h)]];
+        const dx = a.x - b.x, dz = a.z - b.z;
+        let best = 1e9, bn = null;
+        for (const [nx, nz] of axes) {
+          const ra = a.hl * Math.abs(Math.sin(a.h) * nx + Math.cos(a.h) * nz) +
+            a.hw * Math.abs(Math.cos(a.h) * nx - Math.sin(a.h) * nz);
+          const rb = b.hl * Math.abs(Math.sin(b.h) * nx + Math.cos(b.h) * nz) +
+            b.hw * Math.abs(Math.cos(b.h) * nx - Math.sin(b.h) * nz);
+          const d = dx * nx + dz * nz, o = ra + rb - Math.abs(d);
+          if (o <= 0) return null;
+          if (o < best) { best = o; bn = d < 0 ? [-nx, -nz] : [nx, nz]; }
+        }
+        return bn ? { n: bn, d: best } : null;
+      }
+      function nbContactPoint(a, b, n) {
+        let best = null, bd = 1e9;
+        for (const p of nbCorners(a)) {
+          if (nbInside(b, p, 0.05)) { const d = p[0] * n[0] + p[1] * n[1]; if (d < bd) { bd = d; best = p; } }
+        }
+        if (!best) for (const p of nbCorners(b)) if (nbInside(a, p, 0.05)) { best = p; break; }
+        if (!best) best = [(a.x + b.x) / 2, (a.z + b.z) / 2];
+        return { x: best[0], z: best[1] };
+      }
       function forwardVector(heading) {
         return [Math.sin(heading), Math.cos(heading)];
       }
@@ -1113,11 +1186,9 @@
         const drag = Math.max(0, 1 - 0.45 * dt);
         state.vx *= drag;
         state.vz *= drag;
-        // Handbremse: blockt stark ab und lässt die Hinterachse wegrutschen
+        // Handbremse: blockiert die Hinterräder — das portierte NEONBAY-
+        // Reifenmodell (siehe Grip weiter unten) macht daraus echten Drift
         if (input.handbrake) {
-          const hb = Math.max(0, 1 - 1.9 * dt);
-          state.vx *= hb;
-          state.vz *= hb;
           // Drift-Rauch hinter den Rädern (effektiver Spawn, kein Zeitchaos)
           smokeClock += dt;
           if (state.speed > 12 && smokeClock > 0.06) {
@@ -1149,15 +1220,49 @@
             (fwdSp >= 0 ? 1 : -1);
         }
 
-        // Grip: die Geschwindigkeit wird zur Fahrzeugfront zurückgezogen.
-        // Ohne Handbremse klebt das Auto an der Fahrtrichtung, mit Handbremse
-        // bleibt ein Queranteil übrig — das ist der Drift.
-        const gripRate = input.handbrake ? HANDBRAKE_GRIP_RATE : GRIP_RATE;
-        const align = 1 - Math.exp(-gripRate * dt);
+        // Grip: ohne Handbremse Arcade-Ausrichtung (stabil und berechenbar),
+        // mit Handbremse das portierte NEONBAY-Reifenmodell: blockierte
+        // Hinterräder (sr aus omega = 0), Slipwinkel mit Relaxationslänge und
+        // Combined-Slip nehmen der Querkraft den Grip — der Heckausbruch
+        // entsteht aus der Physik statt aus einer starren Grip-Regel.
         fwd = forwardVector(state.heading);
+        const rightV = [Math.cos(state.heading), -Math.sin(state.heading)];
         const along = state.vx * fwd[0] + state.vz * fwd[1];
-        state.vx += (fwd[0] * along - state.vx) * align;
-        state.vz += (fwd[1] * along - state.vz) * align;
+        if (input.handbrake) {
+          const vLat = state.vx * rightV[0] + state.vz * rightV[1];
+          const vAbs = Math.hypot(state.vx, state.vz);
+          // Längsschlupf wie in NEONBAY: sr = (omega*R - vL)/den mit omega = 0
+          const sr = -along / Math.max(Math.abs(along), 2.5);
+          // Slipwinkel mit Relaxationslänge
+          const alphaTarget = Math.atan2(vLat, Math.max(Math.abs(along), 1.0));
+          state.slipAlpha += (alphaTarget - state.slipAlpha) *
+            Math.min(1, (vAbs * dt) / 0.3 + dt * 6);
+          // Combined Slip: Längs- und Querschlupf teilen sich den Grip
+          const syN = state.slipAlpha / 0.141;
+          const sxN = sr / 0.119;
+          const sN = Math.max(1e-6, Math.hypot(sxN, syN));
+          let fy = -((NB_MFy(sN * 0.141) * syN) / sN) * TIRE_GRIP;
+          let fx = ((NB_MFx(sN * 0.119) * sxN) / sN) * TIRE_GRIP * 0.55; // nur Hinterachse bremst
+          // NEONBAYs Niedriggeschwindigkeits-Dämpfer: verhindert Standzittern
+          const sstep = (a, b, x) => {
+            const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+            return t * t * (3 - 2 * t);
+          };
+          const lowK = 1 - sstep(0.6, 3, vAbs);
+          if (lowK > 0) {
+            fy = fy * (1 - lowK) +
+              Math.max(-TIRE_GRIP, Math.min(TIRE_GRIP, -vLat * 16)) * lowK;
+            fx = fx * (1 - lowK) +
+              Math.max(-TIRE_GRIP, Math.min(TIRE_GRIP, -along * 16)) * lowK;
+          }
+          state.vx += (rightV[0] * fy + fwd[0] * fx) * dt;
+          state.vz += (rightV[1] * fy + fwd[1] * fx) * dt;
+        } else {
+          const align = 1 - Math.exp(-GRIP_RATE * dt);
+          state.vx += (fwd[0] * along - state.vx) * align;
+          state.vz += (fwd[1] * along - state.vz) * align;
+          state.slipAlpha *= Math.max(0, 1 - dt * 4);
+        }
 
         state.x += state.vx * dt;
         state.z += state.vz * dt;
@@ -1168,30 +1273,27 @@
           state.speed = 0;
         }
 
-        // Kreis-vs-AABB-Kollision mit Gebäuden und Stadtgrenze
+        // SAT-Boxkollision mit Gebäuden (NEONBAY-Port): das Auto ist eine
+        // orientierte Box (OBB), Gebäude sind achsenausgerichtete Boxen
+        const carObb = {
+          x: state.x, z: state.z, h: state.heading,
+          hl: CAR_HALF_LENGTH, hw: CAR_HALF_WIDTH,
+        };
         for (const box of city.colliders) {
-          const closestX = Math.max(box.x0, Math.min(state.x, box.x1));
-          const closestZ = Math.max(box.z0, Math.min(state.z, box.z1));
-          let dx = state.x - closestX;
-          let dz = state.z - closestZ;
-          let d2 = dx * dx + dz * dz;
-          if (d2 >= CAR_RADIUS * CAR_RADIUS) continue;
-          let nx = 0, nz = 0, push = 0;
-          if (d2 > 0.0001) {
-            const d = Math.sqrt(d2);
-            nx = dx / d; nz = dz / d; push = CAR_RADIUS - d;
-          } else {
-            // Innen: auf der kürzesten Achse hinausdrängen
-            const toLeft = state.x - box.x0, toRight = box.x1 - state.x;
-            const toBack = state.z - box.z0, toFront = box.z1 - state.z;
-            const minDist = Math.min(toLeft, toRight, toBack, toFront);
-            if (minDist === toLeft) { nx = -1; push = toLeft + CAR_RADIUS; }
-            else if (minDist === toRight) { nx = 1; push = toRight + CAR_RADIUS; }
-            else if (minDist === toBack) { nz = -1; push = toBack + CAR_RADIUS; }
-            else { nz = 1; push = toFront + CAR_RADIUS; }
-          }
-          state.x += nx * push;
-          state.z += nz * push;
+          const boxObb = {
+            x: (box.x0 + box.x1) / 2,
+            z: (box.z0 + box.z1) / 2,
+            h: 0,
+            hl: (box.x1 - box.x0) / 2,
+            hw: (box.z1 - box.z0) / 2,
+          };
+          const hit = nbSat(carObb, boxObb);
+          if (!hit) continue;
+          const [nx, nz] = hit.n;
+          state.x += nx * hit.d;
+          state.z += nz * hit.d;
+          carObb.x = state.x;
+          carObb.z = state.z;
           const vn = state.vx * nx + state.vz * nz;
           if (vn < 0) {
             state.vx -= vn * nx * 1.35;
@@ -1199,7 +1301,8 @@
             const impact = Math.abs(vn);
             if (impact > 8) {
               state.damage = Math.min(100, state.damage + (impact - 8) * 0.9);
-              spawnParticles(state.x - nx * CAR_RADIUS, 0.6, state.z - nz * CAR_RADIUS,
+              const cp = nbContactPoint(carObb, boxObb, hit.n);
+              spawnParticles(cp.x, 0.6, cp.z,
                 Math.min(10, Math.round(impact / 3)), "spark");
             }
           }

@@ -1,4 +1,5 @@
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
+import { ALO_GAMES } from "@/lib/games-catalog";
 import { getPrivateGameDocument } from "@/lib/private-game.functions";
 import { isCurrentPrivateGameDocument } from "@/lib/private-game-access-policy";
 import { usePrivateGameAccess } from "@/lib/use-private-game-access";
@@ -33,17 +34,9 @@ type GameLoadState =
       document: string;
       status: "loaded";
     };
-const GAMES = [
-  { game: "grid-defense", title: "Grid Defense", description: "Tower Defense" },
-  { game: "kupferkern", title: "Kupferkern", description: "Energiepfad-Puzzle" },
-  { game: "neon-starfighter", title: "Neon Starfighter", description: "Arcade-Shooter" },
-  { game: "chess", title: "Alo Schach", description: "Schach" },
-  {
-    game: "neonhain-city-drive",
-    title: "Neonhain City Drive",
-    description: "3D-Stadterkundung",
-  },
-] as const;
+// Spiele-Liste jetzt zentral in games-catalog.ts (eine Quelle der Wahrheit
+// für Route und Home-Widget) — Verhalten unverändert.
+const GAMES = ALO_GAMES;
 export const Route = createFileRoute("/_authenticated/games")({
   ssr: false,
   validateSearch: (search) => searchSchema.parse(search),

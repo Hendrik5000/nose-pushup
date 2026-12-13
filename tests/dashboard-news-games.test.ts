@@ -39,30 +39,40 @@ test("Der positive Ungelesen-Zähler ist ein Theme-Token-Pill; null bleibt neutr
   assert.match(counter[2], /alles gelesen/);
 });
 
-test("Die Spiele-Karte listet nur echte Katalog-Spiele und öffnet sie über die echte Route", () => {
+test("Die Spiele-Karte listet alle registrierten Alo-Spiele und öffnet sie über die echte Route", () => {
   const card = read("src/components/DashboardGamesCard.tsx");
-  assert.match(card, /MARKETPLACE_CATALOG\.filter\(/);
-  assert.match(card, /plugin\.action\.type === "open-game"/);
-  // Öffnung über die registrierte Spiele-Route mit echtem gameId (Muster wie GlobalSearch)
+  // Eine Quelle der Wahrheit: die zentrale Spiele-Liste (alle PrivateGameIds)
+  assert.match(card, /import \{ ALO_GAMES \} from "@\/lib\/games-catalog"/);
+  assert.match(card, /ALO_GAMES\.map\(\(entry\)/);
+  assert.match(card, /search: \{ game: entry\.game \}/);
+  assert.doesNotMatch(card, /MARKETPLACE_CATALOG/);
+  // Öffnung über die registrierte Spiele-Route
   assert.match(card, /to: "\/games"/);
-  assert.match(card, /search: \{ game: plugin\.action\.gameId as MarketplaceGameTarget \}/);
   // Nebenwege zur echten Bibliothek und zum Marketplace
   assert.match(card, /to="\/games"/);
   assert.match(card, /to="\/marketplace"/);
-  // Ehrliche Kataloganzahl statt fester Zahl
-  assert.match(card, /\{GAMES\.length\} im Katalog/);
+  // Ehrliche Spielanzahl statt fester Zahl
+  assert.match(card, /\{ALO_GAMES\.length\} Alo-Spiele/);
 });
 
-test("Alle Katalog-Spiele sind registrierte PrivateGameIds mit echten Einträgen", () => {
-  const catalog = read("src/lib/marketplace.ts");
-  const gameIds = [...catalog.matchAll(/gameId: "([a-z-]+)" \}/g)].map((m) => m[1]);
-  assert.ok(gameIds.length >= 3, `zu wenige Spiele: ${gameIds.join(", ")}`);
+test("Die zentrale Spiele-Liste enthält genau die registrierten PrivateGameIds", () => {
+  const catalog = read("src/lib/games-catalog.ts");
+  const policy = read("src/lib/private-game-policy.ts");
+  const gameIds = [...catalog.matchAll(/game: "([a-z-]+)"/g)].map((m) => m[1]);
+  assert.ok(gameIds.length >= 5, `zu wenige Spiele: ${gameIds.join(", ")}`);
   for (const gameId of gameIds) {
-    assert.match(catalog, new RegExp(`"${gameId}"`));
+    assert.match(
+      policy,
+      new RegExp(`"${gameId}"`),
+      `${gameId} muss in PRIVATE_GAME_IDS registriert sein`,
+    );
   }
   // Die /games-Route validiert genau diese IDs (zod enum über PRIVATE_GAME_IDS)
   const gamesRoute = read("src/routes/_authenticated/games.tsx");
   assert.match(gamesRoute, /game: z\.enum\(PRIVATE_GAME_IDS\)\.optional\(\)/);
+  assert.match(gamesRoute, /ALO_GAMES/);
+  // Neonhain City Drive ist Teil der zentralen Liste (direkt vom Widget startbar)
+  assert.match(catalog, /neonhain-city-drive/);
 });
 
 test("Beide Widgets sind im Katalog, im Dashboard und im Layout-Pin verdrahtet", () => {

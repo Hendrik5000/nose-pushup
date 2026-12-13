@@ -10,6 +10,7 @@ const homeTileBuilder = home.slice(
   home.indexOf("function HomeAppHub"),
 );
 const route = readFileSync(resolve(root, "src/routes/_authenticated/games.tsx"), "utf8");
+const catalog = readFileSync(resolve(root, "src/lib/games-catalog.ts"), "utf8");
 const privateServerFunction = readFileSync(
   resolve(root, "src/lib/private-game.functions.ts"),
   "utf8",
@@ -74,9 +75,11 @@ test("the five game documents are listed and only rendered in a sandboxed frame"
     ["chess", "Alo Schach"],
     ["neonhain-city-drive", "Neonhain City Drive"],
   ] as const) {
-    assert.match(route, new RegExp(`game: "${id}"`));
-    assert.match(route, new RegExp(title));
+    // Die Spiele-Liste lebt zentral in games-catalog.ts (Route + Home-Widget)
+    assert.match(catalog, new RegExp(`game: "${id}"`));
+    assert.match(catalog, new RegExp(title));
   }
+  assert.match(route, /ALO_GAMES/);
   assert.match(route, /sandbox="allow-scripts"/);
   assert.doesNotMatch(route, /allow-same-origin|src=\{(?:frameUrl|gameUrl)\}/);
 });

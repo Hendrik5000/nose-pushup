@@ -49,6 +49,9 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "function spawnParticles",
     "function chooseNextWaypoint",
     "function routeHeadings",
+    "NEONBAY-Port",
+    "function nbSat",
+    "const NB_MFy",
     "const TRAFFIC_COUNT = 8",
     "Gegenseitig-Vermeidung",
     "function resetCarOnRoad",
@@ -195,7 +198,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -232,6 +235,11 @@ function runGameSandbox() {
       routeIndex: number;
     }>;
     routeHeadings: (fromI: number, fromJ: number, toI: number, toJ: number) => Array<number> | null;
+    nbSat: (
+      a: { x: number; z: number; h: number; hl: number; hw: number },
+      b: { x: number; z: number; h: number; hl: number; hw: number },
+    ) => { n: [number, number]; d: number } | null;
+    NB_MFy: (a: number) => number;
     updateTraffic: (dt: number) => void;
     updateParticles: (dt: number) => void;
     resetCarOnRoad: () => void;
@@ -270,7 +278,8 @@ test("Neonhain City Drive: Kollision drückt das Auto aus einem Gebäude heraus"
   const closestX = Math.max(box.x0, Math.min(state.x, box.x1));
   const closestZ = Math.max(box.z0, Math.min(state.z, box.z1));
   const distance = Math.hypot(state.x - closestX, state.z - closestZ);
-  assert.ok(distance >= 2.3, `Auto muss aus dem Gebäude gedrückt sein (Abstand: ${distance})`);
+  // OBB-Halblänge 2.1 (NEONBAY-SAT statt Kreis-Radius 2.3)
+  assert.ok(distance >= 2.0, `Auto muss aus dem Gebäude gedrückt sein (Abstand: ${distance})`);
   assert.ok(state.damage > 0, "Kollision muss Schaden verursachen");
 });
 
@@ -379,7 +388,8 @@ test("Neonhain City Drive: Verkehr fährt, bremst vor dem Spieler und Kollisione
   g.updateTraffic(0.1);
   assert.ok(npc.speed < npc.target, "NPC muss vor dem Spieler bremsen");
   // Anrempeln: Schaden für den Spieler, NPC stoppt kurz
-  g.state.x = npc.x + 4;
+  // (SAT-Boxen: Halbbreiten 1.0 + 0.95, daher Überlappung ab ~1.95)
+  g.state.x = npc.x + 1.2;
   g.state.z = npc.z;
   g.state.vx = -30;
   g.state.vz = 0;
@@ -536,4 +546,63 @@ test("Neonhain City Drive: 8 NPC-Fahrzeuge mit Routen-Feldern im Verkehr", () =>
       "NPC-Positionen müssen endlich sein",
     );
   }
+});
+
+test("Neonhain City Drive: NEONBAY-Reifenmodell — Magic-Formula-Kurve ist echt portiert", () => {
+  const { NB_MFy } = runGameSandbox();
+  assert.equal(NB_MFy(0), 0, "kein Slipwinkel heißt keine Querkraft");
+  assert.ok(Math.abs(NB_MFy(0.141)) > 0.9, "Peak der Kurve nahe der NEONBAY-Konstante 0.141");
+  assert.ok(
+    Math.abs(NB_MFy(2)) < Math.abs(NB_MFy(0.5)),
+    "nach dem Peak fällt die Kurve ab (Gripverlust bei großem Slip)",
+  );
+  assert.ok(Math.abs(NB_MFy(-0.141) + NB_MFy(0.141)) < 1e-9, "Kurve ist symmetrisch");
+});
+
+test("Neonhain City Drive: NEONBAY-SAT — getrennte Boxen überlappen nicht, überlappende werden erkannt", () => {
+  const { nbSat } = runGameSandbox();
+  const box = (x: number, z: number, h: number) => ({ x, z, h, hl: 2.1, hw: 1.0 });
+  // Weit auseinander: keine Kollision
+  assert.equal(nbSat(box(0, 0, 0), box(0, 50, 0)), null, "getrennte Boxen ergeben null");
+  // Kopf-Versatz entlang der Fahrtrichtung: Überlappung wird erkannt
+  const front = nbSat(box(0, 0, 0), box(0, 3, 0));
+  assert.ok(front && front.d > 0, "überlappende Boxen liefern Tiefe > 0");
+  assert.ok(
+    Math.abs(front.n[0]) < 0.01 && Math.abs(Math.abs(front.n[1]) - 1) < 0.01,
+    "Normal zeigt entlang der Trennachse (z)",
+  );
+  // 90°-gedrehte Boxen: SAT prüft alle vier Achsen
+  const cross = nbSat(box(0, 0, 0), box(1.5, 0, Math.PI / 2));
+  assert.ok(cross && cross.d > 0, "gekreuzte Boxen kollidieren");
+  assert.equal(
+    nbSat(box(0, 0, 0), box(0, 4, Math.PI / 2)),
+    null,
+    "seitlich getrennt bleibt getrennt",
+  );
+});
+
+test("Neonhain City Drive: NPC-Fahrzeuge durchfahren sich nicht mehr gegenseitig", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = 500;
+  g.state.z = 500;
+  const a = g.trafficCars[0];
+  const b = g.trafficCars[1];
+  // Zwei NPCs überlappend auf derselben Spur (heading 0 = +z)
+  const laneX = g.roadCenters[2] + 3.5;
+  a.x = laneX;
+  a.z = g.roadCenters[2];
+  a.heading = 0;
+  a.speed = 8;
+  a.stopTimer = 0;
+  b.x = laneX;
+  b.z = g.roadCenters[2] + 3; // Überlappung: Summe der Halblängen 4.1 > 3
+  b.heading = 0;
+  b.speed = 8;
+  b.stopTimer = 0;
+  for (let step = 0; step < 30; step += 1) {
+    g.updateTraffic(0.016);
+  }
+  const gap = Math.abs(b.z - a.z);
+  assert.ok(gap >= 4.0, `NPCs müssen auseinandergedrängt werden (Abstand: ${gap})`);
 });
