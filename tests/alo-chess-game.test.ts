@@ -8,6 +8,7 @@ const root = process.cwd();
 const chess = readFileSync(resolve(root, "private-game-preview/chess.html"), "utf8");
 const policy = readFileSync(resolve(root, "src/lib/private-game-policy.ts"), "utf8");
 const route = readFileSync(resolve(root, "src/routes/_authenticated/games.tsx"), "utf8");
+const catalog = readFileSync(resolve(root, "src/lib/games-catalog.ts"), "utf8");
 const scriptBlocks = [...chess.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
 
 type ChessTestMove = { from: string; to: string; promotion?: string };
@@ -131,10 +132,12 @@ test("Alo chess remains registered in the authenticated games hub for every acco
   }
   assert.match(route, /createFileRoute\("\/_authenticated\/games"\)/);
   assert.doesNotMatch(route, /getAdminAreaAccess|Adminzugriff/);
-  assert.match(route, /game: "chess"/);
-  assert.match(route, /title: "Alo Schach"/);
-  for (const id of ["grid-defense", "kupferkern", "neon-starfighter"])
-    assert.ok(route.includes(id));
+  // Die Spiele-Liste lebt zentral in games-catalog.ts (Route + Home-Widget)
+  assert.match(route, /ALO_GAMES/);
+  assert.match(catalog, /game: "chess"/);
+  assert.match(catalog, /title: "Alo Schach"/);
+  for (const id of ["grid-defense", "kupferkern", "neon-starfighter", "chess"])
+    assert.ok(catalog.includes(id));
 });
 
 test("chess bundles the licensed rules engine and keeps the game offline and isolated", () => {

@@ -44,6 +44,23 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "quality-select",
     "function buildCity",
     "function updateCar",
+    "function updateTraffic",
+    "function updateParticles",
+    "function spawnParticles",
+    "function chooseNextWaypoint",
+    "function routeHeadings",
+    "NEONBAY-Port",
+    "function nbSat",
+    "const NB_MFy",
+    "const TRAFFIC_COUNT = 8",
+    "Gegenseitig-Vermeidung",
+    "function resetCarOnRoad",
+    "function mat4Tilt",
+    "buildTrafficCar",
+    "Recast Navigation",
+    "Effekseer",
+    "Leertaste Handbremse",
+    "key-handbrake",
     "function drawMinimap",
     "function placeMarker",
     "mulberry32",
@@ -181,7 +198,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, state, colliders: city.colliders, roadCenters };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -197,10 +214,36 @@ function runGameSandbox() {
       score: number;
       checkpoints: number;
       marker: { x: number; z: number };
-      input: { gas: boolean; brake: boolean; left: boolean; right: boolean };
+      input: { gas: boolean; brake: boolean; left: boolean; right: boolean; handbrake: boolean };
+      vx: number;
+      vz: number;
+      roll: number;
+      pitch: number;
     };
     colliders: Array<{ x: number; z: number; w: number; d: number }>;
     roadCenters: number[];
+    trafficCars: Array<{
+      x: number;
+      z: number;
+      heading: number;
+      waypoint: { x: number; z: number };
+      waypointHeading: number;
+      speed: number;
+      target: number;
+      stopTimer: number;
+      route: Array<number> | null;
+      routeIndex: number;
+    }>;
+    routeHeadings: (fromI: number, fromJ: number, toI: number, toJ: number) => Array<number> | null;
+    nbSat: (
+      a: { x: number; z: number; h: number; hl: number; hw: number },
+      b: { x: number; z: number; h: number; hl: number; hw: number },
+    ) => { n: [number, number]; d: number } | null;
+    NB_MFy: (a: number) => number;
+    updateTraffic: (dt: number) => void;
+    updateParticles: (dt: number) => void;
+    resetCarOnRoad: () => void;
+    particles: Array<{ kind: string; life: number; maxLife: number }>;
   };
 }
 
@@ -226,15 +269,17 @@ test("Neonhain City Drive: Kollision drückt das Auto aus einem Gebäude heraus"
   const centerX = (box.x0 + box.x1) / 2;
   state.x = centerX;
   state.z = box.z1 + 3;
-  state.heading = Math.PI; // Fahrt in -z-Richtung auf das Gebäude zu
-  state.speed = 40;
+  state.heading = Math.PI; // Front zeigt in -z-Richtung auf das Gebäude
+  state.vx = 0;
+  state.vz = -40; // volle Fahrt Richtung Gebäude
   for (let step = 0; step < 20; step += 1) {
     updateCar(0.05);
   }
   const closestX = Math.max(box.x0, Math.min(state.x, box.x1));
   const closestZ = Math.max(box.z0, Math.min(state.z, box.z1));
   const distance = Math.hypot(state.x - closestX, state.z - closestZ);
-  assert.ok(distance >= 2.3, `Auto muss aus dem Gebäude gedrückt sein (Abstand: ${distance})`);
+  // OBB-Halblänge 2.1 (NEONBAY-SAT statt Kreis-Radius 2.3)
+  assert.ok(distance >= 2.0, `Auto muss aus dem Gebäude gedrückt sein (Abstand: ${distance})`);
   assert.ok(state.damage > 0, "Kollision muss Schaden verursachen");
 });
 
@@ -244,8 +289,9 @@ test("Neonhain City Drive: Checkpoint-Erreichen gibt Punkte und neuen Marker", (
   const markerBefore = { ...state.marker };
   state.x = state.marker.x;
   state.z = state.marker.z + 4;
-  state.heading = Math.PI; // Fahrt in -z-Richtung auf den Marker zu
-  state.speed = 6;
+  state.heading = Math.PI; // Front zeigt in -z-Richtung auf den Marker
+  state.vx = 0;
+  state.vz = -6;
   updateCar(0.1);
   assert.ok(state.score > 0, "Checkpoint muss Punkte geben");
   assert.equal(state.checkpoints, 1, "Checkpoint-Zähler muss steigen");
@@ -255,4 +301,308 @@ test("Neonhain City Drive: Checkpoint-Erreichen gibt Punkte und neuen Marker", (
     state.marker.x !== markerBefore.x || state.marker.z !== markerBefore.z,
     "Marker-Koordinaten müssen sich ändern",
   );
+});
+
+test("Neonhain City Drive: Handbremse erzeugt Drift, normales Grip zieht zur Fahrtrichtung", () => {
+  const normal = runGameSandbox();
+  const drift = runGameSandbox();
+  for (const g of [normal, drift]) {
+    g.state.phase = "running";
+    g.state.x = 0; // Straßenmitte (roadCenters[3] = 0)
+    g.state.z = 0;
+    g.state.heading = 0; // Front zeigt +z
+    g.state.vx = 0;
+    g.state.vz = 20;
+    g.state.input.left = true;
+  }
+  drift.state.input.handbrake = true;
+  for (let step = 0; step < 20; step += 1) {
+    normal.updateCar(0.05);
+    drift.updateCar(0.05);
+  }
+  const slipAngle = (g: ReturnType<typeof runGameSandbox>) => {
+    const v = Math.hypot(g.state.vx, g.state.vz);
+    if (v < 0.01) return 0;
+    const fx = Math.sin(g.state.heading);
+    const fz = Math.cos(g.state.heading);
+    const cross = Math.abs((g.state.vx * fz - g.state.vz * fx) / v);
+    return Math.asin(Math.max(-1, Math.min(1, cross)));
+  };
+  assert.ok(
+    slipAngle(drift) > slipAngle(normal),
+    `Handbremse muss mehr Drift erlassen (drift: ${slipAngle(drift)}, normal: ${slipAngle(normal)})`,
+  );
+});
+
+test("Neonhain City Drive: Gewichtstransfer-Optik neigt das Auto in Kurven", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = 0;
+  g.state.z = 0;
+  g.state.heading = 0;
+  g.state.vx = 8; // Querfahrtempo relativ zur Front (+z) erzeugt Seitenneigung
+  g.state.vz = 0;
+  for (let step = 0; step < 20; step += 1) {
+    g.updateCar(0.05);
+  }
+  assert.notEqual(g.state.roll, 0, "Seitenneigung sollte sich einstellen");
+  assert.ok(Math.abs(g.state.roll) <= 0.09, "Seitenneigung bleibt begrenzt");
+});
+
+test("Neonhain City Drive: Reset setzt auf die nächste Straßenmitte und stoppt", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = 5;
+  g.state.z = 7;
+  g.state.vx = 10;
+  g.state.vz = 5;
+  g.resetCarOnRoad();
+  const onRoad = g.roadCenters.includes(g.state.x) || g.roadCenters.includes(g.state.z);
+  assert.ok(onRoad, "Auto muss auf einer Straßenachse landen");
+  assert.equal(g.state.vx, 0);
+  assert.equal(g.state.vz, 0);
+  assert.equal(g.state.speed, 0);
+});
+
+test("Neonhain City Drive: Verkehr fährt, bremst vor dem Spieler und Kollisionen schaden", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  assert.ok(g.trafficCars.length >= 4, "es muss Verkehr in der Stadt geben");
+  const npc = g.trafficCars[0];
+  // Spieler weit weg: NPC fährt an und kommt voran
+  g.state.x = 500;
+  g.state.z = 500;
+  npc.stopTimer = 0;
+  npc.speed = 0;
+  const xBefore = npc.x;
+  const zBefore = npc.z;
+  for (let step = 0; step < 60; step += 1) {
+    g.updateTraffic(0.016);
+  }
+  assert.ok(npc.speed > 0, "NPC muss anfahren");
+  assert.ok(Math.hypot(npc.x - xBefore, npc.z - zBefore) > 1, "NPC muss sich fortbewegen");
+  // Spieler direkt auf der Vorschau-Position: NPC bremst
+  npc.speed = npc.target;
+  g.state.x = npc.x + Math.sin(npc.heading) * 6;
+  g.state.z = npc.z + Math.cos(npc.heading) * 6;
+  g.updateTraffic(0.1);
+  assert.ok(npc.speed < npc.target, "NPC muss vor dem Spieler bremsen");
+  // Anrempeln: Schaden für den Spieler, NPC stoppt kurz
+  // (SAT-Boxen: Halbbreiten 1.0 + 0.95, daher Überlappung ab ~1.95)
+  g.state.x = npc.x + 1.2;
+  g.state.z = npc.z;
+  g.state.vx = -30;
+  g.state.vz = 0;
+  const damageBefore = g.state.damage;
+  g.updateTraffic(0.016);
+  assert.ok(g.state.damage > damageBefore, "Zusammenstoß muss Schaden verursachen");
+  assert.ok(npc.stopTimer > 0, "gerammter NPC hält kurz an");
+});
+
+test("Neonhain City Drive: Wegpunkt-Navigation — NPC biegt an der Stadtgrenze deterministisch ab", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = 500;
+  g.state.z = 500;
+  const npc = g.trafficCars[0];
+  // NPC fährt +x auf die Eck-Kreuzung (roadCenters[6], roadCenters[6]) zu:
+  // geradeaus verlässt die Stadt, rechts raus — nur links (−x) bleibt übrig.
+  const nodeX = g.roadCenters[6];
+  const nodeZ = g.roadCenters[6];
+  npc.x = nodeX - 6;
+  npc.z = nodeZ - 3.5;
+  npc.heading = Math.PI / 2;
+  npc.waypointHeading = Math.PI / 2;
+  npc.waypoint = {
+    x: nodeX + Math.cos(Math.PI / 2) * 3.5,
+    z: nodeZ - Math.sin(Math.PI / 2) * 3.5,
+  };
+  npc.speed = npc.target;
+  npc.stopTimer = 0;
+  for (let step = 0; step < 400; step += 1) {
+    g.updateTraffic(0.016);
+    assert.ok(Math.abs(npc.x) <= 160 && Math.abs(npc.z) <= 160, "NPC bleibt im Stadtgebiet");
+  }
+  assert.ok(
+    Math.cos(npc.heading) < -0.9,
+    "NPC muss an der Grenze abbiegen und nun in -z-Richtung fahren",
+  );
+  assert.ok(npc.z < nodeZ, "NPC ist auf der neuen Straße angekommen");
+});
+
+test("Neonhain City Drive: Kollisionen erzeugen Funken, Handbremsen Drift-Rauch, Pool ist begrenzt", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = 0;
+  g.state.z = 0;
+  g.state.heading = 0;
+  g.state.vx = 0;
+  g.state.vz = 30;
+  g.state.input.handbrake = true;
+  for (let step = 0; step < 6; step += 1) {
+    g.updateCar(0.05);
+  }
+  assert.ok(
+    g.particles.some((p) => p.kind === "smoke"),
+    "Handbremsen-Rauch sollte entstehen",
+  );
+  // Funken: mit Tempo in das erste Gebäude fahren
+  const box = g.colliders[0];
+  g.state.input.handbrake = false;
+  g.state.x = (box.x0 + box.x1) / 2;
+  g.state.z = box.z1 + 3;
+  g.state.heading = Math.PI;
+  g.state.vx = 0;
+  g.state.vz = -40;
+  for (let step = 0; step < 20; step += 1) {
+    g.updateCar(0.05);
+  }
+  assert.ok(
+    g.particles.some((p) => p.kind === "spark"),
+    "Kollisions-Funken sollten entstehen",
+  );
+  // Pool-Obergrenze: Partikel verschwinden wieder
+  for (let step = 0; step < 120; step += 1) {
+    g.updateParticles(0.1);
+  }
+  assert.ok(g.particles.length < 120, "Partikel-Pool darf nicht unbegrenzt wachsen");
+  assert.ok(g.particles.length >= 0);
+});
+
+test("Neonhain City Drive: A*-Routenplanung liefert kürzeste Fahrtrichtungen", () => {
+  const { routeHeadings, roadCenters } = runGameSandbox();
+  assert.ok(routeHeadings, "routeHeadings muss exportiert sein");
+  // Ecke zu Ecke: 6 Schritte +x und 6 Schritte +z = 12 Heading-Schritte
+  const route = routeHeadings(0, 0, 6, 6);
+  assert.ok(
+    route && route.length === 12,
+    `Route Ecke-zu-Ecke muss 12 Schritte haben (hat ${route?.length})`,
+  );
+  const allowed = new Set([0, Math.PI / 2, Math.PI, -Math.PI / 2]);
+  // Route auf dem Raster nachfahren: Ende muss am Zielknoten ankommen
+  let i = 0;
+  let j = 0;
+  for (const h of route ?? []) {
+    assert.ok(allowed.has(h), "nur Kreuzungs-Headings sind erlaubt");
+    i += Math.round(Math.sin(h));
+    j += Math.round(Math.cos(h));
+  }
+  assert.equal(i, 6);
+  assert.equal(j, 6);
+  // Grenzknoten: Route von der Südgrenze nach Norden darf nicht aus der Stadt führen
+  const border = routeHeadings(6, 0, 0, 3);
+  assert.ok(border && border.length === 9, "Border-Route muss 9 Schritte haben");
+  // Start = Ziel: leere Route
+  const same = routeHeadings(2, 2, 2, 2);
+  assert.ok(same && same.length === 0, "Start = Ziel muss eine leere Route liefern");
+  assert.ok(roadCenters.length === 7, "7x7-Straßenraster bleibt Basis der Planung");
+});
+
+test("Neonhain City Drive: NPC-Gegenseitig-Vermeidung — Verkehr bremst vor anderem Fahrzeug", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = 500;
+  g.state.z = 500;
+  const rear = g.trafficCars[0];
+  const front = g.trafficCars[1];
+  // Beide auf derselben Spur (heading 0 = +z), Wartender 5 Einheiten voraus
+  const laneX = g.roadCenters[2] + 3.5; // Rechtsverkehr-Spur von heading 0
+  const zBase = g.roadCenters[2];
+  rear.x = laneX;
+  rear.z = zBase;
+  rear.heading = 0;
+  rear.waypoint = { x: laneX, z: zBase + 40 };
+  rear.waypointHeading = 0;
+  rear.route = [0, 0, 0];
+  rear.routeIndex = 0;
+  rear.speed = 12;
+  rear.target = 12;
+  rear.stopTimer = 0;
+  front.x = laneX;
+  front.z = zBase + 5;
+  front.heading = 0;
+  front.speed = 0;
+  front.stopTimer = 2;
+  const speedBefore = rear.speed;
+  for (let step = 0; step < 45; step += 1) {
+    g.updateTraffic(0.016);
+  }
+  assert.ok(
+    rear.speed < speedBefore,
+    `NPC muss vor vorausfahrendem NPC bremsen (${rear.speed} < ${speedBefore})`,
+  );
+  assert.ok(rear.speed === 0, "NPC muss hinter dem anderen zum Stehen kommen");
+  assert.ok(rear.z < front.z, "NPC darf den Vordermann nicht durchfahren");
+});
+
+test("Neonhain City Drive: 8 NPC-Fahrzeuge mit Routen-Feldern im Verkehr", () => {
+  const g = runGameSandbox();
+  assert.equal(g.trafficCars.length, 8, "Verkehrsdichte ist auf 8 NPCs erhöht");
+  for (const npc of g.trafficCars) {
+    assert.ok(npc.route === null || Array.isArray(npc.route), "route-Feld muss existieren");
+    assert.equal(typeof npc.routeIndex, "number", "routeIndex muss existieren");
+    assert.ok(
+      Number.isFinite(npc.x) && Number.isFinite(npc.z),
+      "NPC-Positionen müssen endlich sein",
+    );
+  }
+});
+
+test("Neonhain City Drive: NEONBAY-Reifenmodell — Magic-Formula-Kurve ist echt portiert", () => {
+  const { NB_MFy } = runGameSandbox();
+  assert.equal(NB_MFy(0), 0, "kein Slipwinkel heißt keine Querkraft");
+  assert.ok(Math.abs(NB_MFy(0.141)) > 0.9, "Peak der Kurve nahe der NEONBAY-Konstante 0.141");
+  assert.ok(
+    Math.abs(NB_MFy(2)) < Math.abs(NB_MFy(0.5)),
+    "nach dem Peak fällt die Kurve ab (Gripverlust bei großem Slip)",
+  );
+  assert.ok(Math.abs(NB_MFy(-0.141) + NB_MFy(0.141)) < 1e-9, "Kurve ist symmetrisch");
+});
+
+test("Neonhain City Drive: NEONBAY-SAT — getrennte Boxen überlappen nicht, überlappende werden erkannt", () => {
+  const { nbSat } = runGameSandbox();
+  const box = (x: number, z: number, h: number) => ({ x, z, h, hl: 2.1, hw: 1.0 });
+  // Weit auseinander: keine Kollision
+  assert.equal(nbSat(box(0, 0, 0), box(0, 50, 0)), null, "getrennte Boxen ergeben null");
+  // Kopf-Versatz entlang der Fahrtrichtung: Überlappung wird erkannt
+  const front = nbSat(box(0, 0, 0), box(0, 3, 0));
+  assert.ok(front && front.d > 0, "überlappende Boxen liefern Tiefe > 0");
+  assert.ok(
+    Math.abs(front.n[0]) < 0.01 && Math.abs(Math.abs(front.n[1]) - 1) < 0.01,
+    "Normal zeigt entlang der Trennachse (z)",
+  );
+  // 90°-gedrehte Boxen: SAT prüft alle vier Achsen
+  const cross = nbSat(box(0, 0, 0), box(1.5, 0, Math.PI / 2));
+  assert.ok(cross && cross.d > 0, "gekreuzte Boxen kollidieren");
+  assert.equal(
+    nbSat(box(0, 0, 0), box(0, 4, Math.PI / 2)),
+    null,
+    "seitlich getrennt bleibt getrennt",
+  );
+});
+
+test("Neonhain City Drive: NPC-Fahrzeuge durchfahren sich nicht mehr gegenseitig", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = 500;
+  g.state.z = 500;
+  const a = g.trafficCars[0];
+  const b = g.trafficCars[1];
+  // Zwei NPCs überlappend auf derselben Spur (heading 0 = +z)
+  const laneX = g.roadCenters[2] + 3.5;
+  a.x = laneX;
+  a.z = g.roadCenters[2];
+  a.heading = 0;
+  a.speed = 8;
+  a.stopTimer = 0;
+  b.x = laneX;
+  b.z = g.roadCenters[2] + 3; // Überlappung: Summe der Halblängen 4.1 > 3
+  b.heading = 0;
+  b.speed = 8;
+  b.stopTimer = 0;
+  for (let step = 0; step < 30; step += 1) {
+    g.updateTraffic(0.016);
+  }
+  const gap = Math.abs(b.z - a.z);
+  assert.ok(gap >= 4.0, `NPCs müssen auseinandergedrängt werden (Abstand: ${gap})`);
 });
