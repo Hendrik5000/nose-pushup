@@ -61,6 +61,14 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "function drawSkidMarks",
     "MAX_SKIDMARKS",
     "dynamisches FOV",
+    "LANDMARK_BLOCKS",
+    "function buildLandmark",
+    "Funkturm",
+    "Hafenkran",
+    "Pavillon",
+    "Museum",
+    "function initParkedCars",
+    "PARKED_COUNT",
     "Kaito EV",
     "Komet GT",
     "Transit 5",
@@ -225,7 +233,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -952,4 +960,52 @@ test("Neonhain City Drive: Kamera-Shake entsteht bei harten Kollisionen und klin
   assert.ok(g.state.shake < 0.4, `Shake muss abklingen (ist: ${g.state.shake})`);
   for (let i = 0; i < 50; i += 1) g.updateCar(0.1);
   assert.ok(g.state.shake < 0.01, "Shake muss gegen 0 gehen");
+});
+
+test("Neonhain City Drive: vier Bezirks-Landmarken mit echten Kollidern", () => {
+  const g = runGameSandbox();
+  const kinds = Object.values(g.LANDMARK_BLOCKS);
+  assert.deepEqual(
+    kinds.slice().sort(),
+    ["funkwerk", "hafenkante", "kupferviertel", "lindenring"].sort(),
+    "jeder Bezirk muss eine Landmarke haben",
+  );
+  // Landmarken-Blöcke müssen in den vier verschiedenen Quadranten liegen
+  const quadrant = (key: string) => {
+    const [i, j] = key.split("-").map(Number);
+    return (i < 3 ? "W" : "O") + (j < 3 ? "S" : "N");
+  };
+  const quads = new Set(Object.keys(g.LANDMARK_BLOCKS).map(quadrant));
+  assert.equal(quads.size, 4, "Landmarken müssen über alle vier Quadranten verteilt sein");
+});
+
+test("Neonhain City Drive: parkende Autos blockieren ehrlich und stehen am Rand", () => {
+  const g = runGameSandbox();
+  g.initParkedCars();
+  assert.ok(g.parkedCars.length >= 8, `mindestens 8 parkende Autos (ist: ${g.parkedCars.length})`);
+  for (const pc of g.parkedCars) {
+    // Nahe einer Straßenlinie (am Fahrbahnrand, nicht exakt auf der Mitte)
+    const distToRoad = Math.min(
+      ...g.roadCenters.map((c) => Math.min(Math.abs(pc.x - c), Math.abs(pc.z - c))),
+    );
+    assert.ok(
+      distToRoad < 8,
+      `parkende Autos müssen an einer Straße stehen (Abstand: ${distToRoad})`,
+    );
+    // Kopfstein-Pflaster-Check: kein Auto parkt AUF einer Kreuzungsmitte
+    const distToCenter = Math.min(...g.roadCenters.map((c) => Math.hypot(pc.x - c, pc.z - c)));
+    assert.ok(distToCenter > 1, "parkende Autos dürfen die Kreuzungsmitte nicht blockieren");
+  }
+  // Kollision: volle Fahrt gegen ein geparktes Auto muss abbremsen
+  g.state.phase = "running";
+  const target = g.parkedCars[0];
+  g.state.x = target.x - Math.sin(target.heading) * 12;
+  g.state.z = target.z - Math.cos(target.heading) * 12;
+  g.state.heading = target.heading;
+  g.state.vx = Math.sin(target.heading) * 30;
+  g.state.vz = Math.cos(target.heading) * 30;
+  const speedBefore = Math.hypot(g.state.vx, g.state.vz);
+  for (let i = 0; i < 30; i += 1) g.updateCar(0.016);
+  const speedAfter = g.state.speed;
+  assert.ok(speedAfter < speedBefore, "parkende Autos müssen gebremst werden");
 });

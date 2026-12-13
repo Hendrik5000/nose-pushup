@@ -699,6 +699,46 @@
         return "Kupferviertel";
       }
 
+      // ---------- Runde 19: Landmarken (eine pro Bezirk, fester Block) ----------
+      // Jede Landmarke ersetzt einen kompletten Block — sie ist von Weitem
+      // sichtbar, kollidierbar und gibt jedem Bezirk ein Gesicht.
+      const LANDMARK_BLOCKS = {
+        "0-0": "funkwerk", // Funkturm
+        "5-0": "hafenkante", // Hafenkran
+        "0-5": "lindenring", // Linden-Pavillon
+        "5-5": "kupferviertel", // Kupfer-Museum
+      };
+      function buildLandmark(a, colliders, ox, oz, kind) {
+        const cx = ox + BLOCK_W / 2;
+        const cz = oz + BLOCK_W / 2;
+        if (kind === "funkwerk") {
+          pushBox(a, cx, 0.28, cz, 10, 3, 10, "#4a5568");
+          pushBox(a, cx, 3.28, cz, 3, 26, 3, "#b34a4a");
+          pushBox(a, cx, 29.3, cz, 6, 2.4, 6, "#e8e8e8");
+          pushBox(a, cx, 32.4, cz, 1.2, 5, 1.2, "#b34a4a");
+          colliders.push({ x0: cx - 5, x1: cx + 5, z0: cz - 5, z1: cz + 5 });
+        } else if (kind === "hafenkante") {
+          pushBox(a, cx, 0.28, cz, 4.5, 14, 4.5, "#c98a3a");
+          pushBox(a, cx, 14.3, cz - 7, 2.5, 2, 22, "#c98a3a");
+          pushBox(a, cx, 14.3, cz + 7, 2.5, 2, 8, "#c98a3a");
+          pushBox(a, cx, 8, cz - 12, 3, 8, 3, "#8a6a52");
+          colliders.push({ x0: cx - 2.5, x1: cx + 2.5, z0: cz - 2.5, z1: cz + 2.5 });
+        } else if (kind === "lindenring") {
+          pushBox(a, cx, 0.28, cz, 14, 0.5, 14, "#6a7a5c");
+          pushBox(a, cx - 5, 0.78, cz - 5, 1, 4.5, 1, "#8a9a7c");
+          pushBox(a, cx + 5, 0.78, cz - 5, 1, 4.5, 1, "#8a9a7c");
+          pushBox(a, cx - 5, 0.78, cz + 5, 1, 4.5, 1, "#8a9a7c");
+          pushBox(a, cx + 5, 0.78, cz + 5, 1, 4.5, 1, "#8a9a7c");
+          pushBox(a, cx, 5.5, cz, 14, 1.2, 14, "#5c8a5c");
+          colliders.push({ x0: cx - 7, x1: cx + 7, z0: cz - 7, z1: cz + 7 });
+        } else {
+          pushBox(a, cx, 0.28, cz, 20, 8, 14, "#7a5c48");
+          pushBox(a, cx, 8.3, cz, 9, 3, 9, "#8a6a52");
+          pushBox(a, cx, 11.3, cz, 6, 2.6, 6, "#c9a35a");
+          colliders.push({ x0: cx - 10, x1: cx + 10, z0: cz - 7, z1: cz + 7 });
+        }
+      }
+
       const PARK_COLOR = "#3d5a40";
       const SIDEWALK = "#3c4453";
       const ASPHALT = "#272c35";
@@ -726,6 +766,12 @@
             const cz = oz + BLOCK_W / 2;
             // Gehwegplatte
             pushBox(a, cx, 0, cz, BLOCK_W, 0.28, BLOCK_W, SIDEWALK);
+            // Runde 19: Landmarken-Block ersetzt Park/Belebung komplett
+            const landmarkKind = LANDMARK_BLOCKS[i + "-" + j];
+            if (landmarkKind) {
+              buildLandmark(a, colliders, ox, oz, landmarkKind);
+              continue;
+            }
             const isPark = cityRandom() < 0.18;
             if (isPark) {
               // Kleiner Stadtpark: Wiese, Bäume, Bank-Boxen
@@ -1058,6 +1104,27 @@
           mesh: makeBuffer(buildTrafficCar(TRAFFIC_COLORS[tI % TRAFFIC_COLORS.length])),
         };
         trafficCars.push(npc);
+      }
+      // ---------- Runde 20: Parkende Autos am Fahrbahnrand ----------
+      const PARKED_COUNT = 10;
+      const parkedCars = [];
+      function initParkedCars() {
+        parkedCars.length = 0;
+        for (let n = 0; n < PARKED_COUNT; n += 1) {
+          const vertical = cityRandom() < 0.5;
+          const line = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
+          const along = -WORLD_HALF + 20 + cityRandom() * (WORLD_HALF * 2 - 40);
+          const off = ROAD_W / 2 - 1.7; // am rechten Rand, Fahrbahn bleibt frei
+          const pc = vertical
+            ? { x: line + off, z: along, heading: 0 }
+            : { x: along, z: line - off, heading: Math.PI / 2 };
+          // Kein Doppel-Parkplatz auf derselben Stelle
+          if (parkedCars.some((o) => Math.hypot(o.x - pc.x, o.z - pc.z) < 6)) {
+            continue;
+          }
+          pc.mesh = makeBuffer(buildTrafficCar(TRAFFIC_COLORS[(n + 2) % TRAFFIC_COLORS.length]));
+          parkedCars.push(pc);
+        }
       }
       function updateTraffic(dt) {
         for (const t of trafficCars) {
@@ -2052,6 +2119,29 @@
           }
         }
 
+        // Runde 20: parkende Autos sind echte Hindernisse (SAT-OBB)
+        for (const pc of parkedCars) {
+          const pcObb = { x: pc.x, z: pc.z, h: pc.heading, hl: 2.05, hw: 0.95 };
+          const hit = nbSat(carObb, pcObb);
+          if (!hit) continue;
+          const [nx, nz] = hit.n;
+          state.x += nx * hit.d;
+          state.z += nz * hit.d;
+          carObb.x = state.x;
+          carObb.z = state.z;
+          const vn = state.vx * nx + state.vz * nz;
+          if (vn < 0) {
+            state.vx -= vn * nx * 1.3;
+            state.vz -= vn * nz * 1.3;
+            const impact = Math.abs(vn);
+            if (impact > 8) {
+              state.damage = Math.min(100, state.damage + (impact - 8) * 0.6);
+              state.shake = Math.min(1, state.shake + impact / 25);
+              spawnParticles(state.x, 0.6, state.z, 4, "spark");
+            }
+          }
+        }
+
         // Gewichtstransfer-Optik: Seitenneigung in Kurven, Nicken beim Bremsen
         const right = [Math.cos(state.heading), -Math.sin(state.heading)];
         const lateral = state.vx * right[0] + state.vz * right[1];
@@ -2153,6 +2243,13 @@
           mapCtx.arc(toMap(kit.x), toMap(kit.z), 3, 0, Math.PI * 2);
           mapCtx.fill();
         }
+        // Runde 20: parkende Autos als helle Punkte am Rand
+        mapCtx.fillStyle = "#c5ccd9";
+        for (const pc of parkedCars) {
+          mapCtx.beginPath();
+          mapCtx.arc(toMap(pc.x), toMap(pc.z), 2, 0, Math.PI * 2);
+          mapCtx.fill();
+        }
         // Verkehr als graue Punkte
         mapCtx.fillStyle = "#9aa4b5";
         for (const t of trafficCars) {
@@ -2246,6 +2343,10 @@
         for (const t of trafficCars) {
           drawMesh(t.mesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
         }
+        // Runde 20: parkende Autos zeichnen
+        for (const pc of parkedCars) {
+          drawMesh(pc.mesh, mat4Transform(pc.x, 0, pc.z, pc.heading, 0.95));
+        }
         // Runde 8: Reparaturpakete in der Welt zeichnen
         for (const kit of repairKits) {
           drawMesh(repairKitMesh, mat4Transform(kit.x, 0, kit.z, 0, 1));
@@ -2293,6 +2394,7 @@
       });
 
       if (gl) {
+        initParkedCars(); // Runde 20: parkende Autos verteilen
         initPedestrians(); // Runde 14: Fußgänger starten
         applyCar(); // Runde 9: gewähltes Fahrzeug anwenden
         state.marker = { x: roadCenters[2], z: roadCenters[4] };
