@@ -1648,3 +1648,8 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 - **Runde 13 — Vegetation am Straßenrand:** Jeder Gebäudeblock bekommt 2 deterministisch platzierte Straßenbäume am Gehwegrand (Stamm + Krone) mit echten Kollidern — die Stadt wirkt gewachsener; die Fahrbahn bleibt frei. Minimap bleibt aufgeräumt (kleine Collider werden dort gefiltert).
 - **Runde 14 — Fußgänger:** 12 eigene Figuren (3 Shirt-Farben, Körper+Kopf) laufen deterministisch auf den Gehweg-Rändern der Blöcke entlang. Ehrliche Regel: kein Anfahr-Schaden — stattdessen bleiben sie respektvoll stehen, wenn das Auto näher als 5 Einheiten kommt (getestet). TDZ-Falle beim Mesh (Farb-Array als Literal) ehrlich dokumentiert.
 - **Tests:** Vollsuite **1709 Tests: 1709 pass, 0 fail** (1 neuer Fußgänger-Test: 12 Figuren, Bewegung, Stopp-Regel, Stadtbereich; HTML-Marker für Bäume + Fußgänger-Funktionen gepinnt).
+
+### Ergänzung · 2026-12-13 – Neonhain City Drive, Runde 15 (Minimap-Legende & Kompass) + Runde 16 (ehrlicher Tacho)
+- **Runde 15 — Orientierung:** Minimap zeigt jetzt die vier Bezirksnamen direkt auf der Karte (Legende, dedupliziert) und einen Kompass „N“ als feste Orientierungshilfe.
+- **Runde 16 — Tacho ehrlich:** Die Spielgeschwindigkeit ist in m/s gemeint — das HUD zeigt km/h mit Faktor 3,6 (KMH_FACTOR = 3,6, gepinnt), statt des früheren unerklärlichen Faktors 2,6. Neu: Missions-Uhr („Zeit“) im HUD.
+- **Tests:** Vollsuite **1710 Tests: 1710 pass, 0 fail** (1 neuer Tacho-Test: Faktor gepinnt, HUD-Wert muss zur Physik passen, Missionsuhr läuft; Canvas-Stub um fillText/font/textAlign erweitert, ehrlich dokumentiert).

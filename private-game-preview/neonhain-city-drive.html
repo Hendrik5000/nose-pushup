@@ -299,8 +299,12 @@
     <div class="hud">
       <div id="drive-panel" class="panel">
         <span class="metric"
-          ><span class="metric-label">Tempo</span
+          ><span class="metric-label">km/h</span
           ><span class="metric-value" id="speed-value">0</span></span
+        >
+        <span class="metric"
+          ><span class="metric-label">Zeit</span
+          ><span class="metric-value" id="clock-value">0 s</span></span
         >
         <span class="metric"
           ><span class="metric-label">Zustand</span
@@ -1368,6 +1372,9 @@
       };
       const MAX_SPEED = 46;
       const MAX_REVERSE = 13;
+      // Runde 16: ehrlicher Tacho — die Spielgeschwindigkeit ist in Metern pro
+      // Sekunde gemeint, das HUD zeigt km/h (Faktor 3,6), kein erfundener Wert.
+      const KMH_FACTOR = 3.6;
       const ACCEL = 34;
       const BRAKE = 58;
       const TURN_RATE = 1.9;
@@ -1656,6 +1663,7 @@
       const scoreValue = document.getElementById("score-value");
       const streakValue = document.getElementById("streak-value");
       const weatherValue = document.getElementById("weather-value");
+      const clockValue = document.getElementById("clock-value");
       const missionValue = document.getElementById("mission-value");
       const finalScore = document.getElementById("final-score");
       const finalCheckpoints = document.getElementById("final-checkpoints");
@@ -2046,9 +2054,24 @@
         for (const box of city.colliders) {
           const w = (box.x1 - box.x0) * scale;
           const h = (box.z1 - box.z0) * scale;
-          if (w < 3 || h < 3) continue; // Stadtmauern weglassen
+          if (w < 3 || h < 3) continue; // Stadtmauern und Bäume weglassen
           ctx.fillStyle = "#3f4d64";
           ctx.fillRect(toMap(box.x0), toMap(box.z0), w, h);
+        }
+        // Runde 15: Bezirksnamen als Legende direkt auf der Karte
+        ctx.fillStyle = "#d8dee9";
+        ctx.font = "9px sans-serif";
+        ctx.textAlign = "center";
+        const seen = new Set();
+        for (let i = 0; i < BLOCKS; i += 1) {
+          for (let j = 0; j < BLOCKS; j += 1) {
+            const cx = blockOrigin(i) + BLOCK_W / 2;
+            const cz = blockOrigin(j) + BLOCK_W / 2;
+            const name = districtName(cx, cz);
+            if (seen.has(name)) continue;
+            seen.add(name);
+            ctx.fillText(name, toMap(cx), toMap(cz));
+          }
         }
       }
       prerenderMap();
@@ -2057,6 +2080,11 @@
         const toMap = (v) => (v + WORLD_HALF) * scale;
         mapCtx.clearRect(0, 0, 264, 264);
         mapCtx.drawImage(mapBase, 0, 0);
+        // Runde 15: Kompass als Orientierungshilfe (Norden ist -Z)
+        mapCtx.fillStyle = "rgba(216, 222, 233, 0.85)";
+        mapCtx.font = "bold 12px sans-serif";
+        mapCtx.textAlign = "center";
+        mapCtx.fillText("N", 250, 16);
         // A*-Route zum Missionsziel als gelbe Punkte auf den Kreuzungen
         if (missionRoute && missionRoute.length > 0) {
           mapCtx.fillStyle = "rgba(243, 207, 133, 0.85)";
@@ -2106,7 +2134,8 @@
         hudClock += dt;
         if (hudClock < 0.12) return;
         hudClock = 0;
-        speedValue.textContent = String(Math.round(Math.abs(state.speed) * 2.6));
+        speedValue.textContent = String(Math.round(Math.abs(state.speed) * KMH_FACTOR));
+        clockValue.textContent = Math.floor(state.missionClock) + " s";
         const condition = Math.max(0, Math.round(100 - state.damage));
         stateValue.textContent = String(condition);
         stateValue.classList.toggle("damaged", condition < 45);

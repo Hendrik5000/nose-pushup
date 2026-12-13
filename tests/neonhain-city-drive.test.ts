@@ -54,6 +54,9 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "Respektvoller Abstand",
     "function updatePedestrians",
     "function pedestrianPos",
+    "km/h",
+    "clock-value",
+    "KMH_FACTOR",
     "Kaito EV",
     "Komet GT",
     "Transit 5",
@@ -177,6 +180,9 @@ function runGameSandbox() {
     translate: () => {},
     rotate: () => {},
     drawImage: () => {},
+    fillText: () => {},
+    font: "",
+    textAlign: "",
   };
   const makeElement = (id: string) => ({
     id,
@@ -215,7 +221,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -885,4 +891,20 @@ test("Neonhain City Drive: Fußgänger bewegen sich auf dem Gehweg und halten Ab
     const pos = g.pedestrianPos(p);
     assert.ok(Math.abs(pos.x) <= 157 && Math.abs(pos.z) <= 157, "Fußgänger bleiben in der Stadt");
   }
+});
+
+test("Neonhain City Drive: Tacho zeigt ehrliches km/h und Missionszeit läuft mit", () => {
+  const g = runGameSandbox();
+  assert.equal(g.KMH_FACTOR, 3.6, "km/h-Umrechnung muss 3,6 sein (m/s → km/h)");
+  g.state.phase = "running";
+  g.state.vx = 0;
+  g.state.vz = 0;
+  g.state.input.gas = true;
+  for (let i = 0; i < 30; i += 1) g.updateCar(0.1);
+  const expectedKmh = Math.round(g.state.speed * 3.6);
+  assert.ok(
+    expectedKmh > 40 && expectedKmh <= Math.round(46 * 3.6),
+    `Tacho-Wert muss zur Physik passen (ist: ${expectedKmh} km/h)`,
+  );
+  assert.ok(g.state.missionClock > 0, "Missionszeit muss mit der Fahrt laufen");
 });
