@@ -764,8 +764,8 @@ test("Neonhain City Drive: Garage wählt Fahrzeuge mit echt unterschiedlichen Fa
   g.applyCar();
   const base = g.carAccel;
   assert.equal(g.state.carId, "kaito", "Standard ist der Kaito EV");
-  // Komet GT ist spürbar schneller (mehr Beschleunigung), Transit 5 spürbar träger
-  g.CARS.comet && g.applyCar.call(null); // Direktaufruf mit Stub-Select bleibt kaito
+  // Ohne echte Auswahl (Stub-Select hat leeren Wert) bleibt das Standard-Auto
+  g.applyCar();
   assert.equal(g.carAccel, base, "ohne echte Auswahl bleibt das Auto unverändert");
   const specs = Object.values(g.CARS);
   const accels = new Set(specs.map((c) => c.accel));
