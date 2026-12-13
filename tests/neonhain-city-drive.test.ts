@@ -12,6 +12,12 @@ const html = readFileSync(
 const scriptMatch = /<script>(.*)<\/script>/s.exec(html);
 const inlineJs = scriptMatch ? scriptMatch[1] : "";
 
+/**
+ * Whitespace-normalisierte HTML-Fassung: Prettier darf lange Zeilen umbrechen,
+ * ohne dass Text-Marker (z. B. "Leertaste Handbremse") ihre Bedeutung verlieren.
+ */
+const htmlFlat = html.replace(/\s+/g, " ");
+
 test("Neonhain City Drive: Alo-Branding, CSP und server-only-Marker", () => {
   assert.match(html, /<title>Neonhain City Drive — Alo-Spiel<\/title>/);
   assert.match(html, /neonhain-city-drive-server-only-v1/);
@@ -49,6 +55,8 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "function spawnParticles",
     "function chooseNextWaypoint",
     "function routeHeadings",
+    "function updateMissionRoute",
+    "Fahre nach: ",
     "NEONBAY-Port",
     "function nbSat",
     "const NB_MFy",
@@ -72,7 +80,7 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "webglcontextlost",
     "touch",
   ]) {
-    assert.ok(html.includes(marker), `Spielfeature sollte enthalten sein: ${marker}`);
+    assert.ok(htmlFlat.includes(marker), `Spielfeature sollte enthalten sein: ${marker}`);
   }
 });
 
@@ -198,7 +206,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -240,6 +248,10 @@ function runGameSandbox() {
       b: { x: number; z: number; h: number; hl: number; hw: number },
     ) => { n: [number, number]; d: number } | null;
     NB_MFy: (a: number) => number;
+    districtName: (x: number, z: number) => string;
+    placeMarker: () => void;
+    updateMissionRoute: (dt: number) => void;
+    readonly missionRoute: Array<{ x: number; z: number }> | null;
     updateTraffic: (dt: number) => void;
     updateParticles: (dt: number) => void;
     resetCarOnRoad: () => void;
@@ -605,4 +617,63 @@ test("Neonhain City Drive: NPC-Fahrzeuge durchfahren sich nicht mehr gegenseitig
   }
   const gap = Math.abs(b.z - a.z);
   assert.ok(gap >= 4.0, `NPCs müssen auseinandergedrängt werden (Abstand: ${gap})`);
+});
+
+test("Neonhain City Drive: Missionen zielen in wechselnde Bezirke auf echten Kreuzungen", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = 0;
+  g.state.z = 0;
+  const districtsSeen = new Set<string>();
+  for (let mission = 0; mission < 8; mission += 1) {
+    const before = g.districtName(g.state.marker.x, g.state.marker.z);
+    g.placeMarker();
+    const after = g.districtName(g.state.marker.x, g.state.marker.z);
+    // Marker liegt auf einer echten Kreuzung
+    assert.ok(
+      g.roadCenters.includes(g.state.marker.x) && g.roadCenters.includes(g.state.marker.z),
+      "Missionsziel muss auf einer Straßenkreuzung liegen",
+    );
+    // Bezirk wechselt (sofern das Ziel weit genug weg ist — nach 8 Missionen muss Bewegung drin sein)
+    districtsSeen.add(after);
+    if (before !== after) districtsSeen.add(before);
+  }
+  assert.ok(
+    districtsSeen.size >= 2,
+    `Missionen müssen die Bezirke wechseln (gesehen: ${[...districtsSeen].join(", ")})`,
+  );
+});
+
+test("Neonhain City Drive: A*-Route führt auf der Minimap vom Spieler zum Missionsziel", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = g.roadCenters[0];
+  g.state.z = g.roadCenters[0];
+  g.state.marker = { x: g.roadCenters[6], z: g.roadCenters[6] };
+  g.updateMissionRoute(5);
+  const route = g.missionRoute;
+  assert.ok(
+    route && route.length >= 12,
+    `Route muss mindestens 12 Knoten haben (hat ${route?.length})`,
+  );
+  const first = route?.[0];
+  const last = route?.[route.length - 1];
+  assert.ok(
+    first && first.x === g.roadCenters[0] && first.z === g.roadCenters[0],
+    "Route startet am Spielers-Knoten",
+  );
+  assert.ok(
+    last && last.x === g.roadCenters[6] && last.z === g.roadCenters[6],
+    "Route endet am Missionsziel",
+  );
+  // Route bleibt im Straßennetz: alle Punkte sind Kreuzungen
+  for (const p of route ?? []) {
+    assert.ok(
+      g.roadCenters.includes(p.x) && g.roadCenters.includes(p.z),
+      "Routenpunkte liegen auf Kreuzungen",
+    );
+  }
+  // Planung wird nur alle 2 Sekunden neu gerechnet (Clock verhindert Flackern)
+  g.updateMissionRoute(0.016);
+  assert.equal(g.missionRoute, route, "innerhalb der 2s bleibt die Route stabil");
 });

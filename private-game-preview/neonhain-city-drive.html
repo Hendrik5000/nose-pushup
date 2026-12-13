@@ -22,20 +22,53 @@
         --amber: #f3cf85;
         --danger: #ff8b95;
       }
-      * { box-sizing: border-box; }
-      html, body { margin: 0; height: 100%; overflow: hidden; }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
       body {
         background: var(--bg);
         color: var(--text);
-        font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+        font:
+          14px/1.45 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
         -webkit-user-select: none;
         user-select: none;
       }
-      button { color: inherit; font: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-      button:focus-visible, select:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
-      #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-      .hud { position: fixed; inset: 0; pointer-events: none; }
-      .hud > * { pointer-events: auto; }
+      button {
+        color: inherit;
+        font: inherit;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--teal);
+        outline-offset: 3px;
+      }
+      #scene {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+      }
+      .hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      .hud > * {
+        pointer-events: auto;
+      }
       .panel {
         position: absolute;
         padding: 9px 12px;
@@ -44,17 +77,62 @@
         background: rgba(10, 18, 28, 0.72);
         backdrop-filter: blur(4px);
       }
-      #drive-panel { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: flex; gap: 14px; }
-      #drive-panel .metric { min-width: 62px; }
-      .metric-label { display: block; color: var(--muted); font-size: 9px; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; }
-      .metric-value { display: block; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
-      #speed-value { color: var(--teal); }
-      #state-value.damaged { color: var(--danger); }
-      #mission-panel { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); max-width: min(46vw, 300px); text-align: right; }
-      #mission-value { display: block; color: var(--amber); font-size: 13px; font-weight: 750; margin-top: 2px; }
-      #score-value { font-variant-numeric: tabular-nums; }
-      #map-panel { bottom: max(10px, env(safe-area-inset-bottom)); left: max(10px, env(safe-area-inset-left)); padding: 6px; }
-      #minimap { display: block; width: 132px; height: 132px; border-radius: 8px; }
+      #drive-panel {
+        top: max(10px, env(safe-area-inset-top));
+        left: max(10px, env(safe-area-inset-left));
+        display: flex;
+        gap: 14px;
+      }
+      #drive-panel .metric {
+        min-width: 62px;
+      }
+      .metric-label {
+        display: block;
+        color: var(--muted);
+        font-size: 9px;
+        font-weight: 750;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .metric-value {
+        display: block;
+        font-size: 19px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      #speed-value {
+        color: var(--teal);
+      }
+      #state-value.damaged {
+        color: var(--danger);
+      }
+      #mission-panel {
+        top: max(10px, env(safe-area-inset-top));
+        right: max(10px, env(safe-area-inset-right));
+        max-width: min(46vw, 300px);
+        text-align: right;
+      }
+      #mission-value {
+        display: block;
+        color: var(--amber);
+        font-size: 13px;
+        font-weight: 750;
+        margin-top: 2px;
+      }
+      #score-value {
+        font-variant-numeric: tabular-nums;
+      }
+      #map-panel {
+        bottom: max(10px, env(safe-area-inset-bottom));
+        left: max(10px, env(safe-area-inset-left));
+        padding: 6px;
+      }
+      #minimap {
+        display: block;
+        width: 132px;
+        height: 132px;
+        border-radius: 8px;
+      }
       #pause-button {
         position: absolute;
         right: max(10px, env(safe-area-inset-right));
@@ -68,12 +146,24 @@
         font-size: 12px;
         font-weight: 700;
       }
-      .touch-pad { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); display: none; gap: 10px; }
-      body.touch .touch-pad { display: flex; }
-      #steer-pad { left: max(14px, env(safe-area-inset-left)); }
-      #drive-pad { right: max(14px, env(safe-area-inset-right)); }
+      .touch-pad {
+        position: absolute;
+        bottom: max(14px, env(safe-area-inset-bottom));
+        display: none;
+        gap: 10px;
+      }
+      body.touch .touch-pad {
+        display: flex;
+      }
+      #steer-pad {
+        left: max(14px, env(safe-area-inset-left));
+      }
+      #drive-pad {
+        right: max(14px, env(safe-area-inset-right));
+      }
       .touch-key {
-        width: 62px; height: 62px;
+        width: 62px;
+        height: 62px;
         border: 1px solid var(--line);
         border-radius: 16px;
         background: rgba(16, 28, 42, 0.66);
@@ -81,14 +171,23 @@
         font-size: 22px;
         font-weight: 800;
       }
-      .touch-key.active { border-color: var(--teal); color: var(--teal); background: rgba(20, 44, 54, 0.85); }
+      .touch-key.active {
+        border-color: var(--teal);
+        color: var(--teal);
+        background: rgba(20, 44, 54, 0.85);
+      }
       #overlay {
-        position: fixed; inset: 0; z-index: 5;
-        display: grid; place-items: center;
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        display: grid;
+        place-items: center;
         padding: 16px;
         background: radial-gradient(ellipse at 50% -10%, #17304a 0%, var(--bg) 60%);
       }
-      #overlay.hidden { display: none; }
+      #overlay.hidden {
+        display: none;
+      }
       .overlay-card {
         width: min(560px, 100%);
         padding: 22px;
@@ -97,39 +196,100 @@
         background: rgba(11, 20, 31, 0.92);
         box-shadow: 0 24px 70px #0008;
       }
-      .overlay-card h1 { margin: 0; font-size: clamp(22px, 4.4vw, 32px); letter-spacing: -0.03em; }
-      .overlay-card .eyebrow { margin: 0 0 6px; color: var(--teal); font-size: 10px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; }
-      .overlay-card p { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
-      .overlay-card .stats { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
-      .overlay-card .stats span { color: var(--text); font-weight: 800; font-variant-numeric: tabular-nums; }
-      .controls-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
-      .controls-list b { color: var(--text); }
-      .overlay-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+      .overlay-card h1 {
+        margin: 0;
+        font-size: clamp(22px, 4.4vw, 32px);
+        letter-spacing: -0.03em;
+      }
+      .overlay-card .eyebrow {
+        margin: 0 0 6px;
+        color: var(--teal);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .overlay-card p {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .overlay-card .stats {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .overlay-card .stats span {
+        color: var(--text);
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .controls-list {
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .controls-list b {
+        color: var(--text);
+      }
+      .overlay-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 16px;
+      }
       .primary-button {
-        min-height: 46px; padding: 0 22px;
+        min-height: 46px;
+        padding: 0 22px;
         border: 1px solid var(--teal);
         border-radius: 12px;
         background: rgba(88, 216, 203, 0.14);
         color: var(--teal);
-        font-size: 14px; font-weight: 800;
+        font-size: 14px;
+        font-weight: 800;
       }
       .secondary-button {
-        min-height: 46px; padding: 0 18px;
+        min-height: 46px;
+        padding: 0 18px;
         border: 1px solid var(--line);
         border-radius: 12px;
         background: transparent;
         color: var(--muted);
-        font-size: 13px; font-weight: 700;
+        font-size: 13px;
+        font-weight: 700;
       }
-      .quality-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 12px; color: var(--muted); }
+      .quality-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 14px;
+        font-size: 12px;
+        color: var(--muted);
+      }
       .quality-row select {
-        min-height: 34px; padding: 0 8px;
-        border: 1px solid var(--line); border-radius: 9px;
-        background: #101c2b; color: var(--text);
+        min-height: 34px;
+        padding: 0 8px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #101c2b;
+        color: var(--text);
       }
       .sr-only {
-        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
       }
     </style>
   </head>
@@ -138,9 +298,18 @@
 
     <div class="hud">
       <div id="drive-panel" class="panel">
-        <span class="metric"><span class="metric-label">Tempo</span><span class="metric-value" id="speed-value">0</span></span>
-        <span class="metric"><span class="metric-label">Zustand</span><span class="metric-value" id="state-value">100</span></span>
-        <span class="metric"><span class="metric-label">Punkte</span><span class="metric-value" id="score-value">0</span></span>
+        <span class="metric"
+          ><span class="metric-label">Tempo</span
+          ><span class="metric-value" id="speed-value">0</span></span
+        >
+        <span class="metric"
+          ><span class="metric-label">Zustand</span
+          ><span class="metric-value" id="state-value">100</span></span
+        >
+        <span class="metric"
+          ><span class="metric-label">Punkte</span
+          ><span class="metric-value" id="score-value">0</span></span
+        >
       </div>
       <div id="mission-panel" class="panel">
         <span class="metric-label">Missionsziel</span>
@@ -151,13 +320,24 @@
         <canvas id="minimap" width="264" height="264"></canvas>
       </div>
       <div id="steer-pad" class="touch-pad">
-        <button class="touch-key" id="key-left" type="button" aria-label="Nach links lenken">◄</button>
-        <button class="touch-key" id="key-right" type="button" aria-label="Nach rechts lenken">►</button>
+        <button class="touch-key" id="key-left" type="button" aria-label="Nach links lenken">
+          ◄
+        </button>
+        <button class="touch-key" id="key-right" type="button" aria-label="Nach rechts lenken">
+          ►
+        </button>
       </div>
       <div id="drive-pad" class="touch-pad">
         <button class="touch-key" id="key-brake" type="button" aria-label="Bremsen">▼</button>
         <button class="touch-key" id="key-gas" type="button" aria-label="Gas geben">▲</button>
-        <button class="touch-key" id="key-handbrake" type="button" aria-label="Handbremse für Drift">HB</button>
+        <button
+          class="touch-key"
+          id="key-handbrake"
+          type="button"
+          aria-label="Handbremse für Drift"
+        >
+          HB
+        </button>
       </div>
     </div>
 
@@ -175,9 +355,15 @@
           <span>Checkpoints: <b id="final-checkpoints">0</b></span>
         </div>
         <ul class="controls-list">
-          <li><b>Tastatur:</b> W/↑ Gas · S/↓ Bremse &amp; Rückwärts · A/D oder ←/→ Lenken · Leertaste Handbremse (Drift) · R zurück auf die Straße · P oder Esc Pause</li>
+          <li>
+            <b>Tastatur:</b> W/↑ Gas · S/↓ Bremse &amp; Rückwärts · A/D oder ←/→ Lenken · Leertaste
+            Handbremse (Drift) · R zurück auf die Straße · P oder Esc Pause
+          </li>
           <li><b>Touch:</b> ◄ ► zum Lenken, ▲ Gas, ▼ Bremse — Taste „Pause“ oben rechts</li>
-          <li>Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für diese Sitzung</li>
+          <li>
+            Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für diese
+            Sitzung
+          </li>
         </ul>
         <div class="quality-row">
           <label for="quality-select">Grafikqualität</label>
@@ -189,8 +375,12 @@
         </div>
         <div class="overlay-actions">
           <button class="primary-button" id="start-button" type="button">Spiel starten</button>
-          <button class="secondary-button" id="resume-button" type="button" hidden>Weiterfahren</button>
-          <button class="secondary-button" id="restart-button" type="button" hidden>Neu starten</button>
+          <button class="secondary-button" id="resume-button" type="button" hidden>
+            Weiterfahren
+          </button>
+          <button class="secondary-button" id="restart-button" type="button" hidden>
+            Neu starten
+          </button>
         </div>
         <p id="webgl-warning" class="sr-only" role="alert"></p>
       </div>
@@ -233,7 +423,10 @@
         for (let c = 0; c < 4; c += 1) {
           for (let r = 0; r < 4; r += 1) {
             out[c * 4 + r] =
-              a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+              a[r] * b[c * 4] +
+              a[4 + r] * b[c * 4 + 1] +
+              a[8 + r] * b[c * 4 + 2] +
+              a[12 + r] * b[c * 4 + 3];
           }
         }
         return out;
@@ -242,24 +435,55 @@
         const f = 1 / Math.tan(fovy / 2);
         const nf = 1 / (near - far);
         return [
-          f / aspect, 0, 0, 0,
-          0, f, 0, 0,
-          0, 0, (far + near) * nf, -1,
-          0, 0, 2 * far * near * nf, 0,
+          f / aspect,
+          0,
+          0,
+          0,
+          0,
+          f,
+          0,
+          0,
+          0,
+          0,
+          (far + near) * nf,
+          -1,
+          0,
+          0,
+          2 * far * near * nf,
+          0,
         ];
       }
       function mat4LookAt(eye, center, up) {
-        let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+        let zx = eye[0] - center[0],
+          zy = eye[1] - center[1],
+          zz = eye[2] - center[2];
         let len = Math.hypot(zx, zy, zz) || 1;
-        zx /= len; zy /= len; zz /= len;
-        let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+        zx /= len;
+        zy /= len;
+        zz /= len;
+        let xx = up[1] * zz - up[2] * zy,
+          xy = up[2] * zx - up[0] * zz,
+          xz = up[0] * zy - up[1] * zx;
         len = Math.hypot(xx, xy, xz) || 1;
-        xx /= len; xy /= len; xz /= len;
-        const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+        xx /= len;
+        xy /= len;
+        xz /= len;
+        const yx = zy * xz - zz * xy,
+          yy = zz * xx - zx * xz,
+          yz = zx * xy - zy * xx;
         return [
-          xx, yx, zx, 0,
-          xy, yy, zy, 0,
-          xz, yz, zz, 0,
+          xx,
+          yx,
+          zx,
+          0,
+          xy,
+          yy,
+          zy,
+          0,
+          xz,
+          yz,
+          zz,
+          0,
           -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
           -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
           -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
@@ -267,24 +491,52 @@
         ];
       }
       function mat4Transform(px, py, pz, rotY, scale) {
-        const c = Math.cos(rotY), s = Math.sin(rotY);
+        const c = Math.cos(rotY),
+          s = Math.sin(rotY);
         return [
-          c * scale, 0, -s * scale, 0,
-          0, scale, 0, 0,
-          s * scale, 0, c * scale, 0,
-          px, py, pz, 1,
+          c * scale,
+          0,
+          -s * scale,
+          0,
+          0,
+          scale,
+          0,
+          0,
+          s * scale,
+          0,
+          c * scale,
+          0,
+          px,
+          py,
+          pz,
+          1,
         ];
       }
       // Fahrzeug-Matrix mitrollen/nicken: Ry(Gieren) * Rx(Nicken) * Rz(Seitenneigung)
       function mat4Tilt(px, py, pz, rotY, roll, pitch, scale) {
-        const cy = Math.cos(rotY), sy = Math.sin(rotY);
-        const cp = Math.cos(pitch), sp = Math.sin(pitch);
-        const cr = Math.cos(roll), sr = Math.sin(roll);
+        const cy = Math.cos(rotY),
+          sy = Math.sin(rotY);
+        const cp = Math.cos(pitch),
+          sp = Math.sin(pitch);
+        const cr = Math.cos(roll),
+          sr = Math.sin(roll);
         return [
-          (cy * cr + sy * sp * sr) * scale, cp * sr * scale, (-sy * cr + cy * sp * sr) * scale, 0,
-          (-cy * sr + sy * sp * cr) * scale, cp * cr * scale, (sy * sr + cy * sp * cr) * scale, 0,
-          sy * cp * scale, -sp * scale, cy * cp * scale, 0,
-          px, py, pz, 1,
+          (cy * cr + sy * sp * sr) * scale,
+          cp * sr * scale,
+          (-sy * cr + cy * sp * sr) * scale,
+          0,
+          (-cy * sr + sy * sp * cr) * scale,
+          cp * cr * scale,
+          (sy * sr + cy * sp * cr) * scale,
+          0,
+          sy * cp * scale,
+          -sp * scale,
+          cy * cp * scale,
+          0,
+          px,
+          py,
+          pz,
+          1,
         ];
       }
       function hexToRgb(hex) {
@@ -294,7 +546,8 @@
 
       // ---------- WebGL-Grundlagen ----------
       const canvas = document.getElementById("scene");
-      const gl = canvas.getContext("webgl", { antialias: true, powerPreference: "high-performance" }) ||
+      const gl =
+        canvas.getContext("webgl", { antialias: true, powerPreference: "high-performance" }) ||
         canvas.getContext("experimental-webgl");
       const warning = document.getElementById("webgl-warning");
       if (!gl) {
@@ -361,9 +614,11 @@
           throw new Error("Programm-Fehler: " + gl.getProgramInfoLog(program));
         }
         gl.useProgram(program);
-        ["uProj", "uView", "uModel", "uLightDir", "uFogColor", "uFogRange", "uAlpha"].forEach((name) => {
-          uniforms[name] = gl.getUniformLocation(program, name);
-        });
+        ["uProj", "uView", "uModel", "uLightDir", "uFogColor", "uFogRange", "uAlpha"].forEach(
+          (name) => {
+            uniforms[name] = gl.getUniformLocation(program, name);
+          },
+        );
         ["aPos", "aNormal", "aColor"].forEach((name) => {
           attribs[name] = gl.getAttribLocation(program, name);
         });
@@ -387,9 +642,12 @@
       }
       function pushBox(a, cx, baseY, cz, w, h, d, hex) {
         const col = hexToRgb(hex);
-        const x0 = cx - w / 2, x1 = cx + w / 2;
-        const z0 = cz - d / 2, z1 = cz + d / 2;
-        const y0 = baseY, y1 = baseY + h;
+        const x0 = cx - w / 2,
+          x1 = cx + w / 2;
+        const z0 = cz - d / 2,
+          z1 = cz + d / 2;
+        const y0 = baseY,
+          y1 = baseY + h;
         const top = [col[0] * 1.06, col[1] * 1.06, col[2] * 1.06];
         const front = [col[0] * 0.94, col[1] * 0.94, col[2] * 0.94];
         const side = [col[0] * 0.82, col[1] * 0.82, col[2] * 0.82];
@@ -402,9 +660,9 @@
       }
 
       // ---------- Stadt Neonhain: Layout, Gebäude, Straßen ----------
-      const BLOCKS = 6;          // 6x6 Häuserblocks
-      const ROAD_W = 14;         // Straßenbreite
-      const BLOCK_W = 36;        // Blockgröße
+      const BLOCKS = 6; // 6x6 Häuserblocks
+      const ROAD_W = 14; // Straßenbreite
+      const BLOCK_W = 36; // Blockgröße
       const CELL = BLOCK_W + ROAD_W; // 50
       const WORLD_HALF = (BLOCKS * CELL + ROAD_W) / 2; // 157
       const roadCenters = [];
@@ -513,9 +771,9 @@
         const body = "#58d8cb";
         const dark = "#1d2b38";
         const glass = "#a9d6e8";
-        pushBox(a, 0, 0.32, 0.1, 1.9, 0.72, 4.3, body);        // Karosserie
-        pushBox(a, 0, 1.04, -0.25, 1.66, 0.56, 2.1, glass);    // Kabine
-        pushBox(a, 0, 1.62, -0.25, 1.5, 0.1, 1.9, body);       // Dach
+        pushBox(a, 0, 0.32, 0.1, 1.9, 0.72, 4.3, body); // Karosserie
+        pushBox(a, 0, 1.04, -0.25, 1.66, 0.56, 2.1, glass); // Kabine
+        pushBox(a, 0, 1.62, -0.25, 1.5, 0.1, 1.9, body); // Dach
         pushBox(a, -0.97, 0.02, 1.35, 0.34, 0.62, 0.72, dark); // Räder
         pushBox(a, 0.97, 0.02, 1.35, 0.34, 0.62, 0.72, dark);
         pushBox(a, -0.97, 0.02, -1.35, 0.34, 0.62, 0.72, dark);
@@ -554,7 +812,16 @@
       // Navigation (MIT) — als Wegpunkt-Graph statt Navmesh, weil Recasts
       // C++/WASM-Runtime unter der Spiel-CSP nicht lauffähig ist.
       // Eigenständige Implementierung für Neonhains Straßenraster.
-      const TRAFFIC_COLORS = ["#8a93a6", "#a67c52", "#7c8fa6", "#96a67c", "#a68c96", "#6b7d8f", "#7f9a8f", "#9a8f7f"];
+      const TRAFFIC_COLORS = [
+        "#8a93a6",
+        "#a67c52",
+        "#7c8fa6",
+        "#96a67c",
+        "#a68c96",
+        "#6b7d8f",
+        "#7f9a8f",
+        "#9a8f7f",
+      ];
       function buildTrafficCar(hex) {
         const a = [];
         const dark = "#1d2b38";
@@ -587,21 +854,27 @@
       function canDrive(nodeX, nodeZ, heading) {
         const nextX = nodeX + Math.sin(heading) * CELL;
         const nextZ = nodeZ + Math.cos(heading) * CELL;
-        return nextX >= -WORLD_HALF - 0.5 && nextX <= WORLD_HALF + 0.5 &&
-          nextZ >= -WORLD_HALF - 0.5 && nextZ <= WORLD_HALF + 0.5;
+        return (
+          nextX >= -WORLD_HALF - 0.5 &&
+          nextX <= WORLD_HALF + 0.5 &&
+          nextZ >= -WORLD_HALF - 0.5 &&
+          nextZ <= WORLD_HALF + 0.5
+        );
       }
       function routeHeadings(fromI, fromJ, toI, toJ) {
         // A*-Routenplanung über das 7x7-Straßenraster (uniforme Kantenkosten):
         // liefert die kürzeste Folge von Fahrtrichtungen (Headings) oder null.
         const N = roadCenters.length;
         const key = (i, j) => j * N + i;
-        const open = [{
-          i: fromI,
-          j: fromJ,
-          g: 0,
-          path: [],
-          f: Math.abs(toI - fromI) + Math.abs(toJ - fromJ),
-        }];
+        const open = [
+          {
+            i: fromI,
+            j: fromJ,
+            g: 0,
+            path: [],
+            f: Math.abs(toI - fromI) + Math.abs(toJ - fromJ),
+          },
+        ];
         const bestG = new Map([[key(fromI, fromJ), 0]]);
         while (open.length > 0) {
           let bi = 0;
@@ -631,14 +904,23 @@
       }
       function chooseNextWaypoint(t) {
         // Nächste Kreuzung suchen und eine Richtung wählen (keine Kehrtwende)
-        let bestI = 0, bestJ = 0, bestDx = Infinity, bestDz = Infinity;
+        let bestI = 0,
+          bestJ = 0,
+          bestDx = Infinity,
+          bestDz = Infinity;
         for (let i = 0; i < roadCenters.length; i += 1) {
           const dx = Math.abs(roadCenters[i] - t.x);
-          if (dx < bestDx) { bestDx = dx; bestI = i; }
+          if (dx < bestDx) {
+            bestDx = dx;
+            bestI = i;
+          }
         }
         for (let j = 0; j < roadCenters.length; j += 1) {
           const dz = Math.abs(roadCenters[j] - t.z);
-          if (dz < bestDz) { bestDz = dz; bestJ = j; }
+          if (dz < bestDz) {
+            bestDz = dz;
+            bestJ = j;
+          }
         }
         const nodeX = roadCenters[bestI];
         const nodeZ = roadCenters[bestJ];
@@ -669,11 +951,15 @@
         }
         if (pick === null) {
           // Notfall: freie Richtung ohne Kehrtwende (wie bisher)
-          const options = [t.waypointHeading, t.waypointHeading + Math.PI / 2,
-            t.waypointHeading - Math.PI / 2].filter((h) => canDrive(nodeX, nodeZ, h));
-          pick = options.length > 0
-            ? options[Math.floor(cityRandom() * options.length)]
-            : t.waypointHeading + Math.PI;
+          const options = [
+            t.waypointHeading,
+            t.waypointHeading + Math.PI / 2,
+            t.waypointHeading - Math.PI / 2,
+          ].filter((h) => canDrive(nodeX, nodeZ, h));
+          pick =
+            options.length > 0
+              ? options[Math.floor(cityRandom() * options.length)]
+              : t.waypointHeading + Math.PI;
         }
         // Wegpunkt am NÄCHSTEN Knoten (nicht am aktuellen), sonst kreist der NPC
         const nextX = nodeX + Math.sin(pick) * CELL;
@@ -723,8 +1009,8 @@
             // Vorausschau: steht der Spieler vor dem Wagen, wird gebremst
             const lookX = t.x + Math.sin(t.heading) * 6;
             const lookZ = t.z + Math.cos(t.heading) * 6;
-            const playerAhead = state.phase === "running" &&
-              Math.hypot(state.x - lookX, state.z - lookZ) < 9;
+            const playerAhead =
+              state.phase === "running" && Math.hypot(state.x - lookX, state.z - lookZ) < 9;
             // Gegenseitig-Vermeidung: vorausfahrender Verkehr wird ebenfalls
             // vorausschauend gebremst (Stau statt Durchfahren)
             let npcAhead = false;
@@ -756,8 +1042,11 @@
           // Zusammenstoß mit dem Spieler: SAT-Boxkollision (NEONBAY-Port),
           // Anrempeln schadet und stoppt den NPC
           const playerObb = {
-            x: state.x, z: state.z, h: state.heading,
-            hl: CAR_HALF_LENGTH, hw: CAR_HALF_WIDTH,
+            x: state.x,
+            z: state.z,
+            h: state.heading,
+            hl: CAR_HALF_LENGTH,
+            hw: CAR_HALF_WIDTH,
           };
           const npcObb = { x: t.x, z: t.z, h: t.heading, hl: 2.05, hw: 0.95 };
           const hit = nbSat(playerObb, npcObb);
@@ -777,8 +1066,7 @@
               if (impact > 8) {
                 state.damage = Math.min(100, state.damage + (impact - 8) * 0.7);
                 const cp = nbContactPoint(playerObb, npcObb, hit.n);
-                spawnParticles(cp.x, 0.7, cp.z,
-                  Math.min(10, Math.round(impact / 3)), "spark");
+                spawnParticles(cp.x, 0.7, cp.z, Math.min(10, Math.round(impact / 3)), "spark");
               }
               t.stopTimer = 1.4;
             }
@@ -809,9 +1097,15 @@
         let bestDist = Infinity;
         for (const c of roadCenters) {
           const dx = Math.abs(state.x - c);
-          if (dx < bestDist) { bestDist = dx; best = { x: c, z: state.z }; }
+          if (dx < bestDist) {
+            bestDist = dx;
+            best = { x: c, z: state.z };
+          }
           const dz = Math.abs(state.z - c);
-          if (dz < bestDist) { bestDist = dz; best = { x: state.x, z: c }; }
+          if (dz < bestDist) {
+            bestDist = dz;
+            best = { x: state.x, z: c };
+          }
         }
         state.x = best.x;
         state.z = best.z;
@@ -832,11 +1126,14 @@
         for (let n = 0; n < count && particles.length < MAX_PARTICLES; n += 1) {
           const life = kind === "smoke" ? 0.7 + Math.random() * 0.4 : 0.3 + Math.random() * 0.25;
           particles.push({
-            x, y, z,
+            x,
+            y,
+            z,
             vx: (Math.random() - 0.5) * (kind === "smoke" ? 2 : 9),
             vy: kind === "smoke" ? 1.2 + Math.random() * 1.2 : 2 + Math.random() * 5,
             vz: (Math.random() - 0.5) * (kind === "smoke" ? 2 : 9),
-            life, maxLife: life,
+            life,
+            maxLife: life,
             size: kind === "smoke" ? 0.5 + Math.random() * 0.4 : 0.16 + Math.random() * 0.12,
             kind,
           });
@@ -857,15 +1154,20 @@
           p.x += p.vx * dt;
           p.y += p.vy * dt;
           p.z += p.vz * dt;
-          if (p.y < 0.1) { p.y = 0.1; p.vy = 0; }
+          if (p.y < 0.1) {
+            p.y = 0.1;
+            p.vy = 0;
+          }
         }
       }
       function particleColor(hex, fade) {
         // Farbe blendet mit der Lebenszeit in den Himmelton über
         const c = hexToRgb(hex);
         const s = hexToRgb("#141b26");
-        const ch = (i) => Math.round((c[i] * fade + s[i] * (1 - fade)) * 255)
-          .toString(16).padStart(2, "0");
+        const ch = (i) =>
+          Math.round((c[i] * fade + s[i] * (1 - fade)) * 255)
+            .toString(16)
+            .padStart(2, "0");
         return "#" + ch(0) + ch(1) + ch(2);
       }
       function buildParticleArrays() {
@@ -947,40 +1249,77 @@
       // mit Relaxationslänge sowie SAT-Boxkollision (sat/corners/inside/
       // contactPoint). Anpassungen: 2D statt 3D, kinematische Lenkung,
       // effektive Normalkraft als Tuning-Parameter (TIRE_GRIP).
-      const NB_MFx = (s) => Math.sin(1.54 * Math.atan(19.5 * s - 0.6 * (19.5 * s - Math.atan(19.5 * s))));
-      const NB_MFy = (a) => Math.sin(1.48 * Math.atan(13 * a - 0.05 * (13 * a - Math.atan(13 * a))));
+      const NB_MFx = (s) =>
+        Math.sin(1.54 * Math.atan(19.5 * s - 0.6 * (19.5 * s - Math.atan(19.5 * s))));
+      const NB_MFy = (a) =>
+        Math.sin(1.48 * Math.atan(13 * a - 0.05 * (13 * a - Math.atan(13 * a))));
       function nbCorners(o) {
-        const f = [Math.sin(o.h), Math.cos(o.h)], r = [Math.cos(o.h), -Math.sin(o.h)];
-        return [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) =>
-          [o.x + f[0] * o.hl * a + r[0] * o.hw * b, o.z + f[1] * o.hl * a + r[1] * o.hw * b]);
+        const f = [Math.sin(o.h), Math.cos(o.h)],
+          r = [Math.cos(o.h), -Math.sin(o.h)];
+        return [
+          [1, 1],
+          [1, -1],
+          [-1, 1],
+          [-1, -1],
+        ].map(([a, b]) => [
+          o.x + f[0] * o.hl * a + r[0] * o.hw * b,
+          o.z + f[1] * o.hl * a + r[1] * o.hw * b,
+        ]);
       }
       function nbInside(o, p, m = 0) {
-        const dx = p[0] - o.x, dz = p[1] - o.z;
-        return Math.abs(dx * Math.sin(o.h) + dz * Math.cos(o.h)) <= o.hl + m &&
-          Math.abs(dx * Math.cos(o.h) - dz * Math.sin(o.h)) <= o.hw + m;
+        const dx = p[0] - o.x,
+          dz = p[1] - o.z;
+        return (
+          Math.abs(dx * Math.sin(o.h) + dz * Math.cos(o.h)) <= o.hl + m &&
+          Math.abs(dx * Math.cos(o.h) - dz * Math.sin(o.h)) <= o.hw + m
+        );
       }
       function nbSat(a, b) {
-        const axes = [[Math.sin(a.h), Math.cos(a.h)], [Math.cos(a.h), -Math.sin(a.h)],
-          [Math.sin(b.h), Math.cos(b.h)], [Math.cos(b.h), -Math.sin(b.h)]];
-        const dx = a.x - b.x, dz = a.z - b.z;
-        let best = 1e9, bn = null;
+        const axes = [
+          [Math.sin(a.h), Math.cos(a.h)],
+          [Math.cos(a.h), -Math.sin(a.h)],
+          [Math.sin(b.h), Math.cos(b.h)],
+          [Math.cos(b.h), -Math.sin(b.h)],
+        ];
+        const dx = a.x - b.x,
+          dz = a.z - b.z;
+        let best = 1e9,
+          bn = null;
         for (const [nx, nz] of axes) {
-          const ra = a.hl * Math.abs(Math.sin(a.h) * nx + Math.cos(a.h) * nz) +
+          const ra =
+            a.hl * Math.abs(Math.sin(a.h) * nx + Math.cos(a.h) * nz) +
             a.hw * Math.abs(Math.cos(a.h) * nx - Math.sin(a.h) * nz);
-          const rb = b.hl * Math.abs(Math.sin(b.h) * nx + Math.cos(b.h) * nz) +
+          const rb =
+            b.hl * Math.abs(Math.sin(b.h) * nx + Math.cos(b.h) * nz) +
             b.hw * Math.abs(Math.cos(b.h) * nx - Math.sin(b.h) * nz);
-          const d = dx * nx + dz * nz, o = ra + rb - Math.abs(d);
+          const d = dx * nx + dz * nz,
+            o = ra + rb - Math.abs(d);
           if (o <= 0) return null;
-          if (o < best) { best = o; bn = d < 0 ? [-nx, -nz] : [nx, nz]; }
+          if (o < best) {
+            best = o;
+            bn = d < 0 ? [-nx, -nz] : [nx, nz];
+          }
         }
         return bn ? { n: bn, d: best } : null;
       }
       function nbContactPoint(a, b, n) {
-        let best = null, bd = 1e9;
+        let best = null,
+          bd = 1e9;
         for (const p of nbCorners(a)) {
-          if (nbInside(b, p, 0.05)) { const d = p[0] * n[0] + p[1] * n[1]; if (d < bd) { bd = d; best = p; } }
+          if (nbInside(b, p, 0.05)) {
+            const d = p[0] * n[0] + p[1] * n[1];
+            if (d < bd) {
+              bd = d;
+              best = p;
+            }
+          }
         }
-        if (!best) for (const p of nbCorners(b)) if (nbInside(a, p, 0.05)) { best = p; break; }
+        if (!best)
+          for (const p of nbCorners(b))
+            if (nbInside(a, p, 0.05)) {
+              best = p;
+              break;
+            }
         if (!best) best = [(a.x + b.x) / 2, (a.z + b.z) / 2];
         return { x: best[0], z: best[1] };
       }
@@ -988,19 +1327,66 @@
         return [Math.sin(heading), Math.cos(heading)];
       }
       function placeMarker() {
+        // Missionsziel in einem Bezirk: der neue Bezirk unterscheidet sich vom
+        // vorherigen, damit Neonhain komplett erkundet wird (kein Quadrant-
+        // Hängen). Kandidaten liegen immer auf Straßenkreuzungen.
+        const previousDistrict = districtName(state.marker.x, state.marker.z);
         let candidate = null;
         for (let attempt = 0; attempt < 24; attempt += 1) {
           const rx = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
           const rz = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
           const dist = Math.hypot(rx - state.x, rz - state.z);
-          if (dist > 60 && !(state.marker.x === rx && state.marker.z === rz)) {
+          const district = districtName(rx, rz);
+          const ok =
+            dist > 60 &&
+            district !== previousDistrict &&
+            !(state.marker.x === rx && state.marker.z === rz);
+          if (ok) {
             candidate = { x: rx, z: rz };
             break;
           }
           candidate = candidate || { x: rx, z: rz };
         }
         state.marker = candidate;
-        missionValue.textContent = "Fahre zum Marker: " + districtName(candidate.x, candidate.z);
+        missionValue.textContent =
+          "Fahre nach: " +
+          districtName(candidate.x, candidate.z) +
+          " · Mission " +
+          (state.checkpoints + 1);
+      }
+      // A*-Route zum Missionsziel (Spielerführung auf der Minimap); wird alle
+      // 2 Sekunden neu geplant, weil sich der Spieler bewegt
+      let missionRoute = null;
+      let missionRouteClock = 0;
+      function nearestNodeIndex(v) {
+        let best = 0;
+        for (let i = 0; i < roadCenters.length; i += 1) {
+          if (Math.abs(roadCenters[i] - v) < Math.abs(roadCenters[best] - v)) best = i;
+        }
+        return best;
+      }
+      function updateMissionRoute(dt) {
+        missionRouteClock -= dt;
+        if (missionRoute && missionRouteClock > 0) return;
+        missionRouteClock = 2;
+        const fromI = nearestNodeIndex(state.x);
+        const fromJ = nearestNodeIndex(state.z);
+        const toI = nearestNodeIndex(state.marker.x);
+        const toJ = nearestNodeIndex(state.marker.z);
+        const headings = routeHeadings(fromI, fromJ, toI, toJ);
+        if (!headings) {
+          missionRoute = null;
+          return;
+        }
+        const points = [{ x: roadCenters[fromI], z: roadCenters[fromJ] }];
+        let i = fromI;
+        let j = fromJ;
+        for (const h of headings) {
+          i += Math.round(Math.sin(h));
+          j += Math.round(Math.cos(h));
+          points.push({ x: roadCenters[i], z: roadCenters[j] });
+        }
+        missionRoute = points;
       }
 
       // ---------- DOM-Bezüge ----------
@@ -1023,10 +1409,14 @@
 
       // ---------- Eingaben: Tastatur ----------
       const KEY_MAP = {
-        KeyW: "gas", ArrowUp: "gas",
-        KeyS: "brake", ArrowDown: "brake",
-        KeyA: "left", ArrowLeft: "left",
-        KeyD: "right", ArrowRight: "right",
+        KeyW: "gas",
+        ArrowUp: "gas",
+        KeyS: "brake",
+        ArrowDown: "brake",
+        KeyA: "left",
+        ArrowLeft: "left",
+        KeyD: "right",
+        ArrowRight: "right",
         Space: "handbrake",
       };
       window.addEventListener("keydown", (event) => {
@@ -1216,8 +1606,8 @@
           const speedGrip = Math.min(1, sp / 12);
           const highSpeedDamp = 1 - 0.35 * Math.min(1, sp / MAX_SPEED);
           const hbBoost = input.handbrake ? 1.5 : 1;
-          state.heading += steer * TURN_RATE * speedGrip * highSpeedDamp * hbBoost * dt *
-            (fwdSp >= 0 ? 1 : -1);
+          state.heading +=
+            steer * TURN_RATE * speedGrip * highSpeedDamp * hbBoost * dt * (fwdSp >= 0 ? 1 : -1);
         }
 
         // Grip: ohne Handbremse Arcade-Ausrichtung (stabil und berechenbar),
@@ -1235,8 +1625,8 @@
           const sr = -along / Math.max(Math.abs(along), 2.5);
           // Slipwinkel mit Relaxationslänge
           const alphaTarget = Math.atan2(vLat, Math.max(Math.abs(along), 1.0));
-          state.slipAlpha += (alphaTarget - state.slipAlpha) *
-            Math.min(1, (vAbs * dt) / 0.3 + dt * 6);
+          state.slipAlpha +=
+            (alphaTarget - state.slipAlpha) * Math.min(1, (vAbs * dt) / 0.3 + dt * 6);
           // Combined Slip: Längs- und Querschlupf teilen sich den Grip
           const syN = state.slipAlpha / 0.141;
           const sxN = sr / 0.119;
@@ -1250,10 +1640,8 @@
           };
           const lowK = 1 - sstep(0.6, 3, vAbs);
           if (lowK > 0) {
-            fy = fy * (1 - lowK) +
-              Math.max(-TIRE_GRIP, Math.min(TIRE_GRIP, -vLat * 16)) * lowK;
-            fx = fx * (1 - lowK) +
-              Math.max(-TIRE_GRIP, Math.min(TIRE_GRIP, -along * 16)) * lowK;
+            fy = fy * (1 - lowK) + Math.max(-TIRE_GRIP, Math.min(TIRE_GRIP, -vLat * 16)) * lowK;
+            fx = fx * (1 - lowK) + Math.max(-TIRE_GRIP, Math.min(TIRE_GRIP, -along * 16)) * lowK;
           }
           state.vx += (rightV[0] * fy + fwd[0] * fx) * dt;
           state.vz += (rightV[1] * fy + fwd[1] * fx) * dt;
@@ -1276,8 +1664,11 @@
         // SAT-Boxkollision mit Gebäuden (NEONBAY-Port): das Auto ist eine
         // orientierte Box (OBB), Gebäude sind achsenausgerichtete Boxen
         const carObb = {
-          x: state.x, z: state.z, h: state.heading,
-          hl: CAR_HALF_LENGTH, hw: CAR_HALF_WIDTH,
+          x: state.x,
+          z: state.z,
+          h: state.heading,
+          hl: CAR_HALF_LENGTH,
+          hw: CAR_HALF_WIDTH,
         };
         for (const box of city.colliders) {
           const boxObb = {
@@ -1302,8 +1693,7 @@
             if (impact > 8) {
               state.damage = Math.min(100, state.damage + (impact - 8) * 0.9);
               const cp = nbContactPoint(carObb, boxObb, hit.n);
-              spawnParticles(cp.x, 0.6, cp.z,
-                Math.min(10, Math.round(impact / 3)), "spark");
+              spawnParticles(cp.x, 0.6, cp.z, Math.min(10, Math.round(impact / 3)), "spark");
             }
           }
         }
@@ -1337,7 +1727,12 @@
         for (let i = 0; i < BLOCKS; i += 1) {
           for (let j = 0; j < BLOCKS; j += 1) {
             ctx.fillStyle = "#2b3547";
-            ctx.fillRect(toMap(blockOrigin(i)), toMap(blockOrigin(j)), BLOCK_W * scale, BLOCK_W * scale);
+            ctx.fillRect(
+              toMap(blockOrigin(i)),
+              toMap(blockOrigin(j)),
+              BLOCK_W * scale,
+              BLOCK_W * scale,
+            );
           }
         }
         for (const box of city.colliders) {
@@ -1354,6 +1749,15 @@
         const toMap = (v) => (v + WORLD_HALF) * scale;
         mapCtx.clearRect(0, 0, 264, 264);
         mapCtx.drawImage(mapBase, 0, 0);
+        // A*-Route zum Missionsziel als gelbe Punkte auf den Kreuzungen
+        if (missionRoute && missionRoute.length > 0) {
+          mapCtx.fillStyle = "rgba(243, 207, 133, 0.85)";
+          for (const p of missionRoute) {
+            mapCtx.beginPath();
+            mapCtx.arc(toMap(p.x), toMap(p.z), 2.5, 0, Math.PI * 2);
+            mapCtx.fill();
+          }
+        }
         // Marker
         const pulse = 0.55 + 0.45 * Math.sin(performance.now() / 240);
         mapCtx.fillStyle = "rgba(88, 216, 203, " + pulse.toFixed(2) + ")";
@@ -1407,6 +1811,7 @@
           updateCar(dt);
           updateTraffic(dt);
           updateParticles(dt);
+          updateMissionRoute(dt);
           updateHud(dt);
           drawMinimap();
         } else if (state.phase === "intro") {
@@ -1451,7 +1856,8 @@
       // WebGL-Kontextverlust ehrlich melden (kein stiller schwarzer Bildschirm)
       canvas.addEventListener("webglcontextlost", (event) => {
         event.preventDefault();
-        warning.textContent = "Grafikkontext verloren. Bitte die Seite neu laden, um weiterzufahren.";
+        warning.textContent =
+          "Grafikkontext verloren. Bitte die Seite neu laden, um weiterzufahren.";
         warning.classList.remove("sr-only");
       });
 
