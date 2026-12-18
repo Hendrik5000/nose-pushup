@@ -8,7 +8,7 @@ import {
   mondayFirstMonthGrid,
   mondayWeekRange,
   monthDayRange,
-} from "../src/lib/gym-calendar.ts";
+} from "../../../src/apps/training/gym-calendar.ts";
 
 test("month range and Monday-first grid include leap day and pad calendar weeks", () => {
   const february = new Date(2024, 1, 15, 12);

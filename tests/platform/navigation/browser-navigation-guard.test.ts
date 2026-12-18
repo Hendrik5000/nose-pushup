@@ -4,9 +4,9 @@ import { test } from "node:test";
 import {
   createBrowserNavigationGuard,
   nextBrowserHistory,
-} from "../src/lib/browser-navigation-guard.ts";
-import { isCurrentBrowserFrameMessage } from "../src/lib/browser-frame-messages.ts";
-import { loadBrowserPageInParallel } from "../src/lib/browser-page-loading.ts";
+} from "../../../src/platform/navigation/browser-navigation-guard.ts";
+import { isCurrentBrowserFrameMessage } from "../../../src/lib/browser-frame-messages.ts";
+import { loadBrowserPageInParallel } from "../../../src/lib/browser-page-loading.ts";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -191,7 +191,7 @@ test("search entries participate in history and retain the right branch after ba
 
 test("component guards deferred page and search updates and invalidates non-loading destinations", () => {
   const source = readFileSync(
-    new URL("../src/components/browser/AloBrowser.tsx", import.meta.url),
+    new URL("../../../src/components/browser/AloBrowser.tsx", import.meta.url),
     "utf8",
   );
   assert.match(source, /t\.id === id && \(!isCurrent \|\| isCurrent\(\)\)/);
