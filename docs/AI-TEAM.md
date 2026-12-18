@@ -1,4 +1,4 @@
-# Internes KI-Teamregister
+successfully downloaded text file (SHA: 4a93de574245a185fc7311d3ac309eac846bcb7e)# Internes KI-Teamregister
 
 Dieses Register ist Repository-Dokumentation und wird nicht in die App eingebunden. Es soll Hendrik zeigen, welche KI-Assistenten tatsächlich an Alo mitarbeiten.
 
@@ -1625,3 +1625,9 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 - **Tests:** `tests/neonhain-city-drive.test.ts` jetzt 19 Tests (neu: MFy-Kurveneigenschaften — Nulldurchgang, Peak nahe 0.141, Abfall danach, Symmetrie; SAT-Trennung/Überlappung inkl. 90°-gedrehter Boxen; NPC-NPC-Abstand nach Kollisionsauflösung ≥ 4). Angepasste Erwartungen ehrlich dokumentiert: Gebäudeabstand 2.3 → 2.0 (OBB-Halblänge 2.1 statt Kreisradius), Anrempel-Abstand 4 → 1.2 (SAT-Überlappung). Widget-Tests auf `ALO_GAMES` umgeschrieben; Spielelisten-Pins in `alo-chess-game`/`alo-game-registration` auf die zentrale Liste umgezogen.
 - **Prüfungen lokal:** `node --check` Inline-JS bestanden; Spiel-Tests 19/19; `npx tsc --noEmit` Exit 0; eslint/prettier auf allen geänderten Dateien Exit 0; Vollsuite **1700 Tests: 1700 pass, 0 fail** (nach 5 ehrlich behobenen Katalog-Pin-Fehlern in derselben Session, vor dem Commit); `npm run build` Exit 0, `.output/public` 11 Einträge; `REQUIRE_PRIVATE_GAME_BUILD=1` Sentinel-Test bestanden.
 - **Grenzen:** Handbremsen-Drift ist ein 2D-Hybrid (Arcade-Ausrichtung ohne Handbremse, NEONBAY-Slipmodell mit Handbremse); keine Federung/rigid-body (bräuchte 3D-Engine bzw. WASM); Notion-Claims Runden 1–5 weiterhin offen (keine Notion-Tools); kein manueller Publish/Deploy; keine DB-/Schema-/Nutzerdaten-/Secret-Änderung.
+
+## Laufender Arbeitsnachweis – 2026-12-18 (GTA VI Hub)
+
+| Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
+| --------- | ----------------- | ------- | ------ | ------------ | --------------------------------------- |
+| Vibe (Mistral) | GLM / Mistral (Vibe Work) | GTA VI Hub als neuer Standard-Startbildschirm von Alo: neue Route `/gta6` mit Dashboard, Garage, Missions-Checklisten, Kartenmarkierungen, Sammlungen, News und KI-Assistent; neue `gta6`-Sektion in `AloPageSidebar`; Client-Redirect von `/` auf `/gta6` (mit Opt-out); Fortschritt nur lokal (`localStorage`), keine Datenbankänderung. Inoffizielles Fan-Projekt ohne Rockstar-Assets. | in Arbeit: Feature-Branch erstellt, Code/Tests folgen, PR offen | 2026-12-18 | Branch `vibe/gta6-hub-20261218` (Basis `main` = `c1f2c412`). Lokale Prüfungen nicht ausführbar (kein Node/Workspace in dieser Umgebung): `npm test`, `tsc`, `lint`, `build` laufen in der Pflicht-CI des PR. Kein Push auf `main`, kein Publish. |
