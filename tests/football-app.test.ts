@@ -18,6 +18,9 @@ import {
   sportsDbSeason,
 } from "../src/lib/football";
 
+// The season boundaries and kick-off fixtures below use UTC wall time.
+process.env.TZ = "UTC";
+
 test("currentFootballSeason follows the Bundesliga season turn in August", () => {
   assert.equal(currentFootballSeason(new Date("2026-11-16T12:00:00Z")), 2026);
   assert.equal(currentFootballSeason(new Date("2026-08-01T00:00:00Z")), 2026);

@@ -12,7 +12,7 @@ import { MiraSpark } from "@/components/mira/MiraSpark";
 import { MiraConversationActivity } from "@/components/mira/MiraConversationActivity";
 import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
 import { MiraAnswerActions } from "@/components/mira/MiraAnswerActions";
-import { copyMiraText, type MiraCopyResult } from "@/lib/mira-copy";
+import { copyMiraText, type MiraCopyResult } from "@/apps/mira/mira-copy";
 import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
 import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversationDialog";
 import { MiraGithubRepository } from "@/components/mira/MiraGithubRepository";
@@ -113,7 +113,7 @@ import {
 } from "@/lib/ai-plan";
 import { isExplicitMiraCodeRequest } from "@/lib/mira-response-policy";
 import { getMiraSpeechSettings, prepareMiraSpeechText } from "@/lib/mira-voice";
-import { createMiraChatTitle } from "@/lib/mira-chat-title";
+import { createMiraChatTitle } from "@/apps/mira/mira-chat-title";
 import {
   createBrowserSpeechRecognitionFactory,
   MiraVoiceConversationController,

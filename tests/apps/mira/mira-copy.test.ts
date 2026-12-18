@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { copyMiraText } from "../src/lib/mira-copy.ts";
+import { copyMiraText } from "../../../src/apps/mira/mira-copy.ts";
 
 test("clipboard copy reports success only after the browser write resolves", async () => {
   const written: string[] = [];

@@ -9,7 +9,7 @@ import {
   mondayWeekRange,
   monthDayRange,
   type GymDayKey,
-} from "@/lib/gym-calendar";
+} from "@/apps/training/gym-calendar";
 
 const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const MIN_MONTH = new Date(2000, 0, 1, 12);

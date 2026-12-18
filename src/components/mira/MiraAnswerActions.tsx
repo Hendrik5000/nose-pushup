@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Bookmark, Check, CircleAlert, Copy, Info, Volume2, VolumeX } from "lucide-react";
 import { ContentActionButton, CONTENT_ICON_ACTION_CLASS } from "../alo/ContentActionButton";
 import { providerLabel } from "../../lib/ai-providers";
-import type { MiraCopyResult } from "../../lib/mira-copy";
+import type { MiraCopyResult } from "../../apps/mira/mira-copy";
 
 export type MiraAnswerMeta = {
   provider?: string;

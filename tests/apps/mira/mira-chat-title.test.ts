@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createMiraChatTitle } from "../src/lib/mira-chat-title.ts";
+import { createMiraChatTitle } from "../../../src/apps/mira/mira-chat-title.ts";
 
 test("Mira titles keep the topic, drop polite prompt framing, and stop at whole words", () => {
   assert.equal(

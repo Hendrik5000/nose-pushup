@@ -25,7 +25,7 @@ import {
   createBrowserNavigationGuard,
   nextBrowserHistory,
   type BrowserHistoryEntry,
-} from "@/lib/browser-navigation-guard";
+} from "@/platform/navigation/browser-navigation-guard";
 import { isCurrentBrowserFrameMessage } from "@/lib/browser-frame-messages";
 import {
   addBookmark,
