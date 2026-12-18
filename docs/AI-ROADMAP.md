@@ -2397,3 +2397,9 @@ Die Firecrawl-Webmessung zeigte auf `/marketplace` kein horizontales Dokument-Ov
 - **Lokale Prüfungen / Dateien:** `node --experimental-strip-types --test tests/marketplace-detail.test.ts` bestand 5/5; `git diff --check` bestand. Voll-Lint, Typecheck und Build lokal nicht ausgeführt: `node_modules` fehlten und die Inode-Auslastung lag bei 100 % (3.011 frei); keine Pakete installiert. Code-/Testdateien: `src/components/marketplace/MarketplaceAppCatalog.tsx`, `tests/marketplace-detail.test.ts`; Teamregister und Roadmap wurden ergänzt.
 - **Vercel / Veröffentlichungsgrenze:** Nach dem Merge registrierte Vercel automatisch ein Production-Deployment `dpl_3rx1k4pCnJti83HxfrtbT1pph9aB`, Status `READY`, Projekt `nose-pushup-c7wl` (`prj_JUZDVHTlNxOb4nkQdY7mCHCkTwmE`), Git-Quelle `Hendrik5000/nose-pushup`, Branch `main`, exakter Commit `8e847bd15c5f52e039dc821b712e1cea2487f3e7`; zugewiesener Alias: `nose-pushup-c7wl.vercel.app`. Deployment-URL: `https://nose-pushup-c7wl-c30s1xfuh-hendrikkamps2011-6017s-projects.vercel.app`. Es wurde kein manueller Deploy gestartet. Diese automatische Vercel-Zuordnung bestätigt nicht das separate Lovable-Projekt; kein manueller Lovable-Publish. Der Production-Inhalt wurde nach diesem Deployment nicht erneut mit Firecrawl geprüft.
 - **Grenzen:** Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung. Das verlinkte Lovable-Projekt ist weiterhin nicht separat für diesen Merge-Commit bestätigt. Reale Geräte-, Light-/Dark- und Screenreader-Abnahme bleibt offen.
+
+## 2026-12-18 – GitHub-Struktur (erste Etappe)
+
+- [x] Acht Labels und sechs Statuswerte im verknüpften [Projekt](https://github.com/users/Hendrik5000/projects/1) angelegt.
+- [x] Erste Mira-, Trainings- und Navigationsmodule mit Tests getrennt. Vorlagen und [Dokumentationsindex](README.md) ergänzt. Stand 0256463.
+- [ ] Weitere Module schrittweise migrieren. CI und Lovable-Abnahme offen. Keine Datenbankänderung.
