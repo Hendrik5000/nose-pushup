@@ -3,11 +3,7 @@ import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  GTA6_GAME_FACTS,
-  GTA6_VEHICLE_CLASSES,
-  formatGta6Money,
-} from "../src/lib/gta6-catalog";
+import { GTA6_GAME_FACTS, GTA6_VEHICLE_CLASSES, formatGta6Money } from "../src/lib/gta6-catalog";
 import {
   GTA6_DEFAULT_HOME_STORAGE_KEY,
   GTA6_MISSION_STARTERS,
@@ -28,10 +24,7 @@ import {
   toggleGta6Mission,
   toggleGta6Tuning,
 } from "../src/lib/gta6-progress";
-import {
-  activeGta6MissableWarnings,
-  groupGta6MissionsByChapter,
-} from "../src/lib/gta6-checklists";
+import { activeGta6MissableWarnings, groupGta6MissionsByChapter } from "../src/lib/gta6-checklists";
 import {
   answerGta6Question,
   buildGta6MiraPrompt,
@@ -120,7 +113,13 @@ test("garage tracks purchase, tuning and history", () => {
   assert.deepEqual(progress.garage[0].tuningDone, ["Motor"]);
   toggleGta6Tuning(progress, progress.garage[0].id, "Motor", "2026-12-18T12:00:00.000Z");
   assert.deepEqual(progress.garage[0].tuningDone, []);
-  addGta6VehicleHistory(progress, progress.garage[0].id, "Repariert", "Kotflügel", "2026-12-18T13:00:00.000Z");
+  addGta6VehicleHistory(
+    progress,
+    progress.garage[0].id,
+    "Repariert",
+    "Kotflügel",
+    "2026-12-18T13:00:00.000Z",
+  );
   assert.equal(progress.garage[0].history.length, 3);
 });
 
@@ -153,20 +152,38 @@ test("mission groups and missable warnings follow story progress", () => {
   assert.equal(groups[0].open >= 0, true);
 
   const early = activeGta6MissableWarnings({ ...progress, storyPercent: 0 });
-  assert.equal(early.some((warning) => warning.id === "unique-vehicles"), true);
-  assert.equal(early.some((warning) => warning.id === "endgame"), false);
+  assert.equal(
+    early.some((warning) => warning.id === "unique-vehicles"),
+    true,
+  );
+  assert.equal(
+    early.some((warning) => warning.id === "endgame"),
+    false,
+  );
 
   const late = activeGta6MissableWarnings({ ...progress, storyPercent: 90 });
-  assert.equal(late.some((warning) => warning.id === "endgame"), true);
+  assert.equal(
+    late.some((warning) => warning.id === "endgame"),
+    true,
+  );
 });
 
 test("assistant answers from the saved progress", () => {
   const progress = createGta6Progress();
   addGta6Money(progress, 40000, "Überfall", "2026-12-18T10:00:00.000Z");
-  assert.match(answerGta6Question(progress, "wie viel geld habe ich").answer, /40\.000|\$40,000|40/);
+  assert.match(
+    answerGta6Question(progress, "wie viel geld habe ich").answer,
+    /40\.000|\$40,000|40/,
+  );
   assert.match(answerGta6Question(progress, "welche missionen sind offen").answer, /Prolog/);
-  assert.match(answerGta6Question(progress, "garage leer?").answer, /Garage ist leer|garage ist leer/i);
-  assert.match(answerGta6Question(progress, "was kann ich verpassen").answer, /Einzigartige Fahrzeuge/);
+  assert.match(
+    answerGta6Question(progress, "garage leer?").answer,
+    /Garage ist leer|garage ist leer/i,
+  );
+  assert.match(
+    answerGta6Question(progress, "was kann ich verpassen").answer,
+    /Einzigartige Fahrzeuge/,
+  );
   assert.match(answerGta6Question(progress, "hilfe").answer, /Geld/);
   assert.match(buildGta6Snapshot(progress), /Story: 0 %/);
   const prompt = buildGta6MiraPrompt(progress, "Bestes erstes Auto?");

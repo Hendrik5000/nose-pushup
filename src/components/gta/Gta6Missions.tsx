@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { setGta6StoryPercent, addGta6Mission, removeGta6Mission, toggleGta6Mission, type Gta6Progress } from "@/lib/gta6-progress";
+import {
+  setGta6StoryPercent,
+  addGta6Mission,
+  removeGta6Mission,
+  toggleGta6Mission,
+  type Gta6Progress,
+} from "@/lib/gta6-progress";
 import { groupGta6MissionsByChapter } from "@/lib/gta6-checklists";
 import type { Gta6Mutate } from "./gta6-sections";
 
@@ -15,8 +21,14 @@ export function Gta6Missions({ progress, mutate }: Gta6MissionsProps) {
 
   return (
     <div className="space-y-4">
-      <section aria-label="Story-Fortschritt" className="rounded-2xl border border-border bg-card p-4">
-        <label htmlFor="gta6-story" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+      <section
+        aria-label="Story-Fortschritt"
+        className="rounded-2xl border border-border bg-card p-4"
+      >
+        <label
+          htmlFor="gta6-story"
+          className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+        >
           Story-Fortschritt: {progress.storyPercent} %
         </label>
         <input
@@ -26,12 +38,17 @@ export function Gta6Missions({ progress, mutate }: Gta6MissionsProps) {
           max={100}
           step={1}
           value={progress.storyPercent}
-          onChange={(event) => mutate((draft) => setGta6StoryPercent(draft, Number(event.target.value)))}
+          onChange={(event) =>
+            mutate((draft) => setGta6StoryPercent(draft, Number(event.target.value)))
+          }
           className="mt-3 w-full accent-fuchsia-500"
         />
       </section>
 
-      <section aria-label="Mission hinzufügen" className="rounded-2xl border border-border bg-card p-4">
+      <section
+        aria-label="Mission hinzufügen"
+        className="rounded-2xl border border-border bg-card p-4"
+      >
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           Missions-Checkliste erweitern
         </h2>

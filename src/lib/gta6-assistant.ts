@@ -68,7 +68,10 @@ export function answerGta6Question(progress: Gta6Progress, question: string): Gt
     }
     const lines = progress.garage
       .map((vehicle) => {
-        const done = vehicle.tuningDone.length > 0 ? ` (Tuning: ${vehicle.tuningDone.join(", ")})` : " (kein Tuning)";
+        const done =
+          vehicle.tuningDone.length > 0
+            ? ` (Tuning: ${vehicle.tuningDone.join(", ")})`
+            : " (kein Tuning)";
         return `- ${vehicle.name} [${vehicle.className}]${done}`;
       })
       .join("\n");
@@ -104,7 +107,8 @@ export function answerGta6Question(progress: Gta6Progress, question: string): Gt
     if (progress.markers.length === 0) {
       return {
         topic: "karte",
-        answer: "Noch keine Kartenmarkierungen. Lege unter Karte eigene Punkte für Aufträge, Shops oder Treffpunkte an.",
+        answer:
+          "Noch keine Kartenmarkierungen. Lege unter Karte eigene Punkte für Aufträge, Shops oder Treffpunkte an.",
       };
     }
     return {
@@ -116,7 +120,8 @@ export function answerGta6Question(progress: Gta6Progress, question: string): Gt
   if (has("news", "update", "patch", "rockstar")) {
     return {
       topic: "news",
-      answer: "Offizielle Ankündigungen und Patch-Infos findest du im News-Bereich des Hubs. Für Live-Recherche nutze den Mira-Handoff unten.",
+      answer:
+        "Offizielle Ankündigungen und Patch-Infos findest du im News-Bereich des Hubs. Für Live-Recherche nutze den Mira-Handoff unten.",
     };
   }
 

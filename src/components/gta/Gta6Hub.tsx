@@ -50,7 +50,11 @@ export function Gta6Hub() {
   }, []);
 
   const resetProgress = useCallback(() => {
-    if (typeof window !== "undefined" && !window.confirm("Gesamten GTA VI Spielstand lokal löschen?")) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm("Gesamten GTA VI Spielstand lokal löschen?")
+    )
+      return;
     setProgress(createGta6Progress());
   }, []);
 
@@ -63,8 +67,8 @@ export function Gta6Hub() {
           </p>
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">GTA VI</h1>
           <p className="mt-1 max-w-xl text-sm text-white/75">
-            Dein Begleiter für Leonida: Fortschritt, Garage, Missionen und Sammelobjekte –
-            alles nur lokal in Alo gespeichert, keine Datenbank, keine Cloud.
+            Dein Begleiter für Leonida: Fortschritt, Garage, Missionen und Sammelobjekte – alles nur
+            lokal in Alo gespeichert, keine Datenbank, keine Cloud.
           </p>
           <p className="mt-3 inline-block rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/85">
             Inoffizielles Fan-Projekt – keine Verbindung zu Rockstar Games
@@ -78,7 +82,8 @@ export function Gta6Hub() {
               type="button"
               aria-current={section === entry.id ? "page" : undefined}
               onClick={() => {
-                if (typeof window !== "undefined") window.location.hash = entry.id === "home" ? "" : entry.id;
+                if (typeof window !== "undefined")
+                  window.location.hash = entry.id === "home" ? "" : entry.id;
                 setSection(entry.id);
               }}
               className={

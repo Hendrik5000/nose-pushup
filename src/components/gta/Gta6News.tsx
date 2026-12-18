@@ -11,7 +11,10 @@ export function Gta6News() {
 
   return (
     <div className="space-y-4">
-      <p role="note" className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
+      <p
+        role="note"
+        className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground"
+      >
         Inoffizieller News-Bereich: Alo zeigt hier nur gesicherte Grundfakten und verlinkt die
         offiziellen Rockstar-Quellen. Rockstar-Grafiken oder -Texte werden absichtlich nicht
         eingebettet.
@@ -31,7 +34,10 @@ export function Gta6News() {
         </dl>
       </section>
 
-      <section aria-label="Offizielle Quellen" className="rounded-2xl border border-border bg-card p-4">
+      <section
+        aria-label="Offizielle Quellen"
+        className="rounded-2xl border border-border bg-card p-4"
+      >
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           Offizielle Quellen
         </h2>

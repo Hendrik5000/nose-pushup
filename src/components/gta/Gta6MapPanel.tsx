@@ -19,12 +19,18 @@ export function Gta6MapPanel({ progress, mutate }: Gta6MapPanelProps) {
 
   return (
     <div className="space-y-4">
-      <p role="note" className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
+      <p
+        role="note"
+        className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground"
+      >
         Eine interaktive In-Game-Karte mit Rockstar-Material wird hier absichtlich nicht
         eingebettet. Deine Markierungen sind eine eigene Orientierungsliste – frei editierbar.
       </p>
 
-      <section aria-label="Markierung anlegen" className="rounded-2xl border border-border bg-card p-4">
+      <section
+        aria-label="Markierung anlegen"
+        className="rounded-2xl border border-border bg-card p-4"
+      >
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           Kartenmarkierung anlegen
         </h2>
@@ -97,7 +103,9 @@ export function Gta6MapPanel({ progress, mutate }: Gta6MapPanelProps) {
                   </span>
                   {marker.label}
                 </p>
-                {marker.note && <p className="mt-0.5 text-xs text-muted-foreground">{marker.note}</p>}
+                {marker.note && (
+                  <p className="mt-0.5 text-xs text-muted-foreground">{marker.note}</p>
+                )}
               </div>
               <button
                 type="button"

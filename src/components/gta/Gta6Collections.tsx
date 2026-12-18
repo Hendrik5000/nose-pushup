@@ -20,7 +20,10 @@ export function Gta6Collections({ progress, mutate }: Gta6CollectionsProps) {
 
   return (
     <div className="space-y-4">
-      <section aria-label="Sammelobjekt hinzufügen" className="rounded-2xl border border-border bg-card p-4">
+      <section
+        aria-label="Sammelobjekt hinzufügen"
+        className="rounded-2xl border border-border bg-card p-4"
+      >
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           Sammelobjekt hinzufügen
         </h2>
@@ -83,7 +86,10 @@ export function Gta6Collections({ progress, mutate }: Gta6CollectionsProps) {
       ) : (
         <ul className="space-y-2">
           {progress.collectibles.map((entry) => (
-            <li key={entry.id} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">
+            <li
+              key={entry.id}
+              className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3"
+            >
               <input
                 id={`gta6-collectible-${entry.id}`}
                 type="checkbox"

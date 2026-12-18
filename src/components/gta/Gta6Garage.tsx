@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { formatGta6Date, formatGta6Money, GTA6_VEHICLE_CLASSES, type Gta6VehicleClass } from "@/lib/gta6-catalog";
+import {
+  formatGta6Date,
+  formatGta6Money,
+  GTA6_VEHICLE_CLASSES,
+  type Gta6VehicleClass,
+} from "@/lib/gta6-catalog";
 import {
   addGta6VehicleHistory,
   GTA6_TUNING_AREAS,
@@ -39,7 +44,10 @@ export function Gta6Garage({ progress, mutate }: Gta6GarageProps) {
 
   return (
     <div className="space-y-4">
-      <section aria-label="Fahrzeug aufnehmen" className="rounded-2xl border border-border bg-card p-4">
+      <section
+        aria-label="Fahrzeug aufnehmen"
+        className="rounded-2xl border border-border bg-card p-4"
+      >
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           Fahrzeug in die Garage aufnehmen
         </h2>
@@ -93,8 +101,8 @@ export function Gta6Garage({ progress, mutate }: Gta6GarageProps) {
 
       {progress.garage.length === 0 && (
         <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-          Noch kein Fahrzeug eingetragen. Trage ein, was du im Spiel besitzt – inklusive Tuning
-          und Historie.
+          Noch kein Fahrzeug eingetragen. Trage ein, was du im Spiel besitzt – inklusive Tuning und
+          Historie.
         </p>
       )}
 
@@ -103,8 +111,8 @@ export function Gta6Garage({ progress, mutate }: Gta6GarageProps) {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-base font-semibold">{vehicle.name}</h3>
             <p className="text-sm text-muted-foreground">
-              {vehicle.className} · {formatGta6Money(vehicle.purchasePrice)} ·{" "}
-              gekauft am {formatGta6Date(vehicle.purchaseDate)}
+              {vehicle.className} · {formatGta6Money(vehicle.purchasePrice)} · gekauft am{" "}
+              {formatGta6Date(vehicle.purchaseDate)}
             </p>
           </div>
 
@@ -166,7 +174,9 @@ export function Gta6Garage({ progress, mutate }: Gta6GarageProps) {
             <button
               type="button"
               onClick={() => {
-                mutate((draft) => addGta6VehicleHistory(draft, vehicle.id, historyKind, historyNote));
+                mutate((draft) =>
+                  addGta6VehicleHistory(draft, vehicle.id, historyKind, historyNote),
+                );
                 setHistoryNote("");
               }}
               disabled={!historyNote.trim()}

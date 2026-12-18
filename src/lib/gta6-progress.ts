@@ -12,15 +12,16 @@ export const GTA6_PROGRESS_STORAGE_KEY = "gta6-hub-progress-v1";
 export const GTA6_DEFAULT_HOME_STORAGE_KEY = "gta6-hub-default-home";
 
 export type Gta6VehicleHistoryKind =
-  | "Gekauft"
-  | "Getunt"
-  | "Repariert"
-  | "Verkauft"
-  | "Verloren"
-  | "Notiz";
+  "Gekauft" | "Getunt" | "Repariert" | "Verkauft" | "Verloren" | "Notiz";
 
-export const GTA6_VEHICLE_HISTORY_KINDS: readonly Gta6VehicleHistoryKind[] =
-  Object.freeze(["Gekauft", "Getunt", "Repariert", "Verkauft", "Verloren", "Notiz"]);
+export const GTA6_VEHICLE_HISTORY_KINDS: readonly Gta6VehicleHistoryKind[] = Object.freeze([
+  "Gekauft",
+  "Getunt",
+  "Repariert",
+  "Verkauft",
+  "Verloren",
+  "Notiz",
+]);
 
 export type Gta6VehicleHistoryEntry = {
   date: string;
@@ -106,14 +107,13 @@ export type Gta6Storage = {
   setItem(key: string, value: string): void;
 };
 
-export const GTA6_MISSION_STARTERS: readonly { title: string; chapter: string }[] =
-  Object.freeze([
-    { title: "Prolog abschließen", chapter: "Prolog" },
-    { title: "Erstes Fahrzeug dauerhaft sichern (Spielstand anlegen)", chapter: "Prolog" },
-    { title: "Erste Story-Mission in Vice City abgeschlossen", chapter: "Vice City" },
-    { title: "Eigene Garage oder Wohnschaft gekauft", chapter: "Vice City" },
-    { title: "Erster Tuning-Lauf gemacht", chapter: "Vice City" },
-  ]);
+export const GTA6_MISSION_STARTERS: readonly { title: string; chapter: string }[] = Object.freeze([
+  { title: "Prolog abschließen", chapter: "Prolog" },
+  { title: "Erstes Fahrzeug dauerhaft sichern (Spielstand anlegen)", chapter: "Prolog" },
+  { title: "Erste Story-Mission in Vice City abgeschlossen", chapter: "Vice City" },
+  { title: "Eigene Garage oder Wohnschaft gekauft", chapter: "Vice City" },
+  { title: "Erster Tuning-Lauf gemacht", chapter: "Vice City" },
+]);
 
 export function makeGta6Id(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {

@@ -11,4 +11,6 @@ export const GTA6_SECTIONS = [
 export type Gta6SectionId = (typeof GTA6_SECTIONS)[number]["id"];
 
 /** Führt eine Änderung am lokalen Spielstand aus und stößt das Speichern an. */
-export type Gta6Mutate = (fn: (progress: import("@/lib/gta6-progress").Gta6Progress) => void) => void;
+export type Gta6Mutate = (
+  fn: (progress: import("@/lib/gta6-progress").Gta6Progress) => void,
+) => void;

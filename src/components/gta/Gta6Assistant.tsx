@@ -49,7 +49,10 @@ export function Gta6Assistant({ progress }: { progress: Gta6Progress }) {
 
   return (
     <div className="space-y-4">
-      <section aria-label="Spielstand-Kurzfassung" className="rounded-2xl border border-border bg-card p-4">
+      <section
+        aria-label="Spielstand-Kurzfassung"
+        className="rounded-2xl border border-border bg-card p-4"
+      >
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           Dein Spielstand
         </h2>
@@ -120,9 +123,9 @@ export function Gta6Assistant({ progress }: { progress: Gta6Progress }) {
           Live-Recherche mit Mira
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Der Assistent arbeitet offline aus deinem Spielstand. Für aktuelle Infos erzeugt er
-          einen Prompt mit deiner Kurzfassung – du sendest ihn selbst an Mira (BYOK, keine
-          automatischen Anfragen).
+          Der Assistent arbeitet offline aus deinem Spielstand. Für aktuelle Infos erzeugt er einen
+          Prompt mit deiner Kurzfassung – du sendest ihn selbst an Mira (BYOK, keine automatischen
+          Anfragen).
         </p>
         <button
           type="button"

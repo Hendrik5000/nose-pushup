@@ -2,7 +2,12 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { activeGta6MissableWarnings } from "@/lib/gta6-checklists";
 import { formatGta6Date, formatGta6Money } from "@/lib/gta6-catalog";
-import { addGta6Money, GTA6_PROGRESS_STORAGE_KEY, GTA6_DEFAULT_HOME_STORAGE_KEY, type Gta6Progress } from "@/lib/gta6-progress";
+import {
+  addGta6Money,
+  GTA6_PROGRESS_STORAGE_KEY,
+  GTA6_DEFAULT_HOME_STORAGE_KEY,
+  type Gta6Progress,
+} from "@/lib/gta6-progress";
 import type { Gta6Mutate } from "./gta6-sections";
 
 type Gta6HomeProps = {
@@ -28,7 +33,9 @@ export function Gta6Home({ progress, mutate, onReset }: Gta6HomeProps) {
       return;
     }
     mutate((draft) => addGta6Money(draft, sign * Math.abs(value), reason));
-    setStatus(`${sign > 0 ? "Einnahme" : "Ausgabe"} von ${formatGta6Money(Math.abs(value))} gebucht.`);
+    setStatus(
+      `${sign > 0 ? "Einnahme" : "Ausgabe"} von ${formatGta6Money(Math.abs(value))} gebucht.`,
+    );
     setAmount("");
     setReason("");
   };
@@ -152,7 +159,10 @@ export function Gta6Home({ progress, mutate, onReset }: Gta6HomeProps) {
         {status}
       </p>
 
-      <section aria-label="Spielstand verwalten" className="rounded-2xl border border-border bg-card p-4">
+      <section
+        aria-label="Spielstand verwalten"
+        className="rounded-2xl border border-border bg-card p-4"
+      >
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           Spielstand
         </h2>
