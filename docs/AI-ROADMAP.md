@@ -2403,3 +2403,60 @@ Die Firecrawl-Webmessung zeigte auf `/marketplace` kein horizontales Dokument-Ov
 - [x] Acht Labels und sechs Statuswerte im verknüpften [Projekt](https://github.com/users/Hendrik5000/projects/1) angelegt.
 - [x] Erste Mira-, Trainings- und Navigationsmodule mit Tests getrennt. Vorlagen und [Dokumentationsindex](README.md) ergänzt. Stand 0256463.
 - [ ] Weitere Module schrittweise migrieren. CI und Lovable-Abnahme offen. Keine Datenbankänderung.
+
+## 2026-12-18 – Alo Studio (lokal, 0c7eabf)
+
+- [x] Übergreifende Oberfläche, App-Gruppen, Einstieg, Dashboard, Farbvorschau und individuelle Modulansichten erneuert.
+- [x] Build, TypeScript und Lint (19 Warnungen) erfolgreich. 1699/1700 im Gesamtlauf. Der Test der öffentlichen Build-Dateien lief während des Builds und bestand anschließend mit REQUIRE_PRIVATE_GAME_BUILD=1. Browserprüfung mit lokal simulierter Sitzung ohne externe Daten, 320, 390 und 1280 px.
+- [ ] Weitere Detailansichten einzeln prüfen, einschließlich realer Konten, Tastatur auf Mobilgeräten, Cloud-Funktionen und Gerätezugriff. Kein Push oder Live-Publish.
+
+<details><summary>Geänderte Dateien</summary>
+
+- `src/components/DesignStylePicker.tsx`
+- `src/components/ThemePicker.tsx`
+- `src/components/TopNav.tsx`
+- `src/components/TrainingDashboard.tsx`
+- `src/components/TrainingStudio.tsx`
+- `src/components/browser/AloBrowser.tsx`
+- `src/components/chat/LocalChatShell.tsx`
+- `src/components/chat/MiraNexusPanel.tsx`
+- `src/components/dashboard/DashboardGrid.tsx`
+- `src/components/home/HomeDashboard.tsx`
+- `src/components/home/HomeLandscape.tsx`
+- `src/components/mira/SuperAiPage.tsx`
+- `src/components/postfach/PostfachPage.tsx`
+- `src/components/settings/MenuAccentPicker.tsx`
+- `src/components/tutorial/Dawn.tsx`
+- `src/components/tutorial/TutorialOverlay.tsx`
+- `src/routes/__root.tsx`
+- `src/routes/_authenticated/alarm.tsx`
+- `src/routes/_authenticated/areas.tsx`
+- `src/routes/_authenticated/battle-league.tsx`
+- `src/routes/_authenticated/battle.$id.tsx`
+- `src/routes/_authenticated/battle.index.tsx`
+- `src/routes/_authenticated/cali-workout.$skillId.tsx`
+- `src/routes/_authenticated/calisthenics.tsx`
+- `src/routes/_authenticated/health.tsx`
+- `src/routes/_authenticated/index.tsx`
+- `src/routes/_authenticated/tools.tsx`
+- `src/routes/_authenticated/workout.$exerciseId.tsx`
+- `src/routes/auth.tsx`
+- `src/routes/sports.tsx`
+- `src/studio-activity.css`
+- `src/studio-appearance.css`
+- `src/studio-chat.css`
+- `src/studio-home.css`
+- `src/studio-navigation.css`
+- `src/studio-utilities.css`
+- `src/studio-welcome.css`
+- `src/studio.css`
+- `tests/dashboard-greeting-now.test.ts`
+- `tests/home-dashboard.test.ts`
+- `tests/home-launcher-groups.test.ts`
+- `tests/mira-pr52-layout.test.ts`
+- `tests/mira-visual-refinement.test.ts`
+- `tests/sport-ui.test.ts`
+- `docs/AI-TEAM.md`
+- `docs/AI-ROADMAP.md`
+
+</details>
