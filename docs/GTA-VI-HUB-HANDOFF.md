@@ -1,0 +1,5 @@
+## Laufender Arbeitsnachweis – 2026-12-18 (GTA VI Hub)
+
+| Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
+| --------- | ----------------- | ------- | ------ | ------------ | --------------------------------------- |
+| Vibe (Mistral) | GLM / Mistral (Vibe Work) | GTA VI Hub als neuer Standard-Startbildschirm von Alo: neue Route `/gta6` mit Dashboard, Garage, Missions-Checklisten, Kartenmarkierungen, Sammlungen, News und KI-Assistent; neue `gta6`-Sektion in `AloPageSidebar`; Client-Redirect von `/` auf `/gta6` (mit Opt-out); Fortschritt nur lokal (`localStorage`), keine Datenbankänderung. Inoffizielles Fan-Projekt ohne Rockstar-Assets. | Feature-Branch gepusht, PR offen; CI/Review/Merge ausstehend | 2026-12-18 | Branch `vibe/gta6-hub-20261218` (Basis `main` = `c1f2c412`). Lokale Prüfungen nicht ausführbar (kein Node/Workspace in dieser Umgebung): `npm test`, `tsc`, `lint`, `build` laufen in der Pflicht-CI des PR. Commits: `cc115942` (Register), `aabaf566` (Datenlayer + Tests), `c82d19d8` (Hub-UI), `9332cba0` (Route, Startbildschirm-Redirect, Sidebar, routeTree). Kein Push auf `main`, kein Publish. |

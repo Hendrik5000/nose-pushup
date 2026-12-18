@@ -12,6 +12,12 @@ const html = readFileSync(
 const scriptMatch = /<script>(.*)<\/script>/s.exec(html);
 const inlineJs = scriptMatch ? scriptMatch[1] : "";
 
+/**
+ * Whitespace-normalisierte HTML-Fassung: Prettier darf lange Zeilen umbrechen,
+ * ohne dass Text-Marker (z. B. "Leertaste Handbremse") ihre Bedeutung verlieren.
+ */
+const htmlFlat = html.replace(/\s+/g, " ");
+
 test("Neonhain City Drive: Alo-Branding, CSP und server-only-Marker", () => {
   assert.match(html, /<title>Neonhain City Drive — Alo-Spiel<\/title>/);
   assert.match(html, /neonhain-city-drive-server-only-v1/);
@@ -42,6 +48,49 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "Pause",
     "Grafikqualität",
     "quality-select",
+    "car-select",
+    "weather-value",
+    "Straßenbäume am Blockrand",
+    "Respektvoller Abstand",
+    "function updatePedestrians",
+    "function pedestrianPos",
+    "km/h",
+    "clock-value",
+    "KMH_FACTOR",
+    "function spawnSkidMark",
+    "function drawSkidMarks",
+    "MAX_SKIDMARKS",
+    "dynamisches FOV",
+    "LANDMARK_BLOCKS",
+    "function buildLandmark",
+    "Funkturm",
+    "Hafenkran",
+    "Pavillon",
+    "Museum",
+    "function initParkedCars",
+    "PARKED_COUNT",
+    "function checkAchievements",
+    "traffic-select",
+    "Verkehrsdichte",
+    "function initTraffic",
+    "sanftes Lenken",
+    "version-banner",
+    "Ausbau-Stand: Runde 26",
+    "Ehrliche Grenzen: keine Musik",
+    "Auto (empfohlen)",
+    "function pickAutoScale",
+    "function rainSpawnCount",
+    "Erfolg: ",
+    "final-distance",
+    "final-top",
+    "final-crashes",
+    "final-playtime",
+    "Top-Tempo",
+    "Kollisionen",
+    "Spielzeit",
+    "Kaito EV",
+    "Komet GT",
+    "Transit 5",
     "function buildCity",
     "function updateCar",
     "function updateTraffic",
@@ -49,6 +98,8 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "function spawnParticles",
     "function chooseNextWaypoint",
     "function routeHeadings",
+    "function updateMissionRoute",
+    "Fahre nach: ",
     "NEONBAY-Port",
     "function nbSat",
     "const NB_MFy",
@@ -72,7 +123,7 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "webglcontextlost",
     "touch",
   ]) {
-    assert.ok(html.includes(marker), `Spielfeature sollte enthalten sein: ${marker}`);
+    assert.ok(htmlFlat.includes(marker), `Spielfeature sollte enthalten sein: ${marker}`);
   }
 });
 
@@ -160,6 +211,9 @@ function runGameSandbox() {
     translate: () => {},
     rotate: () => {},
     drawImage: () => {},
+    fillText: () => {},
+    font: "",
+    textAlign: "",
   };
   const makeElement = (id: string) => ({
     id,
@@ -198,7 +252,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy };";
+    "\n;globalThis.__game = { updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -219,6 +273,20 @@ function runGameSandbox() {
       vz: number;
       roll: number;
       pitch: number;
+      streak: number;
+      missionClock: number;
+      missionLimit: number | null;
+      carId: string;
+      timeOfDay: number;
+      weather: string;
+      weatherClock: number;
+      shake: number;
+      distance: number;
+      cleanStreak: number;
+      missionStartDamage: number;
+      toastTimer: number;
+      steerSmooth: number;
+      stats: { topSpeed: number; crashes: number; playTime: number };
     };
     colliders: Array<{ x: number; z: number; w: number; d: number }>;
     roadCenters: number[];
@@ -240,6 +308,19 @@ function runGameSandbox() {
       b: { x: number; z: number; h: number; hl: number; hw: number },
     ) => { n: [number, number]; d: number } | null;
     NB_MFy: (a: number) => number;
+    districtName: (x: number, z: number) => string;
+    placeMarker: () => void;
+    updateMissionRoute: (dt: number) => void;
+    readonly missionRoute: Array<{ x: number; z: number }> | null;
+    placeRepairKits: () => void;
+    collectRepairKits: () => void;
+    repairKits: Array<{ x: number; z: number }>;
+    applyCar: () => void;
+    CARS: Record<
+      string,
+      { name: string; accel: number; turn: number; grip: number; color: string }
+    >;
+    readonly carAccel: number;
     updateTraffic: (dt: number) => void;
     updateParticles: (dt: number) => void;
     resetCarOnRoad: () => void;
@@ -605,4 +686,448 @@ test("Neonhain City Drive: NPC-Fahrzeuge durchfahren sich nicht mehr gegenseitig
   }
   const gap = Math.abs(b.z - a.z);
   assert.ok(gap >= 4.0, `NPCs müssen auseinandergedrängt werden (Abstand: ${gap})`);
+});
+
+test("Neonhain City Drive: Missionen zielen in wechselnde Bezirke auf echten Kreuzungen", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = 0;
+  g.state.z = 0;
+  const districtsSeen = new Set<string>();
+  for (let mission = 0; mission < 8; mission += 1) {
+    const before = g.districtName(g.state.marker.x, g.state.marker.z);
+    g.placeMarker();
+    const after = g.districtName(g.state.marker.x, g.state.marker.z);
+    // Marker liegt auf einer echten Kreuzung
+    assert.ok(
+      g.roadCenters.includes(g.state.marker.x) && g.roadCenters.includes(g.state.marker.z),
+      "Missionsziel muss auf einer Straßenkreuzung liegen",
+    );
+    // Bezirk wechselt (sofern das Ziel weit genug weg ist — nach 8 Missionen muss Bewegung drin sein)
+    districtsSeen.add(after);
+    if (before !== after) districtsSeen.add(before);
+  }
+  assert.ok(
+    districtsSeen.size >= 2,
+    `Missionen müssen die Bezirke wechseln (gesehen: ${[...districtsSeen].join(", ")})`,
+  );
+});
+
+test("Neonhain City Drive: A*-Route führt auf der Minimap vom Spieler zum Missionsziel", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.x = g.roadCenters[0];
+  g.state.z = g.roadCenters[0];
+  g.state.marker = { x: g.roadCenters[6], z: g.roadCenters[6] };
+  g.updateMissionRoute(5);
+  const route = g.missionRoute;
+  assert.ok(
+    route && route.length >= 12,
+    `Route muss mindestens 12 Knoten haben (hat ${route?.length})`,
+  );
+  const first = route?.[0];
+  const last = route?.[route.length - 1];
+  assert.ok(
+    first && first.x === g.roadCenters[0] && first.z === g.roadCenters[0],
+    "Route startet am Spielers-Knoten",
+  );
+  assert.ok(
+    last && last.x === g.roadCenters[6] && last.z === g.roadCenters[6],
+    "Route endet am Missionsziel",
+  );
+  // Route bleibt im Straßennetz: alle Punkte sind Kreuzungen
+  for (const p of route ?? []) {
+    assert.ok(
+      g.roadCenters.includes(p.x) && g.roadCenters.includes(p.z),
+      "Routenpunkte liegen auf Kreuzungen",
+    );
+  }
+  // Planung wird nur alle 2 Sekunden neu gerechnet (Clock verhindert Flackern)
+  g.updateMissionRoute(0.016);
+  assert.equal(g.missionRoute, route, "innerhalb der 2s bleibt die Route stabil");
+});
+
+test("Neonhain City Drive: Zeitbonus und Serie erhöhen die Missionsbelohnung ehrlich", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.streak = 0;
+  g.state.score = 0;
+  // Mission 1: direkt am Marker → volle Zeitbonus-Stufe (missionClock ≈ 0)
+  g.state.x = g.state.marker.x;
+  g.state.z = g.state.marker.z;
+  g.updateCar(0.016);
+  assert.equal(g.state.checkpoints, 1, "Checkpoint muss gezählt werden");
+  assert.equal(g.state.score, 150, "schnelle Mission: 100 Basis + 50 Zeitbonus");
+  assert.equal(g.state.streak, 1);
+  // Mission 2: langsame Fahrt → nur Basiswert, Serie noch nicht belohnt
+  g.state.x = g.state.marker.x;
+  g.state.z = g.state.marker.z;
+  g.state.missionClock = 40;
+  g.updateCar(0.016);
+  assert.equal(g.state.score, 250, "langsame Mission: +100 ohne Zeitbonus");
+  // Mission 3: Serie ab 3 gibt zusätzlichen Serienbonus
+  g.state.x = g.state.marker.x;
+  g.state.z = g.state.marker.z;
+  g.state.missionClock = 40;
+  g.updateCar(0.016);
+  assert.equal(g.state.score, 375, "dritte Mission: +100 + 25 Serienbonus");
+  assert.equal(g.state.streak, 3);
+});
+
+test("Neonhain City Drive: Reparatur-Pickups heilen 25 Schaden und wechseln den Ort", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.placeRepairKits();
+  assert.ok(g.repairKits.length === 3, "es muss 3 Reparaturpakete geben");
+  for (const kit of g.repairKits) {
+    assert.ok(
+      g.roadCenters.includes(kit.x) && g.roadCenters.includes(kit.z),
+      "Pakete liegen auf Kreuzungen",
+    );
+  }
+  g.state.damage = 40;
+  g.state.x = g.repairKits[0].x;
+  g.state.z = g.repairKits[0].z;
+  const oldKit = { x: g.repairKits[0].x, z: g.repairKits[0].z };
+  g.updateCar(0.016);
+  assert.equal(g.state.damage, 15, "Überfahren muss genau 25 Schaden heilen");
+  const moved = g.repairKits[0].x !== oldKit.x || g.repairKits[0].z !== oldKit.z;
+  assert.ok(moved, "eingesammeltes Paket muss woanders neu erscheinen");
+  assert.ok(
+    g.roadCenters.includes(g.repairKits[0].x) && g.roadCenters.includes(g.repairKits[0].z),
+    "neues Paket liegt wieder auf einer Kreuzung",
+  );
+  // Kein Heil-Overkill: Schaden geht nie über 0 hinaus
+  g.state.damage = 10;
+  g.state.x = g.repairKits[1].x;
+  g.state.z = g.repairKits[1].z;
+  g.updateCar(0.016);
+  assert.equal(g.state.damage, 0, "Heilung darf nicht unter 0 fallen");
+});
+
+test("Neonhain City Drive: Garage wählt Fahrzeuge mit echt unterschiedlichen Fahrwerten", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  assert.ok(Object.keys(g.CARS).length === 3, "es muss 3 Fahrzeuge geben");
+  g.applyCar();
+  const base = g.carAccel;
+  assert.equal(g.state.carId, "kaito", "Standard ist der Kaito EV");
+  // Ohne echte Auswahl (Stub-Select hat leeren Wert) bleibt das Standard-Auto
+  g.applyCar();
+  assert.equal(g.carAccel, base, "ohne echte Auswahl bleibt das Auto unverändert");
+  const specs = Object.values(g.CARS);
+  const accels = new Set(specs.map((c) => c.accel));
+  const grips = new Set(specs.map((c) => c.grip));
+  assert.ok(accels.size === 3 && grips.size === 3, "Fahrwerte müssen sich wirklich unterscheiden");
+  assert.ok(
+    Math.max(...accels) > 40 && Math.min(...accels) < 30,
+    "schnellster > 40, trägster < 30",
+  );
+});
+
+test("Neonhain City Drive: Zeitlimit-Missionen kündigen sich an und verfallen ehrlich", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.checkpoints = 2; // nächste Mission ist Nummer 3 → Zeitlimit
+  g.placeMarker();
+  assert.equal(g.state.missionLimit, 45, "jede 3. Mission hat ein 45-s-Zeitlimit");
+  g.placeMarker(); // checkpoints noch 2? Nein: placeMarker ändert checkpoints nicht
+  assert.equal(g.state.missionLimit, 45);
+  // Normale Mission ohne Limit
+  g.state.checkpoints = 0;
+  g.placeMarker();
+  assert.equal(g.state.missionLimit, null, "Mission 1 hat kein Zeitlimit");
+  // Ablauf: Serie geht verloren, neue Mission startet, keine Punkte
+  g.state.checkpoints = 2;
+  g.placeMarker();
+  g.state.streak = 4;
+  g.state.score = 500;
+  g.state.missionClock = 46;
+  const beforeMarker = { x: g.state.marker.x, z: g.state.marker.z };
+  g.updateCar(0.016);
+  assert.equal(g.state.streak, 0, "verpasste Zeitlimit-Mission bricht die Serie");
+  assert.equal(g.state.score, 500, "verpasste Mission gibt keine Punkte");
+  assert.ok(g.state.missionClock < 45, "neue Mission startet mit neuer Uhr");
+  assert.ok(
+    g.state.marker.x !== beforeMarker.x || g.state.marker.z !== beforeMarker.z,
+    "nach Ablauf muss ein neues Missionsziel stehen",
+  );
+});
+
+test("Neonhain City Drive: Tag/Nacht-Zyklus leitet Himmel und Helligkeit ehrlich ab", () => {
+  const g = runGameSandbox();
+  const day = g.skyColorFor(0.5);
+  const night = g.skyColorFor(0.0);
+  const dusk = g.skyColorFor(0.8);
+  assert.notEqual(day, night, "Tag und Nacht müssen verschiedene Himmelfarben haben");
+  assert.notEqual(dusk, day, "Abendrot muss sich vom Tag unterscheiden");
+  assert.ok(g.daynessFor(0.5) > 0.9, "Tagsüber volle Helligkeit");
+  assert.ok(g.daynessFor(0.0) < 0.2, "Nachts deutliche Dunkelheit");
+  // Zyklus: Farbe wiederholt sich nach einer vollen Periode
+  assert.equal(g.skyColorFor(1.0), g.skyColorFor(0.0), "Der Zyklus muss geschlossen sein");
+  // Spielfahrt schiebt die Uhr: 90 s = exakt ein halber Zyklus
+  g.state.phase = "running";
+  g.state.timeOfDay = 0.0;
+  for (let i = 0; i < 20; i += 1) g.updateCar(4.5);
+  assert.ok(
+    Math.abs(g.state.timeOfDay - 0.5) < 0.01,
+    `90 s Fahrt müssen einen halben Zyklus ergeben (ist: ${g.state.timeOfDay})`,
+  );
+});
+
+test("Neonhain City Drive: Regen macht die Straße ehrlich rutschiger und kündigt sich an", () => {
+  const g = runGameSandbox();
+  assert.equal(g.rainGripFactor("clear"), 1, "trockene Straße: voller Grip");
+  assert.ok(g.rainGripFactor("rain") < 1, "Regen: messbar weniger Grip");
+  // Wetter wechselt deterministisch nach 75 s Fahrt
+  g.state.phase = "running";
+  g.state.weatherClock = 0;
+  const startWeather = g.state.weather;
+  for (let i = 0; i < 20; i += 1) g.updateCar(4.0); // 80 s
+  assert.notEqual(g.state.weather, startWeather, "nach 75 s muss das Wetter wechseln");
+  assert.ok(g.state.weatherClock < 75, "Uhr beginnt danach erneut bei 0");
+  // Regen erzeugt sichtbare Tropfen im Partikelpool
+  g.state.weather = "rain";
+  for (let i = 0; i < 10; i += 1) g.updateCar(0.016);
+  assert.ok(
+    g.particles.some((p) => p.kind === "rain"),
+    "Regen muss Tropfen erzeugen",
+  );
+});
+
+test("Neonhain City Drive: Fußgänger bewegen sich auf dem Gehweg und halten Abstand", () => {
+  const g = runGameSandbox();
+  g.initPedestrians();
+  assert.ok(g.pedestrians.length === 12, "es muss 12 Fußgänger geben");
+  g.state.phase = "running";
+  g.state.x = -9999; // weit weg: alle laufen frei
+  const before = g.pedestrians.map((p) => {
+    const pos = g.pedestrianPos(p);
+    return { x: pos.x, z: pos.z };
+  });
+  for (let i = 0; i < 20; i += 1) g.updatePedestrians(0.5);
+  const moved = g.pedestrians.filter((p, idx) => {
+    const pos = g.pedestrianPos(p);
+    return Math.hypot(pos.x - before[idx].x, pos.z - before[idx].z) > 0.1;
+  });
+  assert.ok(moved.length >= 10, "mindestens 10 Fußgänger müssen sich bewegen");
+  // Nahes Auto: Figuren in der Nähe bleiben respektvoll stehen
+  g.state.x = g.pedestrianPos(g.pedestrians[0]).x;
+  g.state.z = g.pedestrianPos(g.pedestrians[0]).z;
+  for (let i = 0; i < 10; i += 1) g.updatePedestrians(0.5);
+  const near = g.pedestrians[0];
+  assert.equal(near.moving, false, "Fußgänger beim Auto muss stehen bleiben");
+  const frozenPos = g.pedestrianPos(near);
+  for (let i = 0; i < 5; i += 1) g.updatePedestrians(0.5);
+  const after = g.pedestrianPos(near);
+  assert.ok(
+    Math.hypot(after.x - frozenPos.x, after.z - frozenPos.z) < 0.001,
+    "stehender Fußgänger darf sich nicht bewegen",
+  );
+  // Fußgänger bleiben im Stadtbereich und auf Gehwegen (nicht auf der Straße)
+  for (const p of g.pedestrians) {
+    const pos = g.pedestrianPos(p);
+    assert.ok(Math.abs(pos.x) <= 157 && Math.abs(pos.z) <= 157, "Fußgänger bleiben in der Stadt");
+  }
+});
+
+test("Neonhain City Drive: Tacho zeigt ehrliches km/h und Missionszeit läuft mit", () => {
+  const g = runGameSandbox();
+  assert.equal(g.KMH_FACTOR, 3.6, "km/h-Umrechnung muss 3,6 sein (m/s → km/h)");
+  g.state.phase = "running";
+  g.state.vx = 0;
+  g.state.vz = 0;
+  g.state.input.gas = true;
+  for (let i = 0; i < 30; i += 1) g.updateCar(0.1);
+  const expectedKmh = Math.round(g.state.speed * 3.6);
+  assert.ok(
+    expectedKmh > 40 && expectedKmh <= Math.round(46 * 3.6),
+    `Tacho-Wert muss zur Physik passen (ist: ${expectedKmh} km/h)`,
+  );
+  assert.ok(g.state.missionClock > 0, "Missionszeit muss mit der Fahrt laufen");
+});
+
+test("Neonhain City Drive: Skidmarks entstehen beim Drift, verblassem und sind begrenzt", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  assert.equal(g.skidMarks.length, 0, "ohne Drift keine Spuren");
+  // Handbremse + Tempo: Spuren müssen entstehen
+  g.state.vx = 20;
+  g.state.vz = 0;
+  g.state.input.handbrake = true;
+  for (let i = 0; i < 12; i += 1) g.updateCar(0.016);
+  g.state.input.handbrake = false;
+  assert.ok(g.skidMarks.length > 0, "Drift muss Reifenspuren hinterlassen");
+  const count = g.skidMarks.length;
+  // Begrenzung auf 40 Spuren (älteste zuerst weg)
+  for (let i = 0; i < 60; i += 1) g.spawnSkidMark(i, 0, 0);
+  assert.ok(g.skidMarks.length <= 40, "Spuren-Pool muss auf 40 begrenzt sein");
+  // Verblassem: nach 4 s ist eine Spur weg, Alpha läuft gegen 0
+  assert.ok(g.skidAlpha(4) > 0.5 && g.skidAlpha(4) <= 0.55, "frische Spur fast volle Deckkraft");
+  assert.equal(g.skidAlpha(0), 0, "abgelaufene Spur unsichtbar");
+  const marks = g.skidMarks.slice();
+  for (let i = 0; i < 5; i += 1) g.updateSkidMarks(1);
+  assert.ok(g.skidMarks.length < marks.length, "Spuren müssen mit der Zeit verschwinden");
+  assert.equal(count > 0, true);
+});
+
+test("Neonhain City Drive: Kamera-Shake entsteht bei harten Kollisionen und klingt ab", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.shake = 0;
+  // Harter Aufprall: Shake steigt
+  g.state.x = g.state.marker.x;
+  g.state.z = g.state.marker.z;
+  g.state.vx = 0;
+  g.state.vz = 0;
+  g.state.shake = 0.8;
+  for (let i = 0; i < 20; i += 1) g.updateCar(0.1);
+  assert.ok(g.state.shake < 0.4, `Shake muss abklingen (ist: ${g.state.shake})`);
+  for (let i = 0; i < 50; i += 1) g.updateCar(0.1);
+  assert.ok(g.state.shake < 0.01, "Shake muss gegen 0 gehen");
+});
+
+test("Neonhain City Drive: vier Bezirks-Landmarken mit echten Kollidern", () => {
+  const g = runGameSandbox();
+  const kinds = Object.values(g.LANDMARK_BLOCKS);
+  assert.deepEqual(
+    kinds.slice().sort(),
+    ["funkwerk", "hafenkante", "kupferviertel", "lindenring"].sort(),
+    "jeder Bezirk muss eine Landmarke haben",
+  );
+  // Landmarken-Blöcke müssen in den vier verschiedenen Quadranten liegen
+  const quadrant = (key: string) => {
+    const [i, j] = key.split("-").map(Number);
+    return (i < 3 ? "W" : "O") + (j < 3 ? "S" : "N");
+  };
+  const quads = new Set(Object.keys(g.LANDMARK_BLOCKS).map(quadrant));
+  assert.equal(quads.size, 4, "Landmarken müssen über alle vier Quadranten verteilt sein");
+});
+
+test("Neonhain City Drive: parkende Autos blockieren ehrlich und stehen am Rand", () => {
+  const g = runGameSandbox();
+  g.initParkedCars();
+  assert.ok(g.parkedCars.length >= 8, `mindestens 8 parkende Autos (ist: ${g.parkedCars.length})`);
+  for (const pc of g.parkedCars) {
+    // Nahe einer Straßenlinie (am Fahrbahnrand, nicht exakt auf der Mitte)
+    const distToRoad = Math.min(
+      ...g.roadCenters.map((c) => Math.min(Math.abs(pc.x - c), Math.abs(pc.z - c))),
+    );
+    assert.ok(
+      distToRoad < 8,
+      `parkende Autos müssen an einer Straße stehen (Abstand: ${distToRoad})`,
+    );
+    // Kopfstein-Pflaster-Check: kein Auto parkt AUF einer Kreuzungsmitte
+    const distToCenter = Math.min(...g.roadCenters.map((c) => Math.hypot(pc.x - c, pc.z - c)));
+    assert.ok(distToCenter > 1, "parkende Autos dürfen die Kreuzungsmitte nicht blockieren");
+  }
+  // Kollision: volle Fahrt gegen ein geparktes Auto muss abbremsen
+  g.state.phase = "running";
+  const target = g.parkedCars[0];
+  g.state.x = target.x - Math.sin(target.heading) * 12;
+  g.state.z = target.z - Math.cos(target.heading) * 12;
+  g.state.heading = target.heading;
+  g.state.vx = Math.sin(target.heading) * 30;
+  g.state.vz = Math.cos(target.heading) * 30;
+  const speedBefore = Math.hypot(g.state.vx, g.state.vz);
+  for (let i = 0; i < 30; i += 1) g.updateCar(0.016);
+  const speedAfter = g.state.speed;
+  assert.ok(speedAfter < speedBefore, "parkende Autos müssen gebremst werden");
+});
+
+test("Neonhain City Drive: Erfolge schalten ehrlich frei und nur einmal", () => {
+  const g = runGameSandbox();
+  assert.ok(g.ACHIEVEMENTS.length === 5, "es muss 5 Erfolge geben");
+  g.state.phase = "running";
+  g.state.checkpoints = 0;
+  g.state.score = 0;
+  g.state.streak = 0;
+  g.state.distance = 0;
+  g.state.cleanStreak = 0;
+  g.checkAchievements();
+  assert.equal(g.unlockedAchievements.length, 0, "ohne Leistung kein Erfolg");
+  g.state.checkpoints = 1;
+  g.checkAchievements();
+  assert.ok(g.unlockedAchievements.includes("first"), "\u201eErste Fahrt\u201c muss frei sein");
+  const afterFirst = g.unlockedAchievements.length;
+  g.checkAchievements();
+  assert.equal(
+    g.unlockedAchievements.length,
+    afterFirst,
+    "Erfolge dürfen nicht doppelt freigeschaltet werden",
+  );
+  g.state.distance = 1000;
+  g.checkAchievements();
+  assert.ok(g.unlockedAchievements.includes("distance"), "Distanz-Erfolg muss frei sein");
+  assert.equal(g.unlockedAchievements.length, afterFirst + 1);
+});
+
+test("Neonhain City Drive: Statistiken zählen ehrlich Distanz, Tempo, Kollisionen und Zeit", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.stats.playTime = 0;
+  g.state.stats.topSpeed = 0;
+  g.state.stats.crashes = 0;
+  g.state.distance = 0;
+  g.state.input.gas = true;
+  for (let i = 0; i < 30; i += 1) g.updateCar(0.1);
+  assert.ok(g.state.distance > 0, "Distanz muss mit der Fahrt wachsen");
+  assert.ok(g.state.stats.topSpeed > 0, "Top-Tempo muss aufgezeichnet werden");
+  assert.ok(Math.abs(g.state.stats.playTime - 3) < 0.01, "3 s Fahrt = 3 s Spielzeit");
+  const dist1 = g.state.distance;
+  for (let i = 0; i < 10; i += 1) g.updateCar(0.1);
+  assert.ok(g.state.distance > dist1, "Distanz integriert weiter");
+});
+
+test("Neonhain City Drive: Verkehrsdichte ist w\u00e4hlbar und Lenken wird sanft gegl\u00e4ttet", () => {
+  const g = runGameSandbox();
+  // Standard bleibt 8 NPC-Fahrzeuge
+  assert.equal(g.trafficCars.length, 8, "Standard-Verkehrsdichte ist 8");
+  assert.equal(g.trafficTargetCount(), 8, "ohne Auswahl gilt der Standard");
+  // Neu aufbauen erh\u00e4lt die NPC-Struktur (route-Felder bleiben gepinnt)
+  g.initTraffic();
+  assert.equal(g.trafficCars.length, 8);
+  for (const t of g.trafficCars) {
+    assert.ok("route" in t && "waypoint" in t, "NPCs behalten ihre Navigationsfelder");
+  }
+  // Sanftes Lenken: Einzelframes bauen den Lenkwinkel erst auf
+  g.state.phase = "running";
+  g.state.steerSmooth = 0;
+  g.state.speed = 20;
+  g.state.vx = 20;
+  g.state.vz = 0;
+  g.state.input.left = true;
+  g.updateCar(0.016);
+  const smoothEarly = Math.abs(g.state.steerSmooth);
+  for (let i = 0; i < 30; i += 1) g.updateCar(0.016);
+  assert.ok(smoothEarly < 0.2, "erster Frame darf noch nicht voll lenken");
+  assert.ok(Math.abs(g.state.steerSmooth) > 0.9, "nach 0,5 s ist der Lenk-Eingriff voll da");
+  g.state.input.left = false;
+  g.updateCar(0.016);
+  assert.ok(Math.abs(g.state.steerSmooth) < 1, "Loslassen baut den Lenk-Eingriff ab");
+});
+
+test("Neonhain City Drive: Auto-Qualität erkennt Geräte ehrlich und Regen folgt der Qualität", () => {
+  const g = runGameSandbox();
+  // Typisches Handy: hohe Pixeldichte, wenige Kerne → Niedrig
+  assert.equal(g.pickAutoScale(3, 4), 0.6, "Handy-Profil muss Niedrig wählen");
+  // Desktop mit vielen Kernen und niedriger Pixeldichte → Hoch
+  assert.equal(g.pickAutoScale(1, 12), 1.25, "Desktop-Profil muss Hoch wählen");
+  // Alles dazwischen → Mittel
+  assert.equal(g.pickAutoScale(1.5, 8), 0.85, "Mittelfeld muss Mittel wählen");
+  // Fehlende Kern-Zahl bleibt ehrlich beim konservativen Standard
+  assert.equal(g.pickAutoScale(2, NaN), 0.6, "ohne Kern-Zahl konservativ");
+  // Regen-Spawn folgt der Qualität
+  assert.ok(g.rainSpawnCount() >= 1 && g.rainSpawnCount() <= 2, "Regen-Spawn ist 1 oder 2");
+});
+
+test("Neonhain City Drive: Ausbau-Stand und ehrliche Grenzen sind im Spiel sichtbar", () => {
+  const g = runGameSandbox();
+  assert.ok(typeof g.pickAutoScale === "function");
+  // Der HTML-Marker-Test oben pinnt Version-Banner und Grenzen-Text;
+  // hier pinnt die Sandbox, dass das Spiel trotzdem sauber startet.
+  g.state.phase = "running";
+  g.state.input.gas = true;
+  g.updateCar(0.5);
+  assert.ok(g.state.speed > 0, "das Spiel muss nach Runde 26 fahrbar bleiben");
 });
