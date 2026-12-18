@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNotifications } from "@/hooks/useNotifications";
 import { setAloOwner } from "@/lib/alo-store";
-import { GTA6_DEFAULT_HOME_STORAGE_KEY } from "@/lib/gta6-progress";
+import { browserGta6Storage, GTA6_DEFAULT_HOME_STORAGE_KEY } from "@/lib/gta6-progress";
 import { authRedirectHref } from "@/lib/safe-next";
 import { AloWorkspace } from "@/components/alo/AloWorkspace";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/_authenticated")({
     if (
       location.pathname === "/" &&
       typeof window !== "undefined" &&
-      window.localStorage.getItem(GTA6_DEFAULT_HOME_STORAGE_KEY) !== "off"
+      browserGta6Storage(user.id)?.getItem(GTA6_DEFAULT_HOME_STORAGE_KEY) !== "off"
     ) {
       throw redirect({ href: "/gta6" });
     }

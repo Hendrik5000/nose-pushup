@@ -11,6 +11,30 @@ export const GTA6_PROGRESS_STORAGE_KEY = "gta6-hub-progress-v1";
 /** Opt-out-Marker: wenn dieser Key auf "off" steht, bleibt Home der Startbildschirm. */
 export const GTA6_DEFAULT_HOME_STORAGE_KEY = "gta6-hub-default-home";
 
+export function scopeGta6Storage(storage: Gta6Storage | null, userId: string): Gta6Storage | null {
+  if (!storage || !userId) return null;
+  const keyFor = (key: string) => `${key}:${encodeURIComponent(userId)}`;
+  return {
+    getItem: (key) => {
+      try {
+        return storage.getItem(keyFor(key));
+      } catch {
+        return null;
+      }
+    },
+    setItem: (key, value) => storage.setItem(keyFor(key), value),
+  };
+}
+
+export function browserGta6Storage(userId: string): Gta6Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return scopeGta6Storage(window.localStorage, userId);
+  } catch {
+    return null;
+  }
+}
+
 export type Gta6VehicleHistoryKind =
   "Gekauft" | "Getunt" | "Repariert" | "Verkauft" | "Verloren" | "Notiz";
 

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import {
+  browserGta6Storage,
   createGta6Progress,
   loadGta6Progress,
   saveGta6Progress,
   type Gta6Progress,
-  type Gta6Storage,
 } from "@/lib/gta6-progress";
 import { GTA6_SECTIONS, type Gta6SectionId, type Gta6Mutate } from "./gta6-sections";
 import { Gta6Home } from "./Gta6Home";
@@ -16,17 +16,14 @@ import { Gta6Collections } from "./Gta6Collections";
 import { Gta6News } from "./Gta6News";
 import { Gta6Assistant } from "./Gta6Assistant";
 
-export function Gta6Hub() {
+export function Gta6Hub({ userId }: { userId: string }) {
   const hash = useRouterState({ select: (state) => state.location.hash });
   const [section, setSection] = useState<Gta6SectionId>(() => {
     const match = GTA6_SECTIONS.find((entry) => entry.id === hash);
     return match ? match.id : "home";
   });
-  const storage = useMemo<Gta6Storage | null>(
-    () => (typeof window === "undefined" ? null : window.localStorage),
-    [],
-  );
-  const [progress, setProgress] = useState<Gta6Progress>(() => createGta6Progress());
+  const storage = useMemo(() => browserGta6Storage(userId), [userId]);
+  const [progress, setProgress] = useState<Gta6Progress | null>(null);
 
   useEffect(() => {
     const match = GTA6_SECTIONS.find((entry) => entry.id === hash);
@@ -38,11 +35,12 @@ export function Gta6Hub() {
   }, [storage]);
 
   useEffect(() => {
-    saveGta6Progress(storage, progress);
+    if (progress) saveGta6Progress(storage, progress);
   }, [storage, progress]);
 
   const mutate = useCallback<Gta6Mutate>((fn) => {
     setProgress((previous) => {
+      if (!previous) return previous;
       const next = JSON.parse(JSON.stringify(previous)) as Gta6Progress;
       fn(next);
       return next;
@@ -57,6 +55,13 @@ export function Gta6Hub() {
       return;
     setProgress(createGta6Progress());
   }, []);
+
+  if (!progress)
+    return (
+      <p role="status" className="p-5">
+        GTA VI Hub wird geladen …
+      </p>
+    );
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -100,7 +105,12 @@ export function Gta6Hub() {
 
         <main className="mt-4">
           {section === "home" && (
-            <Gta6Home progress={progress} mutate={mutate} onReset={resetProgress} />
+            <Gta6Home
+              progress={progress}
+              mutate={mutate}
+              onReset={resetProgress}
+              storage={storage}
+            />
           )}
           {section === "garage" && <Gta6Garage progress={progress} mutate={mutate} />}
           {section === "missions" && <Gta6Missions progress={progress} mutate={mutate} />}

@@ -7,6 +7,7 @@ import {
   GTA6_PROGRESS_STORAGE_KEY,
   GTA6_DEFAULT_HOME_STORAGE_KEY,
   type Gta6Progress,
+  type Gta6Storage,
 } from "@/lib/gta6-progress";
 import type { Gta6Mutate } from "./gta6-sections";
 
@@ -14,9 +15,10 @@ type Gta6HomeProps = {
   progress: Gta6Progress;
   mutate: Gta6Mutate;
   onReset: () => void;
+  storage: Gta6Storage | null;
 };
 
-export function Gta6Home({ progress, mutate, onReset }: Gta6HomeProps) {
+export function Gta6Home({ progress, mutate, onReset, storage }: Gta6HomeProps) {
   const navigate = useNavigate();
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
@@ -52,11 +54,12 @@ export function Gta6Home({ progress, mutate, onReset }: Gta6HomeProps) {
 
   const restoreClassicHome = () => {
     try {
-      window.localStorage.setItem(GTA6_DEFAULT_HOME_STORAGE_KEY, "off");
+      if (!storage) throw new Error("Lokaler Speicher ist nicht verfügbar");
+      storage.setItem(GTA6_DEFAULT_HOME_STORAGE_KEY, "off");
+      void navigate({ to: "/" });
     } catch {
-      // Speicher blockiert: Redirect bleibt aktiv, Hinweis genügt.
+      setStatus("Die Startseite konnte im Browser nicht gespeichert werden.");
     }
-    void navigate({ to: "/" });
   };
 
   return (

@@ -7,9 +7,10 @@ export const Route = createFileRoute("/_authenticated/gta6")({
 });
 
 function Gta6Page() {
+  const { user } = Route.useRouteContext();
   return (
     <AloPageSidebar active="gta6">
-      <Gta6Hub />
+      <Gta6Hub key={user.id} userId={user.id} />
     </AloPageSidebar>
   );
 }

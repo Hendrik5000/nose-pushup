@@ -19,6 +19,7 @@ import {
   recordGta6VehiclePurchase,
   removeGta6Marker,
   saveGta6Progress,
+  scopeGta6Storage,
   setGta6StoryPercent,
   toggleGta6Collectible,
   toggleGta6Mission,
@@ -77,6 +78,22 @@ test("progress persists to storage and survives corrupt JSON", () => {
   assert.equal(loadGta6Progress(broken).missions.length, GTA6_MISSION_STARTERS.length);
   const empty = fakeStorage({ [GTA6_PROGRESS_STORAGE_KEY]: "[]" });
   assert.equal(loadGta6Progress(empty).missions.length, GTA6_MISSION_STARTERS.length);
+});
+
+test("GTA progress and start preference are isolated between Alo accounts", () => {
+  const storage = fakeStorage();
+  const first = scopeGta6Storage(storage, "account-a")!;
+  const second = scopeGta6Storage(storage, "account-b")!;
+  const progress = createGta6Progress();
+  addGta6Money(progress, 250, "Test");
+  saveGta6Progress(first, progress);
+  first.setItem(GTA6_DEFAULT_HOME_STORAGE_KEY, "off");
+  assert.equal(loadGta6Progress(first).money, 250);
+  assert.equal(loadGta6Progress(second).money, 0);
+  assert.equal(second.getItem(GTA6_DEFAULT_HOME_STORAGE_KEY), null);
+  assert.equal(storage.getItem(GTA6_PROGRESS_STORAGE_KEY), null);
+  const component = read("src/components/gta/Gta6Hub.tsx");
+  assert.match(component, /if \(progress\) saveGta6Progress/);
 });
 
 test("normalizeGta6Progress repairs malformed entries", () => {
@@ -208,7 +225,10 @@ test("the gta6 route uses the new sidebar section and an inofficial disclaimer",
 test("the hub is the default start screen with an opt-out", () => {
   const layout = read("src/routes/_authenticated/route.tsx");
   assert.equal(GTA6_DEFAULT_HOME_STORAGE_KEY, "gta6-hub-default-home");
-  assert.match(layout, /window\.localStorage\.getItem\(GTA6_DEFAULT_HOME_STORAGE_KEY\) !== "off"/);
+  assert.match(
+    layout,
+    /browserGta6Storage\(user\.id\)\?\.getItem\(GTA6_DEFAULT_HOME_STORAGE_KEY\) !== "off"/,
+  );
   assert.match(layout, /redirect\(\{ href: "\/gta6" \}\)/);
   const home = read("src/components/gta/Gta6Home.tsx");
   assert.match(home, /GTA6_DEFAULT_HOME_STORAGE_KEY/);
