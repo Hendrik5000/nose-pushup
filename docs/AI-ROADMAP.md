@@ -1,4 +1,4 @@
-# Alo-Roadmap – internes Arbeitsregister
+successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51)# Alo-Roadmap – internes Arbeitsregister
 
 **Stand:** 2026-12-06
 **Geltungsbereich:** Alo im Repository `/workspace/nose-pushup`. Die separate Guardians-of-Hyrule-Roadmap gehört nicht hierher.
@@ -2460,3 +2460,10 @@ Die Firecrawl-Webmessung zeigte auf `/marketplace` kein horizontales Dokument-Ov
 - `docs/AI-ROADMAP.md`
 
 </details>
+### Changelog · 18.12.2026 – GTA VI Hub als neuer Standard-Startbildschirm (Feature-Branch, PR offen)
+
+- **Auftrag (Hendrik):** GTA VI wird der neue Standard-Startbildschirm von Alo; kompletter Umbau in einer Runde inklusive GTA-VI-Branding und neuer Seitenleiste. Umgesetzt von Vibe (GLM / Mistral, Vibe Work).
+- **Stand:** Feature-Branch `vibe/gta6-hub-20261218` (Basis `main` = `c1f2c412`), Commits `cc115942` (Teamregister), `aabaf566` (Datenlayer + Tests), `c82d19d8` (Hub-UI), `9332cba0` (Route-Registrierung, Startbildschirm-Redirect, Sidebar, Drawer-Eintrag), `228c0adf` (Register-Abschluss). PR gegen `main` geöffnet; Pflicht-CI, Review, Merge und Veröffentlichung stehen aus. Lokale Prüfungen nicht ausführbar (kein Node/Workspace in dieser Umgebung): `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build` laufen in der PR-CI. Kein Push auf `main`, kein Publish, keine Datenbank-, Schema-, Nutzerdaten- oder Secret-Änderung.
+- **Neu:** Route `/_authenticated/gta6` als GTA VI Hub mit sieben Bereichen (Home-Dashboard mit Geld/Story/Statistiken und verpassbaren Inhalten, Garage mit Tuning und Fahrzeughistorie, Missions-Checklisten pro Kapitel, Kartenmarkierungen, Sammlungen, News mit offiziellen Quellenlinks, lokaler KI-Assistent). Datenlayer `src/lib/gta6-catalog.ts`, `gta6-progress.ts`, `gta6-checklists.ts`, `gta6-assistant.ts`; UI `src/components/gta/*`; Route `src/routes/_authenticated/gta6.tsx`; Registrierung in `src/routeTree.gen.ts`; `gta6`-Sektion in `AloPageSidebar` inkl. Links auf Mira/Nexus/Health; `/gta6`-Eintrag in `HOME_OTHER_AREAS`; Client-Redirect `/` → `/gta6` in `_authenticated/route.tsx` mit Opt-out (localStorage `gta6-hub-default-home` = `off`, erreichbar über „Klassische Startseite wiederherstellen“ im Hub).
+- **Speicherung:** ausschließlich lokal (localStorage `gta6-hub-progress-v1`), Export als JSON, Reset im Hub. Bewusst keine Datenbankänderung und kein Supabase-Tracking.
+- **Ehrliche Grenzen:** Inoffizielles Fan-Projekt – „GTA“-/„Vice City“-Marken liegen bei Rockstar/Take-Two; keine Rockstar-Logos, -Grafiken oder -Texte eingebettet (Tests pinnen das). Fahrzeugkatalog startet nur mit klar markierten Beispieleinträgen, keine verifizierte In-Game-Datenliste. Assistent antwortet deterministisch aus dem lokalen Spielstand; Live-Recherche nur als kopierbarer Mira-Handoff-Prompt (keine automatischen KI-Anfragen, BYOK unverändert). `routeTree.gen.ts` wurde maschinell ergänzt und muss im CI-Build bestätigt werden. Echte Geräte-, 320/390-px-, Light-/Dark- und Screenreader-Abnahme offen.

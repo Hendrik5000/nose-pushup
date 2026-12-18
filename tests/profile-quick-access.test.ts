@@ -11,7 +11,10 @@ const topNav = read("components/TopNav.tsx");
 test("settings hub has a top-left menu and the shared Alo sidebar includes direct app destinations", () => {
   assert.match(profile, /<AloPageSidebarTrigger \/>/);
   assert.match(profileRoute, /<AloPageSidebar active="settings">/);
-  assert.match(sidebar, /export type AloPageSection = "mira" \| "nexus" \| "health" \| "settings"/);
+  const sections = sidebar.match(/export type AloPageSection = ([^;]+);/)?.[1] ?? "";
+  for (const section of ["mira", "nexus", "health", "gta6", "settings"]) {
+    assert.ok(sections.includes(`"${section}"`), `missing sidebar section: ${section}`);
+  }
   assert.match(sidebar, /settings:\s*\{[\s\S]*?Persönliche Einstellungen/);
   for (const [label, href] of [
     ["Einstellungen", "/profile"],
