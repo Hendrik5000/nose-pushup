@@ -69,7 +69,7 @@ export function WorkoutNotesPanel() {
   const shownNotes = filteredNotes.slice(0, visibleCount);
 
   return (
-    <section className="mt-4 rounded-3xl border border-border bg-card/60 p-4 backdrop-blur">
+    <section className="fit-notes mt-4 rounded-3xl border border-border bg-card/60 p-4 backdrop-blur">
       <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
         Trainingsnotizen
       </div>

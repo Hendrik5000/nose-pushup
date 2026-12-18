@@ -1,4 +1,5 @@
-import { ArrowLeft } from "lucide-react";
+import { SettingsFlow } from "@/components/settings/SettingsFlow";
+import { ArrowLeft, Search, Volume2, Vibrate, Users, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Fragment,
@@ -346,7 +347,10 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   return (
     <>
       <DesignView variant="classic">
-        <main className="classic-only mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col gap-4 px-4 pt-5 pb-28 sm:px-8 alo-profile-page">
+        <main
+          data-preferences={sectionId ?? "overview"}
+          className="classic-only mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col gap-4 px-4 pt-5 pb-28 sm:px-8 alo-profile-page"
+        >
           <SettingsPageHeader
             sectionId={sectionId}
             title={category?.title ?? "Einstellungen"}
@@ -390,7 +394,10 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
         </main>
       </DesignView>
       <DesignView variant="sport">
-        <main className="sport-only mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col gap-5 px-5 py-6 pb-28 sm:px-8 alo-profile-page">
+        <main
+          data-preferences={sectionId ?? "overview"}
+          className="sport-only mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col gap-5 px-5 py-6 pb-28 sm:px-8 alo-profile-page"
+        >
           <SettingsPageHeader
             sectionId={sectionId}
             title={category?.title ?? "Einstellungen"}
@@ -489,15 +496,17 @@ function SettingsPageHeader({
         >
           ← Startseite
         </Link>
-        <Link
-          to="/settings/$category"
-          params={{ category: "profile" }}
-          aria-label="Profil & Konto öffnen"
-          title="Profil & Konto"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--menu-accent-border)] bg-[var(--menu-accent-soft)] text-sm font-bold text-[var(--menu-accent)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
-        >
-          <ProfileAvatar profile={profile} />
-        </Link>
+        {sectionId !== "profile" && (
+          <Link
+            to="/settings/$category"
+            params={{ category: "profile" }}
+            aria-label="Profil & Konto öffnen"
+            title="Profil & Konto"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--menu-accent-border)] bg-[var(--menu-accent-soft)] text-sm font-bold text-[var(--menu-accent)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
+          >
+            <ProfileAvatar profile={profile} />
+          </Link>
+        )}
       </div>
     </header>
   );
@@ -636,25 +645,39 @@ function SettingsCategoryGroups({
 }) {
   const searchId = useId();
   const groups = filterProfileSettingsGroups(query);
+  const count = groups.reduce((sum, group) => sum + group.categories.length, 0);
 
   return (
     <div className="space-y-5">
-      <div className="w-full space-y-1.5 sm:max-w-xl">
+      <div className="preferences-search w-full space-y-1.5 sm:max-w-xl">
         <label htmlFor={searchId} className="block px-1 text-sm font-semibold">
           Einstellungsbereiche durchsuchen
         </label>
-        <Input
-          id={searchId}
-          type="search"
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="z. B. Datenschutz"
-          autoComplete="off"
-          aria-describedby={`${searchId}-hint`}
-          className="min-h-11"
-        />
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            size={19}
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+          />
+          <Input
+            id={searchId}
+            type="search"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder="z. B. Datenschutz"
+            autoComplete="off"
+            aria-describedby={`${searchId}-hint`}
+            className="min-h-11"
+          />
+        </div>
         <p id={`${searchId}-hint`} className="px-1 text-xs text-muted-foreground">
-          Suche nach Namen oder Kurzbeschreibung.
+          <span aria-live="polite">
+            {query.trim()
+              ? count === 1
+                ? "Ein Bereich gefunden"
+                : `${count} Bereiche gefunden`
+              : "Suche nach Namen oder Kurzbeschreibung."}
+          </span>
         </p>
       </div>
       {groups.length > 0 ? (
@@ -692,7 +715,17 @@ function SettingsCategoryGroups({
           className="rounded-xl border border-border/70 bg-card/60 p-4 text-sm text-muted-foreground"
           role="status"
         >
-          Keine passenden Einstellungsbereiche.
+          Keine passenden Einstellungsbereiche.{" "}
+          <button
+            type="button"
+            className="min-h-11 font-semibold text-primary"
+            onClick={() => {
+              onQueryChange("");
+              document.getElementById(searchId)?.focus();
+            }}
+          >
+            Suche zurücksetzen
+          </button>
         </p>
       )}
     </div>
@@ -710,7 +743,11 @@ function SettingsCategoryScreen({ subtitle, children }: { subtitle: string; chil
 
 function SettingsBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-border/70 bg-card/70 p-4 sm:p-5">
+    <section
+      tabIndex={-1}
+      data-preference={title}
+      className="rounded-2xl border border-border/70 bg-card/70 p-4 sm:p-5"
+    >
       <h2 className="text-sm font-bold">{title}</h2>
       <div className="mt-3 space-y-3">{children}</div>
     </section>
@@ -765,7 +802,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
   switch (categoryId) {
     case "profile":
       return (
-        <>
+        <SettingsFlow>
           <SettingsBlock title="Profil bearbeiten">
             <Field
               label="Anzeigename"
@@ -850,7 +887,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               Abmelden
             </button>
           </SettingsBlock>
-        </>
+        </SettingsFlow>
       );
     case "apps":
       return (
@@ -860,7 +897,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       );
     case "appearance":
       return (
-        <>
+        <SettingsFlow>
           <SettingsBlock title="Menüfarbe">
             <MenuAccentPicker />
           </SettingsBlock>
@@ -873,7 +910,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
           <SettingsBlock title="Homebar & Navigation">
             <NavigationLayoutPicker />
           </SettingsBlock>
-        </>
+        </SettingsFlow>
       );
     case "training":
       return (
@@ -897,7 +934,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       );
     case "community":
       return (
-        <>
+        <SettingsFlow>
           {profile && (
             <SettingsBlock title="Freunde">
               <FriendsPanel userId={profile.id} />
@@ -911,18 +948,18 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               <PublicProfileSettings />
             </SettingsBlock>
           )}
-        </>
+        </SettingsFlow>
       );
     case "notifications":
       return (
-        <>
+        <SettingsFlow>
           <SettingsBlock title="Erinnerungen">
             <NotificationSettings />
           </SettingsBlock>
           <SettingsBlock title="Alo-Fernbedienung">
             <RemoteControlPanel />
           </SettingsBlock>
-        </>
+        </SettingsFlow>
       );
     case "controls":
       return (
@@ -933,7 +970,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       );
     case "privacy":
       return (
-        <>
+        <SettingsFlow>
           <SettingsBlock title="Aktivität teilen">
             <ToggleRow
               label="Aktivität mit anderen teilen"
@@ -964,7 +1001,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               Mira-Datenfreigaben öffnen
             </Link>
           </SettingsBlock>
-        </>
+        </SettingsFlow>
       );
     case "history":
       return (
@@ -980,7 +1017,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
           ) : workouts.length === 0 ? (
             <p className="text-sm text-muted-foreground">Noch keine Trainings erfasst.</p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="preferences-history space-y-2">
               {workouts.slice(0, 8).map((workout) => (
                 <li
                   key={workout.id}
@@ -1004,6 +1041,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
                     className="min-h-11 shrink-0 px-2 text-xs font-semibold text-muted-foreground hover:text-destructive"
                     aria-label={`Training vom ${new Date(workout.created_at).toLocaleDateString("de-DE")} löschen`}
                   >
+                    <Trash2 className="inline mr-1" size={15} aria-hidden="true" />
                     Löschen
                   </button>
                 </li>
@@ -1018,13 +1056,13 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       return <LocalDataPanel />;
     case "support":
       return (
-        <>
+        <SettingsFlow>
           <SettingsBlock title="Tutorials">
             <p className="text-sm text-muted-foreground">
               Interaktive Touren für den Home-Bildschirm und einzelne Apps — du machst jede Übung
               selbst mit.
             </p>
-            <ul className="flex flex-col gap-2">
+            <ul className="preferences-tours flex flex-col gap-2">
               {ALL_TUTORIALS.map((tutorial) => (
                 <li key={tutorial.id}>
                   <button
@@ -1055,7 +1093,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               Bitte gib diese Version an, wenn du einen Fehler meldest.
             </p>
           </SettingsBlock>
-        </>
+        </SettingsFlow>
       );
   }
 }
@@ -1095,11 +1133,24 @@ function ToggleRow({ label, on, onToggle }: { label: string; on: boolean; onTogg
     <button
       type="button"
       role="switch"
+      data-feedback-switch=""
       aria-checked={on}
       onClick={onToggle}
       className="flex min-h-11 w-full items-center justify-between gap-4 rounded-xl border border-border px-3 py-3 text-left text-sm"
     >
-      <span>{label}</span>
+      <span className="flex items-center gap-3 font-semibold">
+        {label === "Sound" ? (
+          <Volume2 aria-hidden="true" size={20} />
+        ) : label === "Vibration" ? (
+          <Vibrate aria-hidden="true" size={20} />
+        ) : (
+          <Users aria-hidden="true" size={20} />
+        )}
+        {label}
+      </span>
+      <span aria-hidden="true" className="ml-auto text-xs text-muted-foreground">
+        {on ? "Ein" : "Aus"}
+      </span>
       <span
         aria-hidden="true"
         className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${on ? "bg-primary" : "bg-secondary"}`}

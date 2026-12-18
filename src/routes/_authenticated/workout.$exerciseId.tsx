@@ -1115,6 +1115,7 @@ function WorkoutScreen() {
       className="alo-manual-essential mt-4 grid w-full max-w-xs grid-cols-2 gap-3"
       role="group"
       aria-label="Wiederholungen anpassen"
+      data-fit-stepper=""
     >
       <button
         type="button"
@@ -2684,14 +2685,15 @@ function RpePicker({ saving, onPick }: { saving: boolean; onPick: (rpe: number |
         Wie schwer war das?
       </div>
       <div className="mt-1 text-xs text-muted-foreground">
-        1 = sehr leicht · 10 = maximale Belastung
+        1 = sehr leicht · 10 = maximale Belastung. Antippen speichert sofort.
       </div>
-      <div className="mt-3 grid grid-cols-5 gap-1.5">
+      <div className="fit-rpe mt-3 grid grid-cols-5 gap-1.5">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => (
           <button
             key={v}
             type="button"
             disabled={saving}
+            aria-label={`${v} von 10 · ${v <= 3 ? "leicht" : v <= 6 ? "mittel" : v <= 8 ? "schwer" : "sehr schwer"}`}
             onClick={() => onPick(v)}
             className={`rounded-xl border py-2.5 text-sm font-semibold tabular-nums transition active:scale-95 disabled:opacity-50 ${
               v <= 3

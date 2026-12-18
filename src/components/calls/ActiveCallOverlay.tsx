@@ -55,7 +55,7 @@ export function ActiveCallOverlay({ call, state }: { call: ActiveCall; state: Ca
       aria-modal="true"
       aria-label={`Anruf mit ${call.peer.name}`}
       data-no-module-swipe
-      className="fixed inset-0 z-[110] flex flex-col bg-black text-white"
+      className="social-call fixed inset-0 z-[110] flex flex-col bg-black text-white"
     >
       {/* The remote element always exists so audio plays in audio-only calls too. */}
       <video
@@ -87,6 +87,7 @@ export function ActiveCallOverlay({ call, state }: { call: ActiveCall; state: Ca
         {video && Boolean(state.remoteStream) && (
           <div className="text-base font-semibold">{call.peer.name}</div>
         )}
+        <div className="social-channel">{video ? "Videoanruf" : "Sprachanruf"}</div>{" "}
         <div role="status" aria-live="polite" className="text-sm text-white/80">
           {phaseLabel(state)}
           {state.phase === "connected" && ` · ${formatDuration(seconds)}`}

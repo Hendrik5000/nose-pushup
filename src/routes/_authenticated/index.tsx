@@ -196,6 +196,7 @@ function buildHomeHubTiles(
     { kind: "standard", id: "nexus", title: "Nexus Chat", artwork: "nexus", to: "/chat" },
     { kind: "community", id: "friends", title: "Freunde", artwork: "friends" },
     { kind: "standard", id: "health", title: "Alo Health", artwork: "health", to: "/health" },
+    { kind: "standard", id: "exercise-library", title: "Übungen", artwork: "training", to: "/exercises" },
     {
       kind: "standard",
       id: "settings",
@@ -384,6 +385,11 @@ function HomeAppHub({
   const [aiStatus, setAiStatus] = useState<HomeAiStatus | null>(null);
   const [isEditingHub, setIsEditingHub] = useState(false);
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
+  useEffect(() => {
+    const showLibrary = () => setHomeMenuOpen(true);
+    window.addEventListener("alo-open-library", showLibrary);
+    return () => window.removeEventListener("alo-open-library", showLibrary);
+  }, []);
   const [launcherQuery, setLauncherQuery] = useState("");
   const [launcherMode, setLauncherMode] = useState<HomeAppLauncherMode>("all");
   const [launcherCategory, setLauncherCategory] = useState<HomeAppLauncherCategory>("all");
@@ -1447,11 +1453,11 @@ function HomeAppHub({
             </div>
           </header>
           <Dialog open={homeMenuOpen} onOpenChange={setHomeMenuOpen}>
-            <DialogContent className="alo-home-category-drawer">
+            <DialogContent className="alo-home-category-drawer" showCloseButton={false}>
               <header className="flex items-start justify-between gap-3 border-b border-border/70 px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))]">
                 <div>
                   <DialogTitle className="text-lg font-semibold">App-Bereiche</DialogTitle>
-                  <DialogDescription className="mt-1 text-sm text-muted-foreground">
+                  <DialogDescription className="sr-only">
                     Suche Apps, filtere nach Bereich oder öffne deine Favoriten.
                   </DialogDescription>
                 </div>
@@ -1537,7 +1543,6 @@ function HomeAppHub({
                   <span className="font-medium text-foreground">
                     {launcherVisibleCount} {launcherVisibleCount === 1 ? "App" : "Apps"}
                   </span>
-                  <span>Tippe eine Kachel zum Öffnen an.</span>
                 </div>
                 {launcherGroups.length > 0 ? (
                   <div className="space-y-6">

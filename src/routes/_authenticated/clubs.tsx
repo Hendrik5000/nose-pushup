@@ -89,6 +89,7 @@ function ClubsPage() {
   const [goal, setGoal] = useState(1000);
   const [code, setCode] = useState("");
   const [message, setMessage] = useState("");
+  const [copyNotice, setCopyNotice] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -235,7 +236,7 @@ function ClubsPage() {
             <SportSectionLabel number="01">Wochenziel & Teamstatus</SportSectionLabel>
           </div>
           <section
-            className="mt-6 rounded-3xl border p-5 backdrop-blur"
+            className="social-team mt-6 rounded-3xl border p-5 backdrop-blur"
             style={{
               borderColor: `${club.color}66`,
               background: `linear-gradient(140deg, ${club.color}22, transparent)`,
@@ -258,6 +259,7 @@ function ClubsPage() {
             </div>
 
             <div className="mt-5">
+              <strong className="social-percent">{goalPct} %</strong>
               <div className="flex items-end justify-between text-sm">
                 <span className="text-muted-foreground">Wochenziel</span>
                 <span className="font-semibold tabular-nums">
@@ -283,6 +285,23 @@ function ClubsPage() {
                 {club.code}
               </span>
             </div>
+            <button
+              type="button"
+              className="social-chip"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(club.code);
+                  setCopyNotice("Code kopiert");
+                } catch {
+                  setCopyNotice("Bitte markiere und kopiere den Code manuell.");
+                }
+              }}
+            >
+              Einladungscode kopieren
+            </button>
+            <span className="block text-xs" role="status">
+              {copyNotice}
+            </span>
           </section>
 
           {members.length > 0 && (
@@ -472,7 +491,7 @@ function ClubsPage() {
                 disabled={busy !== null || code.length < 4}
                 className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
               >
-                Join
+                Beitreten
               </button>
             </div>
           </section>
@@ -493,6 +512,7 @@ function ClubsPage() {
           {league.map((row, i) => (
             <li
               key={row.club_id}
+              data-self={club?.id === row.club_id}
               className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
                 club?.id === row.club_id
                   ? "border-primary/50 bg-primary/10"

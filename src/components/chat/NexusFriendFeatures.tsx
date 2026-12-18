@@ -46,7 +46,7 @@ export function FriendDmPicker({
   };
 
   return (
-    <div className="mb-2 rounded-xl border border-border bg-background/40 p-2">
+    <div className="social-picker mb-2 rounded-xl border border-border bg-background/40 p-2">
       <p className="px-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
         Mit Freund schreiben
       </p>
@@ -166,6 +166,7 @@ export function CallButtons({
         disabled={calls.inCall}
         aria-label={`${peer.name} anrufen`}
         title="Sprachanruf"
+        data-social-call="audio"
         onClick={() =>
           void calls.startCall(
             { id: peer.id, name: peer.name, avatarUrl: null },
@@ -182,6 +183,7 @@ export function CallButtons({
         disabled={calls.inCall}
         aria-label={`Videoanruf mit ${peer.name}`}
         title="Videoanruf"
+        data-social-call="video"
         onClick={() =>
           void calls.startCall(
             { id: peer.id, name: peer.name, avatarUrl: null },

@@ -4,6 +4,7 @@ import {
   GEMINI_MODEL_LABELS,
   SUPPORTED_PROVIDER_CATALOG,
   isSupportedProvider,
+  isProviderReady,
   loadProviders,
   saveProviders,
   type GeminiModelMode,
@@ -45,7 +46,13 @@ export function AiProviderSettings({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="manage-providers space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h3>KI-Anbieter</h3>
+        <span className="manage-count">
+          {visibleList.filter(isProviderReady).length} mit aktivem Schlüssel
+        </span>
+      </div>
       <p className="text-xs text-muted-foreground">
         Gib deinen eigenen Google-Gemini-API-Key ein. Änderungen werden sofort automatisch im
         Arbeitsspeicher dieses Tabs und getrennt nach Konto gespeichert; der Key wird nicht in
@@ -69,6 +76,7 @@ export function AiProviderSettings({
         return (
           <div
             key={provider.id}
+            data-provider-active={isProviderReady(provider)}
             className="space-y-2 rounded-2xl border border-border bg-background/40 p-3"
           >
             <div className="flex items-center justify-between gap-2">
@@ -77,6 +85,7 @@ export function AiProviderSettings({
                 Aktiv
                 <input
                   type="checkbox"
+                  aria-label={provider.label + " aktivieren"}
                   checked={canUseProvider && provider.enabled}
                   disabled={!canUseProvider}
                   onChange={(event) => update(provider.id, { enabled: event.target.checked })}
@@ -99,6 +108,15 @@ export function AiProviderSettings({
                 aria-label={isGemini ? "Google Gemini API-Key" : "OpenRouter API-Key"}
                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
               />
+            )}
+            {canUseProvider && (
+              <p className="text-xs text-muted-foreground" role="status">
+                {!provider.apiKey.trim()
+                  ? "API-Key fehlt"
+                  : provider.enabled
+                    ? "Für diesen Tab aktiviert"
+                    : "Schlüssel hinterlegt · inaktiv"}
+              </p>
             )}
             {isGemini ? (
               <label className="block space-y-1">
@@ -130,7 +148,11 @@ export function AiProviderSettings({
               />
             )}
             {catalogEntry && (
-              <div className="space-y-1 rounded-xl bg-muted/40 p-2 text-[10px] text-muted-foreground">
+              <details
+                className="space-y-2 rounded-xl bg-muted/40 p-3 text-xs text-muted-foreground"
+                open
+              >
+                <summary>Modelle, API-Key & Preise</summary>
                 <p>{catalogEntry.summary}</p>
                 <p>{catalogEntry.freeAccess}</p>
                 <p>Freigegebene Modelle: {catalogEntry.models.join(", ")}</p>
@@ -142,7 +164,7 @@ export function AiProviderSettings({
                     API-Doku und Preise
                   </a>
                 </div>
-              </div>
+              </details>
             )}
             {!canUseProvider && (
               <p className="text-[10px] text-muted-foreground">

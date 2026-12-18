@@ -5,6 +5,7 @@
 @import "./studio-navigation.css";
 @import "./studio-welcome.css";
 @import "./studio-utilities.css";
+@import "./studio-feedback.css";
 
 :root {
   --studio-paper: light-dark(#f3f5f8, #101216);

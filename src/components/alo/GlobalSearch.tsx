@@ -326,6 +326,7 @@ export function GlobalSearch({
         }}
       >
         <input
+          type="search"
           aria-label="Überall suchen"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -365,7 +366,7 @@ export function GlobalSearch({
           </button>
         </div>
       )}
-      <label>
+      <label className="ws-scope">
         Bereich
         <select
           aria-label="Suche nach Bereich filtern"
@@ -390,6 +391,12 @@ export function GlobalSearch({
       <p role="status" className="text-xs text-muted-foreground">
         {status}
       </p>
+      {!busy && hits.length > 0 && (
+        <p className="ws-count">
+          {hits.filter((h) => area === "all" || searchArea(h.source) === area).length} Treffer im
+          gewählten Bereich
+        </p>
+      )}
       {hits
         .filter((h) => area === "all" || searchArea(h.source) === area)
         .map((h) => (

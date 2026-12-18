@@ -1,3 +1,4 @@
+import { SettingsFlow } from "./SettingsFlow";
 /**
  * Alo 1.233: Sicherheitszentrum (Phase 4) — bündelt sicherheitsrelevante
  * Einstellungen an einem Ort, ohne etwas doppelt zu bauen.
@@ -27,7 +28,11 @@ import {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-border bg-card/50 p-4">
+    <section
+      data-preference={title}
+      tabIndex={-1}
+      className="rounded-2xl border border-border bg-card/50 p-4"
+    >
       <h3 className="text-sm font-bold">{title}</h3>
       <div className="mt-3 space-y-2">{children}</div>
     </section>
@@ -74,7 +79,7 @@ export function SecurityCenterPanel({ userId }: { userId: string | null }) {
   };
 
   return (
-    <div className="space-y-3">
+    <SettingsFlow>
       <Section title="Konto & sensible Aktionen">
         <p className="text-sm text-muted-foreground">
           Kritische Aktionen (Löschen, Abmelden, Zurücksetzen, Bezahlen, Freigaben entziehen und
@@ -182,6 +187,6 @@ export function SecurityCenterPanel({ userId }: { userId: string | null }) {
           simuliert.
         </p>
       </Section>
-    </div>
+    </SettingsFlow>
   );
 }

@@ -48,7 +48,7 @@ import { isDynamicImportFetchError } from "@/lib/module-load-error";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
+      <div className="studio-recovery max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Seite nicht gefunden</h2>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -77,7 +77,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
+      <div className="studio-recovery max-w-md text-center" role="alert">
+        <div className="studio-disconnect" aria-hidden="true">!</div>
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           {moduleLoadError
             ? "App-Dateien konnten nicht geladen werden"

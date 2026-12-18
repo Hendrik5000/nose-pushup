@@ -9,6 +9,7 @@ import { CaliCheckin } from "@/components/CaliCheckin";
 import { CaliLoadManager } from "@/components/CaliLoadManager";
 import {
   CALI_PATHS,
+  getSkillStatus,
   analyzeSkillTrends,
   getDailyFocus,
   getTodayKey,
@@ -220,10 +221,18 @@ function CalisthenicsPage() {
                       aria-pressed={activeTab === i}
                       aria-label={path.name}
                       data-path={path.id}
+                      title={path.name}
                       onClick={() => setActiveTab(i)}
                       className={`min-w-0 whitespace-normal break-words rounded-xl px-2 py-3 text-xs font-semibold transition ${activeTab === i ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                     >
                       {path.name}
+                      <small>
+                        {
+                          path.skills.filter((skill) => getSkillStatus(bests, skill) === "mastered")
+                            .length
+                        }{" "}
+                        / {path.skills.length}
+                      </small>
                     </button>
                   ))}
                 </div>
@@ -361,6 +370,7 @@ function CalisthenicsPage() {
                       aria-pressed={activeTab === i}
                       aria-label={path.name}
                       data-path={path.id}
+                      title={path.name}
                       onClick={() => setActiveTab(i)}
                       className={`flex-1 flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-medium transition ${
                         activeTab === i
@@ -369,7 +379,14 @@ function CalisthenicsPage() {
                       }`}
                     >
                       <span>{path.icon}</span>
-                      <span className="hidden sm:inline">{path.name}</span>
+                      <span className="fit-path-name">{path.name}</span>
+                      <small>
+                        {
+                          path.skills.filter((skill) => getSkillStatus(bests, skill) === "mastered")
+                            .length
+                        }{" "}
+                        / {path.skills.length}
+                      </small>
                     </button>
                   ))}
                 </div>

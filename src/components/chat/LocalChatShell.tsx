@@ -1212,13 +1212,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               <HeadBtn label="Chat exportieren" onClick={() => void exportActive()}>
                 ⬇
               </HeadBtn>
-              <Link
-                to="/"
-                aria-label="Zur Alo-Startseite"
-                className="rounded-xl border border-border/70 px-3 py-2 text-xs font-bold"
-              >
-                Startseite
-              </Link>
             </div>
           </details>
         </div>
@@ -1531,37 +1524,39 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             )}
 
             {/* Quick replies + workout share */}
-            <details className="alo-chat-quick-options">
-              <summary>
-                <Sparkles aria-hidden="true" />
-                <span>Schnell senden</span>
-              </summary>
-              <div className="community-quick-replies flex flex-wrap gap-2">
-                {QUICK_REPLIES.map((q) => (
+            {active && (
+              <details className="alo-chat-quick-options">
+                <summary>
+                  <Sparkles aria-hidden="true" />
+                  <span>Schnell senden</span>
+                </summary>
+                <div className="community-quick-replies flex flex-wrap gap-2">
+                  {QUICK_REPLIES.map((q) => (
+                    <button
+                      key={q.id}
+                      type="button"
+                      onClick={() => void onSend(q.text)}
+                      className="shrink-0 rounded-full border border-border bg-background/60 px-2.5 py-1 text-[10px] font-medium"
+                    >
+                      {q.label}
+                    </button>
+                  ))}
                   <button
-                    key={q.id}
                     type="button"
-                    onClick={() => void onSend(q.text)}
-                    className="shrink-0 rounded-full border border-border bg-background/60 px-2.5 py-1 text-[10px] font-medium"
+                    disabled={todayReps <= 0}
+                    title={
+                      todayReps > 0
+                        ? "Erfasste Wiederholungen teilen"
+                        : "Noch keine Wiederholungen erfasst"
+                    }
+                    onClick={() => void onSend(workoutShareTemplate(todayReps))}
+                    className="shrink-0 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary"
                   >
-                    {q.label}
+                    🏋️ Workout teilen
                   </button>
-                ))}
-                <button
-                  type="button"
-                  disabled={todayReps <= 0}
-                  title={
-                    todayReps > 0
-                      ? "Erfasste Wiederholungen teilen"
-                      : "Noch keine Wiederholungen erfasst"
-                  }
-                  onClick={() => void onSend(workoutShareTemplate(todayReps))}
-                  className="shrink-0 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary"
-                >
-                  🏋️ Workout teilen
-                </button>
-              </div>
-            </details>
+                </div>
+              </details>
+            )}
 
             <form
               onSubmit={(e) => {

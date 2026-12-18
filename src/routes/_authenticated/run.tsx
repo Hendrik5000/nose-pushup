@@ -59,6 +59,7 @@ function fmtTime(ms: number) {
 }
 
 function RunPage() {
+  const [target, setTarget] = useState(0);
   const [active, setActive] = useState(false);
   const [paused, setPaused] = useState(false);
   const [distance, setDistance] = useState(0);
@@ -240,6 +241,32 @@ function RunPage() {
   const paceMinPerKm = km > 0.02 ? elapsed / 60000 / km : 0;
   const kcal = Math.round(km * weight * 1.036);
 
+  const distanceGoal = (
+    <div className="fit-goal">
+      <div role="group" aria-label="Distanzziel">
+        {[0, 3, 5, 10].map((n) => (
+          <button type="button" key={n} aria-pressed={target === n} onClick={() => setTarget(n)}>
+            {n ? n + " km" : "Frei"}
+          </button>
+        ))}
+      </div>
+      {target > 0 && (
+        <>
+          <progress aria-label="Distanzfortschritt" value={Math.min(target, km)} max={target} />
+          <p>
+            {km >= target
+              ? "Ziel erreicht"
+              : "Noch " +
+                (target - km).toLocaleString("de-DE", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                }) +
+                " km"}
+          </p>
+        </>
+      )}
+    </div>
+  );
   return (
     <>
       <DesignView variant="sport">
@@ -274,6 +301,7 @@ function RunPage() {
                 <span className="ml-2 text-xl font-semibold text-muted-foreground">km</span>
               </div>
             </div>
+            {distanceGoal}
             <div className="run-stat-grid mt-4 grid grid-cols-3 gap-3">
               <Metric label="Zeit" value={fmtTime(elapsed)} />
               <Metric
@@ -393,6 +421,7 @@ function RunPage() {
               <span className="ml-1 text-lg font-medium text-muted-foreground">km</span>
             </div>
 
+            {distanceGoal}
             <div className="mt-5 grid grid-cols-3 gap-3">
               <Metric label="Zeit" value={fmtTime(elapsed)} />
               <Metric

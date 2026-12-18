@@ -958,7 +958,7 @@ function ModeChip({
       onClick={onClick}
       type="button"
       aria-pressed={active}
-      className={`counting-mode flex min-w-0 flex-col items-center gap-1 rounded-xl border px-2 py-2 text-xs font-medium ${
+      className={`counting-mode fit-mode flex min-w-0 flex-col items-center gap-1 rounded-xl border px-2 py-2 text-xs font-medium ${
         active
           ? "border-primary bg-primary/15"
           : "border-border bg-secondary/60 text-muted-foreground"

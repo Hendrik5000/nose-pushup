@@ -15,8 +15,8 @@ const profile = readFileSync(
 );
 
 test("Mira provides a direct link to the existing Friends community page", () => {
-  const menuStart = mira.indexOf('<details className="mira-chat-view-menu">');
-  const menuEnd = mira.indexOf("</details>", menuStart);
+  const menuStart = mira.indexOf('<nav className="studio-mira-links"');
+  const menuEnd = mira.indexOf("</nav>", menuStart);
   assert.ok(menuStart >= 0 && menuEnd > menuStart, "Mira's views-and-tools menu should exist");
   const menu = mira.slice(menuStart, menuEnd);
 

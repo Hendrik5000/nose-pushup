@@ -293,6 +293,7 @@ export default function AloBrowser() {
   const [browserExtras, setBrowserExtras] = useState<BrowserExtrasStore>(() =>
     normalizeBrowserExtras(readLocal("browser-extras", emptyBrowserExtras())),
   );
+  const [largeText, setLargeText] = useState(false);
   const [extrasOpen, setExtrasOpen] = useState(false);
   const [extrasMessage, setExtrasMessage] = useState<string | null>(null);
   // Alo 1.238: konfigurierbare Browser-Startseite (gerätelokal).
@@ -1077,7 +1078,7 @@ export default function AloBrowser() {
               : "bg-muted text-foreground hover:bg-accent"
           }`}
         >
-          <Bookmark className="h-3.5 w-3.5" />
+          <BookOpen className="h-4 w-4" />
         </button>
       </div>
 
@@ -1087,9 +1088,10 @@ export default function AloBrowser() {
 
       {/* Sub-Bar nur wenn eine Webseite aktiv ist */}
       {activeTab.url && (
-        <div className="flex items-center justify-between border-b border-border/80 bg-card/60 px-3 py-1.5 text-xs">
+        <div className="ws-modes flex items-center justify-between border-b border-border/80 bg-card/60 px-3 py-1.5 text-xs">
           <div className="flex items-center gap-1">
             <button
+              aria-pressed={activeTab.mode === "web"}
               onClick={() => updateTab(activeTab.id, { mode: "web" })}
               className={`flex items-center gap-1 rounded-lg px-2.5 py-1 font-medium ${
                 activeTab.mode === "web" ? "bg-muted text-foreground" : "text-muted-foreground"
@@ -1098,6 +1100,7 @@ export default function AloBrowser() {
               <Layout className="h-3.5 w-3.5" /> Web
             </button>
             <button
+              aria-pressed={activeTab.mode === "reader"}
               onClick={() => updateTab(activeTab.id, { mode: "reader" })}
               className={`flex items-center gap-1 rounded-lg px-2.5 py-1 font-medium ${
                 activeTab.mode === "reader" ? "bg-muted text-foreground" : "text-muted-foreground"
@@ -1106,6 +1109,7 @@ export default function AloBrowser() {
               <BookOpen className="h-3.5 w-3.5" /> Reader
             </button>
             <button
+              aria-pressed={activeTab.mode === "visual"}
               onClick={() => updateTab(activeTab.id, { mode: "visual" })}
               className={`flex items-center gap-1 rounded-lg px-2.5 py-1 font-medium ${
                 activeTab.mode === "visual" ? "bg-muted text-foreground" : "text-muted-foreground"
@@ -1149,14 +1153,16 @@ export default function AloBrowser() {
         <div
           role="region"
           aria-label="Lesezeichen und Leseliste"
-          className="border-b border-border/80 bg-card/40 px-3 py-2 text-xs"
+          className="ws-library border-b border-border/80 bg-card/40 px-3 py-2 text-xs"
         >
           <p role="status" className="mb-2 text-muted-foreground">
             {extrasMessage ?? "Gespeicherte Seiten bleiben auf diesem Gerät."}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <p className="mb-1 font-semibold">Lesezeichen</p>
+              <p className="mb-1 font-semibold">
+                Lesezeichen <span>{browserExtras.bookmarks.length}</span>
+              </p>
               {browserExtras.bookmarks.length === 0 ? (
                 <AloEmptyState
                   icon={Bookmark}
@@ -1177,6 +1183,7 @@ export default function AloBrowser() {
                         className="min-w-0 flex-1 truncate rounded-lg px-1 py-1 text-left hover:text-primary"
                       >
                         {b.title}
+                        <small className="block truncate">{b.url}</small>
                       </button>
                       <button
                         type="button"
@@ -1192,7 +1199,9 @@ export default function AloBrowser() {
               )}
             </div>
             <div>
-              <p className="mb-1 font-semibold">Leseliste</p>
+              <p className="mb-1 font-semibold">
+                Leseliste <span>{browserExtras.readingList.length}</span>
+              </p>
               {browserExtras.readingList.length === 0 ? (
                 <AloEmptyState
                   icon={BookOpen}
@@ -1213,6 +1222,7 @@ export default function AloBrowser() {
                         className="min-w-0 flex-1 truncate rounded-lg px-1 py-1 text-left hover:text-primary"
                       >
                         {b.title}
+                        <small className="block truncate">{b.url}</small>
                       </button>
                       <button
                         type="button"
@@ -1287,7 +1297,7 @@ export default function AloBrowser() {
             </div>
           ) : activeTab.mode === "google" ? (
             /* Dedizierte Google-Suchansicht (für "Öffne Google" oder google.com) */
-            <div className="flex h-full flex-col items-center justify-center px-5 pb-16">
+            <div className="ws-google flex min-h-full flex-col items-center justify-center px-5 pb-16">
               <div className="mb-2 text-4xl font-bold tracking-tight">
                 <span className="text-blue-400">G</span>
                 <span className="text-red-400">o</span>
@@ -1414,7 +1424,8 @@ export default function AloBrowser() {
             </div>
           ) : activeTab.mode === "search" ? (
             /* Suchergebnisse */
-            <div className="mx-auto max-w-3xl space-y-4 px-4 py-5">
+            <div className="ws-results mx-auto max-w-3xl space-y-4 px-4 py-5">
+              <h2>Suchergebnisse · {activeTab.results.length}</h2>
               {activeTab.aiOverview && (
                 <div className="rounded-2xl border border-primary/30 bg-card p-4">
                   <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-primary">
@@ -1428,7 +1439,8 @@ export default function AloBrowser() {
 
               <div className="space-y-2.5">
                 {activeTab.results.map((r, i) => (
-                  <div
+                  <button
+                    type="button"
                     key={i}
                     onClick={() => openUrl(activeTab.id, r.url, true)}
                     className="cursor-pointer rounded-2xl border border-border bg-card p-4 transition hover:border-foreground/40"
@@ -1436,7 +1448,7 @@ export default function AloBrowser() {
                     <div className="truncate text-xs text-primary">{r.url}</div>
                     <div className="mt-0.5 text-base font-semibold text-foreground">{r.title}</div>
                     <p className="mt-1 text-xs text-muted-foreground">{r.snippet}</p>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -1449,7 +1461,7 @@ export default function AloBrowser() {
               sandbox="allow-scripts allow-forms allow-popups"
             />
           ) : activeTab.mode === "visual" && activeTab.url ? (
-            <div className="mx-auto max-w-4xl space-y-3 p-4">
+            <div className="ws-visual mx-auto max-w-4xl space-y-3 p-4">
               <img
                 src={`https://image.thum.io/get/width/1200/noanimate/${activeTab.url}`}
                 alt={activeTab.title}
@@ -1459,22 +1471,21 @@ export default function AloBrowser() {
               />
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3">
                 <p className="text-xs text-muted-foreground">
-                  Die Seite blockiert das Einbetten. Du kannst sie trotzdem öffnen:
+                  Vorschau · Über den Pfeil oben öffnest du die Originalseite.
                 </p>
-                <a
-                  href={activeTab.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" /> Im neuen Tab öffnen
-                </a>
               </div>
             </div>
           ) : (
-            <div className="mx-auto max-w-3xl px-5 py-6">
+            <div className="ws-reader mx-auto max-w-3xl px-5 py-6">
               <div className="mb-5 flex items-center justify-between gap-2 border-b border-border pb-4">
-                <span className="truncate text-xs text-muted-foreground">{activeTab.url}</span>
+                <button
+                  className="ws-type"
+                  aria-label="Größere Schrift"
+                  aria-pressed={largeText}
+                  onClick={() => setLargeText(!largeText)}
+                >
+                  Aa
+                </button>
                 <button
                   onClick={() => askMira("Fasse diese Seite in 5 kurzen Stichpunkten zusammen.")}
                   className="flex shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground"
@@ -1485,17 +1496,13 @@ export default function AloBrowser() {
               {activeTab.notice && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3">
                   <p className="text-xs text-muted-foreground">{activeTab.notice}</p>
-                  <a
-                    href={activeTab.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" /> Im neuen Tab öffnen
-                  </a>
                 </div>
               )}
-              <article className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+              <h2 className="break-words">{activeTab.title}</h2>
+              <article
+                style={{ fontSize: largeText ? "1.35rem" : "1.06rem" }}
+                className="whitespace-pre-wrap text-sm leading-relaxed text-foreground"
+              >
                 {activeTab.readerText || "Kein Seiteninhalt gefunden."}
               </article>
             </div>

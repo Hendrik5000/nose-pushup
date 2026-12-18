@@ -206,13 +206,28 @@ export function AloPrivacy({ userId }: { userId: string }) {
   };
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold">Daten & Datenschutz</h2>
+      <h2 className="sr-only">Daten & Datenschutz</h2>
+      <nav className="ws-jumps" aria-label="Datenschutzbereiche">
+        {["Mira", "Synchronisierung", "Export & Löschen"].map((label, index) => (
+          <button
+            type="button"
+            key={label}
+            onClick={() => document.getElementById("ws-privacy-" + index)?.focus()}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
       <section className="alo-card space-y-3">
-        <h3 className="font-semibold">Mira-Datenfreigabe</h3>
+        <h3 tabIndex={-1} id="ws-privacy-0" className="font-semibold">
+          Mira-Datenfreigabe
+        </h3>
         <MiraContextControls userId={userId} />
       </section>
       <section className="alo-card space-y-3">
-        <h3 className="font-semibold">Auf allen Geräten</h3>
+        <h3 tabIndex={-1} id="ws-privacy-1" className="font-semibold">
+          Auf allen Geräten
+        </h3>
         <p className="text-xs">
           {enabled ? sync.message : "Nur auf diesem Gerät · Synchronisierung aus"}
         </p>
@@ -291,7 +306,9 @@ export function AloPrivacy({ userId }: { userId: string }) {
           </section>
         ))}
       <section className="alo-card space-y-3">
-        <h3 className="font-semibold">Export & kontrolliertes Löschen</h3>
+        <h3 tabIndex={-1} id="ws-privacy-2" className="font-semibold">
+          Export & kontrolliertes Löschen
+        </h3>
         <p className="text-xs text-muted-foreground">
           Der Alo-Arbeitsbereich ist getrennt von Original-Trainingsdaten, Nexus-Cloudnachrichten
           und Raumwerkzeugen. Kopien in Sammlungen bleiben erhalten, wenn ihr Original gelöscht

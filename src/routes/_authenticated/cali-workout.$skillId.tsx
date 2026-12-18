@@ -292,10 +292,12 @@ function CaliWorkoutScreen() {
                 <p className="mt-7 text-center text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
                   RPE — wie schwer war der Satz?
                 </p>
-                <div className="mt-3 grid grid-cols-5 gap-2">
+                <div className="fit-rpe mt-3 grid grid-cols-5 gap-2">
                   {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => (
                     <button
                       key={v}
+                      aria-pressed={rpe === v}
+                      aria-label={`${v} · ${RPE_LABELS[v]}`}
                       onClick={() => setRpe(v)}
                       className={`min-h-12 rounded-xl text-sm font-bold transition ${rpe === v ? "scale-105 bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-secondary/70"}`}
                     >
@@ -318,7 +320,7 @@ function CaliWorkoutScreen() {
                 <div
                   className="relative flex h-44 w-44 items-center justify-center rounded-full border-4 border-primary/30"
                   style={{
-                    background: `conic-gradient(oklch(var(--color-primary)/0.8) ${(restRemaining / restSecs) * 360}deg, transparent 0deg)`,
+                    background: `conic-gradient(var(--primary) ${(restRemaining / restSecs) * 360}deg, transparent 0deg)`,
                   }}
                 >
                   <div className="flex h-36 w-36 items-center justify-center rounded-full bg-background">
@@ -327,8 +329,9 @@ function CaliWorkoutScreen() {
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="fit-rest flex items-center gap-3">
                   <button
+                    disabled={restSecs <= 30}
                     onClick={() => setRestSecs((s) => Math.max(30, s - 15))}
                     className="rounded-xl bg-secondary px-4 py-2 text-sm font-semibold"
                   >
@@ -336,6 +339,7 @@ function CaliWorkoutScreen() {
                   </button>
                   <span className="text-xs text-muted-foreground">Pause {formatSec(restSecs)}</span>
                   <button
+                    disabled={restSecs >= 300}
                     onClick={() => setRestSecs((s) => Math.min(300, s + 15))}
                     className="rounded-xl bg-secondary px-4 py-2 text-sm font-semibold"
                   >
@@ -509,10 +513,12 @@ function CaliWorkoutScreen() {
                   <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground text-center">
                     RPE — Wie schwer war der Satz?
                   </p>
-                  <div className="flex gap-1 flex-wrap justify-center">
+                  <div className="fit-rpe grid grid-cols-5 gap-1">
                     {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => (
                       <button
                         key={v}
+                        aria-pressed={rpe === v}
+                        aria-label={`${v} · ${RPE_LABELS[v]}`}
                         onClick={() => setRpe(v)}
                         className={`h-9 w-9 rounded-xl text-sm font-bold transition ${
                           rpe === v
@@ -542,7 +548,7 @@ function CaliWorkoutScreen() {
                 <div
                   className="relative flex h-32 w-32 items-center justify-center rounded-full border-4 border-primary/30"
                   style={{
-                    background: `conic-gradient(oklch(var(--color-primary)/0.8) ${(restRemaining / restSecs) * 360}deg, transparent 0deg)`,
+                    background: `conic-gradient(var(--primary) ${(restRemaining / restSecs) * 360}deg, transparent 0deg)`,
                   }}
                 >
                   <div className="flex h-24 w-24 items-center justify-center rounded-full bg-background">
@@ -551,8 +557,9 @@ function CaliWorkoutScreen() {
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="fit-rest flex items-center gap-3">
                   <button
+                    disabled={restSecs <= 30}
                     onClick={() => setRestSecs((s) => Math.max(30, s - 15))}
                     className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium"
                   >
@@ -562,6 +569,7 @@ function CaliWorkoutScreen() {
                     Pausenlänge: {formatSec(restSecs)}
                   </span>
                   <button
+                    disabled={restSecs >= 300}
                     onClick={() => setRestSecs((s) => Math.min(300, s + 15))}
                     className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium"
                   >

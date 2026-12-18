@@ -4,21 +4,15 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
-  Dumbbell,
   Expand,
   Grid2X2,
-  House,
-  MessageCircle,
   Search,
   Settings2,
   ShieldCheck,
-  Sparkles,
-  Store,
   SunMoon,
   Wifi,
   WifiOff,
   X,
-  Zap,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -33,21 +27,6 @@ import {
   type ThemeMode,
 } from "@/lib/theme";
 
-const APP_SHORTCUTS = [
-  { to: "/", label: "Startseite", icon: House, description: "Dein Alo-Homescreen" },
-  { to: "/ai", label: "Mira", icon: Sparkles, description: "Dein KI-Assistent" },
-  { to: "/chat", label: "Nexus Chat", icon: MessageCircle, description: "Deine Gespräche" },
-  { to: "/exercises", label: "Alo Health", icon: Dumbbell, description: "Gesundheit und Übungen" },
-  { to: "/marketplace", label: "Marketplace", icon: Store, description: "Apps und Erweiterungen" },
-  { to: "/profile", label: "Einstellungen", icon: Settings2, description: "Alo anpassen" },
-  {
-    to: "/areas",
-    label: "Alle Bereiche",
-    icon: Grid2X2,
-    description: "Die komplette App-Bibliothek",
-  },
-  { to: "/tools", label: "Alo-Werkzeuge", icon: Zap, description: "Werkzeuge und Schnellzugriffe" },
-] as const;
 
 function pageLabel(pathname: string) {
   if (pathname === "/") return "Startseite";
@@ -66,7 +45,6 @@ function pageLabel(pathname: string) {
 export function AloSystemChrome() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [appsOpen, setAppsOpen] = useState(false);
   const [controlOpen, setControlOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeId>(getStoredTheme);
   const [themeMode, setThemeMode] = useState<ThemeMode>(getStoredThemeMode);
@@ -179,9 +157,6 @@ export function AloSystemChrome() {
           >
             <ArrowLeft aria-hidden="true" />
           </button>
-          <Link to="/" className="alo-system-button" aria-label="Startseite" title="Startseite">
-            <House aria-hidden="true" />
-          </Link>
           <button
             type="button"
             className="alo-system-button alo-system-search"
@@ -196,7 +171,7 @@ export function AloSystemChrome() {
           <button
             type="button"
             className="alo-system-button"
-            onClick={() => setAppsOpen(true)}
+            onClick={() => window.dispatchEvent(new Event("alo-open-library"))}
             aria-label="Apps wechseln"
             title="Apps wechseln"
           >
@@ -216,55 +191,9 @@ export function AloSystemChrome() {
         </nav>
       </header>
 
-      <Dialog open={appsOpen} onOpenChange={setAppsOpen}>
-        <DialogContent className="alo-system-dialog alo-app-switcher">
-          <div className="alo-system-dialog-heading">
-            <div>
-              <DialogTitle>Apps wechseln</DialogTitle>
-              <DialogDescription>Deine Alo-Bereiche auf einen Blick.</DialogDescription>
-            </div>
-            <button
-              type="button"
-              className="alo-system-dialog-close"
-              onClick={() => setAppsOpen(false)}
-              aria-label="Schließen"
-            >
-              <X />
-            </button>
-          </div>
-          <div className="alo-app-switcher-grid">
-            {APP_SHORTCUTS.map((app) => {
-              const active =
-                pathname === app.to || (app.to !== "/" && pathname.startsWith(`${app.to}/`));
-              return (
-                <Link
-                  key={app.to}
-                  to={app.to}
-                  onClick={() => setAppsOpen(false)}
-                  aria-current={active ? "page" : undefined}
-                  className="alo-app-switcher-item"
-                >
-                  <span className="alo-app-switcher-icon">
-                    <app.icon aria-hidden="true" />
-                  </span>
-                  <span className="alo-app-switcher-copy">
-                    <strong>{app.label}</strong>
-                    <small>{app.description}</small>
-                  </span>
-                  {active && <Check className="alo-app-switcher-check" aria-label="Aktiv" />}
-                </Link>
-              );
-            })}
-          </div>
-          <p className="alo-system-dialog-footnote">
-            Die App-Auswahl navigiert zwischen deinen Bereichen. Mehrfenster-Arbeitsbereiche werden
-            als eigener Ausbau ergänzt.
-          </p>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={controlOpen} onOpenChange={setControlOpen}>
-        <DialogContent className="alo-system-dialog alo-control-center">
+        <DialogContent className="alo-system-dialog alo-control-center" showCloseButton={false}>
           <div className="alo-system-dialog-heading">
             <div>
               <DialogTitle>Kontrollzentrum</DialogTitle>

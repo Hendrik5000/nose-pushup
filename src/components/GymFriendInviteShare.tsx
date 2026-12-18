@@ -83,7 +83,7 @@ export function GymFriendInviteShare({
   };
 
   return (
-    <div className="mt-3 space-y-2">
+    <div className="social-gym mt-3 space-y-2">
       <button type="button" className={button} aria-expanded={open} onClick={() => void toggle()}>
         {open ? "Freundesauswahl schließen" : "Mit Alo-Freund teilen"}
       </button>

@@ -1,0 +1,180 @@
+/* Native and Radix controls keep their own placement, focus and exit transitions. */
+html body [data-slot="dialog-overlay"] {
+  background: rgb(10 17 31 / 42%);
+  backdrop-filter: blur(7px);
+}
+html
+  body
+  :is(
+    [data-studio-confirm],
+    [data-slot="dialog-content"]:not(
+      .alo-home-category-drawer,
+      .alo-workspace,
+      [class*="100dvh"],
+      .alo-system-dialog,
+      [class*="fullscreen"]
+    )
+  ) {
+  background: var(--studio-panel);
+  color: var(--studio-ink);
+  border: 1px solid var(--studio-line);
+  box-shadow: 0 24px 96px #03081638;
+  border-radius: 28px;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html body [data-studio-confirm] {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: clamp(20px, 5vw, 32px);
+}
+html body [data-studio-confirm] h2 {
+  font-size: 1.45rem;
+  line-height: 1.17;
+  overflow-wrap: anywhere;
+}
+html body [data-studio-confirm] button {
+  border-radius: 16px;
+  min-height: 46px;
+}
+html body [data-slot="dialog-content"] > button.absolute:last-child {
+  min-height: 40px;
+  min-width: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--studio-paper);
+  top: 10px;
+  right: 10px;
+}
+html
+  body
+  [data-radix-popper-content-wrapper]
+  :is([role="menu"], [role="listbox"], [data-studio-popover]) {
+  background: var(--studio-panel);
+  color: var(--studio-ink);
+  border: 1px solid var(--studio-line);
+  border-radius: 20px;
+  box-shadow: 0 14px 52px #0e162a26;
+  max-width: calc(100vw - 20px);
+}
+html body [data-radix-popper-content-wrapper] :is([role^="menuitem"], [role="option"]) {
+  border-radius: 13px;
+  min-height: 42px;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+}
+html body [data-radix-popper-content-wrapper] [data-highlighted] {
+  background: var(--studio-wash);
+  color: var(--studio-ink);
+}
+html body .studio-mira-links {
+  grid-column: 1/-1;
+  width: 100%;
+  flex-basis: 100%;
+}
+.studio-mira-links > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+html body .studio-mira-links > div > :is(button, a) {
+  display: inline-flex;
+  flex: 1 1 124px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  min-height: 44px;
+  border-radius: 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--studio-ink);
+  background: var(--studio-panel);
+  border: 1px solid var(--studio-line);
+}
+html body .studio-mira-links > div > [aria-pressed="true"] {
+  background: var(--studio-wash);
+  border-color: var(--studio-accent);
+}
+.studio-recovery,
+html body .studio-retry {
+  padding: clamp(22px, 6vw, 42px);
+  border-radius: 28px;
+  background: var(--studio-panel);
+  box-shadow: var(--studio-lift);
+  color: var(--studio-ink);
+}
+.studio-recovery :is(button, a),
+.studio-retry button {
+  border-radius: 16px;
+  min-height: 44px;
+}
+.studio-disconnect {
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  background: var(--studio-wash);
+  font-size: 32px;
+  font-weight: 700;
+}
+.studio-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 55dvh;
+}
+.studio-pending span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--studio-accent);
+}
+.studio-skeleton {
+  background: linear-gradient(
+    100deg,
+    var(--studio-line) 35%,
+    var(--studio-wash) 50%,
+    var(--studio-line) 65%
+  );
+  background-size: 250% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-pending span {
+    animation: studio-bounce 0.85s ease-in-out infinite alternate;
+  }
+  .studio-pending span:nth-child(2) {
+    animation-delay: 0.14s;
+  }
+  .studio-pending span:nth-child(3) {
+    animation-delay: 0.28s;
+  }
+  .studio-skeleton {
+    animation: studio-sweep 1.8s linear infinite;
+  }
+  .studio-recovery,
+  .studio-retry {
+    animation: studio-enter 0.3s var(--studio-ease);
+  }
+}
+@keyframes studio-bounce {
+  from {
+    opacity: 0.4;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 -6px;
+  }
+}
+@keyframes studio-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}

@@ -59,6 +59,12 @@ export function FocusModeCard() {
       {active && !expired && (
         <p className="text-2xl font-bold tabular-nums" role="timer" aria-label="Fokus-Restzeit">
           {remaining}
+          <progress
+            className="ws-time"
+            aria-label="Verbleibende Fokuszeit"
+            value={focusRemainingMs(focus, now)}
+            max={FOCUS_MINUTES * 60000}
+          />
         </p>
       )}
       {active && expired && (

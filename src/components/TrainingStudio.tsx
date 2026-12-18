@@ -109,7 +109,7 @@ export function TrainingStudio({
   };
 
   return (
-    <details className="s3-analysis rounded-2xl border border-border/70 bg-background/40 p-3">
+    <details className="s3-analysis fit-insights rounded-2xl border border-border/70 bg-background/40 p-3">
       <summary className="flex min-h-11 cursor-pointer select-none items-center text-sm font-semibold">
         Trainingsstudio · 50 Auswertungen
       </summary>

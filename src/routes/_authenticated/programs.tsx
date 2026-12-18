@@ -129,6 +129,19 @@ function ProgramsPage() {
     () => days.filter((d) => d.program_id === active?.program_id),
     [days, active],
   );
+  const [previewId, setPreviewId] = useState<ProgramDay["id"] | null>(null);
+  const preview = programDays.find((day) => day.id === previewId);
+  const previewCard = preview && (
+    <div className="fit-day" role="status">
+      <strong>
+        Tag {preview.day_index} · {preview.focus}
+      </strong>
+      <p>
+        {preview.sets} × {preview.reps} · {preview.rest_s} s Pause
+      </p>
+      {preview.note && <p>{preview.note}</p>}
+    </div>
+  );
   const totalDays = programDays.length;
   const today = programDays.find((d) => d.day_index === active?.current_day) ?? null;
   const progressPct = totalDays > 0 ? Math.min(1, doneDays.length / totalDays) : 0;
@@ -332,15 +345,22 @@ function ProgramsPage() {
                   const done = doneDays.includes(d.day_index);
                   const isToday = d.day_index === active.current_day;
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={d.id}
+                      data-fit-day=""
+                      aria-current={isToday ? "date" : undefined}
+                      aria-label={`Tag ${d.day_index}, ${d.focus}${done ? ", erledigt" : ""}`}
+                      aria-pressed={previewId === d.id}
+                      onClick={() => setPreviewId(previewId === d.id ? null : d.id)}
                       className={`grid h-10 place-items-center rounded-xl text-xs font-bold ${done ? "bg-primary text-primary-foreground" : isToday ? "border border-primary text-primary" : "bg-secondary text-muted-foreground"}`}
                     >
                       {d.day_index}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
+              {previewCard}
               {doneDays.length >= totalDays && totalDays > 0 && (
                 <div className="mt-5">
                   <ShareCard
@@ -573,8 +593,14 @@ function ProgramsPage() {
                   const done = doneDays.includes(d.day_index);
                   const isToday = d.day_index === active.current_day;
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={d.id}
+                      data-fit-day=""
+                      aria-current={isToday ? "date" : undefined}
+                      aria-label={`Tag ${d.day_index}, ${d.focus}${done ? ", erledigt" : ""}`}
+                      aria-pressed={previewId === d.id}
+                      onClick={() => setPreviewId(previewId === d.id ? null : d.id)}
                       className={`flex h-8 items-center justify-center rounded-lg text-[11px] font-semibold ${
                         done
                           ? "bg-primary text-primary-foreground"
@@ -584,10 +610,11 @@ function ProgramsPage() {
                       }`}
                     >
                       {d.day_index}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
+              {previewCard}
 
               {doneDays.length >= totalDays && totalDays > 0 && (
                 <div className="mt-4">

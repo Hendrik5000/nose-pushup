@@ -46,6 +46,7 @@ const LEAGUES = [
 ];
 
 function SeasonPage() {
+  const [affordable, setAffordable] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [season, setSeason] = useState<Season | null>(null);
   const [scores, setScores] = useState<Score[]>([]);
@@ -184,7 +185,7 @@ function SeasonPage() {
             <SportSectionLabel number="01">Dein Saison-Fortschritt</SportSectionLabel>
           </div>
           {/* Eigener Stand */}
-          <section className="mt-5 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
+          <section className="social-season mt-5 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
             <div className="flex items-center gap-4">
               <span className="classic-only text-5xl">{LEAGUES[myLeagueIdx]?.icon}</span>
               <Medal className="sport-only h-10 w-10 text-primary" />
@@ -202,7 +203,9 @@ function SeasonPage() {
                 </>
               </div>
             </div>
-
+            <a className="social-chip" href="#social-rewards">
+              Zum Belohnungs-Shop ↓
+            </a>
             {nextLeague && (
               <>
                 <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-secondary">
@@ -283,6 +286,7 @@ function SeasonPage() {
               {scores.map((s, i) => (
                 <div
                   key={s.user_id}
+                  data-self={s.user_id === userId}
                   className={`flex items-center gap-3 rounded-2xl border p-3 ${
                     s.user_id === userId
                       ? "border-primary/40 bg-primary/10"
@@ -312,23 +316,48 @@ function SeasonPage() {
             <SportSectionLabel number="03">Belohnungen freischalten</SportSectionLabel>
           </div>
           {/* Shop */}
-          <section className="mt-6">
+          <section id="social-rewards" className="mt-6">
             <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
               Belohnungs-Shop
             </h2>
+            <div className="social-budget">
+              <strong>{coins} Münzen</strong>
+              <button
+                className="social-chip"
+                type="button"
+                aria-pressed={affordable}
+                onClick={() => setAffordable(!affordable)}
+              >
+                Nur bezahlbare
+              </button>
+            </div>
+            {affordable &&
+              !items.some(
+                (item) =>
+                  item.cost <= coins && (!owned.includes(item.id) || item.kind === "streak_freeze"),
+              ) && (
+                <p role="status">Aktuell gibt es für dein Guthaben keine weiteren Belohnungen.</p>
+              )}{" "}
             {hint && <p className="mb-2 text-center text-xs text-muted-foreground">{hint}</p>}
             <div className="space-y-2">
               {items.map((item) => {
                 const has = owned.includes(item.id) && item.kind !== "streak_freeze";
+                if (affordable && (has || coins < item.cost)) return null;
                 return (
                   <div
                     key={item.id}
+                    data-owned={has}
                     className="flex items-center gap-3 rounded-2xl border border-border bg-card/50 p-3"
                   >
                     <span className="classic-only text-2xl">{item.icon}</span>
                     <ShoppingBag className="sport-only h-6 w-6 text-primary" />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-semibold">{item.name}</div>
+                      {!has && coins < item.cost && (
+                        <small className="block text-muted-foreground">
+                          Noch {item.cost - coins} Münzen
+                        </small>
+                      )}
                       <div className="break-words text-[11px] leading-relaxed text-muted-foreground">
                         {item.description}
                       </div>

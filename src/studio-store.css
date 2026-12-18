@@ -1,0 +1,345 @@
+html
+  body
+  :is(
+    main:has(.alo-marketplace-search),
+    .store-detail,
+    .store-profile,
+    .sport-public-profile,
+    .store-sharing,
+    .store-arcade,
+    .store-manager
+  ) {
+  --store-tint: color-mix(in srgb, var(--studio-accent) 9%, var(--studio-panel));
+  --store-depth: 0 12px 32px -20px color-mix(in srgb, var(--studio-ink) 32%, transparent);
+  color: var(--studio-ink);
+  background: var(--studio-paper);
+  & :is(h1, h2, h3) {
+    letter-spacing: -0.043em;
+    font-weight: 800;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  & :is(button, a):focus-visible {
+    outline: 3px solid var(--studio-accent);
+    outline-offset: 2px;
+  }
+  &
+    :is(
+      .alo-marketplace-search,
+      .alo-marketplace-card,
+      .store-identity,
+      .store-manager,
+      .store-library button,
+      .store-row
+    ),
+  &.store-detail > section > :is(header, section.border),
+  &.store-profile > div,
+  &.sport-public-profile > section.border,
+  &.sport-public-profile > section.grid > div {
+    border: 1px solid var(--studio-line);
+    background: var(--studio-panel);
+    border-radius: 24px;
+    box-shadow: var(--store-depth);
+  }
+  & .alo-marketplace-search:focus-within {
+    border-color: var(--studio-accent);
+    box-shadow: 0 0 0 4px var(--store-tint);
+  }
+  & .alo-marketplace-search input {
+    font-size: 1rem;
+  }
+  &
+    :is(.store-collections, .alo-marketplace-categories, .store-filters)
+    button[aria-pressed="true"],
+  & .store-actions button[aria-pressed="true"]:has(svg) {
+    background: var(--store-tint);
+    color: var(--studio-ink);
+    box-shadow: inset 0 0 0 1px var(--studio-accent);
+  }
+  & .alo-marketplace-section {
+    background: transparent;
+    border: none;
+    padding: 0;
+  }
+  & .alo-marketplace-feature,
+  & .store-identity,
+  &.store-admin > section > header,
+  &.store-profile > div,
+  &.sport-public-profile > section.border {
+    background:
+      radial-gradient(
+        ellipse at 92% 0%,
+        color-mix(in srgb, var(--studio-accent) 18%, transparent),
+        transparent 72%
+      ),
+      var(--studio-panel);
+    padding: clamp(1.2rem, 4vw, 2.4rem);
+    border-radius: 24px;
+    border: 1px solid var(--studio-line);
+  }
+  & .alo-marketplace-feature {
+    container-type: inline-size;
+  }
+  & .alo-marketplace-feature h2,
+  & .store-identity h2,
+  &.store-profile h1,
+  &.store-arcade h2 {
+    font-size: clamp(1.8rem, 4vw, 2.65rem);
+    line-height: 1.04;
+    letter-spacing: -0.055em;
+  }
+  & .overflow-x-auto {
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+  & .overflow-x-auto > * {
+    scroll-snap-align: start;
+  }
+  & .alo-marketplace-card {
+    padding: 1rem;
+    width: 11rem;
+  }
+  & .store-row {
+    padding: 0.75rem;
+    margin-block: 0.6rem;
+    border-radius: 20px;
+  }
+  & .store-row > button:last-child {
+    background: var(--store-tint);
+    color: var(--studio-ink);
+  }
+  & .alo-marketplace-preview .overflow-x-auto > div {
+    width: clamp(9rem, 40vw, 12rem);
+    height: 14rem;
+    padding: 1rem;
+    border-radius: 22px;
+    background: linear-gradient(145deg, var(--studio-panel), var(--store-tint));
+  }
+  & .store-actions {
+    padding-block: 1rem;
+    justify-content: center;
+  }
+  & .store-actions button {
+    min-height: 46px;
+  }
+  & .store-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  & .store-filters button {
+    border-radius: 16px;
+    border: 1px solid var(--studio-line);
+    min-height: 44px;
+    padding: 0.6rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 650;
+  }
+  & .store-filters span {
+    margin-left: 0.35rem;
+    color: var(--studio-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  & .store-library {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  }
+  & .store-library button {
+    overflow-wrap: anywhere;
+    background: var(--studio-paper);
+  }
+  & [data-marketplace-account-sync] {
+    border-inline-start: 3px solid var(--studio-accent);
+    padding: 0.6rem 0.8rem;
+    line-height: 1.6;
+  }
+  & :is(.store-library button, .store-row, .alo-marketplace-card):hover {
+    border-color: var(--studio-accent);
+  }
+  &.store-arcade {
+    padding-top: max(1rem, env(safe-area-inset-top));
+    border-radius: 0 24px 24px 0;
+  }
+  &.store-arcade nav a {
+    padding: 1rem;
+    background: var(--studio-panel);
+    color: var(--studio-ink);
+    border: 1px solid var(--studio-line);
+    border-radius: 18px;
+  }
+  &.store-arcade nav a[aria-current] {
+    background: var(--store-tint);
+    box-shadow: inset 4px 0 var(--studio-accent);
+  }
+  &.store-arcade :is(.text-slate-400, span.text-\[11px\]) {
+    color: var(--studio-muted);
+  }
+  &.store-arcade .text-cyan-300 {
+    color: var(--studio-accent);
+  }
+  &.store-sharing {
+    border-radius: 24px;
+    padding: 1rem;
+    border: 1px solid var(--studio-line);
+  }
+  &.store-sharing button:not([role="switch"]) {
+    min-height: 44px;
+  }
+  &.store-sharing input {
+    font-size: 1rem;
+  }
+  &.store-profile,
+  &.sport-public-profile {
+    overflow-wrap: anywhere;
+  }
+  &.store-profile .tabular-nums,
+  &.sport-public-profile .tabular-nums {
+    font-size: clamp(1.25rem, 5vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -0.05em;
+  }
+  & .store-record {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.6rem;
+    font-size: 0.78rem;
+    margin-top: 1rem;
+    color: var(--studio-muted);
+    text-align: left;
+  }
+  & .store-record progress {
+    width: 100%;
+    height: 0.65rem;
+    accent-color: var(--studio-accent);
+  }
+}
+.store-stack {
+  display: none;
+}
+@container (min-width:40rem) {
+  .store-stack {
+    display: flex;
+    position: absolute;
+    right: 5%;
+    top: 40%;
+    rotate: -12deg;
+  }
+  .store-stack > span {
+    margin-left: -1.3rem;
+    background: var(--studio-panel);
+    box-shadow: 0 12px 24px #10205022;
+    color: var(--studio-accent);
+  }
+  .store-stack > span:nth-child(2) {
+    translate: 0 -40%;
+    rotate: 15deg;
+  }
+  .store-stack + div {
+    max-width: 60%;
+  }
+}
+@media (width < 64rem) {
+  html body main aside:has(> .store-collections) {
+    display: none !important;
+  }
+}
+@media (width >= 64rem) {
+  html
+    body
+    main:has(.store-collections)
+    :is(.alo-marketplace-categories, .alo-marketplace-scroll-hint) {
+    display: none !important;
+  }
+}
+html body .alo-games-page {
+  & > :is(section[role="alert"], p:not([role="alert"])) {
+    width: min(92%, 34rem);
+    background: var(--studio-panel);
+    border-radius: 24px;
+    color: var(--studio-ink);
+    padding: 1.6rem;
+  }
+  & > section[role="alert"] p {
+    color: var(--studio-muted);
+  }
+  & > section[role="alert"] a {
+    background: var(--studio-accent);
+    color: var(--primary-foreground);
+    padding: 0.8rem 1rem;
+    border-radius: 16px;
+  }
+  & .store-game-tools {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+  & .store-game-tools :is(button, a) {
+    border-radius: 100px;
+  }
+  & .store-game-tools button[aria-pressed="true"] {
+    background: var(--studio-accent);
+  }
+}
+@media (max-width: 390px) {
+  .store-game-tools button span {
+    display: none;
+  }
+  html body main:has(.alo-marketplace-search) .store-row {
+    gap: 0.4rem;
+    padding: 0.5rem;
+  }
+  .store-row > button:last-child {
+    padding-inline: 0.65rem;
+    font-size: 0.78rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .store-arcade {
+    animation: store-enter 0.2s ease-out;
+  }
+  @keyframes store-enter {
+    from {
+      translate: -12px;
+      opacity: 0.5;
+    }
+  }
+  :is(
+      .store-actions,
+      .store-library,
+      .store-filters,
+      .store-arcade,
+      .store-sharing,
+      .store-game-tools,
+      .store-row
+    )
+    :is(button, a) {
+    transition:
+      scale 0.16s ease,
+      background-color 0.2s ease;
+    &:active {
+      scale: 0.97;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .store-detail,
+    .store-arcade,
+    .store-sharing,
+    .store-manager,
+    main:has(.alo-marketplace-search),
+    .store-profile,
+    .sport-public-profile
+  ),
+  :is(
+      .store-detail,
+      .store-arcade,
+      .store-sharing,
+      .store-manager,
+      main:has(.alo-marketplace-search),
+      .store-profile,
+      .sport-public-profile
+    )
+    * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

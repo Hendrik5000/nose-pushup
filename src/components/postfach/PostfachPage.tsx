@@ -27,6 +27,7 @@ function formatWhen(iso: string): string {
 
 export function PostfachPage() {
   const postfach = usePostfach();
+  const [callsOnly, setCallsOnly] = useState(false);
   const calls = useCalls();
   const navigate = useNavigate();
   const [busy, setBusy] = useState<string | null>(null);
@@ -92,11 +93,6 @@ export function PostfachPage() {
         </nav>
       </header>
 
-      <nav className="studio-inbox-tabs" aria-label="Im Postfach">
-        <a href="#postfach-open">Einladungen</a>
-        <a href="#postfach-history">Verlauf</a>
-        <a href="#postfach-add">Hinzufügen</a>
-      </nav>
       {!postfach.available && !postfach.loading && (
         <p
           role="status"
@@ -198,50 +194,67 @@ export function PostfachPage() {
             </button>
           )}
         </div>
+        {rest.some((item) => item.kind === "missed_call") && (
+          <button
+            type="button"
+            className="social-chip"
+            aria-pressed={callsOnly}
+            onClick={() => setCallsOnly(!callsOnly)}
+          >
+            Nur verpasste Anrufe
+          </button>
+        )}{" "}
         <div className="mt-3 space-y-2">
           {!postfach.loading && rest.length === 0 && (
             <p className="rounded-2xl border border-border bg-card/40 p-4 text-center text-xs text-muted-foreground">
               Noch nichts im Verlauf.
             </p>
           )}
-          {rest.map((item) => (
-            <ItemCard key={item.id} item={item}>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {item.kind === "battle_accepted" && !item.resolvedAt && item.battleId && (
-                  <SmallButton
-                    disabled={busy !== null}
-                    onClick={() => void run(item, () => postfach.openBattle(item))}
-                  >
-                    Warteraum öffnen
-                  </SmallButton>
-                )}
-                {item.kind === "missed_call" && item.fromUserId && calls.supported && (
-                  <SmallButton
-                    disabled={calls.inCall}
-                    onClick={() =>
-                      void calls.startCall(
-                        {
-                          id: item.fromUserId!,
-                          name: item.fromName,
-                          avatarUrl: item.fromAvatarUrl,
-                        },
-                        item.callKind ?? "audio",
-                      )
-                    }
-                  >
-                    Zurückrufen
-                  </SmallButton>
-                )}
-                {(item.kind === "friend_accepted" || item.kind === "missed_call") &&
-                  item.fromUserId && (
-                    <SmallButton onClick={() => void chat(item)}>Nachricht schreiben</SmallButton>
+          {rest
+            .filter(
+              (item) =>
+                !callsOnly ||
+                !rest.some((entry) => entry.kind === "missed_call") ||
+                item.kind === "missed_call",
+            )
+            .map((item) => (
+              <ItemCard key={item.id} item={item}>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {item.kind === "battle_accepted" && !item.resolvedAt && item.battleId && (
+                    <SmallButton
+                      disabled={busy !== null}
+                      onClick={() => void run(item, () => postfach.openBattle(item))}
+                    >
+                      Warteraum öffnen
+                    </SmallButton>
                   )}
-                <SmallButton danger onClick={() => void postfach.remove([item.id])}>
-                  Löschen
-                </SmallButton>
-              </div>
-            </ItemCard>
-          ))}
+                  {item.kind === "missed_call" && item.fromUserId && calls.supported && (
+                    <SmallButton
+                      disabled={calls.inCall}
+                      onClick={() =>
+                        void calls.startCall(
+                          {
+                            id: item.fromUserId!,
+                            name: item.fromName,
+                            avatarUrl: item.fromAvatarUrl,
+                          },
+                          item.callKind ?? "audio",
+                        )
+                      }
+                    >
+                      Zurückrufen
+                    </SmallButton>
+                  )}
+                  {(item.kind === "friend_accepted" || item.kind === "missed_call") &&
+                    item.fromUserId && (
+                      <SmallButton onClick={() => void chat(item)}>Nachricht schreiben</SmallButton>
+                    )}
+                  <SmallButton danger onClick={() => void postfach.remove([item.id])}>
+                    Löschen
+                  </SmallButton>
+                </div>
+              </ItemCard>
+            ))}
         </div>
       </section>
 
@@ -266,7 +279,11 @@ function ItemCard({ item, children }: { item: PostfachItem; children?: React.Rea
   const expired = item.kind === "battle_invitation" && isExpired(item) && !item.resolvedAt;
   const unread = !item.readAt && !item.resolvedAt;
   return (
-    <article className="rounded-2xl border border-border bg-card/40 p-3.5">
+    <article
+      data-unread={unread}
+      data-kind={item.kind}
+      className="rounded-2xl border border-border bg-card/40 p-3.5"
+    >
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-sm font-semibold">
           {item.fromAvatarUrl ? (

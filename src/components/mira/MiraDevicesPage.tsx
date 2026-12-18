@@ -312,9 +312,10 @@ export function MiraDevicesPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 pb-24 pt-6">
+    <div className="manage-devices mx-auto w-full max-w-4xl px-4 pb-24 pt-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
+          <p className="manage-kicker">Mira · Geräte</p>
           <h1 className="text-xl font-bold">Gerätesteuerung</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Android- und Windows-Geräte koppeln, Berechtigungen verwalten und Mira-Aktionen
@@ -378,7 +379,9 @@ export function MiraDevicesPage() {
       )}
 
       <section className="mt-6 rounded-2xl border border-destructive/40 bg-destructive/5 p-4">
-        <h2 className="text-sm font-bold">Not-Aus</h2>
+        <h2 id="mira-stop" tabIndex={-1} className="text-sm font-bold">
+          Not-Aus
+        </h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Stoppt freigegebene Aktionen auf deinen Geräten. Das Zurücksetzen des Not-Aus setzt Geräte
           nicht automatisch fort.
@@ -429,7 +432,9 @@ export function MiraDevicesPage() {
       </section>
 
       <section className="mt-6 rounded-2xl border border-border/70 bg-card/75 p-4">
-        <h2 className="text-sm font-bold">Neues Gerät koppeln</h2>
+        <h2 id="mira-pair" tabIndex={-1} className="text-sm font-bold">
+          Neues Gerät koppeln
+        </h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Erzeuge einen einmaligen sechsstelligen Code. Er ist fünf Minuten gültig und kann nur
           einmal verwendet werden. Wähle zuerst die Plattform des Geräts.
@@ -499,7 +504,9 @@ export function MiraDevicesPage() {
 
       <section className="mt-6">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold">Geräteübersicht</h2>
+          <h2 id="mira-list" tabIndex={-1} className="text-sm font-bold">
+            Geräteübersicht
+          </h2>
           <span className="text-xs text-muted-foreground">{snapshot.devices.length} Geräte</span>
         </div>
         {snapshot.devices.length === 0 ? (
@@ -691,7 +698,9 @@ export function MiraDevicesPage() {
       )}
 
       <section className="mt-6 rounded-2xl border border-border/70 bg-card/75 p-4">
-        <h2 className="text-sm font-bold">Aktivitätsprotokoll</h2>
+        <h2 id="mira-log" tabIndex={-1} className="text-sm font-bold">
+          Aktivitätsprotokoll
+        </h2>
         {snapshot.activity.length === 0 ? (
           <p className="mt-2 text-xs text-muted-foreground">Noch keine Gateway-Aktivitäten.</p>
         ) : (
@@ -723,6 +732,10 @@ function DeviceDetail({
   onCancelRevoke: () => void;
   children: React.ReactNode;
 }) {
+  const [capabilityQuery, setCapabilityQuery] = useState("");
+  const capabilities = MIRA_DEVICE_CAPABILITIES.filter((cap) =>
+    (cap.label + " " + cap.hint).toLowerCase().includes(capabilityQuery.trim().toLowerCase()),
+  );
   return (
     <section
       aria-label={"Details zu " + device.name}
@@ -745,6 +758,19 @@ function DeviceDetail({
       <h3 className="mt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
         Berechtigungen
       </h3>
+      <input
+        type="search"
+        aria-label="Berechtigungen durchsuchen"
+        placeholder="Funktion suchen …"
+        className="mt-3 w-full"
+        value={capabilityQuery}
+        onChange={(event) => setCapabilityQuery(event.target.value)}
+      />
+      {!capabilities.length && (
+        <p role="status" className="mt-2 text-sm">
+          Keine passende Funktion gefunden.
+        </p>
+      )}
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[28rem] text-left text-xs">
           <thead>
@@ -754,7 +780,7 @@ function DeviceDetail({
             </tr>
           </thead>
           <tbody>
-            {MIRA_DEVICE_CAPABILITIES.map((cap) => (
+            {capabilities.map((cap) => (
               <tr key={cap.id} className="border-t border-border/50">
                 <th className="py-2 align-top font-medium">
                   {cap.label}

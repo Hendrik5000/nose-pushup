@@ -2828,16 +2828,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         <Settings2 aria-hidden="true" />
                         {settingsOpen ? "Einstellungen schließen" : "KI-Einstellungen"}
                       </button>
-                      <details className="mira-chat-view-menu">
-                        <summary>Ansichten & Werkzeuge</summary>
+                      <nav className="studio-mira-links" aria-label="Ansichten & Werkzeuge">
                         <div>
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              setRunwareOpen(true);
-                              event.currentTarget.closest("details")?.removeAttribute("open");
-                            }}
-                          >
+                          <button type="button" onClick={() => setRunwareOpen(true)}>
                             Runware · Text & Medien
                           </button>
                           <Link
@@ -2852,10 +2845,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                               key={view}
                               type="button"
                               aria-pressed={sportAiView === view}
-                              onClick={(event) => {
+                              onClick={() => {
                                 setSportAiView(view);
                                 setSessionsOpen(false);
-                                event.currentTarget.closest("details")?.removeAttribute("open");
+                                setChatOptionsOpen(false);
                               }}
                             >
                               {view === "chat"
@@ -2866,7 +2859,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                             </button>
                           ))}
                         </div>
-                      </details>
+                      </nav>
                     </div>
                   </div>
                   {favs.length > 0 && (

@@ -19,7 +19,10 @@ export function AppsSettingsList() {
         const Icon = APP_ICONS[entry.id];
         const content = (
           <>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.7rem] bg-[var(--menu-accent-soft)] text-[var(--menu-accent)]">
+            <span
+              data-app-icon={entry.id}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.7rem] bg-[var(--menu-accent-soft)] text-[var(--menu-accent)]"
+            >
               <Icon className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">

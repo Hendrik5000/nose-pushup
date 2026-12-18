@@ -66,7 +66,7 @@ export function FriendActivity({ userId }: { userId: string }) {
   const max = Math.max(1, ...rows.map((r) => r.reps));
 
   return (
-    <section className="mt-4 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
+    <section className="social-activity mt-4 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
           Heute live

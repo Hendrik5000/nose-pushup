@@ -224,7 +224,7 @@ export function BattleFriendInvitationPanel({
   return (
     <section
       aria-labelledby="battle-friend-invitations-title"
-      className="relative mt-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur"
+      className="social-invites relative mt-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur"
       data-feature-status="enabled"
     >
       <div className="flex items-start justify-between gap-3">
@@ -296,6 +296,9 @@ export function BattleFriendInvitationPanel({
                   aria-label={`${friend.displayName?.trim() || "Freund"} zum Battle einladen`}
                   className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 text-left text-sm font-medium hover:border-primary/50 disabled:opacity-50"
                 >
+                  <span aria-hidden="true" className="social-initial">
+                    {friend.displayName?.trim().slice(0, 1).toUpperCase() || "?"}
+                  </span>{" "}
                   <span className="truncate">{friend.displayName?.trim() || "Freund"}</span>
                   <span className="shrink-0 text-xs font-semibold text-primary">
                     {busy === `send-${friend.id}` ? "Sende…" : "Einladen"}

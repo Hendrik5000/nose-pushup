@@ -14,7 +14,7 @@ export function TrainingActionsSidebar({ activePage }: { activePage: TrainingNav
     "flex min-h-11 min-w-0 items-center rounded-xl px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-sm";
 
   return (
-    <nav aria-label="Trainingsnavigation">
+    <nav aria-label="Trainingsnavigation" className="fit-fallback">
       <p className="px-1 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
         Training
       </p>
