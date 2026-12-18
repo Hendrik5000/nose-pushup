@@ -1,7 +1,8 @@
-import {
+successfully downloaded text file (SHA: b42142151afb8806c9a0dec1c42ad6a7ab22dac5)import {
   Activity,
   Bell,
   CalendarDays,
+  Car,
   Dumbbell,
   Footprints,
   HeartPulse,
@@ -16,6 +17,12 @@ import {
 } from "lucide-react";
 
 export const HOME_OTHER_AREAS = [
+  {
+    to: "/gta6",
+    label: "GTA VI Hub",
+    icon: Car,
+    description: "Fahrzeuge, Missionen und Fortschritt",
+  },
   {
     to: "/health",
     label: "Gesundheit",

@@ -1,4 +1,4 @@
-/* eslint-disable */
+successfully downloaded text file (SHA: 52190cef476532e9b618cb62775b0f873b47adeb)/* eslint-disable */
 
 // @ts-nocheck
 
@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FootballRouteImport } from './routes/football'
 import { Route as MatchMatchIdRouteImport } from './routes/match.$matchId'
 import { Route as AuthenticatedGamesRouteImport } from './routes/_authenticated/games'
+import { Route as AuthenticatedGta6RouteImport } from './routes/_authenticated/gta6'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as SportsRouteImport } from './routes/sports'
@@ -74,6 +75,11 @@ const MatchMatchIdRoute = MatchMatchIdRouteImport.update({
 const AuthenticatedGamesRoute = AuthenticatedGamesRouteImport.update({
   id: '/_authenticated/games',
   path: '/games',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedGta6Route = AuthenticatedGta6RouteImport.update({
+  id: '/_authenticated/gta6',
+  path: '/gta6',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const MarketplaceRoute = MarketplaceRouteImport.update({
@@ -279,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/football': typeof FootballRoute
   '/games': typeof AuthenticatedGamesRoute
+  '/gta6': typeof AuthenticatedGta6Route
   '/match/$matchId': typeof MatchMatchIdRoute
   '/marketplace': typeof MarketplaceRoute
   '/mcp': typeof McpRoute
@@ -321,6 +328,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/football': typeof FootballRoute
   '/games': typeof AuthenticatedGamesRoute
+  '/gta6': typeof AuthenticatedGta6Route
   '/match/$matchId': typeof MatchMatchIdRoute
   '/marketplace': typeof MarketplaceRoute
   '/mcp': typeof McpRoute
@@ -367,6 +375,7 @@ export interface FileRoutesById {
   '/football': typeof FootballRoute
   '/match/$matchId': typeof MatchMatchIdRoute
   '/_authenticated/games': typeof AuthenticatedGamesRoute
+  '/_authenticated/gta6': typeof AuthenticatedGta6Route
   '/marketplace': typeof MarketplaceRoute
   '/mcp': typeof McpRoute
   '/sports': typeof SportsRoute
@@ -589,6 +598,13 @@ declare module '@tanstack/react-router' {
       path: '/games'
       fullPath: '/games'
       preLoaderRoute: typeof AuthenticatedGamesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/gta6': {
+      id: '/_authenticated/gta6'
+      path: '/gta6'
+      fullPath: '/gta6'
+      preLoaderRoute: typeof AuthenticatedGta6RouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/marketplace': {
@@ -867,6 +883,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCoachRoute: typeof AuthenticatedCoachRoute
   AuthenticatedExercisesRoute: typeof AuthenticatedExercisesRoute
   AuthenticatedGamesRoute: typeof AuthenticatedGamesRoute
+  AuthenticatedGta6Route: typeof AuthenticatedGta6Route
   AuthenticatedHealthRoute: typeof AuthenticatedHealthRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
   AuthenticatedPostfachRoute: typeof AuthenticatedPostfachRoute
@@ -899,6 +916,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCoachRoute: AuthenticatedCoachRoute,
   AuthenticatedExercisesRoute: AuthenticatedExercisesRoute,
   AuthenticatedGamesRoute: AuthenticatedGamesRoute,
+  AuthenticatedGta6Route: AuthenticatedGta6Route,
   AuthenticatedHealthRoute: AuthenticatedHealthRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
   AuthenticatedPostfachRoute: AuthenticatedPostfachRoute,
