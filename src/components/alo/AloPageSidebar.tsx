@@ -2,15 +2,21 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
   Bot,
+  Car,
   HeartPulse,
   House,
+  ListChecks,
+  Map,
   MessageCircle,
   MessageSquarePlus,
   MonitorSmartphone,
   Moon,
+  Newspaper,
   Plus,
   Search,
   Settings2,
+  Sparkles,
+  Trophy,
   Watch,
   X,
   type LucideIcon,
@@ -42,7 +48,7 @@ import {
 import { isAloSidebarLinkCurrent } from "@/lib/alo-page-sidebar-navigation";
 import "@/alo-page-sidebar.css";
 
-export type AloPageSection = "mira" | "nexus" | "health" | "settings";
+export type AloPageSection = "mira" | "nexus" | "health" | "gta6" | "settings";
 
 type AloSidebarCommand =
   | "mira-new-chat"
@@ -125,6 +131,25 @@ const appMenus: Record<AloPageSection, AppMenu> = {
         Icon: Settings2,
         command: "mira-open-settings",
       },
+    ],
+  },
+  gta6: {
+    name: "GTA VI Hub",
+    subtitle: "Alo · Inoffizielles Fan-Dashboard für GTA VI",
+    groupLabel: "GTA VI",
+    Icon: Car,
+    quickActions: [],
+    items: [
+      { id: "gta6-home", label: "Home", Icon: House, href: "/gta6" },
+      { id: "gta6-garage", label: "Garage", Icon: Car, href: "/gta6#garage" },
+      { id: "gta6-missions", label: "Missionen", Icon: ListChecks, href: "/gta6#missions" },
+      { id: "gta6-map", label: "Karte", Icon: Map, href: "/gta6#map" },
+      { id: "gta6-collections", label: "Sammlungen", Icon: Trophy, href: "/gta6#collections" },
+      { id: "gta6-news", label: "News", Icon: Newspaper, href: "/gta6#news" },
+      { id: "gta6-assistant", label: "KI-Assistent", Icon: Sparkles, href: "/gta6#assistant" },
+      { id: "gta6-apps-mira", label: "Mira", Icon: Bot, href: "/ai" },
+      { id: "gta6-apps-nexus", label: "Nexus Chat", Icon: MessageCircle, href: "/chat" },
+      { id: "gta6-apps-health", label: "Alo Health", Icon: HeartPulse, href: "/health" },
     ],
   },
   nexus: {

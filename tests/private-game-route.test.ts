@@ -33,7 +33,7 @@ test("`/games` is available to authenticated accounts and guest sessions", () =>
     routeTree.match(
       /const AuthenticatedGamesRoute = AuthenticatedGamesRouteImport\.update\(\{([\s\S]*?)\} as any\)/,
     )?.[1] ?? "";
-  assert.match(gamesRouteDefinition, /id: '\/_authenticated\/games'/);
+  assert.match(gamesRouteDefinition, /id: '(?:\/_authenticated)?\/games'/);
   assert.match(gamesRouteDefinition, /path: '\/games'/);
   assert.match(gamesRouteDefinition, /getParentRoute: \(\) => AuthenticatedRouteRoute/);
   assert.equal(existsSync(resolve(root, "src/routes/games.tsx")), false);

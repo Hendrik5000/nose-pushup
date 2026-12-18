@@ -26,6 +26,7 @@ export const ALO_APP_REGISTRY: readonly AloAppRegistryEntry[] = Object.freeze([
     route: "/football",
     aliases: ["fußball", "fussball", "football"],
   },
+  { id: "gta6", title: "GTA VI Hub", route: "/gta6", aliases: ["gta 6", "gta vi", "gta hub"] },
   { id: "health", title: "Alo Health", route: "/health", aliases: ["health", "gesundheit"] },
   {
     id: "games",

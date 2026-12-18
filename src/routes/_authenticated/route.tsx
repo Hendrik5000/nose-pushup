@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNotifications } from "@/hooks/useNotifications";
 import { setAloOwner } from "@/lib/alo-store";
+import { browserGta6Storage, GTA6_DEFAULT_HOME_STORAGE_KEY } from "@/lib/gta6-progress";
 import { authRedirectHref } from "@/lib/safe-next";
 import { AloWorkspace } from "@/components/alo/AloWorkspace";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
@@ -37,6 +38,14 @@ export const Route = createFileRoute("/_authenticated")({
       // instead of letting a transient fetch failure break route loading.
     }
     if (!user) throw redirect({ href: authRedirectHref(location.href) });
+    // GTA VI Hub ist der neue Standard-Startbildschirm (Opt-out über localStorage).
+    if (
+      location.pathname === "/" &&
+      typeof window !== "undefined" &&
+      browserGta6Storage(user.id)?.getItem(GTA6_DEFAULT_HOME_STORAGE_KEY) !== "off"
+    ) {
+      throw redirect({ href: "/gta6" });
+    }
     setAloOwner(user.id);
     return { user };
   },
