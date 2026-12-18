@@ -596,12 +596,14 @@ export function TrainingDashboard({ user }: { user: User }) {
   return (
     <main className="alo-tablet-home-page alo-training-page relative mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-5 pt-6 pb-24">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold tracking-tight">Trainingsübersicht & Gym</h1>
+        <div>
+          <p className="s3-kicker">Deine Übersicht</p>
+          <h1 className="text-xl font-bold tracking-tight">Trainingsübersicht & Gym</h1>
+        </div>
         <AloHomeLink />
       </header>
       <p className="mb-4 text-xs text-muted-foreground">
-        Die bisherigen Trainingsfunktionen bleiben erhalten. Partnerdaten und dein eigener Verlauf
-        bleiben getrennt.
+        Dein Verlauf bleibt von den Daten deiner Trainingspartner getrennt.
       </p>
       <div className="grid min-w-0 gap-7 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
         <HomeAppMenuSidebar
@@ -771,7 +773,7 @@ export function TrainingDashboard({ user }: { user: User }) {
             </h2>
             <div className="training-plan-metrics mt-4 grid grid-cols-3 gap-2 text-center">
               <PlanMetric label="Sätze" value={recommendation.sets} />
-              <PlanMetric label="Wiederholungen je Satz" value={recommendation.reps} />
+              <PlanMetric label="Wdh. je Satz" value={recommendation.reps} />
               <PlanMetric label="Pause" value={`${recommendation.rest_s} s`} />
             </div>
             <PlanGoalNote

@@ -133,7 +133,7 @@ import "@/mira-home-overlay.css";
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
-      { title: "Alo — All in one" },
+      { title: "Alo — Dein Dashboard" },
       {
         name: "description",
         content: "Alo vereint Training, Mira für Alltag und Wissen sowie Nexus Chat an einem Ort.",
@@ -299,11 +299,12 @@ function buildHomeHubTiles(
 }
 
 const HOME_APP_GROUPS = Object.freeze([
-  { id: "intelligence", label: "Alo Intelligence" },
-  { id: "sport", label: "Fitness & Sport" },
-  { id: "communication", label: "Kommunikation & Community" },
-  { id: "tools", label: "Werkzeuge & System" },
-  { id: "entertainment", label: "Unterhaltung & Erweiterungen" },
+  { id: "intelligence", label: "KI & Assistenz" },
+  { id: "communication", label: "Chats & Freunde" },
+  { id: "sport", label: "Sport & Gesundheit" },
+  { id: "tools", label: "Internet & Werkzeuge" },
+  { id: "entertainment", label: "Spiele" },
+  { id: "system", label: "Apps & Einstellungen" },
   { id: "own", label: "Meine Apps" },
 ] as const);
 
@@ -312,7 +313,9 @@ type HomeAppLauncherCategory = "all" | HomeAppGroupId;
 
 const HOME_ROUTE_GROUPS: Record<string, HomeAppGroupId> = {
   "/ai": "intelligence",
-  "/chat": "intelligence",
+  "/chat": "communication",
+  "/postfach": "communication",
+  "/mira-devices": "intelligence",
   "/exercises": "sport",
   "/health": "sport",
   "/sports": "sport",
@@ -320,12 +323,20 @@ const HOME_ROUTE_GROUPS: Record<string, HomeAppGroupId> = {
   "/training": "sport",
   "/calisthenics": "sport",
   "/coach": "sport",
-  "/profile": "tools",
-  "/admin": "tools",
+  "/programs": "sport",
+  "/run": "sport",
+  "/season": "sport",
+  "/battle": "sport",
+  "/battle-league": "sport",
+  "/leaderboard": "sport",
+  "/clubs": "sport",
+  "/alarm": "tools",
+  "/profile": "system",
+  "/admin": "system",
   "/browser": "tools",
   "/tools": "tools",
-  "/areas": "tools",
-  "/marketplace": "tools",
+  "/areas": "sport",
+  "/marketplace": "system",
 };
 
 function homeTileGroupId(tile: HomeHubTile): HomeAppGroupId {
@@ -1349,6 +1360,7 @@ function HomeAppHub({
           backgroundUrl
             ? {
                 backgroundImage: `url("${backgroundUrl}")`,
+                ["--home-wallpaper" as string]: `url("${backgroundUrl}")`,
                 backgroundSize: "cover",
                 backgroundPosition: "center",
               }
@@ -1384,6 +1396,7 @@ function HomeAppHub({
             </div>
           )}
           <header
+            data-studio-header=""
             className="mb-7 flex items-center justify-between gap-3"
             data-home-press-ignore="true"
           >
@@ -1439,7 +1452,7 @@ function HomeAppHub({
                 <div>
                   <DialogTitle className="text-lg font-semibold">App-Bereiche</DialogTitle>
                   <DialogDescription className="mt-1 text-sm text-muted-foreground">
-                    Suche Apps, filtere nach Bereich oder öffne Favoriten und zuletzt Genutztes.
+                    Suche Apps, filtere nach Bereich oder öffne deine Favoriten.
                   </DialogDescription>
                 </div>
                 <button
@@ -2826,6 +2839,7 @@ function Dashboard() {
   return (
     <main
       data-alo-ui-refresh="home"
+      data-studio-home=""
       className="alo-tablet-home-page alo-visual-refresh alo-oneui9-fullscreen-home relative flex h-[100dvh] min-h-[100dvh] w-full max-w-none flex-col overflow-hidden p-0"
     >
       <HomeAppHub key={user.id} displayName={displayName} avatarUrl={avatarUrl} />

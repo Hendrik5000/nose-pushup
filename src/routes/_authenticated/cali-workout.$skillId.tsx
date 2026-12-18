@@ -178,9 +178,9 @@ function CaliWorkoutScreen() {
           p_count: bestSet,
         });
         setPrevBest(bestSet);
-        setSavedMsg(`🏆 Neuer Bestwert: ${bestSet}${isHold ? " Sek." : " Reps"}`);
+        setSavedMsg(`🏆 Neuer Bestwert: ${bestSet}${isHold ? " Sek." : " Wdh."}`);
       } else {
-        setSavedMsg(`${sets.length} Sets gespeichert ✓`);
+        setSavedMsg(`${sets.length} ${sets.length === 1 ? "Satz" : "Sätze"} gespeichert ✓`);
       }
       setPhase("done");
     } else {
@@ -193,7 +193,7 @@ function CaliWorkoutScreen() {
     return (
       <>
         <DesignView variant="sport">
-          <main className="sport-only mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col items-center justify-center gap-5 px-6 py-10 text-center">
+          <main className="s3-cali-session sport-only mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col items-center justify-center gap-5 px-6 py-10 text-center">
             <SportPageIntro
               eyebrow="CALISTHENICS · SKILL SESSION"
               title="Skill nicht gefunden"
@@ -209,7 +209,7 @@ function CaliWorkoutScreen() {
           </main>
         </DesignView>
         <DesignView variant="classic">
-          <main className="classic-only flex min-h-[100dvh] items-center justify-center flex-col gap-4 text-sm text-muted-foreground p-6 text-center">
+          <main className="s3-cali-session classic-only flex min-h-[100dvh] items-center justify-center flex-col gap-4 text-sm text-muted-foreground p-6 text-center">
             <span className="text-4xl">🤷</span>
             <p>Skill nicht gefunden.</p>
             <button
@@ -228,7 +228,7 @@ function CaliWorkoutScreen() {
   return (
     <>
       <DesignView variant="sport">
-        <main className="sport-only mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col gap-6 px-5 py-6 pb-10 sm:px-8">
+        <main className="s3-cali-session sport-only mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col gap-6 px-5 py-6 pb-10 sm:px-8">
           <SportPageIntro
             eyebrow="CALISTHENICS · SKILL SESSION"
             title={skill.name}
@@ -240,14 +240,14 @@ function CaliWorkoutScreen() {
             </Link>
           </SportPageIntro>
           <section className="grid gap-3 sm:grid-cols-3">
-            <StatCell label="Abgeschlossene Sets" value={sets.length.toString()} />
+            <StatCell label="Abgeschlossene Sätze" value={sets.length.toString()} />
             <StatCell
               label="Persönlicher Bestwert"
               value={prevBest > 0 ? prevBest.toString() : "—"}
               unit={isHold ? "Sek." : ""}
             />
             <StatCell
-              label="Bestes Set"
+              label="Bester Satz"
               value={sets.length > 0 ? Math.max(...sets.map((s) => s.count)).toString() : "—"}
               unit={isHold ? "Sek." : ""}
             />
@@ -262,9 +262,9 @@ function CaliWorkoutScreen() {
                 <div>
                   <p className="text-xl font-bold">{savedMsg}</p>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    {sets.length} Sets · Ø{" "}
+                    {sets.length} {sets.length === 1 ? "Satz" : "Sätze"} · Ø{" "}
                     {Math.round(sets.reduce((a, s) => a + s.count, 0) / sets.length)}
-                    {isHold ? " Sek." : " Reps"}
+                    {isHold ? " Sek." : " Wdh."}
                   </p>
                 </div>
                 <button
@@ -280,12 +280,12 @@ function CaliWorkoutScreen() {
                 <SportSectionLabel number="02">Belastung bewerten</SportSectionLabel>
                 <div className="mt-4 text-center">
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    Set {sets.length + 1} abgeschlossen
+                    Satz {sets.length + 1} abgeschlossen
                   </p>
                   <p className="mt-2 font-display text-7xl font-bold tabular-nums">
                     {currentCount}
                     <span className="ml-2 text-xl font-semibold text-muted-foreground">
-                      {isHold ? "Sek." : "Reps"}
+                      {isHold ? "Sek." : "Wdh."}
                     </span>
                   </p>
                 </div>
@@ -362,7 +362,7 @@ function CaliWorkoutScreen() {
                       ? "Halteposition"
                       : "Wiederholungen erfassen"}
                 </SportSectionLabel>
-                <span className="mt-6 font-display text-[8rem] font-bold leading-none tabular-nums sm:text-[10rem]">
+                <span className="s3-count mt-6 font-display text-[8rem] font-bold leading-none tabular-nums sm:text-[10rem]">
                   {currentCount}
                 </span>
                 <span className="mt-3 text-sm text-muted-foreground">
@@ -390,7 +390,9 @@ function CaliWorkoutScreen() {
                     disabled={saving}
                     className="w-full rounded-2xl border border-border bg-secondary py-3 text-sm font-semibold disabled:opacity-50"
                   >
-                    {saving ? "Speichere …" : `Workout beenden (${sets.length} Sets)`}
+                    {saving
+                      ? "Speichere …"
+                      : `Training beenden (${sets.length} ${sets.length === 1 ? "Satz" : "Sätze"})`}
                   </button>
                 )}
               </>
@@ -416,7 +418,7 @@ function CaliWorkoutScreen() {
                     <span className="text-sm text-muted-foreground">Satz {i + 1}</span>
                     <span className="flex items-center gap-4 text-sm">
                       <b className="tabular-nums">
-                        {set.count} {isHold ? "Sek." : "Reps"}
+                        {set.count} {isHold ? "Sek." : "Wdh."}
                       </b>
                       <span className="text-xs text-muted-foreground">RPE {set.rpe}</span>
                     </span>
@@ -428,7 +430,7 @@ function CaliWorkoutScreen() {
         </main>
       </DesignView>
       <DesignView variant="classic">
-        <main className="classic-only mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10">
+        <main className="s3-cali-session classic-only mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10">
           {/* Header */}
           <header className="flex items-center justify-between gap-1">
             <Link
@@ -451,14 +453,14 @@ function CaliWorkoutScreen() {
 
           {/* Stats row */}
           <div className="mt-4 grid grid-cols-3 gap-3">
-            <StatCell label="Sets" value={sets.length.toString()} />
+            <StatCell label="Sätze" value={sets.length.toString()} />
             <StatCell
               label="Bestwert"
               value={prevBest > 0 ? prevBest.toString() : "—"}
               unit={isHold ? "Sek." : ""}
             />
             <StatCell
-              label="Bestes Set"
+              label="Bester Satz"
               value={sets.length > 0 ? Math.max(...sets.map((s) => s.count)).toString() : "—"}
               unit={isHold ? "Sek." : ""}
             />
@@ -473,9 +475,9 @@ function CaliWorkoutScreen() {
                 <div>
                   <p className="text-lg font-bold">{savedMsg}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {sets.length} Sets · Ø {isHold ? "" : ""}
+                    {sets.length} {sets.length === 1 ? "Satz" : "Sätze"} · Ø{" "}
                     {Math.round(sets.reduce((a, s) => a + s.count, 0) / sets.length)}
-                    {isHold ? " Sek." : " Reps"}
+                    {isHold ? " Sek." : " Wdh."}
                   </p>
                 </div>
                 <button
@@ -492,7 +494,7 @@ function CaliWorkoutScreen() {
               <div className="flex flex-1 flex-col rounded-[2rem] border border-border bg-card/60 p-6 backdrop-blur">
                 <div className="text-center">
                   <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-                    Set {sets.length + 1} abgeschlossen
+                    Satz {sets.length + 1} abgeschlossen
                   </p>
                   <p className="mt-2 text-5xl font-bold tabular-nums">
                     {currentCount}
@@ -505,7 +507,7 @@ function CaliWorkoutScreen() {
                 </div>
                 <div className="mt-6 flex-1 flex flex-col gap-3">
                   <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground text-center">
-                    RPE — Wie schwer war der Set?
+                    RPE — Wie schwer war der Satz?
                   </p>
                   <div className="flex gap-1 flex-wrap justify-center">
                     {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => (
@@ -581,22 +583,21 @@ function CaliWorkoutScreen() {
                 {/* Count display */}
                 <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-2">
                   {phase === "idle"
-                    ? `Set ${sets.length + 1}`
+                    ? `Satz ${sets.length + 1}`
                     : isHold
                       ? "Halten…"
                       : "Tippe auf die Fläche"}
                 </p>
-                <span
-                  className="font-display text-[7rem] leading-none font-bold tabular-nums text-foreground"
-                  style={{ textShadow: "0 0 40px oklch(0.82 0.19 95 / 0.3)" }}
-                >
+                <span className="s3-count font-display text-[7rem] leading-none font-bold tabular-nums text-foreground">
                   {currentCount}
                 </span>
                 {isHold && phase === "active" && (
                   <p className="mt-2 text-sm text-muted-foreground animate-pulse">Sekunden</p>
                 )}
                 {!isHold && phase === "active" && (
-                  <p className="mt-2 text-xs text-muted-foreground">Tippe · jede Rep zählt</p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Tippe · jede Wiederholung zählt
+                  </p>
                 )}
               </div>
             )}
@@ -610,7 +611,7 @@ function CaliWorkoutScreen() {
                   onClick={startSet}
                   className="w-full rounded-xl bg-primary py-4 text-sm font-semibold text-primary-foreground transition active:scale-[0.98]"
                 >
-                  {sets.length === 0 ? "Ersten Set starten" : "Nächsten Set starten"}
+                  {sets.length === 0 ? "Ersten Satz starten" : "Nächsten Satz starten"}
                 </button>
                 {sets.length > 0 && (
                   <button
@@ -618,7 +619,9 @@ function CaliWorkoutScreen() {
                     disabled={saving}
                     className="w-full rounded-xl border border-border bg-secondary py-3 text-sm font-medium text-secondary-foreground transition active:scale-[0.98] disabled:opacity-50"
                   >
-                    {saving ? "Speichere…" : `Workout beenden (${sets.length} Sets)`}
+                    {saving
+                      ? "Speichere…"
+                      : `Training beenden (${sets.length} ${sets.length === 1 ? "Satz" : "Sätze"})`}
                   </button>
                 )}
               </>
@@ -628,7 +631,7 @@ function CaliWorkoutScreen() {
                 onClick={stopSet}
                 className="w-full rounded-xl border border-destructive/60 bg-destructive/10 py-4 text-sm font-semibold text-destructive transition active:scale-[0.98]"
               >
-                {isHold ? "Stop" : "Set beenden"}
+                {isHold ? "Stopp" : "Satz beenden"}
               </button>
             )}
           </div>
@@ -637,18 +640,18 @@ function CaliWorkoutScreen() {
           {sets.length > 0 && phase !== "done" && (
             <div className="mt-4 space-y-1.5">
               <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                Abgeschlossene Sets
+                Abgeschlossene Sätze
               </p>
               {sets.map((s, i) => (
                 <div
                   key={i}
                   className="flex items-center justify-between rounded-xl bg-secondary/40 px-3 py-2 text-sm"
                 >
-                  <span className="text-muted-foreground">Set {i + 1}</span>
+                  <span className="text-muted-foreground">Satz {i + 1}</span>
                   <div className="flex items-center gap-3">
                     <span className="font-semibold tabular-nums">
                       {s.count}
-                      {isHold ? " Sek." : " Reps"}
+                      {isHold ? " Sek." : " Wdh."}
                     </span>
                     <span className="text-[10px] text-muted-foreground">RPE {s.rpe}</span>
                   </div>

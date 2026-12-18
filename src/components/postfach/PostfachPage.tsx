@@ -92,6 +92,11 @@ export function PostfachPage() {
         </nav>
       </header>
 
+      <nav className="studio-inbox-tabs" aria-label="Im Postfach">
+        <a href="#postfach-open">Einladungen</a>
+        <a href="#postfach-history">Verlauf</a>
+        <a href="#postfach-add">Hinzufügen</a>
+      </nav>
       {!postfach.available && !postfach.loading && (
         <p
           role="status"

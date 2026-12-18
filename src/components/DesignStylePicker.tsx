@@ -12,7 +12,10 @@ export function DesignStylePicker() {
   const [active, setActive] = useState<DesignStyleId>(DEFAULT_DESIGN_STYLE);
 
   useEffect(() => {
-    setActive(getStoredDesignStyle());
+    const sync = () => setActive(getStoredDesignStyle());
+    window.addEventListener("np-appearance-change", sync);
+    sync();
+    return () => window.removeEventListener("np-appearance-change", sync);
   }, []);
 
   const select = (style: DesignStyleId) => {
@@ -22,10 +25,7 @@ export function DesignStylePicker() {
   };
 
   return (
-    <section
-      className="design-style-picker rounded-2xl border border-border/70 bg-card/70 p-5 shadow-sm"
-      aria-labelledby="alo-design-title"
-    >
+    <section className="design-style-picker studio-picker" aria-labelledby="alo-design-title">
       <div className="mb-4">
         <h3 id="alo-design-title" className="text-base font-semibold">
           Designstil
@@ -35,7 +35,7 @@ export function DesignStylePicker() {
           bleiben davon unabhängig.
         </p>
       </div>
-      <div role="group" aria-label="Designstil auswählen" className="grid gap-2 sm:grid-cols-2">
+      <div role="group" aria-label="Designstil auswählen" className="studio-pair">
         {DESIGN_STYLES.map((style) => (
           <button
             key={style.id}
@@ -45,7 +45,13 @@ export function DesignStylePicker() {
             onClick={() => select(style.id)}
             className="flex min-h-16 items-start justify-between gap-3 rounded-xl border border-border p-3 text-left transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
+              <span className="studio-type" aria-hidden="true">
+                Aa
+                <i />
+                <i />
+                <i />
+              </span>
               <span className="block text-sm font-semibold">{style.label}</span>
               <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
                 {style.description}

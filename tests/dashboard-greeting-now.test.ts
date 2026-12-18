@@ -99,5 +99,5 @@ test("Alo 1.272: Der Dashboard-Hero grüßt mit echtem Namen (ohne Profil-Anlege
   assert.match(home, /useHomeDayData\(userId, \{ fallbackName: null \}\)/);
   assert.match(home, /timeGreeting\(now\)/);
   // Ehrlicher Fallback: ohne Name bleibt der Gruß allgemein
-  assert.match(home, /displayName \? `, \$\{displayName\}` : ""/);
+  assert.match(home, /displayName &&\s*\(\s*<>\s*,\s*<br \/>\s*\{displayName\}/);
 });

@@ -193,7 +193,7 @@ function BattleLobby() {
       </header>
       <SportPageIntro
         eyebrow="Wettkampf · 1 gegen 1"
-        title="Push-Up Duell"
+        title="Liegestütz-Duell"
         description="Wähle dein Format, fordere einen Gegner heraus oder trainiere gegen einen Bot."
       >
         <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary">
@@ -205,8 +205,8 @@ function BattleLobby() {
         <SportSectionLabel number="01">Wettkampfmodus</SportSectionLabel>
       </div>
       <section className="mt-6 rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card/70 to-card/60 p-5 backdrop-blur">
-        <div className="text-[10px] uppercase tracking-[0.25em] text-primary">Live 1v1</div>
-        <h1 className="classic-only mt-1 text-3xl font-bold tracking-tight">Push-Up Duell</h1>
+        <div className="s3-kicker">Live · 1 gegen 1</div>
+        <h1 className="classic-only mt-1 text-3xl font-bold tracking-tight">Liegestütz-Duell</h1>
         <p className="classic-only mt-1 text-sm text-muted-foreground">
           Erstelle ein Battle und teile den Code — oder trete gegen einen Bot an.
         </p>
@@ -214,14 +214,16 @@ function BattleLobby() {
         <div className="mt-4 grid grid-cols-2 gap-2">
           {(
             [
-              { id: "timed", label: "Zeitduell", hint: "Meiste Reps" },
-              { id: "first_to", label: "Erster auf 30", hint: "Tempo zählt" },
+              { id: "timed", label: "Zeitduell", hint: "Mehr Wdh." },
+              { id: "first_to", label: "Zuerst 30", hint: "Tempo zählt" },
               { id: "sprint", label: "60s Sprint", hint: "Vollgas" },
               { id: "endurance", label: "Ausdauer 5 Min", hint: "Durchhalten" },
             ] as Array<{ id: BattleMode; label: string; hint: string }>
           ).map((m) => (
             <button
               key={m.id}
+              aria-pressed={mode === m.id}
+              data-format={m.id}
               onClick={() => setMode(m.id)}
               className={`rounded-2xl border px-3 py-3 text-left transition ${
                 mode === m.id ? "border-primary bg-primary/20" : "border-border bg-secondary/60"
@@ -240,6 +242,7 @@ function BattleLobby() {
             {[30, 60, 120].map((d) => (
               <button
                 key={d}
+                aria-pressed={duration === d}
                 onClick={() => setDuration(d)}
                 className={`flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                   duration === d

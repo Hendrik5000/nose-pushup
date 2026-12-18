@@ -339,7 +339,7 @@ export function DashboardGrid({
                   </span>
                 </div>
               )}
-              <div className={editing ? "pt-3 opacity-95" : ""}>
+              <div data-widget-body="" className={editing ? "pt-3 opacity-95" : ""}>
                 {body ?? (
                   <div className="rounded-2xl border border-dashed border-border p-4 text-xs text-muted-foreground">
                     {widgetLabel} (noch nicht verfügbar)

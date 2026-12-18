@@ -252,6 +252,14 @@ function MiraGeneratingIndicator({ label = "Mira schreibt" }: { label?: string }
   );
 }
 
+function MiraGreeting({ name }: { name?: string | null }) {
+  return (
+    <h3 className="studio-greeting">
+      <span>Hallo{name ? ` ${name}` : ""}.</span> Wobei kann ich helfen?
+    </h3>
+  );
+}
+
 function MiraStarterSuggestions({ setInput }: { setInput: (value: string) => void }) {
   return (
     <div className="mira-chat-suggestions" role="group" aria-label="Mit einer Aufgabe starten">
@@ -2075,12 +2083,13 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   + Neu
                 </button>
               </div>
-              <ul className="max-h-40 space-y-1 overflow-y-auto">
+              <ul className="studio-sessions max-h-40 space-y-1 overflow-y-auto">
                 {sessions.map((s) => (
                   <li key={s.id}>
                     <button
                       type="button"
                       onClick={() => switchSession(s.id)}
+                      aria-current={s.id === activeId || undefined}
                       className={`w-full rounded-xl px-3 py-2 text-left text-xs ${
                         s.id === activeId
                           ? "bg-primary/15 text-foreground"
@@ -2200,14 +2209,15 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   <span className="mira-chat-welcome-mark" aria-hidden="true">
                     <MiraSpark />
                   </span>
-                  <h3>Hallo{profileName ? ` ${profileName}` : ""}, wobei kann ich helfen?</h3>
+                  <MiraGreeting name={profileName} />
+                  <MiraStarterSuggestions setInput={setInput} />
                 </div>
               ) : (
-                <div className="flex flex-col items-center gap-2 py-8 text-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/15 text-3xl shadow-inner">
-                    ⚡
-                  </div>
-                  <p className="text-sm font-semibold">Deine vielseitige KI Mira</p>
+                <div className="mira-chat-welcome flex flex-col items-center gap-2 py-8 text-center">
+                  <span className="mira-chat-welcome-mark" aria-hidden="true">
+                    <MiraSpark />
+                  </span>
+                  <MiraGreeting name={profileName} />
                   <p className="max-w-[260px] text-xs text-muted-foreground">
                     Fragen klären, Texte schreiben oder Ideen entwickeln. Du entscheidest, was du
                     teilst.
@@ -2731,6 +2741,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                       key={session.id}
                       type="button"
                       onClick={() => switchSession(session.id)}
+                      aria-current={session.id === activeId || undefined}
                       className={`sport-ai-session-row ${session.id === activeId ? "is-active" : ""}`}
                     >
                       <span className="sport-ai-session-avatar" aria-hidden="true">
@@ -3000,7 +3011,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         <MiraSpark />
                       </span>
                       {sketchLayout ? (
-                        <h3>Hallo{profileName ? ` ${profileName}` : ""}, wobei kann ich helfen?</h3>
+                        <>
+                          <MiraGreeting name={profileName} />
+                          <MiraStarterSuggestions setInput={setInput} />
+                        </>
                       ) : (
                         <>
                           <span className="mira-chat-welcome-label">Mira · dein Gespräch</span>

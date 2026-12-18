@@ -2049,7 +2049,7 @@ function WorkoutScreen() {
             )}
             <span
               key={pop}
-              className="relative mt-4 font-display text-[8rem] font-bold leading-none tabular-nums text-foreground sm:text-[10rem]"
+              className="s3-count relative mt-4 font-display text-[8rem] font-bold leading-none tabular-nums text-foreground sm:text-[10rem]"
             >
               {count}
             </span>
@@ -2414,8 +2414,7 @@ function WorkoutScreen() {
               )}
               <span
                 key={pop}
-                className="font-display text-[9rem] leading-none font-bold tabular-nums text-foreground animate-count-pop"
-                style={{ textShadow: "0 0 40px oklch(0.82 0.19 95 / 0.35)" }}
+                className="s3-count font-display text-[9rem] leading-none font-bold tabular-nums text-foreground animate-count-pop"
               >
                 {count}
               </span>

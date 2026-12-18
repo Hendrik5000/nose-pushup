@@ -27,12 +27,12 @@ export function MenuAccentPicker() {
   };
 
   return (
-    <div>
+    <div className="studio-picker studio-menu">
       <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
         Die Akzentfarbe gilt für Alo-Navigation, App-Menüs und diese Einstellungsübersicht. Deine
         Farbwelt und andere persönliche Darstellungsoptionen bleiben unverändert.
       </p>
-      <div role="group" aria-label="Menü-Akzentfarbe wählen" className="grid grid-cols-2 gap-2">
+      <div role="group" aria-label="Menü-Akzentfarbe wählen" className="studio-pair">
         {MENU_ACCENTS.map((accent) => (
           <button
             key={accent.id}
@@ -44,8 +44,10 @@ export function MenuAccentPicker() {
           >
             <span
               aria-hidden="true"
-              className="h-5 w-5 shrink-0 rounded-full border border-foreground/20"
-              style={{ backgroundColor: accent.swatch }}
+              className="studio-chip"
+              style={{
+                background: `linear-gradient(125deg, ${accent.light} 30%, ${accent.swatch} 30% 67%, ${accent.dark} 67%)`,
+              }}
             />
             <span className="min-w-0 flex-1">{accent.label}</span>
             {active === accent.id && (

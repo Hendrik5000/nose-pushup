@@ -98,6 +98,10 @@ import { MessageLinkEmbeds } from "@/components/chat/MessageLinkEmbeds";
 
 type Target = { kind: "room" | "dm"; id: string };
 
+function chatScrollBehavior(): ScrollBehavior {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "instant" : "smooth";
+}
+
 export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const sendMira = useServerFn(superAiChat);
   const [userId, setUserId] = useState<string | null>(null);
@@ -310,7 +314,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   }, [userId, mode, rooms, prefs?.lastRead]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    bottomRef.current?.scrollIntoView({ behavior: chatScrollBehavior() });
   }, [messages.length, active?.id]);
 
   useEffect(() => {
@@ -779,7 +783,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         <div className="flex items-center gap-2">
           <AloPageSidebarTrigger className="community-roomlist-toggle md:hidden" />
           <span className="classic-only flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/20 text-xl">
-            💬
+            <Users aria-hidden="true" />
           </span>
           <div>
             <div className="text-sm font-bold">
@@ -836,6 +840,24 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         </p>
       </div>
       <div className="community-list-scroll flex-1 overflow-y-auto px-3 py-3">
+        {!visibleRooms.length && !visibleDms.length && (roomQuery || roomFilter !== "all") && (
+          <div className="studio-no-results" role="status">
+            {roomQuery
+              ? "Keine passenden Chats"
+              : roomFilter === "favorites"
+                ? "Noch keine Favoriten"
+                : "Noch keine Direktnachrichten"}
+            <button
+              type="button"
+              onClick={() => {
+                setRoomQuery("");
+                setRoomFilter("all");
+              }}
+            >
+              Alle Chats anzeigen
+            </button>
+          </div>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -899,6 +921,9 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             return (
               <button
                 key={r.id}
+                aria-current={
+                  (!miraOpen && active?.kind === "room" && active.id === r.id) || undefined
+                }
                 type="button"
                 onClick={() => {
                   setActive({ kind: "room", id: r.id });
@@ -985,7 +1010,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           ) : null}
         </div>
         <div className="space-y-1">
-          {dms.length === 0 && (
+          {dms.length === 0 && !roomQuery && roomFilter === "all" && (
             <p className="px-2 py-2 text-xs text-muted-foreground">
               Noch keine Direktnachrichten. Starte oben ein Gespräch.
             </p>
@@ -999,6 +1024,9 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             return (
               <button
                 key={d.id}
+                aria-current={
+                  (!miraOpen && active?.kind === "dm" && active.id === d.id) || undefined
+                }
                 type="button"
                 onClick={() => {
                   setActive({ kind: "dm", id: d.id });
@@ -1242,7 +1270,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                           onClick={() => {
                             document
                               .getElementById(`msg-${h.id}`)
-                              ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                              ?.scrollIntoView({ behavior: chatScrollBehavior(), block: "center" });
                           }}
                         >
                           <span className="line-clamp-2">{h.content}</span>
@@ -1263,7 +1291,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                     onClick={() =>
                       document
                         .getElementById(`msg-${p.id}`)
-                        ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                        ?.scrollIntoView({ behavior: chatScrollBehavior(), block: "center" })
                     }
                     className="max-w-[200px] shrink-0 rounded-xl border border-primary/30 bg-background/60 px-2 py-1.5 text-left text-[11px]"
                   >
@@ -1288,6 +1316,17 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             )}
 
             <div className="sport-chat-message-list flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6">
+              {!messages.length && (
+                <div className="studio-nexus-empty">
+                  <Users aria-hidden="true" />
+                  <h2>{active ? headerTitle : "Wähle einen Chat"}</h2>
+                  <p>
+                    {active
+                      ? "Schreib die erste Nachricht."
+                      : "Öffne einen Raum oder eine Direktnachricht."}
+                  </p>
+                </div>
+              )}
               {messages.map((m, i) => {
                 const own = m.user_id === userId;
                 const prev = messages[i - 1];

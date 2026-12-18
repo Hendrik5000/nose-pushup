@@ -142,16 +142,25 @@ function AlarmPage() {
         <div className="flex items-center justify-between">
           <AloHomeLink className="px-2 text-[10px]" />
           <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Funktion 10
+            {enabled ? "Aktiv" : "Inaktiv"}
           </span>
         </div>
-        <div>
+        <div className="studio-alarm-scene" data-enabled={enabled}>
+          <svg viewBox="0 0 640 245" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <circle cx="480" cy="142" r="95" fill="#ffefae" opacity=".14" />
+            <circle cx="480" cy="142" r="73" fill="#ffefae" opacity=".24" />
+            <circle cx="480" cy="142" r="52" fill="#fff1bd" />
+            <path d="M0 180Q76 86 205 152T460 188T640 125V245H0Z" fill="#7b627f" />
+            <path d="M0 135Q120 129 235 194T520 185T640 162V245H0Z" fill="#494868" />
+            <path d="M0 170Q125 230 265 211T505 222T640 198V245H0Z" fill="#262b49" />
+          </svg>
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-            <AlarmClock className="h-4 w-4" aria-hidden="true" /> Dein Alltag
+            <AlarmClock className="h-4 w-4" aria-hidden="true" /> Täglich
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-            Dein sanfter Wecker
-          </h1>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Wecker</h1>
+          <div className="studio-time">{time || "– – : – –"}</div>
+        </div>
+        <div>
           <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
             Stell deine tägliche Weckzeit ein. Der deutlich hörbare Weckton beginnt ruhig und wird
             innerhalb von 45 Sekunden sanft lauter. Du kannst ihn jederzeit stoppen.

@@ -121,7 +121,8 @@ test("Mira's chat start keeps its welcome mark while answers stay unframed", () 
     chatDesign,
     /mira-chat-welcome > \.mira-chat-welcome-copy[\s\S]*?display: block !important/,
   );
-  assert.match(welcome, /sketchLayout \? \([\s\S]*?wobei kann ich helfen\?/);
+  assert.match(welcome, /sketchLayout \? \([\s\S]*?<MiraGreeting name=\{profileName\}/);
+  assert.match(page, /Wobei kann ich helfen\?/);
   assert.match(welcome, /<MiraStarterSuggestions setInput=\{setInput\} \/>/);
   assert.match(
     page,

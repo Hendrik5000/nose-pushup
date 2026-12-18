@@ -414,7 +414,7 @@ function BattleArena() {
       <div className="sport-only mt-7">
         <SportSectionLabel number="01">Live-Stand</SportSectionLabel>
       </div>
-      <section className="mt-6 grid grid-cols-2 gap-3">
+      <section aria-label="Live-Stand" className="s3-duel mt-6 grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-primary/40 bg-primary/10 p-4 text-center">
           <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
             {meLabel}
@@ -433,6 +433,13 @@ function BattleArena() {
             </span>
           </div>
           <div className="mt-1 text-5xl font-bold tabular-nums">{oppCount}</div>
+        </div>
+        <div className="s3-balance col-span-2" aria-hidden="true">
+          <div
+            style={{
+              width: `${myCount + oppCount ? (100 * myCount) / (myCount + oppCount) : 50}%`,
+            }}
+          />
         </div>
       </section>
 

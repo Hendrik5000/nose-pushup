@@ -1346,15 +1346,25 @@ export default function AloBrowser() {
             </div>
           ) : activeTab.mode === "home" ? (
             /* Alo Startseite */
-            <div className="mx-auto max-w-xl px-5 py-9">
-              <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                ALO · WEB &amp; MIRA
-              </span>
+            <div className="studio-web mx-auto max-w-xl px-5 py-9">
+              <svg aria-hidden="true" viewBox="0 0 112 86" className="studio-globe">
+                <g
+                  transform="rotate(-24 56 43)"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  fill="none"
+                >
+                  <circle cx="56" cy="43" r="39" />
+                  <ellipse cx="56" cy="43" rx="22" ry="39" />
+                  <path d="M17 43h78M56 4v78M23 23q33 12 66 0M23 63q33-12 66 0" />
+                  <path d="M17 38C-30 65 150 65 95 38" strokeWidth="3" />
+                </g>
+              </svg>
               <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Surfen. Suchen. Verstehen.
+                Wohin geht’s?
               </h1>
               <p className="mt-1 text-xs text-muted-foreground">
-                Tippe einen Begriff ein oder sag Mira rechts oben einfach „Öffne Google“.
+                Suche im Web oder öffne eine Adresse.
               </p>
 
               <form

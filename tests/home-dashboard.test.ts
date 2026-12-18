@@ -37,25 +37,14 @@ test("Das Home-Dashboard rendert genau die vier eigenständigen Zentrale-Widgets
   assert.doesNotMatch(homeDashboard, /TrainingDashboard|GymPartnerPanel|DailyBriefingCard/);
 });
 
-test("Der Home-Hero nutzt eine responsive Glass-Oberfläche mit Theme- und CTA-Zuständen", () => {
-  const homeDashboard = read("src/components/home/HomeDashboard.tsx");
-  // Theme-Tokens statt fester Farben halten Light- und Dark-Mode im Gleichlauf.
-  assert.match(homeDashboard, /border border-border\/60 bg-cover bg-center p-5 .* sm:p-7/);
-  assert.match(
-    homeDashboard,
-    /bg-gradient-to-br from-background\/95 via-background\/85 to-background\/75 backdrop-blur-md/,
-  );
-  assert.match(
-    homeDashboard,
-    /bg-card\/70 .*hover:border-primary\/40 hover:bg-card\/95 hover:shadow-md/,
-  );
-  assert.match(
-    homeDashboard,
-    /rounded-2xl border border-border\/60 bg-gradient-to-br from-card\/75 via-card\/55 to-primary\/5 p-4 shadow-sm backdrop-blur-xl transition-\[border-color,box-shadow\] hover:border-primary\/20 hover:shadow-md sm:max-w-3xl sm:p-5/,
-  );
-  assert.match(homeDashboard, /focus-visible:ring-2 focus-visible:ring-ring/);
-  // Nur ab sm wird die Hero-Beschreibung begrenzt; schmale Ansichten behalten die volle Breite.
-  assert.match(homeDashboard, /mt-1 text-sm text-muted-foreground sm:max-w-2xl sm:leading-relaxed/);
+test("Der Home-Hero verbindet Landschaft, responsive Aktionen und Tastaturfokus", () => {
+  const hero = read("src/components/home/HomeDashboard.tsx");
+  const styles = read("src/studio-home.css");
+  assert.match(hero, /<HomeLandscape sky=\{heroImageForToday\(now\)\}/);
+  assert.match(hero, /focus-visible:ring-2 focus-visible:ring-ring/);
+  assert.match(styles, /@container \(max-width: 410px\)/);
+  assert.match(styles, /--studio-panel/);
+  assert.match(styles, /prefers-reduced-motion: no-preference/);
 });
 
 test("Tageskennzahlen visualisieren den echten Fortschritt farb- und screenreaderfreundlich", () => {

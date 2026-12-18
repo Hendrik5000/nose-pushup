@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/calisthenics")({
       {
         name: "description",
         content:
-          "Cali System: Planche, Front Lever und Handstand — strukturiertes Progression-Training mit smarter Belastungssteuerung.",
+          "Körpergewicht: Planche, Front Lever und Handstand — strukturiertes Progression-Training mit smarter Belastungssteuerung.",
       },
     ],
   }),
@@ -127,7 +127,7 @@ function CalisthenicsPage() {
       <DesignView variant="sport">
         <main className="sport-only alo-calisthenics-page mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col gap-6 px-5 py-6 sm:px-8">
           <SportPageIntro
-            eyebrow="SKILL SYSTEM · CALISTHENICS"
+            eyebrow="KÖRPERGEWICHT · CALISTHENICS"
             title="Baue echte Kontrolle auf"
             description="Planche, Front Lever und Handstand — trainiere mit täglichem Check-in und intelligenter Belastungssteuerung."
           >
@@ -217,6 +217,9 @@ function CalisthenicsPage() {
                   {CALI_PATHS.map((path, i) => (
                     <button
                       key={path.id}
+                      aria-pressed={activeTab === i}
+                      aria-label={path.name}
+                      data-path={path.id}
                       onClick={() => setActiveTab(i)}
                       className={`min-w-0 whitespace-normal break-words rounded-xl px-2 py-3 text-xs font-semibold transition ${activeTab === i ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                     >
@@ -271,9 +274,9 @@ function CalisthenicsPage() {
           <header className="flex items-center justify-between">
             <div>
               <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                Cali System
+                Körpergewicht
               </div>
-              <h1 className="mt-0.5 text-2xl font-bold tracking-tight">Calisthenics 🤸</h1>
+              <h1 className="mt-0.5 text-2xl font-bold tracking-tight">Calisthenics</h1>
               <AloHomeLink className="mt-1 px-2 text-xs" />
             </div>
             <div className="rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground">
@@ -287,8 +290,8 @@ function CalisthenicsPage() {
           </header>
 
           <p className="mt-1 text-sm text-muted-foreground text-pretty">
-            Strukturiertes Skill-Progression-Training nach dem „Zero to Planche" System — mit
-            täglichem Check-in und smarter Belastungssteuerung.
+            Trainiere Schritt für Schritt nach „Zero to Planche“ mit täglichem Check-in und
+            angepasster Belastung.
           </p>
 
           {loading ? (
@@ -355,6 +358,9 @@ function CalisthenicsPage() {
                   {CALI_PATHS.map((path, i) => (
                     <button
                       key={path.id}
+                      aria-pressed={activeTab === i}
+                      aria-label={path.name}
+                      data-path={path.id}
                       onClick={() => setActiveTab(i)}
                       className={`flex-1 flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-medium transition ${
                         activeTab === i

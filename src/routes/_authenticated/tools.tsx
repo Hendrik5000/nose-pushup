@@ -25,7 +25,7 @@ function AloToolsPage() {
     <HomeAppMenuLayout
       eyebrow="ALO · APPS"
       title="Alo-Werkzeuge"
-      description="Wähle ein Werkzeug. Jeder Schnellzugriff öffnet die bestehende Alo-Funktion im eigenen Werkzeugmenü."
+      description="Plane deinen Tag, sammle Ideen und finde Gespeichertes wieder."
     >
       <nav className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4" aria-label="Alo-Werkzeuge">
         {orderedTools.map(({ id, label, icon: Icon, description }) => (

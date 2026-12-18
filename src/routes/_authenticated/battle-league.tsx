@@ -192,7 +192,7 @@ function BattleLeaguePage() {
       {leaders.length > 0 && (
         <section className="sport-only mt-7">
           <SportSectionLabel number="02">Podium · Battle-Rating</SportSectionLabel>
-          <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <ol className="s3-podium grid grid-cols-1 gap-3 sm:grid-cols-3">
             {leaders.slice(0, 3).map((p, i) => (
               <li
                 key={p.id}

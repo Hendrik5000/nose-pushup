@@ -53,11 +53,12 @@ test("the home launcher groups apps into task areas instead of one flat grid", (
   const route = readFileSync(resolve(root, "src/routes/_authenticated/index.tsx"), "utf8");
   assert.match(route, /HOME_APP_GROUPS = Object\.freeze\(/);
   for (const label of [
-    "Alo Intelligence",
-    "Fitness & Sport",
-    "Kommunikation & Community",
-    "Werkzeuge & System",
-    "Unterhaltung & Erweiterungen",
+    "KI & Assistenz",
+    "Sport & Gesundheit",
+    "Chats & Freunde",
+    "Internet & Werkzeuge",
+    "Spiele",
+    "Apps & Einstellungen",
     "Meine Apps",
   ]) {
     assert.match(route, new RegExp(label));

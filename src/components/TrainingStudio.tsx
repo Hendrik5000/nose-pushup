@@ -109,14 +109,13 @@ export function TrainingStudio({
   };
 
   return (
-    <details className="rounded-2xl border border-border/70 bg-background/40 p-3">
+    <details className="s3-analysis rounded-2xl border border-border/70 bg-background/40 p-3">
       <summary className="flex min-h-11 cursor-pointer select-none items-center text-sm font-semibold">
-        Trainingsstudio · 50 persönliche Insights
+        Trainingsstudio · 50 Auswertungen
       </summary>
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-        Fünf kompakte Bereiche statt zusätzlicher Kacheln. Kennzahlen nutzen den bereits geladenen
-        Verlauf; deine Ziele bleiben lokal auf diesem Gerät und werden nicht in die Datenbank
-        geschrieben.
+        Die Auswertungen basieren auf deinem geladenen Verlauf. Deine Ziele bleiben auf diesem
+        Gerät.
       </p>
       <div className="mt-3 space-y-2">
         {groups.map((group) => (

@@ -1,0 +1,214 @@
+html body .alo-marketplace-row {
+  scroll-snap-type: x proximity;
+  padding-block: 0.7rem;
+  scrollbar-width: thin;
+}
+html body .alo-marketplace-row .alo-marketplace-card {
+  background: var(--studio-panel);
+  box-shadow: var(--studio-lift);
+  padding: 12px;
+  scroll-snap-align: start;
+  border-radius: 22px;
+}
+html body .alo-marketplace-search:focus-within {
+  box-shadow: 0 0 0 4px var(--studio-wash);
+  border-color: var(--studio-accent);
+}
+html body :is(.alo-season-page, .alo-leaderboard-page) ol.grid > li {
+  background: linear-gradient(145deg, var(--medal), transparent 80%), var(--studio-panel);
+  border-radius: 22px;
+  box-shadow: var(--studio-lift);
+}
+html body :is(.alo-season-page, .alo-leaderboard-page) ol.grid > li:first-child {
+  --medal: #eab53735;
+}
+html body :is(.alo-season-page, .alo-leaderboard-page) ol.grid > li:nth-child(2) {
+  --medal: #87a7ca36;
+}
+html body :is(.alo-season-page, .alo-leaderboard-page) ol.grid > li:nth-child(3) {
+  --medal: #d6754235;
+}
+html body .alo-run-page .run-metric {
+  background: var(--studio-panel);
+  border: none;
+  box-shadow: inset 0 -3px var(--studio-wash);
+  font-variant-numeric: tabular-nums;
+}
+html body .alo-programs-page .grid-cols-7 > div {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  height: auto;
+  max-width: 46px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html body .alo-marketplace-card:hover {
+    transform: translateY(-4px);
+  }
+}
+
+.studio-alarm-scene {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: 24px;
+  border-radius: 32px;
+  color: white;
+  background: linear-gradient(170deg, #475487, #e99076 65%, #ffda93);
+}
+.studio-alarm-scene > svg,
+.studio-alarm-scene:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.studio-alarm-scene:after {
+  content: "";
+  background: linear-gradient(95deg, #1d234aaf, transparent 90%);
+}
+.studio-alarm-scene > svg {
+  object-position: right;
+  transition: filter 0.6s;
+}
+.studio-alarm-scene circle {
+  transition: translate 0.8s var(--studio-ease);
+}
+.studio-alarm-scene[data-enabled="false"] circle {
+  translate: 0 62px;
+}
+.studio-alarm-scene[data-enabled="false"] svg {
+  filter: saturate(0.6);
+}
+html body .studio-alarm-scene :is(p, h1) {
+  color: white;
+}
+.studio-time {
+  font-size: clamp(3.5rem, 15vw, 6rem);
+  font-weight: 550;
+  letter-spacing: -0.075em;
+  font-variant-numeric: tabular-nums;
+}
+.studio-inbox-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--studio-panel);
+  margin-block: 24px;
+  padding: 5px;
+  border-radius: 22px;
+}
+.studio-inbox-tabs a {
+  flex: auto;
+  padding: 13px 8px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 17px;
+}
+.studio-inbox-tabs a:hover,
+.studio-inbox-tabs a:focus-visible {
+  background: var(--studio-wash);
+}
+.alo-postfach-page section {
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--studio-panel);
+  box-shadow: var(--studio-lift);
+}
+.alo-postfach-page h2 {
+  scroll-margin-top: 100px;
+}
+html body .alo-postfach-page h1,
+html body .studio-web h1,
+html body .alo-site-directory-page header h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  font-weight: 720;
+}
+.studio-web {
+  text-align: center;
+}
+.studio-globe {
+  width: 92px;
+  margin: 12px auto 24px;
+  color: color-mix(in srgb, var(--studio-accent) 72%, var(--studio-ink));
+}
+html body .studio-web form {
+  border-radius: 99px;
+  background: var(--studio-panel);
+  box-shadow: var(--studio-lift);
+}
+.studio-web form input {
+  min-width: 0;
+}
+html body .studio-web .grid button {
+  border-radius: 22px;
+  background: var(--studio-panel);
+  box-shadow: var(--studio-lift);
+  overflow-wrap: anywhere;
+}
+html body .studio-web .grid button > span {
+  display: inline-grid;
+  place-items: center;
+  background: var(--studio-wash);
+  color: var(--studio-ink);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+}
+html body .alo-workspace.alo-dialog {
+  background: var(--studio-paper);
+  border: 1px solid var(--studio-line);
+  border-radius: 28px;
+  box-shadow: 0 18px 80px #07112835;
+}
+html body .alo-workspace .alo-command-list button,
+html body .alo-workspace .alo-card,
+html body .alo-profile-page .settings-category-group,
+html body .alo-site-directory-page nav[aria-label="Alo-Werkzeuge"] button {
+  background: var(--studio-panel);
+  border-radius: 22px;
+  box-shadow: var(--studio-lift);
+  border-color: var(--studio-line);
+}
+html body .alo-profile-page .settings-category-group a {
+  min-height: 64px;
+}
+.alo-profile-page .settings-category-group a:hover {
+  background: var(--studio-wash);
+}
+.alo-profile-page [data-settings-category-list] {
+  container-type: inline-size;
+}
+@container (min-width:740px) {
+  .alo-profile-page [data-settings-category-list] section .settings-category-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+  }
+  .settings-category-group > .h-px {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-globe {
+    animation: studio-land 0.85s var(--studio-ease);
+  }
+  .alo-postfach-page section:has(:target) {
+    animation: studio-pulse 1.2s ease-out;
+  }
+}
+@keyframes studio-land {
+  from {
+    opacity: 0;
+    rotate: -45deg;
+    scale: 0.76;
+  }
+}
+@keyframes studio-pulse {
+  from {
+    box-shadow: 0 0 0 4px var(--studio-accent);
+  }
+}

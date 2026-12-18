@@ -322,7 +322,7 @@ export function AppNavigation() {
 
   if (contextVisible && context) {
     return (
-      <nav className="app-homebar alo-context-tabbar" aria-label={`${context.label} Tabs`}>
+      <nav className="app-homebar alo-context-tabbar" aria-label={`${context.label} – Bereiche`}>
         <ul className="ah-segment homebar-items alo-context-tab-items">
           {context.tabs.map((item) => {
             const targetHash = item.hash;
@@ -364,7 +364,11 @@ export function AppNavigation() {
                         `${window.location.pathname}${window.location.search}#${targetHash}`,
                       );
                       setHash(targetHash);
-                      target.scrollIntoView({ behavior: "smooth", block: "start" });
+                      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                      target.scrollIntoView({
+                        behavior: reduced ? "instant" : "smooth",
+                        block: "start",
+                      });
                       if (target.tabIndex === -1) target.focus({ preventScroll: true });
                     }}
                   >
@@ -408,7 +412,7 @@ export function AppNavigation() {
   return (
     <nav
       className="app-homebar"
-      aria-label="Erweiterte Navigation"
+      aria-label="Hauptnavigation"
       hidden={!globalVisible}
       inert={!globalVisible}
     >

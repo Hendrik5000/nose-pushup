@@ -55,6 +55,12 @@ test("new page structures are shared across training, health, community, account
     const source = read(
       page === "_authenticated/ai.tsx" ? "components/mira/SuperAiPage.tsx" : `routes/${page}`,
     );
+    if (page === "auth.tsx") {
+      assert.match(source, /studio-auth/);
+      assert.match(source, /onClick=\{handleGuest\}/);
+      assert.match(source, /studio-providers/);
+      continue;
+    }
     if (page === "_authenticated/profile-page-impl.tsx") {
       assert.match(
         source,

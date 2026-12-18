@@ -1,10 +1,6 @@
-// Alo 1.265: Das Home zeigt jetzt das Dashboard statt nur der App-Kacheln.
-// Alo 1.270: Der Home-Bildschirm IST das Dashboard — mit Bild-Hero (echte
-// Alo-Assets), Datum, Kennzahlen, Stundenplan, Vorschlägen und den
-// Zentrale-Widgets. Die Apps öffnen sich über das „App-Bereiche"-Menü
-// (Kopfzeile) statt über Kacheln auf der Startseite.
-
-import { LayoutGrid } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Dumbbell, LayoutGrid, Sparkles } from "lucide-react";
+import { HomeLandscape } from "./HomeLandscape";
 import { useEffect, useState } from "react";
 
 import { useHomeDayData } from "@/hooks/useHomeDayData";
@@ -94,36 +90,40 @@ function HomeDashboardHero({
   }, []);
 
   return (
-    <div
-      className="relative isolate overflow-hidden rounded-3xl border border-border/60 bg-cover bg-center p-5 shadow-lg shadow-foreground/5 sm:p-7"
-      style={{ backgroundImage: `url("${heroImageForToday(now)}")` }}
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-br from-background/95 via-background/85 to-background/75 backdrop-blur-md"
-      />
-      <div className="relative z-10 rounded-2xl border border-border/60 bg-gradient-to-br from-card/75 via-card/55 to-primary/5 p-4 shadow-sm backdrop-blur-xl transition-[border-color,box-shadow] hover:border-primary/20 hover:shadow-md sm:max-w-3xl sm:p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+    <div className="studio-hero">
+      <HomeLandscape sky={heroImageForToday(now)} />
+      <div className="studio-intro">
+        <p>{dateLabel(now)}</p>
+        <h2 id="home-dashboard-heading">
           {timeGreeting(now)}
-          {displayName ? `, ${displayName}` : ""} · {dateLabel(now)}
-        </p>
-        <h2 id="home-dashboard-heading" className="mt-1 text-2xl font-bold tracking-tight">
-          Dein Dashboard
+          {displayName && (
+            <>
+              ,<br />
+              {displayName}
+            </>
+          )}
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground sm:max-w-2xl sm:leading-relaxed">
-          Echte Kennzahlen, News, Stundenplan und Schnellstarts — Apps öffnest du über das
-          „App-Bereiche“-Menü oben.
-        </p>
-        {onOpenApps ? (
-          <button
-            type="button"
-            onClick={onOpenApps}
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-border/70 bg-card/70 px-4 text-sm font-semibold text-foreground shadow-sm backdrop-blur-md transition active:scale-[0.98] hover:border-primary/40 hover:bg-card/95 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <LayoutGrid aria-hidden="true" className="size-4" />
-            Apps öffnen
-          </button>
-        ) : null}
+        <div className="studio-actions" data-home-press-ignore="true">
+          {onOpenApps && (
+            <button
+              type="button"
+              onClick={onOpenApps}
+              aria-haspopup="dialog"
+              className="min-h-11 motion-safe:active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <LayoutGrid aria-hidden="true" size={16} />
+              Apps öffnen
+            </button>
+          )}
+          <Link to="/training">
+            <Dumbbell aria-hidden="true" size={17} />
+            Training
+          </Link>
+          <Link to="/ai">
+            <Sparkles aria-hidden="true" size={16} />
+            Mira fragen
+          </Link>
+        </div>
       </div>
     </div>
   );
@@ -169,7 +169,7 @@ export function HomeDashboard({
   };
 
   return (
-    <section aria-labelledby="home-dashboard-heading" className="mt-2">
+    <section aria-labelledby="home-dashboard-heading" className="studio-dashboard">
       <HomeDashboardHero displayName={displayName} onOpenApps={onOpenApps} />
       <DashboardGrid
         renderWidget={renderWidget}
