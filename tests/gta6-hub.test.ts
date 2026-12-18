@@ -120,7 +120,11 @@ test("garage tracks purchase, tuning and history", () => {
     "Kotflügel",
     "2026-12-18T13:00:00.000Z",
   );
-  assert.equal(progress.garage[0].history.length, 3);
+  assert.deepEqual(
+    progress.garage[0].history.map(({ kind }) => kind),
+    ["Repariert", "Getunt", "Getunt", "Gekauft"],
+  );
+  assert.match(progress.garage[0].history[1].note, /Motor zurückgesetzt/);
 });
 
 test("missions, collectibles and markers can be managed", () => {
@@ -203,7 +207,8 @@ test("the gta6 route uses the new sidebar section and an inofficial disclaimer",
 
 test("the hub is the default start screen with an opt-out", () => {
   const layout = read("src/routes/_authenticated/route.tsx");
-  assert.match(layout, /gta6-hub-default-home/);
+  assert.equal(GTA6_DEFAULT_HOME_STORAGE_KEY, "gta6-hub-default-home");
+  assert.match(layout, /window\.localStorage\.getItem\(GTA6_DEFAULT_HOME_STORAGE_KEY\) !== "off"/);
   assert.match(layout, /redirect\(\{ href: "\/gta6" \}\)/);
   const home = read("src/components/gta/Gta6Home.tsx");
   assert.match(home, /GTA6_DEFAULT_HOME_STORAGE_KEY/);
@@ -243,6 +248,9 @@ test("the hub embeds no external or Rockstar assets", () => {
     assert.doesNotMatch(content, /background-image/);
   }
   const news = read("src/components/gta/Gta6News.tsx");
-  assert.match(news, /rockstargames\.com\/de\/newswire/);
+  assert.match(news, /href=\{GTA6_GAME_FACTS\.sourceUrl\}/);
+  const source = new URL(GTA6_GAME_FACTS.sourceUrl);
+  assert.equal(source.hostname, "www.rockstargames.com");
+  assert.match(source.pathname, /\/newswire(?:\/|$)/);
   assert.match(news, /Inoffiziel/);
 });

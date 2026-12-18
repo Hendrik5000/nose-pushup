@@ -259,6 +259,17 @@ const BUNDLED_MARKETPLACE_CATALOG = [
     action: { type: "open-game", gameId: "neon-starfighter" },
   },
   {
+    id: "alo-gta6-hub",
+    name: "GTA VI Hub",
+    version: "1.0.0",
+    publisher: "Alo",
+    category: "area",
+    description: "Fahrzeuge, Missionen und Fortschritt",
+    icon: "game",
+    permissions: ["alo.navigate"],
+    action: { type: "navigate", to: "/gta6" },
+  },
+  {
     id: "alo-health-overview",
     name: "Gesundheit",
     version: "1.0.0",
