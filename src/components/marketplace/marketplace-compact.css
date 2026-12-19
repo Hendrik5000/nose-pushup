@@ -169,3 +169,24 @@ html:root
   outline-offset: 2px;
   box-shadow: none !important;
 }
+
+.alo-marketplace-install-filter {
+  display: flex;
+  justify-content: flex-end;
+}
+html:root body main:has([data-alo-marketplace-compact]) .alo-marketplace-install-filter button {
+  min-height: 44px;
+  padding-inline: 0.62rem;
+  border-radius: 0.7rem;
+  color: light-dark(#525252, #bdbdbd);
+  background: transparent;
+  font-size: 0.82rem;
+}
+html:root
+  body
+  main:has([data-alo-marketplace-compact])
+  .alo-marketplace-install-filter
+  button[aria-pressed="true"] {
+  color: var(--studio-ink);
+  background: var(--studio-panel);
+}

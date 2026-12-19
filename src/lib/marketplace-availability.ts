@@ -1,0 +1,34 @@
+import { HOME_OTHER_AREAS } from "./home-app-menus";
+import type { MarketplacePluginManifest } from "./marketplace";
+
+const PLATFORM_APP_ROUTES = new Set<string>([
+  "/ai",
+  "/chat",
+  "/training",
+  "/exercises",
+  "/gta6",
+  "/sports",
+  "/marketplace",
+  "/games",
+  "/tools",
+  "/postfach",
+  "/profile",
+  "/areas",
+  "/admin",
+  ...HOME_OTHER_AREAS.map(({ to }) => to),
+]);
+
+/** An existing Alo area does not need to be installed as a marketplace shortcut. */
+export function isBuiltInMarketplaceApp(plugin: MarketplacePluginManifest): boolean {
+  return plugin.action.type === "navigate" && PLATFORM_APP_ROUTES.has(plugin.action.to);
+}
+
+export function marketplaceDisplayApps(
+  plugins: readonly MarketplacePluginManifest[],
+  installed: ReadonlySet<string>,
+  showInstalled: boolean,
+): MarketplacePluginManifest[] {
+  return plugins.filter(
+    (plugin) => showInstalled || (!installed.has(plugin.id) && !isBuiltInMarketplaceApp(plugin)),
+  );
+}
