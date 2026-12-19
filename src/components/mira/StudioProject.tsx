@@ -1,3 +1,4 @@
+import { StudioInbox } from "./StudioInbox";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { readProject } from "@/lib/studio-project.functions";
@@ -19,8 +20,9 @@ export function StudioProject() {
   return (
     <section aria-label="Entwicklerbereich" className="space-y-3 p-4 text-sm">
       <h2 className="font-semibold">Entwicklerbereich · nose-pushup</h2>
+      <StudioInbox />
       <p>
-        Nur für Hendrik. Liest öffentliche GitHub-Daten auf Anfrage. Keine Liveverbindung zu Codex.
+        GitHub-Status für Hendrik · Öffentliche Daten auf Anfrage. Keine Liveverbindung zu Codex.
       </p>
       <button
         type="button"
@@ -78,8 +80,8 @@ export function StudioProject() {
               </div>
             ))}
             <p>
-              Antworten erst nach eigener Prüfung auf GitHub. Mira sendet nichts und führt keine
-              Anweisungen aus.
+              GitHub-Issues direkt auf GitHub prüfen. Mira sendet nichts und führt keine Anweisungen
+              aus.
             </p>
           </article>
         </>
