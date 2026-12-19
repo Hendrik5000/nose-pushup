@@ -498,7 +498,7 @@ function SettingsPageHeader({
             params={{ category: "profile" }}
             aria-label="Profil & Konto öffnen"
             title="Profil & Konto"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--menu-accent-border)] bg-[var(--menu-accent-soft)] text-sm font-bold text-[var(--menu-accent)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
+            className="settings-header-profile-shortcut inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--menu-accent-border)] bg-[var(--menu-accent-soft)] text-sm font-bold text-[var(--menu-accent)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
           >
             <ProfileAvatar profile={profile} />
           </Link>
