@@ -58,7 +58,7 @@ test("authenticated full-screen app settings reuse existing Mira and Health cont
   assert.match(route, /createFileRoute\("\/_authenticated\/settings\/apps\/\$appId"\)/);
   assert.match(route, /Route\.useRouteContext\(\)/);
   assert.match(route, /userId=\{user\.id\}/);
-  assert.match(settingsPage, /<MiraAppSettingsControls userId=\{userId\} \/>/);
+  assert.match(settingsPage, /<AiProviderSettings userId=\{userId\} compactRoute \/>/);
   assert.match(settingsPage, /<MiraContextControls userId=\{userId\} \/>/);
   assert.match(settingsPage, /<HealthConnectPanel \/>/);
   assert.match(settingsPage, /<SmartwatchPanel userId=\{userId\} \/>/);

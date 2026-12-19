@@ -33,6 +33,18 @@ export function MiraAttachmentPicker({
   const photos = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
+  const unified = Boolean(renderTools);
+  useEffect(() => {
+    if (!unified) return;
+    const dismissOutside = (event: PointerEvent) => {
+      const current = menu.current;
+      if (current?.open && !event.composedPath().includes(current)) {
+        current.open = false;
+      }
+    };
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [unified]);
   const closeMenu = () => {
     menu.current?.removeAttribute("open");
     menu.current?.querySelector("summary")?.focus({ preventScroll: true });
@@ -106,7 +118,9 @@ export function MiraAttachmentPicker({
         className={`mira-attachment-picker ${compact ? "alo-mira-attachment-picker" : ""} ${renderTools ? "alo-mira-unified-picker" : ""}`}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
+            if (!menu.current?.open) return;
             event.preventDefault();
+            event.stopPropagation();
             closeMenu();
           }
         }}

@@ -1,11 +1,13 @@
-import { ArrowLeft, HeartPulse, Watch, Sparkles, ShieldCheck, House } from "lucide-react";
+import { ArrowLeft, HeartPulse, Watch, House, ShieldCheck, Mic, ChevronRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { HealthConnectPanel } from "@/components/HealthConnectPanel";
 import { MiraContextControls } from "@/components/alo/MiraContextControls";
 import { SmartwatchPanel } from "@/components/SmartwatchPanel";
 import { DesignView } from "@/components/DesignView";
-import { MiraAppSettingsControls } from "@/components/mira/MiraAppSettingsControls";
+import { AiProviderSettings } from "@/components/AiProviderSettings";
+import { MiraSpeechPrivacySettings } from "@/components/mira/MiraSpeechPrivacySettings";
+import "./mira-settings-route.css";
 import {
   getAppSettingsEntry,
   type AppSettingsReturnTarget,
@@ -23,42 +25,27 @@ export function AppSettingsPage({
   returnTo: AppSettingsReturnTarget;
 }) {
   const app = getAppSettingsEntry(appId)!;
-  const sections =
-    appId === "mira" ? (
-      <>
-        <SettingsBlock
-          icon={<Sparkles size={20} aria-hidden="true" />}
-          title="Anbieter & Sprache"
-          description="KI-Anbieter und Spracheingabe"
-        >
-          <MiraAppSettingsControls userId={userId} />
-        </SettingsBlock>
-        <SettingsBlock
-          title="Datenfreigaben"
-          icon={<ShieldCheck size={20} aria-hidden="true" />}
-          description="Training und einzeln ausgewählte Nexus-Räume"
-        >
-          <MiraContextControls userId={userId} />
-        </SettingsBlock>
-      </>
-    ) : (
-      <>
-        <SettingsBlock
-          title="Health Connect"
-          description="Zugriff, manuelle Werte und automatische Aktualisierung"
-          icon={<HeartPulse className="h-5 w-5" aria-hidden="true" />}
-        >
-          <HealthConnectPanel />
-        </SettingsBlock>
-        <SettingsBlock
-          title="Smartwatch"
-          description="Gerät koppeln, Daten importieren und synchronisieren"
-          icon={<Watch className="h-5 w-5" aria-hidden="true" />}
-        >
-          <SmartwatchPanel userId={userId} />
-        </SettingsBlock>
-      </>
-    );
+  if (appId === "mira") {
+    return <MiraSettingsRoute userId={userId} returnTo={returnTo} />;
+  }
+  const sections = (
+    <>
+      <SettingsBlock
+        title="Health Connect"
+        description="Zugriff, manuelle Werte und automatische Aktualisierung"
+        icon={<HeartPulse className="h-5 w-5" aria-hidden="true" />}
+      >
+        <HealthConnectPanel />
+      </SettingsBlock>
+      <SettingsBlock
+        title="Smartwatch"
+        description="Gerät koppeln, Daten importieren und synchronisieren"
+        icon={<Watch className="h-5 w-5" aria-hidden="true" />}
+      >
+        <SmartwatchPanel userId={userId} />
+      </SettingsBlock>
+    </>
+  );
 
   return (
     <>
@@ -91,6 +78,48 @@ export function AppSettingsPage({
         </main>
       </DesignView>
     </>
+  );
+}
+
+function MiraSettingsRoute({
+  userId,
+  returnTo,
+}: {
+  userId: string;
+  returnTo: AppSettingsReturnTarget;
+}) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    titleRef.current?.focus();
+  }, []);
+  return (
+    <main className="alo-mira-preferences" data-preferences="mira">
+      <header className="alo-mira-preferences-header">
+        <AppSettingsBackLink returnTo={returnTo} variant="classic" />
+        <h1 ref={titleRef} tabIndex={-1}>
+          Mira-Einstellungen
+        </h1>
+      </header>
+      <AiProviderSettings userId={userId} compactRoute />
+      <div className="alo-mira-preferences-extras">
+        <details className="alo-provider-disclosure alo-mira-preference-detail">
+          <summary>
+            <Mic size={18} aria-hidden="true" />
+            <span>Spracheingabe</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </summary>
+          <MiraSpeechPrivacySettings />
+        </details>
+        <details className="alo-provider-disclosure alo-mira-preference-detail">
+          <summary>
+            <ShieldCheck size={18} aria-hidden="true" />
+            <span>Datenfreigaben</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </summary>
+          <MiraContextControls userId={userId} />
+        </details>
+      </div>
+    </main>
   );
 }
 
