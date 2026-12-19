@@ -12,6 +12,12 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Direkter Alo-Nachrichtenclient | 6 gezielte Tests, lokale Vollsuite 1769/1769, Typecheck, Lint und Build. Kein produktiver Zugang. Der Arbeitsstand betrifft scripts/alo-agent-mail.ts, tests/alo-agent-mail-client.test.ts, src/components/mira/StudioInbox.tsx, docs/STUDIO-POSTFACH.md und diese internen Nachträge. |
 
+## Arbeitsnachtrag – 2026-12-19 · Phase 1
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6.1-Terra / OpenAI | Phase 1 | Einstellungssuche erweitert. Dateien src/lib/profile-settings.ts, tests/settings-hub.test.ts, docs/AI-TEAM.md und docs/AI-ROADMAP.md. Sieben Einstellungstests und zwei Startseitentests, Typecheck und gezieltes ESLint bestanden. Kein Push oder Live-Publish. Weitere Punkte offen. |
+
 ## Projektübersicht
 
 Eine detaillierte Übersicht über Aufbau, Routen, Datenbank, Mira, Nexus, Teststand und Code-Befunde steht in [`docs/AI-PROJEKTUEBERSICHT.md`](AI-PROJEKTUEBERSICHT.md). Sie ist reine Dokumentation und kein Ersatz für Roadmap oder Handoff.

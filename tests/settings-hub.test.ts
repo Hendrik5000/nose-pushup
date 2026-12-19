@@ -34,7 +34,7 @@ test("each of the twelve top-level settings categories has working existing cont
     assert.ok(profile.includes(contentCase), `missing ${contentCase}`);
 });
 
-test("settings search filters only existing category titles and subtitles locally", () => {
+test("settings search filters existing categories by labels and common synonyms", () => {
   assert.deepEqual(
     filterProfileSettingsGroups("  MIRA ").flatMap((group) => group.categories),
     ["apps"],
@@ -43,6 +43,12 @@ test("settings search filters only existing category titles and subtitles locall
     filterProfileSettingsGroups("DATENSCHUTZ").flatMap((group) => group.categories),
     ["privacy"],
   );
+  for (const query of ["Dunkelmodus", "Erscheinungsbild", "dark mode", "Hellmodus"]) {
+    assert.deepEqual(
+      filterProfileSettingsGroups(query).flatMap((group) => group.categories),
+      ["appearance"],
+    );
+  }
   assert.deepEqual(filterProfileSettingsGroups("kein Treffer"), []);
   assert.equal(
     filterProfileSettingsGroups(" ").flatMap((group) => group.categories).length,

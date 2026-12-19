@@ -13,6 +13,7 @@ export const PROFILE_SETTINGS_CATEGORIES = [
     id: "appearance",
     title: "Darstellung & Menüfarbe",
     subtitle: "Farbwelt, Stil, Navigation und Menü-Akzent",
+    keywords: ["Erscheinungsbild", "Dunkelmodus", "Hellmodus", "Dark Mode", "Light Mode"],
   },
   {
     id: "training",
@@ -88,7 +89,7 @@ export function getProfileSettingsCategory(value: unknown) {
   return PROFILE_SETTINGS_CATEGORIES.find((category) => category.id === value) ?? null;
 }
 
-/** Filter only the existing settings categories by their visible title and subtitle. */
+/** Filter existing settings categories by title, subtitle, and common search terms. */
 export function filterProfileSettingsGroups(query: string) {
   const normalizedQuery = query.trim().toLocaleLowerCase("de-DE");
   const groups = PROFILE_SETTINGS_GROUPS.map((group) => ({
@@ -98,7 +99,7 @@ export function filterProfileSettingsGroups(query: string) {
       return (
         !normalizedQuery ||
         (category !== null &&
-          `${category.title} ${category.subtitle}`
+          `${category.title} ${category.subtitle} ${"keywords" in category ? category.keywords.join(" ") : ""}`
             .toLocaleLowerCase("de-DE")
             .includes(normalizedQuery))
       );
