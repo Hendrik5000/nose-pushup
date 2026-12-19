@@ -6,6 +6,12 @@ Dieses Register ist Repository-Dokumentation und wird nicht in die App eingebund
 
 Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROADMAP.md`](AI-ROADMAP.md). Jede KI liest sie vor der Arbeitsplanung und hakt nur nachweislich abgeschlossene Arbeit ab. Teilstände, Blocker, unbekannte Ursachen, Remote-Migrationen, echte Geräteprüfungen, Push und Live-Publish müssen getrennt und ehrlich bleiben. Roadmap-Änderungen erhalten einen datierten Changelog-Eintrag; historische Beiträge anderer KIs werden nicht nachträglich als eigene Arbeit erfasst.
 
+## Arbeitsnachtrag – 2026-12-19 · Alo-Auftragskanal
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Direkter Alo-Nachrichtenclient | 6 gezielte Tests, lokale Vollsuite 1769/1769, Typecheck, Lint und Build. Kein produktiver Zugang. Der Arbeitsstand betrifft scripts/alo-agent-mail.ts, tests/alo-agent-mail-client.test.ts, src/components/mira/StudioInbox.tsx, docs/STUDIO-POSTFACH.md und diese internen Nachträge. |
+
 ## Projektübersicht
 
 Eine detaillierte Übersicht über Aufbau, Routen, Datenbank, Mira, Nexus, Teststand und Code-Befunde steht in [`docs/AI-PROJEKTUEBERSICHT.md`](AI-PROJEKTUEBERSICHT.md). Sie ist reine Dokumentation und kein Ersatz für Roadmap oder Handoff.
@@ -24,12 +30,19 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
 | --------- | ----------------- | ------- | ------ | ------------ | --------------------------------------- |
-| Jarvis | unbekannt / OpenAI | Alo-Agentenkanal: Client und Abnahme | fokussiert lokal geprüft | 2026-12-19 | scripts/alo-agent-mail.ts, tests/alo-agent-mail-client.test.ts, src/components/mira/StudioInbox.tsx, docs/STUDIO-POSTFACH.md, docs/AI-TEAM.md, docs/AI-ROADMAP.md. 6/6 fokussierte Tests inkl. Sendung und Abruf nach Eigentümerfreigabe. Kein Live-Zugang, keine produktiven Nachrichten oder Speicherung. |
+| Jarvis | unbekannt / OpenAI | Postfach-Gastansicht bei 320 Pixeln | in Prüfung | 2026-12-19 | Gastvorschau hell/dunkel betrachtet; 310 Pixel nutzbar bei 320 Pixeln Layoutbreite. Korrektur in src/studio-utilities.css und tests/postfach-guest-overview.test.ts. |
+| Jarvis | unbekannt / OpenAI | Mira-Start: Wiederherstellung beim Ladefehler | fokussiert lokal geprüft | 2026-12-19 | src/lib/module-load-error.ts, src/lib/dynamic-import-recovery.ts, src/components/AloErrorBoundary.tsx, tests/module-load-error.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md. 10/10 fokussierte Tests inkl. Event, einmaligem Online-Neuladen und unverändertem Offline-Pfad. Keine Live-Veröffentlichung; Gaststart in kombinierter Vorschau noch offen. |
 | Codex | GPT-6 / OpenAI | Studio-Auftragskanal | lokal geprüft | 2026-12-19 | 1763 Tests, Typecheck, Lint (21 Warnungen), Build, privater Check. Dateien und offene Abnahme in docs/AI-ROADMAP.md |
 | Codex | GPT-6.3 Astra / OpenAI | Detailmenüs | lokal teilgeprüft | 2026-12-19 | Stand 69045e3, Abnahme und offene Unteransichten in STUDIO-INVENTAR.md |
 | Codex | GPT-6.3 Astra / OpenAI | Alo Studio | lokal geprüft | 2026-12-18 | 0c7eabf, Dateiliste und Prüfungen im Nachtrag der Roadmap. Kein Push oder Publish. |
 | Codex | GPT-6.3 Astra / OpenAI | GitHub-Struktur | erster Schritt | 2026-12-18 | [Dateiliste 0256463](https://github.com/Hendrik5000/nose-pushup/commit/0256463), docs/AI-ROADMAP.md und docs/AI-TEAM.md. npm ci, Build, tsc erfolgreich, Lint 19 Warnungen. 1697/1700, nach Testkorrektur 38/38 im Nachtest. Kein Live-Publish. |
 | Cue Coding Assistant | unbekannt | Alo mobil optimieren: durch Firecrawl bestätigte Marketplace-Touchflächen anpassen, keine weiteren unbelegten Änderungen | PR #482 per Squash gemergt; PR-/Push-Pflichtchecks und Post-Merge-CI auf den exakten Heads erfolgreich. Nach dem Merge wurde automatisch ein Vercel-Production-Deployment READY; kein manueller Deploy. Das separate Lovable-Projekt ist nicht bestätigt; kein manueller Lovable-Publish. | 2026-12-08 | Repository `Hendrik5000/nose-pushup`; Branch `fix/marketplace-mobile-touch-targets-20261208`, Basis `31ea7217b280b9dc4b07958255cd0e1ca5dd6104`, finaler PR-Head `002ccffa9934c506ff47a4abb37db1cf2a3ee8e6`; PR [#482](https://github.com/Hendrik5000/nose-pushup/pull/482), Merge-Commit/verifizierter `main` `8e847bd15c5f52e039dc821b712e1cea2487f3e7`. Code-Commit `b389c6eb334812d29b2b3b4ed3e18040318a8382`; Statuscommits `a7b9b434548cf89135f8b8410a97f2f6a1dd27d7` und `002ccffa9934c506ff47a4abb37db1cf2a3ee8e6`. Geändert: `src/components/marketplace/MarketplaceAppCatalog.tsx`, `tests/marketplace-detail.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`; Alo-Notion-Seite append-only ergänzt. Lokal: `node --experimental-strip-types --test tests/marketplace-detail.test.ts` 5/5; `git diff --check` bestanden. Voll-Lint, Typecheck und Build lokal nicht ausgeführt: `node_modules` fehlten und Inode-Auslastung 100 % (3.011 frei); keine Pakete installiert oder fremde Dateien entfernt. PR-CI [48006507972](https://github.com/Hendrik5000/nose-pushup/actions/runs/48006507972) und Push-CI [48006501395](https://github.com/Hendrik5000/nose-pushup/actions/runs/48006501395) bestanden auf exakt `002ccffa…` jeweils `Lint & Build` und Android Agent Build; Vercel-Previews erfolgreich, Supabase Preview übersprungen. Post-Merge-CI [48006841028](https://github.com/Hendrik5000/nose-pushup/actions/runs/48006841028) bestand auf exakt `8e847bd…` mit Lint, Regressionstests, Typecheck, Build, privater Spiele-Payload-Prüfung, Android-Verhaltenstests und Debug-APK; nur bestehende nicht blockierende Lint-/Node-Deprecation-Warnungen. Automatisches Vercel-Deployment `dpl_3rx1k4pCnJti83HxfrtbT1pph9aB`, Projekt `nose-pushup-c7wl`, Ziel `production`, Status `READY`, Git-Quelle Repo `Hendrik5000/nose-pushup`, Ref `main`, exakter SHA `8e847bd…`, Alias `nose-pushup-c7wl.vercel.app`. Lovable-Projektzuordnung bleibt unbestätigt; kein manueller Lovable-Publish. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung. |
+
+## Arbeitsnachtrag – 2026-12-19 · Mira-Eingabe
+
+| Assistent | Modell / Provider | Aufgabe | Status |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Mira mobil: Plus-Menü und Eingabepille | lokal geprüft: 46 gezielte Tests, Typecheck, ESLint und Diff-Prüfung. Dateien: src/alo-mobile-shell.css, src/components/mira/MiraAttachments.tsx, src/components/mira/SuperAiPage.tsx, tests/mira-unified-composer.test.ts, tests/mira-pr52-layout.test.ts, tests/mira-voice.test.ts, Roadmap und Register. Browser-Nachherprüfung und Live-Publish offen. |
 
 ## Laufender Arbeitsnachweis – 2026-12-06
 
@@ -1685,3 +1698,9 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 - **Bilanz Runden 7–26 (20 Runden, 10 Commits):** Belohnungssystem (Zeitbonus/Serie), Reparatur-Pickups, Garage mit 3 Fahrzeugen, Zeitlimit-Missionen, Tag/Nacht mit Scheinwerfern, Wetter mit echtem Grip-Verlust, Straßenbäume, 12 Fußgänger, Minimap-Legende + Kompass, ehrlicher km/h-Tacho + Missionsuhr, dynamisches FOV + Kamera-Shake, Skidmarks, 4 Bezirks-Landmarken, parkende Autos als Hindernisse, 5 Erfolge, Statistik-Endschirm, sanftes Lenken, wählbare Verkehrsdichte, Auto-Qualität, Abschlusspolitur. **Vom Spiel-Test gefundene echte Bugs:** Doppel-Heilung durch Paket-Duplikate (Runde 8), Prettier-Zeilenumbuch-Fehlalarme (whitespace-robuster Test, Runde 6), TDZ-Falle Fußgänger-Mesh (Runde 14), fehlgeschlagene initTraffic-Refaktorierung rechtzeitig bemerkt (Runde 24). Alles ohne neue Dependencies, ohne DB-/Schema-/Nutzerdaten-/Routing-Änderung, Spiel weiterhin komplett offline/CSP-gebunden.
 - **Tests:** Vollsuite **1719 Tests: 1719 pass, 0 fail** (Spiel-Tests jetzt 34: von 16 vor Runde 7 auf 34 gewachsen). Prüfungen: `node --check` Inline-JS bestanden, `npx tsc --noEmit` Exit 0, eslint/prettier Exit 0, `npm run build` Exit 0, `.output/public` 11 Einträge.
 - **Grenzen unverändert ehrlich:** keine Musik (CSP), Spielstand sitzungsbasiert, keine Federung/3D-rigid-body; Notion-Claims Runden 1–26 nicht möglich (keine Notion-Tools in dieser Session). Kein manueller Publish/Deploy.
+
+## Arbeitsnachtrag – 2026-12-19 · Nexus-Aktionsleiste
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Nexus-Konversationsaktionen | lokal geprüft | `src/components/chat/LocalChatShell.tsx`, `tests/nexus-chat-ux.test.ts`, Roadmap und Register. 20 gezielte Tests; visuelle Nachher-Abnahme und Publish offen. |
