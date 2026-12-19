@@ -164,8 +164,13 @@ export async function fetchBrowserAgentPage(rawUrl: string): Promise<BrowserAgen
         Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
         "Accept-Language": "de-DE,de;q=0.9,en;q=0.6",
       },
-      redirect: "follow",
+      // Never let the HTTP client follow an unverified destination.
+      redirect: "manual",
     });
+    if (res.status >= 300 && res.status < 400) {
+      await res.body?.cancel().catch(() => undefined);
+      throw new Error("Weiterleitungen werden beim Serverabruf nicht automatisch geöffnet.");
+    }
     if (!res.ok) throw new Error(`Die Seite antwortete mit HTTP ${res.status}.`);
     const buffer = await res.arrayBuffer();
     if (buffer.byteLength > MAX_BYTES) throw new Error("Die Seite ist zu groß für den Abruf.");
