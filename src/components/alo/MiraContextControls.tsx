@@ -11,6 +11,11 @@ export function MiraContextControls({ userId }: { userId: string }) {
   const [grants, setGrants] = useState(getMiraGrants);
   const [rooms, setRooms] = useState<LocalRoom[]>([]);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const searchable = rooms.length > 5;
+  const visibleRooms = searchable
+    ? rooms.filter((room) => room.name.toLowerCase().includes(query.trim().toLowerCase()))
+    : rooms;
   useEffect(() => {
     const refresh = () => setGrants(getMiraGrants(userId));
     refresh();
@@ -63,7 +68,18 @@ export function MiraContextControls({ userId }: { userId: string }) {
         Nexus: nur ausdrücklich ausgewählte Räume (bis zu 20 letzte Nachrichten je Raum, insgesamt
         höchstens 40)
       </p>
-      {rooms.map((room) => (
+      {searchable && (
+        <input
+          type="search"
+          className="w-full"
+          aria-label="Nexus-Räume durchsuchen"
+          placeholder="Raum suchen …"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      )}
+      {searchable && !visibleRooms.length && <p role="status">Kein passender Raum gefunden.</p>}
+      {visibleRooms.map((room) => (
         <label className="flex items-center gap-2" key={room.id}>
           <input
             type="checkbox"

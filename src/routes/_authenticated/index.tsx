@@ -133,7 +133,7 @@ import "@/mira-home-overlay.css";
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
-      { title: "Alo — All in one" },
+      { title: "Alo — Dein Dashboard" },
       {
         name: "description",
         content: "Alo vereint Training, Mira für Alltag und Wissen sowie Nexus Chat an einem Ort.",
@@ -144,6 +144,13 @@ export const Route = createFileRoute("/_authenticated/")({
 });
 
 type HubAppRoute =
+  | (typeof HOME_OTHER_AREAS)[number]["to"]
+  | "/gta6"
+  | "/coach"
+  | "/postfach"
+  | "/mira-devices"
+  | "/sports"
+  | "/football"
   | "/ai"
   | "/chat"
   | "/exercises"
@@ -196,6 +203,13 @@ function buildHomeHubTiles(
     { kind: "standard", id: "nexus", title: "Nexus Chat", artwork: "nexus", to: "/chat" },
     { kind: "community", id: "friends", title: "Freunde", artwork: "friends" },
     { kind: "standard", id: "health", title: "Alo Health", artwork: "health", to: "/health" },
+    {
+      kind: "standard",
+      id: "exercise-library",
+      title: "Übungen",
+      artwork: "training",
+      to: "/exercises",
+    },
     {
       kind: "standard",
       id: "settings",
@@ -267,7 +281,36 @@ function buildHomeHubTiles(
     },
     { kind: "standard", id: "tools", title: "Alo-Werkzeuge", artwork: "tools", to: "/tools" },
     { kind: "standard", id: "browser", title: "Browser", artwork: "browser", to: "/browser" },
+    { kind: "standard", id: "gta6", title: "GTA VI Hub", artwork: "gta6", to: "/gta6" },
+    { kind: "standard", id: "postfach", title: "Postfach", artwork: "nexus", to: "/postfach" },
+    {
+      kind: "standard",
+      id: "mira-devices",
+      title: "Geräte",
+      artwork: "settings",
+      to: "/mira-devices",
+    },
+    { kind: "standard", id: "sports", title: "Alo Sports", artwork: "training", to: "/sports" },
+    { kind: "standard", id: "football", title: "Fußball", artwork: "training", to: "/football" },
+    { kind: "standard", id: "coach", title: "Coach", artwork: "mira", to: "/coach" },
+    {
+      kind: "game",
+      id: "neonhain-city-drive",
+      title: "Neonhain City Drive",
+      artwork: "neonStarfighter",
+      game: "neonhain-city-drive",
+    },
   );
+  for (const { to, label } of HOME_OTHER_AREAS) {
+    if (to !== "/health")
+      tiles.push({
+        kind: "standard",
+        id: to.slice(1),
+        title: label,
+        artwork: to === "/alarm" ? "tools" : "training",
+        to,
+      });
+  }
   if (canSeeAdmin) {
     for (const install of installs) {
       if (!install.enabled) continue;
@@ -299,11 +342,12 @@ function buildHomeHubTiles(
 }
 
 const HOME_APP_GROUPS = Object.freeze([
-  { id: "intelligence", label: "Alo Intelligence" },
-  { id: "sport", label: "Fitness & Sport" },
-  { id: "communication", label: "Kommunikation & Community" },
-  { id: "tools", label: "Werkzeuge & System" },
-  { id: "entertainment", label: "Unterhaltung & Erweiterungen" },
+  { id: "intelligence", label: "KI & Assistenz" },
+  { id: "communication", label: "Chats & Freunde" },
+  { id: "sport", label: "Sport & Gesundheit" },
+  { id: "tools", label: "Internet & Werkzeuge" },
+  { id: "entertainment", label: "Spiele" },
+  { id: "system", label: "Apps & Einstellungen" },
   { id: "own", label: "Meine Apps" },
 ] as const);
 
@@ -311,8 +355,11 @@ type HomeAppGroupId = (typeof HOME_APP_GROUPS)[number]["id"];
 type HomeAppLauncherCategory = "all" | HomeAppGroupId;
 
 const HOME_ROUTE_GROUPS: Record<string, HomeAppGroupId> = {
+  "/gta6": "entertainment",
   "/ai": "intelligence",
-  "/chat": "intelligence",
+  "/chat": "communication",
+  "/postfach": "communication",
+  "/mira-devices": "intelligence",
   "/exercises": "sport",
   "/health": "sport",
   "/sports": "sport",
@@ -320,12 +367,20 @@ const HOME_ROUTE_GROUPS: Record<string, HomeAppGroupId> = {
   "/training": "sport",
   "/calisthenics": "sport",
   "/coach": "sport",
-  "/profile": "tools",
-  "/admin": "tools",
+  "/programs": "sport",
+  "/run": "sport",
+  "/season": "sport",
+  "/battle": "sport",
+  "/battle-league": "sport",
+  "/leaderboard": "sport",
+  "/clubs": "sport",
+  "/alarm": "tools",
+  "/profile": "system",
+  "/admin": "system",
   "/browser": "tools",
   "/tools": "tools",
-  "/areas": "tools",
-  "/marketplace": "tools",
+  "/areas": "sport",
+  "/marketplace": "system",
 };
 
 function homeTileGroupId(tile: HomeHubTile): HomeAppGroupId {
@@ -373,6 +428,12 @@ function HomeAppHub({
   const [aiStatus, setAiStatus] = useState<HomeAiStatus | null>(null);
   const [isEditingHub, setIsEditingHub] = useState(false);
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
+  const libraryTrigger = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const showLibrary = () => setHomeMenuOpen(true);
+    window.addEventListener("alo-open-library", showLibrary);
+    return () => window.removeEventListener("alo-open-library", showLibrary);
+  }, []);
   const [launcherQuery, setLauncherQuery] = useState("");
   const [launcherMode, setLauncherMode] = useState<HomeAppLauncherMode>("all");
   const [launcherCategory, setLauncherCategory] = useState<HomeAppLauncherCategory>("all");
@@ -1349,6 +1410,7 @@ function HomeAppHub({
           backgroundUrl
             ? {
                 backgroundImage: `url("${backgroundUrl}")`,
+                ["--home-wallpaper" as string]: `url("${backgroundUrl}")`,
                 backgroundSize: "cover",
                 backgroundPosition: "center",
               }
@@ -1384,6 +1446,7 @@ function HomeAppHub({
             </div>
           )}
           <header
+            data-studio-header=""
             className="mb-7 flex items-center justify-between gap-3"
             data-home-press-ignore="true"
           >
@@ -1434,12 +1497,25 @@ function HomeAppHub({
             </div>
           </header>
           <Dialog open={homeMenuOpen} onOpenChange={setHomeMenuOpen}>
-            <DialogContent className="alo-home-category-drawer">
+            <DialogContent
+              className="alo-home-category-drawer"
+              showCloseButton={false}
+              onOpenAutoFocus={() => {
+                libraryTrigger.current =
+                  document.activeElement instanceof HTMLElement ? document.activeElement : null;
+              }}
+              onCloseAutoFocus={(event) => {
+                if (libraryTrigger.current?.isConnected) {
+                  event.preventDefault();
+                  libraryTrigger.current.focus();
+                }
+              }}
+            >
               <header className="flex items-start justify-between gap-3 border-b border-border/70 px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))]">
                 <div>
                   <DialogTitle className="text-lg font-semibold">App-Bereiche</DialogTitle>
-                  <DialogDescription className="mt-1 text-sm text-muted-foreground">
-                    Suche Apps, filtere nach Bereich oder öffne Favoriten und zuletzt Genutztes.
+                  <DialogDescription className="sr-only">
+                    Suche Apps, filtere nach Bereich oder öffne deine Favoriten.
                   </DialogDescription>
                 </div>
                 <button
@@ -1524,7 +1600,6 @@ function HomeAppHub({
                   <span className="font-medium text-foreground">
                     {launcherVisibleCount} {launcherVisibleCount === 1 ? "App" : "Apps"}
                   </span>
-                  <span>Tippe eine Kachel zum Öffnen an.</span>
                 </div>
                 {launcherGroups.length > 0 ? (
                   <div className="space-y-6">
@@ -1837,7 +1912,7 @@ function HomeAppHub({
           }
         }}
       >
-        <DialogContent className="max-w-sm">
+        <DialogContent data-studio-detail="app-actions" className="max-w-sm">
           {activeActionTile && (
             <>
               <DialogTitle>{activeActionTitle}</DialogTitle>
@@ -2034,6 +2109,7 @@ function HomeAppHub({
 }
 
 type HubArtworkKind =
+  | "gta6"
   | "mira"
   | "nexus"
   | "health"
@@ -2060,16 +2136,7 @@ function HubAppIcon({
   badge = null,
   large = false,
 }: {
-  to:
-    | "/ai"
-    | "/chat"
-    | "/exercises"
-    | "/health"
-    | "/profile"
-    | "/admin"
-    | "/training"
-    | "/marketplace"
-    | "/browser";
+  to: HubAppRoute;
   title: string;
   artwork: Exclude<HubArtworkKind, "gridDefense" | "kupferkern">;
   badge?: number | null;
@@ -2143,6 +2210,16 @@ function HubAppIconContents({
 }
 
 function HubArtwork({ kind }: { kind: HubArtworkKind }) {
+  if (kind === "gta6")
+    return (
+      <svg viewBox="0 0 64 64" aria-hidden="true" className="h-full w-full">
+        <rect width="64" height="64" rx="15" fill="#26234b" />
+        <circle cx="32" cy="27" r="18" fill="#ffae7c" />
+        <path d="M0 34h64v14H0z" fill="#dc6195" />
+        <path d="M0 41h64M0 46h64" stroke="#26234b" strokeWidth="2" />
+        <path d="M13 21l10 23 10-23M43 21v23" stroke="white" fill="none" strokeWidth="5" />
+      </svg>
+    );
   const palettes = {
     mira: { bg: "#211c37", accent: "#c4b5fd", glow: "#8b5cf6" },
     nexus: { bg: "#122d3a", accent: "#67e8f9", glow: "#0ea5e9" },
@@ -2826,6 +2903,7 @@ function Dashboard() {
   return (
     <main
       data-alo-ui-refresh="home"
+      data-studio-home=""
       className="alo-tablet-home-page alo-visual-refresh alo-oneui9-fullscreen-home relative flex h-[100dvh] min-h-[100dvh] w-full max-w-none flex-col overflow-hidden p-0"
     >
       <HomeAppHub key={user.id} displayName={displayName} avatarUrl={avatarUrl} />

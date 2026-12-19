@@ -50,7 +50,7 @@ export function BattleInvitationPopup({
         if (!open && !busy) onLater();
       }}
     >
-      <DialogContent className="max-w-sm" data-no-module-swipe>
+      <DialogContent className="social-popup max-w-sm" data-no-module-swipe>
         {item && (
           <>
             <DialogHeader>

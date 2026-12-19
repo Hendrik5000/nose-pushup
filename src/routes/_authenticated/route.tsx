@@ -41,6 +41,7 @@ export const Route = createFileRoute("/_authenticated")({
     // GTA VI Hub ist der neue Standard-Startbildschirm (Opt-out über localStorage).
     if (
       location.pathname === "/" &&
+      new URLSearchParams(location.searchStr).get("view") !== "dashboard" &&
       typeof window !== "undefined" &&
       browserGta6Storage(user.id)?.getItem(GTA6_DEFAULT_HOME_STORAGE_KEY) !== "off"
     ) {

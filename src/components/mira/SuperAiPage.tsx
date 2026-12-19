@@ -12,7 +12,7 @@ import { MiraSpark } from "@/components/mira/MiraSpark";
 import { MiraConversationActivity } from "@/components/mira/MiraConversationActivity";
 import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
 import { MiraAnswerActions } from "@/components/mira/MiraAnswerActions";
-import { copyMiraText, type MiraCopyResult } from "@/lib/mira-copy";
+import { copyMiraText, type MiraCopyResult } from "@/apps/mira/mira-copy";
 import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
 import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversationDialog";
 import { MiraGithubRepository } from "@/components/mira/MiraGithubRepository";
@@ -81,7 +81,8 @@ import { MiraRunwareTools } from "@/components/alo/MiraRunwareTools";
 import { ContentActions } from "@/components/alo/ContentActions";
 import { AppSettingsGear } from "@/components/settings/AppSettingsGear";
 import { DesignView } from "@/components/DesignView";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { MiraLocal, localIntent, type LocalMode } from "./MiraLocal";
 import { useServerFn } from "@tanstack/react-start";
 import {
   useCallback,
@@ -113,7 +114,7 @@ import {
 } from "@/lib/ai-plan";
 import { isExplicitMiraCodeRequest } from "@/lib/mira-response-policy";
 import { getMiraSpeechSettings, prepareMiraSpeechText } from "@/lib/mira-voice";
-import { createMiraChatTitle } from "@/lib/mira-chat-title";
+import { createMiraChatTitle } from "@/apps/mira/mira-chat-title";
 import {
   createBrowserSpeechRecognitionFactory,
   MiraVoiceConversationController,
@@ -252,6 +253,14 @@ function MiraGeneratingIndicator({ label = "Mira schreibt" }: { label?: string }
   );
 }
 
+function MiraGreeting({ name }: { name?: string | null }) {
+  return (
+    <h3 className="studio-greeting">
+      <span>Hallo{name ? ` ${name}` : ""}.</span> Wobei kann ich helfen?
+    </h3>
+  );
+}
+
 function MiraStarterSuggestions({ setInput }: { setInput: (value: string) => void }) {
   return (
     <div className="mira-chat-suggestions" role="group" aria-label="Mit einer Aufgabe starten">
@@ -356,6 +365,29 @@ export function SuperAiPage({
   userId: string;
 }) {
   const navigate = useNavigate();
+  const hash = useRouterState({ select: (s) => s.location.hash });
+  const [local, setLocal] = useState<{ mode: LocalMode; question: string } | null>(null);
+  useEffect(() => {
+    if (hash === "gta" || hash === "actions") setSportAiView("chat");
+    setLocal(hash === "gta" || hash === "actions" ? { mode: hash, question: "" } : null);
+  }, [hash, userId]);
+  function openLocal(mode: LocalMode) {
+    setLocal({ mode, question: "" });
+    void navigate({ to: "/ai", hash: mode });
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }
+  function closeLocal() {
+    setLocal(null);
+    if (hash === "gta" || hash === "actions") void navigate({ to: ".", hash: "", replace: true });
+  }
+  const localPanel = local && (
+    <MiraLocal
+      key={JSON.stringify([userId, local])}
+      userId={userId}
+      {...local}
+      close={closeLocal}
+    />
+  );
   const send = useServerFn(superAiChat);
   const checkMarketplaceAdmin = useServerFn(getAdminAreaAccess);
   const listMarketplaceApps = useServerFn(listMarketplaceCurrentApps);
@@ -1013,6 +1045,18 @@ export function SuperAiPage({
     const text = (textOverride ?? input).trim();
     const submittedAttachments = options.includeAttachments === false ? [] : attachments;
     if ((!text && !submittedAttachments.length) || loading || sendingRef.current) return null;
+    const intent = localIntent(text) ?? local?.mode;
+    if (intent) {
+      if (submittedAttachments.length) {
+        setError("Lokale Aktionen verwenden keine Anhänge. Entferne die Anhänge zuerst.");
+        return null;
+      }
+      setError(null);
+      setLocal({ mode: intent, question: text });
+      if (textOverride === undefined) setInput("");
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
+      return null;
+    }
     setMarketplaceProgress(null);
 
     const marketplaceIntent = options.skipMarketplaceAuthoring
@@ -1829,7 +1873,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </>
             )}
           </div>
-          {!sketchLayout && <MiraGithubRepository />}
+          {!sketchLayout && <MiraGithubRepository key={userId} />}
           {/* Header */}
           <details
             id="mira-classic-options"
@@ -1840,7 +1884,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           >
             <summary>Gesprächsoptionen & Aufgaben</summary>
             {sketchLayout && <MiraAttachmentPolicy />}
-            {sketchLayout && <MiraGithubRepository />}
+            {sketchLayout && <MiraGithubRepository key={userId} />}
             <header className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/20 via-card/80 to-background p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -1979,6 +2023,13 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 />
               ) : (
                 <>
+                  <MiraComposerTools
+                    onLocal={openLocal}
+                    disabled={loading}
+                    onChoose={(prompt) =>
+                      setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt))
+                    }
+                  />
                   <MiraAttachmentPicker
                     items={attachments}
                     compact={sketchLayout}
@@ -2075,12 +2126,13 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   + Neu
                 </button>
               </div>
-              <ul className="max-h-40 space-y-1 overflow-y-auto">
+              <ul className="studio-sessions max-h-40 space-y-1 overflow-y-auto">
                 {sessions.map((s) => (
                   <li key={s.id}>
                     <button
                       type="button"
                       onClick={() => switchSession(s.id)}
+                      aria-current={s.id === activeId || undefined}
                       className={`w-full rounded-xl px-3 py-2 text-left text-xs ${
                         s.id === activeId
                           ? "bg-primary/15 text-foreground"
@@ -2193,21 +2245,24 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             ref={scrollRef}
             className="alo-classic-mira-messages mt-3 flex-1 space-y-3 overflow-y-auto p-3"
           >
-            {messages.length === 0 &&
+            {localPanel}
+            {!local &&
+              messages.length === 0 &&
               !activePendingUserMessage &&
               (sketchLayout ? (
                 <div className="mira-chat-welcome mx-auto py-8 text-center">
                   <span className="mira-chat-welcome-mark" aria-hidden="true">
                     <MiraSpark />
                   </span>
-                  <h3>Hallo{profileName ? ` ${profileName}` : ""}, wobei kann ich helfen?</h3>
+                  <MiraGreeting name={profileName} />
+                  <MiraStarterSuggestions setInput={setInput} />
                 </div>
               ) : (
-                <div className="flex flex-col items-center gap-2 py-8 text-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/15 text-3xl shadow-inner">
-                    ⚡
-                  </div>
-                  <p className="text-sm font-semibold">Deine vielseitige KI Mira</p>
+                <div className="mira-chat-welcome flex flex-col items-center gap-2 py-8 text-center">
+                  <span className="mira-chat-welcome-mark" aria-hidden="true">
+                    <MiraSpark />
+                  </span>
+                  <MiraGreeting name={profileName} />
                   <p className="max-w-[260px] text-xs text-muted-foreground">
                     Fragen klären, Texte schreiben oder Ideen entwickeln. Du entscheidest, was du
                     teilst.
@@ -2731,6 +2786,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                       key={session.id}
                       type="button"
                       onClick={() => switchSession(session.id)}
+                      aria-current={session.id === activeId || undefined}
                       className={`sport-ai-session-row ${session.id === activeId ? "is-active" : ""}`}
                     >
                       <span className="sport-ai-session-avatar" aria-hidden="true">
@@ -2817,16 +2873,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         <Settings2 aria-hidden="true" />
                         {settingsOpen ? "Einstellungen schließen" : "KI-Einstellungen"}
                       </button>
-                      <details className="mira-chat-view-menu">
-                        <summary>Ansichten & Werkzeuge</summary>
+                      <nav className="studio-mira-links" aria-label="Ansichten & Werkzeuge">
                         <div>
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              setRunwareOpen(true);
-                              event.currentTarget.closest("details")?.removeAttribute("open");
-                            }}
-                          >
+                          <button type="button" onClick={() => setRunwareOpen(true)}>
                             Runware · Text & Medien
                           </button>
                           <Link
@@ -2841,10 +2890,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                               key={view}
                               type="button"
                               aria-pressed={sportAiView === view}
-                              onClick={(event) => {
+                              onClick={() => {
                                 setSportAiView(view);
                                 setSessionsOpen(false);
-                                event.currentTarget.closest("details")?.removeAttribute("open");
+                                setChatOptionsOpen(false);
                               }}
                             >
                               {view === "chat"
@@ -2855,7 +2904,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                             </button>
                           ))}
                         </div>
-                      </details>
+                      </nav>
                     </div>
                   </div>
                   {favs.length > 0 && (
@@ -2994,13 +3043,17 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   ref={scrollRef}
                   className="sport-chat-stage flex min-h-[38vh] flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-6"
                 >
-                  {messages.length === 0 && !activePendingUserMessage && (
+                  {localPanel}
+                  {!local && messages.length === 0 && !activePendingUserMessage && (
                     <div className="mira-chat-welcome mx-auto my-auto max-w-lg py-8 text-center">
                       <span className="mira-chat-welcome-mark" aria-hidden="true">
                         <MiraSpark />
                       </span>
                       {sketchLayout ? (
-                        <h3>Hallo{profileName ? ` ${profileName}` : ""}, wobei kann ich helfen?</h3>
+                        <>
+                          <MiraGreeting name={profileName} />
+                          <MiraStarterSuggestions setInput={setInput} />
+                        </>
                       ) : (
                         <>
                           <span className="mira-chat-welcome-label">Mira · dein Gespräch</span>
@@ -3359,6 +3412,13 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                           </option>
                         </select>
                       </label>
+                      <MiraComposerTools
+                        onLocal={openLocal}
+                        disabled={loading}
+                        onChoose={(prompt) =>
+                          setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt))
+                        }
+                      />
                       <MiraAttachmentPicker
                         items={attachments}
                         compact={sketchLayout}
@@ -3532,6 +3592,50 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         }}
       />
     </>
+  );
+}
+
+function MiraComposerTools({
+  onLocal,
+  disabled,
+  onChoose,
+}: {
+  onLocal: (mode: LocalMode) => void;
+  disabled: boolean;
+  onChoose: (prompt: string) => void;
+}) {
+  return (
+    <label className="studio-composer-tools" title="Mira-Werkzeuge">
+      <span aria-hidden="true">✦</span>
+      <select
+        aria-label="Mira-Werkzeug einfügen"
+        disabled={disabled}
+        value=""
+        onChange={(event) => {
+          const value = event.target.value;
+          if (value === "gta" || value === "actions") {
+            onLocal(value);
+            event.currentTarget.form?.querySelector("textarea")?.focus();
+            return;
+          }
+          const tool = SUPER_TOOLS.find(({ id }) => id === event.target.value);
+          if (!tool) return;
+          onChoose(tool.prompt);
+          event.currentTarget.form?.querySelector("textarea")?.focus();
+        }}
+      >
+        <option value="" disabled>
+          Werkzeug wählen
+        </option>
+        <option value="actions">Alo-Aktionen</option>
+        <option value="gta">GTA VI · Orte & Spielstand</option>
+        {SUPER_TOOLS.map((tool) => (
+          <option key={tool.id} value={tool.id}>
+            {tool.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

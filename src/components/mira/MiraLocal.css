@@ -1,0 +1,8 @@
+.studio-local{color:var(--studio-ink);width:min(100%,42rem);margin-inline:auto;flex:none;display:grid;gap:12px;padding:4px 2px 18px;font-size:.9rem;line-height:1.55;overflow-wrap:anywhere;min-width:0;grid-template-columns:minmax(0,1fr)}
+.studio-local header,.local-grant{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.studio-local header button,.local-grant>*{border-radius:16px;background:var(--studio-panel);border:1px solid var(--studio-line);min-height:44px;padding:10px;font-weight:600}
+.studio-local .local-grant button{background:var(--studio-ink);color:var(--studio-panel)}
+.local-question{justify-self:end;background:var(--studio-wash);padding:10px 16px;border-radius:20px}
+.local-reply{white-space:pre-line;background:var(--studio-panel);padding:16px;border-radius:20px}
+html body .alo-tablet-mira :is(.sport-chat-stage,.alo-classic-mira-messages):has(.studio-local){display:flex!important;flex-direction:column!important;overflow-y:auto!important;justify-content:flex-start!important;min-height:0!important}
+@media(prefers-reduced-motion:no-preference){.studio-local,.local-reply{animation:studio-enter .32s ease-out}}

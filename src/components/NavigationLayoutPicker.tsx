@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, House, Dumbbell, MessageCircle, UserRound, Sparkles } from "lucide-react";
 import {
   applyNavigationLayout,
   applyNavigationVisibility,
@@ -58,8 +58,9 @@ export function NavigationLayoutPicker() {
         </button>
       </div>
       <p className="mb-3 text-sm text-muted-foreground">
-        Wo soll deine Homebar sitzen? Position und Variante sind frei mit jedem Designstil und jeder
-        Farbwelt kombinierbar. Die Änderung siehst du sofort.
+        {visible
+          ? "Wähle die Position deiner Homebar. Änderungen siehst du sofort."
+          : "Die Homebar ist ausgeblendet. Deine Auswahl gilt, sobald du sie einblendest."}
       </p>
       <div role="group" aria-label="Homebar auswählen" className="grid grid-cols-2 gap-3">
         {NAVIGATION_LAYOUTS.map((layout) => (
@@ -83,11 +84,9 @@ export function NavigationLayoutPicker() {
                 <span />
               </span>
               <span className="homebar-preview-nav">
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
+                {[House, Dumbbell, Sparkles, MessageCircle, UserRound].map((Icon, index) => (
+                  <Icon key={index} size={13} />
+                ))}
               </span>
             </span>
             <span className="mt-2 flex items-center justify-between gap-1 text-sm font-semibold">

@@ -19,7 +19,10 @@ function AppSettingsRoute() {
 
   if (!isFullScreenAppSettingsId(appId)) {
     return (
-      <main className="mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col gap-4 px-4 py-6 pb-28 sm:px-8">
+      <main
+        data-studio-detail="app-missing"
+        className="mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col gap-4 px-4 py-6 pb-28 sm:px-8"
+      >
         <h1 className="text-2xl font-bold">Keine separate Einstellungsseite</h1>
         <p className="text-sm text-muted-foreground">
           Diese App hat keine eigene Einstellungsansicht. Öffne die passende App direkt aus der

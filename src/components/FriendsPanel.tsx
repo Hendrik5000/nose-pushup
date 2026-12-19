@@ -16,6 +16,7 @@ export function FriendsPanel({ userId }: { userId: string }) {
   const calls = useCalls();
   const postfach = usePostfach();
   const [tab, setTab] = useState<Tab>("friends");
+  const [query, setQuery] = useState("");
   const [friends, setFriends] = useState<FriendEntry[]>([]);
   const [friendsError, setFriendsError] = useState<string | null>(null);
   const [sent, setSent] = useState<SentFriendRequest[]>([]);
@@ -92,7 +93,7 @@ export function FriendsPanel({ userId }: { userId: string }) {
   };
 
   return (
-    <div>
+    <div className="social-friends">
       <div
         role="tablist"
         aria-label="Freunde"
@@ -122,99 +123,118 @@ export function FriendsPanel({ userId }: { userId: string }) {
 
       <div className="mt-4 space-y-2">
         {tab === "code" && <FriendCodeCard onSent={() => void load()} />}
-
+        {tab === "friends" && friends.length > 0 && (friends.length > 4 || query) && (
+          <input
+            className="social-search"
+            type="search"
+            aria-label="Freunde suchen"
+            placeholder="Freunde suchen"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        )}{" "}
         {tab !== "code" && loading && (
           <p role="status" className="text-xs text-muted-foreground">
             Lade…
           </p>
         )}
-
         {!loading &&
           tab === "friends" &&
           (friendsError ? (
             <RetryMessage text={friendsError} onRetry={() => void load()} />
           ) : friends.length === 0 ? (
-            <Empty text="Noch keine Freunde. Tausche im Tab Code deinen Freundescode mit einem Freund." />
+            <>
+              {" "}
+              <Empty text="Noch keine Freunde. Tausche im Tab Code deinen Freundescode mit einem Freund." />
+              <button type="button" className="social-chip" onClick={() => setTab("code")}>
+                Freundescode öffnen
+              </button>
+            </>
           ) : (
-            friends.map((friend) => (
-              <FriendRow
-                key={friend.id}
-                friend={friend}
-                actions={
-                  <div className="flex flex-wrap justify-end gap-1.5">
-                    <RowButton
-                      label={`Nachricht an ${friend.displayName}`}
-                      disabled={busy === friend.friendshipId}
-                      onClick={() => void message(friend)}
-                    >
-                      Nachricht
-                    </RowButton>
-                    <RowButton
-                      label={`Battle mit ${friend.displayName}`}
-                      onClick={() => void navigate({ to: "/battle" })}
-                    >
-                      Battle
-                    </RowButton>
-                    {calls.supported && (
-                      <>
-                        <RowButton
-                          label={`${friend.displayName} anrufen`}
-                          disabled={calls.inCall}
-                          onClick={() =>
-                            void calls.startCall(
-                              {
-                                id: friend.id,
-                                name: friend.displayName,
-                                avatarUrl: friend.avatarUrl,
-                              },
-                              "audio",
-                            )
-                          }
-                        >
-                          Anruf
-                        </RowButton>
-                        <RowButton
-                          label={`Videoanruf mit ${friend.displayName}`}
-                          disabled={calls.inCall}
-                          onClick={() =>
-                            void calls.startCall(
-                              {
-                                id: friend.id,
-                                name: friend.displayName,
-                                avatarUrl: friend.avatarUrl,
-                              },
-                              "video",
-                            )
-                          }
-                        >
-                          Video
-                        </RowButton>
-                      </>
-                    )}
-                    {confirmRemove === friend.friendshipId ? (
+            friends
+              .filter((friend) =>
+                friend.displayName
+                  .toLocaleLowerCase("de-DE")
+                  .includes(query.trim().toLocaleLowerCase("de-DE")),
+              )
+              .map((friend) => (
+                <FriendRow
+                  key={friend.id}
+                  friend={friend}
+                  actions={
+                    <div className="flex flex-wrap justify-end gap-1.5">
                       <RowButton
-                        label="Freund wirklich entfernen"
-                        danger
+                        label={`Nachricht an ${friend.displayName}`}
                         disabled={busy === friend.friendshipId}
-                        onClick={() => void remove(friend)}
+                        onClick={() => void message(friend)}
                       >
-                        Sicher?
+                        Nachricht
                       </RowButton>
-                    ) : (
                       <RowButton
-                        label={`${friend.displayName} entfernen`}
-                        danger
-                        onClick={() => setConfirmRemove(friend.friendshipId)}
+                        label={`Battle mit ${friend.displayName}`}
+                        onClick={() => void navigate({ to: "/battle" })}
                       >
-                        Entfernen
+                        Battle
                       </RowButton>
-                    )}
-                  </div>
-                }
-              />
-            ))
+                      {calls.supported && (
+                        <>
+                          <RowButton
+                            label={`${friend.displayName} anrufen`}
+                            disabled={calls.inCall}
+                            onClick={() =>
+                              void calls.startCall(
+                                {
+                                  id: friend.id,
+                                  name: friend.displayName,
+                                  avatarUrl: friend.avatarUrl,
+                                },
+                                "audio",
+                              )
+                            }
+                          >
+                            Anruf
+                          </RowButton>
+                          <RowButton
+                            label={`Videoanruf mit ${friend.displayName}`}
+                            disabled={calls.inCall}
+                            onClick={() =>
+                              void calls.startCall(
+                                {
+                                  id: friend.id,
+                                  name: friend.displayName,
+                                  avatarUrl: friend.avatarUrl,
+                                },
+                                "video",
+                              )
+                            }
+                          >
+                            Video
+                          </RowButton>
+                        </>
+                      )}
+                      {confirmRemove === friend.friendshipId ? (
+                        <RowButton
+                          label="Freund wirklich entfernen"
+                          danger
+                          disabled={busy === friend.friendshipId}
+                          onClick={() => void remove(friend)}
+                        >
+                          Sicher?
+                        </RowButton>
+                      ) : (
+                        <RowButton
+                          label={`${friend.displayName} entfernen`}
+                          danger
+                          onClick={() => setConfirmRemove(friend.friendshipId)}
+                        >
+                          Entfernen
+                        </RowButton>
+                      )}
+                    </div>
+                  }
+                />
+              ))
           ))}
-
         {!loading &&
           tab === "sent" &&
           (sentError ? (
@@ -264,7 +284,7 @@ function FriendRow({
 }) {
   const initial = (friend.displayName || "?").slice(0, 1).toUpperCase();
   return (
-    <div className="rounded-2xl border border-border bg-card/40 px-3 py-2.5">
+    <div className="social-contact rounded-2xl border border-border bg-card/40 px-3 py-2.5">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-sm font-semibold">
           {friend.avatarUrl ? (

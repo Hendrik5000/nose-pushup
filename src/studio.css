@@ -1,0 +1,203 @@
+@import "./studio-subviews.css";
+@import "./studio-home.css";
+@import "./studio-appearance.css";
+@import "./studio-chat.css";
+@import "./studio-activity.css";
+@import "./studio-navigation.css";
+@import "./studio-welcome.css";
+@import "./studio-utilities.css";
+@import "./studio-feedback.css";
+@import "./studio-social.css";
+@import "./studio-fitness.css";
+@import "./studio-settings.css";
+@import "./studio-workspace.css";
+@import "./studio-store.css";
+@import "./studio-manage.css";
+
+:root {
+  --studio-paper: light-dark(#f3f5f8, #101216);
+  --studio-panel: light-dark(#fff, #1d2027);
+  --studio-ink: light-dark(#141a24, #f8f9fc);
+  --studio-muted: light-dark(#586170, #b0b8c6);
+  --studio-line: color-mix(in srgb, var(--studio-ink) 11%, transparent);
+  --studio-accent: var(--primary);
+  --studio-wash: color-mix(in srgb, var(--studio-accent) 10%, var(--studio-panel));
+  --studio-lift: 0 2px 4px #101a3004, 0 12px 36px #101a3009;
+  --studio-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --studio-font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+}
+html:root[data-theme-mode]:not([data-theme="contrast"]) {
+  --background: var(--studio-paper);
+  --foreground: var(--studio-ink);
+  --muted-foreground: var(--studio-muted);
+  --card: var(--studio-panel);
+  --card-foreground: var(--studio-ink);
+  --border: var(--studio-line);
+  --alo-site-panel: var(--studio-panel);
+  --alo-site-shadow-soft: var(--studio-lift);
+}
+html:root body {
+  font-family: var(--studio-font);
+  background: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+}
+html:root body :is(h1, h2, h3) {
+  font-family: var(--studio-font);
+  text-wrap: balance;
+  letter-spacing: -0.035em;
+}
+html:root body :is(button, input, textarea, select) {
+  font-family: inherit;
+}
+html:root :focus-visible {
+  outline-offset: 3px;
+}
+html:root .alo-module-surface {
+  background-color: var(--background);
+}
+html:root .alo-module-surface :is(input[type="search"], input[type="time"]) {
+  border-radius: 18px;
+  min-height: 48px;
+  font-variant-numeric: tabular-nums;
+}
+html:root .alo-module-surface :is(input, textarea):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--studio-accent) 72%, var(--studio-ink));
+}
+@keyframes studio-enter {
+  from {
+    opacity: 0.15;
+    translate: 0 9px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+html:root body :is(.text-primary, .studio-switch, .studio-greeting span):not(.bg-primary) {
+  color: color-mix(in srgb, var(--studio-accent) 48%, var(--studio-ink)) !important;
+}
+html:root body .studio-alarm-scene p.text-primary {
+  color: white !important;
+}
+html:root body main[data-studio-home] .studio-dashboard .studio-intro h2 {
+  font-size: clamp(2rem, 6cqw, 4.6rem) !important;
+  line-height: 1.04 !important;
+  letter-spacing: -0.06em !important;
+}
+html:root body main[data-studio-home] .studio-dashboard .dashboard-customize-bar {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  background: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+html:root body .studio-dashboard .dashboard-customize-bar .sport-section-label {
+  width: auto !important;
+}
+@container (min-width: 930px) {
+  html:root
+    body
+    [data-studio-home]
+    .studio-dashboard
+    .dashboard-widget-grid:not(:has([draggable="true"]))
+    > :is(
+      [data-widget-id="dayStats"]:first-child:has(+ [data-widget-id="weeklyVolume"]),
+      [data-widget-id="dayStats"]:first-child + [data-widget-id="weeklyVolume"]
+    ) {
+    grid-column: span 2 !important;
+  }
+}
+@keyframes studio-fade {
+  from {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .alo-module-surface > main {
+    animation: studio-fade 0.32s var(--studio-ease);
+  }
+  html:root body :is(button, a[href], [role="button"]):not(:disabled):active {
+    scale: 0.975;
+  }
+  html:root
+    body
+    :is(.alo-site-directory-page nav, .alo-command-list, [data-settings-category-list])
+    > * {
+    animation: studio-enter 0.45s var(--studio-ease) backwards;
+    animation-delay: calc(var(--studio-index, 0) * 40ms);
+  }
+  :is(.alo-site-directory-page nav, .alo-command-list, [data-settings-category-list])
+    > :nth-child(2) {
+    --studio-index: 1;
+  }
+  :is(.alo-site-directory-page nav, .alo-command-list, [data-settings-category-list])
+    > :nth-child(3) {
+    --studio-index: 2;
+  }
+  :is(.alo-site-directory-page nav, .alo-command-list, [data-settings-category-list])
+    > :nth-child(4) {
+    --studio-index: 3;
+  }
+  :is(.alo-site-directory-page nav, .alo-command-list, [data-settings-category-list])
+    > :nth-child(n + 5) {
+    --studio-index: 4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root *,
+  html:root *::before,
+  html:root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html:root[data-theme="glass"] {
+  --studio-paper: light-dark(#eef5f7, #101c25);
+  --studio-panel: light-dark(#fbfdfe, #192b36);
+  --studio-ink: light-dark(#102735, #edfaff);
+  --studio-muted: light-dark(#465e6a, #b6cdd6);
+  --ring: light-dark(#086678, #94edf3);
+}
+html:root[data-theme="glass"]
+  :is(
+    .app-homebar,
+    .preferences-search,
+    .alo-home-category-drawer,
+    [data-slot="dialog-content"]:not(.mira-voice-dialog),
+    [data-slot="dropdown-menu-content"],
+    .social-search
+  ) {
+  background: var(--studio-panel) !important;
+  color: var(--studio-ink);
+  border: 1px solid var(--studio-line);
+  box-shadow:
+    inset 0 1px #ffffff42,
+    0 10px 32px #0620321f;
+}
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) {
+    html:root[data-theme="glass"]
+      :is(
+        .app-homebar,
+        .preferences-search,
+        .alo-home-category-drawer,
+        [data-slot="dialog-content"]:not(.mira-voice-dialog),
+        [data-slot="dropdown-menu-content"],
+        .social-search
+      ) {
+      background: color-mix(in srgb, var(--studio-panel) 87%, transparent) !important;
+      backdrop-filter: blur(24px) saturate(135%);
+    }
+  }
+}
+html:root[data-theme="glass"] :focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}

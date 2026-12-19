@@ -12,6 +12,15 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    defaultPendingMs: 350,
+    defaultPendingMinMs: 180,
+    defaultPendingComponent: () => (
+      <div className="studio-pending" role="status" aria-label="Ansicht wird geladen">
+        <span aria-hidden="true" />
+        <span aria-hidden="true" />
+        <span aria-hidden="true" />
+      </div>
+    ),
     defaultPreloadStaleTime: 0,
   });
 

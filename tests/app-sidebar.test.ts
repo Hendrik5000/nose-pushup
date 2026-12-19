@@ -53,7 +53,11 @@ test("the games catalog offers app-specific sidebar actions outside fullscreen g
   assert.match(route, /import \{ HomeAppMenuSidebar \} from "@\/components\/HomeAppMenuLayout"/);
   assert.match(route, /<HomeAppMenuSidebar/);
   assert.match(route, /ariaLabel="Alo-Spiele"/);
-  assert.match(route, /className="absolute bottom-0 left-0 top-0 z-\[80\]/);
+  const sidebar = route.match(/<HomeAppMenuSidebar[^>]*className="([^"]+)"/)?.[1];
+  const classes = new Set(sidebar?.split(/\s+/));
+  for (const token of ["absolute", "bottom-0", "left-0", "top-0", "z-[80]"]) {
+    assert.ok(classes.has(token), token);
+  }
   assert.match(route, /<\/HomeAppMenuSidebar>/);
   assert.match(route, /search=\{\{ game: entry\.game \}\}/);
   assert.match(route, /to="\/"/);

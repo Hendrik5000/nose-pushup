@@ -98,6 +98,10 @@ import { MessageLinkEmbeds } from "@/components/chat/MessageLinkEmbeds";
 
 type Target = { kind: "room" | "dm"; id: string };
 
+function chatScrollBehavior(): ScrollBehavior {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "instant" : "smooth";
+}
+
 export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const sendMira = useServerFn(superAiChat);
   const [userId, setUserId] = useState<string | null>(null);
@@ -105,6 +109,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const [mode, setMode] = useState<ChatMode>("local");
   const [rooms, setRooms] = useState<LocalRoom[]>([]);
   const [roomsReady, setRoomsReady] = useState(false);
+  const [roomLoadError, setRoomLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [dms, setDms] = useState<LocalDm[]>([]);
   const [active, setActive] = useState<Target | null>(null);
   const [messages, setMessages] = useState<LocalMessage[]>([]);
@@ -112,8 +118,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const [replyTo, setReplyTo] = useState<LocalMessage | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [mobileListOpen, setMobileListOpen] = useState(true);
+  const setMenuOpen = setMobileListOpen;
   const [previews, setPreviews] = useState<
     Record<string, Awaited<ReturnType<typeof loadRoomPreview>>>
   >({});
@@ -213,9 +219,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       setReactions(reacts);
       void resolveCloudExtras(uid, msgs);
       const viewingConversation =
-        document.documentElement.dataset.designStyle !== "performance" ||
-        window.matchMedia("(min-width: 768px)").matches ||
-        !mobileListOpenRef.current;
+        window.matchMedia("(min-width: 768px)").matches || !mobileListOpenRef.current;
       if (viewingConversation)
         setPrefs(markRead(uid, t.kind, t.id, msgs[msgs.length - 1]?.created_at));
     },
@@ -228,8 +232,14 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       setMode(m);
       const { data } = await supabase.auth.getUser();
       const u = data.user;
-      if (!u) return;
+      if (!u) {
+        setRoomLoadError(true);
+        return;
+      }
       setUserId(u.id);
+      setPrefs(loadChatPrefs(u.id));
+      // Profile and fitness requests must not block local conversations.
+      void refresh(u.id, null).catch(() => setRoomLoadError(true));
       const today = new Date().toISOString().slice(0, 10);
       const [{ data: p }, { data: ds }] = await Promise.all([
         supabase.from("profiles").select("display_name").eq("id", u.id).maybeSingle(),
@@ -247,10 +257,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           "Du",
       );
       setTodayReps(ds?.total_reps ?? 0);
-      setPrefs(loadChatPrefs(u.id));
-      await refresh(u.id, null);
-    })();
-  }, [refresh]);
+    })().catch(() => setRoomLoadError(true));
+  }, [refresh, retry]);
 
   const openedInitialDm = useRef<string | null>(null);
   useEffect(() => {
@@ -310,7 +318,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   }, [userId, mode, rooms, prefs?.lastRead]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    bottomRef.current?.scrollIntoView({ behavior: chatScrollBehavior() });
   }, [messages.length, active?.id]);
 
   useEffect(() => {
@@ -566,7 +574,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     if (!userId) return;
     setActive({ kind: "dm", id: conversationId });
     setMobileListOpen(false);
-    setMenuOpen(false);
     setDmPickerOpen(false);
     await refresh(userId, { kind: "dm", id: conversationId });
   };
@@ -706,7 +713,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       "nexus-open-list": () => {
         setSearchOpen(false);
         setMobileListOpen(true);
-        setMenuOpen(true);
       },
       "nexus-new-room": () => {
         setSearchOpen(false);
@@ -719,12 +725,10 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         setSearchOpen(false);
         setDmPickerOpen(true);
         setMobileListOpen(true);
-        setMenuOpen(true);
       },
       "nexus-open-search": () => {
         setSearchOpen(true);
         setMobileListOpen(false);
-        setMenuOpen(false);
       },
       "nexus-export-current": () => void exportActive(),
     }),
@@ -779,7 +783,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         <div className="flex items-center gap-2">
           <AloPageSidebarTrigger className="community-roomlist-toggle md:hidden" />
           <span className="classic-only flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/20 text-xl">
-            💬
+            <Users aria-hidden="true" />
           </span>
           <div>
             <div className="text-sm font-bold">
@@ -836,6 +840,24 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         </p>
       </div>
       <div className="community-list-scroll flex-1 overflow-y-auto px-3 py-3">
+        {!visibleRooms.length && !visibleDms.length && (roomQuery || roomFilter !== "all") && (
+          <div className="studio-no-results" role="status">
+            {roomQuery
+              ? "Keine passenden Chats"
+              : roomFilter === "favorites"
+                ? "Noch keine Favoriten"
+                : "Noch keine Direktnachrichten"}
+            <button
+              type="button"
+              onClick={() => {
+                setRoomQuery("");
+                setRoomFilter("all");
+              }}
+            >
+              Alle Chats anzeigen
+            </button>
+          </div>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -875,6 +897,31 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           </button>
         </div>
         <div className="space-y-1 pb-4">
+          {!roomsReady &&
+            (roomLoadError ? (
+              <div role="alert" className="rounded-xl bg-muted p-3 text-sm">
+                Räume konnten nicht geladen werden.
+                <button
+                  type="button"
+                  className="block min-h-11 underline"
+                  onClick={() => {
+                    setRoomLoadError(false);
+                    setRetry((n) => n + 1);
+                  }}
+                >
+                  Erneut versuchen
+                </button>
+              </div>
+            ) : (
+              <p role="status" className="p-3 text-sm text-muted-foreground">
+                Räume werden geladen …
+              </p>
+            ))}
+          {roomsReady && !rooms.length && (
+            <p className="p-3 text-sm text-muted-foreground">
+              Noch keine Räume. Mit + erstellst du den ersten.
+            </p>
+          )}
           {visibleRooms.map((r) => {
             const muted = prefs?.mutedRoomIds.includes(r.id);
             const fav = prefs?.favoriteRoomIds.includes(r.id);
@@ -899,11 +946,13 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             return (
               <button
                 key={r.id}
+                aria-current={
+                  (!miraOpen && active?.kind === "room" && active.id === r.id) || undefined
+                }
                 type="button"
                 onClick={() => {
                   setActive({ kind: "room", id: r.id });
                   setDmPickerOpen(false);
-                  setMenuOpen(false);
                   setMobileListOpen(false);
                 }}
                 className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${
@@ -985,7 +1034,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           ) : null}
         </div>
         <div className="space-y-1">
-          {dms.length === 0 && (
+          {dms.length === 0 && !roomQuery && roomFilter === "all" && (
             <p className="px-2 py-2 text-xs text-muted-foreground">
               Noch keine Direktnachrichten. Starte oben ein Gespräch.
             </p>
@@ -999,11 +1048,13 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             return (
               <button
                 key={d.id}
+                aria-current={
+                  (!miraOpen && active?.kind === "dm" && active.id === d.id) || undefined
+                }
                 type="button"
                 onClick={() => {
                   setActive({ kind: "dm", id: d.id });
                   setDmPickerOpen(false);
-                  setMenuOpen(false);
                   setMobileListOpen(false);
                 }}
                 className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${
@@ -1063,11 +1114,15 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     <div
       className={`app-chat-shell sport-chat-app alo-tablet-nexus flex overflow-hidden bg-background ${mobileListOpen ? "community-show-list" : "community-show-conversation"}`}
     >
-      <div id="nexus-mobile-chat-list" className="sport-only community-mobile-list">
+      <aside
+        id="nexus-mobile-chat-list"
+        aria-label="Chats und Räume"
+        className="community-mobile-list w-72 shrink-0 border-r border-border"
+      >
         {sidebar}
         <button
           type="button"
-          className="community-new-chat min-h-11 min-w-11"
+          className="sport-only community-new-chat min-h-11 min-w-11"
           aria-label="Neuen Gruppenraum erstellen"
           onClick={(event) => {
             newRoomTriggerRef.current = event.currentTarget;
@@ -1076,8 +1131,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         >
           <MessageCirclePlus aria-hidden="true" />
         </button>
-      </div>
-      <aside className="hidden w-72 shrink-0 border-r border-border md:block">{sidebar}</aside>
+      </aside>
 
       <section className="community-conversation flex min-w-0 flex-1 flex-col">
         <header className="classic-only flex items-center gap-2 border-b border-border bg-card/50 px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
@@ -1086,7 +1140,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             className="community-roomlist-switch flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border text-sm md:hidden"
             onClick={() => setMenuOpen(true)}
             aria-label="Chatliste öffnen"
-            aria-expanded={menuOpen}
+            aria-controls="nexus-mobile-chat-list"
+            aria-expanded={mobileListOpen}
           >
             ☰
           </button>
@@ -1184,13 +1239,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               <HeadBtn label="Chat exportieren" onClick={() => void exportActive()}>
                 ⬇
               </HeadBtn>
-              <Link
-                to="/"
-                aria-label="Zur Alo-Startseite"
-                className="rounded-xl border border-border/70 px-3 py-2 text-xs font-bold"
-              >
-                Startseite
-              </Link>
             </div>
           </details>
         </div>
@@ -1242,7 +1290,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                           onClick={() => {
                             document
                               .getElementById(`msg-${h.id}`)
-                              ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                              ?.scrollIntoView({ behavior: chatScrollBehavior(), block: "center" });
                           }}
                         >
                           <span className="line-clamp-2">{h.content}</span>
@@ -1263,7 +1311,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                     onClick={() =>
                       document
                         .getElementById(`msg-${p.id}`)
-                        ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                        ?.scrollIntoView({ behavior: chatScrollBehavior(), block: "center" })
                     }
                     className="max-w-[200px] shrink-0 rounded-xl border border-primary/30 bg-background/60 px-2 py-1.5 text-left text-[11px]"
                   >
@@ -1273,21 +1321,18 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               </div>
             )}
 
-            {menuOpen && (
-              <div className="fixed inset-0 z-50 md:hidden">
-                <button
-                  type="button"
-                  className="absolute inset-0 bg-black/50"
-                  onClick={() => setMenuOpen(false)}
-                  aria-label="Schließen"
-                />
-                <div className="absolute inset-y-0 left-0 w-[85vw] max-w-80 border-r border-border bg-background shadow-xl">
-                  {sidebar}
-                </div>
-              </div>
-            )}
-
             <div className="sport-chat-message-list flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6">
+              {!messages.length && (
+                <div className="studio-nexus-empty">
+                  <Users aria-hidden="true" />
+                  <h2>{active ? headerTitle : "Wähle einen Chat"}</h2>
+                  <p>
+                    {active
+                      ? "Schreib die erste Nachricht."
+                      : "Öffne einen Raum oder eine Direktnachricht."}
+                  </p>
+                </div>
+              )}
               {messages.map((m, i) => {
                 const own = m.user_id === userId;
                 const prev = messages[i - 1];
@@ -1492,37 +1537,39 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             )}
 
             {/* Quick replies + workout share */}
-            <details className="alo-chat-quick-options">
-              <summary>
-                <Sparkles aria-hidden="true" />
-                <span>Schnell senden</span>
-              </summary>
-              <div className="community-quick-replies flex flex-wrap gap-2">
-                {QUICK_REPLIES.map((q) => (
+            {active && (
+              <details key={`${active.kind}:${active.id}`} className="alo-chat-quick-options">
+                <summary>
+                  <Sparkles aria-hidden="true" />
+                  <span>Schnell senden</span>
+                </summary>
+                <div className="community-quick-replies flex flex-wrap gap-2">
+                  {QUICK_REPLIES.map((q) => (
+                    <button
+                      key={q.id}
+                      type="button"
+                      onClick={() => void onSend(q.text)}
+                      className="shrink-0 rounded-full border border-border bg-background/60 px-2.5 py-1 text-[10px] font-medium"
+                    >
+                      {q.label}
+                    </button>
+                  ))}
                   <button
-                    key={q.id}
                     type="button"
-                    onClick={() => void onSend(q.text)}
-                    className="shrink-0 rounded-full border border-border bg-background/60 px-2.5 py-1 text-[10px] font-medium"
+                    disabled={todayReps <= 0}
+                    title={
+                      todayReps > 0
+                        ? "Erfasste Wiederholungen teilen"
+                        : "Noch keine Wiederholungen erfasst"
+                    }
+                    onClick={() => void onSend(workoutShareTemplate(todayReps))}
+                    className="shrink-0 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary"
                   >
-                    {q.label}
+                    🏋️ Workout teilen
                   </button>
-                ))}
-                <button
-                  type="button"
-                  disabled={todayReps <= 0}
-                  title={
-                    todayReps > 0
-                      ? "Erfasste Wiederholungen teilen"
-                      : "Noch keine Wiederholungen erfasst"
-                  }
-                  onClick={() => void onSend(workoutShareTemplate(todayReps))}
-                  className="shrink-0 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary"
-                >
-                  🏋️ Workout teilen
-                </button>
-              </div>
-            </details>
+                </div>
+              </details>
+            )}
 
             <form
               onSubmit={(e) => {

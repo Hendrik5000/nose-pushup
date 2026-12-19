@@ -238,7 +238,10 @@ function BattleArena() {
   if (battle.status === "waiting") {
     const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/battle` : "";
     return (
-      <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10 alo-battle-detail-page">
+      <main
+        data-studio-detail="waiting"
+        className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10 alo-battle-detail-page"
+      >
         <header className="classic-only flex items-center justify-between">
           <Link to="/battle" className="text-sm text-muted-foreground">
             ← Lobby
@@ -311,7 +314,10 @@ function BattleArena() {
     const myFinal = iAmHost ? battle.host_count : battle.guest_count;
     const oppFinal = iAmHost ? battle.guest_count : battle.host_count;
     return (
-      <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col items-center px-5 pt-8 pb-10 alo-battle-detail-page">
+      <main
+        data-studio-detail="result"
+        className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col items-center px-5 pt-8 pb-10 alo-battle-detail-page"
+      >
         <div className="classic-only text-6xl">{draw ? "🤝" : iWon ? "🏆" : "💀"}</div>
         <div className="sport-only mt-5 rounded-full border border-primary/30 bg-primary/10 p-4 text-primary">
           <Trophy className="h-10 w-10" />
@@ -414,7 +420,7 @@ function BattleArena() {
       <div className="sport-only mt-7">
         <SportSectionLabel number="01">Live-Stand</SportSectionLabel>
       </div>
-      <section className="mt-6 grid grid-cols-2 gap-3">
+      <section aria-label="Live-Stand" className="s3-duel mt-6 grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-primary/40 bg-primary/10 p-4 text-center">
           <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
             {meLabel}
@@ -433,6 +439,13 @@ function BattleArena() {
             </span>
           </div>
           <div className="mt-1 text-5xl font-bold tabular-nums">{oppCount}</div>
+        </div>
+        <div className="s3-balance col-span-2" aria-hidden="true">
+          <div
+            style={{
+              width: `${myCount + oppCount ? (100 * myCount) / (myCount + oppCount) : 50}%`,
+            }}
+          />
         </div>
       </section>
 

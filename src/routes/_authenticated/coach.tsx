@@ -1,3 +1,4 @@
+import "@/studio-details.css";
 import { SuperAiPage } from "@/components/mira/SuperAiPage";
 import { DesignView } from "@/components/DesignView";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
@@ -109,7 +110,10 @@ function CoachChatPage() {
   return (
     <>
       <DesignView variant="classic">
-        <main className="classic-only mx-auto grid min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 pb-4 lg:h-[100dvh] lg:grid-cols-[210px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:items-stretch lg:overflow-hidden">
+        <main
+          data-studio-coach=""
+          className="classic-only mx-auto grid min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 pb-4 lg:h-[100dvh] lg:grid-cols-[210px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:items-stretch lg:overflow-hidden"
+        >
           <header className="flex items-center justify-between lg:col-span-2">
             <AloHomeLink className="px-2 text-xs" />
             <div className="flex items-center gap-2">
@@ -133,6 +137,7 @@ function CoachChatPage() {
           <section className="mt-4 flex min-h-[65dvh] min-w-0 flex-col lg:col-start-2 lg:row-start-2 lg:mt-0 lg:min-h-0">
             <div
               ref={scrollRef}
+              data-coach-thread=""
               className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto rounded-3xl border border-border bg-card/40 p-4 backdrop-blur"
             >
               {messages.length === 0 && (
@@ -147,7 +152,7 @@ function CoachChatPage() {
                       nach Progress.
                     </p>
                   </div>
-                  <div className="mt-2 grid w-full gap-2">
+                  <div className="studio-prompts mt-2 grid w-full gap-2">
                     {SUGGESTIONS.map((s) => (
                       <button
                         key={s}
@@ -164,6 +169,7 @@ function CoachChatPage() {
               {messages.map((m, i) => (
                 <div
                   key={i}
+                  data-speaker={m.role}
                   className={m.role === "user" ? "flex justify-end" : "flex justify-start"}
                 >
                   <div

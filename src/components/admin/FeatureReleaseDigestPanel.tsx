@@ -115,7 +115,10 @@ export function FeatureReleaseDigestPanel() {
 
         <div>
           <label className="mb-1.5 block text-sm font-medium" htmlFor="feature-digest-title">
-            Titel
+            Titel{" "}
+            <span className="manage-counter">
+              {title.length} / {FEATURE_RELEASE_TITLE_MAX}
+            </span>
           </label>
           <input
             id="feature-digest-title"
@@ -132,7 +135,10 @@ export function FeatureReleaseDigestPanel() {
 
         <div>
           <label className="mb-1.5 block text-sm font-medium" htmlFor="feature-digest-body">
-            Kurzer Überblick
+            Kurzer Überblick{" "}
+            <span className="manage-counter">
+              {body.length} / {FEATURE_RELEASE_BODY_MAX}
+            </span>
           </label>
           <textarea
             id="feature-digest-body"

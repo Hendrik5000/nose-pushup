@@ -1,0 +1,253 @@
+html:root .alo-page-sidebar-provider > .studio-desktop-sidebar-toggle {
+  display: none !important;
+}
+
+@media (width >= 768px) {
+  .alo-page-sidebar-provider > .peer {
+    order: -1;
+  }
+
+  html:root .alo-page-sidebar-provider > .studio-desktop-sidebar-toggle {
+    display: inline-flex !important;
+    position: sticky;
+    top: calc(var(--homebar-top-space, 0px) + 0.5rem);
+    align-self: flex-start;
+    flex: none;
+    margin: 0.5rem 0.25rem;
+  }
+
+  html:root .alo-page-sidebar-content .alo-page-sidebar-trigger {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alo-page-sidebar-provider > .peer > div {
+    transition: none !important;
+  }
+}
+
+/* App navigation. Placement and safe-area sizing stay with the selected layout. */
+:is(
+  .app-homebar,
+  .alo-page-sidebar-nav,
+  .alo-page-sidebar-trigger,
+  .alo-home-category-drawer,
+  .alo-home-menu-trigger,
+  .alo-site-directory-page
+) {
+  --nav-blue: var(--studio-accent, var(--menu-accent, #225bea));
+  --nav-paper: var(--studio-paper, var(--background));
+  --nav-panel: var(--studio-panel, var(--card));
+  --nav-ink: var(--studio-ink, var(--foreground));
+  --nav-muted: var(--studio-muted, var(--muted-foreground));
+  --nav-line: var(--studio-line, var(--border));
+  --nav-tint: color-mix(in srgb, var(--nav-blue) 12%, var(--nav-panel));
+  --nav-shadow: 0 8px 26px rgb(12 22 42 / 10%), 0 2px 5px rgb(12 22 42 / 5%);
+}
+
+html[data-context-navigation] .app-homebar.alo-context-tabbar,
+html[data-navigation-layout] .app-homebar:not(.alo-context-tabbar) .homebar-items {
+  background: color-mix(in srgb, var(--nav-panel) 94%, transparent);
+  border-color: var(--nav-line);
+  border-radius: 24px;
+  box-shadow: var(--nav-shadow);
+}
+
+html .app-homebar.alo-context-tabbar .homebar-items {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html[data-navigation-layout] .app-homebar .homebar-items .homebar-link {
+  border-radius: 17px;
+  color: var(--nav-muted);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  touch-action: manipulation;
+}
+
+html .alo-page-sidebar-nav,
+html .alo-home-category-drawer[data-slot],
+html .alo-site-directory-page > div > aside {
+  background: var(--nav-paper) !important;
+  color: var(--nav-ink) !important;
+  border-color: var(--nav-line) !important;
+}
+
+html .alo-page-sidebar-nav :is(.alo-page-sidebar-header, .alo-page-sidebar-footer),
+html .alo-home-category-drawer > header {
+  border-color: var(--nav-line);
+  background: var(--nav-panel);
+}
+
+html .alo-page-sidebar-nav .alo-page-sidebar-mark,
+html .alo-page-sidebar-trigger[data-sidebar],
+html .alo-home-menu-trigger,
+html .studio-areas a > span:first-child {
+  background: var(--nav-tint) !important;
+  color: var(--nav-blue) !important;
+  border-color: var(--nav-line) !important;
+  box-shadow: none;
+}
+
+html .alo-page-sidebar-nav .alo-page-sidebar-brand-copy strong,
+html .alo-home-category-drawer > header h2,
+html .alo-site-directory-page #home-app-menu-title {
+  color: var(--nav-ink);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+
+html .alo-home-category-drawer > header h2 {
+  font-size: 1.6rem;
+}
+
+html .alo-page-sidebar-nav [data-sidebar="group-label"],
+html .alo-home-category-drawer section > h2 {
+  color: var(--nav-ink);
+  font-size: 1rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+
+.alo-home-category-drawer section > h2 > span {
+  padding: 0.2rem 0.55rem;
+  border-radius: 1rem;
+  background: var(--nav-tint);
+  color: var(--nav-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+html .alo-home-category-drawer :is(input[type="search"], select, [aria-pressed]),
+html .alo-page-sidebar-nav .alo-page-sidebar-quick-action,
+html .alo-page-sidebar-nav .alo-page-sidebar-footer a {
+  background: var(--nav-panel);
+  border-color: var(--nav-line);
+  color: var(--nav-ink);
+}
+
+html .alo-page-sidebar-nav .alo-page-sidebar-link {
+  border-radius: 15px;
+  min-height: 44px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--nav-ink);
+}
+
+html .alo-page-sidebar-nav .alo-page-sidebar-link svg,
+html .app-homebar .homebar-link.is-active .homebar-icon {
+  color: var(--nav-blue);
+}
+
+html[data-navigation-layout] .app-homebar .homebar-items .homebar-link.is-active,
+html .alo-page-sidebar-nav .alo-page-sidebar-link[data-active="true"],
+html .alo-home-category-drawer button[aria-pressed="true"] {
+  color: var(--nav-ink);
+  background: var(--nav-tint);
+  border-color: color-mix(in srgb, var(--nav-blue) 26%, transparent);
+  box-shadow: inset 0 -2px var(--nav-blue);
+  font-weight: 750;
+}
+
+.alo-site-directory-page .studio-areas a {
+  background: var(--nav-panel);
+  border-radius: 24px;
+  border-color: var(--nav-line);
+  color: var(--nav-ink);
+  box-shadow: 0 3px 12px rgb(12 22 42 / 4%);
+  overflow-wrap: anywhere;
+}
+
+.studio-areas a .text-muted-foreground,
+.alo-home-category-drawer > header p,
+.alo-page-sidebar-nav .alo-page-sidebar-brand-copy small {
+  color: var(--nav-muted);
+}
+
+:is(.alo-page-sidebar-nav, .app-homebar, .alo-home-category-drawer, .studio-areas)
+  :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--nav-blue);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  html .alo-page-sidebar-nav .alo-page-sidebar-link:hover,
+  html .alo-home-category-drawer [aria-pressed]:hover,
+  html .alo-site-directory-page .studio-areas a:hover,
+  html[data-navigation-layout] .app-homebar .homebar-items .homebar-link:hover {
+    background: var(--nav-tint);
+    color: var(--nav-ink);
+    border-color: color-mix(in srgb, var(--nav-blue) 35%, var(--nav-line));
+  }
+}
+
+@media (max-width: 640px) {
+  .alo-home-category-drawer input[type="search"],
+  .alo-home-category-drawer select {
+    font-size: 1rem;
+  }
+
+  .alo-home-category-drawer button[aria-pressed] {
+    min-height: 44px;
+  }
+
+  .studio-areas a {
+    padding: 0.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+    .homebar-link,
+    .alo-page-sidebar-link,
+    .studio-areas a,
+    .alo-home-category-drawer button[aria-pressed]
+  ) {
+    transition:
+      scale 140ms ease-out,
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+
+  :is(
+    .homebar-link,
+    .alo-page-sidebar-link,
+    .studio-areas a,
+    .alo-home-category-drawer button[aria-pressed]
+  ):active {
+    scale: 0.97;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.app-homebar, .alo-page-sidebar-nav, .alo-home-category-drawer, .studio-areas),
+  :is(.app-homebar, .alo-page-sidebar-nav, .alo-home-category-drawer, .studio-areas) *,
+  .alo-page-sidebar-trigger,
+  .alo-home-menu-trigger {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Tailwind's independent translate survives transform:none on the side sheet. */
+html:root .alo-home-category-drawer[data-slot="dialog-content"] {
+  translate: none !important;
+  max-height: 100dvh;
+}
+html:root [data-slot="dialog-content"]:not(.alo-home-category-drawer, .mira-voice-dialog) {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 1.25rem;
+}
+html:root[data-theme="glass"] .alo-home-category-drawer input[type="search"] {
+  background: var(--studio-panel) !important;
+  color: var(--studio-ink) !important;
+  border: 1px solid var(--studio-line);
+}

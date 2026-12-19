@@ -252,7 +252,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
       </section>
     );
   return (
-    <div className="rounded-2xl border border-border bg-card/50 p-4 backdrop-blur space-y-4">
+    <div className="fit-history rounded-2xl border border-border bg-card/50 p-4 backdrop-blur space-y-4">
       {/* Header */}
       <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -297,7 +297,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
 
       {/* 7-day bar chart */}
       <div
-        className="flex h-16 items-end gap-1"
+        className="fit-week flex h-16 items-end gap-1"
         role="group"
         aria-label={`Letzte sieben Tage: ${activityExerciseLabel}, ${activityUnitLabel}`}
       >
@@ -310,9 +310,13 @@ export function WorkoutHistory({ userId }: { userId: string }) {
             <div
               key={i}
               role="img"
+              title={formatActivityValue(dayKey, value, activityUnit)}
               aria-label={formatActivityValue(dayKey, value, activityUnit)}
               className="flex flex-1 flex-col items-center gap-1"
             >
+              <span aria-hidden="true" className="fit-value">
+                {value.toLocaleString("de-DE", { notation: "compact", maximumFractionDigits: 1 })}
+              </span>
               <div className="w-full flex-1 flex items-end">
                 <div
                   className={`w-full rounded-sm transition-all duration-500 ${

@@ -81,6 +81,24 @@ export function Gta6Collections({ progress, mutate }: Gta6CollectionsProps) {
 
       {progress.collectibles.length === 0 ? (
         <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
+          <svg aria-hidden="true" viewBox="0 0 180 90" className="mx-auto mb-3 w-36">
+            {["#4a759d", "#769d80", "#c57961"].map((fill, i) => (
+              <g
+                key={fill}
+                transform={`translate(${22 + i * 40} 12) rotate(${(i - 1) * 15} 28 34)`}
+              >
+                <rect
+                  width="54"
+                  height="66"
+                  rx="9"
+                  fill={fill}
+                  stroke="var(--studio-panel)"
+                  strokeWidth="3"
+                />
+                <path d="M27 12L33 27L46 33L33 39L27 54L21 39L8 33L21 27Z" fill="#fff1d2" />
+              </g>
+            ))}
+          </svg>
           Noch nichts eingetragen. Trage Sammelobjekte ein, die du im Spiel suchst.
         </p>
       ) : (

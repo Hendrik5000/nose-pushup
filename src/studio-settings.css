@@ -1,0 +1,305 @@
+main[data-preferences] {
+  color: var(--studio-ink);
+  background: var(--studio-paper);
+  --pref-tint: color-mix(
+    in srgb,
+    var(--menu-accent, var(--studio-accent)) 10%,
+    var(--studio-panel)
+  );
+  overflow-wrap: anywhere;
+}
+main[data-preferences] > header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding-block: 6px 12px;
+}
+main[data-preferences] .settings-page-header > div:first-child {
+  display: contents;
+}
+main[data-preferences] > header h1 {
+  font-size: clamp(1.85rem, 5vw, 3.35rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1.08;
+  white-space: normal;
+  color: var(--studio-ink);
+  overflow: visible;
+  hyphens: auto;
+}
+main[data-preferences] :is(.settings-page-header h1, [data-app-preferences] > div) {
+  grid-column: 1/-1;
+  grid-row: 2;
+  background: none;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+main[data-preferences] > header a {
+  border-radius: 99px;
+  background: var(--studio-panel);
+  border-color: var(--studio-line);
+  color: var(--studio-ink);
+}
+main[data-preferences] [data-profile-summary-card] {
+  background:
+    radial-gradient(circle at 95% -35%, var(--pref-tint) 32%, transparent 32.2%),
+    linear-gradient(110deg, var(--pref-tint), var(--studio-panel));
+  border: 0;
+  border-radius: 24px;
+  box-shadow: none;
+}
+[data-preferences] [data-profile-summary-card] h2 {
+  letter-spacing: -0.05em;
+}
+[data-preferences] [role="progressbar"] {
+  height: 7px;
+}
+.preferences-search {
+  max-width: none;
+  margin-block: 12px 26px;
+}
+.preferences-search input[type="search"] {
+  padding-left: 46px;
+  min-height: 52px;
+  font-size: 1rem;
+  background: var(--studio-panel);
+  border: 1px solid var(--studio-line);
+  border-radius: 18px;
+}
+main[data-preferences] [data-settings-category-list] h2,
+.preferences-sidebar h2 {
+  font-size: 1rem;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  color: var(--studio-ink);
+}
+html body main[data-preferences] .settings-category-group,
+main[data-preferences] [data-preference],
+main[data-preferences] .preferences-sidebar {
+  border: 0;
+  border-radius: 24px;
+  box-shadow: none;
+  background: var(--studio-panel);
+}
+main[data-preferences] :is(.settings-category-row, .settings-app-row) {
+  padding: 17px;
+  gap: 14px;
+}
+main[data-preferences]
+  :is(.settings-category-row, .settings-app-row)
+  > span:nth-child(2)
+  > span:first-child {
+  font-size: 1rem;
+  letter-spacing: -0.025em;
+}
+[data-preferences]
+  :is(
+    [data-settings-category="security"],
+    [data-settings-category="privacy"],
+    [data-app-icon="health"]
+  ) {
+  --tone: light-dark(#007566, #69dfbc);
+}
+[data-preferences]
+  :is(
+    [data-settings-category="training"],
+    [data-settings-category="history"],
+    [data-app-icon="alarm"]
+  ) {
+  --tone: light-dark(#ad490c, #ffb680);
+}
+[data-preferences]
+  :is(
+    [data-settings-category="appearance"],
+    [data-settings-category="community"],
+    [data-app-icon="mira"]
+  ) {
+  --tone: light-dark(#7545cb, #c6abff);
+}
+main[data-preferences] :is(.settings-category-icon, [data-app-icon]) {
+  color: var(--tone, var(--menu-accent));
+  background: color-mix(in srgb, currentColor 11%, var(--studio-panel));
+  border-radius: 14px;
+}
+main[data-preferences] .preferences-sidebar {
+  padding: 8px 12px;
+  border-radius: 18px;
+}
+.preferences-sidebar a {
+  gap: 10px;
+  min-height: 44px;
+}
+.preferences-sidebar a[aria-current="page"] {
+  background: var(--pref-tint);
+  color: var(--menu-accent);
+}
+.settings-flow,
+main[data-app-preferences],
+main:is([data-preferences="mira"], [data-preferences="health"]) > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.settings-flow > nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.settings-flow > nav button {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  text-align: left;
+  min-height: 44px;
+  font-size: 0.81rem;
+  font-weight: 650;
+  color: var(--menu-accent);
+}
+main[data-preferences] [data-preference] {
+  padding: clamp(17px, 3vw, 30px);
+  scroll-margin-top: 6rem;
+  margin: 0;
+}
+main[data-preferences] [data-preference] :is(h2, h3):first-child {
+  letter-spacing: -0.035em;
+}
+main[data-preferences] [data-preference] > :is(h2, h3),
+[data-app-preferences] + div [data-preference] h2 {
+  font-size: 1.28rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+[data-preferences]
+  [data-preference]
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
+    select,
+    textarea
+  ) {
+  min-height: 46px;
+  border-radius: 14px;
+  background: var(--studio-paper);
+  border-color: var(--studio-line);
+  font-size: 1rem;
+}
+[data-preferences] :is(button, a, input, select, textarea, [data-preference]):focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
+}
+[data-preferences] [data-feedback-switch],
+[data-preferences] .preferences-history li,
+[data-preferences] .preferences-tours button,
+[data-preferences] nav[aria-label="Apps mit eigenen Einstellungen"] {
+  background: none;
+  border: none;
+  padding-inline: 0;
+  border-radius: 0;
+}
+[data-preferences] [data-feedback-switch] + button,
+[data-preferences] .preferences-history li + li,
+[data-preferences] .preferences-tours li + li {
+  border-top: 1px solid var(--studio-line);
+}
+[data-feedback-switch] svg,
+.preferences-tours li::marker {
+  color: var(--studio-accent);
+  flex-shrink: 0;
+}
+.preferences-tours {
+  list-style: decimal-leading-zero;
+  padding-left: 28px;
+}
+.preferences-history li {
+  font-variant-numeric: tabular-nums;
+}
+.preferences-history li button {
+  white-space: nowrap;
+}
+[data-preferences="alo-lokal"] [role="group"] button {
+  min-height: 44px;
+  border-radius: 99px;
+}
+[data-preferences="security"] [data-preference] > h3 {
+  border-left: 4px solid var(--studio-accent);
+  padding-left: 12px;
+}
+.navigation-layout-picker [role="group"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+}
+.navigation-layout-picker [aria-pressed] {
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+}
+.navigation-layout-picker [aria-pressed] > span {
+  width: 100%;
+}
+.navigation-layout-picker [aria-pressed="true"] {
+  background: var(--pref-tint);
+}
+.navigation-layout-picker .homebar-preview {
+  height: 120px;
+  border-radius: 12px;
+  background: var(--studio-paper);
+}
+.navigation-layout-picker .homebar-preview-content {
+  inset: 36px 12px;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+}
+.navigation-layout-picker .homebar-preview-content span:first-child {
+  grid-row: span 2;
+  background: linear-gradient(130deg, var(--pref-tint), var(--studio-panel));
+}
+.navigation-layout-picker .homebar-preview-nav {
+  justify-content: space-evenly;
+  background: var(--studio-panel);
+  color: var(--studio-muted);
+  box-shadow: 0 2px 8px #0001;
+}
+.navigation-layout-picker .homebar-preview-nav svg:first-child {
+  color: var(--studio-accent);
+}
+.navigation-layout-picker [data-preview-layout="floating"] .homebar-preview-nav {
+  margin-inline: 10%;
+}
+@media (min-width: 1024px) {
+  .preferences-sidebar {
+    max-height: calc(100dvh - 7rem);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (max-width: 540px) {
+  [data-preferences] [data-profile-summary-card] > .flex {
+    flex-direction: row;
+    gap: 12px;
+  }
+  [data-preferences] [data-profile-summary-card] .h-24 {
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+  }
+  .preferences-sidebar ul {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-preferences] :is(.settings-category-row, .settings-app-row) > svg {
+    transition: transform 0.18s;
+  }
+  [data-preferences] :is(.settings-category-row, .settings-app-row):hover > svg {
+    transform: translateX(4px);
+  }
+  [data-preferences] :is(.settings-flow > nav button, .preferences-tours button):hover {
+    text-decoration: underline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-preferences] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

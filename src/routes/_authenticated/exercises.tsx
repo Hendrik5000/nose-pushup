@@ -82,6 +82,22 @@ function ExercisesPage() {
     exercises.filter((ex) => !ex.id.startsWith("cali_")),
     exerciseSearch,
   ).filter((ex) => !favoriteIds || favoriteIds.includes(ex.id));
+  const results = !loading && (
+    <div className="fit-results">
+      <span role="status">{standardExercises.length} Treffer</span>
+      {(exerciseSearch || favoritesOnly) && (
+        <button
+          type="button"
+          onClick={() => {
+            setExerciseSearch("");
+            setFavoritesOnly(false);
+          }}
+        >
+          Filter zurücksetzen
+        </button>
+      )}
+    </div>
+  );
   const standardEmptyMessage =
     favoritesOnly && (favoriteIds?.length ?? 0) === 0
       ? "Noch keine Favoriten markiert - tippe in einer Übung auf den Stern."
@@ -209,6 +225,7 @@ function ExercisesPage() {
                 Nur Favoriten
               </button>
             </div>
+            {results}
             {loading && (
               <div
                 aria-live="polite"
@@ -426,6 +443,7 @@ function ExercisesPage() {
                 Nur Favoriten
               </button>
             </div>
+            {results}
 
             {loading && (
               <div className="rounded-2xl border border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">

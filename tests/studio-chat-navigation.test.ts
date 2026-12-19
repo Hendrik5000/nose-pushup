@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const read = (file: string) => readFileSync(new URL("../src/" + file, import.meta.url), "utf8");
+
+test("Nexus shares one room list across breakpoints and keeps quick actions scoped to the current chat", () => {
+  const shell = read("components/chat/LocalChatShell.tsx");
+  const css = read("studio-chat.css");
+  assert.equal(shell.match(/\{sidebar\}/g)?.length, 1);
+  assert.match(shell, /active && \(\s*<details\s+key=\{[^}]+\}[\s\S]*?alo-chat-quick-options/);
+  assert.match(
+    css,
+    /width < 768px[\s\S]*?community-show-list > \.community-conversation,\s*&\.community-show-conversation > \.community-mobile-list\s*\{\s*display: none/,
+  );
+  assert.match(css, /width >= 768px[\s\S]*?\.community-back,[\s\S]*?display: none/);
+});
+
+test("both Mira composers insert tools into the draft without submitting", () => {
+  const mira = read("components/mira/SuperAiPage.tsx");
+  assert.equal(mira.match(/<MiraComposerTools\s/g)?.length, 2);
+  const picker = mira.slice(
+    mira.indexOf("function MiraComposerTools"),
+    mira.indexOf("function IconBtn"),
+  );
+  assert.match(picker, /aria-label="Mira-Werkzeug einfügen"/);
+  assert.match(picker, /onChoose\(tool.prompt\)/);
+  assert.match(picker, /querySelector\("textarea"\)\?\.focus/);
+  assert.doesNotMatch(picker, /submit\(/);
+});
+
+test("desktop toggle stays outside the collapsed drawer and its links leave the tab order", () => {
+  const sidebar = read("components/alo/AloPageSidebar.tsx");
+  assert.match(sidebar, /defaultOpen=\{false\}/);
+  assert.match(sidebar, /inert=\{!isMobile && !open\}/);
+  assert.match(
+    sidebar,
+    /<AloPageSidebarTrigger className="studio-desktop-sidebar-toggle" \/>\s*<Sidebar collapsible/,
+  );
+  assert.match(
+    read("studio-navigation.css"),
+    /studio-desktop-sidebar-toggle\s*\{\s*display: inline-flex/,
+  );
+});

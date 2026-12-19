@@ -1,6 +1,6 @@
 import type { Gta6Progress } from "./gta6-progress";
 
-/** Hinweise auf Inhalte, die man in GTA VI dauerhaft verpassen kann. */
+/** Planungshilfen von Alo. Die Schwellen steuern nur die Anzeige im Hub. */
 export type Gta6MissableWarning = {
   id: string;
   title: string;
@@ -12,30 +12,29 @@ export type Gta6MissableWarning = {
 export const GTA6_MISSABLE_WARNINGS: readonly Gta6MissableWarning[] = Object.freeze([
   {
     id: "unique-vehicles",
-    title: "Einzigartige Fahrzeuge",
+    title: "Einzigartige Fahrzeuge gesucht?",
     detail:
-      "Story- und Event-Fahrzeuge sind teils nur in einem bestimmten Abschnitt verfügbar. Lege vor Kapitelübergängen einen Spielstand an.",
+      "Im Hub sind keine dauerhaft verpassbaren Inhalte belegt. Notiere dir Fahrzeuge, die du noch finden möchtest.",
     threshold: null,
   },
   {
     id: "timed-events",
-    title: "Zeitlich begrenzte Events",
+    title: "Aktivitäten planen",
     detail:
-      "Manche Aktivitäten sind an Wochentag oder Uhrzeit im Spiel gebunden. Prüfe vor dem Weiterspielen die Verfügbarkeit.",
+      "Halte eigene Beobachtungen zu Orten und Zeiten fest. Der Hub kennt keine bestätigten Zeitfenster.",
     threshold: null,
   },
   {
     id: "story-decisions",
-    title: "Story-Entscheidungen",
-    detail:
-      "Entscheidungen können Inhalte dauerhaft verschließen. Sichere vorher einen separaten Spielstand.",
+    title: "Alo-Erinnerung ab 50 %",
+    detail: "Welche Ziele sind dir noch wichtig? Ergänze deine Missionsliste.",
     threshold: 50,
   },
   {
     id: "endgame",
-    title: "Kurz vor dem Finale",
+    title: "Alo-Erinnerung ab 85 %",
     detail:
-      "Vor dem Finale offene Sammelobjekte und Nebenaktivitäten prüfen – danach sind manche nicht mehr erreichbar.",
+      "Prüfe deine offenen Sammelobjekte und Nebenaktivitäten. Der Prozentwert sagt nichts über ihre Verfügbarkeit aus.",
     threshold: 85,
   },
 ]);

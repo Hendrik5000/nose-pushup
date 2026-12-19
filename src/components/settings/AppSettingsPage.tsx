@@ -1,4 +1,4 @@
-import { ArrowLeft, HeartPulse, Watch } from "lucide-react";
+import { ArrowLeft, HeartPulse, Watch, Sparkles, ShieldCheck, House } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { HealthConnectPanel } from "@/components/HealthConnectPanel";
@@ -26,11 +26,16 @@ export function AppSettingsPage({
   const sections =
     appId === "mira" ? (
       <>
-        <SettingsBlock title="Anbieter & Sprache" description="KI-Anbieter und Spracheingabe">
+        <SettingsBlock
+          icon={<Sparkles size={20} aria-hidden="true" />}
+          title="Anbieter & Sprache"
+          description="KI-Anbieter und Spracheingabe"
+        >
           <MiraAppSettingsControls userId={userId} />
         </SettingsBlock>
         <SettingsBlock
           title="Datenfreigaben"
+          icon={<ShieldCheck size={20} aria-hidden="true" />}
           description="Training und einzeln ausgewählte Nexus-Räume"
         >
           <MiraContextControls userId={userId} />
@@ -58,7 +63,10 @@ export function AppSettingsPage({
   return (
     <>
       <DesignView variant="classic">
-        <main className="classic-only mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col gap-4 px-4 pt-5 pb-28 sm:px-8">
+        <main
+          data-preferences={appId}
+          className="classic-only mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col gap-4 px-4 pt-5 pb-28 sm:px-8"
+        >
           <AppSettingsHeader
             appTitle={app.title}
             description={app.description}
@@ -69,7 +77,10 @@ export function AppSettingsPage({
         </main>
       </DesignView>
       <DesignView variant="sport">
-        <main className="sport-only mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col gap-4 px-5 py-6 pb-28 sm:px-8">
+        <main
+          data-preferences={appId}
+          className="sport-only mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col gap-4 px-5 py-6 pb-28 sm:px-8"
+        >
           <AppSettingsHeader
             appTitle={app.title}
             description={app.description}
@@ -100,7 +111,7 @@ function AppSettingsHeader({
   }, [appTitle]);
 
   return (
-    <header className="flex items-start gap-2 sm:gap-3">
+    <header data-app-preferences="" className="flex items-start gap-2 sm:gap-3">
       <AppSettingsBackLink returnTo={returnTo} variant={variant} />
       <div className="min-w-0 flex-1 rounded-2xl border border-border/70 bg-card/70 p-4 sm:p-5">
         <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--menu-accent)]">
@@ -122,7 +133,7 @@ function AppSettingsHeader({
       >
         <span className="hidden sm:inline">← Startseite</span>
         <span className="sm:hidden" aria-hidden="true">
-          ←
+          <House size={18} />
         </span>
       </Link>
     </header>
@@ -141,7 +152,10 @@ function SettingsBlock({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-border/70 bg-card/60 p-4 sm:p-5">
+    <section
+      data-preference={title}
+      className="rounded-2xl border border-border/70 bg-card/60 p-4 sm:p-5"
+    >
       <div className="flex items-start gap-3">
         {icon && (
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--menu-accent-soft)] text-[var(--menu-accent)]">

@@ -24,7 +24,10 @@ export function CaliLoadManager({ workoutsLast7Days, avgSoreness }: Props) {
   const advice = getFatigueAdvice(level);
 
   return (
-    <div className="rounded-2xl border border-border bg-card/50 p-4 backdrop-blur">
+    <div
+      data-studio-detail="load-management"
+      className="rounded-2xl border border-border bg-card/50 p-4 backdrop-blur"
+    >
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="text-xl">⚡</span>

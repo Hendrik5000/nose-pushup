@@ -33,6 +33,11 @@ const CATEGORY_ICONS: Record<ProfileSettingsCategoryId, LucideIcon> = {
   "alo-lokal": Database,
 };
 
+export function CategoryIcon({ id }: { id: ProfileSettingsCategoryId }) {
+  const Icon = CATEGORY_ICONS[id];
+  return <Icon aria-hidden="true" size={18} className="shrink-0" />;
+}
+
 export function SettingsCategoryRow({ categoryId }: { categoryId: ProfileSettingsCategoryId }) {
   const category = getProfileSettingsCategory(categoryId)!;
   const Icon = CATEGORY_ICONS[categoryId];

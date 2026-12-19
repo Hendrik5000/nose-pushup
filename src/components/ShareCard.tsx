@@ -102,7 +102,7 @@ export function ShareCard({
   }, [stats]);
 
   return (
-    <div>
+    <div data-studio-detail="share">
       <button
         onClick={share}
         disabled={busy}

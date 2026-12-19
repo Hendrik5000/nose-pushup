@@ -21,7 +21,7 @@ export function CaliSkillTree({ path, bests }: Props) {
       {/* Path Header */}
       <div className="flex items-center gap-2 mb-1">
         <span className="text-2xl">{path.icon}</span>
-        <h3 className="text-base font-bold tracking-tight">{path.name} Path</h3>
+        <h3 className="text-base font-bold tracking-tight">{path.name}</h3>
         <span className="ml-auto text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
           {path.skills.filter((s) => getSkillStatus(bests, s) === "mastered").length}/
           {path.skills.length} gemeistert
@@ -80,6 +80,7 @@ function SkillCard({
 
   return (
     <div
+      data-fit-status={status}
       className={`cali-skill-card relative flex items-start gap-3 rounded-2xl border p-4 transition ${
         isLocked
           ? "border-border/50 bg-card/20 opacity-60"
@@ -132,7 +133,7 @@ function SkillCard({
           {isLocked && skill.prerequisite && (
             <p className="mt-0.5 text-[11px] text-muted-foreground">
               Freischalten: vorherige Übung ≥ {skill.unlock_threshold}
-              {skill.unit === "seconds" ? "s" : " Reps"}
+              {skill.unit === "seconds" ? "s" : " Wdh."}
             </p>
           )}
 
@@ -148,7 +149,7 @@ function SkillCard({
                 </span>
                 <span>
                   Ziel: {skill.mastery_threshold}
-                  {skill.unit === "seconds" ? "s" : " Reps"}
+                  {skill.unit === "seconds" ? "s" : " Wdh."}
                 </span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
@@ -163,7 +164,7 @@ function SkillCard({
           {isMastered && (
             <div className="mt-1 text-[11px] font-semibold text-primary">
               ✓ Gemeistert · Bestwert: {best}
-              {skill.unit === "seconds" ? "s" : " Reps"}
+              {skill.unit === "seconds" ? "s" : " Wdh."}
             </div>
           )}
         </div>
@@ -179,7 +180,7 @@ function SkillCard({
                 : "border-primary/30 bg-primary/15 text-primary hover:bg-primary/25"
             }`}
           >
-            {isMastered ? "Üben" : "Train"}
+            {isMastered ? "Üben" : "Trainieren"}
           </Link>
         )}
       </div>

@@ -56,6 +56,11 @@ function GamesHub() {
   const [loadState, setLoadState] = useState<GameLoadState | null>(null);
   const gameShellRef = useRef<HTMLElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const closeMenu = () => {
+    setMenuOpen(false);
+    menuTrigger.current?.focus();
+  };
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenFailed, setFullscreenFailed] = useState(false);
   const currentLoad =
@@ -140,10 +145,16 @@ function GamesHub() {
   return (
     <main
       ref={gameShellRef}
+      onKeyDown={(event) => {
+        if (menuOpen && event.key === "Escape") closeMenu();
+      }}
       className="alo-games-page fixed inset-0 z-50 h-dvh w-screen overflow-hidden bg-slate-950 text-white"
     >
       {accessStatus === "checking" ? (
-        <p className="mx-auto mt-24 max-w-xl rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-slate-300">
+        <p
+          role="status"
+          className="mx-auto mt-24 max-w-xl rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-slate-300"
+        >
           Anmeldung wird geprüft …
         </p>
       ) : accessStatus === "denied" ? (
@@ -194,8 +205,9 @@ function GamesHub() {
           Spielinhalt wird geladen …
         </p>
       )}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-[60] flex items-start justify-between p-3">
+      <div className="store-game-tools pointer-events-none absolute inset-x-0 top-0 z-[60] flex items-start justify-between p-3">
         <button
+          ref={menuTrigger}
           type="button"
           aria-label="Seitenmenü öffnen"
           aria-expanded={menuOpen}
@@ -233,7 +245,7 @@ function GamesHub() {
             className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-slate-950/85 px-4 text-sm font-semibold text-white shadow-lg backdrop-blur hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
           >
             <Home className="h-4 w-4" />
-            Home
+            Start
           </Link>
         </div>
       </div>
@@ -250,19 +262,30 @@ function GamesHub() {
           <button
             type="button"
             aria-label="Menü schließen"
-            onClick={() => setMenuOpen(false)}
+            onClick={closeMenu}
             className="absolute inset-0 z-[70] bg-black/60"
           />
           <HomeAppMenuSidebar
             ariaLabel="Alo-Spiele"
-            className="absolute bottom-0 left-0 top-0 z-[80] flex w-[min(86vw,320px)] flex-col border-r border-white/10 bg-[#0b1320] p-5 pt-20 shadow-2xl"
+            className="store-arcade absolute bottom-0 left-0 top-0 z-[80] flex w-[min(86vw,320px)] flex-col overflow-y-auto border-r border-white/10 bg-[#0b1320] p-5 shadow-2xl"
           >
+            <button
+              type="button"
+              autoFocus
+              aria-label="Spieleauswahl schließen"
+              onClick={closeMenu}
+              className="self-end p-3 rounded-full bg-secondary text-secondary-foreground"
+            >
+              <X size={20} />
+            </button>
             <div className="mb-6">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">
                 Alo Arcade
               </p>
               <h2 className="mt-1 text-xl font-bold">Spiele</h2>
-              <p className="mt-1 text-xs text-slate-400">Wechsle direkt zu einem anderen Spiel.</p>
+              <p className="mt-1 text-xs text-slate-400">
+                {hasAccess ? title : "Wähle ein Spiel aus."}
+              </p>
             </div>
             <nav className="flex flex-col gap-2">
               {GAMES.map((entry) => (
@@ -295,13 +318,6 @@ function GamesHub() {
                 </Link>
               ))}
             </nav>
-            <Link
-              to="/"
-              className="mt-auto inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-3 text-sm font-semibold text-white hover:bg-white/5"
-            >
-              <Home className="h-4 w-4" />
-              Zur Alo-Startseite
-            </Link>
           </HomeAppMenuSidebar>
         </>
       )}

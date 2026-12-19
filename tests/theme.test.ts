@@ -118,6 +118,7 @@ test("catalog contains each existing and new theme ID exactly once", () => {
     "rose",
     "contrast",
     "glacier",
+    "glass",
   ];
   assert.deepEqual(
     THEMES.map((theme) => theme.id),
@@ -139,6 +140,7 @@ test("catalog contains each existing and new theme ID exactly once", () => {
       "Rosé",
       "Kontrast",
       "Eisblau",
+      "Alo Glass",
     ],
   );
   for (const id of expected) assert.equal(isThemeId(id), true);
@@ -313,4 +315,16 @@ test("appearance mode and custom accents still apply when local storage is block
   assert.equal(metas.filter((meta) => !meta.removed)[0]?.attributes.content, "#f4f8ff");
   applyCustomAccent("#12abcf");
   assert.equal(document.documentElement.style.values["--primary"], "#12abcf");
+});
+
+test("Glass adapts the default accent to the active color scheme only without an override", () => {
+  const { document } = mockGlobals({ stored: "glass" });
+  const values = document.documentElement.style.values;
+  applyTheme("glass");
+  assert.equal(values["--primary"], "light-dark(#086678, #94edf3)");
+  assert.equal(values["--primary-foreground"], "light-dark(#ffffff, #102735)");
+  applyCustomAccent("#123456");
+  assert.equal(values["--primary"], "#123456");
+  applyCustomAccent(null);
+  assert.equal(values["--ring"], "light-dark(#086678, #94edf3)");
 });

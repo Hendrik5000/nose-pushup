@@ -1,0 +1,45 @@
+.mira-actions {
+  padding: 1rem;
+  background: var(--studio-panel);
+  color: var(--studio-ink);
+  border: 1px solid var(--studio-line);
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  min-width: 0;
+}
+.mira-actions p {
+  margin: 0.4rem 0 0.75rem;
+  color: var(--studio-muted);
+  overflow-wrap: anywhere;
+}
+.mira-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.mira-actions :is(button, select) {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--studio-paper);
+  color: var(--studio-ink);
+  border: 1px solid var(--studio-line);
+}
+.mira-actions :is(button:hover, select:focus) {
+  background: var(--studio-wash);
+  border-color: var(--studio-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mira-actions [role="status"] span {
+    display: block;
+    animation: mira-action-arrive 0.32s var(--studio-ease);
+  }
+}
+@keyframes mira-action-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

@@ -101,6 +101,23 @@ export function Gta6Garage({ progress, mutate }: Gta6GarageProps) {
 
       {progress.garage.length === 0 && (
         <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
+          <svg aria-hidden="true" viewBox="0 0 220 86" className="mx-auto mb-4 w-44">
+            <ellipse cx="110" cy="73" rx="100" ry="6" fill="currentColor" opacity=".14" />
+            <path fill="#6488bc" d="M12 43l44-9 31-23h62l31 26 24 6 6 19H9z" />
+            <path fill="#152643" d="M69 34l22-18h22v18zm51 0V16h26l22 18z" />
+            <path stroke="#fde8ae" strokeWidth="5" d="M13 46h26" />
+            {[50, 169].map((cx) => (
+              <circle
+                key={cx}
+                cx={cx}
+                cy="61"
+                r="13"
+                fill="#bccce4"
+                stroke="#1c2335"
+                strokeWidth="8"
+              />
+            ))}
+          </svg>
           Noch kein Fahrzeug eingetragen. Trage ein, was du im Spiel besitzt – inklusive Tuning und
           Historie.
         </p>

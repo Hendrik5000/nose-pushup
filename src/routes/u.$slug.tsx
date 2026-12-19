@@ -36,7 +36,7 @@ export const Route = createFileRoute("/u/$slug")({
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-center px-5 py-10">
+    <main className="store-profile mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-center px-5 py-10">
       {children}
     </main>
   );
@@ -88,16 +88,17 @@ function PublicProfilePage() {
               {profile.display_name || slug}
             </h1>
             <p className="text-xs uppercase tracking-[0.25em] text-primary">
-              Level {profile.level}
+              Level {profile.level} · @{slug}
             </p>
 
             <div className="mt-6 grid grid-cols-2 gap-3 text-left">
               <Stat label="Bestwert" value={`${profile.best_count}`} icon="🏆" />
-              <Stat label="Streak" value={`${profile.current_streak} Tage`} icon="🔥" />
+              <Stat label="Aktuelle Serie" value={`${profile.current_streak} Tage`} icon="🔥" />
               <Stat label="Längste Serie" value={`${profile.longest_streak} Tage`} icon="📈" />
               <Stat label="Battle-Siege" value={`${profile.battle_wins}`} icon="⚔️" />
             </div>
 
+            <SeriesProgress current={profile.current_streak} best={profile.longest_streak} />
             <Link
               to="/auth"
               className="mt-6 inline-flex w-full items-center justify-center rounded-2xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
@@ -161,6 +162,7 @@ function PublicProfilePage() {
               </div>
             ))}
           </section>
+          <SeriesProgress current={profile.current_streak} best={profile.longest_streak} />
           <Link
             to="/auth"
             className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-primary px-6 py-4 text-sm font-bold text-primary-foreground"
@@ -173,9 +175,25 @@ function PublicProfilePage() {
   );
 }
 
+function SeriesProgress({ current, best }: { current: number; best: number }) {
+  if (!best) return null;
+  return (
+    <div className="store-record">
+      <span>Aktuelle Serie im Vergleich zum Rekord</span>
+      <strong>
+        {current} / {best}
+      </strong>
+      <progress aria-label="Serie im Vergleich zum Rekord" value={current} max={best} />
+    </div>
+  );
+}
+
 function Stat({ label, value, icon }: { label: string; value: string; icon: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-background/40 p-3">
+    <div
+      data-studio-detail="public-stat"
+      className="rounded-2xl border border-border bg-background/40 p-3"
+    >
       <div className="text-lg leading-none">{icon}</div>
       <div className="mt-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
         {label}

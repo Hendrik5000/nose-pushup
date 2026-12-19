@@ -25,6 +25,7 @@ import aiResponsiveCss from "../ai-responsive.css?url";
 import adaptiveLayoutCss from "../adaptive-layout.css?url";
 import aloVisualRefreshCss from "../alo-visual-refresh.css?url";
 import aloSitewideRedesignCss from "../alo-sitewide-redesign.css?url";
+import studioCss from "../studio.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { installGlobalErrorReporting } from "@/lib/error-reports";
 import { applyTheme, getStoredTheme, getStoredThemeMode, isThemeId } from "@/lib/theme";
@@ -47,7 +48,7 @@ import { isDynamicImportFetchError } from "@/lib/module-load-error";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
+      <div className="studio-recovery max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Seite nicht gefunden</h2>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -76,7 +77,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
+      <div className="studio-recovery max-w-md text-center" role="alert">
+        <div className="studio-disconnect" aria-hidden="true">
+          !
+        </div>
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           {moduleLoadError
             ? "App-Dateien konnten nicht geladen werden"
@@ -164,6 +168,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: adaptiveLayoutCss },
       { rel: "stylesheet", href: aloVisualRefreshCss },
       { rel: "stylesheet", href: aloSitewideRedesignCss },
+      { rel: "stylesheet", href: studioCss },
 
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },

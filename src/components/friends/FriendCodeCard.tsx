@@ -103,7 +103,7 @@ export function FriendCodeCard({ onSent }: { onSent?: () => void }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="social-pass space-y-4">
       <section
         aria-labelledby="my-friend-code-title"
         className="rounded-2xl border border-border bg-card/40 p-4"

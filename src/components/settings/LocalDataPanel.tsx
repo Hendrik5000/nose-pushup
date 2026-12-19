@@ -1,3 +1,4 @@
+import { SettingsFlow } from "./SettingsFlow";
 /**
  * Alo 1.224-1.228: "Meine Alo-Daten" in den Einstellungen.
  * - 1.224 Backup-Export (JSON-Download aller alo-local-Daten)
@@ -31,7 +32,11 @@ const CONTRAST_OPTIONS: ContrastPreference[] = ["standard", "hoch"];
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-border bg-card/50 p-4">
+    <section
+      data-preference={title}
+      tabIndex={-1}
+      className="rounded-2xl border border-border bg-card/50 p-4"
+    >
       <h3 className="text-sm font-bold">{title}</h3>
       <div className="mt-3 space-y-2">{children}</div>
     </section>
@@ -96,7 +101,7 @@ export function LocalDataPanel() {
   const top = topApps(usage, 5);
 
   return (
-    <div className="space-y-4">
+    <SettingsFlow>
       <Section title="Barrierefreiheit">
         <p className="text-sm text-muted-foreground">
           Die Schriftgröße gilt sitewide auf diesem Gerät und wird lokal gespeichert.
@@ -213,6 +218,6 @@ export function LocalDataPanel() {
           </ol>
         )}
       </Section>
-    </div>
+    </SettingsFlow>
   );
 }

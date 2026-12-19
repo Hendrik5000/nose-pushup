@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight, Bookmark, Search, ShieldCheck, Sparkles, X } from "lucide-react";
 import {
   countAppOpen,
@@ -44,6 +44,14 @@ type Props = Readonly<{
   userId?: string | null;
 }>;
 
+function resetDetailPosition(node: HTMLElement | null) {
+  const dialog = node?.closest('[role="dialog"]');
+  if (node && dialog?.scrollTop) {
+    dialog.scrollTop = 0;
+    node.focus({ preventScroll: true });
+  }
+}
+
 export function MarketplaceCollectionSidebar({
   activeCollection,
   onSelect,
@@ -52,7 +60,7 @@ export function MarketplaceCollectionSidebar({
   onSelect: (collection: MarketplaceCollectionId) => void;
 }) {
   return (
-    <nav aria-label="Marketplace-Kategorien" className="space-y-2">
+    <nav aria-label="Marketplace-Kategorien" className="store-collections space-y-2">
       <p className="px-3 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
         Entdecken
       </p>
@@ -94,6 +102,7 @@ export function MarketplaceAppCatalog({
 }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
   // Alo 1.220 + 1.221: Merkliste und ehrlicher Öffnungs-Zähler (gerätelokal).
   const [mpExtras, setMpExtras] = useState<MarketplaceExtrasStore>(() =>
     normalizeMarketplaceExtras(readLocal("marketplace-extras", emptyMarketplaceExtras())),
@@ -168,7 +177,7 @@ export function MarketplaceAppCatalog({
   );
 
   const ListRow = ({ plugin }: { plugin: MarketplacePluginManifest }) => (
-    <div className="flex items-center gap-3 rounded-2xl px-1 py-2 transition hover:bg-card/70 sm:gap-4 sm:px-2">
+    <div className="store-row flex items-center gap-3 rounded-2xl px-1 py-2 transition hover:bg-card/70 sm:gap-4 sm:px-2">
       <button
         type="button"
         aria-label={`${plugin.name}. Details öffnen`}
@@ -205,6 +214,7 @@ export function MarketplaceAppCatalog({
       >
         <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <input
+          ref={searchInput}
           type="search"
           autoComplete="off"
           value={query}
@@ -216,7 +226,10 @@ export function MarketplaceAppCatalog({
         {query.length > 0 && (
           <button
             type="button"
-            onClick={() => setQuery("")}
+            onClick={() => {
+              setQuery("");
+              searchInput.current?.focus();
+            }}
             aria-label="Suche zurücksetzen"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
           >
@@ -284,6 +297,11 @@ export function MarketplaceAppCatalog({
             aria-label="Marketplace-Startseite"
           >
             <div className="alo-marketplace-feature relative overflow-hidden rounded-[1.75rem] border border-border/70 bg-card p-6 sm:p-8">
+              <div aria-hidden="true" className="store-stack">
+                {availablePlugins.slice(0, 3).map((plugin) => (
+                  <AppIcon key={plugin.id} plugin={plugin} size="lg" />
+                ))}
+              </div>
               <div className="relative z-10 max-w-md">
                 <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary">
                   <Sparkles className="h-4 w-4" /> Neu im Marketplace
@@ -401,7 +419,7 @@ export function MarketplaceAppCatalog({
           if (!open) setSelectedId(null);
         }}
       >
-        <DialogContent className="!fixed !left-0 !top-0 !z-50 !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none">
+        <DialogContent className="store-detail !fixed !left-0 !top-0 !z-50 !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none">
           {selected &&
             (() => {
               const installed = isInstalled(selected.id);
@@ -411,9 +429,13 @@ export function MarketplaceAppCatalog({
                   key={selected.id}
                   className="mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-5 pb-8 pt-16 sm:px-8 sm:pt-20"
                 >
-                  <div className="flex flex-col items-center text-center">
+                  <div className="store-identity flex flex-col items-center text-center">
                     <AppIcon plugin={selected} size="lg" />
-                    <DialogTitle className="mt-4 text-2xl font-bold leading-tight sm:text-3xl">
+                    <DialogTitle
+                      tabIndex={-1}
+                      ref={resetDetailPosition}
+                      className="mt-4 text-2xl font-bold leading-tight sm:text-3xl"
+                    >
                       {selected.name}
                     </DialogTitle>
                     <p className="mt-1 text-sm font-semibold text-primary">{selected.publisher}</p>
@@ -426,7 +448,7 @@ export function MarketplaceAppCatalog({
                       </p>
                     )}
                   </div>
-                  <div className="mt-6 flex justify-center">
+                  <div className="store-actions mt-6 flex flex-wrap gap-2 justify-center">
                     {!installed ? (
                       <button
                         type="button"
@@ -477,6 +499,17 @@ export function MarketplaceAppCatalog({
                           Deinstallieren
                         </button>
                       </div>
+                    )}
+                    {!installed && (
+                      <button
+                        type="button"
+                        className="rounded-full border border-border px-5 min-h-12 text-sm font-semibold"
+                        aria-pressed={isOnWatchlist(mpExtras, selected.id)}
+                        onClick={() => toggleMerken(selected.id)}
+                      >
+                        <Bookmark aria-hidden="true" className="mr-1 inline h-4 w-4" />
+                        {isOnWatchlist(mpExtras, selected.id) ? "Gemerkt" : "Merken"}
+                      </button>
                     )}
                   </div>
                   <DialogDescription className="mt-8 text-base leading-relaxed text-foreground">

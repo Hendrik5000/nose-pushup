@@ -40,7 +40,7 @@ export function CaliCheckin({ existing, onSave }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 backdrop-blur">
+    <div className="fit-checkin rounded-2xl border border-primary/30 bg-primary/5 p-4 backdrop-blur">
       <div className="mb-3 flex items-center gap-2">
         <span className="text-xl">🧭</span>
         <div>

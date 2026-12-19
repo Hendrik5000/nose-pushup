@@ -41,6 +41,10 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      if (new URL(request.url).pathname === "/api/studio/mail") {
+        const { agentMail } = await import("./lib/studio-mail.server");
+        return agentMail(request);
+      }
       if (isMcpRequestPath(new URL(request.url).pathname)) {
         const boundedRequest = await limitMcpRequest(request);
         if (boundedRequest instanceof Response) return boundedRequest;

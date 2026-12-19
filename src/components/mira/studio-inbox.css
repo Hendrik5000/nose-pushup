@@ -1,0 +1,53 @@
+.studio-inbox {
+  border-block: 1px solid var(--studio-line);
+  padding-block: 1rem;
+  color: var(--studio-ink);
+  overflow-wrap: anywhere;
+  & header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+  & :is(h3, h4) {
+    font-weight: 650;
+  }
+  & article {
+    background: var(--studio-panel);
+    border-radius: 1rem;
+    padding: 1rem;
+    margin-top: 0.7rem;
+    border: 1px solid var(--studio-line);
+  }
+  & small {
+    color: var(--studio-muted);
+  }
+  & blockquote {
+    margin: 0.7rem 0;
+    border-inline-start: 3px solid var(--studio-accent);
+    padding-inline: 0.75rem;
+  }
+  & textarea {
+    width: 100%;
+    margin-top: 0.5rem;
+    border-radius: 0.75rem;
+    padding: 0.7rem;
+    background: var(--studio-paper);
+    font-size: 1rem;
+  }
+  & button {
+    min-height: 44px;
+    background: var(--studio-wash);
+    color: var(--studio-ink);
+    border-radius: 0.8rem;
+    margin: 3px;
+    padding: 0.5rem 0.75rem;
+  }
+  & button:disabled {
+    opacity: 0.55;
+  }
+  & a {
+    text-decoration: underline;
+  }
+}

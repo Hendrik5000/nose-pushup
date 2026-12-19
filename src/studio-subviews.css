@@ -1,0 +1,582 @@
+/* Each view keeps its own content hierarchy and semantic controls. */
+html:root [data-studio-detail] {
+  --detail-edge: color-mix(in srgb, var(--studio-accent) 24%, var(--studio-panel));
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+[data-studio-detail="field-error"] {
+  border-inline-start: 3px solid currentColor;
+  padding: 0.75rem 1rem;
+  border-radius: 0.3rem 0.9rem 0.9rem 0.3rem;
+  background: color-mix(in srgb, currentColor 7%, var(--studio-panel));
+}
+[data-studio-detail="consent-error"] {
+  max-width: 24rem;
+  border-radius: 1.75rem;
+  background: var(--studio-panel);
+  padding: 1.6rem;
+  box-shadow: var(--studio-lift);
+  color: var(--studio-ink);
+}
+[data-studio-detail="consent-error"] h1 {
+  font-size: 1.4rem;
+  line-height: 1.18;
+  font-weight: 690;
+  margin-bottom: 1rem;
+}
+[data-studio-detail="consent-error"] button {
+  display: block;
+  width: 100%;
+  margin-top: 1.25rem;
+  border-radius: 0.9rem;
+  min-height: 46px;
+  background: var(--studio-ink);
+  color: var(--studio-panel);
+}
+[data-studio-detail="sound"][aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--studio-accent);
+  background: var(--studio-wash);
+}
+#alarm-saved {
+  border-inline-start: 4px solid var(--studio-accent);
+  font-variant-numeric: tabular-nums;
+}
+.alo-games-page > :is(p[role="status"], p[aria-live], section[role="alert"]) {
+  margin-inline: auto;
+  width: min(90%, 30rem);
+  background: radial-gradient(ellipse at 10% 0%, #244065, #101927 72%);
+  box-shadow: 0 12px 40px #0003;
+  border-radius: 1.5rem;
+  padding: 1.4rem;
+  max-height: calc(100dvh - 7rem);
+  overflow: auto;
+}
+html:root .alo-games-page > section[role="alert"] h1 {
+  color: #f7fbff;
+}
+.alo-games-page > section[role="alert"] a {
+  min-height: 44px;
+  align-items: center;
+  color: #fff;
+}
+.alo-games-page > p:is([role="status"], [aria-live])::before {
+  content: "";
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid #84d9ff;
+  border-top-color: transparent;
+  border-radius: 50%;
+  margin-right: 0.6rem;
+}
+[data-studio-detail="app-actions"] {
+  border-radius: 1.6rem;
+  gap: 0.8rem;
+}
+[data-studio-detail="app-actions"] h2 {
+  padding-inline-end: 2rem;
+  font-size: 1.4rem;
+}
+[data-studio-detail="app-actions"] button:not([aria-label]) {
+  min-height: 44px;
+}
+[data-studio-detail="embeds"] > * {
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+  border-inline-start: 3px solid var(--detail-edge);
+  max-width: 100%;
+}
+[data-studio-detail="reports"] ul {
+  scroll-padding: 1rem;
+  overscroll-behavior: contain;
+}
+[data-studio-detail="reports"] li {
+  padding: 0.8rem;
+  border-inline-start: 3px solid var(--detail-edge);
+  font-variant-numeric: tabular-nums;
+}
+[data-studio-detail="reports"] pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.81rem;
+}
+[data-studio-detail="badges"] .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+  gap: 0.65rem;
+}
+[data-studio-detail="remote"] > div:has(input) {
+  padding: 1rem;
+  border-radius: 1.2rem;
+  background: var(--studio-wash);
+}
+[data-studio-detail="remote"] input {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+.store-sharing:has([aria-checked="true"]) {
+  border-inline-start: 3px solid var(--studio-accent);
+  padding-inline-start: 1rem;
+}
+[aria-label="Kurzanleitung für die Alo-Web-App"] details[open] {
+  background: var(--studio-wash);
+  border-radius: 1rem;
+}
+[aria-label="Kurzanleitung für die Alo-Web-App"] summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+[aria-labelledby="feature-release-digest-title"] :is([role="status"], [role="alert"]) {
+  padding: 0.9rem;
+  border-radius: 1rem;
+  background: var(--studio-wash);
+  overflow-wrap: anywhere;
+}
+[aria-labelledby="gym-partner-title"] {
+  background: linear-gradient(135deg, var(--studio-wash), var(--studio-panel) 65%);
+  border-radius: 1.5rem;
+}
+[aria-labelledby="gym-partner-title"] input {
+  min-height: 46px;
+  width: 100%;
+  min-width: 0;
+}
+[data-nav-target="run-history"] li {
+  padding-inline-start: 1.2rem;
+  border-inline-start: 3px solid var(--studio-accent);
+  font-variant-numeric: tabular-nums;
+}
+.alo-run-page [id^="run-console"] button {
+  min-height: 46px;
+  touch-action: manipulation;
+}
+.alo-run-page [id^="run-console"] [role="status"] {
+  border-radius: 0.9rem;
+  padding: 0.7rem;
+  background: var(--studio-wash);
+}
+.alo-health-page .health-tab-panel {
+  scroll-padding-block: 1.25rem;
+}
+.alo-health-page .health-tab-panel [role="group"] {
+  border-radius: 1rem;
+  border: 1px solid var(--studio-line);
+  padding: 0.6rem;
+}
+.alo-programs-page [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--studio-accent);
+}
+.alo-training-focus .alo-session-strip {
+  font-variant-numeric: tabular-nums;
+  background: var(--studio-wash);
+  border-radius: 1rem;
+}
+[data-studio-detail="bots"] button {
+  min-height: 64px;
+  border-radius: 1.25rem;
+  line-height: 1.3;
+}
+[data-studio-detail="duels"] li {
+  border-radius: 1rem;
+  background: var(--studio-panel);
+  padding: 0.3rem;
+}
+[data-studio-detail="waiting"] section {
+  background: radial-gradient(ellipse at 50% 0%, var(--studio-wash), var(--studio-panel) 80%);
+  box-shadow: var(--studio-lift);
+}
+[data-studio-detail="result"] {
+  background: linear-gradient(180deg, var(--studio-wash), transparent 20rem);
+  font-variant-numeric: tabular-nums;
+}
+[data-studio-detail="rankings"] > div {
+  background: var(--studio-panel);
+  min-height: 58px;
+  font-variant-numeric: tabular-nums;
+}
+[data-studio-detail="rankings"] #social-my-rank {
+  background: var(--studio-wash);
+  border-color: var(--studio-accent);
+}
+[data-studio-detail="join"] input {
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+[data-studio-detail="found"] {
+  background: linear-gradient(155deg, var(--studio-wash), var(--studio-panel));
+  box-shadow: var(--studio-lift);
+}
+[data-studio-detail="members"] ul {
+  padding: 0.6rem;
+  background: var(--studio-panel);
+  border-radius: 1.4rem;
+}
+[data-studio-detail="members"] li + li {
+  border-top: 1px solid var(--studio-line);
+}
+[data-studio-detail="posts"] input {
+  min-width: 0;
+  min-height: 46px;
+  background: var(--studio-panel);
+  border-radius: 1.5rem;
+}
+[data-studio-detail="posts"] li {
+  border-inline-start: 3px solid var(--detail-edge);
+  padding-inline-start: 1rem;
+}
+[data-studio-detail="league"] li:first-child {
+  background: var(--studio-wash);
+  box-shadow: inset 0 0 0 1px var(--detail-edge);
+}
+.studio-hub main[data-section] :is(input:not([type="checkbox"], [type="range"]), select, textarea) {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 0.9rem;
+  font-size: 1rem;
+}
+.studio-hub main[data-section="map"] section:has(#gta6-marker-label) {
+  background: var(--studio-wash);
+  border-radius: 1.4rem;
+}
+html:root .mira-attachment-menu {
+  max-height: min(25rem, 60dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.2rem;
+}
+.mira-attachment-preview img {
+  object-fit: cover;
+  border-radius: 0.75rem;
+}
+.mira-inline-dictation-preview {
+  border-inline-start: 3px solid var(--studio-accent);
+  border-radius: 0.8rem;
+  padding: 0.75rem;
+  max-height: 28dvh;
+  overflow: auto;
+}
+html:root .mira-voice-dialog .mira-voice-header {
+  background: linear-gradient(#0006, transparent);
+  color: white;
+}
+.alo-source-trigger:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .alo-games-page > p:is([role="status"], [aria-live])::before {
+    animation: studio-loading 0.9s linear infinite;
+  }
+  [data-studio-detail="sound"][aria-pressed="true"] svg {
+    animation: studio-frequency 0.65s ease-in-out infinite alternate;
+  }
+}
+@keyframes studio-loading {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes studio-frequency {
+  to {
+    scale: 1.18;
+  }
+}
+
+[data-studio-detail="leave"] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: light-dark(#a02e37, #ffa9aa);
+  background: var(--studio-panel);
+}
+[data-studio-detail="leave"]::after {
+  content: "↗";
+  font-size: 1.1rem;
+}
+[data-preference="Health Connect"] {
+  border-top: 3px solid light-dark(#178263, #87e1cc);
+}
+[data-preference="Smartwatch"] {
+  border-top: 3px solid light-dark(#3765ae, #a5c7ff);
+}
+[data-preference="Smartwatch"] code {
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+}
+[data-studio-detail="app-missing"] {
+  justify-content: center;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 40%, var(--studio-wash), transparent 65%);
+}
+[data-studio-detail="app-missing"] a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  background: var(--studio-panel);
+  border-radius: 1rem;
+  color: var(--studio-ink);
+}
+[data-studio-detail="missing-skill"] {
+  background: linear-gradient(145deg, var(--studio-wash), var(--studio-paper) 55%);
+  text-align: center;
+}
+[data-studio-detail="missing-skill"] h1 {
+  font-size: 1.65rem;
+  font-weight: 720;
+  letter-spacing: -0.03em;
+}
+[data-studio-detail="missing-skill"] button {
+  min-height: 48px;
+  padding: 0.6rem 1rem;
+  background: var(--studio-ink);
+  color: var(--studio-panel);
+  border-radius: 1rem;
+  text-decoration: none;
+}
+[data-studio-detail="plateau"] p.text-orange-400 {
+  color: light-dark(#8a4107, #ffd295);
+}
+[data-studio-detail="plateau"] {
+  border-inline-start: 4px solid light-dark(#ac581c, #ffc389);
+}
+[data-studio-detail="guest-store"] {
+  padding: 1.2rem;
+  background: var(--studio-wash);
+  border-radius: 1.4rem;
+}
+[data-studio-detail="guest-store"] a[href="/auth"] {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  background: var(--studio-ink);
+  color: var(--studio-panel);
+  border-radius: 1rem;
+  margin-top: 0.7rem;
+}
+[data-studio-detail="store-info"] {
+  color: var(--studio-muted);
+  max-width: 68ch;
+  line-height: 1.6;
+}
+[data-studio-detail="public-stat"] {
+  background: var(--studio-panel);
+  box-shadow: var(--studio-lift);
+  font-variant-numeric: tabular-nums;
+}
+.sport-public-profile .grid .tabular-nums {
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+[data-studio-detail="share"] button {
+  min-height: 46px;
+  color: var(--studio-ink);
+  background: var(--studio-wash);
+  border-radius: 1.1rem;
+}
+[data-studio-detail="share"] p {
+  padding: 0.6rem;
+  color: var(--studio-muted);
+  font-size: 0.875rem;
+}
+.alo-season-page [data-studio-detail="share"] button {
+  background: var(--studio-ink);
+  color: var(--studio-panel);
+}
+[aria-labelledby="table-title"] {
+  font-variant-numeric: tabular-nums;
+  overflow-x: auto;
+}
+[aria-labelledby="table-title"] > div:nth-child(2) > div + div {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--studio-line);
+}
+button[aria-label*="Lieblingsteam"] {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-grid;
+  place-items: center;
+}
+button[aria-label*="Lieblingsteam"][aria-pressed="true"] {
+  color: light-dark(#824e00, #ffe3a3);
+  background: light-dark(#fff0cc, #4a320d);
+}
+.alo-context label {
+  padding: 0.75rem;
+  border-radius: 0.9rem;
+  min-height: 44px;
+}
+.alo-context label:has(:checked) {
+  background: var(--studio-wash);
+  box-shadow: inset 3px 0 var(--studio-accent);
+}
+[aria-label="Meine App-Entwürfe"] {
+  padding: 1rem;
+  background: var(--studio-panel);
+  border-radius: 1.25rem;
+}
+[aria-label="Meine App-Entwürfe"] button {
+  min-height: 44px;
+}
+[aria-label="Mira-Werkbank-Aufgabe"],
+[aria-label="Mira-Werkbank-Quelle"] {
+  background: var(--studio-paper);
+  border-radius: 0.9rem;
+  padding: 0.8rem;
+  min-height: 48px;
+  line-height: 1.55;
+}
+.studio-path-art {
+  display: block;
+  margin-inline: auto;
+  max-width: 100%;
+}
+html:root body main[data-studio-detail="missing-skill"] button {
+  background: var(--studio-ink) !important;
+  color: var(--studio-panel) !important;
+}
+html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-600 {
+  background: var(--studio-ink) !important;
+  color: var(--studio-panel) !important;
+}
+html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-600:disabled {
+  background: var(--studio-paper) !important;
+  color: var(--studio-muted) !important;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-path-art path[stroke-dasharray] {
+    animation: studio-trail 1.4s ease-out;
+  }
+}
+@keyframes studio-trail {
+  from {
+    stroke-dashoffset: 44;
+    opacity: 0;
+  }
+}
+.studio-areas a > span:last-child > span:last-child {
+  line-height: 1.55;
+  color: var(--studio-muted);
+  text-wrap: pretty;
+}
+[data-alo-version-support="true"] {
+  display: inline-flex;
+  font:
+    600 0.85rem ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.9rem;
+  background: var(--studio-wash);
+  color: var(--studio-ink);
+}
+[aria-label="Was Mira gemacht hat"] ul {
+  border-inline-start: 2px solid var(--studio-line);
+  padding-inline-start: 1rem;
+}
+[aria-label="Was Mira gemacht hat"] li {
+  position: relative;
+  flex-wrap: wrap;
+  padding: 0.55rem 0;
+  overflow-wrap: anywhere;
+}
+[aria-label="Was Mira gemacht hat"] li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1.3rem;
+  top: 0.85rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--studio-accent);
+}
+[aria-label="Was Mira gemacht hat"] li span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+.community-dm-details[open] {
+  background: var(--studio-panel);
+  border-radius: 1rem;
+  padding: 0.75rem;
+  box-shadow: var(--studio-lift);
+}
+.community-dm-details summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 1.45;
+  padding-block: 0.65rem;
+}
+.alo-message-actions[open] button,
+.community-conversation-actions button {
+  min-height: 44px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.alo-message-actions[open] summary {
+  color: var(--studio-ink);
+  background: var(--studio-wash);
+  border-radius: 1rem;
+}
+[data-studio-detail="gps"] {
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  border-inline-start: 3px solid currentColor;
+  background: var(--studio-panel);
+  color: light-dark(#a02e37, #ffa9aa);
+}
+[data-studio-detail="load-management"] > div:first-child {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+[data-studio-detail="load-management"] .grid > div {
+  background: var(--studio-panel);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--studio-line);
+}
+[data-studio-detail="finished-sets"] > div {
+  min-height: 46px;
+  font-variant-numeric: tabular-nums;
+  border-inline-start: 3px solid var(--studio-accent);
+}
+[data-studio-detail="mode"] {
+  background: var(--studio-wash);
+  color: var(--studio-ink);
+  letter-spacing: 0.04em;
+}
+[data-studio-stat="Zeit"],
+[data-studio-stat="Trainingszeit"] {
+  background: var(--studio-wash);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+[data-studio-detail="save-result"] {
+  min-height: 48px;
+  border-radius: 1rem;
+  padding-inline: 1.25rem;
+}
+.alo-health-page [id="health-activity"] {
+  --studio-accent: light-dark(#11674b, #83dfb9);
+}
+.alo-health-page [id="health-sleep"] {
+  --studio-accent: light-dark(#6752a2, #bbaaff);
+}
+.alo-health-page [id="health-fitness"] {
+  --studio-accent: light-dark(#9a4f15, #ffbd89);
+}
+.alo-health-page :is([id="health-activity"], [id="health-sleep"], [id="health-fitness"]) h2 {
+  border-inline-start: 3px solid var(--studio-accent);
+  padding-inline-start: 0.7rem;
+  line-height: 1.3;
+}
+.alo-health-page [id="health-sources"] :is(.health-classic-source-card, section) {
+  border-radius: 1.4rem;
+  background: var(--studio-panel);
+  box-shadow: var(--studio-lift);
+  min-width: 0;
+}
+.alo-health-page [id="health-sources"] h3 {
+  letter-spacing: -0.015em;
+  font-weight: 650;
+}

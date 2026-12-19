@@ -1,3 +1,4 @@
+import { Dawn } from "./Dawn";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import {
@@ -130,6 +131,7 @@ export function TutorialOverlay({
 
   useEffect(() => {
     if (!hasRun) return;
+    if (cardRef.current) cardRef.current.scrollTop = 0;
     const selector = stepSelector;
     const measure = () => {
       if (!selector) {
@@ -205,22 +207,29 @@ export function TutorialOverlay({
       Math.max(EDGE_PADDING, rect.left + rect.width / 2 - CARD_WIDTH / 2),
       Math.max(EDGE_PADDING, window.innerWidth - CARD_WIDTH - EDGE_PADDING),
     );
-    const below = rect.bottom + EDGE_PADDING;
-    if (below + CARD_HEIGHT_ESTIMATE <= window.innerHeight - EDGE_PADDING) {
-      return { top: below, left };
+    const below = Math.max(EDGE_PADDING, rect.bottom + EDGE_PADDING);
+    const roomBelow = window.innerHeight - below - EDGE_PADDING;
+    const roomAbove = Math.min(rect.top, window.innerHeight) - 2 * EDGE_PADDING;
+    if (Math.max(roomBelow, roomAbove) < 120) {
+      return { bottom: EDGE_PADDING, left, maxHeight: "45dvh" };
     }
-    const above = rect.top - EDGE_PADDING - CARD_HEIGHT_ESTIMATE;
-    if (above >= EDGE_PADDING) {
-      return { top: above, left };
+    if (roomBelow >= CARD_HEIGHT_ESTIMATE || roomBelow >= roomAbove) {
+      return { top: below, left, maxHeight: roomBelow };
     }
     return {
-      top: Math.max(EDGE_PADDING, Math.min(below, window.innerHeight - CARD_HEIGHT_ESTIMATE)),
+      bottom: window.innerHeight - roomAbove - EDGE_PADDING,
       left,
+      maxHeight: roomAbove,
     };
   })();
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="tutorial-overlay-title">
+    <div
+      className="studio-tour"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tutorial-overlay-title"
+    >
       {rect && (
         <div
           aria-hidden="true"
@@ -234,15 +243,22 @@ export function TutorialOverlay({
           }}
         />
       )}
-      {spotlighted && !interactive && <div aria-hidden="true" className="fixed inset-0 z-[98]" />}
+      {!interactive && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-[98]"
+          style={{ background: spotlighted ? undefined : "rgb(9 18 42 / 45%)" }}
+        />
+      )}
       <div
         ref={cardRef}
         tabIndex={-1}
         style={cardStyle}
-        className={`fixed z-[100] w-full max-w-sm rounded-3xl border border-border bg-card/95 p-5 shadow-2xl outline-none backdrop-blur-2xl transition-all duration-200 ${
+        className={`studio-tour-card fixed z-[100] w-full max-w-sm rounded-3xl border border-border bg-card/95 p-5 shadow-2xl outline-none backdrop-blur-2xl transition-all duration-200 ${
           mounted ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
         }`}
       >
+        {step.id === "welcome" && <Dawn />}
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Alo · Schritt {run.step + 1} von {total}
@@ -255,22 +271,16 @@ export function TutorialOverlay({
             Überspringen
           </button>
         </div>
-        <div
-          role="status"
-          aria-live="polite"
-          className="mt-4 flex flex-col items-center text-center"
-        >
+        <div role="status" aria-live="polite" className="mt-3 flex flex-col items-start">
           {step.requireInteraction === true && (
             <span className="mb-3 rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-primary">
               Jetzt du
             </span>
           )}
-          <h2 id="tutorial-overlay-title" className="text-xl font-bold tracking-tight">
+          <h2 id="tutorial-overlay-title" className="text-2xl font-bold tracking-tight">
             {step.title}
           </h2>
-          <p className="mt-2 max-h-40 overflow-y-auto text-sm leading-relaxed text-muted-foreground">
-            {step.text}
-          </p>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
           {interactive && (
             <p className="mt-3 rounded-xl bg-secondary/60 px-3 py-2 text-xs font-semibold">
               Tippe auf das markierte Element, um weiterzumachen.
@@ -287,7 +297,7 @@ export function TutorialOverlay({
             />
           ))}
         </div>
-        <div className="mt-5 flex items-center gap-3">
+        <div className="studio-tour-actions mt-5 flex items-center gap-3">
           {run.step > 0 && (
             <button
               type="button"

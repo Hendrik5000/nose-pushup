@@ -3,10 +3,7 @@ import { activeGta6MissableWarnings } from "./gta6-checklists";
 import type { Gta6Progress } from "./gta6-progress";
 
 /**
- * Der lokale GTA-Assistent: beantwortet Fragen aus dem gespeicherten
- * Spielstand, ohne Netzwerkzugriff. Für echte Recherche baut er einen Prompt
- * für Mira, den der Nutzer bewusst selbst sendet (keine automatischen
- * KI-Anfragen, BYOK bleibt unverändert).
+ * Lokale Antwortquelle für Mira. Nur nach Freigabe mit einem Spielstand aufrufen.
  */
 
 export function buildGta6Snapshot(progress: Gta6Progress): string {
@@ -120,8 +117,7 @@ export function answerGta6Question(progress: Gta6Progress, question: string): Gt
   if (has("news", "update", "patch", "rockstar")) {
     return {
       topic: "news",
-      answer:
-        "Offizielle Ankündigungen und Patch-Infos findest du im News-Bereich des Hubs. Für Live-Recherche nutze den Mira-Handoff unten.",
+      answer: "Offizielle Ankündigungen findest du im News-Bereich des Hubs.",
     };
   }
 
@@ -135,7 +131,6 @@ export function answerGta6Question(progress: Gta6Progress, question: string): Gt
         "- Garage und Tuning",
         "- Sammelobjekten und Kartenmarkierungen",
         "- verpassbaren Inhalten",
-        "Für aktuelle Infos aus dem Netz erzeuge ich einen Mira-Prompt zum selbst Senden.",
       ].join("\n"),
     };
   }
@@ -147,15 +142,4 @@ export function answerGta6Question(progress: Gta6Progress, question: string): Gt
       "Frag mich nach Geld, Missionen, Garage, Sammelobjekten oder verpassbaren Inhalten.",
     ].join("\n\n"),
   };
-}
-
-export function buildGta6MiraPrompt(progress: Gta6Progress, question: string): string {
-  return [
-    "Du bist der GTA-Assistent von Alo (inoffizielles Fan-Projekt, keine Verbindung zu Rockstar Games).",
-    `Spielstand-Kurzfassung: ${buildGta6Snapshot(progress)}`,
-    question.trim()
-      ? `Frage: ${question.trim()}`
-      : "Frage: (keine konkrete Frage – gib einen Überblick und konkrete Tipps für meinen Fortschritt)",
-    "Antworte auf Deutsch, praktisch und konkret.",
-  ].join("\n");
 }

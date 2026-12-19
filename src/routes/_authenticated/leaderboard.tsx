@@ -81,16 +81,14 @@ function LeaderboardPage() {
     })();
   }, [userId, scope, metric]);
 
+  const rank = rows.findIndex((row) => row.id === userId) + 1;
   return (
     <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10 alo-leaderboard-page">
       <header className="classic-only flex items-center justify-between">
         <AloHomeLink className="px-2 text-[10px]" />
-        <span className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
-          Leaderboard
-        </span>
+        <span className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Rangliste</span>
         <span className="w-10" />
       </header>
-
       <div className="sport-only mt-6">
         <SportPageIntro
           eyebrow="Rangliste · Nexus Chat"
@@ -106,7 +104,7 @@ function LeaderboardPage() {
       <div className="sport-only mt-7">
         <SportSectionLabel number="01">Wettbewerb auswählen</SportSectionLabel>
       </div>
-      <section className="mt-6 space-y-3">
+      <section className="social-metrics mt-6 space-y-3">
         <div className="flex rounded-full border border-border bg-background/60 p-0.5 text-[10px] uppercase tracking-[0.18em]">
           <Tab active={scope === "global"} onClick={() => setScope("global")}>
             Global
@@ -123,7 +121,6 @@ function LeaderboardPage() {
           ))}
         </div>
       </section>
-
       {rows.length > 0 && !loading && (
         <section className="sport-only mt-7">
           <SportSectionLabel number="02">Podium · {METRIC_LABEL[metric]}</SportSectionLabel>
@@ -157,7 +154,13 @@ function LeaderboardPage() {
       <div className="sport-only mt-7">
         <SportSectionLabel number="03">Volle Athleten-Rangliste</SportSectionLabel>
       </div>
-      <section className="mt-5 space-y-2">
+      {!loading && rank > 0 && (
+        <a className="social-position" href="#social-my-rank">
+          Dein Platz <strong>#{rank}</strong>
+          <span>Zur Zeile ↓</span>
+        </a>
+      )}{" "}
+      <section data-studio-detail="rankings" className="mt-5 space-y-2">
         {loading && (
           <p className="rounded-2xl border border-border bg-card/40 p-4 text-center text-sm text-muted-foreground">
             Lade…
@@ -176,6 +179,7 @@ function LeaderboardPage() {
             return (
               <div
                 key={p.id}
+                id={isMe ? "social-my-rank" : undefined}
                 className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 backdrop-blur ${
                   isMe ? "border-primary/50 bg-primary/10" : "border-border bg-card/40"
                 }`}
@@ -239,6 +243,7 @@ function Tab({
   return (
     <button
       onClick={onClick}
+      aria-pressed={active}
       className={`flex-1 whitespace-nowrap rounded-full px-3 py-1.5 transition ${
         active
           ? "bg-primary text-primary-foreground"

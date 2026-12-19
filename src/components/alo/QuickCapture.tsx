@@ -144,9 +144,12 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
   };
   return (
     <div className="space-y-3">
-      <div className="rounded-2xl border border-border/50 bg-card/40 p-5">
+      <div className="ws-sheet rounded-2xl border border-border/50 bg-card/40 p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          Schnell speichern
+          <span className="float-right normal-case tracking-normal tabular-nums">
+            {text.length.toLocaleString("de-DE")} / 20.000
+          </span>
+          Neue Notiz
         </p>
         <input
           aria-label="Ablage Titel"

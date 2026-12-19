@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouterState } from "@tanstack/react-router";
+import { Link, Navigate, useRouterState } from "@tanstack/react-router";
 import {
   browserGta6Storage,
   createGta6Progress,
@@ -7,28 +7,20 @@ import {
   saveGta6Progress,
   type Gta6Progress,
 } from "@/lib/gta6-progress";
-import { GTA6_SECTIONS, type Gta6SectionId, type Gta6Mutate } from "./gta6-sections";
+import { GTA6_SECTIONS, gtaSection, type Gta6Mutate } from "./gta6-sections";
 import { Gta6Home } from "./Gta6Home";
 import { Gta6Garage } from "./Gta6Garage";
 import { Gta6Missions } from "./Gta6Missions";
 import { Gta6MapPanel } from "./Gta6MapPanel";
 import { Gta6Collections } from "./Gta6Collections";
 import { Gta6News } from "./Gta6News";
-import { Gta6Assistant } from "./Gta6Assistant";
+import { Coast } from "./Coast";
 
 export function Gta6Hub({ userId }: { userId: string }) {
   const hash = useRouterState({ select: (state) => state.location.hash });
-  const [section, setSection] = useState<Gta6SectionId>(() => {
-    const match = GTA6_SECTIONS.find((entry) => entry.id === hash);
-    return match ? match.id : "home";
-  });
+  const section = gtaSection(hash);
   const storage = useMemo(() => browserGta6Storage(userId), [userId]);
   const [progress, setProgress] = useState<Gta6Progress | null>(null);
-
-  useEffect(() => {
-    const match = GTA6_SECTIONS.find((entry) => entry.id === hash);
-    if (match) setSection(match.id);
-  }, [hash]);
 
   useEffect(() => {
     setProgress(loadGta6Progress(storage));
@@ -56,6 +48,7 @@ export function Gta6Hub({ userId }: { userId: string }) {
     setProgress(createGta6Progress());
   }, []);
 
+  if (section === "assistant") return <Navigate to="/ai" hash="gta" replace />;
   if (!progress)
     return (
       <p role="status" className="p-5">
@@ -64,17 +57,20 @@ export function Gta6Hub({ userId }: { userId: string }) {
     );
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div className="studio-hub min-h-dvh bg-background text-foreground">
       <div className="mx-auto w-full max-w-5xl px-3 py-4 sm:px-5">
-        <header className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-[#1a0b2e] via-[#0b1226] to-[#071018] p-5 text-white shadow-sm">
+        <div className="hub-switch">
+          <a href="/?view=dashboard">← Dashboard</a>
+          <Link to="/settings/$category" params={{ category: "appearance" }}>
+            Startseite wählen
+          </Link>
+        </div>
+        <header className="hub-coast" data-compact={section !== "home"}>
+          <Coast />
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-fuchsia-300">
-            Alo · GTA VI Hub
+            Alo · Leonida
           </p>
-          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">GTA VI</h1>
-          <p className="mt-1 max-w-xl text-sm text-white/75">
-            Dein Begleiter für Leonida: Fortschritt, Garage, Missionen und Sammelobjekte – alles nur
-            lokal in Alo gespeichert, keine Datenbank, keine Cloud.
-          </p>
+          <h1>GTA VI Hub</h1>
           <p className="mt-3 inline-block rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/85">
             Inoffizielles Fan-Projekt – keine Verbindung zu Rockstar Games
           </p>
@@ -82,15 +78,11 @@ export function Gta6Hub({ userId }: { userId: string }) {
 
         <nav aria-label="GTA VI Bereiche" className="mt-4 flex flex-wrap gap-2">
           {GTA6_SECTIONS.map((entry) => (
-            <button
+            <Link
               key={entry.id}
-              type="button"
+              to={entry.id === "assistant" ? "/ai" : "/gta6"}
+              hash={entry.id === "assistant" ? "gta" : entry.id === "home" ? "" : entry.id}
               aria-current={section === entry.id ? "page" : undefined}
-              onClick={() => {
-                if (typeof window !== "undefined")
-                  window.location.hash = entry.id === "home" ? "" : entry.id;
-                setSection(entry.id);
-              }}
               className={
                 "min-h-11 rounded-xl border px-4 text-sm font-medium transition-colors " +
                 (section === entry.id
@@ -99,11 +91,11 @@ export function Gta6Hub({ userId }: { userId: string }) {
               }
             >
               {entry.label}
-            </button>
+            </Link>
           ))}
         </nav>
 
-        <main className="mt-4">
+        <main className="mt-4" data-section={section}>
           {section === "home" && (
             <Gta6Home
               progress={progress}
@@ -117,7 +109,6 @@ export function Gta6Hub({ userId }: { userId: string }) {
           {section === "map" && <Gta6MapPanel progress={progress} mutate={mutate} />}
           {section === "collections" && <Gta6Collections progress={progress} mutate={mutate} />}
           {section === "news" && <Gta6News />}
-          {section === "assistant" && <Gta6Assistant progress={progress} />}
         </main>
       </div>
     </div>

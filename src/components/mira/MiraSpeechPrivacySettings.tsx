@@ -1,7 +1,7 @@
 export function MiraSpeechPrivacySettings() {
   return (
     <section
-      className="mt-4 rounded-xl border border-border/70 bg-background/50 p-3 text-sm"
+      className="manage-speech mt-4 rounded-xl border border-border/70 bg-background/50 p-3 text-sm"
       aria-label="Spracheingabe und Datenschutz"
     >
       <h3 className="font-semibold">Spracheingabe &amp; Datenschutz</h3>

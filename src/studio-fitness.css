@@ -1,0 +1,267 @@
+/* Keep the local links available in shells without the contextual tab bar. */
+body:has(.alo-context-tabbar[aria-label="Training – Bereiche"]) aside:has(> .fit-fallback) {
+  display: none !important;
+}
+body:has(.alo-context-tabbar[aria-label="Training – Bereiche"]) .grid:has(> aside > .fit-fallback) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+body:has(.alo-context-tabbar[aria-label="Training – Bereiche"])
+  .grid:has(> aside > .fit-fallback)
+  > :not(aside) {
+  grid-column: 1 !important;
+  grid-row: auto !important;
+}
+.fit-fallback a[aria-current] {
+  border-inline-start: 3px solid var(--studio-accent, var(--primary));
+}
+
+:is(
+  .fit-history,
+  .fit-notes,
+  .fit-insights,
+  .fit-checkin,
+  .alo-programs-page article,
+  .cali-skill-card[data-fit-status],
+  .fit-day
+) {
+  border-radius: 24px;
+  border-color: var(--studio-line, var(--border));
+  background: var(--studio-panel, var(--card));
+  color: var(--studio-ink, var(--foreground));
+  box-shadow: 0 6px 22px #101c3507;
+}
+:is(.alo-programs-page, .alo-exercises-page, .alo-run-page, .alo-calisthenics-page, .fit-history)
+  :is(h1, h2, h3) {
+  letter-spacing: -0.04em;
+  font-weight: 780;
+}
+.alo-exercises-page input[type="search"],
+.fit-notes textarea,
+.fit-history select,
+.fit-insights :is(input, select) {
+  background: var(--studio-paper, var(--background));
+  border-radius: 16px;
+  font-size: 1rem;
+  max-width: 100%;
+  min-width: 0;
+}
+.alo-exercises-page label:has(input[type="search"]) {
+  min-width: min(100%, 150px);
+}
+.fit-results {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--studio-muted, var(--muted-foreground));
+  font-variant-numeric: tabular-nums;
+}
+.fit-results button {
+  min-height: 44px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fit-day {
+  padding: 16px;
+  margin-top: 12px;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.alo-programs-page [data-fit-day] {
+  height: 44px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+[data-fit-day][aria-pressed="true"],
+.fit-mode[aria-pressed="true"],
+.fit-checkin button[aria-pressed="true"],
+.fit-rpe button[aria-pressed="true"] {
+  outline: 2px solid var(--studio-accent, var(--primary));
+  outline-offset: 2px;
+}
+.fit-goal {
+  margin-top: 16px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.fit-goal [role="group"],
+.fit-rest,
+[data-fit-stepper] {
+  padding: 5px;
+  border-radius: 20px;
+  background: var(--studio-paper, var(--background));
+  border: 1px solid var(--studio-line, var(--border));
+}
+.fit-goal [role="group"] {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.fit-goal button,
+.fit-checkin button,
+.fit-rest button,
+.fit-notes button,
+.fit-history button {
+  min-height: 44px;
+  border-radius: 15px;
+}
+.fit-goal button[aria-pressed="true"],
+.fit-mode[aria-pressed="true"] {
+  background: var(--studio-panel, var(--card));
+  color: var(--studio-ink, var(--foreground));
+  box-shadow: 0 2px 8px #0002;
+}
+.fit-goal progress {
+  accent-color: var(--studio-accent, var(--primary));
+  width: 100%;
+  height: 8px;
+  margin: 12px 0 6px;
+}
+.alo-run-page .font-display {
+  letter-spacing: -0.055em;
+  font-size: clamp(2.4rem, 12vw, 5rem);
+}
+.fit-history h3,
+.fit-notes > div:first-child,
+.fit-insights > summary {
+  font-size: 1.12rem;
+  font-weight: 750;
+  text-transform: none;
+  letter-spacing: -0.035em;
+  color: inherit;
+}
+.fit-history label {
+  max-width: 100%;
+  min-width: 0;
+}
+.fit-week {
+  height: 138px;
+  align-items: stretch;
+}
+.fit-week > [role="img"] {
+  min-width: 0;
+}
+.fit-value {
+  font-size: 0.64rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.fit-week [role="img"] > div {
+  background: var(--studio-paper, var(--background));
+  border-radius: 10px;
+  overflow: hidden;
+}
+.fit-week [role="img"] > div > div {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--studio-accent, var(--primary)) 42%, transparent);
+}
+.fit-week [role="img"]:last-child > div > div {
+  background: var(--studio-accent, var(--primary));
+}
+.fit-insights summary::after {
+  content: "+";
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 1.25rem;
+}
+.fit-insights[open] > summary::after,
+.fit-insights details[open] > summary::after {
+  content: "−";
+}
+.fit-insights details[open] {
+  background: var(--studio-paper, var(--background));
+}
+.alo-calisthenics-page div:has(> button[data-path]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
+}
+.alo-calisthenics-page button[data-path] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 62px;
+  overflow-wrap: anywhere;
+}
+.alo-calisthenics-page button[data-path] small {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+.cali-skill-card[data-fit-status="active"] {
+  border-color: var(--studio-accent, var(--primary));
+}
+.cali-skill-card[data-fit-status] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.fit-rest {
+  max-width: 100%;
+  text-align: center;
+  justify-content: space-between;
+}
+.fit-rest button {
+  flex: none;
+  padding-inline: 12px;
+}
+.fit-rest button:disabled {
+  opacity: 0.45;
+}
+.fit-rpe button {
+  width: 100%;
+  min-height: 44px;
+  color: var(--studio-ink, var(--foreground));
+  font-variant-numeric: tabular-nums;
+  border-bottom: 3px solid #2fb787;
+}
+.fit-rpe button:nth-child(n + 4) {
+  border-bottom-color: #e4ae40;
+}
+.fit-rpe button:nth-child(n + 7) {
+  border-bottom-color: #ed853b;
+}
+.fit-rpe button:nth-child(n + 9) {
+  border-bottom-color: #e1515e;
+}
+.fit-rpe button[aria-pressed="true"],
+[data-fit-stepper] button:last-child {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  transform: none;
+}
+:is(.fit-goal, .fit-rpe, .fit-rest, .fit-insights, .fit-notes, .fit-history, [data-fit-stepper])
+  :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.fit-goal, .fit-rest, .fit-checkin, .fit-rpe, [data-fit-stepper]) button,
+  [data-fit-day] {
+    transition:
+      transform 0.16s ease,
+      background-color 0.2s ease;
+  }
+  :is(.fit-goal, .fit-rest, .fit-checkin, .fit-rpe, [data-fit-stepper])
+    button:active:not(:disabled),
+  [data-fit-day]:active {
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(
+      .fit-week,
+      .fit-rpe,
+      .fit-checkin,
+      .alo-calisthenics-page,
+      .alo-run-page,
+      .alo-programs-page,
+      .alo-exercises-page,
+      .s3-cali-session,
+      [data-fit-stepper]
+    )
+    :is(button, a, div) {
+    transition: none !important;
+    animation: none !important;
+  }
+}

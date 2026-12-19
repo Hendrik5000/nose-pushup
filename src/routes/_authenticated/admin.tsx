@@ -99,50 +99,45 @@ function AdminOverview() {
           </div>
         </div>
         <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Der Admin-Bereich ist vorbereitet. Neue Verwaltungsfunktionen werden hier ergänzt und
-          serverseitig nach Berechtigung geprüft.
+          Prüfe die Vorschau und bestätige den Versand an alle registrierten Konten außer
+          Gastkonten.
         </p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
-        <HomeAppMenuSidebar
-          ariaLabel="Admin-Navigation"
-          className="rounded-3xl border border-border bg-card/45 p-4 lg:sticky lg:top-6"
-        >
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-            Bereiche
-          </p>
-          <nav aria-label="Admin-Bereiche" className="mt-3 flex flex-wrap gap-2 lg:flex-col">
-            <a
-              href="#feature-release-digest-title"
-              className="inline-flex min-h-11 items-center rounded-xl border border-border/70 bg-background/50 px-4 py-2 text-sm font-semibold text-foreground transition hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 lg:w-full"
-            >
-              Feature-Digest
-            </a>
-            {roleAccess?.canManage && (
+      <div
+        className={
+          roleAccess?.canManage
+            ? "grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start"
+            : "min-w-0"
+        }
+      >
+        {roleAccess?.canManage ? (
+          <HomeAppMenuSidebar
+            ariaLabel="Admin-Navigation"
+            className="rounded-3xl border border-border bg-card/45 p-4 lg:sticky lg:top-6"
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              Bereiche
+            </p>
+            <nav aria-label="Admin-Bereiche" className="mt-3 flex flex-wrap gap-2 lg:flex-col">
               <a
-                href="#admin-role-management-title"
+                href="#feature-release-digest-title"
                 className="inline-flex min-h-11 items-center rounded-xl border border-border/70 bg-background/50 px-4 py-2 text-sm font-semibold text-foreground transition hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 lg:w-full"
               >
-                Adminzugriffe
+                Feature-Digest
               </a>
-            )}
-          </nav>
-        </HomeAppMenuSidebar>
+              {roleAccess?.canManage && (
+                <a
+                  href="#admin-role-management-title"
+                  className="inline-flex min-h-11 items-center rounded-xl border border-border/70 bg-background/50 px-4 py-2 text-sm font-semibold text-foreground transition hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 lg:w-full"
+                >
+                  Adminzugriffe
+                </a>
+              )}
+            </nav>
+          </HomeAppMenuSidebar>
+        ) : null}
         <div className="min-w-0 space-y-6">
-          <section
-            aria-labelledby="admin-sections-title"
-            className="rounded-3xl border border-border bg-card/45 p-5 sm:p-7"
-          >
-            <h2 id="admin-sections-title" className="text-lg font-semibold">
-              Verwaltungsbereiche
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Veröffentlichungen für alle Konten erfordern eine eigene Vorschau und ausdrückliche
-              Bestätigung.
-            </p>
-          </section>
-
           <FeatureReleaseDigestPanel />
 
           {roleLoadError && (
@@ -198,7 +193,10 @@ function AdminOverview() {
                 </p>
               )}
 
-              <h3 className="mt-7 text-sm font-semibold">Aktuelle Admin-Konten</h3>
+              <h3 className="mt-7 flex items-center justify-between text-sm font-semibold">
+                Aktuelle Admin-Konten{" "}
+                <span className="manage-count">{roleAccess.assignments.length}</span>
+              </h3>
               {roleAccess.assignments.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">Keine Admin-Konten gefunden.</p>
               ) : (

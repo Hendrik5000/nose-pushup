@@ -323,6 +323,31 @@
   --seg-active: #343400;
 }
 
+[data-theme="glass"] {
+  color-scheme: light;
+  --background: #eef5f7;
+  --foreground: #102735;
+  --card: #fbfdfe;
+  --card-foreground: #102735;
+  --primary: #086678;
+  --primary-foreground: #ffffff;
+  --secondary: #d3e6ee;
+  --secondary-foreground: #153446;
+  --muted: #e3eef1;
+  --muted-foreground: #465e6a;
+  --accent: #c5e8ec;
+  --accent-foreground: #153446;
+  --destructive: #a01832;
+  --border: #bccdd6;
+  --input: #718b97;
+  --ring: #086678;
+  --glow-1: #48b8cc1a;
+  --glow-2: #99c5ee26;
+  --shadow: 0 10px 32px #12304114;
+  --seg-track: #d3e6ee;
+  --seg-active: #fff;
+}
+
 [data-theme="glacier"] {
   color-scheme: dark;
   --background: #14181e;

@@ -81,7 +81,7 @@ export function MessageLinkEmbeds({ content }: { content: string }) {
   const links = useMemo(() => extractTikTokLinks(content), [content]);
   if (links.length === 0) return null;
   return (
-    <div className="mt-2 flex w-full flex-col gap-2">
+    <div data-studio-detail="embeds" className="mt-2 flex w-full flex-col gap-2">
       {links.map((link) => (
         <TikTokEmbed key={link.url} link={link} />
       ))}

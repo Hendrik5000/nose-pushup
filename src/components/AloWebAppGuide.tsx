@@ -17,7 +17,7 @@ const GUIDE_TOPICS = [
   },
   {
     title: "Einstellungen & Personalisierung",
-    body: "Nutze die Rubrik-Chips für den direkten Sprung und tippe auf einen Bereich, um seine Optionen zu öffnen. Deine Auswahl bleibt anpassbar: sechs Designstile, 13 Farbwelten, vier Navigationslayouts sowie persönliche Widgets im Trainingsbereich. „Klassisch“ bleibt als Stil verfügbar.",
+    body: "Nutze die Rubrik-Chips für den direkten Sprung und tippe auf einen Bereich, um seine Optionen zu öffnen. Deine Auswahl bleibt anpassbar: sechs Designstile, 14 Farbwelten, vier Navigationslayouts sowie persönliche Widgets im Trainingsbereich. „Klassisch“ bleibt als Stil verfügbar.",
   },
   {
     title: "Installieren, Hilfe & Fehlerberichte",

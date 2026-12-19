@@ -25,7 +25,7 @@ export function IncomingCallDialog({
       aria-modal="true"
       aria-labelledby="incoming-call-title"
       data-no-module-swipe
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 p-4 sm:items-center"
+      className="social-ring fixed inset-0 z-[100] flex items-end justify-center bg-black/70 p-4 sm:items-center"
     >
       <div className="w-full max-w-sm rounded-3xl border border-border bg-background p-6 text-center shadow-2xl">
         <div className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-2xl font-semibold">

@@ -1,3 +1,4 @@
+import "@/studio-details.css";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,9 +39,18 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
     return data;
   },
   component: Consent,
-  errorComponent: ({ error }) => (
-    <main className="flex min-h-[100dvh] items-center justify-center px-6 text-sm text-muted-foreground">
-      Could not load this authorization request: {String((error as Error)?.message ?? error)}
+  errorComponent: () => (
+    <main
+      data-studio-consent=""
+      className="flex min-h-[100dvh] items-center justify-center px-6 text-sm text-muted-foreground"
+    >
+      <section role="alert" data-studio-detail="consent-error">
+        <h1>Zugriffsanfrage nicht verfügbar</h1>
+        <p>Öffne die Anfrage erneut über die App, die du verbinden möchtest.</p>
+        <button type="button" onClick={() => window.location.reload()}>
+          Erneut versuchen
+        </button>
+      </section>
     </main>
   ),
 });
@@ -65,30 +75,34 @@ function Consent() {
     const target = data?.redirect_url ?? data?.redirect_to;
     if (!target) {
       setBusy(false);
-      setError("No redirect returned by the authorization server.");
+      setError("Der Anmeldedienst hat kein Weiterleitungsziel übermittelt.");
       return;
     }
     window.location.href = target;
   }
 
-  const clientName = details?.client?.name ?? "an app";
+  const clientName = details?.client?.name ?? "eine App";
 
   return (
-    <main className="flex min-h-[100dvh] items-center justify-center px-5 py-10">
+    <main
+      data-studio-consent=""
+      className="flex min-h-[100dvh] items-center justify-center px-5 py-10"
+    >
       <div className="w-full max-w-sm rounded-3xl border border-border bg-card/60 p-6 backdrop-blur">
         <div className="mb-6 flex items-center justify-center gap-2">
           <div className="h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_12px_var(--color-primary)]" />
           <span className="text-sm font-medium tracking-widest uppercase text-muted-foreground">
-            Nose&nbsp;Push
+            Alo · Kontozugriff
           </span>
         </div>
         <h1 className="text-xl font-semibold tracking-tight">
-          Connect {clientName} to your account?
+          Darf <bdi>{clientName}</bdi> auf dein Konto zugreifen?
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          This lets <span className="text-foreground">{clientName}</span> read your profile, list
-          your workouts, and log new sessions as you.
-        </p>
+        <ul className="studio-permissions">
+          <li>Dein Profil lesen</li>
+          <li>Deine Trainings auflisten</li>
+          <li>Neue Einheiten in deinem Namen eintragen</li>
+        </ul>
 
         {error && (
           <p className="mt-4 text-sm text-destructive" role="alert">
@@ -103,7 +117,7 @@ function Consent() {
             onClick={() => decide(true)}
             className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-60"
           >
-            {busy ? "Bitte warten…" : "Approve"}
+            {busy ? "Bitte warten…" : "Zugriff erlauben"}
           </button>
           <button
             type="button"
@@ -111,7 +125,7 @@ function Consent() {
             onClick={() => decide(false)}
             className="w-full rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-medium text-secondary-foreground transition hover:bg-secondary/80 active:scale-[0.98] disabled:opacity-60"
           >
-            Deny
+            Ablehnen
           </button>
         </div>
       </div>

@@ -91,6 +91,7 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
   const revokeApp = useServerFn(revokeMarketplaceApp);
   const [catalogState, setCatalogState] = useState<CatalogState>("loading");
   const [catalogError, setCatalogError] = useState("");
+  const [scope, setScope] = useState<"all" | "installed" | "updates">("all");
   const [apps, setApps] = useState<readonly MarketplacePublishedVersion[]>([]);
   const [installState, setInstallState] = useState<MarketplacePublishedInstallState>(
     EMPTY_MARKETPLACE_PUBLISHED_INSTALL_STATE,
@@ -344,9 +345,18 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
       : [];
   const selectedApp = apps.find((app) => app.appId === selectedAppId) ?? null;
 
+  const installedApps = apps.filter((app) =>
+    installState.installs.some((entry) => entry.appId === app.appId),
+  );
+  const updates = installedApps.filter((app) =>
+    installState.installs.some(
+      (entry) => entry.appId === app.appId && entry.version < app.currentVersion,
+    ),
+  );
+  const filteredApps = scope === "all" ? apps : scope === "updates" ? updates : installedApps;
   return (
     <section
-      className="space-y-5 rounded-2xl border border-border/70 bg-card/45 p-4 sm:p-6"
+      className="store-manager space-y-5 rounded-2xl border border-border/70 bg-card/45 p-4 sm:p-6"
       aria-label="Veröffentlichte Alo-Apps"
     >
       <section className="space-y-3" aria-label="Veröffentlichte Admin-Apps">
@@ -393,35 +403,68 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
           </p>
         )}
         {catalogState === "ready" && (
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
-            {apps.map((app) => {
-              const installed = installState.installs.find((entry) => entry.appId === app.appId);
-              return (
-                <button
-                  key={app.appId}
-                  type="button"
-                  aria-label={`${app.manifest.name}, Alo-Admin-App. Details öffnen${installed ? ", lokal installiert" : ""}`}
-                  onClick={() => setSelectedAppId(app.appId)}
-                  className="flex min-h-32 min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border border-border/70 bg-card/75 p-3 text-center shadow-sm transition hover:border-primary/45 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:min-h-36 sm:p-4"
-                >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary sm:h-14 sm:w-14">
-                    <MarketplaceIcon icon={app.manifest.icon} className="h-6 w-6 sm:h-7 sm:w-7" />
-                  </span>
-                  <span className="line-clamp-2 text-xs font-semibold leading-tight sm:text-sm">
-                    {app.manifest.name}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground">
-                    Version {app.currentVersion}
-                  </span>
-                  {installed && (
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                      Installiert
+          <>
+            {apps.length > 0 && (
+              <div role="group" aria-label="Apps filtern" className="store-filters">
+                {(
+                  [
+                    ["all", "Alle", apps.length],
+                    ["installed", "Installiert", installedApps.length],
+                    ["updates", "Updates", updates.length],
+                  ] as const
+                ).map(([id, label, total]) => (
+                  <button
+                    type="button"
+                    key={id}
+                    aria-pressed={scope === id}
+                    onClick={() => setScope(id)}
+                  >
+                    {label} <span>{total}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {apps.length > 0 && !filteredApps.length && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {scope === "updates"
+                  ? "Keine Updates verfügbar."
+                  : "Noch keine dieser Apps installiert."}
+              </p>
+            )}
+            <div className="store-library grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
+              {filteredApps.map((app) => {
+                const installed = installState.installs.find((entry) => entry.appId === app.appId);
+                return (
+                  <button
+                    key={app.appId}
+                    type="button"
+                    aria-label={`${app.manifest.name}, Alo-Admin-App. Details öffnen${installed ? ", lokal installiert" : ""}`}
+                    onClick={() => setSelectedAppId(app.appId)}
+                    className="flex min-h-32 min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border border-border/70 bg-card/75 p-3 text-center shadow-sm transition hover:border-primary/45 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:min-h-36 sm:p-4"
+                  >
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary sm:h-14 sm:w-14">
+                      <MarketplaceIcon icon={app.manifest.icon} className="h-6 w-6 sm:h-7 sm:w-7" />
                     </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                    <span className="line-clamp-2 text-xs font-semibold leading-tight sm:text-sm">
+                      {app.manifest.name}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">
+                      Version {app.currentVersion}
+                    </span>
+                    {installed && (
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                        {installed.version < app.currentVersion
+                          ? "Update verfügbar"
+                          : installed.enabled
+                            ? "Aktiv"
+                            : "Installiert"}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </>
         )}
       </section>
 
@@ -431,7 +474,7 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
           if (!open) setSelectedAppId(null);
         }}
       >
-        <DialogContent className="!fixed !left-0 !top-0 !z-50 !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none">
+        <DialogContent className="store-detail store-admin !fixed !left-0 !top-0 !z-50 !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none">
           {selectedApp &&
             (() => {
               const installed = installState.installs.find(
@@ -482,7 +525,7 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
                       </p>
                     )}
                   </section>
-                  <div className="mt-auto flex flex-wrap gap-3 pt-8">
+                  <div className="store-actions mt-auto flex flex-wrap gap-3 pt-8">
                     {!installed ? (
                       <button
                         type="button"

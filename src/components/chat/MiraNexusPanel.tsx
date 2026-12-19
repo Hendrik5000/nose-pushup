@@ -113,13 +113,12 @@ export function MiraNexusPanel({ userId, onBack }: Props) {
         className="sport-chat-message-list flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6"
       >
         {messages.length === 0 && (
-          <div className="alo-empty-state">
-            <p className="flex items-center justify-center gap-2 font-semibold">
-              <Sparkles aria-hidden="true" /> Frag Mira alles — direkt hier in Nexus.
-            </p>
+          <div className="studio-nexus-empty">
+            <Sparkles aria-hidden="true" />
+            <h2>Mira in Nexus</h2>
             <p className="mt-1 text-xs">
-              Mira antwortet mit dem Anbieter, den du in den Mira-Zugangsdaten aktiviert hast. Ohne
-              Anbieter bleibt die Antwort ehrlich aus.
+              Stell deine Frage direkt hier. Mira braucht dafür einen aktiven Anbieter in den
+              Mira-Zugangsdaten.
             </p>
           </div>
         )}
@@ -171,7 +170,7 @@ export function MiraNexusPanel({ userId, onBack }: Props) {
           e.preventDefault();
           void ask();
         }}
-        className="flex items-end gap-2 border-t border-border bg-card/80 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="studio-mira-nexus-form flex items-end gap-2 border-t border-border bg-card/80 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
         <button
           type="button"

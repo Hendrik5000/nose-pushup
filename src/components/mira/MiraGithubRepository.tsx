@@ -1,3 +1,4 @@
+import { StudioProject } from "./StudioProject";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -283,8 +284,9 @@ export function MiraGithubRepository() {
   return (
     <details className="mt-4 rounded-2xl border border-border bg-card/70">
       <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-        Optionale GitHub-Repository-Funktion
+        Entwicklerbereich · Optionale GitHub-Repository-Funktion
       </summary>
+      <StudioProject />
       {panel}
     </details>
   );

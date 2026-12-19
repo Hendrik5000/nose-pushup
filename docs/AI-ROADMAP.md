@@ -2398,6 +2398,68 @@ Die Firecrawl-Webmessung zeigte auf `/marketplace` kein horizontales Dokument-Ov
 - **Vercel / Veröffentlichungsgrenze:** Nach dem Merge registrierte Vercel automatisch ein Production-Deployment `dpl_3rx1k4pCnJti83HxfrtbT1pph9aB`, Status `READY`, Projekt `nose-pushup-c7wl` (`prj_JUZDVHTlNxOb4nkQdY7mCHCkTwmE`), Git-Quelle `Hendrik5000/nose-pushup`, Branch `main`, exakter Commit `8e847bd15c5f52e039dc821b712e1cea2487f3e7`; zugewiesener Alias: `nose-pushup-c7wl.vercel.app`. Deployment-URL: `https://nose-pushup-c7wl-c30s1xfuh-hendrikkamps2011-6017s-projects.vercel.app`. Es wurde kein manueller Deploy gestartet. Diese automatische Vercel-Zuordnung bestätigt nicht das separate Lovable-Projekt; kein manueller Lovable-Publish. Der Production-Inhalt wurde nach diesem Deployment nicht erneut mit Firecrawl geprüft.
 - **Grenzen:** Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung. Das verlinkte Lovable-Projekt ist weiterhin nicht separat für diesen Merge-Commit bestätigt. Reale Geräte-, Light-/Dark- und Screenreader-Abnahme bleibt offen.
 
+## 2026-12-18 – GitHub-Struktur (erste Etappe)
+
+- [x] Acht Labels und sechs Statuswerte im verknüpften [Projekt](https://github.com/users/Hendrik5000/projects/1) angelegt.
+- [x] Erste Mira-, Trainings- und Navigationsmodule mit Tests getrennt. Vorlagen und [Dokumentationsindex](README.md) ergänzt. Stand 0256463.
+- [ ] Weitere Module schrittweise migrieren. CI und Lovable-Abnahme offen. Keine Datenbankänderung.
+
+## 2026-12-18 – Alo Studio (lokal, 0c7eabf)
+
+- [x] Übergreifende Oberfläche, App-Gruppen, Einstieg, Dashboard, Farbvorschau und individuelle Modulansichten erneuert.
+- [x] Build, TypeScript und Lint (19 Warnungen) erfolgreich. 1699/1700 im Gesamtlauf. Der Test der öffentlichen Build-Dateien lief während des Builds und bestand anschließend mit REQUIRE_PRIVATE_GAME_BUILD=1. Browserprüfung mit lokal simulierter Sitzung ohne externe Daten, 320, 390 und 1280 px.
+- [ ] Weitere Detailansichten einzeln prüfen, einschließlich realer Konten, Tastatur auf Mobilgeräten, Cloud-Funktionen und Gerätezugriff. Kein Push oder Live-Publish.
+
+<details><summary>Geänderte Dateien</summary>
+
+- `src/components/DesignStylePicker.tsx`
+- `src/components/ThemePicker.tsx`
+- `src/components/TopNav.tsx`
+- `src/components/TrainingDashboard.tsx`
+- `src/components/TrainingStudio.tsx`
+- `src/components/browser/AloBrowser.tsx`
+- `src/components/chat/LocalChatShell.tsx`
+- `src/components/chat/MiraNexusPanel.tsx`
+- `src/components/dashboard/DashboardGrid.tsx`
+- `src/components/home/HomeDashboard.tsx`
+- `src/components/home/HomeLandscape.tsx`
+- `src/components/mira/SuperAiPage.tsx`
+- `src/components/postfach/PostfachPage.tsx`
+- `src/components/settings/MenuAccentPicker.tsx`
+- `src/components/tutorial/Dawn.tsx`
+- `src/components/tutorial/TutorialOverlay.tsx`
+- `src/routes/__root.tsx`
+- `src/routes/_authenticated/alarm.tsx`
+- `src/routes/_authenticated/areas.tsx`
+- `src/routes/_authenticated/battle-league.tsx`
+- `src/routes/_authenticated/battle.$id.tsx`
+- `src/routes/_authenticated/battle.index.tsx`
+- `src/routes/_authenticated/cali-workout.$skillId.tsx`
+- `src/routes/_authenticated/calisthenics.tsx`
+- `src/routes/_authenticated/health.tsx`
+- `src/routes/_authenticated/index.tsx`
+- `src/routes/_authenticated/tools.tsx`
+- `src/routes/_authenticated/workout.$exerciseId.tsx`
+- `src/routes/auth.tsx`
+- `src/routes/sports.tsx`
+- `src/studio-activity.css`
+- `src/studio-appearance.css`
+- `src/studio-chat.css`
+- `src/studio-home.css`
+- `src/studio-navigation.css`
+- `src/studio-utilities.css`
+- `src/studio-welcome.css`
+- `src/studio.css`
+- `tests/dashboard-greeting-now.test.ts`
+- `tests/home-dashboard.test.ts`
+- `tests/home-launcher-groups.test.ts`
+- `tests/mira-pr52-layout.test.ts`
+- `tests/mira-visual-refinement.test.ts`
+- `tests/sport-ui.test.ts`
+- `docs/AI-TEAM.md`
+- `docs/AI-ROADMAP.md`
+
+</details>
 ### Changelog · 18.12.2026 – GTA VI Hub als neuer Standard-Startbildschirm (Feature-Branch, PR offen)
 
 - **Auftrag (Hendrik):** GTA VI wird der neue Standard-Startbildschirm von Alo; kompletter Umbau in einer Runde inklusive GTA-VI-Branding und neuer Seitenleiste. Umgesetzt von Vibe (GLM / Mistral, Vibe Work).
@@ -2405,3 +2467,221 @@ Die Firecrawl-Webmessung zeigte auf `/marketplace` kein horizontales Dokument-Ov
 - **Neu:** Route `/_authenticated/gta6` als GTA VI Hub mit sieben Bereichen (Home-Dashboard mit Geld/Story/Statistiken und verpassbaren Inhalten, Garage mit Tuning und Fahrzeughistorie, Missions-Checklisten pro Kapitel, Kartenmarkierungen, Sammlungen, News mit offiziellen Quellenlinks, lokaler KI-Assistent). Datenlayer `src/lib/gta6-catalog.ts`, `gta6-progress.ts`, `gta6-checklists.ts`, `gta6-assistant.ts`; UI `src/components/gta/*`; Route `src/routes/_authenticated/gta6.tsx`; Registrierung in `src/routeTree.gen.ts`; `gta6`-Sektion in `AloPageSidebar` inkl. Links auf Mira/Nexus/Health; `/gta6`-Eintrag in `HOME_OTHER_AREAS`; Client-Redirect `/` → `/gta6` in `_authenticated/route.tsx` mit Opt-out (localStorage `gta6-hub-default-home` = `off`, erreichbar über „Klassische Startseite wiederherstellen“ im Hub).
 - **Speicherung:** ausschließlich lokal (localStorage `gta6-hub-progress-v1`), Export als JSON, Reset im Hub. Bewusst keine Datenbankänderung und kein Supabase-Tracking.
 - **Ehrliche Grenzen:** Inoffizielles Fan-Projekt – „GTA“-/„Vice City“-Marken liegen bei Rockstar/Take-Two; keine Rockstar-Logos, -Grafiken oder -Texte eingebettet (Tests pinnen das). Fahrzeugkatalog startet nur mit klar markierten Beispieleinträgen, keine verifizierte In-Game-Datenliste. Assistent antwortet deterministisch aus dem lokalen Spielstand; Live-Recherche nur als kopierbarer Mira-Handoff-Prompt (keine automatischen KI-Anfragen, BYOK unverändert). `routeTree.gen.ts` wurde maschinell ergänzt und muss im CI-Build bestätigt werden. Echte Geräte-, 320/390-px-, Light-/Dark- und Screenreader-Abnahme offen.
+
+### 19.12.2026 · Alo Studio auf design/alo-studio
+
+Codex · OpenAI · Fortsetzung nach dem gesicherten Stand 2cb0dbe. #487 und #488 sind über 06c9249 und aa3cbcd integriert. Der nächste Sicherungspunkt ist ea62f29. Letzter geprüfter Code ist 69045e3. Keine Veröffentlichung, kein Merge nach main, keine Änderung der Lovable-Freigaben.
+
+- [x] Startseitenwechsel je Konto und Browser, Verlauf, Spielemenü, Nexus, gemeinsame lokale Mira, zwei bestätigte Aktionen, zehn Ortskarten, JSON-Vorschau und Backup sowie optionale Farbwelt Alo Glass.
+- [x] Leseansicht für Projektstatus und freigegebene GitHub-Bots mit Eigentümerprüfung und simulierten Tests.
+- [x] npm test mit 1760 bestandenen Tests in 99 Suites, keine übersprungenen Tests. Typecheck, Produktionsbuild und separater privater Spielinhalte-Check mit REQUIRE_PRIVATE_GAME_BUILD=1 bestanden. Lint ohne Fehler mit 21 Warnungen. Letzte geänderte Dateien zusätzlich einzeln geprüft.
+- [ ] Vollständige gestalterische Abnahme der Unteransichten und reale Geräte. Live-Agenten sind nicht bestätigt. Details und Browsermatrix im [Inventar](STUDIO-INVENTAR.md).
+
+<details>
+<summary>Dateien dieser Fortsetzung ohne die beiden übernommenen GitHub-Änderungen</summary>
+
+```text
+docs/AI-ROADMAP.md
+docs/AI-TEAM.md
+docs/DESIGN-SYSTEM.md
+docs/STUDIO-INVENTAR.md
+src/components/AiProviderSettings.tsx
+src/components/AloErrorBoundary.tsx
+src/components/AloWebAppGuide.tsx
+src/components/BattleFriendInvitationPanel.tsx
+src/components/CaliCheckin.tsx
+src/components/CaliSkillTree.tsx
+src/components/FriendActivity.tsx
+src/components/FriendsPanel.tsx
+src/components/GymFriendInviteShare.tsx
+src/components/NavigationLayoutPicker.tsx
+src/components/PublicProfileSettings.tsx
+src/components/ThemePicker.tsx
+src/components/TopNav.tsx
+src/components/TrainingDashboard.tsx
+src/components/TrainingStudio.tsx
+src/components/WorkoutHistory.tsx
+src/components/WorkoutNotesPanel.tsx
+src/components/admin/FeatureReleaseDigestPanel.tsx
+src/components/alo/AloPageSidebar.tsx
+src/components/alo/AloPrivacy.tsx
+src/components/alo/AloSystemChrome.tsx
+src/components/alo/AloWorkspace.tsx
+src/components/alo/FocusModeCard.tsx
+src/components/alo/GlobalSearch.tsx
+src/components/alo/MiraContextControls.tsx
+src/components/alo/QuickCapture.tsx
+src/components/browser/AloBrowser.tsx
+src/components/calls/ActiveCallOverlay.tsx
+src/components/calls/IncomingCallDialog.tsx
+src/components/chat/LocalChatShell.tsx
+src/components/chat/NexusFriendFeatures.tsx
+src/components/friends/FriendCodeCard.tsx
+src/components/gta/Coast.tsx
+src/components/gta/Gta6Assistant.tsx
+src/components/gta/Gta6Collections.tsx
+src/components/gta/Gta6Garage.tsx
+src/components/gta/Gta6Home.tsx
+src/components/gta/Gta6Hub.tsx
+src/components/gta/Gta6Import.tsx
+src/components/gta/Gta6MapPanel.tsx
+src/components/gta/Gta6Missions.tsx
+src/components/gta/Gta6News.tsx
+src/components/gta/PlaceExplorer.tsx
+src/components/gta/gta6-import.css
+src/components/gta/gta6-sections.ts
+src/components/gta/hub.css
+src/components/gta/place-explorer.css
+src/components/home/HomeDashboard.tsx
+src/components/marketplace/MarketplaceAppCatalog.tsx
+src/components/marketplace/MarketplaceCustomApps.tsx
+src/components/mira/MiraActions.css
+src/components/mira/MiraActions.tsx
+src/components/mira/MiraDevicesPage.tsx
+src/components/mira/MiraGithubRepository.tsx
+src/components/mira/MiraLocal.css
+src/components/mira/MiraLocal.tsx
+src/components/mira/MiraSpeechPrivacySettings.tsx
+src/components/mira/StudioProject.tsx
+src/components/mira/SuperAiPage.tsx
+src/components/postfach/BattleInvitationPopup.tsx
+src/components/postfach/PostfachPage.tsx
+src/components/settings/AppSettingsPage.tsx
+src/components/settings/AppsSettingsList.tsx
+src/components/settings/LocalDataPanel.tsx
+src/components/settings/SecurityCenterPanel.tsx
+src/components/settings/SettingsActionsSidebar.tsx
+src/components/settings/SettingsCategoryRow.tsx
+src/components/settings/SettingsFlow.tsx
+src/components/settings/StartPagePicker.tsx
+src/components/training/TrainingActionsSidebar.tsx
+src/components/ui/alert-dialog.tsx
+src/components/ui/dialog.tsx
+src/components/ui/popover.tsx
+src/components/ui/skeleton.tsx
+src/lib/gta6-assistant.ts
+src/lib/gta6-catalog.ts
+src/lib/gta6-checklists.ts
+src/lib/gta6-import.ts
+src/lib/gta6-places.ts
+src/lib/gta6-progress.ts
+src/lib/mira-actions.ts
+src/lib/studio-project.functions.ts
+src/lib/studio-project.server.ts
+src/lib/theme.ts
+src/router.tsx
+src/routes/[.]lovable.oauth.consent.tsx
+src/routes/__root.tsx
+src/routes/_authenticated/admin.tsx
+src/routes/_authenticated/battle-league.tsx
+src/routes/_authenticated/cali-workout.$skillId.tsx
+src/routes/_authenticated/calisthenics.tsx
+src/routes/_authenticated/clubs.tsx
+src/routes/_authenticated/coach.tsx
+src/routes/_authenticated/exercises.tsx
+src/routes/_authenticated/games.tsx
+src/routes/_authenticated/index.tsx
+src/routes/_authenticated/leaderboard.tsx
+src/routes/_authenticated/profile-page-impl.tsx
+src/routes/_authenticated/programs.tsx
+src/routes/_authenticated/route.tsx
+src/routes/_authenticated/run.tsx
+src/routes/_authenticated/season.tsx
+src/routes/_authenticated/tools.tsx
+src/routes/_authenticated/workout.$exerciseId.tsx
+src/routes/football.tsx
+src/routes/match.$matchId.tsx
+src/routes/u.$slug.tsx
+src/studio-appearance.css
+src/studio-chat.css
+src/studio-details.css
+src/studio-feedback.css
+src/studio-fitness.css
+src/studio-manage.css
+src/studio-navigation.css
+src/studio-settings.css
+src/studio-social.css
+src/studio-store.css
+src/studio-utilities.css
+src/studio-workspace.css
+src/studio.css
+src/styles.css
+tests/alo-system-chrome.test.ts
+tests/alo-web-app-guide.test.ts
+tests/app-sidebar.test.ts
+tests/design-system-doc.test.ts
+tests/gta6-hub.test.ts
+tests/gta6-import.test.ts
+tests/gta6-places.test.ts
+tests/home-drawer-stacking.test.ts
+tests/mira-actions.test.ts
+tests/mira-friends-shortcut.test.ts
+tests/mira-pr52-layout.test.ts
+tests/mobile-ui-focus.test.ts
+tests/studio-chat-navigation.test.ts
+tests/studio-details.test.ts
+tests/studio-project.test.ts
+tests/studio-theme-picker.test.ts
+tests/theme.test.ts
+```
+
+</details>
+
+## 2026-12-19 · Alo Studio ab 2cb55c2 · Codex (GPT-6 / OpenAI)
+
+- [x] App-Bibliothek im sichtbaren Bereich halten, Tastaturfokus zurückgeben und Glass-Akzent an den Farbmodus binden. Eigene Akzentfarbe behält Vorrang.
+- [x] Individuelle Unteransichten und Illustration für fehlende Trainingspfade ergänzen. Einzelstatus in [STUDIO-INVENTAR.md](STUDIO-INVENTAR.md).
+- [x] [Auftragskanal](STUDIO-POSTFACH.md) für genau ein Projekt mit getrennten Agentenrechten, expliziter Antwortfreigabe und Zustellschutz. HTTP-Rundlauf lokal mit Testagent, isolierter Mira-Komponente, simulierter Identität und SQLite. D1 separat simuliert.
+- [ ] Echte Mobilgeräte, Screenreader, weitere gemeinsame Unteransichten und Livebetrieb mit verifiziertem Eigentümer, Speicher und freigegebenem Agenten prüfen. Keine bestätigte Codex-Liveverbindung.
+
+Prüfungen im Arbeitsbranch ab 2cb55c2. Vollständiger Lauf mit 1763 bestandenen Tests in 99 Suites, Typecheck, Lint mit 21 Warnungen ohne Fehler, Build und privatem Spiele-Buildtest. Nach den letzten CSS-Anpassungen 39 gezielte Tests, Build und privater Spiele-Buildtest erneut bestanden. Chromium-Simulation in Hell und Dunkel bei 320, 390 und 1366 px, zusätzlich verkleinerte Fensterhöhe für die Chat-Eingaben. Bildvergleich lokal in Alo-Studio-Vergleich.html im Arbeitsbereich.
+
+<details><summary>Geänderte Dateien dieser Etappe</summary>
+
+```text
+docs/AI-ROADMAP.md
+docs/AI-TEAM.md
+docs/STUDIO-INVENTAR.md
+docs/STUDIO-POSTFACH.md
+docs/studio-mail.sql
+src/components/BadgeGallery.tsx
+src/components/CaliLoadManager.tsx
+src/components/ErrorReportsPanel.tsx
+src/components/ShareCard.tsx
+src/components/TrainingPathArt.tsx
+src/components/alo/RemoteControlPanel.tsx
+src/components/chat/MessageLinkEmbeds.tsx
+src/components/mira/StudioInbox.tsx
+src/components/mira/StudioProject.tsx
+src/components/mira/studio-inbox.css
+src/lib/studio-mail.server.ts
+src/lib/studio-project.functions.ts
+src/lib/theme.ts
+src/routes/[.]lovable.oauth.consent.tsx
+src/routes/_authenticated/alarm.tsx
+src/routes/_authenticated/battle.$id.tsx
+src/routes/_authenticated/battle.index.tsx
+src/routes/_authenticated/cali-workout.$skillId.tsx
+src/routes/_authenticated/calisthenics.tsx
+src/routes/_authenticated/clubs.tsx
+src/routes/_authenticated/games.tsx
+src/routes/_authenticated/index.tsx
+src/routes/_authenticated/leaderboard.tsx
+src/routes/_authenticated/profile-page-impl.tsx
+src/routes/_authenticated/run.tsx
+src/routes/_authenticated/settings.apps.$appId.tsx
+src/routes/_authenticated/workout.$exerciseId.tsx
+src/routes/auth.tsx
+src/routes/marketplace.tsx
+src/routes/u.$slug.tsx
+src/server.ts
+src/studio-chat.css
+src/studio-navigation.css
+src/studio-subviews.css
+src/studio.css
+tests/home-drawer-stacking.test.ts
+tests/studio-mail.test.ts
+tests/theme.test.ts
+```
+
+</details>

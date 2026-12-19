@@ -1,0 +1,560 @@
+html:root[data-context-navigation="true"] body main.alo-tablet-mira.alo-mira-sketch-page {
+  height: calc(var(--app-viewport-height, 100dvh) - var(--homebar-bottom-space, 5rem)) !important;
+  min-height: 0 !important;
+}
+@media (width >= 768px) {
+  html:root body .alo-page-sidebar-provider .alo-mira-sketch-page .alo-mira-sketch-header {
+    grid-template-columns: minmax(0, 1fr) 44px 44px !important;
+    padding-inline: 14px 2px;
+  }
+}
+@media (width < 768px) {
+  html:root[data-context-navigation="true"] body .alo-mira-sketch-page .alo-mira-sketch-header {
+    grid-template-columns: minmax(0, 1fr) 44px 44px !important;
+    padding-inline: 14px 2px;
+  }
+}
+
+html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
+  & > .community-mobile-list {
+    display: block !important;
+    min-height: 0;
+    border-color: var(--studio-line);
+  }
+
+  @media (width < 768px) {
+    & > .community-mobile-list {
+      width: 100% !important;
+      flex: 1 1 100%;
+      position: relative;
+    }
+
+    &.community-show-list > .community-conversation,
+    &.community-show-conversation > .community-mobile-list {
+      display: none !important;
+    }
+  }
+
+  @media (width >= 768px) {
+    & > .community-mobile-list {
+      width: clamp(14rem, 27vw, 21rem);
+    }
+    & .community-new-chat,
+    & .community-back,
+    & .community-roomlist-switch {
+      display: none !important;
+    }
+  }
+}
+
+.studio-composer-tools {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--studio-accent);
+  background: var(--studio-wash);
+  font-size: 1.25rem;
+
+  &:focus-within {
+    outline: 2px solid var(--studio-accent);
+  }
+
+  & select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    font-size: 16px;
+  }
+}
+
+html:root[data-design-style] .alo-mira-sketch-page .alo-mira-capsule-composer {
+  & textarea {
+    max-height: clamp(44px, calc(var(--app-viewport-height, 100dvh) * 0.18), 7rem);
+  }
+
+  @media (width < 768px) {
+    flex-wrap: wrap !important;
+    & > label:has(select[aria-label="Mira-Modell auswählen"]) {
+      flex: 1 0 100%;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+}
+
+/* Keep the existing chat shells responsible for viewport and keyboard geometry. */
+html:root[data-design-style] :is(.alo-tablet-mira, .app-chat-shell.alo-tablet-nexus) {
+  --chat-wash: color-mix(in srgb, var(--studio-accent) 10%, var(--studio-panel));
+  --chat-edge: color-mix(in srgb, var(--studio-accent) 38%, var(--studio-line));
+  --chat-depth: 0 8px 26px rgb(0 10 40 / 8%), 0 1px 3px rgb(0 10 40 / 5%);
+  background: var(--studio-paper) !important;
+  color: var(--studio-ink);
+  border-color: var(--studio-line);
+
+  &
+    :is(
+      .sport-chat-composer,
+      .mira-classic-composer-form,
+      .community-chat-composer,
+      .studio-mira-nexus-form
+    ) {
+    background: var(--studio-panel) !important;
+    border: 1px solid var(--studio-line) !important;
+    border-radius: 24px !important;
+    box-shadow: var(--chat-depth) !important;
+
+    &:focus-within {
+      border-color: var(--chat-edge) !important;
+      box-shadow:
+        0 0 0 3px var(--chat-wash),
+        var(--chat-depth) !important;
+    }
+
+    & textarea {
+      background: transparent !important;
+      color: var(--studio-ink) !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      font-size: 1rem !important;
+      caret-color: var(--studio-accent);
+    }
+
+    & textarea::placeholder {
+      color: var(--studio-muted);
+    }
+
+    & button[type="submit"] {
+      background: var(--studio-accent) !important;
+      color: var(--primary-foreground) !important;
+      border-radius: 50% !important;
+      aspect-ratio: 1;
+      padding-inline: 0 !important;
+      box-shadow: none !important;
+    }
+  }
+
+  & :is(button, summary):focus-visible {
+    outline: 2px solid var(--studio-accent) !important;
+    outline-offset: 2px;
+  }
+}
+
+/* Mira — a quiet writing surface with a centered opening spread. */
+html:root[data-design-style] main.alo-tablet-mira {
+  &
+    :is(
+      .alo-mira-sketch-header,
+      .sport-ai-history,
+      .sport-ai-chat-toolbar,
+      .sport-ai-primary-card
+    ) {
+    background: var(--studio-panel) !important;
+    color: var(--studio-ink);
+    border-color: var(--studio-line) !important;
+    border-radius: 24px !important;
+    box-shadow: none !important;
+  }
+
+  & :is(.alo-mira-sketch-title, .sport-ai-history h2, #sport-ai-home-title) {
+    font-weight: 780;
+    letter-spacing: -0.045em;
+    color: var(--studio-ink);
+  }
+
+  & :is(.sport-chat-stage, .alo-classic-mira-messages):has(.mira-chat-welcome) {
+    justify-content: flex-start !important;
+    overflow-y: auto !important;
+    background: radial-gradient(ellipse at 50% 40%, var(--chat-wash), transparent 68%) !important;
+
+    & .mira-chat-welcome {
+      width: min(100%, 38rem) !important;
+      max-width: 38rem !important;
+      margin: auto !important;
+      padding: 1rem 0.35rem !important;
+      flex-shrink: 0;
+      container-type: inline-size;
+    }
+  }
+
+  & .mira-chat-welcome-mark {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    background: var(--studio-panel) !important;
+    border: 1px solid var(--chat-edge);
+    border-radius: 21px !important;
+    box-shadow: var(--chat-depth);
+    & svg {
+      width: 70% !important;
+      height: 70% !important;
+    }
+    & path {
+      fill: var(--studio-accent);
+    }
+  }
+
+  & .mira-chat-welcome h3 {
+    font-size: clamp(1.65rem, 7.6cqi, 3rem) !important;
+    font-weight: 780 !important;
+    letter-spacing: -0.055em !important;
+    line-height: 1.08 !important;
+    color: var(--studio-ink) !important;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    & span {
+      display: block;
+      color: var(--studio-accent);
+    }
+  }
+
+  & .mira-chat-welcome .mira-chat-suggestions {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    gap: 0.55rem !important;
+    margin: 1rem 0 0 !important;
+
+    & .mira-chat-suggestion {
+      display: grid !important;
+      grid-template-columns: 1fr auto !important;
+      gap: 0.55rem !important;
+      text-align: left;
+      padding: 1rem !important;
+      border: 1px solid var(--studio-line) !important;
+      border-radius: 24px !important;
+      background: var(--studio-panel) !important;
+      color: var(--studio-ink) !important;
+      & svg {
+        width: 1.15rem;
+        height: 1.15rem;
+        color: var(--studio-accent);
+      }
+      & span {
+        grid-area: 2 / 1 / 3 / -1;
+        overflow-wrap: anywhere;
+      }
+      & strong {
+        font-size: 0.94rem;
+        letter-spacing: -0.025em;
+      }
+      & small {
+        display: block;
+        color: var(--studio-muted);
+        line-height: 1.35;
+      }
+      &:hover {
+        border-color: var(--chat-edge) !important;
+      }
+    }
+
+    @container (width < 32rem) {
+      grid-template-columns: 1fr !important;
+      & .mira-chat-suggestion {
+        grid-template-columns: auto 1fr auto !important;
+        align-items: center;
+        padding: 0.6rem 1rem !important;
+        min-height: 3rem !important;
+        & span {
+          grid-area: auto;
+        }
+      }
+    }
+  }
+
+  & :is(.sport-ai-session-row, .studio-sessions button) {
+    background: transparent !important;
+    color: var(--studio-ink) !important;
+    border-radius: 18px !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    &:hover {
+      background: var(--studio-paper) !important;
+    }
+    &[aria-current] {
+      background: var(--chat-wash) !important;
+      border-color: var(--chat-edge) !important;
+    }
+  }
+
+  & .sport-ai-session-avatar {
+    background: var(--studio-paper);
+    color: var(--studio-accent);
+    border-radius: 14px;
+  }
+
+  & .mira-chat-user-bubble {
+    background: var(--chat-wash) !important;
+    color: var(--studio-ink) !important;
+    border-radius: 24px 24px 6px 24px !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Nexus — compact inbox, divided thread and grouped message tails. */
+html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
+  &
+    :is(
+      .sport-chat-sidebar,
+      .community-list-heading,
+      .community-list-controls,
+      .community-account,
+      .sport-chat-topbar,
+      .community-conversation > header
+    ) {
+    background: var(--studio-panel) !important;
+    border-color: var(--studio-line) !important;
+    color: var(--studio-ink);
+    box-shadow: none !important;
+  }
+
+  & :is(.community-conversation, .sport-chat-message-list, .community-search) {
+    background: var(--studio-paper) !important;
+    border-color: var(--studio-line) !important;
+  }
+
+  & .community-list-heading .text-sm {
+    font-size: 1.65rem !important;
+    letter-spacing: -0.055em;
+    font-weight: 800;
+  }
+
+  & .community-conversation-heading h1 {
+    font-weight: 760;
+    letter-spacing: -0.035em;
+    color: var(--studio-ink);
+  }
+
+  & .community-filter-chips {
+    background: var(--studio-paper);
+    border-radius: 18px;
+    gap: 2px;
+    padding: 4px;
+    & button {
+      flex: 1;
+      background: transparent !important;
+      color: var(--studio-muted) !important;
+      border: none !important;
+      border-radius: 14px !important;
+      padding-inline: 0.5rem;
+      &[aria-pressed="true"] {
+        background: var(--studio-panel) !important;
+        color: var(--studio-ink) !important;
+        box-shadow: 0 2px 6px rgb(0 10 40 / 12%);
+      }
+    }
+  }
+
+  & .community-list-scroll button.w-full:has(.community-room-copy) {
+    padding: 0.8rem 0.7rem;
+    gap: 0.75rem;
+    background: transparent !important;
+    color: var(--studio-ink) !important;
+    border: 1px solid transparent !important;
+    border-radius: 20px !important;
+    box-shadow: none !important;
+    &:hover {
+      background: var(--studio-paper) !important;
+    }
+    &[aria-current] {
+      background: var(--chat-wash) !important;
+      border-color: var(--chat-edge) !important;
+      & .community-room-avatar {
+        background: var(--studio-accent) !important;
+        color: var(--primary-foreground) !important;
+      }
+    }
+    & :is(small, time) {
+      color: var(--studio-muted);
+      opacity: 1;
+    }
+    & strong {
+      font-weight: 720;
+      letter-spacing: -0.025em;
+    }
+  }
+
+  & .community-room-avatar {
+    background: var(--chat-wash) !important;
+    color: var(--studio-accent) !important;
+    border-radius: 40% !important;
+    flex-shrink: 0;
+  }
+
+  & .alo-nexus-message .sport-chat-bubble {
+    background: var(--studio-panel) !important;
+    border-color: var(--studio-line) !important;
+    color: var(--studio-ink) !important;
+    border-radius: 21px 21px 21px 6px !important;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  & .alo-nexus-message.items-end .sport-chat-bubble {
+    background: var(--studio-accent) !important;
+    color: var(--primary-foreground) !important;
+    border-radius: 21px 21px 6px 21px !important;
+  }
+
+  & .studio-nexus-empty {
+    width: min(100%, 22rem);
+    margin: clamp(1rem, 10dvh, 7rem) auto 0;
+    padding: 1.5rem;
+    border: 1px solid var(--studio-line);
+    border-radius: 24px;
+    background: var(--studio-panel);
+    overflow-wrap: anywhere;
+    & svg {
+      width: 3rem;
+      height: 3rem;
+      padding: 0.75rem;
+      border-radius: 18px;
+      color: var(--studio-accent);
+      background: var(--chat-wash);
+    }
+    & h2 {
+      margin: 1.2rem 0 0.4rem;
+      font-size: 1.6rem;
+      line-height: 1.1;
+      font-weight: 780;
+      letter-spacing: -0.05em;
+      color: var(--studio-ink);
+    }
+    & p {
+      color: var(--studio-muted);
+      font-size: 0.9rem;
+    }
+  }
+
+  & .studio-no-results {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background: var(--studio-paper);
+    border-radius: 18px;
+    font-size: 0.9rem;
+    font-weight: 650;
+    & button {
+      display: block;
+      min-height: 44px;
+      color: var(--studio-accent);
+    }
+  }
+
+  & :is(.sport-chat-composer, .community-chat-composer, .studio-mira-nexus-form) {
+    margin-inline: clamp(0.4rem, 2vw, 1.4rem);
+    padding-inline: 0.6rem !important;
+    gap: 0.4rem !important;
+    & textarea {
+      background: var(--studio-paper) !important;
+      border-radius: 18px;
+    }
+  }
+}
+
+@keyframes studio-chat-arrive {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.alo-tablet-mira, .alo-tablet-nexus) {
+    & :is(.mira-chat-welcome, .studio-nexus-empty) {
+      animation: studio-chat-arrive 260ms ease-out;
+    }
+    &
+      :is(
+        .community-list-scroll button,
+        .sport-ai-session-row,
+        .mira-chat-suggestion,
+        button[type="submit"]
+      ) {
+      transition:
+        scale 140ms ease,
+        background-color 160ms ease,
+        border-color 160ms ease;
+      &:enabled:active {
+        scale: 0.97;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root[data-design-style] :is(.alo-tablet-mira, .alo-tablet-nexus) * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (width <= 460px) {
+  html:root[data-design-style]
+    main.alo-tablet-mira.alo-mira-sketch-page
+    form.alo-mira-capsule-composer:has(textarea) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between;
+    border-radius: 24px !important;
+    & textarea {
+      order: -1;
+      min-width: 100% !important;
+      flex: 1 0 100% !important;
+      width: 100% !important;
+      min-height: 44px !important;
+      font-size: 16px !important;
+    }
+  }
+}
+
+@media (width < 560px) {
+  html:root[data-design-style] .alo-tablet-nexus .community-conversation > header.classic-only {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding-block-end: 6px;
+
+    & > div:last-child {
+      flex: 1 0 100%;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+
+    & > div:last-child > button {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+}
+
+@media (height < 520px) {
+  html:root[data-design-style] body main.alo-classic-mira.alo-mira-sketch-page {
+    row-gap: 4px !important;
+
+    & > .alo-classic-context-note {
+      min-height: 0;
+      max-height: 12dvh;
+      overflow-y: auto;
+      margin-block: 0 !important;
+    }
+
+    & > .alo-classic-mira-messages {
+      min-height: 0 !important;
+      flex: 1 1 0% !important;
+      margin-block: 0 !important;
+      padding-block: 0 !important;
+    }
+  }
+}

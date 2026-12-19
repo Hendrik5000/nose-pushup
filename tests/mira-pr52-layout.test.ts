@@ -72,11 +72,9 @@ test("reference empty stage is the simple spark greeting while stored replies an
     stage.indexOf("{sketchLayout ? ("),
     stage.indexOf(") : (", stage.indexOf("{sketchLayout ? (")),
   );
-  assert.match(referenceGreeting, /wobei kann ich helfen\?/);
-  assert.doesNotMatch(
-    referenceGreeting,
-    /MiraStarterSuggestions|mira-chat-welcome-label|mira-chat-welcome-copy/,
-  );
+  assert.match(referenceGreeting, /<MiraGreeting name=\{profileName\}/);
+  assert.match(referenceGreeting, /<MiraStarterSuggestions setInput=\{setInput\}/);
+  assert.doesNotMatch(referenceGreeting, /mira-chat-welcome-label|mira-chat-welcome-copy/);
   assert.match(stage, /mira-chat-welcome-mark[\s\S]*?<MiraSpark/);
   for (const component of ["MiraProgressiveAnswer", "MiraInteractiveCard", "MiraVisualAnswerCard"])
     assert.ok(stage.includes(`<${component}`), component);
@@ -234,12 +232,12 @@ test("compact classic keeps the repository feature in reachable options and spor
     page.indexOf('<DesignView variant="classic">'),
     page.indexOf('<DesignView variant="sport">'),
   );
-  assert.match(classic, /\{!sketchLayout && <MiraGithubRepository \/>\}/);
+  assert.match(classic, /\{!sketchLayout && <MiraGithubRepository key=\{userId\} \/>\}/);
   const options = classic.slice(
     classic.indexOf('id="mira-classic-options"'),
     classic.indexOf("</details>", classic.indexOf('id="mira-classic-options"')),
   );
-  assert.match(options, /\{sketchLayout && <MiraGithubRepository \/>\}/);
+  assert.match(options, /\{sketchLayout && <MiraGithubRepository key=\{userId\} \/>\}/);
   assert.match(options, /<MiraAttachmentPolicy \/>/);
   const stageRule = css.slice(
     css.indexOf(".sport-chat-stage {"),

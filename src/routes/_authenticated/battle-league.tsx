@@ -192,7 +192,7 @@ function BattleLeaguePage() {
       {leaders.length > 0 && (
         <section className="sport-only mt-7">
           <SportSectionLabel number="02">Podium · Battle-Rating</SportSectionLabel>
-          <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <ol className="s3-podium grid grid-cols-1 gap-3 sm:grid-cols-3">
             {leaders.slice(0, 3).map((p, i) => (
               <li
                 key={p.id}
@@ -239,6 +239,7 @@ function BattleLeaguePage() {
               return (
                 <li
                   key={p.id}
+                  data-self={isMe}
                   className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 backdrop-blur ${
                     isMe ? "border-primary/50 bg-primary/10" : "border-border bg-card/40"
                   }`}
@@ -288,7 +289,7 @@ function BattleLeaguePage() {
       )}
       {/* Rivalen */}
       {rivals.length > 0 && (
-        <section className="mt-6">
+        <section id="social-rivals" className="mt-6">
           <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
             Deine Rivalen
           </h2>
@@ -346,10 +347,13 @@ function BattleLeaguePage() {
       )}
       {/* Verlauf letzte 10 Kämpfe */}
       {last10.length > 0 && (
-        <section className="mt-6">
+        <section id="social-rounds" className="mt-6">
           <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
             Letzte {last10.length} Kämpfe
           </h2>
+          <p className="mb-3 text-sm text-muted-foreground">
+            {last10.filter((b) => b.winner_id === userId).length} von {last10.length} gewonnen
+          </p>{" "}
           <div className="flex gap-1.5">
             {last10.map((b) => {
               const won = b.winner_id === userId;

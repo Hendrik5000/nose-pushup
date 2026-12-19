@@ -59,9 +59,29 @@ const MENU_LABELS: Record<(typeof TABS)[number]["id"], string> = {
   shortcuts: "Aktionen",
   privacy: "Datenschutz",
 };
+const toolHints = {
+  today: "Aufgaben, Chats & Fokus",
+  search: "Alle Bereiche durchsuchen",
+  capture: "Notiz, Link oder Datei",
+  collections: "Notizen ordnen",
+  shortcuts: "Eigene Abläufe starten",
+  privacy: "Freigaben & Sicherung",
+};
 export function AloWorkspace({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const launcher = useRef<HTMLElement | null>(null);
+  const taskTarget = useRef<string | null>(null);
+  useEffect(() => {
+    const showTask = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (detail?.userId !== userId || !detail.id) return;
+      event.preventDefault();
+      window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }));
+      taskTarget.current = detail.id;
+    };
+    window.addEventListener("alo-open-task", showTask);
+    return () => window.removeEventListener("alo-open-task", showTask);
+  }, [userId]);
   const [tab, setTab] = useState<Tab>("menu");
   const [, refresh] = useState(0);
   const [error, setError] = useState("");
@@ -202,6 +222,18 @@ export function AloWorkspace({ userId }: { userId: string }) {
         <DialogContent
           className="alo-dialog alo-workspace"
           data-view={tab}
+          onOpenAutoFocus={(event) => {
+            const id = taskTarget.current;
+            taskTarget.current = null;
+            if (!id) return;
+            const input = document.getElementById(`alo-task-${id}`);
+            if (!input) return;
+            event.preventDefault();
+            const details = input.closest("details");
+            if (details) details.open = true;
+            input.focus();
+            input.scrollIntoView({ block: "center", behavior: "instant" });
+          }}
           onCloseAutoFocus={(e) => {
             if (launcher.current?.isConnected) {
               e.preventDefault();
@@ -209,7 +241,17 @@ export function AloWorkspace({ userId }: { userId: string }) {
             }
           }}
         >
-          <header>
+          <header className="ws-header">
+            {tab !== "menu" && (
+              <button
+                type="button"
+                aria-label="Zurück zum Plus-Menü"
+                onClick={() => setTab("menu")}
+              >
+                <Layers size={19} />
+                <span>Alle</span>
+              </button>
+            )}
             <DialogTitle>
               {tab === "menu" ? "Alo · Plus-Menü" : TABS.find((t) => t.id === tab)?.label}
             </DialogTitle>
@@ -219,24 +261,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
                 : "Nur auf diesem Gerät · Cloud-Synchronisierung aus"}
             </DialogDescription>
           </header>
-          {tab !== "menu" && tab !== "search" && (
-            <label className="alo-tool-switcher">
-              <span className="sr-only">Alo Werkzeug</span>
-              <select
-                aria-label="Alo Werkzeug auswählen"
-                value={tab}
-                onChange={(e) => setTab(e.target.value as Tab)}
-              >
-                <option value="menu">Plus-Menü</option>
-                {TABS.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <div className="alo-workspace-content">
+          <div key={tab} className="alo-workspace-content">
             {error ? (
               <p role="alert">{error}</p>
             ) : (
@@ -244,9 +269,17 @@ export function AloWorkspace({ userId }: { userId: string }) {
                 {tab === "menu" && (
                   <div className="alo-command-list">
                     {[TABS[2], TABS[1], TABS[0], ...TABS.slice(3)].map((t) => (
-                      <button key={t.id} aria-label={t.label} onClick={() => setTab(t.id)}>
+                      <button
+                        data-tool={t.id}
+                        key={t.id}
+                        aria-label={t.label}
+                        onClick={() => setTab(t.id)}
+                      >
                         <t.icon size={20} aria-hidden="true" />
-                        <span>{MENU_LABELS[t.id]}</span>
+                        <span>
+                          {MENU_LABELS[t.id]}
+                          <small>{toolHints[t.id]}</small>
+                        </span>
                         <span aria-hidden="true">→</span>
                       </button>
                     ))}
@@ -393,8 +426,13 @@ function Today({
     }
   };
   return (
-    <div className="space-y-4">
-      <div>
+    <div className="ws-day space-y-4">
+      <div className="ws-date">
+        {tasks.length > 0 && (
+          <span>
+            {tasks.filter((t) => t.body.done).length} von {tasks.length} erledigt
+          </span>
+        )}
         <p className="text-xs text-primary">
           {new Date(now).toLocaleDateString("de-DE", {
             weekday: "long",
@@ -533,6 +571,7 @@ function Today({
                 <input
                   type="checkbox"
                   aria-label={`${String(t.body.title)} erledigt`}
+                  id={`alo-task-${t.id}`}
                   checked={!!t.body.done}
                   onChange={(e) => {
                     try {
@@ -641,7 +680,15 @@ function Collections({
   const [status, setStatus] = useState("");
   const collections = rows.filter((r) => r.kind === "collection");
   const captures = rows.filter((r) => r.kind === "capture");
+  const [filter, setFilter] = useState("");
   const items = selected ? captures.filter((r) => r.body.collectionId === selected) : captures;
+  const visibleItems = items.filter((r) =>
+    [r.body.title, r.body.text, r.body.url].some((value) =>
+      String(value ?? "")
+        .toLocaleLowerCase("de")
+        .includes(filter.trim().toLocaleLowerCase("de")),
+    ),
+  );
   const remove = (r: AloRecord) => {
     if (
       !window.confirm(
@@ -735,13 +782,27 @@ function Collections({
           Mira-Antworten, Nexus-Nachrichten und Dateien. Keine automatische Freigabe an andere
           Personen.
         </p>
+        {items.length > 0 && (
+          <input
+            type="search"
+            aria-label="Notizen filtern"
+            placeholder="In diesen Notizen suchen …"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+        )}
+        {items.length > 0 && !visibleItems.length && (
+          <button className="ws-reset" onClick={() => setFilter("")}>
+            Keine Treffer · Filter löschen
+          </button>
+        )}
         {!items.length && (
           <p className="rounded-xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">
             Noch keine Inhalte. Nutze „Schnell speichern“ oder „Alo-Aktionen“ an einer Nachricht,
             Antwort oder einem Trainingsplan.
           </p>
         )}
-        {items.map((r) => {
+        {visibleItems.map((r) => {
           const a = readAttachment(r.body.attachment);
           const url = safeLink(r.body.url);
           return (
@@ -865,7 +926,7 @@ function Shortcuts({
   };
   return (
     <div className="space-y-3">
-      <h2 className="text-xl font-semibold">Schnellaktionen</h2>
+      <h2 className="sr-only">Schnellaktionen</h2>
       <p className="text-xs text-muted-foreground">
         Deine häufigen Abläufe mit einem Tipp. Mira-Prompts werden als Entwurf geöffnet und nie
         automatisch gesendet.
@@ -916,6 +977,19 @@ function Shortcuts({
           }
         }}
       >
+        <h3>Neue Schnellaktion</h3>
+        <div className="ws-preview">
+          <Zap size={18} />
+          {title.trim() || "Dein Kurzbefehl"}{" "}
+          <span>
+            →{" "}
+            {target === "mira"
+              ? "Mira"
+              : target === "training"
+                ? "Training"
+                : TABS.find((t) => t.id === target)?.label}
+          </span>
+        </div>
         <label>
           Name
           <input

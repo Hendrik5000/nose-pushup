@@ -81,9 +81,12 @@ export function PublicProfileSettings() {
   };
 
   return (
-    <div>
+    <div className="store-sharing">
       <div className="mb-4 flex items-center justify-between gap-3">
         <span className="text-xs text-muted-foreground">
+          <strong className="block text-lg text-foreground">
+            {enabled ? "Öffentlich" : "Privat"}
+          </strong>
           Name, Level, Streak und Bestwert teilen
         </span>
         <button
@@ -101,9 +104,7 @@ export function PublicProfileSettings() {
         </button>
       </div>
 
-      <label className="block text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        Adresse
-      </label>
+      <p className="text-xs text-muted-foreground break-all">Profiladresse · /u/{slug}</p>
       <div className="mt-1 flex gap-2">
         <input
           aria-label="Profil-Adresse"
@@ -135,7 +136,11 @@ export function PublicProfileSettings() {
           Freunde einladen
         </button>
       </div>
-      {hint && <p className="mt-2 text-center text-[11px] text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p role="status" className="mt-2 text-center text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

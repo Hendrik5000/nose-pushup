@@ -127,7 +127,7 @@ function HealthOverviewCards({
     {
       section: "health-sleep",
       label: "Schlaf",
-      value: avgSleep !== null ? `${(avgSleep / 60).toFixed(1)} h` : "—",
+      value: avgSleep !== null ? `${(avgSleep / 60).toFixed(1).replace(".", ",")} h` : "—",
       detail: "Ø Schlaf · letzte 7 Tage",
     },
     {
@@ -144,12 +144,13 @@ function HealthOverviewCards({
     },
   ];
   return (
-    <div
-      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
-      aria-label="Übersicht deiner Gesundheitsbereiche"
-    >
+    <div className="s3-vitals grid gap-3" aria-label="Übersicht deiner Gesundheitsbereiche">
       {cards.map((card) => (
-        <div key={card.section} className="rounded-3xl border border-border bg-card/60 p-5">
+        <div
+          key={card.section}
+          data-vital={card.section}
+          className="rounded-3xl border border-border bg-card/60 p-5"
+        >
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
             {card.label}
           </p>
@@ -160,7 +161,8 @@ function HealthOverviewCards({
             onClick={() => onOpen(card.section)}
             className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
           >
-            Bereich öffnen <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            <span className="sr-only">{card.label} öffnen</span>
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
       ))}

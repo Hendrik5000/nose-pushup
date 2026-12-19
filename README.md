@@ -1,5 +1,7 @@
 # Alo – Einstieg für Entwicklung und KI-Assistenten
 
+[Projektstruktur, Dokumentation und Roadmap](docs/README.md)
+
 Wenn du als KI an Alo arbeitest, beginne hier, bevor du Dateien änderst:
 
 1. Lies [`AGENTS.md`](AGENTS.md) für Projektregeln und den Fehlerbericht-Ablauf.

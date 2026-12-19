@@ -41,7 +41,7 @@ export class AloErrorBoundary extends Component<AloErrorBoundaryProps, AloErrorB
       <section
         role="alert"
         aria-label={`${this.props.section} konnte nicht geladen werden`}
-        className="rounded-2xl border border-border/60 bg-card/60 p-4 text-sm text-muted-foreground backdrop-blur"
+        className="studio-retry rounded-2xl border border-border/60 bg-card/60 p-4 text-sm text-muted-foreground backdrop-blur"
       >
         <p className="font-semibold text-foreground">
           {this.props.section} konnte nicht geladen werden.

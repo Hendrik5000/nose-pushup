@@ -1,3 +1,4 @@
+import { TrainingPathArt } from "@/components/TrainingPathArt";
 import {
   adjustManualCount,
   formatWorkoutCount,
@@ -85,6 +86,7 @@ function WorkoutScreen() {
   const navigate = useNavigate();
 
   const [exercise, setExercise] = useState<ExerciseMeta | null>(null);
+  const [exerciseMissing, setExerciseMissing] = useState(false);
   const [exerciseLoadError, setExerciseLoadError] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const workoutVisitIdRef = useRef<number | null>(null);
@@ -320,6 +322,7 @@ function WorkoutScreen() {
     let cancelled = false;
     setExercise(null);
     setExerciseLoadError(false);
+    setExerciseMissing(false);
     setBest(null);
     setLatestCount(null);
     setLatestStatus("loading");
@@ -340,7 +343,7 @@ function WorkoutScreen() {
           return;
         }
         if (!ex) {
-          navigate({ to: "/" });
+          setExerciseMissing(true);
           return;
         }
         setExercise(ex as ExerciseMeta);
@@ -401,7 +404,7 @@ function WorkoutScreen() {
     return () => {
       cancelled = true;
     };
-  }, [exerciseId, navigate]);
+  }, [exerciseId]);
 
   useEffect(() => {
     if (!userId || typeof window === "undefined") return;
@@ -854,6 +857,20 @@ function WorkoutScreen() {
     setSessionHydrated(true);
   };
 
+  if (exerciseMissing)
+    return (
+      <main
+        data-studio-detail="missing-skill"
+        className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6"
+      >
+        <TrainingPathArt />
+        <h1>Übung nicht gefunden</h1>
+        <p>Diese Übung ist nicht mehr in deiner Auswahl verfügbar.</p>
+        <button type="button" onClick={() => navigate({ to: "/exercises" })}>
+          Zur Übungsliste
+        </button>
+      </main>
+    );
   if (!exercise) {
     return (
       <main
@@ -1096,6 +1113,7 @@ function WorkoutScreen() {
               summarizeWorkout(session).actualReps <= 0 ||
               summarizeWorkout(session).actualReps > 1000
             }
+            data-studio-detail="save-result"
             onClick={() => setAwaitingRpe(true)}
             className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
           >
@@ -1115,6 +1133,7 @@ function WorkoutScreen() {
       className="alo-manual-essential mt-4 grid w-full max-w-xs grid-cols-2 gap-3"
       role="group"
       aria-label="Wiederholungen anpassen"
+      data-fit-stepper=""
     >
       <button
         type="button"
@@ -2049,7 +2068,7 @@ function WorkoutScreen() {
             )}
             <span
               key={pop}
-              className="relative mt-4 font-display text-[8rem] font-bold leading-none tabular-nums text-foreground sm:text-[10rem]"
+              className="s3-count relative mt-4 font-display text-[8rem] font-bold leading-none tabular-nums text-foreground sm:text-[10rem]"
             >
               {count}
             </span>
@@ -2265,7 +2284,10 @@ function WorkoutScreen() {
               <span className="text-sm font-medium text-foreground">
                 {isPushup ? "Liegestütze" : exercise.name}
                 {isPushup && (
-                  <span className="ml-2 rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                  <span
+                    data-studio-detail="mode"
+                    className="ml-2 rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] text-muted-foreground"
+                  >
                     {modeLabel[pushMode]}
                   </span>
                 )}
@@ -2414,8 +2436,7 @@ function WorkoutScreen() {
               )}
               <span
                 key={pop}
-                className="font-display text-[9rem] leading-none font-bold tabular-nums text-foreground animate-count-pop"
-                style={{ textShadow: "0 0 40px oklch(0.82 0.19 95 / 0.35)" }}
+                className="s3-count font-display text-[9rem] leading-none font-bold tabular-nums text-foreground animate-count-pop"
               >
                 {count}
               </span>
@@ -2655,7 +2676,10 @@ function WorkoutScreen() {
 
 function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur">
+    <div
+      data-studio-stat={label}
+      className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur"
+    >
       <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
         {label}
       </div>
@@ -2685,14 +2709,15 @@ function RpePicker({ saving, onPick }: { saving: boolean; onPick: (rpe: number |
         Wie schwer war das?
       </div>
       <div className="mt-1 text-xs text-muted-foreground">
-        1 = sehr leicht · 10 = maximale Belastung
+        1 = sehr leicht · 10 = maximale Belastung. Antippen speichert sofort.
       </div>
-      <div className="mt-3 grid grid-cols-5 gap-1.5">
+      <div className="fit-rpe mt-3 grid grid-cols-5 gap-1.5">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => (
           <button
             key={v}
             type="button"
             disabled={saving}
+            aria-label={`${v} von 10 · ${v <= 3 ? "leicht" : v <= 6 ? "mittel" : v <= 8 ? "schwer" : "sehr schwer"}`}
             onClick={() => onPick(v)}
             className={`rounded-xl border py-2.5 text-sm font-semibold tabular-nums transition active:scale-95 disabled:opacity-50 ${
               v <= 3

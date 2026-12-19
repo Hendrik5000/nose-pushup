@@ -33,7 +33,7 @@ export function ErrorReportsPanel() {
   }
 
   return (
-    <div className="space-y-3">
+    <div data-studio-detail="reports" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted-foreground">
           {open.length} offen · {reports.length} gesamt

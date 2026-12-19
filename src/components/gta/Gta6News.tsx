@@ -64,8 +64,10 @@ export function Gta6News() {
           </li>
         </ul>
         <p className="mt-3 text-xs text-muted-foreground">
-          Für Live-Recherche (Patch-Notes, Events, Community-Funde) nutze den KI-Assistenten und
-          seinen Mira-Handoff.
+          <a href="/ai#gta" className="font-semibold underline">
+            Mira zu Leonida fragen
+          </a>
+          {" · "}Dein Spielstand bleibt auf diesem Gerät.
         </p>
       </section>
     </div>

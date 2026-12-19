@@ -138,7 +138,7 @@ function MatchRow({
 }) {
   const live = isLiveMatch(match);
   const showScore = match.finished || live;
-  const cardClass = `rounded-xl border px-3 py-2 ${
+  const cardClass = `s3-match rounded-xl border px-3 py-2 ${
     live ? "border-emerald-400/50 bg-emerald-400/10" : "border-border/70 bg-card/70"
   }`;
   const content = (
@@ -154,7 +154,10 @@ function MatchRow({
             {match.home}
           </p>
         </div>
-        <p className="shrink-0 rounded-md bg-muted/60 px-2 py-0.5 text-sm font-bold tabular-nums">
+        <p
+          data-score={live ? "live" : showScore ? "final" : "scheduled"}
+          className="shrink-0 rounded-md bg-muted/60 px-2 py-0.5 text-sm font-bold tabular-nums"
+        >
           {showScore
             ? `${match.homeGoals ?? "–"} : ${match.awayGoals ?? "–"}`
             : formatKickOff(match.kickOffUtc)}
@@ -402,7 +405,7 @@ function SportsPage() {
         id="alo-hauptinhalt"
         data-alo-menu-surface="true"
         aria-labelledby="sports-title"
-        className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6 lg:max-w-5xl"
+        className="s3-sports alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col gap-4 px-4 pb-12 sm:px-6 lg:max-w-5xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
           <div className="min-w-0">
