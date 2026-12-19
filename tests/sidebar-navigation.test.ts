@@ -103,7 +103,7 @@ test("Mira devices route retains its menu and accessible Alo-home return links",
   );
   assert.match(
     sidebar,
-    /<SidebarFooter className="alo-page-sidebar-footer">[\s\S]*?<Link to="\/" onClick=\{\(\) => setOpenMobile\(false\)\}>[\s\S]*?<House aria-hidden="true" \/>[\s\S]*?<span>Alle Apps<\/span>/,
+    /<SidebarFooter className="alo-page-sidebar-footer">[\s\S]*?<Link to="\/areas" onClick=\{\(\) => setOpenMobile\(false\)\}>[\s\S]*?<House aria-hidden="true" \/>[\s\S]*?<span>Alle Apps<\/span>/,
   );
 });
 
@@ -224,4 +224,21 @@ test("reference glows follow theme tokens and existing personal themes stay scop
   const classicStyles = health.split("/* Classic remains a separate saved design choice")[1] ?? "";
   assert.doesNotMatch(classicStyles, /#[0-9a-fA-F]{3,8}/);
   assert.doesNotMatch(health, /data-design-style="performance"\]:not\(\[data-theme="daylight"\]/);
+});
+
+test("shared app drawer keeps neutral active rows, a scroll body and the Apps library link", () => {
+  const sidebar = read("components/alo/AloPageSidebar.tsx");
+  const primitive = read("components/ui/sidebar.tsx");
+  const css = read("alo-page-sidebar.css");
+  assert.match(sidebar, /mobileContentClassName="alo-page-sidebar-drawer"/);
+  assert.match(sidebar, /isMobile \? setOpenMobile\(false\) : setOpen\(false\)/);
+  assert.match(primitive, /className=\{cn\([\s\S]*?mobileContentClassName/);
+  assert.match(
+    css,
+    /\.alo-page-sidebar-nav\[data-app\] \.alo-page-sidebar-scroll \{[^}]*overflow-y: auto/,
+  );
+  assert.match(
+    css,
+    /\.alo-page-sidebar-nav\[data-app\] \.alo-page-sidebar-link\[data-active="true"\] \{[^}]*var\(--side-selected\)/,
+  );
 });
