@@ -355,3 +355,54 @@ html[data-alo-mobile-shell="true"] body {
     display: none !important;
   }
 }
+
+/* The standalone Mira composer keeps the input on one row; extras live in Plus. */
+html:root[data-design-style][data-alo-mobile-shell="true"]
+  body
+  main.alo-tablet-mira.alo-mira-sketch-page
+  form.alo-mira-capsule-composer:has(> .alo-mira-unified-picker) {
+  flex-wrap: nowrap !important;
+  justify-content: flex-start;
+  align-items: flex-end !important;
+  gap: 4px !important;
+  padding: 4px !important;
+  border-radius: 28px !important;
+
+  & > textarea {
+    order: 0;
+    width: auto !important;
+    min-width: 0 !important;
+    flex: 1 1 5rem !important;
+    min-height: 44px !important;
+    padding: 10px 6px;
+  }
+}
+.alo-mira-unified-picker .mira-attachment-menu {
+  width: min(280px, calc(100vw - 42px));
+  max-height: min(60dvh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.alo-mira-picker-tools {
+  display: grid;
+  gap: 6px;
+  padding-block-start: 4px;
+  border-block-start: 1px solid var(--border);
+}
+.alo-mira-unified-picker .alo-mira-picker-select {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  padding-inline: 8px;
+  font-size: 13px;
+}
+.alo-mira-unified-picker .alo-mira-picker-select select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 16px;
+}

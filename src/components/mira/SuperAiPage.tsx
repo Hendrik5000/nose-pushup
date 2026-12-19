@@ -1824,6 +1824,75 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     }
   };
 
+  const composerModelPicker = (
+    <label className="alo-mira-picker-select flex shrink-0 flex-col gap-1 px-1 text-[10px] text-muted-foreground">
+      <span>Modell</span>
+      <select
+        aria-label="Mira-Modell auswählen"
+        value={requestedModel}
+        onChange={(event) => setRequestedModel(event.target.value)}
+        className="max-w-[148px] rounded-xl border border-border bg-background px-2 py-2 text-xs text-foreground outline-none focus:border-primary"
+      >
+        <option value="auto">Automatisch</option>
+        <option
+          value="gemini-4-hydrogen"
+          disabled={
+            !configuredProviders.some(
+              (provider) => provider.id === "google" && provider.enabled && provider.apiKey.trim(),
+            )
+          }
+        >
+          Gemini 4 Hydrogen
+        </option>
+        <option
+          value="gemini-3.1-flash-lite"
+          disabled={
+            !configuredProviders.some(
+              (provider) => provider.id === "google" && provider.enabled && provider.apiKey.trim(),
+            )
+          }
+        >
+          Gemini 3.1 Flash Lite
+        </option>
+        <option
+          value="openrouter/free"
+          disabled={
+            !configuredProviders.some(
+              (provider) =>
+                provider.id === "openrouter" && provider.enabled && provider.apiKey.trim(),
+            )
+          }
+        >
+          OpenRouter Free
+        </option>
+      </select>
+    </label>
+  );
+
+  const renderComposerTools = (close: () => void, showModel = false) => (
+    <div className="alo-mira-picker-tools">
+      <MiraComposerTools
+        inPanel
+        onLocal={openLocal}
+        disabled={loading}
+        onChoose={(prompt) => setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt))}
+        onComplete={close}
+      />
+      {showModel && composerModelPicker}
+      <button
+        type="button"
+        disabled={loading}
+        onClick={() => {
+          close();
+          handleVoiceConversationOpenChange(true);
+        }}
+      >
+        <Headphones aria-hidden="true" />
+        Freisprechen mit Mira
+      </button>
+    </div>
+  );
+
   return (
     <>
       <DesignView variant="classic">
@@ -2023,19 +2092,22 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 />
               ) : (
                 <>
-                  <MiraComposerTools
-                    onLocal={openLocal}
-                    disabled={loading}
-                    onChoose={(prompt) =>
-                      setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt))
-                    }
-                  />
+                  {!sketchLayout && (
+                    <MiraComposerTools
+                      onLocal={openLocal}
+                      disabled={loading}
+                      onChoose={(prompt) =>
+                        setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt))
+                      }
+                    />
+                  )}
                   <MiraAttachmentPicker
                     items={attachments}
                     compact={sketchLayout}
                     onChange={setAttachments}
                     onError={setError}
                     disabled={loading}
+                    renderTools={sketchLayout ? renderComposerTools : undefined}
                   />
                   <textarea
                     value={input}
@@ -2051,17 +2123,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     style={{ maxHeight: 140 }}
                     onPointerDown={handleComposerPointerDown}
                   />
-                  {sketchLayout && (
-                    <button
-                      type="button"
-                      className="alo-mira-composer-action"
-                      onClick={() => handleVoiceConversationOpenChange(true)}
-                      aria-label="Freisprechgespräch mit Mira öffnen"
-                      title="Freisprechen mit Mira"
-                    >
-                      <Headphones aria-hidden="true" />
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={startInlineDictation}
@@ -3362,63 +3423,16 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     />
                   ) : (
                     <>
-                      <label className="flex shrink-0 flex-col gap-1 px-1 text-[10px] text-muted-foreground">
-                        <span>Modell</span>
-                        <select
-                          aria-label="Mira-Modell auswählen"
-                          value={requestedModel}
-                          onChange={(event) => setRequestedModel(event.target.value)}
-                          className="max-w-[148px] rounded-xl border border-border bg-background px-2 py-2 text-xs text-foreground outline-none focus:border-primary"
-                        >
-                          <option value="auto">Automatisch</option>
-                          <option
-                            value="gemini-4-hydrogen"
-                            disabled={
-                              !configuredProviders.some(
-                                (provider) =>
-                                  provider.id === "google" &&
-                                  provider.enabled &&
-                                  provider.apiKey.trim(),
-                              )
-                            }
-                          >
-                            Gemini 4 Hydrogen
-                          </option>
-                          <option
-                            value="gemini-3.1-flash-lite"
-                            disabled={
-                              !configuredProviders.some(
-                                (provider) =>
-                                  provider.id === "google" &&
-                                  provider.enabled &&
-                                  provider.apiKey.trim(),
-                              )
-                            }
-                          >
-                            Gemini 3.1 Flash Lite
-                          </option>
-                          <option
-                            value="openrouter/free"
-                            disabled={
-                              !configuredProviders.some(
-                                (provider) =>
-                                  provider.id === "openrouter" &&
-                                  provider.enabled &&
-                                  provider.apiKey.trim(),
-                              )
-                            }
-                          >
-                            OpenRouter Free
-                          </option>
-                        </select>
-                      </label>
-                      <MiraComposerTools
-                        onLocal={openLocal}
-                        disabled={loading}
-                        onChoose={(prompt) =>
-                          setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt))
-                        }
-                      />
+                      {!sketchLayout && composerModelPicker}
+                      {!sketchLayout && (
+                        <MiraComposerTools
+                          onLocal={openLocal}
+                          disabled={loading}
+                          onChoose={(prompt) =>
+                            setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt))
+                          }
+                        />
+                      )}
                       <MiraAttachmentPicker
                         items={attachments}
                         compact={sketchLayout}
@@ -3426,6 +3440,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         onChange={setAttachments}
                         onError={setError}
                         disabled={loading}
+                        renderTools={
+                          sketchLayout ? (close) => renderComposerTools(close, true) : undefined
+                        }
                       />
                       <textarea
                         value={input}
@@ -3437,17 +3454,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         style={{ maxHeight: 140 }}
                         onPointerDown={handleComposerPointerDown}
                       />
-                      {sketchLayout && (
-                        <button
-                          type="button"
-                          className="alo-mira-composer-action"
-                          onClick={() => handleVoiceConversationOpenChange(true)}
-                          aria-label="Freisprechgespräch mit Mira öffnen"
-                          title="Freisprechen mit Mira"
-                        >
-                          <Headphones aria-hidden="true" />
-                        </button>
-                      )}
                       <button
                         type="button"
                         onClick={startInlineDictation}
@@ -3599,14 +3605,21 @@ function MiraComposerTools({
   onLocal,
   disabled,
   onChoose,
+  inPanel = false,
+  onComplete,
 }: {
   onLocal: (mode: LocalMode) => void;
   disabled: boolean;
   onChoose: (prompt: string) => void;
+  inPanel?: boolean;
+  onComplete?: () => void;
 }) {
   return (
-    <label className="studio-composer-tools" title="Mira-Werkzeuge">
-      <span aria-hidden="true">✦</span>
+    <label
+      className={inPanel ? "alo-mira-picker-select" : "studio-composer-tools"}
+      title="Mira-Werkzeuge"
+    >
+      {inPanel ? <span>Werkzeuge</span> : <span aria-hidden="true">✦</span>}
       <select
         aria-label="Mira-Werkzeug einfügen"
         disabled={disabled}
@@ -3615,13 +3628,17 @@ function MiraComposerTools({
           const value = event.target.value;
           if (value === "gta" || value === "actions") {
             onLocal(value);
-            event.currentTarget.form?.querySelector("textarea")?.focus();
+            const composer = event.currentTarget.form?.querySelector("textarea");
+            onComplete?.();
+            composer?.focus();
             return;
           }
           const tool = SUPER_TOOLS.find(({ id }) => id === event.target.value);
           if (!tool) return;
           onChoose(tool.prompt);
-          event.currentTarget.form?.querySelector("textarea")?.focus();
+          const composer = event.currentTarget.form?.querySelector("textarea");
+          onComplete?.();
+          composer?.focus();
         }}
       >
         <option value="" disabled>

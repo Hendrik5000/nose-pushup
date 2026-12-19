@@ -81,7 +81,7 @@ test("reference empty stage is the simple spark greeting while stored replies an
   assert.match(stage, /\{displayMessages.map\(\(m, i\) => \(/);
 });
 
-test("capsule keeps attachment, text, hands-free, dictation and explicit submit in screenshot order", () => {
+test("capsule prioritizes Plus, text, dictation and explicit submit while retaining hands-free", () => {
   const composer = sport.slice(
     sport.indexOf("className={`sport-chat-composer"),
     sport.indexOf("</form>", sport.indexOf("className={`sport-chat-composer")),
@@ -90,13 +90,13 @@ test("capsule keeps attachment, text, hands-free, dictation and explicit submit 
   const labels = [
     "<MiraAttachmentPicker",
     "<textarea",
-    "<Headphones",
     'aria-label="Spracheingabe"',
     'aria-label="Nachricht senden"',
   ];
   const positions = labels.map((label) => composer.indexOf(label));
   assert.ok(positions.every((position, i) => position >= 0 && (!i || position > positions[i - 1])));
-  assert.match(composer, /handleVoiceConversationOpenChange\(true\)/);
+  assert.match(composer, /renderTools=\{/);
+  assert.match(page, /renderComposerTools[\s\S]*?handleVoiceConversationOpenChange\(true\)/);
   assert.match(composer, /startInlineDictation/);
   assert.doesNotMatch(composer, /handleVoiceChatOpenChange|MiraVoiceChatDialog/);
   assert.match(composer, /disabled=\{loading \|\| \(!input.trim\(\) && !attachments.length\)\}/);
@@ -106,7 +106,7 @@ test("capsule keeps attachment, text, hands-free, dictation and explicit submit 
   assert.match(page, /sendTranscript: \(transcript\) =>[\s\S]*?submitRef.current\(transcript/);
 });
 
-test("compact attachment picker has one centered paperclip, no plus, and retains file-picker semantics", () => {
+test("compact attachment picker uses Plus only for unified tools and retains file-picker semantics", () => {
   const attachmentPicker = read("components/mira/MiraAttachments.tsx");
   const trigger = attachmentPicker.slice(
     attachmentPicker.indexOf("<summary"),
@@ -115,17 +115,14 @@ test("compact attachment picker has one centered paperclip, no plus, and retains
   const optionsStart = sport.indexOf('id="mira-chat-options"');
   const stageStart = sport.indexOf('className="sport-chat-stage', optionsStart);
   const options = sport.slice(optionsStart, stageStart);
-  assert.match(trigger, /aria-label="Foto oder Datei hinzufügen"/);
+  assert.match(trigger, /"Anhänge und Werkzeuge öffnen" : "Foto oder Datei hinzufügen"/);
   assert.equal((trigger.match(/<Paperclip\b/g) ?? []).length, 1);
   assert.match(trigger, /className="alo-mira-attachment-icon"/);
-  assert.doesNotMatch(trigger, /<Plus\b|alo-mira-attachment-icons/);
-  assert.doesNotMatch(attachmentPicker, /<Plus\b|alo-mira-attachment-icons/);
+  assert.match(trigger, /renderTools \? \([\s\S]*?<Plus\b[\s\S]*?<Paperclip\b/);
+  assert.doesNotMatch(attachmentPicker, /alo-mira-attachment-icons/);
   assert.match(attachmentPicker, /aria-label="Dateien vom Gerät auswählen"/);
   assert.match(attachmentPicker, /onClick=\{\(\) => files\.current\?\.click\(\)\}/);
-  assert.match(
-    attachmentPicker,
-    /if \(event\.key === "Escape"\)[\s\S]*?querySelector\("summary"\)\?\.focus\(\)/,
-  );
+  assert.match(attachmentPicker, /if \(event\.key === "Escape"\)[\s\S]*?closeMenu\(\)/);
   assert.match(attachmentPicker, /export function MiraAttachmentPolicy\(\)/);
   assert.match(attachmentPicker, /Anhänge bleiben lokal, bis du sendest · Dateilimits/);
   assert.match(options, /<MiraContextControls/);
