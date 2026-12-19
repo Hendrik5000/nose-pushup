@@ -16,6 +16,7 @@ import {
   Mic,
   MessageCirclePlus,
 } from "lucide-react";
+import { NexusConversationActions } from "@/components/chat/NexusConversationActions";
 import { MiraNexusPanel } from "@/components/chat/MiraNexusPanel";
 import { Link } from "@tanstack/react-router";
 import { PostfachBell } from "@/components/postfach/PostfachBell";
@@ -1110,6 +1111,24 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     </div>
   );
 
+  const conversationActions = (
+    <NexusConversationActions
+      room={
+        active?.kind === "room" && userId
+          ? {
+              favorite: !!prefs?.favoriteRoomIds.includes(active.id),
+              muted: !!prefs?.mutedRoomIds.includes(active.id),
+              onFavorite: () => setPrefs(toggleFavoriteRoom(userId, active.id)),
+              onMute: () => setPrefs(toggleMute(userId, active.id)),
+            }
+          : undefined
+      }
+      searchOpen={searchOpen}
+      onSearch={() => setSearchOpen((v) => !v)}
+      onExport={() => void exportActive()}
+    />
+  );
+
   return (
     <div
       className={`app-chat-shell sport-chat-app alo-tablet-nexus flex overflow-hidden bg-background ${mobileListOpen ? "community-show-list" : "community-show-conversation"}`}
@@ -1156,25 +1175,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           </div>
           <div className="flex items-center gap-1">
             {callButtons}
-            {active?.kind === "room" && userId && (
-              <>
-                <HeadBtn
-                  label="Favorit"
-                  onClick={() => setPrefs(toggleFavoriteRoom(userId, active.id))}
-                >
-                  {prefs?.favoriteRoomIds.includes(active.id) ? "★" : "☆"}
-                </HeadBtn>
-                <HeadBtn label="Stumm" onClick={() => setPrefs(toggleMute(userId, active.id))}>
-                  {prefs?.mutedRoomIds.includes(active.id) ? "🔇" : "🔔"}
-                </HeadBtn>
-              </>
-            )}
-            <HeadBtn label="Suche" onClick={() => setSearchOpen((v) => !v)}>
-              🔍
-            </HeadBtn>
-            <HeadBtn label="Chat exportieren" onClick={() => void exportActive()}>
-              ⬇
-            </HeadBtn>
+            {conversationActions}
             <Link
               to="/"
               aria-label="Zur Alo-Startseite"
@@ -1219,27 +1220,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             <summary aria-label="Chataktionen">
               <MoreVertical aria-hidden="true" />
             </summary>
-            <div className="community-conversation-actions">
-              {active?.kind === "room" && userId && (
-                <>
-                  <HeadBtn
-                    label="Favorit"
-                    onClick={() => setPrefs(toggleFavoriteRoom(userId, active.id))}
-                  >
-                    {prefs?.favoriteRoomIds.includes(active.id) ? "★" : "☆"}
-                  </HeadBtn>
-                  <HeadBtn label="Stumm" onClick={() => setPrefs(toggleMute(userId, active.id))}>
-                    {prefs?.mutedRoomIds.includes(active.id) ? "🔇" : "🔔"}
-                  </HeadBtn>
-                </>
-              )}
-              <HeadBtn label="Suche" onClick={() => setSearchOpen((v) => !v)}>
-                🔍
-              </HeadBtn>
-              <HeadBtn label="Chat exportieren" onClick={() => void exportActive()}>
-                ⬇
-              </HeadBtn>
-            </div>
+            <div className="community-conversation-actions">{conversationActions}</div>
           </details>
         </div>
         {miraOpen && userId ? (
@@ -1776,24 +1757,3 @@ type SpeechRec = {
   onerror: (() => void) | null;
   onend: (() => void) | null;
 };
-
-function HeadBtn({
-  children,
-  label,
-  onClick,
-}: {
-  children: string;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-xl border border-border text-sm"
-    >
-      {children}
-    </button>
-  );
-}

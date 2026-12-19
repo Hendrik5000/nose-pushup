@@ -56,7 +56,13 @@ test("settings search is labeled, theme-token based, and responsive across both 
   assert.match(profile, /htmlFor=\{searchId\}/);
   assert.match(profile, /Einstellungsbereiche durchsuchen/);
   assert.match(profile, /aria-describedby=\{`\$\{searchId\}-hint`\}/);
-  assert.match(profile, /sm:max-w-xl/);
+  assert.match(profile, /className="settings-quick-search" role="search"/);
+  assert.match(profile, /searchRef\.current\?\.focus\(\)/);
+  assert.ok(
+    profile.indexOf('data-settings-category-list="true"') <
+      profile.indexOf('className="settings-quick-search"'),
+    "the search remains last in reading and keyboard order",
+  );
   assert.match(profile, /role="status"/);
   assert.match(input, /border-input/);
   assert.match(input, /placeholder:text-muted-foreground/);

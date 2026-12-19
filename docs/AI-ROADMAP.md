@@ -688,6 +688,14 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 
 ## Nexus Chat UX – Issue #15, 2026-11-19
 
+### Nachtrag 2026-12-19 · Konversationsaktionen
+
+- [ ] Desktop und mobile Aktionsliste nutzen die gleichen ruhigen Symbole,
+  44-Pixel-Ziele, sichtbaren Tastaturfokus und beschriebene Umschaltzustände.
+  20 fokussierte Tests grün. Browser-Nachherprüfung mit Testinhalten,
+  Merge und Live-Abnahme offen. Keine Änderung an Chat-Daten, Rechten oder Versand.
+
+
 - **Umfang:** UI-Verfeinerung auf eigenem Branch `gpt6/nexus-chat-ux-20261119`, Basis `main` `f18362e600655b3c1d5b1aa4ea71015fa22eb54f`. Draft-PR [#204](https://github.com/Hendrik5000/nose-pushup/pull/204) erstellt.
 - **Umgesetzt:** Technische Statuszeile zu einer kompakten, barrierefrei benannten Speicher-/Entwurfsanzeige verdichtet; Nachrichten desselben Autors optisch enger gruppiert; pro Nachricht sichtbaren Text „Nachrichtenaktionen“ durch ein zugängliches Overflow-Symbol ersetzt; Schnellantwortbereich klarer benannt; Composer sticky, touch-freundlich und mit Safe-Area-/Reduced-Motion-Regeln gestaltet.
 - **Geänderte Dateien:** `src/components/chat/LocalChatShell.tsx`, `src/sport.css`, `tests/nexus-chat-ux.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`.
@@ -2685,3 +2693,31 @@ tests/theme.test.ts
 ```
 
 </details>
+
+### Nachtrag 2026-12-19 · Alo-Start und fehlende App-Dateien
+
+- [ ] Mira als ChatGPT-inspirierter Einstieg: In der Vorschau mit App-Dock zeigte
+  der erste Gaststart einen CSS-Preload-Fehler, nach Neuladen öffneten sich Mira
+  und Bibliothek. Der Wiederherstellungsfix erkennt Vites CSS-Fehler, versucht
+  online einmal neu zu laden und bietet einen ehrlichen manuellen Neustart.
+  10/10 fokussierte Tests bestanden. Kombinierte Browserabnahme des kalten
+  Gaststarts und Live-Veröffentlichung sind offen; keine Aussage zur Ursache
+  des ursprünglich fehlgeschlagenen Dateiabrufs.
+
+
+### Nachtrag 2026-12-19 · Alo-Postfach im Gastmodus
+
+- [ ] Gastmodus: In der kombinierten Vorschau bei 390 Pixeln ohne Überlauf, bei
+  320 Pixeln mit klassischer Scrollleiste 10 Pixel horizontaler Überlauf in
+  beiden Farbschemata. Das Layout hebt die globale Mindestbreite nur für
+  diese Gastansicht auf. Finale Browsermessung, Merge und Live-Abnahme offen.
+
+
+### Nachtrag 2026-12-19 · Mira-Eingabe im schmalen Fenster
+
+- [ ] Mira-Eingabe: Die Gastvorschau zeigte bei 390 Pixeln eine zweizeilige
+  Eingabe mit fünf nebeneinanderliegenden Aktionssymbolen. Die schlankere
+  Fassung fasst Dateien, Werkzeuge, Modellwahl und Freisprechen unter Plus
+  zusammen. Eingabe, Diktat und Senden bleiben direkt erreichbar.
+  46 gezielte Tests, Typecheck und ESLint bestanden. Browser-Nachherprüfung
+  bei 320/390 Pixeln, Merge und Live-Abnahme offen.

@@ -107,6 +107,20 @@ test("fetchBrowserAgentPage fetches and extracts a page via injected fetch", asy
   }
 });
 
+test("the browser agent does not follow redirects", async () => {
+  const calls: RequestRedirect[] = [];
+  setBrowserAgentFetchForTests((async (_input, init) => {
+    if (init?.redirect) calls.push(init.redirect);
+    return new Response(null, { status: 302, headers: { Location: "https://example.org/" } });
+  }) as typeof fetch);
+  try {
+    await assert.rejects(() => fetchBrowserAgentPage("https://example.com/"), /Weiterleitungen/);
+    assert.deepEqual(calls, ["manual"]);
+  } finally {
+    setBrowserAgentFetchForTests();
+  }
+});
+
 test("fetchBrowserAgentPage rejects http errors and oversized bodies", async () => {
   setBrowserAgentFetchForTests((async () => new Response("nein", { status: 403 })) as typeof fetch);
   try {

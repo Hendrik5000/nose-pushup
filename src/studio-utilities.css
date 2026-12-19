@@ -89,6 +89,11 @@ html body .studio-alarm-scene :is(p, h1) {
   letter-spacing: -0.075em;
   font-variant-numeric: tabular-nums;
 }
+/* An inner scrollbar can leave only 310px in the 320px guest viewport. */
+html:root:has(main.alo-postfach-page [data-postfach-guest]),
+html:root:has(main.alo-postfach-page [data-postfach-guest]) body {
+  min-width: 0;
+}
 .alo-postfach-page section {
   padding: 18px;
   border-radius: 24px;
