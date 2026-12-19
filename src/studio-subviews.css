@@ -457,11 +457,6 @@ html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-6
     opacity: 0;
   }
 }
-.studio-areas a > span:last-child > span:last-child {
-  line-height: 1.55;
-  color: var(--studio-muted);
-  text-wrap: pretty;
-}
 [data-alo-version-support="true"] {
   display: inline-flex;
   font:

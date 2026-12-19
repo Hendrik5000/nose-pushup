@@ -127,12 +127,12 @@ test("community and appearance remain reachable from the hub without a fixed upp
     home.indexOf("function buildHomeHubTiles"),
     home.indexOf("function HomeAppHub"),
   );
-  const areas = read("routes/_authenticated/areas.tsx");
+  const areas = read("components/alo/AloMobileShell.tsx");
   const nav = read("components/TopNav.tsx");
   assert.match(tileBuilder, /id: "nexus"[\s\S]*?to: "\/chat"/);
   assert.match(tileBuilder, /id: "settings"[\s\S]*?to: "\/profile"/);
   assert.match(tileBuilder, /id: "areas"[\s\S]*?to: "\/areas"/);
-  assert.match(areas, /aria-label="Alle weiteren Alo-Bereiche"/);
+  assert.match(areas, /aria-label="Alle Alo-Apps"/);
   assert.doesNotMatch(nav, /alo-module-switcher/);
   assert.match(nav, /layout === "bottom" \|\| layout === "floating"/);
   assert.match(read("components/SettingsSection.tsx"), /hashchange/);

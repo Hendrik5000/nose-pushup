@@ -122,7 +122,7 @@ const BROWSER_APP_LINKS = [
   { label: "Mira", to: "/ai" },
   { label: "Nexus Chat", to: "/chat" },
   { label: "Training", to: "/training" },
-  { label: "Weitere Bereiche", to: "/areas" },
+  { label: "App-Bibliothek", to: "/areas" },
 ] as const;
 
 function BrowserAppNavigation({ layout }: { layout: "sidebar" | "mobile" }) {

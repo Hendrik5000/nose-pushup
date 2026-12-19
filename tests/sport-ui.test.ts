@@ -214,7 +214,7 @@ test("sport page components render semantic content and permit real data actions
 
 test("home hub exposes every existing feature group formerly listed in the shared menu", () => {
   const menu = read("routes/_authenticated/index.tsx");
-  const areas = read("routes/_authenticated/areas.tsx");
+  const areas = read("components/alo/AloMobileShell.tsx");
   const tools = read("routes/_authenticated/tools.tsx");
   const areaData = read("lib/home-app-menus.ts");
   const appNavigation = read("components/TopNav.tsx");

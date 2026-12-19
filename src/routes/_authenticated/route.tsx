@@ -51,8 +51,7 @@ function AuthenticatedLayout() {
   useNotifications(user.id);
   const isGuest = user.is_anonymous === true;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const search = useRouterState({ select: (s) => s.location.searchStr });
-  const library = pathname === "/areas" && new URLSearchParams(search).get("view") === "library";
+  const library = pathname === "/areas";
   const useAloDock = pathname === "/ai" || library;
   const content = (
     <div className="alo-module-surface">

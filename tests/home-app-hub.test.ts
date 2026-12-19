@@ -69,7 +69,7 @@ test("Alo Home uses compact square app icons that open existing routes", () => {
 });
 
 test("Home restores Areas, Training/Gym, Tools, and the curated Marketplace as app tiles", () => {
-  assert.ok(existsSync(resolve(root, "src/routes/_authenticated/areas.tsx")));
+  assert.ok(existsSync(resolve(root, "src/components/alo/AloMobileShell.tsx")));
   assert.ok(existsSync(resolve(root, "src/routes/_authenticated/tools.tsx")));
   assert.ok(existsSync(resolve(root, "src/routes/marketplace.tsx")));
   assert.match(tileBuilder, /id: "areas"[\s\S]*?to: "\/areas"/);
@@ -105,9 +105,9 @@ test("Home restores Areas, Training/Gym, Tools, and the curated Marketplace as a
   assert.match(toolsPage, /window\.dispatchEvent\(new CustomEvent\("alo-open"/);
   assert.match(toolsPage, /orderedTools\.map/);
 
-  const areasPage = readFileSync(resolve(root, "src/routes/_authenticated/areas.tsx"), "utf8");
+  const areasPage = readFileSync(resolve(root, "src/components/alo/AloMobileShell.tsx"), "utf8");
   assert.match(areasPage, /HOME_OTHER_AREAS\.map/);
-  assert.match(areasPage, /to=\{to\}/);
+  assert.match(areasPage, /href=\{app.href\}/);
 });
 
 test("fullscreen Home stays wide and black with a minimal lower pager", () => {
