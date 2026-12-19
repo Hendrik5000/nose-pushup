@@ -23,6 +23,7 @@ import {
 import { ALARM_SETTINGS_EVENT, readSavedAlarmSettings, type AlarmSettings } from "@/lib/alarm";
 import { browserGta6Storage } from "@/lib/gta6-progress";
 import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
+import { activeAloDockPin } from "@/lib/alo-dock-active";
 import { ALO_DOCK_LIMIT, placeInAloDock } from "@/lib/alo-dock";
 import {
   ALO_DOCK_FOLDERS_KEY,
@@ -93,6 +94,7 @@ export function AloMobileShell({
   const [storage] = useState(() => browserGta6Storage(userId));
   const [layout, setLayout] = useState(() => readAloDockLayout(storage, allowed));
   const { pins, folders } = layout;
+  const activePin = library ? null : activeAloDockPin(pathname, apps, pins, folders);
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
   const folderDialog = useRef<HTMLDialogElement>(null);
   const openFolder = folders.find((folder) => folder.id === openFolderId);
@@ -385,7 +387,7 @@ export function AloMobileShell({
                     {...externalAppAttributes(app)}
                     aria-label={app.label}
                     title={app.label}
-                    aria-current={!library && pathname === app.href ? "page" : undefined}
+                    aria-current={activePin === id ? "page" : undefined}
                   >
                     <app.Icon aria-hidden="true" />
                   </a>
@@ -394,6 +396,7 @@ export function AloMobileShell({
                     type="button"
                     className="alo-dock-folder-launch"
                     aria-label={getLabel(id) + " öffnen"}
+                    aria-current={activePin === id ? "location" : undefined}
                     aria-haspopup="dialog"
                     aria-expanded={openFolderId === id}
                     title={getLabel(id)}

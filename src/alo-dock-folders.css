@@ -117,3 +117,9 @@
   width: 20px;
   height: 20px;
 }
+
+.alo-shell-dock .alo-dock-folder-launch[aria-current="location"] {
+  background: var(--alo-shell-active);
+  color: var(--alo-shell-ink);
+  box-shadow: inset 0 0 0 1px var(--alo-shell-line);
+}
