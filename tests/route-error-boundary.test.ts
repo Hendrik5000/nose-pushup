@@ -11,10 +11,12 @@ test("every authenticated page is guarded by an isolating error boundary", () =>
     route,
     /<AloErrorBoundary section="Diese Seite">\s*<Outlet \/>\s*<\/AloErrorBoundary>/,
   );
-  // Navigation bleibt au\u00dferhalb des Boundaries nutzbar, wenn eine Seite crasht.
-  const navIndex = route.indexOf("<AppNavigation />");
-  const boundaryIndex = route.indexOf("<AloErrorBoundary section=");
-  assert.ok(navIndex > -1 && boundaryIndex > -1 && navIndex < boundaryIndex);
+  // Beide Navigationsschalen liegen außerhalb der Fehlergrenze ihres Inhalts.
+  assert.match(route, /<AppNavigation \/>\s*\{content\}/);
+  assert.match(route, /<AloMobileShell\b[^>]*>\s*\{content\}\s*<\/AloMobileShell>/);
+  const dock = readFileSync(resolve(root, "src/components/alo/AloMobileShell.tsx"), "utf8");
+  assert.match(dock, /<AloErrorBoundary section="App-Bibliothek">/);
+  assert.ok(dock.indexOf("</AloErrorBoundary>") < dock.indexOf('aria-label="Alo-Dock"'));
 });
 
 test("the home page keeps its finer-grained section boundaries on top of the route guard", () => {
