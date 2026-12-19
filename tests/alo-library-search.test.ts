@@ -43,3 +43,15 @@ test("disabled storage does not prevent app search from running", () => {
   assert.equal(readLibraryQuery(blocked, "guest"), "");
   assert.doesNotThrow(() => saveLibraryQuery(blocked, "guest", "Mira"));
 });
+
+test("app queries handle German umlauts, missing and swapped letters, and descriptive terms", async () => {
+  const { matchesLibraryQuery } = await import("../src/lib/alo-library-search");
+  assert.ok(matchesLibraryQuery("Uebungen", "Übungen"));
+  assert.ok(matchesLibraryQuery("  ubungen ", "Übungen"));
+  assert.ok(matchesLibraryQuery("Mria", "Mira"));
+  assert.ok(matchesLibraryQuery("Weckr", "Wecker"));
+  assert.ok(matchesLibraryQuery("private git", "Alo Leitstelle", "Private GitHub-Übersicht"));
+  assert.equal(matchesLibraryQuery("Mi", "Sport"), false);
+  assert.equal(matchesLibraryQuery("Saison", "Wecker"), false);
+  assert.equal(matchesLibraryQuery("training kfz", "Training"), false);
+});
