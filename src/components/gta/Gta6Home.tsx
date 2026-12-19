@@ -71,8 +71,8 @@ export function Gta6Home({ progress, mutate, onReset, storage }: Gta6HomeProps) 
           { label: "Story", value: `${progress.storyPercent} %` },
           { label: "Offene Missionen", value: String(openMissions) },
           { label: "Garage", value: String(progress.garage.length) },
-          { label: "Sammelobjekte", value: `${found}/${progress.collectibles.length}` },
-          { label: "Kartenmarkierungen", value: String(progress.markers.length) },
+          { label: "Sammlungen", value: `${found}/${progress.collectibles.length}` },
+          { label: "Markierungen", value: String(progress.markers.length) },
         ].map((stat) => (
           <div key={stat.label} className="rounded-2xl border border-border bg-card p-4">
             <p className="text-xs font-medium text-muted-foreground">{stat.label}</p>

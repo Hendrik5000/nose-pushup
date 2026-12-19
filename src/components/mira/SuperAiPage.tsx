@@ -368,6 +368,7 @@ export function SuperAiPage({
   const hash = useRouterState({ select: (s) => s.location.hash });
   const [local, setLocal] = useState<{ mode: LocalMode; question: string } | null>(null);
   useEffect(() => {
+    if (hash === "gta" || hash === "actions") setSportAiView("chat");
     setLocal(hash === "gta" || hash === "actions" ? { mode: hash, question: "" } : null);
   }, [hash, userId]);
   function closeLocal() {
