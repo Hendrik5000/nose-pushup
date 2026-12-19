@@ -1,3 +1,4 @@
+import { TrainingPathArt } from "@/components/TrainingPathArt";
 import {
   adjustManualCount,
   formatWorkoutCount,
@@ -862,6 +863,7 @@ function WorkoutScreen() {
         data-studio-detail="missing-skill"
         className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6"
       >
+        <TrainingPathArt />
         <h1>Übung nicht gefunden</h1>
         <p>Diese Übung ist nicht mehr in deiner Auswahl verfügbar.</p>
         <button type="button" onClick={() => navigate({ to: "/exercises" })}>

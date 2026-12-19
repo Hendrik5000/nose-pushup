@@ -428,3 +428,32 @@ button[aria-label*="Lieblingsteam"][aria-pressed="true"] {
   min-height: 48px;
   line-height: 1.55;
 }
+.studio-path-art {
+  display: block;
+  margin-inline: auto;
+  max-width: 100%;
+}
+html:root body main[data-studio-detail="missing-skill"] button {
+  background: var(--studio-ink) !important;
+  color: var(--studio-panel) !important;
+}
+html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-600 {
+  background: var(--studio-ink) !important;
+  color: var(--studio-panel) !important;
+}
+html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-600:disabled {
+  background: var(--studio-paper) !important;
+  color: var(--studio-muted) !important;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-path-art path[stroke-dasharray] {
+    animation: studio-trail 1.4s ease-out;
+  }
+}
+@keyframes studio-trail {
+  from {
+    stroke-dashoffset: 44;
+    opacity: 0;
+  }
+}

@@ -1,3 +1,4 @@
+import { TrainingPathArt } from "@/components/TrainingPathArt";
 import { DesignView } from "@/components/DesignView";
 /**
  * Dedicated Calisthenics Workout Screen
@@ -197,6 +198,7 @@ function CaliWorkoutScreen() {
             data-studio-detail="missing-skill"
             className="s3-cali-session sport-only mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col items-center justify-center gap-5 px-6 py-10 text-center"
           >
+            <TrainingPathArt />
             <SportPageIntro
               eyebrow="CALISTHENICS · SKILL SESSION"
               title="Skill nicht gefunden"
@@ -216,12 +218,10 @@ function CaliWorkoutScreen() {
             data-studio-detail="missing-skill"
             className="s3-cali-session classic-only flex min-h-[100dvh] items-center justify-center flex-col gap-4 text-sm text-muted-foreground p-6 text-center"
           >
-            <span className="text-4xl">🤷</span>
-            <p>Skill nicht gefunden.</p>
-            <button
-              onClick={() => navigate({ to: "/calisthenics" })}
-              className="text-primary underline"
-            >
+            <TrainingPathArt />
+            <h1>Skill nicht gefunden.</h1>
+            <p>Wähle einen anderen Trainingspfad aus.</p>
+            <button onClick={() => navigate({ to: "/calisthenics" })} className="font-semibold">
               Zurück zu Calisthenics
             </button>
             <AloHomeLink />
