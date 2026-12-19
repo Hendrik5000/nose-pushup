@@ -64,7 +64,9 @@ export function Gta6News() {
           </li>
         </ul>
         <p className="mt-3 text-xs text-muted-foreground">
-          <a href="/ai#gta" className="font-semibold underline">Mira zu Leonida fragen</a>
+          <a href="/ai#gta" className="font-semibold underline">
+            Mira zu Leonida fragen
+          </a>
           {" · "}Dein Spielstand bleibt auf diesem Gerät.
         </p>
       </section>

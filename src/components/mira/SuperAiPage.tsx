@@ -365,16 +365,23 @@ export function SuperAiPage({
   userId: string;
 }) {
   const navigate = useNavigate();
-  const hash = useRouterState({select:s=>s.location.hash});
-  const [local,setLocal]=useState<{mode:LocalMode;question:string}|null>(null);
-  useEffect(()=>{
-    setLocal(hash==="gta"||hash==="actions"?{mode:hash,question:""}:null);
-  },[hash,userId]);
-  function closeLocal(){
+  const hash = useRouterState({ select: (s) => s.location.hash });
+  const [local, setLocal] = useState<{ mode: LocalMode; question: string } | null>(null);
+  useEffect(() => {
+    setLocal(hash === "gta" || hash === "actions" ? { mode: hash, question: "" } : null);
+  }, [hash, userId]);
+  function closeLocal() {
     setLocal(null);
-    if(hash==="gta"||hash==="actions") void navigate({to:".",hash:"",replace:true});
+    if (hash === "gta" || hash === "actions") void navigate({ to: ".", hash: "", replace: true });
   }
-  const localPanel=local && <MiraLocal key={JSON.stringify([userId,local])} userId={userId} {...local} close={closeLocal}/>;
+  const localPanel = local && (
+    <MiraLocal
+      key={JSON.stringify([userId, local])}
+      userId={userId}
+      {...local}
+      close={closeLocal}
+    />
+  );
   const send = useServerFn(superAiChat);
   const checkMarketplaceAdmin = useServerFn(getAdminAreaAccess);
   const listMarketplaceApps = useServerFn(listMarketplaceCurrentApps);
@@ -1032,16 +1039,16 @@ export function SuperAiPage({
     const text = (textOverride ?? input).trim();
     const submittedAttachments = options.includeAttachments === false ? [] : attachments;
     if ((!text && !submittedAttachments.length) || loading || sendingRef.current) return null;
-    const intent=localIntent(text) ?? local?.mode;
-    if(intent){
-      if(submittedAttachments.length){
+    const intent = localIntent(text) ?? local?.mode;
+    if (intent) {
+      if (submittedAttachments.length) {
         setError("Lokale Aktionen verwenden keine Anhänge. Entferne die Anhänge zuerst.");
         return null;
       }
       setError(null);
-      setLocal({mode:intent,question:text});
-      if(textOverride===undefined)setInput("");
-      if(scrollRef.current)scrollRef.current.scrollTop=0;
+      setLocal({ mode: intent, question: text });
+      if (textOverride === undefined) setInput("");
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
       return null;
     }
     setMarketplaceProgress(null);
@@ -2011,7 +2018,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               ) : (
                 <>
                   <MiraComposerTools
-                    onLocal={mode=>setLocal({mode,question:""})}
+                    onLocal={(mode) => setLocal({ mode, question: "" })}
                     disabled={loading}
                     onChoose={(prompt) =>
                       setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt))
@@ -2233,7 +2240,8 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             className="alo-classic-mira-messages mt-3 flex-1 space-y-3 overflow-y-auto p-3"
           >
             {localPanel}
-            {!local && messages.length === 0 &&
+            {!local &&
+              messages.length === 0 &&
               !activePendingUserMessage &&
               (sketchLayout ? (
                 <div className="mira-chat-welcome mx-auto py-8 text-center">
@@ -3399,7 +3407,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         </select>
                       </label>
                       <MiraComposerTools
-                        onLocal={mode=>setLocal({mode,question:""})}
+                        onLocal={(mode) => setLocal({ mode, question: "" })}
                         disabled={loading}
                         onChoose={(prompt) =>
                           setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt))
@@ -3586,7 +3594,7 @@ function MiraComposerTools({
   disabled,
   onChoose,
 }: {
-  onLocal:(mode:LocalMode)=>void;
+  onLocal: (mode: LocalMode) => void;
   disabled: boolean;
   onChoose: (prompt: string) => void;
 }) {
@@ -3598,8 +3606,8 @@ function MiraComposerTools({
         disabled={disabled}
         value=""
         onChange={(event) => {
-          const value=event.target.value;
-          if(value==="gta"||value==="actions"){
+          const value = event.target.value;
+          if (value === "gta" || value === "actions") {
             onLocal(value);
             event.currentTarget.form?.querySelector("textarea")?.focus();
             return;

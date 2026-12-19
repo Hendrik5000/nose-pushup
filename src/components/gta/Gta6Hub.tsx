@@ -22,7 +22,6 @@ export function Gta6Hub({ userId }: { userId: string }) {
   const storage = useMemo(() => browserGta6Storage(userId), [userId]);
   const [progress, setProgress] = useState<Gta6Progress | null>(null);
 
-
   useEffect(() => {
     setProgress(loadGta6Progress(storage));
   }, [storage]);
@@ -49,7 +48,7 @@ export function Gta6Hub({ userId }: { userId: string }) {
     setProgress(createGta6Progress());
   }, []);
 
-  if (section==="assistant") return <Navigate to="/ai" hash="gta" replace />;
+  if (section === "assistant") return <Navigate to="/ai" hash="gta" replace />;
   if (!progress)
     return (
       <p role="status" className="p-5">
@@ -62,9 +61,11 @@ export function Gta6Hub({ userId }: { userId: string }) {
       <div className="mx-auto w-full max-w-5xl px-3 py-4 sm:px-5">
         <div className="hub-switch">
           <a href="/?view=dashboard">← Dashboard</a>
-          <Link to="/settings/$category" params={{category:"appearance"}}>Startseite wählen</Link>
+          <Link to="/settings/$category" params={{ category: "appearance" }}>
+            Startseite wählen
+          </Link>
         </div>
-        <header className="hub-coast" data-compact={section!=="home"}>
+        <header className="hub-coast" data-compact={section !== "home"}>
           <Coast />
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-fuchsia-300">
             Alo · Leonida
@@ -79,8 +80,8 @@ export function Gta6Hub({ userId }: { userId: string }) {
           {GTA6_SECTIONS.map((entry) => (
             <Link
               key={entry.id}
-              to={entry.id==="assistant"?"/ai":"/gta6"}
-              hash={entry.id==="assistant"?"gta":entry.id==="home"?"":entry.id}
+              to={entry.id === "assistant" ? "/ai" : "/gta6"}
+              hash={entry.id === "assistant" ? "gta" : entry.id === "home" ? "" : entry.id}
               aria-current={section === entry.id ? "page" : undefined}
               className={
                 "min-h-11 rounded-xl border px-4 text-sm font-medium transition-colors " +

@@ -11,20 +11,15 @@ const layouts = readFileSync(new URL("../src/lib/navigation-layout.ts", import.m
 const styles = readFileSync(new URL("../src/alo-system-chrome.css", import.meta.url), "utf8");
 
 test("Alo system chrome exposes visible system controls and the complete app directory", () => {
-  const library = readFileSync(new URL("../src/routes/_authenticated/index.tsx", import.meta.url), "utf8");
+  const library = readFileSync(
+    new URL("../src/routes/_authenticated/index.tsx", import.meta.url),
+    "utf8",
+  );
   assert.match(chrome, /dispatchEvent\(new Event\("alo-open-library"\)/);
   assert.match(library, /addEventListener\("alo-open-library", showLibrary\)/);
   assert.match(chrome, /to="\/"/);
   assert.doesNotMatch(chrome, /APP_SHORTCUTS/);
-  const routes = [
-    "/ai",
-    "/chat",
-    "/exercises",
-    "/marketplace",
-    "/profile",
-    "/areas",
-    "/tools",
-  ];
+  const routes = ["/ai", "/chat", "/exercises", "/marketplace", "/profile", "/areas", "/tools"];
   for (const route of routes) {
     assert.ok(library.includes(`to: "${route}"`), `missing app shortcut ${route}`);
   }

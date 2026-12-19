@@ -27,7 +27,6 @@ import {
   type ThemeMode,
 } from "@/lib/theme";
 
-
 function pageLabel(pathname: string) {
   if (pathname === "/") return "Startseite";
   if (pathname.startsWith("/ai")) return "Mira";
@@ -190,7 +189,6 @@ export function AloSystemChrome() {
           </button>
         </nav>
       </header>
-
 
       <Dialog open={controlOpen} onOpenChange={setControlOpen}>
         <DialogContent className="alo-system-dialog alo-control-center" showCloseButton={false}>

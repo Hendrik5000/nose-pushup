@@ -117,8 +117,7 @@ export function answerGta6Question(progress: Gta6Progress, question: string): Gt
   if (has("news", "update", "patch", "rockstar")) {
     return {
       topic: "news",
-      answer:
-        "Offizielle Ankündigungen findest du im News-Bereich des Hubs.",
+      answer: "Offizielle Ankündigungen findest du im News-Bereich des Hubs.",
     };
   }
 
@@ -144,4 +143,3 @@ export function answerGta6Question(progress: Gta6Progress, question: string): Gt
     ].join("\n\n"),
   };
 }
-
