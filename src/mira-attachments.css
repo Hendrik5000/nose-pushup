@@ -184,3 +184,96 @@ html:root[data-design-style] .sport-ai-chat-mode .sport-ai-chat-main {
     max-height: 96px;
   }
 }
+
+/* The Plus panel belongs to the standalone dark/light Mira composer. */
+html:root[data-design-style]
+  .alo-mira-sketch-page
+  .alo-mira-capsule-composer
+  :is(.alo-mira-unified-picker > summary, .mira-inline-dictation-trigger) {
+  display: grid !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  height: 44px !important;
+  place-items: center;
+  padding: 0 !important;
+  border-radius: 50% !important;
+}
+html:root[data-design-style]
+  .alo-mira-sketch-page
+  .alo-mira-capsule-composer
+  :is(.alo-mira-unified-picker > summary, .mira-inline-dictation-trigger)
+  > svg {
+  display: block !important;
+  width: 20px !important;
+  height: 20px !important;
+  stroke-width: 1.8;
+}
+html:root[data-design-style] .alo-mira-sketch-page .alo-mira-unified-picker[open] > summary {
+  background: light-dark(#e5e5e5, #343434) !important;
+}
+html:root[data-design-style]
+  body
+  .alo-mira-sketch-page
+  .alo-mira-unified-picker
+  .mira-attachment-menu {
+  left: 0;
+  bottom: calc(100% + 6px);
+  width: min(20rem, calc(100vw - 32px));
+  max-height: min(54dvh, 23rem);
+  padding: 4px;
+  border: 0;
+  border-radius: 1.35rem;
+  background: light-dark(#f5f5f5, #1a1a1a);
+  color: light-dark(#171717, #f3f3f3);
+  box-shadow: 0 8px 26px rgb(0 0 0 / 28%);
+}
+html:root[data-design-style]
+  body
+  .alo-mira-sketch-page
+  .alo-mira-unified-picker
+  .mira-attachment-menu
+  :is(button, select, summary) {
+  min-height: 44px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.alo-mira-unified-picker .mira-attachment-menu button:disabled {
+  opacity: 0.55;
+}
+.alo-mira-unified-picker .mira-attachment-menu button > svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.8;
+}
+html:root[data-design-style]
+  body
+  .alo-mira-sketch-page
+  .alo-mira-unified-picker
+  .mira-attachment-menu
+  :is(button, select):focus-visible {
+  outline: 2px solid currentColor !important;
+  outline-offset: -2px;
+  box-shadow: none !important;
+}
+html:root[data-design-style]
+  body
+  .alo-mira-sketch-page
+  .alo-mira-unified-picker
+  .mira-attachment-menu
+  :is(button, select):hover {
+  background: light-dark(#e8e8e8, #292929);
+}
+.alo-mira-unified-picker .mira-attachment-menu .alo-mira-picker-tools {
+  gap: 0;
+  padding-block-start: 2px;
+  border-block-start: 1px solid light-dark(#dedede, #363636);
+}
+.alo-mira-unified-picker .mira-attachment-menu .alo-mira-picker-select {
+  grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr);
+  color: light-dark(#555, #bdbdbd);
+}

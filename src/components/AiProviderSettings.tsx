@@ -23,9 +23,11 @@ const compactGeminiLabels: Record<GeminiModelMode, string> = {
 export function AiProviderSettings({
   onSaved,
   userId,
+  compactRoute = false,
 }: {
   onSaved?: () => void;
   userId?: string | null;
+  compactRoute?: boolean;
 }) {
   const currentUserId = userId ?? null;
   const [list, setList] = useState<ProviderConfig[]>(DEFAULT_PROVIDERS);
@@ -58,12 +60,15 @@ export function AiProviderSettings({
   const activeCount = available.filter(isProviderReady).length;
 
   return (
-    <div className="manage-providers alo-provider-settings">
+    <div
+      className="manage-providers alo-provider-settings"
+      data-provider-compact={compactRoute || undefined}
+    >
       <div className="alo-provider-heading">
-        <h3>KI-Anbieter</h3>
+        {compactRoute ? <h2>KI-Anbieter</h2> : <h3>KI-Anbieter</h3>}
         <span aria-live="polite">{activeCount === 1 ? "1 aktiv" : activeCount + " aktiv"}</span>
       </div>
-      <p className="alo-provider-hint">
+      <p className="alo-provider-hint" hidden={compactRoute}>
         <ShieldCheck aria-hidden="true" size={16} />
         Schlüssel bleiben in diesem Tab. An den Anbieter geht erst etwas, wenn du eine Anfrage
         sendest.
@@ -73,6 +78,21 @@ export function AiProviderSettings({
           const isGemini = provider.id === "google";
           const catalogEntry = SUPPORTED_PROVIDER_CATALOG.find((entry) => entry.id === provider.id);
           const title = isGemini ? "Google Gemini" : "OpenRouter Free";
+          const keyField = (
+            <label className="alo-provider-field">
+              <span>API-Schlüssel</span>
+              <input
+                type="password"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={provider.apiKey}
+                onChange={(event) => update(provider.id, { apiKey: event.target.value })}
+                placeholder="Schlüssel eingeben"
+                aria-label={isGemini ? "Google Gemini API-Key" : "OpenRouter API-Key"}
+              />
+            </label>
+          );
           return (
             <section
               key={provider.id}
@@ -93,27 +113,16 @@ export function AiProviderSettings({
                 </div>
                 <label className="alo-provider-switch">
                   <input
+                    role={compactRoute ? "switch" : undefined}
                     type="checkbox"
                     aria-label={provider.label + " aktivieren"}
                     checked={provider.enabled}
                     onChange={(event) => update(provider.id, { enabled: event.target.checked })}
                   />
-                  <span>Aktiv</span>
+                  <span aria-hidden={compactRoute || undefined}>{compactRoute ? "" : "Aktiv"}</span>
                 </label>
               </div>
-              <label className="alo-provider-field">
-                <span>API-Schlüssel</span>
-                <input
-                  type="password"
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  value={provider.apiKey}
-                  onChange={(event) => update(provider.id, { apiKey: event.target.value })}
-                  placeholder="Schlüssel eingeben"
-                  aria-label={isGemini ? "Google Gemini API-Key" : "OpenRouter API-Key"}
-                />
-              </label>
+              {!compactRoute && keyField}
               {isGemini ? (
                 <label className="alo-provider-field">
                   <span>Gemini-Modus</span>
@@ -131,11 +140,24 @@ export function AiProviderSettings({
                     ))}
                   </select>
                 </label>
-              ) : (
+              ) : !compactRoute ? (
                 <label className="alo-provider-field">
                   <span>Modell</span>
                   <input value={provider.model} readOnly aria-label="Modell-Name" />
                 </label>
+              ) : null}
+              {compactRoute && (
+                <details className="alo-provider-disclosure alo-provider-secret">
+                  <summary>
+                    <span>
+                      {provider.apiKey.trim()
+                        ? "API-Schlüssel verwalten"
+                        : "API-Schlüssel hinzufügen"}
+                    </span>
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </summary>
+                  {keyField}
+                </details>
               )}
               {catalogEntry && (
                 <details className="alo-provider-disclosure">
