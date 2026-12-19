@@ -107,3 +107,65 @@ html:root body nav.alo-marketplace-categories button[aria-pressed="true"] {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* The catalog and its portalled detail do not inherit Alo's global accent hue. */
+html:root
+  body
+  :is(main:has([data-alo-marketplace-compact]), .store-detail:has(.alo-marketplace-preview)) {
+  --primary: light-dark(#242424, #e8e8e8);
+  --primary-foreground: light-dark(#fff, #151515);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --ring: var(--primary);
+  --studio-accent: var(--primary);
+  --studio-paper: light-dark(#fff, #000);
+  --studio-ink: light-dark(#161616, #f3f3f3);
+  --studio-panel: light-dark(#f4f4f4, #171717);
+  --studio-line: light-dark(#ddd, #303030);
+  color: var(--studio-ink);
+  background: var(--studio-paper) !important;
+}
+html:root body main:has([data-alo-marketplace-compact]) .alo-marketplace-list-row {
+  margin-block: 0.1rem;
+  padding: 0.28rem 0.2rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  box-shadow: none;
+}
+html:root body main:has([data-alo-marketplace-compact]) .alo-marketplace-list-row:hover {
+  background: light-dark(#f7f7f7, #111);
+}
+html:root
+  body
+  main:has([data-alo-marketplace-compact])
+  .alo-marketplace-list-row
+  > button:last-child {
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 0.78rem;
+  border: 0;
+  background: light-dark(#ededed, #242424) !important;
+  color: light-dark(#191919, #f5f5f5) !important;
+  box-shadow: none;
+  font-size: 0.82rem;
+}
+html:root
+  body
+  main:has([data-alo-marketplace-compact])
+  .alo-marketplace-list-row
+  > button:last-child:hover:not(:disabled) {
+  background: light-dark(#dfdfdf, #323232) !important;
+}
+html:root body .store-detail:has(.alo-marketplace-preview) .store-actions .bg-primary {
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
+html:root
+  body
+  :is(main:has([data-alo-marketplace-compact]), .store-detail:has(.alo-marketplace-preview))
+  :is(a, button, summary, input):focus-visible {
+  outline: 2px solid currentColor !important;
+  outline-offset: 2px;
+  box-shadow: none !important;
+}

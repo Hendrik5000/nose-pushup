@@ -185,6 +185,9 @@
         padding: 16px;
         background: radial-gradient(ellipse at 50% -10%, #17304a 0%, var(--bg) 60%);
       }
+      [hidden] {
+        display: none !important;
+      }
       #overlay.hidden {
         display: none;
       }
@@ -321,21 +324,79 @@
         --text: #f5f5f5;
         --muted: #b7b7b7;
       }
-      body { background: var(--alo-canvas); }
-      .panel, #pause-button { border:0; background:#141414e8; backdrop-filter:none; border-radius:12px; }
-      #drive-panel,#mission-panel { top:max(64px,calc(env(safe-area-inset-top) + 52px)); }
-      #pause-button { top:max(128px,calc(env(safe-area-inset-top) + 116px)); min-height:44px; }
-      #overlay { background:var(--alo-canvas); overflow:auto; align-content:safe center; padding:64px 12px 12px; }
-      .overlay-card { padding:12px; border:0; box-shadow:none; background:var(--alo-panel); border-radius:14px; }
-      .overlay-card .eyebrow,.metric-label { color:var(--muted); text-transform:none; letter-spacing:0; }
-      .controls-list,.quality-row select { background:var(--alo-control); border-color:transparent; }
-      .quality-row select { min-height:44px; color:var(--text); }
-      .primary-button,.secondary-button { min-height:44px; border:0; border-radius:999px; }
-      .primary-button { background:var(--text); color:var(--alo-canvas); }
-      .secondary-button { background:var(--alo-control); color:var(--text); }
-      .touch-key { color:var(--text); border-color:#ffffff20; background:#161616e8; }
-      .touch-key.active { color:var(--alo-canvas); background:var(--text); }
-      button:focus-visible,select:focus-visible { outline-color:var(--text); }
+      body {
+        background: var(--alo-canvas);
+      }
+      .panel,
+      #pause-button {
+        border: 0;
+        background: #141414e8;
+        backdrop-filter: none;
+        border-radius: 12px;
+      }
+      #drive-panel,
+      #mission-panel {
+        top: max(64px, calc(env(safe-area-inset-top) + 52px));
+      }
+      #pause-button {
+        top: max(128px, calc(env(safe-area-inset-top) + 116px));
+        min-height: 44px;
+      }
+      #overlay {
+        background: var(--alo-canvas);
+        overflow: auto;
+        align-content: safe center;
+        padding: 64px 12px 12px;
+      }
+      .overlay-card {
+        padding: 12px;
+        border: 0;
+        box-shadow: none;
+        background: var(--alo-panel);
+        border-radius: 14px;
+      }
+      .overlay-card .eyebrow,
+      .metric-label {
+        color: var(--muted);
+        text-transform: none;
+        letter-spacing: 0;
+      }
+      .controls-list,
+      .quality-row select {
+        background: var(--alo-control);
+        border-color: transparent;
+      }
+      .quality-row select {
+        min-height: 44px;
+        color: var(--text);
+      }
+      .primary-button,
+      .secondary-button {
+        min-height: 44px;
+        border: 0;
+        border-radius: 999px;
+      }
+      .primary-button {
+        background: var(--text);
+        color: var(--alo-canvas);
+      }
+      .secondary-button {
+        background: var(--alo-control);
+        color: var(--text);
+      }
+      .touch-key {
+        color: var(--text);
+        border-color: #ffffff20;
+        background: #161616e8;
+      }
+      .touch-key.active {
+        color: var(--alo-canvas);
+        background: var(--text);
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline-color: var(--text);
+      }
       /* Keep the game HUD below Alo's outer toolbar, including in its iframe. */
       .hud {
         --gutter: clamp(8px, 2.5vw, 16px);
@@ -498,9 +559,9 @@
     </style>
   </head>
   <body>
-    <canvas id="scene" aria-label="3D-Ansicht von Neonhain"></canvas>
+    <canvas id="scene" tabindex="-1" aria-label="3D-Ansicht von Neonhain"></canvas>
 
-    <div class="hud">
+    <div class="hud" id="driving-hud">
       <div class="hud-head">
         <div class="hud-actions">
           <div id="mission-panel" class="panel">
@@ -624,6 +685,9 @@
           <button class="primary-button" id="start-button" type="button">Spiel starten</button>
           <button class="secondary-button" id="resume-button" type="button" hidden>
             Weiterfahren
+          </button>
+          <button class="secondary-button" id="recover-button" type="button" hidden>
+            Zurück auf die Straße
           </button>
           <button class="secondary-button" id="restart-button" type="button" hidden>
             Neu starten
@@ -1015,34 +1079,41 @@
         "0-5": "lindenring", // Linden-Pavillon
         "5-5": "kupferviertel", // Kupfer-Museum
       };
+      function solidCityBox(a, colliders, x, y, z, width, height, depth, color) {
+        pushBox(a, x, y, z, width, height, depth, color);
+        colliders.push({
+          x0: x - width / 2,
+          x1: x + width / 2,
+          z0: z - depth / 2,
+          z1: z + depth / 2,
+        });
+      }
       function buildLandmark(a, colliders, ox, oz, kind) {
         const cx = ox + BLOCK_W / 2;
         const cz = oz + BLOCK_W / 2;
         if (kind === "funkwerk") {
-          pushBox(a, cx, 0.28, cz, 10, 3, 10, "#4a5568");
+          solidCityBox(a, colliders, cx, 0.28, cz, 10, 3, 10, "#4a5568");
           pushBox(a, cx, 3.28, cz, 3, 26, 3, "#b34a4a");
           pushBox(a, cx, 29.3, cz, 6, 2.4, 6, "#e8e8e8");
           pushBox(a, cx, 32.4, cz, 1.2, 5, 1.2, "#b34a4a");
-          colliders.push({ x0: cx - 5, x1: cx + 5, z0: cz - 5, z1: cz + 5 });
         } else if (kind === "hafenkante") {
-          pushBox(a, cx, 0.28, cz, 4.5, 14, 4.5, "#c98a3a");
+          solidCityBox(a, colliders, cx, 0.28, cz, 4.5, 14, 4.5, "#c98a3a");
           pushBox(a, cx, 14.3, cz - 7, 2.5, 2, 22, "#c98a3a");
           pushBox(a, cx, 14.3, cz + 7, 2.5, 2, 8, "#c98a3a");
           pushBox(a, cx, 8, cz - 12, 3, 8, 3, "#8a6a52");
-          colliders.push({ x0: cx - 2.5, x1: cx + 2.5, z0: cz - 2.5, z1: cz + 2.5 });
         } else if (kind === "lindenring") {
           pushBox(a, cx, 0.28, cz, 14, 0.5, 14, "#6a7a5c");
-          pushBox(a, cx - 5, 0.78, cz - 5, 1, 4.5, 1, "#8a9a7c");
-          pushBox(a, cx + 5, 0.78, cz - 5, 1, 4.5, 1, "#8a9a7c");
-          pushBox(a, cx - 5, 0.78, cz + 5, 1, 4.5, 1, "#8a9a7c");
-          pushBox(a, cx + 5, 0.78, cz + 5, 1, 4.5, 1, "#8a9a7c");
+          // Only the four visible pillars stop the car. The roof and low platform do not.
+          for (const dx of [-5, 5]) {
+            for (const dz of [-5, 5]) {
+              solidCityBox(a, colliders, cx + dx, 0.78, cz + dz, 1, 4.5, 1, "#8a9a7c");
+            }
+          }
           pushBox(a, cx, 5.5, cz, 14, 1.2, 14, "#5c8a5c");
-          colliders.push({ x0: cx - 7, x1: cx + 7, z0: cz - 7, z1: cz + 7 });
         } else {
-          pushBox(a, cx, 0.28, cz, 20, 8, 14, "#7a5c48");
+          solidCityBox(a, colliders, cx, 0.28, cz, 20, 8, 14, "#7a5c48");
           pushBox(a, cx, 8.3, cz, 9, 3, 9, "#8a6a52");
           pushBox(a, cx, 11.3, cz, 6, 2.6, 6, "#c9a35a");
-          colliders.push({ x0: cx - 10, x1: cx + 10, z0: cz - 7, z1: cz + 7 });
         }
       }
 
@@ -1195,7 +1266,7 @@
               const tx = ox + 1.5 + cityRandom() * (BLOCK_W - 3);
               const tz = s === 0 ? oz + 1.5 : oz + BLOCK_W - 1.5;
               buildStreetTree(a, tx, 0.28, tz, 2.35);
-              colliders.push({ x0: tx - 0.5, x1: tx + 0.5, z0: tz - 0.5, z1: tz + 0.5 });
+              colliders.push({ x0: tx - 0.195, x1: tx + 0.195, z0: tz - 0.18, z1: tz + 0.18 });
             }
           }
         }
@@ -1210,17 +1281,10 @@
         }
         // Stadtgrenze: niedrige Mauern rundherum
         const wall = "#3a4250";
-        pushBox(a, 0, 0, -WORLD_HALF, WORLD_HALF * 2, 2.4, 2, wall);
-        pushBox(a, 0, 0, WORLD_HALF, WORLD_HALF * 2, 2.4, 2, wall);
-        pushBox(a, -WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
-        pushBox(a, WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
-        for (const c of roadCenters) {
-          colliders.push({ x0: -WORLD_HALF, x1: -WORLD_HALF + 2, z0: -WORLD_HALF, z1: WORLD_HALF });
-          colliders.push({ x0: WORLD_HALF - 2, x1: WORLD_HALF, z0: -WORLD_HALF, z1: WORLD_HALF });
-          colliders.push({ x0: -WORLD_HALF, x1: WORLD_HALF, z0: -WORLD_HALF, z1: -WORLD_HALF + 2 });
-          colliders.push({ x0: -WORLD_HALF, x1: WORLD_HALF, z0: WORLD_HALF - 2, z1: WORLD_HALF });
-          break; // Grenz-Mauern genügen einmal als AABBs
-        }
+        solidCityBox(a, colliders, 0, 0, -WORLD_HALF, WORLD_HALF * 2, 2.4, 2, wall);
+        solidCityBox(a, colliders, 0, 0, WORLD_HALF, WORLD_HALF * 2, 2.4, 2, wall);
+        solidCityBox(a, colliders, -WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
+        solidCityBox(a, colliders, WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
         return { arrays: a, colliders };
       }
 
@@ -1645,6 +1709,11 @@
       }
       const TRAFFIC_COUNT = 8;
       const trafficCars = [];
+      const trafficMeshes = new Map();
+      function trafficMesh(color) {
+        if (!trafficMeshes.has(color)) trafficMeshes.set(color, makeBuffer(buildTrafficCar(color)));
+        return trafficMeshes.get(color);
+      }
       const LANE_OFFSET = 3.5; // Rechtsverkehr: Fahrbahnrand statt Straßenmitte
       function angleDiff(a, b) {
         let d = a - b;
@@ -1789,23 +1858,25 @@
       }
       function initTraffic() {
         trafficCars.length = 0;
-        for (let tI = 0; tI < trafficTargetCount(); tI += 1) {
-          let nodeX = 0;
-          let nodeZ = 0;
-          let heading = 0;
-          // Startknoten + Richtung wählen, die tatsächlich in die Stadt führt
-          for (let tries = 0; tries < 20; tries += 1) {
-            nodeX = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
-            nodeZ = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
-            heading = Math.floor(cityRandom() * 4) * (Math.PI / 2);
-            if (canDrive(nodeX, nodeZ, heading)) break;
+        const lanes = [];
+        for (const x of roadCenters) {
+          for (const z of roadCenters) {
+            for (let turn = 0; turn < 4; turn += 1) {
+              const heading = (turn * Math.PI) / 2;
+              if (canDrive(x, z, heading)) lanes.push({ x, z, heading });
+            }
           }
+        }
+        const count = Math.min(trafficTargetCount(), lanes.length);
+        for (let tI = 0; tI < count; tI += 1) {
+          const index = Math.floor(cityRandom() * lanes.length);
+          const [{ x: nodeX, z: nodeZ, heading }] = lanes.splice(index, 1);
           const nextX = nodeX + Math.sin(heading) * CELL;
           const nextZ = nodeZ + Math.cos(heading) * CELL;
           const npc = {
-            // Start auf einer Fahrbahnspur halbe Straßenlänge vor der Kreuzung
-            x: nodeX - Math.sin(heading) * (CELL / 2) + Math.cos(heading) * LANE_OFFSET,
-            z: nodeZ - Math.cos(heading) * (CELL / 2) - Math.sin(heading) * LANE_OFFSET,
+            // Start between this node and the next valid node, not behind the border.
+            x: (nodeX + nextX) / 2 + Math.cos(heading) * LANE_OFFSET,
+            z: (nodeZ + nextZ) / 2 - Math.sin(heading) * LANE_OFFSET,
             heading,
             waypointHeading: heading,
             waypoint: lanePoint(nextX, nextZ, heading),
@@ -1814,7 +1885,7 @@
             speed: 0,
             target: 9 + cityRandom() * 5,
             stopTimer: 0,
-            mesh: makeBuffer(buildTrafficCar(TRAFFIC_COLORS[tI % TRAFFIC_COLORS.length])),
+            mesh: trafficMesh(TRAFFIC_COLORS[tI % TRAFFIC_COLORS.length]),
           };
           trafficCars.push(npc);
         }
@@ -1827,7 +1898,7 @@
         parkedCars.length = 0;
         for (let n = 0; n < PARKED_COUNT; n += 1) {
           const vertical = cityRandom() < 0.5;
-          const line = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
+          const line = roadCenters[1 + Math.floor(cityRandom() * (roadCenters.length - 2))];
           const along = -WORLD_HALF + 20 + cityRandom() * (WORLD_HALF * 2 - 40);
           const off = ROAD_W / 2 - 1.7; // am rechten Rand, Fahrbahn bleibt frei
           const pc = vertical
@@ -1837,7 +1908,7 @@
           if (parkedCars.some((o) => Math.hypot(o.x - pc.x, o.z - pc.z) < 6)) {
             continue;
           }
-          pc.mesh = makeBuffer(buildTrafficCar(TRAFFIC_COLORS[(n + 2) % TRAFFIC_COLORS.length]));
+          pc.mesh = trafficMesh(TRAFFIC_COLORS[(n + 2) % TRAFFIC_COLORS.length]);
           parkedCars.push(pc);
         }
       }
@@ -2391,7 +2462,8 @@
       function forwardVector(heading) {
         return [Math.sin(heading), Math.cos(heading)];
       }
-      function placeMarker() {
+      let missionNumber = 0;
+      function placeMarker(random = cityRandom) {
         // Missionsziel in einem Bezirk: der neue Bezirk unterscheidet sich vom
         // vorherigen, damit Neonhain komplett erkundet wird (kein Quadrant-
         // Hängen). Kandidaten liegen immer auf Straßenkreuzungen.
@@ -2400,8 +2472,8 @@
         state.missionStartDamage = state.damage; // Runde 21: für schadenfreie Serie
         let candidate = null;
         for (let attempt = 0; attempt < 24; attempt += 1) {
-          const rx = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
-          const rz = roadCenters[Math.floor(cityRandom() * roadCenters.length)];
+          const rx = roadCenters[Math.floor(random() * roadCenters.length)];
+          const rz = roadCenters[Math.floor(random() * roadCenters.length)];
           const dist = Math.hypot(rx - state.x, rz - state.z);
           const district = districtName(rx, rz);
           const ok =
@@ -2412,17 +2484,28 @@
             candidate = { x: rx, z: rz };
             break;
           }
-          candidate = candidate || { x: rx, z: rz };
+        }
+        // Preserve the choice rules even if all random attempts miss.
+        if (!candidate) {
+          let farthest = 0;
+          for (const x of roadCenters) {
+            for (const z of roadCenters) {
+              const dist = Math.hypot(x - state.x, z - state.z);
+              if (dist > farthest && districtName(x, z) !== previousDistrict) {
+                candidate = { x, z };
+                farthest = dist;
+              }
+            }
+          }
         }
         state.marker = candidate;
-        // Runde 10: jede 3. Mission ist eine Zeitlimit-Mission (45 s) —
-        // ehrlich angekündigt im HUD, Missionsziel ist weiter weg als sonst.
-        state.missionLimit = (state.checkpoints + 1) % 3 === 0 ? 45 : null;
+        missionRoute = null;
+        missionRouteClock = 0;
+        // Every third offered mission is timed; failure doesn't repeat it.
+        missionNumber += 1;
+        state.missionLimit = missionNumber % 3 === 0 ? 45 : null;
         missionBaseText =
-          "Fahre nach: " +
-          districtName(candidate.x, candidate.z) +
-          " · Mission " +
-          (state.checkpoints + 1);
+          "Fahre nach: " + districtName(candidate.x, candidate.z) + " · Mission " + missionNumber;
         missionValue.textContent =
           missionBaseText + (state.missionLimit !== null ? " · Zeitlimit 45 s" : "");
       }
@@ -2514,6 +2597,7 @@
       const startButton = document.getElementById("start-button");
       const resumeButton = document.getElementById("resume-button");
       const restartButton = document.getElementById("restart-button");
+      const recoverButton = document.getElementById("recover-button");
       const pauseButton = document.getElementById("pause-button");
       const qualitySelect = document.getElementById("quality-select");
       const speedValue = document.getElementById("speed-value");
@@ -2545,51 +2629,113 @@
         ArrowRight: "right",
         Space: "handbrake",
       };
+      const heldKeys = new Set();
+      const touchActions = new Map();
+      const steerPointers = new Set();
+      const touchButtons = new Map();
+      function syncInput() {
+        for (const k of Object.keys(state.input)) state.input[k] = false;
+        for (const key of heldKeys) state.input[KEY_MAP[key]] = true;
+        const heldTouchActions = new Set(touchActions.values());
+        for (const action of heldTouchActions) state.input[action] = true;
+        for (const [action, el] of touchButtons)
+          el.classList.toggle("active", heldTouchActions.has(action));
+      }
+      function clearInputs() {
+        heldKeys.clear();
+        touchActions.clear();
+        steerPointers.clear();
+        syncInput();
+      }
+      function isInteractiveTarget(target) {
+        return Boolean(
+          target?.closest?.("select, input, textarea, button, summary, a, [contenteditable=true]"),
+        );
+      }
       window.addEventListener("keydown", (event) => {
-        if (KEY_MAP[event.code]) {
-          state.input[KEY_MAP[event.code]] = true;
+        if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+        if (isInteractiveTarget(event.target) && event.code !== "Escape") return;
+        if (KEY_MAP[event.code] && state.phase === "running") {
+          heldKeys.add(event.code);
+          syncInput();
           event.preventDefault();
         } else if (event.code === "KeyP" || event.code === "Escape") {
-          togglePause();
-          event.preventDefault();
-        } else if (event.code === "KeyR" && state.phase === "running") {
+          if (!event.repeat && (state.phase === "running" || state.phase === "paused")) {
+            togglePause();
+            event.preventDefault();
+          }
+        } else if (!event.repeat && event.code === "KeyR" && state.phase === "running") {
           resetCarOnRoad();
           event.preventDefault();
         }
       });
       window.addEventListener("keyup", (event) => {
-        if (KEY_MAP[event.code]) {
-          state.input[KEY_MAP[event.code]] = false;
+        if (heldKeys.delete(event.code)) {
+          syncInput();
           event.preventDefault();
         }
       });
+      window.addEventListener("blur", clearInputs);
 
-      // ---------- Eingaben: Touch ----------
+      // Track inputs by pointer ID so a second finger, or a held key, survives release.
       function bindTouchKey(id, action) {
         const el = document.getElementById(id);
+        touchButtons.set(action, el);
         const press = (event) => {
+          if (state.phase !== "running" || event.button > 0) return;
           event.preventDefault();
-          state.input[action] = true;
-          el.classList.add("active");
+          touchActions.set(event.pointerId, action);
+          if ((action === "left" || action === "right") && event.pointerType !== "mouse")
+            steerPointers.add(event.pointerId);
+          if (event.isTrusted && event.pointerType !== "mouse")
+            el.setPointerCapture?.(event.pointerId);
+          syncInput();
         };
         const release = (event) => {
-          event.preventDefault();
-          state.input[action] = false;
-          el.classList.remove("active");
+          if (
+            !steerPointers.delete(event.pointerId) &&
+            touchActions.get(event.pointerId) !== action
+          )
+            return;
+          touchActions.delete(event.pointerId);
+          syncInput();
         };
         el.addEventListener("pointerdown", press);
+        el.addEventListener("pointermove", (event) => {
+          if (!steerPointers.has(event.pointerId)) return;
+          const pad = el.parentElement?.getBoundingClientRect();
+          if (!pad) return;
+          const inside =
+            event.clientX >= pad.left &&
+            event.clientX <= pad.right &&
+            event.clientY >= pad.top - 14 &&
+            event.clientY <= pad.bottom + 14;
+          if (!inside) touchActions.delete(event.pointerId);
+          else
+            touchActions.set(
+              event.pointerId,
+              event.clientX < pad.left + pad.width / 2 ? "left" : "right",
+            );
+          syncInput();
+        });
         el.addEventListener("pointerup", release);
         el.addEventListener("pointercancel", release);
-        el.addEventListener("pointerleave", release);
+        el.addEventListener("lostpointercapture", release);
+        el.addEventListener("pointerleave", (event) => {
+          if (!el.hasPointerCapture?.(event.pointerId)) release(event);
+        });
       }
       bindTouchKey("key-gas", "gas");
       bindTouchKey("key-brake", "brake");
       bindTouchKey("key-left", "left");
       bindTouchKey("key-right", "right");
       bindTouchKey("key-handbrake", "handbrake");
-      if (window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window) {
-        document.body.classList.add("touch");
-      }
+      const coarseInput = window.matchMedia("(any-pointer: coarse)");
+      const applyTouchLayout = () =>
+        document.body.classList.toggle("touch", coarseInput.matches || "ontouchstart" in window);
+      applyTouchLayout();
+      coarseInput.addEventListener?.("change", applyTouchLayout);
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
       if (typeof qualitySelect.value === "string" && document.body.classList.contains("touch")) {
         qualitySelect.value = "0.85"; // Mittel ist auf Handys der ehrliche Standard
       }
@@ -2608,15 +2754,20 @@
       function rainSpawnCount() {
         return renderScale <= 0.6 ? 1 : 2;
       }
+      function selectedRenderScale(selection, dpr, cores) {
+        if (selection === "auto") return pickAutoScale(dpr, cores);
+        const scale = Number(selection);
+        return [0.6, 0.85, 1.25].includes(scale) ? scale : 0.85;
+      }
+      function cameraShakeStrength(shake, reduce) {
+        return reduce ? 0 : shake;
+      }
       function applyQuality() {
-        if (qualitySelect.value === "auto") {
-          renderScale = pickAutoScale(
-            window.devicePixelRatio || 1,
-            navigator.hardwareConcurrency || 4,
-          );
-        } else {
-          renderScale = parseFloat(qualitySelect.value) || 0.85;
-        }
+        renderScale = selectedRenderScale(
+          qualitySelect.value,
+          window.devicePixelRatio || 1,
+          navigator.hardwareConcurrency || 4,
+        );
         resize();
       }
       qualitySelect.addEventListener("change", applyQuality);
@@ -2637,11 +2788,16 @@
         carMesh = nextMesh; // eigenes Auto in Fahrzeugfarbe
       }
       carSelect.addEventListener("change", applyCar);
+      function renderSize(width, height, dpr) {
+        const w = Math.max(1, width * dpr);
+        const h = Math.max(1, height * dpr);
+        const scale = Math.min(1, 2560 / Math.max(w, h), Math.sqrt(3200000 / (w * h)));
+        return [Math.max(1, Math.floor(w * scale)), Math.max(1, Math.floor(h * scale))];
+      }
       function resize() {
-        if (!gl) return;
+        if (!gl || graphicsLost) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2) * renderScale;
-        const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
-        const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+        const [w, h] = renderSize(canvas.clientWidth, canvas.clientHeight, dpr);
         if (canvas.width !== w || canvas.height !== h) {
           canvas.width = w;
           canvas.height = h;
@@ -2652,15 +2808,21 @@
 
       // ---------- Start / Pause / Neustart ----------
       let lastTime = 0;
+      let graphicsLost = false;
+      const hud = document.getElementById("driving-hud");
       function showOverlay(mode) {
+        clearInputs();
         overlay.classList.remove("hidden");
+        hud.inert = true;
         overlayStats.hidden = mode !== "ended";
         startButton.hidden = mode !== "intro";
         resumeButton.hidden = mode !== "paused";
         restartButton.hidden = mode === "intro";
+        recoverButton.hidden = mode !== "paused" || graphicsLost;
         overlayText.hidden = mode === "ended";
         if (mode === "paused") {
           document.getElementById("overlay-title").textContent = "Pause";
+          resumeButton.focus?.({ preventScroll: true });
         } else if (mode === "ended") {
           finalScore.textContent = String(state.score);
           finalCheckpoints.textContent = String(state.checkpoints);
@@ -2675,7 +2837,11 @@
         }
       }
       function startGame() {
+        if (!gl || graphicsLost) return;
+        clearInputs();
+        hud.inert = false;
         overlay.classList.add("hidden");
+        canvas.focus?.({ preventScroll: true });
         state.phase = "running";
         lastTime = performance.now();
       }
@@ -2701,17 +2867,43 @@
         state.checkpoints = 0;
         state.streak = 0;
         state.missionClock = 0;
+        state.distance = 0;
+        state.stats = { topSpeed: 0, crashes: 0, playTime: 0 };
+        state.cleanStreak = 0;
+        state.toastTimer = 0;
+        toastEl.hidden = true;
+        state.slipAlpha = 0;
+        state.steerSmooth = 0;
+        state.shake = 0;
+        state.timeOfDay = 0.25;
+        state.weather = "clear";
+        state.weatherClock = 0;
+        wheelAngle = 0;
+        smokeClock = 0;
+        unlockedAchievements.length = 0;
+        particles.length = 0;
+        skidMarks.length = 0;
+        missionNumber = 0;
+        initTraffic();
         placeRepairKits();
         state.marker = { x: 0, z: 0 };
         placeMarker();
+        updateHud(0.13);
         startGame();
       }
       startButton.addEventListener("click", startGame);
       resumeButton.addEventListener("click", startGame);
       restartButton.addEventListener("click", restartGame);
+      recoverButton.addEventListener("click", () => {
+        if (state.phase !== "paused" || graphicsLost) return;
+        resetCarOnRoad();
+        startGame();
+      });
       pauseButton.addEventListener("click", togglePause);
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden && state.phase === "running") togglePause();
+        if (!document.hidden) return;
+        clearInputs();
+        if (state.phase === "running") togglePause();
       });
 
       // ---------- Physik + Kollision ----------
@@ -2752,26 +2944,23 @@
         let fwd = forwardVector(state.heading);
         const limit = state.damage >= 100 ? MAX_SPEED * 0.35 : MAX_SPEED;
 
-        // Antrieb: Gas entlang der Fahrzeugfront
-        if (input.gas) {
-          const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
-          if (forwardSpeed < limit) {
-            state.vx += fwd[0] * carAccel * dt;
-            state.vz += fwd[1] * carAccel * dt;
-          }
-        }
-        if (input.brake) {
-          const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
-          if (forwardSpeed > 0.5) {
-            const brake = Math.min(BRAKE * dt, forwardSpeed);
-            const inv = forwardSpeed > 0 ? 1 / forwardSpeed : 0;
-            state.vx -= state.vx * inv * brake;
-            state.vz -= state.vz * inv * brake;
-          } else {
-            // Standgas überschreiten: Rückwärtsgang
-            state.vx -= fwd[0] * carAccel * 0.55 * dt;
-            state.vz -= fwd[1] * carAccel * 0.55 * dt;
-          }
+        // A thumb landing on both pedals means brake, never reverse or accelerate.
+        const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
+        const shouldBrake =
+          (input.gas && input.brake) ||
+          (input.brake && forwardSpeed > 0.05) ||
+          (input.gas && forwardSpeed < -0.05);
+        if (shouldBrake) {
+          const velocity = Math.hypot(state.vx, state.vz);
+          const remaining = velocity > 0 ? Math.max(0, 1 - (BRAKE * dt) / velocity) : 0;
+          state.vx *= remaining;
+          state.vz *= remaining;
+        } else if (input.gas && forwardSpeed < limit) {
+          state.vx += fwd[0] * carAccel * dt;
+          state.vz += fwd[1] * carAccel * dt;
+        } else if (input.brake) {
+          state.vx -= fwd[0] * carAccel * 0.55 * dt;
+          state.vz -= fwd[1] * carAccel * 0.55 * dt;
         }
         // Rollwiderstand
         const drag = Math.max(0, 1 - 0.45 * dt);
@@ -2804,14 +2993,15 @@
         }
 
         // Lenkung: geschwindigkeitsabhängig, Handbremse erlaubt mehr Gieren.
-        // Runde 23: sanftes Lenken — der Lenk-Eingriff wird über 0,1 s
-        // eingeblendet (erleichert feine Korrekturen auf Touch und Tastatur).
+        // sanftes Lenken: weich einlenken, schneller loslassen und gegenlenken.
         const steerTarget = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-        state.steerSmooth += (steerTarget - state.steerSmooth) * Math.min(1, dt * 10);
+        const centering = steerTarget === 0 || state.steerSmooth * steerTarget < 0;
+        state.steerSmooth +=
+          (steerTarget - state.steerSmooth) * (1 - Math.exp(-(centering ? 24 : 12) * dt));
         const steer = Math.abs(state.steerSmooth) < 0.01 ? 0 : state.steerSmooth;
         if (steer !== 0 && sp > 0.5) {
-          const speedGrip = Math.min(1, sp / 12);
-          const highSpeedDamp = 1 - 0.35 * Math.min(1, sp / MAX_SPEED);
+          const speedGrip = Math.min(1, sp / 7);
+          const highSpeedDamp = 1 - 0.46 * Math.min(1, sp / MAX_SPEED);
           const hbBoost = input.handbrake ? 1.5 : 1;
           state.heading +=
             steer * carTurnRate * speedGrip * highSpeedDamp * hbBoost * dt * (fwdSp >= 0 ? 1 : -1);
@@ -2884,11 +3074,12 @@
         };
         for (const box of city.colliders) {
           const boxObb = {
+            // h = 0 points along Z, so the length follows Z and the width X.
             x: (box.x0 + box.x1) / 2,
             z: (box.z0 + box.z1) / 2,
             h: 0,
-            hl: (box.x1 - box.x0) / 2,
-            hw: (box.z1 - box.z0) / 2,
+            hl: (box.z1 - box.z0) / 2,
+            hw: (box.x1 - box.x0) / 2,
           };
           const hit = nbSat(carObb, boxObb);
           if (!hit) continue;
@@ -2942,7 +3133,8 @@
         const targetRoll = Math.max(-0.09, Math.min(0.09, -lateral * 0.012));
         state.roll += (targetRoll - state.roll) * Math.min(1, dt * 8);
         state.shake *= Math.max(0, 1 - dt * 3); // Runde 17: Shake klingt ehrlich ab
-        const targetPitch = input.brake && state.speed > 5 ? 0.03 : input.gas ? -0.018 : 0;
+        const targetPitch =
+          shouldBrake && state.speed > 5 ? 0.03 : input.gas && !input.brake ? -0.018 : 0;
         state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 6);
 
         // Checkpoint-Erfolg
@@ -3099,9 +3291,9 @@
 
       // ---------- Render-Schleife ----------
       function frame(now) {
+        if (!gl || graphicsLost) return;
         requestAnimationFrame(frame);
-        if (!gl) return;
-        const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
+        const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000 || 0));
         lastTime = now;
         if (state.phase === "running") {
           updateCar(dt);
@@ -3130,8 +3322,9 @@
         const aspect = canvas.width / Math.max(1, canvas.height);
         // Runde 17: dynamisches FOV (höheres Tempo = weiteres Sichtfeld) + Shake
         const fovDeg = 62 + Math.min(10, Math.abs(state.speed) * 0.22);
-        const shakeX = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 0.8 : 0;
-        const shakeY = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 0.5 : 0;
+        const shake = cameraShakeStrength(state.shake, reducedMotion.matches);
+        const shakeX = shake > 0 ? (Math.random() - 0.5) * shake * 0.8 : 0;
+        const shakeY = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
         const proj = mat4Perspective((fovDeg * Math.PI) / 180, aspect, 0.5, 420);
         const fwd = forwardVector(state.heading);
         const camDist = 15 + Math.min(6, Math.abs(state.speed) * 0.12);
@@ -3221,6 +3414,11 @@
         warning.textContent =
           "Grafikkontext verloren. Bitte die Seite neu laden, um weiterzufahren.";
         warning.classList.remove("sr-only");
+        graphicsLost = true;
+        startButton.disabled = resumeButton.disabled = restartButton.disabled = true;
+        state.phase = "paused";
+        showOverlay("paused");
+        document.getElementById("overlay-title").textContent = "Grafikverbindung verloren";
       });
 
       if (gl) {
@@ -3233,6 +3431,9 @@
         showOverlay("intro");
         drawMinimap();
         requestAnimationFrame(frame);
+      } else {
+        startButton.disabled = true;
+        hud.inert = true;
       }
     </script>
   </body>
