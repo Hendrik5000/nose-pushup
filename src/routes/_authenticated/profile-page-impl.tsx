@@ -1,7 +1,7 @@
 import "@/studio-details.css";
 import { StartPagePicker } from "@/components/settings/StartPagePicker";
 import { SettingsFlow } from "@/components/settings/SettingsFlow";
-import { ArrowLeft, Search, Volume2, Vibrate, Users, Trash2 } from "lucide-react";
+import { ArrowLeft, House, Search, Volume2, Vibrate, Users, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Fragment,
@@ -362,7 +362,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
             className={
               sectionId && category
                 ? "grid min-w-0 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start"
-                : "flex min-w-0 flex-col gap-4"
+                : "settings-overview flex min-w-0 flex-col gap-4"
             }
           >
             {sectionId && category ? (
@@ -410,7 +410,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
             className={
               sectionId && category
                 ? "grid min-w-0 gap-5 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start"
-                : "flex min-w-0 flex-col gap-5"
+                : "settings-overview flex min-w-0 flex-col gap-5"
             }
           >
             {sectionId && category ? (
@@ -468,7 +468,7 @@ function SettingsPageHeader({
       className={`settings-page-header flex min-h-12 items-center justify-between gap-3 ${sport ? "settings-page-header-sport" : ""}`}
       data-settings-page-header="true"
     >
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="settings-nav-leading">
         {sectionId ? (
           <Link
             to="/profile"
@@ -480,23 +480,17 @@ function SettingsPageHeader({
         ) : (
           <AloPageSidebarTrigger />
         )}
-        <h1
-          ref={titleRef}
-          tabIndex={sectionId ? -1 : undefined}
-          className={`truncate font-bold tracking-tight focus:outline-none ${
-            sectionId ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl"
-          }`}
-        >
-          {title}
-        </h1>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <h1 ref={titleRef} tabIndex={sectionId ? -1 : undefined}>
+        {title}
+      </h1>
+      <div className="settings-nav-trailing flex shrink-0 items-center justify-end gap-1">
         <Link
           to="/"
           aria-label="Zur Alo-Startseite"
-          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border/70 bg-card/70 px-2 text-xs font-semibold text-foreground transition hover:border-[var(--menu-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)] sm:px-3 sm:text-sm"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card/70 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
         >
-          ← Startseite
+          <House size={18} aria-hidden="true" />
         </Link>
         {sectionId !== "profile" && (
           <Link
@@ -565,13 +559,7 @@ function ProfileSummaryCard({
       aria-label="Athletenprofil"
       data-profile-summary-card="true"
     >
-      {sport && (
-        <>
-          <div className="absolute right-0 top-0 h-48 w-48 translate-x-1/4 -translate-y-1/4 rounded-full border border-primary/15" />
-          <div className="absolute right-8 top-8 h-28 w-28 rounded-full border border-primary/15" />
-        </>
-      )}
-      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+      <div className="settings-identity relative flex items-center gap-3">
         <div
           className={`flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[1.5rem] border border-primary/30 bg-background/70 text-3xl font-bold ${sport ? "shadow-inner" : ""}`}
         >
@@ -646,42 +634,12 @@ function SettingsCategoryGroups({
   onQueryChange: (query: string) => void;
 }) {
   const searchId = useId();
+  const searchRef = useRef<HTMLInputElement>(null);
   const groups = filterProfileSettingsGroups(query);
   const count = groups.reduce((sum, group) => sum + group.categories.length, 0);
 
   return (
     <div className="space-y-5">
-      <div className="preferences-search w-full space-y-1.5 sm:max-w-xl">
-        <label htmlFor={searchId} className="block px-1 text-sm font-semibold">
-          Einstellungsbereiche durchsuchen
-        </label>
-        <div className="relative">
-          <Search
-            aria-hidden="true"
-            size={19}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-          />
-          <Input
-            id={searchId}
-            type="search"
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="z. B. Datenschutz"
-            autoComplete="off"
-            aria-describedby={`${searchId}-hint`}
-            className="min-h-11"
-          />
-        </div>
-        <p id={`${searchId}-hint`} className="px-1 text-xs text-muted-foreground">
-          <span aria-live="polite">
-            {query.trim()
-              ? count === 1
-                ? "Ein Bereich gefunden"
-                : `${count} Bereiche gefunden`
-              : "Suche nach Namen oder Kurzbeschreibung."}
-          </span>
-        </p>
-      </div>
       {groups.length > 0 ? (
         <nav
           aria-label="Einstellungsbereiche"
@@ -723,13 +681,45 @@ function SettingsCategoryGroups({
             className="min-h-11 font-semibold text-primary"
             onClick={() => {
               onQueryChange("");
-              document.getElementById(searchId)?.focus();
+              searchRef.current?.focus();
             }}
           >
             Suche zurücksetzen
           </button>
         </p>
       )}
+      <div className="settings-quick-search" role="search" aria-label="Einstellungen durchsuchen">
+        <label htmlFor={searchId} className="sr-only">
+          Einstellungsbereiche durchsuchen
+        </label>
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            size={19}
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+          />
+          <Input
+            ref={searchRef}
+            id={searchId}
+            type="search"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder="In Einstellungen suchen"
+            autoComplete="off"
+            aria-describedby={`${searchId}-hint`}
+            className="settings-search-input min-h-11 w-full"
+          />
+        </div>
+        <p id={`${searchId}-hint`} className="sr-only">
+          <span aria-live="polite">
+            {query.trim()
+              ? count === 1
+                ? "Ein Bereich gefunden"
+                : `${count} Bereiche gefunden`
+              : "Suche nach Namen oder Kurzbeschreibung."}
+          </span>
+        </p>
+      </div>
     </div>
   );
 }
