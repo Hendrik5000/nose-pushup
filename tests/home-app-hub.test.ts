@@ -501,6 +501,11 @@ test("secondary-section Home actions remain available in both visual variants", 
       assert.match(source, /<header className="alo-rank-header">[\s\S]*?<AloHomeLink \/>/);
       continue;
     }
+    if (routeFile === "season.tsx") {
+      assert.equal(homeActions.length, 1);
+      assert.match(source, /<header className="alo-season-header">[\s\S]*?<AloHomeLink \/>/);
+      continue;
+    }
     if (routeFile === "clubs.tsx") {
       assert.equal(homeActions.length, 1);
       assert.match(source, /<header className="alo-clubs-header">[\s\S]*?<AloHomeLink \/>/);

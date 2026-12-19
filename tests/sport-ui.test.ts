@@ -60,6 +60,11 @@ test("new page structures are shared across training, health, community, account
       assert.match(source, /<details className="alo-rank-podium">/);
       continue;
     }
+    if (page === "_authenticated/season.tsx") {
+      assert.match(source, /<header className="alo-season-header">/);
+      assert.match(source, /<summary>Saison-Rangliste/);
+      continue;
+    }
     if (page === "_authenticated/clubs.tsx") {
       assert.match(source, /<header className="alo-clubs-header">/);
       assert.match(source, /<ClubFold title="Mitglieder diese Woche"/);

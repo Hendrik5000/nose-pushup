@@ -21,5 +21,8 @@ test("old chooser and Dashboard catalog item are not reachable from the new shel
   assert.doesNotMatch(layout, /browserGta6Storage|getAloStartPage/);
   assert.doesNotMatch(shell, /id: "dashboard"/);
   assert.doesNotMatch(settings, /StartPagePicker/);
-  assert.match(shell, /data-alo-app-dock=\{pathname === "\/gta6" \|\| pathname === "\/clubs"/);
+  assert.match(
+    shell,
+    /data-alo-app-dock=\{[\s\S]*?pathname === "\/gta6"[\s\S]*?pathname === "\/clubs"[\s\S]*?pathname === "\/alarm"/,
+  );
 });

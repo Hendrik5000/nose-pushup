@@ -9,6 +9,7 @@ import {
   Folder,
   Gamepad2,
   Grid2X2,
+  LayoutDashboard,
   Mail,
   MessageCircle,
   Search,
@@ -35,7 +36,18 @@ import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import "@/alo-mobile-shell.css";
 import "@/alo-dock-folders.css";
 
-type App = { id: string; label: string; href: string; Icon: LucideIcon; description?: string };
+type App = {
+  id: string;
+  label: string;
+  href: string;
+  Icon: LucideIcon;
+  description?: string;
+  external?: true;
+};
+function externalAppAttributes(app: App) {
+  return app.external ? { target: "_blank", rel: "noopener noreferrer" } : {};
+}
+
 const apps: readonly App[] = [
   { id: "mira", label: "Mira", href: "/ai", Icon: Sparkles },
   { id: "nexus", label: "Nexus", href: "/chat", Icon: MessageCircle },
@@ -48,6 +60,14 @@ const apps: readonly App[] = [
   { id: "tools", label: "Werkzeuge", href: "/tools", Icon: Wrench },
   { id: "postfach", label: "Postfach", href: "/postfach", Icon: Mail },
   { id: "settings", label: "Einstellungen", href: "/profile", Icon: Settings2 },
+  {
+    id: "leitstelle",
+    label: "Alo Leitstelle",
+    href: "https://alo-leitstelle.steadymast129.chatgpt.site",
+    Icon: LayoutDashboard,
+    description: "Privat · Aufgaben und GitHub",
+    external: true,
+  },
   ...HOME_OTHER_AREAS.map(({ to, label, icon, description }) => ({
     id: to.slice(1),
     href: to,
@@ -218,7 +238,9 @@ export function AloMobileShell({
       data-alo-library={library || undefined}
       data-alo-nexus={pathname === "/chat" || undefined}
       data-alo-mira={pathname === "/ai" || undefined}
-      data-alo-app-dock={pathname === "/gta6" || pathname === "/clubs" || undefined}
+      data-alo-app-dock={
+        pathname === "/gta6" || pathname === "/clubs" || pathname === "/alarm" || undefined
+      }
     >
       {library ? (
         <AloErrorBoundary section="App-Bibliothek">
@@ -235,9 +257,12 @@ export function AloMobileShell({
             <nav className="alo-shell-grid" aria-label="Alle Alo-Apps">
               {visible.map((app) => (
                 <article key={app.id} className="alo-shell-tile">
-                  <a href={app.href} title={app.description}>
+                  <a href={app.href} title={app.description} {...externalAppAttributes(app)}>
                     <span>
                       {app.label}
+                      {app.external && (
+                        <small className="alo-shell-app-detail">{app.description}</small>
+                      )}
                       {app.id === "alarm" && savedAlarm && (
                         <small className="alo-shell-app-detail">
                           Täglich {savedAlarm.time} · {savedAlarm.enabled ? "Ein" : "Aus"}
@@ -357,6 +382,7 @@ export function AloMobileShell({
                 {app ? (
                   <a
                     href={app.href}
+                    {...externalAppAttributes(app)}
                     aria-label={app.label}
                     title={app.label}
                     aria-current={!library && pathname === app.href ? "page" : undefined}
@@ -419,7 +445,11 @@ export function AloMobileShell({
               return (
                 app && (
                   <li key={id}>
-                    <a href={app.href} onClick={() => folderDialog.current?.close()}>
+                    <a
+                      href={app.href}
+                      {...externalAppAttributes(app)}
+                      onClick={() => folderDialog.current?.close()}
+                    >
                       <app.Icon aria-hidden="true" />
                       {app.label}
                     </a>
