@@ -41,6 +41,7 @@ export type ProviderConfig = {
   label: string;
   enabled: boolean;
   apiKey: string;
+  accountKey?: boolean;
   baseUrl?: string;
   accountId?: string;
   model: string;
@@ -92,8 +93,8 @@ export function isProviderReady(provider: ProviderConfig): boolean {
   return (
     isSupportedProvider(provider.id) &&
     provider.enabled &&
-    typeof provider.apiKey === "string" &&
-    provider.apiKey.trim().length > 0
+    (provider.accountKey === true ||
+      (typeof provider.apiKey === "string" && provider.apiKey.trim().length > 0))
   );
 }
 
@@ -185,7 +186,14 @@ function normalizeProviders(list: ProviderConfig[]): ProviderConfig[] {
     if (!found) return { ...defaults };
     const merged = { ...defaults, ...found, id: defaults.id, label: defaults.label };
     if (!isSupportedProvider(defaults.id)) {
-      return { ...merged, enabled: false, apiKey: "", baseUrl: undefined, accountId: undefined };
+      return {
+        ...merged,
+        enabled: false,
+        apiKey: "",
+        accountKey: undefined,
+        baseUrl: undefined,
+        accountId: undefined,
+      };
     }
     if (defaults.id === "google") {
       const model: GeminiModelMode = isGeminiModelMode(found.model) ? found.model : "auto";
@@ -326,10 +334,35 @@ export function enabledProviderSummary(providers: ProviderConfig[]): string {
   return on.map((provider) => provider.label).join(", ");
 }
 
+export function reconcileMiraAccountKeys(
+  userId: string,
+  savedProviders: readonly string[],
+  clearTabFor?: ProviderId,
+): ProviderConfig[] {
+  const local = loadProviders(userId).map((provider) => {
+    if (!isSupportedProvider(provider.id)) return provider;
+    const retained = savedProviders.includes(provider.id);
+    const apiKey = clearTabFor === provider.id ? "" : provider.apiKey;
+    return {
+      ...provider,
+      apiKey,
+      enabled: retained
+        ? provider.accountKey
+          ? provider.enabled
+          : true
+        : Boolean(apiKey.trim()) && provider.enabled,
+      accountKey: retained || undefined,
+    };
+  });
+  saveProviders(local, userId);
+  return local;
+}
+
 export function toPayload(provider: ProviderConfig) {
   return {
     id: provider.id,
     apiKey: provider.apiKey,
+    ...(provider.accountKey && !provider.apiKey.trim() ? { useSavedKey: true } : {}),
     baseUrl: provider.baseUrl,
     accountId: provider.id === "cloudflare" ? provider.accountId : undefined,
     model: provider.model,

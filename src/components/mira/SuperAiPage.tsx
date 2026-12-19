@@ -139,9 +139,12 @@ import {
   loadProviders,
   selectProvider,
   toPayload,
+  isProviderReady,
+  reconcileMiraAccountKeys,
   type AiTask,
 } from "@/lib/ai-providers";
 import { superAiChat } from "@/lib/super-ai.functions";
+import { getMiraAccountKeyStatus } from "@/lib/mira-account-keys.functions";
 import { getMiraAloKnowledgeContext } from "@/lib/mira-alo-knowledge";
 import { recordMiraUsage } from "@/lib/mira-usage";
 import { MiraUsageSummary } from "@/components/mira/MiraUsageSummary";
@@ -586,6 +589,25 @@ export function SuperAiPage({
     }
   }, [requestedModel, userId]);
   const [, refreshProviderStatus] = useState(0);
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    void getMiraAccountKeyStatus()
+      .then(({ available, providers }) => {
+        if (!active || !available) return;
+        reconcileMiraAccountKeys(
+          userId,
+          providers.map(({ provider }) => provider),
+        );
+        refreshProviderStatus((n) => n + 1);
+      })
+      .catch(() => {
+        // Guests and installations without Vault retain the existing in-tab mode.
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
   const hasVisionAttachment = attachments.some(({ file }) => {
     const mime = checkMiraFile(file);
     return mime.startsWith("image/") || mime === "application/pdf";
@@ -1854,7 +1876,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           value="gemini-4-hydrogen"
           disabled={
             !configuredProviders.some(
-              (provider) => provider.id === "google" && provider.enabled && provider.apiKey.trim(),
+              (provider) => provider.id === "google" && isProviderReady(provider),
             )
           }
         >
@@ -1864,7 +1886,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           value="gemini-3.1-flash-lite"
           disabled={
             !configuredProviders.some(
-              (provider) => provider.id === "google" && provider.enabled && provider.apiKey.trim(),
+              (provider) => provider.id === "google" && isProviderReady(provider),
             )
           }
         >
@@ -1874,8 +1896,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           value="openrouter/free"
           disabled={
             !configuredProviders.some(
-              (provider) =>
-                provider.id === "openrouter" && provider.enabled && provider.apiKey.trim(),
+              (provider) => provider.id === "openrouter" && isProviderReady(provider),
             )
           }
         >

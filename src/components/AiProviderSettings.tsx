@@ -1,6 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronRight, ExternalLink, ShieldCheck } from "lucide-react";
 import "./ai-provider-settings.css";
+import {
+  deleteMyMiraAccountKey,
+  getMiraAccountKeyStatus,
+  saveMyMiraAccountKey,
+} from "@/lib/mira-account-keys.functions";
 import {
   DEFAULT_PROVIDERS,
   GEMINI_MODEL_LABELS,
@@ -9,6 +14,7 @@ import {
   isProviderReady,
   loadProviders,
   saveProviders,
+  reconcileMiraAccountKeys,
   type GeminiModelMode,
   type ProviderConfig,
   type ProviderId,
@@ -33,20 +39,95 @@ export function AiProviderSettings({
   const [list, setList] = useState<ProviderConfig[]>(DEFAULT_PROVIDERS);
   const [loadedUserId, setLoadedUserId] = useState<string | null>(currentUserId);
   const [saved, setSaved] = useState(false);
+  const [vaultAvailable, setVaultAvailable] = useState(false);
+  const [vaultBusy, setVaultBusy] = useState(false);
+  const [vaultMessage, setVaultMessage] = useState("");
+  const accountRef = useRef(currentUserId);
+  accountRef.current = currentUserId;
+
   const visibleList = loadedUserId === currentUserId ? list : DEFAULT_PROVIDERS;
 
   useEffect(() => {
     setList(loadProviders(currentUserId));
     setLoadedUserId(currentUserId);
     setSaved(false);
+    setVaultMessage("");
+    setVaultAvailable(false);
+    setVaultBusy(false);
+    if (!currentUserId) return;
+    let active = true;
+    void getMiraAccountKeyStatus()
+      .then(({ available, providers }) => {
+        if (!active || !available) return;
+        setVaultAvailable(true);
+        setList(
+          reconcileMiraAccountKeys(
+            currentUserId,
+            providers.map(({ provider }) => provider),
+          ),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [currentUserId]);
+
+  const changeAccountKey = async (provider: ProviderConfig, remove: boolean) => {
+    if (
+      !vaultAvailable ||
+      vaultBusy ||
+      !currentUserId ||
+      !isSupportedProvider(provider.id) ||
+      loadedUserId !== currentUserId
+    )
+      return;
+    if (
+      remove &&
+      !window.confirm("Den gespeicherten API-Schlüssel aus deinem Alo-Konto löschen?")
+    ) {
+      return;
+    }
+    const owner = currentUserId;
+    setVaultBusy(true);
+    setVaultMessage("");
+    try {
+      if (remove)
+        await deleteMyMiraAccountKey({ data: { provider: provider.id, expectedUserId: owner } });
+      else
+        await saveMyMiraAccountKey({
+          data: { provider: provider.id, key: provider.apiKey, expectedUserId: owner },
+        });
+      const { available, providers } = await getMiraAccountKeyStatus();
+      if (accountRef.current !== owner || !available) return;
+      setList(
+        reconcileMiraAccountKeys(
+          owner,
+          providers.map(({ provider }) => provider),
+          provider.id,
+        ),
+      );
+      setVaultMessage(
+        remove
+          ? "Schlüssel aus dem Konto gelöscht."
+          : "Schlüssel verschlüsselt im Konto gespeichert.",
+      );
+      onSaved?.();
+    } catch {
+      if (accountRef.current === owner)
+        setVaultMessage("Der Schlüsselspeicher ist gerade nicht erreichbar.");
+    } finally {
+      if (accountRef.current === owner) setVaultBusy(false);
+    }
+  };
 
   const update = (id: ProviderId, patch: Partial<ProviderConfig>) => {
     if (!isSupportedProvider(id) || loadedUserId !== currentUserId) return;
     const next = visibleList.map((provider) => {
       if (provider.id !== id) return provider;
       const updated = { ...provider, ...patch };
-      if (typeof patch.apiKey === "string") updated.enabled = patch.apiKey.trim().length > 0;
+      if (typeof patch.apiKey === "string")
+        updated.enabled = patch.apiKey.trim().length > 0 || provider.accountKey === true;
       return updated;
     });
     setList(next);
@@ -104,11 +185,15 @@ export function AiProviderSettings({
                 <div>
                   <h4>{title}</h4>
                   <p role="status">
-                    {!provider.apiKey.trim()
-                      ? "Kein Schlüssel"
-                      : provider.enabled
-                        ? "Für diesen Tab aktiv"
-                        : "Schlüssel hinterlegt · inaktiv"}
+                    {provider.accountKey
+                      ? provider.enabled
+                        ? "Im Konto gespeichert"
+                        : "Im Konto gespeichert · inaktiv"
+                      : !provider.apiKey.trim()
+                        ? "Kein Schlüssel"
+                        : provider.enabled
+                          ? "Für diesen Tab aktiv"
+                          : "Schlüssel hinterlegt · inaktiv"}
                   </p>
                 </div>
                 <label className="alo-provider-switch">
@@ -150,7 +235,7 @@ export function AiProviderSettings({
                 <details className="alo-provider-disclosure alo-provider-secret">
                   <summary>
                     <span>
-                      {provider.apiKey.trim()
+                      {provider.apiKey.trim() || provider.accountKey
                         ? "API-Schlüssel verwalten"
                         : "API-Schlüssel hinzufügen"}
                     </span>
@@ -158,6 +243,30 @@ export function AiProviderSettings({
                   </summary>
                   {keyField}
                 </details>
+              )}
+              {vaultAvailable && (
+                <div className="alo-provider-actions">
+                  {provider.apiKey.trim() && (
+                    <button
+                      type="button"
+                      disabled={vaultBusy}
+                      onClick={() => void changeAccountKey(provider, false)}
+                    >
+                      {provider.accountKey
+                        ? "Schlüssel im Konto ersetzen"
+                        : "Verschlüsselt im Konto speichern"}
+                    </button>
+                  )}
+                  {provider.accountKey && (
+                    <button
+                      type="button"
+                      disabled={vaultBusy}
+                      onClick={() => void changeAccountKey(provider, true)}
+                    >
+                      Gespeicherten Schlüssel löschen
+                    </button>
+                  )}
+                </div>
               )}
               {catalogEntry && (
                 <details className="alo-provider-disclosure">
@@ -184,6 +293,11 @@ export function AiProviderSettings({
           );
         })}
       </div>
+      {vaultMessage && (
+        <p className="alo-provider-save" role="status">
+          {vaultMessage}
+        </p>
+      )}
       <p className="alo-provider-save" role="status">
         {saved
           ? "Änderung für diesen Tab übernommen."
@@ -197,7 +311,10 @@ export function AiProviderSettings({
           <p>
             Der Schlüssel bleibt getrennt nach Konto im Arbeitsspeicher. Er wird nicht in
             localStorage oder sessionStorage gespeichert. Abmelden, Kontowechsel, Neuladen oder
-            Schließen des Tabs entfernt ihn. Mit der Eingabe wird dieser Anbieter aktiviert.
+            Schließen des Tabs entfernt einen reinen Tab-Schlüssel. Wenn die Kontospeicherung
+            verfügbar ist und du sie ausdrücklich wählst, wird der Schlüssel serverseitig
+            verschlüsselt gespeichert und auf anderen Geräten nicht angezeigt. Mit der Eingabe wird
+            dieser Anbieter aktiviert.
           </p>
           <p>
             Wenn du bewusst sendest, leitet der authentifizierte Alo-Server den Schlüssel an den

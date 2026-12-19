@@ -27,6 +27,7 @@ type ProviderId =
 type ProviderPayload = {
   id: ProviderId;
   apiKey: string;
+  useSavedKey?: boolean;
   model: string;
 };
 
@@ -159,6 +160,7 @@ export const superAiChat = createServerFn({ method: "POST" })
     const provider: ProviderPayload = {
       id: raw.provider.id,
       apiKey,
+      useSavedKey: raw.provider.useSavedKey === true,
       model: String(raw.provider.model ?? "").slice(0, 80),
     };
     return {
@@ -188,7 +190,12 @@ export const superAiChat = createServerFn({ method: "POST" })
       marketplaceAuthoring ? buildMarketplaceMiraSystemInstructions() : "",
     );
 
-    if (!provider.apiKey) {
+    let apiKey = provider.apiKey;
+    if (!apiKey && provider.useSavedKey) {
+      const { readMiraAccountKeyForRequest } = await import("@/lib/mira-account-keys.server");
+      apiKey = await readMiraAccountKeyForRequest(userId, provider.id);
+    }
+    if (!apiKey) {
       throw new Error(
         provider.id === "google"
           ? "Gemini-API-Key fehlt. Öffne die Mira-Einstellungen und trage deinen eigenen Key ein."
@@ -199,7 +206,7 @@ export const superAiChat = createServerFn({ method: "POST" })
     if (provider.id === "google") {
       if (!isGeminiModelMode(provider.model)) throw new Error("Gemini-Modell nicht freigegeben.");
       const response = await runGeminiChat({
-        apiKey: provider.apiKey,
+        apiKey,
         messages: providerMessages,
         systemInstruction: system,
         task: data.task,
@@ -219,7 +226,7 @@ export const superAiChat = createServerFn({ method: "POST" })
         "OpenRouter ist in Alo nur für Text und Textdateien freigeschaltet. Es wurde kein Bild gesendet.",
       );
     }
-    const reply = await callOpenAICompat(provider.apiKey, provider.model, system, providerMessages);
+    const reply = await callOpenAICompat(apiKey, provider.model, system, providerMessages);
     return {
       reply: reply || "Keine Antwort erhalten.",
       provider: provider.id,
