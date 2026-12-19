@@ -10,6 +10,10 @@ const symbols: Record<string, typeof Building2> = {
   "port-gellhorn": Hotel,
   ambrosia: Factory,
   kalaga: Mountain,
+  "ocean-beach": Waves,
+  "little-cuba": Building2,
+  "tisha-wocka": Hotel,
+  "vc-port": Waves,
 };
 const categories = ["Alle", ...new Set(places.map((p) => p.category))];
 
@@ -120,7 +124,10 @@ function Explorer({ start, inMira }: { start: string; inMira: boolean }) {
                 </details>
               )}
               <a
-                href={"https://www.rockstargames.com/VI/de-DE/only-in-leonida/" + place.slug}
+                href={
+                  "https://www.rockstargames.com/VI/de-DE/only-in-leonida/" +
+                  (place.source ?? place.slug)
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={place.name + " bei Rockstar Games (neuer Tab)"}

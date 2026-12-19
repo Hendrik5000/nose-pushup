@@ -3,7 +3,7 @@ export const places = [
     name: "Vice City",
     slug: "vice-city",
     category: "Stadt",
-    aliases: ["vc", "ocean beach", "little cuba", "vc port", "strand", "hafen"],
+    aliases: ["vc"],
     detail:
       "Am Ocean Beach stehen Art-déco-Hotels am weißen Sandstrand. Little Cuba ist für seine Bäckereien bekannt.",
   },
@@ -54,6 +54,39 @@ export const places = [
     detail:
       "An Leonidas Nordgrenze bietet Mount Kalaga Jagdgebiete, Angelplätze und Geländestrecken.",
   },
+  {
+    name: "Ocean Beach",
+    slug: "ocean-beach",
+    source: "vice-city",
+    category: "Stadtteile & Ziele",
+    aliases: ["strand", "art deco"],
+    detail: "Am weißen Sandstrand von Vice City stehen pastellfarbene Art-déco-Hotels.",
+  },
+  {
+    name: "Little Cuba",
+    slug: "little-cuba",
+    source: "vice-city",
+    category: "Stadtteile & Ziele",
+    aliases: ["bäckereien", "panaderías"],
+    detail: "Rockstar stellt Little Cuba in Vice City mit seinen belebten Bäckereien vor.",
+  },
+  {
+    name: "Tisha-Wocka",
+    slug: "tisha-wocka",
+    source: "vice-city",
+    category: "Stadtteile & Ziele",
+    aliases: ["flohmarkt", "flea market"],
+    detail:
+      "Auf dem Flohmarkt von Tisha-Wocka in Vice City werden nachgemachte Markenartikel angeboten.",
+  },
+  {
+    name: "VC Port",
+    slug: "vc-port",
+    source: "vice-city",
+    category: "Stadtteile & Ziele",
+    aliases: ["hafen", "kreuzfahrtschiffe"],
+    detail: "VC Port ist der Kreuzfahrthafen von Vice City.",
+  },
 ];
 export type Place = (typeof places)[number];
 
@@ -95,6 +128,7 @@ export function searchPlaces(query: string) {
       ...terms.map((term) => {
         const key = term.replaceAll(" ", "");
         if (key === compact) return 0;
+        if (term === "vc" && /\bvc port\b/.test(words)) return 4;
         if ((" " + words + " ").includes(" " + term + " ")) return 1;
         if (key.startsWith(compact)) return 2;
         if (near(compact, key)) return 3;

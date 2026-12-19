@@ -1,3 +1,4 @@
+import "@/components/gta/hub.css";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { browserGta6Storage, GTA6_DEFAULT_HOME_STORAGE_KEY as key } from "@/lib/gta6-progress";
