@@ -430,15 +430,27 @@ html:root
   box-shadow: none !important;
 }
 
-main.alo-profile-page[data-preferences="overview"] .settings-search-field:focus-within {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-/* The group draws the focus ring so the search icon and input read as one control. */
 html:root
   body
   main.alo-profile-page[data-preferences="overview"]
   input.settings-search-input:focus-visible {
-  outline: none !important;
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Keep the title intact when classic scrollbars reduce a 320px viewport. */
+html:root:has(main.alo-profile-page),
+html:root:has(main.alo-profile-page) body {
+  min-width: 0;
+}
+
+@media (max-width: 360px) {
+  html[data-design-style] .authenticated-shell main.alo-profile-page > .settings-page-header,
+  main.alo-profile-page > .settings-page-header {
+    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  }
+
+  main.alo-profile-page .settings-page-header a.settings-header-profile-shortcut {
+    display: none;
+  }
 }
