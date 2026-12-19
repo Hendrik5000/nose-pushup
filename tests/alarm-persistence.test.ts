@@ -126,7 +126,7 @@ test("stable root owns the monitor; saved summary and explicit save remain on al
   const layout = read("routes/_authenticated/route.tsx");
   const monitor = read("components/AlarmMonitor.tsx");
   const alarm = read("routes/_authenticated/alarm.tsx");
-  const areas = read("routes/_authenticated/areas.tsx");
+  const areas = read("components/alo/AloMobileShell.tsx");
   assert.match(root, /<Outlet \/>\s*<\/div>\s*<GlobalAlarmMonitor \/>/);
   assert.doesNotMatch(layout, /<AlarmMonitor/);
   assert.match(monitor, /match.routeId === "\/_authenticated"/);
@@ -145,7 +145,7 @@ test("stable root owns the monitor; saved summary and explicit save remain on al
     monitor,
     /saveAlarmSettings\(userId,\s*\{\s*\.\.\.settings,\s*enabled:\s*false,\s*snoozeUntil:\s*undefined/,
   );
-  assert.match(areas, /readSavedAlarmSettings\(user.id\)/);
-  assert.match(areas, /Täglich \$\{savedAlarm\.time\}/);
+  assert.match(areas, /readSavedAlarmSettings\(userId\)/);
+  assert.match(areas, /Täglich \{savedAlarm\.time\}/);
   assert.match(areas, /savedAlarm\.enabled \? "Ein" : "Aus"/);
 });

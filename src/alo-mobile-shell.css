@@ -88,6 +88,13 @@ html[data-alo-mobile-shell="true"] body main.alo-shell-library .alo-shell-head h
   font-weight: 620;
   overflow-wrap: anywhere;
 }
+.alo-shell-app-detail {
+  display: block;
+  margin-top: 4px;
+  color: var(--alo-shell-muted);
+  font-size: 0.72rem;
+  font-weight: 450;
+}
 .alo-shell-tile a svg {
   width: 25px;
   height: 25px;

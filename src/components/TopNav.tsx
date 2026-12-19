@@ -209,13 +209,13 @@ function getAppTabs(pathname: string): AppTabConfig | null {
       ],
     };
 
-  if (pathname === "/tools" || pathname === "/areas" || pathname === "/marketplace")
+  if (pathname === "/tools" || pathname === "/marketplace")
     return {
       id: "tools",
       label: pathname === "/marketplace" ? "Marketplace" : "Werkzeuge",
       tabs: [
         tab("tools", "Werkzeuge", Wrench, { to: "/tools" }),
-        tab("areas", "Bereiche", Activity, { to: "/areas" }),
+        tab("areas", "Apps", Activity, { to: "/areas" }),
         tab("marketplace", "Marketplace", Star, { to: "/marketplace" }),
       ],
     };

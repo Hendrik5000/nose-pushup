@@ -268,7 +268,7 @@ function buildHomeHubTiles(
     {
       kind: "standard",
       id: "areas",
-      title: "Weitere Bereiche",
+      title: "App-Bibliothek",
       artwork: "more",
       to: "/areas",
     },
@@ -429,11 +429,6 @@ function HomeAppHub({
   const [isEditingHub, setIsEditingHub] = useState(false);
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
   const libraryTrigger = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    const showLibrary = () => setHomeMenuOpen(true);
-    window.addEventListener("alo-open-library", showLibrary);
-    return () => window.removeEventListener("alo-open-library", showLibrary);
-  }, []);
   const [launcherQuery, setLauncherQuery] = useState("");
   const [launcherMode, setLauncherMode] = useState<HomeAppLauncherMode>("all");
   const [launcherCategory, setLauncherCategory] = useState<HomeAppLauncherCategory>("all");
@@ -1290,7 +1285,7 @@ function HomeAppHub({
         <Link
           to="/areas"
           className={`alo-tablet-home-app-action ${HUB_APP_ICON_CLASS_NAME}`}
-          aria-label={`Weitere Bereiche öffnen (${HOME_OTHER_AREAS.length})`}
+          aria-label="App-Bibliothek öffnen"
         >
           <HubAppIconContents title={title} artwork={tile.artwork} large={large} />
         </Link>
