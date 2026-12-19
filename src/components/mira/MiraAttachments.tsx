@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Camera, FilePlus2, Images, Paperclip, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Camera, FilePlus2, Images, Paperclip, Plus, X } from "lucide-react";
 import {
   checkMiraFile,
   checkMiraSelection,
@@ -17,6 +17,7 @@ type Props = {
   disabled: boolean;
   allowGoogleAttachments?: boolean;
   compact?: boolean;
+  renderTools?: (close: () => void) => ReactNode;
 };
 
 export function MiraAttachmentPicker({
@@ -26,11 +27,16 @@ export function MiraAttachmentPicker({
   disabled,
   allowGoogleAttachments = false,
   compact = false,
+  renderTools,
 }: Props) {
   const camera = useRef<HTMLInputElement>(null);
   const photos = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
+  const closeMenu = () => {
+    menu.current?.removeAttribute("open");
+    menu.current?.querySelector("summary")?.focus({ preventScroll: true });
+  };
   const choose = (list: FileList | null) => {
     if (!list?.length || disabled) return;
     const added = Array.from(list).map((file) => ({ id: crypto.randomUUID(), file }));
@@ -48,7 +54,8 @@ export function MiraAttachmentPicker({
       }
       checkMiraSelection([...items, ...added].map((item) => item.file));
       onChange([...items, ...added]);
-      menu.current?.removeAttribute("open");
+      if (renderTools) closeMenu();
+      else menu.current?.removeAttribute("open");
     } catch (error) {
       onError(error instanceof Error ? error.message : "Dateien konnten nicht ausgewählt werden.");
     }
@@ -96,24 +103,32 @@ export function MiraAttachmentPicker({
       />
       <details
         ref={menu}
-        className={`mira-attachment-picker ${compact ? "alo-mira-attachment-picker" : ""}`}
+        className={`mira-attachment-picker ${compact ? "alo-mira-attachment-picker" : ""} ${renderTools ? "alo-mira-unified-picker" : ""}`}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
-            menu.current?.removeAttribute("open");
-            menu.current?.querySelector("summary")?.focus();
+            event.preventDefault();
+            closeMenu();
           }
         }}
       >
         <summary
-          aria-label="Foto oder Datei hinzufügen"
+          aria-label={renderTools ? "Anhänge und Werkzeuge öffnen" : "Foto oder Datei hinzufügen"}
           aria-disabled={disabled}
           onClick={(event) => {
             if (disabled) event.preventDefault();
           }}
         >
-          <Paperclip aria-hidden="true" className="alo-mira-attachment-icon" />
+          {renderTools ? (
+            <Plus aria-hidden="true" className="alo-mira-attachment-icon" />
+          ) : (
+            <Paperclip aria-hidden="true" className="alo-mira-attachment-icon" />
+          )}
         </summary>
-        <div className="mira-attachment-menu" role="group" aria-label="Anhang auswählen">
+        <div
+          className="mira-attachment-menu"
+          role="group"
+          aria-label={renderTools ? "Mira-Eingabeoptionen" : "Anhang auswählen"}
+        >
           <button
             type="button"
             disabled={disabled || !allowGoogleAttachments}
@@ -139,6 +154,7 @@ export function MiraAttachmentPicker({
               Bilder und PDFs benötigen einen aktivierten Gemini-Key.
             </p>
           )}
+          {renderTools?.(closeMenu)}
         </div>
       </details>
     </>
@@ -177,7 +193,7 @@ export function MiraAttachmentPreview({
   items,
   onChange,
   disabled,
-}: Omit<Props, "onError" | "compact" | "allowGoogleAttachments">) {
+}: Omit<Props, "onError" | "compact" | "allowGoogleAttachments" | "renderTools">) {
   if (!items.length) return null;
   return (
     <section className="mira-attachment-preview" aria-label="Lokale Anhänge vor dem Senden">

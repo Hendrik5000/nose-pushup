@@ -59,7 +59,7 @@ test("Diktat zeigt Live-Text oberhalb und ersetzt währenddessen die normalen Co
   assert.match(page, /aria-label="Erkannter Text"[\s\S]*?aria-live="polite"/);
   assert.match(
     page,
-    /dictationOpen \? \([\s\S]*?<MiraInlineDictationControls[\s\S]*?\) : \([\s\S]*?<MiraAttachmentPicker[\s\S]*?<textarea[\s\S]*?<Headphones/,
+    /dictationOpen \? \([\s\S]*?<MiraInlineDictationControls[\s\S]*?\) : \([\s\S]*?<MiraAttachmentPicker[\s\S]*?<textarea[\s\S]*?onClick=\{startInlineDictation\}/,
   );
 });
 

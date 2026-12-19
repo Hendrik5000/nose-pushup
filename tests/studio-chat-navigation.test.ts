@@ -18,14 +18,17 @@ test("Nexus shares one room list across breakpoints and keeps quick actions scop
 
 test("both Mira composers insert tools into the draft without submitting", () => {
   const mira = read("components/mira/SuperAiPage.tsx");
-  assert.equal(mira.match(/<MiraComposerTools\s/g)?.length, 2);
+  assert.equal(mira.match(/renderTools=\{/g)?.length, 2);
+  assert.equal(mira.match(/onChoose=\{insertComposerTool\}/g)?.length, 3);
+  assert.match(mira, /const insertComposerTool = \(prompt: string\) =>\s*setInput/);
   const picker = mira.slice(
     mira.indexOf("function MiraComposerTools"),
     mira.indexOf("function IconBtn"),
   );
   assert.match(picker, /aria-label="Mira-Werkzeug einfügen"/);
   assert.match(picker, /onChoose\(tool.prompt\)/);
-  assert.match(picker, /querySelector\("textarea"\)\?\.focus/);
+  assert.match(picker, /const composer = [^;]*querySelector\("textarea"\)/);
+  assert.match(picker, /onComplete\?\.\(\);\s*composer\?\.focus\(\)/);
   assert.doesNotMatch(picker, /submit\(/);
 });
 

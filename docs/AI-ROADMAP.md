@@ -2711,3 +2711,13 @@ tests/theme.test.ts
   320 Pixeln mit klassischer Scrollleiste 10 Pixel horizontaler Überlauf in
   beiden Farbschemata. Das Layout hebt die globale Mindestbreite nur für
   diese Gastansicht auf. Finale Browsermessung, Merge und Live-Abnahme offen.
+
+
+### Nachtrag 2026-12-19 · Mira-Eingabe im schmalen Fenster
+
+- [ ] Mira-Eingabe: Die Gastvorschau zeigte bei 390 Pixeln eine zweizeilige
+  Eingabe mit fünf nebeneinanderliegenden Aktionssymbolen. Die schlankere
+  Fassung fasst Dateien, Werkzeuge, Modellwahl und Freisprechen unter Plus
+  zusammen. Eingabe, Diktat und Senden bleiben direkt erreichbar.
+  46 gezielte Tests, Typecheck und ESLint bestanden. Browser-Nachherprüfung
+  bei 320/390 Pixeln, Merge und Live-Abnahme offen.
