@@ -5,3 +5,15 @@ import { projectSnapshot } from "./studio-project.server";
 export const readProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(({ context }) => projectSnapshot(context.userId));
+
+export const studioMail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: null | { id: number; reply: string; approved: true }) => data)
+  .handler(async ({ context, data }) => {
+    const { ownerMail } = await import("./studio-mail.server");
+    try {
+      return await ownerMail(context.userId, data);
+    } catch {
+      throw new Error("Postfach nicht verfügbar oder Eingabe abgelehnt.");
+    }
+  });
