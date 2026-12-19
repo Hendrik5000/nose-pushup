@@ -81,11 +81,6 @@ html:root body :is(.text-primary, .studio-switch, .studio-greeting span):not(.bg
 html:root body .studio-alarm-scene p.text-primary {
   color: white !important;
 }
-html:root body main[data-studio-home] .studio-dashboard .studio-intro h2 {
-  font-size: clamp(2rem, 6cqw, 4.6rem) !important;
-  line-height: 1.04 !important;
-  letter-spacing: -0.06em !important;
-}
 html:root body main[data-studio-home] .studio-dashboard .dashboard-customize-bar {
   display: flex !important;
   flex-direction: row !important;
