@@ -163,7 +163,11 @@ export function AloMobileShell({
   );
 
   return (
-    <div className="alo-mobile-shell" data-alo-library={library || undefined}>
+    <div
+      className="alo-mobile-shell"
+      data-alo-library={library || undefined}
+      data-alo-nexus={pathname === "/chat" || undefined}
+    >
       {library ? (
         <AloErrorBoundary section="App-Bibliothek">
           <main className="alo-shell-library" aria-labelledby="alo-shell-library-title">
