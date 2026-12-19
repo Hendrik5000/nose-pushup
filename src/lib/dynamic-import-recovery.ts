@@ -4,7 +4,7 @@ const RETRY_KEY = "alo:dynamic-import-recovery-attempted";
 const RETRY_RESET_DELAY_MS = 15_000;
 
 /**
- * Vite emits this event when a lazy route chunk cannot be fetched. A single
+ * Vite emits this event when a lazy route chunk or its stylesheet cannot be fetched. A single
  * online reload can recover clients holding an older document after a deploy.
  * Offline failures and a second failure stay on the normal error-boundary UI.
  */
@@ -31,7 +31,8 @@ export function installDynamicImportRecovery(): void {
       return;
     }
 
-    event.preventDefault();
+    // Keep the rejection intact until navigation starts. Cancelling Vite's event
+    // can resolve a failed lazy import to undefined and mask the asset error.
     window.location.reload();
   };
 

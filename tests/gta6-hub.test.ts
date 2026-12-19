@@ -235,16 +235,13 @@ test("the gta6 route uses the new sidebar section and an inofficial disclaimer",
   assert.match(hub, /keine Verbindung zu Rockstar Games/);
 });
 
-test("the hub is the default start screen with an opt-out", () => {
+test("the hub remains available and can explicitly switch back to Dashboard", () => {
   const layout = read("src/routes/_authenticated/route.tsx");
   assert.equal(GTA6_DEFAULT_HOME_STORAGE_KEY, "gta6-hub-default-home");
-  assert.match(
-    layout,
-    /browserGta6Storage\(user\.id\)\?\.getItem\(GTA6_DEFAULT_HOME_STORAGE_KEY\) !== "off"/,
-  );
-  assert.match(layout, /redirect\(\{ href: "\/gta6" \}\)/);
+  assert.match(layout, /getAloStartPage\(browserGta6Storage\(user\.id\)\)/);
+  assert.match(layout, /redirect\(\{ href: entry \}\)/);
   const home = read("src/components/gta/Gta6Home.tsx");
-  assert.match(home, /GTA6_DEFAULT_HOME_STORAGE_KEY/);
+  assert.match(home, /saveAloStartPage\(storage, "dashboard"\)/);
   assert.match(home, /Klassische Startseite/);
 });
 

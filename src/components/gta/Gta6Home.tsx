@@ -1,3 +1,4 @@
+import { saveAloStartPage } from "@/lib/alo-start-page";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { activeGta6MissableWarnings } from "@/lib/gta6-checklists";
@@ -5,7 +6,6 @@ import { formatGta6Date, formatGta6Money } from "@/lib/gta6-catalog";
 import {
   addGta6Money,
   GTA6_PROGRESS_STORAGE_KEY,
-  GTA6_DEFAULT_HOME_STORAGE_KEY,
   type Gta6Progress,
   type Gta6Storage,
 } from "@/lib/gta6-progress";
@@ -55,8 +55,9 @@ export function Gta6Home({ progress, mutate, onReset, storage }: Gta6HomeProps) 
 
   const restoreClassicHome = () => {
     try {
-      if (!storage) throw new Error("Lokaler Speicher ist nicht verfügbar");
-      storage.setItem(GTA6_DEFAULT_HOME_STORAGE_KEY, "off");
+      if (!saveAloStartPage(storage, "dashboard")) {
+        throw new Error("Lokaler Speicher ist nicht verfügbar");
+      }
       void navigate({ to: "/" });
     } catch {
       setStatus("Die Startseite konnte im Browser nicht gespeichert werden.");
