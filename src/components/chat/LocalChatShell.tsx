@@ -7,11 +7,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   ArrowLeft,
+  Bell,
+  BellOff,
+  Download,
   House,
   MessageCircle,
   MoreVertical,
   Search,
   Sparkles,
+  Star,
+  type LucideIcon,
   Users,
   Mic,
   MessageCirclePlus,
@@ -1110,6 +1115,36 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     </div>
   );
 
+  const favoriteRoom = active?.kind === "room" && !!prefs?.favoriteRoomIds.includes(active.id);
+  const mutedRoom = active?.kind === "room" && !!prefs?.mutedRoomIds.includes(active.id);
+  const conversationActions = (
+    <>
+      {active?.kind === "room" && userId && (
+        <>
+          <HeadBtn
+            label="Favorit"
+            Icon={Star}
+            pressed={favoriteRoom}
+            onClick={() => setPrefs(toggleFavoriteRoom(userId, active.id))}
+          />
+          <HeadBtn
+            label="Stumm"
+            Icon={mutedRoom ? BellOff : Bell}
+            pressed={mutedRoom}
+            onClick={() => setPrefs(toggleMute(userId, active.id))}
+          />
+        </>
+      )}
+      <HeadBtn
+        label="Suche"
+        Icon={Search}
+        pressed={searchOpen}
+        onClick={() => setSearchOpen((v) => !v)}
+      />
+      <HeadBtn label="Chat exportieren" Icon={Download} onClick={() => void exportActive()} />
+    </>
+  );
+
   return (
     <div
       className={`app-chat-shell sport-chat-app alo-tablet-nexus flex overflow-hidden bg-background ${mobileListOpen ? "community-show-list" : "community-show-conversation"}`}
@@ -1156,25 +1191,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           </div>
           <div className="flex items-center gap-1">
             {callButtons}
-            {active?.kind === "room" && userId && (
-              <>
-                <HeadBtn
-                  label="Favorit"
-                  onClick={() => setPrefs(toggleFavoriteRoom(userId, active.id))}
-                >
-                  {prefs?.favoriteRoomIds.includes(active.id) ? "★" : "☆"}
-                </HeadBtn>
-                <HeadBtn label="Stumm" onClick={() => setPrefs(toggleMute(userId, active.id))}>
-                  {prefs?.mutedRoomIds.includes(active.id) ? "🔇" : "🔔"}
-                </HeadBtn>
-              </>
-            )}
-            <HeadBtn label="Suche" onClick={() => setSearchOpen((v) => !v)}>
-              🔍
-            </HeadBtn>
-            <HeadBtn label="Chat exportieren" onClick={() => void exportActive()}>
-              ⬇
-            </HeadBtn>
+            {conversationActions}
             <Link
               to="/"
               aria-label="Zur Alo-Startseite"
@@ -1219,27 +1236,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             <summary aria-label="Chataktionen">
               <MoreVertical aria-hidden="true" />
             </summary>
-            <div className="community-conversation-actions">
-              {active?.kind === "room" && userId && (
-                <>
-                  <HeadBtn
-                    label="Favorit"
-                    onClick={() => setPrefs(toggleFavoriteRoom(userId, active.id))}
-                  >
-                    {prefs?.favoriteRoomIds.includes(active.id) ? "★" : "☆"}
-                  </HeadBtn>
-                  <HeadBtn label="Stumm" onClick={() => setPrefs(toggleMute(userId, active.id))}>
-                    {prefs?.mutedRoomIds.includes(active.id) ? "🔇" : "🔔"}
-                  </HeadBtn>
-                </>
-              )}
-              <HeadBtn label="Suche" onClick={() => setSearchOpen((v) => !v)}>
-                🔍
-              </HeadBtn>
-              <HeadBtn label="Chat exportieren" onClick={() => void exportActive()}>
-                ⬇
-              </HeadBtn>
-            </div>
+            <div className="community-conversation-actions">{conversationActions}</div>
           </details>
         </div>
         {miraOpen && userId ? (
@@ -1778,22 +1775,26 @@ type SpeechRec = {
 };
 
 function HeadBtn({
-  children,
+  Icon,
   label,
   onClick,
+  pressed,
 }: {
-  children: string;
+  Icon: LucideIcon;
   label: string;
   onClick: () => void;
+  pressed?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-label={label}
+      aria-pressed={pressed}
+      title={label}
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-xl border border-border text-sm"
+      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-muted aria-pressed:text-foreground"
     >
-      {children}
+      <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
     </button>
   );
 }
