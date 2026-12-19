@@ -2749,3 +2749,8 @@ tests/theme.test.ts
 - [ ] Folgephase: sichere Mira-Verknüpfung für ausgewähltes Bild und Entwurf
   mit separater Vorschau und explizitem Senden; keine persistente Aufzeichnung.
   Erst danach optionaler Live-Modus mit erneuter Android-Sitzungsfreigabe.
+
+## 2026-12-19 · Phase 1, Einstellungssuche · Codex / GPT-6.1-Terra
+
+- [x] Suchbegriffe Dunkelmodus, Hellmodus, Erscheinungsbild sowie englische Varianten finden die bestehende Darstellungskategorie. Sieben Einstellungstests, zwei Startseitentests, Typecheck und gezieltes ESLint bestanden.
+- [ ] Die übrigen Punkte 001–040 bleiben offen oder benötigen eine eigene Abnahme. PR #506 ist noch offen. Physische Geräte und geschützte Vorschau sind in dieser Etappe nicht geprüft.
