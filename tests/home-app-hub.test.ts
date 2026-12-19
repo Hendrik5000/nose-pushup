@@ -496,6 +496,16 @@ test("secondary-section Home actions remain available in both visual variants", 
   for (const routeFile of bothVariantPages) {
     const source = readFileSync(resolve(root, "src/routes/_authenticated", routeFile), "utf8");
     const homeActions = source.match(/<AloHomeLink\b/g) ?? [];
+    if (routeFile === "leaderboard.tsx" || routeFile === "battle-league.tsx") {
+      assert.equal(homeActions.length, 1);
+      assert.match(source, /<header className="alo-rank-header">[\s\S]*?<AloHomeLink \/>/);
+      continue;
+    }
+    if (routeFile === "run.tsx") {
+      assert.equal(homeActions.length, 1);
+      assert.equal((source.match(/\{runHeader\}/g) ?? []).length, 2);
+      continue;
+    }
     assert.ok(
       homeActions.length >= 2,
       `${routeFile} should expose a Home action in both visual variants and relevant states`,

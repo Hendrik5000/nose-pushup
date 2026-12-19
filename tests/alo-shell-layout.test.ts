@@ -29,3 +29,27 @@ test("Nexus shares the Alo dock and reserves a separate row for it", () => {
   assert.match(styles, /\[data-alo-nexus\] \{[^}]*grid-template-rows: minmax\(0, 1fr\) auto/);
   assert.match(styles, /\[data-alo-nexus\] \.alo-shell-dock \{\s*position: relative/);
 });
+
+test("Only standalone Mira uses a flat pure-black surface in dark mode", () => {
+  const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
+  assert.match(shell, /data-alo-mira=\{pathname === "\/ai" \|\| undefined\}/);
+  const cleanup = styles.substring(styles.lastIndexOf("/* The standalone Mira chat"));
+  assert.match(cleanup, /--alo-shell-surface: light-dark\(#fff, #000\)/);
+  assert.match(cleanup, /\.sport-chat-stage[\s\S]*background: transparent !important/);
+  assert.match(cleanup, /form\.alo-mira-capsule-composer[\s\S]*border: 0 !important/);
+  assert.match(cleanup, /:focus-visible[\s\S]*outline: 2px solid/);
+});
+
+test("the shared dark canvas is OLED black without removing the light and contrast presets", () => {
+  const studio = readFileSync("src/studio.css", "utf8");
+  assert.match(studio, /--studio-paper: light-dark\(#f3f5f8, #000\)/);
+  assert.match(studio, /--studio-panel: light-dark\(#fff, #181818\)/);
+  assert.match(
+    studio,
+    /\[data-theme-mode="dark"\]:not\(\[data-theme="contrast"\]\) \{[^}]*--alo-ambient-image: none/,
+  );
+  assert.match(
+    studio,
+    /prefers-color-scheme: dark[\s\S]*\[data-theme-mode="system"\]:not\(\[data-theme="contrast"\]\) \{[^}]*--alo-ambient-image: none/,
+  );
+});

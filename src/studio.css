@@ -15,14 +15,15 @@
 @import "./studio-manage.css";
 
 :root {
-  --studio-paper: light-dark(#f3f5f8, #101216);
-  --studio-panel: light-dark(#fff, #1d2027);
-  --studio-ink: light-dark(#141a24, #f8f9fc);
-  --studio-muted: light-dark(#586170, #b0b8c6);
+  --studio-paper: light-dark(#f3f5f8, #000);
+  --studio-panel: light-dark(#fff, #181818);
+  --studio-ink: light-dark(#141a24, #f8f8f8);
+  --studio-muted: light-dark(#586170, #b8b8b8);
   --studio-line: color-mix(in srgb, var(--studio-ink) 11%, transparent);
   --studio-accent: var(--primary);
   --studio-wash: color-mix(in srgb, var(--studio-accent) 10%, var(--studio-panel));
-  --studio-lift: 0 2px 4px #101a3004, 0 12px 36px #101a3009;
+  --studio-lift:
+    0 2px 4px light-dark(#101a3004, transparent), 0 12px 36px light-dark(#101a3009, transparent);
   --studio-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --studio-font:
     -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
@@ -172,9 +173,7 @@ html:root[data-theme="glass"]
   background: var(--studio-panel) !important;
   color: var(--studio-ink);
   border: 1px solid var(--studio-line);
-  box-shadow:
-    inset 0 1px #ffffff42,
-    0 10px 32px #0620321f;
+  box-shadow: var(--alo-chrome-effect, inset 0 1px #ffffff42, 0 10px 32px #0620321f);
 }
 @supports (backdrop-filter: blur(1px)) {
   @media (prefers-reduced-transparency: no-preference) {
@@ -187,12 +186,55 @@ html:root[data-theme="glass"]
         [data-slot="dropdown-menu-content"],
         .social-search
       ) {
-      background: color-mix(in srgb, var(--studio-panel) 87%, transparent) !important;
-      backdrop-filter: blur(24px) saturate(135%);
+      background: var(
+        --alo-chrome-panel,
+        color-mix(in srgb, var(--studio-panel) 87%, transparent)
+      ) !important;
+      backdrop-filter: var(--alo-chrome-effect, blur(24px) saturate(135%));
     }
   }
 }
 html:root[data-theme="glass"] :focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 3px;
+}
+
+/* Dark-mode chrome only. Route artwork and semantic status colors keep their own tokens. */
+html:root[data-theme-mode="dark"]:not([data-theme="contrast"]) {
+  --studio-paper: #000;
+  --studio-panel: #181818;
+  --studio-ink: #f8f8f8;
+  --studio-muted: #b8b8b8;
+  --alo-ambient-image: none;
+  --alo-chrome-effect: none;
+  --alo-chrome-panel: var(--studio-panel);
+  --alo-site-data-surface: var(--studio-panel);
+  --alo-site-panel-raised: #222;
+  --alo-site-glass: #181818;
+  --alo-site-shadow: none;
+  --alo-site-shadow-soft: none;
+  --secondary: #242424;
+  --secondary-foreground: var(--studio-ink);
+  --muted: #202020;
+  --input: #454545;
+}
+@media (prefers-color-scheme: dark) {
+  html:root[data-theme-mode="system"]:not([data-theme="contrast"]) {
+    --studio-paper: #000;
+    --studio-panel: #181818;
+    --studio-ink: #f8f8f8;
+    --studio-muted: #b8b8b8;
+    --alo-ambient-image: none;
+    --alo-chrome-effect: none;
+    --alo-chrome-panel: var(--studio-panel);
+    --alo-site-data-surface: var(--studio-panel);
+    --alo-site-panel-raised: #222;
+    --alo-site-glass: #181818;
+    --alo-site-shadow: none;
+    --alo-site-shadow-soft: none;
+    --secondary: #242424;
+    --secondary-foreground: var(--studio-ink);
+    --muted: #202020;
+    --input: #454545;
+  }
 }

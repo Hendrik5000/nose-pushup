@@ -55,6 +55,16 @@ test("new page structures are shared across training, health, community, account
     const source = read(
       page === "_authenticated/ai.tsx" ? "components/mira/SuperAiPage.tsx" : `routes/${page}`,
     );
+    if (page === "_authenticated/leaderboard.tsx" || page === "_authenticated/battle-league.tsx") {
+      assert.match(source, /<header className="alo-rank-header">/);
+      assert.match(source, /<details className="alo-rank-podium">/);
+      continue;
+    }
+    if (page === "_authenticated/run.tsx") {
+      assert.match(source, /<header className="alo-run-header">/);
+      assert.equal((source.match(/\{runHeader\}/g) ?? []).length, 2);
+      continue;
+    }
     if (page === "auth.tsx") {
       assert.match(source, /studio-auth/);
       assert.match(source, /onClick=\{handleGuest\}/);

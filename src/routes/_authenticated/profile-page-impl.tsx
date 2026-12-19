@@ -1,10 +1,18 @@
 import "@/studio-details.css";
 import { StartPagePicker } from "@/components/settings/StartPagePicker";
 import { SettingsFlow } from "@/components/settings/SettingsFlow";
-import { ArrowLeft, House, Search, Volume2, Vibrate, Users, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronDown,
+  House,
+  Search,
+  Volume2,
+  Vibrate,
+  Users,
+  Trash2,
+} from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -551,77 +559,72 @@ function ProfileSummaryCard({
   const sport = variant === "sport";
   return (
     <section
-      className={
-        sport
-          ? "sport-identity-card relative overflow-hidden rounded-[2rem] border border-primary/25 bg-gradient-to-br from-primary/15 via-card/85 to-background p-5 shadow-sm sm:p-8"
-          : "settings-profile-card relative overflow-hidden rounded-3xl border border-border bg-card/70 p-5 backdrop-blur sm:p-6"
-      }
+      className={sport ? "settings-profile-card sport-identity-card" : "settings-profile-card"}
       aria-label="Athletenprofil"
       data-profile-summary-card="true"
     >
       <div className="settings-identity relative flex items-center gap-3">
-        <div
-          className={`flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[1.5rem] border border-primary/30 bg-background/70 text-3xl font-bold ${sport ? "shadow-inner" : ""}`}
-        >
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-lg font-semibold">
           <ProfileAvatar profile={profile} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
-            Athlet{isAnonymous ? " · Gastzugang" : "enprofil"}
-          </p>
           <h2
             title={profile?.display_name || undefined}
-            className="mt-2 truncate text-2xl font-bold tracking-tight sm:text-3xl"
+            className="truncate text-base font-semibold tracking-tight"
           >
             {profile?.display_name || (loading ? "Profil wird geladen…" : "Ohne Namen")}
           </h2>
           <p className="mt-1 break-words text-sm text-muted-foreground">
-            {isAnonymous ? "Kein Konto verknüpft" : email}
+            {isAnonymous ? "Gastzugang · Kein Konto verknüpft" : email}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className="rounded-full border border-border/70 bg-background/60 px-3 py-1.5 text-xs font-semibold">
-              {loading
-                ? "Profil wird geladen…"
-                : profileError
-                  ? "Profil nicht verfügbar"
-                  : `Level ${lp.level} · ${lp.title}`}
-            </span>
-            <span className="rounded-full border border-border/70 bg-background/60 px-3 py-1.5 text-xs font-semibold">
-              {loading ? "Lädt…" : profileError ? "—" : `${lp.xp.toLocaleString("de-DE")} XP`}
-            </span>
-            <span
-              className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${streakActive && streak > 0 ? "border-primary/40 bg-primary/10 text-primary" : "border-border bg-background/60 text-muted-foreground"}`}
-            >
-              {workoutsLoading
-                ? "Trainings werden geladen…"
-                : workoutsError
-                  ? "Serie nicht verfügbar"
-                  : streak > 0 && streakActive
-                    ? `${streak} Tage Serie`
-                    : "Noch keine Trainingsserie"}
-            </span>
-          </div>
         </div>
       </div>
-      <div className="relative mt-6">
-        <div className="mb-2 flex justify-between gap-3 text-xs text-muted-foreground">
-          <span>Fortschritt zum nächsten Level</span>
-          <span>{profileError ? "—" : `${Math.round(lp.progress * 100)}%`}</span>
+      <details className="settings-profile-progress">
+        <summary>
+          <span>Trainingsfortschritt</span>
+          <span className="settings-progress-status">
+            {loading ? "Lädt…" : profileError ? "Nicht verfügbar" : `Level ${lp.level}`}
+          </span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        <div className="settings-progress-content">
+          {loading || profileError ? (
+            <p>{loading ? "Profil wird geladen…" : "Profil nicht verfügbar"}</p>
+          ) : (
+            <>
+              <p>
+                {lp.title} · {lp.xp.toLocaleString("de-DE")} XP
+              </p>
+              <p>
+                {workoutsLoading
+                  ? "Trainings werden geladen…"
+                  : workoutsError
+                    ? "Serie nicht verfügbar"
+                    : streak > 0 && streakActive
+                      ? `${streak} Tage Serie`
+                      : "Noch keine Trainingsserie"}
+              </p>
+              <div className="mt-3 flex justify-between gap-3">
+                <span>Zum nächsten Level</span>
+                <span>{Math.round(lp.progress * 100)} %</span>
+              </div>
+              <div
+                className="mt-1 h-2 w-full overflow-hidden rounded-full bg-secondary"
+                role="progressbar"
+                aria-label="Fortschritt zum nächsten Level"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(lp.progress * 100)}
+              >
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${lp.progress * 100}%` }}
+                />
+              </div>
+            </>
+          )}
         </div>
-        <div
-          className="h-3 w-full overflow-hidden rounded-full bg-secondary"
-          role="progressbar"
-          aria-label="Fortschritt zum nächsten Level"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={profileError ? 0 : Math.round(lp.progress * 100)}
-        >
-          <div
-            className="h-full rounded-full bg-primary transition-all"
-            style={{ width: profileError ? "0%" : `${lp.progress * 100}%` }}
-          />
-        </div>
-      </div>
+      </details>
     </section>
   );
 }
@@ -640,54 +643,6 @@ function SettingsCategoryGroups({
 
   return (
     <div className="space-y-5">
-      {groups.length > 0 ? (
-        <nav
-          aria-label="Einstellungsbereiche"
-          className="space-y-5"
-          data-settings-category-list="true"
-        >
-          {groups.map((group, index) => {
-            const headingId = `settings-group-${index}`;
-            return (
-              <section key={group.title} aria-labelledby={headingId}>
-                <h2
-                  id={headingId}
-                  className="mb-2 px-1 text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground"
-                >
-                  {group.title}
-                </h2>
-                <div className="settings-category-group overflow-hidden rounded-2xl border border-border/70 bg-card/70">
-                  {group.categories.map((categoryId, rowIndex) => (
-                    <Fragment key={categoryId}>
-                      {rowIndex > 0 && (
-                        <div className="mx-3 h-px bg-border/70 sm:mx-4" aria-hidden="true" />
-                      )}
-                      <SettingsCategoryRow categoryId={categoryId} />
-                    </Fragment>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </nav>
-      ) : (
-        <p
-          className="rounded-xl border border-border/70 bg-card/60 p-4 text-sm text-muted-foreground"
-          role="status"
-        >
-          Keine passenden Einstellungsbereiche.{" "}
-          <button
-            type="button"
-            className="min-h-11 font-semibold text-primary"
-            onClick={() => {
-              onQueryChange("");
-              searchRef.current?.focus();
-            }}
-          >
-            Suche zurücksetzen
-          </button>
-        </p>
-      )}
       <div className="settings-quick-search" role="search" aria-label="Einstellungen durchsuchen">
         <label htmlFor={searchId} className="sr-only">
           Einstellungsbereiche durchsuchen
@@ -716,6 +671,47 @@ function SettingsCategoryGroups({
           </span>
         </p>
       </div>
+      {groups.length > 0 ? (
+        <nav
+          aria-label="Einstellungsbereiche"
+          className="settings-compact-groups"
+          data-settings-category-list="true"
+        >
+          {groups.map((group, index) => {
+            const headingId = `${searchId}-group-${index}`;
+            return (
+              <section key={group.title} aria-labelledby={headingId}>
+                <h2 id={headingId} className="settings-compact-group-title">
+                  {group.title}
+                </h2>
+                <div className="settings-category-group">
+                  {group.categories.map((categoryId) => (
+                    <SettingsCategoryRow
+                      key={categoryId}
+                      categoryId={categoryId}
+                      showSubtitle={Boolean(query.trim())}
+                    />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </nav>
+      ) : (
+        <p className="px-2 py-4 text-sm text-muted-foreground" role="status">
+          Keine passenden Einstellungsbereiche.{" "}
+          <button
+            type="button"
+            className="min-h-11 font-semibold text-primary"
+            onClick={() => {
+              onQueryChange("");
+              searchRef.current?.focus();
+            }}
+          >
+            Suche zurücksetzen
+          </button>
+        </p>
+      )}
     </div>
   );
 }

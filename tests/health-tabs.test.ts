@@ -28,7 +28,10 @@ test("Tab-Panels sind bei Deep-Links und internen Sprüngen erreichbar", () => {
   assert.match(health, /addEventListener\("hashchange"/);
   // Interne Sprünge schalten das richtige Panel und scrollen ehrlich hin
   assert.match(health, /openHealthSection\("health-entry"\)/);
-  assert.match(health, /scrollIntoView\(\{ behavior: "smooth", block: "start" \}\)/);
+  assert.match(
+    health,
+    /scrollIntoView\(\{[\s\S]*?prefers-reduced-motion: reduce[\s\S]*?"smooth",[\s\S]*?block: "start"/,
+  );
   // Panels mit display-Utility werden trotzdem ausgeblendet
   assert.match(health, /health-tab-panel flex min-w-0 flex-col gap-5/);
 });
@@ -48,4 +51,18 @@ test("Die Karten-Übersicht zeigt ausschließlich echte Messwerte", () => {
   }
   // Jede Karte öffnet den zugehörigen Bereich per echtem Tab-Wechsel
   assert.match(health, /onClick=\{\(\) => onOpen\(card\.section\)\}/);
+});
+
+test("the Today entry form is compact without breaking its deep link or existing save path", () => {
+  assert.match(health, /window\.location\.hash === "#health-entry"/);
+  assert.match(health, /if \(sectionId === "health-entry"\) setEntryOpen\(true\)/);
+  assert.match(
+    health,
+    /<details\s+id="health-entry"\s+className="alo-health-disclosure"\s+open=\{entryOpen\}/,
+  );
+  assert.equal((health.match(/\{entryPanel\}/g) ?? []).length, 2);
+  assert.equal((health.match(/id="health-entry"/g) ?? []).length, 1);
+  assert.match(health, /onClick=\{save\}/);
+  assert.match(health, /<summary>Google Health Connect<\/summary>[\s\S]*?<HealthConnectPanel/);
+  assert.match(health, /<summary>Smartwatch<\/summary>[\s\S]*?<SmartwatchPanel/);
 });

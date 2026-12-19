@@ -80,7 +80,7 @@ test("the three routes retain their pages, Health data sources and new Classic d
   assert.match(health, /className="classic-only health-classic-dashboard/);
   assert.match(health, /className="health-classic-hero"/);
   assert.match(health, /id="health-classic-today-title"/);
-  assert.match(health, /className="health-classic-sources-grid"/);
+  assert.match(health, /className="alo-health-source-grid"/);
   assert.match(health, /id="health-entry"/);
 });
 
@@ -191,8 +191,8 @@ test("sidebar, quick actions, app-menu controls and mobile anchors retain touch/
   assert.match(sidebarCss, /@media \(min-width: 768px\) and \(max-width: 1000px\)/);
   assert.match(healthCss, /\.health-classic-action-primary\s*\{[^}]*min-height: 44px;/s);
   assert.match(
-    healthCss,
-    /\.health-classic-sources-grid[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/,
+    readFileSync(new URL("../src/alo-health-compact.css", import.meta.url), "utf8"),
+    /\.alo-health-source-grid[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/,
   );
   assert.match(
     healthCss,

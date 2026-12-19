@@ -44,7 +44,10 @@ test("Football-Route guardet detailHref und filtert unvollständige Karten weg",
 
 test("Sports-Route nutzt denselben Guard für Detail-Links", () => {
   assert.match(sportsRoute, /isClickableFootballMatch/);
-  assert.match(sportsRoute, /isDetailLeague && isClickableFootballMatch\(match\)/);
+  assert.match(
+    sportsRoute,
+    /isDetailLeague &&\s+typeof match.id === "number" &&\s+Number.isSafeInteger\(match.id\) &&\s+match.id > 0 &&\s+isClickableFootballMatch\(match\)/,
+  );
 });
 
 test("Ladehang ist behoben: Fetch-Timeout und .catch setzen loading in beiden Routen zurück", () => {
@@ -65,14 +68,15 @@ test("Öffentliche Apps respektieren die feste Unter-Navigation in jedem Layout"
   assert.match(css, /padding-bottom: var\(--homebar-bottom-space/);
 });
 
-test("Gemeinsame Glas-Kartenfamilie existiert und wird von Sports und Anmeldung genutzt", () => {
+test("Anmeldung behält Glas-Karten, Sports nutzt eine kompakte neutrale Spielkarte", () => {
   assert.match(css, /\.alo-glass-card \{[\s\S]*?var\(--alo-site-glass\)/);
   assert.match(css, /backdrop-filter: blur\(14px\) saturate\(1\.25\)/);
-  assert.match(sportsRoute, /alo-glass-card/);
+  assert.match(sportsRoute, /alo-sports-highlight/);
+  assert.doesNotMatch(sportsRoute, /alo-glass-card/);
   assert.match(authRoute, /alo-glass-card/);
   // Kennzahlenfläche: kein dunkelgrünes Einzelfarbe-Slab mehr, Theme-Tokens statt dessen.
   assert.doesNotMatch(sportsRoute, /linear-gradient\(135deg,#102c2b/);
-  assert.match(sportsRoute, /bg-card\/70 p-5 shadow-sm backdrop-blur-sm sm:p-7/);
+  assert.doesNotMatch(sportsRoute, /bg-card\/70 p-5 shadow-sm backdrop-blur-sm sm:p-7/);
 });
 
 test("Fußball-Ergebniskarten: Teams und Spielstand zuerst, Zusatzinfos ruhig darunter", () => {

@@ -1,9 +1,10 @@
+import "@/alo-rank-compact.css";
+import "@/alo-battle-league-compact.css";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
-import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
-import { Swords, Trophy } from "lucide-react";
+import { ChevronLeft, Swords, Trophy } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/battle-league")({
   head: () => ({
@@ -50,54 +51,71 @@ function BattleLeaguePage() {
     new Map(),
   );
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-      setUserId(u.user.id);
+    let current = true;
+    setLoading(true);
+    setLoadError(false);
+    void (async () => {
+      try {
+        const { data: u, error: authError } = await supabase.auth.getUser();
+        if (!current) return;
+        if (authError) throw authError;
+        if (!u.user) return;
+        setUserId(u.user.id);
 
-      const [{ data: lb }, { data: bs }] = await Promise.all([
-        supabase
-          .from("public_profiles" as never)
-          .select("id, display_name, avatar_url, battle_rating, battle_wins, battle_losses")
-          .order("battle_rating", { ascending: false })
-          .limit(50),
-        supabase
-          .from("battles")
-          .select("id, host_id, guest_id, winner_id, is_bot, status, created_at")
-          .or(`host_id.eq.${u.user.id},guest_id.eq.${u.user.id}`)
-          .eq("status", "finished")
-          .order("created_at", { ascending: false })
-          .limit(50),
-      ]);
+        const [{ data: lb, error: lbError }, { data: bs, error: bsError }] = await Promise.all([
+          supabase
+            .from("public_profiles" as never)
+            .select("id, display_name, avatar_url, battle_rating, battle_wins, battle_losses")
+            .order("battle_rating", { ascending: false })
+            .limit(50),
+          supabase
+            .from("battles")
+            .select("id, host_id, guest_id, winner_id, is_bot, status, created_at")
+            .or(`host_id.eq.${u.user.id},guest_id.eq.${u.user.id}`)
+            .eq("status", "finished")
+            .order("created_at", { ascending: false })
+            .limit(50),
+        ]);
 
-      setLeaders((lb ?? []) as unknown as RatedProfile[]);
-      const myBattles = ((bs ?? []) as BattleRow[]).filter((b) => !b.is_bot && b.guest_id);
-      setBattles(myBattles);
+        if (!current) return;
+        if (lbError || bsError) throw lbError ?? bsError;
+        setLeaders((lb ?? []) as unknown as RatedProfile[]);
+        const myBattles = ((bs ?? []) as BattleRow[]).filter((b) => !b.is_bot && b.guest_id);
+        setBattles(myBattles);
 
-      // Gegner-Namen laden
-      const opponentIds = [
-        ...new Set(myBattles.map((b) => (b.host_id === u.user.id ? b.guest_id! : b.host_id))),
-      ];
-      if (opponentIds.length) {
-        const { data: ps } = await supabase
-          .from("public_profiles" as never)
-          .select("id, display_name, avatar_url")
-          .in("id", opponentIds);
-        const map = new Map<string, { name: string; avatar: string | null }>();
-        for (const p of (ps ?? []) as unknown as Array<{
-          id: string;
-          display_name: string | null;
-          avatar_url: string | null;
-        }>) {
-          map.set(p.id, { name: p.display_name ?? "Unbekannt", avatar: p.avatar_url });
+        // Gegner-Namen laden
+        const opponentIds = [
+          ...new Set(myBattles.map((b) => (b.host_id === u.user.id ? b.guest_id! : b.host_id))),
+        ];
+        if (opponentIds.length) {
+          const { data: ps } = await supabase
+            .from("public_profiles" as never)
+            .select("id, display_name, avatar_url")
+            .in("id", opponentIds);
+          const map = new Map<string, { name: string; avatar: string | null }>();
+          for (const p of (ps ?? []) as unknown as Array<{
+            id: string;
+            display_name: string | null;
+            avatar_url: string | null;
+          }>) {
+            map.set(p.id, { name: p.display_name ?? "Unbekannt", avatar: p.avatar_url });
+          }
+          if (current) setNames(map);
         }
-        setNames(map);
+      } catch {
+        if (current) setLoadError(true);
+      } finally {
+        if (current) setLoading(false);
       }
-      setLoading(false);
     })();
-  }, []);
+    return () => {
+      current = false;
+    };
+  }, [retry]);
 
   const myRank = useMemo(() => leaders.findIndex((l) => l.id === userId) + 1, [leaders, userId]);
   const me = leaders.find((l) => l.id === userId);
@@ -126,173 +144,116 @@ function BattleLeaguePage() {
   const last10 = battles.slice(0, 10);
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10 alo-battle-league-page">
-      <header className="classic-only flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Link
-            to="/battle"
-            className="text-xs uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground transition"
-          >
-            ← Battle
-          </Link>
-          <AloHomeLink className="px-2 text-[10px]" />
-        </div>
-        <span className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
-          Battle-Liga
-        </span>
-        <span className="w-10" />
+    <main
+      className="alo-battle-league-page alo-rank-compact"
+      aria-labelledby="alo-battle-league-title"
+    >
+      <header className="alo-rank-header">
+        <Link to="/battle" className="alo-battle-league-back" aria-label="Zurück zum Wettkampf">
+          <ChevronLeft size={20} aria-hidden="true" />
+        </Link>
+        <h1 id="alo-battle-league-title">Battle-Liga</h1>
+        <AloHomeLink />
       </header>
 
-      <div className="sport-only mt-6">
-        <SportPageIntro
-          eyebrow="Battle-Liga · Elo-Wertung"
-          title="Jede Runde zählt."
-          description="Verfolge deine Platzierung, analysiere direkte Rivalitäten und arbeite dich in der Arena nach oben."
-        >
-          <Link to="/battle" className="sport-back-link">
-            ← Battle
-          </Link>
-          <AloHomeLink />
-          <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary">
-            <Trophy className="h-4 w-4" /> {me?.battle_rating ?? 1000} Elo
-          </div>
-        </SportPageIntro>
-      </div>
-      <div className="sport-only mt-7">
-        <SportSectionLabel number="01">Dein Ranking</SportSectionLabel>
-      </div>
-      {/* Eigene Platzierung */}
       <section
         id="battle-ranking"
-        className="mt-6 rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card/70 to-card/60 p-5 backdrop-blur"
+        className="alo-battle-league-position"
+        aria-label="Deine Platzierung"
       >
-        <div className="text-[10px] uppercase tracking-[0.25em] text-primary">
-          Deine Platzierung
-        </div>
-        <div className="mt-2 flex items-end justify-between">
-          <div>
-            <div className="text-4xl font-bold tabular-nums">{myRank > 0 ? `#${myRank}` : "—"}</div>
-            <div className="mt-1 text-xs text-muted-foreground">
-              {me
+        <span>
+          <strong>Dein Platz {myRank > 0 ? `#${myRank}` : "—"}</strong>
+          <small>
+            {loading
+              ? "Wertung wird geladen…"
+              : me
                 ? `${me.battle_wins ?? 0} Siege · ${me.battle_losses ?? 0} Niederlagen`
-                : "Noch keine Battles"}
-            </div>
-          </div>
-          <div className="text-right">
-            <div className="text-2xl font-semibold tabular-nums text-primary">
-              {me?.battle_rating ?? 1000}
-            </div>
-            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
-              Wertung
-            </div>
-          </div>
-        </div>
+                : userId
+                  ? "Nicht unter den ersten 50"
+                  : "Als Gast öffnen oder anmelden"}
+          </small>
+        </span>
+        <strong>{me?.battle_rating != null ? `${me.battle_rating} Elo` : "—"}</strong>
       </section>
 
-      {leaders.length > 0 && (
-        <section className="sport-only mt-7">
-          <SportSectionLabel number="02">Podium · Battle-Rating</SportSectionLabel>
-          <ol className="s3-podium grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {leaders.length > 0 && !loading && (
+        <details className="alo-rank-podium">
+          <summary>
+            Podium <span>Elo</span>
+          </summary>
+          <ol>
             {leaders.slice(0, 3).map((p, i) => (
-              <li
-                key={p.id}
-                className={`rounded-2xl border p-4 ${p.id === userId ? "border-primary/50 bg-primary/10" : "border-border bg-card/60"}`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
-                    Platz {i + 1}
-                  </span>
-                  <Trophy className="h-5 w-5 text-primary" />
-                </div>
-                <div
-                  className="mt-4 truncate text-base font-bold"
-                  title={p.display_name || "Ohne Namen"}
-                >
-                  {p.display_name || "Ohne Namen"}
-                  {p.id === userId ? " · Du" : ""}
-                </div>
-                <div className="mt-1 text-sm tabular-nums text-muted-foreground">
-                  {p.battle_rating ?? 1000} Elo
-                </div>
+              <li key={p.id} title={p.display_name || "Ohne Namen"}>
+                <Trophy size={16} aria-hidden="true" />
+                <span>
+                  {i + 1}. {p.display_name || "Ohne Namen"}
+                  {p.id === userId && " · Du"}
+                </span>
+                <strong>{p.battle_rating ?? "—"}</strong>
               </li>
             ))}
           </ol>
-        </section>
+        </details>
       )}
-      <div className="sport-only mt-7">
-        <SportSectionLabel number="03">Volle Rangliste</SportSectionLabel>
-      </div>
-      {/* Elo-Rangliste */}
-      <section id="battle-leaderboard" className="mt-6">
-        <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Rangliste
-        </h2>
+      <section
+        id="battle-leaderboard"
+        className="alo-rank-results"
+        aria-labelledby="alo-battle-league-ranking"
+        aria-busy={loading}
+      >
+        <h2 id="alo-battle-league-ranking">Rangliste</h2>
         {loading ? (
-          <p className="rounded-2xl border border-border bg-card/40 p-4 text-center text-sm text-muted-foreground">
-            Lade…
+          <p role="status">Rangliste wird geladen…</p>
+        ) : loadError ? (
+          <p role="status">
+            Battle-Liga nicht verfügbar.{" "}
+            <button type="button" onClick={() => setRetry(retry + 1)}>
+              Erneut versuchen
+            </button>
           </p>
+        ) : !userId ? (
+          <p>Öffne Alo als Gast oder melde dich an.</p>
+        ) : leaders.length === 0 ? (
+          <p>Noch keine Einträge.</p>
         ) : (
-          <ul className="space-y-2">
+          <ol>
             {leaders.slice(0, 20).map((p, i) => {
               const isMe = p.id === userId;
-              const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}`;
               return (
-                <li
-                  key={p.id}
-                  data-self={isMe}
-                  className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 backdrop-blur ${
-                    isMe ? "border-primary/50 bg-primary/10" : "border-border bg-card/40"
-                  }`}
-                >
-                  <div className="w-8 text-center text-sm font-semibold tabular-nums">
-                    <span className="classic-only">{medal}</span>
-                    <span className="sport-only">
-                      {i < 3 ? <Trophy className="mx-auto h-4 w-4 text-primary" /> : i + 1}
-                    </span>
-                  </div>
-                  <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-xs font-semibold">
+                <li key={p.id} data-own-row={isMe || undefined}>
+                  <span className="alo-rank-number">{i + 1}</span>
+                  <span className="alo-rank-avatar" aria-hidden="true">
                     {p.avatar_url ? (
-                      <img
-                        loading="lazy"
-                        decoding="async"
-                        src={p.avatar_url}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
+                      <img loading="lazy" decoding="async" src={p.avatar_url} alt="" />
                     ) : (
                       (p.display_name || "?").slice(0, 1).toUpperCase()
                     )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="break-words text-sm font-semibold">
-                      {p.display_name || "Ohne Namen"}{" "}
-                      {isMe && <span className="text-[10px] text-primary">· Du</span>}
-                    </div>
-                    <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
-                      {p.battle_wins ?? 0}W / {p.battle_losses ?? 0}L
-                    </div>
-                  </div>
-                  <div className="text-base font-semibold tabular-nums">
-                    {p.battle_rating ?? 1000}
-                  </div>
+                  </span>
+                  <span className="alo-rank-name" title={p.display_name || "Ohne Namen"}>
+                    <strong>
+                      {p.display_name || "Ohne Namen"}
+                      {isMe && " · Du"}
+                    </strong>
+                    <small>
+                      {p.battle_wins ?? 0} Siege · {p.battle_losses ?? 0} Niederlagen
+                    </small>
+                  </span>
+                  <span className="alo-rank-value">
+                    <strong>{p.battle_rating ?? "—"}</strong>
+                    <small>Elo</small>
+                  </span>
                 </li>
               );
             })}
-          </ul>
+          </ol>
         )}
       </section>
 
-      {rivals.length > 0 && (
-        <div className="sport-only mt-7">
-          <SportSectionLabel number="04">Direkte Rivalen</SportSectionLabel>
-        </div>
-      )}
-      {/* Rivalen */}
-      {rivals.length > 0 && (
-        <section id="social-rivals" className="mt-6">
-          <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Deine Rivalen
-          </h2>
+      {!loading && !loadError && rivals.length > 0 && (
+        <details id="social-rivals" className="alo-rank-podium alo-battle-league-extras">
+          <summary>
+            Deine Rivalen <span>{rivals.length}</span>
+          </summary>
           <ul className="space-y-2">
             {rivals.map((r) => {
               const nemesis = r.wins >= 5;
@@ -337,23 +298,15 @@ function BattleLeaguePage() {
               );
             })}
           </ul>
-        </section>
+        </details>
       )}
 
-      {last10.length > 0 && (
-        <div className="sport-only mt-7">
-          <SportSectionLabel number="05">Formkurve</SportSectionLabel>
-        </div>
-      )}
-      {/* Verlauf letzte 10 Kämpfe */}
-      {last10.length > 0 && (
-        <section id="social-rounds" className="mt-6">
-          <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Letzte {last10.length} Kämpfe
-          </h2>
-          <p className="mb-3 text-sm text-muted-foreground">
-            {last10.filter((b) => b.winner_id === userId).length} von {last10.length} gewonnen
-          </p>{" "}
+      {!loading && !loadError && last10.length > 0 && (
+        <details id="social-rounds" className="alo-rank-podium alo-battle-league-extras">
+          <summary>
+            Letzte {last10.length} Kämpfe{" "}
+            <span>{last10.filter((b) => b.winner_id === userId).length} gewonnen</span>
+          </summary>
           <div className="flex gap-1.5">
             {last10.map((b) => {
               const won = b.winner_id === userId;
@@ -370,7 +323,7 @@ function BattleLeaguePage() {
               );
             })}
           </div>
-        </section>
+        </details>
       )}
     </main>
   );

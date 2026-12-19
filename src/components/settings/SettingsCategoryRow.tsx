@@ -38,7 +38,13 @@ export function CategoryIcon({ id }: { id: ProfileSettingsCategoryId }) {
   return <Icon aria-hidden="true" size={18} className="shrink-0" />;
 }
 
-export function SettingsCategoryRow({ categoryId }: { categoryId: ProfileSettingsCategoryId }) {
+export function SettingsCategoryRow({
+  categoryId,
+  showSubtitle = true,
+}: {
+  categoryId: ProfileSettingsCategoryId;
+  showSubtitle?: boolean;
+}) {
   const category = getProfileSettingsCategory(categoryId)!;
   const Icon = CATEGORY_ICONS[categoryId];
 
@@ -57,9 +63,11 @@ export function SettingsCategoryRow({ categoryId }: { categoryId: ProfileSetting
         <span className="block break-words text-sm font-semibold text-foreground">
           {category.title}
         </span>
-        <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-          {category.subtitle}
-        </span>
+        {showSubtitle && (
+          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+            {category.subtitle}
+          </span>
+        )}
       </span>
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
     </Link>

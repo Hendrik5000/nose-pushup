@@ -32,8 +32,7 @@ test("settings hub has twelve genuine, grouped categories with allowlisted desti
   assert.equal(PROFILE_SETTINGS_GROUPS.flatMap((group) => group.categories).length, 12);
   assert.match(profile, /aria-label="Einstellungsbereiche"/);
   assert.match(profile, /SettingsCategoryGroups/);
-  assert.match(profile, /<Fragment key=\{categoryId\}>/);
-  assert.match(profile, /SettingsCategoryRow categoryId=\{categoryId\}/);
+  assert.match(profile, /<SettingsCategoryRow\s+key=\{categoryId\}\s+categoryId=\{categoryId\}/);
   assert.match(categoryRow, /to="\/settings\/\$category"/);
   assert.match(settingsRoute, /beforeLoad:[\s\S]*?isProfileSettingsCategory\(params\.category\)/);
   assert.match(settingsRoute, /return <ProfilePage sectionId=\{category\} \/>/);

@@ -112,6 +112,7 @@ function bootChessPage() {
   const document = {
     getElementById: (id: string) => elements.get(id) ?? null,
     createElement: (tagName: string) => new FakeElement(tagName),
+    createElementNS: (_namespace: string, tagName: string) => new FakeElement(tagName),
   };
   const timers: Array<() => void> = [];
   const window: ChessTestWindow = {

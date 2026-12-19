@@ -71,3 +71,15 @@ test("the training app retains the existing plans, counting modes, widgets, hist
   assert.match(training, /sport-only/);
   assert.doesNotMatch(training, /localStorage\.(?:clear|removeItem)|\.delete\(/);
 });
+
+test("the training front page shows starting controls and folds longer material out of the way", () => {
+  assert.match(training, /px-3 pt-4 pb-24 sm:px-5/);
+  assert.match(training, /Plan und Zählmethoden erklärt[\s\S]*recommendation\.readinessNote/);
+  assert.match(
+    training,
+    /<details className="mt-4">[\s\S]*Fortschritt und Widgets[\s\S]*<DashboardGrid/,
+  );
+  assert.ok(
+    training.indexOf("Training nach Plan starten") < training.indexOf("Zu zweit trainieren"),
+  );
+});

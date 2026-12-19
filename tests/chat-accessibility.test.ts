@@ -58,7 +58,7 @@ test("home hub exposes accessible tools, search and area navigation without the 
   assert.match(areas, /<a href=\{app.href\}/);
   assert.match(tools, /<nav[^>]*aria-label="Alo-Werkzeuge"/);
   assert.match(tools, /aria-label=\{`\$\{label\} öffnen`\}/);
-  assert.match(tools, /className="group flex min-h-24/);
+  assert.match(tools, /className="alo-compact-list-row"/);
 });
 
 test("message submission only clears an unchanged draft after a successful post", () => {

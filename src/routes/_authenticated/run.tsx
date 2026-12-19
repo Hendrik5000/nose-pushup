@@ -1,11 +1,11 @@
+import "@/alo-run-compact.css";
 import { DesignView } from "@/components/DesignView";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { saveOrQueue } from "@/lib/offline-queue";
 import { AloHomeLink } from "@/components/AloHomeLink";
-import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
-import { Activity, Footprints, MapPin, Pause, Play, Square } from "lucide-react";
+import { Footprints, MapPin, Pause, Play, Square } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/run")({
   head: () => ({
@@ -68,6 +68,8 @@ function RunPage() {
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [gpsFix, setGpsFix] = useState(false);
   const [runs, setRuns] = useState<RunRow[]>([]);
+  const [runsLoading, setRunsLoading] = useState(true);
+  const [runsError, setRunsError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [weight, setWeight] = useState<number>(75);
 
@@ -84,12 +86,21 @@ function RunPage() {
   }, [paused]);
 
   const loadRuns = async () => {
-    const { data } = await supabase
-      .from("runs")
-      .select("id, distance_m, duration_ms, calories, created_at")
-      .order("created_at", { ascending: false })
-      .limit(10);
-    setRuns((data ?? []) as RunRow[]);
+    setRunsLoading(true);
+    setRunsError(false);
+    try {
+      const { data, error } = await supabase
+        .from("runs")
+        .select("id, distance_m, duration_ms, calories, created_at")
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      setRuns((data ?? []) as RunRow[]);
+    } catch {
+      setRunsError(true);
+    } finally {
+      setRunsLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -242,67 +253,108 @@ function RunPage() {
   const kcal = Math.round(km * weight * 1.036);
 
   const distanceGoal = (
-    <div className="fit-goal">
-      <div role="group" aria-label="Distanzziel">
-        {[0, 3, 5, 10].map((n) => (
-          <button type="button" key={n} aria-pressed={target === n} onClick={() => setTarget(n)}>
-            {n ? n + " km" : "Frei"}
-          </button>
-        ))}
+    <details
+      className="alo-run-disclosure alo-run-goal"
+      open={active && target > 0 ? true : undefined}
+    >
+      <summary>
+        Distanzziel <span>{target > 0 ? target + " km" : "Frei"}</span>
+      </summary>
+      <div className="fit-goal">
+        <div role="group" aria-label="Distanzziel">
+          {[0, 3, 5, 10].map((n) => (
+            <button type="button" key={n} aria-pressed={target === n} onClick={() => setTarget(n)}>
+              {n ? n + " km" : "Frei"}
+            </button>
+          ))}
+        </div>
+        {target > 0 && (
+          <>
+            <progress aria-label="Distanzfortschritt" value={Math.min(target, km)} max={target} />
+            <p>
+              {km >= target
+                ? "Ziel erreicht"
+                : "Noch " +
+                  (target - km).toLocaleString("de-DE", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  }) +
+                  " km"}
+            </p>
+          </>
+        )}
+        {active && target === 0 && <p>Kein Distanzziel gesetzt.</p>}
       </div>
-      {target > 0 && (
-        <>
-          <progress aria-label="Distanzfortschritt" value={Math.min(target, km)} max={target} />
-          <p>
-            {km >= target
-              ? "Ziel erreicht"
-              : "Noch " +
-                (target - km).toLocaleString("de-DE", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }) +
-                " km"}
-          </p>
-        </>
-      )}
-    </div>
+    </details>
   );
+
+  const runHistory = (id: string) => (
+    <details id={id} data-nav-target="run-history" className="alo-run-disclosure alo-run-history">
+      <summary>
+        Letzte Läufe{" "}
+        <span>{runsLoading ? "Lädt…" : runsError ? "Nicht verfügbar" : runs.length}</span>
+      </summary>
+      <div className="alo-run-history-body">
+        {runsLoading && <p role="status">Läufe werden geladen…</p>}
+        {runsError && (
+          <p role="status">
+            Der Verlauf konnte nicht geladen werden.{" "}
+            <button type="button" onClick={() => void loadRuns()}>
+              Erneut versuchen
+            </button>
+          </p>
+        )}
+        {!runsLoading && !runsError && runs.length === 0 && <p>Noch kein Lauf aufgezeichnet.</p>}
+        {runs.length > 0 && (
+          <ul>
+            {runs.map((r) => (
+              <li key={r.id}>
+                <span>
+                  <strong>{(r.distance_m / 1000).toFixed(2)} km</strong>
+                  <small>{new Date(r.created_at).toLocaleString("de-DE")}</small>
+                </span>
+                <span>
+                  <strong>{fmtTime(r.duration_ms)}</strong>
+                  <small>{r.calories} kcal</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
+  );
+  const runHeader = (
+    <header className="alo-run-header">
+      <AloHomeLink />
+      <h1>Laufen</h1>
+      <span className="alo-run-status" data-active={active || undefined}>
+        {active ? (gpsFix ? "GPS bereit" : "GPS sucht") : "Bereit"}
+      </span>
+    </header>
+  );
+
   return (
     <>
       <DesignView variant="sport">
         <main className="sport-only alo-run-page mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col gap-7 px-5 py-6 sm:px-8">
-          <SportPageIntro
-            eyebrow="ENDURANCE · OUTDOOR"
-            title="Dein Lauf. Dein Tempo."
-            description="GPS-gestütztes Training mit Echtzeitdistanz, Pace und sauberem Laufprotokoll."
-          >
-            <AloHomeLink />
-            <span
-              className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] ${active ? "border-primary/40 bg-primary/10 text-primary" : "border-border bg-card/50 text-muted-foreground"}`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${active ? (gpsFix ? "bg-primary" : "animate-pulse bg-yellow-400") : "bg-muted-foreground/50"}`}
-              />
-              {active ? (gpsFix ? "GPS bereit" : "GPS sucht") : "Bereit"}
-            </span>
-          </SportPageIntro>
+          {runHeader}
           <section
             id="run-console"
             data-nav-target="run-console"
-            className="sport-focus-card rounded-[2rem] border border-border bg-card/70 p-5 text-center sm:p-8"
+            aria-label="Laufkonsole"
+            className="alo-run-console sport-focus-card text-center"
           >
-            <SportSectionLabel number="01">Laufkonsole</SportSectionLabel>
-            <div className="mt-6 rounded-3xl border border-primary/20 bg-gradient-to-b from-primary/10 to-transparent px-5 py-8">
+            <div className="alo-run-distance">
               <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
                 <Footprints size={15} /> Distanz
               </div>
-              <div className="mt-2 font-display text-7xl font-bold tabular-nums tracking-tight sm:text-8xl">
+              <div className="alo-run-distance-number font-display font-bold tabular-nums tracking-tight">
                 {km.toFixed(2)}
                 <span className="ml-2 text-xl font-semibold text-muted-foreground">km</span>
               </div>
             </div>
-            {distanceGoal}
-            <div className="run-stat-grid mt-4 grid grid-cols-3 gap-3">
+            <div className="run-stat-grid mt-3 grid grid-cols-3 gap-2">
               <Metric label="Zeit" value={fmtTime(elapsed)} />
               <Metric
                 label="Pace"
@@ -357,76 +409,35 @@ function RunPage() {
                 </button>
               </div>
             )}
+            {distanceGoal}
           </section>
           {active && !gpsFix && !gpsError && (
             <div className="rounded-2xl border border-yellow-500/30 bg-yellow-500/8 p-4 text-center text-sm text-yellow-400">
               Warte auf GPS-Signal. Geh ins Freie, um die Genauigkeit zu verbessern.
             </div>
           )}
-          <section id="run-history" data-nav-target="run-history" className="space-y-4">
-            <SportSectionLabel number="02">Deine letzten Läufe</SportSectionLabel>
-            {runs.length === 0 ? (
-              <p className="rounded-3xl border border-border bg-card/50 p-6 text-sm text-muted-foreground">
-                Noch kein Lauf aufgezeichnet.
-              </p>
-            ) : (
-              <ul className="space-y-3">
-                {runs.map((r) => (
-                  <li
-                    key={r.id}
-                    className="flex items-center justify-between gap-4 rounded-3xl border border-border bg-card/50 p-5"
-                  >
-                    <div className="flex items-center gap-4">
-                      <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary/10 text-primary">
-                        <Activity size={21} />
-                      </span>
-                      <div>
-                        <div className="text-lg font-bold tabular-nums">
-                          {(r.distance_m / 1000).toFixed(2)} km
-                        </div>
-                        <div className="mt-1 text-xs text-muted-foreground">
-                          {new Date(r.created_at).toLocaleString("de-DE")}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-right text-sm text-muted-foreground">
-                      <div className="font-semibold tabular-nums text-foreground">
-                        {fmtTime(r.duration_ms)}
-                      </div>
-                      <div className="mt-1 tabular-nums">{r.calories} kcal</div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          {runHistory("run-history")}
         </main>
       </DesignView>
       <DesignView variant="classic">
         <main className="classic-only alo-run-page mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6">
-          <header className="flex items-center justify-between">
-            <AloHomeLink className="px-2 text-[10px]" />
-            <span className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
-              Laufen
-            </span>
-            <span className="w-12" />
-          </header>
+          {runHeader}
 
           <section
             id="run-console-classic"
             data-nav-target="run-console"
-            className="mt-6 rounded-3xl border border-border bg-card/60 p-6 text-center backdrop-blur"
+            aria-label="Laufkonsole"
+            className="alo-run-console mt-4 text-center"
           >
             <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
               Distanz
             </div>
-            <div className="mt-1 font-display text-6xl font-bold tabular-nums">
+            <div className="alo-run-distance-number font-display font-bold tabular-nums">
               {km.toFixed(2)}
               <span className="ml-1 text-lg font-medium text-muted-foreground">km</span>
             </div>
 
-            {distanceGoal}
-            <div className="mt-5 grid grid-cols-3 gap-3">
+            <div className="run-stat-grid mt-3 grid grid-cols-3 gap-2">
               <Metric label="Zeit" value={fmtTime(elapsed)} />
               <Metric
                 label="Pace"
@@ -485,6 +496,7 @@ function RunPage() {
                 </button>
               </div>
             )}
+            {distanceGoal}
           </section>
 
           {/* GPS quality hint — shown before first fix */}
@@ -494,38 +506,7 @@ function RunPage() {
             </div>
           )}
 
-          <section id="run-history-classic" data-nav-target="run-history" className="mt-6">
-            <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              Letzte Läufe
-            </h2>
-            {runs.length === 0 ? (
-              <p className="rounded-2xl border border-border bg-card/40 p-4 text-sm text-muted-foreground">
-                Noch kein Lauf aufgezeichnet.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {runs.map((r) => (
-                  <li
-                    key={r.id}
-                    className="flex items-center justify-between rounded-2xl border border-border bg-card/40 px-4 py-3"
-                  >
-                    <div>
-                      <div className="text-base font-semibold tabular-nums">
-                        {(r.distance_m / 1000).toFixed(2)} km
-                      </div>
-                      <div className="text-[11px] text-muted-foreground">
-                        {new Date(r.created_at).toLocaleString("de-DE")}
-                      </div>
-                    </div>
-                    <div className="text-right text-xs text-muted-foreground">
-                      <div className="tabular-nums">{fmtTime(r.duration_ms)}</div>
-                      <div className="tabular-nums">{r.calories} kcal</div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          {runHistory("run-history-classic")}
         </main>
       </DesignView>
     </>
