@@ -1873,7 +1873,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </>
             )}
           </div>
-          {!sketchLayout && <MiraGithubRepository />}
+          {!sketchLayout && <MiraGithubRepository key={userId} />}
           {/* Header */}
           <details
             id="mira-classic-options"
@@ -1884,7 +1884,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           >
             <summary>Gesprächsoptionen & Aufgaben</summary>
             {sketchLayout && <MiraAttachmentPolicy />}
-            {sketchLayout && <MiraGithubRepository />}
+            {sketchLayout && <MiraGithubRepository key={userId} />}
             <header className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/20 via-card/80 to-background p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
