@@ -434,3 +434,11 @@ main.alo-profile-page[data-preferences="overview"] .settings-search-field:focus-
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* The group draws the focus ring so the search icon and input read as one control. */
+html:root
+  body
+  main.alo-profile-page[data-preferences="overview"]
+  input.settings-search-input:focus-visible {
+  outline: none !important;
+}
