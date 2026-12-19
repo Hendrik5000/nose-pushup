@@ -12,6 +12,7 @@ export type FootballTableRow = {
 
 export type FootballMatch = {
   id: number | string;
+  sportsDbEventId?: string;
   home: string;
   away: string;
   kickOffUtc: string | null;
@@ -491,11 +492,17 @@ export function parseNationalEvents(value: unknown): FootballMatch[] {
         typeof entry.strTimestamp === "string" && entry.strTimestamp.trim().length > 0
           ? entry.strTimestamp
           : null;
+      const idEvent =
+        typeof entry.idEvent === "string" || typeof entry.idEvent === "number"
+          ? String(entry.idEvent)
+          : "";
+      const sportsDbEventId = /^[1-9]\d{0,14}$/.test(idEvent) ? idEvent : undefined;
       return {
         id:
           typeof entry.idEvent === "string" || typeof entry.idEvent === "number"
             ? entry.idEvent
             : `${home}-${away}`,
+        sportsDbEventId,
         home,
         away,
         kickOffUtc: timestamp ? `${timestamp}Z` : null,

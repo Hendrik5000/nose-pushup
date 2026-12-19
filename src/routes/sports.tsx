@@ -12,6 +12,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
+import { FootballMatchStats } from "@/components/FootballMatchStats";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
@@ -232,6 +233,7 @@ function MatchDetails({
         {match.finished && !match.halfTime && !match.scorers?.length && (
           <p>Die Quelle meldet für dieses Spiel keine weiteren Ergebnisdetails.</p>
         )}
+        <FootballMatchStats key={`${match.sportsDbEventId ?? match.id}`} match={match} />
         <div className="alo-sports-match-actions">
           <button
             type="button"

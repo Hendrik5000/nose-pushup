@@ -1,4 +1,5 @@
 import "@/studio-details.css";
+import { FootballMatchStats } from "@/components/FootballMatchStats";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
@@ -289,6 +290,7 @@ function MatchDetailPage() {
               )}
             </section>
 
+            <FootballMatchStats key={match.id} match={match} />
             <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
               Diese Detailansicht zeigt ausschließlich echte OpenLigaDB-Daten: Endstand,
               Halbzeitstand, Torschützen und Spielort. Aufstellungen, Ballbesitz oder
