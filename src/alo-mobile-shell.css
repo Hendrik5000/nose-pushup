@@ -24,8 +24,9 @@ html[data-alo-mobile-shell="true"] body main.alo-tablet-mira.alo-mira-sketch-pag
   border-radius: 999px;
   box-shadow: none;
 }
-.alo-shell-library {
-  max-width: 46rem;
+html[data-alo-mobile-shell="true"] body main.alo-shell-library {
+  width: min(100%, 46rem) !important;
+  max-width: 46rem !important;
   margin: 0 auto;
   min-height: 100dvh;
   padding: max(12px, env(safe-area-inset-top)) 16px calc(125px + env(safe-area-inset-bottom, 0px));
@@ -36,7 +37,7 @@ html[data-alo-mobile-shell="true"] body main.alo-tablet-mira.alo-mira-sketch-pag
   align-items: center;
   margin-bottom: 20px;
 }
-.alo-shell-head h1 {
+html[data-alo-mobile-shell="true"] body main.alo-shell-library .alo-shell-head h1 {
   margin: 0;
   text-align: center;
   font-size: 1.25rem;
@@ -101,9 +102,8 @@ html[data-alo-mobile-shell="true"] body main.alo-tablet-mira.alo-mira-sketch-pag
 .alo-shell-search {
   position: fixed;
   z-index: 81;
-  left: 50%;
+  inset-inline: 0;
   bottom: calc(var(--alo-shell-dock-height) + 10px);
-  transform: translateX(-50%);
   width: min(calc(100% - 32px), 44rem);
   display: flex;
   gap: 8px;
@@ -113,6 +113,7 @@ html[data-alo-mobile-shell="true"] body main.alo-tablet-mira.alo-mira-sketch-pag
   border-radius: 999px;
   background: var(--alo-shell-control);
   border: 1px solid var(--alo-shell-line);
+  margin-inline: auto;
 }
 .alo-shell-search svg {
   flex: 0 0 20px;
@@ -120,6 +121,7 @@ html[data-alo-mobile-shell="true"] body main.alo-tablet-mira.alo-mira-sketch-pag
   height: 20px;
 }
 .alo-shell-search input {
+  flex: 1 1 0;
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -132,15 +134,15 @@ html[data-alo-mobile-shell="true"] body main.alo-tablet-mira.alo-mira-sketch-pag
 .alo-shell-search button {
   min-height: 44px;
   flex: 0 0 auto;
+  min-width: 44px;
   padding: 0 4px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .alo-shell-dock {
   position: fixed;
   z-index: 90;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  inset-inline: 0;
   width: min(100%, 46rem);
   min-height: var(--alo-shell-dock-height);
   padding: 4px max(10px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-bottom))
@@ -150,6 +152,7 @@ html[data-alo-mobile-shell="true"] body main.alo-tablet-mira.alo-mira-sketch-pag
   justify-content: flex-start;
   gap: 4px;
   background: var(--alo-shell-surface);
+  margin-inline: auto;
 }
 .alo-shell-dock > div {
   flex: 0 1 19%;
@@ -203,8 +206,7 @@ html[data-alo-mobile-shell="true"] body main.alo-tablet-mira.alo-mira-sketch-pag
   position: fixed;
   z-index: 83;
   bottom: calc(var(--alo-shell-dock-height) + 68px);
-  left: 50%;
-  transform: translateX(-50%);
+  inset-inline: 0;
   width: min(calc(100% - 24px), 28rem);
   max-height: 46dvh;
   overflow: auto;
@@ -212,6 +214,7 @@ html[data-alo-mobile-shell="true"] body main.alo-tablet-mira.alo-mira-sketch-pag
   border: 1px solid var(--alo-shell-line);
   border-radius: 16px;
   background: var(--alo-shell-surface);
+  margin-inline: auto;
 }
 .alo-shell-edit > div {
   display: flex;
@@ -229,9 +232,8 @@ html[data-alo-mobile-shell="true"] body main.alo-tablet-mira.alo-mira-sketch-pag
   position: fixed;
   z-index: 91;
   top: max(8px, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
+  inset-inline: 0;
+  margin: 0 auto;
   padding: 6px 12px;
   border-radius: 10px;
   width: max-content;

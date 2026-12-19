@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const styles = readFileSync("src/alo-mobile-shell.css", "utf8");
+
+test("Alo shell floating controls use layout centering, not transforms suppressed by Studio", () => {
+  for (const selector of ["search", "dock", "edit", "notice"]) {
+    const rule = styles.match(new RegExp(`\\.alo-shell-${selector} \\{([^}]+)\\}`))?.[1] ?? "";
+    assert.match(rule, /position: fixed/);
+    assert.match(rule, /inset-inline: 0/);
+    assert.match(rule, /margin(?:-inline)?: (?:0 )?auto/);
+    assert.doesNotMatch(rule, /(?:transform|translate|left: 50%)/);
+  }
+});

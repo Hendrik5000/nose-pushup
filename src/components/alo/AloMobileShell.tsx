@@ -195,8 +195,13 @@ export function AloMobileShell({
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
               />
-              <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
-                Dock bearbeiten
+              <button
+                type="button"
+                aria-label="Dock bearbeiten"
+                aria-expanded={editing}
+                onClick={() => setEditing(!editing)}
+              >
+                Dock
               </button>
             </div>
           </main>
