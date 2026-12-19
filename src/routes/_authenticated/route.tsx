@@ -1,15 +1,10 @@
-import {
-  createFileRoute,
-  Outlet,
-  redirect,
-  useNavigate,
-  useRouterState,
-} from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNotifications } from "@/hooks/useNotifications";
 import { setAloOwner } from "@/lib/alo-store";
-import { browserGta6Storage, GTA6_DEFAULT_HOME_STORAGE_KEY } from "@/lib/gta6-progress";
+import { browserGta6Storage } from "@/lib/gta6-progress";
+import { getAloStartPage, getAloStartRedirect } from "@/lib/alo-start-page";
 import { authRedirectHref } from "@/lib/safe-next";
 import { AloWorkspace } from "@/components/alo/AloWorkspace";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
@@ -18,6 +13,7 @@ import { asMiraMemorySupabase, syncMiraMemoryNotes } from "@/lib/mira-memory-syn
 import { PostfachProvider } from "@/components/postfach/PostfachProvider";
 import { CallProvider } from "@/components/calls/CallProvider";
 import { AppNavigation } from "@/components/TopNav";
+import { AloMobileShell } from "@/components/alo/AloMobileShell";
 import { AloSystemChrome } from "@/components/alo/AloSystemChrome";
 import { applyNavigationVisibility, getNavigationVisible } from "@/lib/navigation-layout";
 import "@/alo-mobile.css";
@@ -38,15 +34,12 @@ export const Route = createFileRoute("/_authenticated")({
       // instead of letting a transient fetch failure break route loading.
     }
     if (!user) throw redirect({ href: authRedirectHref(location.href) });
-    // GTA VI Hub ist der neue Standard-Startbildschirm (Opt-out über localStorage).
-    if (
-      location.pathname === "/" &&
-      new URLSearchParams(location.searchStr).get("view") !== "dashboard" &&
-      typeof window !== "undefined" &&
-      browserGta6Storage(user.id)?.getItem(GTA6_DEFAULT_HOME_STORAGE_KEY) !== "off"
-    ) {
-      throw redirect({ href: "/gta6" });
-    }
+    const entry = getAloStartRedirect(
+      location.pathname,
+      location.searchStr,
+      getAloStartPage(browserGta6Storage(user.id)),
+    );
+    if (entry) throw redirect({ href: entry });
     setAloOwner(user.id);
     return { user };
   },
@@ -57,8 +50,17 @@ function AuthenticatedLayout() {
   const { user } = Route.useRouteContext();
   useNotifications(user.id);
   const isGuest = user.is_anonymous === true;
-  const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const search = useRouterState({ select: (s) => s.location.searchStr });
+  const library = pathname === "/areas" && new URLSearchParams(search).get("view") === "library";
+  const useAloDock = pathname === "/ai" || library;
+  const content = (
+    <div className="alo-module-surface">
+      <AloErrorBoundary section="Diese Seite">
+        <Outlet />
+      </AloErrorBoundary>
+    </div>
+  );
 
   useEffect(() => {
     applyNavigationVisibility(getNavigationVisible());
@@ -74,12 +76,16 @@ function AuthenticatedLayout() {
       <CallProvider userId={user.id} isGuest={isGuest}>
         <div className="authenticated-shell alo-no-global-header min-h-[100dvh]">
           {pathname === "/" ? <AloSystemChrome /> : null}
-          <AppNavigation />
-          <div className="alo-module-surface">
-            <AloErrorBoundary section="Diese Seite">
-              <Outlet />
-            </AloErrorBoundary>
-          </div>
+          {useAloDock ? (
+            <AloMobileShell key={user.id} userId={user.id} library={library} pathname={pathname}>
+              {content}
+            </AloMobileShell>
+          ) : (
+            <>
+              <AppNavigation />
+              {content}
+            </>
+          )}
           <AloWorkspace userId={user.id} />
           <TutorialOverlay userId={user.id} autoStart />
         </div>
