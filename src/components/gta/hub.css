@@ -206,3 +206,79 @@ html body .studio-hub main :is(h1, h2, h3, legend, label) {
     text-underline-offset: 4px;
   }
 }
+
+html:root body .studio-hub .alo-gta-compact-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 0 6px;
+  background: transparent;
+}
+html:root body .studio-hub .alo-gta-compact-head h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 4vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.alo-gta-compact-head p {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.alo-gta-compact-head a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  background: var(--secondary);
+  font-size: 0.875rem;
+}
+html:root body .studio-hub nav.alo-gta-compact-nav[aria-label] {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 4px;
+  background: var(--alo-chrome-panel, var(--card));
+  border-radius: 14px;
+}
+html:root body .studio-hub nav.alo-gta-compact-nav a {
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+html:root body .studio-hub nav.alo-gta-compact-nav a[aria-current] {
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+}
+.alo-gta-overview-fold {
+  min-width: 0;
+  border-radius: 12px;
+  background: var(--alo-chrome-panel, var(--card));
+}
+.alo-gta-overview-fold summary {
+  min-height: 44px;
+  padding: 9px 10px;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+.alo-gta-overview-fold > div:not(.alo-gta-art) {
+  padding: 0 8px 8px;
+}
+.alo-gta-art {
+  min-height: 110px;
+}
+html:root body .studio-hub main [aria-label="Übersicht"] > div {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--alo-chrome-panel, var(--card));
+}
+html:root body .studio-hub main[data-section="garage"] article {
+  border-inline-start: 0;
+  background: var(--alo-chrome-panel, var(--card));
+}

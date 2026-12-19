@@ -69,36 +69,32 @@ export function Gta6Hub({ userId }: { userId: string }) {
       <div
         className={`mx-auto w-full py-4 ${section === "garage" ? "alo-gta-garage-width max-w-6xl px-2.5 sm:px-5" : "max-w-5xl px-3 sm:px-5"}`}
       >
-        <div className="hub-switch">
-          <a href="/?view=dashboard">← Dashboard</a>
-          <Link to="/settings/$category" params={{ category: "appearance" }}>
-            Startseite wählen
+        <header className="alo-gta-compact-head">
+          <div>
+            <h1>GTA VI Hub</h1>
+            {section === "home" && (
+              <p>Inoffizielles Fan-Projekt – keine Verbindung zu Rockstar Games</p>
+            )}
+          </div>
+          <Link to="/ai" aria-label="Zurück zu Mira">
+            Mira
           </Link>
-        </div>
-        <header className="hub-coast" data-compact={section !== "home"}>
-          <Coast />
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-fuchsia-300">
-            Alo · Leonida
-          </p>
-          <h1>GTA VI Hub</h1>
-          <p className="mt-3 inline-block rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/85">
-            Inoffizielles Fan-Projekt – keine Verbindung zu Rockstar Games
-          </p>
         </header>
-
-        <nav aria-label="GTA VI Bereiche" className="mt-4 flex flex-wrap gap-2">
+        {section === "home" && (
+          <details className="alo-gta-overview-fold">
+            <summary>Leonida entdecken</summary>
+            <div className="hub-coast alo-gta-art">
+              <Coast />
+            </div>
+          </details>
+        )}
+        <nav aria-label="GTA VI Bereiche" className="alo-gta-compact-nav">
           {GTA6_SECTIONS.map((entry) => (
             <Link
               key={entry.id}
               to={entry.id === "assistant" ? "/ai" : "/gta6"}
               hash={entry.id === "assistant" ? "gta" : entry.id === "home" ? "" : entry.id}
               aria-current={section === entry.id ? "page" : undefined}
-              className={
-                "min-h-11 rounded-xl border px-4 text-sm font-medium transition-colors " +
-                (section === entry.id
-                  ? "border-fuchsia-400/60 bg-fuchsia-500/15 text-foreground"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground")
-              }
             >
               {entry.label}
             </Link>

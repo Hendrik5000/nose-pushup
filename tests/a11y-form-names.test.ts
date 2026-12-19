@@ -27,15 +27,6 @@ test("Formularfelder ohne sichtbares Label haben einen aria-label", () => {
     ],
     ["src/routes/_authenticated/coach.tsx", ['aria-label="Nachricht an den Coach"']],
     ["src/routes/_authenticated/battle.index.tsx", ['aria-label="Beitritts-Code"']],
-    [
-      "src/routes/_authenticated/clubs.tsx",
-      [
-        'aria-label="Kurzer Post an den Club"',
-        'aria-label="Clubname"',
-        'aria-label="Motto (optional)"',
-        'aria-label="Beitritts-Code"',
-      ],
-    ],
   ];
   for (const [file, labels] of namedFields) {
     const content = readFileSync(resolve(repoRoot, file), "utf8");
@@ -45,5 +36,12 @@ test("Formularfelder ohne sichtbares Label haben einen aria-label", () => {
         `${file} erwartet ${label} (Platzhalter allein ist kein gültiger zugänglicher Name)`,
       );
     }
+  }
+});
+
+test("Die Club-Formulare benennen Eingaben sichtbar", () => {
+  const source = readFileSync(resolve(repoRoot, "src/routes/_authenticated/clubs.tsx"), "utf8");
+  for (const label of ["Nachricht", "Einladungscode", "Clubname", "Motto \\(optional\\)"]) {
+    assert.match(source, new RegExp(`<label>\\s*${label}\\s*<input`));
   }
 });

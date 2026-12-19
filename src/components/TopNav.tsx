@@ -12,8 +12,8 @@ import {
   ClipboardList,
   Dumbbell,
   Footprints,
+  Grid2X2,
   HeartPulse,
-  House,
   History,
   MessageCircle,
   MonitorSmartphone,
@@ -245,7 +245,7 @@ function getAppTabs(pathname: string): AppTabConfig | null {
 }
 
 const GLOBAL_ITEMS = [
-  { to: "/", label: "Startseite", icon: House },
+  { to: "/areas", label: "Apps", icon: Grid2X2 },
   { to: "/ai", label: "Mira", icon: Sparkles },
   { to: "/chat", label: "Nexus Chat", icon: MessageCircle },
   { to: "/exercises", label: "Übungen", icon: Dumbbell },

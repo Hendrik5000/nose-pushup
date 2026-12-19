@@ -1,6 +1,4 @@
-import { saveAloStartPage } from "@/lib/alo-start-page";
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { activeGta6MissableWarnings } from "@/lib/gta6-checklists";
 import { formatGta6Date, formatGta6Money } from "@/lib/gta6-catalog";
 import {
@@ -20,7 +18,6 @@ type Gta6HomeProps = {
 };
 
 export function Gta6Home({ progress, mutate, onReset, storage }: Gta6HomeProps) {
-  const navigate = useNavigate();
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [status, setStatus] = useState("");
@@ -53,17 +50,6 @@ export function Gta6Home({ progress, mutate, onReset, storage }: Gta6HomeProps) 
     }
   };
 
-  const restoreClassicHome = () => {
-    try {
-      if (!saveAloStartPage(storage, "dashboard")) {
-        throw new Error("Lokaler Speicher ist nicht verfügbar");
-      }
-      void navigate({ to: "/" });
-    } catch {
-      setStatus("Die Startseite konnte im Browser nicht gespeichert werden.");
-    }
-  };
-
   return (
     <div className="space-y-4">
       <section aria-label="Übersicht" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -89,21 +75,24 @@ export function Gta6Home({ progress, mutate, onReset, storage }: Gta6HomeProps) 
         />
       </div>
 
-      <section aria-label="Verpassbare Inhalte" className="space-y-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Verpassbares im Blick
-        </h2>
-        {warnings.map((warning) => (
-          <div
-            key={warning.id}
-            role="note"
-            className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
-          >
-            <p className="font-semibold">{warning.title}</p>
-            <p className="mt-1 text-muted-foreground">{warning.detail}</p>
-          </div>
-        ))}
-      </section>
+      <details className="alo-gta-overview-fold">
+        <summary>Verpassbare Inhalte ({warnings.length})</summary>
+        <div className="space-y-2">
+          {warnings.map((warning) => (
+            <div
+              key={warning.id}
+              role="note"
+              className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
+            >
+              <p className="font-semibold">{warning.title}</p>
+              <p className="mt-1 text-muted-foreground">{warning.detail}</p>
+            </div>
+          ))}
+          {warnings.length === 0 && (
+            <p className="text-sm text-muted-foreground">Keine Hinweise für deinen Spielstand.</p>
+          )}
+        </div>
+      </details>
 
       <section aria-label="Geld buchen" className="rounded-2xl border border-border bg-card p-4">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
@@ -189,13 +178,6 @@ export function Gta6Home({ progress, mutate, onReset, storage }: Gta6HomeProps) 
             className="min-h-11 rounded-xl border border-rose-500/50 px-4 text-sm font-medium text-rose-500"
           >
             Spielstand zurücksetzen
-          </button>
-          <button
-            type="button"
-            onClick={restoreClassicHome}
-            className="min-h-11 rounded-xl border border-border px-4 text-sm font-medium"
-          >
-            Klassische Startseite wiederherstellen
           </button>
         </div>
         <Gta6Import storage={storage} progress={progress} mutate={mutate} />
