@@ -253,11 +253,13 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    steeringFromTouch: (x: number, left: number, width: number) => number;
+    steeringGain: (mode: string) => number;
     selectedRenderScale: (s: string, dpr: number, cores: number) => number;
     cameraShakeStrength: (s: number, reduce: boolean) => number;
     resetRun: () => void;
@@ -1298,4 +1300,36 @@ test("Neonhain: simultaneous pedals hold the car still, but brake alone can reve
   g.state.input.gas = false;
   for (let i = 0; i < 10; i += 1) g.updateCar(0.016);
   assert.ok(g.state.vz < -0.5);
+});
+
+test("Neonhain: vehicle glass and lamps have separate materials without clipping the wheel arch", () => {
+  const { buildCar, VERTEX_FLOATS } = runGameSandbox();
+  for (const id of ["kaito", "comet", "transit"]) {
+    const body = buildCar("#58d8cb", id, false);
+    const materials = new Set(body.filter((_, n) => n % VERTEX_FLOATS === 9));
+    for (const m of [3, 4, 5, 7]) assert.ok(materials.has(m), id + " material " + m);
+  }
+  assert.ok(html.includes("vMaterial > 3.5 && vMaterial < 4.5"));
+  assert.ok(html.includes("const camDist = 11.6 +"));
+});
+
+test("Neonhain: touch steering has a neutral center and scales smoothly to full lock", () => {
+  const { steeringFromTouch, steeringGain } = runGameSandbox();
+  assert.equal(steeringFromTouch(60, 10, 100), 0);
+  assert.equal(steeringFromTouch(10, 10, 100), 1);
+  assert.equal(steeringFromTouch(110, 10, 100), -1);
+  assert.ok(steeringFromTouch(47, 10, 100) > 0 && steeringFromTouch(47, 10, 100) < 0.6);
+  assert.equal(steeringGain("balanced"), 1);
+  assert.ok(steeringGain("precise") < 1 && steeringGain("direct") > 1);
+});
+
+test("Neonhain: braking from motion stops before starting reverse", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  Object.assign(g.state, { heading: 0, vx: 0, vz: 2 });
+  g.state.input.brake = true;
+  for (let i = 0; i < 9; i += 1) g.updateCar(0.016);
+  assert.equal(g.state.vz, 0, "holding brake after coming to a stop does not instantly reverse");
+  for (let i = 0; i < 12; i += 1) g.updateCar(0.016);
+  assert.ok(g.state.vz < -0.5, "intentionally holding the brake still lets you reverse");
 });

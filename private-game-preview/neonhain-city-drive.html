@@ -674,6 +674,14 @@
           </select>
         </div>
         <div class="quality-row">
+          <label for="steering-select">Lenkung</label>
+          <select id="steering-select" aria-label="Lenkung einstellen">
+            <option value="precise">Präzise</option>
+            <option value="balanced" selected>Ausgeglichen</option>
+            <option value="direct">Direkt</option>
+          </select>
+        </div>
+        <div class="quality-row">
           <label for="car-select">Fahrzeug</label>
           <select id="car-select" aria-label="Fahrzeug wählen">
             <option value="kaito" selected>Kaito EV — ausbalanciert</option>
@@ -919,7 +927,7 @@
         "uniform float uDaylight;",
         "uniform float uWet;",
         "void main() {",
-        "  if (vMaterial > 3.5 && abs(vLocal.x) > 0.72) {",
+        "  if (vMaterial > 3.5 && vMaterial < 4.5 && abs(vLocal.x) > 0.72) {",
         "    vec2 axle = vec2(abs(vLocal.z) - 1.31, vLocal.y - 0.34);",
         "    if (dot(axle, axle) < 0.418 * 0.418) discard;",
         "  }",
@@ -938,10 +946,14 @@
         "    float wear = sin(vWorld.x * 0.71 + vWorld.z * 0.12) * sin(vWorld.z * 0.46) * 0.022;",
         "    vec3 halfVector = normalize(lightDir + normalize(uEye - vWorld));",
         "    float sheen = pow(max(dot(n, halfVector), 0.0), 16.0);",
-        "    color = (color + grain + wear) * (1.0 - uWet * 0.23) + uWet * sheen * uFogColor * 0.21;",
+        "    float patches = smoothstep(0.61, 0.86, sin(vWorld.x * 0.37 + vWorld.z * 0.09) * cos(vWorld.z * 0.23));",
+        "    color = (color + grain * 1.15 + wear - patches * 0.029) * (1.0 - uWet * 0.24) + uWet * sheen * uFogColor * 0.24;",
         "  } else if (vMaterial > 1.5 && vMaterial < 2.5) {",
         "    float along = abs(n.z) > abs(n.x) ? vWorld.x : vWorld.z;",
-        "    vec2 tile = vec2(along / 2.35, (vWorld.y - 0.9) / 2.68);",
+        "    float borough = step(0.0, vWorld.x) + 2.0 * step(0.0, vWorld.z);",
+        "    float bay = 1.9 + borough * 0.28;",
+        "    float floorHeight = 2.52 + borough * 0.19;",
+        "    vec2 tile = vec2(along / bay + borough * 0.19, (vWorld.y - 0.9) / floorHeight);",
         "    vec2 frame = abs(fract(tile) - 0.5);",
         "    float windowMask = (1.0 - smoothstep(0.28, 0.32, frame.x)) * (1.0 - smoothstep(0.29, 0.33, frame.y));",
         "    float glassMask = (1.0 - smoothstep(0.22, 0.26, frame.x)) * (1.0 - smoothstep(0.23, 0.27, frame.y));",
@@ -952,13 +964,29 @@
         "    float facadeDetail = 1.0 - smoothstep(99.0, 155.0, vDist);",
         "    color *= 0.79 + 0.21 * smoothstep(0.2, 4.5, vWorld.y);",
         "    color = mix(color, mix(color * 0.53, glass, glassMask), windowMask * facadeDetail);",
-        "    color *= 1.0 - floorMask * facadeDetail * 0.14;",
+        "    float limestone = step(0.76, fract(tile.y * 0.5)) * (0.03 + borough * 0.012);",
+        "    color *= 1.0 - floorMask * facadeDetail * 0.14 + limestone * facadeDetail;",
+        "  } else if (vMaterial > 6.5) {",
+        "    color = mix(color, vColor, 0.8 - uDaylight * 0.33);",
+        "  } else if (vMaterial > 5.5) {",
+        "    vec2 grid = fract(vWorld.xz / 2.25);",
+        "    vec2 seam = min(grid, 1.0 - grid);",
+        "    float joint = (1.0 - smoothstep(0.009, 0.024, min(seam.x, seam.y))) * abs(n.y);",
+        "    float slabTone = fract(dot(mod(floor(vWorld.xz / 2.25), 27.0), vec2(0.72, 0.31)));",
+        "    float nearDetail = 1.0 - smoothstep(25.0, 62.0, vDist);",
+        "    color *= (0.95 + slabTone * 0.1) - joint * nearDetail * 0.2;",
+        "  } else if (vMaterial > 4.5) {",
+        "    vec3 glassEye = normalize(uEye - vWorld);",
+        "    float fresnel = pow(1.0 - clamp(abs(dot(glassEye, n)), 0.0, 1.0), 2.4);",
+        "    vec3 reflected = reflect(-glassEye, n);",
+        "    float horizon = smoothstep(-0.15, 0.85, reflected.y);",
+        "    color = mix(vColor * 0.41, uFogColor * (0.44 + horizon * 0.5), 0.27 + fresnel * 0.55);",
         "  } else if (vMaterial > 2.5) {",
         "    vec3 viewDir = normalize(uEye - vWorld);",
         "    vec3 halfVector = normalize(lightDir + viewDir);",
         "    float clearcoat = pow(max(dot(n, halfVector), 0.0), 22.0);",
         "    float rim = pow(1.0 - clamp(dot(viewDir, n), 0.0, 1.0), 3.0);",
-        "    color += (clearcoat * 0.15 + rim * 0.06) * (0.25 + 0.75 * uDaylight) * uFogColor;",
+        "    color += (clearcoat * 0.23 + rim * 0.095) * (0.25 + 0.75 * uDaylight) * uFogColor;",
         "  }",
         "  gl_FragColor = vec4(mix(color, uFogColor, fog), vMaterial < 0.0 ? -vMaterial * uAlpha : uAlpha);",
         "}",
@@ -1014,7 +1042,7 @@
       }
 
       // ---------- Geometrie-Builder: Achsen-ausgerichtete Boxen ----------
-      // Vertex: position, normal, color, material (0 solid, 1 asphalt, 2 facade, 3 paint, 4 wheel arches, negative shadow opacity).
+      // Vertex: position, normal, color, material (0 solid, 1 asphalt, 2 facade, 3 paint, 4 wheel arches, 5 glass, 6 paving, 7 lamps, negative shadow opacity).
       const VERTEX_FLOATS = 10;
       function pushQuad(a, p1, p2, p3, p4, n, col, material = 0) {
         const faces = [p1, p2, p3, p1, p3, p4];
@@ -1180,6 +1208,52 @@
           cornice,
           tint.map((n) => n * 1.16),
         );
+        const frontZ = z - d / 2;
+        const rearZ = z + d / 2;
+        const shops = Math.abs(Math.floor(x + z * 1.17)) % 3 !== 0;
+        if (shops) {
+          const groundTrim = h > 15 ? "#57514c" : "#6a6255";
+          for (const sign of [-1, 1]) {
+            const faceZ = sign < 0 ? frontZ : rearZ;
+            pushBox(a, x, 2.34, faceZ + sign * 0.09, w * 0.92, 0.2, 0.34, groundTrim);
+            pushBox(a, x, 0.36, faceZ + sign * 0.02, w * 0.74, 1.8, 0.11, "#344553", 5);
+            for (const post of [-1, 0, 1])
+              pushBox(
+                a,
+                x + post * w * 0.33,
+                0.32,
+                faceZ + sign * 0.1,
+                0.13,
+                1.93,
+                0.1,
+                groundTrim,
+              );
+          }
+        }
+        // Vary the skyline: setbacks, parapets and small mechanical roof volumes.
+        // All of this remains above the original building footprint and collision hull.
+        if (h > 14 && Math.abs(Math.round(x * 0.7 - z)) % 3 !== 0) {
+          const setback = h * 0.13;
+          const pentW = w * 0.67;
+          const pentD = d * 0.62;
+          pushBox(a, x - w * 0.07, h + 0.29, z + d * 0.07, pentW, setback, pentD, hex);
+          pushBox(
+            a,
+            x - w * 0.07,
+            h + setback + 0.29,
+            z + d * 0.07,
+            pentW + 0.2,
+            0.18,
+            pentD + 0.2,
+            "#77716c",
+          );
+        }
+        if (h > 7 && Math.abs(Math.round(z - x)) % 4 === 0) {
+          const ledgeY = Math.min(5.3, h * 0.45);
+          for (const sign of [-1, 1]) {
+            pushBox(a, x, ledgeY, z + sign * d * 0.5, w * 0.92, 0.16, 0.35, "#716960");
+          }
+        }
         const roofPlant = h > 10 ? 1 : 0;
         if (roofPlant)
           pushBox(a, x - w * 0.19, h + 0.28, z + d * 0.16, w * 0.25, 1.15, d * 0.22, "#696f74");
@@ -1224,7 +1298,14 @@
             const cx = ox + BLOCK_W / 2;
             const cz = oz + BLOCK_W / 2;
             // Gehwegplatte
-            pushBox(a, cx, 0, cz, BLOCK_W, 0.28, BLOCK_W, SIDEWALK);
+            pushBox(a, cx, 0, cz, BLOCK_W, 0.28, BLOCK_W, SIDEWALK, 6);
+            const curb = "#77746d";
+            for (const sign of [-1, 1]) {
+              const edge = sign * (BLOCK_W / 2 - 0.22);
+              pushBox(a, cx + edge, 0.19, cz, 0.36, 0.12, BLOCK_W - 0.42, curb, 6);
+              pushBox(a, cx, 0.19, cz + edge, BLOCK_W - 0.82, 0.12, 0.36, curb, 6);
+            }
+
             // Runde 19: Landmarken-Block ersetzt Park/Belebung komplett
             const landmarkKind = LANDMARK_BLOCKS[i + "-" + j];
             if (landmarkKind) {
@@ -1370,6 +1451,7 @@
           point(end, 0.78),
           point(end, 0.12),
           tint,
+          5,
         );
         surface(
           a,
@@ -1378,6 +1460,7 @@
           point(end, 0.88),
           point(end, 0.78),
           tint.map((n) => n * 1.37),
+          5,
         );
       }
       function wheel(a, sign, z, detailed, centered = false) {
@@ -1498,21 +1581,30 @@
       function buildCar(bodyColor, id = "kaito", includeWheels = true) {
         const a = [];
         const p = VEHICLE_PROFILES[id] || VEHICLE_PROFILES.kaito;
-        const segments = p.short ? 2 : 6;
+        const segments = p.short ? 2 : 8;
         const paint = hexToRgb(bodyColor || "#58d8cb");
         const shade = (factor) => paint.map((n) => n * factor);
         const ring = (...profile) => roundedProfile(...profile, segments);
 
         // Tapered sills, broad shoulders and rounded bumpers, not a single cuboid.
         const sill = ring(0.26, 0.85, -1.91, 1.94, 0.29);
-        const bumper = ring(0.45, 0.982, -2.13, 2.15, 0.32);
-        const shoulder = ring(p.hood - 0.17, 1.01, -2.11, 2.1, 0.31);
-        const belt = ring(p.hood, 0.91, -1.94, 1.95, 0.27);
+        const bumper = ring(0.45, 0.987, -2.13, 2.15, 0.42);
+        const shoulder = ring(p.hood - 0.17, 1.01, -2.11, 2.1, 0.37);
+        const topRadius = id === "transit" ? 0.32 : id === "comet" ? 0.52 : 0.44;
+        const belt = ring(p.hood, 0.9, -1.93, 1.93, topRadius);
+        const hoodRidge = ring(
+          p.hood + (id === "comet" ? 0.045 : 0.035),
+          0.75,
+          -1.79,
+          1.76,
+          topRadius - 0.04,
+        );
         loft(a, sill, bumper, shade(0.52), false, p.short ? 3 : 4);
         loft(a, bumper, shoulder, shade(0.88), false, p.short ? 3 : 4);
-        loft(a, shoulder, belt, paint, true, p.short ? 3 : 4);
+        loft(a, shoulder, belt, paint, false, p.short ? 3 : 4);
+        loft(a, belt, hoodRidge, shade(1.02), true, 3);
 
-        const cabin = ring(p.hood + 0.003, 0.84, p.rear, p.far, 0.15);
+        const cabin = ring(p.hood + 0.046, 0.84, p.rear, p.far, 0.15);
         const upperRear = p.rear + (id === "transit" ? 0.13 : 0.55);
         const upper = ring(p.roof - 0.065, 0.69, upperRear, p.far - 0.49, 0.12);
         const roof = ring(p.roof, 0.62, upperRear + 0.07, p.far - 0.56, 0.11);
@@ -1586,8 +1678,10 @@
             );
           }
           // Lamps and reflectors sit flush in the bumper; mirrors follow the A-pillars.
-          pushBox(a, sign * 0.6, p.hood - 0.32, 2.112, 0.39, 0.09, 0.036, "#fff0cb");
-          pushBox(a, sign * 0.6, p.hood - 0.31, -2.119, 0.43, 0.1, 0.04, "#f24e51");
+          pushBox(a, sign * 0.59, p.hood - 0.34, 2.112, 0.36, 0.115, 0.039, "#30363b");
+          pushBox(a, sign * 0.59, p.hood - 0.3, 2.135, 0.33, 0.046, 0.025, "#fff0cb", 7);
+          pushBox(a, sign * 0.56, p.hood - 0.31, -2.119, 0.43, 0.112, 0.038, "#6e212a");
+          pushBox(a, sign * 0.56, p.hood - 0.287, -2.142, 0.38, 0.039, 0.02, "#fa4d51", 7);
           const mirror = (y, size) =>
             roundedProfile(y, size * 0.51, -0.094, 0.094, 0.064, 3).map(([x, h, z]) => [
               sign * 0.86 + x,
@@ -2032,6 +2126,9 @@
         state.speed = 0;
         state.roll = 0;
         state.pitch = 0;
+        state.reverseHold = 0;
+        state.steerSmooth = 0;
+        clearInputs();
       }
 
       // ---------- Runde 14: Fußgänger (eigene Figuren auf dem Gehweg) ----------
@@ -2290,6 +2387,8 @@
         weatherClock: 0, // Runde 12: Sekunden bis zum nächsten Wetterwechsel
         shake: 0, // Runde 17: Kamera-Shake nach harten Kollisionen (0..1)
         steerSmooth: 0, // Runde 23: geglätteter Lenk-Eingriff (-1..1)
+        analogSteer: null,
+        reverseHold: 0,
         distance: 0, // Runde 21/22: gefahrene Meter (ehrlich integriert)
         cleanStreak: 0, // Runde 21: Missionen ohne neuen Schaden in Serie
         missionStartDamage: 0, // Runde 21: Schaden bei Missionsstart
@@ -2600,6 +2699,15 @@
       const recoverButton = document.getElementById("recover-button");
       const pauseButton = document.getElementById("pause-button");
       const qualitySelect = document.getElementById("quality-select");
+      const steeringSelect = document.getElementById("steering-select");
+      function steeringGain(mode) {
+        return mode === "precise" ? 0.79 : mode === "direct" ? 1.18 : 1;
+      }
+      function steeringFromTouch(x, left, width) {
+        if (width <= 0) return 0;
+        const axis = Math.max(-1, Math.min(1, (x - left - width / 2) / (width * 0.37)));
+        return Math.abs(axis) < 0.1 ? 0 : -Math.sign(axis) * Math.pow(Math.abs(axis), 0.82);
+      }
       const speedValue = document.getElementById("speed-value");
       const stateValue = document.getElementById("state-value");
       const scoreValue = document.getElementById("score-value");
@@ -2632,11 +2740,25 @@
       const heldKeys = new Set();
       const touchActions = new Map();
       const steerPointers = new Set();
+      const touchSteering = new Map();
       const touchButtons = new Map();
       function syncInput() {
         for (const k of Object.keys(state.input)) state.input[k] = false;
         for (const key of heldKeys) state.input[KEY_MAP[key]] = true;
         const heldTouchActions = new Set(touchActions.values());
+        const steeringOnKeyboard = [...heldKeys].some(
+          (k) => KEY_MAP[k] === "left" || KEY_MAP[k] === "right",
+        );
+        state.analogSteer =
+          steeringOnKeyboard || !touchSteering.size
+            ? null
+            : Math.max(
+                -1,
+                Math.min(
+                  1,
+                  [...touchSteering.values()].reduce((sum, value) => sum + value, 0),
+                ),
+              );
         for (const action of heldTouchActions) state.input[action] = true;
         for (const [action, el] of touchButtons)
           el.classList.toggle("active", heldTouchActions.has(action));
@@ -2645,6 +2767,7 @@
         heldKeys.clear();
         touchActions.clear();
         steerPointers.clear();
+        touchSteering.clear();
         syncInput();
       }
       function isInteractiveTarget(target) {
@@ -2685,8 +2808,10 @@
           if (state.phase !== "running" || event.button > 0) return;
           event.preventDefault();
           touchActions.set(event.pointerId, action);
-          if ((action === "left" || action === "right") && event.pointerType !== "mouse")
+          if ((action === "left" || action === "right") && event.pointerType !== "mouse") {
             steerPointers.add(event.pointerId);
+            touchSteering.set(event.pointerId, action === "left" ? 1 : -1);
+          }
           if (event.isTrusted && event.pointerType !== "mouse")
             el.setPointerCapture?.(event.pointerId);
           syncInput();
@@ -2698,6 +2823,7 @@
           )
             return;
           touchActions.delete(event.pointerId);
+          touchSteering.delete(event.pointerId);
           syncInput();
         };
         el.addEventListener("pointerdown", press);
@@ -2710,12 +2836,10 @@
             event.clientX <= pad.right &&
             event.clientY >= pad.top - 14 &&
             event.clientY <= pad.bottom + 14;
-          if (!inside) touchActions.delete(event.pointerId);
-          else
-            touchActions.set(
-              event.pointerId,
-              event.clientX < pad.left + pad.width / 2 ? "left" : "right",
-            );
+          const amount = inside ? steeringFromTouch(event.clientX, pad.left, pad.width) : 0;
+          touchSteering.set(event.pointerId, amount);
+          if (!amount) touchActions.delete(event.pointerId);
+          else touchActions.set(event.pointerId, amount > 0 ? "left" : "right");
           syncInput();
         });
         el.addEventListener("pointerup", release);
@@ -2874,6 +2998,7 @@
         toastEl.hidden = true;
         state.slipAlpha = 0;
         state.steerSmooth = 0;
+        state.reverseHold = 0;
         state.shake = 0;
         state.timeOfDay = 0.25;
         state.weather = "clear";
@@ -2946,9 +3071,11 @@
 
         // A thumb landing on both pedals means brake, never reverse or accelerate.
         const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
+        if (input.brake && forwardSpeed > 0.05) state.reverseHold = 0.17;
+        else state.reverseHold = input.brake ? Math.max(0, state.reverseHold - dt) : 0;
         const shouldBrake =
           (input.gas && input.brake) ||
-          (input.brake && forwardSpeed > 0.05) ||
+          (input.brake && (forwardSpeed > 0.05 || state.reverseHold > 0)) ||
           (input.gas && forwardSpeed < -0.05);
         if (shouldBrake) {
           const velocity = Math.hypot(state.vx, state.vz);
@@ -2994,7 +3121,8 @@
 
         // Lenkung: geschwindigkeitsabhängig, Handbremse erlaubt mehr Gieren.
         // sanftes Lenken: weich einlenken, schneller loslassen und gegenlenken.
-        const steerTarget = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+        const digitalSteer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+        const steerTarget = state.analogSteer ?? digitalSteer;
         const centering = steerTarget === 0 || state.steerSmooth * steerTarget < 0;
         state.steerSmooth +=
           (steerTarget - state.steerSmooth) * (1 - Math.exp(-(centering ? 24 : 12) * dt));
@@ -3004,7 +3132,14 @@
           const highSpeedDamp = 1 - 0.46 * Math.min(1, sp / MAX_SPEED);
           const hbBoost = input.handbrake ? 1.5 : 1;
           state.heading +=
-            steer * carTurnRate * speedGrip * highSpeedDamp * hbBoost * dt * (fwdSp >= 0 ? 1 : -1);
+            steer *
+            carTurnRate *
+            steeringGain(steeringSelect?.value) *
+            speedGrip *
+            highSpeedDamp *
+            hbBoost *
+            dt *
+            (fwdSp >= 0 ? 1 : -1);
         }
 
         // Grip: ohne Handbremse Arcade-Ausrichtung (stabil und berechenbar),
@@ -3321,20 +3456,21 @@
         gl.uniform1f(uniforms.uWet, wet);
         const aspect = canvas.width / Math.max(1, canvas.height);
         // Runde 17: dynamisches FOV (höheres Tempo = weiteres Sichtfeld) + Shake
-        const fovDeg = 62 + Math.min(10, Math.abs(state.speed) * 0.22);
+        const fovDeg = 59 + Math.min(11, Math.abs(state.speed) * 0.22);
         const shake = cameraShakeStrength(state.shake, reducedMotion.matches);
         const shakeX = shake > 0 ? (Math.random() - 0.5) * shake * 0.8 : 0;
         const shakeY = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
         const proj = mat4Perspective((fovDeg * Math.PI) / 180, aspect, 0.5, 420);
         const fwd = forwardVector(state.heading);
-        const camDist = 15 + Math.min(6, Math.abs(state.speed) * 0.12);
-        const desired = [state.x - fwd[0] * camDist, 7.4, state.z - fwd[1] * camDist];
+        const camDist = 11.6 + Math.min(5.1, Math.abs(state.speed) * 0.12);
+        const cameraHeight = 5.5 + Math.min(1.8, Math.abs(state.speed) * 0.04);
+        const desired = [state.x - fwd[0] * camDist, cameraHeight, state.z - fwd[1] * camDist];
         camera.pos[0] += (desired[0] - camera.pos[0]) * Math.min(1, dt * 4.5);
         camera.pos[1] += (desired[1] - camera.pos[1]) * Math.min(1, dt * 4.5);
         camera.pos[2] += (desired[2] - camera.pos[2]) * Math.min(1, dt * 4.5);
         const view = mat4LookAt(
           [camera.pos[0] + shakeX, camera.pos[1] + shakeY, camera.pos[2]],
-          [state.x + fwd[0] * 8, 1.7, state.z + fwd[1] * 8],
+          [state.x + fwd[0] * 7.2, 1.45, state.z + fwd[1] * 7.2],
           [0, 1, 0],
         );
         gl.uniform3f(uniforms.uEye, camera.pos[0] + shakeX, camera.pos[1] + shakeY, camera.pos[2]);
@@ -3406,7 +3542,7 @@
         gl.depthMask(true);
         gl.disable(gl.BLEND);
       }
-      const camera = { pos: [roadCenters[3], 7.4, roadCenters[3] - 15] };
+      const camera = { pos: [roadCenters[3], 5.5, roadCenters[3] - 11.6] };
 
       // WebGL-Kontextverlust ehrlich melden (kein stiller schwarzer Bildschirm)
       canvas.addEventListener("webglcontextlost", (event) => {
