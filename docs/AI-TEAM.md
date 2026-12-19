@@ -1692,3 +1692,9 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 - **Bilanz Runden 7–26 (20 Runden, 10 Commits):** Belohnungssystem (Zeitbonus/Serie), Reparatur-Pickups, Garage mit 3 Fahrzeugen, Zeitlimit-Missionen, Tag/Nacht mit Scheinwerfern, Wetter mit echtem Grip-Verlust, Straßenbäume, 12 Fußgänger, Minimap-Legende + Kompass, ehrlicher km/h-Tacho + Missionsuhr, dynamisches FOV + Kamera-Shake, Skidmarks, 4 Bezirks-Landmarken, parkende Autos als Hindernisse, 5 Erfolge, Statistik-Endschirm, sanftes Lenken, wählbare Verkehrsdichte, Auto-Qualität, Abschlusspolitur. **Vom Spiel-Test gefundene echte Bugs:** Doppel-Heilung durch Paket-Duplikate (Runde 8), Prettier-Zeilenumbuch-Fehlalarme (whitespace-robuster Test, Runde 6), TDZ-Falle Fußgänger-Mesh (Runde 14), fehlgeschlagene initTraffic-Refaktorierung rechtzeitig bemerkt (Runde 24). Alles ohne neue Dependencies, ohne DB-/Schema-/Nutzerdaten-/Routing-Änderung, Spiel weiterhin komplett offline/CSP-gebunden.
 - **Tests:** Vollsuite **1719 Tests: 1719 pass, 0 fail** (Spiel-Tests jetzt 34: von 16 vor Runde 7 auf 34 gewachsen). Prüfungen: `node --check` Inline-JS bestanden, `npx tsc --noEmit` Exit 0, eslint/prettier Exit 0, `npm run build` Exit 0, `.output/public` 11 Einträge.
 - **Grenzen unverändert ehrlich:** keine Musik (CSP), Spielstand sitzungsbasiert, keine Federung/3D-rigid-body; Notion-Claims Runden 1–26 nicht möglich (keine Notion-Tools in dieser Session). Kein manueller Publish/Deploy.
+
+## Arbeitsnachtrag – 2026-12-19 · Nexus-Aktionsleiste
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Nexus-Konversationsaktionen | lokal geprüft | `src/components/chat/LocalChatShell.tsx`, `tests/nexus-chat-ux.test.ts`, Roadmap und Register. 20 gezielte Tests; visuelle Nachher-Abnahme und Publish offen. |

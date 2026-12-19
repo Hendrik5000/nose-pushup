@@ -688,6 +688,14 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 
 ## Nexus Chat UX – Issue #15, 2026-11-19
 
+### Nachtrag 2026-12-19 · Konversationsaktionen
+
+- [ ] Desktop und mobile Aktionsliste nutzen die gleichen ruhigen Symbole,
+  44-Pixel-Ziele, sichtbaren Tastaturfokus und beschriebene Umschaltzustände.
+  20 fokussierte Tests grün. Browser-Nachherprüfung mit Testinhalten,
+  Merge und Live-Abnahme offen. Keine Änderung an Chat-Daten, Rechten oder Versand.
+
+
 - **Umfang:** UI-Verfeinerung auf eigenem Branch `gpt6/nexus-chat-ux-20261119`, Basis `main` `f18362e600655b3c1d5b1aa4ea71015fa22eb54f`. Draft-PR [#204](https://github.com/Hendrik5000/nose-pushup/pull/204) erstellt.
 - **Umgesetzt:** Technische Statuszeile zu einer kompakten, barrierefrei benannten Speicher-/Entwurfsanzeige verdichtet; Nachrichten desselben Autors optisch enger gruppiert; pro Nachricht sichtbaren Text „Nachrichtenaktionen“ durch ein zugängliches Overflow-Symbol ersetzt; Schnellantwortbereich klarer benannt; Composer sticky, touch-freundlich und mit Safe-Area-/Reduced-Motion-Regeln gestaltet.
 - **Geänderte Dateien:** `src/components/chat/LocalChatShell.tsx`, `src/sport.css`, `tests/nexus-chat-ux.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`.
