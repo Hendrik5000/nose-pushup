@@ -312,7 +312,37 @@
         pointer-events: none;
         z-index: 5;
       }
-    </style>
+
+      /* Neutral Alo menu and HUD; the rendered city, minimap and vehicle stay unchanged. */
+      :root {
+        --alo-canvas: #000;
+        --alo-panel: #181818;
+        --alo-control: #272727;
+        --text: #f5f5f5;
+        --muted: #b7b7b7;
+      }
+      body { background: var(--alo-canvas); }
+      .panel, #pause-button { border:0; background:#141414e8; backdrop-filter:none; border-radius:12px; }
+      #drive-panel,#mission-panel { top:max(64px,calc(env(safe-area-inset-top) + 52px)); }
+      #pause-button { top:max(128px,calc(env(safe-area-inset-top) + 116px)); min-height:44px; }
+      #overlay { background:var(--alo-canvas); overflow:auto; align-content:safe center; padding:64px 12px 12px; }
+      .overlay-card { padding:12px; border:0; box-shadow:none; background:var(--alo-panel); border-radius:14px; }
+      .overlay-card .eyebrow,.metric-label { color:var(--muted); text-transform:none; letter-spacing:0; }
+      .controls-list,.quality-row select { background:var(--alo-control); border-color:transparent; }
+      .quality-row select { min-height:44px; color:var(--text); }
+      .primary-button,.secondary-button { min-height:44px; border:0; border-radius:999px; }
+      .primary-button { background:var(--text); color:var(--alo-canvas); }
+      .secondary-button { background:var(--alo-control); color:var(--text); }
+      .touch-key { color:var(--text); border-color:#ffffff20; background:#161616e8; }
+      .touch-key.active { color:var(--alo-canvas); background:var(--text); }
+      button:focus-visible,select:focus-visible { outline-color:var(--text); }
+      @media(max-width:400px) {
+        #drive-panel { gap:6px; padding:6px; }
+        #drive-panel .metric { min-width:0; }
+        #drive-panel .metric-value { font-size:14px; }
+        #mission-panel { max-width:42vw;padding:6px; }
+      }
+</style>
   </head>
   <body>
     <canvas id="scene" aria-label="3D-Ansicht von Neonhain"></canvas>
