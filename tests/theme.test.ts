@@ -118,6 +118,7 @@ test("catalog contains each existing and new theme ID exactly once", () => {
     "rose",
     "contrast",
     "glacier",
+    "glass",
   ];
   assert.deepEqual(
     THEMES.map((theme) => theme.id),
@@ -139,6 +140,7 @@ test("catalog contains each existing and new theme ID exactly once", () => {
       "Rosé",
       "Kontrast",
       "Eisblau",
+      "Alo Glass",
     ],
   );
   for (const id of expected) assert.equal(isThemeId(id), true);

@@ -11,7 +11,8 @@ export type ThemeId =
   | "midnight"
   | "rose"
   | "contrast"
-  | "glacier";
+  | "glacier"
+  | "glass";
 
 export type ThemeMode = "system" | "light" | "dark";
 
@@ -156,6 +157,16 @@ export const THEMES: ThemeDefinition[] = [
     card: "#20262f",
     foreground: "#f1f6fb",
     swatch: ["#9bddff", "#14181e"],
+  },
+  {
+    id: "glass",
+    label: "Alo Glass",
+    description: "Mattes Glas, ruhige Flächen und kühles Türkis",
+    mode: "light",
+    background: "#eef5f7",
+    foreground: "#102735",
+    card: "#fbfdfe",
+    swatch: ["#086678", "#c5e8ec"],
   },
 ];
 

@@ -17,7 +17,7 @@ test("Alo web app guide is available as a compact, accessible in-app help sectio
   ]) {
     assert.ok(html.includes(topic), `missing help topic: ${topic}`);
   }
-  assert.match(html, /sechs Designstile, 13 Farbwelten, vier Navigationslayouts/);
+  assert.match(html, /sechs Designstile, 14 Farbwelten, vier Navigationslayouts/);
   assert.match(html, /nicht automatisch angehängt/);
   assert.match(html, /<details/);
   assert.match(html, /<summary/);

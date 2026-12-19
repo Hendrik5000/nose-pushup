@@ -6,8 +6,8 @@ import { DESIGN_STYLES } from "../src/lib/design-style";
 
 const doc = readFileSync(new URL("../docs/DESIGN-SYSTEM.md", import.meta.url), "utf8");
 
-test("DESIGN-SYSTEM.md deckt alle 13 Farbwelten mit echten IDs und Labels ab", () => {
-  assert.equal(THEMES.length, 13);
+test("DESIGN-SYSTEM.md deckt alle 14 Farbwelten mit echten IDs und Labels ab", () => {
+  assert.equal(THEMES.length, 14);
   for (const theme of THEMES) {
     assert.ok(
       doc.includes(`| ${theme.id}`) && doc.includes(theme.label),

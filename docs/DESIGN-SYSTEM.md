@@ -6,7 +6,7 @@ Zustände — nichts hier ist als neue Vorgabe erfunden, alles ist im Code veran
 
 ## 1. Farbwelten (Themes)
 
-Zentrale Wahrheit: `src/lib/theme.ts` (`THEMES`, 13 Einträge) + `src/styles.css`
+Zentrale Wahrheit: `src/lib/theme.ts` (`THEMES`, 14 Einträge) + `src/styles.css`
 (komplette Token-Sätze je `[data-theme]`).
 
 | ID       | Label       | Modus  | Primärfarbe                     |
@@ -24,6 +24,7 @@ Zentrale Wahrheit: `src/lib/theme.ts` (`THEMES`, 13 Einträge) + `src/styles.css
 | rose     | Rosé        | hell   | `#b83268`                       |
 | contrast | Kontrast    | dunkel | `#ffeb00` (max. Kontrast, A11y) |
 | glacier  | Eisblau     | dunkel | `#9bddff`                       |
+| glass | Alo Glass | hell | `#086678` |
 
 - **Hell/Dunkel:** `ThemeMode` (`system`/`light`/`dark`) über `getStoredThemeMode()`,
   System-Follow via `prefers-color-scheme` in `__root.tsx`. Jedes Theme definiert
