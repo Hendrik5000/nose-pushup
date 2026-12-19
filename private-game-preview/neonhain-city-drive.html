@@ -336,49 +336,211 @@
       .touch-key { color:var(--text); border-color:#ffffff20; background:#161616e8; }
       .touch-key.active { color:var(--alo-canvas); background:var(--text); }
       button:focus-visible,select:focus-visible { outline-color:var(--text); }
-      @media(max-width:400px) {
-        #drive-panel { gap:6px; padding:6px; }
-        #drive-panel .metric { min-width:0; }
-        #drive-panel .metric-value { font-size:14px; }
-        #mission-panel { max-width:42vw;padding:6px; }
+      /* Keep the game HUD below Alo's outer toolbar, including in its iframe. */
+      .hud {
+        --gutter: clamp(8px, 2.5vw, 16px);
+        --touch-key-size: clamp(44px, 12.5vw, 60px);
+        --touch-gap: clamp(5px, 1.65vw, 10px);
       }
-</style>
+      .hud-head {
+        position: absolute;
+        inset-inline: max(var(--gutter), env(safe-area-inset-left))
+          max(var(--gutter), env(safe-area-inset-right));
+        top: max(64px, calc(env(safe-area-inset-top) + 52px));
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(240px, 0.65fr);
+        gap: 8px;
+        align-items: start;
+        pointer-events: none;
+      }
+      .hud-head > * {
+        pointer-events: auto;
+      }
+      #drive-panel,
+      #mission-panel,
+      #pause-button {
+        position: static;
+      }
+      #drive-panel {
+        grid-column: 1;
+        grid-row: 1;
+        width: fit-content;
+        max-width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+        gap: clamp(8px, 2vw, 20px);
+        align-items: start;
+        padding: 8px 11px;
+      }
+      #drive-panel .metric {
+        min-width: 0;
+      }
+      #drive-panel .metric-value {
+        font-size: clamp(14px, 2vw, 18px);
+        white-space: nowrap;
+      }
+      .hud-actions {
+        grid-column: 2;
+        grid-row: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: start;
+      }
+      #mission-panel {
+        min-width: 0;
+        max-width: none;
+        text-align: left;
+      }
+      #mission-value {
+        overflow-wrap: anywhere;
+        line-height: 1.3;
+      }
+      #pause-button {
+        padding-inline: 12px;
+        min-height: 44px;
+      }
+      .drive-details {
+        position: relative;
+      }
+      .drive-details summary {
+        display: grid;
+        place-items: center;
+        min-width: 44px;
+        min-height: 44px;
+        margin-block: -4px;
+        border-radius: 9px;
+        background: var(--alo-control);
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 750;
+        list-style: none;
+        cursor: pointer;
+      }
+      .drive-details summary::-webkit-details-marker {
+        display: none;
+      }
+      .drive-details summary:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
+      }
+      .drive-details[open] summary {
+        background: #e8e8e8;
+        color: #141414;
+      }
+      .drive-details-content {
+        position: absolute;
+        z-index: 1;
+        inset-inline-end: 0;
+        top: calc(100% + 13px);
+        display: grid;
+        grid-template-columns: repeat(3, minmax(42px, 1fr));
+        gap: 12px;
+        padding: 10px;
+        border-radius: 10px;
+        background: var(--alo-panel);
+      }
+      #map-panel {
+        left: max(var(--gutter), env(safe-area-inset-left));
+      }
+      body.touch #map-panel {
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--touch-key-size) + 10px);
+        pointer-events: none;
+      }
+      body.touch #minimap {
+        width: clamp(68px, 22vw, 104px);
+        height: auto;
+      }
+      .touch-pad {
+        bottom: max(10px, env(safe-area-inset-bottom));
+        gap: var(--touch-gap);
+      }
+      #steer-pad {
+        left: max(var(--gutter), env(safe-area-inset-left));
+      }
+      #drive-pad {
+        right: max(var(--gutter), env(safe-area-inset-right));
+      }
+      .touch-key {
+        width: var(--touch-key-size);
+        height: var(--touch-key-size);
+        border-radius: 14px;
+        font-size: clamp(15px, 3.8vw, 20px);
+      }
+      @media (max-width: 590px) {
+        .hud-head {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 7px;
+        }
+        .hud-actions {
+          grid-column: 1;
+        }
+        #drive-panel {
+          grid-row: 2;
+          width: 100%;
+          gap: clamp(8px, 3vw, 18px);
+        }
+        #mission-panel {
+          min-height: 44px;
+          padding: 6px 9px;
+        }
+        #mission-value {
+          font-size: 12px;
+        }
+      }
+      @media (max-height: 420px) and (min-width: 480px) {
+        #minimap,
+        body.touch #minimap {
+          width: 64px;
+          height: auto;
+        }
+      }
+    </style>
   </head>
   <body>
     <canvas id="scene" aria-label="3D-Ansicht von Neonhain"></canvas>
 
     <div class="hud">
-      <div id="drive-panel" class="panel">
-        <span class="metric"
-          ><span class="metric-label">km/h</span
-          ><span class="metric-value" id="speed-value">0</span></span
-        >
-        <span class="metric"
-          ><span class="metric-label">Zeit</span
-          ><span class="metric-value" id="clock-value">0 s</span></span
-        >
-        <span class="metric"
-          ><span class="metric-label">Zustand</span
-          ><span class="metric-value" id="state-value">100</span></span
-        >
-        <span class="metric"
-          ><span class="metric-label">Punkte</span
-          ><span class="metric-value" id="score-value">0</span></span
-        >
-        <span class="metric"
-          ><span class="metric-label">Serie</span
-          ><span class="metric-value" id="streak-value">0</span></span
-        >
-        <span class="metric"
-          ><span class="metric-label">Wetter</span
-          ><span class="metric-value" id="weather-value">Klar</span></span
-        >
+      <div class="hud-head">
+        <div class="hud-actions">
+          <div id="mission-panel" class="panel">
+            <span class="metric-label">Missionsziel</span>
+            <span id="mission-value">—</span>
+          </div>
+          <button id="pause-button" type="button" aria-label="Spiel pausieren">Pause</button>
+        </div>
+        <div id="drive-panel" class="panel">
+          <span class="metric"
+            ><span class="metric-label">km/h</span
+            ><span class="metric-value" id="speed-value">0</span></span
+          >
+          <span class="metric"
+            ><span class="metric-label">Zustand</span
+            ><span class="metric-value" id="state-value">100</span></span
+          >
+          <span class="metric"
+            ><span class="metric-label">Punkte</span
+            ><span class="metric-value" id="score-value">0</span></span
+          >
+          <details class="drive-details">
+            <summary aria-label="Zeit, Serie und Wetter zeigen">···</summary>
+            <div class="drive-details-content">
+              <span class="metric"
+                ><span class="metric-label">Zeit</span
+                ><span class="metric-value" id="clock-value">0 s</span></span
+              >
+              <span class="metric"
+                ><span class="metric-label">Serie</span
+                ><span class="metric-value" id="streak-value">0</span></span
+              >
+              <span class="metric"
+                ><span class="metric-label">Wetter</span
+                ><span class="metric-value" id="weather-value">Klar</span></span
+              >
+            </div>
+          </details>
+        </div>
       </div>
-      <div id="mission-panel" class="panel">
-        <span class="metric-label">Missionsziel</span>
-        <span id="mission-value">—</span>
-      </div>
-      <button id="pause-button" type="button" aria-label="Spiel pausieren">Pause</button>
       <div id="toast" role="status" hidden></div>
       <div id="map-panel" class="panel" aria-hidden="true">
         <canvas id="minimap" width="264" height="264"></canvas>
@@ -663,6 +825,7 @@
         "varying vec3 vNormal;",
         "varying float vDist;",
         "varying vec3 vWorld;",
+        "varying vec3 vLocal;",
         "varying float vMaterial;",
         "void main() {",
         "  vec4 world = uModel * vec4(aPos, 1.0);",
@@ -671,6 +834,7 @@
         "  vColor = aColor;",
         "  vDist = gl_Position.w;",
         "  vWorld = world.xyz;",
+        "  vLocal = aPos;",
         "  vMaterial = aMaterial;",
         "}",
       ].join("\n");
@@ -681,6 +845,7 @@
         "varying vec3 vNormal;",
         "varying float vDist;",
         "varying vec3 vWorld;",
+        "varying vec3 vLocal;",
         "varying float vMaterial;",
         "uniform vec3 uLightDir;",
         "uniform vec3 uFogColor;",
@@ -690,6 +855,10 @@
         "uniform float uDaylight;",
         "uniform float uWet;",
         "void main() {",
+        "  if (vMaterial > 3.5 && abs(vLocal.x) > 0.72) {",
+        "    vec2 axle = vec2(abs(vLocal.z) - 1.31, vLocal.y - 0.34);",
+        "    if (dot(axle, axle) < 0.418 * 0.418) discard;",
+        "  }",
         "  vec3 n = normalize(vNormal);",
         "  vec3 lightDir = normalize(uLightDir);",
         "  float sun = max(dot(n, lightDir), 0.0);",
@@ -781,7 +950,7 @@
       }
 
       // ---------- Geometrie-Builder: Achsen-ausgerichtete Boxen ----------
-      // Vertex: position, normal, color, material (0 solid, 1 asphalt, 2 facade, 3 paint, negative shadow opacity).
+      // Vertex: position, normal, color, material (0 solid, 1 asphalt, 2 facade, 3 paint, 4 wheel arches, negative shadow opacity).
       const VERTEX_FLOATS = 10;
       function pushQuad(a, p1, p2, p3, p4, n, col, material = 0) {
         const faces = [p1, p2, p3, p1, p3, p4];
@@ -1105,7 +1274,15 @@
             [0, 0, 0],
           );
           for (let i = 0; i < upper.length; i += 1) {
-            triangle(a, center, upper[(i + 1) % upper.length], upper[i], color, [0, 1, 0], material === 2 ? 0 : material);
+            triangle(
+              a,
+              center,
+              upper[(i + 1) % upper.length],
+              upper[i],
+              color,
+              [0, 1, 0],
+              material === 2 ? 0 : material,
+            );
           }
         }
       }
@@ -1139,15 +1316,15 @@
           tint.map((n) => n * 1.37),
         );
       }
-      function wheel(a, sign, z, detailed) {
-        const count = detailed ? 20 : 12;
+      function wheel(a, sign, z, detailed, centered = false) {
+        const count = detailed ? 24 : 12;
         const rubber = hexToRgb("#1b2025");
         const sidewall = hexToRgb("#2a3036");
         const metal = hexToRgb("#a9b5bc");
         const brake = hexToRgb("#4e565d");
         const ring = (edge, radius, angle) => [
-          sign * edge,
-          0.34 + Math.sin(angle) * radius,
+          sign * (edge - (centered ? 0.91 : 0)),
+          (centered ? 0 : 0.34) + Math.sin(angle) * radius,
           z + Math.cos(angle) * radius,
         ];
         for (let i = 0; i < count; i += 1) {
@@ -1170,7 +1347,91 @@
           panel(1.068, 0.058, 1.068, 0, metal);
         }
       }
-      function buildCar(bodyColor, id = "kaito") {
+      function rollWheel(angle, velocity, dt) {
+        const turn = Math.PI * 2;
+        return (((angle + (velocity * dt) / 0.335) % turn) + turn) % turn;
+      }
+      function wheelLocalMatrix(sign, axle, steer, angle) {
+        const c = Math.cos(angle);
+        const s = Math.sin(angle);
+        return mat4Mul(mat4Transform(sign * 0.91, 0.34, axle, axle > 0 ? steer * 0.33 : 0, 1), [
+          1,
+          0,
+          0,
+          0,
+          0,
+          c,
+          s,
+          0,
+          0,
+          -s,
+          c,
+          0,
+          0,
+          0,
+          0,
+          1,
+        ]);
+      }
+      function bodySideWidth(y, hood) {
+        const profile = [
+          [0.26, 0.85],
+          [0.45, 0.982],
+          [hood - 0.17, 1.01],
+          [hood, 0.91],
+        ];
+        for (let i = 1; i < profile.length; i += 1) {
+          const [limit, width] = profile[i];
+          if (y <= limit) {
+            const [start, lower] = profile[i - 1];
+            return lower + ((width - lower) * Math.max(0, y - start)) / (limit - start);
+          }
+        }
+        return profile.at(-1)[1];
+      }
+      function fender(a, sign, axle, hood, shade) {
+        const steps = 18;
+        // A metallic lip follows the wheel opening into a recessed dark liner.
+        const position = (r, angle, recess) => {
+          const y = 0.34 + Math.sin(angle) * r;
+          return [sign * (bodySideWidth(y, hood) + 0.014 - recess), y, axle + Math.cos(angle) * r];
+        };
+        for (let i = 0; i < steps; i += 1) {
+          const t = (i / steps) * Math.PI;
+          const u = ((i + 1) / steps) * Math.PI;
+          const strip = (r0, depth0, r1, depth1, color, material) => {
+            const quad = [
+              position(r0, t, depth0),
+              position(r1, t, depth1),
+              position(r1, u, depth1),
+              position(r0, u, depth0),
+            ];
+            if (sign > 0) quad.reverse();
+            surface(a, ...quad, color, material);
+          };
+          strip(0.403, 0.1, 0.418, 0, hexToRgb("#293038"), 0);
+          strip(0.418, 0, 0.443, 0, shade(0.92), 3);
+        }
+      }
+      function sideTrim(a, sign, hood, points, color, thickness) {
+        for (let i = 1; i < points.length; i += 1) {
+          const [y0, z0] = points[i - 1];
+          const [y1, z1] = points[i];
+          const len = Math.hypot(y1 - y0, z1 - z0);
+          const dy = ((z1 - z0) * thickness) / len;
+          const dz = ((y0 - y1) * thickness) / len;
+          const p = (y, z) => [sign * (bodySideWidth(y, hood) + 0.013), y, z];
+          const quad = [
+            p(y0 - dy, z0 - dz),
+            p(y1 - dy, z1 - dz),
+            p(y1 + dy, z1 + dz),
+            p(y0 + dy, z0 + dz),
+          ];
+          if (sign > 0) quad.reverse();
+          surface(a, ...quad, color);
+        }
+      }
+      function buildCar(bodyColor, id = "kaito", includeWheels = true) {
         const a = [];
         const p = VEHICLE_PROFILES[id] || VEHICLE_PROFILES.kaito;
         const segments = p.short ? 2 : 6;
@@ -1183,9 +1444,9 @@
         const bumper = ring(0.45, 0.982, -2.13, 2.15, 0.32);
         const shoulder = ring(p.hood - 0.17, 1.01, -2.11, 2.1, 0.31);
         const belt = ring(p.hood, 0.91, -1.94, 1.95, 0.27);
-        loft(a, sill, bumper, shade(0.52), false, 3);
-        loft(a, bumper, shoulder, shade(0.88), false, 3);
-        loft(a, shoulder, belt, paint, true, 3);
+        loft(a, sill, bumper, shade(0.52), false, p.short ? 3 : 4);
+        loft(a, bumper, shoulder, shade(0.88), false, p.short ? 3 : 4);
+        loft(a, shoulder, belt, paint, true, p.short ? 3 : 4);
 
         const cabin = ring(p.hood + 0.003, 0.84, p.rear, p.far, 0.15);
         const upperRear = p.rear + (id === "transit" ? 0.13 : 0.55);
@@ -1204,30 +1465,79 @@
           }
         }
         for (const sign of [-1, 1]) {
-          wheel(a, sign, 1.31, !p.short);
-          wheel(a, sign, -1.31, !p.short);
+          for (const axle of [-1.31, 1.31]) {
+            if (includeWheels) wheel(a, sign, axle, !p.short);
+            if (!p.short) fender(a, sign, axle, p.hood, shade);
+          }
+          if (!p.short) {
+            const doorTop = p.hood - 0.09;
+            sideTrim(
+              a,
+              sign,
+              p.hood,
+              [
+                [doorTop, -0.83],
+                [0.46, -0.78],
+                [0.43, -0.67],
+                [0.43, 0.58],
+                [0.47, 0.69],
+                [doorTop, 0.79],
+              ],
+              shade(0.44),
+              0.009,
+            );
+            sideTrim(
+              a,
+              sign,
+              p.hood,
+              [
+                [doorTop, -0.27],
+                [p.hood - 0.17, -0.29],
+                [0.45, -0.31],
+              ],
+              shade(0.51),
+              0.009,
+            );
+            sideTrim(
+              a,
+              sign,
+              p.hood,
+              [
+                [p.hood - 0.16, -0.72],
+                [p.hood - 0.16, -0.55],
+              ],
+              shade(0.44),
+              0.018,
+            );
+            sideTrim(
+              a,
+              sign,
+              p.hood,
+              [
+                [p.hood - 0.16, -0.21],
+                [p.hood - 0.16, -0.04],
+              ],
+              shade(0.44),
+              0.018,
+            );
+          }
           // Lamps and reflectors sit flush in the bumper; mirrors follow the A-pillars.
           pushBox(a, sign * 0.6, p.hood - 0.32, 2.112, 0.39, 0.09, 0.036, "#fff0cb");
           pushBox(a, sign * 0.6, p.hood - 0.31, -2.119, 0.43, 0.1, 0.04, "#f24e51");
-          pushBox(
-            a,
-            sign * 0.86,
-            p.hood + 0.12,
-            p.far - 0.22,
-            0.18,
-            0.12,
-            0.21,
-            bodyColor || "#58d8cb",
-          );
-          if (!p.short)
-            pushBox(a, sign * 1.013, p.hood - 0.24, -0.21, 0.025, 0.045, 0.21, "#44494e");
+          const mirror = (y, size) =>
+            roundedProfile(y, size * 0.51, -0.094, 0.094, 0.064, 3).map(([x, h, z]) => [
+              sign * 0.86 + x,
+              h,
+              p.far - 0.22 + z,
+            ]);
+          loft(a, mirror(p.hood + 0.1, 0.18), mirror(p.hood + 0.19, 0.2), shade(0.82), true, 3);
         }
         pushBox(a, 0, 0.51, 2.149, 0.78, 0.14, 0.025, "#151b21");
         pushBox(a, 0, 0.5, -2.127, 0.83, 0.16, 0.025, "#1a2026");
         pushBox(a, 0, 0.54, -2.144, 0.34, 0.09, 0.015, "#dce2dc");
         return a;
       }
-      const carArrays = buildCar();
+      const carArrays = buildCar(undefined, "kaito", false);
 
       // ---------- Checkpoint-Marker ----------
       function buildMarker() {
@@ -1282,6 +1592,12 @@
           return a;
         })(),
       );
+      const playerWheels = [-1, 1].map((sign) => {
+        const a = [];
+        wheel(a, sign, 0, true, true);
+        return { sign, mesh: makeBuffer(a) };
+      });
+      let wheelAngle = 0;
       let carMesh = makeBuffer(carArrays); // Runde 9: let, damit die Garage das Auto neu einfärben kann
       const markerMesh = makeBuffer(markerArrays);
       // Runde 14: Fußgänger-Meshes (3 Shirt-Farben, eigene Figurenform).
@@ -2316,7 +2632,7 @@
         carAccel = spec.accel;
         carTurnRate = spec.turn;
         carGripRate = spec.grip;
-        const nextMesh = makeBuffer(buildCar(spec.color, id));
+        const nextMesh = makeBuffer(buildCar(spec.color, id, false));
         if (carMesh) gl.deleteBuffer(carMesh.buffer);
         carMesh = nextMesh; // eigenes Auto in Fahrzeugfarbe
       }
@@ -2789,6 +3105,8 @@
         lastTime = now;
         if (state.phase === "running") {
           updateCar(dt);
+          const [fx, fz] = forwardVector(state.heading);
+          wheelAngle = rollWheel(wheelAngle, state.vx * fx + state.vz * fz, dt);
           updateTraffic(dt);
           updatePedestrians(dt);
           updateParticles(dt);
@@ -2842,7 +3160,16 @@
           drawMesh(shadowMesh, mat4Transform(pc.x, 0, pc.z, pc.heading, 0.95));
         gl.depthMask(true);
         gl.disable(gl.BLEND);
-        drawMesh(carMesh, mat4Tilt(state.x, 0, state.z, state.heading, state.roll, state.pitch, 1));
+        const vehicle = mat4Tilt(state.x, 0, state.z, state.heading, state.roll, state.pitch, 1);
+        drawMesh(carMesh, vehicle);
+        for (const { sign, mesh } of playerWheels) {
+          for (const axle of [-1.31, 1.31]) {
+            drawMesh(
+              mesh,
+              mat4Mul(vehicle, wheelLocalMatrix(sign, axle, state.steerSmooth, wheelAngle)),
+            );
+          }
+        }
         for (const t of trafficCars) {
           drawMesh(t.mesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
         }

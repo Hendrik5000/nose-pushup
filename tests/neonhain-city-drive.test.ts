@@ -253,12 +253,14 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
-    buildCar: (color: string, id: string) => number[];
+    rollWheel: (angle: number, velocity: number, dt: number) => number;
+    wheelLocalMatrix: (sign: number, axle: number, steer: number, angle: number) => number[];
+    buildCar: (color: string, id: string, includeWheels?: boolean) => number[];
     buildTrafficCar: (color: string) => number[];
     VERTEX_FLOATS: number;
     updateCar: (dt: number) => void;
@@ -1162,4 +1164,19 @@ test("Neonhain: sky color is an RGB interpolation, not almost black in daytime",
   assert.equal(skyColorFor(0), "#0a1220");
   assert.equal(skyColorFor(0.35), "#a9c4e0");
   assert.equal(skyColorFor(0.275), "#94accc");
+});
+
+test("Neonhain: front wheels steer and the rolling axle follows both directions", () => {
+  const { rollWheel, wheelLocalMatrix, buildCar, VERTEX_FLOATS } = runGameSandbox();
+  assert.ok(Math.abs(rollWheel(0, 3.35, 0.1) - 1) < 1e-10);
+  assert.ok(Math.abs(rollWheel(1, -3.35, 0.1)) < 1e-10);
+  assert.ok(Math.abs(rollWheel(1, 0, 0.1) - 1) < 1e-10);
+  const front = wheelLocalMatrix(1, 1.31, 1, 0.7);
+  const rear = wheelLocalMatrix(1, -1.31, 1, 0.7);
+  assert.ok(Math.abs(front[2]) > 0.2);
+  assert.equal(rear[2], 0);
+  assert.deepEqual(Array.from(front.slice(12, 15)), [0.91, 0.34, 1.31]);
+  const bodyOnly = buildCar("#58d8cb", "kaito", false);
+  assert.ok(bodyOnly.some((n, i) => i % VERTEX_FLOATS === 9 && n === 4));
+  assert.ok(bodyOnly.length < buildCar("#58d8cb", "kaito").length);
 });
