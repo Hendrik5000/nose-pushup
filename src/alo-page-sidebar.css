@@ -534,3 +534,12 @@ html:root body .alo-page-sidebar-nav[data-app] :is(button, a):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -2px;
 }
+
+/* The drawer is a modal on phones. Keep the Dock's grid row allocated,
+   but don't paint the Dock above the drawer or allow focus behind it. */
+html:root body .alo-page-sidebar-drawer[data-mobile="true"] {
+  z-index: 110;
+}
+html:root body:has(.alo-page-sidebar-drawer[data-mobile="true"]) .alo-shell-dock {
+  visibility: hidden;
+}
