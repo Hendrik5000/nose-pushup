@@ -26,8 +26,29 @@ test("Nexus shares the Alo dock and reserves a separate row for it", () => {
   const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
   assert.match(route, /const useAloDock\s*=[\s\S]*?pathname === "\/chat"/);
   assert.match(shell, /data-alo-nexus=\{pathname === "\/chat" \|\| undefined\}/);
-  assert.match(styles, /\[data-alo-nexus\] \{[^}]*grid-template-rows: minmax\(0, 1fr\) auto/);
-  assert.match(styles, /\[data-alo-nexus\] \.alo-shell-dock \{\s*position: relative/);
+  assert.match(
+    styles,
+    /:is\(\[data-alo-nexus\], \[data-alo-mira\]\) \{[^}]*grid-template-rows: minmax\(0, 1fr\) auto/,
+  );
+  assert.match(
+    styles,
+    /:is\(\[data-alo-nexus\], \[data-alo-mira\]\) \.alo-shell-dock \{\s*position: relative/,
+  );
+});
+
+test("Mira fits inside its own dock row, including safe areas and keyboard resizes", () => {
+  assert.match(
+    styles,
+    /grid-template-rows: minmax\(0, 1fr\) auto;\s*height: calc\(var\(--app-viewport-height, 100dvh\) - env\(safe-area-inset-top, 0px\)\)/,
+  );
+  assert.match(
+    styles,
+    /\[data-alo-mira\] \.alo-page-sidebar-content \{[^}]*min-height: 0 !important/,
+  );
+  assert.match(
+    styles,
+    /\[data-alo-mira\]\s+main\.alo-tablet-mira\.alo-mira-sketch-page \{[^}]*height: 100% !important/,
+  );
 });
 
 test("Only standalone Mira uses a flat pure-black surface in dark mode", () => {
