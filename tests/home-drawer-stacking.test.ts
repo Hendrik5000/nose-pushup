@@ -45,3 +45,11 @@ test("Alo 1.272: Der App-Bereiche-Drawer liegt mit seinem Overlay über der Syst
   const dialog = read("src/components/ui/dialog.tsx");
   assert.match(dialog, /data-slot="dialog-overlay"/);
 });
+
+test("the docked App-Bereiche drawer resets the dialog's independent CSS translation", () => {
+  const css = read("src/alo-sitewide-redesign.css");
+  const rule = css.match(/\.alo-home-category-drawer\s*\{([^}]+)\}/)?.[1];
+  assert.ok(rule);
+  assert.match(rule, /inset:\s*0 auto 0 0\s*!important/);
+  assert.match(rule, /(?:^|\n)\s*translate:\s*none\s*!important/);
+});

@@ -1226,6 +1226,8 @@ html[data-context-navigation="true"] .alo-page-sidebar-trigger {
   height: 100dvh !important;
   max-width: none !important;
   margin: 0 !important;
+  /* DialogContent centers with a separate CSS translate property. */
+  translate: none !important;
   transform: none !important;
   display: flex !important;
   flex-direction: column;
