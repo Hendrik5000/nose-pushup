@@ -1912,7 +1912,7 @@ function HomeAppHub({
           }
         }}
       >
-        <DialogContent className="max-w-sm">
+        <DialogContent data-studio-detail="app-actions" className="max-w-sm">
           {activeActionTile && (
             <>
               <DialogTitle>{activeActionTitle}</DialogTitle>

@@ -233,7 +233,7 @@ function AuthPage() {
               </div>
             </label>
             {error && (
-              <p className="text-sm text-destructive" role="alert">
+              <p data-studio-detail="field-error" className="text-sm text-destructive" role="alert">
                 {error}
               </p>
             )}

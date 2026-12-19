@@ -39,12 +39,18 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
     return data;
   },
   component: Consent,
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <main
       data-studio-consent=""
       className="flex min-h-[100dvh] items-center justify-center px-6 text-sm text-muted-foreground"
     >
-      Die Zugriffsanfrage konnte nicht geladen werden. {String((error as Error)?.message ?? error)}
+      <section role="alert" data-studio-detail="consent-error">
+        <h1>Zugriffsanfrage nicht verfügbar</h1>
+        <p>Öffne die Anfrage erneut über die App, die du verbinden möchtest.</p>
+        <button type="button" onClick={() => window.location.reload()}>
+          Erneut versuchen
+        </button>
+      </section>
     </main>
   ),
 });

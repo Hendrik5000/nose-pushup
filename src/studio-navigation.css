@@ -240,7 +240,7 @@ html:root .alo-home-category-drawer[data-slot="dialog-content"] {
   translate: none !important;
   max-height: 100dvh;
 }
-html:root [data-slot="dialog-content"]:not(.alo-home-category-drawer) {
+html:root [data-slot="dialog-content"]:not(.alo-home-category-drawer, .mira-voice-dialog) {
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
   overscroll-behavior: contain;

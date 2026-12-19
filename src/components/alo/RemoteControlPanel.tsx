@@ -100,7 +100,7 @@ export function RemoteControlPanel() {
   };
 
   return (
-    <div className="flex flex-col gap-4 text-sm">
+    <div data-studio-detail="remote" className="flex flex-col gap-4 text-sm">
       <p className="text-muted-foreground">
         Steuere Alo geräteübergreifend: Sende einem anderen Gerät einen Befehl, einen Alo-Bereich zu
         öffnen. Das Zielgerät führt ihn aus, sobald Alo dort im Vordergrund läuft; zusätzlich kommt

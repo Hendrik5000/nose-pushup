@@ -151,7 +151,10 @@ function GamesHub() {
       className="alo-games-page fixed inset-0 z-50 h-dvh w-screen overflow-hidden bg-slate-950 text-white"
     >
       {accessStatus === "checking" ? (
-        <p className="mx-auto mt-24 max-w-xl rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-slate-300">
+        <p
+          role="status"
+          className="mx-auto mt-24 max-w-xl rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-slate-300"
+        >
           Anmeldung wird geprüft …
         </p>
       ) : accessStatus === "denied" ? (

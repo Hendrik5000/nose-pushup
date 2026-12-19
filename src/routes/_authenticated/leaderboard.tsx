@@ -160,7 +160,7 @@ function LeaderboardPage() {
           <span>Zur Zeile ↓</span>
         </a>
       )}{" "}
-      <section className="mt-5 space-y-2">
+      <section data-studio-detail="rankings" className="mt-5 space-y-2">
         {loading && (
           <p className="rounded-2xl border border-border bg-card/40 p-4 text-center text-sm text-muted-foreground">
             Lade…

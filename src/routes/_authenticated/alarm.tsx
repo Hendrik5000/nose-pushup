@@ -225,6 +225,8 @@ function AlarmPage() {
             </button>
             <button
               type="button"
+              aria-pressed={previewing}
+              data-studio-detail="sound"
               onClick={() => void togglePreview()}
               className="alo-btn inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-semibold text-foreground"
             >

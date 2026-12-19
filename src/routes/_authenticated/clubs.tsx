@@ -333,7 +333,7 @@ function ClubsPage() {
           <div className="sport-only mt-7">
             <SportSectionLabel number="03">Team-Rangliste</SportSectionLabel>
           </div>
-          <section className="mt-6">
+          <section data-studio-detail="members" className="mt-6">
             <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
               Mitglieder diese Woche
             </h2>
@@ -361,7 +361,7 @@ function ClubsPage() {
           <div className="sport-only mt-7">
             <SportSectionLabel number="03">Club-Feed</SportSectionLabel>
           </div>
-          <section className="mt-6">
+          <section data-studio-detail="posts" className="mt-6">
             <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
               Club-Feed
             </h2>
@@ -425,7 +425,10 @@ function ClubsPage() {
           <div className="sport-only mt-7">
             <SportSectionLabel number="01">Club aufstellen</SportSectionLabel>
           </div>
-          <section className="mt-6 rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/15 to-card/60 p-5 backdrop-blur">
+          <section
+            data-studio-detail="found"
+            className="mt-6 rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/15 to-card/60 p-5 backdrop-blur"
+          >
             <h1 className="text-2xl font-bold tracking-tight">Club gründen</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Bis zu 30 Mitglieder trainieren auf ein gemeinsames Wochenziel.
@@ -473,7 +476,10 @@ function ClubsPage() {
           <div className="sport-only mt-7">
             <SportSectionLabel number="02">Mit Einladung beitreten</SportSectionLabel>
           </div>
-          <section className="mt-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
+          <section
+            data-studio-detail="join"
+            className="mt-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur"
+          >
             <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
               Club beitreten
             </h2>
@@ -504,7 +510,7 @@ function ClubsPage() {
         </div>
       )}
 
-      <section className="mt-8">
+      <section data-studio-detail="league" className="mt-8">
         <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
           Club-Liga (diese Woche)
         </h2>

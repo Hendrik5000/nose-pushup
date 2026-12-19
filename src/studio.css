@@ -1,3 +1,4 @@
+@import "./studio-subviews.css";
 @import "./studio-home.css";
 @import "./studio-appearance.css";
 @import "./studio-chat.css";
@@ -169,7 +170,7 @@ html:root[data-theme="glass"]
     .app-homebar,
     .preferences-search,
     .alo-home-category-drawer,
-    [data-slot="dialog-content"],
+    [data-slot="dialog-content"]:not(.mira-voice-dialog),
     [data-slot="dropdown-menu-content"],
     .social-search
   ) {
@@ -187,7 +188,7 @@ html:root[data-theme="glass"]
         .app-homebar,
         .preferences-search,
         .alo-home-category-drawer,
-        [data-slot="dialog-content"],
+        [data-slot="dialog-content"]:not(.mira-voice-dialog),
         [data-slot="dropdown-menu-content"],
         .social-search
       ) {
