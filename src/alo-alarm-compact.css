@@ -1,0 +1,122 @@
+html:root body main.alo-alarm-page.alo-alarm-compact {
+  width: min(100%, 36rem);
+  min-height: 100dvh;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  margin-inline: auto;
+  padding: 12px max(12px, env(safe-area-inset-right, 0px)) 5rem
+    max(12px, env(safe-area-inset-left, 0px));
+}
+.alo-alarm-compact-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.alo-alarm-compact-head h1 {
+  font-size: clamp(1.35rem, 4vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.alo-alarm-compact-head p,
+.alo-alarm-caution {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.alo-alarm-control,
+.alo-alarm-info {
+  min-width: 0;
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--alo-chrome-panel, var(--card));
+}
+.alo-alarm-control h2 {
+  font-weight: 650;
+}
+.alo-alarm-form {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 8px;
+}
+.alo-alarm-time {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.alo-alarm-time input {
+  min-height: 48px;
+}
+.alo-alarm-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  padding-inline: 4px;
+}
+.alo-alarm-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 6px;
+}
+.alo-alarm-actions button {
+  min-width: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.alo-alarm-save {
+  background: var(--foreground);
+  color: var(--background);
+}
+.alo-alarm-sound {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+.alo-alarm-saved {
+  font-size: 0.875rem;
+  padding: 4px;
+}
+.alo-alarm-info {
+  padding-block: 2px;
+}
+.alo-alarm-info summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+.alo-alarm-info summary::before {
+  content: "›";
+  margin-inline-end: 7px;
+  color: var(--muted-foreground);
+}
+.alo-alarm-info[open] summary::before {
+  transform: rotate(90deg);
+}
+.alo-alarm-info p {
+  margin-bottom: 8px;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.alo-alarm-compact :is(summary, button, input):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.alo-alarm-art {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  border-radius: 9px;
+  color: var(--muted-foreground);
+  background: var(--background);
+}
