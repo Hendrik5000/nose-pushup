@@ -51,6 +51,13 @@ test("Mira fits inside its own dock row, including safe areas and keyboard resiz
   );
 });
 
+test("the classic Mira composer wrapper keeps its own bottom gap", () => {
+  assert.match(
+    styles,
+    /\.alo-classic-mira\.alo-mira-sketch-page\s+> \.alo-mira-sketch-composer-wrap \{[^}]*margin-block-end: 12px/,
+  );
+});
+
 test("Only standalone Mira uses a flat pure-black surface in dark mode", () => {
   const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
   assert.match(shell, /data-alo-mira=\{pathname === "\/ai" \|\| undefined\}/);

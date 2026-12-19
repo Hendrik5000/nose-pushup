@@ -16,6 +16,7 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { GlobalAlarmMonitor } from "@/components/AlarmMonitor";
 import { MiraPointerOverlay } from "@/components/mira/MiraPointerOverlay";
 import { setActiveMiraRouter } from "@/lib/mira-computer-use";
+import { getUsableViewportHeight } from "@/lib/viewport-height";
 import appCss from "../styles.css?url";
 import sportCss from "../sport.css?url";
 import communityReferenceCss from "../community-reference.css?url";
@@ -227,8 +228,10 @@ function RootComponent() {
   const [fullscreenRequested, setFullscreenRequested] = useState(false);
 
   const updateViewportHeight = () => {
-    const height = window.visualViewport?.height ?? window.innerHeight;
-    document.documentElement.style.setProperty("--app-viewport-height", `${Math.max(height, 0)}px`);
+    const height = getUsableViewportHeight(window.visualViewport?.height, window.innerHeight);
+    if (height !== null) {
+      document.documentElement.style.setProperty("--app-viewport-height", `${height}px`);
+    }
   };
 
   useEffect(() => {
@@ -263,6 +266,7 @@ function RootComponent() {
   useEffect(() => {
     updateViewportHeight();
     window.addEventListener("resize", updateViewportHeight);
+    window.addEventListener("pageshow", updateViewportHeight);
     window.addEventListener("orientationchange", updateViewportHeight);
     window.visualViewport?.addEventListener("resize", updateViewportHeight);
 
@@ -366,6 +370,7 @@ function RootComponent() {
         .matchMedia("(display-mode: standalone)")
         .removeEventListener("change", handleDisplayMode);
       window.removeEventListener("resize", updateViewportHeight);
+      window.removeEventListener("pageshow", updateViewportHeight);
       window.removeEventListener("orientationchange", updateViewportHeight);
       window.visualViewport?.removeEventListener("resize", updateViewportHeight);
       window.removeEventListener("pointerdown", onFirstInteraction);

@@ -193,6 +193,16 @@ html:root[data-alo-mobile-shell="true"]
   .sport-ai-chat-main {
   padding-block-end: 12px;
 }
+/* The standard preset renders a separate composer wrapper, not the
+   performance-chat column above. Reserve the same breathing room there. */
+html:root[data-alo-mobile-shell="true"]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  .alo-classic-mira.alo-mira-sketch-page
+  > .alo-mira-sketch-composer-wrap {
+  flex: 0 0 auto;
+  margin-block-end: 12px;
+}
 /* Compact visual viewports (e.g. keyboards) must shrink the thread, not
    push the composer out of its row. The short-screen fallback can still
    scroll the page if attachments or the settings panel need more room. */
