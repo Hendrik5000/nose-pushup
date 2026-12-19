@@ -38,7 +38,7 @@ test("desktop toggle stays outside the collapsed drawer and its links leave the 
   assert.match(sidebar, /inert=\{!isMobile && !open\}/);
   assert.match(
     sidebar,
-    /<AloPageSidebarTrigger className="studio-desktop-sidebar-toggle" \/>\s*<Sidebar collapsible/,
+    /<AloPageSidebarTrigger className="studio-desktop-sidebar-toggle" \/>\s*<Sidebar\s+collapsible/,
   );
   assert.match(
     read("studio-navigation.css"),
