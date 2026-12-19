@@ -87,3 +87,12 @@ test("the shared dark canvas is OLED black without removing the light and contra
     /prefers-color-scheme: dark[\s\S]*\[data-theme-mode="system"\]:not\(\[data-theme="contrast"\]\) \{[^}]*--alo-ambient-image: none/,
   );
 });
+
+test("Alo app library keeps a pure black background and compact tiles", () => {
+  assert.match(styles, /\[data-alo-library\] \{\s*--alo-shell-surface: light-dark\(#fff, #000\)/);
+  assert.match(styles, /\[data-alo-library\] \.alo-shell-tile a \{[^}]*min-height: 68px/);
+  assert.match(
+    styles,
+    /\[data-alo-library\] \.alo-shell-search input \{[^}]*background: transparent !important/,
+  );
+});
