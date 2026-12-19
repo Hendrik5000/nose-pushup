@@ -2695,3 +2695,11 @@ tests/theme.test.ts
   10/10 fokussierte Tests bestanden. Kombinierte Browserabnahme des kalten
   Gaststarts und Live-Veröffentlichung sind offen; keine Aussage zur Ursache
   des ursprünglich fehlgeschlagenen Dateiabrufs.
+
+
+### Nachtrag 2026-12-19 · Alo-Postfach im Gastmodus
+
+- [ ] Gastmodus: In der kombinierten Vorschau bei 390 Pixeln ohne Überlauf, bei
+  320 Pixeln mit klassischer Scrollleiste 10 Pixel horizontaler Überlauf in
+  beiden Farbschemata. Das Layout hebt die globale Mindestbreite nur für
+  diese Gastansicht auf. Finale Browsermessung, Merge und Live-Abnahme offen.
