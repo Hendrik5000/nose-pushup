@@ -299,3 +299,16 @@ test("Leonida search presents compact disclosure rows and shares the GTA-context
   assert.match(explorer, /inMira[\s\S]*?href=\{"\/gta6#map\?place="/);
   assert.match(map, /<details className="alo-gta-marker-fold">/);
 });
+
+test("GTA home shows actual ratios without fabricating a zero for missing totals", () => {
+  const view = read("src/components/gta/Gta6Home.tsx");
+  const styles = read("src/components/gta/gta-overview.css");
+  assert.match(view, /progress\.storyPercent \/ 100/);
+  assert.match(
+    view,
+    /progress\.collectibles\.length \? found \/ progress\.collectibles\.length : null/,
+  );
+  assert.match(view, /data-ratio=\{progress \?\? "unavailable"\}/);
+  assert.match(view, /<summary>\s*Geld buchen/);
+  assert.match(styles, /prefers-reduced-motion: no-preference[\s\S]*?gta-overview-fill/);
+});

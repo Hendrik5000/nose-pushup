@@ -1,0 +1,154 @@
+html:root body .studio-hub > .alo-gta-home-width {
+  width: 100%;
+  max-width: 90rem;
+  padding-inline: clamp(0.65rem, 3vw, 1.5rem);
+}
+html:root body .studio-hub .alo-gta-home-width main[data-section="home"] {
+  width: 100%;
+  max-width: none;
+  padding-inline: 0;
+  margin: clamp(0.45rem, 2vw, 1rem) 0 0;
+}
+.gta-overview {
+  --gta-surface: light-dark(#f3f3f3, #151515);
+  --gta-ink: light-dark(#181818, #f8f8f8);
+  --gta-muted: light-dark(#585858, #b6b6b6);
+  --gta-track: light-dark(#dadada, #2f2f2f);
+  display: grid;
+  min-width: 0;
+  width: 100%;
+  gap: 0.6rem;
+  color: var(--gta-ink);
+}
+.gta-overview-dials,
+.gta-overview-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.26rem, 2vw, 0.75rem);
+  border-radius: 0.85rem;
+  background: var(--gta-surface);
+  padding: clamp(0.55rem, 2vw, 0.9rem);
+}
+.gta-overview-ring {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  align-content: start;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.22;
+  font-size: clamp(0.75rem, 2vw, 0.95rem);
+}
+.gta-overview-dial {
+  position: relative;
+  display: grid;
+  width: clamp(3.55rem, 17vw, 6.5rem);
+  max-width: 100%;
+  aspect-ratio: 1;
+  place-items: center;
+}
+.gta-overview-dial svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  rotate: -90deg;
+  fill: none;
+  stroke-width: 4;
+}
+.gta-overview-track {
+  stroke: var(--gta-track);
+}
+.gta-overview-value {
+  stroke: var(--gta-ink);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: var(--gta-ring-gap);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gta-overview-value {
+    animation: gta-overview-fill 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transition: stroke-dashoffset 480ms ease;
+  }
+}
+@keyframes gta-overview-fill {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: var(--gta-ring-gap);
+  }
+}
+.gta-overview-dial strong {
+  font-size: clamp(0.8rem, 3.2vw, 1.55rem);
+  font-variant-numeric: tabular-nums;
+}
+.gta-overview-ring small,
+.gta-overview-counts small {
+  color: var(--gta-muted);
+  font-size: 0.69rem;
+}
+.gta-overview-counts > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.gta-overview-counts > div > svg {
+  flex: 0 0 auto;
+  color: var(--gta-muted);
+}
+.gta-overview-counts > div > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.16rem;
+}
+.gta-overview-counts strong {
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+.gta-home-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.45rem 0.62rem;
+  border-radius: 0.65rem;
+  background: var(--gta-surface);
+  font-weight: 575;
+  cursor: pointer;
+  list-style: none;
+}
+.gta-home-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.gta-home-fold > summary > span {
+  margin-inline-start: auto;
+  color: var(--gta-muted);
+}
+.gta-home-fold > summary > svg:last-child {
+  margin-inline-start: auto;
+}
+.gta-home-fold > summary > span + svg {
+  margin-inline-start: 0;
+}
+.gta-home-fold[open] > summary svg {
+  rotate: 90deg;
+}
+.gta-home-fold-panel {
+  padding: 0.3rem 0.15rem 0.65rem;
+}
+.gta-home-feedback {
+  margin: 0;
+  color: var(--gta-muted);
+  font-size: 0.82rem;
+}
+.gta-home-feedback:empty {
+  display: none;
+}
+@media (max-width: 360px) {
+  .gta-overview-counts > div {
+    display: grid;
+  }
+}
