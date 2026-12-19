@@ -1,5 +1,15 @@
 import { useRef, useState } from "react";
-import { Building2, Factory, Mountain, Palmtree, Waves, Hotel, ExternalLink } from "lucide-react";
+import {
+  Building2,
+  Factory,
+  Mountain,
+  Palmtree,
+  Waves,
+  Hotel,
+  ExternalLink,
+  ChevronRight,
+  Search,
+} from "lucide-react";
 import { places, searchPlaces, type Place } from "@/lib/gta6-places";
 import "./place-explorer.css";
 
@@ -32,41 +42,60 @@ function Explorer({ start, inMira }: { start: string; inMira: boolean }) {
   const searchInput = useRef<HTMLInputElement>(null);
   const endComparison = useRef<HTMLButtonElement>(null);
   const [category, setCategory] = useState("Alle");
+  const [openPlace, setOpenPlace] = useState(
+    start.trim()
+      ? (searchPlaces(start).matches.find((p) => p.name.toLowerCase() === start.toLowerCase())
+          ?.slug ?? "")
+      : "",
+  );
   const [pinned, setPinned] = useState<Place[]>([]);
   const { matches, fuzzy } = searchPlaces(query);
   const comparing = pinned.length === 2;
   const results = comparing
     ? pinned
     : matches.filter((p) => category === "Alle" || p.category === category);
-  function search(value: string, filter = "Alle") {
+  function search(value: string, filter = category) {
     setCategory(filter);
     setQuery(value);
     if (comparing) setPinned([]);
   }
   return (
-    <section className="place-explorer" aria-label="Orte in Leonida">
-      <h2 className="font-semibold text-lg">Leonida entdecken</h2>
-      <input
-        ref={searchInput}
-        type="search"
-        aria-label="GTA-VI-Orte suchen"
-        value={query}
-        onChange={(e) => search(e.target.value)}
-        placeholder="Ort oder Stichwort"
-      />
-      <div role="group" aria-label="Kategorien">
-        {categories.map((c) => (
-          <button type="button" key={c} aria-pressed={category === c} onClick={() => search("", c)}>
-            {c}
-          </button>
-        ))}
+    <section
+      className="place-explorer"
+      data-mira={inMira || undefined}
+      aria-label="Orte in Leonida"
+    >
+      <h2 className="place-heading">Leonida entdecken</h2>
+      <div className="place-search-bar">
+        <label className="place-search-field">
+          <Search size={16} aria-hidden="true" />
+          <input
+            ref={searchInput}
+            type="search"
+            aria-label="GTA-VI-Orte suchen"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+            placeholder="Ort suchen"
+          />
+        </label>
+        <select
+          aria-label="Ortskategorie filtern"
+          value={category}
+          onChange={(e) => search(query, e.target.value)}
+        >
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c === "Alle" ? "Alle Orte" : c === "Stadtteile & Ziele" ? "Stadtteile" : c}
+            </option>
+          ))}
+        </select>
       </div>
-      <p role="status">
+      <p role="status" className="place-result-status">
         {comparing
           ? "Direktvergleich"
           : pinned.length
             ? pinned[0].name + " ausgewählt · Zweiten Ort wählen"
-            : fuzzy
+            : fuzzy && results.length > 0
               ? "Ähnliche Orte – meintest du …?"
               : results.length === 1
                 ? "1 Ort"
@@ -76,6 +105,7 @@ function Explorer({ start, inMira }: { start: string; inMira: boolean }) {
       </p>
       {!!pinned.length && (
         <button
+          className="place-comparison-end"
           ref={endComparison}
           type="button"
           onClick={() => {
@@ -87,13 +117,13 @@ function Explorer({ start, inMira }: { start: string; inMira: boolean }) {
         </button>
       )}
       {!results.length && (
-        <div role="group" aria-label="Vorschläge">
+        <div className="place-suggestions" role="group" aria-label="Vorschläge">
           {places.map((p) => (
             <button
               key={p.slug}
               type="button"
               onClick={() => {
-                search(p.name);
+                search(p.name, "Alle");
                 searchInput.current?.focus();
               }}
             >
@@ -102,61 +132,78 @@ function Explorer({ start, inMira }: { start: string; inMira: boolean }) {
           ))}
         </div>
       )}
-      <div className="place-results">
+      <div className="place-results" data-comparing={comparing || undefined}>
         {results.map((place) => {
           const Icon = symbols[place.slug];
           const active = pinned.includes(place);
           return (
             <article key={place.slug}>
-              <header>
-                <Icon aria-hidden="true" size={26} />
-                <div>
-                  <small>{place.category}</small>
-                  <h3 className="font-semibold">{place.name}</h3>
-                </div>
-              </header>
-              <p>{place.detail}</p>
-              <small>Redaktionsstand 19.12.2026 · Keine bestätigte Kartenposition hinterlegt</small>
-              {place.spoiler && (
-                <details>
-                  <summary className="cursor-pointer py-3">Storyhinweis zu Jason</summary>
-                  <p>{place.spoiler}</p>
-                </details>
-              )}
-              <a
-                href={
-                  "https://www.rockstargames.com/VI/de-DE/only-in-leonida/" +
-                  (place.source ?? place.slug)
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={place.name + " bei Rockstar Games (neuer Tab)"}
+              <details
+                open={comparing || openPlace === place.slug}
+                onToggle={(event) => {
+                  if (!comparing && event.currentTarget.open) setOpenPlace(place.slug);
+                  else if (!comparing)
+                    setOpenPlace((current) => (current === place.slug ? "" : current));
+                }}
               >
-                Rockstar Games <ExternalLink size={14} aria-hidden="true" />
-              </a>
-              {inMira && (
-                <a
-                  href={"/gta6#map?place=" + encodeURIComponent(place.name)}
-                  aria-label={place.name + " im Hub öffnen"}
-                >
-                  Im Hub öffnen
-                </a>
-              )}
-              {!comparing && (
-                <button
-                  type="button"
-                  aria-label={place.name + " vergleichen"}
-                  aria-pressed={active}
-                  onClick={() => {
-                    setPinned(active ? [] : [...pinned, place]);
-                    if (!active) search("");
-                    if (!active && pinned.length) endComparison.current?.focus();
-                    else searchInput.current?.focus();
-                  }}
-                >
-                  {active ? "Ausgewählt" : "Vergleichen"}
-                </button>
-              )}
+                <summary className="place-row">
+                  <span className="place-icon">
+                    <Icon aria-hidden="true" size={17} />
+                  </span>
+                  <span>
+                    <span className="place-row-title">{place.name}</span>
+                    <small className="place-category">{place.category}</small>
+                  </span>
+                  <ChevronRight className="place-chevron" aria-hidden="true" size={16} />
+                </summary>
+                <div className="place-detail">
+                  <p>{place.detail}</p>
+                  <small>Stand: 19.12.2026 · Keine bestätigte Kartenposition</small>
+                  {place.spoiler && (
+                    <details className="place-spoiler">
+                      <summary>Storyhinweis zu Jason</summary>
+                      <p>{place.spoiler}</p>
+                    </details>
+                  )}
+                  <div className="place-detail-actions">
+                    <a
+                      href={
+                        "https://www.rockstargames.com/VI/de-DE/only-in-leonida/" +
+                        (place.source ?? place.slug)
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={place.name + " bei Rockstar Games (neuer Tab)"}
+                    >
+                      Quelle <ExternalLink size={14} aria-hidden="true" />
+                    </a>
+                    {inMira && (
+                      <a
+                        href={"/gta6#map?place=" + encodeURIComponent(place.name)}
+                        aria-label={place.name + " im Hub öffnen"}
+                      >
+                        Im Hub öffnen
+                      </a>
+                    )}
+                    {!comparing && (
+                      <button
+                        type="button"
+                        aria-label={place.name + " vergleichen"}
+                        aria-pressed={active}
+                        onClick={() => {
+                          setPinned(active ? [] : [...pinned, place]);
+                          if (!active) search("", "Alle");
+                          if (!active && pinned.length)
+                            requestAnimationFrame(() => endComparison.current?.focus());
+                          else searchInput.current?.focus();
+                        }}
+                      >
+                        {active ? "Ausgewählt" : "Vergleichen"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </details>
             </article>
           );
         })}
