@@ -236,7 +236,8 @@ function accentForeground(hex: string): string {
   return brightness > 150 ? "#102033" : "#ffffff";
 }
 
-function applyAccentStyles(accent: string) {
+function applyAccentStyles(color: string, adaptiveGlass = false) {
+  const accent = adaptiveGlass ? "light-dark(#086678, #94edf3)" : color;
   if (typeof document === "undefined") return;
   document.documentElement.style.setProperty("--primary", accent);
   document.documentElement.style.setProperty("--ring", accent);
@@ -244,7 +245,10 @@ function applyAccentStyles(accent: string) {
     "--glow-1",
     `color-mix(in srgb, ${accent} 24%, transparent)`,
   );
-  document.documentElement.style.setProperty("--primary-foreground", accentForeground(accent));
+  document.documentElement.style.setProperty(
+    "--primary-foreground",
+    adaptiveGlass ? "light-dark(#ffffff, #102735)" : accentForeground(accent),
+  );
 }
 
 /** Background color for browser/system UI metadata, following the active appearance mode. */
@@ -274,7 +278,7 @@ export function applyTheme(theme: ThemeId) {
   const accent = customAccent ?? definition.swatch[0];
   document.documentElement.dataset["theme"] = theme;
   document.documentElement.dataset["themeMode"] = mode;
-  applyAccentStyles(accent);
+  applyAccentStyles(accent, theme === "glass" && !customAccent);
   updateThemeColorMeta(theme, mode);
   try {
     window.localStorage.setItem(STORAGE_KEY, theme);
@@ -316,7 +320,7 @@ export function applyCustomAccent(color: string | null) {
   applyTheme(getStoredTheme());
   if (!persisted && typeof document !== "undefined") {
     const fallback = THEMES.find((item) => item.id === getStoredTheme())?.swatch[0] ?? "#9bddff";
-    applyAccentStyles(color ?? fallback);
+    applyAccentStyles(color ?? fallback, getStoredTheme() === "glass" && !color);
     if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
       window.dispatchEvent(new Event("np-theme-change"));
     }
