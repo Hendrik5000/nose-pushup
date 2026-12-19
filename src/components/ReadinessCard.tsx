@@ -4,12 +4,18 @@ import type { Readiness } from "@/lib/readiness";
 export function ReadinessCard(props: {
   userId: string;
   streak: number;
+  compact?: boolean;
   onReadinessChange?: (readiness: Readiness) => void;
 }) {
-  return <ReadinessSummary {...useReadiness(props)} />;
+  return <ReadinessSummary {...useReadiness(props)} compact={props.compact} />;
 }
 
-export function ReadinessSummary({ readiness, history, asOf }: ReturnType<typeof useReadiness>) {
+export function ReadinessSummary({
+  readiness,
+  history,
+  asOf,
+  compact = false,
+}: ReturnType<typeof useReadiness> & { compact?: boolean }) {
   if (!readiness) return null;
   const barColor = readiness.available ? "bg-primary" : "bg-secondary";
 
@@ -17,22 +23,25 @@ export function ReadinessSummary({ readiness, history, asOf }: ReturnType<typeof
     <section
       className="rounded-3xl border border-border bg-card/60 p-4 backdrop-blur"
       aria-labelledby="readiness-title"
+      data-health-compact-card={compact || undefined}
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="alo-health-card-head flex items-center justify-between gap-3">
         <div
           className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground"
           id="readiness-title"
         >
-          Tagesform (Readiness)
+          {compact ? "Tagesform" : "Tagesform (Readiness)"}
         </div>
-        <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="text-lg">
-            {readiness.emoji}
-          </span>
-          <span className="text-sm font-semibold">
-            {readiness.available ? `${readiness.score} / 100` : "Basisplan bis mehr Daten"}
-          </span>
-        </div>
+        {(!compact || readiness.available) && (
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="text-lg">
+              {readiness.emoji}
+            </span>
+            <span className="text-sm font-semibold">
+              {readiness.available ? `${readiness.score} / 100` : "Basisplan bis mehr Daten"}
+            </span>
+          </div>
+        )}
       </div>
       {readiness.available && (
         <div
@@ -51,7 +60,11 @@ export function ReadinessSummary({ readiness, history, asOf }: ReturnType<typeof
       )}
       <div className="mt-3">
         <div className="text-sm font-semibold text-foreground">{readiness.label}</div>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{readiness.detail}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          {compact && !readiness.available
+            ? "Für die Einschätzung fehlen Schlaf- oder Trainingsdaten."
+            : readiness.detail}
+        </p>
         <p className="mt-2 text-xs text-muted-foreground">
           Trainingsschätzung, keine Messung deiner körperlichen Erholung und keine medizinische
           Empfehlung.
@@ -62,6 +75,7 @@ export function ReadinessSummary({ readiness, history, asOf }: ReturnType<typeof
           Berechnung & Datenstand
         </summary>
         <div className="mt-2 space-y-1.5 text-xs text-muted-foreground">
+          {compact && !readiness.available && <p>{readiness.detail}</p>}
           <p>
             {readiness.available
               ? `Datenquellen (${readiness.dataCoverage}/2): ${readiness.sources.join(", ")}.`
