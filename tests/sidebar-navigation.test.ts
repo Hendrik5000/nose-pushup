@@ -242,3 +242,12 @@ test("shared app drawer keeps neutral active rows, a scroll body and the Apps li
     /\.alo-page-sidebar-nav\[data-app\] \.alo-page-sidebar-link\[data-active="true"\] \{[^}]*var\(--side-selected\)/,
   );
 });
+
+test("the modal phone drawer is not covered by the Alo Dock", () => {
+  const sidebar = read("alo-page-sidebar.css");
+  assert.match(sidebar, /\.alo-page-sidebar-drawer\[data-mobile="true"\] \{\s*z-index: 110/);
+  assert.match(
+    sidebar,
+    /:has\(\.alo-page-sidebar-drawer\[data-mobile="true"\]\) \.alo-shell-dock \{\s*visibility: hidden/,
+  );
+});
