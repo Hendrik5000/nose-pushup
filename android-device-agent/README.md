@@ -36,3 +36,20 @@ gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon
 ```
 
 Minimum Android version: 8.0 (API 26). Android pairing can be initiated from Alo → Mira → Gerätesteuerung by selecting Android, creating a one-time code and entering the gateway URL and code in this app. Grant the `audio` permission as `steuern` before testing volume actions. The gateway must already be deployed and configured; no production endpoint is included in this repository change. A real-device acceptance test is still required.
+
+
+## Mira Bildschirmhilfe – lokaler Prototyp
+
+- Öffne **Bildschirmhilfe · Prototyp**, wähle einen selbst aufgenommenen Screenshot
+  über Android und prüfe das Bild lokal. Der Agent speichert oder sendet es nicht.
+- Frage schreiben oder nach sichtbarem Hinweis den systemseitigen Sprachdienst
+  verwenden. Der Sprachdienst kann Audio online verarbeiten; sein Ergebnis ist nur
+  ein bearbeitbarer lokaler Entwurf. Es erfolgt kein Aufruf an Mira oder den Gateway.
+- Keine Bildschirmaufzeichnung, kein Zugriff auf den Gerätespeicher als Ganzes
+  und keine Bedienung anderer Apps. Ein späterer Live-Modus braucht Androids
+  Sitzungsfreigabe, einen sichtbaren Stop-Knopf und getrennte Freigabe vor jeder
+  Bildübertragung. Der Prototyp benötigt weder eine bestehende Kopplung noch neue
+  Manifest-Berechtigungen.
+- Inspiriert von [Open Skydive](https://github.com/Anil-matcha/open-skydive);
+  keine Bestandteile des macOS-Clients kopiert. Ein Android-Testgerät bleibt für
+  die Abnahme von System-Bildauswahl, Spracherkennung und Layout erforderlich.

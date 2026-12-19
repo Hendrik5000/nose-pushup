@@ -2729,3 +2729,14 @@ tests/theme.test.ts
   zusammen. Eingabe, Diktat und Senden bleiben direkt erreichbar.
   46 gezielte Tests, Typecheck und ESLint bestanden. Browser-Nachherprüfung
   bei 320/390 Pixeln, Merge und Live-Abnahme offen.
+
+
+### Nachtrag 2026-12-19 · Mira Android-Bildschirmhilfe
+
+- [ ] Erster nativer, lokaler Prototyp: explizite Android-Bildauswahl, begrenzte
+  Vorschau, bearbeitbare Frage und optionales Systemdiktat nach Hinweis.
+  Kein Auto-Versand, keine Android-Fernbedienung und keine neuen Berechtigungen.
+  Android-CI, APK und echte Geräteabnahme noch offen.
+- [ ] Folgephase: sichere Mira-Verknüpfung für ausgewähltes Bild und Entwurf
+  mit separater Vorschau und explizitem Senden; keine persistente Aufzeichnung.
+  Erst danach optionaler Live-Modus mit erneuter Android-Sitzungsfreigabe.
