@@ -2685,3 +2685,13 @@ tests/theme.test.ts
 ```
 
 </details>
+
+### Nachtrag 2026-12-19 · Alo-Start und fehlende App-Dateien
+
+- [ ] Mira als ChatGPT-inspirierter Einstieg: In der Vorschau mit App-Dock zeigte
+  der erste Gaststart einen CSS-Preload-Fehler, nach Neuladen öffneten sich Mira
+  und Bibliothek. Der Wiederherstellungsfix erkennt Vites CSS-Fehler, versucht
+  online einmal neu zu laden und bietet einen ehrlichen manuellen Neustart.
+  10/10 fokussierte Tests bestanden. Kombinierte Browserabnahme des kalten
+  Gaststarts und Live-Veröffentlichung sind offen; keine Aussage zur Ursache
+  des ursprünglich fehlgeschlagenen Dateiabrufs.
