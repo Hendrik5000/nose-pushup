@@ -655,18 +655,23 @@
         "attribute vec3 aPos;",
         "attribute vec3 aNormal;",
         "attribute vec3 aColor;",
+        "attribute float aMaterial;",
         "uniform mat4 uProj;",
         "uniform mat4 uView;",
         "uniform mat4 uModel;",
         "varying vec3 vColor;",
         "varying vec3 vNormal;",
         "varying float vDist;",
+        "varying vec3 vWorld;",
+        "varying float vMaterial;",
         "void main() {",
         "  vec4 world = uModel * vec4(aPos, 1.0);",
         "  gl_Position = uProj * uView * world;",
         "  vNormal = (uModel * vec4(aNormal, 0.0)).xyz;",
         "  vColor = aColor;",
         "  vDist = gl_Position.w;",
+        "  vWorld = world.xyz;",
+        "  vMaterial = aMaterial;",
         "}",
       ].join("\n");
 
@@ -675,15 +680,54 @@
         "varying vec3 vColor;",
         "varying vec3 vNormal;",
         "varying float vDist;",
+        "varying vec3 vWorld;",
+        "varying float vMaterial;",
         "uniform vec3 uLightDir;",
         "uniform vec3 uFogColor;",
         "uniform vec2 uFogRange;",
         "uniform float uAlpha;",
+        "uniform vec3 uEye;",
+        "uniform float uDaylight;",
+        "uniform float uWet;",
         "void main() {",
         "  vec3 n = normalize(vNormal);",
-        "  float light = 0.6 + 0.4 * max(dot(n, uLightDir), 0.0);",
-        "  float fog = clamp((vDist - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);",
-        "  gl_FragColor = vec4(mix(vColor * light, uFogColor, fog), uAlpha);",
+        "  vec3 lightDir = normalize(uLightDir);",
+        "  float sun = max(dot(n, lightDir), 0.0);",
+        "  float light = mix(0.41, 0.72, uDaylight) + sun * (0.15 + 0.16 * uDaylight);",
+        "  float fog = smoothstep(uFogRange.x, uFogRange.y, vDist);",
+        "  vec3 color = vColor * light;",
+        "  if (vMaterial > 0.5 && vMaterial < 1.5) {",
+        "    vec2 grit = floor(vWorld.xz * 10.0);",
+        "    vec2 sample = mod(grit, 61.0) * 0.153 + 0.237;",
+        "    float speckle = fract(dot(sample.yx, sample * sample) * 0.81);",
+        "    float textureFade = 1.0 - smoothstep(13.0, 47.0, vDist);",
+        "    float grain = (speckle - 0.5) * 0.022 * textureFade;",
+        "    float wear = sin(vWorld.x * 0.71 + vWorld.z * 0.12) * sin(vWorld.z * 0.46) * 0.022;",
+        "    vec3 halfVector = normalize(lightDir + normalize(uEye - vWorld));",
+        "    float sheen = pow(max(dot(n, halfVector), 0.0), 16.0);",
+        "    color = (color + grain + wear) * (1.0 - uWet * 0.23) + uWet * sheen * uFogColor * 0.21;",
+        "  } else if (vMaterial > 1.5 && vMaterial < 2.5) {",
+        "    float along = abs(n.z) > abs(n.x) ? vWorld.x : vWorld.z;",
+        "    vec2 tile = vec2(along / 2.35, (vWorld.y - 0.9) / 2.68);",
+        "    vec2 frame = abs(fract(tile) - 0.5);",
+        "    float windowMask = (1.0 - smoothstep(0.28, 0.32, frame.x)) * (1.0 - smoothstep(0.29, 0.33, frame.y));",
+        "    float glassMask = (1.0 - smoothstep(0.22, 0.26, frame.x)) * (1.0 - smoothstep(0.23, 0.27, frame.y));",
+        "    float floorMask = step(0.484, abs(fract(tile.y + 0.02) - 0.5));",
+        "    float sampleId = fract(dot(floor(tile), vec2(0.319, 0.737)) + floor(vWorld.x * 0.05 + vWorld.z * 0.07) * 0.41);",
+        "    float lit = step(0.71, sampleId) * (1.0 - uDaylight);",
+        "    vec3 glass = mix(vec3(0.075, 0.115, 0.15) + uFogColor * (0.09 + fract(tile.y) * 0.24), vec3(0.72, 0.49, 0.25), lit);",
+        "    float facadeDetail = 1.0 - smoothstep(99.0, 155.0, vDist);",
+        "    color *= 0.79 + 0.21 * smoothstep(0.2, 4.5, vWorld.y);",
+        "    color = mix(color, mix(color * 0.53, glass, glassMask), windowMask * facadeDetail);",
+        "    color *= 1.0 - floorMask * facadeDetail * 0.14;",
+        "  } else if (vMaterial > 2.5) {",
+        "    vec3 viewDir = normalize(uEye - vWorld);",
+        "    vec3 halfVector = normalize(lightDir + viewDir);",
+        "    float clearcoat = pow(max(dot(n, halfVector), 0.0), 22.0);",
+        "    float rim = pow(1.0 - clamp(dot(viewDir, n), 0.0, 1.0), 3.0);",
+        "    color += (clearcoat * 0.15 + rim * 0.06) * (0.25 + 0.75 * uDaylight) * uFogColor;",
+        "  }",
+        "  gl_FragColor = vec4(mix(color, uFogColor, fog), vMaterial < 0.0 ? -vMaterial * uAlpha : uAlpha);",
         "}",
       ].join("\n");
 
@@ -709,12 +753,21 @@
           throw new Error("Programm-Fehler: " + gl.getProgramInfoLog(program));
         }
         gl.useProgram(program);
-        ["uProj", "uView", "uModel", "uLightDir", "uFogColor", "uFogRange", "uAlpha"].forEach(
-          (name) => {
-            uniforms[name] = gl.getUniformLocation(program, name);
-          },
-        );
-        ["aPos", "aNormal", "aColor"].forEach((name) => {
+        [
+          "uProj",
+          "uView",
+          "uModel",
+          "uLightDir",
+          "uFogColor",
+          "uFogRange",
+          "uAlpha",
+          "uEye",
+          "uDaylight",
+          "uWet",
+        ].forEach((name) => {
+          uniforms[name] = gl.getUniformLocation(program, name);
+        });
+        ["aPos", "aNormal", "aColor", "aMaterial"].forEach((name) => {
           attribs[name] = gl.getAttribLocation(program, name);
         });
         gl.enable(gl.DEPTH_TEST);
@@ -728,14 +781,15 @@
       }
 
       // ---------- Geometrie-Builder: Achsen-ausgerichtete Boxen ----------
-      // Reihenfolge je Vertex: x,y,z, nx,ny,nz, r,g,b. Unterseite wird gespart.
-      function pushQuad(a, p1, p2, p3, p4, n, col) {
+      // Vertex: position, normal, color, material (0 solid, 1 asphalt, 2 facade, 3 paint, negative shadow opacity).
+      const VERTEX_FLOATS = 10;
+      function pushQuad(a, p1, p2, p3, p4, n, col, material = 0) {
         const faces = [p1, p2, p3, p1, p3, p4];
         for (const p of faces) {
-          a.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2]);
+          a.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], material);
         }
       }
-      function pushBox(a, cx, baseY, cz, w, h, d, hex) {
+      function pushBox(a, cx, baseY, cz, w, h, d, hex, material = 0) {
         const col = hexToRgb(hex);
         const x0 = cx - w / 2,
           x1 = cx + w / 2;
@@ -747,7 +801,16 @@
         const front = [col[0] * 0.94, col[1] * 0.94, col[2] * 0.94];
         const side = [col[0] * 0.82, col[1] * 0.82, col[2] * 0.82];
         const back = [col[0] * 0.72, col[1] * 0.72, col[2] * 0.72];
-        pushQuad(a, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], top);
+        pushQuad(
+          a,
+          [x0, y1, z1],
+          [x1, y1, z1],
+          [x1, y1, z0],
+          [x0, y1, z0],
+          [0, 1, 0],
+          top,
+          material,
+        );
         pushQuad(a, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], front);
         pushQuad(a, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], back);
         pushQuad(a, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], side);
@@ -815,21 +878,102 @@
       }
 
       const PARK_COLOR = "#3d5a40";
-      const SIDEWALK = "#3c4453";
-      const ASPHALT = "#272c35";
-      const BUILDING_PALETTE = ["#41506b", "#4f5a75", "#6b594c", "#4d5c50", "#584a66", "#46586a"];
+      const SIDEWALK = "#66686b";
+      const ASPHALT = "#373b40";
+      const BUILDING_PALETTE = ["#7b838c", "#777d84", "#8d7362", "#737d70", "#88736e", "#647785"];
       const ROOF_ACCENTS = ["#58d8cb", "#f3cf85", "#8fb8e8"];
+
+      // The visual geometry has its own detail, never a new collision or random layout.
+      function buildStreetTree(a, x, y, z, width) {
+        const color = hexToRgb("#405a41");
+        pushBox(a, x, y, z, 0.39, 2.15, 0.36, "#55463b");
+        for (const [dx, dz, yy, size] of [
+          [0, 0, 2.12, width],
+          [-0.38, 0.25, 2.7, width * 0.64],
+          [0.35, -0.17, 3.12, width * 0.6],
+        ]) {
+          const rings = [
+            [0, 0.43],
+            [0.45, 1],
+            [1.22, 0.74],
+            [1.69, 0.22],
+          ].map(([h, factor]) => {
+            const r = size * factor * 0.5;
+            return roundedProfile(y + yy + h, r, -r, r, r * 0.76, 2).map(([px, py, pz]) => [
+              x + dx + px,
+              py,
+              z + dz + pz,
+            ]);
+          });
+          for (let i = 1; i < rings.length; i += 1) {
+            loft(
+              a,
+              rings[i - 1],
+              rings[i],
+              color.map((n) => n * (0.82 + i * 0.11)),
+              i === rings.length - 1,
+            );
+          }
+        }
+      }
+      function buildFacade(a, x, z, w, h, d, hex) {
+        const tint = hexToRgb(hex);
+        const ring = (y, inset) =>
+          roundedProfile(y, w / 2 - inset, -d / 2 + inset, d / 2 - inset, 0.33, 2).map(
+            ([px, py, pz]) => [x + px, py, z + pz],
+          );
+        const bottom = ring(0.28, 0);
+        const plinth = ring(1.02, 0);
+        const walls = ring(h + 0.15, 0);
+        const cornice = ring(h + 0.28, -0.14);
+        loft(
+          a,
+          bottom,
+          plinth,
+          tint.map((n) => n * 0.67),
+          false,
+        );
+        loft(a, plinth, walls, tint, false, 2);
+        loft(
+          a,
+          walls,
+          cornice,
+          tint.map((n) => n * 1.16),
+        );
+        const roofPlant = h > 10 ? 1 : 0;
+        if (roofPlant)
+          pushBox(a, x - w * 0.19, h + 0.28, z + d * 0.16, w * 0.25, 1.15, d * 0.22, "#696f74");
+      }
 
       function buildCity() {
         const a = [];
         // Boden: eine große Asphalt-Platte
-        pushBox(a, 0, -1, 0, WORLD_HALF * 2, 1, WORLD_HALF * 2, ASPHALT);
+        pushBox(a, 0, -1, 0, WORLD_HALF * 2, 1, WORLD_HALF * 2, ASPHALT, 1);
         // Mittelstreifen auf allen Straßen (gestrichelt)
-        const stripe = "#c9bd8a";
+        const stripe = "#bba778";
+        const white = "#c2c3bd";
         for (const c of roadCenters) {
-          for (let p = -WORLD_HALF + 4; p < WORLD_HALF - 4; p += 7) {
-            pushBox(a, p, 0.02, c, 3.2, 0.03, 0.4, stripe);
-            pushBox(a, c, 0.02, p, 0.4, 0.03, 3.2, stripe);
+          for (let i = 0; i < BLOCKS; i += 1) {
+            const begin = roadCenters[i];
+            for (let p = begin + 15; p < begin + CELL - 11; p += 6.7) {
+              pushBox(a, p, 0.005, c, 2.9, 0.016, 0.2, stripe);
+              pushBox(a, c, 0.005, p, 0.2, 0.016, 2.9, stripe);
+            }
+            const mid = begin + CELL / 2;
+            for (const side of [-1, 1]) {
+              const offset = c + side * (ROAD_W / 2 - 0.53);
+              pushBox(a, mid, 0.005, offset, CELL - ROAD_W - 7, 0.017, 0.11, white);
+              pushBox(a, offset, 0.005, mid, 0.11, 0.017, CELL - ROAD_W - 7, white);
+            }
+          }
+        }
+        // Crosswalks stay outside the turning area and don't intersect lane markings.
+        for (const x of roadCenters.slice(1, -1)) {
+          for (const z of roadCenters.slice(1, -1)) {
+            for (let i = -4; i <= 4; i += 1) {
+              pushBox(a, x + i * 1.28, 0.008, z + 8.15, 0.61, 0.018, 1.73, white);
+              pushBox(a, x - 8.15, 0.008, z + i * 1.28, 1.73, 0.018, 0.61, white);
+            }
           }
         }
         const colliders = [];
@@ -855,8 +999,7 @@
               for (let t = 0; t < trees; t += 1) {
                 const tx = ox + 4 + cityRandom() * (BLOCK_W - 8);
                 const tz = oz + 4 + cityRandom() * (BLOCK_W - 8);
-                pushBox(a, tx, 0.34, tz, 0.7, 1.7, 0.7, "#5a4634");
-                pushBox(a, tx, 2.0, tz, 2.6, 2.4, 2.6, "#48704c");
+                buildStreetTree(a, tx, 0.34, tz, 2.9);
               }
               continue;
             }
@@ -869,7 +1012,7 @@
               const bz = oz + 3 + cityRandom() * (BLOCK_W - 6 - d);
               const h = 6 + cityRandom() * cityRandom() * 38;
               const hex = BUILDING_PALETTE[Math.floor(cityRandom() * BUILDING_PALETTE.length)];
-              pushBox(a, bx + w / 2, 0.28, bz + d / 2, w, h, d, hex);
+              buildFacade(a, bx + w / 2, bz + d / 2, w, h, d, hex);
               // Dach-Akzent (Neonkante) — Neonhains gestalterische Signatur
               if (cityRandom() < 0.5 && h > 12) {
                 const accent = ROOF_ACCENTS[Math.floor(cityRandom() * ROOF_ACCENTS.length)];
@@ -882,8 +1025,7 @@
             for (let s = 0; s < 2; s += 1) {
               const tx = ox + 1.5 + cityRandom() * (BLOCK_W - 3);
               const tz = s === 0 ? oz + 1.5 : oz + BLOCK_W - 1.5;
-              pushBox(a, tx, 0.28, tz, 0.55, 1.5, 0.55, "#5a4634");
-              pushBox(a, tx, 1.8, tz, 2.2, 2.0, 2.2, "#48704c");
+              buildStreetTree(a, tx, 0.28, tz, 2.35);
               colliders.push({ x0: tx - 0.5, x1: tx + 0.5, z0: tz - 0.5, z1: tz + 0.5 });
             }
           }
@@ -916,22 +1058,173 @@
       const city = buildCity();
 
       // ---------- Auto-Modell (eigene Form,Front zeigt +Z) ----------
-      function buildCar(bodyColor) {
+      // The collision hull stays unchanged. These profiles are for the rendered mesh only.
+      const VEHICLE_PROFILES = {
+        kaito: { roof: 1.57, hood: 0.97, far: 0.84, rear: -1.68, short: false },
+        comet: { roof: 1.43, hood: 0.87, far: 0.67, rear: -1.54, short: false },
+        transit: { roof: 1.82, hood: 1.08, far: 1.03, rear: -1.87, short: false },
+        traffic: { roof: 1.55, hood: 0.96, far: 0.88, rear: -1.63, short: true },
+      };
+      function faceNormal(p, q, r) {
+        const [ax, ay, az] = q.map((n, i) => n - p[i]);
+        const [bx, by, bz] = r.map((n, i) => n - p[i]);
+        const n = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+        const length = Math.hypot(...n);
+        return length > 0 ? n.map((axis) => axis / length) : [0, 0, 0];
+      }
+      function triangle(a, p, q, r, color, normal, material = 0) {
+        const n = normal || faceNormal(p, q, r);
+        for (const v of [p, q, r]) a.push(...v, ...n, ...color, material);
+      }
+      function surface(a, p, q, r, s, color, material = 0) {
+        const n = faceNormal(p, q, r);
+        pushQuad(a, p, q, r, s, n.some(Boolean) ? n : faceNormal(p, r, s), color, material);
+      }
+      function roundedProfile(y, width, back, front, radius, segments) {
+        const points = [];
+        for (let corner = 0; corner < 4; corner += 1) {
+          const cx = (corner === 0 || corner === 3 ? 1 : -1) * (width - radius);
+          const cz = corner < 2 ? front - radius : back + radius;
+          for (let i = 0; i <= segments; i += 1) {
+            const angle = (corner + i / segments) * (Math.PI / 2);
+            points.push([cx + Math.cos(angle) * radius, y, cz + Math.sin(angle) * radius]);
+          }
+        }
+        return points;
+      }
+      function loft(a, lower, upper, color, cap = true, material = 0) {
+        for (let i = 0; i < lower.length; i += 1) {
+          const j = (i + 1) % lower.length;
+          // The rounded corners stay solid; only the four straight walls have windows.
+          const wallMaterial = material === 2 && (i + 1) % (lower.length / 4) !== 0 ? 0 : material;
+          surface(a, lower[i], upper[i], upper[j], lower[j], color, wallMaterial);
+        }
+        if (cap) {
+          const center = upper.reduce(
+            (sum, p) => sum.map((n, k) => n + p[k] / upper.length),
+            [0, 0, 0],
+          );
+          for (let i = 0; i < upper.length; i += 1) {
+            triangle(a, center, upper[(i + 1) % upper.length], upper[i], color, [0, 1, 0], material === 2 ? 0 : material);
+          }
+        }
+      }
+      function lerpPoint(p, q, t) {
+        return p.map((n, i) => n + (q[i] - n) * t);
+      }
+      function insetWindow(a, lower, upper, i, start, end, tint) {
+        const j = (i + 1) % lower.length;
+        const normal = faceNormal(lower[i], upper[i], upper[j]);
+        const point = (side, height) =>
+          lerpPoint(
+            lerpPoint(lower[i], lower[j], side),
+            lerpPoint(upper[i], upper[j], side),
+            height,
+          ).map((n, k) => n + normal[k] * 0.008);
+        // Thin upper band suggests a reflection without painting over the glass.
+        surface(
+          a,
+          point(start, 0.12),
+          point(start, 0.78),
+          point(end, 0.78),
+          point(end, 0.12),
+          tint,
+        );
+        surface(
+          a,
+          point(start, 0.78),
+          point(start, 0.88),
+          point(end, 0.88),
+          point(end, 0.78),
+          tint.map((n) => n * 1.37),
+        );
+      }
+      function wheel(a, sign, z, detailed) {
+        const count = detailed ? 20 : 12;
+        const rubber = hexToRgb("#1b2025");
+        const sidewall = hexToRgb("#2a3036");
+        const metal = hexToRgb("#a9b5bc");
+        const brake = hexToRgb("#4e565d");
+        const ring = (edge, radius, angle) => [
+          sign * edge,
+          0.34 + Math.sin(angle) * radius,
+          z + Math.cos(angle) * radius,
+        ];
+        for (let i = 0; i < count; i += 1) {
+          const s = (i * Math.PI * 2) / count;
+          const t = ((i + 1) * Math.PI * 2) / count;
+          const panel = (x1, r1, x2, r2, tone) => {
+            const corners = [ring(x1, r1, s), ring(x2, r2, s), ring(x2, r2, t), ring(x1, r1, t)];
+            if (sign < 0) corners.reverse();
+            surface(a, ...corners, tone);
+          };
+          panel(0.75, 0.29, 0.81, 0.335, rubber);
+          panel(0.81, 0.335, 0.99, 0.335, rubber);
+          panel(0.99, 0.335, 1.066, 0.3, sidewall);
+          panel(1.066, 0.3, 1.064, 0.225, rubber);
+          panel(1.064, 0.225, 1.057, 0.195, metal);
+          panel(1.057, 0.195, 1.051, 0, brake);
+          if (detailed && i % 4 === 1) {
+            panel(1.063, 0.06, 1.064, 0.193, metal);
+          }
+          panel(1.068, 0.058, 1.068, 0, metal);
+        }
+      }
+      function buildCar(bodyColor, id = "kaito") {
         const a = [];
-        const body = bodyColor || "#58d8cb";
-        const dark = "#1d2b38";
-        const glass = "#a9d6e8";
-        pushBox(a, 0, 0.32, 0.1, 1.9, 0.72, 4.3, body); // Karosserie
-        pushBox(a, 0, 1.04, -0.25, 1.66, 0.56, 2.1, glass); // Kabine
-        pushBox(a, 0, 1.62, -0.25, 1.5, 0.1, 1.9, body); // Dach
-        pushBox(a, -0.97, 0.02, 1.35, 0.34, 0.62, 0.72, dark); // Räder
-        pushBox(a, 0.97, 0.02, 1.35, 0.34, 0.62, 0.72, dark);
-        pushBox(a, -0.97, 0.02, -1.35, 0.34, 0.62, 0.72, dark);
-        pushBox(a, 0.97, 0.02, -1.35, 0.34, 0.62, 0.72, dark);
-        pushBox(a, -0.6, 0.55, 2.26, 0.5, 0.2, 0.1, "#fff3c4"); // Scheinwerfer
-        pushBox(a, 0.6, 0.55, 2.26, 0.5, 0.2, 0.1, "#fff3c4");
-        pushBox(a, -0.6, 0.55, -2.16, 0.5, 0.18, 0.1, "#ff8b95"); // Rücklichter
-        pushBox(a, 0.6, 0.55, -2.16, 0.5, 0.18, 0.1, "#ff8b95");
+        const p = VEHICLE_PROFILES[id] || VEHICLE_PROFILES.kaito;
+        const segments = p.short ? 2 : 6;
+        const paint = hexToRgb(bodyColor || "#58d8cb");
+        const shade = (factor) => paint.map((n) => n * factor);
+        const ring = (...profile) => roundedProfile(...profile, segments);
+
+        // Tapered sills, broad shoulders and rounded bumpers, not a single cuboid.
+        const sill = ring(0.26, 0.85, -1.91, 1.94, 0.29);
+        const bumper = ring(0.45, 0.982, -2.13, 2.15, 0.32);
+        const shoulder = ring(p.hood - 0.17, 1.01, -2.11, 2.1, 0.31);
+        const belt = ring(p.hood, 0.91, -1.94, 1.95, 0.27);
+        loft(a, sill, bumper, shade(0.52), false, 3);
+        loft(a, bumper, shoulder, shade(0.88), false, 3);
+        loft(a, shoulder, belt, paint, true, 3);
+
+        const cabin = ring(p.hood + 0.003, 0.84, p.rear, p.far, 0.15);
+        const upperRear = p.rear + (id === "transit" ? 0.13 : 0.55);
+        const upper = ring(p.roof - 0.065, 0.69, upperRear, p.far - 0.49, 0.12);
+        const roof = ring(p.roof, 0.62, upperRear + 0.07, p.far - 0.56, 0.11);
+        loft(a, cabin, upper, shade(0.61), false);
+        loft(a, upper, roof, shade(0.97), true, 3);
+        for (let face = 0; face < 4; face += 1) {
+          const i = (face + 1) * (segments + 1) - 1;
+          const glass = hexToRgb(face === 0 ? "#354e5e" : "#283a47");
+          if (face % 2 === 0) {
+            insetWindow(a, cabin, upper, i, 0.04, 0.96, glass);
+          } else {
+            insetWindow(a, cabin, upper, i, 0.04, 0.55, glass);
+            insetWindow(a, cabin, upper, i, 0.61, 0.96, glass);
+          }
+        }
+        for (const sign of [-1, 1]) {
+          wheel(a, sign, 1.31, !p.short);
+          wheel(a, sign, -1.31, !p.short);
+          // Lamps and reflectors sit flush in the bumper; mirrors follow the A-pillars.
+          pushBox(a, sign * 0.6, p.hood - 0.32, 2.112, 0.39, 0.09, 0.036, "#fff0cb");
+          pushBox(a, sign * 0.6, p.hood - 0.31, -2.119, 0.43, 0.1, 0.04, "#f24e51");
+          pushBox(
+            a,
+            sign * 0.86,
+            p.hood + 0.12,
+            p.far - 0.22,
+            0.18,
+            0.12,
+            0.21,
+            bodyColor || "#58d8cb",
+          );
+          if (!p.short)
+            pushBox(a, sign * 1.013, p.hood - 0.24, -0.21, 0.025, 0.045, 0.21, "#44494e");
+        }
+        pushBox(a, 0, 0.51, 2.149, 0.78, 0.14, 0.025, "#151b21");
+        pushBox(a, 0, 0.5, -2.127, 0.83, 0.16, 0.025, "#1a2026");
+        pushBox(a, 0, 0.54, -2.144, 0.34, 0.09, 0.015, "#dce2dc");
         return a;
       }
       const carArrays = buildCar();
@@ -946,12 +1239,37 @@
       const markerArrays = buildMarker();
 
       function makeBuffer(arrays) {
+        if (!gl) return null;
         const buffer = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays), gl.STATIC_DRAW);
-        return { buffer, count: arrays.length / 9 };
+        return { buffer, count: arrays.length / VERTEX_FLOATS };
       }
-      const cityMesh = makeBuffer(city.arrays);
+      const cityMesh = gl ? makeBuffer(city.arrays) : null;
+      const shadowMesh = gl
+        ? makeBuffer(
+            (() => {
+              const a = [];
+              const v = (x, z, opacity) => a.push(x, 0.04, z, 0, 1, 0, 0, 0, 0, -opacity);
+              const edge = (angle, scale, opacity) =>
+                v(Math.cos(angle) * 1.46 * scale, Math.sin(angle) * 2.51 * scale, opacity);
+              for (let i = 0; i < 16; i += 1) {
+                const s = (i * Math.PI) / 8;
+                const t = ((i + 1) * Math.PI) / 8;
+                v(0, 0, 0.59);
+                edge(t, 0.68, 0.44);
+                edge(s, 0.68, 0.44);
+                edge(s, 0.68, 0.44);
+                edge(t, 0.68, 0.44);
+                edge(t, 1, 0.001);
+                edge(s, 0.68, 0.44);
+                edge(t, 1, 0.001);
+                edge(s, 1, 0.001);
+              }
+              return a;
+            })(),
+          )
+        : null;
       // Runde 11: Scheinwerfer-Mesh (zwei Lichtpunkte + zwei Lichtkegel),
       // nachts halbtransparent über dem Auto gezeichnet
       const headlightMesh = makeBuffer(
@@ -1007,17 +1325,7 @@
         "#9a8f7f",
       ];
       function buildTrafficCar(hex) {
-        const a = [];
-        const dark = "#1d2b38";
-        pushBox(a, 0, 0.32, 0.1, 1.9, 0.72, 4.1, hex);
-        pushBox(a, 0, 1.04, -0.35, 1.6, 0.54, 1.9, "#a9d6e8");
-        pushBox(a, -0.95, 0.02, 1.3, 0.34, 0.62, 0.7, dark);
-        pushBox(a, 0.95, 0.02, 1.3, 0.34, 0.62, 0.7, dark);
-        pushBox(a, -0.95, 0.02, -1.3, 0.34, 0.62, 0.7, dark);
-        pushBox(a, 0.95, 0.02, -1.3, 0.34, 0.62, 0.7, dark);
-        pushBox(a, -0.6, 0.55, 2.12, 0.4, 0.18, 0.1, "#fff3c4");
-        pushBox(a, 0.6, 0.55, 2.12, 0.4, 0.18, 0.1, "#fff3c4");
-        return a;
+        return buildCar(hex, "traffic");
       }
       const TRAFFIC_COUNT = 8;
       const trafficCars = [];
@@ -1524,14 +1832,16 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, skidBuffer);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays), gl.DYNAMIC_DRAW);
         gl.uniformMatrix4fv(uniforms.uModel, false, new Float32Array(mat4Identity()));
-        const stride = 36;
+        const stride = VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT;
         gl.enableVertexAttribArray(attribs.aPos);
         gl.vertexAttribPointer(attribs.aPos, 3, gl.FLOAT, false, stride, 0);
         gl.enableVertexAttribArray(attribs.aNormal);
         gl.vertexAttribPointer(attribs.aNormal, 3, gl.FLOAT, false, stride, 12);
         gl.enableVertexAttribArray(attribs.aColor);
         gl.vertexAttribPointer(attribs.aColor, 3, gl.FLOAT, false, stride, 24);
-        gl.drawArrays(gl.TRIANGLES, 0, arrays.length / 9);
+        gl.enableVertexAttribArray(attribs.aMaterial);
+        gl.vertexAttribPointer(attribs.aMaterial, 1, gl.FLOAT, false, stride, 36);
+        gl.drawArrays(gl.TRIANGLES, 0, arrays.length / VERTEX_FLOATS);
       }
       function drawParticles() {
         if (!gl || particles.length === 0) return;
@@ -1540,25 +1850,29 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays), gl.DYNAMIC_DRAW);
         gl.uniformMatrix4fv(uniforms.uModel, false, new Float32Array(mat4Identity()));
-        const stride = 36;
+        const stride = VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT;
         gl.enableVertexAttribArray(attribs.aPos);
         gl.vertexAttribPointer(attribs.aPos, 3, gl.FLOAT, false, stride, 0);
         gl.enableVertexAttribArray(attribs.aNormal);
         gl.vertexAttribPointer(attribs.aNormal, 3, gl.FLOAT, false, stride, 12);
         gl.enableVertexAttribArray(attribs.aColor);
         gl.vertexAttribPointer(attribs.aColor, 3, gl.FLOAT, false, stride, 24);
-        gl.drawArrays(gl.TRIANGLES, 0, arrays.length / 9);
+        gl.enableVertexAttribArray(attribs.aMaterial);
+        gl.vertexAttribPointer(attribs.aMaterial, 1, gl.FLOAT, false, stride, 36);
+        gl.drawArrays(gl.TRIANGLES, 0, arrays.length / VERTEX_FLOATS);
       }
 
       function bindMesh(mesh) {
         gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
-        const stride = 36;
+        const stride = VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT;
         gl.enableVertexAttribArray(attribs.aPos);
         gl.vertexAttribPointer(attribs.aPos, 3, gl.FLOAT, false, stride, 0);
         gl.enableVertexAttribArray(attribs.aNormal);
         gl.vertexAttribPointer(attribs.aNormal, 3, gl.FLOAT, false, stride, 12);
         gl.enableVertexAttribArray(attribs.aColor);
         gl.vertexAttribPointer(attribs.aColor, 3, gl.FLOAT, false, stride, 24);
+        gl.enableVertexAttribArray(attribs.aMaterial);
+        gl.vertexAttribPointer(attribs.aMaterial, 1, gl.FLOAT, false, stride, 36);
       }
       function drawMesh(mesh, model) {
         gl.uniformMatrix4fv(uniforms.uModel, false, new Float32Array(model));
@@ -1653,7 +1967,7 @@
             "#" +
             [0, 1, 2]
               .map((i) =>
-                Math.round(ca[i] + (cb[i] - ca[i]) * f)
+                Math.round((ca[i] + (cb[i] - ca[i]) * f) * 255)
                   .toString(16)
                   .padStart(2, "0"),
               )
@@ -2002,7 +2316,9 @@
         carAccel = spec.accel;
         carTurnRate = spec.turn;
         carGripRate = spec.grip;
-        carMesh = makeBuffer(buildCar(spec.color)); // eigenes Auto in Fahrzeugfarbe
+        const nextMesh = makeBuffer(buildCar(spec.color, id));
+        if (carMesh) gl.deleteBuffer(carMesh.buffer);
+        carMesh = nextMesh; // eigenes Auto in Fahrzeugfarbe
       }
       carSelect.addEventListener("change", applyCar);
       function resize() {
@@ -2486,8 +2802,13 @@
         resize();
         // Runde 11: Himmel und Nebel folgen ehrlich der Spielzeit
         const sky = hexToRgb(skyColorFor(state.timeOfDay));
-        gl.clearColor(sky[0] / 255, sky[1] / 255, sky[2] / 255, 1);
-        gl.uniform3f(uniforms.uFogColor, sky[0] / 255, sky[1] / 255, sky[2] / 255);
+        gl.clearColor(sky[0], sky[1], sky[2], 1);
+        const daylight = daynessFor(state.timeOfDay);
+        const wet = state.weather === "rain" ? 1 : 0;
+        gl.uniform3f(uniforms.uFogColor, sky[0] * 0.83, sky[1] * 0.86, sky[2] * 0.89);
+        gl.uniform2f(uniforms.uFogRange, wet ? 39 : 100, wet ? 220 : 295);
+        gl.uniform1f(uniforms.uDaylight, daylight);
+        gl.uniform1f(uniforms.uWet, wet);
         const aspect = canvas.width / Math.max(1, canvas.height);
         // Runde 17: dynamisches FOV (höheres Tempo = weiteres Sichtfeld) + Shake
         const fovDeg = 62 + Math.min(10, Math.abs(state.speed) * 0.22);
@@ -2505,11 +2826,22 @@
           [state.x + fwd[0] * 8, 1.7, state.z + fwd[1] * 8],
           [0, 1, 0],
         );
+        gl.uniform3f(uniforms.uEye, camera.pos[0] + shakeX, camera.pos[1] + shakeY, camera.pos[2]);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.uniformMatrix4fv(uniforms.uProj, false, new Float32Array(proj));
         gl.uniformMatrix4fv(uniforms.uView, false, new Float32Array(view));
         gl.uniform1f(uniforms.uAlpha, 1);
         drawMesh(cityMesh, mat4Identity());
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        drawMesh(shadowMesh, mat4Transform(state.x, 0, state.z, state.heading, 1));
+        for (const t of trafficCars)
+          drawMesh(shadowMesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
+        for (const pc of parkedCars)
+          drawMesh(shadowMesh, mat4Transform(pc.x, 0, pc.z, pc.heading, 0.95));
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
         drawMesh(carMesh, mat4Tilt(state.x, 0, state.z, state.heading, state.roll, state.pitch, 1));
         for (const t of trafficCars) {
           drawMesh(t.mesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
