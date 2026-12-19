@@ -118,7 +118,7 @@ test("training focus is reversible and does not remove pause, correction or save
 
 test("Nexus keeps quick answers and message tools secondary and never invents a workout count", () => {
   const ui = read("components/chat/LocalChatShell.tsx");
-  assert.match(ui, /details className="alo-chat-quick-options"/);
+  assert.match(ui, /active\s*&&\s*\(\s*<details\b[^>]*className="alo-chat-quick-options"/);
   assert.match(ui, /details className="alo-message-actions"/);
   assert.doesNotMatch(ui, /workoutShareTemplate\(todayReps \|\|/);
   assert.match(ui, /disabled=\{todayReps <= 0\}/);

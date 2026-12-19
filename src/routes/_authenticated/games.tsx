@@ -264,7 +264,7 @@ function GamesHub() {
           />
           <HomeAppMenuSidebar
             ariaLabel="Alo-Spiele"
-            className="absolute bottom-0 left-0 top-0 z-[80] store-arcade flex w-[min(86vw,320px)] flex-col overflow-y-auto border-r border-white/10 bg-[#0b1320] p-5 shadow-2xl"
+            className="store-arcade absolute bottom-0 left-0 top-0 z-[80] flex w-[min(86vw,320px)] flex-col overflow-y-auto border-r border-white/10 bg-[#0b1320] p-5 shadow-2xl"
           >
             <button
               type="button"
