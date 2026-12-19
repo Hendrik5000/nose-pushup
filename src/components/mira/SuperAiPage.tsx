@@ -1869,13 +1869,16 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     </label>
   );
 
+  const insertComposerTool = (prompt: string) =>
+    setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt));
+
   const renderComposerTools = (close: () => void, showModel = false) => (
     <div className="alo-mira-picker-tools">
       <MiraComposerTools
         inPanel
         onLocal={openLocal}
         disabled={loading}
-        onChoose={(prompt) => setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt))}
+        onChoose={insertComposerTool}
         onComplete={close}
       />
       {showModel && composerModelPicker}
@@ -2096,9 +2099,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     <MiraComposerTools
                       onLocal={openLocal}
                       disabled={loading}
-                      onChoose={(prompt) =>
-                        setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt))
-                      }
+                      onChoose={insertComposerTool}
                     />
                   )}
                   <MiraAttachmentPicker
@@ -3428,9 +3429,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         <MiraComposerTools
                           onLocal={openLocal}
                           disabled={loading}
-                          onChoose={(prompt) =>
-                            setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt))
-                          }
+                          onChoose={insertComposerTool}
                         />
                       )}
                       <MiraAttachmentPicker
