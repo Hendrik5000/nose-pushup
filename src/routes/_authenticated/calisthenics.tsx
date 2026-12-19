@@ -469,7 +469,10 @@ function PlateauCard({ trend }: { trend: SkillTrend }) {
   };
 
   return (
-    <div className="rounded-2xl border border-orange-500/30 bg-orange-500/8 p-4">
+    <div
+      data-studio-detail="plateau"
+      className="rounded-2xl border border-orange-500/30 bg-orange-500/8 p-4"
+    >
       <div className="flex items-start gap-3">
         <span className="text-xl">📉</span>
         <div className="min-w-0 flex-1">

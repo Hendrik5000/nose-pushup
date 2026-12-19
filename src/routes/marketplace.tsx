@@ -119,7 +119,7 @@ function MarketplaceGuestView({ sessionChecked }: { sessionChecked: boolean }) {
           Marketplace wird geladen …
         </p>
       )}
-      <footer className="space-y-4 border-t border-border/60 pt-6">
+      <footer data-studio-detail="guest-store" className="space-y-4 border-t border-border/60 pt-6">
         <aside className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
           Du siehst den öffentlichen Marketplace-Katalog. Zum Installieren und Öffnen der Apps melde
           dich mit deinem Alo-Konto an.{" "}
@@ -300,7 +300,7 @@ function MarketplaceContent({ userId }: { userId: string }) {
         </p>
       )}
 
-      <footer className="space-y-4 border-t border-border/60 pt-6">
+      <footer data-studio-detail="store-info" className="space-y-4 border-t border-border/60 pt-6">
         <aside className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
           Katalog-App-Installationen, Aktivierungen und Versions-Pins bleiben in diesem Browser.
           Persönliche Mira-Apps liegen im Alo-Speicher unter deinem Konto; mit aktiviertem

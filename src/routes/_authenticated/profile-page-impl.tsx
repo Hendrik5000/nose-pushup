@@ -883,6 +883,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
             </p>
             <button
               type="button"
+              data-studio-detail="leave"
               onClick={props.onSignOut}
               className="min-h-11 w-full rounded-xl border border-border px-4 py-3 text-left text-sm font-semibold text-muted-foreground transition hover:text-destructive"
             >

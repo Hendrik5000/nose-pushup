@@ -193,7 +193,10 @@ function CaliWorkoutScreen() {
     return (
       <>
         <DesignView variant="sport">
-          <main className="s3-cali-session sport-only mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col items-center justify-center gap-5 px-6 py-10 text-center">
+          <main
+            data-studio-detail="missing-skill"
+            className="s3-cali-session sport-only mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col items-center justify-center gap-5 px-6 py-10 text-center"
+          >
             <SportPageIntro
               eyebrow="CALISTHENICS · SKILL SESSION"
               title="Skill nicht gefunden"
@@ -209,7 +212,10 @@ function CaliWorkoutScreen() {
           </main>
         </DesignView>
         <DesignView variant="classic">
-          <main className="s3-cali-session classic-only flex min-h-[100dvh] items-center justify-center flex-col gap-4 text-sm text-muted-foreground p-6 text-center">
+          <main
+            data-studio-detail="missing-skill"
+            className="s3-cali-session classic-only flex min-h-[100dvh] items-center justify-center flex-col gap-4 text-sm text-muted-foreground p-6 text-center"
+          >
             <span className="text-4xl">🤷</span>
             <p>Skill nicht gefunden.</p>
             <button

@@ -85,6 +85,7 @@ function WorkoutScreen() {
   const navigate = useNavigate();
 
   const [exercise, setExercise] = useState<ExerciseMeta | null>(null);
+  const [exerciseMissing, setExerciseMissing] = useState(false);
   const [exerciseLoadError, setExerciseLoadError] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const workoutVisitIdRef = useRef<number | null>(null);
@@ -320,6 +321,7 @@ function WorkoutScreen() {
     let cancelled = false;
     setExercise(null);
     setExerciseLoadError(false);
+    setExerciseMissing(false);
     setBest(null);
     setLatestCount(null);
     setLatestStatus("loading");
@@ -340,7 +342,7 @@ function WorkoutScreen() {
           return;
         }
         if (!ex) {
-          navigate({ to: "/" });
+          setExerciseMissing(true);
           return;
         }
         setExercise(ex as ExerciseMeta);
@@ -401,7 +403,7 @@ function WorkoutScreen() {
     return () => {
       cancelled = true;
     };
-  }, [exerciseId, navigate]);
+  }, [exerciseId]);
 
   useEffect(() => {
     if (!userId || typeof window === "undefined") return;
@@ -854,6 +856,19 @@ function WorkoutScreen() {
     setSessionHydrated(true);
   };
 
+  if (exerciseMissing)
+    return (
+      <main
+        data-studio-detail="missing-skill"
+        className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6"
+      >
+        <h1>Übung nicht gefunden</h1>
+        <p>Diese Übung ist nicht mehr in deiner Auswahl verfügbar.</p>
+        <button type="button" onClick={() => navigate({ to: "/exercises" })}>
+          Zur Übungsliste
+        </button>
+      </main>
+    );
   if (!exercise) {
     return (
       <main

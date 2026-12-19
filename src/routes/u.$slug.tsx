@@ -190,7 +190,10 @@ function SeriesProgress({ current, best }: { current: number; best: number }) {
 
 function Stat({ label, value, icon }: { label: string; value: string; icon: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-background/40 p-3">
+    <div
+      data-studio-detail="public-stat"
+      className="rounded-2xl border border-border bg-background/40 p-3"
+    >
       <div className="text-lg leading-none">{icon}</div>
       <div className="mt-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
         {label}
