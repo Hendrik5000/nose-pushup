@@ -1333,3 +1333,12 @@ test("Neonhain: braking from motion stops before starting reverse", () => {
   for (let i = 0; i < 12; i += 1) g.updateCar(0.016);
   assert.ok(g.state.vz < -0.5, "intentionally holding the brake still lets you reverse");
 });
+
+test("Neonhain: the centered touch field is the default and arrow buttons remain optional", () => {
+  assert.match(html, /id="steer-pad" class="touch-pad" data-layout="track"/);
+  assert.match(html, /id="steer-track"\s+role="slider"[\s\S]*?aria-valuenow="0"/);
+  assert.match(html, /<option value="track" selected>Lenkfeld<\/option>/);
+  assert.match(html, /<option value="buttons">Pfeiltasten<\/option>/);
+  assert.match(html, /trackContacts\.clear\(\)/);
+  assert.match(html, /\["pointerup", "pointercancel", "lostpointercapture"\]/);
+});

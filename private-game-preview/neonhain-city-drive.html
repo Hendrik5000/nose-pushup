@@ -528,6 +528,45 @@
         border-radius: 14px;
         font-size: clamp(15px, 3.8vw, 20px);
       }
+      #steer-pad[data-layout="track"] > .touch-key,
+      #steer-pad[data-layout="buttons"] > #steer-track {
+        display: none;
+      }
+      #steer-track {
+        --steer-slide: 0px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: min(41vw, calc(var(--touch-key-size) * 2 + var(--touch-gap)));
+        height: var(--touch-key-size);
+        padding: 0 0.62rem;
+        border-radius: 999px;
+        background: var(--alo-panel, #171717);
+        color: var(--text);
+        touch-action: none;
+        user-select: none;
+      }
+      #steer-track:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
+      }
+      .steer-track-thumb {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: calc(var(--touch-key-size) - 13px);
+        height: calc(var(--touch-key-size) - 13px);
+        border-radius: 50%;
+        background: #e7e7e7;
+        pointer-events: none;
+        transform: translate(calc(-50% + var(--steer-slide)), -50%);
+      }
+      .steer-track-mark {
+        color: #b7b7b7;
+        font-size: 1.15rem;
+        pointer-events: none;
+      }
       @media (max-width: 590px) {
         .hud-head {
           grid-template-columns: minmax(0, 1fr);
@@ -606,7 +645,21 @@
       <div id="map-panel" class="panel" aria-hidden="true">
         <canvas id="minimap" width="264" height="264"></canvas>
       </div>
-      <div id="steer-pad" class="touch-pad">
+      <div id="steer-pad" class="touch-pad" data-layout="track">
+        <div
+          id="steer-track"
+          role="slider"
+          tabindex="0"
+          aria-label="Lenkfeld"
+          aria-valuemin="-100"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          aria-orientation="horizontal"
+        >
+          <span class="steer-track-mark" aria-hidden="true">‹</span>
+          <span class="steer-track-thumb" aria-hidden="true"></span>
+          <span class="steer-track-mark" aria-hidden="true">›</span>
+        </div>
         <button class="touch-key" id="key-left" type="button" aria-label="Nach links lenken">
           ◄
         </button>
@@ -650,7 +703,10 @@
             <b>Tastatur:</b> W/↑ Gas · S/↓ Bremse &amp; Rückwärts · A/D oder ←/→ Lenken · Leertaste
             Handbremse (Drift) · R zurück auf die Straße · P oder Esc Pause
           </li>
-          <li><b>Touch:</b> ◄ ► zum Lenken, ▲ Gas, ▼ Bremse — Taste „Pause“ oben rechts</li>
+          <li>
+            <b>Touch:</b> Wische im Lenkfeld nach links oder rechts. ▲ Gas · ▼ Bremse · HB
+            Handbremse.
+          </li>
           <li>
             Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für diese
             Sitzung
@@ -679,6 +735,13 @@
             <option value="precise">Präzise</option>
             <option value="balanced" selected>Ausgeglichen</option>
             <option value="direct">Direkt</option>
+          </select>
+        </div>
+        <div class="quality-row">
+          <label for="steer-layout-select">Touch-Lenkung</label>
+          <select id="steer-layout-select" aria-label="Touch-Lenkung auswählen">
+            <option value="track" selected>Lenkfeld</option>
+            <option value="buttons">Pfeiltasten</option>
           </select>
         </div>
         <div class="quality-row">
@@ -2700,6 +2763,9 @@
       const pauseButton = document.getElementById("pause-button");
       const qualitySelect = document.getElementById("quality-select");
       const steeringSelect = document.getElementById("steering-select");
+      const steerPad = document.getElementById("steer-pad");
+      const steerTrack = document.getElementById("steer-track");
+      const steeringLayout = document.getElementById("steer-layout-select");
       function steeringGain(mode) {
         return mode === "precise" ? 0.79 : mode === "direct" ? 1.18 : 1;
       }
@@ -2762,11 +2828,18 @@
         for (const action of heldTouchActions) state.input[action] = true;
         for (const [action, el] of touchButtons)
           el.classList.toggle("active", heldTouchActions.has(action));
+        const amount =
+          state.analogSteer ?? (state.input.left ? 1 : 0) - (state.input.right ? 1 : 0);
+        const trackWidth = steerTrack.getBoundingClientRect?.().width ?? 0;
+        const maxSlide = Math.max(0, trackWidth * 0.31);
+        steerTrack.style?.setProperty?.("--steer-slide", `${Math.round(-amount * maxSlide)}px`);
+        steerTrack.setAttribute?.("aria-valuenow", String(Math.round(-amount * 100)));
       }
       function clearInputs() {
         heldKeys.clear();
         touchActions.clear();
         steerPointers.clear();
+        trackContacts.clear();
         touchSteering.clear();
         syncInput();
       }
@@ -2854,6 +2927,50 @@
       bindTouchKey("key-left", "left");
       bindTouchKey("key-right", "right");
       bindTouchKey("key-handbrake", "handbrake");
+      const trackContacts = new Set();
+      function updateSteerTrack(event) {
+        const box = steerTrack.getBoundingClientRect();
+        const amount = steeringFromTouch(event.clientX, box.left, box.width);
+        touchSteering.set(event.pointerId, amount);
+        if (!amount) touchActions.delete(event.pointerId);
+        else touchActions.set(event.pointerId, amount > 0 ? "left" : "right");
+        syncInput();
+      }
+      steerTrack.addEventListener("pointerdown", (event) => {
+        if (state.phase !== "running" || event.button > 0 || trackContacts.size) return;
+        event.preventDefault();
+        trackContacts.add(event.pointerId);
+        try {
+          if (event.isTrusted) steerTrack.setPointerCapture?.(event.pointerId);
+        } catch {
+          // A disappearing pointer must not prevent release or subsequent steering.
+        }
+        updateSteerTrack(event);
+      });
+      steerTrack.addEventListener("pointermove", (event) => {
+        if (state.phase === "running" && trackContacts.has(event.pointerId))
+          updateSteerTrack(event);
+      });
+      function releaseSteerTrack(event) {
+        if (!trackContacts.delete(event.pointerId)) return;
+        touchActions.delete(event.pointerId);
+        touchSteering.delete(event.pointerId);
+        syncInput();
+      }
+      for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        steerTrack.addEventListener(event, releaseSteerTrack);
+      }
+      steerTrack.addEventListener("pointerleave", (event) => {
+        if (!steerTrack.hasPointerCapture?.(event.pointerId)) releaseSteerTrack(event);
+      });
+      steeringLayout.addEventListener("change", () => {
+        clearInputs();
+        steerPad.setAttribute(
+          "data-layout",
+          steeringLayout.value === "buttons" ? "buttons" : "track",
+        );
+      });
+
       const coarseInput = window.matchMedia("(any-pointer: coarse)");
       const applyTouchLayout = () =>
         document.body.classList.toggle("touch", coarseInput.matches || "ontouchstart" in window);
