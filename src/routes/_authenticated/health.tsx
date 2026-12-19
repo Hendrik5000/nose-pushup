@@ -25,7 +25,6 @@ import { WeightTrendCard } from "@/components/WeightTrendCard";
 import { SleepDebtCard } from "@/components/SleepDebtCard";
 import { WeeklyStepsGoal } from "@/components/WeeklyStepsGoal";
 import { SportSectionLabel } from "@/components/SportPageIntro";
-import "@/alo-health-compact.css";
 import { averageMeasuredHealthValue, measuredHealthValue } from "@/lib/health-glance";
 import { ReadinessCard } from "@/components/ReadinessCard";
 import { RecoveryCalendar } from "@/components/RecoveryCalendar";

@@ -1,3 +1,143 @@
+html:root body main.alo-health-page.alo-tablet-health {
+  --health-detail-surface: var(--alo-chrome-panel, var(--card));
+}
+html:root
+  body
+  main.alo-health-page.alo-tablet-health
+  :is(.health-classic-hero, .health-daily-hero) {
+  background-image: var(--alo-ambient-image, none);
+  background-color: var(--health-detail-surface);
+  border-color: var(--border);
+  box-shadow: var(--alo-site-shadow-soft);
+}
+html:root body main.alo-health-page.alo-tablet-health .alo-health-disclosure {
+  min-width: 0;
+  scroll-margin-block: 1rem;
+  border-radius: 0.875rem;
+  background: var(--health-detail-surface);
+  color: var(--foreground);
+}
+.alo-health-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: inherit;
+  list-style: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 620;
+}
+.alo-health-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.alo-health-disclosure > summary::after {
+  content: "";
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin-inline: 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.alo-health-disclosure[open] > summary::after {
+  transform: rotate(225deg);
+}
+.alo-health-disclosure > summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.alo-health-disclosure-content {
+  min-width: 0;
+  padding: 4px 12px 12px;
+}
+.alo-health-entry-grid,
+.alo-health-source-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.alo-health-entry-grid > *,
+.alo-health-entry-grid input {
+  min-width: 0;
+  width: 100%;
+}
+@media (min-width: 480px) {
+  .alo-health-entry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 760px) {
+  .alo-health-source-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 640px) {
+  html:root body main.alo-health-page.alo-tablet-health {
+    padding-inline: max(12px, env(safe-area-inset-left, 0px))
+      max(12px, env(safe-area-inset-right, 0px));
+  }
+}
+
+html:root body main.alo-health-page .alo-health-vitals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+html:root body main.alo-health-page .alo-health-vitals .alo-health-vital-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  box-shadow: none;
+  text-align: start;
+  color: var(--foreground);
+}
+html:root body main.alo-health-page .alo-health-vitals .alo-health-vital-row:hover {
+  background: var(--secondary);
+}
+.alo-health-vital-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.alo-health-vital-row strong,
+.alo-health-vital-row small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.alo-health-vital-row strong {
+  font-size: 0.875rem;
+  font-weight: 620;
+}
+.alo-health-vital-row small,
+.alo-health-vital-row svg {
+  color: var(--muted-foreground);
+}
+.alo-health-vital-value {
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 760px) {
+  html:root body main.alo-health-page .alo-health-vitals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 /* Same neutral surfaces as the Mira chat; only the Health screen is affected. */
 html:root body:has(main.alo-health-compact) {
   background: light-dark(#fff, #000) !important;
@@ -131,4 +271,36 @@ html:root body main.alo-health-compact [data-health-compact-card] summary::after
 }
 html:root body main.alo-health-compact [data-health-compact-card] details[open] > summary::after {
   rotate: 90deg;
+}
+
+html:root body .authenticated-shell:has(main.alo-health-compact) {
+  background: light-dark(#fff, #000) !important;
+  background-image: none !important;
+}
+html:root body main.alo-health-compact .alo-health-compact-header {
+  grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+}
+html:root body main.alo-health-compact .alo-health-compact-header :is(a, button) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding-inline: 0;
+}
+.alo-health-compact-header a[aria-label="Zur Alo-Startseite"] > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+html:root body main.alo-health-compact.alo-tablet-health {
+  --health-detail-surface: var(--health-panel);
+}
+html:root
+  body
+  main.alo-health-compact.alo-tablet-health
+  :is(.health-classic-hero, .health-daily-hero) {
+  background-image: none !important;
+  background-color: var(--health-panel) !important;
+  box-shadow: none !important;
 }
