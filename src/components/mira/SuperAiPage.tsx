@@ -100,6 +100,7 @@ import {
   type AloPageSidebarCommands,
 } from "@/components/alo/AloPageSidebar";
 import { MiraAppSettingsControls } from "@/components/mira/MiraAppSettingsControls";
+import { MiraAiSettingsScreen } from "@/components/mira/MiraAiSettingsScreen";
 import { buildAppContext, contextToSystemBlock } from "@/lib/ai-context";
 import { miraDraftId, readMiraDraft, rememberMiraSession } from "@/lib/mira-handoff";
 import {
@@ -1896,7 +1897,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     </div>
   );
 
-  return (
+  const chatViews = (
     <>
       <DesignView variant="classic">
         <main
@@ -2237,7 +2238,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                 KI-Anbieter und API-Zugangsdaten
               </div>
-              <MiraAppSettingsControls userId={userId} />
+              <MiraAppSettingsControls
+                userId={userId}
+                onProviderSaved={() => refreshProviderStatus((revision) => revision + 1)}
+              />
               <MiraUsageSummary userId={userId} />
               <MiraActivityLog userId={userId} />
               <button
@@ -3568,6 +3572,28 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           )}
         </main>
       </DesignView>
+    </>
+  );
+
+  return (
+    <>
+      {sketchLayout && settingsOpen ? (
+        <MiraAiSettingsScreen
+          userId={userId}
+          onClose={() => {
+            setSettingsOpen(false);
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLButtonElement>(".alo-mira-sketch-page .alo-page-sidebar-trigger")
+                ?.focus({ preventScroll: true }),
+            );
+          }}
+          onProviderSaved={() => refreshProviderStatus((revision) => revision + 1)}
+          onMedia={() => setRunwareOpen(true)}
+        />
+      ) : (
+        chatViews
+      )}
       <MiraVoiceConversationDialog
         open={voiceConversationOpen}
         phase={voiceConversationPhase}
