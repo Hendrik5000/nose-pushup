@@ -698,3 +698,63 @@ html:root[data-alo-mobile-shell="true"][data-design-style]
 .alo-shell-dock :is(a, button) {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* The app library shares Mira's OLED canvas, without blue tiles or a second
+   painted input inside the floating search bar. */
+html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell[data-alo-library] {
+  --alo-shell-surface: light-dark(#fff, #000);
+  --alo-shell-control: light-dark(#f1f1f1, #181818);
+  --alo-shell-active: light-dark(#e6e6e6, #262626);
+}
+html:root[data-alo-mobile-shell="true"]
+  body
+  .alo-mobile-shell[data-alo-library]
+  main.alo-shell-library {
+  background: var(--alo-shell-surface) !important;
+}
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-head {
+  margin-bottom: 0.65rem;
+}
+html:root
+  body
+  .alo-mobile-shell[data-alo-library]
+  :is(.alo-shell-head a, .alo-shell-tile, .alo-shell-tile button, .alo-shell-search) {
+  border: 0;
+  box-shadow: none;
+}
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-grid {
+  gap: 0.43rem;
+}
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile {
+  min-height: 68px;
+  border-radius: 0.85rem;
+}
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 68px;
+  gap: 0.45rem;
+  padding: 0.45rem 47px 0.45rem 0.55rem;
+  font-size: 0.82rem;
+}
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a > svg {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  color: var(--alo-shell-muted);
+}
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile button {
+  top: 50%;
+  bottom: auto;
+  right: 2px;
+  translate: 0 -50%;
+  background: transparent;
+  color: var(--alo-shell-muted);
+}
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-search input {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}

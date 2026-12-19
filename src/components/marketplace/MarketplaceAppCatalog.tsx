@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ArrowRight, Bookmark, Search, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowRight, Bookmark, ChevronRight, Search, ShieldCheck, X } from "lucide-react";
 import {
   countAppOpen,
   emptyMarketplaceExtras,
@@ -15,6 +15,7 @@ import {
   MARKETPLACE_COLLECTIONS,
   type MarketplaceCollectionId,
 } from "@/lib/marketplace-collections";
+import "./marketplace-compact.css";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { MARKETPLACE_ICON_COMPONENTS } from "@/components/marketplace/MarketplaceIcon";
 import { FriendAppSharesSection } from "@/components/marketplace/FriendAppSharesSection";
@@ -177,7 +178,7 @@ export function MarketplaceAppCatalog({
   );
 
   const ListRow = ({ plugin }: { plugin: MarketplacePluginManifest }) => (
-    <div className="store-row flex items-center gap-3 rounded-2xl px-1 py-2 transition hover:bg-card/70 sm:gap-4 sm:px-2">
+    <div className="alo-marketplace-list-row store-row flex items-center gap-3 rounded-2xl px-1 py-2 transition hover:bg-card/70 sm:gap-4 sm:px-2">
       <button
         type="button"
         aria-label={`${plugin.name}. Details öffnen`}
@@ -208,6 +209,7 @@ export function MarketplaceAppCatalog({
   return (
     <>
       <form
+        data-alo-marketplace-compact
         role="search"
         onSubmit={(event) => event.preventDefault()}
         className="alo-marketplace-search flex items-center gap-3 rounded-full border border-border bg-card px-4 shadow-sm"
@@ -237,14 +239,8 @@ export function MarketplaceAppCatalog({
           </button>
         )}
       </form>
-      <p
-        className="alo-marketplace-scroll-hint -mx-1 px-1 text-[11px] text-muted-foreground lg:hidden"
-        aria-hidden="true"
-      >
-        Kategorien: seitlich wischen
-      </p>
       <nav
-        className="alo-marketplace-categories -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:hidden"
+        className="alo-marketplace-categories grid grid-cols-2 gap-1 lg:hidden"
         aria-label="Marketplace-Kategorien"
       >
         {MARKETPLACE_COLLECTIONS.map((collection) => (
@@ -292,82 +288,39 @@ export function MarketplaceAppCatalog({
         </section>
       ) : (
         <>
-          <section
-            className="alo-marketplace-section space-y-6 rounded-3xl border border-border/70 bg-card/40 p-4 sm:p-6"
-            aria-label="Marketplace-Startseite"
-          >
-            <div className="alo-marketplace-feature relative overflow-hidden rounded-[1.75rem] border border-border/70 bg-card p-6 sm:p-8">
-              <div aria-hidden="true" className="store-stack">
-                {availablePlugins.slice(0, 3).map((plugin) => (
-                  <AppIcon key={plugin.id} plugin={plugin} size="lg" />
-                ))}
+          <section className="alo-marketplace-browse" aria-label="Marketplace-Startseite">
+            <div className="alo-marketplace-intro">
+              <div>
+                <h2>Apps und Spiele entdecken</h2>
+                <p>Installieren und Aktivieren bleiben getrennt.</p>
               </div>
-              <div className="relative z-10 max-w-md">
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary">
-                  <Sparkles className="h-4 w-4" /> Neu im Marketplace
-                </p>
-                <h2 className="mt-3 text-2xl font-bold sm:text-3xl">
-                  Deine nächsten Lieblings-Apps
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Entdecke kuratierte Alo-Apps und Spiele. Installieren und Aktivieren bleiben
-                  getrennt von deinem Startbildschirm.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onCollectionChange("new")}
-                  className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground"
-                >
-                  Neu entdecken <ArrowRight className="h-4 w-4" />
+              {activeCollection !== "new" && (
+                <button type="button" onClick={() => onCollectionChange("new")}>
+                  Neu <ArrowRight size={16} aria-hidden="true" />
                 </button>
-              </div>
+              )}
             </div>
-            {suggestions.length > 0 && (
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <h2 className="text-lg font-bold">Vorschläge für dich</h2>
-                  <button
-                    type="button"
-                    onClick={() => onCollectionChange("recommended")}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
-                    aria-label="Empfehlungen anzeigen"
-                  >
-                    <ArrowRight className="h-5 w-5" />
-                  </button>
-                </div>
-                <p
-                  className="alo-marketplace-scroll-hint -mx-1 px-1 pb-1 text-[11px] text-muted-foreground lg:hidden"
-                  aria-hidden="true"
-                >
-                  Mehr Apps: seitlich wischen
-                </p>
-                <div className="alo-marketplace-row -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
-                  {suggestions.map((plugin) => (
-                    <CarouselCard key={plugin.id} plugin={plugin} />
-                  ))}
-                </div>
-              </div>
+            {activeCollection === "official" && suggestions.length > 0 && (
+              <details className="alo-marketplace-group">
+                <summary>
+                  Vorschläge für dich <span>{suggestions.length}</span>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </summary>
+                {suggestions.map((plugin) => (
+                  <ListRow key={plugin.id} plugin={plugin} />
+                ))}
+              </details>
             )}
-            {popular.length > 0 && (
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <h2 className="text-lg font-bold">Beliebte Apps</h2>
-                  <span className="text-xs text-muted-foreground">
-                    {availablePlugins.length} Angebote
-                  </span>
-                </div>
-                <p
-                  className="alo-marketplace-scroll-hint -mx-1 px-1 pb-1 text-[11px] text-muted-foreground lg:hidden"
-                  aria-hidden="true"
-                >
-                  Mehr Apps: seitlich wischen
-                </p>
-                <div className="alo-marketplace-row -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
-                  {popular.map((plugin) => (
-                    <CarouselCard key={plugin.id} plugin={plugin} />
-                  ))}
-                </div>
-              </div>
+            {activeCollection === "official" && popular.length > 0 && (
+              <details className="alo-marketplace-group">
+                <summary>
+                  Beliebte Apps <span>{popular.length}</span>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </summary>
+                {popular.map((plugin) => (
+                  <ListRow key={plugin.id} plugin={plugin} />
+                ))}
+              </details>
             )}
           </section>
 

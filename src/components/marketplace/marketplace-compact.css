@@ -1,0 +1,109 @@
+html:root body .alo-marketplace-search[data-alo-marketplace-compact] {
+  background: light-dark(#f2f2f2, #181818) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html:root body .alo-marketplace-search[data-alo-marketplace-compact] input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 0.95rem;
+}
+@media (max-width: 1023px) {
+  html:root body nav.alo-marketplace-categories {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.28rem;
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+    mask-image: none;
+  }
+}
+html:root body nav.alo-marketplace-categories button {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 0.35rem;
+  border: 0 !important;
+  border-radius: 0.62rem;
+  color: light-dark(#555, #b5b5b5) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  white-space: normal;
+}
+html:root body nav.alo-marketplace-categories button[aria-pressed="true"] {
+  background: light-dark(#e8e8e8, #242424) !important;
+  color: light-dark(#181818, #f8f8f8) !important;
+}
+.alo-marketplace-browse {
+  display: grid;
+  gap: 0.36rem;
+  min-width: 0;
+  color: light-dark(#191919, #f6f6f6);
+}
+.alo-marketplace-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.28rem 0.1rem;
+}
+.alo-marketplace-intro h2 {
+  margin: 0;
+  font-size: clamp(1.05rem, 3.8vw, 1.35rem);
+  font-weight: 690;
+}
+.alo-marketplace-intro p {
+  margin: 0.15rem 0 0;
+  color: light-dark(#595959, #b1b1b1);
+  font-size: 0.75rem;
+}
+.alo-marketplace-intro button,
+.alo-marketplace-group summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.58rem;
+  border: 0;
+  border-radius: 0.68rem;
+  background: light-dark(#f2f2f2, #181818);
+  color: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.alo-marketplace-intro button {
+  flex-shrink: 0;
+}
+.alo-marketplace-group summary {
+  list-style: none;
+}
+.alo-marketplace-group summary::-webkit-details-marker {
+  display: none;
+}
+.alo-marketplace-group summary > span {
+  margin-inline-start: auto;
+  color: light-dark(#595959, #b1b1b1);
+}
+.alo-marketplace-group[open] summary > svg {
+  rotate: 90deg;
+}
+.alo-marketplace-list-row {
+  min-width: 0;
+}
+.alo-marketplace-list-row > button:first-child > span:first-child {
+  width: 2.45rem;
+  height: 2.45rem;
+  border-radius: 0.65rem;
+  background: light-dark(#f2f2f2, #181818);
+  color: light-dark(#4e4e4e, #c0c0c0);
+  box-shadow: none;
+}
+.alo-marketplace-list-row > button:first-child > span:first-child > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.alo-marketplace-list-row > button:first-child > span:nth-child(2) > span:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
