@@ -73,25 +73,38 @@ export function PostfachPage() {
     }
   };
 
+  const header = (
+    <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <h1 className="text-2xl font-semibold">Postfach</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Einladungen, Anrufe und Neuigkeiten zu Alo-Funktionen.
+        </p>
+      </div>
+      <nav aria-label="Postfach-Navigation" className="flex flex-wrap items-center gap-2">
+        <AloHomeLink />
+        <Link
+          to="/profile"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-border px-3 py-2 text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground"
+        >
+          Freunde
+        </Link>
+      </nav>
+    </header>
+  );
+
+  if (postfach.isGuest) {
+    return (
+      <main className="alo-postfach-page mx-auto w-full max-w-2xl px-4 pb-28 pt-6">
+        {header}
+        <PostfachGuestOverview />
+      </main>
+    );
+  }
+
   return (
     <main className="alo-postfach-page mx-auto w-full max-w-2xl px-4 pb-28 pt-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Postfach</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Einladungen, Anrufe und Neuigkeiten zu Alo-Funktionen.
-          </p>
-        </div>
-        <nav aria-label="Postfach-Navigation" className="flex flex-wrap items-center gap-2">
-          <AloHomeLink />
-          <Link
-            to="/profile"
-            className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-border px-3 py-2 text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground"
-          >
-            Freunde
-          </Link>
-        </nav>
-      </header>
+      {header}
 
       {!postfach.available && !postfach.loading && (
         <p
@@ -270,6 +283,48 @@ export function PostfachPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+function PostfachGuestOverview() {
+  const guestSections = [
+    { id: "postfach-open", label: "Offen", description: "Freundschafts- und Battle-Einladungen" },
+    {
+      id: "postfach-history",
+      label: "Verlauf",
+      description: "Verpasste Anrufe und frühere Einladungen",
+    },
+    {
+      id: "postfach-add",
+      label: "Freunde",
+      description: "Freundescodes teilen und Einladungen senden",
+    },
+  ];
+  return (
+    <div data-postfach-guest className="mx-auto mt-6 w-full max-w-xl">
+      <div className="rounded-2xl border border-border bg-card px-4 py-4 sm:px-5">
+        <h2 className="text-base font-semibold">Postfach für dein Alo-Konto</h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          Im Gastmodus kannst du das Postfach ansehen. Zum Empfangen und Senden von Einladungen
+          brauchst du ein registriertes Konto.
+        </p>
+        <Link
+          to="/settings/$category"
+          params={{ category: "profile" }}
+          className="mt-3 inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Zum Konto
+        </Link>
+      </div>
+      <ul className="mt-5 divide-y divide-border" aria-label="Funktionen mit Konto">
+        {guestSections.map(({ id, label, description }) => (
+          <li id={id} key={id} className="scroll-mt-5 px-2 py-3">
+            <h2 className="text-sm font-semibold">{label}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

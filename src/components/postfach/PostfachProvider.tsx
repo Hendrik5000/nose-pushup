@@ -33,6 +33,7 @@ import { BackendNotReadyError } from "@/lib/friends/rpc";
 import { BattleInvitationPopup } from "./BattleInvitationPopup";
 
 type PostfachContextValue = {
+  isGuest: boolean;
   items: PostfachItem[];
   unreadCount: number;
   actionableCount: number;
@@ -50,6 +51,7 @@ type PostfachContextValue = {
 const PostfachContext = createContext<PostfachContextValue | null>(null);
 
 const EMPTY: PostfachContextValue = {
+  isGuest: false,
   items: [],
   unreadCount: 0,
   actionableCount: 0,
@@ -342,6 +344,7 @@ export function PostfachProvider({
 
   const value = useMemo<PostfachContextValue>(
     () => ({
+      isGuest,
       items,
       unreadCount: countUnread(items),
       actionableCount: countActionable(items),
@@ -356,6 +359,7 @@ export function PostfachProvider({
     }),
     [
       available,
+      isGuest,
       items,
       loading,
       markRead,
