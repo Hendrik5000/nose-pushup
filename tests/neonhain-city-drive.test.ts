@@ -1261,3 +1261,41 @@ test("invalid quality values fall back safely and reduced motion removes camera 
   assert.equal(g.cameraShakeStrength(0.65, true), 0);
   assert.equal(g.cameraShakeStrength(0.65, false), 0.65);
 });
+
+test("Neonhain: the museum does not hit a car before its visible wall", () => {
+  const g = runGameSandbox();
+  const center = (g.roadCenters[5] + g.roadCenters[6]) / 2;
+  g.state.phase = "running";
+  g.parkedCars.length = 0;
+  Object.assign(g.state, { x: center, z: center + 10.1, heading: Math.PI, vx: 0, vz: -16 });
+  g.updateCar(0.016);
+  assert.equal(g.state.damage, 0, "the nose is still clear of the rendered z edge");
+  assert.ok(g.state.z < center + 10.1 && g.state.vz < -10);
+  g.state.z = center + 9.18;
+  g.updateCar(0.016);
+  assert.ok(g.state.damage > 0, "actually reaching the wall still causes damage");
+});
+
+test("Neonhain: the park pavilion is open under the roof between columns", () => {
+  const g = runGameSandbox();
+  const centerX = (g.roadCenters[0] + g.roadCenters[1]) / 2;
+  const centerZ = (g.roadCenters[5] + g.roadCenters[6]) / 2;
+  g.state.phase = "running";
+  g.parkedCars.length = 0;
+  Object.assign(g.state, { x: centerX, z: centerZ - 9.15, heading: 0, vx: 0, vz: 12 });
+  for (let i = 0; i < 10; i += 1) g.updateCar(0.016);
+  assert.equal(g.state.damage, 0);
+  assert.ok(g.state.z > centerZ - 7.5, "a driver can pass between the two columns");
+});
+
+test("Neonhain: simultaneous pedals hold the car still, but brake alone can reverse", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.input.gas = true;
+  g.state.input.brake = true;
+  for (let i = 0; i < 10; i += 1) g.updateCar(0.016);
+  assert.equal(g.state.speed, 0);
+  g.state.input.gas = false;
+  for (let i = 0; i < 10; i += 1) g.updateCar(0.016);
+  assert.ok(g.state.vz < -0.5);
+});

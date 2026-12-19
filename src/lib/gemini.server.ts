@@ -2,6 +2,11 @@ import { GoogleGenAI, ThinkingLevel, type Content, type Part } from "@google/gen
 import type { MiraAttachment, MiraProviderMessage } from "@/lib/mira-attachments";
 import { normalizeProviderApiKey, safeGeminiError } from "@/lib/ai-provider-errors";
 import { isGeminiModelMode, resolveGeminiModelForTask } from "@/lib/gemini-models";
+import {
+  MIRA_PROVIDER_DEADLINE_MS,
+  MiraResponseTimeout,
+  withMiraResponseDeadline,
+} from "@/lib/mira-response-deadline";
 
 export { isGeminiModelMode };
 
@@ -71,9 +76,15 @@ export async function runGeminiChat({
   try {
     const ai = new GoogleGenAI({ apiKey: normalizedApiKey });
     const chat = ai.chats.create({ model, history, config });
-    const response = await chat.sendMessage({ message: finalMessage });
+    const response = await withMiraResponseDeadline(
+      (abortSignal) =>
+        chat.sendMessage({ message: finalMessage, config: { ...config, abortSignal } }),
+      MIRA_PROVIDER_DEADLINE_MS,
+      "Google Gemini hat nicht rechtzeitig geantwortet. Bitte versuche es erneut oder wähle in den Mira-Einstellungen das schnelle Modell.",
+    );
     return { reply: (response.text ?? "").trim(), model };
   } catch (error) {
+    if (error instanceof MiraResponseTimeout) throw error;
     throw safeGeminiError(error);
   }
 }
