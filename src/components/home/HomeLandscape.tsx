@@ -16,6 +16,13 @@ export function HomeLandscape({ sky }: { sky: string }) {
           <stop offset=".56" stopColor="#a5daff" />
           <stop offset="1" stopColor="#387af7" />
         </linearGradient>
+        <linearGradient id={id + "sky-edge"} x1="0" x2="0" y1="0" y2="1">
+          <stop offset=".48" stopColor="white" />
+          <stop offset="1" stopColor="black" />
+        </linearGradient>
+        <mask id={id + "sky-mask"} maskUnits="userSpaceOnUse" x="0" y="0" width="760" height="202">
+          <rect width="760" height="202" fill={`url(#${id}sky-edge)`} />
+        </mask>
         <path id={id + "fir"} d="M0 0l-7 24 4-2-9 22 6-3-10 23h32L6 41l6 3-9-22 4 2Z" />
       </defs>
       <rect width="760" height="360" fill={`url(#${id})`} />
@@ -24,10 +31,13 @@ export function HomeLandscape({ sky }: { sky: string }) {
         width="760"
         height="202"
         preserveAspectRatio="xMidYMid slice"
-        opacity=".27"
+        mask={`url(#${id}sky-mask)`}
+        opacity=".22"
       />
-      <circle cx="482" cy="116" r="85" fill="#ffefdb" opacity=".2" />
-      <circle cx="482" cy="116" r="60" fill="#fff5ce" />
+      <g className="studio-horizon-light">
+        <circle cx="482" cy="116" r="85" fill="#ffefdb" opacity=".2" />
+        <circle cx="482" cy="116" r="60" fill="#fff5ce" />
+      </g>
       <path
         fill="#fff"
         opacity=".52"
