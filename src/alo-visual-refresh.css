@@ -15,10 +15,13 @@ html[data-design-style]:not([data-design-style="performance"]):not(
     [data-design-style="legacy-performance"]
   )
   .authenticated-shell {
-  background-image: radial-gradient(
-    ellipse 72rem 34rem at 50% -18rem,
-    color-mix(in srgb, var(--primary) 7%, transparent),
-    transparent 72%
+  background-image: var(
+    --alo-ambient-image,
+    radial-gradient(
+      ellipse 72rem 34rem at 50% -18rem,
+      color-mix(in srgb, var(--primary) 7%, transparent),
+      transparent 72%
+    )
   );
 }
 
@@ -158,7 +161,6 @@ html[data-design-style] .authenticated-shell :is(button, a, [role="button"]) {
     transform: translateY(-2px);
     filter: saturate(1.04);
   }
-
 }
 
 @media (max-width: 640px) {
@@ -342,10 +344,13 @@ html[data-design-style] .alo-admin-page > section {
 
 html[data-design-style] .alo-browser {
   min-height: 100dvh;
-  background-image: radial-gradient(
-    ellipse 64rem 28rem at 50% -18rem,
-    color-mix(in srgb, var(--primary) 7%, transparent),
-    transparent 74%
+  background-image: var(
+    --alo-ambient-image,
+    radial-gradient(
+      ellipse 64rem 28rem at 50% -18rem,
+      color-mix(in srgb, var(--primary) 7%, transparent),
+      transparent 74%
+    )
   );
 }
 
@@ -553,14 +558,22 @@ html[data-design-style] .authenticated-shell main table tbody tr:hover {
 html[data-design-style]
   .authenticated-shell
   main
-  :is(.alo-tablet-home-apps, [aria-label="Alo-Werkzeuge"], [aria-label="Alo-Bereiche"]) {
+  :is(
+    .alo-tablet-home-apps,
+    [aria-label="Alo-Werkzeuge"]:not(.alo-compact-list-content),
+    [aria-label="Alo-Bereiche"]
+  ) {
   align-items: stretch;
 }
 
 html[data-design-style]
   .authenticated-shell
   main
-  :is(.alo-tablet-home-apps, [aria-label="Alo-Werkzeuge"], [aria-label="Alo-Bereiche"])
+  :is(
+    .alo-tablet-home-apps,
+    [aria-label="Alo-Werkzeuge"]:not(.alo-compact-list-content),
+    [aria-label="Alo-Bereiche"]
+  )
   > * {
   min-width: 0;
   border-color: var(--alo-ui-hairline, var(--border));
@@ -581,7 +594,11 @@ html[data-design-style]
   html[data-design-style]
     .authenticated-shell
     main
-    :is(.alo-tablet-home-apps, [aria-label="Alo-Werkzeuge"], [aria-label="Alo-Bereiche"])
+    :is(
+      .alo-tablet-home-apps,
+      [aria-label="Alo-Werkzeuge"]:not(.alo-compact-list-content),
+      [aria-label="Alo-Bereiche"]
+    )
     > *:hover {
     transform: translateY(-2px);
     border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
@@ -654,10 +671,13 @@ html[data-design-style]
   main
   :is(.sport-focus-card, .sport-feature-card, .training-hero) {
   border-radius: calc(var(--design-card-radius, 1rem) + 0.45rem);
-  background: linear-gradient(
-    145deg,
-    var(--alo-ui-surface, var(--card)),
-    color-mix(in srgb, var(--card) 95%, var(--primary) 5%)
+  background: var(
+    --alo-chrome-panel,
+    linear-gradient(
+      145deg,
+      var(--alo-ui-surface, var(--card)),
+      color-mix(in srgb, var(--card) 95%, var(--primary) 5%)
+    )
   );
 }
 
@@ -685,10 +705,13 @@ html[data-design-style]
   > header {
   border-color: var(--alo-ui-hairline, var(--border));
   border-radius: calc(var(--design-card-radius, 1rem) + 0.5rem);
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--primary) 10%, var(--card)),
-    var(--alo-ui-surface, var(--card))
+  background: var(
+    --alo-chrome-panel,
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--primary) 10%, var(--card)),
+      var(--alo-ui-surface, var(--card))
+    )
   );
 }
 
@@ -955,10 +978,13 @@ html[data-design-style]:not([data-design-style="performance"]):not(
   )
   body {
   background: var(--background);
-  background-image: radial-gradient(
-    ellipse 70rem 34rem at 50% -24rem,
-    color-mix(in srgb, var(--primary) 7%, transparent),
-    transparent 72%
+  background-image: var(
+    --alo-ambient-image,
+    radial-gradient(
+      ellipse 70rem 34rem at 50% -24rem,
+      color-mix(in srgb, var(--primary) 7%, transparent),
+      transparent 72%
+    )
   );
 }
 html[data-design-style] .authenticated-shell {

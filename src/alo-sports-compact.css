@@ -1,0 +1,235 @@
+html:root body main.alo-sports-compact {
+  width: min(100%, 56rem);
+}
+html:root body main.alo-sports-compact > header {
+  gap: 8px;
+  padding-block: 4px 8px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+html:root body main.alo-sports-compact > header h1 {
+  min-width: 0;
+  font-size: clamp(1.25rem, 3.5vw, 1.65rem);
+  line-height: 1.2;
+}
+html:root body main.alo-sports-compact .alo-sports-leagues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.75rem, 1fr));
+  gap: 4px;
+  padding: 3px;
+  min-width: 0;
+  border-radius: 0.875rem;
+  background: var(--alo-chrome-panel, var(--card));
+}
+html:root body main.alo-sports-compact .alo-sports-leagues button {
+  min-height: 44px;
+  min-width: 0;
+  border: 0;
+  border-radius: 0.65rem;
+  padding: 4px 5px;
+  font-size: 0.8125rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+}
+html:root body main.alo-sports-compact .alo-sports-leagues button[aria-pressed="false"] {
+  background: transparent;
+}
+html:root body main.alo-sports-compact .alo-sports-leagues button[aria-pressed="true"] {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+html:root body main.alo-sports-compact .alo-sports-leagues button:focus-visible,
+.alo-sports-error button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.alo-sports-error {
+  border-radius: 0.75rem;
+  padding: 8px;
+  color: var(--foreground);
+  font-size: 0.875rem;
+}
+.alo-sports-error button {
+  min-height: 44px;
+  border-radius: 0.65rem;
+  text-decoration: underline;
+}
+@media (max-width: 640px) {
+  html:root body main.alo-sports-compact {
+    padding-inline: max(12px, env(safe-area-inset-left, 0px))
+      max(12px, env(safe-area-inset-right, 0px)) !important;
+  }
+}
+
+.alo-sports-match-details {
+  min-width: 0;
+  margin-top: 6px;
+  border-radius: 12px;
+}
+.alo-sports-match-details summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--muted-foreground);
+  font-size: 0.813rem;
+}
+.alo-sports-match-details summary::-webkit-details-marker {
+  display: none;
+}
+.alo-sports-match-details summary svg {
+  flex: none;
+  transition: transform 180ms ease;
+}
+.alo-sports-match-details[open] summary svg {
+  transform: rotate(180deg);
+}
+.alo-sports-match-facts {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.alo-sports-match-facts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 8px;
+}
+.alo-sports-match-facts :is(dt, li span) {
+  color: var(--muted-foreground);
+}
+.alo-sports-match-facts :is(dd, h3) {
+  font-weight: 600;
+}
+.alo-sports-match-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.alo-sports-match-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: 999px;
+}
+.alo-sports-mira-action {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+.alo-sports-mira-action:disabled {
+  opacity: 0.65;
+}
+.alo-sports-match-details :is(summary, a, button):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.alo-sports-mira-thinking,
+.alo-sports-mira-reply {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--foreground);
+  background: var(--secondary);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.alo-sports-mira-thinking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.alo-sports-mira-wave {
+  display: flex;
+  gap: 3px;
+  flex: none;
+}
+.alo-sports-mira-wave i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: alo-sports-mira-wave 900ms ease-in-out infinite;
+}
+.alo-sports-mira-wave i:nth-child(2) {
+  animation-delay: 100ms;
+}
+.alo-sports-mira-wave i:nth-child(3) {
+  animation-delay: 200ms;
+}
+.alo-sports-mira-reply {
+  white-space: pre-line;
+  animation: alo-sports-mira-enter 220ms ease-out both;
+}
+@keyframes alo-sports-mira-wave {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+@keyframes alo-sports-mira-enter {
+  from {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alo-sports-match-details summary svg {
+    transition: none;
+  }
+  .alo-sports-mira-wave i,
+  .alo-sports-mira-reply {
+    animation: none;
+  }
+}
+.alo-sports-matchday {
+  background: var(--alo-chrome-panel, var(--card));
+}
+html:root body main.alo-sports-compact .alo-sports-highlight {
+  padding: clamp(12px, 3vw, 22px);
+  border: 0;
+  border-radius: 16px;
+  background: var(--alo-chrome-panel, var(--card));
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.alo-sports-highlight-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: clamp(0.9rem, 3.8vw, 1.25rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.alo-sports-highlight-score > :first-child {
+  text-align: end;
+}
+.alo-sports-highlight-score strong {
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

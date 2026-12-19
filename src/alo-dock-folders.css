@@ -1,0 +1,119 @@
+.alo-shell-dock.alo-shell-dock-folders > .alo-dock-library {
+  margin-left: 0;
+}
+.alo-dock-folder-launch,
+.alo-folder-dialog button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 999px;
+  color: var(--alo-shell-muted);
+}
+.alo-dock-folder-launch {
+  width: 100%;
+}
+.alo-dock-folder-launch[aria-expanded="true"],
+.alo-dock-folder-launch:hover,
+.alo-folder-dialog button:hover,
+.alo-folder-dialog a:hover {
+  background: var(--alo-shell-active);
+  color: var(--alo-shell-ink);
+}
+.alo-folder-editor {
+  margin-top: 6px;
+}
+.alo-folder-editor summary,
+.alo-folder-option {
+  min-height: 44px;
+  padding: 10px 6px;
+  cursor: pointer;
+}
+.alo-folder-actions,
+.alo-folder-form {
+  display: grid;
+  gap: 6px;
+}
+.alo-folder-action {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.alo-folder-action span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.alo-folder-action svg {
+  display: inline;
+  vertical-align: middle;
+}
+.alo-folder-actions > button,
+.alo-folder-form button {
+  padding-inline: 12px;
+}
+.alo-folder-form input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--alo-shell-control);
+  font-size: 16px;
+}
+.alo-folder-form fieldset {
+  padding-inline: 6px;
+  max-height: 30dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.alo-folder-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.alo-folder-option input {
+  width: 18px;
+  height: 18px;
+}
+.alo-folder-dialog {
+  position: fixed;
+  inset: auto 0 calc(var(--alo-shell-dock-height) + 8px);
+  width: min(calc(100% - 24px), 28rem);
+  max-height: min(60dvh, 30rem);
+  margin: 0 auto;
+  padding: 8px 12px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 20px;
+  color: var(--alo-shell-ink);
+  background: light-dark(#fff, #151515);
+}
+.alo-folder-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+.alo-folder-dialog header,
+.alo-folder-dialog a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.alo-folder-dialog h2 {
+  flex: 1;
+  min-width: 0;
+  padding-left: 10px;
+  font-size: 1rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.alo-folder-dialog a {
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+.alo-folder-dialog svg {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}

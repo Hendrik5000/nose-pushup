@@ -98,66 +98,78 @@ export function Gta6GaragePhotoShelf({ userId, vehicleId, name, removing, onBusy
     "inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm hover:bg-muted disabled:opacity-50";
   const disabled = busy || loading || removing || photos.length >= GARAGE_PHOTO_LIMIT;
   return (
-    <section
-      aria-label={`Fotos von ${name}`}
-      className="mt-4 rounded-2xl border border-border bg-background/45 p-3"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">Fahrzeugfotos</h4>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {photos.length}/{GARAGE_PHOTO_LIMIT}
-        </span>
-      </div>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Nur auf diesem Gerät. Das erste Foto erscheint im Garagenposter.
-      </p>
-      {photos.length > 0 && (
-        <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
-          {photos.map((photo, index) => {
-            const label = `Foto ${index + 1} von ${name}`;
-            return (
-              <li key={photo.id} className="min-w-0">
-                <Photo row={photo} label={label} />
-                <button
-                  type="button"
-                  className={actionClass + " mt-1"}
-                  aria-label={`${label} entfernen`}
-                  disabled={busy || removing}
-                  onClick={() => void apply(() => removeGaragePhoto(userId, vehicleId, photo.id))}
-                >
-                  <Trash2 size={16} aria-hidden="true" /> Entfernen
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+    <section aria-label={`Fotos von ${name}`} className="mt-3 min-w-0">
+      {photos[0] && (
+        <div className="mb-2 max-h-36 overflow-hidden rounded-xl sm:max-h-48">
+          <Photo row={photos[0]} label={`Titelbild von ${name}`} />
+        </div>
       )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <input ref={picker} type="file" accept={GARAGE_IMAGE_TYPES} hidden onChange={select} />
-        <input
-          ref={camera}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden
-          onChange={select}
-        />
-        <button
-          type="button"
-          className={actionClass}
-          disabled={disabled}
-          onClick={() => picker.current?.click()}
-        >
-          <ImagePlus size={18} aria-hidden="true" /> Aus Fotobibliothek
-        </button>
-        <button
-          type="button"
-          className={actionClass}
-          disabled={disabled}
-          onClick={() => camera.current?.click()}
-        >
-          <Camera size={18} aria-hidden="true" /> Foto aufnehmen
-        </button>
+      <div className="flex flex-wrap items-start gap-2">
+        <details className="min-w-0">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-muted">
+            <ImagePlus size={18} aria-hidden="true" /> Foto hinzufügen
+          </summary>
+          <div className="flex flex-wrap gap-2 py-1">
+            <input ref={picker} type="file" accept={GARAGE_IMAGE_TYPES} hidden onChange={select} />
+            <input
+              ref={camera}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              hidden
+              onChange={select}
+            />
+            <button
+              type="button"
+              className={actionClass}
+              disabled={disabled}
+              onClick={() => picker.current?.click()}
+            >
+              <ImagePlus size={18} aria-hidden="true" /> Aus Fotobibliothek
+            </button>
+            <button
+              type="button"
+              className={actionClass}
+              disabled={disabled}
+              onClick={() => camera.current?.click()}
+            >
+              <Camera size={18} aria-hidden="true" /> Foto aufnehmen
+            </button>
+            <p className="w-full text-xs text-muted-foreground">
+              {photos.length >= GARAGE_PHOTO_LIMIT
+                ? "Alle Fotoplätze sind belegt. Entferne zuerst ein Foto."
+                : "Fotos bleiben auf diesem Gerät."}
+            </p>
+          </div>
+        </details>
+        {photos.length > 0 && (
+          <details className="min-w-0">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-lg px-2 text-sm text-muted-foreground hover:bg-muted">
+              Fotos · {photos.length}/{GARAGE_PHOTO_LIMIT}
+            </summary>
+            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              {photos.map((photo, index) => {
+                const label = `Foto ${index + 1} von ${name}`;
+                return (
+                  <li key={photo.id} className="min-w-0">
+                    <Photo row={photo} label={label} />
+                    <button
+                      type="button"
+                      className={actionClass + " mt-1"}
+                      aria-label={`${label} entfernen`}
+                      disabled={busy || removing}
+                      onClick={() =>
+                        void apply(() => removeGaragePhoto(userId, vehicleId, photo.id))
+                      }
+                    >
+                      <Trash2 size={16} aria-hidden="true" /> Entfernen
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        )}
       </div>
       {(loading || busy) && (
         <p role="status" className="mt-2 text-xs text-muted-foreground">

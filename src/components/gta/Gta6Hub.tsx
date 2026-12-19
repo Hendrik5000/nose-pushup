@@ -66,7 +66,9 @@ export function Gta6Hub({ userId }: { userId: string }) {
 
   return (
     <div className="studio-hub min-h-dvh bg-background text-foreground">
-      <div className="mx-auto w-full max-w-5xl px-3 py-4 sm:px-5">
+      <div
+        className={`mx-auto w-full py-4 ${section === "garage" ? "alo-gta-garage-width max-w-6xl px-2.5 sm:px-5" : "max-w-5xl px-3 sm:px-5"}`}
+      >
         <div className="hub-switch">
           <a href="/?view=dashboard">← Dashboard</a>
           <Link to="/settings/$category" params={{ category: "appearance" }}>

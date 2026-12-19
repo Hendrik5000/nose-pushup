@@ -575,3 +575,42 @@ html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-6
   letter-spacing: -0.015em;
   font-weight: 650;
 }
+
+/* Progressive disclosure: show the summary, then expand supporting details.
+   A summary is full-width and never relies on an icon alone. */
+.alo-disclosure {
+  min-width: 0;
+  width: 100%;
+}
+.alo-disclosure > .alo-disclosure-summary {
+  display: flex;
+  min-height: 44px;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.alo-disclosure > .alo-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+.alo-disclosure > .alo-disclosure-summary:hover {
+  background: var(--studio-panel);
+}
+.alo-disclosure[open] > .alo-disclosure-summary > :last-child svg,
+.alo-disclosure[open] > .alo-disclosure-summary > svg {
+  rotate: 180deg;
+}
+
+@media (max-width: 640px) {
+  html:root body .alo-gta-garage-width main[data-section="garage"] {
+    width: 100%;
+    max-width: none;
+    padding-inline: 0 !important;
+  }
+}

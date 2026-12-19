@@ -1,3 +1,4 @@
+import "@/alo-health-compact.css";
 import {
   Activity,
   ArrowRight,
@@ -139,34 +140,30 @@ function HealthOverviewCards({
     {
       section: "health-sources",
       label: "Quellen",
-      value: "2",
-      detail: "Health Connect & Smartwatch",
+      value: null,
+      detail: "Health Connect oder Smartwatch einrichten",
     },
   ];
   return (
-    <div className="s3-vitals grid gap-3" aria-label="Übersicht deiner Gesundheitsbereiche">
+    <nav className="s3-vitals alo-health-vitals" aria-label="Übersicht deiner Gesundheitsbereiche">
       {cards.map((card) => (
-        <div
+        <button
           key={card.section}
           data-vital={card.section}
-          className="rounded-3xl border border-border bg-card/60 p-5"
+          type="button"
+          className="alo-health-vital-row"
+          aria-label={`${card.label} öffnen`}
+          onClick={() => onOpen(card.section)}
         >
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            {card.label}
-          </p>
-          <p className="mt-2 text-2xl font-bold tabular-nums">{card.value}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{card.detail}</p>
-          <button
-            type="button"
-            onClick={() => onOpen(card.section)}
-            className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-          >
-            <span className="sr-only">{card.label} öffnen</span>
-            <ArrowRight aria-hidden="true" className="h-4 w-4" />
-          </button>
-        </div>
+          <span>
+            <strong>{card.label}</strong>
+            <small>{card.detail}</small>
+          </span>
+          <span className="alo-health-vital-value">{card.value}</span>
+          <ArrowRight aria-hidden="true" size={16} />
+        </button>
       ))}
-    </div>
+    </nav>
   );
 }
 
@@ -221,14 +218,27 @@ function HealthPage() {
     return HEALTH_SECTION_TAB[window.location.hash.replace("#", "")] ?? "heute";
   });
 
+  const [entryOpen, setEntryOpen] = useState(
+    () => typeof window !== "undefined" && window.location.hash === "#health-entry",
+  );
+
   const openHealthSection = (sectionId: string) => {
     const tab = HEALTH_SECTION_TAB[sectionId];
     if (!tab) return;
     setHealthTab(tab);
+    if (sectionId === "health-entry") setEntryOpen(true);
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", `#${sectionId}`);
       window.requestAnimationFrame(() => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        const target = document.getElementById(sectionId);
+        if (sectionId === "health-entry")
+          target?.querySelector("summary")?.focus({ preventScroll: true });
+        target?.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "auto"
+            : "smooth",
+          block: "start",
+        });
       });
     }
   };
@@ -237,6 +247,7 @@ function HealthPage() {
     const onHashChange = () => {
       const tab = HEALTH_SECTION_TAB[window.location.hash.replace("#", "")];
       if (tab) setHealthTab(tab);
+      if (window.location.hash === "#health-entry") setEntryOpen(true);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -342,6 +353,79 @@ function HealthPage() {
   const measuredSleep = sleepEntries.length
     ? sleepEntries.reduce((sum, entry) => sum + entry.sleep_min, 0) / sleepEntries.length / 60
     : null;
+
+  const entryPanel = (
+    <details
+      id="health-entry"
+      className="alo-health-disclosure"
+      open={entryOpen}
+      onToggle={(event) => setEntryOpen(event.currentTarget.open)}
+    >
+      <summary>Werte manuell erfassen</summary>
+      <div className="alo-health-disclosure-content">
+        <p className="mb-3 text-sm text-muted-foreground">
+          Ein gespeicherter Gewichtswert aktualisiert auch dein Profil.
+        </p>
+        <div className="alo-health-entry-grid">
+          <Input label="Datum" type="date" value={day} onChange={setDay} />
+          <Input
+            label="Schritte"
+            type="number"
+            value={steps}
+            onChange={setSteps}
+            placeholder="8000"
+          />
+          <Input
+            label="Aktive kcal"
+            type="number"
+            value={kcal}
+            onChange={setKcal}
+            placeholder="450"
+          />
+          <Input
+            label="Schlaf (h)"
+            type="number"
+            value={sleepH}
+            onChange={setSleepH}
+            placeholder="7.5"
+          />
+          <Input
+            label="Gewicht (kg)"
+            type="number"
+            value={weight}
+            onChange={setWeight}
+            placeholder="78"
+          />
+        </div>
+        <HealthSaveFeedback feedback={feedback} className="mt-3 text-sm" />
+        <button
+          type="button"
+          onClick={save}
+          disabled={busy}
+          className="mt-3 min-h-11 w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60 sm:w-auto"
+        >
+          {busy ? "Speichere…" : "Werte speichern"}
+        </button>
+      </div>
+    </details>
+  );
+
+  const sourcePanels = (
+    <div className="alo-health-source-grid">
+      <details className="alo-health-disclosure">
+        <summary>Google Health Connect</summary>
+        <div className="alo-health-disclosure-content">
+          <HealthConnectPanel />
+        </div>
+      </details>
+      <details className="alo-health-disclosure">
+        <summary>Smartwatch</summary>
+        <div className="alo-health-disclosure-content">
+          <SmartwatchPanel userId={userId} />
+        </div>
+      </details>
+    </div>
+  );
 
   return (
     <AloPageSidebar active="health">
@@ -521,54 +605,7 @@ function HealthPage() {
                 </dl>
               </section>
 
-              <section className="mt-4 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
-                <h2
-                  id="health-entry"
-                  tabIndex={-1}
-                  className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground"
-                >
-                  Tag manuell erfassen
-                </h2>
-                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  <Input label="Datum" type="date" value={day} onChange={setDay} />
-                  <Input
-                    label="Schritte"
-                    type="number"
-                    value={steps}
-                    onChange={setSteps}
-                    placeholder="8000"
-                  />
-                  <Input
-                    label="Aktive kcal"
-                    type="number"
-                    value={kcal}
-                    onChange={setKcal}
-                    placeholder="450"
-                  />
-                  <Input
-                    label="Schlaf (h)"
-                    type="number"
-                    value={sleepH}
-                    onChange={setSleepH}
-                    placeholder="7.5"
-                  />
-                  <Input
-                    label="Gewicht (kg)"
-                    type="number"
-                    value={weight}
-                    onChange={setWeight}
-                    placeholder="78"
-                  />
-                </div>
-                <HealthSaveFeedback feedback={feedback} className="mt-3 text-xs" />
-                <button
-                  onClick={save}
-                  disabled={busy}
-                  className="mt-4 w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-60"
-                >
-                  {busy ? "Speichere…" : "Speichern"}
-                </button>
-              </section>
+              {entryPanel}
 
               <section className="health-classic-history">
                 <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
@@ -748,21 +785,8 @@ function HealthPage() {
               className="health-tab-panel flex min-w-0 flex-col gap-5"
             >
               <section id="health-sources" tabIndex={-1} className="health-classic-sources">
-                <h2 className="health-classic-section-heading">Verbundene Datenquellen</h2>
-                <div className="health-classic-sources-grid">
-                  <section className="health-classic-source-card rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
-                    <h3 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                      Google Health Connect
-                    </h3>
-                    <HealthConnectPanel />
-                  </section>
-                  <section className="health-classic-source-card rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
-                    <h3 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                      Smartwatch
-                    </h3>
-                    <SmartwatchPanel userId={userId} />
-                  </section>
-                </div>
+                <h2 className="health-classic-section-heading">Datenquellen verbinden</h2>
+                {sourcePanels}
               </section>
             </div>
           </div>
@@ -942,61 +966,7 @@ function HealthPage() {
                 </div>
               </section>
 
-              <section
-                id="health-entry"
-                tabIndex={-1}
-                className="rounded-[1.75rem] border border-border/70 bg-card/75 p-6"
-              >
-                <p className="mb-5 max-w-xl text-sm text-muted-foreground">
-                  Trage Werte manuell nach. Ein gespeicherter Gewichtswert aktualisiert auch dein
-                  Profil.
-                </p>
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                  {[
-                    <Input key="day" label="Datum" type="date" value={day} onChange={setDay} />,
-                    <Input
-                      key="steps"
-                      label="Schritte"
-                      type="number"
-                      value={steps}
-                      onChange={setSteps}
-                      placeholder="8000"
-                    />,
-                    <Input
-                      key="kcal"
-                      label="Aktive kcal"
-                      type="number"
-                      value={kcal}
-                      onChange={setKcal}
-                      placeholder="450"
-                    />,
-                    <Input
-                      key="sleep"
-                      label="Schlaf (h)"
-                      type="number"
-                      value={sleepH}
-                      onChange={setSleepH}
-                      placeholder="7.5"
-                    />,
-                    <Input
-                      key="weight"
-                      label="Gewicht (kg)"
-                      type="number"
-                      value={weight}
-                      onChange={setWeight}
-                      placeholder="78"
-                    />,
-                  ]}
-                </div>
-                <HealthSaveFeedback feedback={feedback} className="mt-4 text-sm" />
-                <button
-                  onClick={save}
-                  disabled={busy}
-                  className="mt-5 w-full rounded-2xl bg-primary px-5 py-4 text-sm font-bold text-primary-foreground transition active:scale-[0.99] disabled:opacity-60 sm:w-auto sm:min-w-48"
-                >
-                  {busy ? "Speichere…" : "Werte speichern"}
-                </button>
-              </section>
+              {entryPanel}
 
               <SportSectionLabel number="02">Verlauf · letzte 14 Tage</SportSectionLabel>
               {historyLoading || historyError || entries.length === 0 ? (
@@ -1206,16 +1176,9 @@ function HealthPage() {
               hidden={healthTab !== "quellen"}
               className="health-tab-panel flex min-w-0 flex-col gap-5"
             >
-              <SportSectionLabel number="01">Verbundene Datenquellen</SportSectionLabel>
-              <div id="health-sources" tabIndex={-1} className="grid gap-4 md:grid-cols-2">
-                <section className="rounded-[1.75rem] border border-border/70 bg-card/75 p-6">
-                  <h2 className="mb-4 text-lg font-bold">Google Health Connect</h2>
-                  <HealthConnectPanel />
-                </section>
-                <section className="rounded-[1.75rem] border border-border/70 bg-card/75 p-6">
-                  <h2 className="mb-4 text-lg font-bold">Smartwatch</h2>
-                  <SmartwatchPanel userId={userId} />
-                </section>
+              <SportSectionLabel number="01">Datenquellen verbinden</SportSectionLabel>
+              <div id="health-sources" tabIndex={-1}>
+                {sourcePanels}
               </div>
             </div>
           </div>

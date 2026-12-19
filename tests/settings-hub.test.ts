@@ -59,9 +59,9 @@ test("settings search is labeled, theme-token based, and responsive across both 
   assert.match(profile, /className="settings-quick-search" role="search"/);
   assert.match(profile, /searchRef\.current\?\.focus\(\)/);
   assert.ok(
-    profile.indexOf('data-settings-category-list="true"') <
-      profile.indexOf('className="settings-quick-search"'),
-    "the search remains last in reading and keyboard order",
+    profile.indexOf('className="settings-quick-search"') <
+      profile.indexOf('data-settings-category-list="true"'),
+    "search is found before its results, in visual and keyboard order",
   );
   assert.match(profile, /role="status"/);
   assert.match(input, /border-input/);
@@ -94,4 +94,17 @@ test("the hub preserves the existing main profile card and adapts to both Alo de
   assert.equal((profile.match(/<ProfileSummaryCard/g) ?? []).length, 2);
   assert.match(profile, /aria-label="Athletenprofil"/);
   assert.match(profile, /levelProgress\(profile\?\.xp \?\? 0\)/);
+});
+
+test("the settings overview keeps training data behind one accessible disclosure", () => {
+  const overview = profile.slice(
+    profile.indexOf("function ProfileSummaryCard"),
+    profile.indexOf("function SettingsCategoryScreen"),
+  );
+  assert.match(
+    overview,
+    /<details className="settings-profile-progress">[\s\S]*?<summary>[\s\S]*?Trainingsfortschritt/,
+  );
+  assert.match(overview, /<\/summary>[\s\S]*?role="progressbar"[\s\S]*?<\/details>/);
+  assert.match(overview, /showSubtitle=\{Boolean\(query.trim\(\)\)\}/);
 });

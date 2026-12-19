@@ -448,3 +448,176 @@ html:root[data-design-style][data-alo-mobile-shell="true"]
   color: var(--foreground);
   font-size: 16px;
 }
+
+/* The standalone Mira chat is a single uninterrupted surface, not nested cards.
+   light-dark follows Alo's selected mode; dark mode uses OLED black. */
+html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell[data-alo-mira] {
+  --alo-shell-surface: light-dark(#fff, #000);
+  --alo-shell-control: light-dark(#f2f2f2, #202020);
+  --alo-shell-active: light-dark(#e9e9e9, #272727);
+  --alo-shell-ink: light-dark(#161616, #f8f8f8);
+  --alo-shell-muted: light-dark(#585858, #b8b8b8);
+  --alo-mira-quiet-control: light-dark(#f8f8f8, #151515);
+  --chat-wash: var(--alo-shell-control);
+  background: var(--alo-shell-surface);
+}
+
+html:root[data-alo-mobile-shell="true"]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  :is(.alo-module-surface, .alo-page-sidebar-content, .alo-mira-sketch-page, .alo-shell-dock) {
+  background: var(--alo-shell-surface) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  .alo-mira-sketch-page
+  :is(
+    .alo-mira-sketch-header,
+    .sport-ai-chat-grid,
+    .sport-ai-chat-main,
+    .sport-chat-stage,
+    .alo-classic-mira-messages,
+    .mira-chat-welcome
+  ) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  .alo-mira-sketch-page
+  .alo-mira-sketch-header {
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  .alo-mira-sketch-header
+  :is(.alo-page-sidebar-trigger, .alo-mira-sketch-control),
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  .alo-mira-sketch-header
+  > :first-child {
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--alo-shell-ink) !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  .alo-mira-sketch-title {
+  color: var(--alo-shell-ink) !important;
+  font-size: clamp(1.05rem, 4vw, 1.25rem) !important;
+  text-transform: none !important;
+  letter-spacing: -0.02em;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  .alo-mira-sketch-provider {
+  color: var(--alo-shell-muted) !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  .alo-mira-sketch-page
+  :is(.mira-chat-welcome-mark, .mira-chat-suggestion, .mira-chat-suggestion svg) {
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--alo-shell-ink) !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  .alo-mira-sketch-page
+  .mira-chat-welcome-mark {
+  background: transparent !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  .alo-mira-sketch-page
+  .mira-chat-suggestion {
+  background: var(--alo-mira-quiet-control) !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  main.alo-tablet-mira.alo-mira-sketch-page
+  form.alo-mira-capsule-composer {
+  background: var(--alo-shell-control) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  form.alo-mira-capsule-composer
+  :is(.mira-attachment-picker > summary, .mira-inline-dictation-trigger) {
+  color: var(--alo-shell-ink) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  form.alo-mira-capsule-composer
+  > button[type="submit"] {
+  border: 0 !important;
+  background: var(--alo-shell-ink) !important;
+  color: var(--alo-shell-surface) !important;
+  box-shadow: none !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  form.alo-mira-capsule-composer
+  > button[type="submit"]:disabled {
+  opacity: 0.42;
+}
+
+@layer base {
+  html:root[data-alo-mobile-shell="true"][data-design-style]
+    body
+    .alo-mobile-shell[data-alo-mira]
+    :is(
+      .alo-mira-sketch-header button,
+      .alo-mira-sketch-header a,
+      .mira-chat-suggestion,
+      .alo-mira-capsule-composer summary,
+      .alo-mira-capsule-composer > button
+    ):focus-visible {
+    outline: 2px solid currentColor !important;
+    outline-offset: 2px;
+    box-shadow: inset 0 0 0 2px currentColor !important;
+  }
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  form.alo-mira-capsule-composer:focus-within {
+  outline: 1px solid var(--alo-shell-muted);
+}

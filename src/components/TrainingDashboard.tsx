@@ -103,6 +103,7 @@ export function TrainingDashboard({ user }: { user: User }) {
   const [mode, setMode] = useState<PushMode>("nose");
   const [routineMode, setRoutineMode] = useState<"push" | "strength" | "mobility">("push");
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
+  const [gymOpenedFor, setGymOpenedFor] = useState<string | null>(null);
   const [favoriteIds, setFavoriteIds] = useState(() => getFavoriteExercises());
 
   useEffect(() => {
@@ -594,17 +595,14 @@ export function TrainingDashboard({ user }: { user: User }) {
   };
 
   return (
-    <main className="alo-tablet-home-page alo-training-page relative mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-5 pt-6 pb-24">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <main className="alo-tablet-home-page alo-training-page relative mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-3 pt-4 pb-24 sm:px-5 sm:pt-6">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-5">
         <div>
           <p className="s3-kicker">Deine Übersicht</p>
           <h1 className="text-xl font-bold tracking-tight">Trainingsübersicht & Gym</h1>
         </div>
         <AloHomeLink />
       </header>
-      <p className="mb-4 text-xs text-muted-foreground">
-        Dein Verlauf bleibt von den Daten deiner Trainingspartner getrennt.
-      </p>
       <div className="grid min-w-0 gap-7 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
         <HomeAppMenuSidebar
           ariaLabel="Training"
@@ -613,18 +611,6 @@ export function TrainingDashboard({ user }: { user: User }) {
           <TrainingActionsSidebar activePage="training" />
         </HomeAppMenuSidebar>
         <div className="min-w-0">
-          <GymPartnerPanel />
-          <header className="classic-only dashboard-header flex items-center justify-between">
-            <div>
-              <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                {dateLabel}
-              </div>
-              <h2 className="mt-0.5 text-xl font-bold tracking-tight">
-                Hallo {profile?.display_name || "Athlet"} 👋
-              </h2>
-            </div>
-          </header>
-
           <div className="sport-only sport-dashboard-welcome">
             <div>
               <div className="sport-eyebrow">
@@ -640,7 +626,7 @@ export function TrainingDashboard({ user }: { user: User }) {
           </div>
           <SportSectionLabel number="01">Dein Plan heute</SportSectionLabel>
           <section
-            className="sport-only training-hero rounded-3xl border border-border bg-card p-5"
+            className="sport-only training-hero rounded-2xl bg-card p-3 sm:p-5"
             aria-labelledby="sport-today-plan-title"
           >
             <div className="sport-hero-heading">
@@ -659,12 +645,6 @@ export function TrainingDashboard({ user }: { user: User }) {
               <PlanMetric label="Wdh. je Satz" value={recommendation.reps} />
               <PlanMetric label="Pause" value={`${recommendation.rest_s} s`} />
             </div>
-            <PlanGoalNote
-              sets={recommendation.sets}
-              reps={recommendation.reps}
-              plannedReps={recommendation.plannedReps}
-              goal={goal}
-            />
             <Link
               to="/workout/$exerciseId"
               params={{ exerciseId: "pushup" }}
@@ -713,14 +693,23 @@ export function TrainingDashboard({ user }: { user: User }) {
                 label="Kamera"
               />
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Nasenmodus: Tippe den Zähler mit der Nase an. Kamera zählt automatisch; manuell
-              erfasst du selbst.
-            </p>
-            <p className="text-xs text-muted-foreground">{recommendation.readinessNote}</p>
             <details className="text-xs text-muted-foreground">
-              <summary className="cursor-pointer">Warum dieser Plan?</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center font-medium">
+                Plan und Zählmethoden erklärt
+              </summary>
               <p className="mt-2 leading-relaxed">{recommendation.detail}</p>
+              <p className="mt-2">{recommendation.readinessNote}</p>
+              <p className="mt-2">
+                Nasenmodus: Tippe den Zähler mit der Nase an. Kamera zählt automatisch; manuell
+                erfasst du selbst.
+              </p>
+              <PlanGoalNote
+                sets={recommendation.sets}
+                reps={recommendation.reps}
+                plannedReps={recommendation.plannedReps}
+                goal={goal}
+              />
+
               <p className="alo-mobile-plan-context mt-2">
                 Dein Fokus: Liegestütze. Ein klarer Plan, saubere Wiederholungen, echter
                 Fortschritt.
@@ -762,7 +751,7 @@ export function TrainingDashboard({ user }: { user: User }) {
             </Link>
           </nav>
           <section
-            className="classic-only training-hero mt-6 rounded-3xl border border-primary/25 bg-primary/5 p-5"
+            className="classic-only training-hero mt-3 rounded-2xl bg-card p-3 sm:p-5"
             aria-labelledby="today-plan-title"
           >
             <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
@@ -776,12 +765,6 @@ export function TrainingDashboard({ user }: { user: User }) {
               <PlanMetric label="Wdh. je Satz" value={recommendation.reps} />
               <PlanMetric label="Pause" value={`${recommendation.rest_s} s`} />
             </div>
-            <PlanGoalNote
-              sets={recommendation.sets}
-              reps={recommendation.reps}
-              plannedReps={recommendation.plannedReps}
-              goal={goal}
-            />
             <Link
               to="/workout/$exerciseId"
               params={{ exerciseId: "pushup" }}
@@ -821,19 +804,60 @@ export function TrainingDashboard({ user }: { user: User }) {
                 label="Kamera"
               />
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Nasenmodus: Tippe den Zähler mit der Nase an. Kamera zählt automatisch; manuell
-              erfasst du selbst.
-            </p>
-            <p className="mt-3 text-xs text-muted-foreground">{recommendation.readinessNote}</p>
             <details className="mt-3 text-xs text-muted-foreground">
-              <summary className="cursor-pointer">Warum dieser Plan?</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center font-medium">
+                Plan und Zählmethoden erklärt
+              </summary>
               <p className="mt-2 leading-relaxed">{recommendation.detail}</p>
+              <p className="mt-2">{recommendation.readinessNote}</p>
+              <p className="mt-2">
+                Nasenmodus: Tippe den Zähler mit der Nase an. Kamera zählt automatisch; manuell
+                erfasst du selbst.
+              </p>
+              <PlanGoalNote
+                sets={recommendation.sets}
+                reps={recommendation.reps}
+                plannedReps={recommendation.plannedReps}
+                goal={goal}
+              />
+
               {weekReps === 0 && todayReps === 0 && (
                 <p className="mt-2">Starte entspannt – saubere Technik geht vor Tempo.</p>
               )}
             </details>
           </section>
+
+          <details
+            key={user.id}
+            className="mt-4"
+            onToggle={(event) => {
+              if (event.currentTarget.open && user.is_anonymous !== true) setGymOpenedFor(user.id);
+            }}
+          >
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl px-2 text-sm font-medium hover:bg-muted">
+              <span>Zu zweit trainieren</span>
+              <span className="text-xs text-muted-foreground">Gym ansehen</span>
+            </summary>
+            {user.is_anonymous !== true ? (
+              gymOpenedFor === user.id && <GymPartnerPanel />
+            ) : (
+              <div className="space-y-2 px-2 pb-3 text-sm text-muted-foreground">
+                <p>
+                  Für gemeinsames Training braucht ihr beide ein eigenes Alo-Konto. Solo geht auch
+                  als Gast.
+                </p>
+                <Link
+                  to="/auth"
+                  className="inline-flex min-h-11 items-center font-semibold text-foreground underline"
+                >
+                  Anmelden oder Konto erstellen
+                </Link>
+              </div>
+            )}
+            <p className="px-2 pb-3 text-xs text-muted-foreground">
+              Dein Verlauf bleibt von den Daten deiner Trainingspartner getrennt.
+            </p>
+          </details>
 
           <section className="alo-home-intro" aria-label="Deine Alo-Bereiche">
             <button
@@ -898,11 +922,23 @@ export function TrainingDashboard({ user }: { user: User }) {
             </details>
           </section>
 
-          <DashboardGrid
-            key={user.id}
-            renderWidget={renderWidget}
-            layoutScopeId={`training:${user.id}`}
-          />
+          <details className="mt-4">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl px-2 text-sm font-medium hover:bg-muted">
+              <span>Fortschritt und Widgets</span>
+              <span className="text-xs text-muted-foreground">
+                {loading
+                  ? "Wird geladen …"
+                  : !workoutAvailable
+                    ? "Gerade nicht verfügbar"
+                    : `${weekSessions} ${weekSessions === 1 ? "Einheit" : "Einheiten"} diese Woche`}
+              </span>
+            </summary>
+            <DashboardGrid
+              key={user.id}
+              renderWidget={renderWidget}
+              layoutScopeId={`training:${user.id}`}
+            />
+          </details>
         </div>
       </div>
     </main>
