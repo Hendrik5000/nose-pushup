@@ -74,9 +74,14 @@ test("isolated test agent round trip, owner approval, scoping, idempotency and t
   await assert.rejects(ownerMail("other", null));
   const list = await ownerMail(owner, null);
   assert.equal(list.length, 3);
-  const action = { id: list[2].id, approved: true, reply: "Bitte beide Varianten zeigen." };
+  const question = list.find((entry) => entry.kind === "question");
+  assert.ok(question);
+  assert.equal(list[0].id, question.id);
+  const action = { id: question.id, approved: true, reply: "Bitte beide Varianten zeigen." };
   await assert.rejects(ownerMail(owner, { ...action, approved: false }));
-  await assert.rejects(ownerMail(owner, { ...action, id: list[1].id }));
+  await assert.rejects(
+    ownerMail(owner, { ...action, id: list.find((entry) => entry.kind === "progress")!.id }),
+  );
   const poll = { kind: "poll" };
   assert.deepEqual(await (await send(poll)).json(), { reply: null });
   await ownerMail(owner, action);
@@ -84,8 +89,11 @@ test("isolated test agent round trip, owner approval, scoping, idempotency and t
   await assert.rejects(ownerMail(owner, { ...action, reply: "Ersetzen" }));
   assert.deepEqual(await (await send(poll)).json(), { reply: action.reply });
   assert.equal((await send(poll, other)).status, 404);
-  for (let i = 0; i < 31; i++) await send(poll);
+  t.mock.timers.enable({ apis: ["Date"], now: 60000 });
+  for (let i = 0; i < 30; i++) assert.equal((await send(poll)).status, 200);
   assert.equal((await send(poll)).status, 429);
+  t.mock.timers.tick(60000);
+  assert.equal((await send(poll)).status, 200);
   process.env.ALO_MAIL_GRANTS = "[]";
   assert.equal((await send(poll)).status, 403);
   assert.deepEqual(await ownerMail(owner, null), []);

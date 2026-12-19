@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isAbsolute } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 import { assertOwner, REPO } from "./mira-github.server";
 
@@ -49,7 +49,13 @@ class Rejected extends Error {
 function config() {
   const owner = process.env.MIRA_GITHUB_ALLOWED_USER_ID;
   const path = process.env.ALO_MAIL_DB;
-  if (!path || !isAbsolute(path) || !owner) throw new Rejected(503);
+  if (
+    !path ||
+    !isAbsolute(path) ||
+    !owner ||
+    !relative(process.cwd(), resolve(path)).startsWith(".." + sep)
+  )
+    throw new Rejected(503);
   assertOwner(owner);
   const grants = z
     .array(grant)
@@ -65,7 +71,7 @@ function config() {
 
 async function transaction<T>(
   path: string,
-  identity: string,
+  identity: string | null,
   work: (db: import("node:sqlite").DatabaseSync) => T,
 ) {
   const { DatabaseSync } = await import("node:sqlite");
@@ -75,13 +81,17 @@ async function transaction<T>(
  CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,owner TEXT,task TEXT,agent TEXT,delivery TEXT,kind TEXT,body TEXT,link TEXT,reply TEXT,created INTEGER,UNIQUE(owner,task,agent,delivery));
  CREATE TABLE IF NOT EXISTS limits(identity TEXT PRIMARY KEY,minute INTEGER,n INTEGER);
  BEGIN IMMEDIATE;`);
-    const minute = Math.floor(Date.now() / 60000);
-    const count = db
-      .prepare(
-        "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(identity) DO UPDATE SET n=CASE WHEN minute=excluded.minute THEN n+1 ELSE 1 END,minute=excluded.minute RETURNING n",
-      )
-      .get(identity, minute);
-    if (Number(count?.n) > 30) throw new Rejected(429);
+    if (identity) {
+      const minute = Math.floor(Date.now() / 60000);
+      const count = db
+        .prepare(
+          "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(identity) DO UPDATE SET n=CASE WHEN minute=excluded.minute THEN n+1 ELSE 1 END,minute=excluded.minute RETURNING n",
+        )
+        .get(identity, minute);
+      if (Number(count?.n) > 30) throw new Rejected(429);
+      // Count rejected payloads, including conflicts, even if the message transaction fails.
+      db.exec("COMMIT; BEGIN IMMEDIATE;");
+    }
     const result = work(db);
     db.exec("COMMIT");
     return result;
@@ -122,6 +132,7 @@ export async function agentMail(request: Request) {
     const digest = createHash("sha256").update(bearer).digest("hex");
     const access = grants.find((g) => g.digest === digest);
     if (!access) return respond(403);
+    await transaction(path, digest, () => undefined);
     if (request.headers.get("content-type") !== "application/json" || !request.body)
       return respond(415);
     const reader = request.body.getReader();
@@ -142,7 +153,16 @@ export async function agentMail(request: Request) {
       .discriminatedUnion("kind", [message, poll])
       .parse(JSON.parse(raw + decoder.decode()));
     if (incoming.task !== access.task) return respond(403);
-    return await transaction(path, digest, (db) => {
+    const current = config();
+    if (
+      current.owner !== owner ||
+      current.path !== path ||
+      !current.grants.some(
+        (g) => g.digest === digest && g.agent === access.agent && g.task === access.task,
+      )
+    )
+      return respond(403);
+    return await transaction(path, null, (db) => {
       const key = [owner, access.task, access.agent, incoming.delivery];
       const existing = db
         .prepare("SELECT * FROM notes WHERE owner=? AND task=? AND agent=? AND delivery=?")
@@ -174,8 +194,8 @@ function allowed(grants: Grant[], row: Row) {
 export async function ownerMail(userId: string, input: unknown) {
   assertOwner(userId);
   const { path, owner, grants } = config();
-  const action = input === null ? null : approval.parse(input);
   return transaction(path, owner, (db) => {
+    const action = input === null ? null : approval.parse(input);
     if (action) {
       const row = db.prepare("SELECT * FROM notes WHERE id=? AND owner=?").get(action.id, owner) as
         Row | undefined;
@@ -194,7 +214,7 @@ export async function ownerMail(userId: string, input: unknown) {
     }
     const rows = db
       .prepare(
-        "SELECT id,task,agent,delivery,kind,body,link,reply,created FROM notes WHERE owner=? ORDER BY id DESC LIMIT 100",
+        "SELECT id,task,agent,delivery,kind,body,link,reply,created FROM notes WHERE owner=? ORDER BY (kind='question' AND reply IS NULL) DESC, id DESC LIMIT 100",
       )
       .all(owner) as Row[];
     return rows
