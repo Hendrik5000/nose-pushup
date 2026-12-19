@@ -145,25 +145,28 @@ function HealthOverviewCards({
     },
   ];
   return (
-    <nav className="s3-vitals alo-health-vitals" aria-label="Übersicht deiner Gesundheitsbereiche">
-      {cards.map((card) => (
-        <button
-          key={card.section}
-          data-vital={card.section}
-          type="button"
-          className="alo-health-vital-row"
-          aria-label={`${card.label} öffnen`}
-          onClick={() => onOpen(card.section)}
-        >
-          <span>
-            <strong>{card.label}</strong>
-            <small>{card.detail}</small>
-          </span>
-          <span className="alo-health-vital-value">{card.value}</span>
-          <ArrowRight aria-hidden="true" size={16} />
-        </button>
-      ))}
-    </nav>
+    <details className="alo-health-overview">
+      <summary>Gesundheit im Überblick</summary>
+      <nav className="alo-health-vitals" aria-label="Übersicht deiner Gesundheitsbereiche">
+        {cards.map((card) => (
+          <button
+            key={card.section}
+            data-vital={card.section}
+            type="button"
+            className="alo-health-vital-row"
+            aria-label={`${card.label} öffnen`}
+            onClick={() => onOpen(card.section)}
+          >
+            <span>
+              <strong>{card.label}</strong>
+              <small>{card.detail}</small>
+            </span>
+            <span className="alo-health-vital-value">{card.value}</span>
+            <ArrowRight aria-hidden="true" size={16} />
+          </button>
+        ))}
+      </nav>
+    </details>
   );
 }
 
