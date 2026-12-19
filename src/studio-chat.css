@@ -519,3 +519,42 @@ html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
     }
   }
 }
+
+@media (width < 560px) {
+  html:root[data-design-style] .alo-tablet-nexus .community-conversation > header.classic-only {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding-block-end: 6px;
+
+    & > div:last-child {
+      flex: 1 0 100%;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+
+    & > div:last-child > button {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+}
+
+@media (height < 520px) {
+  html:root[data-design-style] body main.alo-classic-mira.alo-mira-sketch-page {
+    row-gap: 4px !important;
+
+    & > .alo-classic-context-note {
+      min-height: 0;
+      max-height: 12dvh;
+      overflow-y: auto;
+      margin-block: 0 !important;
+    }
+
+    & > .alo-classic-mira-messages {
+      min-height: 0 !important;
+      flex: 1 1 0% !important;
+      margin-block: 0 !important;
+      padding-block: 0 !important;
+    }
+  }
+}
