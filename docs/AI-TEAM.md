@@ -24,6 +24,7 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
 | --------- | ----------------- | ------- | ------ | ------------ | --------------------------------------- |
+| Jarvis | unbekannt / OpenAI | Mira-Start: Wiederherstellung beim Ladefehler | fokussiert lokal geprüft | 2026-12-19 | src/lib/module-load-error.ts, src/lib/dynamic-import-recovery.ts, src/components/AloErrorBoundary.tsx, tests/module-load-error.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md. 10/10 fokussierte Tests inkl. Event, einmaligem Online-Neuladen und unverändertem Offline-Pfad. Keine Live-Veröffentlichung; Gaststart in kombinierter Vorschau noch offen. |
 | Codex | GPT-6 / OpenAI | Studio-Auftragskanal | lokal geprüft | 2026-12-19 | 1763 Tests, Typecheck, Lint (21 Warnungen), Build, privater Check. Dateien und offene Abnahme in docs/AI-ROADMAP.md |
 | Codex | GPT-6.3 Astra / OpenAI | Detailmenüs | lokal teilgeprüft | 2026-12-19 | Stand 69045e3, Abnahme und offene Unteransichten in STUDIO-INVENTAR.md |
 | Codex | GPT-6.3 Astra / OpenAI | Alo Studio | lokal geprüft | 2026-12-18 | 0c7eabf, Dateiliste und Prüfungen im Nachtrag der Roadmap. Kein Push oder Publish. |
