@@ -117,7 +117,8 @@ export function MiraAttachmentPicker({
         ref={menu}
         className={`mira-attachment-picker ${compact ? "alo-mira-attachment-picker" : ""} ${renderTools ? "alo-mira-unified-picker" : ""}`}
         onKeyDown={(event) => {
-          if (event.key === "Escape" && menu.current?.open) {
+          if (event.key === "Escape") {
+            if (!menu.current?.open) return;
             event.preventDefault();
             event.stopPropagation();
             closeMenu();

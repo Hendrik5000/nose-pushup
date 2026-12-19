@@ -253,11 +253,16 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    selectedRenderScale: (s: string, dpr: number, cores: number) => number;
+    cameraShakeStrength: (s: number, reduce: boolean) => number;
+    resetRun: () => void;
+    renderSize: (width: number, height: number, dpr: number) => [number, number];
+    trafficMeshes: Map<string, unknown>;
     rollWheel: (angle: number, velocity: number, dt: number) => number;
     wheelLocalMatrix: (sign: number, axle: number, steer: number, angle: number) => number[];
     buildCar: (color: string, id: string, includeWheels?: boolean) => number[];
@@ -315,7 +320,7 @@ function runGameSandbox() {
     ) => { n: [number, number]; d: number } | null;
     NB_MFy: (a: number) => number;
     districtName: (x: number, z: number) => string;
-    placeMarker: () => void;
+    placeMarker: (random?: () => number) => void;
     updateMissionRoute: (dt: number) => void;
     readonly missionRoute: Array<{ x: number; z: number }> | null;
     placeRepairKits: () => void;
@@ -834,18 +839,12 @@ test("Neonhain City Drive: Garage wählt Fahrzeuge mit echt unterschiedlichen Fa
 test("Neonhain City Drive: Zeitlimit-Missionen kündigen sich an und verfallen ehrlich", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
-  g.state.checkpoints = 2; // nächste Mission ist Nummer 3 → Zeitlimit
-  g.placeMarker();
-  assert.equal(g.state.missionLimit, 45, "jede 3. Mission hat ein 45-s-Zeitlimit");
-  g.placeMarker(); // checkpoints noch 2? Nein: placeMarker ändert checkpoints nicht
-  assert.equal(g.state.missionLimit, 45);
-  // Normale Mission ohne Limit
-  g.state.checkpoints = 0;
-  g.placeMarker();
   assert.equal(g.state.missionLimit, null, "Mission 1 hat kein Zeitlimit");
-  // Ablauf: Serie geht verloren, neue Mission startet, keine Punkte
-  g.state.checkpoints = 2;
   g.placeMarker();
+  assert.equal(g.state.missionLimit, null, "Mission 2 hat kein Zeitlimit");
+  g.placeMarker();
+  assert.equal(g.state.missionLimit, 45, "Mission 3 hat ein 45-s-Zeitlimit");
+  // Ablauf: Serie geht verloren, neue Mission startet, keine Punkte.
   g.state.streak = 4;
   g.state.score = 500;
   g.state.missionClock = 46;
@@ -854,6 +853,11 @@ test("Neonhain City Drive: Zeitlimit-Missionen kündigen sich an und verfallen e
   assert.equal(g.state.streak, 0, "verpasste Zeitlimit-Mission bricht die Serie");
   assert.equal(g.state.score, 500, "verpasste Mission gibt keine Punkte");
   assert.ok(g.state.missionClock < 45, "neue Mission startet mit neuer Uhr");
+  assert.equal(
+    g.state.missionLimit,
+    null,
+    "nach einem Fehlschlag folgt wieder eine normale Mission",
+  );
   assert.ok(
     g.state.marker.x !== beforeMarker.x || g.state.marker.z !== beforeMarker.z,
     "nach Ablauf muss ein neues Missionsziel stehen",
@@ -1179,4 +1183,119 @@ test("Neonhain: front wheels steer and the rolling axle follows both directions"
   const bodyOnly = buildCar("#58d8cb", "kaito", false);
   assert.ok(bodyOnly.some((n, i) => i % VERTEX_FLOATS === 9 && n === 4));
   assert.ok(bodyOnly.length < buildCar("#58d8cb", "kaito").length);
+});
+
+test("restart clears session totals, weather and effects without rebuilding reusable traffic meshes", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.distance = 1001;
+  g.state.stats = { topSpeed: 39, crashes: 5, playTime: 123 };
+  g.state.weather = "rain";
+  g.state.timeOfDay = 0.9;
+  g.state.damage = 55;
+  g.state.input.gas = true;
+  g.checkAchievements();
+  g.spawnSkidMark(0, 0, 0);
+  g.resetRun();
+  assert.equal(g.state.stats.topSpeed, 0);
+  assert.equal(g.state.stats.crashes, 0);
+  assert.equal(g.state.stats.playTime, 0);
+  assert.equal(g.state.distance, 0);
+  assert.equal(g.state.damage, 0);
+  assert.equal(g.state.weather, "clear");
+  assert.equal(g.state.timeOfDay, 0.25);
+  assert.equal(g.state.input.gas, false);
+  assert.equal(g.skidMarks.length, 0);
+  assert.equal(g.unlockedAchievements.length, 0);
+  assert.equal(g.particles.length, 0);
+  const knownMeshes = Array.from(g.trafficMeshes.values());
+  for (let i = 0; i < 10; i += 1) g.initTraffic();
+  assert.deepEqual(Array.from(g.trafficMeshes.values()), knownMeshes);
+});
+
+test("traffic and parked cars stay inside the world, even after repeated re-seeding", () => {
+  const g = runGameSandbox();
+  for (let i = 0; i < 30; i += 1) {
+    g.initTraffic();
+    g.initParkedCars();
+    for (const car of [...g.trafficCars, ...g.parkedCars]) {
+      assert.ok(Math.abs(car.x) <= 154 && Math.abs(car.z) <= 154);
+    }
+    assert.equal(
+      new Set(g.trafficCars.map((car) => [car.x, car.z].join(","))).size,
+      g.trafficCars.length,
+    );
+  }
+});
+
+test("marker selection invalidates old routing and falls back to another district", () => {
+  const g = runGameSandbox();
+  g.updateMissionRoute(0);
+  assert.ok(g.missionRoute);
+  g.state.marker = { x: -150, z: -150 };
+  g.placeMarker(() => 0);
+  assert.equal(g.missionRoute, null);
+  const { x, z } = g.state.marker;
+  assert.notEqual(g.districtName(x, z), g.districtName(-150, -150));
+  assert.ok(Math.hypot(x - g.state.x, z - g.state.z) > 60);
+  g.updateMissionRoute(0.016);
+  assert.ok(g.missionRoute);
+});
+
+test("large or hidden viewports have a bounded, valid WebGL buffer", () => {
+  const g = runGameSandbox();
+  assert.deepEqual(Array.from(g.renderSize(390, 650, 1.25)), [487, 812]);
+  assert.deepEqual(Array.from(g.renderSize(0, 0, 2)), [1, 1]);
+  const [w, h] = g.renderSize(7700, 4300, 2.5);
+  assert.ok(w <= 2560 && h <= 2560);
+  assert.ok(w * h <= 3200000);
+  assert.ok(Math.abs(w / h - 7700 / 4300) < 0.01);
+});
+
+test("invalid quality values fall back safely and reduced motion removes camera shake", () => {
+  const g = runGameSandbox();
+  assert.equal(g.selectedRenderScale("-3", 1, 8), 0.85);
+  assert.equal(g.selectedRenderScale("Infinity", 1, 8), 0.85);
+  assert.equal(g.selectedRenderScale("1.25", 1, 8), 1.25);
+  assert.equal(g.selectedRenderScale("auto", 2, 4), 0.6);
+  assert.equal(g.cameraShakeStrength(0.65, true), 0);
+  assert.equal(g.cameraShakeStrength(0.65, false), 0.65);
+});
+
+test("Neonhain: the museum does not hit a car before its visible wall", () => {
+  const g = runGameSandbox();
+  const center = (g.roadCenters[5] + g.roadCenters[6]) / 2;
+  g.state.phase = "running";
+  g.parkedCars.length = 0;
+  Object.assign(g.state, { x: center, z: center + 10.1, heading: Math.PI, vx: 0, vz: -16 });
+  g.updateCar(0.016);
+  assert.equal(g.state.damage, 0, "the nose is still clear of the rendered z edge");
+  assert.ok(g.state.z < center + 10.1 && g.state.vz < -10);
+  g.state.z = center + 9.18;
+  g.updateCar(0.016);
+  assert.ok(g.state.damage > 0, "actually reaching the wall still causes damage");
+});
+
+test("Neonhain: the park pavilion is open under the roof between columns", () => {
+  const g = runGameSandbox();
+  const centerX = (g.roadCenters[0] + g.roadCenters[1]) / 2;
+  const centerZ = (g.roadCenters[5] + g.roadCenters[6]) / 2;
+  g.state.phase = "running";
+  g.parkedCars.length = 0;
+  Object.assign(g.state, { x: centerX, z: centerZ - 9.15, heading: 0, vx: 0, vz: 12 });
+  for (let i = 0; i < 10; i += 1) g.updateCar(0.016);
+  assert.equal(g.state.damage, 0);
+  assert.ok(g.state.z > centerZ - 7.5, "a driver can pass between the two columns");
+});
+
+test("Neonhain: simultaneous pedals hold the car still, but brake alone can reverse", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.input.gas = true;
+  g.state.input.brake = true;
+  for (let i = 0; i < 10; i += 1) g.updateCar(0.016);
+  assert.equal(g.state.speed, 0);
+  g.state.input.gas = false;
+  for (let i = 0; i < 10; i += 1) g.updateCar(0.016);
+  assert.ok(g.state.vz < -0.5);
 });
