@@ -1,0 +1,357 @@
+.alo-mobile-shell {
+  --alo-shell-surface: light-dark(#fff, #080808);
+  --alo-shell-control: light-dark(#f0f0f0, #303030);
+  --alo-shell-active: light-dark(#e4e4e4, #252525);
+  --alo-shell-line: light-dark(#d8d8d8, #474747);
+  --alo-shell-ink: light-dark(#171717, #f8f8f8);
+  --alo-shell-muted: light-dark(#545454, #b9b9b9);
+  --alo-shell-dock-height: calc(60px + env(safe-area-inset-bottom, 0px));
+  min-height: 100dvh;
+  background: var(--alo-shell-surface);
+  color: var(--alo-shell-ink);
+}
+html[data-alo-mobile-shell="true"] body main.alo-tablet-mira.alo-mira-sketch-page {
+  height: calc(
+    var(--app-viewport-height, 100dvh) - 60px - env(safe-area-inset-bottom, 0px)
+  ) !important;
+  min-height: 0 !important;
+  background-color: var(--alo-shell-surface) !important;
+  color: var(--alo-shell-ink);
+}
+.alo-mobile-shell .alo-mira-capsule-composer {
+  border-color: var(--alo-shell-line);
+  background: var(--alo-shell-control);
+  border-radius: 999px;
+  box-shadow: none;
+}
+html[data-alo-mobile-shell="true"] body main.alo-shell-library {
+  width: min(100%, 46rem) !important;
+  max-width: 46rem !important;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: max(12px, env(safe-area-inset-top)) 16px calc(125px + env(safe-area-inset-bottom, 0px));
+}
+.alo-shell-head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+html[data-alo-mobile-shell="true"] body main.alo-shell-library .alo-shell-head h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 580;
+}
+.alo-shell-head a,
+.alo-shell-tile button,
+.alo-shell-edit button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--alo-shell-ink);
+  background: var(--alo-shell-control);
+  border: 1px solid var(--alo-shell-line);
+  border-radius: 999px;
+}
+.alo-shell-head svg,
+.alo-shell-tile button svg,
+.alo-shell-edit svg {
+  width: 20px;
+  height: 20px;
+}
+.alo-shell-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.alo-shell-tile {
+  position: relative;
+  min-width: 0;
+  min-height: 104px;
+  border: 1px solid var(--alo-shell-line);
+  border-radius: 22px;
+  background: var(--alo-shell-control);
+  color: var(--alo-shell-ink);
+}
+.alo-shell-tile a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 104px;
+  padding: 14px 12px;
+  border-radius: inherit;
+  font-size: 0.96rem;
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+.alo-shell-tile a svg {
+  width: 25px;
+  height: 25px;
+  color: light-dark(#275fa3, #a4caff);
+}
+.alo-shell-tile button {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  touch-action: none;
+}
+.alo-shell-search {
+  position: fixed;
+  z-index: 81;
+  inset-inline: 0;
+  bottom: calc(var(--alo-shell-dock-height) + 10px);
+  width: min(calc(100% - 32px), 44rem);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 50px;
+  padding: 0 10px 0 14px;
+  border-radius: 999px;
+  background: var(--alo-shell-control);
+  border: 1px solid var(--alo-shell-line);
+  margin-inline: auto;
+}
+.alo-shell-search svg {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+.alo-shell-search input {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  background: transparent;
+  font-size: 1rem;
+}
+.alo-shell-search input::placeholder {
+  color: var(--alo-shell-muted);
+}
+.alo-shell-search button {
+  min-height: 44px;
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding: 0 4px;
+  font-size: 0.8125rem;
+}
+.alo-shell-dock {
+  position: fixed;
+  z-index: 90;
+  bottom: 0;
+  inset-inline: 0;
+  width: min(100%, 46rem);
+  min-height: var(--alo-shell-dock-height);
+  padding: 4px max(10px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  background: var(--alo-shell-surface);
+  margin-inline: auto;
+}
+.alo-shell-dock > div {
+  flex: 0 1 19%;
+  min-width: 0;
+  position: relative;
+}
+.alo-shell-dock a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 999px;
+  color: var(--alo-shell-muted);
+}
+.alo-shell-dock a[aria-current="page"] {
+  background: var(--alo-shell-active);
+  color: var(--alo-shell-ink);
+}
+.alo-shell-dock svg {
+  width: 23px;
+  height: 23px;
+}
+.alo-shell-dock .alo-dock-library {
+  margin-left: auto;
+  flex: 0 1 19%;
+}
+.alo-shell-dock[data-dragging] {
+  outline: 2px dashed var(--alo-shell-muted);
+  outline-offset: -2px;
+}
+.alo-shell-drop-label {
+  position: absolute;
+  bottom: 100%;
+  left: 12px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--alo-shell-control);
+  pointer-events: none;
+}
+.alo-dock-grab {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--alo-shell-control);
+  touch-action: none;
+}
+.alo-shell-edit {
+  position: fixed;
+  z-index: 83;
+  bottom: calc(var(--alo-shell-dock-height) + 68px);
+  inset-inline: 0;
+  width: min(calc(100% - 24px), 28rem);
+  max-height: 46dvh;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--alo-shell-line);
+  border-radius: 16px;
+  background: var(--alo-shell-surface);
+  margin-inline: auto;
+}
+.alo-shell-edit > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.alo-shell-edit > div span {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.alo-shell-edit button:disabled {
+  opacity: 0.4;
+}
+.alo-shell-notice {
+  position: fixed;
+  z-index: 91;
+  top: max(8px, env(safe-area-inset-top));
+  inset-inline: 0;
+  margin: 0 auto;
+  padding: 6px 12px;
+  border-radius: 10px;
+  width: max-content;
+  max-width: 90vw;
+  background: var(--alo-shell-control);
+  pointer-events: none;
+}
+.alo-shell-notice:empty {
+  padding: 0;
+}
+.alo-mobile-shell :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (min-width: 760px) {
+  .alo-shell-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Apply the pilot chrome without taking controls or conversation data away. */
+html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell main.alo-mira-sketch-page {
+  padding-bottom: 10px !important;
+}
+html:root[data-alo-mobile-shell="true"] body .alo-mira-sketch-page .alo-mira-sketch-header > button,
+html:root[data-alo-mobile-shell="true"]
+  body
+  .alo-mira-sketch-page
+  .alo-mira-sketch-header
+  .alo-mira-sketch-control {
+  border-radius: 999px;
+  background: var(--alo-shell-control);
+  color: var(--alo-shell-ink);
+  border-color: var(--alo-shell-line);
+}
+html:root[data-alo-mobile-shell="true"] body .alo-mira-sketch-page form.alo-mira-capsule-composer {
+  border-radius: 28px !important;
+  border-color: var(--alo-shell-line) !important;
+  background: var(--alo-shell-control) !important;
+  box-shadow: none !important;
+}
+.alo-mobile-shell .mira-chat-welcome .studio-greeting {
+  color: var(--alo-shell-muted);
+  font-size: clamp(1.05rem, 4.5vw, 1.4rem);
+  font-weight: 450;
+  line-height: 1.4;
+}
+html:root[data-alo-mobile-shell="true"] body .mira-chat-welcome .studio-greeting span {
+  display: block;
+  color: var(--alo-shell-ink) !important;
+}
+.alo-mobile-shell .mira-chat-welcome-mark {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .alo-shell-tile,
+  .alo-shell-dock a {
+    transition: background-color 140ms ease-out;
+  }
+}
+
+/* A narrow viewport can lose space to a classic scrollbar. Let the pilot shrink
+   to the actual content width instead of inheriting the global 320px floor. */
+html[data-alo-mobile-shell="true"],
+html[data-alo-mobile-shell="true"] body {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell .mira-chat-welcome-mark {
+    width: 2rem !important;
+    height: 2rem !important;
+    border-radius: 0.75rem !important;
+    box-shadow: none;
+  }
+
+  html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell .mira-chat-welcome h3 {
+    max-width: 100%;
+    font-size: clamp(1.25rem, 5.3vw, 1.65rem) !important;
+    font-weight: 650 !important;
+    letter-spacing: -0.035em !important;
+  }
+
+  html:root[data-alo-mobile-shell="true"]
+    body
+    .alo-mobile-shell
+    .mira-chat-welcome
+    .mira-chat-suggestions {
+    display: flex !important;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  html:root[data-alo-mobile-shell="true"]
+    body
+    .alo-mobile-shell
+    .mira-chat-welcome
+    .mira-chat-suggestion {
+    display: inline-flex !important;
+    align-items: center;
+    min-height: 44px !important;
+    width: auto;
+    border-radius: 999px !important;
+    padding: 0.45rem 0.7rem !important;
+  }
+
+  html:root[data-alo-mobile-shell="true"]
+    body
+    .alo-mobile-shell
+    .mira-chat-welcome
+    .mira-chat-suggestion
+    > svg:last-child,
+  html:root[data-alo-mobile-shell="true"]
+    body
+    .alo-mobile-shell
+    .mira-chat-welcome
+    .mira-chat-suggestion
+    small {
+    display: none !important;
+  }
+}
