@@ -400,8 +400,11 @@
       /* Keep the game HUD below Alo's outer toolbar, including in its iframe. */
       .hud {
         --gutter: clamp(8px, 2.5vw, 16px);
-        --touch-key-size: clamp(44px, 12.5vw, 60px);
+        --touch-key-size: clamp(50px, 15.5vw, 76px);
         --touch-gap: clamp(5px, 1.65vw, 10px);
+        --touch-left: max(var(--gutter), env(safe-area-inset-left));
+        --touch-right: max(var(--gutter), env(safe-area-inset-right));
+        --drive-pad-width: calc(3 * var(--touch-key-size) + 2 * var(--touch-gap));
       }
       .hud-head {
         position: absolute;
@@ -517,16 +520,16 @@
         gap: var(--touch-gap);
       }
       #steer-pad {
-        left: max(var(--gutter), env(safe-area-inset-left));
+        left: var(--touch-left);
       }
       #drive-pad {
-        right: max(var(--gutter), env(safe-area-inset-right));
+        right: var(--touch-right);
       }
       .touch-key {
         width: var(--touch-key-size);
         height: var(--touch-key-size);
         border-radius: 14px;
-        font-size: clamp(15px, 3.8vw, 20px);
+        font-size: clamp(17px, 4.7vw, 25px);
       }
       #steer-pad[data-layout="track"] > .touch-key,
       #steer-pad[data-layout="buttons"] > #steer-track {
@@ -538,7 +541,12 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        width: min(41vw, calc(var(--touch-key-size) * 2 + var(--touch-gap)));
+        box-sizing: border-box;
+        width: min(
+          45vw,
+          250px,
+          calc(100vw - var(--touch-left) - var(--touch-right) - var(--drive-pad-width) - 12px)
+        );
         height: var(--touch-key-size);
         padding: 0 0.62rem;
         border-radius: 999px;
