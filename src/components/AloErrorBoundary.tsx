@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { isDynamicImportFetchError } from "@/lib/module-load-error";
 
 type AloErrorBoundaryProps = Readonly<{
   children: ReactNode;
@@ -8,6 +9,7 @@ type AloErrorBoundaryProps = Readonly<{
 
 type AloErrorBoundaryState = {
   failed: boolean;
+  assetLoadFailed: boolean;
   resetCount: number;
 };
 
@@ -17,10 +19,10 @@ type AloErrorBoundaryState = {
  * mit einem Neuladen des Bereichs (keine erfundenen Inhalte, kein stiller Absturz).
  */
 export class AloErrorBoundary extends Component<AloErrorBoundaryProps, AloErrorBoundaryState> {
-  state: AloErrorBoundaryState = { failed: false, resetCount: 0 };
+  state: AloErrorBoundaryState = { failed: false, assetLoadFailed: false, resetCount: 0 };
 
-  static getDerivedStateFromError(): Partial<AloErrorBoundaryState> {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown): Partial<AloErrorBoundaryState> {
+    return { failed: true, assetLoadFailed: isDynamicImportFetchError(error) };
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
@@ -30,7 +32,15 @@ export class AloErrorBoundary extends Component<AloErrorBoundaryProps, AloErrorB
   }
 
   private reset = () => {
-    this.setState((state) => ({ failed: false, resetCount: state.resetCount + 1 }));
+    if (this.state.assetLoadFailed) {
+      window.location.reload();
+      return;
+    }
+    this.setState((state) => ({
+      failed: false,
+      assetLoadFailed: false,
+      resetCount: state.resetCount + 1,
+    }));
   };
 
   render() {
@@ -47,10 +57,12 @@ export class AloErrorBoundary extends Component<AloErrorBoundaryProps, AloErrorB
           {this.props.section} konnte nicht geladen werden.
         </p>
         <p className="mt-1">
-          In diesem Bereich ist ein Fehler aufgetreten. Der Rest bleibt nutzbar.
+          {this.state.assetLoadFailed
+            ? "App-Dateien konnten nicht geladen werden. Prüfe deine Verbindung und lade Alo neu."
+            : "In diesem Bereich ist ein Fehler aufgetreten. Der Rest bleibt nutzbar."}
         </p>
         <button type="button" className="alo-btn mt-3" onClick={this.reset}>
-          Erneut versuchen
+          {this.state.assetLoadFailed ? "App neu laden" : "Erneut versuchen"}
         </button>
       </section>
     );
