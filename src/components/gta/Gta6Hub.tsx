@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useRouterState } from "@tanstack/react-router";
 import {
   browserGta6Storage,
@@ -23,6 +23,18 @@ export function Gta6Hub({ userId }: { userId: string }) {
   const storage = useMemo(() => browserGta6Storage(userId), [userId]);
   const [progress, setProgress] = useState<Gta6Progress | null>(null);
   const [resetError, setResetError] = useState("");
+  const areaNav = useRef<HTMLElement>(null);
+  const ready = progress !== null;
+
+  useEffect(() => {
+    const nav = areaNav.current;
+    const active = nav?.querySelector<HTMLAnchorElement>('[aria-current="page"]');
+    if (!nav || !active) return;
+    const left = active.offsetLeft - 4;
+    const right = left + active.offsetWidth + 8;
+    if (left < nav.scrollLeft) nav.scrollLeft = Math.max(left, 0);
+    else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth;
+  }, [section, ready]);
 
   useEffect(() => {
     setProgress(loadGta6Progress(storage));
@@ -76,7 +88,7 @@ export function Gta6Hub({ userId }: { userId: string }) {
               <p>Inoffizielles Fan-Projekt – keine Verbindung zu Rockstar Games</p>
             )}
           </div>
-          <Link to="/ai" aria-label="Zurück zu Mira">
+          <Link to="/ai" hash="gta" aria-label="Mira zum GTA VI Hub öffnen">
             Mira
           </Link>
         </header>
@@ -88,15 +100,16 @@ export function Gta6Hub({ userId }: { userId: string }) {
             </div>
           </details>
         )}
-        <nav aria-label="GTA VI Bereiche" className="alo-gta-compact-nav">
-          {GTA6_SECTIONS.map((entry) => (
+        <nav ref={areaNav} aria-label="GTA VI Bereiche" className="alo-gta-compact-nav">
+          {GTA6_SECTIONS.filter((entry) => entry.id !== "assistant").map((entry) => (
             <Link
               key={entry.id}
-              to={entry.id === "assistant" ? "/ai" : "/gta6"}
-              hash={entry.id === "assistant" ? "gta" : entry.id === "home" ? "" : entry.id}
+              to="/gta6"
+              hash={entry.id === "home" ? "" : entry.id}
               aria-current={section === entry.id ? "page" : undefined}
+              aria-label={entry.id === "collections" ? "Sammlungen" : undefined}
             >
-              {entry.label}
+              {entry.id === "home" ? "Start" : entry.id === "collections" ? "Sammeln" : entry.label}
             </Link>
           ))}
         </nav>

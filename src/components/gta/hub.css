@@ -235,25 +235,85 @@ html:root body .studio-hub .alo-gta-compact-head h1 {
   font-size: 0.875rem;
 }
 html:root body .studio-hub nav.alo-gta-compact-nav[aria-label] {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  overflow: visible;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  align-items: center;
   gap: 4px;
-  margin-top: 8px;
-  padding: 4px;
-  background: var(--alo-chrome-panel, var(--card));
-  border-radius: 14px;
+  margin-top: 2px;
+  padding: 3px 3px 5px;
+  border: 0;
+  background: transparent;
+  scrollbar-width: thin;
 }
 html:root body .studio-hub nav.alo-gta-compact-nav a {
+  flex: 0 0 auto;
   min-height: 44px;
-  padding: 4px 8px;
+  padding: 4px 10px;
+  border: 0 !important;
+  border-radius: 999px;
+  box-shadow: none !important;
   font-size: 0.875rem;
   color: var(--muted-foreground);
-  background: transparent;
+  background: transparent !important;
 }
-html:root body .studio-hub nav.alo-gta-compact-nav a[aria-current] {
-  color: var(--secondary-foreground);
-  background: var(--secondary);
+html:root body .studio-hub nav.alo-gta-compact-nav a[aria-current="page"] {
+  color: var(--foreground) !important;
+  background: light-dark(#e9e9e9, #242424) !important;
+  font-weight: 650;
+}
+html:root body .studio-hub nav.alo-gta-compact-nav a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@media (max-width: 470px) {
+  html:root body .studio-hub nav.alo-gta-compact-nav[aria-label] {
+    gap: 2px;
+  }
+  html:root body .studio-hub nav.alo-gta-compact-nav a {
+    padding-inline: clamp(4px, 1.4vw, 8px);
+    font-size: clamp(0.7rem, 3.2vw, 0.79rem);
+  }
+}
+.studio-hub main[data-section="map"] {
+  margin-top: clamp(0.65rem, 3vw, 1.1rem);
+}
+.studio-hub .place-explorer .place-heading {
+  letter-spacing: -0.035em;
+}
+.alo-gta-marker-fold > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.7rem;
+  background: light-dark(#f2f2f2, #171717);
+  color: var(--foreground);
+  list-style: none;
+  cursor: pointer;
+}
+.alo-gta-marker-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.alo-gta-marker-fold .gta-marker-count {
+  margin-inline-start: auto;
+  color: var(--muted-foreground);
+}
+.alo-gta-marker-fold[open] > summary > svg:last-child {
+  rotate: 90deg;
+}
+.studio-hub main[data-section="map"] .alo-gta-marker-fold section {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.alo-gta-marker-add:not(:disabled) {
+  background: var(--foreground);
+  color: var(--background);
 }
 .alo-gta-overview-fold {
   min-width: 0;

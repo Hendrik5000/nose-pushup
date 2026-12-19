@@ -284,3 +284,18 @@ test("the hub embeds no external or Rockstar assets", () => {
   assert.match(source.pathname, /\/newswire(?:\/|$)/);
   assert.match(news, /Inoffiziel/);
 });
+
+test("Leonida search presents compact disclosure rows and shares the GTA-context Mira link", () => {
+  const hub = read("src/components/gta/Gta6Hub.tsx");
+  const explorer = read("src/components/gta/PlaceExplorer.tsx");
+  const map = read("src/components/gta/Gta6MapPanel.tsx");
+  const styles = read("src/components/gta/hub.css");
+  assert.match(hub, /to="\/ai" hash="gta"/);
+  assert.match(hub, /filter\(\(entry\) => entry.id !== "assistant"\)/);
+  assert.match(styles, /nav\.alo-gta-compact-nav\[aria-label\] \{[^}]*flex-wrap: nowrap/);
+  assert.match(explorer, /aria-label="Ortskategorie filtern"/);
+  assert.match(explorer, /<summary className="place-row">/);
+  assert.match(explorer, /aria-label=\{place.name \+ " bei Rockstar Games/);
+  assert.match(explorer, /inMira[\s\S]*?href=\{"\/gta6#map\?place="/);
+  assert.match(map, /<details className="alo-gta-marker-fold">/);
+});
