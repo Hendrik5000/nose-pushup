@@ -421,13 +421,11 @@ export function AppNavigation() {
     >
       <ul className="ah-segment homebar-items">
         {GLOBAL_ITEMS.map((item) => {
-          const active =
-            pathname === item.to || (item.to !== "/" && pathname.startsWith(`${item.to}/`));
+          const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
           return (
             <li key={item.to} className="min-w-0 flex-1">
               <Link
                 to={item.to}
-                activeOptions={{ exact: item.to === "/" }}
                 aria-current={active ? "page" : undefined}
                 className={`homebar-link ${active ? "is-active" : ""}`}
               >
