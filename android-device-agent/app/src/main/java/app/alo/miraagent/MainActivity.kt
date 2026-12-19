@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
@@ -80,7 +81,16 @@ class MainActivity : Activity() {
         layout.addView(connectButton)
         layout.addView(stopButton)
         layout.addView(status)
-        setContentView(layout)
+        layout.addView(Button(this).apply {
+            text = "Bildschirmhilfe · Prototyp"
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, ScreenHelpActivity::class.java))
+            }
+        })
+        setContentView(ScrollView(this).apply {
+            isFillViewport = true
+            addView(layout)
+        })
         DeviceIdentityStore.load(this)?.let {
             gateway.setText(it.third)
             status.text = "Gerät gekoppelt (${it.first.take(8)}…). Die Verbindung kann gestartet werden."

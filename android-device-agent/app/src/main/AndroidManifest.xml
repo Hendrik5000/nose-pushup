@@ -12,6 +12,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".ScreenHelpActivity" android:exported="false" />
         <service android:name=".MiraGatewayService" android:exported="false" android:foregroundServiceType="connectedDevice" />
     </application>
 </manifest>
