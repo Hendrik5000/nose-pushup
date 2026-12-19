@@ -3641,7 +3641,7 @@ function MiraComposerTools({
         }}
       >
         <option value="" disabled>
-          Werkzeug wählen
+          {inPanel ? "Auswählen" : "Werkzeug wählen"}
         </option>
         <option value="actions">Alo-Aktionen</option>
         <option value="gta">GTA VI · Orte & Spielstand</option>
