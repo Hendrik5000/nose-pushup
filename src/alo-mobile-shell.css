@@ -178,11 +178,32 @@ html:root body .alo-mobile-shell[data-alo-nexus] .app-chat-shell.alo-tablet-nexu
   height: 100%;
   min-height: 0;
 }
+/* The app shell, provider settings and both chat templates share the
+   actual dock row. Do not rely on a nested height:100% resolving through
+   the sidebar provider, or on an embedded preview's stale visual height. */
+html:root body .alo-mobile-shell[data-alo-mira] {
+  --alo-mira-viewport-height: 100dvh;
+  --alo-mira-content-height: max(
+    0px,
+    calc(
+      var(--alo-mira-viewport-height) - env(safe-area-inset-top, 0px) - var(--alo-shell-dock-height)
+    )
+  );
+  height: calc(var(--alo-mira-viewport-height) - env(safe-area-inset-top, 0px));
+  grid-template-rows: minmax(0, 1fr) var(--alo-shell-dock-height);
+}
+html:root
+  body
+  .alo-mobile-shell[data-alo-mira]:has(
+    :is(textarea, input[type="text"], input[type="password"], input[type="search"]):focus
+  ) {
+  --alo-mira-viewport-height: clamp(min(270px, 100dvh), var(--app-viewport-height, 100dvh), 100dvh);
+}
 html:root[data-alo-mobile-shell="true"]
   body
   .alo-mobile-shell[data-alo-mira]
   main.alo-tablet-mira.alo-mira-sketch-page {
-  height: 100% !important;
+  height: var(--alo-mira-content-height) !important;
   min-height: 0 !important;
   color: var(--alo-shell-ink);
 }

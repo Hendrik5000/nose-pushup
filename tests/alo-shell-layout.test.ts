@@ -47,8 +47,14 @@ test("Mira fits inside its own dock row, including safe areas and keyboard resiz
   );
   assert.match(
     styles,
-    /\[data-alo-mira\]\s+main\.alo-tablet-mira\.alo-mira-sketch-page \{[^}]*height: 100% !important/,
+    /\[data-alo-mira\]\s+main\.alo-tablet-mira\.alo-mira-sketch-page \{[^}]*height: var\(--alo-mira-content-height\) !important/,
   );
+});
+
+test("Mira ignores stale embedded viewport heights until an input is focused", () => {
+  assert.match(styles, /\[data-alo-mira\] \{[^}]*--alo-mira-viewport-height: 100dvh/);
+  assert.match(styles, /--alo-mira-viewport-height: clamp\(\s*min\(270px, 100dvh\)/);
+  assert.match(styles, /grid-template-rows: minmax\(0, 1fr\) var\(--alo-shell-dock-height\)/);
 });
 
 test("the classic Mira composer wrapper keeps its own bottom gap", () => {
