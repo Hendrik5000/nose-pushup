@@ -2731,6 +2731,15 @@ tests/theme.test.ts
   bei 320/390 Pixeln, Merge und Live-Abnahme offen.
 
 
+### Nachtrag 2026-12-19 · Eine App-Bibliothek
+
+- [ ] Die ersetzte Übersicht „Weitere Bereiche“ rendert nicht mehr. Bestehende
+  Links auf /areas und /areas?view=library erreichen dieselbe Bibliothek.
+  Die Systemleiste und das Dock öffnen denselben Einstieg; alte App-Ziele,
+  Suchbegriffe, gespeicherte Weckeranzeige und Dashboard-Personalisierung
+  bleiben erhalten. Keine Routendaten oder Kontoeinstellungen gelöscht.
+  Lokal 71 gezielte Tests grün. Browserabnahme, Merge und Live-Abnahme offen.
+
 ### Nachtrag 2026-12-19 · Mira Android-Bildschirmhilfe
 
 - [ ] Erster nativer, lokaler Prototyp: explizite Android-Bildauswahl, begrenzte

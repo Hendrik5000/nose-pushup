@@ -39,7 +39,7 @@ test("Alo Fußball verzichtet auf Sidebar-Navigation (Alo 1.250)", () => {
 
 test("Areas und Tools verzichten auf Sidebar-Navigationsfelder (Alo 1.250)", () => {
   const root = process.cwd();
-  const areas = readFileSync(resolve(root, "src/routes/_authenticated/areas.tsx"), "utf8");
+  const areas = readFileSync(resolve(root, "src/components/alo/AloMobileShell.tsx"), "utf8");
   const tools = readFileSync(resolve(root, "src/routes/_authenticated/tools.tsx"), "utf8");
   assert.doesNotMatch(areas, /sidebar=\{/);
   assert.doesNotMatch(tools, /sidebar=\{/);

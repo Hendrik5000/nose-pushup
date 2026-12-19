@@ -43,7 +43,7 @@ test("home hub exposes accessible tools, search and area navigation without the 
     "utf8",
   );
   const areas = readFileSync(
-    new URL("../src/routes/_authenticated/areas.tsx", import.meta.url),
+    new URL("../src/components/alo/AloMobileShell.tsx", import.meta.url),
     "utf8",
   );
   const tools = readFileSync(
@@ -54,8 +54,8 @@ test("home hub exposes accessible tools, search and area navigation without the 
   assert.match(home, /aria-label="Überall suchen"/);
   assert.match(home, /to="\/tools"/);
   assert.match(home, /to="\/areas"/);
-  assert.match(areas, /<nav[^>]*aria-label="Alle weiteren Alo-Bereiche"/);
-  assert.match(areas, /<Link[\s\S]*?to=\{to\}/);
+  assert.match(areas, /<nav[^>]*aria-label="Alle Alo-Apps"/);
+  assert.match(areas, /<a href=\{app.href\}/);
   assert.match(tools, /<nav[^>]*aria-label="Alo-Werkzeuge"/);
   assert.match(tools, /aria-label=\{`\$\{label\} öffnen`\}/);
   assert.match(tools, /className="group flex min-h-24/);

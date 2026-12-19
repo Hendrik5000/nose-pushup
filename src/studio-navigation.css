@@ -84,8 +84,7 @@ html .alo-home-category-drawer > header {
 
 html .alo-page-sidebar-nav .alo-page-sidebar-mark,
 html .alo-page-sidebar-trigger[data-sidebar],
-html .alo-home-menu-trigger,
-html .studio-areas a > span:first-child {
+html .alo-home-menu-trigger {
   background: var(--nav-tint) !important;
   color: var(--nav-blue) !important;
   border-color: var(--nav-line) !important;
@@ -154,22 +153,12 @@ html .alo-home-category-drawer button[aria-pressed="true"] {
   font-weight: 750;
 }
 
-.alo-site-directory-page .studio-areas a {
-  background: var(--nav-panel);
-  border-radius: 24px;
-  border-color: var(--nav-line);
-  color: var(--nav-ink);
-  box-shadow: 0 3px 12px rgb(12 22 42 / 4%);
-  overflow-wrap: anywhere;
-}
-
-.studio-areas a .text-muted-foreground,
 .alo-home-category-drawer > header p,
 .alo-page-sidebar-nav .alo-page-sidebar-brand-copy small {
   color: var(--nav-muted);
 }
 
-:is(.alo-page-sidebar-nav, .app-homebar, .alo-home-category-drawer, .studio-areas)
+:is(.alo-page-sidebar-nav, .app-homebar, .alo-home-category-drawer)
   :is(a, button, input, select):focus-visible {
   outline: 2px solid var(--nav-blue);
   outline-offset: -2px;
@@ -178,7 +167,6 @@ html .alo-home-category-drawer button[aria-pressed="true"] {
 @media (hover: hover) {
   html .alo-page-sidebar-nav .alo-page-sidebar-link:hover,
   html .alo-home-category-drawer [aria-pressed]:hover,
-  html .alo-site-directory-page .studio-areas a:hover,
   html[data-navigation-layout] .app-homebar .homebar-items .homebar-link:hover {
     background: var(--nav-tint);
     color: var(--nav-ink);
@@ -195,19 +183,10 @@ html .alo-home-category-drawer button[aria-pressed="true"] {
   .alo-home-category-drawer button[aria-pressed] {
     min-height: 44px;
   }
-
-  .studio-areas a {
-    padding: 0.85rem;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(
-    .homebar-link,
-    .alo-page-sidebar-link,
-    .studio-areas a,
-    .alo-home-category-drawer button[aria-pressed]
-  ) {
+  :is(.homebar-link, .alo-page-sidebar-link, .alo-home-category-drawer button[aria-pressed]) {
     transition:
       scale 140ms ease-out,
       background-color 160ms ease,
@@ -217,7 +196,6 @@ html .alo-home-category-drawer button[aria-pressed="true"] {
   :is(
     .homebar-link,
     .alo-page-sidebar-link,
-    .studio-areas a,
     .alo-home-category-drawer button[aria-pressed]
   ):active {
     scale: 0.97;
@@ -225,8 +203,8 @@ html .alo-home-category-drawer button[aria-pressed="true"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.app-homebar, .alo-page-sidebar-nav, .alo-home-category-drawer, .studio-areas),
-  :is(.app-homebar, .alo-page-sidebar-nav, .alo-home-category-drawer, .studio-areas) *,
+  :is(.app-homebar, .alo-page-sidebar-nav, .alo-home-category-drawer),
+  :is(.app-homebar, .alo-page-sidebar-nav, .alo-home-category-drawer) *,
   .alo-page-sidebar-trigger,
   .alo-home-menu-trigger {
     transition: none !important;

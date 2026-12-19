@@ -167,15 +167,14 @@ export function AloSystemChrome() {
             <span>Suchen</span>
             <kbd>⌘ K</kbd>
           </button>
-          <button
-            type="button"
+          <Link
+            to="/areas"
             className="alo-system-button"
-            onClick={() => window.dispatchEvent(new Event("alo-open-library"))}
-            aria-label="Apps wechseln"
-            title="Apps wechseln"
+            aria-label="App-Bibliothek öffnen"
+            title="App-Bibliothek öffnen"
           >
             <Grid2X2 aria-hidden="true" />
-          </button>
+          </Link>
           <button
             type="button"
             className="alo-system-button alo-system-control-trigger"

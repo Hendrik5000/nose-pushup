@@ -44,6 +44,12 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Mira mobil: Plus-Menü und Eingabepille | lokal geprüft: 46 gezielte Tests, Typecheck, ESLint und Diff-Prüfung. Dateien: src/alo-mobile-shell.css, src/components/mira/MiraAttachments.tsx, src/components/mira/SuperAiPage.tsx, tests/mira-unified-composer.test.ts, tests/mira-pr52-layout.test.ts, tests/mira-voice.test.ts, Roadmap und Register. Browser-Nachherprüfung und Live-Publish offen. |
 
+## Arbeitsnachtrag – 2026-12-19 · Eine App-Bibliothek
+
+| Assistent | Modell / Provider | Aufgabe | Status |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Ersetzte App-Übersicht entfernen | 71 gezielte Tests grün. Eine Bibliothek für Dock, Systemleiste und alte Links; gespeicherte Weckeranzeige übernommen. Änderungen in Auth-Shell, areas-, index-Routen, AloMobileShell, AloSystemChrome, TopNav, Browser-Startlinks und zugehörigen Stilen/Tests. Browser-Nachherprüfung und Live-Publish offen. |
+
 ## Laufender Arbeitsnachweis – 2026-12-06
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |

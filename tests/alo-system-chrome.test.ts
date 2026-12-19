@@ -15,8 +15,8 @@ test("Alo system chrome exposes visible system controls and the complete app dir
     new URL("../src/routes/_authenticated/index.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(chrome, /dispatchEvent\(new Event\("alo-open-library"\)/);
-  assert.match(library, /addEventListener\("alo-open-library", showLibrary\)/);
+  assert.match(chrome, /<Link\s+to="\/areas"[\s\S]*?aria-label="App-Bibliothek öffnen"/);
+  assert.doesNotMatch(library, /alo-open-library/);
   assert.match(chrome, /to="\/"/);
   assert.doesNotMatch(chrome, /APP_SHORTCUTS/);
   const routes = ["/ai", "/chat", "/exercises", "/marketplace", "/profile", "/areas", "/tools"];

@@ -46,7 +46,7 @@ test("authenticated content starts below the body safe area without a reserved h
 test("horizontal app swipes are disabled while all former header destinations move into the hub", () => {
   const layout = read("routes/_authenticated/route.tsx");
   const hub = read("routes/_authenticated/index.tsx");
-  const areas = read("routes/_authenticated/areas.tsx");
+  const areas = read("components/alo/AloMobileShell.tsx");
   const tools = read("routes/_authenticated/tools.tsx");
   const menus = read("lib/home-app-menus.ts");
   assert.doesNotMatch(layout, /installModuleSwipeGesture|module-swipe-gesture/);

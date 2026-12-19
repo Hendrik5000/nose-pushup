@@ -1,0 +1,140 @@
+.gta-poster-studio {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  padding: clamp(14px, 4vw, 24px);
+  border: 1px solid #42526d;
+  border-radius: 22px;
+  color: #f7f8ff;
+  background: linear-gradient(135deg, #261832, #142237 70%, #101925);
+}
+.gta-poster-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+.gta-poster-symbol {
+  flex: 0 0 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #6f9fa9;
+  border-radius: 13px;
+  color: #a7f3f5;
+  background: #193744;
+}
+.gta-poster-kicker {
+  color: #9de6ea;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.gta-poster-studio h2 {
+  margin: 3px 0 5px;
+  font-size: clamp(1.25rem, 3.4vw, 2rem);
+  line-height: 1.15;
+  font-weight: 750;
+}
+.gta-poster-hint {
+  color: #c1ccdf;
+  font-size: 0.825rem;
+  line-height: 1.45;
+}
+.gta-poster-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gta-poster-primary {
+  border-color: #b7eef3;
+  color: #141d2a;
+  background: #b7eef3;
+}
+.gta-poster-secondary {
+  border-color: #657587;
+  color: #eff6fc;
+  background: #182538;
+}
+.gta-poster-background {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c1ccdf;
+  font-size: 0.8rem;
+}
+.gta-poster-background img {
+  width: 44px;
+  height: 28px;
+  border-radius: 5px;
+  object-fit: cover;
+}
+.gta-poster-background span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gta-poster-reveal {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  margin: 0;
+  animation: gta-poster-reveal 420ms ease-out both;
+}
+.gta-poster-reveal > img {
+  display: block;
+  width: 100%;
+  max-height: 70dvh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #080e19;
+}
+.gta-poster-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #c1ccdf;
+  font-size: 0.85rem;
+}
+.gta-poster-progress {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.gta-poster-progress span {
+  height: 5px;
+  border-radius: 9px;
+  background: #89d3e2;
+  animation: gta-poster-pulse 650ms alternate infinite;
+}
+.gta-poster-progress span:nth-child(2) {
+  animation-delay: 90ms;
+}
+.gta-poster-progress span:nth-child(3) {
+  animation-delay: 180ms;
+}
+@keyframes gta-poster-pulse {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+@keyframes gta-poster-reveal {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gta-poster-studio .gta-poster-reveal,
+  .gta-poster-studio .gta-poster-progress span {
+    animation: none;
+  }
+}
