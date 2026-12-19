@@ -22,6 +22,7 @@ import {
 import { browserGta6Storage } from "@/lib/gta6-progress";
 import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
 import { ALO_DOCK_KEY, ALO_DOCK_LIMIT, placeInAloDock, readAloDock } from "@/lib/alo-dock";
+import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import "@/alo-mobile-shell.css";
 
 type App = { id: string; label: string; href: string; Icon: LucideIcon };
@@ -148,56 +149,58 @@ export function AloMobileShell({
   return (
     <div className="alo-mobile-shell" data-alo-library={library || undefined}>
       {library ? (
-        <main className="alo-shell-library" aria-labelledby="alo-shell-library-title">
-          <header className="alo-shell-head">
-            <Link to="/ai" aria-label="Zurück zu Mira">
-              <ChevronLeft aria-hidden="true" />
-            </Link>
-            <h1 id="alo-shell-library-title">Alo-Apps</h1>
-            <Link to="/profile" aria-label="Einstellungen">
-              <Settings2 aria-hidden="true" />
-            </Link>
-          </header>
-          <div className="alo-shell-grid">
-            {visible.map((app) => (
-              <article key={app.id} className="alo-shell-tile">
-                <a href={app.href}>
-                  <span>{app.label}</span>
-                  <app.Icon aria-hidden="true" />
-                </a>
-                <button
-                  type="button"
-                  aria-label={app.label + " ins Dock ziehen oder hinzufügen"}
-                  title={app.label + " ins Dock"}
-                  onPointerDown={(e) => grab(e, app)}
-                  onPointerMove={move}
-                  onPointerUp={release}
-                  onPointerCancel={cancelDrag}
-                  onLostPointerCapture={cancelDrag}
-                  onClick={(e) => {
-                    if (e.detail === 0 && !pins.includes(app.id)) place(app.id, pins.length);
-                  }}
-                >
-                  <CirclePlus aria-hidden="true" />
-                </button>
-              </article>
-            ))}
-            {visible.length === 0 && <p role="status">Keine passende App gefunden.</p>}
-          </div>
-          <div className="alo-shell-search">
-            <Search aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Apps suchen"
-              placeholder="Apps suchen"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            />
-            <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
-              Dock bearbeiten
-            </button>
-          </div>
-        </main>
+        <AloErrorBoundary section="App-Bibliothek">
+          <main className="alo-shell-library" aria-labelledby="alo-shell-library-title">
+            <header className="alo-shell-head">
+              <Link to="/ai" aria-label="Zurück zu Mira">
+                <ChevronLeft aria-hidden="true" />
+              </Link>
+              <h1 id="alo-shell-library-title">Alo-Apps</h1>
+              <Link to="/profile" aria-label="Einstellungen">
+                <Settings2 aria-hidden="true" />
+              </Link>
+            </header>
+            <div className="alo-shell-grid">
+              {visible.map((app) => (
+                <article key={app.id} className="alo-shell-tile">
+                  <a href={app.href}>
+                    <span>{app.label}</span>
+                    <app.Icon aria-hidden="true" />
+                  </a>
+                  <button
+                    type="button"
+                    aria-label={app.label + " ins Dock ziehen oder hinzufügen"}
+                    title={app.label + " ins Dock"}
+                    onPointerDown={(e) => grab(e, app)}
+                    onPointerMove={move}
+                    onPointerUp={release}
+                    onPointerCancel={cancelDrag}
+                    onLostPointerCapture={cancelDrag}
+                    onClick={(e) => {
+                      if (e.detail === 0 && !pins.includes(app.id)) place(app.id, pins.length);
+                    }}
+                  >
+                    <CirclePlus aria-hidden="true" />
+                  </button>
+                </article>
+              ))}
+              {visible.length === 0 && <p role="status">Keine passende App gefunden.</p>}
+            </div>
+            <div className="alo-shell-search">
+              <Search aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="Apps suchen"
+                placeholder="Apps suchen"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+              <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+                Dock bearbeiten
+              </button>
+            </div>
+          </main>
+        </AloErrorBoundary>
       ) : (
         children
       )}
