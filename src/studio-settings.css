@@ -314,9 +314,14 @@ main.alo-profile-page > .settings-page-header {
   border-bottom: 1px solid var(--studio-line);
 }
 
-main.alo-profile-page .settings-page-header > .settings-nav-leading {
+main.alo-profile-page[data-preferences] .settings-page-header > .settings-nav-leading {
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
+}
+
+main.alo-profile-page[data-preferences] .settings-page-header > .settings-nav-trailing {
+  grid-area: 1 / 3;
 }
 
 main.alo-profile-page[data-preferences] .settings-page-header > h1 {
@@ -401,18 +406,31 @@ main.alo-profile-page[data-preferences="overview"] .settings-quick-search {
   padding-block: 0.25rem;
 }
 
-main.alo-profile-page[data-preferences="overview"] input.settings-search-input[type="search"] {
+main.alo-profile-page[data-preferences="overview"] .settings-search-field {
+  display: flex;
   min-height: 48px;
-  padding-inline: 2.875rem 0.875rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding-inline: 0.875rem;
   border: 1px solid var(--studio-line);
   border-radius: 999px;
-  color: var(--studio-ink);
   background: var(--studio-panel);
-  box-shadow: none;
 }
 
-main.alo-profile-page[data-preferences="overview"]
-  input.settings-search-input[type="search"]:focus-visible {
+html:root
+  body
+  main.alo-profile-page[data-preferences="overview"]
+  input.settings-search-input[type="search"] {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0 !important;
+  border: 0 !important;
+  color: var(--studio-ink);
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+main.alo-profile-page[data-preferences="overview"] .settings-search-field:focus-within {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }

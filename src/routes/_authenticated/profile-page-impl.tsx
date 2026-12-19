@@ -692,12 +692,8 @@ function SettingsCategoryGroups({
         <label htmlFor={searchId} className="sr-only">
           Einstellungsbereiche durchsuchen
         </label>
-        <div className="relative">
-          <Search
-            aria-hidden="true"
-            size={19}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-          />
+        <div className="settings-search-field">
+          <Search aria-hidden="true" size={19} className="shrink-0 text-muted-foreground" />
           <Input
             ref={searchRef}
             id={searchId}
