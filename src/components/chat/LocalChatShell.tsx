@@ -109,6 +109,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const [mode, setMode] = useState<ChatMode>("local");
   const [rooms, setRooms] = useState<LocalRoom[]>([]);
   const [roomsReady, setRoomsReady] = useState(false);
+  const [roomLoadError, setRoomLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [dms, setDms] = useState<LocalDm[]>([]);
   const [active, setActive] = useState<Target | null>(null);
   const [messages, setMessages] = useState<LocalMessage[]>([]);
@@ -230,8 +232,14 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       setMode(m);
       const { data } = await supabase.auth.getUser();
       const u = data.user;
-      if (!u) return;
+      if (!u) {
+        setRoomLoadError(true);
+        return;
+      }
       setUserId(u.id);
+      setPrefs(loadChatPrefs(u.id));
+      // Profile and fitness requests must not block local conversations.
+      void refresh(u.id, null).catch(() => setRoomLoadError(true));
       const today = new Date().toISOString().slice(0, 10);
       const [{ data: p }, { data: ds }] = await Promise.all([
         supabase.from("profiles").select("display_name").eq("id", u.id).maybeSingle(),
@@ -249,10 +257,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           "Du",
       );
       setTodayReps(ds?.total_reps ?? 0);
-      setPrefs(loadChatPrefs(u.id));
-      await refresh(u.id, null);
-    })();
-  }, [refresh]);
+    })().catch(() => setRoomLoadError(true));
+  }, [refresh, retry]);
 
   const openedInitialDm = useRef<string | null>(null);
   useEffect(() => {
@@ -891,6 +897,31 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           </button>
         </div>
         <div className="space-y-1 pb-4">
+          {!roomsReady &&
+            (roomLoadError ? (
+              <div role="alert" className="rounded-xl bg-muted p-3 text-sm">
+                Räume konnten nicht geladen werden.
+                <button
+                  type="button"
+                  className="block min-h-11 underline"
+                  onClick={() => {
+                    setRoomLoadError(false);
+                    setRetry((n) => n + 1);
+                  }}
+                >
+                  Erneut versuchen
+                </button>
+              </div>
+            ) : (
+              <p role="status" className="p-3 text-sm text-muted-foreground">
+                Räume werden geladen …
+              </p>
+            ))}
+          {roomsReady && !rooms.length && (
+            <p className="p-3 text-sm text-muted-foreground">
+              Noch keine Räume. Mit + erstellst du den ersten.
+            </p>
+          )}
           {visibleRooms.map((r) => {
             const muted = prefs?.mutedRoomIds.includes(r.id);
             const fav = prefs?.favoriteRoomIds.includes(r.id);
