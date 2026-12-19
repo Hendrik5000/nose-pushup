@@ -35,7 +35,7 @@ test("an accepted composer send clears the input and saved draft before async wo
 });
 
 test("successful completion does not clear text typed after the submitted question", () => {
-  const sendIndex = page.indexOf("const res = await send({");
+  const sendIndex = page.indexOf("const res = await withMiraResponseDeadline(");
   const catchIndex = page.indexOf("} catch (e) {", sendIndex);
   const success = page.slice(sendIndex, catchIndex);
 

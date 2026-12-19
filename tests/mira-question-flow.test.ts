@@ -58,7 +58,7 @@ test("pending user questions use the right-aligned user bubble and precede Mira'
 });
 
 test("the pending question is replaced by the saved question and real answer, and errors clear it", () => {
-  const sendStart = page.indexOf("const res = await send({");
+  const sendStart = page.indexOf("const res = await withMiraResponseDeadline(");
   const sendEnd = page.indexOf("} catch (e) {", sendStart);
   const success = page.slice(sendStart, sendEnd);
   assert.match(success, /setMessages\(\[[\s\S]*?\.\.\.nextMsgs,[\s\S]*?role: "assistant"/);
