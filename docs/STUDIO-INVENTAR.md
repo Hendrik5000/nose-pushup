@@ -1,6 +1,6 @@
 # Alo Studio · Inventar
 
-Lokaler Arbeitsbaum auf `design/alo-studio` mit #488 und laufenden Änderungen. Statische Prüfung von Einstieg, gerenderten Komponenten und CSS-Importen. Keine Sichtprüfung im Browser. Die 37 eindeutigen UI-Pfade stammen aus `src/routeTree.gen.ts`. Die beiden Layouts zählen nicht zusätzlich. MCP und Well-known liefern keine App-Ansichten.
+Lokaler Arbeitsbaum auf `design/alo-studio` mit #487 und #488. Statische Prüfung von Einstieg, gerenderten Komponenten und CSS-Importen. Browserprüfungen stehen separat im Abnahmeprotokoll. Die 37 eindeutigen UI-Pfade stammen aus `src/routeTree.gen.ts`. Die beiden Layouts zählen nicht zusätzlich. MCP und Well-known liefern keine App-Ansichten.
 
 - **I – individuell gestaltet**. Eine eingebundene Studio-Regel oder eine eigene Studio-Komposition gestaltet den genannten Inhalt.
 - **G – nur gemeinsamer Stil**. Basisvariablen, Standardschaltflächen, wiederverwendete Karten oder eine gemeinsame Hülle. Bestehende Classic- und Sport-Layouts können sich trotzdem unterscheiden.
@@ -47,7 +47,7 @@ Die erste Kennung gilt für die Hauptansicht. Abweichende Unteransichten stehen 
 | ------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | profile | I | Beschriftungen, Eingabeflächen für Profil und Kontosicherung sowie hervorgehobene Statusmeldungen unter `data-preferences="profile"`. G für Abmelden. |
 | apps          | I     | `AppsSettingsList` mit `settings-app-row` und eigenen App-Symbolen.                                                                                                                                                                                                   |
-| appearance    | I     | `ThemePicker` mit Vorschauen, Paletten und Favoriten, `DesignStylePicker`, `MenuAccentPicker` und `NavigationLayoutPicker` mit Homebar-Vorschau. `studio-start` für die Startwahl steht in `hub.css`. O für die Verfügbarkeit bei direktem Aufruf ohne geladenen Hub. |
+| appearance    | I     | `ThemePicker` mit Vorschauen, Paletten und Favoriten, `DesignStylePicker`, `MenuAccentPicker` und `NavigationLayoutPicker` mit Homebar-Vorschau. `studio-start` für die Startwahl steht in `hub.css`. Direkter CSS-Import im StartPagePicker. 14 Farbwelten einschließlich Alo Glass. |
 | training | I | `CoachPanel` mit flexiblem Kennzahlenraster, betonten Werten, Startvorschlägen und Ladehinweis unter `data-preferences="training"`. |
 | community     | I     | `FriendsPanel`, `social-contact`, `social-pass` und `social-activity`. G für `BadgeGallery` und `PublicProfileSettings`.                                                                                                                                              |
 | notifications | I | `NotificationSettings` mit markierten aktiven Erinnerungen und umbrechender Zeitauswahl unter `data-preferences="notifications"`. G für `RemoteControlPanel`. |
@@ -91,13 +91,13 @@ Die Abschnittsliste steht in `components/gta/gta6-sections.ts`. Die Namen in der
 
 | Ansicht           | Stand | Beleg und Lücke                                                                                                                                                                                                                                                                                             |
 | ----------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home              | G     | `Gta6Home` mit Übersicht, Hinweisen, Geldbuchung, Startpräferenz und Spielstandverwaltung. Keine eigene Studio-Anordnung der Kennzahlen.                                                                                                                                                                    |
+| Home | I | Statistikraster mit hervorgehobenem Kontostand, tabellarischen Zahlen und schmaler Mobilansicht in `hub.css`. G für untergeordnete Standardfelder. |
 | Import unter Home | I | `Gta6Import` importiert `gta6-import.css` für Eingabe, Vorschau und Speicherwarnung. Die Vorschau verwendet `--studio-wash`. |
-| Garage            | G     | `Gta6Garage` mit Fahrzeugaufnahme, Katalog und Tuning in Standardkarten.                                                                                                                                                                                                                                    |
-| Missionen         | G     | `Gta6Missions` mit Schieberegler, Eingabe, Kapitelgruppen und Checkliste. Die Hilfsfarbe allein ergibt keine eigene Gestaltung.                                                                                                                                                                             |
+| Garage | I | Eigene Kennzeichnung für Fahrzeugkarten, eigene SVG-Illustration im Leerzustand in `hub.css`. G für untergeordnete Standardfelder. |
+| Missionen | I | Fortschrittsbereich mit getönter Fläche und markierten Checklistenpunkten in `hub.css`. G für untergeordnete Standardfelder. |
 | Karte             | I     | `Gta6MapPanel` bindet `PlaceExplorer` mit eigener Ortssuche und `place-results` in `place-explorer.css` ein. G für manuelle Markierungseingabe und Liste.                                                                                                                                                   |
-| Sammlungen        | G     | `Gta6Collections` mit Eingabe, Fundstatus und Löschen.                                                                                                                                                                                                                                                      |
-| News              | G     | `Gta6News` zeigt Grundangaben und Quellenlinks in Karten.                                                                                                                                                                                                                                                   |
+| Sammlungen | I | Fundraster mit unterschiedlichen Rahmen für gefundene und offene Einträge in `hub.css`. G für untergeordnete Standardfelder. |
+| News | I | Schmalere Lesespalte mit eigener Titelschrift und Quellenlinks in `hub.css`. G für untergeordnete Standardfelder. |
 | Assistent | I | `Gta6Hub` führt über `/ai#gta` zu `MiraLocal`. `SuperAiPage` rendert das lokale Panel in beiden Varianten. Ortsuche über `PlaceExplorer`, einmalige Spielstandfreigabe über `local-grant`, Antwort und Fehlerstatus in `MiraLocal.css`. Die frühere Datei `Gta6Assistant.tsx` ist entfernt. |
 
 ### Was der Fortschritt belegt
@@ -110,4 +110,32 @@ Die Links in `lib/gta6-catalog.ts` betreffen Spielangaben. Im geprüften Bestand
 
 `routes/__root.tsx` bindet `studio.css` ein. Beim letzten Abgleich waren alle 14 Studio-Teilblätter eingebunden, einschließlich Social, Fitness, Settings, Workspace, Store und Manage. `studio-details.css` wird separat in Fußball, Spielbericht, Coach, OAuth und `profile-page-impl.tsx` importiert. Hub, Import, Ortsansicht und lokale Mira-Panels laden ebenfalls eigenes CSS.
 
-Offen bleiben die Laufzeitprüfung der beiden Designvarianten, schmale und breite Fenster, Hell-, Dunkel- und Kontrastmodus, Tastaturfokus sowie reduzierte Bewegung. Die Medienabfragen in `studio.css` und `studio-utilities.css` begrenzen Einstieg, Globus und Zielpuls auf `prefers-reduced-motion: no-preference`. Das belegt keine vollständige Abdeckung aller Komponenten.
+Offen bleibt die vollständige Abnahme aller Unteransichten in beiden Designvarianten, insbesondere bei hohem Kontrast, Touch-Tastaturen und reduzierter Bewegung. Die Medienabfragen in `studio.css` und `studio-utilities.css` begrenzen Einstieg, Globus und Zielpuls auf `prefers-reduced-motion: no-preference`. Das belegt keine vollständige Abdeckung aller Komponenten.
+
+## Abnahme auf design/alo-studio
+
+Getestet mit Chromium und simuliertem Supabase-Konto. Die Tests verwenden echte Komponenten und lokalen Browserspeicher. Authentifizierung, Synchronisation, Hardwaretastaturen und externe Anbieter wurden nicht im Produktivbetrieb getestet. Fehler externer Abrufe sind im isolierten Aufbau zu erwarten.
+
+| Ablauf | Browserprüfung |
+| --- | --- |
+| Navigation | 320, 390 und 1366 px, hell und dunkel. Garage direkt öffnen, Home ohne Anker, zurück, vor, unbekannter Anker mit Reload, Startseite unter Darstellung umstellen, beide Ziele über / aufrufen. |
+| Spiele | Bei gewähltem Spiel mit Enter öffnen und schließen, mehrere Spielziele, Fokus zurück auf den Auslöser. Kein Laden privater Spielinhalte für diese Prüfung. |
+| Mira | Beide Einstiege, Vice City, lokale Einzelabfrage eines Testspielstands erst auf Knopfdruck, Dunkelmodus mit Rückgängig. Separate Prüfung von Hell und Dunkel nach Reload, Notiz als Aufgabe speichern und den neuen Eintrag trotz gleichem Titel fokussieren. |
+| Nexus | Liste und Raum mobil nacheinander, am Desktop nebeneinander. Schnellantworten nur im Gespräch. Verkleinerte Fensterhöhe simuliert die Bildschirmtastatur. |
+| Orte | Sechs Regionen und vier weitere Ziele aus der Rockstar-Seite zu Vice City. Keine abgeleiteten Koordinaten. Alle sechs Quellseiten am 19.12.2026 abrufbar. Direktlink, Reload, Verlauf, Tastatur, Tippfehler, Kategorie und Vergleich geprüft. |
+| JSON | 320, 390 und 1440 px, beide Modi. Vorschau ohne Schreibzugriff, Abbrechen, Bestätigung, Backup, Wiederherstellung und blockierter Speicher. |
+| Alo Glass | Isolierter Farbwähler bei 320, 390 und 1440 px. Auswahl, Favoriten, Fokus, Akzent und Hell/Dunkel-Vorschau. Auto per Systemfarbsimulation. Standard bleibt Eisblau. |
+
+### Entwicklerbereich
+
+In Miras GitHub-Bereich liest der neue Statusabruf nach einem Klick ausschließlich öffentliche GitHub-Daten von Hendrik5000/nose-pushup. Der Server prüft vor dem Abruf die angemeldete ID gegen MIRA_GITHUB_ALLOWED_USER_ID. Die Karte verlinkt den tatsächlich abgefragten main-Commit. Das ist keine Aussage über den lokalen Arbeitsbranch oder den Deploymentstatus.
+
+Der optionale Eingang wertet höchstens 30 aktuelle offene Issues mit Label alo-agent aus. Nur Bot-Konten mit numerischer GitHub-ID aus ALO_APPROVED_AGENT_IDS werden angezeigt. Das Label question kennzeichnet Rückfragen. Vorschauen benötigen eine eigene Zeile im Format `Preview: https://host/pfad` und einen exakt in ALO_PREVIEW_HOSTS freigegebenen Host. Beide Listen sind kommasepariert und standardmäßig leer. Keine Geheimnisse, personenbezogenen Daten oder privaten Inhalte in öffentliche Issues schreiben.
+
+Mira zählt die geprüften Einträge lokal. Titel bleiben als fremde Inhalte gekennzeichnet. Die Ansicht überträgt keine Alo-Daten und führt keine Befehle aus. Antworten erfolgen erst nach Hendriks eigener Prüfung auf GitHub. Kein Livezugang zu Codex nachgewiesen. Autorisierung und Filter wurden mit simulierten Antworten getestet. Ein Live-Abgleich mit freigegebenen Agenten steht aus.
+
+### Noch offen
+
+- Weitere belegte Orte und Kartenpositionen sowie die Abnahme der mit G und O gekennzeichneten Unteransichten.
+- Vollständige Prüfung auf echten Geräten mit virtueller Tastatur und in beiden Layoutvarianten. Keine Abnahme sämtlicher modaler Dialoge, Fehler- und Berechtigungsfälle.
+- Agentenübergreifende Livekommunikation und Freigabe von Antworten innerhalb von Alo. Der aktuelle Eingang ist nur lesend.
