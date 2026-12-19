@@ -16,6 +16,7 @@ import {
   type MarketplaceCollectionId,
 } from "@/lib/marketplace-collections";
 import "./marketplace-compact.css";
+import { isBuiltInMarketplaceApp, marketplaceDisplayApps } from "@/lib/marketplace-availability";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { MARKETPLACE_ICON_COMPONENTS } from "@/components/marketplace/MarketplaceIcon";
 import { FriendAppSharesSection } from "@/components/marketplace/FriendAppSharesSection";
@@ -103,6 +104,7 @@ export function MarketplaceAppCatalog({
 }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [showInstalled, setShowInstalled] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   // Alo 1.220 + 1.221: Merkliste und ehrlicher Öffnungs-Zähler (gerätelokal).
   const [mpExtras, setMpExtras] = useState<MarketplaceExtrasStore>(() =>
@@ -122,8 +124,10 @@ export function MarketplaceAppCatalog({
     persistMpExtras(result);
     setMpMessage(null);
   };
-  const isInstalled = (pluginId: string) => installState.installedPluginIds.includes(pluginId);
-  const availablePlugins = plugins.filter((plugin) => !isInstalled(plugin.id));
+  const installedIds = new Set(installState.installedPluginIds);
+  const isInstalled = (pluginId: string) => installedIds.has(pluginId);
+  const availablePlugins = marketplaceDisplayApps(plugins, installedIds, showInstalled);
+  const hiddenCount = plugins.length - marketplaceDisplayApps(plugins, installedIds, false).length;
   const visiblePlugins = getMarketplaceCollectionPlugins(availablePlugins, activeCollection);
   const suggestions = availablePlugins.filter((plugin) =>
     ["alo-sports", "alo-health-app", "alo-training"].includes(plugin.id),
@@ -134,7 +138,7 @@ export function MarketplaceAppCatalog({
   const selected = plugins.find((plugin) => plugin.id === selectedId) ?? null;
   const watchlistPlugins = availablePlugins.filter((plugin) => isOnWatchlist(mpExtras, plugin.id));
   const similarApps = selected
-    ? plugins
+    ? availablePlugins
         .filter((plugin) => plugin.category === selected.category && plugin.id !== selected.id)
         .slice(0, 6)
     : [];
@@ -195,13 +199,21 @@ export function MarketplaceAppCatalog({
       </button>
       <button
         type="button"
-        disabled={!ready}
+        disabled={!ready && !isBuiltInMarketplaceApp(plugin) && !isInstalled(plugin.id)}
         onClick={() => {
+          if (isInstalled(plugin.id) || isBuiltInMarketplaceApp(plugin)) {
+            setSelectedId(plugin.id);
+            return;
+          }
           if (onInstall(plugin.id, plugin.name)) setSelectedId(plugin.id);
         }}
         className="min-h-11 shrink-0 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Installieren
+        {isBuiltInMarketplaceApp(plugin)
+          ? "Enthalten"
+          : isInstalled(plugin.id)
+            ? "Installiert"
+            : "Installieren"}
       </button>
     </div>
   );
@@ -259,6 +271,17 @@ export function MarketplaceAppCatalog({
         ))}
       </nav>
 
+      {hiddenCount > 0 && activeCollection !== "friends" && (
+        <div className="alo-marketplace-install-filter">
+          <button
+            type="button"
+            aria-pressed={showInstalled}
+            onClick={() => setShowInstalled(!showInstalled)}
+          >
+            {showInstalled ? "Installierte ausblenden" : "Installierte anzeigen"}
+          </button>
+        </div>
+      )}
       {mpMessage && (
         <p role="status" className="px-1 text-xs text-muted-foreground">
           {mpMessage}
@@ -376,6 +399,7 @@ export function MarketplaceAppCatalog({
           {selected &&
             (() => {
               const installed = isInstalled(selected.id);
+              const builtIn = isBuiltInMarketplaceApp(selected);
               const enabled = installState.enabledPluginIds.includes(selected.id);
               return (
                 <section
@@ -402,7 +426,14 @@ export function MarketplaceAppCatalog({
                     )}
                   </div>
                   <div className="store-actions mt-6 flex flex-wrap gap-2 justify-center">
-                    {!installed ? (
+                    {builtIn && selected.action.type === "navigate" ? (
+                      <a
+                        href={selected.action.to}
+                        className="inline-flex min-h-12 items-center rounded-full bg-primary px-8 text-sm font-bold text-primary-foreground"
+                      >
+                        In Alo öffnen
+                      </a>
+                    ) : !installed ? (
                       <button
                         type="button"
                         disabled={!ready}
