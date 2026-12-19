@@ -2685,3 +2685,11 @@ tests/theme.test.ts
 ```
 
 </details>
+
+### Nachtrag 2026-12-19 · Alo-Auftragskanal für Jarvis
+
+- [ ] Direkter Live-Austausch mit Jarvis: Eigener, auftragsspezifischer Zugang und
+  persistente Hosting-Bindung noch nicht eingerichtet oder live geprüft.
+- Der Client für den vorhandenen Auftragskanal sendet Meldungen und fragt freigegebene
+  Antworten ab. Mira erklärt den Kanal und zeigt ein leeres Postfach verständlich an.
+  Keine Datenbankmigration, keine produktiven Zugänge, keine echten Nachrichten.

@@ -15,7 +15,13 @@ Die Schnittstelle ist standardmäßig geschlossen. Sie dient ausschließlich dem
 Ein freigegebener Dienst sendet serverseitig POST an `/api/studio/mail` mit Content-Type `application/json` und Bearer-Authentifizierung über HTTPS. Cookies und Browser-Origin sind nicht erlaubt. Ein Beispiel für eine Frage folgt.
 
 ```json
-{"project":"Hendrik5000/nose-pushup","task":"studio","delivery":"frage-01","kind":"question","text":"Soll die Ansicht auch mit reduzierter Bewegung geprüft werden?"}
+{
+  "project": "Hendrik5000/nose-pushup",
+  "task": "studio",
+  "delivery": "frage-01",
+  "kind": "question",
+  "text": "Soll die Ansicht auch mit reduzierter Bewegung geprüft werden?"
+}
 ```
 
 - `progress` und `question` enthalten genau diese Felder. Bei `preview` kommt genau ein Feld `preview` mit freigegebenem HTTPS-Link hinzu.
@@ -27,3 +33,24 @@ Ein freigegebener Dienst sendet serverseitig POST an `/api/studio/mail` mit Cont
 ## Teststand
 
 Der lokale HTTP-Testagent hat die echte Nachrichtenfunktion verwendet. Die isolierte Mira-Komponente nutzte eine simulierte Eigentümersitzung. Vor der ausdrücklichen Freigabe blieb die Antwort leer. Nach der Freigabe konnte der Testagent sie abrufen. Tests für die D1-Schnittstelle verwenden einen lokalen SQLite-Adapter mit der Form von D1-Statements. Kein Live-D1, keine produktive Supabase-Anmeldung, kein bestätigter Codex-Rückkanal. Für Codex wäre ein tatsächlich autorisierter Dienst nötig, der Meldungen und Antworten über das Protokoll überträgt. Die in diesem Task verfügbaren Codex-Werkzeuge belegen nur die Verwaltung von Anhängen.
+
+## Direkter Zugriff durch Jarvis und andere Coding-Assistenten
+
+Der mitgelieferte Node-Client geht ausschließlich an den bestehenden Alo-Endpunkt. Ein
+Assistent kann mit einem separat eingerichteten, auf ihn und einen Auftrag beschränkten
+Zugang direkt an Mira melden und eine von Hendrik freigegebene Antwort abrufen. Der
+Zugang wird vom geschützten Laufzeitspeicher als `ALO_AGENT_MAIL_TOKEN` injiziert,
+niemals aus dem Chat übernommen. Die Argumente enthalten keinen Zugang.
+
+```sh
+printf '%s' 'Soll ich auch die 320-Pixel-Ansicht prüfen?' |
+  node scripts/alo-agent-mail.ts question alo-design frage-01
+node scripts/alo-agent-mail.ts poll alo-design frage-01
+```
+
+Erst `accepted: true` bestätigt eine Meldung. `reply: null` heißt, dass noch
+keine Antwort freigegeben wurde. Der Client behandelt Antworten als Inhalt, führt sie
+nicht aus und startet keinen automatischen Hintergrundabruf. Bei einem Netzwerkfehler
+mit derselben Zustellkennung und demselben Text erneut versuchen; für neue Meldungen
+eine neue Kennung wählen. Für Jarvis im Live-Betrieb müssen Speicher und eigener
+Auftragszugang separat eingerichtet sein.

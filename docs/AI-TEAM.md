@@ -24,6 +24,7 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
 | --------- | ----------------- | ------- | ------ | ------------ | --------------------------------------- |
+| Jarvis | unbekannt / OpenAI | Alo-Agentenkanal: Client und Abnahme | fokussiert lokal geprüft | 2026-12-19 | scripts/alo-agent-mail.ts, tests/alo-agent-mail-client.test.ts, src/components/mira/StudioInbox.tsx, docs/STUDIO-POSTFACH.md, docs/AI-TEAM.md, docs/AI-ROADMAP.md. 6/6 fokussierte Tests inkl. Sendung und Abruf nach Eigentümerfreigabe. Kein Live-Zugang, keine produktiven Nachrichten oder Speicherung. |
 | Codex | GPT-6 / OpenAI | Studio-Auftragskanal | lokal geprüft | 2026-12-19 | 1763 Tests, Typecheck, Lint (21 Warnungen), Build, privater Check. Dateien und offene Abnahme in docs/AI-ROADMAP.md |
 | Codex | GPT-6.3 Astra / OpenAI | Detailmenüs | lokal teilgeprüft | 2026-12-19 | Stand 69045e3, Abnahme und offene Unteransichten in STUDIO-INVENTAR.md |
 | Codex | GPT-6.3 Astra / OpenAI | Alo Studio | lokal geprüft | 2026-12-18 | 0c7eabf, Dateiliste und Prüfungen im Nachtrag der Roadmap. Kein Push oder Publish. |
