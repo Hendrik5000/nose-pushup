@@ -14,20 +14,42 @@ import {
   toggleGta6Tuning,
   type Gta6VehicleHistoryKind,
 } from "@/lib/gta6-progress";
+import { clearGaragePhotos } from "@/lib/gta6-garage-media";
+import { Gta6GaragePoster } from "./Gta6GaragePoster";
+import { Gta6GaragePhotoShelf } from "./Gta6GaragePhotoShelf";
 import type { Gta6Mutate } from "./gta6-sections";
 import type { Gta6Progress } from "@/lib/gta6-progress";
 
 type Gta6GarageProps = {
+  userId: string;
   progress: Gta6Progress;
   mutate: Gta6Mutate;
 };
 
-export function Gta6Garage({ progress, mutate }: Gta6GarageProps) {
+export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
   const [name, setName] = useState("");
   const [className, setClassName] = useState<Gta6VehicleClass>("Sportwagen");
   const [price, setPrice] = useState("");
   const [historyKind, setHistoryKind] = useState<Gta6VehicleHistoryKind>("Notiz");
   const [historyNote, setHistoryNote] = useState("");
+  const [busyPhotos, setBusyPhotos] = useState<Record<string, boolean>>({});
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState("");
+
+  async function deleteVehicle(id: string, label: string) {
+    if (removing || busyPhotos[id]) return;
+    if (!window.confirm(`${label} samt Fotos aus der Garage löschen?`)) return;
+    setRemoving(id);
+    setRemoveError("");
+    try {
+      await clearGaragePhotos(userId, [id]);
+      mutate((draft) => removeGta6Vehicle(draft, id));
+    } catch {
+      setRemoveError("Fahrzeug und Fotos konnten nicht gelöscht werden. Versuche es erneut.");
+    } finally {
+      setRemoving(null);
+    }
+  }
 
   const addVehicle = () => {
     const parsedPrice = Number(price.replace(",", "."));
@@ -44,6 +66,7 @@ export function Gta6Garage({ progress, mutate }: Gta6GarageProps) {
 
   return (
     <div className="space-y-4">
+      <Gta6GaragePoster userId={userId} vehicles={progress.garage} />
       <section
         aria-label="Fahrzeug aufnehmen"
         className="rounded-2xl border border-border bg-card p-4"
@@ -123,6 +146,11 @@ export function Gta6Garage({ progress, mutate }: Gta6GarageProps) {
         </p>
       )}
 
+      {removeError && (
+        <p role="alert" className="text-sm text-destructive">
+          {removeError}
+        </p>
+      )}
       {progress.garage.map((vehicle) => (
         <article key={vehicle.id} className="rounded-2xl border border-border bg-card p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -133,6 +161,13 @@ export function Gta6Garage({ progress, mutate }: Gta6GarageProps) {
             </p>
           </div>
 
+          <Gta6GaragePhotoShelf
+            userId={userId}
+            vehicleId={vehicle.id}
+            name={vehicle.name}
+            removing={removing === vehicle.id}
+            onBusy={(busy) => setBusyPhotos((previous) => ({ ...previous, [vehicle.id]: busy }))}
+          />
           <h4 className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Tuning
           </h4>
@@ -215,11 +250,8 @@ export function Gta6Garage({ progress, mutate }: Gta6GarageProps) {
 
           <button
             type="button"
-            onClick={() => {
-              if (window.confirm(`${vehicle.name} aus der Garage löschen?`)) {
-                mutate((draft) => removeGta6Vehicle(draft, vehicle.id));
-              }
-            }}
+            disabled={Boolean(removing) || busyPhotos[vehicle.id]}
+            onClick={() => void deleteVehicle(vehicle.id, vehicle.name)}
             className="mt-3 min-h-11 rounded-xl border border-rose-500/50 px-4 text-sm font-medium text-rose-500"
           >
             Fahrzeug entfernen

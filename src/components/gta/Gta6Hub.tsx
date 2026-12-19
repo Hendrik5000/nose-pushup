@@ -14,6 +14,7 @@ import { Gta6Missions } from "./Gta6Missions";
 import { Gta6MapPanel } from "./Gta6MapPanel";
 import { Gta6Collections } from "./Gta6Collections";
 import { Gta6News } from "./Gta6News";
+import { clearGaragePhotos } from "@/lib/gta6-garage-media";
 import { Coast } from "./Coast";
 
 export function Gta6Hub({ userId }: { userId: string }) {
@@ -21,6 +22,7 @@ export function Gta6Hub({ userId }: { userId: string }) {
   const section = gtaSection(hash);
   const storage = useMemo(() => browserGta6Storage(userId), [userId]);
   const [progress, setProgress] = useState<Gta6Progress | null>(null);
+  const [resetError, setResetError] = useState("");
 
   useEffect(() => {
     setProgress(loadGta6Progress(storage));
@@ -39,14 +41,20 @@ export function Gta6Hub({ userId }: { userId: string }) {
     });
   }, []);
 
-  const resetProgress = useCallback(() => {
+  const resetProgress = useCallback(async () => {
     if (
       typeof window !== "undefined" &&
-      !window.confirm("Gesamten GTA VI Spielstand lokal löschen?")
+      !window.confirm("Gesamten GTA VI Spielstand inklusive Fahrzeugfotos lokal löschen?")
     )
       return;
-    setProgress(createGta6Progress());
-  }, []);
+    setResetError("");
+    try {
+      await clearGaragePhotos(userId, progress?.garage.map(({ id }) => id) ?? []);
+      setProgress(createGta6Progress());
+    } catch {
+      setResetError("Der Spielstand wurde nicht gelöscht: Fahrzeugfotos waren nicht erreichbar.");
+    }
+  }, [progress, userId]);
 
   if (section === "assistant") return <Navigate to="/ai" hash="gta" replace />;
   if (!progress)
@@ -96,15 +104,22 @@ export function Gta6Hub({ userId }: { userId: string }) {
         </nav>
 
         <main className="mt-4" data-section={section}>
+          {resetError && (
+            <p role="alert" className="mb-3 text-sm text-destructive">
+              {resetError}
+            </p>
+          )}
           {section === "home" && (
             <Gta6Home
               progress={progress}
               mutate={mutate}
-              onReset={resetProgress}
+              onReset={() => void resetProgress()}
               storage={storage}
             />
           )}
-          {section === "garage" && <Gta6Garage progress={progress} mutate={mutate} />}
+          {section === "garage" && (
+            <Gta6Garage key={userId} userId={userId} progress={progress} mutate={mutate} />
+          )}
           {section === "missions" && <Gta6Missions progress={progress} mutate={mutate} />}
           {section === "map" && <Gta6MapPanel progress={progress} mutate={mutate} />}
           {section === "collections" && <Gta6Collections progress={progress} mutate={mutate} />}
