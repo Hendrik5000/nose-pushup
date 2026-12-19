@@ -315,7 +315,11 @@ function RunPage() {
               />
               <Metric label="Energie" value={String(kcal)} unit="kcal" />
             </div>
-            {gpsError && <p className="mt-4 text-sm text-destructive">{gpsError}</p>}
+            {gpsError && (
+              <p role="alert" data-studio-detail="gps" className="mt-4 text-sm text-destructive">
+                {gpsError}
+              </p>
+            )}
             {active && (
               <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
                 <MapPin size={15} />
@@ -436,7 +440,11 @@ function RunPage() {
               <Metric label="Kcal" value={String(kcal)} />
             </div>
 
-            {gpsError && <p className="mt-4 text-xs text-destructive">{gpsError}</p>}
+            {gpsError && (
+              <p role="alert" data-studio-detail="gps" className="mt-4 text-xs text-destructive">
+                {gpsError}
+              </p>
+            )}
 
             {active && (
               <div className="mt-3 flex items-center justify-center gap-2">

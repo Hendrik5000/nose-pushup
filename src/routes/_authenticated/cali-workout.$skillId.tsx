@@ -652,7 +652,7 @@ function CaliWorkoutScreen() {
 
           {/* Completed sets summary */}
           {sets.length > 0 && phase !== "done" && (
-            <div className="mt-4 space-y-1.5">
+            <div data-studio-detail="finished-sets" className="mt-4 space-y-1.5">
               <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                 Abgeschlossene Sätze
               </p>

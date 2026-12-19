@@ -1113,6 +1113,7 @@ function WorkoutScreen() {
               summarizeWorkout(session).actualReps <= 0 ||
               summarizeWorkout(session).actualReps > 1000
             }
+            data-studio-detail="save-result"
             onClick={() => setAwaitingRpe(true)}
             className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
           >
@@ -2283,7 +2284,10 @@ function WorkoutScreen() {
               <span className="text-sm font-medium text-foreground">
                 {isPushup ? "Liegestütze" : exercise.name}
                 {isPushup && (
-                  <span className="ml-2 rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                  <span
+                    data-studio-detail="mode"
+                    className="ml-2 rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] text-muted-foreground"
+                  >
                     {modeLabel[pushMode]}
                   </span>
                 )}
@@ -2672,7 +2676,10 @@ function WorkoutScreen() {
 
 function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur">
+    <div
+      data-studio-stat={label}
+      className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur"
+    >
       <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
         {label}
       </div>
