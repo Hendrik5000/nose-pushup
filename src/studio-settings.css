@@ -303,3 +303,154 @@ main[data-preferences] [data-preference] > :is(h2, h3),
     transition: none !important;
   }
 }
+
+/* Settings overview: one continuous list, with its search reachable at the bottom. */
+html[data-design-style] .authenticated-shell main.alo-profile-page > .settings-page-header,
+main.alo-profile-page > .settings-page-header {
+  display: grid;
+  grid-template-columns: minmax(0, 5.75rem) minmax(0, 1fr) minmax(0, 5.75rem);
+  gap: 0.25rem;
+  padding-block: 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--studio-line);
+}
+
+main.alo-profile-page[data-preferences] .settings-page-header > .settings-nav-leading {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+}
+
+main.alo-profile-page[data-preferences] .settings-page-header > .settings-nav-trailing {
+  grid-area: 1 / 3;
+}
+
+main.alo-profile-page[data-preferences] .settings-page-header > h1 {
+  grid-area: 1 / 2;
+  min-width: 0;
+  font-size: clamp(1rem, 3.2vw, 1.4rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+main.alo-profile-page .settings-page-header a {
+  border-radius: 999px;
+}
+
+main.alo-profile-page > .settings-overview {
+  width: min(100%, 42rem);
+  margin-inline: auto;
+}
+
+html body main.alo-profile-page[data-preferences="overview"] .settings-category-group {
+  display: block;
+  border: 1px solid var(--studio-line);
+  border-radius: 1.125rem;
+  box-shadow: none;
+}
+
+html body main.alo-profile-page[data-preferences="overview"] .settings-category-group > .h-px {
+  display: block;
+  background: var(--studio-line);
+  margin-inline: 3.5rem 1rem;
+}
+
+html body main.alo-profile-page[data-preferences="overview"] .settings-category-group a {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  transform: none;
+}
+
+html body main.alo-profile-page[data-preferences="overview"] .settings-category-group a:hover {
+  background: var(--studio-wash);
+}
+
+main.alo-profile-page[data-preferences="overview"]
+  .settings-category-group
+  .settings-category-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  background: transparent;
+  border: 0;
+  color: var(--studio-ink);
+  box-shadow: none;
+}
+
+html body main.alo-profile-page[data-preferences="overview"] [data-profile-summary-card] {
+  border: 1px solid var(--studio-line);
+  border-radius: 1.125rem;
+  background: var(--studio-panel);
+  box-shadow: none;
+  padding: 1rem;
+  backdrop-filter: none;
+}
+
+main.alo-profile-page[data-preferences="overview"] .settings-identity > div:first-child {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  font-size: 1.125rem;
+}
+
+main.alo-profile-page[data-preferences="overview"] .settings-quick-search {
+  position: sticky;
+  z-index: 5;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  padding-block: 0.25rem;
+}
+
+main.alo-profile-page[data-preferences="overview"] .settings-search-field {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 0.625rem;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--studio-line);
+  border-radius: 999px;
+  background: var(--studio-panel);
+}
+
+html:root
+  body
+  main.alo-profile-page[data-preferences="overview"]
+  input.settings-search-input[type="search"] {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0 !important;
+  border: 0 !important;
+  color: var(--studio-ink);
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html:root
+  body
+  main.alo-profile-page[data-preferences="overview"]
+  input.settings-search-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Keep the title intact when classic scrollbars reduce a 320px viewport. */
+html:root:has(main.alo-profile-page),
+html:root:has(main.alo-profile-page) body {
+  min-width: 0;
+}
+
+@media (max-width: 360px) {
+  html[data-design-style] .authenticated-shell main.alo-profile-page > .settings-page-header,
+  main.alo-profile-page > .settings-page-header {
+    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  }
+
+  main.alo-profile-page .settings-page-header a.settings-header-profile-shortcut {
+    display: none;
+  }
+}

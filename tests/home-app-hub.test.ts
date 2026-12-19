@@ -349,7 +349,10 @@ test("every primary app offers a visible route back to the Alo home screen", () 
     ],
     ["src/components/chat/LocalChatShell.tsx", /aria-label="Zur Alo-Startseite"[\s\S]*?Startseite/],
     ["src/routes/_authenticated/exercises.tsx", /to="\/"[\s\S]*?← Startseite/],
-    ["src/routes/_authenticated/profile-page-impl.tsx", /to="\/"[\s\S]*?← Startseite/],
+    [
+      "src/routes/_authenticated/profile-page-impl.tsx",
+      /<Link\s+to="\/"\s+aria-label="Zur Alo-Startseite"[\s\S]*?<House\s+[^>]*aria-hidden="true"/,
+    ],
   ] as const;
   for (const [relativePath, homeLinkPattern] of primaryPages) {
     const page = readFileSync(resolve(root, relativePath), "utf8");
