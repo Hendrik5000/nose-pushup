@@ -7,20 +7,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   ArrowLeft,
-  Bell,
-  BellOff,
-  Download,
   House,
   MessageCircle,
   MoreVertical,
   Search,
   Sparkles,
-  Star,
-  type LucideIcon,
   Users,
   Mic,
   MessageCirclePlus,
 } from "lucide-react";
+import { NexusConversationActions } from "@/components/chat/NexusConversationActions";
 import { MiraNexusPanel } from "@/components/chat/MiraNexusPanel";
 import { Link } from "@tanstack/react-router";
 import { PostfachBell } from "@/components/postfach/PostfachBell";
@@ -1115,34 +1111,22 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     </div>
   );
 
-  const favoriteRoom = active?.kind === "room" && !!prefs?.favoriteRoomIds.includes(active.id);
-  const mutedRoom = active?.kind === "room" && !!prefs?.mutedRoomIds.includes(active.id);
   const conversationActions = (
-    <>
-      {active?.kind === "room" && userId && (
-        <>
-          <HeadBtn
-            label="Favorit"
-            Icon={Star}
-            pressed={favoriteRoom}
-            onClick={() => setPrefs(toggleFavoriteRoom(userId, active.id))}
-          />
-          <HeadBtn
-            label="Stumm"
-            Icon={mutedRoom ? BellOff : Bell}
-            pressed={mutedRoom}
-            onClick={() => setPrefs(toggleMute(userId, active.id))}
-          />
-        </>
-      )}
-      <HeadBtn
-        label="Suche"
-        Icon={Search}
-        pressed={searchOpen}
-        onClick={() => setSearchOpen((v) => !v)}
-      />
-      <HeadBtn label="Chat exportieren" Icon={Download} onClick={() => void exportActive()} />
-    </>
+    <NexusConversationActions
+      room={
+        active?.kind === "room" && userId
+          ? {
+              favorite: !!prefs?.favoriteRoomIds.includes(active.id),
+              muted: !!prefs?.mutedRoomIds.includes(active.id),
+              onFavorite: () => setPrefs(toggleFavoriteRoom(userId, active.id)),
+              onMute: () => setPrefs(toggleMute(userId, active.id)),
+            }
+          : undefined
+      }
+      searchOpen={searchOpen}
+      onSearch={() => setSearchOpen((v) => !v)}
+      onExport={() => void exportActive()}
+    />
   );
 
   return (
@@ -1773,28 +1757,3 @@ type SpeechRec = {
   onerror: (() => void) | null;
   onend: (() => void) | null;
 };
-
-function HeadBtn({
-  Icon,
-  label,
-  onClick,
-  pressed,
-}: {
-  Icon: LucideIcon;
-  label: string;
-  onClick: () => void;
-  pressed?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={pressed}
-      title={label}
-      onClick={onClick}
-      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-muted aria-pressed:text-foreground"
-    >
-      <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
-    </button>
-  );
-}

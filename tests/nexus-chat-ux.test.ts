@@ -47,11 +47,16 @@ test("Nexus messaging, drafts, realtime, attachments, calls and Mira hooks are p
 });
 
 test("desktop and mobile chat actions use the same accessible icon controls", () => {
+  const panel = readFileSync(
+    resolve(root, "src/components/chat/NexusConversationActions.tsx"),
+    "utf8",
+  );
   assert.equal((shell.match(/\{conversationActions\}/g) ?? []).length, 2);
-  assert.match(shell, /pressed=\{favoriteRoom\}/);
-  assert.match(shell, /pressed=\{mutedRoom\}/);
-  assert.match(shell, /Icon=\{Search\}\s+pressed=\{searchOpen\}/);
-  assert.match(shell, /aria-pressed=\{pressed\}/);
-  assert.match(shell, /<Icon aria-hidden="true"/);
-  assert.match(shell, /size-11 shrink-0/);
+  assert.match(shell, /<NexusConversationActions/);
+  assert.match(panel, /pressed=\{room.favorite\}/);
+  assert.match(panel, /pressed=\{room.muted\}/);
+  assert.match(panel, /Icon=\{Search\}\s+pressed=\{searchOpen\}/);
+  assert.match(panel, /aria-pressed=\{pressed\}/);
+  assert.match(panel, /<Icon aria-hidden="true"/);
+  assert.match(panel, /size-11 shrink-0/);
 });
