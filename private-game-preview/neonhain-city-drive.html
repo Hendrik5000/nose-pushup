@@ -674,6 +674,14 @@
           </select>
         </div>
         <div class="quality-row">
+          <label for="steering-select">Lenkung</label>
+          <select id="steering-select" aria-label="Lenkung einstellen">
+            <option value="precise">Präzise</option>
+            <option value="balanced" selected>Ausgeglichen</option>
+            <option value="direct">Direkt</option>
+          </select>
+        </div>
+        <div class="quality-row">
           <label for="car-select">Fahrzeug</label>
           <select id="car-select" aria-label="Fahrzeug wählen">
             <option value="kaito" selected>Kaito EV — ausbalanciert</option>
@@ -942,7 +950,10 @@
         "    color = (color + grain * 1.15 + wear - patches * 0.029) * (1.0 - uWet * 0.24) + uWet * sheen * uFogColor * 0.24;",
         "  } else if (vMaterial > 1.5 && vMaterial < 2.5) {",
         "    float along = abs(n.z) > abs(n.x) ? vWorld.x : vWorld.z;",
-        "    vec2 tile = vec2(along / 2.35, (vWorld.y - 0.9) / 2.68);",
+        "    float borough = step(0.0, vWorld.x) + 2.0 * step(0.0, vWorld.z);",
+        "    float bay = 1.9 + borough * 0.28;",
+        "    float floorHeight = 2.52 + borough * 0.19;",
+        "    vec2 tile = vec2(along / bay + borough * 0.19, (vWorld.y - 0.9) / floorHeight);",
         "    vec2 frame = abs(fract(tile) - 0.5);",
         "    float windowMask = (1.0 - smoothstep(0.28, 0.32, frame.x)) * (1.0 - smoothstep(0.29, 0.33, frame.y));",
         "    float glassMask = (1.0 - smoothstep(0.22, 0.26, frame.x)) * (1.0 - smoothstep(0.23, 0.27, frame.y));",
@@ -953,7 +964,8 @@
         "    float facadeDetail = 1.0 - smoothstep(99.0, 155.0, vDist);",
         "    color *= 0.79 + 0.21 * smoothstep(0.2, 4.5, vWorld.y);",
         "    color = mix(color, mix(color * 0.53, glass, glassMask), windowMask * facadeDetail);",
-        "    color *= 1.0 - floorMask * facadeDetail * 0.14;",
+        "    float limestone = step(0.76, fract(tile.y * 0.5)) * (0.03 + borough * 0.012);",
+        "    color *= 1.0 - floorMask * facadeDetail * 0.14 + limestone * facadeDetail;",
         "  } else if (vMaterial > 6.5) {",
         "    color = mix(color, vColor, 0.8 - uDaylight * 0.33);",
         "  } else if (vMaterial > 5.5) {",
@@ -1216,6 +1228,30 @@
                 0.1,
                 groundTrim,
               );
+          }
+        }
+        // Vary the skyline: setbacks, parapets and small mechanical roof volumes.
+        // All of this remains above the original building footprint and collision hull.
+        if (h > 14 && Math.abs(Math.round(x * 0.7 - z)) % 3 !== 0) {
+          const setback = h * 0.13;
+          const pentW = w * 0.67;
+          const pentD = d * 0.62;
+          pushBox(a, x - w * 0.07, h + 0.29, z + d * 0.07, pentW, setback, pentD, hex);
+          pushBox(
+            a,
+            x - w * 0.07,
+            h + setback + 0.29,
+            z + d * 0.07,
+            pentW + 0.2,
+            0.18,
+            pentD + 0.2,
+            "#77716c",
+          );
+        }
+        if (h > 7 && Math.abs(Math.round(z - x)) % 4 === 0) {
+          const ledgeY = Math.min(5.3, h * 0.45);
+          for (const sign of [-1, 1]) {
+            pushBox(a, x, ledgeY, z + sign * d * 0.5, w * 0.92, 0.16, 0.35, "#716960");
           }
         }
         const roofPlant = h > 10 ? 1 : 0;
@@ -2090,6 +2126,9 @@
         state.speed = 0;
         state.roll = 0;
         state.pitch = 0;
+        state.reverseHold = 0;
+        state.steerSmooth = 0;
+        clearInputs();
       }
 
       // ---------- Runde 14: Fußgänger (eigene Figuren auf dem Gehweg) ----------
@@ -2348,6 +2387,8 @@
         weatherClock: 0, // Runde 12: Sekunden bis zum nächsten Wetterwechsel
         shake: 0, // Runde 17: Kamera-Shake nach harten Kollisionen (0..1)
         steerSmooth: 0, // Runde 23: geglätteter Lenk-Eingriff (-1..1)
+        analogSteer: null,
+        reverseHold: 0,
         distance: 0, // Runde 21/22: gefahrene Meter (ehrlich integriert)
         cleanStreak: 0, // Runde 21: Missionen ohne neuen Schaden in Serie
         missionStartDamage: 0, // Runde 21: Schaden bei Missionsstart
@@ -2658,6 +2699,15 @@
       const recoverButton = document.getElementById("recover-button");
       const pauseButton = document.getElementById("pause-button");
       const qualitySelect = document.getElementById("quality-select");
+      const steeringSelect = document.getElementById("steering-select");
+      function steeringGain(mode) {
+        return mode === "precise" ? 0.79 : mode === "direct" ? 1.18 : 1;
+      }
+      function steeringFromTouch(x, left, width) {
+        if (width <= 0) return 0;
+        const axis = Math.max(-1, Math.min(1, (x - left - width / 2) / (width * 0.37)));
+        return Math.abs(axis) < 0.1 ? 0 : -Math.sign(axis) * Math.pow(Math.abs(axis), 0.82);
+      }
       const speedValue = document.getElementById("speed-value");
       const stateValue = document.getElementById("state-value");
       const scoreValue = document.getElementById("score-value");
@@ -2690,11 +2740,25 @@
       const heldKeys = new Set();
       const touchActions = new Map();
       const steerPointers = new Set();
+      const touchSteering = new Map();
       const touchButtons = new Map();
       function syncInput() {
         for (const k of Object.keys(state.input)) state.input[k] = false;
         for (const key of heldKeys) state.input[KEY_MAP[key]] = true;
         const heldTouchActions = new Set(touchActions.values());
+        const steeringOnKeyboard = [...heldKeys].some(
+          (k) => KEY_MAP[k] === "left" || KEY_MAP[k] === "right",
+        );
+        state.analogSteer =
+          steeringOnKeyboard || !touchSteering.size
+            ? null
+            : Math.max(
+                -1,
+                Math.min(
+                  1,
+                  [...touchSteering.values()].reduce((sum, value) => sum + value, 0),
+                ),
+              );
         for (const action of heldTouchActions) state.input[action] = true;
         for (const [action, el] of touchButtons)
           el.classList.toggle("active", heldTouchActions.has(action));
@@ -2703,6 +2767,7 @@
         heldKeys.clear();
         touchActions.clear();
         steerPointers.clear();
+        touchSteering.clear();
         syncInput();
       }
       function isInteractiveTarget(target) {
@@ -2743,8 +2808,10 @@
           if (state.phase !== "running" || event.button > 0) return;
           event.preventDefault();
           touchActions.set(event.pointerId, action);
-          if ((action === "left" || action === "right") && event.pointerType !== "mouse")
+          if ((action === "left" || action === "right") && event.pointerType !== "mouse") {
             steerPointers.add(event.pointerId);
+            touchSteering.set(event.pointerId, action === "left" ? 1 : -1);
+          }
           if (event.isTrusted && event.pointerType !== "mouse")
             el.setPointerCapture?.(event.pointerId);
           syncInput();
@@ -2756,6 +2823,7 @@
           )
             return;
           touchActions.delete(event.pointerId);
+          touchSteering.delete(event.pointerId);
           syncInput();
         };
         el.addEventListener("pointerdown", press);
@@ -2768,12 +2836,10 @@
             event.clientX <= pad.right &&
             event.clientY >= pad.top - 14 &&
             event.clientY <= pad.bottom + 14;
-          if (!inside) touchActions.delete(event.pointerId);
-          else
-            touchActions.set(
-              event.pointerId,
-              event.clientX < pad.left + pad.width / 2 ? "left" : "right",
-            );
+          const amount = inside ? steeringFromTouch(event.clientX, pad.left, pad.width) : 0;
+          touchSteering.set(event.pointerId, amount);
+          if (!amount) touchActions.delete(event.pointerId);
+          else touchActions.set(event.pointerId, amount > 0 ? "left" : "right");
           syncInput();
         });
         el.addEventListener("pointerup", release);
@@ -2932,6 +2998,7 @@
         toastEl.hidden = true;
         state.slipAlpha = 0;
         state.steerSmooth = 0;
+        state.reverseHold = 0;
         state.shake = 0;
         state.timeOfDay = 0.25;
         state.weather = "clear";
@@ -3004,9 +3071,11 @@
 
         // A thumb landing on both pedals means brake, never reverse or accelerate.
         const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
+        if (input.brake && forwardSpeed > 0.05) state.reverseHold = 0.17;
+        else state.reverseHold = input.brake ? Math.max(0, state.reverseHold - dt) : 0;
         const shouldBrake =
           (input.gas && input.brake) ||
-          (input.brake && forwardSpeed > 0.05) ||
+          (input.brake && (forwardSpeed > 0.05 || state.reverseHold > 0)) ||
           (input.gas && forwardSpeed < -0.05);
         if (shouldBrake) {
           const velocity = Math.hypot(state.vx, state.vz);
@@ -3052,7 +3121,8 @@
 
         // Lenkung: geschwindigkeitsabhängig, Handbremse erlaubt mehr Gieren.
         // sanftes Lenken: weich einlenken, schneller loslassen und gegenlenken.
-        const steerTarget = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+        const digitalSteer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+        const steerTarget = state.analogSteer ?? digitalSteer;
         const centering = steerTarget === 0 || state.steerSmooth * steerTarget < 0;
         state.steerSmooth +=
           (steerTarget - state.steerSmooth) * (1 - Math.exp(-(centering ? 24 : 12) * dt));
@@ -3062,7 +3132,14 @@
           const highSpeedDamp = 1 - 0.46 * Math.min(1, sp / MAX_SPEED);
           const hbBoost = input.handbrake ? 1.5 : 1;
           state.heading +=
-            steer * carTurnRate * speedGrip * highSpeedDamp * hbBoost * dt * (fwdSp >= 0 ? 1 : -1);
+            steer *
+            carTurnRate *
+            steeringGain(steeringSelect?.value) *
+            speedGrip *
+            highSpeedDamp *
+            hbBoost *
+            dt *
+            (fwdSp >= 0 ? 1 : -1);
         }
 
         // Grip: ohne Handbremse Arcade-Ausrichtung (stabil und berechenbar),

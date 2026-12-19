@@ -29,12 +29,15 @@ test("mobile marketplace filters and recommendation action meet 44px touch targe
   assert.match(mobileFilterNav[0], /min-h-11/);
   assert.doesNotMatch(mobileFilterNav[0], /min-h-10/);
 
-  const recommendationButton = catalog.match(
-    /<button\b(?:(?!<\/button>)[\s\S])*aria-label="Empfehlungen anzeigen"[\s\S]*?<\/button>/,
+  assert.match(
+    catalog,
+    /<details className="alo-marketplace-group">[\s\S]*?<summary>\s*Vorschläge für dich/,
   );
-  assert.ok(recommendationButton, "recommendation action should be present");
-  assert.match(recommendationButton[0], /h-11/);
-  assert.match(recommendationButton[0], /w-11/);
+  const css = readFileSync(
+    resolve(root, "src/components/marketplace/marketplace-compact.css"),
+    "utf8",
+  );
+  assert.match(css, /\.alo-marketplace-group summary \{[\s\S]*?min-height: 44px/);
 });
 
 test("the marketplace detail page suggests similar apps of the same category", () => {
@@ -78,7 +81,7 @@ test("the marketplace catalog displays correctly encoded German copy", () => {
     "Details öffnen",
     "Suche zurücksetzen",
     "Keine Alo-App passt zu „{query}“. Versuche einen anderen Begriff.",
-    "Deine nächsten Lieblings-Apps",
+    "Apps und Spiele entdecken",
     "Vorschläge für dich",
     "App öffnen",
     "Stilisierte Vorschau von ${selected.name} — keine echten Screenshots",

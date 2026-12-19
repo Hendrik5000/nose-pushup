@@ -103,14 +103,13 @@ test("Fußball-Ergebniskarten: Teams und Spielstand zuerst, Zusatzinfos ruhig da
   assert.match(footballRoute, /id="football-tabelle"/);
 });
 
-test("Marketplace: mobiler Wisch-Hinweis und Desktop-Raster statt leerer Einzelreihe", () => {
-  assert.match(catalog, /alo-marketplace-card/);
-  assert.match(catalog, /alo-marketplace-row/);
-  assert.match(catalog, /Mehr Apps: seitlich wischen/);
-  assert.match(catalog, /Kategorien: seitlich wischen/);
-  assert.match(css, /html\[data-design-style\] \.alo-marketplace-row \{[\s\S]*?display: grid/);
-  assert.match(css, /repeat\(auto-fill, minmax\(11rem, 1fr\)\)/);
-  assert.match(css, /mask-image: linear-gradient\(to right, black 88%, transparent 100%\)/);
+test("Marketplace: categories fit without swiping and discovery rows can expand", () => {
+  const compact = read("components/marketplace/marketplace-compact.css");
+  assert.match(catalog, /alo-marketplace-card/); // Similar apps inside the details dialog.
+  assert.match(catalog, /alo-marketplace-categories grid grid-cols-2/);
+  assert.match(catalog, /<details className="alo-marketplace-group">/);
+  assert.doesNotMatch(catalog, /Kategorien: seitlich wischen/);
+  assert.match(compact, /nav\.alo-marketplace-categories \{[\s\S]*?mask-image: none/);
 });
 
 test("Anmeldung bleibt kompakt: kurzer Gast-Hinweis, klarer Konto-sichern-Hinweis", () => {
