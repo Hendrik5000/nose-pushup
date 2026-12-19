@@ -19,18 +19,20 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { ALARM_SETTINGS_EVENT, readSavedAlarmSettings, type AlarmSettings } from "@/lib/alarm";
 import { browserGta6Storage } from "@/lib/gta6-progress";
 import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
 import { ALO_DOCK_KEY, ALO_DOCK_LIMIT, placeInAloDock, readAloDock } from "@/lib/alo-dock";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import "@/alo-mobile-shell.css";
 
-type App = { id: string; label: string; href: string; Icon: LucideIcon };
+type App = { id: string; label: string; href: string; Icon: LucideIcon; description?: string };
 const apps: readonly App[] = [
   { id: "mira", label: "Mira", href: "/ai", Icon: Sparkles },
   { id: "nexus", label: "Nexus", href: "/chat", Icon: MessageCircle },
   { id: "dashboard", label: "Dashboard", href: "/?view=dashboard", Icon: House },
   { id: "training", label: "Training", href: "/training", Icon: Dumbbell },
+  { id: "exercises", label: "Übungen", href: "/exercises", Icon: Activity },
   { id: "gta6", label: "GTA VI Hub", href: "/gta6", Icon: Gamepad2 },
   { id: "sport", label: "Sport", href: "/sports", Icon: Activity },
   { id: "marketplace", label: "Marketplace", href: "/marketplace", Icon: Store },
@@ -38,16 +40,16 @@ const apps: readonly App[] = [
   { id: "tools", label: "Werkzeuge", href: "/tools", Icon: Wrench },
   { id: "postfach", label: "Postfach", href: "/postfach", Icon: Mail },
   { id: "settings", label: "Einstellungen", href: "/profile", Icon: Settings2 },
-  ...HOME_OTHER_AREAS.map(({ to, label, icon }) => ({
+  ...HOME_OTHER_AREAS.map(({ to, label, icon, description }) => ({
     id: to.slice(1),
     href: to,
     label,
     Icon: icon,
+    description,
   })),
 ];
 const byId = new Map(apps.map((app) => [app.id, app]));
 const allowed = new Set(byId.keys());
-const appListPath = "/areas?view=library";
 
 export function AloMobileShell({
   userId,
@@ -63,6 +65,7 @@ export function AloMobileShell({
   const [storage] = useState(() => browserGta6Storage(userId));
   const [pins, setPins] = useState(() => readAloDock(storage, allowed));
   const [filter, setFilter] = useState("");
+  const [savedAlarm, setSavedAlarm] = useState<AlarmSettings | null>(null);
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
   const [dragged, setDragged] = useState<App | null>(null);
@@ -80,6 +83,18 @@ export function AloMobileShell({
       delete document.documentElement.dataset.aloMobileShell;
     };
   }, []);
+
+  useEffect(() => {
+    if (!library) return;
+    const loadAlarm = () => setSavedAlarm(readSavedAlarmSettings(userId));
+    loadAlarm();
+    window.addEventListener(ALARM_SETTINGS_EVENT, loadAlarm);
+    window.addEventListener("storage", loadAlarm);
+    return () => {
+      window.removeEventListener(ALARM_SETTINGS_EVENT, loadAlarm);
+      window.removeEventListener("storage", loadAlarm);
+    };
+  }, [library, userId]);
 
   useEffect(() => {
     if (!notice) return;
@@ -142,8 +157,9 @@ export function AloMobileShell({
     drag.current = null;
     setDragged(null);
   }
-  const visible = apps.filter(({ label }) =>
-    label.toLocaleLowerCase("de").includes(filter.trim().toLocaleLowerCase("de")),
+  const query = filter.trim().toLocaleLowerCase("de");
+  const visible = apps.filter(({ label, description }) =>
+    `${label} ${description ?? ""}`.toLocaleLowerCase("de").includes(query),
   );
 
   return (
@@ -160,11 +176,18 @@ export function AloMobileShell({
                 <Settings2 aria-hidden="true" />
               </Link>
             </header>
-            <div className="alo-shell-grid">
+            <nav className="alo-shell-grid" aria-label="Alle Alo-Apps">
               {visible.map((app) => (
                 <article key={app.id} className="alo-shell-tile">
-                  <a href={app.href}>
-                    <span>{app.label}</span>
+                  <a href={app.href} title={app.description}>
+                    <span>
+                      {app.label}
+                      {app.id === "alarm" && savedAlarm && (
+                        <small className="alo-shell-app-detail">
+                          Täglich {savedAlarm.time} · {savedAlarm.enabled ? "Ein" : "Aus"}
+                        </small>
+                      )}
+                    </span>
                     <app.Icon aria-hidden="true" />
                   </a>
                   <button
@@ -185,7 +208,7 @@ export function AloMobileShell({
                 </article>
               ))}
               {visible.length === 0 && <p role="status">Keine passende App gefunden.</p>}
-            </div>
+            </nav>
             <div className="alo-shell-search">
               <Search aria-hidden="true" />
               <input
@@ -284,15 +307,15 @@ export function AloMobileShell({
             </div>
           );
         })}
-        <a
-          href={appListPath}
+        <Link
+          to="/areas"
           className="alo-dock-library"
           aria-label="App-Bibliothek"
           title="App-Bibliothek"
           aria-current={library ? "page" : undefined}
         >
           <Grid2X2 aria-hidden="true" />
-        </a>
+        </Link>
       </nav>
       <p className="alo-shell-notice" role="status">
         {notice}
