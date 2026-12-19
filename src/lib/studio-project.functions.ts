@@ -1,3 +1,4 @@
+import { getRequest } from "@tanstack/react-start/server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { projectSnapshot } from "./studio-project.server";
@@ -12,7 +13,7 @@ export const studioMail = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { ownerMail } = await import("./studio-mail.server");
     try {
-      return await ownerMail(context.userId, data);
+      return await ownerMail(context.userId, data, getRequest());
     } catch {
       throw new Error("Postfach nicht verfügbar oder Eingabe abgelehnt.");
     }
