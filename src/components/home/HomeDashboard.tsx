@@ -96,36 +96,33 @@ function HomeDashboardHero({
         <p>{dateLabel(now)}</p>
         <h2 id="home-dashboard-heading">
           {timeGreeting(now)}
-          {displayName && (
-            <>
-              ,<br />
-              {displayName}
-            </>
-          )}
+          {displayName && <span className="studio-hero-name">, {displayName}</span>}
         </h2>
-        <div className="studio-actions" data-home-press-ignore="true">
-          {onOpenApps && (
-            <button
-              type="button"
-              onClick={onOpenApps}
-              aria-haspopup="dialog"
-              className="min-h-11 motion-safe:active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <LayoutGrid aria-hidden="true" size={16} />
-              Apps öffnen
-            </button>
-          )}
-          <Link to="/training">
-            <Dumbbell aria-hidden="true" size={17} />
-            Training
-          </Link>
-          <Link to="/gta6">GTA VI Hub</Link>
-          <Link to="/ai">
-            <Sparkles aria-hidden="true" size={16} />
-            Mira fragen
-          </Link>
-        </div>
       </div>
+      <nav className="studio-actions" aria-label="Schnellzugriff" data-home-press-ignore="true">
+        {onOpenApps && (
+          <button
+            type="button"
+            onClick={onOpenApps}
+            aria-haspopup="dialog"
+            className="min-h-11 motion-safe:active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <LayoutGrid aria-hidden="true" size={16} />
+            Apps öffnen
+          </button>
+        )}
+        <Link to="/training">
+          <Dumbbell aria-hidden="true" size={17} />
+          Training
+        </Link>
+        <Link to="/gta6" className="studio-action-link">
+          GTA VI Hub
+        </Link>
+        <Link to="/ai">
+          <Sparkles aria-hidden="true" size={16} />
+          Mira fragen
+        </Link>
+      </nav>
     </div>
   );
 }

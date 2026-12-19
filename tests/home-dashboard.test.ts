@@ -42,7 +42,10 @@ test("Der Home-Hero verbindet Landschaft, responsive Aktionen und Tastaturfokus"
   const styles = read("src/studio-home.css");
   assert.match(hero, /<HomeLandscape sky=\{heroImageForToday\(now\)\}/);
   assert.match(hero, /focus-visible:ring-2 focus-visible:ring-ring/);
-  assert.match(styles, /@container \(max-width: 410px\)/);
+  assert.match(
+    styles,
+    /@container \(max-width: 480px\)[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/,
+  );
   assert.match(styles, /--studio-panel/);
   assert.match(styles, /prefers-reduced-motion: no-preference/);
 });
