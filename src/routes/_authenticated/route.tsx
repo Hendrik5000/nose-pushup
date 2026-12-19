@@ -52,7 +52,7 @@ function AuthenticatedLayout() {
   const isGuest = user.is_anonymous === true;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const library = pathname === "/areas";
-  const useAloDock = pathname === "/ai" || pathname === "/chat" || library;
+  const useAloDock = pathname === "/ai" || library || pathname === "/chat";
   const content = (
     <div className="alo-module-surface">
       <AloErrorBoundary section="Diese Seite">
