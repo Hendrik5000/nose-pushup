@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { ArrowUpRight, Search } from "lucide-react";
-import { createFileRoute } from "@tanstack/react-router";
-import { HomeAppMenuLayout } from "@/components/HomeAppMenuLayout";
+import { useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import "@/alo-compact-list.css";
 import { ALO_WORKSPACE_MENU_ORDER, ALO_WORKSPACE_TOOLS } from "@/lib/home-app-menus";
 
 export const Route = createFileRoute("/_authenticated/tools")({
@@ -20,6 +20,7 @@ const orderedTools = ALO_WORKSPACE_MENU_ORDER.map((id) =>
 
 function AloToolsPage() {
   const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
   const matches = (tool: (typeof orderedTools)[number]) =>
     (tool.label + " " + tool.description)
       .toLocaleLowerCase("de")
@@ -28,59 +29,73 @@ function AloToolsPage() {
     window.dispatchEvent(new CustomEvent("alo-open", { detail: toolId }));
   };
 
+  const filtered = orderedTools.filter(matches);
   return (
-    <HomeAppMenuLayout
-      eyebrow="ALO · APPS"
-      title="Alo-Werkzeuge"
-      description="Plane deinen Tag, sammle Ideen und finde Gespeichertes wieder."
-    >
-      <div className="ws-directory">
-        <label className="ws-find">
-          <Search size={18} />
+    <main className="alo-compact-list" aria-labelledby="alo-tools-title">
+      <header className="alo-compact-list-header">
+        <Link to="/areas" aria-label="Zur App-Bibliothek">
+          <ChevronLeft aria-hidden="true" />
+        </Link>
+        <h1 id="alo-tools-title">Werkzeuge</h1>
+      </header>
+      <form
+        role="search"
+        aria-label="Werkzeuge suchen"
+        onSubmit={(event) => event.preventDefault()}
+      >
+        <label className="alo-compact-list-search">
+          <Search aria-hidden="true" />
           <input
+            ref={search}
             type="search"
             aria-label="Werkzeuge filtern"
-            placeholder="Werkzeug finden …"
+            placeholder="Werkzeug finden"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <span aria-live="polite">
-            {orderedTools.filter(matches).length} / {orderedTools.length}
-          </span>
+          {query.trim() && <output aria-live="polite">{filtered.length} Treffer</output>}
         </label>
-        {!orderedTools.some(matches) && (
-          <button className="ws-reset" onClick={() => setQuery("")}>
-            Keine Treffer · Alle anzeigen
+      </form>
+      {filtered.length === 0 && (
+        <div className="alo-compact-list-empty">
+          <p>Keine passenden Werkzeuge.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              search.current?.focus();
+            }}
+          >
+            Alle anzeigen
           </button>
-        )}
-        <nav className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4" aria-label="Alo-Werkzeuge">
+        </div>
+      )}
+      <nav className="alo-compact-list-content" aria-label="Alo-Werkzeuge">
+        <ul>
           {orderedTools.map((tool) => {
             if (!matches(tool)) return null;
             const { id, label, icon: Icon, description } = tool;
             return (
-              <button
-                key={id}
-                data-tool={id}
-                type="button"
-                onClick={() => openTool(id)}
-                aria-label={`${label} öffnen`}
-                className="group flex min-h-24 items-center gap-4 rounded-2xl border border-border/70 bg-card/75 p-4 text-left shadow-sm transition hover:border-primary/45 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:min-h-28 sm:p-5"
-              >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition group-hover:bg-primary/15">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-bold leading-tight">{label}</span>
-                  <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                    {description}
+              <li key={id}>
+                <button
+                  data-tool={id}
+                  type="button"
+                  onClick={() => openTool(id)}
+                  className="alo-compact-list-row"
+                  aria-label={`${label} öffnen`}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>
+                    <strong>{label}</strong>
+                    <small>{description}</small>
                   </span>
-                </span>
-                <ArrowUpRight size={18} aria-hidden className="ml-auto shrink-0" />
-              </button>
+                  <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+                </button>
+              </li>
             );
           })}
-        </nav>
-      </div>
-    </HomeAppMenuLayout>
+        </ul>
+      </nav>
+    </main>
   );
 }

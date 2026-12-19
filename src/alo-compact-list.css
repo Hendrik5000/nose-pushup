@@ -1,0 +1,153 @@
+html:root:not([data-theme="contrast"]) body:has(.alo-compact-list),
+html:root:not([data-theme="contrast"]) body .authenticated-shell:has(.alo-compact-list) {
+  background: light-dark(#fff, #000);
+}
+
+html:root body main.alo-compact-list {
+  width: min(100%, 46rem);
+  margin-inline: auto;
+  padding: 8px max(12px, env(safe-area-inset-right, 0px)) 5rem
+    max(12px, env(safe-area-inset-left, 0px));
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.alo-compact-list-header {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+html:root body main.alo-compact-list .alo-compact-list-header > h1 {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(1.125rem, 3.2vw, 1.375rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  text-align: center;
+}
+
+.alo-compact-list-header :is(a, button) {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+html:root body main.alo-compact-list .alo-compact-list-content {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html:root body main.alo-compact-list .alo-compact-list-content h2 {
+  margin: 0 0 2px;
+  padding: 0 8px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 580;
+  line-height: 1.4;
+}
+
+.alo-compact-list-content ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+html:root body main.alo-compact-list .alo-compact-list-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 18px;
+  gap: 10px;
+  align-items: center;
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  color: var(--foreground);
+}
+
+.alo-compact-list-row strong,
+.alo-compact-list-row small {
+  display: block;
+}
+
+.alo-compact-list-row strong {
+  font-size: 0.94rem;
+  font-weight: 620;
+}
+
+.alo-compact-list-row small,
+.alo-compact-list-arrow {
+  color: var(--muted-foreground);
+}
+
+.alo-compact-list-row small {
+  font-size: 0.78rem;
+}
+
+.alo-compact-list svg {
+  width: 20px;
+  height: 20px;
+}
+
+.alo-compact-list svg.alo-compact-list-arrow {
+  width: 16px;
+  height: 16px;
+}
+
+html:root body main.alo-compact-list :is(a, button):hover {
+  background: var(--secondary);
+}
+
+html:root body main.alo-compact-list :is(a, button, input):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.alo-compact-list form {
+  margin-block-end: 10px;
+}
+.alo-compact-list-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+}
+html:root body main.alo-compact-list .alo-compact-list-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 4px;
+  border: 0;
+  box-shadow: none;
+  background: transparent !important;
+  color: var(--foreground);
+  font-size: 16px;
+}
+.alo-compact-list-search output {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.alo-compact-list-row[type="button"] {
+  width: 100%;
+  text-align: start;
+}
+.alo-compact-list-empty {
+  padding: 8px;
+  color: var(--muted-foreground);
+}
+.alo-compact-list-empty button {
+  min-height: 44px;
+  border-radius: 8px;
+  text-decoration: underline;
+}

@@ -76,7 +76,7 @@ test("new gym data is not wired to the automatic Mira context or tools", () => {
   assert.doesNotMatch(source, /buildAppContext|miraSend|aiContext/);
 });
 
-test("Gym partners appear only in the training app and still precede the training plan", () => {
+test("the solo plan is first; Gym partners are accessible below it only on demand", () => {
   const home = readFileSync(
     new URL("../src/routes/_authenticated/index.tsx", import.meta.url),
     "utf8",
@@ -87,15 +87,8 @@ test("Gym partners appear only in the training app and still precede the trainin
   );
   assert.doesNotMatch(home, /<GymPartnerPanel/);
   assert.equal((training.match(/<GymPartnerPanel \/>/g) ?? []).length, 1);
-  assert.ok(
-    training.indexOf("<GymPartnerPanel />") <
-      training.indexOf('className="classic-only dashboard-header'),
-  );
-  assert.ok(
-    training.indexOf("<GymPartnerPanel />") <
-      training.indexOf('className="sport-only sport-dashboard-welcome"'),
-  );
-  assert.ok(
-    training.indexOf("<GymPartnerPanel />") < training.indexOf('number="01">Dein Plan heute'),
-  );
+  assert.ok(training.indexOf('id="today-plan-title"') < training.indexOf("Zu zweit trainieren"));
+  assert.match(training, /event\.currentTarget\.open && user\.is_anonymous !== true/);
+  assert.match(training, /gymOpenedFor === user\.id && <GymPartnerPanel/);
+  assert.match(training, /Solo geht auch\s+als Gast/);
 });

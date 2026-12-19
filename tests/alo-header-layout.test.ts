@@ -89,15 +89,10 @@ test("headerless secondary pages retain a visible title and an in-content way ba
   );
   assert.match(
     run,
-    /<SportPageIntro[\s\S]*?title="Dein Lauf\. Dein Tempo\."[\s\S]*?<AloHomeLink\b/,
+    /<header className="alo-run-header">[\s\S]*?<AloHomeLink \/>[\s\S]*?<h1>Laufen<\/h1>/,
   );
-  assert.match(
-    battleLeague,
-    /<SportPageIntro[\s\S]*?title="Jede Runde zählt\."[\s\S]*?to="\/battle"/,
-  );
-  assert.match(
-    battleLeague,
-    /<SportPageIntro[\s\S]*?title="Jede Runde zählt\."[\s\S]*?<AloHomeLink\b/,
-  );
+  assert.match(battleLeague, /<header className="alo-rank-header">[\s\S]*?to="\/battle"/);
+  assert.match(battleLeague, /<h1 id="alo-battle-league-title">Battle-Liga<\/h1>/);
+  assert.match(battleLeague, /<AloHomeLink \/>/);
   assert.match(homeLink, /to="\/"/);
 });

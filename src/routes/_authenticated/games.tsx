@@ -5,9 +5,25 @@ import { isCurrentPrivateGameDocument } from "@/lib/private-game-access-policy";
 import { usePrivateGameAccess } from "@/lib/use-private-game-access";
 import { PRIVATE_GAME_IDS, type PrivateGameId } from "@/lib/private-game-policy";
 import { toggleGameFullscreen } from "@/lib/game-fullscreen";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Home, Maximize2, Menu, Minimize2, X } from "lucide-react";
+import {
+  CarFront,
+  ChevronLeft,
+  ChevronRight,
+  Crown,
+  Gamepad2,
+  Grid2X2,
+  Home,
+  Maximize2,
+  Menu,
+  Minimize2,
+  Rocket,
+  Shield,
+  X,
+  Zap,
+} from "lucide-react";
+import "@/alo-compact-list.css";
 import { z } from "zod";
 import {
   emptyGameExtras,
@@ -50,9 +66,67 @@ export const Route = createFileRoute("/_authenticated/games")({
 });
 function GamesHub() {
   const { game: selectedGame } = Route.useSearch();
+  if (!selectedGame) return <GamesCatalog />;
+  return <GamesPlayer selectedGame={selectedGame} />;
+}
+
+const catalogIcons = {
+  "grid-defense": Shield,
+  kupferkern: Zap,
+  "neon-starfighter": Rocket,
+  chess: Crown,
+  "neonhain-city-drive": CarFront,
+};
+
+function GamesCatalog() {
+  return (
+    <main className="alo-games-catalog alo-compact-list" aria-labelledby="alo-games-catalog-title">
+      <header className="alo-compact-list-header">
+        <Link to="/ai" aria-label="Zurück zu Mira">
+          <ChevronLeft aria-hidden="true" />
+        </Link>
+        <h1 id="alo-games-catalog-title">Spiele</h1>
+      </header>
+      <nav className="alo-compact-list-content" aria-label="Spiele und Hubs">
+        <section aria-labelledby="alo-games-hubs-title">
+          <h2 id="alo-games-hubs-title">Hubs</h2>
+          <Link className="alo-compact-list-row" to="/gta6">
+            <CarFront aria-hidden="true" />
+            <span>
+              <strong>GTA VI Hub</strong>
+              <small>Garage, Karte und Sammlung</small>
+            </span>
+            <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+          </Link>
+        </section>
+        <section aria-labelledby="alo-games-library-title">
+          <h2 id="alo-games-library-title">Alo-Spiele</h2>
+          <ul>
+            {GAMES.map((entry) => {
+              const Icon = catalogIcons[entry.game] ?? Gamepad2;
+              return (
+                <li key={entry.game}>
+                  <Link className="alo-compact-list-row" to="/games" search={{ game: entry.game }}>
+                    <Icon aria-hidden="true" />
+                    <span>
+                      <strong>{entry.title}</strong>
+                      <small>{entry.description}</small>
+                    </span>
+                    <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </nav>
+    </main>
+  );
+}
+
+function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
   const { user } = Route.useRouteContext();
   const { state: accessState, status: accessStatus, hasAccess } = usePrivateGameAccess(user.id);
-  const navigate = useNavigate();
   const [loadState, setLoadState] = useState<GameLoadState | null>(null);
   const gameShellRef = useRef<HTMLElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -93,11 +167,6 @@ function GamesHub() {
     document.addEventListener("fullscreenchange", syncFullscreen);
     return () => document.removeEventListener("fullscreenchange", syncFullscreen);
   }, []);
-  useEffect(() => {
-    if (!selectedGame) {
-      void navigate({ to: "/", replace: true });
-    }
-  }, [navigate, selectedGame]);
   useEffect(() => {
     let active = true;
     if (!selectedGame || !hasAccess) {
@@ -217,6 +286,15 @@ function GamesHub() {
           {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
         <div className="pointer-events-auto flex items-center gap-2">
+          <Link
+            to="/games"
+            search={{}}
+            aria-label="Zur Spieleübersicht"
+            title="Spieleübersicht"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-950/85 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+          >
+            <Grid2X2 size={18} aria-hidden="true" />
+          </Link>
           {selectedGame && hasAccess && (
             <button
               type="button"

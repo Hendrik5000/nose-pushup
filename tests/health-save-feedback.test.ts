@@ -8,7 +8,8 @@ const route = readFileSync(
 );
 
 test("both Health design variants render the shared save feedback", () => {
-  assert.equal((route.match(/<HealthSaveFeedback feedback=\{feedback\}/g) ?? []).length, 2);
+  assert.equal((route.match(/<HealthSaveFeedback feedback=\{feedback\}/g) ?? []).length, 1);
+  assert.equal((route.match(/\{entryPanel\}/g) ?? []).length, 2);
 });
 
 test("manual saves distinguish full success, partial warning, and failure", () => {

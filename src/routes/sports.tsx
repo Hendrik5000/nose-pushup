@@ -1,6 +1,17 @@
+import "@/alo-sports-compact.css";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { Activity, ArrowUpRight, CircleDot, Flame, Sparkles, Star, Trophy, X } from "lucide-react";
+import {
+  Activity,
+  ArrowUpRight,
+  ChevronDown,
+  CircleDot,
+  Flame,
+  Sparkles,
+  Star,
+  Trophy,
+  X,
+} from "lucide-react";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
@@ -14,6 +25,7 @@ import {
   footballTableZone,
   footballTableZoneLabel,
   formatKickOff,
+  formatFootballScorer,
   isClickableFootballMatch,
   isLiveStatus,
   matchStatusLabel,
@@ -39,7 +51,9 @@ import { superAiChat } from "@/lib/super-ai.functions";
 import { recordMiraUsage } from "@/lib/mira-usage";
 import {
   MIRA_SPORTS_BRIEFING_SYSTEM,
+  MIRA_MATCH_BRIEFING_SYSTEM,
   buildSportsBriefingContext,
+  buildMatchBriefingPrompt,
   buildSportsBriefingPrompt,
   cleanSportsBriefingText,
 } from "@/lib/mira-sports-briefing";
@@ -125,16 +139,140 @@ const ZONE_TEXT_STYLES: Record<string, string> = {
   down: "text-red-400",
 };
 
+type AskMiraAboutMatch = (match: FootballMatch) => Promise<string>;
+
+function MiraThinking() {
+  return (
+    <p role="status" className="alo-sports-mira-thinking">
+      <span className="alo-sports-mira-wave" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      Mira fasst die Spieldaten zusammen …
+    </p>
+  );
+}
+
+function MatchDetails({
+  match,
+  detailHref,
+  askMira,
+}: {
+  match: FootballMatch;
+  detailHref?: string;
+  askMira: AskMiraAboutMatch;
+}) {
+  const [detail, setDetail] = useState<{ busy: boolean; text: string }>({ busy: false, text: "" });
+  const ask = async () => {
+    if (detail.busy) return;
+    setDetail({ busy: true, text: "" });
+    try {
+      setDetail({ busy: false, text: await askMira(match) });
+    } catch {
+      setDetail({
+        busy: false,
+        text: "Mira konnte das Spiel gerade nicht zusammenfassen. Versuch es noch einmal.",
+      });
+    }
+  };
+
+  return (
+    <details className="alo-sports-match-details">
+      <summary aria-label={`Mehr zum Spiel: ${match.home} gegen ${match.away}`}>
+        Mehr zum Spiel <ChevronDown size={16} aria-hidden="true" />
+      </summary>
+      <div className="alo-sports-match-facts">
+        <dl>
+          <div>
+            <dt>Status</dt>
+            <dd>
+              {match.finished
+                ? "Beendet"
+                : match.status
+                  ? matchStatusLabel(match.status)
+                  : "Noch kein Endstand"}
+            </dd>
+          </div>
+          <div>
+            <dt>Anstoß</dt>
+            <dd>{formatKickOff(match.kickOffUtc)}</dd>
+          </div>
+          {(match.round || match.groupName) && (
+            <div>
+              <dt>Spieltag</dt>
+              <dd>{match.groupName || match.round}</dd>
+            </div>
+          )}
+          {match.venue && (
+            <div>
+              <dt>Stadion</dt>
+              <dd>{match.venue}</dd>
+            </div>
+          )}
+          {match.halfTime && (
+            <div>
+              <dt>Halbzeit</dt>
+              <dd>
+                {match.halfTime.home} : {match.halfTime.away}
+              </dd>
+            </div>
+          )}
+        </dl>
+        {Boolean(match.scorers?.length) && (
+          <div>
+            <h3>Torschützen</h3>
+            <ul>
+              {match.scorers?.map((scorer, index) => (
+                <li key={index}>{formatFootballScorer(scorer)}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {match.finished && !match.halfTime && !match.scorers?.length && (
+          <p>Die Quelle meldet für dieses Spiel keine weiteren Ergebnisdetails.</p>
+        )}
+        <div className="alo-sports-match-actions">
+          <button
+            type="button"
+            onClick={ask}
+            disabled={detail.busy}
+            className="alo-sports-mira-action"
+          >
+            <Sparkles size={16} aria-hidden="true" /> Mira zum Spiel fragen
+          </button>
+          {detailHref && (
+            <Link
+              to={detailHref as never}
+              aria-label={`Spieldetails: ${match.home} gegen ${match.away}`}
+            >
+              Spieldetailseite <ArrowUpRight size={14} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+        {detail.busy && <MiraThinking />}
+        {detail.text && (
+          <p role="status" className="alo-sports-mira-reply">
+            {detail.text}
+          </p>
+        )}
+      </div>
+    </details>
+  );
+}
+
 function MatchRow({
   match,
   favorites,
   onToggleFavorite,
   detailHref,
+  askMira,
 }: {
   match: FootballMatch;
   favorites: string[];
   onToggleFavorite: (team: string) => void;
   detailHref?: string;
+  askMira: AskMiraAboutMatch;
 }) {
   const live = isLiveMatch(match);
   const showScore = match.finished || live;
@@ -171,28 +309,13 @@ function MatchRow({
           />
         </div>
       </div>
-      {(match.status || match.round || match.venue) && (
-        <p className="mt-1 text-xs text-muted-foreground">
-          {[
-            match.status ? matchStatusLabel(match.status) : null,
-            match.round ? `Spieltag ${match.round}` : null,
-            match.venue,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      )}
     </>
   );
-  if (!detailHref) return <div className={cardClass}>{content}</div>;
   return (
-    <Link
-      to={detailHref as never}
-      aria-label={`Spieldetails: ${match.home} gegen ${match.away}`}
-      className={`block transition hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-primary ${cardClass}`}
-    >
+    <div className={cardClass}>
       {content}
-    </Link>
+      <MatchDetails match={match} detailHref={detailHref} askMira={askMira} />
+    </div>
   );
 }
 
@@ -253,7 +376,7 @@ function SportsPage() {
           .catch(() => null),
         new Promise((resolve) => window.setTimeout(() => resolve(null), FOOTBALL_FETCH_TIMEOUT_MS)),
       ]);
-    const requests: [Promise<unknown>, Promise<unknown>] = [
+    const requests: [Promise<unknown>, Promise<FootballMatch[]>] = [
       !activeLeague.hasTable
         ? Promise.resolve(null)
         : isSportsDbLeague
@@ -275,7 +398,9 @@ function SportsPage() {
               ...parseNationalEvents(nextValue),
               ...parseNationalEvents(lastValue),
             ])
-          : fetchJson(footballApiUrl(footballMatchesPath(leagueId, season))),
+          : fetchJson(footballApiUrl(footballMatchesPath(leagueId, season))).then(
+              parseFootballMatches,
+            ),
     ];
     void Promise.all(requests)
       .then(([tableValue, matchValue]) => {
@@ -283,9 +408,7 @@ function SportsPage() {
         const parsedTable = isSportsDbLeague
           ? parseSportsDbTable(tableValue)
           : parseFootballTable(tableValue);
-        const parsedMatches = Array.isArray(matchValue)
-          ? (matchValue as FootballMatch[])
-          : parseFootballMatches(matchValue);
+        const parsedMatches = matchValue;
         setTable(parsedTable);
         setMatches(parsedMatches);
         if (parsedMatches.length === 0 && (!activeLeague.hasTable || parsedTable.length === 0)) {
@@ -333,9 +456,14 @@ function SportsPage() {
   const detailHrefFor = (match: FootballMatch) =>
     // Unvollständige Spiele (fehlende ID/Teams) bekommen bewusst keinen Link —
     // sonst entstehen tote URLs wie /match/undefined.
-    isDetailLeague && isClickableFootballMatch(match)
+    isDetailLeague &&
+    typeof match.id === "number" &&
+    Number.isSafeInteger(match.id) &&
+    match.id > 0 &&
+    isClickableFootballMatch(match)
       ? `/match/${match.id}?comp=${league.id}&season=${season}`
       : undefined;
+  const highlightHref = highlight ? detailHrefFor(highlight) : undefined;
   const topFiveZones = [
     ...new Set(
       table
@@ -344,6 +472,31 @@ function SportsPage() {
         .filter((zone): zone is FootballTableZone => zone !== null),
     ),
   ];
+
+  const askMiraAboutMatch: AskMiraAboutMatch = async (match) => {
+    if (!userId) return "Melde dich an und richte einen KI-Anbieter in Mira ein.";
+    const task = classifyTask("Ein Fußballspiel aus vorliegenden Daten zusammenfassen");
+    const { provider } = selectProvider(loadProviders(userId), task);
+    if (!provider) return "Kein aktiver KI-Anbieter. Hinterlege einen Schlüssel in Mira.";
+    try {
+      const result = await sendMira({
+        data: {
+          messages: [{ role: "user", content: buildMatchBriefingPrompt(league.name, match) }],
+          provider: toPayload(provider),
+          task,
+          systemExtra: MIRA_MATCH_BRIEFING_SYSTEM,
+        },
+      });
+      recordMiraUsage({ userId, provider: result.provider, model: result.model, ok: true });
+      return (
+        cleanSportsBriefingText(result.reply) ??
+        "Mira konnte aus den verfügbaren Spieldaten kein Fazit bilden."
+      );
+    } catch {
+      recordMiraUsage({ userId, provider: provider.id, model: provider.model, ok: false });
+      throw new Error("Match briefing failed");
+    }
+  };
 
   const askMiraFazit = async () => {
     if (fazitBusy || loading) return;
@@ -405,7 +558,7 @@ function SportsPage() {
         id="alo-hauptinhalt"
         data-alo-menu-surface="true"
         aria-labelledby="sports-title"
-        className="s3-sports alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col gap-4 px-4 pb-12 sm:px-6 lg:max-w-5xl"
+        className="s3-sports alo-sports-compact alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col gap-4 px-4 pb-12 sm:px-6 lg:max-w-5xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
           <div className="min-w-0">
@@ -415,7 +568,7 @@ function SportsPage() {
             <h1
               id="sports-title"
               title={league.name}
-              className="mt-0.5 truncate text-2xl font-bold tracking-tight sm:text-3xl"
+              className="mt-0.5 break-words text-2xl font-bold tracking-tight sm:text-3xl"
             >
               {league.name}
             </h1>
@@ -427,27 +580,28 @@ function SportsPage() {
           <AloHomeLink className="shrink-0 border-border/70 bg-card/70 px-3" />
         </header>
 
-        <nav className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="Ligaauswahl">
+        <nav className="alo-sports-leagues" aria-label="Ligaauswahl">
           {FOOTBALL_LEAGUES.map((entry: FootballLeague) => (
             <button
               key={entry.id}
               type="button"
               onClick={() => setLeagueId(entry.id)}
               aria-pressed={entry.id === league.id}
+              aria-label={entry.name}
               className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${entry.id === league.id ? "bg-primary text-primary-foreground" : "border border-border/70 bg-card/60 text-muted-foreground"}`}
             >
-              {entry.name}
+              {entry.id === "deutschland" ? "DFB-Team" : entry.name}
             </button>
           ))}
         </nav>
 
         {error && (
-          <p
-            role="alert"
-            className="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
-          >
-            {error}
-          </p>
+          <div className="alo-sports-error">
+            <p role="alert">{error}</p>
+            <button type="button" onClick={refresh}>
+              Erneut versuchen
+            </button>
+          </div>
         )}
 
         {loading && (
@@ -459,7 +613,7 @@ function SportsPage() {
         {!loading && !error && (
           <>
             <section
-              className="alo-glass-card overflow-hidden rounded-3xl border border-border/70 bg-card/70 p-5 shadow-sm backdrop-blur-sm sm:p-7"
+              className="alo-sports-highlight overflow-hidden"
               aria-labelledby="matchday-title"
             >
               <div className="flex items-center justify-between gap-3">
@@ -473,26 +627,26 @@ function SportsPage() {
               {highlight ? (
                 <>
                   <h2 id="matchday-title" className="mt-5 text-xl font-bold sm:text-2xl">
-                    {isDetailLeague ? (
+                    {highlightHref ? (
                       <Link
-                        to={detailHrefFor(highlight) as never}
+                        to={highlightHref as never}
                         aria-label={`Spieldetails: ${highlight.home} gegen ${highlight.away}`}
-                        className="underline-offset-4 hover:underline"
+                        className="alo-sports-highlight-score underline-offset-4 hover:underline"
                       >
-                        {highlight.home}{" "}
-                        <span className="text-primary">
+                        <span>{highlight.home}</span>
+                        <strong>
                           {highlight.homeGoals ?? "–"} : {highlight.awayGoals ?? "–"}
-                        </span>{" "}
-                        {highlight.away}
+                        </strong>
+                        <span>{highlight.away}</span>
                       </Link>
                     ) : (
-                      <>
-                        {highlight.home}{" "}
-                        <span className="text-primary">
+                      <span className="alo-sports-highlight-score">
+                        <span>{highlight.home}</span>
+                        <strong>
                           {highlight.homeGoals ?? "–"} : {highlight.awayGoals ?? "–"}
-                        </span>{" "}
-                        {highlight.away}
-                      </>
+                        </strong>
+                        <span>{highlight.away}</span>
+                      </span>
                     )}
                   </h2>
                   <p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">
@@ -500,6 +654,11 @@ function SportsPage() {
                       ? `Live · ${matchStatusLabel(liveMatch.status)}`
                       : "Beendet · Letztes Ergebnis"}
                   </p>
+                  <MatchDetails
+                    key={`${league.id}-${highlight.id}`}
+                    match={highlight}
+                    askMira={askMiraAboutMatch}
+                  />
                 </>
               ) : (
                 <h2 id="matchday-title" className="mt-5 text-xl font-bold sm:text-2xl">
@@ -549,11 +708,12 @@ function SportsPage() {
                 <div className="space-y-2">
                   {liveMatches.map((match) => (
                     <MatchRow
-                      key={match.id}
+                      key={`${league.id}-${match.id}`}
                       match={match}
                       favorites={favorites}
                       onToggleFavorite={toggleFavorite}
                       detailHref={detailHrefFor(match)}
+                      askMira={askMiraAboutMatch}
                     />
                   ))}
                 </div>
@@ -575,16 +735,38 @@ function SportsPage() {
                 <div className="space-y-2">
                   {upcoming.map((match) => (
                     <MatchRow
-                      key={match.id}
+                      key={`${league.id}-${match.id}`}
                       match={match}
                       favorites={favorites}
                       onToggleFavorite={toggleFavorite}
                       detailHref={detailHrefFor(match)}
+                      askMira={askMiraAboutMatch}
                     />
                   ))}
                 </div>
               )}
             </section>
+
+            {matchdayMatches.length > 0 && (
+              <details className="alo-sports-match-details alo-sports-matchday">
+                <summary>
+                  Alle geladenen Spiele am Spieltag ({matchdayMatches.length}){" "}
+                  <ChevronDown size={16} aria-hidden="true" />
+                </summary>
+                <div className="space-y-2 px-2 pb-2">
+                  {matchdayMatches.map((match, index) => (
+                    <MatchRow
+                      key={`${league.id}-matchday-${match.id}-${index}`}
+                      match={match}
+                      favorites={favorites}
+                      onToggleFavorite={toggleFavorite}
+                      detailHref={detailHrefFor(match)}
+                      askMira={askMiraAboutMatch}
+                    />
+                  ))}
+                </div>
+              </details>
+            )}
 
             {league.hasTable && (
               <div className="grid gap-4 lg:grid-cols-2">
@@ -716,11 +898,12 @@ function SportsPage() {
                   <div className="mt-3 space-y-2">
                     {favoriteMatches.slice(0, 5).map((match) => (
                       <MatchRow
-                        key={`favorite-${match.id}`}
+                        key={`favorite-${league.id}-${match.id}`}
                         match={match}
                         favorites={favorites}
                         onToggleFavorite={toggleFavorite}
                         detailHref={detailHrefFor(match)}
+                        askMira={askMiraAboutMatch}
                       />
                     ))}
                   </div>
@@ -741,7 +924,7 @@ function SportsPage() {
             <button
               type="button"
               onClick={askMiraFazit}
-              disabled={fazitBusy || loading}
+              disabled={fazitBusy || loading || Boolean(error)}
               className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -752,8 +935,9 @@ function SportsPage() {
             Mira fasst nur die oben geladenen echten Daten zusammen. Keine Wett-Tipps, keine
             medizinischen Ratschläge, keine erfundenen Spiele.
           </p>
-          {fazit && (
-            <p className="mt-3 whitespace-pre-line rounded-xl bg-primary/10 px-3 py-2 text-sm">
+          {fazitBusy && <MiraThinking />}
+          {!fazitBusy && fazit && (
+            <p role="status" className="alo-sports-mira-reply">
               {fazit}
             </p>
           )}
@@ -764,9 +948,9 @@ function SportsPage() {
           die Spielstände werden beim Aktualisieren neu geladen; laufende Spielminuten oder
           Zwischenstände während laufender Spiele bieten die Quellen nicht an; angezeigt werden
           Ergebnisse beendeter Spiele und die aktuellen Ansetzungen. Lieblingsteams werden nur lokal
-          auf deinem Gerät gespeichert. Tippen auf ein Spiel öffnet die Detailansicht mit
-          Torschützen und Halbzeitstand — nur für Wettbewerbe mit OpenLigaDB-Daten; für
-          TheSportsDB-Ligen gibt es diese Detaildaten nicht, dafür erfinden wir nichts.
+          auf deinem Gerät gespeichert. Unter „Mehr zum Spiel“ stehen die Details, die die jeweilige
+          Quelle liefert. Mira erhält diese Spieldaten erst, wenn du den zugehörigen Button
+          antippst, und nutzt den Anbieter, den du in Mira eingerichtet hast.
         </p>
       </main>
     </StandaloneAppShell>

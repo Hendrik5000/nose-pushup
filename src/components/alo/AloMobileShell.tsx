@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Activity,
@@ -6,6 +6,7 @@ import {
   ChevronRight,
   CirclePlus,
   Dumbbell,
+  Folder,
   Gamepad2,
   Grid2X2,
   House,
@@ -22,9 +23,18 @@ import {
 import { ALARM_SETTINGS_EVENT, readSavedAlarmSettings, type AlarmSettings } from "@/lib/alarm";
 import { browserGta6Storage } from "@/lib/gta6-progress";
 import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
-import { ALO_DOCK_KEY, ALO_DOCK_LIMIT, placeInAloDock, readAloDock } from "@/lib/alo-dock";
+import { ALO_DOCK_LIMIT, placeInAloDock } from "@/lib/alo-dock";
+import {
+  ALO_DOCK_FOLDERS_KEY,
+  readAloDockLayout,
+  sanitizeAloDockLayout,
+  type AloDockFolder,
+  type AloDockLayout,
+} from "@/lib/alo-dock-folders";
+import { AloDockFolderEditor } from "./AloDockFolderEditor";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import "@/alo-mobile-shell.css";
+import "@/alo-dock-folders.css";
 
 type App = { id: string; label: string; href: string; Icon: LucideIcon; description?: string };
 const apps: readonly App[] = [
@@ -63,12 +73,19 @@ export function AloMobileShell({
   children: ReactNode;
 }) {
   const [storage] = useState(() => browserGta6Storage(userId));
-  const [pins, setPins] = useState(() => readAloDock(storage, allowed));
+  const [layout, setLayout] = useState(() => readAloDockLayout(storage, allowed));
+  const { pins, folders } = layout;
+  const [openFolderId, setOpenFolderId] = useState<string | null>(null);
+  const folderDialog = useRef<HTMLDialogElement>(null);
+  const openFolder = folders.find((folder) => folder.id === openFolderId);
+  const pinAllowed = new Set([...allowed, ...folders.map((folder) => folder.id)]);
+  const getLabel = (id: string) =>
+    byId.get(id)?.label ?? folders.find((folder) => folder.id === id)?.label ?? "";
   const [filter, setFilter] = useState("");
   const [savedAlarm, setSavedAlarm] = useState<AlarmSettings | null>(null);
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
-  const [dragged, setDragged] = useState<App | null>(null);
+  const [dragged, setDragged] = useState<string | null>(null);
   const drag = useRef<{
     id: string;
     pointer: number;
@@ -83,6 +100,11 @@ export function AloMobileShell({
       delete document.documentElement.dataset.aloMobileShell;
     };
   }, []);
+
+  useEffect(() => {
+    const dialog = folderDialog.current;
+    if (openFolderId && dialog && !dialog.open) dialog.showModal();
+  }, [openFolderId]);
 
   useEffect(() => {
     if (!library) return;
@@ -102,12 +124,12 @@ export function AloMobileShell({
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
-  function save(next: string[], label: string) {
-    setPins(next);
+  function save(next: AloDockLayout, label: string) {
+    setLayout(next);
     try {
       const json = JSON.stringify(next);
-      storage?.setItem(ALO_DOCK_KEY, json);
-      if (storage?.getItem(ALO_DOCK_KEY) !== json) throw new Error();
+      storage?.setItem(ALO_DOCK_FOLDERS_KEY, json);
+      if (storage?.getItem(ALO_DOCK_FOLDERS_KEY) !== json) throw new Error();
       setNotice(label);
     } catch {
       setNotice(label + " Nur für diese Sitzung.");
@@ -115,19 +137,37 @@ export function AloMobileShell({
   }
 
   function place(id: string, index: number) {
-    const app = byId.get(id);
-    if (!app) return;
+    if (!pinAllowed.has(id)) return;
     if (!pins.includes(id) && pins.length >= ALO_DOCK_LIMIT) {
-      setNotice("Dock ist voll. Entferne zuerst eine App unter Dock bearbeiten.");
+      setNotice("Dock ist voll. Entferne zuerst einen Eintrag unter Dock bearbeiten.");
       return;
     }
-    const next = placeInAloDock(pins, id, index, allowed);
-    save(next, app.label + " ist im Dock.");
+    const next = placeInAloDock(pins, id, index, pinAllowed);
+    save({ ...layout, pins: next }, getLabel(id) + " ist im Dock.");
   }
 
-  function grab(e: PointerEvent<HTMLButtonElement>, app: App) {
+  function saveFolder(draft: Omit<AloDockFolder, "id"> & { id?: string }) {
+    let n = 1;
+    while (folders.some((folder) => folder.id === `folder:${n}`)) n++;
+    const id = draft.id ?? `folder:${n}`;
+    const folder = { ...draft, id };
+    const nextFolders = draft.id
+      ? folders.map((item) => (item.id === id ? folder : item))
+      : [...folders, folder];
+    const canPin = !draft.id && pins.length < ALO_DOCK_LIMIT;
+    save(
+      sanitizeAloDockLayout({ folders: nextFolders, pins: canPin ? [...pins, id] : pins }, allowed),
+      canPin
+        ? "Ordner im Dock gespeichert."
+        : draft.id
+          ? "Ordner gespeichert."
+          : "Ordner gespeichert. Im Dock ist noch kein Platz.",
+    );
+  }
+
+  function grab(e: PointerEvent<HTMLButtonElement>, id: string) {
     if (e.button !== 0 || !e.isPrimary) return;
-    drag.current = { id: app.id, pointer: e.pointerId, x: e.clientX, y: e.clientY, active: false };
+    drag.current = { id, pointer: e.pointerId, x: e.clientX, y: e.clientY, active: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent<HTMLButtonElement>) {
@@ -135,7 +175,7 @@ export function AloMobileShell({
     if (state?.pointer !== e.pointerId || state.active) return;
     if (Math.hypot(e.clientX - state.x, e.clientY - state.y) < 8) return;
     state.active = true;
-    setDragged(byId.get(state.id) ?? null);
+    setDragged(state.id);
   }
   function release(e: PointerEvent<HTMLButtonElement>) {
     const state = drag.current;
@@ -162,11 +202,24 @@ export function AloMobileShell({
     `${label} ${description ?? ""}`.toLocaleLowerCase("de").includes(query),
   );
 
+  const libraryLink = (
+    <Link
+      to="/areas"
+      className="alo-dock-library"
+      aria-label="App-Bibliothek"
+      title="App-Bibliothek"
+      aria-current={library ? "page" : undefined}
+    >
+      <Grid2X2 aria-hidden="true" />
+    </Link>
+  );
+
   return (
     <div
       className="alo-mobile-shell"
       data-alo-library={library || undefined}
       data-alo-nexus={pathname === "/chat" || undefined}
+      data-alo-mira={pathname === "/ai" || undefined}
     >
       {library ? (
         <AloErrorBoundary section="App-Bibliothek">
@@ -198,7 +251,7 @@ export function AloMobileShell({
                     type="button"
                     aria-label={app.label + " ins Dock ziehen oder hinzufügen"}
                     title={app.label + " ins Dock"}
-                    onPointerDown={(e) => grab(e, app)}
+                    onPointerDown={(e) => grab(e, app.id)}
                     onPointerMove={move}
                     onPointerUp={release}
                     onPointerCancel={cancelDrag}
@@ -241,11 +294,11 @@ export function AloMobileShell({
           {pins.length === 0 && <p>Das Dock ist leer. Wähle eine App aus der Bibliothek.</p>}
           {pins.map((id, i) => (
             <div key={id}>
-              <span>{byId.get(id)?.label}</span>
+              <span>{getLabel(id)}</span>
               <button
                 type="button"
                 disabled={i === 0}
-                aria-label={byId.get(id)?.label + " nach links"}
+                aria-label={getLabel(id) + " nach links"}
                 onClick={() => place(id, i - 1)}
               >
                 <ChevronLeft aria-hidden="true" />
@@ -253,74 +306,131 @@ export function AloMobileShell({
               <button
                 type="button"
                 disabled={i === pins.length - 1}
-                aria-label={byId.get(id)?.label + " nach rechts"}
+                aria-label={getLabel(id) + " nach rechts"}
                 onClick={() => place(id, i + 1)}
               >
                 <ChevronRight aria-hidden="true" />
               </button>
               <button
                 type="button"
-                aria-label={byId.get(id)?.label + " aus Dock entfernen"}
+                aria-label={getLabel(id) + " aus Dock entfernen"}
                 onClick={() =>
-                  save(
-                    pins.filter((x) => x !== id),
-                    "Aus Dock entfernt.",
-                  )
+                  save({ ...layout, pins: pins.filter((x) => x !== id) }, "Aus Dock entfernt.")
                 }
               >
                 <X aria-hidden="true" />
               </button>
             </div>
           ))}
+          <AloDockFolderEditor
+            apps={[...byId.values()]}
+            folders={folders}
+            pins={pins}
+            onSave={saveFolder}
+            onPin={(id) => place(id, pins.length)}
+            onDelete={(id) =>
+              save(
+                {
+                  pins: pins.filter((pin) => pin !== id),
+                  folders: folders.filter((folder) => folder.id !== id),
+                },
+                "Ordner gelöscht. Deine Apps bleiben erhalten.",
+              )
+            }
+          />
         </section>
       )}
       <nav
-        className="alo-shell-dock"
+        className="alo-shell-dock alo-shell-dock-folders"
         aria-label="Alo-Dock"
         data-alo-dock-drop=""
         data-dragging={dragged ? true : undefined}
       >
-        {dragged && <span className="alo-shell-drop-label">{dragged.label} hier ablegen</span>}
+        {dragged && <span className="alo-shell-drop-label">{getLabel(dragged)} hier ablegen</span>}
+        {pins.length === 0 && libraryLink}
         {pins.map((id, i) => {
           const app = byId.get(id);
-          if (!app) return null;
+          const folder = folders.find((item) => item.id === id);
+          if (!app && !folder) return null;
           return (
-            <div key={id} data-alo-dock-drop={i}>
-              <a
-                href={app.href}
-                aria-label={app.label}
-                title={app.label}
-                aria-current={!library && pathname === app.href ? "page" : undefined}
-              >
-                <app.Icon aria-hidden="true" />
-              </a>
-              {library && editing && (
-                <button
-                  className="alo-dock-grab"
-                  type="button"
-                  aria-label={app.label + " im Dock ziehen"}
-                  onPointerDown={(e) => grab(e, app)}
-                  onPointerMove={move}
-                  onPointerUp={release}
-                  onPointerCancel={cancelDrag}
-                  onLostPointerCapture={cancelDrag}
-                >
-                  <Grid2X2 aria-hidden="true" />
-                </button>
-              )}
-            </div>
+            <Fragment key={id}>
+              <div data-alo-dock-drop={i}>
+                {app ? (
+                  <a
+                    href={app.href}
+                    aria-label={app.label}
+                    title={app.label}
+                    aria-current={!library && pathname === app.href ? "page" : undefined}
+                  >
+                    <app.Icon aria-hidden="true" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    className="alo-dock-folder-launch"
+                    aria-label={getLabel(id) + " öffnen"}
+                    aria-haspopup="dialog"
+                    aria-expanded={openFolderId === id}
+                    title={getLabel(id)}
+                    onClick={() => setOpenFolderId(id)}
+                  >
+                    <Folder aria-hidden="true" />
+                  </button>
+                )}
+                {library && editing && (
+                  <button
+                    className="alo-dock-grab"
+                    type="button"
+                    aria-label={getLabel(id) + " im Dock ziehen"}
+                    onPointerDown={(e) => grab(e, id)}
+                    onPointerMove={move}
+                    onPointerUp={release}
+                    onPointerCancel={cancelDrag}
+                    onLostPointerCapture={cancelDrag}
+                  >
+                    <Grid2X2 aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              {i === 0 && libraryLink}
+            </Fragment>
           );
         })}
-        <Link
-          to="/areas"
-          className="alo-dock-library"
-          aria-label="App-Bibliothek"
-          title="App-Bibliothek"
-          aria-current={library ? "page" : undefined}
-        >
-          <Grid2X2 aria-hidden="true" />
-        </Link>
       </nav>
+      {openFolder && (
+        <dialog
+          ref={folderDialog}
+          className="alo-folder-dialog"
+          aria-labelledby="alo-open-folder-title"
+          onClose={() => setOpenFolderId(null)}
+        >
+          <header>
+            <h2 id="alo-open-folder-title">{openFolder.label}</h2>
+            <button
+              type="button"
+              aria-label="Ordner schließen"
+              onClick={() => folderDialog.current?.close()}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </header>
+          <ul>
+            {openFolder.apps.map((id) => {
+              const app = byId.get(id);
+              return (
+                app && (
+                  <li key={id}>
+                    <a href={app.href} onClick={() => folderDialog.current?.close()}>
+                      <app.Icon aria-hidden="true" />
+                      {app.label}
+                    </a>
+                  </li>
+                )
+              );
+            })}
+          </ul>
+        </dialog>
+      )}
       <p className="alo-shell-notice" role="status">
         {notice}
       </p>

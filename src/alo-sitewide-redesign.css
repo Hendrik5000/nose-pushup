@@ -696,7 +696,10 @@ html[data-design-style] .sport-auth-page > section:last-child {
 /* Training and activity pages: focus cards and progress elements. */
 html[data-design-style] .sport-focus-card,
 html[data-design-style] .sport-feature-card {
-  background: linear-gradient(145deg, var(--alo-site-panel-raised), var(--alo-site-panel));
+  background: var(
+    --alo-chrome-panel,
+    linear-gradient(145deg, var(--alo-site-panel-raised), var(--alo-site-panel))
+  );
 }
 
 html[data-design-style] .run-stat-grid > *,
@@ -752,7 +755,10 @@ html[data-design-style] .alo-module-surface .sport-only > .sport-focus-card,
 html[data-design-style] .alo-module-surface .alo-training-focus > section {
   border-color: var(--alo-site-border);
   border-radius: clamp(1.25rem, 2.8vw, 2rem);
-  background: linear-gradient(150deg, var(--alo-site-panel-raised), var(--alo-site-panel));
+  background: var(
+    --alo-chrome-panel,
+    linear-gradient(150deg, var(--alo-site-panel-raised), var(--alo-site-panel))
+  );
   box-shadow: var(--alo-site-shadow);
 }
 
@@ -1010,10 +1016,9 @@ html[data-design-style] .alo-browser-mira-panel {
 
 /* Chat content: tune only message surfaces and text-entry paint, not content or controls. */
 html[data-design-style] .alo-tablet-nexus .sport-chat-bubble {
-  background-image: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--primary) 4%, transparent),
-    transparent 72%
+  background-image: var(
+    --alo-ambient-image,
+    linear-gradient(145deg, color-mix(in srgb, var(--primary) 4%, transparent), transparent 72%)
   );
   box-shadow: var(--alo-site-shadow-soft);
 }

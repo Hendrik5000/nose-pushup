@@ -5,7 +5,40 @@
 .mode-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}.mode-controls label{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:800}.mode-controls select{width:100%;min-height:42px;border:1px solid #38535a;border-radius:10px;background:#142328;color:var(--text);padding:8px 10px;font:inherit}.sq:disabled{cursor:default}.btn:focus-visible,.sq:focus-visible,.mode-controls select:focus-visible{outline:3px solid #d9ff8a;outline-offset:2px}
 @media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f3f7f5;--line:#bdceca;--text:#1b2927;--muted:#536965;--accent:#3c762d;--light:#f3f0dc;--dark:#9ab596;--last:#d6d88a}body{background:radial-gradient(ellipse at 45% -10%,#dcefe5,transparent 50%),var(--bg)}.card{background:linear-gradient(145deg,#fff,#eff5f2)}.board{border-color:#8da49d}.btn{border-color:#b9cac5;background:#fff;color:var(--text)}.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.pill{border-color:#b9cbbb;background:#eef6e9;color:#315d25}.history{background:#f6faf8;border-color:#c5d3cf}.notice{background:#edf6e8;color:#274522}.footer{color:#637a76}.mode-controls select{border-color:#b9cac5;background:#fff;color:var(--text)}}
 @media(max-width:360px){.mode-controls{grid-template-columns:1fr}.mode-controls select{min-height:44px}}
-</style></head><body><main class="shell"><header class="top"><div><div class="brand">ALO <span>♞ SCHACH</span></div><div class="muted">Deine Partie. Deine Züge. Deine Strategie.</div></div><span class="pill" id="turn">WEISS AM ZUG</span></header><div class="layout"><section class="card"><div class="player"><strong id="top-player">Schwarz</strong></div><div class="mode-controls" role="group" aria-label="Partie-Einstellungen"><label for="opponent">Spielmodus<select id="opponent" aria-label="Spielmodus"><option value="local">Zu zweit am Gerät</option><option value="mira">Gegen Mira (lokaler Bot)</option></select></label><label id="human-color-control" for="human-color" hidden>Deine Farbe<select id="human-color" aria-label="Deine Farbe"><option value="w">Weiß</option><option value="b">Schwarz</option></select></label></div><div class="board" id="board" aria-label="Schachbrett"></div><div class="player"><strong id="bottom-player">Weiß</strong></div><div class="actions"><button class="btn" id="undo" disabled>↶ Zurück</button><button class="btn" id="flip">Brett drehen</button><button class="btn primary" id="reset">Neue Partie</button></div><div class="promotion" id="promotion" hidden><span class="muted">Umwandeln:</span><button class="btn" data-piece="q">Dame</button><button class="btn" data-piece="r">Turm</button><button class="btn" data-piece="b">Läufer</button><button class="btn" data-piece="n">Springer</button></div></section><aside class="card"><div class="status" id="status">Partie bereit</div><p class="muted" id="description">Wähle eine eigene Figur. Alle legalen Zielfelder werden markiert.</p><div class="section">Zugverlauf</div><div class="history" id="history" aria-live="polite">Noch keine Züge gespielt.</div><div class="section">Spielhilfe</div><p class="muted">Tippe deine Figur und danach ein markiertes Zielfeld an. Rochade, en passant, Schach, Schachmatt und Bauernumwandlung werden geprüft.</p><div class="notice" id="notice" role="status">Weiß beginnt. Viel Erfolg!</div><div class="footer">Alo-Konto erforderlich · lokal zu zweit oder gegen Miras Bot · keine Spielstände werden übertragen.</div></aside></div></main>
+
+/* Alo shell: leave space for the host game's controls; keep board colors semantic. */
+:root{--surface:#181818;--bg:#000;--line:#393939;--text:#f8f8f8;--muted:#b8b8b8}
+body{background:var(--bg);padding:68px clamp(12px,3vw,24px) 20px}
+.top{min-height:44px;gap:8px;margin-bottom:8px}
+.brand{font-size:clamp(18px,4.5vw,23px);line-height:1.2;letter-spacing:-.02em;margin:0}
+.pill{border:0;background:var(--surface);color:var(--text);white-space:nowrap;letter-spacing:0;padding:5px 8px}
+.card{min-width:0;padding:0;border:0;background:transparent}
+.layout{gap:16px}
+.board{width:100%;border:0;border-radius:8px;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));container-type:inline-size}
+.sq{min-width:0;min-height:0;width:100%;height:100%;font-size:clamp(16px,8vw,52px);font-size:clamp(16px,9cqi,56px)}
+.piece-art{display:block;width:88%;height:88%;pointer-events:none;filter:drop-shadow(0 1px 1px #0005);stroke-linecap:round;stroke-linejoin:round}
+.piece-art.ivory{--piece:#fff5da;--edge:#594934;--cut:#9b7850}
+.piece-art.onyx{--piece:#232d2a;--edge:#111b17;--cut:#b6c4ac}
+.piece-body{fill:var(--piece);stroke:var(--edge);stroke-width:1.55}
+.piece-detail{fill:none;stroke:var(--cut);stroke-width:1.65}
+.actions{gap:5px;margin-top:8px}
+.btn{min-height:44px;padding:7px 8px;border-color:transparent;background:var(--surface);color:var(--text);font-size:12px}
+.btn.primary{background:var(--accent);color:#142017}
+.chess-fold{min-width:0;margin:6px 0;border-radius:10px;background:var(--surface)}
+.chess-fold summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:6px 10px;cursor:pointer;list-style:none;font-weight:650}
+.chess-fold summary::-webkit-details-marker{display:none}
+.chess-fold summary::after{content:"";flex:0 0 7px;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-right:3px}
+.chess-fold[open] summary::after{transform:rotate(225deg)}
+.chess-fold summary:focus-visible{outline:2px solid currentColor;outline-offset:-2px;border-radius:10px}
+.chess-fold .mode-controls,.chess-fold .history,.chess-fold>p{margin:0;padding:6px 10px 10px}
+.chess-fold .history{min-height:0;border:0;background:transparent}
+.chess-fold .mode-controls{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+.chess-fold .mode-controls select{min-height:44px;background:var(--bg);color:var(--text);border-color:var(--line)}
+.status{font-size:16px}
+.notice{border:0;min-height:0;padding:7px 0;margin-top:6px;background:transparent;color:var(--muted)}
+.footer{color:var(--muted)}
+@media(prefers-color-scheme:light){:root{--bg:#fff;--surface:#f0f0f0;--line:#aaa;--text:#171717;--muted:#545454}.btn.primary{color:#fff}}
+</style></head><body><main class="shell"><header class="top"><div><h1 class="brand">Alo Schach</h1></div><span class="pill" id="turn">WEISS AM ZUG</span></header><div class="layout"><section class="card"><div class="player"><strong id="top-player">Schwarz</strong></div><details class="chess-fold"><summary>Partie-Einstellungen</summary><div class="mode-controls" role="group" aria-label="Partie-Einstellungen"><label for="opponent">Spielmodus<select id="opponent" aria-label="Spielmodus"><option value="local">Zu zweit am Gerät</option><option value="mira">Gegen Mira (lokaler Bot)</option></select></label><label id="human-color-control" for="human-color" hidden>Deine Farbe<select id="human-color" aria-label="Deine Farbe"><option value="w">Weiß</option><option value="b">Schwarz</option></select></label></div></details><div class="board" id="board" aria-label="Schachbrett"></div><div class="player"><strong id="bottom-player">Weiß</strong></div><div class="actions"><button class="btn" id="undo" disabled>↶ Zurück</button><button class="btn" id="flip">Brett drehen</button><button class="btn primary" id="reset">Neue Partie</button></div><div class="promotion" id="promotion" hidden><span class="muted">Umwandeln:</span><button class="btn" data-piece="q">Dame</button><button class="btn" data-piece="r">Turm</button><button class="btn" data-piece="b">Läufer</button><button class="btn" data-piece="n">Springer</button></div><div class="notice" id="notice" role="status">Weiß beginnt.</div></section><aside class="card"><div class="status" id="status">Partie bereit</div><p class="muted" id="description">Wähle eine eigene Figur. Alle legalen Zielfelder werden markiert.</p><details class="chess-fold"><summary>Zugverlauf</summary><div class="history" id="history">Noch keine Züge gespielt.</div></details><details class="chess-fold"><summary>Spielhilfe</summary><p class="muted">Wähle eine Figur und dann ein markiertes Zielfeld. Mit der Tastatur: Pfeiltasten zum Feld, Enter oder Leertaste zum Auswählen. Rochade, en passant und Bauernumwandlung werden geprüft.</p></details><div class="footer">Lokal zu zweit oder gegen Miras Bot. Spielstände werden nicht übertragen.</div></aside></div></main>
 <script>(()=>{'use strict';const exports={};
 /* chess.js 1.4.0, embedded for offline use. Full BSD-2-Clause license follows.
 Copyright (c) 2025, Jeff Hlywa (jhlywa@gmail.com)
@@ -3418,8 +3451,32 @@ exports.xoroshiro128 = xoroshiro128;
 window.AloChess=Object.freeze(exports);})();</script><script>(()=>{'use strict';const Chess=window.AloChess&&window.AloChess.Chess;
 if(typeof Chess!=='function'){const status=document.getElementById('status');status.textContent='Schachregeln nicht verfügbar';document.getElementById('description').textContent='Bitte lade die Seite erneut.';return}
 const board=document.getElementById('board'),status=document.getElementById('status'),turn=document.getElementById('turn'),historyEl=document.getElementById('history'),notice=document.getElementById('notice'),description=document.getElementById('description'),undo=document.getElementById('undo'),promotion=document.getElementById('promotion'),opponent=document.getElementById('opponent'),humanColorControl=document.getElementById('human-color-control'),humanColorSelect=document.getElementById('human-color');
-const game=new Chess(),files='abcdefgh',glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'},pieceNames={k:'König',q:'Dame',r:'Turm',b:'Läufer',n:'Springer',p:'Bauer'};
+const game=new Chess(),files='abcdefgh',pieceNames={k:'König',q:'Dame',r:'Turm',b:'Läufer',n:'Springer',p:'Bauer'};
+// Original Staunton-inspired silhouettes, shared across both colors and rendered offline.
+const pieceArt={
+  p:['M24 7a6 6 0 0 1 4 10c0 6 2 9 6 12l2 5H12l2-5c4-3 6-6 6-12a6 6 0 0 1 4-10Z','M18 29h12'],
+  r:['M11 8h7v7h4V8h4v7h4V8h7v12l-5 5v8H16v-8l-5-5Z','M13 20h22M17 25h14'],
+  n:['M11 34c1-8 7-11 13-16l-6 1-3 4-5-3 5-9 5-3 1-4 5 4c8 1 12 7 12 15v11Z','M22 13h.1M28 11c5 3 6 7 6 12'],
+  b:['M24 5c4 3 11 9 11 15 0 4-3 7-6 8l5 6H14l5-6c-3-1-6-4-6-8 0-6 7-12 11-15Z','M28 12l-7 9M19 28h10'],
+  q:['M9 10l8 8 7-11 7 11 8-8-4 17-3 7H16l-3-7Z M9 6a2 2 0 1 0 0 4 2 2 0 1 0 0-4Z M24 3a2 2 0 1 0 0 4 2 2 0 1 0 0-4Z M39 6a2 2 0 1 0 0 4 2 2 0 1 0 0-4Z','M14 27h20'],
+  k:['M24 14c-2-2-5-3-8-3-5 0-8 4-7 8 1 5 6 7 8 10l-1 5h16l-1-5c2-3 7-5 8-10 1-4-2-8-7-8-3 0-6 1-8 3Z M22 4h4v4h4v3h-4v3h-4v-3h-4V8h4Z','M24 16v9M17 28h14']
+};
+function drawPiece(piece){
+  const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 48 48');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('focusable','false');
+  svg.classList.add('piece-art',piece.color==='w'?'ivory':'onyx');
+  const [silhouette,detail]=pieceArt[piece.type];
+  for(const [d,part] of [[silhouette,'body'],['M13 34h22l5 5v4H8v-4Z','body'],[detail+' M12 39h24','detail']]){
+    const path=document.createElementNS(ns,'path');
+    path.setAttribute('d',d);path.setAttribute('class','piece-'+part);svg.append(path);
+  }
+  return svg;
+}
+
 let selected=null,legal=[],last=null,flipped=false,pending=null,mode='local',humanColor='w',botThinking=false,gameEpoch=0;
+let boardCursor='e2';
 const pieceValues={p:100,n:320,b:335,r:500,q:900,k:0};
 function evaluatePosition(chess,perspective){let score=0;const position=chess.board();for(let rank=0;rank<8;rank++)for(let file=0;file<8;file++){const piece=position[rank][file];if(!piece)continue;let value=pieceValues[piece.type];const center=7-Math.abs(file*2-7)-Math.abs(rank*2-7);if(piece.type==='n'||piece.type==='b')value+=center*7;if(piece.type==='p')value+=(piece.color==='w'?6-rank:rank-1)*3;if(piece.color===perspective)score+=value;else score-=value}if(chess.isCheck())score+=chess.turn()===perspective?-24:24;return score}
 function orderedMoves(chess){return chess.moves({verbose:true}).sort((a,b)=>(Number(Boolean(b.captured))-Number(Boolean(a.captured)))||(Number(Boolean(b.promotion))-Number(Boolean(a.promotion))))}
@@ -3430,11 +3487,54 @@ window.AloChessBot=Object.freeze({chooseMove:chooseBotMove});
 function squareName(row,col){return files[col]+(8-row)}
 function playerLabel(color){const side=color==='w'?'Weiß':'Schwarz';if(mode!=='mira')return side;return side+(color===humanColor?' · Du':' · Mira')}
 function updateStatus(){const side=game.turn()==='w'?'Weiß':'Schwarz';turn.textContent=botThinking?'MIRA DENKT':side.toUpperCase()+' AM ZUG'+(mode==='mira'&&game.turn()!==humanColor?' · MIRA':'');document.getElementById('top-player').textContent=playerLabel(flipped?'w':'b');document.getElementById('bottom-player').textContent=playerLabel(flipped?'b':'w');status.textContent=game.isCheckmate()?'Schachmatt':game.isStalemate()?'Patt':game.isDraw()?'Remis':game.isCheck()?'Schach!':'Partie läuft';if(game.isGameOver())description.textContent='Partie beendet. Starte eine neue Partie.';else if(mode==='mira')description.textContent=game.turn()===humanColor?'Du bist am Zug. Wähle eine eigene Figur und dann ein markiertes Zielfeld.':'Mira ist am Zug und berechnet einen lokalen Zug.';else description.textContent=side+' ist am Zug. Wähle eine eigene Figur und dann ein markiertes Zielfeld.'}
-function render(){board.innerHTML='';for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){const r=flipped?7-vr:vr,c=flipped?7-vc:vc,s=squareName(r,c),piece=game.get(s),button=document.createElement('button');button.type='button';button.className='sq '+((r+c)%2?'dark':'light');button.setAttribute('aria-label',s+(piece?' '+(piece.color==='w'?'weiß ':'schwarz ')+pieceNames[piece.type]:' leer'));button.disabled=game.isGameOver()||botThinking||(mode==='mira'&&game.turn()!==humanColor);if(selected===s)button.classList.add('selected');if(last&&(last.from===s||last.to===s))button.classList.add('last');const target=legal.find(move=>move.to===s);if(target)button.classList.add(piece?'capture':'target');if(piece){const span=document.createElement('span');span.className=piece.color==='w'?'whitepiece':'blackpiece';span.textContent=glyph[piece.color+piece.type];button.append(span)}if(vc===0){const rank=document.createElement('span');rank.className='coords rank';rank.textContent=8-r;button.append(rank)}if(vr===7){const file=document.createElement('span');file.className='coords file';file.textContent=files[c];button.append(file)}button.addEventListener('click',()=>click(s));board.append(button)}const history=game.history({verbose:true});historyEl.textContent=history.length?history.reduce((out,move,index)=>out+(index%2===0?Math.floor(index/2+1)+'. ':'')+move.san+(index%2===0?' ':'\n'),''):'Noch keine Züge gespielt.';historyEl.scrollTop=historyEl.scrollHeight;undo.disabled=!history.length||botThinking||(mode==='mira'&&!history.some(move=>move.color===humanColor));updateStatus()}
+function render(focusSquare){
+  if(focusSquare)boardCursor=focusSquare;
+  board.innerHTML='';
+  const buttons=new Map();
+  const disabled=game.isGameOver()||botThinking||(mode==='mira'&&game.turn()!==humanColor);
+  for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
+    const r=flipped?7-vr:vr,c=flipped?7-vc:vc,s=squareName(r,c),piece=game.get(s),button=document.createElement('button');
+    button.type='button';
+    button.className='sq '+((r+c)%2?'dark':'light');
+    button.setAttribute('aria-label',s+(piece?' '+(piece.color==='w'?'weiß ':'schwarz ')+pieceNames[piece.type]:' leer'));
+    button.tabIndex=s===boardCursor?0:-1;
+    button.disabled=disabled;
+    if(selected===s){button.classList.add('selected');button.setAttribute('aria-pressed','true')}
+    if(last&&(last.from===s||last.to===s))button.classList.add('last');
+    const target=legal.find(move=>move.to===s);
+    if(target)button.classList.add(piece?'capture':'target');
+    if(piece)button.append(drawPiece(piece));
+    if(vc===0){const rank=document.createElement('span');rank.className='coords rank';rank.textContent=8-r;rank.setAttribute('aria-hidden','true');button.append(rank)}
+    if(vr===7){const file=document.createElement('span');file.className='coords file';file.textContent=files[c];file.setAttribute('aria-hidden','true');button.append(file)}
+    button.addEventListener('keydown',event=>{
+      const delta={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[event.key];
+      if(!delta)return;
+      event.preventDefault();
+      const nextRow=Math.min(7,Math.max(0,vr+delta[0])),nextCol=Math.min(7,Math.max(0,vc+delta[1]));
+      const next=squareName(flipped?7-nextRow:nextRow,flipped?7-nextCol:nextCol);
+      if(next===s)return;
+      buttons.get(boardCursor).tabIndex=-1;
+      boardCursor=next;
+      const nextButton=buttons.get(next);
+      nextButton.tabIndex=0;
+      nextButton.focus?.();
+    });
+    button.addEventListener('click',()=>click(s));
+    buttons.set(s,button);
+    board.append(button);
+  }
+  if(focusSquare&&!disabled)buttons.get(focusSquare)?.focus?.();
+  const history=game.history({verbose:true});
+  historyEl.textContent=history.length?history.reduce((out,move,index)=>out+(index%2===0?Math.floor(index/2+1)+'. ':'')+move.san+(index%2===0?' ':'\n'),''):'Noch keine Züge gespielt.';
+  historyEl.scrollTop=historyEl.scrollHeight;
+  undo.disabled=!history.length||botThinking||(mode==='mira'&&!history.some(move=>move.color===humanColor));
+  updateStatus();
+}
+
 function clearSelection(){selected=null;legal=[];pending=null;promotion.hidden=true}
-function scheduleBotMove(){if(mode!=='mira'||game.isGameOver()||game.turn()===humanColor||botThinking)return;botThinking=true;const scheduledEpoch=gameEpoch;notice.textContent='Mira überlegt einen Zug …';render();window.setTimeout(()=>{if(scheduledEpoch!==gameEpoch)return;const chosen=chooseBotMove(game,game.turn());botThinking=false;if(!chosen){notice.textContent='Mira konnte keinen legalen Zug finden.';render();return}const move=applyCandidate(game,chosen);if(!move){notice.textContent='Der Bot-Zug konnte nicht ausgeführt werden.';render();return}last={from:move.from,to:move.to};clearSelection();notice.textContent='Mira spielt '+move.san+'.';render()},140)}
-function play(from,to,promo='q'){const move=game.move({from,to,promotion:promo});if(!move){notice.textContent='Dieser Zug ist nicht erlaubt.';return}last={from:move.from,to:move.to};clearSelection();notice.textContent=move.san+' — Zug ausgeführt.';render();scheduleBotMove()}
-function click(square){if(game.isGameOver()||pending||botThinking||(mode==='mira'&&game.turn()!==humanColor))return;const destination=legal.find(move=>move.to===square);if(selected&&destination){const piece=game.get(selected);if(piece&&piece.type==='p'&&(square.endsWith('8')||square.endsWith('1'))){pending={from:selected,to:square};promotion.hidden=false;notice.textContent='Wähle die Figur für die Bauernumwandlung.';return}play(selected,square);return}const piece=game.get(square);if(piece&&piece.color===game.turn()){selected=square;legal=game.moves({square,verbose:true});notice.textContent=legal.length?'Mögliche Zielfelder sind markiert.':'Kein legaler Zug für diese Figur.'}else{selected=null;legal=[];notice.textContent='Wähle eine Figur deiner Farbe.'}render()}
+function scheduleBotMove(){if(mode!=='mira'||game.isGameOver()||game.turn()===humanColor||botThinking)return;botThinking=true;const scheduledEpoch=gameEpoch;notice.textContent='Mira überlegt einen Zug …';render();window.setTimeout(()=>{if(scheduledEpoch!==gameEpoch)return;const chosen=chooseBotMove(game,game.turn());botThinking=false;if(!chosen){notice.textContent='Mira konnte keinen legalen Zug finden.';render();return}const move=applyCandidate(game,chosen);if(!move){notice.textContent='Der Bot-Zug konnte nicht ausgeführt werden.';render();return}last={from:move.from,to:move.to};clearSelection();notice.textContent='Mira spielt '+move.san+'.';render(document.activeElement===document.body?boardCursor:undefined)},140)}
+function play(from,to,promo='q'){const move=game.move({from,to,promotion:promo});if(!move){notice.textContent='Dieser Zug ist nicht erlaubt.';return}last={from:move.from,to:move.to};clearSelection();notice.textContent=move.san+' — Zug ausgeführt.';render(to);scheduleBotMove()}
+function click(square){if(game.isGameOver()||pending||botThinking||(mode==='mira'&&game.turn()!==humanColor))return;const destination=legal.find(move=>move.to===square);if(selected&&destination){const piece=game.get(selected);if(piece&&piece.type==='p'&&(square.endsWith('8')||square.endsWith('1'))){pending={from:selected,to:square};promotion.hidden=false;notice.textContent='Wähle die Figur für die Bauernumwandlung.';promotion.querySelectorAll('[data-piece]')[0]?.focus?.();return}play(selected,square);return}const piece=game.get(square);if(piece&&piece.color===game.turn()){selected=square;legal=game.moves({square,verbose:true});notice.textContent=legal.length?'Mögliche Zielfelder sind markiert.':'Kein legaler Zug für diese Figur.'}else{selected=null;legal=[];notice.textContent='Wähle eine Figur deiner Farbe.'}render(square)}
 function startNewGame(message){gameEpoch++;botThinking=false;game.reset();last=null;clearSelection();notice.textContent=message;render();scheduleBotMove()}
 opponent.addEventListener('change',()=>{mode=opponent.value==='mira'?'mira':'local';humanColor=humanColorSelect.value==='b'?'b':'w';humanColorControl.hidden=mode!=='mira';startNewGame(mode==='mira'?'Neue Partie gegen Mira gestartet.':'Neue lokale Partie gestartet.')});humanColorSelect.addEventListener('change',()=>{humanColor=humanColorSelect.value==='b'?'b':'w';startNewGame('Neue Partie gegen Mira gestartet.')});
 promotion.querySelectorAll('[data-piece]').forEach(button=>button.addEventListener('click',()=>{if(pending)play(pending.from,pending.to,button.dataset.piece)}));

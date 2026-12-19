@@ -147,3 +147,31 @@ test("cleanSportsBriefingText entfernt Zäune, Anführungszeichen und Fluchtwort
   const long = "a".repeat(2001);
   assert.equal(cleanSportsBriefingText(long), null);
 });
+
+test("selected match briefing uses only known match facts and preserves missing goals", async () => {
+  const { buildMatchBriefingPrompt } = await import("../src/lib/mira-sports-briefing");
+  const prompt = buildMatchBriefingPrompt("Testliga", {
+    home: "Heimtest",
+    away: "Gasttest",
+    kickOffUtc: null,
+    finished: true,
+    homeGoals: null,
+    awayGoals: null,
+    halfTime: { home: 0, away: 0 },
+    venue: "Teststadion",
+    scorers: Array.from({ length: 18 }, (_, i) => ({
+      name: "Testspieler " + i,
+      minute: 5 + i,
+      own: false,
+      overtime: false,
+      team: "home",
+      scoreHome: null,
+      scoreAway: null,
+    })),
+  });
+  const facts = JSON.parse(prompt.split("\n").at(-1)!);
+  assert.equal(facts.ergebnis, null);
+  assert.deepEqual(facts.halbzeit, [0, 0]);
+  assert.equal(facts.stadion, "Teststadion");
+  assert.equal(facts.tore.length, 12);
+});
