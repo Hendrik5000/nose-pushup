@@ -1299,3 +1299,14 @@ test("Neonhain: simultaneous pedals hold the car still, but brake alone can reve
   for (let i = 0; i < 10; i += 1) g.updateCar(0.016);
   assert.ok(g.state.vz < -0.5);
 });
+
+test("Neonhain: vehicle glass and lamps have separate materials without clipping the wheel arch", () => {
+  const { buildCar, VERTEX_FLOATS } = runGameSandbox();
+  for (const id of ["kaito", "comet", "transit"]) {
+    const body = buildCar("#58d8cb", id, false);
+    const materials = new Set(body.filter((_, n) => n % VERTEX_FLOATS === 9));
+    for (const m of [3, 4, 5, 7]) assert.ok(materials.has(m), id + " material " + m);
+  }
+  assert.ok(html.includes("vMaterial > 3.5 && vMaterial < 4.5"));
+  assert.ok(html.includes("const camDist = 11.6 +"));
+});
