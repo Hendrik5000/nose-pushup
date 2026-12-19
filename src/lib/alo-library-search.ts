@@ -33,3 +33,53 @@ export function saveLibraryQuery(storage: QueryStorage | null, userId: string, v
     // The search continues in component state when browser storage is disabled.
   }
 }
+
+function normalizeWords(text: string): string {
+  return text
+    .toLocaleLowerCase("de-DE")
+    .normalize("NFKD")
+    .replace(/\p{Mark}/gu, "")
+    .replace(/ß/g, "ss")
+    .replace(/[^\p{Letter}\p{Number}]+/gu, " ")
+    .trim();
+}
+
+function germanSpellings(text: string): string[] {
+  return [...new Set([text, text.replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u")])];
+}
+
+function withinOneEdit(word: string, candidate: string): boolean {
+  if (word.length < 4 || candidate.length < 4 || Math.abs(word.length - candidate.length) > 1)
+    return false;
+  const [short, long] = word.length <= candidate.length ? [word, candidate] : [candidate, word];
+  let i = 0;
+  while (i < short.length && short[i] === long[i]) i++;
+  if (short.length !== long.length) return short.slice(i) === long.slice(i + 1);
+  if (i === short.length || short.slice(i + 1) === long.slice(i + 1)) return true;
+  return (
+    i + 1 < short.length &&
+    short[i] === long[i + 1] &&
+    short[i + 1] === long[i] &&
+    short.slice(i + 2) === long.slice(i + 2)
+  );
+}
+
+/** Match labels and descriptive words without sending searches outside the app. */
+export function matchesLibraryQuery(rawQuery: string, label: string, description = ""): boolean {
+  const query = normalizeWords(rawQuery.slice(0, ALO_LIBRARY_QUERY_LIMIT));
+  if (!query) return true;
+  const values = germanSpellings(normalizeWords(label + " " + description));
+  return germanSpellings(query).some((spelling) =>
+    values.some((text) => {
+      if (text.includes(spelling)) return true;
+      const candidates = text.split(" ");
+      return spelling
+        .split(" ")
+        .every((word) =>
+          candidates.some(
+            (candidate) => candidate.startsWith(word) || withinOneEdit(word, candidate),
+          ),
+        );
+    }),
+  );
+}

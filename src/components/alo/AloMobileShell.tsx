@@ -26,6 +26,7 @@ import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
 import {
   ALO_LIBRARY_QUERY_LIMIT,
   libraryQueryStorage,
+  matchesLibraryQuery,
   readLibraryQuery,
   saveLibraryQuery,
 } from "@/lib/alo-library-search";
@@ -228,9 +229,8 @@ export function AloMobileShell({
     drag.current = null;
     setDragged(null);
   }
-  const query = filter.trim().toLocaleLowerCase("de");
   const visible = apps.filter(({ label, description }) =>
-    `${label} ${description ?? ""}`.toLocaleLowerCase("de").includes(query),
+    matchesLibraryQuery(filter, label, description),
   );
 
   const libraryLink = (
