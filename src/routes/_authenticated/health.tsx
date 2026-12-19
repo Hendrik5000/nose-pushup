@@ -24,7 +24,7 @@ import { HealthConnectPanel } from "@/components/HealthConnectPanel";
 import { WeightTrendCard } from "@/components/WeightTrendCard";
 import { SleepDebtCard } from "@/components/SleepDebtCard";
 import { WeeklyStepsGoal } from "@/components/WeeklyStepsGoal";
-import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
+import { SportSectionLabel } from "@/components/SportPageIntro";
 import { averageMeasuredHealthValue, measuredHealthValue } from "@/lib/health-glance";
 import { ReadinessCard } from "@/components/ReadinessCard";
 import { RecoveryCalendar } from "@/components/RecoveryCalendar";
@@ -164,6 +164,17 @@ function HealthOverviewCards({
         </button>
       ))}
     </nav>
+  );
+}
+
+function HealthCompactHeader() {
+  return (
+    <header className="alo-health-compact-header">
+      <AloPageSidebarTrigger />
+      <h1>Gesundheit</h1>
+      <AloHomeLink />
+      <AppSettingsGear appId="health" />
+    </header>
   );
 }
 
@@ -430,24 +441,8 @@ function HealthPage() {
   return (
     <AloPageSidebar active="health">
       <DesignView variant="classic">
-        <main className="classic-only health-classic-dashboard alo-health-page alo-tablet-health mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col gap-5 px-4 pt-5 pb-28 sm:px-8">
-          <header className="health-classic-header">
-            <div className="health-classic-top-row">
-              <div className="flex items-center gap-2">
-                <AloPageSidebarTrigger />
-                <AloHomeLink className="px-2 text-[10px]" />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="health-classic-brand-pill">
-                  <HeartPulse aria-hidden="true" /> Alo Health
-                </span>
-                <AppSettingsGear appId="health" />
-              </div>
-            </div>
-            <p className="health-classic-kicker">DEIN WOHLBEFINDEN</p>
-            <h1>Gesundheit im Blick</h1>
-            <p>Schritte, Schlaf und Aktivität – mit deinen echten Messwerten an einem Ort.</p>
-          </header>
+        <main className="classic-only health-classic-dashboard alo-health-page alo-tablet-health alo-health-compact mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col gap-5 px-4 pt-5 pb-28 sm:px-8">
+          <HealthCompactHeader />
           <div className="flex min-w-0 flex-col gap-5">
             <nav
               className="health-category-nav health-classic-category-nav"
@@ -731,12 +726,12 @@ function HealthPage() {
                 <div className="health-classic-widgets-grid">
                   {userId && (
                     <div className="health-classic-widget-card">
-                      <ReadinessCard userId={userId} streak={streak} />
+                      <ReadinessCard userId={userId} streak={streak} compact />
                     </div>
                   )}
                   {userId && (
                     <div className="health-classic-widget-card">
-                      <RecoveryCalendar userId={userId} />
+                      <RecoveryCalendar userId={userId} compact />
                     </div>
                   )}
                   <div className="health-classic-widget-card">
@@ -793,18 +788,8 @@ function HealthPage() {
         </main>
       </DesignView>
       <DesignView variant="sport">
-        <main className="sport-only sport-health-page alo-health-page alo-tablet-health mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col gap-6 px-5 py-6 pb-28 sm:px-8">
-          <div className="health-page-intro">
-            <SportPageIntro
-              eyebrow="DEIN WOHLBEFINDEN"
-              title="Gesundheit"
-              description="Schritte, Schlaf und Aktivität – als Trainingskontext an einem Ort."
-            >
-              <AloPageSidebarTrigger />
-              <AloHomeLink />
-              <AppSettingsGear appId="health" className="ml-auto" />
-            </SportPageIntro>
-          </div>
+        <main className="sport-only sport-health-page alo-health-page alo-tablet-health alo-health-compact mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col gap-6 px-5 py-6 pb-28 sm:px-8">
+          <HealthCompactHeader />
           <div className="flex min-w-0 flex-col gap-5">
             <nav
               className="health-category-nav"
@@ -1145,8 +1130,8 @@ function HealthPage() {
                 className="grid gap-4 md:grid-cols-2"
                 aria-label="Fitness und Erholung gebündelt"
               >
-                {userId && <ReadinessCard userId={userId} streak={streak} />}
-                {userId && <RecoveryCalendar userId={userId} />}
+                {userId && <ReadinessCard userId={userId} streak={streak} compact />}
+                {userId && <RecoveryCalendar userId={userId} compact />}
                 <WaterTracker />
                 <MoodCheckin />
                 <PersonalExtrasPanel />
