@@ -24,7 +24,7 @@ test("all Alo launcher and notification icons are valid square PNGs at their int
 });
 
 test("the manifest, document head, service worker and notifications still point at existing icon paths", () => {
-  const manifest = JSON.parse(readProjectFile("public/manifest.webmanifest")) as {
+  const manifest = JSON.parse(readProjectFile("src/lib/alo-web-manifest.json")) as {
     icons: Array<{ src: string; sizes: string; purpose?: string }>;
   };
   assert.ok(
@@ -45,7 +45,7 @@ test("the manifest, document head, service worker and notifications still point 
 });
 
 test("the manifest exposes Android home-screen shortcuts for every main Alo app", () => {
-  const manifest = JSON.parse(readProjectFile("public/manifest.webmanifest")) as {
+  const manifest = JSON.parse(readProjectFile("src/lib/alo-web-manifest.json")) as {
     shortcuts: Array<{
       name: string;
       short_name: string;
@@ -54,15 +54,15 @@ test("the manifest exposes Android home-screen shortcuts for every main Alo app"
     }>;
   };
   const expected = [
-    ["Nose-Pushup starten", "/"],
-    ["Mira fragen", "/ai"],
-    ["Nexus Chat", "/chat"],
-    ["Alo Fußball", "/football"],
+    ["Training", "/training"],
+    ["Mira", "/ai"],
+    ["Nexus", "/chat"],
+    ["Fußball", "/football"],
     ["Alo Sports", "/sports"],
-    ["Alo Health", "/health"],
-    ["Alo Spiele", "/games"],
-    ["Alo Marketplace", "/marketplace"],
-    ["Alo Browser", "/browser"],
+    ["Gesundheit", "/health"],
+    ["Spiele", "/games"],
+    ["Marketplace", "/marketplace"],
+    ["Browser", "/browser"],
   ] as const;
   assert.equal(manifest.shortcuts.length, expected.length);
   for (const [name, url] of expected) {
@@ -71,8 +71,37 @@ test("the manifest exposes Android home-screen shortcuts for every main Alo app"
     assert.equal(shortcut.name, name);
     assert.ok(shortcut.short_name.length > 0, `${url} needs a short_name`);
     assert.ok(
-      shortcut.icons.some((icon) => icon.src === "/alo-icon-192.png"),
+      shortcut.icons.some(
+        (icon) =>
+          icon.src.startsWith("/shortcut-icons/") &&
+          readFileSync(new URL("public" + icon.src, root))
+            .subarray(0, 8)
+            .equals(pngSignature),
+      ),
       `${url} shortcut needs an icon`,
     );
   }
+});
+
+test("the launcher manifest keeps stable identity and only serves caller-selected safe shortcuts", async () => {
+  const { aloManifestForCookie, launcherShortcutCookie, renderAloManifest } =
+    await import("../src/lib/alo-launcher-shortcuts.ts");
+  const mixed =
+    "session=not-a-preference; alo_launcher_shortcuts_v1=games,nexus,games,browser,health,sports,https://example.invalid";
+  const config = aloManifestForCookie(mixed);
+  assert.equal(config.id, "/");
+  assert.deepEqual(
+    config.shortcuts.map((x) => x.url),
+    ["/games", "/chat", "/browser", "/health"],
+  );
+  assert.deepEqual(aloManifestForCookie("alo_launcher_shortcuts_v1=none").shortcuts, []);
+  assert.equal(aloManifestForCookie("").shortcuts[0].url, "/training");
+  assert.match(launcherShortcutCookie(["mira"], true), /SameSite=Lax; Secure$/);
+  const response = renderAloManifest(
+    new Request("https://alo.invalid/manifest.webmanifest", { headers: { cookie: mixed } }),
+  );
+  assert.equal(response.headers.get("Vary"), "Cookie");
+  assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+  assert.match(response.headers.get("Content-Type") ?? "", /application\/manifest\+json/);
+  assert.deepEqual((await response.json()).shortcuts, config.shortcuts);
 });
