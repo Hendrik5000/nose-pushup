@@ -1,0 +1,170 @@
+html:root body main.alo-clubs-page.alo-clubs-compact {
+  min-height: 100dvh;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  width: min(100%, 48rem);
+  margin-inline: auto;
+  padding: 14px max(12px, env(safe-area-inset-right, 0px)) 5rem
+    max(12px, env(safe-area-inset-left, 0px));
+}
+.alo-clubs-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.alo-clubs-header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.alo-clubs-header h1 {
+  font-size: clamp(1.35rem, 4vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.alo-clubs-compact :is(p, small, time) {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.alo-club-goal,
+.alo-club-fold {
+  min-width: 0;
+  border-radius: 14px;
+  background: var(--alo-chrome-panel, var(--card));
+}
+.alo-club-goal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  padding: 12px;
+}
+.alo-club-goal h2 {
+  font-weight: 650;
+}
+.alo-club-goal strong {
+  font-variant-numeric: tabular-nums;
+}
+.alo-club-goal strong span {
+  color: var(--muted-foreground);
+}
+.alo-club-goal progress {
+  appearance: auto;
+  grid-column: 1/-1;
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--foreground);
+}
+.alo-club-fold summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.alo-club-fold summary::-webkit-details-marker {
+  display: none;
+}
+.alo-club-fold summary :is(strong, small) {
+  display: block;
+}
+.alo-club-fold summary small {
+  font-size: 0.8125rem;
+}
+.alo-club-fold[open] summary svg {
+  transform: rotate(180deg);
+}
+.alo-club-fold-content {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 5px 12px 12px;
+}
+.alo-club-fold-content button,
+.alo-club-alert button {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.875rem;
+}
+.alo-club-fold-content button:disabled {
+  opacity: 0.55;
+}
+.alo-clubs-compact :is(summary, button, input, select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.alo-club-inline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px;
+}
+.alo-club-form {
+  display: grid;
+  gap: 8px;
+}
+.alo-clubs-compact label {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+.alo-clubs-compact :is(input, select) {
+  appearance: auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.alo-club-code {
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+}
+.alo-club-list li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.alo-club-list li[data-self="true"] {
+  background: var(--secondary);
+}
+.alo-club-list li > :first-child {
+  color: var(--muted-foreground);
+}
+.alo-club-posts li {
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.alo-club-posts p {
+  white-space: pre-wrap;
+  color: var(--foreground);
+}
+.alo-club-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.alo-club-alert {
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--secondary);
+}

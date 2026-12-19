@@ -24,7 +24,7 @@ test("the Alo pilot allows narrow scrollable viewports to shrink below the site 
 test("Nexus shares the Alo dock and reserves a separate row for it", () => {
   const route = readFileSync("src/routes/_authenticated/route.tsx", "utf8");
   const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
-  assert.match(route, /const useAloDock = .*pathname === "\/chat"/);
+  assert.match(route, /const useAloDock\s*=[\s\S]*?pathname === "\/chat"/);
   assert.match(shell, /data-alo-nexus=\{pathname === "\/chat" \|\| undefined\}/);
   assert.match(styles, /\[data-alo-nexus\] \{[^}]*grid-template-rows: minmax\(0, 1fr\) auto/);
   assert.match(styles, /\[data-alo-nexus\] \.alo-shell-dock \{\s*position: relative/);

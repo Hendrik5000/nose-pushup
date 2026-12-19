@@ -13,7 +13,7 @@ test("plain and legacy app-library links share one shell, without the former dir
   assert.match(route, /component: \(\) => null/);
   assert.doesNotMatch(route, /HomeAppMenuLayout|studio-areas/);
   assert.match(layout, /const library = pathname === "\/areas";/);
-  assert.match(layout, /pathname === "\/ai" \|\| library/);
+  assert.match(layout, /pathname === "\/ai"\s*\|\|\s*library/);
   assert.doesNotMatch(layout, /get\("view"\) === "library"/);
   assert.match(shell, /Alle Alo-Apps/);
   assert.match(shell, /HOME_OTHER_AREAS\.map/);

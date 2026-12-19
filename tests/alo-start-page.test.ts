@@ -1,33 +1,25 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getAloStartPage, getAloStartRedirect, saveAloStartPage } from "../src/lib/alo-start-page";
-import { GTA6_DEFAULT_HOME_STORAGE_KEY, scopeGta6Storage } from "../src/lib/gta6-progress";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { getAloStartRedirect } from "../src/lib/alo-start-page";
 
-function memoryStorage() {
-  const data = new Map<string, string>();
-  return {
-    getItem: (key: string) => data.get(key) ?? null,
-    setItem: (key: string, value: string) => void data.set(key, value),
-  };
-}
-test("Mira opens by default but explicit Dashboard links and other routes stay intact", () => {
-  assert.equal(getAloStartPage(null), "mira");
-  assert.equal(getAloStartRedirect("/", "", "mira"), "/ai");
-  assert.equal(getAloStartRedirect("/", "?view=dashboard", "mira"), null);
-  assert.equal(getAloStartRedirect("/training", "", "mira"), null);
-  assert.equal(getAloStartRedirect("/", "", "dashboard"), null);
-  assert.equal(getAloStartRedirect("/", "", "gta6"), "/gta6");
+test("the Alo root redirects to Mira, while exact app links remain intact", () => {
+  for (const path of ["/", "/?view=dashboard", "/?view=gta6"]) {
+    assert.equal(getAloStartRedirect(new URL(path, "https://alo.test").pathname), "/ai");
+  }
+  for (const path of ["/ai", "/chat", "/gta6", "/training", "/clubs", "/areas"]) {
+    assert.equal(getAloStartRedirect(path), null);
+  }
 });
-test("previous explicit choices are honored and a new choice stays scoped to the same account", () => {
-  const storage = memoryStorage();
-  const first = scopeGta6Storage(storage, "first");
-  const second = scopeGta6Storage(storage, "second");
-  first?.setItem(GTA6_DEFAULT_HOME_STORAGE_KEY, "on");
-  assert.equal(getAloStartPage(first), "gta6");
-  assert.equal(getAloStartPage(second), "mira");
-  first?.setItem(GTA6_DEFAULT_HOME_STORAGE_KEY, "off");
-  assert.equal(getAloStartPage(first), "dashboard");
-  assert.equal(saveAloStartPage(first, "mira"), true);
-  assert.equal(getAloStartPage(first), "mira");
-  assert.equal(saveAloStartPage(null, "dashboard"), false);
+
+test("old chooser and Dashboard catalog item are not reachable from the new shell", () => {
+  const layout = readFileSync("src/routes/_authenticated/route.tsx", "utf8");
+  const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
+  const settings = readFileSync("src/routes/_authenticated/profile-page-impl.tsx", "utf8");
+  assert.match(layout, /getAloStartRedirect\(location.pathname\)/);
+  assert.match(layout, /redirect\(\{ href: entry, replace: true \}\)/);
+  assert.doesNotMatch(layout, /browserGta6Storage|getAloStartPage/);
+  assert.doesNotMatch(shell, /id: "dashboard"/);
+  assert.doesNotMatch(settings, /StartPagePicker/);
+  assert.match(shell, /data-alo-app-dock=\{pathname === "\/gta6" \|\| pathname === "\/clubs"/);
 });

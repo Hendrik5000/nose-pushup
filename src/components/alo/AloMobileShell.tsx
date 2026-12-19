@@ -9,7 +9,6 @@ import {
   Folder,
   Gamepad2,
   Grid2X2,
-  House,
   Mail,
   MessageCircle,
   Search,
@@ -40,7 +39,6 @@ type App = { id: string; label: string; href: string; Icon: LucideIcon; descript
 const apps: readonly App[] = [
   { id: "mira", label: "Mira", href: "/ai", Icon: Sparkles },
   { id: "nexus", label: "Nexus", href: "/chat", Icon: MessageCircle },
-  { id: "dashboard", label: "Dashboard", href: "/?view=dashboard", Icon: House },
   { id: "training", label: "Training", href: "/training", Icon: Dumbbell },
   { id: "exercises", label: "Übungen", href: "/exercises", Icon: Activity },
   { id: "gta6", label: "GTA VI Hub", href: "/gta6", Icon: Gamepad2 },
@@ -220,6 +218,7 @@ export function AloMobileShell({
       data-alo-library={library || undefined}
       data-alo-nexus={pathname === "/chat" || undefined}
       data-alo-mira={pathname === "/ai" || undefined}
+      data-alo-app-dock={pathname === "/gta6" || pathname === "/clubs" || undefined}
     >
       {library ? (
         <AloErrorBoundary section="App-Bibliothek">

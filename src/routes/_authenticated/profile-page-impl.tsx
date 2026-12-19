@@ -1,5 +1,4 @@
 import "@/studio-details.css";
-import { StartPagePicker } from "@/components/settings/StartPagePicker";
 import { SettingsFlow } from "@/components/settings/SettingsFlow";
 import {
   ArrowLeft,
@@ -883,9 +882,6 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
     case "appearance":
       return (
         <SettingsFlow>
-          <SettingsBlock title="Startseite">
-            <StartPagePicker />
-          </SettingsBlock>
           <SettingsBlock title="Menüfarbe">
             <MenuAccentPicker />
           </SettingsBlock>

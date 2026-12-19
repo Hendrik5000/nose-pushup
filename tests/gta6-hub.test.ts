@@ -235,14 +235,14 @@ test("the gta6 route uses the new sidebar section and an inofficial disclaimer",
   assert.match(hub, /keine Verbindung zu Rockstar Games/);
 });
 
-test("the hub remains available and can explicitly switch back to Dashboard", () => {
+test("the GTA hub retains its explicit route and no longer changes Alo's start page", () => {
   const layout = read("src/routes/_authenticated/route.tsx");
   assert.equal(GTA6_DEFAULT_HOME_STORAGE_KEY, "gta6-hub-default-home");
-  assert.match(layout, /getAloStartPage\(browserGta6Storage\(user\.id\)\)/);
-  assert.match(layout, /redirect\(\{ href: entry \}\)/);
+  assert.match(layout, /getAloStartRedirect\(location.pathname\)/);
+  assert.match(layout, /redirect\(\{ href: entry, replace: true \}\)/);
   const home = read("src/components/gta/Gta6Home.tsx");
-  assert.match(home, /saveAloStartPage\(storage, "dashboard"\)/);
-  assert.match(home, /Klassische Startseite/);
+  assert.doesNotMatch(home, /saveAloStartPage|Klassische Startseite/);
+  assert.match(home, /<Gta6Import/);
 });
 
 test("the sidebar lists all hub sections and existing Alo apps", () => {
