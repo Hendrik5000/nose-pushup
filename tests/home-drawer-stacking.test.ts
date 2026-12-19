@@ -37,7 +37,7 @@ test("Alo 1.272: Der App-Bereiche-Drawer liegt mit seinem Overlay über der Syst
   assert.match(homeRoute, /aria-label="App-Bereiche öffnen"[\s\S]*?setHomeMenuOpen\(true\)/);
   assert.match(
     homeRoute,
-    /<DialogContent className="alo-home-category-drawer" showCloseButton=\{false\}>/,
+    /<DialogContent\s+className="alo-home-category-drawer"\s+showCloseButton=\{false\}\s+onOpenAutoFocus=[\s\S]*?onCloseAutoFocus=/,
   );
 
   // Das Overlay trägt jetzt ein stabiles data-slot-Attribut (Additiv in der

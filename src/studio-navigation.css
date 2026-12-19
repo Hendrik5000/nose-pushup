@@ -234,3 +234,20 @@ html .alo-home-category-drawer button[aria-pressed="true"] {
     scroll-behavior: auto !important;
   }
 }
+
+/* Tailwind's independent translate survives transform:none on the side sheet. */
+html:root .alo-home-category-drawer[data-slot="dialog-content"] {
+  translate: none !important;
+  max-height: 100dvh;
+}
+html:root [data-slot="dialog-content"]:not(.alo-home-category-drawer) {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 1.25rem;
+}
+html:root[data-theme="glass"] .alo-home-category-drawer input[type="search"] {
+  background: var(--studio-panel) !important;
+  color: var(--studio-ink) !important;
+  border: 1px solid var(--studio-line);
+}

@@ -428,6 +428,7 @@ function HomeAppHub({
   const [aiStatus, setAiStatus] = useState<HomeAiStatus | null>(null);
   const [isEditingHub, setIsEditingHub] = useState(false);
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
+  const libraryTrigger = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const showLibrary = () => setHomeMenuOpen(true);
     window.addEventListener("alo-open-library", showLibrary);
@@ -1496,7 +1497,20 @@ function HomeAppHub({
             </div>
           </header>
           <Dialog open={homeMenuOpen} onOpenChange={setHomeMenuOpen}>
-            <DialogContent className="alo-home-category-drawer" showCloseButton={false}>
+            <DialogContent
+              className="alo-home-category-drawer"
+              showCloseButton={false}
+              onOpenAutoFocus={() => {
+                libraryTrigger.current =
+                  document.activeElement instanceof HTMLElement ? document.activeElement : null;
+              }}
+              onCloseAutoFocus={(event) => {
+                if (libraryTrigger.current?.isConnected) {
+                  event.preventDefault();
+                  libraryTrigger.current.focus();
+                }
+              }}
+            >
               <header className="flex items-start justify-between gap-3 border-b border-border/70 px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))]">
                 <div>
                   <DialogTitle className="text-lg font-semibold">App-Bereiche</DialogTitle>
