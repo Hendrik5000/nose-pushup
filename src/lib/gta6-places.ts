@@ -12,8 +12,8 @@ export const places = [
     slug: "leonida-keys",
     category: "Inseln",
     aliases: ["keys", "insel", "inselgruppe", "archipel"],
-    detail:
-      "Die Keys sind eine tropische Inselgruppe. Hier arbeitet Jason für lokale Drogenschmuggler.",
+    detail: "Die Keys sind eine tropische Inselgruppe.",
+    spoiler: "Hier arbeitet Jason für lokale Drogenschmuggler.",
   },
   {
     name: "Grassrivers",

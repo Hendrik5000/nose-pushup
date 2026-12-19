@@ -1,24 +1,208 @@
-.studio-hub {padding-bottom:calc(6rem + env(safe-area-inset-bottom))}
-.hub-switch {display:flex;align-items:center;justify-content:space-between;font-size:.86rem;font-weight:650}
-.hub-switch a,.studio-start a {display:inline-flex;align-items:center;min-height:44px}
-.hub-coast {position:relative;isolation:isolate;overflow:hidden;border-radius:26px;background:#1a203e;padding:clamp(20px,4vw,36px);color:white}
-.hub-coast svg {position:absolute;inset:0;width:100%;height:100%;z-index:-2}
-.hub-coast:before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#181731 0%,#181731ac 36%,transparent 78%);z-index:-1}
-html body .studio-hub .hub-coast h1 {color:#fff;font-size:clamp(2rem,6vw,4.4rem);font-weight:770;letter-spacing:-.06em;line-height:1.15}
-.hub-coast[data-compact=true] {padding:14px 22px}
-html body .studio-hub .hub-coast[data-compact=true] h1 {font-size:1.55rem}
-.hub-coast[data-compact=true] p:last-child {display:none}
-.studio-hub nav[aria-label="GTA VI Bereiche"] { flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:5px }
-.studio-hub nav a {display:inline-flex;align-items:center;white-space:nowrap;border-radius:99px;color:var(--studio-ink)}
-.studio-hub nav a[aria-current] {background:var(--studio-ink);color:var(--studio-panel)}
-html body .studio-hub main :is(h1,h2,h3,legend,label) {color:var(--studio-ink)}
-.studio-hub main :is(input,textarea,select){max-width:100%;min-width:0}
-.studio-hub main section {min-width:0;overflow-wrap:anywhere}
-.studio-start {font-size:.92rem}
-.studio-start [role=group] {display:flex;gap:6px;margin-block:12px}
-.studio-start button {flex:1;background:var(--studio-paper);min-height:46px;border-radius:16px}
-.studio-start button[aria-pressed=true] {background:var(--studio-ink);color:var(--studio-panel)}
-.studio-start [role=status] {font-size:.82rem;color:var(--studio-muted)}
-@media(max-width:540px){.hub-coast svg{right:-55px;left:auto}.hub-coast p:last-child{max-width:190px;background:#151534aa}.hub-coast:before{background:linear-gradient(90deg,#181731cc,transparent)}}
-@media(prefers-reduced-motion:no-preference){.water-light{animation:shorelight 3.2s ease-in-out infinite alternate}.studio-hub main>div{animation:studio-enter .25s ease-out}}
-@keyframes shorelight{to{opacity:.55;translate:7px 0}}
+.studio-hub {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+.hub-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+.hub-switch a,
+.studio-start a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.hub-coast {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 26px;
+  background: #1a203e;
+  padding: clamp(20px, 4vw, 36px);
+  color: white;
+}
+.hub-coast svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.hub-coast:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #181731 0%, #181731ac 36%, transparent 78%);
+  z-index: -1;
+}
+html body .studio-hub .hub-coast h1 {
+  color: #fff;
+  font-size: clamp(2rem, 6vw, 4.4rem);
+  font-weight: 770;
+  letter-spacing: -0.06em;
+  line-height: 1.15;
+}
+.hub-coast[data-compact="true"] {
+  padding: 14px 22px;
+}
+html body .studio-hub .hub-coast[data-compact="true"] h1 {
+  font-size: 1.55rem;
+}
+.hub-coast[data-compact="true"] p:last-child {
+  display: none;
+}
+.studio-hub nav[aria-label="GTA VI Bereiche"] {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 5px;
+}
+.studio-hub nav a {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 99px;
+  color: var(--studio-ink);
+}
+.studio-hub nav a[aria-current] {
+  background: var(--studio-ink);
+  color: var(--studio-panel);
+}
+html body .studio-hub main :is(h1, h2, h3, legend, label) {
+  color: var(--studio-ink);
+}
+.studio-hub main :is(input, textarea, select) {
+  max-width: 100%;
+  min-width: 0;
+}
+.studio-hub main section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studio-start {
+  font-size: 0.92rem;
+}
+.studio-start [role="group"] {
+  display: flex;
+  gap: 6px;
+  margin-block: 12px;
+}
+.studio-start button {
+  flex: 1;
+  background: var(--studio-paper);
+  min-height: 46px;
+  border-radius: 16px;
+}
+.studio-start button[aria-pressed="true"] {
+  background: var(--studio-ink);
+  color: var(--studio-panel);
+}
+.studio-start [role="status"] {
+  font-size: 0.82rem;
+  color: var(--studio-muted);
+}
+@media (max-width: 540px) {
+  .hub-coast svg {
+    right: -55px;
+    left: auto;
+  }
+  .hub-coast p:last-child {
+    max-width: 190px;
+    background: #151534aa;
+  }
+  .hub-coast:before {
+    background: linear-gradient(90deg, #181731cc, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .water-light {
+    animation: shorelight 3.2s ease-in-out infinite alternate;
+  }
+  .studio-hub main > div {
+    animation: studio-enter 0.25s ease-out;
+  }
+}
+@keyframes shorelight {
+  to {
+    opacity: 0.55;
+    translate: 7px 0;
+  }
+}
+.studio-hub main[data-section] {
+  --coast-tint: light-dark(#7052a2, #d5c2ff);
+  --coast-surf: light-dark(#18676a, #80e2e0);
+  & h2 {
+    text-transform: none;
+    letter-spacing: -0.02em;
+    line-height: 1.28;
+  }
+  & [aria-label="Übersicht"] > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+    padding: clamp(10px, 3vw, 20px);
+  }
+  & [aria-label="Übersicht"] > div:first-child {
+    background: color-mix(in srgb, var(--coast-surf) 12%, var(--studio-panel));
+  }
+  & [aria-label="Übersicht"] p:last-child {
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(1.2rem, 4vw, 2rem);
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+  }
+  &[data-section="garage"] article {
+    border-inline-start: 4px solid var(--coast-surf);
+    background: linear-gradient(125deg, var(--studio-panel) 65%, var(--studio-wash));
+  }
+  &[data-section="garage"] article h3 {
+    font-size: 1.35rem;
+    letter-spacing: -0.035em;
+  }
+  &[data-section="missions"] [aria-label="Story-Fortschritt"] {
+    background: linear-gradient(100deg, var(--studio-wash), var(--studio-panel));
+  }
+  &[data-section="missions"] input {
+    accent-color: var(--coast-tint);
+  }
+  &[data-section="missions"] li {
+    padding-block: 10px;
+    border-bottom: 1px solid var(--studio-line);
+  }
+  &[data-section="missions"] li:has(:checked) label {
+    text-decoration: line-through;
+    color: var(--studio-muted);
+  }
+  &[data-section="collections"] ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 10px;
+  }
+  &[data-section="collections"] li {
+    margin: 0;
+    border-style: dashed;
+  }
+  &[data-section="collections"] li:has(:checked) {
+    background: var(--studio-wash);
+    border-style: solid;
+    border-color: var(--coast-surf);
+  }
+  &[data-section="news"] section {
+    max-width: 66ch;
+    margin-inline: auto;
+    line-height: 1.7;
+  }
+  &[data-section="news"] section:first-child h2 {
+    font-size: clamp(1.3rem, 4vw, 2rem);
+    font-family: Georgia, serif;
+    color: var(--studio-ink);
+  }
+  &[data-section="news"] a {
+    color: var(--coast-surf);
+    text-underline-offset: 4px;
+  }
+}

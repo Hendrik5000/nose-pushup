@@ -112,6 +112,12 @@ function Explorer({ start, inMira }: { start: string; inMira: boolean }) {
                 </div>
               </header>
               <p>{place.detail}</p>
+              {place.spoiler && (
+                <details>
+                  <summary className="cursor-pointer py-3">Storyhinweis zu Jason</summary>
+                  <p>{place.spoiler}</p>
+                </details>
+              )}
               <a
                 href={"https://www.rockstargames.com/VI/de-DE/only-in-leonida/" + place.slug}
                 target="_blank"
