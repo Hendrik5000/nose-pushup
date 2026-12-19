@@ -75,3 +75,24 @@ test("an account's folders don't leak into another account or the legacy pins", 
   assert.deepEqual(readAloDockLayout(b, apps), { pins: ["mira", "games"], folders: [] });
   assert.equal(a.getItem(ALO_DOCK_KEY), '["health"]');
 });
+
+test("older dashboard pins and folders resolve to Mira without changing existing pin order", () => {
+  const legacy = '["health","dashboard","training","missing"]';
+  assert.deepEqual(
+    readAloDockLayout({ getItem: (key) => (key === ALO_DOCK_KEY ? legacy : null) }, apps).pins,
+    ["health", "mira", "training"],
+  );
+  assert.deepEqual(
+    sanitizeAloDockLayout(
+      {
+        pins: ["dashboard", "games", "mira", "folder:1"],
+        folders: [{ id: "folder:1", label: "Meine Apps", apps: ["dashboard", "health"] }],
+      },
+      apps,
+    ),
+    {
+      pins: ["games", "mira", "folder:1"],
+      folders: [{ id: "folder:1", label: "Meine Apps", apps: ["mira", "health"] }],
+    },
+  );
+});

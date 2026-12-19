@@ -23,6 +23,12 @@ import {
 import { ALARM_SETTINGS_EVENT, readSavedAlarmSettings, type AlarmSettings } from "@/lib/alarm";
 import { browserGta6Storage } from "@/lib/gta6-progress";
 import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
+import {
+  ALO_LIBRARY_QUERY_LIMIT,
+  libraryQueryStorage,
+  readLibraryQuery,
+  saveLibraryQuery,
+} from "@/lib/alo-library-search";
 import { activeAloDockPin } from "@/lib/alo-dock-active";
 import { ALO_DOCK_LIMIT, placeInAloDock } from "@/lib/alo-dock";
 import {
@@ -101,7 +107,12 @@ export function AloMobileShell({
   const pinAllowed = new Set([...allowed, ...folders.map((folder) => folder.id)]);
   const getLabel = (id: string) =>
     byId.get(id)?.label ?? folders.find((folder) => folder.id === id)?.label ?? "";
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState(() => readLibraryQuery(libraryQueryStorage(), userId));
+  function updateFilter(value: string) {
+    const next = value.slice(0, ALO_LIBRARY_QUERY_LIMIT);
+    setFilter(next);
+    saveLibraryQuery(libraryQueryStorage(), userId, next);
+  }
   const [savedAlarm, setSavedAlarm] = useState<AlarmSettings | null>(null);
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
@@ -299,7 +310,8 @@ export function AloMobileShell({
                 aria-label="Apps suchen"
                 placeholder="Apps suchen"
                 value={filter}
-                onChange={(e) => setFilter(e.target.value)}
+                maxLength={ALO_LIBRARY_QUERY_LIMIT}
+                onChange={(e) => updateFilter(e.target.value)}
               />
               <button
                 type="button"
