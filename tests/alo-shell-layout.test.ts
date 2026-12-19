@@ -13,3 +13,10 @@ test("Alo shell floating controls use layout centering, not transforms suppresse
     assert.doesNotMatch(rule, /(?:transform|translate|left: 50%)/);
   }
 });
+
+test("the Alo pilot allows narrow scrollable viewports to shrink below the site minimum", () => {
+  assert.match(
+    styles,
+    /html\[data-alo-mobile-shell="true"\],\s*html\[data-alo-mobile-shell="true"\] body \{\s*min-width: 0;/,
+  );
+});

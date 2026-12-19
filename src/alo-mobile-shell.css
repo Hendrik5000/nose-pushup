@@ -294,3 +294,64 @@ html:root[data-alo-mobile-shell="true"] body .mira-chat-welcome .studio-greeting
     transition: background-color 140ms ease-out;
   }
 }
+
+/* A narrow viewport can lose space to a classic scrollbar. Let the pilot shrink
+   to the actual content width instead of inheriting the global 320px floor. */
+html[data-alo-mobile-shell="true"],
+html[data-alo-mobile-shell="true"] body {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell .mira-chat-welcome-mark {
+    width: 2rem !important;
+    height: 2rem !important;
+    border-radius: 0.75rem !important;
+    box-shadow: none;
+  }
+
+  html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell .mira-chat-welcome h3 {
+    max-width: 100%;
+    font-size: clamp(1.25rem, 5.3vw, 1.65rem) !important;
+    font-weight: 650 !important;
+    letter-spacing: -0.035em !important;
+  }
+
+  html:root[data-alo-mobile-shell="true"]
+    body
+    .alo-mobile-shell
+    .mira-chat-welcome
+    .mira-chat-suggestions {
+    display: flex !important;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  html:root[data-alo-mobile-shell="true"]
+    body
+    .alo-mobile-shell
+    .mira-chat-welcome
+    .mira-chat-suggestion {
+    display: inline-flex !important;
+    align-items: center;
+    min-height: 44px !important;
+    width: auto;
+    border-radius: 999px !important;
+    padding: 0.45rem 0.7rem !important;
+  }
+
+  html:root[data-alo-mobile-shell="true"]
+    body
+    .alo-mobile-shell
+    .mira-chat-welcome
+    .mira-chat-suggestion
+    > svg:last-child,
+  html:root[data-alo-mobile-shell="true"]
+    body
+    .alo-mobile-shell
+    .mira-chat-welcome
+    .mira-chat-suggestion
+    small {
+    display: none !important;
+  }
+}
