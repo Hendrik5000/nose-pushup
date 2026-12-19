@@ -16,7 +16,7 @@ export function localIntent(text: string): LocalMode | null {
     return "actions";
   if (
     /\b(gta\s*(vi|6)?|leonida|vice city|grassrivers|port gellhorn|mount kalaga)\b/i.test(text) ||
-    places.some((p) => text.toLowerCase() === p.name.toLowerCase())
+    places.some((p) => text.toLowerCase().includes(p.name.toLowerCase()))
   )
     return "gta";
   return null;
@@ -65,7 +65,7 @@ export function MiraLocal({
       </header>
       {question && <p className="local-question">{question}</p>}
       {mode === "actions" ? (
-        <MiraActions userId={userId} />
+        <MiraActions userId={userId} question={question} />
       ) : (
         <>
           <p>

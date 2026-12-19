@@ -502,13 +502,16 @@ html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
 }
 
 @media (width <= 460px) {
-  html:root[data-design-style] .alo-mira-sketch-page form.alo-mira-capsule-composer:has(textarea) {
+  html:root[data-design-style]
+    main.alo-tablet-mira.alo-mira-sketch-page
+    form.alo-mira-capsule-composer:has(textarea) {
     display: flex !important;
     flex-wrap: wrap !important;
     justify-content: space-between;
     border-radius: 24px !important;
     & textarea {
       order: -1;
+      min-width: 100% !important;
       flex: 1 0 100% !important;
       width: 100% !important;
       min-height: 44px !important;

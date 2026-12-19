@@ -112,6 +112,7 @@ function Explorer({ start, inMira }: { start: string; inMira: boolean }) {
                 </div>
               </header>
               <p>{place.detail}</p>
+              <small>Redaktionsstand 19.12.2026 · Keine bestätigte Kartenposition hinterlegt</small>
               {place.spoiler && (
                 <details>
                   <summary className="cursor-pointer py-3">Storyhinweis zu Jason</summary>

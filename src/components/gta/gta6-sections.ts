@@ -11,7 +11,8 @@ export const GTA6_SECTIONS = [
 export type Gta6SectionId = (typeof GTA6_SECTIONS)[number]["id"];
 
 export function gtaSection(hash: string): Gta6SectionId {
-  const key = hash.startsWith("map?place=") ? "map" : hash;
+  const key =
+    hash.startsWith("map?") && new URLSearchParams(hash.slice(4)).has("place") ? "map" : hash;
   return GTA6_SECTIONS.find((entry) => entry.id === key)?.id ?? "home";
 }
 

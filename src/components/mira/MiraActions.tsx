@@ -12,11 +12,11 @@ import {
 } from "@/lib/mira-actions";
 import "./MiraActions.css";
 
-type Props = { userId: string };
-export function MiraActions({ userId }: Props) {
-  return <Actions key={userId} userId={userId} />;
+type Props = { userId: string; question?: string };
+export function MiraActions({ userId, question }: Props) {
+  return <Actions key={JSON.stringify([userId, question])} userId={userId} question={question} />;
 }
-function Actions({ userId }: Props) {
+function Actions({ userId, question = "" }: Props) {
   const [picker, setPicker] = useState<ReturnType<typeof notesForMira>>();
   const [plan, setPlan] = useState<Plan>();
   const [result, setResult] = useState<Result>();
@@ -35,6 +35,13 @@ function Actions({ userId }: Props) {
       );
     }
   }
+  useEffect(() => {
+    // Prepare a reversible proposal only. Reading notes still requires the picker.
+    if (/notiz|aufgabe|nicht|kein/i.test(question)) return;
+    const dark = /dunkelmodus|dark mode/i.test(question);
+    const light = /hellmodus|light mode/i.test(question);
+    if (dark !== light) run(() => setPlan(previewMode(userId, dark ? "dark" : "light")));
+  }, [question, userId]);
   useEffect(() => {
     if (!picker && plan?.kind !== "task") return;
     function refresh() {

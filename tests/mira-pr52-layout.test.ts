@@ -232,12 +232,12 @@ test("compact classic keeps the repository feature in reachable options and spor
     page.indexOf('<DesignView variant="classic">'),
     page.indexOf('<DesignView variant="sport">'),
   );
-  assert.match(classic, /\{!sketchLayout && <MiraGithubRepository \/>\}/);
+  assert.match(classic, /\{!sketchLayout && <MiraGithubRepository key=\{userId\} \/>\}/);
   const options = classic.slice(
     classic.indexOf('id="mira-classic-options"'),
     classic.indexOf("</details>", classic.indexOf('id="mira-classic-options"')),
   );
-  assert.match(options, /\{sketchLayout && <MiraGithubRepository \/>\}/);
+  assert.match(options, /\{sketchLayout && <MiraGithubRepository key=\{userId\} \/>\}/);
   assert.match(options, /<MiraAttachmentPolicy \/>/);
   const stageRule = css.slice(
     css.indexOf(".sport-chat-stage {"),
