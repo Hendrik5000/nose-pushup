@@ -1,3 +1,4 @@
+import "@/studio-details.css";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw, Star, Trophy } from "lucide-react";
@@ -263,7 +264,12 @@ function FootballTable({
         </h2>
         <span className="text-xs text-muted-foreground">Saison {season}</span>
       </div>
-      <div className="overflow-x-auto px-2 pb-3 pt-2">
+      <div
+        role="region"
+        aria-labelledby="football-table-title"
+        tabIndex={0}
+        className="overflow-x-auto px-2 pb-3 pt-2"
+      >
         <table className="w-full min-w-[480px] text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -481,6 +487,7 @@ function FootballPage() {
         id="alo-hauptinhalt"
         data-alo-menu-surface="true"
         aria-labelledby="football-title"
+        data-studio-football=""
         className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6 lg:max-w-5xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">

@@ -146,8 +146,7 @@ const appMenus: Record<AloPageSection, AppMenu> = {
       { id: "gta6-map", label: "Karte", Icon: Map, href: "/gta6#map" },
       { id: "gta6-collections", label: "Sammlungen", Icon: Trophy, href: "/gta6#collections" },
       { id: "gta6-news", label: "News", Icon: Newspaper, href: "/gta6#news" },
-      { id: "gta6-assistant", label: "KI-Assistent", Icon: Sparkles, href: "/gta6#assistant" },
-      { id: "gta6-apps-mira", label: "Mira", Icon: Bot, href: "/ai" },
+      { id: "gta6-apps-mira", label: "Mira", Icon: Bot, href: "/ai#gta" },
       { id: "gta6-apps-nexus", label: "Nexus Chat", Icon: MessageCircle, href: "/chat" },
       { id: "gta6-apps-health", label: "Alo Health", Icon: HeartPulse, href: "/health" },
     ],
@@ -242,19 +241,18 @@ export function AloPageSidebar({ active, children }: AloPageSidebarProps) {
   return (
     <SidebarCommandContext.Provider value={registerCommands}>
       <SidebarProvider
+        defaultOpen={false}
         className="alo-page-sidebar-provider"
         style={{ "--sidebar-width": "clamp(12rem, 16vw, 16rem)" } as CSSProperties}
       >
-        <Sidebar collapsible="offcanvas" className="alo-page-sidebar">
-          <AloPageNavigation active={active} activeItem={activeItem} commandsRef={commandsRef} />
-        </Sidebar>
+        <AloPageMenu active={active} activeItem={activeItem} commandsRef={commandsRef} />
         <div className="alo-page-sidebar-content">{children}</div>
       </SidebarProvider>
     </SidebarCommandContext.Provider>
   );
 }
 
-function AloPageNavigation({
+function AloPageMenu({
   active,
   activeItem,
   commandsRef,
@@ -263,10 +261,20 @@ function AloPageNavigation({
   activeItem?: string;
   commandsRef: { current: AloPageSidebarCommands };
 }) {
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, open, isMobile } = useSidebar();
   const currentPathname = useRouterState({ select: (state) => state.location.pathname });
   const currentHash = useRouterState({ select: (state) => state.location.hash });
-  const menu = appMenus[active];
+  const menu: AppMenu =
+    active === "mira" && currentPathname === "/mira-devices"
+      ? {
+          ...appMenus.mira,
+          quickActions: [],
+          items: [
+            { id: "mira-view-chat", label: "Mira-Chat", Icon: MessageCircle, href: "/ai" },
+            ...appMenus.mira.items.filter((item) => item.href === "/mira-devices"),
+          ],
+        }
+      : appMenus[active];
 
   const runCommand = useCallback(
     (id: AloSidebarCommand) => {
@@ -279,7 +287,7 @@ function AloPageNavigation({
   useEffect(() => {
     const onAppTabCommand = (event: Event) => {
       const command = (event as CustomEvent<unknown>).detail;
-      if (typeof command !== "string" || !(command in commandsRef.current)) return;
+      if (typeof command !== "string" || !Object.hasOwn(commandsRef.current, command)) return;
       runCommand(command as AloSidebarCommand);
     };
     window.addEventListener("alo-page-sidebar-command", onAppTabCommand);
@@ -334,59 +342,65 @@ function AloPageNavigation({
     });
 
   return (
-    <nav
-      id="alo-page-sidebar-navigation"
-      aria-label={`${menu.name}-Menü`}
-      className="alo-page-sidebar-nav"
-      data-app={active}
-    >
-      <SidebarHeader className="alo-page-sidebar-header">
-        <Link
-          to="/"
-          className="alo-page-sidebar-brand"
-          aria-label="Zur Alo-Startseite"
-          onClick={() => setOpenMobile(false)}
+    <>
+      <AloPageSidebarTrigger className="studio-desktop-sidebar-toggle" />
+      <Sidebar collapsible="offcanvas" className="alo-page-sidebar">
+        <nav
+          inert={!isMobile && !open}
+          id="alo-page-sidebar-navigation"
+          aria-label={`${menu.name}-Menü`}
+          className="alo-page-sidebar-nav"
+          data-app={active}
         >
-          <span className="alo-page-sidebar-mark" aria-hidden="true">
-            <menu.Icon />
-          </span>
-          <span className="alo-page-sidebar-brand-copy">
-            <strong>{menu.name}</strong>
-            <small>{menu.subtitle}</small>
-          </span>
-        </Link>
-        <button
-          type="button"
-          className="alo-page-sidebar-close"
-          aria-label="Bereichsmenü schließen"
-          onClick={() => setOpenMobile(false)}
-        >
-          <X aria-hidden="true" />
-        </button>
-      </SidebarHeader>
-      <SidebarContent className="alo-page-sidebar-scroll">
-        {menu.quickActions.length > 0 && (
-          <SidebarGroup>
-            <SidebarGroupLabel>Schnellzugriff</SidebarGroupLabel>
-            <SidebarMenu>{renderEntries(menu.quickActions, true)}</SidebarMenu>
-          </SidebarGroup>
-        )}
-        <SidebarGroup>
-          <SidebarGroupLabel>{menu.groupLabel}</SidebarGroupLabel>
-          <SidebarMenu>{renderEntries(menu.items)}</SidebarMenu>
-        </SidebarGroup>
-      </SidebarContent>
-      <SidebarFooter className="alo-page-sidebar-footer">
-        <Link to="/" onClick={() => setOpenMobile(false)}>
-          <House aria-hidden="true" />
-          <span>Alle Apps</span>
-        </Link>
-        <Link to="/profile" onClick={() => setOpenMobile(false)}>
-          <Settings2 aria-hidden="true" />
-          <span>Einstellungen</span>
-        </Link>
-      </SidebarFooter>
-    </nav>
+          <SidebarHeader className="alo-page-sidebar-header">
+            <Link
+              to="/"
+              className="alo-page-sidebar-brand"
+              aria-label="Zur Alo-Startseite"
+              onClick={() => setOpenMobile(false)}
+            >
+              <span className="alo-page-sidebar-mark" aria-hidden="true">
+                <menu.Icon />
+              </span>
+              <span className="alo-page-sidebar-brand-copy">
+                <strong>{menu.name}</strong>
+                <small>{menu.subtitle}</small>
+              </span>
+            </Link>
+            <button
+              type="button"
+              className="alo-page-sidebar-close"
+              aria-label="Bereichsmenü schließen"
+              onClick={() => setOpenMobile(false)}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </SidebarHeader>
+          <SidebarContent className="alo-page-sidebar-scroll">
+            {menu.quickActions.length > 0 && (
+              <SidebarGroup>
+                <SidebarGroupLabel>Schnellzugriff</SidebarGroupLabel>
+                <SidebarMenu>{renderEntries(menu.quickActions, true)}</SidebarMenu>
+              </SidebarGroup>
+            )}
+            <SidebarGroup>
+              <SidebarGroupLabel>{menu.groupLabel}</SidebarGroupLabel>
+              <SidebarMenu>{renderEntries(menu.items)}</SidebarMenu>
+            </SidebarGroup>
+          </SidebarContent>
+          <SidebarFooter className="alo-page-sidebar-footer">
+            <Link to="/" onClick={() => setOpenMobile(false)}>
+              <House aria-hidden="true" />
+              <span>Alle Apps</span>
+            </Link>
+            <Link to="/profile" onClick={() => setOpenMobile(false)}>
+              <Settings2 aria-hidden="true" />
+              <span>Einstellungen</span>
+            </Link>
+          </SidebarFooter>
+        </nav>
+      </Sidebar>
+    </>
   );
 }
 

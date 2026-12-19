@@ -21,22 +21,39 @@
   line-height: 1.5;
 }
 
+.studio-previews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Lightning CSS resolves the studio light-dark() tokens at the root.
+   Supply the opposite scheme locally when the page uses the other mode. */
+.studio-sample:first-child {
+  --preview-panel: light-dark(var(--studio-panel), #fff);
+  --preview-ink: light-dark(var(--studio-ink), #141a24);
+}
+.studio-sample:last-child {
+  --preview-panel: light-dark(#1d2027, var(--studio-panel));
+  --preview-ink: light-dark(#f8f9fc, var(--studio-ink));
+}
 .studio-picker .studio-sample {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: clamp(16px, 5%, 32px);
+  padding: clamp(10px, 6%, 24px);
   border: 1px solid var(--border);
   border-radius: 24px;
   background:
     radial-gradient(
       ellipse at 95% 0%,
-      color-mix(in srgb, var(--primary) 28%, transparent),
+      color-mix(in srgb, var(--studio-accent) 18%, transparent),
       transparent 70%
     ),
-    var(--card);
-  color: var(--foreground);
+    var(--preview-panel);
+  color: var(--preview-ink);
   font-size: 0.78rem;
 }
 
@@ -49,7 +66,7 @@
 .studio-sample strong {
   display: block;
   margin: 6px 0;
-  font-size: clamp(1.45rem, 6vw, 2.4rem);
+  font-size: clamp(1rem, 4vw, 1.65rem);
   letter-spacing: -0.055em;
   line-height: 1.1;
 }
@@ -57,13 +74,13 @@
 .studio-activity {
   display: grid;
   place-items: center;
-  width: min(33%, 106px);
+  width: clamp(58px, 33%, 106px);
   flex: none;
   aspect-ratio: 1;
   border-radius: 50%;
   background: conic-gradient(
-    var(--primary) 75%,
-    color-mix(in srgb, var(--foreground) 10%, transparent) 0
+    var(--studio-accent) 75%,
+    color-mix(in srgb, var(--preview-ink) 15%, transparent) 0
   );
   box-shadow: inset 0 0 0 1px #8883;
 }
@@ -74,7 +91,7 @@
   width: 76%;
   aspect-ratio: 1;
   border-radius: inherit;
-  background: var(--card);
+  background: var(--preview-panel);
   font-size: 1rem;
   letter-spacing: -0.05em;
 }
@@ -102,8 +119,16 @@
   color: var(--studio-muted, var(--muted-foreground));
 }
 
+html[data-design-style]
+  .authenticated-shell
+  main
+  .studio-picker
+  .studio-custom
+  label
+  input[type="color"],
 .studio-custom input[type="color"] {
   width: 44px;
+  min-height: 44px;
   height: 44px;
   padding: 3px;
   background: var(--pick-panel);
@@ -141,7 +166,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
 }
 
-.studio-picker :is(.studio-pair, .studio-palettes) > button {
+.studio-picker :is(.studio-pair > button, .studio-palette) {
   min-width: 0;
   text-align: left;
   color: inherit;
@@ -152,11 +177,42 @@
   box-shadow: 0 3px 9px #00000005;
 }
 
-.studio-picker .studio-palettes > button {
+.studio-choice {
+  position: relative;
+  min-width: 0;
+}
+.studio-picker .studio-choice .studio-palette {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 7px 7px 13px;
+  width: 100%;
+  height: 100%;
+  padding: 7px 7px 48px;
+}
+.studio-star,
+.studio-filter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 22px;
+  color: var(--studio-ink);
+}
+.studio-star {
+  position: absolute;
+  bottom: 3px;
+  right: 6px;
+  width: 44px;
+}
+.studio-filter {
+  padding-inline: 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--studio-line);
+  font-size: 0.85rem;
+}
+.studio-picker :is(.studio-star, .studio-filter)[aria-pressed="true"] svg {
+  fill: currentColor;
 }
 
 .studio-palette > span:not(.studio-swatch) {
@@ -295,18 +351,32 @@
     0 2px 6px #0001;
 }
 
-.studio-picker :is(.studio-pair, .studio-palettes) > button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--pick-accent) 8%, var(--pick-panel));
-  border-color: var(--pick-accent);
-  box-shadow: 0 0 0 1px var(--pick-accent);
+.studio-picker
+  :is(.studio-pair > button, .studio-choice .studio-palette, .studio-filter)[aria-pressed="true"],
+.alo-control-section :is(.alo-theme-mode-options button, .alo-theme-option)[aria-pressed="true"] {
+  --selection-edge: color-mix(in srgb, var(--studio-ink) 68%, var(--studio-accent));
+  color: var(--studio-ink);
+  background: var(--studio-wash);
+  border-color: var(--selection-edge);
+  box-shadow: 0 0 0 1px var(--selection-edge);
 }
 
+.alo-control-section :is(.alo-theme-mode-options button, .alo-theme-option) svg,
 .studio-picker button svg {
   color: inherit;
 }
 .studio-picker :is(button, input):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
+}
+
+main[data-preferences] .settings-flow > nav button {
+  color: color-mix(in srgb, var(--studio-ink) 72%, var(--menu-accent));
+}
+
+html:root [data-settings-sidebar-category][aria-current="page"] {
+  color: var(--studio-ink);
+  box-shadow: inset 3px 0 var(--menu-accent);
 }
 
 .alo-theme-grid .alo-theme-option {

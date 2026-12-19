@@ -119,6 +119,7 @@ function HomeDashboardHero({
             <Dumbbell aria-hidden="true" size={17} />
             Training
           </Link>
+          <Link to="/gta6">GTA VI Hub</Link>
           <Link to="/ai">
             <Sparkles aria-hidden="true" size={16} />
             Mira fragen

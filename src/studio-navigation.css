@@ -1,3 +1,32 @@
+html:root .alo-page-sidebar-provider > .studio-desktop-sidebar-toggle {
+  display: none !important;
+}
+
+@media (width >= 768px) {
+  .alo-page-sidebar-provider > .peer {
+    order: -1;
+  }
+
+  html:root .alo-page-sidebar-provider > .studio-desktop-sidebar-toggle {
+    display: inline-flex !important;
+    position: sticky;
+    top: calc(var(--homebar-top-space, 0px) + 0.5rem);
+    align-self: flex-start;
+    flex: none;
+    margin: 0.5rem 0.25rem;
+  }
+
+  html:root .alo-page-sidebar-content .alo-page-sidebar-trigger {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alo-page-sidebar-provider > .peer > div {
+    transition: none !important;
+  }
+}
+
 /* App navigation. Placement and safe-area sizing stay with the selected layout. */
 :is(
   .app-homebar,

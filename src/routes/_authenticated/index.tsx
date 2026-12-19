@@ -144,6 +144,13 @@ export const Route = createFileRoute("/_authenticated/")({
 });
 
 type HubAppRoute =
+  | (typeof HOME_OTHER_AREAS)[number]["to"]
+  | "/gta6"
+  | "/coach"
+  | "/postfach"
+  | "/mira-devices"
+  | "/sports"
+  | "/football"
   | "/ai"
   | "/chat"
   | "/exercises"
@@ -268,7 +275,17 @@ function buildHomeHubTiles(
     },
     { kind: "standard", id: "tools", title: "Alo-Werkzeuge", artwork: "tools", to: "/tools" },
     { kind: "standard", id: "browser", title: "Browser", artwork: "browser", to: "/browser" },
+    { kind: "standard", id: "gta6", title: "GTA VI Hub", artwork: "gta6", to: "/gta6" },
+    { kind: "standard", id: "postfach", title: "Postfach", artwork: "nexus", to: "/postfach" },
+    { kind: "standard", id: "mira-devices", title: "Geräte", artwork: "settings", to: "/mira-devices" },
+    { kind: "standard", id: "sports", title: "Alo Sports", artwork: "training", to: "/sports" },
+    { kind: "standard", id: "football", title: "Fußball", artwork: "training", to: "/football" },
+    { kind: "standard", id: "coach", title: "Coach", artwork: "mira", to: "/coach" },
+    { kind: "game", id: "neonhain-city-drive", title: "Neonhain City Drive", artwork: "neonStarfighter", game: "neonhain-city-drive" },
   );
+  for (const {to,label} of HOME_OTHER_AREAS) {
+    if (to !== "/health") tiles.push({kind:"standard", id:to.slice(1),title:label,artwork:to==="/alarm"?"tools":"training",to});
+  }
   if (canSeeAdmin) {
     for (const install of installs) {
       if (!install.enabled) continue;
@@ -313,6 +330,7 @@ type HomeAppGroupId = (typeof HOME_APP_GROUPS)[number]["id"];
 type HomeAppLauncherCategory = "all" | HomeAppGroupId;
 
 const HOME_ROUTE_GROUPS: Record<string, HomeAppGroupId> = {
+  "/gta6": "entertainment",
   "/ai": "intelligence",
   "/chat": "communication",
   "/postfach": "communication",
@@ -2052,6 +2070,7 @@ function HomeAppHub({
 }
 
 type HubArtworkKind =
+  | "gta6"
   | "mira"
   | "nexus"
   | "health"
@@ -2161,6 +2180,13 @@ function HubAppIconContents({
 }
 
 function HubArtwork({ kind }: { kind: HubArtworkKind }) {
+  if(kind==="gta6") return <svg viewBox="0 0 64 64" aria-hidden="true" className="h-full w-full">
+    <rect width="64" height="64" rx="15" fill="#26234b"/>
+    <circle cx="32" cy="27" r="18" fill="#ffae7c"/>
+    <path d="M0 34h64v14H0z" fill="#dc6195"/>
+    <path d="M0 41h64M0 46h64" stroke="#26234b" strokeWidth="2"/>
+    <path d="M13 21l10 23 10-23M43 21v23" stroke="white" fill="none" strokeWidth="5"/>
+  </svg>;
   const palettes = {
     mira: { bg: "#211c37", accent: "#c4b5fd", glow: "#8b5cf6" },
     nexus: { bg: "#122d3a", accent: "#67e8f9", glow: "#0ea5e9" },

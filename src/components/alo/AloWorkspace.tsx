@@ -70,6 +70,18 @@ const toolHints = {
 export function AloWorkspace({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const launcher = useRef<HTMLElement | null>(null);
+  const taskTarget = useRef<string | null>(null);
+  useEffect(() => {
+    const showTask = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (detail?.userId !== userId || !detail.id) return;
+      event.preventDefault();
+      window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }));
+      taskTarget.current = detail.id;
+    };
+    window.addEventListener("alo-open-task", showTask);
+    return () => window.removeEventListener("alo-open-task", showTask);
+  }, [userId]);
   const [tab, setTab] = useState<Tab>("menu");
   const [, refresh] = useState(0);
   const [error, setError] = useState("");
@@ -210,6 +222,18 @@ export function AloWorkspace({ userId }: { userId: string }) {
         <DialogContent
           className="alo-dialog alo-workspace"
           data-view={tab}
+          onOpenAutoFocus={(event) => {
+            const id = taskTarget.current;
+            taskTarget.current = null;
+            if (!id) return;
+            const input = document.getElementById(`alo-task-${id}`);
+            if (!input) return;
+            event.preventDefault();
+            const details = input.closest("details");
+            if (details) details.open = true;
+            input.focus();
+            input.scrollIntoView({ block: "center", behavior: "instant" });
+          }}
           onCloseAutoFocus={(e) => {
             if (launcher.current?.isConnected) {
               e.preventDefault();
@@ -547,6 +571,7 @@ function Today({
                 <input
                   type="checkbox"
                   aria-label={`${String(t.body.title)} erledigt`}
+                  id={`alo-task-${t.id}`}
                   checked={!!t.body.done}
                   onChange={(e) => {
                     try {

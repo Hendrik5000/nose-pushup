@@ -1,0 +1,74 @@
+.place-explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: var(--studio-panel);
+  color: var(--studio-ink);
+  box-shadow: var(--studio-lift);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.place-explorer :is(input, button, article) {
+  min-width: 0;
+  border: 1px solid var(--studio-line);
+  border-radius: 1rem;
+  background: var(--studio-paper);
+  padding: 0.6rem 0.8rem;
+}
+.place-explorer :is(input, button, a) {
+  min-height: 44px;
+}
+.place-explorer [role="group"],
+.place-explorer header,
+.place-explorer a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.place-explorer button {
+  cursor: pointer;
+}
+.place-explorer button:is(:hover, [aria-pressed="true"]) {
+  background: var(--studio-wash);
+  border-color: var(--studio-accent);
+}
+.place-explorer button[aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+.place-explorer :focus-visible {
+  outline: 2px solid var(--studio-ink);
+  outline-offset: 2px;
+}
+.place-explorer :is(small, p) {
+  color: var(--studio-muted);
+}
+.place-explorer a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.place-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+.place-results article {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+}
+.place-results header svg {
+  color: var(--studio-accent);
+}
+.place-results p {
+  margin-top: 0.75rem;
+  flex: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .place-explorer button {
+    transition: background-color 0.15s var(--studio-ease);
+  }
+}

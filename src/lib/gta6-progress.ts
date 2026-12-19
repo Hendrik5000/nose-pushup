@@ -7,23 +7,56 @@ import { GTA6_VEHICLE_CLASSES, type Gta6VehicleClass } from "./gta6-catalog";
  */
 
 export const GTA6_PROGRESS_STORAGE_KEY = "gta6-hub-progress-v1";
+export const GTA6_BACKUP_STORAGE_KEY = "gta6-hub-progress-backup-v1";
 
 /** Opt-out-Marker: wenn dieser Key auf "off" steht, bleibt Home der Startbildschirm. */
 export const GTA6_DEFAULT_HOME_STORAGE_KEY = "gta6-hub-default-home";
 
+const accountStores = new WeakSet<Gta6Storage>();
+export function isGta6AccountStorage(storage: Gta6Storage | null): storage is Gta6Storage {
+  return storage !== null && accountStores.has(storage);
+}
+
 export function scopeGta6Storage(storage: Gta6Storage | null, userId: string): Gta6Storage | null {
   if (!storage || !userId) return null;
   const keyFor = (key: string) => `${key}:${encodeURIComponent(userId)}`;
-  return {
+  const listeners = new Set<() => void>();
+  let readBlocked = false;
+  let writeBlocked = false;
+  const notify = () => listeners.forEach((listener) => listener());
+  const scoped: Gta6Storage = {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    blocked: () => readBlocked || writeBlocked,
     getItem: (key) => {
       try {
         return storage.getItem(keyFor(key));
       } catch {
+        // Never autosave a fallback over an unreadable account.
+        readBlocked = true;
+        notify();
         return null;
       }
     },
-    setItem: (key, value) => storage.setItem(keyFor(key), value),
+    setItem(key, value) {
+      if (readBlocked) throw new Error("Speicher nicht lesbar");
+      try {
+        storage.setItem(keyFor(key), value);
+        if (key === GTA6_PROGRESS_STORAGE_KEY) writeBlocked = false;
+      } catch (error) {
+        writeBlocked = true;
+        throw error;
+      } finally {
+        notify();
+      }
+    },
   };
+  accountStores.add(scoped);
+  return scoped;
 }
 
 export function browserGta6Storage(userId: string): Gta6Storage | null {
@@ -127,6 +160,8 @@ export type Gta6Progress = {
 };
 
 export type Gta6Storage = {
+  subscribe?(listener: () => void): () => void;
+  blocked?(): boolean;
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 };
@@ -284,7 +319,10 @@ export function normalizeGta6Progress(raw: unknown, now = new Date().toISOString
     money: asNumber(raw.money),
     moneyLog,
     storyPercent: Math.min(100, Math.max(0, Math.round(asNumber(raw.storyPercent)))),
-    missions: missions.length > 0 ? missions : base.missions,
+    missions:
+      missions.length > 0 || (Array.isArray(raw.missions) && raw.missions.length === 0)
+        ? missions
+        : base.missions,
     garage,
     collectibles,
     markers,
@@ -306,12 +344,14 @@ export function loadGta6Progress(
   }
 }
 
-export function saveGta6Progress(storage: Gta6Storage | null, progress: Gta6Progress): void {
-  if (!storage) return;
+export function saveGta6Progress(storage: Gta6Storage | null, progress: Gta6Progress): boolean {
+  if (!storage) return false;
   try {
     storage.setItem(GTA6_PROGRESS_STORAGE_KEY, JSON.stringify(progress));
+    return true;
   } catch {
     // Speicher voll oder blockiert: Spielstand bleibt im Zustand der App erhalten.
+    return false;
   }
 }
 

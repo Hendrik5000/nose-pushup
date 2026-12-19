@@ -5,10 +5,15 @@ export const GTA6_SECTIONS = [
   { id: "map", label: "Karte" },
   { id: "collections", label: "Sammlungen" },
   { id: "news", label: "News" },
-  { id: "assistant", label: "KI-Assistent" },
+  { id: "assistant", label: "Mira" },
 ] as const;
 
 export type Gta6SectionId = (typeof GTA6_SECTIONS)[number]["id"];
+
+export function gtaSection(hash: string): Gta6SectionId {
+  const key = hash.startsWith("map?place=") ? "map" : hash;
+  return GTA6_SECTIONS.find((entry) => entry.id === key)?.id ?? "home";
+}
 
 /** Führt eine Änderung am lokalen Spielstand aus und stößt das Speichern an. */
 export type Gta6Mutate = (

@@ -1,3 +1,5 @@
+import "@/studio-details.css";
+import { StartPagePicker } from "@/components/settings/StartPagePicker";
 import { SettingsFlow } from "@/components/settings/SettingsFlow";
 import { ArrowLeft, Search, Volume2, Vibrate, Users, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -898,6 +900,9 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
     case "appearance":
       return (
         <SettingsFlow>
+          <SettingsBlock title="Startseite">
+            <StartPagePicker />
+          </SettingsBlock>
           <SettingsBlock title="Menüfarbe">
             <MenuAccentPicker />
           </SettingsBlock>

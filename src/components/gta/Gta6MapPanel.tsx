@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
+import { mapPlace } from "@/lib/gta6-places";
+import { PlaceExplorer } from "./PlaceExplorer";
 import {
   addGta6Marker,
   GTA6_MARKER_CATEGORIES,
@@ -13,12 +16,14 @@ type Gta6MapPanelProps = {
 };
 
 export function Gta6MapPanel({ progress, mutate }: Gta6MapPanelProps) {
+  const place = useRouterState({ select: (state) => mapPlace("#" + state.location.hash) });
   const [label, setLabel] = useState("");
   const [category, setCategory] = useState<string>(GTA6_MARKER_CATEGORIES[0]);
   const [note, setNote] = useState("");
 
   return (
     <div className="space-y-4">
+      <PlaceExplorer initialQuery={place} />
       <p
         role="note"
         className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground"

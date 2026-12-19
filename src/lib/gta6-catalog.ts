@@ -29,7 +29,7 @@ export const GTA6_VEHICLE_CLASSES: readonly Gta6VehicleClass[] = Object.freeze([
   "Sonstiges",
 ]);
 
-/** Öffentlich kommunizierte Fakten (Stand 2026-12-18), Quelle: Rockstar Newswire. */
+/** Spielangaben mit Links zu Rockstar Newswire und zur offiziellen Spielseite. */
 export const GTA6_GAME_FACTS = Object.freeze({
   shortTitle: "GTA VI",
   fullTitle: "Grand Theft Auto VI",

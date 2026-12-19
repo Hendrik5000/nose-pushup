@@ -378,6 +378,9 @@ export function AppNavigation() {
                   <button
                     type="button"
                     className={className}
+                    aria-controls={
+                      item.command === "nexus-open-list" ? "nexus-mobile-chat-list" : undefined
+                    }
                     onClick={() => {
                       if (item.command?.startsWith("browser-")) {
                         window.dispatchEvent(

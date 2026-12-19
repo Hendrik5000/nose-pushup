@@ -26,11 +26,7 @@ import {
   toggleGta6Tuning,
 } from "../src/lib/gta6-progress";
 import { activeGta6MissableWarnings, groupGta6MissionsByChapter } from "../src/lib/gta6-checklists";
-import {
-  answerGta6Question,
-  buildGta6MiraPrompt,
-  buildGta6Snapshot,
-} from "../src/lib/gta6-assistant";
+import { answerGta6Question, buildGta6Snapshot } from "../src/lib/gta6-assistant";
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 
@@ -165,6 +161,23 @@ test("missions, collectibles and markers can be managed", () => {
   assert.equal(progress.storyPercent, 100);
 });
 
+test("Alo reminders use inclusive display thresholds and disclose the evidence gap", () => {
+  const progress = createGta6Progress();
+  for (const percent of [0, 49, 50, 84, 85, 100, 49]) {
+    setGta6StoryPercent(progress, percent);
+    const warnings = activeGta6MissableWarnings(progress);
+    assert.deepEqual(
+      warnings.map((w) => w.threshold),
+      [null, null, ...(percent >= 50 ? [50] : []), ...(percent >= 85 ? [85] : [])],
+    );
+    const answer = answerGta6Question(progress, "Was kann ich verpassen?").answer;
+    assert.match(answer, /keine dauerhaft verpassbaren Inhalte belegt/);
+    for (const threshold of [50, 85]) {
+      assert.equal(answer.includes(`Alo-Erinnerung ab ${threshold} %`), percent >= threshold);
+    }
+  }
+});
+
 test("mission groups and missable warnings follow story progress", () => {
   const progress = createGta6Progress();
   toggleGta6Mission(progress, progress.missions[0].id);
@@ -207,10 +220,10 @@ test("assistant answers from the saved progress", () => {
   );
   assert.match(answerGta6Question(progress, "hilfe").answer, /Geld/);
   assert.match(buildGta6Snapshot(progress), /Story: 0 %/);
-  const prompt = buildGta6MiraPrompt(progress, "Bestes erstes Auto?");
-  assert.match(prompt, /Spielstand-Kurzfassung/);
-  assert.match(prompt, /Bestes erstes Auto/);
-  assert.match(prompt, /keine Verbindung zu Rockstar Games/);
+  const mira = read("src/components/mira/MiraLocal.tsx");
+  assert.match(mira, /answerGta6Question/);
+  assert.match(mira, /PlaceExplorer/);
+  assert.doesNotMatch(mira, /navigator\.clipboard|fetch\(/);
 });
 
 test("the gta6 route uses the new sidebar section and an inofficial disclaimer", () => {
@@ -244,7 +257,7 @@ test("the sidebar lists all hub sections and existing Alo apps", () => {
   assert.match(sidebar, /href: "\/gta6#map"/);
   assert.match(sidebar, /href: "\/gta6#collections"/);
   assert.match(sidebar, /href: "\/gta6#news"/);
-  assert.match(sidebar, /href: "\/gta6#assistant"/);
+  assert.match(sidebar, /href: "\/ai#gta"/);
   assert.match(sidebar, /href: "\/ai"/);
   assert.match(sidebar, /href: "\/chat"/);
   assert.match(sidebar, /href: "\/health"/);
@@ -259,7 +272,7 @@ test("the hub embeds no external or Rockstar assets", () => {
     "src/components/gta/Gta6MapPanel.tsx",
     "src/components/gta/Gta6Collections.tsx",
     "src/components/gta/Gta6News.tsx",
-    "src/components/gta/Gta6Assistant.tsx",
+    "src/components/mira/MiraLocal.tsx",
   ];
   for (const file of files) {
     const content = read(file);

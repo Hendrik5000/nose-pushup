@@ -1,0 +1,24 @@
+.studio-hub {padding-bottom:calc(6rem + env(safe-area-inset-bottom))}
+.hub-switch {display:flex;align-items:center;justify-content:space-between;font-size:.86rem;font-weight:650}
+.hub-switch a,.studio-start a {display:inline-flex;align-items:center;min-height:44px}
+.hub-coast {position:relative;isolation:isolate;overflow:hidden;border-radius:26px;background:#1a203e;padding:clamp(20px,4vw,36px);color:white}
+.hub-coast svg {position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.hub-coast:before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#181731 0%,#181731ac 36%,transparent 78%);z-index:-1}
+html body .studio-hub .hub-coast h1 {color:#fff;font-size:clamp(2rem,6vw,4.4rem);font-weight:770;letter-spacing:-.06em;line-height:1.15}
+.hub-coast[data-compact=true] {padding:14px 22px}
+html body .studio-hub .hub-coast[data-compact=true] h1 {font-size:1.55rem}
+.hub-coast[data-compact=true] p:last-child {display:none}
+.studio-hub nav[aria-label="GTA VI Bereiche"] { flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:5px }
+.studio-hub nav a {display:inline-flex;align-items:center;white-space:nowrap;border-radius:99px;color:var(--studio-ink)}
+.studio-hub nav a[aria-current] {background:var(--studio-ink);color:var(--studio-panel)}
+html body .studio-hub main :is(h1,h2,h3,legend,label) {color:var(--studio-ink)}
+.studio-hub main :is(input,textarea,select){max-width:100%;min-width:0}
+.studio-hub main section {min-width:0;overflow-wrap:anywhere}
+.studio-start {font-size:.92rem}
+.studio-start [role=group] {display:flex;gap:6px;margin-block:12px}
+.studio-start button {flex:1;background:var(--studio-paper);min-height:46px;border-radius:16px}
+.studio-start button[aria-pressed=true] {background:var(--studio-ink);color:var(--studio-panel)}
+.studio-start [role=status] {font-size:.82rem;color:var(--studio-muted)}
+@media(max-width:540px){.hub-coast svg{right:-55px;left:auto}.hub-coast p:last-child{max-width:190px;background:#151534aa}.hub-coast:before{background:linear-gradient(90deg,#181731cc,transparent)}}
+@media(prefers-reduced-motion:no-preference){.water-light{animation:shorelight 3.2s ease-in-out infinite alternate}.studio-hub main>div{animation:studio-enter .25s ease-out}}
+@keyframes shorelight{to{opacity:.55;translate:7px 0}}

@@ -116,8 +116,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const [replyTo, setReplyTo] = useState<LocalMessage | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [mobileListOpen, setMobileListOpen] = useState(true);
+  const setMenuOpen = setMobileListOpen;
   const [previews, setPreviews] = useState<
     Record<string, Awaited<ReturnType<typeof loadRoomPreview>>>
   >({});
@@ -217,9 +217,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       setReactions(reacts);
       void resolveCloudExtras(uid, msgs);
       const viewingConversation =
-        document.documentElement.dataset.designStyle !== "performance" ||
-        window.matchMedia("(min-width: 768px)").matches ||
-        !mobileListOpenRef.current;
+        window.matchMedia("(min-width: 768px)").matches || !mobileListOpenRef.current;
       if (viewingConversation)
         setPrefs(markRead(uid, t.kind, t.id, msgs[msgs.length - 1]?.created_at));
     },
@@ -570,7 +568,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     if (!userId) return;
     setActive({ kind: "dm", id: conversationId });
     setMobileListOpen(false);
-    setMenuOpen(false);
     setDmPickerOpen(false);
     await refresh(userId, { kind: "dm", id: conversationId });
   };
@@ -710,7 +707,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       "nexus-open-list": () => {
         setSearchOpen(false);
         setMobileListOpen(true);
-        setMenuOpen(true);
       },
       "nexus-new-room": () => {
         setSearchOpen(false);
@@ -723,12 +719,10 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         setSearchOpen(false);
         setDmPickerOpen(true);
         setMobileListOpen(true);
-        setMenuOpen(true);
       },
       "nexus-open-search": () => {
         setSearchOpen(true);
         setMobileListOpen(false);
-        setMenuOpen(false);
       },
       "nexus-export-current": () => void exportActive(),
     }),
@@ -928,7 +922,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                 onClick={() => {
                   setActive({ kind: "room", id: r.id });
                   setDmPickerOpen(false);
-                  setMenuOpen(false);
                   setMobileListOpen(false);
                 }}
                 className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${
@@ -1031,7 +1024,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                 onClick={() => {
                   setActive({ kind: "dm", id: d.id });
                   setDmPickerOpen(false);
-                  setMenuOpen(false);
                   setMobileListOpen(false);
                 }}
                 className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${
@@ -1091,11 +1083,15 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     <div
       className={`app-chat-shell sport-chat-app alo-tablet-nexus flex overflow-hidden bg-background ${mobileListOpen ? "community-show-list" : "community-show-conversation"}`}
     >
-      <div id="nexus-mobile-chat-list" className="sport-only community-mobile-list">
+      <aside
+        id="nexus-mobile-chat-list"
+        aria-label="Chats und Räume"
+        className="community-mobile-list w-72 shrink-0 border-r border-border"
+      >
         {sidebar}
         <button
           type="button"
-          className="community-new-chat min-h-11 min-w-11"
+          className="sport-only community-new-chat min-h-11 min-w-11"
           aria-label="Neuen Gruppenraum erstellen"
           onClick={(event) => {
             newRoomTriggerRef.current = event.currentTarget;
@@ -1104,8 +1100,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         >
           <MessageCirclePlus aria-hidden="true" />
         </button>
-      </div>
-      <aside className="hidden w-72 shrink-0 border-r border-border md:block">{sidebar}</aside>
+      </aside>
 
       <section className="community-conversation flex min-w-0 flex-1 flex-col">
         <header className="classic-only flex items-center gap-2 border-b border-border bg-card/50 px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
@@ -1114,7 +1109,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             className="community-roomlist-switch flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border text-sm md:hidden"
             onClick={() => setMenuOpen(true)}
             aria-label="Chatliste öffnen"
-            aria-expanded={menuOpen}
+            aria-controls="nexus-mobile-chat-list"
+            aria-expanded={mobileListOpen}
           >
             ☰
           </button>
@@ -1291,20 +1287,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                     📌 <span className="line-clamp-2">{p.content}</span>
                   </button>
                 ))}
-              </div>
-            )}
-
-            {menuOpen && (
-              <div className="fixed inset-0 z-50 md:hidden">
-                <button
-                  type="button"
-                  className="absolute inset-0 bg-black/50"
-                  onClick={() => setMenuOpen(false)}
-                  aria-label="Schließen"
-                />
-                <div className="absolute inset-y-0 left-0 w-[85vw] max-w-80 border-r border-border bg-background shadow-xl">
-                  {sidebar}
-                </div>
               </div>
             )}
 
@@ -1525,7 +1507,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
 
             {/* Quick replies + workout share */}
             {active && (
-              <details className="alo-chat-quick-options">
+              <details key={`${active.kind}:${active.id}`} className="alo-chat-quick-options">
                 <summary>
                   <Sparkles aria-hidden="true" />
                   <span>Schnell senden</span>

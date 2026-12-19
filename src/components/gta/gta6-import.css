@@ -1,0 +1,8 @@
+/* The mobile shell sets top: 0 even for bottom-anchored navigation. */
+@media (max-width: 767px) {
+  html:is([data-navigation-layout="floating"], [data-navigation-layout="bottom"])
+    body:has(.gta6-import)
+    .app-homebar:not(.alo-context-tabbar) {
+    top: auto;
+  }
+}

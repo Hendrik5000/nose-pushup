@@ -2,10 +2,90 @@ html:root[data-context-navigation="true"] body main.alo-tablet-mira.alo-mira-ske
   height: calc(var(--app-viewport-height, 100dvh) - var(--homebar-bottom-space, 5rem)) !important;
   min-height: 0 !important;
 }
-@media (width < 768px) or (width >= 1024px) {
+@media (width >= 768px) {
+  html:root body .alo-page-sidebar-provider .alo-mira-sketch-page .alo-mira-sketch-header {
+    grid-template-columns: minmax(0, 1fr) 44px 44px !important;
+    padding-inline: 14px 2px;
+  }
+}
+@media (width < 768px) {
   html:root[data-context-navigation="true"] body .alo-mira-sketch-page .alo-mira-sketch-header {
     grid-template-columns: minmax(0, 1fr) 44px 44px !important;
     padding-inline: 14px 2px;
+  }
+}
+
+html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
+  & > .community-mobile-list {
+    display: block !important;
+    min-height: 0;
+    border-color: var(--studio-line);
+  }
+
+  @media (width < 768px) {
+    & > .community-mobile-list {
+      width: 100% !important;
+      flex: 1 1 100%;
+      position: relative;
+    }
+
+    &.community-show-list > .community-conversation,
+    &.community-show-conversation > .community-mobile-list {
+      display: none !important;
+    }
+  }
+
+  @media (width >= 768px) {
+    & > .community-mobile-list {
+      width: clamp(14rem, 27vw, 21rem);
+    }
+    & .community-new-chat,
+    & .community-back,
+    & .community-roomlist-switch {
+      display: none !important;
+    }
+  }
+}
+
+.studio-composer-tools {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--studio-accent);
+  background: var(--studio-wash);
+  font-size: 1.25rem;
+
+  &:focus-within {
+    outline: 2px solid var(--studio-accent);
+  }
+
+  & select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    font-size: 16px;
+  }
+}
+
+html:root[data-design-style] .alo-mira-sketch-page .alo-mira-capsule-composer {
+  & textarea {
+    max-height: clamp(44px, calc(var(--app-viewport-height, 100dvh) * 0.18), 7rem);
+  }
+
+  @media (width < 768px) {
+    flex-wrap: wrap !important;
+    & > label:has(select[aria-label="Mira-Modell auswählen"]) {
+      flex: 1 0 100%;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+    }
   }
 }
 

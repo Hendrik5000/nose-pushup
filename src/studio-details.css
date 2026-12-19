@@ -1,0 +1,247 @@
+/* Spielplan und Spielbericht */
+[data-studio-football] [role="group"] button {
+  min-height: 44px;
+}
+[data-studio-football] [role="group"] button[aria-pressed="true"],
+[data-studio-football] article p.tabular-nums {
+  background: var(--studio-ink);
+  color: var(--studio-panel);
+  font-variant-numeric: tabular-nums;
+}
+[data-studio-football] article {
+  background: var(--studio-panel);
+  box-shadow: var(--studio-lift);
+  overflow-wrap: anywhere;
+}
+[data-studio-football] article > div:first-child {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+[data-studio-football] thead,
+[data-studio-football] tbody tr:nth-child(even) {
+  background: var(--studio-wash);
+}
+[data-studio-football] th {
+  color: var(--studio-ink);
+  padding-block: 0.8rem;
+}
+html body [data-studio-football] [role="region"]:focus-visible {
+  outline-offset: -3px;
+}
+[data-studio-match] [aria-labelledby="match-detail-title"] {
+  background: linear-gradient(160deg, var(--studio-wash), var(--studio-panel) 65%);
+  box-shadow: var(--studio-lift);
+  overflow-wrap: anywhere;
+}
+[data-studio-match] .studio-scoreboard {
+  padding-block: 1.25rem;
+  border-block: 1px solid var(--studio-line);
+}
+.studio-scoreboard > div > span {
+  color: var(--studio-ink);
+  font-size: clamp(2rem, 6vw, 4rem);
+  letter-spacing: -0.04em;
+}
+[data-studio-match] ol li {
+  background: var(--studio-panel);
+  min-height: 3rem;
+}
+[data-studio-match] ol li span:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-studio-match] ol li span:last-child:not(:empty) {
+  padding: 0.3rem 0.6rem;
+  border-radius: 1rem;
+  background: var(--studio-wash);
+  color: var(--studio-ink);
+  font-weight: 700;
+}
+@media (max-width: 38rem) {
+  .studio-scoreboard > div {
+    flex-direction: column;
+    text-align: center;
+    gap: 0.45rem;
+  }
+  .studio-scoreboard {
+    align-items: stretch;
+  }
+  .studio-scoreboard > span {
+    align-self: flex-end;
+  }
+  [data-studio-match] section > div:first-child {
+    flex-wrap: wrap;
+  }
+  [data-studio-football] article > div:first-child > div {
+    flex-direction: column;
+    text-align: center;
+  }
+  [data-studio-football] article > div:first-child p {
+    text-align: center;
+  }
+  [data-studio-football] article button {
+    order: 1;
+  }
+}
+
+/* Classic-Coach */
+[data-studio-coach] [data-coach-thread] {
+  background: linear-gradient(var(--studio-wash), var(--studio-paper) 18rem);
+  overflow-wrap: anywhere;
+}
+[data-studio-coach] .studio-prompts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  max-width: 42rem;
+  margin-inline: auto;
+}
+[data-studio-coach] .studio-prompts button,
+[data-studio-coach] [data-speaker="assistant"] > div {
+  padding: 1rem;
+  background: var(--studio-panel);
+  box-shadow: var(--studio-lift);
+  border-radius: 1rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+[data-studio-coach] [data-speaker="user"] > div {
+  background: var(--studio-ink);
+  color: var(--studio-panel);
+}
+[data-studio-coach] form {
+  background: var(--studio-panel);
+  box-shadow: var(--studio-lift);
+}
+[data-studio-coach] form:focus-within {
+  border-color: var(--studio-ink);
+}
+[data-studio-coach] textarea {
+  font-size: 1rem;
+}
+[data-studio-coach] textarea::placeholder {
+  color: var(--studio-muted);
+}
+
+/* Einwilligung */
+[data-studio-consent] {
+  background: radial-gradient(ellipse at top, var(--studio-wash), var(--studio-paper) 65%);
+  overflow-wrap: anywhere;
+}
+[data-studio-consent] > div {
+  background: var(--studio-panel);
+  box-shadow: var(--studio-lift);
+  max-width: 28rem;
+}
+[data-studio-consent] h1 {
+  font-size: clamp(1.35rem, 5vw, 1.8rem);
+  line-height: 1.2;
+}
+.studio-permissions {
+  margin-top: 1.25rem;
+  padding: 0.5rem 1rem 0.5rem 2rem;
+  list-style: disc;
+  background: var(--studio-wash);
+  border-radius: 1rem;
+}
+.studio-permissions li {
+  padding-block: 0.6rem;
+  line-height: 1.45;
+}
+.studio-permissions li + li {
+  border-top: 1px solid var(--studio-line);
+}
+[data-studio-consent] button:first-child {
+  background: var(--studio-ink);
+  color: var(--studio-panel);
+}
+[data-studio-consent] button:last-child {
+  color: var(--studio-ink);
+  background: var(--studio-paper);
+}
+
+/* Kontodaten, Coach, Erinnerungen und Freigaben */
+main[data-preferences="profile"] [data-preference] input {
+  background: var(--studio-paper);
+  min-height: 3rem;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--studio-ink) 38%, transparent);
+}
+main[data-preferences="profile"] label > span {
+  font-size: 0.875rem;
+  color: var(--studio-ink);
+}
+main[data-preferences="profile"] [role="status"],
+main[data-preferences="training"] [role="status"] {
+  padding: 0.8rem 1rem;
+  border-inline-start: 3px solid var(--studio-accent);
+  background: var(--studio-wash);
+  color: var(--studio-ink);
+}
+main[data-preferences="training"] [data-preference] .grid:has(.tabular-nums) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+main[data-preferences="training"] .grid > div:has(.tabular-nums) {
+  background: var(--studio-wash);
+  padding: 0.9rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+main[data-preferences="training"] .tabular-nums {
+  font-size: 1.35rem;
+  color: var(--studio-ink);
+}
+main[data-preferences="training"] [data-preference] div:has(> h3) {
+  border-inline-start: 4px solid var(--studio-accent);
+}
+main[data-preferences="notifications"] button[aria-pressed] {
+  background: var(--studio-paper);
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+main[data-preferences="notifications"] button[aria-pressed="true"],
+main[data-preferences="privacy"] [role="switch"][aria-checked="true"] {
+  background: var(--studio-wash);
+  box-shadow: inset 4px 0 var(--studio-accent);
+}
+main[data-preferences="notifications"] div:has(> input[type="time"]) {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+main[data-preferences="notifications"] input[type="time"] {
+  min-height: 3rem;
+  background: var(--studio-wash);
+  color: var(--studio-ink);
+  padding: 0.5rem 0.85rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+main[data-preferences="privacy"] [data-preference] :is(button, a) {
+  min-height: 3.25rem;
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+}
+main[data-preferences="privacy"] [data-preference] a {
+  background: var(--studio-paper);
+  border-inline-start: 4px solid var(--studio-accent);
+}
+html
+  body
+  :is(
+    [data-studio-coach],
+    [data-studio-consent],
+    [data-studio-football],
+    [data-studio-match],
+    [data-preferences="profile"],
+    [data-preferences="training"],
+    [data-preferences="notifications"],
+    [data-preferences="privacy"]
+  )
+  :focus-visible {
+  outline: 2px solid var(--studio-ink);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is([data-studio-coach], [data-studio-consent], [data-studio-football], [data-studio-match])
+    :is(button, a) {
+    transition: none;
+    scale: 1;
+  }
+}

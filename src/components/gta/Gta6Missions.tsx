@@ -33,6 +33,7 @@ export function Gta6Missions({ progress, mutate }: Gta6MissionsProps) {
         </label>
         <input
           id="gta6-story"
+          aria-describedby="gta6-story-help"
           type="range"
           min={0}
           max={100}
@@ -43,6 +44,10 @@ export function Gta6Missions({ progress, mutate }: Gta6MissionsProps) {
           }
           className="mt-3 w-full accent-fuchsia-500"
         />
+        <p id="gta6-story-help" className="mt-2 text-sm text-[var(--studio-muted)]">
+          Du schätzt deinen Fortschritt selbst ein. Bei 50 % und 85 % zeigt Alo auf der
+          Hub-Startseite weitere Erinnerungen. Diese Werte sind keine bestätigten Spielgrenzen.
+        </p>
       </section>
 
       <section
@@ -52,6 +57,10 @@ export function Gta6Missions({ progress, mutate }: Gta6MissionsProps) {
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           Missions-Checkliste erweitern
         </h2>
+        <p className="mt-2 text-sm text-[var(--studio-muted)]">
+          Die vorgegebenen Ziele und Kapitel sind Beispiele von Alo. Du kannst sie löschen und
+          eigene Einträge hinzufügen.
+        </p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <label className="sr-only" htmlFor="gta6-mission-title">
             Mission

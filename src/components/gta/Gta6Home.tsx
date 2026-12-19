@@ -10,6 +10,7 @@ import {
   type Gta6Storage,
 } from "@/lib/gta6-progress";
 import type { Gta6Mutate } from "./gta6-sections";
+import { Gta6Import } from "./Gta6Import";
 
 type Gta6HomeProps = {
   progress: Gta6Progress;
@@ -74,7 +75,7 @@ export function Gta6Home({ progress, mutate, onReset, storage }: Gta6HomeProps) 
           { label: "Kartenmarkierungen", value: String(progress.markers.length) },
         ].map((stat) => (
           <div key={stat.label} className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">{stat.label}</p>
+            <p className="text-xs font-medium text-muted-foreground">{stat.label}</p>
             <p className="mt-1 text-xl font-semibold">{stat.value}</p>
           </div>
         ))}
@@ -196,6 +197,7 @@ export function Gta6Home({ progress, mutate, onReset, storage }: Gta6HomeProps) 
             Klassische Startseite wiederherstellen
           </button>
         </div>
+        <Gta6Import storage={storage} progress={progress} mutate={mutate} />
       </section>
     </div>
   );

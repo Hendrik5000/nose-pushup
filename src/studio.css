@@ -6,6 +6,12 @@
 @import "./studio-welcome.css";
 @import "./studio-utilities.css";
 @import "./studio-feedback.css";
+@import "./studio-social.css";
+@import "./studio-fitness.css";
+@import "./studio-settings.css";
+@import "./studio-workspace.css";
+@import "./studio-store.css";
+@import "./studio-manage.css";
 
 :root {
   --studio-paper: light-dark(#f3f5f8, #101216);
