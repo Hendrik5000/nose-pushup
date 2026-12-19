@@ -12,8 +12,8 @@ import {
   ClipboardList,
   Dumbbell,
   Footprints,
+  Grid2X2,
   HeartPulse,
-  House,
   History,
   MessageCircle,
   MonitorSmartphone,
@@ -245,7 +245,7 @@ function getAppTabs(pathname: string): AppTabConfig | null {
 }
 
 const GLOBAL_ITEMS = [
-  { to: "/", label: "Startseite", icon: House },
+  { to: "/areas", label: "Apps", icon: Grid2X2 },
   { to: "/ai", label: "Mira", icon: Sparkles },
   { to: "/chat", label: "Nexus Chat", icon: MessageCircle },
   { to: "/exercises", label: "Übungen", icon: Dumbbell },
@@ -421,13 +421,11 @@ export function AppNavigation() {
     >
       <ul className="ah-segment homebar-items">
         {GLOBAL_ITEMS.map((item) => {
-          const active =
-            pathname === item.to || (item.to !== "/" && pathname.startsWith(`${item.to}/`));
+          const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
           return (
             <li key={item.to} className="min-w-0 flex-1">
               <Link
                 to={item.to}
-                activeOptions={{ exact: item.to === "/" }}
                 aria-current={active ? "page" : undefined}
                 className={`homebar-link ${active ? "is-active" : ""}`}
               >

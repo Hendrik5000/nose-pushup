@@ -386,7 +386,7 @@ test("every authenticated section keeps a clearly named route to Alo Home", () =
   }
 
   const appNavigation = readFileSync(resolve(root, "src/components/TopNav.tsx"), "utf8");
-  assert.match(appNavigation, /to: "\/", label: "Startseite", icon: House/);
+  assert.match(appNavigation, /to: "\/areas", label: "Apps", icon: Grid2X2/);
   assert.match(
     appNavigation,
     /const barVisible = enabled && bottomLayout && scrollVisible && !hideModuleChrome/,
@@ -499,6 +499,11 @@ test("secondary-section Home actions remain available in both visual variants", 
     if (routeFile === "leaderboard.tsx" || routeFile === "battle-league.tsx") {
       assert.equal(homeActions.length, 1);
       assert.match(source, /<header className="alo-rank-header">[\s\S]*?<AloHomeLink \/>/);
+      continue;
+    }
+    if (routeFile === "clubs.tsx") {
+      assert.equal(homeActions.length, 1);
+      assert.match(source, /<header className="alo-clubs-header">[\s\S]*?<AloHomeLink \/>/);
       continue;
     }
     if (routeFile === "run.tsx") {

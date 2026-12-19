@@ -621,3 +621,14 @@ html:root[data-alo-mobile-shell="true"][data-design-style]
   form.alo-mira-capsule-composer:focus-within {
   outline: 1px solid var(--alo-shell-muted);
 }
+
+.alo-mobile-shell[data-alo-app-dock] {
+  --alo-shell-surface: light-dark(#fff, #000);
+}
+.alo-mobile-shell[data-alo-app-dock] > .alo-module-surface {
+  min-width: 0;
+  padding-bottom: var(--alo-shell-dock-height);
+}
+.alo-shell-dock :is(a, button) {
+  -webkit-tap-highlight-color: transparent;
+}

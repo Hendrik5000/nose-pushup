@@ -3,8 +3,7 @@ import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNotifications } from "@/hooks/useNotifications";
 import { setAloOwner } from "@/lib/alo-store";
-import { browserGta6Storage } from "@/lib/gta6-progress";
-import { getAloStartPage, getAloStartRedirect } from "@/lib/alo-start-page";
+import { getAloStartRedirect } from "@/lib/alo-start-page";
 import { authRedirectHref } from "@/lib/safe-next";
 import { AloWorkspace } from "@/components/alo/AloWorkspace";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
@@ -14,11 +13,9 @@ import { PostfachProvider } from "@/components/postfach/PostfachProvider";
 import { CallProvider } from "@/components/calls/CallProvider";
 import { AppNavigation } from "@/components/TopNav";
 import { AloMobileShell } from "@/components/alo/AloMobileShell";
-import { AloSystemChrome } from "@/components/alo/AloSystemChrome";
 import { applyNavigationVisibility, getNavigationVisible } from "@/lib/navigation-layout";
 import "@/alo-mobile.css";
 import "@/alo-header-layout.css";
-import "@/alo-system-chrome.css";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -34,12 +31,8 @@ export const Route = createFileRoute("/_authenticated")({
       // instead of letting a transient fetch failure break route loading.
     }
     if (!user) throw redirect({ href: authRedirectHref(location.href) });
-    const entry = getAloStartRedirect(
-      location.pathname,
-      location.searchStr,
-      getAloStartPage(browserGta6Storage(user.id)),
-    );
-    if (entry) throw redirect({ href: entry });
+    const entry = getAloStartRedirect(location.pathname);
+    if (entry) throw redirect({ href: entry, replace: true });
     setAloOwner(user.id);
     return { user };
   },
@@ -52,7 +45,12 @@ function AuthenticatedLayout() {
   const isGuest = user.is_anonymous === true;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const library = pathname === "/areas";
-  const useAloDock = pathname === "/ai" || library || pathname === "/chat";
+  const useAloDock =
+    pathname === "/ai" ||
+    library ||
+    pathname === "/chat" ||
+    pathname === "/gta6" ||
+    pathname === "/clubs";
   const content = (
     <div className="alo-module-surface">
       <AloErrorBoundary section="Diese Seite">
@@ -74,7 +72,6 @@ function AuthenticatedLayout() {
     <PostfachProvider userId={user.id} isGuest={isGuest}>
       <CallProvider userId={user.id} isGuest={isGuest}>
         <div className="authenticated-shell alo-no-global-header min-h-[100dvh]">
-          {pathname === "/" ? <AloSystemChrome /> : null}
           {useAloDock ? (
             <AloMobileShell key={user.id} userId={user.id} library={library} pathname={pathname}>
               {content}
