@@ -10,6 +10,7 @@ test("standalone Mira moves tools and freisprechen behind one accessible Plus di
   assert.equal((page.match(/renderTools=\{/g) ?? []).length, 2);
   assert.match(page, /renderComposerTools\(close, true\)/);
   assert.match(page, /showModel && composerModelPicker/);
+  assert.match(page, /inPanel \? "Auswählen" : "Werkzeug wählen"/);
   assert.match(page, /onComplete=\{close\}/);
   assert.match(page, /close\(\);\s*handleVoiceConversationOpenChange\(true\);/);
   assert.match(picker, /"Anhänge und Werkzeuge öffnen" : "Foto oder Datei hinzufügen"/);
