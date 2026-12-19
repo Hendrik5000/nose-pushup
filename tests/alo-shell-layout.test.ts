@@ -96,3 +96,20 @@ test("Alo app library keeps a pure black background and compact tiles", () => {
     /\[data-alo-library\] \.alo-shell-search input \{[^}]*background: transparent !important/,
   );
 });
+
+test("the app library scroll area stays above the search and dock on locked mobile pages", () => {
+  const component = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
+  assert.match(
+    component,
+    /className="alo-shell-library-scroll"\s+role="region"\s+aria-label="App-Liste"/,
+  );
+  assert.match(
+    styles,
+    /\.alo-shell-library-scroll \{[^}]*overflow-y: auto[^}]*touch-action: pan-y/,
+  );
+  assert.match(styles, /main\.alo-shell-library \{[^}]*grid-template-rows: minmax\(0, 1fr\) auto/);
+  assert.match(
+    styles,
+    /\.alo-mobile-shell\[data-alo-library\] > \.alo-shell-dock \{[^}]*grid-row: 2/,
+  );
+});
