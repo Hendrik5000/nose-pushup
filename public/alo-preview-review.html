@@ -7,15 +7,17 @@
 html{color-scheme:light dark}body{margin:0;padding:16px;font:16px system-ui}
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
 h1{font-size:1rem;margin:0}select{font:inherit;margin-inline-start:6px}
-iframe{display:block;width:320px;height:760px;margin:auto;border:1px solid GrayText}
+iframe{color-scheme:light;display:block;width:320px;height:760px;margin:auto;border:1px solid GrayText}
 </style>
 <header><h1>Alo · visuelle Testansicht, nur Gastzugang</h1>
 <label>Breite<select id="width"><option value="320">320 px</option><option value="390">390 px</option><option value="768">768 px</option></select></label>
 <label>Ansicht<select id="route"><option value="/areas?view=library">App-Bibliothek</option><option value="/ai">Mira</option></select></label>
+<label>Farbschema<select id="scheme"><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
 </header>
 <iframe id="preview" title="Isolierte Alo-Vorschau" src="/areas?view=library" referrerpolicy="no-referrer"></iframe>
 <script>
 const preview = document.querySelector('#preview');
+document.querySelector('#scheme').addEventListener('change', event => {preview.style.colorScheme = event.target.value;});
 document.querySelector('#width').addEventListener('change', event => {preview.style.width = event.target.value + 'px';});
 document.querySelector('#route').addEventListener('change', event => {preview.src = event.target.value;});
 </script>
