@@ -1,5 +1,7 @@
 # Alo Studio · Inventar
 
+Die folgenden Routentabellen dokumentieren den Ausgangsstand 2cb55c2. Der aktuelle Stand der Unteransichten folgt im Nachtrag.
+
 Lokaler Arbeitsbaum auf `design/alo-studio` mit #487 und #488. Statische Prüfung von Einstieg, gerenderten Komponenten und CSS-Importen. Browserprüfungen stehen separat im Abnahmeprotokoll. Die 37 eindeutigen UI-Pfade stammen aus `src/routeTree.gen.ts`. Die beiden Layouts zählen nicht zusätzlich. MCP und Well-known liefern keine App-Ansichten.
 
 - **I – individuell gestaltet**. Eine eingebundene Studio-Regel oder eine eigene Studio-Komposition gestaltet den genannten Inhalt.
@@ -106,7 +108,7 @@ Die Abschnittsliste steht in `components/gta/gta6-sections.ts`. Die Namen in der
 
 Die Links in `lib/gta6-catalog.ts` betreffen Spielangaben. Im geprüften Bestand fehlt ein Beleg für Spielgrenzen, exklusive Fahrzeugphasen, feste Eventzeiten, Entscheidungssperren oder unerreichbare Inhalte nach einem Finale. Die Schwellen sind Anzeigeentscheidungen von Alo. Die Startziele und Kapitel sind Beispiele. Externe Quellen wurden nicht live verifiziert.
 
-## Offene Prüfungen
+## Bisherige Prüfungen zu 2cb55c2
 
 `routes/__root.tsx` bindet `studio.css` ein. Beim letzten Abgleich waren alle 14 Studio-Teilblätter eingebunden, einschließlich Social, Fitness, Settings, Workspace, Store und Manage. `studio-details.css` wird separat in Fußball, Spielbericht, Coach, OAuth und `profile-page-impl.tsx` importiert. Hub, Import, Ortsansicht und lokale Mira-Panels laden ebenfalls eigenes CSS.
 
@@ -126,7 +128,7 @@ Getestet mit Chromium und simuliertem Supabase-Konto. Die Tests verwenden echte 
 | JSON | 320, 390 und 1440 px, beide Modi. Vorschau ohne Schreibzugriff, Abbrechen, Bestätigung, Backup, Wiederherstellung und blockierter Speicher. |
 | Alo Glass | Isolierter Farbwähler bei 320, 390 und 1440 px. Auswahl, Favoriten, Fokus, Akzent und Hell/Dunkel-Vorschau. Auto per Systemfarbsimulation. Standard bleibt Eisblau. |
 
-### Entwicklerbereich
+### GitHub-Statuskarten und öffentliche Issues
 
 In Miras GitHub-Bereich liest der neue Statusabruf nach einem Klick ausschließlich öffentliche GitHub-Daten von Hendrik5000/nose-pushup. Der Server prüft vor dem Abruf die angemeldete ID gegen MIRA_GITHUB_ALLOWED_USER_ID. Die Karte verlinkt den tatsächlich abgefragten main-Commit. Das ist keine Aussage über den lokalen Arbeitsbranch oder den Deploymentstatus.
 
@@ -134,8 +136,48 @@ Der optionale Eingang wertet höchstens 30 aktuelle offene Issues mit Label alo-
 
 Mira zählt die geprüften Einträge lokal. Titel bleiben als fremde Inhalte gekennzeichnet. Die Ansicht überträgt keine Alo-Daten und führt keine Befehle aus. Antworten erfolgen erst nach Hendriks eigener Prüfung auf GitHub. Kein Livezugang zu Codex nachgewiesen. Autorisierung und Filter wurden mit simulierten Antworten getestet. Ein Live-Abgleich mit freigegebenen Agenten steht aus.
 
-### Noch offen
+## Nachtrag zum Stand c0adb49
 
-- Weitere belegte Orte und Kartenpositionen sowie die Abnahme der mit G und O gekennzeichneten Unteransichten.
-- Vollständige Prüfung auf echten Geräten mit virtueller Tastatur und in beiden Layoutvarianten. Keine Abnahme sämtlicher modaler Dialoge, Fehler- und Berechtigungsfälle.
-- Agentenübergreifende Livekommunikation und Freigabe von Antworten innerhalb von Alo. Der aktuelle Eingang ist nur lesend.
+Diese Tabelle ersetzt die früheren G- und O-Einträge für die aufgeführten Unteransichten. I bezeichnet eine individuelle Gestaltung, G den gemeinsamen Stil und O noch offene Inhalte. Eine eigene Gestaltung belegt keine vollständige Browserabnahme. Die zusätzlichen Regeln stehen in `src/studio-subviews.css`, `src/studio-navigation.css` und `src/components/mira/studio-inbox.css`.
+
+| Unteransicht | Stand | Umsetzung und technische Grenzen |
+| --- | --- | --- |
+| App-Bibliothek, Entfernen und App-Aktionen | I | Positionskorrektur, Fokus zurück zum Auslöser, eigene Abstände, Titel und Aktionsflächen |
+| Anmeldung, OAuth-Ladefehler | I | Markierte Feldfehler und eigene Wiederholungsansicht ohne rohe Fehlermeldung |
+| Wecker, Tonprobe, Speicherfeedback | I | Aktivzustand mit reduzierbarer Animation und lesbarer Speicherstatus |
+| Store, Gastansicht, Entwürfe und Footer | I | Einladung zur Anmeldung, Vorschau und Verwaltung mit eigenem Hintergrund |
+| Spielzugang und Ladefehler | I | Ladeindikator und Fehleransicht für die Vollbildhülle |
+| Sportfavoriten, Tabelle und Profilwerte | I | Markierung und größere Trefferflächen, Tabellenabstände und Zahlenstil |
+| Mira, Anhang, Diktat, Sprachdialog, Quellen und Werkbank | I | Begrenzte Menühöhe, Diktatmarkierung, separate Sprachfläche, hervorgehobene Quellen |
+| Mira, Auftragsnachrichten | I | Freigabe in zwei Schritten, Empfänger und Projekt sichtbar. Getrennt von GitHub-Issues |
+| Nexus-Linkvorschau und Adminmeldungen | I | Rahmen und Umbruch für Links, eigene Hinweisflächen für Status und Fehler |
+| App-Einstellungen, Health Connect und Smartwatch | I | Eigene Ansicht bei fehlender App, farblich getrennte Geräteabschnitte |
+| Abmelden, Abzeichen, Freigaben, Fernsteuerung, Anleitung, Fehlerberichte | I | Kontofarbe, flexibles Raster, aktive Freigaben, Kopplung, offene Hilfeabschnitte und Protokollzeilen |
+| Gesundheitsnavigation, Trainingspartner, Programmauswahl und Teilen | I | Gruppierung, Kontaktfläche, sichtbare Auswahl und Rückmeldung zum Teilen |
+| Übung oder Skill fehlt | I | Eigene Pfadillustration und direkte Rückkehr zur Liste. Fehlende Übung bleibt vom Ladefehler getrennt |
+| Laufen, Verlauf und Steuerung | I | Aktionsgrößen und Zeilenmarkierung, Statusfläche |
+| Plateau, Bot-Auswahl, Wettkampfliste, Warten und Ergebnis | I | Plateaukontrast, eigene Flächen für laufende und abgeschlossene Begegnungen |
+| Rangliste, Saison, Club | I | Eigene Platzierung, Teilen, Gründung, Code-Eingabe, Mitglieder, Beiträge und Liga |
+| Hub-Markierungen | I | Eingabegruppe mit eigener Fläche und angepassten Feldgrößen |
+| Bereichstexte, Versionszeile und Aktivitätsverlauf | I | Lesespalten, Versionsmarke, umbrechende Zeitachse mit Datumswerten |
+| Gesundheitsquellen und Detailtabs | I | Getrennte Akzente für Aktivität, Schlaf und Fitness, eigene Quellenkarten |
+| Training, Modus, Zeit und Ergebnis | I | Abgesetzte Moduswahl und Zeitwerte, eigener Speicherknopf |
+| Belastungssteuerung, GPS und Satzwerte | I | Umschaltende Kopfzeile, GPS-Fehler als Alarm, abgeschlossene Sätze mit klaren Zählwerten |
+| Mira-Aktivität, Freundesauswahl und Nexus-Aktionen | I | Ereigniszeilen, geöffnete Auswahl und Aktionen mit Tastatur- und Touchzielen |
+| Eingabefelder im Hub, Berechtigungsdialoge, weitere Kontextmenüs | G | Gemeinsame Bedienelemente ohne separate Spezialansicht für jedes Feld |
+| Trainingsauswertung, Trendverlauf, Detailtabellen und Gerätewerte | G | Individuelle übergeordnete Ansichten, gemeinsame Werte- und Datenkomponenten |
+| Fremde Webseiten, eingebettete App-Inhalte und interne Spieloberflächen | O | Inhalt und Funktion der eingebetteten Anwendungen blieben unverändert |
+
+### Simulationen und sichtbare Ergebnisse
+
+Chromium mit simuliertem Konto, 320, 390 und 1366 Pixel Breite, 850 Pixel Höhe, Hell und Dunkel, Alo Glass, reduzierte Bewegung. Externe Dienste waren blockiert. Die Prüfung umfasst keine Produktion und keine physischen Geräte.
+
+- Startziel Dashboard und zurück zum GTA-Hub nach erneutem Aufruf von /, Garage per Direktlink, leere und unbekannte Anker, Vor- und Zurücknavigation.
+- Nexus mit Raumauswahl, Rückweg mobil, Schnellantworten per Enter und separater Aktionszeile bei schmalen Breiten. Mira mit Anhangmenü und Werkzeugauswahl. Bei reduzierter Fensterhöhe von 390 px blieb die Eingabe in beiden Apps über der unteren Navigation. Das simuliert Platzmangel, keine Betriebssystemtastatur.
+- App-Bibliothek per Tastatur, Tab im Dialog, Escape und Fokus zurück zum Auslöser. Vorher öffnete sich die Bibliothek bei 320 Pixeln mit x = −144 und y = −425. Nachher lagen alle sechs Varianten bei x = 0 und y = 0 mit 288, 351 oder 384 Pixel Breite.
+- Wecker, fehlende App-Einstellungen, fehlender Skill und manuelle Kartenmarkierung ohne horizontalen Seitenüberlauf. Tastaturfokus auf den geprüften Bedienelementen. Kein echter Weckalarm im Hintergrund getestet.
+- [Auftragskanal](STUDIO-POSTFACH.md). HTTP-Testagent und echte isolierte Mira-Komponente, lokale SQLite-Datenbank, simulierte Eigentümersitzung. Vor Freigabe keine Antwort, nach Freigabe genau der geprüfte Text. Auch doppelte Meldungen, falsche Konten, falsche Aufträge, Änderung bereits freigegebener Antworten, Ratenlimit und Entzug getestet. D1 separat simuliert. Keine Live-Codex-Verbindung.
+
+### Verbleibende Abnahme
+
+Kein Mobilgerät war angeschlossen. Auf iOS Safari und Android Chrome sind Softkeyboard mit Mira und Nexus, Wechsel zwischen Hoch- und Querformat, sichere Bildschirmränder, Zurück-Geste, Touch-Fokus, Sprachberechtigung, Ton und Alarm im Hintergrund zu prüfen. Am Desktop fehlen die systematische Prüfung mit Screenreader und hohem Kontrast sowie die vollständige Abnahme der beiden Layoutvarianten und der G- und O-Einträge. Die Agentenschnittstelle braucht für einen Livebetrieb einen freigegebenen Dienst, eine verifizierte Eigentümersitzung und einen tatsächlich provisionierten Speicher. Der lokale Test sagt nichts über eine bestehende Live-Integration aus.

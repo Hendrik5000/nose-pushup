@@ -24,6 +24,7 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
 | --------- | ----------------- | ------- | ------ | ------------ | --------------------------------------- |
+| Codex | GPT-6 / OpenAI | Studio-Auftragskanal | lokal geprüft | 2026-12-19 | 1763 Tests, Typecheck, Lint (21 Warnungen), Build, privater Check. Dateien und offene Abnahme in docs/AI-ROADMAP.md |
 | Codex | GPT-6.3 Astra / OpenAI | Detailmenüs | lokal teilgeprüft | 2026-12-19 | Stand 69045e3, Abnahme und offene Unteransichten in STUDIO-INVENTAR.md |
 | Codex | GPT-6.3 Astra / OpenAI | Alo Studio | lokal geprüft | 2026-12-18 | 0c7eabf, Dateiliste und Prüfungen im Nachtrag der Roadmap. Kein Push oder Publish. |
 | Codex | GPT-6.3 Astra / OpenAI | GitHub-Struktur | erster Schritt | 2026-12-18 | [Dateiliste 0256463](https://github.com/Hendrik5000/nose-pushup/commit/0256463), docs/AI-ROADMAP.md und docs/AI-TEAM.md. npm ci, Build, tsc erfolgreich, Lint 19 Warnungen. 1697/1700, nach Testkorrektur 38/38 im Nachtest. Kein Live-Publish. |

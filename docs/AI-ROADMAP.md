@@ -2626,3 +2626,62 @@ tests/theme.test.ts
 ```
 
 </details>
+
+## 2026-12-19 · Alo Studio ab 2cb55c2 · Codex (GPT-6 / OpenAI)
+
+- [x] App-Bibliothek im sichtbaren Bereich halten, Tastaturfokus zurückgeben und Glass-Akzent an den Farbmodus binden. Eigene Akzentfarbe behält Vorrang.
+- [x] Individuelle Unteransichten und Illustration für fehlende Trainingspfade ergänzen. Einzelstatus in [STUDIO-INVENTAR.md](STUDIO-INVENTAR.md).
+- [x] [Auftragskanal](STUDIO-POSTFACH.md) für genau ein Projekt mit getrennten Agentenrechten, expliziter Antwortfreigabe und Zustellschutz. HTTP-Rundlauf lokal mit Testagent, isolierter Mira-Komponente, simulierter Identität und SQLite. D1 separat simuliert.
+- [ ] Echte Mobilgeräte, Screenreader, weitere gemeinsame Unteransichten und Livebetrieb mit verifiziertem Eigentümer, Speicher und freigegebenem Agenten prüfen. Keine bestätigte Codex-Liveverbindung.
+
+Prüfungen im Arbeitsbranch ab 2cb55c2. Vollständiger Lauf mit 1763 bestandenen Tests in 99 Suites, Typecheck, Lint mit 21 Warnungen ohne Fehler, Build und privatem Spiele-Buildtest. Nach den letzten CSS-Anpassungen 39 gezielte Tests, Build und privater Spiele-Buildtest erneut bestanden. Chromium-Simulation in Hell und Dunkel bei 320, 390 und 1366 px, zusätzlich verkleinerte Fensterhöhe für die Chat-Eingaben. Bildvergleich lokal in Alo-Studio-Vergleich.html im Arbeitsbereich.
+
+<details><summary>Geänderte Dateien dieser Etappe</summary>
+
+```text
+docs/AI-ROADMAP.md
+docs/AI-TEAM.md
+docs/STUDIO-INVENTAR.md
+docs/STUDIO-POSTFACH.md
+docs/studio-mail.sql
+src/components/BadgeGallery.tsx
+src/components/CaliLoadManager.tsx
+src/components/ErrorReportsPanel.tsx
+src/components/ShareCard.tsx
+src/components/TrainingPathArt.tsx
+src/components/alo/RemoteControlPanel.tsx
+src/components/chat/MessageLinkEmbeds.tsx
+src/components/mira/StudioInbox.tsx
+src/components/mira/StudioProject.tsx
+src/components/mira/studio-inbox.css
+src/lib/studio-mail.server.ts
+src/lib/studio-project.functions.ts
+src/lib/theme.ts
+src/routes/[.]lovable.oauth.consent.tsx
+src/routes/_authenticated/alarm.tsx
+src/routes/_authenticated/battle.$id.tsx
+src/routes/_authenticated/battle.index.tsx
+src/routes/_authenticated/cali-workout.$skillId.tsx
+src/routes/_authenticated/calisthenics.tsx
+src/routes/_authenticated/clubs.tsx
+src/routes/_authenticated/games.tsx
+src/routes/_authenticated/index.tsx
+src/routes/_authenticated/leaderboard.tsx
+src/routes/_authenticated/profile-page-impl.tsx
+src/routes/_authenticated/run.tsx
+src/routes/_authenticated/settings.apps.$appId.tsx
+src/routes/_authenticated/workout.$exerciseId.tsx
+src/routes/auth.tsx
+src/routes/marketplace.tsx
+src/routes/u.$slug.tsx
+src/server.ts
+src/studio-chat.css
+src/studio-navigation.css
+src/studio-subviews.css
+src/studio.css
+tests/home-drawer-stacking.test.ts
+tests/studio-mail.test.ts
+tests/theme.test.ts
+```
+
+</details>
