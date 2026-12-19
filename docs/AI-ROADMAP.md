@@ -142,6 +142,14 @@ Die frühere PR-#389-Ergänzung bleibt unverändert. Dieser Folgefix hält gewö
 - <b>Weiter offen / Grenzen:</b> Keine echte Browser-/Geräteabnahme und kein Lovable-/Production-Publish; öffentlicher Live-Stand nicht geprüft. Keine Datenbank-, Schema-, Migrations-, Policy-, Trigger-, Nutzerdaten- oder Secretänderung.
 
 
+## Nachtrag 2026-12-19 · Alo-Auftragskanal für Jarvis
+
+- [ ] Für den Live-Austausch fehlen der persistente Nachrichtenspeicher und ein
+  geschützter, zweckgebundener Jarvis-Zugang.
+- Der Client für den vorhandenen Auftragskanal sendet Meldungen und fragt freigegebene
+  Antworten ab. Lokal mit isoliertem Speicher und simulierter Eigentümerfreigabe
+  getestet. Kein Live-Datenbankzugriff und keine produktiven Nachrichten.
+
 ## Kostenlose KI-API-Anbieter für Mira und Nexus
 
 - [x] **Alo 1.162 – Providerkatalog und sichere API-Anbindung (PR #162 und Folge-PR #163):** Beide PRs sind in `main` gemergt. Der Basis-Katalog mit OpenRouter Free, Cerebras und Cloudflare sowie feste Endpunkte/Modell-Allowlisten ist integriert. Der damalige Katalog war jedoch noch nicht strikt Free-only; die Kosten-/Sitzungsabsicherung folgt im eigenen Nachtrag unten.

@@ -41,7 +41,12 @@ export function StudioInbox() {
           {busy ? "Lädt …" : messages ? "Aktualisieren" : "Postfach öffnen"}
         </button>
       </header>
+      <p>
+        Freigegebene Assistenten wie Jarvis können hier Meldungen und Fragen zu Alo schicken.
+        Antworten gehen erst nach deiner Freigabe zurück an den jeweiligen Assistenten.
+      </p>
       <p role="status">{status}</p>
+      {messages?.length === 0 && <p>Noch keine Auftragsnachrichten.</p>}
       {messages && (
         <p>
           Mira · Lokale Übersicht · {messages.length} Meldungen ·{" "}
