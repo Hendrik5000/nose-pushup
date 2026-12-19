@@ -188,7 +188,11 @@
 }
 
 .alo-page-sidebar .alo-page-sidebar-link[data-active="true"] {
-  border-color: color-mix(in srgb, var(--menu-accent, var(--primary)) 42%, var(--menu-accent, var(--accent)) 18%);
+  border-color: color-mix(
+    in srgb,
+    var(--menu-accent, var(--primary)) 42%,
+    var(--menu-accent, var(--accent)) 18%
+  );
   background: linear-gradient(
     110deg,
     color-mix(in srgb, var(--menu-accent, var(--primary)) 20%, var(--card)),
@@ -219,7 +223,11 @@
 }
 
 .alo-page-sidebar .alo-page-sidebar-quick-action:hover {
-  border-color: color-mix(in srgb, var(--menu-accent, var(--primary)) 46%, var(--menu-accent, var(--accent)));
+  border-color: color-mix(
+    in srgb,
+    var(--menu-accent, var(--primary)) 46%,
+    var(--menu-accent, var(--accent))
+  );
   box-shadow: 0 0 22px color-mix(in srgb, var(--menu-accent, var(--primary)) 12%, transparent);
 }
 
@@ -274,7 +282,11 @@
 }
 
 .alo-page-sidebar-trigger:hover {
-  border-color: color-mix(in srgb, var(--menu-accent, var(--primary)) 50%, var(--menu-accent, var(--accent)) 22%) !important;
+  border-color: color-mix(
+    in srgb,
+    var(--menu-accent, var(--primary)) 50%,
+    var(--menu-accent, var(--accent)) 22%
+  ) !important;
   background: linear-gradient(
     145deg,
     color-mix(in srgb, var(--menu-accent, var(--primary)) 14%, var(--card)),
@@ -356,4 +368,169 @@ html[data-design-style="performance"] .sport-chat-app .community-roomlist-toggle
 
 .alo-page-sidebar-content {
   min-height: 0;
+}
+
+/* Shared in-app navigation, including the portalled mobile drawer.
+   Other panels (home navigation, global launcher) keep their own theme. */
+html:root body .alo-page-sidebar-nav[data-app] {
+  --side-surface: light-dark(#fff, #080808);
+  --side-rest: light-dark(#f4f4f4, #1a1a1a);
+  --side-selected: light-dark(#e9e9e9, #272727);
+  --side-text: light-dark(#191919, #f5f5f5);
+  --side-secondary: light-dark(#595959, #b3b3b3);
+  --side-icon: light-dark(#545454, #bdbdbd);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--side-text) !important;
+  background: var(--side-surface) !important;
+}
+html:root body .alo-page-sidebar-drawer[data-mobile="true"] {
+  width: min(85vw, 21rem);
+  max-width: 100vw;
+  padding: 0;
+  border: 0;
+  overscroll-behavior: contain;
+  box-shadow: 0 0 32px rgb(0 0 0 / 0.21);
+}
+html:root
+  body
+  .alo-page-sidebar-nav[data-app]
+  :is(.alo-page-sidebar-header, .alo-page-sidebar-footer) {
+  flex-shrink: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-header {
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.72rem 0.48rem;
+}
+html:root body .alo-page-sidebar-drawer .alo-page-sidebar-nav[data-app] .alo-page-sidebar-header {
+  padding-top: max(0.55rem, env(safe-area-inset-top, 0px));
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-brand {
+  gap: 0.55rem;
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-mark {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: var(--side-rest) !important;
+  color: var(--side-text) !important;
+  box-shadow: none;
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-mark svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-brand-copy strong {
+  color: var(--side-text);
+  font-size: 0.98rem;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-brand-copy small {
+  margin-top: 0.15rem;
+  color: var(--side-secondary);
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-close {
+  display: grid;
+  border: 0;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--side-secondary);
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-scroll {
+  min-height: 0;
+  padding: 0 0.58rem 0.65rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html:root body .alo-page-sidebar-nav[data-app] [data-sidebar="group"] {
+  padding: 0.42rem 0;
+}
+html:root body .alo-page-sidebar-nav[data-app] [data-sidebar="group-label"] {
+  height: auto;
+  min-height: 1.5rem;
+  margin: 0 0 0.2rem;
+  padding: 0 0.57rem;
+  color: var(--side-secondary);
+  font-size: 0.74rem;
+  font-weight: 560;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html:root body .alo-page-sidebar-nav[data-app] [data-sidebar="menu"] {
+  gap: 0.16rem;
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-link {
+  min-height: 44px;
+  height: auto;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 0.64rem;
+  background: transparent;
+  color: var(--side-text);
+  box-shadow: none;
+  font-size: 0.86rem;
+  font-weight: 540;
+  line-height: 1.2;
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-link > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-link svg {
+  width: 1.04rem;
+  height: 1.04rem;
+  flex: 0 0 auto;
+  color: var(--side-icon);
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-quick-action {
+  background: var(--side-rest);
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-link[data-active="true"] {
+  background: var(--side-selected);
+  color: var(--side-text);
+  font-weight: 660;
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-link[data-active="true"] svg {
+  color: var(--side-text);
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-footer {
+  display: grid;
+  gap: 0.2rem;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  padding: 0.3rem 0.63rem max(0.55rem, env(safe-area-inset-bottom, 0px));
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-footer a {
+  justify-content: flex-start;
+  padding-inline: 0.4rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--side-secondary);
+}
+@media (hover: hover) {
+  html:root
+    body
+    .alo-page-sidebar-nav[data-app]
+    :is(
+      .alo-page-sidebar-link:not([data-active="true"]),
+      .alo-page-sidebar-close,
+      .alo-page-sidebar-footer a
+    ):hover {
+    background: var(--side-rest);
+    color: var(--side-text);
+  }
+}
+html:root body .alo-page-sidebar-nav[data-app] :is(button, a):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }

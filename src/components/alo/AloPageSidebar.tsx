@@ -261,7 +261,7 @@ function AloPageMenu({
   activeItem?: string;
   commandsRef: { current: AloPageSidebarCommands };
 }) {
-  const { setOpenMobile, open, isMobile } = useSidebar();
+  const { setOpenMobile, setOpen, open, isMobile } = useSidebar();
   const currentPathname = useRouterState({ select: (state) => state.location.pathname });
   const currentHash = useRouterState({ select: (state) => state.location.hash });
   const menu: AppMenu =
@@ -344,7 +344,11 @@ function AloPageMenu({
   return (
     <>
       <AloPageSidebarTrigger className="studio-desktop-sidebar-toggle" />
-      <Sidebar collapsible="offcanvas" className="alo-page-sidebar">
+      <Sidebar
+        collapsible="offcanvas"
+        className="alo-page-sidebar"
+        mobileContentClassName="alo-page-sidebar-drawer"
+      >
         <nav
           inert={!isMobile && !open}
           id="alo-page-sidebar-navigation"
@@ -371,7 +375,7 @@ function AloPageMenu({
               type="button"
               className="alo-page-sidebar-close"
               aria-label="Bereichsmenü schließen"
-              onClick={() => setOpenMobile(false)}
+              onClick={() => (isMobile ? setOpenMobile(false) : setOpen(false))}
             >
               <X aria-hidden="true" />
             </button>
@@ -389,7 +393,7 @@ function AloPageMenu({
             </SidebarGroup>
           </SidebarContent>
           <SidebarFooter className="alo-page-sidebar-footer">
-            <Link to="/" onClick={() => setOpenMobile(false)}>
+            <Link to="/areas" onClick={() => setOpenMobile(false)}>
               <House aria-hidden="true" />
               <span>Alle Apps</span>
             </Link>
