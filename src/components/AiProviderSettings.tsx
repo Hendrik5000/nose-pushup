@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { ChevronRight, ExternalLink, ShieldCheck } from "lucide-react";
+import "./ai-provider-settings.css";
 import {
   DEFAULT_PROVIDERS,
   GEMINI_MODEL_LABELS,
@@ -11,6 +13,12 @@ import {
   type ProviderConfig,
   type ProviderId,
 } from "@/lib/ai-providers";
+
+const compactGeminiLabels: Record<GeminiModelMode, string> = {
+  auto: "Automatisch nach Aufgabe",
+  "gemini-4-hydrogen": "Hydrogen · gründlich",
+  "gemini-3.1-flash-lite": "Flash-Lite · schnell",
+};
 
 export function AiProviderSettings({
   onSaved,
@@ -45,145 +53,153 @@ export function AiProviderSettings({
     onSaved?.();
   };
 
+  const available = visibleList.filter((provider) => isSupportedProvider(provider.id));
+  const blocked = visibleList.filter((provider) => !isSupportedProvider(provider.id));
+  const activeCount = available.filter(isProviderReady).length;
+
   return (
-    <div className="manage-providers space-y-4">
-      <div className="flex items-center justify-between gap-3">
+    <div className="manage-providers alo-provider-settings">
+      <div className="alo-provider-heading">
         <h3>KI-Anbieter</h3>
-        <span className="manage-count">
-          {visibleList.filter(isProviderReady).length} mit aktivem Schlüssel
-        </span>
+        <span aria-live="polite">{activeCount === 1 ? "1 aktiv" : activeCount + " aktiv"}</span>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Gib deinen eigenen Google-Gemini-API-Key ein. Änderungen werden sofort automatisch im
-        Arbeitsspeicher dieses Tabs und getrennt nach Konto gespeichert; der Key wird nicht in
-        localStorage oder sessionStorage abgelegt. Mit der Eingabe wird der Anbieter aktiviert. Wenn
-        Gemini aktiviert ist, kann Mira es für passende Aufgaben auswählen. Erst wenn du Mira
-        bewusst sendest, wird der Key über den authentifizierten Alo-Server an Google weitergegeben.
-        Google erhält dann deine Nachricht, ausdrücklich freigegebene Alo-Kontextdaten und die von
-        dir gesendeten Anhänge. Bei Nutzung des Gemini-Free-Tiers kann Google Inhalte laut Anbieter
-        zur Produktverbesserung verwenden; Limits und mögliche Kosten hängen von deinem Google-Konto
-        ab. Prüfe die aktuellen Bedingungen, bevor du sensible Inhalte sendest. Abmelden,
-        Kontowechsel, Neuladen oder Schließen des Tabs entfernt den Key.
+      <p className="alo-provider-hint">
+        <ShieldCheck aria-hidden="true" size={16} />
+        Schlüssel bleiben in diesem Tab. An den Anbieter geht erst etwas, wenn du eine Anfrage
+        sendest.
       </p>
-      <p className="text-xs text-muted-foreground">
-        OpenRouter Free ist optional; auch dieser Key wird sofort im Arbeitsspeicher dieses Tabs
-        gespeichert. Andere Anbieter bleiben serverseitig gesperrt.
-      </p>
-      {visibleList.map((provider) => {
-        const canUseProvider = isSupportedProvider(provider.id);
-        const isGemini = provider.id === "google";
-        const catalogEntry = SUPPORTED_PROVIDER_CATALOG.find((entry) => entry.id === provider.id);
-        return (
-          <div
-            key={provider.id}
-            data-provider-active={isProviderReady(provider)}
-            className="space-y-2 rounded-2xl border border-border bg-background/40 p-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-sm font-semibold">{provider.label}</div>
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                Aktiv
+      <div className="alo-provider-list">
+        {available.map((provider) => {
+          const isGemini = provider.id === "google";
+          const catalogEntry = SUPPORTED_PROVIDER_CATALOG.find((entry) => entry.id === provider.id);
+          const title = isGemini ? "Google Gemini" : "OpenRouter Free";
+          return (
+            <section
+              key={provider.id}
+              data-provider-active={isProviderReady(provider)}
+              className="alo-provider-card"
+              aria-label={title}
+            >
+              <div className="alo-provider-card-head">
+                <div>
+                  <h4>{title}</h4>
+                  <p role="status">
+                    {!provider.apiKey.trim()
+                      ? "Kein Schlüssel"
+                      : provider.enabled
+                        ? "Für diesen Tab aktiv"
+                        : "Schlüssel hinterlegt · inaktiv"}
+                  </p>
+                </div>
+                <label className="alo-provider-switch">
+                  <input
+                    type="checkbox"
+                    aria-label={provider.label + " aktivieren"}
+                    checked={provider.enabled}
+                    onChange={(event) => update(provider.id, { enabled: event.target.checked })}
+                  />
+                  <span>Aktiv</span>
+                </label>
+              </div>
+              <label className="alo-provider-field">
+                <span>API-Schlüssel</span>
                 <input
-                  type="checkbox"
-                  aria-label={provider.label + " aktivieren"}
-                  checked={canUseProvider && provider.enabled}
-                  disabled={!canUseProvider}
-                  onChange={(event) => update(provider.id, { enabled: event.target.checked })}
+                  type="password"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={provider.apiKey}
+                  onChange={(event) => update(provider.id, { apiKey: event.target.value })}
+                  placeholder="Schlüssel eingeben"
+                  aria-label={isGemini ? "Google Gemini API-Key" : "OpenRouter API-Key"}
                 />
               </label>
-            </div>
-            {canUseProvider && (
-              <input
-                type="password"
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                value={provider.apiKey}
-                onChange={(event) => update(provider.id, { apiKey: event.target.value })}
-                placeholder={
-                  isGemini
-                    ? "Gemini API-Key – automatisch gespeichert"
-                    : "OpenRouter API-Key – automatisch gespeichert"
-                }
-                aria-label={isGemini ? "Google Gemini API-Key" : "OpenRouter API-Key"}
-                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
-              />
-            )}
-            {canUseProvider && (
-              <p className="text-xs text-muted-foreground" role="status">
-                {!provider.apiKey.trim()
-                  ? "API-Key fehlt"
-                  : provider.enabled
-                    ? "Für diesen Tab aktiviert"
-                    : "Schlüssel hinterlegt · inaktiv"}
-              </p>
-            )}
-            {isGemini ? (
-              <label className="block space-y-1">
-                <span className="text-[11px] font-medium text-muted-foreground">Gemini-Modus</span>
-                <select
-                  aria-label="Gemini-Modus"
-                  value={provider.model}
-                  onChange={(event) =>
-                    update(provider.id, { model: event.target.value as GeminiModelMode })
-                  }
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
-                >
-                  {(Object.keys(GEMINI_MODEL_LABELS) as GeminiModelMode[]).map((mode) => (
-                    <option key={mode} value={mode}>
-                      {GEMINI_MODEL_LABELS[mode]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <input
-                value={provider.model}
-                onChange={(event) => update(provider.id, { model: event.target.value })}
-                disabled={!canUseProvider}
-                readOnly={canUseProvider}
-                aria-label="Modell-Name"
-                placeholder="Modell"
-                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
-              />
-            )}
-            {catalogEntry && (
-              <details
-                className="space-y-2 rounded-xl bg-muted/40 p-3 text-xs text-muted-foreground"
-                open
-              >
-                <summary>Modelle, API-Key & Preise</summary>
-                <p>{catalogEntry.summary}</p>
-                <p>{catalogEntry.freeAccess}</p>
-                <p>Freigegebene Modelle: {catalogEntry.models.join(", ")}</p>
-                <div className="flex gap-3 text-primary">
-                  <a href={catalogEntry.keyUrl} target="_blank" rel="noreferrer">
-                    API-Key holen
-                  </a>
-                  <a href={catalogEntry.docsUrl} target="_blank" rel="noreferrer">
-                    API-Doku und Preise
-                  </a>
-                </div>
-              </details>
-            )}
-            {!canUseProvider && (
-              <p className="text-[10px] text-muted-foreground">
-                Dieser Anbieter ist in Alo serverseitig gesperrt.
-              </p>
-            )}
-            <div className="text-[10px] text-muted-foreground">
-              Aufgaben: {provider.tasks.join(", ")}
-            </div>
-          </div>
-        );
-      })}
-      <p role="status" className="text-center text-xs text-muted-foreground">
+              {isGemini ? (
+                <label className="alo-provider-field">
+                  <span>Gemini-Modus</span>
+                  <select
+                    aria-label="Gemini-Modus"
+                    value={provider.model}
+                    onChange={(event) =>
+                      update(provider.id, { model: event.target.value as GeminiModelMode })
+                    }
+                  >
+                    {(Object.keys(GEMINI_MODEL_LABELS) as GeminiModelMode[]).map((mode) => (
+                      <option key={mode} value={mode}>
+                        {compactGeminiLabels[mode]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <label className="alo-provider-field">
+                  <span>Modell</span>
+                  <input value={provider.model} readOnly aria-label="Modell-Name" />
+                </label>
+              )}
+              {catalogEntry && (
+                <details className="alo-provider-disclosure">
+                  <summary>
+                    Modelle, API-Key & Preise <ChevronRight size={15} aria-hidden="true" />
+                  </summary>
+                  <div className="alo-provider-detail">
+                    <p>{catalogEntry.summary}</p>
+                    <p>{catalogEntry.freeAccess}</p>
+                    <p>Freigegebene Modelle: {catalogEntry.models.join(", ")}</p>
+                    <p>Aufgaben: {provider.tasks.join(", ")}</p>
+                    <div className="alo-provider-actions">
+                      <a href={catalogEntry.keyUrl} target="_blank" rel="noreferrer">
+                        API-Key holen <ExternalLink size={14} aria-hidden="true" />
+                      </a>
+                      <a href={catalogEntry.docsUrl} target="_blank" rel="noreferrer">
+                        API-Doku und Preise <ExternalLink size={14} aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+                </details>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      <p className="alo-provider-save" role="status">
         {saved
-          ? "Änderungen automatisch gespeichert ✓"
-          : "Eingaben werden automatisch gespeichert."}
-        Der API-Key bleibt aus Sicherheitsgründen nur bis zum Neuladen oder Schließen dieses Tabs
-        erhalten.
+          ? "Änderung für diesen Tab übernommen."
+          : "Änderungen werden sofort für diesen Tab übernommen."}
       </p>
+      <details className="alo-provider-disclosure">
+        <summary>
+          Schlüssel, Datenschutz & Kosten <ChevronRight size={15} aria-hidden="true" />
+        </summary>
+        <div className="alo-provider-detail">
+          <p>
+            Der Schlüssel bleibt getrennt nach Konto im Arbeitsspeicher. Er wird nicht in
+            localStorage oder sessionStorage gespeichert. Abmelden, Kontowechsel, Neuladen oder
+            Schließen des Tabs entfernt ihn. Mit der Eingabe wird dieser Anbieter aktiviert.
+          </p>
+          <p>
+            Wenn du bewusst sendest, leitet der authentifizierte Alo-Server den Schlüssel an den
+            ausgewählten Anbieter weiter. Der Anbieter erhält deine Nachricht, ausdrücklich
+            freigegebene Alo-Kontextdaten und die Anhänge, die du mitsendest.
+          </p>
+          <p>
+            Im Gemini-Free-Tier kann Google Inhalte laut Anbieter zur Produktverbesserung verwenden.
+            Limits und mögliche Kosten hängen von deinem Google-Konto ab. Prüfe die Bedingungen,
+            bevor du sensible Daten sendest.
+          </p>
+          <p>OpenRouter Free ist optional. Andere Anbieter bleiben serverseitig gesperrt.</p>
+        </div>
+      </details>
+      <details className="alo-provider-disclosure">
+        <summary>
+          Nicht verfügbare Anbieter <ChevronRight size={15} aria-hidden="true" />
+        </summary>
+        <ul className="alo-provider-detail">
+          {blocked.map((provider) => (
+            <li key={provider.id}>{provider.label}</li>
+          ))}
+        </ul>
+      </details>
     </div>
   );
 }

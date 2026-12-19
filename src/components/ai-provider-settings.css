@@ -1,0 +1,181 @@
+.alo-provider-settings,
+.alo-mira-settings-screen {
+  --provider-ink: light-dark(#181818, #f4f4f4);
+  --provider-muted: light-dark(#565656, #b0b0b0);
+  --provider-card: light-dark(#f5f5f5, #171717);
+  --provider-control: light-dark(#fff, #222);
+  color: var(--provider-ink);
+}
+.alo-provider-settings {
+  display: grid;
+  min-width: 0;
+  gap: 0.65rem;
+}
+.alo-provider-heading,
+.alo-provider-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.alo-provider-settings :is(.alo-provider-heading h3, .alo-provider-card h4) {
+  margin: 0;
+  color: var(--provider-ink);
+  font-size: 0.95rem;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+  text-transform: none;
+}
+.alo-provider-heading > span,
+.alo-provider-settings :is(.alo-provider-hint, .alo-provider-card-head p, .alo-provider-save) {
+  margin: 0;
+  color: var(--provider-muted);
+  font-size: 0.76rem;
+  line-height: 1.42;
+}
+.alo-provider-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+.alo-provider-hint svg {
+  flex: 0 0 auto;
+}
+.alo-provider-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.5rem;
+}
+.alo-provider-card {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 0.45rem;
+  padding: 0.63rem;
+  border: 0;
+  border-radius: 0.85rem;
+  background: var(--provider-card);
+}
+.alo-provider-card .alo-provider-switch {
+  display: flex;
+  min-height: 44px;
+  min-width: 44px;
+  align-items: center;
+  gap: 0.32rem;
+  padding-inline: 0.26rem;
+  color: var(--provider-ink);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.alo-provider-switch input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: light-dark(#222, #e8e8e8);
+}
+.alo-provider-field {
+  display: grid;
+  min-width: 0;
+  gap: 0.22rem;
+  color: var(--provider-muted);
+  font-size: 0.75rem;
+}
+.alo-provider-settings .alo-provider-field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.35rem 0.55rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: var(--provider-control);
+  color: var(--provider-ink);
+  font-size: 0.875rem;
+}
+.alo-provider-disclosure > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  list-style: none;
+  padding: 0.3rem 0.36rem;
+  border-radius: 0.6rem;
+  cursor: pointer;
+  color: var(--provider-ink);
+  font-size: 0.84rem;
+  font-weight: 590;
+}
+.alo-provider-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.alo-provider-disclosure[open] > summary > svg {
+  rotate: 90deg;
+}
+.alo-provider-detail {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.1rem 0.36rem 0.5rem;
+  color: var(--provider-muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.alo-provider-detail p {
+  margin: 0;
+}
+.alo-provider-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.alo-provider-actions a,
+.alo-mira-settings-close,
+.alo-mira-settings-tool {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--provider-ink);
+}
+.alo-provider-settings :focus-visible,
+.alo-mira-settings-screen :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+html:root[data-design-style] .alo-mira-sketch-page.alo-mira-settings-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: var(--background);
+}
+.alo-mira-settings-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.18rem 0 0.55rem;
+}
+.alo-mira-settings-head h1 {
+  margin: 0;
+  font-size: clamp(1.12rem, 3.8vw, 1.42rem);
+  font-weight: 700;
+}
+.alo-mira-settings-close {
+  padding: 0 0.6rem;
+  border-radius: 0.65rem;
+  background: var(--provider-card);
+  cursor: pointer;
+}
+.alo-mira-settings-scroll {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0.2rem 0.25rem 0.7rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
