@@ -510,6 +510,23 @@
         color: #ece5dc;
         font-variant-numeric: tabular-nums;
       }
+      #cafe-menu {
+        position: fixed;
+        inset: auto auto max(132px, 31vh) 50%;
+        transform: translateX(-50%);
+        max-width: min(255px, 78vw);
+        padding: 11px 15px;
+        z-index: 4;
+        pointer-events: none;
+      }
+      #cafe-menu h2 {
+        font-size: 15px;
+        margin: 0 0 6px;
+      }
+      #cafe-menu p {
+        font-size: 12px;
+        margin: 3px 0;
+      }
       #toast {
         position: fixed;
         top: 14px;
@@ -1244,6 +1261,11 @@
         <span id="place-action-label">Ort nutzen</span>
         <span id="place-timing" aria-hidden="true" hidden></span>
       </button>
+      <section id="cafe-menu" class="panel" hidden aria-label="Speisekarte im Kupfercafé">
+        <h2>Kupfercafé</h2>
+        <p>Tomatensuppe · Pasta mit Paprika · Zitronenlimonade</p>
+        <p>Die Speisen auf den Tischen sind Teil der Kulisse.</p>
+      </section>
       <section id="parking-panel" hidden aria-label="Einparkprüfung">
         <p id="parking-hint" hidden></p>
         <button id="parking-control" type="button">Einparkprüfung · G / B</button>
@@ -1536,8 +1558,8 @@
           <summary>Neonpromenade</summary>
           <p>
             Art-déco-Häuser, Palmen und ein Restaurant im Kupferviertel. Vor und hinter den
-            Fensterrahmen stehen gedeckte Tische. Bei Regen spiegeln sich die Leuchten auf der
-            Straße.
+            Fensterrahmen stehen gedeckte Tische. Die mittlere Tür führt ins Kupfercafé. Bei Regen
+            spiegeln sich die Leuchten auf der Straße.
           </p>
           <button id="promenade-start" type="button" disabled>Bei Nacht hier starten</button>
         </details>
@@ -2438,7 +2460,8 @@
         "      }",
         "      gleam += neon * (litHere*0.62+wetGleam);",
         "    }",
-        "    color += gleam*dusk;",
+        "    float roomMask = step(10.24,vWorld.x)*(1.0-step(21.76,vWorld.x))*step(62.43,vWorld.z)*(1.0-step(68.52,vWorld.z))*(1.0-step(3.38,vWorld.y));",
+        "    color += gleam*dusk*(1.0-roomMask*0.72);",
         "  }",
         "  gl_FragColor = vec4(mix(color, uFogColor, fog), opacity);",
         "}",
@@ -3599,6 +3622,10 @@
       }
       const RESTAURANT_X = 16;
       const RESTAURANT_FRONT = 62;
+      const CAFE_DOOR = { left: 15.03, right: 16.97 };
+      function isCafeInterior(x, z) {
+        return x > 10.37 && x < 21.63 && z > 62.12 && z < 68.46;
+      }
       const RESTAURANT_TABLES = [
         [12.6, 60.15],
         [17.6, 60.18],
@@ -3683,6 +3710,37 @@
           pushBox(a, x + side * (w / 2 - 0.16), 0.32, center, 0.32, 3.17, d, "#8e8490");
         pushBox(a, x, 0.32, front + 6.6, w - 0.55, 3.17, 0.23, "#8e654e");
         pushBox(a, x, 3.27, front + 3.45, w - 0.7, 0.23, 7.0, "#a68563");
+        pushQuad(
+          a,
+          [x - w / 2 + 0.18, 3.267, front + 0.1],
+          [x + w / 2 - 0.18, 3.267, front + 0.1],
+          [x + w / 2 - 0.18, 3.267, front + 6.59],
+          [x - w / 2 + 0.18, 3.267, front + 6.59],
+          [0, -1, 0],
+          hexToRgb("#b2a898"),
+          0,
+        );
+        // Framed shelves and menu boards give the visible back wall depth.
+        for (const side of [-1, 1]) {
+          const bx = x + side * 2.35;
+          pushBox(a, bx, 1.52, front + 6.38, 1.99, 1.3, 0.16, "#513a35");
+          pushBox(a, bx, 1.61, front + 6.275, 1.81, 1.09, 0.065, "#ad8b70");
+          for (let k = 0; k < 4; k++)
+            pushBox(
+              a,
+              bx - 0.55,
+              1.77 + k * 0.19,
+              front + 6.218,
+              1.04 - (k % 2) * 0.24,
+              0.037,
+              0.036,
+              "#634c44",
+            );
+        }
+        pushBox(a, x, 2.38, front + 6.42, 3.28, 0.074, 0.34, "#523a2f");
+        for (let k = -3; k <= 3; k++)
+          cafeRound(a, x + k * 0.39, 2.46, front + 6.3, 0.071, 0.23, k % 2 ? "#616e54" : "#bb9471");
+
         pushBox(a, x, 0.33, front + 5.73, 6.45, 0.78, 0.62, "#634035");
         pushBox(a, x, 1.12, front + 5.73, 6.52, 0.11, 0.73, "#9f7753");
         for (let k = -3; k <= 3; k++) {
@@ -3699,7 +3757,8 @@
         for (let i = 0; i < 6; i++) {
           const xx = x - w * 0.44 + i * w * 0.176;
           pushBox(a, xx, 0.43, frontZ, 0.16, 2.4, 0.225, frame);
-          if (i < 5) pushBox(a, xx + w * 0.088, 1.68, frontZ, w * 0.176, 0.055, 0.16, frame);
+          if (i < 5 && i !== 2)
+            pushBox(a, xx + w * 0.088, 1.68, frontZ, w * 0.176, 0.055, 0.16, frame);
         }
         for (const y of [4.1, 7.45, 10.05]) {
           for (const dx of [-3.55, -1.15, 1.25, 3.65]) {
@@ -3716,7 +3775,16 @@
           cafeRound(a, tx, 2.54, tz, 0.21, 0.12, "#f7ce91", 7);
           cafeRound(a, tx, 2.64, tz, 0.026, 0.55, "#4f3c35");
         }
-        for (const [tx, tz] of RESTAURANT_TABLES) buildCafeTable(a, tx, tz, tz < front, colliders);
+        for (const [tx, tz] of RESTAURANT_TABLES) buildCafeTable(a, tx, tz, true, colliders);
+        // Keep the central bay open; furniture and walls use the same positions as their meshes.
+        colliders.push(
+          { x0: x - w / 2, x1: CAFE_DOOR.left, z0: front - 0.125, z1: front + 0.13 },
+          { x0: CAFE_DOOR.right, x1: x + w / 2, z0: front - 0.125, z1: front + 0.13 },
+          { x0: x - w / 2, x1: x - w / 2 + 0.32, z0: front, z1: front + 6.6 },
+          { x0: x + w / 2 - 0.32, x1: x + w / 2, z0: front, z1: front + 6.6 },
+          { x0: x - w / 2, x1: x + w / 2, z0: front + 6.13, z1: front + d },
+        );
+        pushBox(a, x, 0.289, front + 0.16, 1.76, 0.041, 0.72, "#c49c71", 6);
         // Individual short curb pavers underfoot. Use colors independent of the city seed.
         for (let row = 0; row < 3; row++)
           for (let col = 0; col < 15; col++) {
@@ -3771,7 +3839,13 @@
           const cafe = x === RESTAURANT_X;
           if (cafe) buildRestaurant(a, x, front, w, h, d, tone, colliders);
           else buildFacade(a, x, z, w, h, d, tone, false);
-          colliders.push({ x0: x - w / 2, x1: x + w / 2, z0: front, z1: front + d });
+          colliders.push({
+            x0: x - w / 2,
+            x1: x + w / 2,
+            z0: front,
+            z1: front + d,
+            vehicleOnly: cafe,
+          });
           pushBox(a, x, h + 0.28, z, w * 0.83, 0.46, d * 0.97, tone);
           pushBox(a, x, h + 0.74, z, w * 0.67, 1.52, d * 0.7, tone);
           pushBox(a, x, h + 2.26, z, w * 0.48, 0.24, d * 0.62, neon, 26);
@@ -4568,6 +4642,7 @@
       // Match the visible 28 cm pavement and the extra six centimetres of turf.
       // Blend at the kerb so that a wheel does not pop vertically in one frame.
       function groundHeight(x, z) {
+        if (isCafeInterior(x, z)) return 0.348;
         const lateral = (v) => Math.abs(v - Math.round(v / CELL) * CELL) - ROAD_W / 2;
         const inset = Math.min(
           lateral(x),
@@ -6560,6 +6635,7 @@
               z = RESTAURANT_FRONT - 0.206;
             const tint = hexToRgb("#46535a");
             for (let i = 0; i < 5; i++) {
+              if (i === 2) continue;
               const x = RESTAURANT_X - 12 * 0.44 + i * 12 * 0.176 + 0.094;
               const x1 = x + 12 * 0.176 - 0.188;
               pushQuad(
@@ -8672,7 +8748,10 @@
           next.resume &&
           !previous.resume &&
           state.phase === "running" &&
-          (nearestCityPlace(state.x, state.z) || canBoardCruise() || state.cruise)
+          (nearestCityPlace(state.x, state.z) ||
+            canBoardCruise() ||
+            state.cruise ||
+            (state.onFoot && isCafeInterior(state.x, state.z)))
         )
           useCityPlace();
         else if (next.vehicle && !previous.vehicle && state.phase === "running") toggleVehicle();
@@ -8767,7 +8846,12 @@
           state.phase === "running" &&
           (nearestCityPlace(state.x, state.z) || state.onFoot)
         ) {
-          if (nearestCityPlace(state.x, state.z) || canBoardCruise() || state.cruise)
+          if (
+            nearestCityPlace(state.x, state.z) ||
+            canBoardCruise() ||
+            state.cruise ||
+            (state.onFoot && isCafeInterior(state.x, state.z))
+          )
             useCityPlace();
           else flashPulse();
           event.preventDefault();
@@ -9238,6 +9322,17 @@
         return state.cruise.elapsed >= CRUISE_SECONDS && finishHarborCruise(true);
       }
       function useCityPlace() {
+        if (
+          state.phase === "running" &&
+          state.onFoot &&
+          !state.cruise &&
+          isCafeInterior(state.x, state.z)
+        ) {
+          state.cafeMenuOpen = !state.cafeMenuOpen;
+          updateCityPlaceHUD();
+          canvas.focus?.({ preventScroll: true });
+          return true;
+        }
         if (state.cruise || canBoardCruise()) return useHarborCruise();
         if (state.phase !== "running" || state.parkingRun) return false;
         const place = nearestCityPlace(state.x, state.z);
@@ -9463,6 +9558,26 @@
         return true;
       }
       function updateCityPlaceHUD() {
+        const inside =
+          state.phase === "running" &&
+          state.onFoot &&
+          !state.cruise &&
+          isCafeInterior(state.x, state.z);
+        const cafeMenu = document.getElementById("cafe-menu");
+        if (!inside) state.cafeMenuOpen = false;
+        cafeMenu.hidden = !inside || !state.cafeMenuOpen;
+        if (inside) {
+          placeAction.disabled = false;
+          placeAction.hidden = false;
+          placeAction.dataset.service = "false";
+          placeAction.dataset.timing = "";
+          placeTiming.hidden = true;
+          const label = state.cafeMenuOpen
+            ? "Speisekarte schließen · F / A"
+            : "Speisekarte ansehen · F / A";
+          if (placeActionLabel.textContent !== label) placeActionLabel.textContent = label;
+          return;
+        }
         if (state.cruise || canBoardCruise()) {
           placeAction.disabled = false;
           placeAction.hidden = false;
