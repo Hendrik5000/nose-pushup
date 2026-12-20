@@ -265,12 +265,23 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { EAST_VENUES, eastVenueAt, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
     drawMinimap: () => void;
+    EAST_VENUES: Array<{
+      x: number;
+      z: number;
+      width: number;
+      depth: number;
+      facing: number;
+      kind: string;
+      id: string;
+    }>;
+    eastVenueAt: (x: number, z: number) => { id: string } | null;
+    getEastOutfit: () => number;
     startDockJob: () => boolean;
     updateDockJob: (dt: number) => void;
     dockJobActionLabel: () => string | null;
@@ -455,7 +466,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
       steerSmooth: number;
       stats: { topSpeed: number; crashes: number; playTime: number };
     };
-    colliders: Array<{ x: number; z: number; w: number; d: number }>;
+    colliders: Array<{ x0: number; x1: number; z0: number; z1: number; vehicleOnly?: boolean }>;
     roadCenters: number[];
     trafficCars: Array<{
       x: number;
@@ -1209,7 +1220,7 @@ test("Neonhain City Drive: parkende Autos blockieren ehrlich und stehen am Rand"
   const g = runGameSandbox();
   g.initParkedCars();
   assert.ok(g.parkedCars.length >= 8, `mindestens 8 parkende Autos (ist: ${g.parkedCars.length})`);
-  for (const pc of g.parkedCars) {
+  for (const pc of g.parkedCars.filter((car) => car.x <= g.WORLD_HALF)) {
     // Nahe einer Straßenlinie (am Fahrbahnrand, nicht exakt auf der Mitte)
     const distToRoad = Math.min(
       ...g.roadCenters.map((c) => Math.min(Math.abs(pc.x - c), Math.abs(pc.z - c))),
@@ -2960,4 +2971,74 @@ test("Neonhain: A1 verbindet Altstadt, Seebrücke, zwei Orte und Flughafen Ost",
   assert.ok(!g.walkCanStand(350, -15));
   assert.ok(!g.walkCanStand(220, 100));
   assert.ok(!g.walkCanStand(1221, 129));
+});
+
+test("Neonhain: zehn Häuser und Terminal haben echte Türen und Innenraum-Aktionen", () => {
+  const g = runGameSandbox();
+  assert.equal(g.EAST_VENUES.length, 11);
+  g.parkedCars.length = 0;
+  g.trafficCars.length = 0;
+  Object.assign(g.state, { phase: "running", onFoot: true, cruise: null });
+  assert.equal(g.EAST_VENUES.filter((p) => p.kind === "clothes").length, 2);
+  assert.equal(g.EAST_VENUES.filter((p) => p.kind === "restaurant").length, 2);
+  for (const p of g.EAST_VENUES) {
+    for (const extra of [-1.6, -0.5, 0, 0.6, 1.65]) {
+      assert.ok(g.walkCanStand(p.x, p.z + p.facing * (p.depth / 2 + extra)), p.id);
+    }
+    const front = p.z + (p.facing * p.depth) / 2;
+    assert.ok(!g.walkCanStand(p.x + 2.4, front), p.id + " Fenster");
+    assert.ok(
+      g.colliders.some(
+        (b) => b.vehicleOnly && b.x0 < p.x && b.x1 > p.x && b.z0 < front && b.z1 > front,
+      ),
+    );
+    assert.equal(g.eastVenueAt(p.x, p.z)?.id, p.id);
+    assert.equal(g.eastVenueAt(p.x, front + p.facing * 1.1), null);
+  }
+  const shop = g.EAST_VENUES.find((p) => p.kind === "clothes")!;
+  Object.assign(g.state, { x: shop.x, z: shop.z });
+  assert.equal(g.useCityPlace(), true);
+  assert.equal(g.getEastOutfit(), 1);
+  assert.equal(g.useCityPlace(), true);
+  assert.equal(g.getEastOutfit(), 2);
+  const restaurant = g.EAST_VENUES.find((p) => p.kind === "restaurant")!;
+  Object.assign(g.state, { x: restaurant.x, z: restaurant.z, score: 0 });
+  assert.equal(g.useCityPlace(), true);
+  assert.equal(g.useCityPlace(), true);
+  assert.equal(g.state.score, 35, "nur eine Belohnung pro Restaurant und Lauf");
+});
+
+test("Neonhain: zwölf Ostregion-Autos mit sieben Modellen, echter Einstieg und Wechsel", () => {
+  const g = runGameSandbox();
+  g.trafficCars.length = 0;
+  g.initParkedCars();
+  const cars = g.parkedCars.filter((p) => p.x > g.WORLD_HALF);
+  assert.equal(cars.length, 12);
+  assert.equal(new Set(cars.map((p) => p.model)).size, 7);
+  for (const pc of cars) {
+    assert.ok(
+      g.colliders.every(
+        (b) =>
+          pc.x + 2.25 <= b.x0 || pc.x - 2.25 >= b.x1 || pc.z + 1.05 <= b.z0 || pc.z - 1.05 >= b.z1,
+      ),
+      pc.model,
+    );
+    assert.ok(g.walkCanStand(pc.x, pc.z + 1.8) || g.walkCanStand(pc.x, pc.z - 1.8), pc.model);
+  }
+  const car = cars.find((p) => p.model === "chiron")!;
+  Object.assign(g.state, {
+    x: car.x,
+    z: car.z + 1.8,
+    heading: 0,
+    onFoot: true,
+    phase: "running",
+    speed: 0,
+  });
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, false);
+  assert.equal(g.state.carId, "chiron");
+  assert.ok(!g.parkedCars.includes(car));
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, true);
+  assert.ok(g.parkedCars.some((p) => p.model === "chiron" && p.x === car.x && p.z === car.z));
 });
