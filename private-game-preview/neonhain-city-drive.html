@@ -1352,6 +1352,34 @@
         color: var(--amber);
         font-size: 13px;
       }
+      #mission-journal ol { list-style: none; margin: 8px 0; padding: 0; }
+      #mission-journal li, .journal-bonus {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 3px 8px;
+        padding: 6px 0;
+      }
+      #mission-journal [hidden] { display: none; }
+      #mission-journal h2 { font-size: 15px; margin: 13px 0 3px; }
+      #mission-journal p { margin: 5px 0; }
+      .journal-subtle { color: #bfbac9; font-size: 13px; }
+      .journal-state { font-size: 12px; color: #c9c4d2; }
+      .journal-state[data-step="next"] { color: #ffd891; }
+      .journal-state[data-step="done"] { color: #a4e7ca; }
+      .journal-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 7px;
+        margin-top: 9px;
+      }
+      #mission-journal .journal-actions button { min-height: 44px; margin: 0; }
+      #journal-resume:focus-visible, #journal-suspend:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: -3px;
+      }
       #landscape-stick,
       #landscape-drive-lever {
         display: none;
@@ -1742,6 +1770,26 @@
             Neu starten
           </button>
         </div>
+        <details class="city-menu-section" id="mission-journal" name="neonhain-menu">
+          <summary>Missionsjournal</summary>
+          <p class="journal-subtle"><b>Aktuelles Spielziel:</b> <span id="journal-current"></span></p>
+          <h2>Nordkai · Steg-Rundgang</h2>
+          <p id="journal-quay-progress" role="status"></p>
+          <ol aria-label="Etappen am Nordkai">
+            <li><span>1 · Signalsteg</span><span id="journal-stop-0" class="journal-state"></span></li>
+            <li><span>2 · Fischersteg</span><span id="journal-stop-1" class="journal-state"></span></li>
+            <li><span>3 · Schleppersteg</span><span id="journal-stop-2" class="journal-state"></span></li>
+          </ol>
+          <div class="journal-bonus">
+            <span>Optional · Hafenfähre ganz mitfahren</span>
+            <span id="journal-quay-bonus" class="journal-state"></span>
+          </div>
+          <p class="journal-subtle">Unterbrechen behält die besuchten Stege und deinen Standort. Das Journal gilt für diese Spielsitzung.</p>
+          <div class="journal-actions">
+            <button type="button" class="primary-button" id="journal-resume"></button>
+            <button type="button" class="secondary-button" id="journal-suspend">Unterbrechen</button>
+          </div>
+        </details>
         <details class="city-menu-section" name="neonhain-menu">
           <summary>Steuerung &amp; Spielregeln</summary>
           <ul class="controls-list">
@@ -10780,7 +10828,8 @@
         story: { stage: "idle", elapsed: 0, shield: 3, lastZap: 0, drones: [] },
         relay: { stage: "idle", hold: 0, harborRestored: false },
         dockJob: { stage: "idle", elapsed: 0, shield: 3, lastZap: 0, drones: [] },
-        quayTour: { active: false, stop: 0 },
+        quayTour: { active: false, stop: 0, suspended: false },
+        quayFerryComplete: false,
         cruise: null,
         score: 0,
         checkpoints: 0,
@@ -11498,6 +11547,13 @@
       const storyLaunch = document.getElementById("story-launch");
       const dockJobLaunch = document.getElementById("dock-job-launch");
       const quayTourStart = document.getElementById("quay-tour-start");
+      const missionJournal = document.getElementById("mission-journal");
+      const journalCurrent = document.getElementById("journal-current");
+      const journalQuayProgress = document.getElementById("journal-quay-progress");
+      const journalQuayBonus = document.getElementById("journal-quay-bonus");
+      const journalResume = document.getElementById("journal-resume");
+      const journalSuspend = document.getElementById("journal-suspend");
+      const journalStops = QUAY_WALK_STOPS.map((_, i) => document.getElementById("journal-stop-" + i));
       const funkwerkLaunch = document.getElementById("funkwerk-launch");
       const storySight = document.getElementById("story-sight");
       const parkingControl = document.getElementById("parking-control");
@@ -12321,6 +12377,7 @@
       }
       function finishHarborCruise(completed) {
         if (!state.cruise) return false;
+        if (completed) state.quayFerryComplete = true;
         state.cruise = null;
         state.heading = 0;
         state.walkMoving = false;
@@ -13275,21 +13332,75 @@
         if (!state.quayTour.active || isStoryActive()) return null;
         return state.onFoot ? QUAY_WALK_STOPS[state.quayTour.stop] : QUAY_WALK_ENTRY;
       }
-      function startQuayTour() {
-        if (airFlight) return false;
-        if (!gl || graphicsLost || state.phase === "ended" || state.cruise || isStoryActive())
-          return false;
-        if (!state.quayTour.active) {
-          state.quayTour = { active: true, stop: 0 };
-          travelHint("Nordkai · Besuche zu Fuß die drei Signalpunkte auf den Stegen.");
+      function canManageQuayTour() {
+        return !!gl && !graphicsLost && state.phase !== "ended" && !state.cruise && !airFlight && !isStoryActive();
+      }
+      function paintMissionJournal() {
+        const progress = state.quayTour;
+        const goal = missionValue.textContent;
+        journalCurrent.textContent = (!goal || goal === "—") ? "Noch kein Spielziel" : goal;
+        const total = QUAY_WALK_STOPS.length;
+        const next = QUAY_WALK_STOPS[progress.stop];
+        const done = progress.stop >= total;
+        journalQuayProgress.textContent = done ? "3/3 Signale besucht · Abgeschlossen" :
+          progress.stop + "/3 Signale besucht · " +
+            (progress.suspended ? "Unterbrochen" : progress.active ? "Aktiv" : "Noch nicht begonnen");
+        for (const [i, row] of journalStops.entries()) {
+          const status = i < progress.stop ? "done" : i === progress.stop &&
+            (progress.active || progress.suspended) ? "next" : "open";
+          row.dataset.step = status;
+          row.textContent = status === "done" ? "Besucht" : status === "next" ? "Als Nächstes" : "Offen";
         }
-        quayTourStart.textContent = "Rundgang fortsetzen";
+        journalQuayBonus.dataset.step = state.quayFerryComplete ? "done" : "open";
+        journalQuayBonus.textContent = state.quayFerryComplete ? "Erledigt" : "Offen";
+        const canManage = canManageQuayTour();
+        journalResume.disabled = !canManage;
+        journalResume.textContent = done ? "Rundgang erneut spielen" :
+          progress.active || progress.suspended ? "Weiter zum " + next.tag : "Rundgang starten";
+        journalSuspend.hidden = !canManage || !progress.active;
+        quayTourStart.textContent = journalResume.textContent;
+      }
+      function suspendQuayTour() {
+        if (!canManageQuayTour() || !state.quayTour.active) return false;
+        state.quayTour.active = false;
+        state.quayTour.suspended = true;
         missionRouteClock = 0;
+        updateMissionRoute(0);
         updateMissionDisplay();
+        paintMissionJournal();
+        return true;
+      }
+      function startQuayTour() {
+        if (!canManageQuayTour()) return false;
+        if (!state.quayTour.active) {
+          if (state.quayTour.suspended) {
+            state.quayTour.active = true;
+            state.quayTour.suspended = false;
+            travelHint("Nordkai · Nächstes Signal: " + QUAY_WALK_STOPS[state.quayTour.stop].tag);
+          } else {
+            state.quayTour = { active: true, stop: 0, suspended: false };
+            travelHint("Nordkai · Besuche zu Fuß die drei Signalpunkte auf den Stegen.");
+          }
+        }
+        missionRouteClock = 0;
+        updateMissionRoute(0);
+        updateMissionDisplay();
+        paintMissionJournal();
         startGame();
         return true;
       }
       quayTourStart.addEventListener("click", startQuayTour);
+      journalResume.addEventListener("click", startQuayTour);
+      journalSuspend.addEventListener("click", () => {
+        if (suspendQuayTour()) {
+          const pausedMission = document.getElementById("paused-mission");
+          if (state.phase === "paused") pausedMission.textContent = missionValue.textContent;
+          journalResume.focus({ preventScroll: true });
+        }
+      });
+      missionJournal.addEventListener("toggle", () => {
+        if (missionJournal.open) paintMissionJournal();
+      });
       function updateQuayTour() {
         if (state.phase !== "running" || !state.onFoot || state.cruise) return false;
         const point = quayTourTarget();
@@ -13298,7 +13409,8 @@
         state.quayTour.stop++;
         if (state.quayTour.stop === QUAY_WALK_STOPS.length) {
           state.quayTour.active = false;
-          quayTourStart.textContent = "Rundgang erneut starten";
+          state.quayTour.suspended = false;
+          quayTourStart.textContent = "Rundgang erneut spielen";
           travelHint("Nordkai · Alle drei Stege besucht. Rundgang abgeschlossen.");
         } else {
           travelHint(point.tag + " · Signal " + state.quayTour.stop + "/3 bestätigt.");
@@ -13699,6 +13811,8 @@
         recoverButton.textContent = airFlight
           ? "Flug abbrechen und zurück"
           : "Zurück auf die Straße";
+        if (mode === "paused") updateMissionDisplay();
+        paintMissionJournal();
         const pausedMission = document.getElementById("paused-mission");
         pausedMission.hidden = mode !== "paused";
         pausedMission.textContent = mode === "paused" ? missionValue.textContent : "";
@@ -13785,7 +13899,8 @@
         };
         state.relay = { stage: "idle", hold: 0, harborRestored: false };
         state.dockJob = { stage: "idle", elapsed: 0, shield: 3, lastZap: 0, drones: [] };
-        state.quayTour = { active: false, stop: 0 };
+        state.quayTour = { active: false, stop: 0, suspended: false };
+        state.quayFerryComplete = false;
         state.cruise = null;
         delete hud.dataset.cruise;
         quayTourStart.textContent = "Rundgang starten";
