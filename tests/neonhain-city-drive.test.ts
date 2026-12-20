@@ -138,6 +138,7 @@ test("Neonhain City Drive: Inline-Skript ist gültiges JavaScript", () => {
  * drücken es aus Gebäuden heraus, und Checkpoints erhöhen den Punktestand.
  */
 type DestinationPoint = { x: number; z: number };
+type FinderVehicle = DestinationPoint & { vehicleIdentity: number; model: string };
 type Destination = DestinationPoint & { id: string; name: string; tags: string };
 type TrialPose = { x: number; z: number; height: number };
 type TrialRing = { x: number; z: number; y: number; nx: number; nz: number };
@@ -206,6 +207,8 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const ctx2dStub = {
     fillStyle: "",
     fillRect: () => {},
+    strokeRect: () => {},
+    stroke: () => {},
     clearRect: () => {},
     beginPath: () => {},
     closePath: () => {},
@@ -272,7 +275,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { lastFinderVehicle, trackedFinderVehicle, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -365,6 +368,12 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
     parkedPlanePose: (plane: object) => DestinationPoint;
     regionalStripAvailable: (strip: object, plane: object) => boolean;
     destinationCatalog: () => Destination[];
+    lastFinderVehicle: () => FinderVehicle | null;
+    trackedFinderVehicle: () => FinderVehicle | null;
+    markLastFinderVehicle: () => boolean;
+    clearFinderVehicle: () => void;
+    vehicleFinderMatches: (query: string, car: FinderVehicle | null) => boolean;
+    getActiveVehicleIdentity: () => number;
     findDestinations: (query: string) => Destination[];
     routeToPersonalDestination: (
       from: DestinationPoint,
@@ -3769,4 +3778,66 @@ test("Neonhain: optionale Hafenfähre zählt nur nach einer vollständigen Runde
   assert.equal(g.updateHarborCruise(g.CRUISE_SECONDS), true);
   assert.equal(g.state.quayFerryComplete, true);
   assert.equal(g.state.quayTour.stop, 0, "Fähre ersetzt keine Pflichtetappe");
+});
+
+test("Neonhain: Fahrzeugfinder markiert ein reales Auto identitätsgebunden und berührt keine Mission", () => {
+  const g = runGameSandbox();
+  const marker = g.state.marker;
+  const destination = g.findDestinations("kupfercafe")[0];
+  g.setPersonalDestination(destination);
+  assert.equal(g.markLastFinderVehicle(), false, "Vorschau erzeugt keinen Parkplatz");
+  Object.assign(g.state, { x: 0, z: 0, onFoot: false, phase: "running", speed: 0, heading: 0 });
+  g.activateVehicle("porsche911");
+  const originalId = g.getActiveVehicleIdentity();
+  g.toggleVehicle();
+  const porsche = g.lastFinderVehicle()!;
+  assert.equal(porsche.vehicleIdentity, originalId);
+  assert.equal(porsche.model, "porsche911");
+  assert.ok(g.vehicleFinderMatches("auto", porsche));
+  assert.ok(g.vehicleFinderMatches("porshce", porsche));
+  assert.equal(g.vehicleFinderMatches("flughafen", porsche), false);
+  assert.equal(g.markLastFinderVehicle(), true);
+  assert.equal(g.trackedFinderVehicle(), porsche);
+  porsche.z += 2.5;
+  assert.equal(g.trackedFinderVehicle()?.z, 2.5, "genauer neuer Standort");
+  g.drawMinimap();
+  assert.equal(g.state.marker, marker);
+  assert.equal(g.getPersonalDestination(), destination);
+  Object.assign(g.state, { ...porsche, onFoot: true });
+  g.toggleVehicle(porsche);
+  assert.equal(g.state.onFoot, false);
+  assert.equal(g.trackedFinderVehicle(), null, "eingestiegen: kein alter Marker");
+  assert.equal(g.getActiveVehicleIdentity(), originalId);
+  Object.assign(g.state, { x: 0, z: -30, speed: 0 });
+  g.toggleVehicle();
+  assert.equal(g.lastFinderVehicle()?.vehicleIdentity, originalId);
+  assert.equal(g.lastFinderVehicle()?.z, -30);
+  assert.equal(g.trackedFinderVehicle(), null, "erneutes Abstellen markiert nicht ungefragt");
+  assert.equal(g.markLastFinderVehicle(), true);
+  g.initParkedCars();
+  assert.equal(g.trackedFinderVehicle(), null, "fehlender Wagen entfernt Markierung");
+  assert.equal(g.getPersonalDestination(), destination);
+  assert.equal(g.state.marker, marker);
+});
+
+test("Neonhain: ein anderes Fahrzeug entfernt weder Markierung noch ersetzt es dieselbe Identität", () => {
+  const g = runGameSandbox();
+  Object.assign(g.state, { x: 0, z: 0, onFoot: false, phase: "running", speed: 0 });
+  g.toggleVehicle();
+  const first = g.lastFinderVehicle()!;
+  assert.equal(g.markLastFinderVehicle(), true);
+  const other = g.parkedCars.find((car) => car !== first)!;
+  g.toggleVehicle(other);
+  assert.equal(g.state.onFoot, false);
+  assert.notEqual(g.getActiveVehicleIdentity(), first.vehicleIdentity);
+  assert.equal(g.trackedFinderVehicle(), first);
+  Object.assign(g.state, { x: 0, z: -30, speed: 0 });
+  g.toggleVehicle();
+  const second = g.lastFinderVehicle()!;
+  assert.notEqual(second.vehicleIdentity, first.vehicleIdentity);
+  assert.equal(g.trackedFinderVehicle(), first);
+  assert.equal(g.markLastFinderVehicle(), true);
+  assert.equal(g.trackedFinderVehicle(), second);
+  g.clearFinderVehicle();
+  assert.equal(g.trackedFinderVehicle(), null);
 });
