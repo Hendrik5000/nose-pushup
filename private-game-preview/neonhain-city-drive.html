@@ -5063,6 +5063,76 @@
           heading: t <= 1 ? Math.PI / 2 : -Math.PI / 2,
         };
       }
+      const EAST_STREET_STOPS = [
+        [605, -1, "bikes"], [648, -1, "flowers"], [680, -1, "bikes"], [708, -1, "flowers"],
+        [605, 1, "flowers"], [648, 1, "bikes"], [680, 1, "flowers"], [708, 1, "bikes"],
+      ];
+      function buildEastStreetStop(a, colliders, x, side, kind) {
+        const z = side * 122.16;
+        const tone = side < 0 ? "#334b50" : "#505348";
+        const box = (dx, y, dz, w, h, d, color, mat = 0) =>
+          pushBox(a, x + dx, y, z + side * dz, w, h, d, color, mat);
+        const solid = (dx, y, dz, w, h, d, color) =>
+          solidCityBox(a, colliders, x + dx, y, z + side * dz, w, h, d, color);
+        box(0, 0.006, -0.75, 6.24, 0.036, 3.6, side < 0 ? "#999b92" : "#b5a180", 6);
+        for (const dx of [-2.84, 2.84]) {
+          box(dx, 0.048, 0.71, 0.21, 0.046, 0.84, "#746e60", 6);
+        }
+        // Narrow planted verge stops short of the adjoining shops and public walking line.
+        box(0.06, 0.022, 1.07, 5.84, 0.056, 0.71, "#4e5940", 10);
+        box(0.06, 0.054, 0.725, 5.86, 0.049, 0.075, "#a29a80");
+        for (let i = 0; i < 7; i++) {
+          const dx = (i - 3) * 0.86 + 0.08 * Math.cos(i * 5 + x);
+          const dz = 1.07 + 0.13 * Math.sin(i * 7 + side);
+          fanPlant(a, x + dx, 0.08, z + side * dz, 0.27 + (i % 3) * 0.075);
+        }
+        // Keep the bench and bin behind the public walking line and outside the doorway.
+        solid(-0.88, 0.04, 0.08, 1.99, 0.42, 0.51, tone);
+        for (const dz of [-0.19, -0.03, 0.13, 0.29])
+          box(-0.88, 0.45, dz, 2.03, 0.052, 0.13, side < 0 ? "#a58b6a" : "#b78760", 31);
+        for (const y of [0.65, 0.8])
+          box(-0.88, y, 0.26, 2.03, 0.103, 0.066, "#a68970", 31);
+        for (const dx of [-1.62, -0.14])
+          box(dx, 0.43, 0.26, 0.074, 0.45, 0.07, tone);
+        solid(-2.39, 0.04, 0.34, 0.46, 0.71, 0.46, tone);
+        box(-2.39, 0.75, 0.34, 0.5, 0.065, 0.51, "#87928a");
+        box(-2.39, 0.819, 0.29, 0.28, 0.009, 0.15, "#272d2a");
+        if (kind === "bikes") {
+          for (const dx of [0.76, 1.4, 2.04]) {
+            for (const zoff of [-0.28, 0.32])
+              solid(dx, 0.045, zoff, 0.073, 0.67, 0.072, "#88928e");
+            box(dx, 0.703, 0.02, 0.073, 0.068, 0.66, "#a7b3ad");
+            box(dx, 0.05, 0.02, 0.2, 0.08, 0.64, "#767b73");
+          }
+        } else {
+          solid(1.62, 0.04, 0.11, 1.94, 0.42, 0.74, "#746857");
+          box(1.62, 0.43, 0.11, 1.83, 0.062, 0.67, "#403b31", 10);
+          const tones = side < 0 ? ["#d0a6bc", "#eee1cf"] : ["#eac571", "#dfb4a2"];
+          for (let i = 0; i < 13; i++) {
+            const dx = 0.83 + (i % 7) * 0.25;
+            const dz = (i < 7 ? -0.12 : 0.29) + 0.08 * Math.cos(i * 7.1);
+            const h = 0.17 + 0.11 * Math.sin(i * 4.12) ** 2;
+            box(dx, 0.48, dz, 0.027, h, 0.029, "#496248");
+            box(dx - 0.025, 0.53, dz, 0.11, 0.036, 0.056, "#69825c");
+            box(dx, 0.48 + h, dz, 0.1, 0.063, 0.085, tones[i % 2]);
+          }
+        }
+      }
+      const EAST_CROSSING_X = [590.5, 735.4];
+      function buildEastCrossing(a, x, side) {
+        for (let stripe = 0; stripe < 11; stripe++) {
+          const z = side * (105.75 + stripe * 1.05);
+          pushBox(a, x, 0.036, z, 2.65, 0.009, 0.5, "#dad6c4", 15);
+        }
+        // Tactile paving bridges the narrow verge between the road and each sidewalk.
+        for (const [z, d] of [[104.52, 1.05], [117.18, 1.75]]) {
+          pushBox(a, x, 0.018, side * z, 2.72, 0.021, d, "#aea09a", 6);
+          for (const dx of [-1, -0.5, 0, 0.5, 1]) {
+            for (const dz of [-0.23, 0.23])
+              pushBox(a, x + dx, 0.04, side * (z + dz), 0.11, 0.017, 0.12, "#d4b77a");
+          }
+        }
+      }
       function buildEastWalkway(a, colliders, side) {
         const pavement = side < 0 ? "#a5a9a6" : "#b2a08a";
         for (const [from, to] of [
@@ -5258,6 +5328,13 @@
           const side = Math.sign(town.z);
           asphalt(659, town.z, 211, 13, 0.008);
           buildEastWalkway(a, colliders, side);
+          for (const crossingX of EAST_CROSSING_X) buildEastCrossing(a, crossingX, side);
+          for (const [stopX, stopSide, kind] of EAST_STREET_STOPS) {
+            if (stopSide !== side) continue;
+            const furniture = [];
+            buildEastStreetStop(furniture, colliders, stopX, side, kind);
+            chunks.push({ x: stopX, z: side * 122.16, arrays: furniture });
+          }
           asphalt(744, side * 87, 11, 92, 0.008);
           asphalt(582, side * 87, 11, 91, 0.008);
           asphalt(663, side * 63, 173, 10, 0.008);
