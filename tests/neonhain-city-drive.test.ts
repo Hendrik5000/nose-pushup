@@ -1552,7 +1552,7 @@ test("Neonhain: stopped NPC vehicle becomes the driven car but moving traffic ca
   g.state.onFoot = true;
   g.parkedCars.length = 0;
   g.trafficCars.length = 0;
-  const npc = { x: g.state.x, z: g.state.z + 2.8, heading: 0, speed: 8 };
+  const npc = { x: g.state.x + 2.6, z: g.state.z + 0.6, heading: 0, speed: 8 };
   g.trafficCars.push(npc);
   g.toggleVehicle();
   assert.equal(g.state.onFoot, true);
@@ -2492,4 +2492,68 @@ test("Neonhain: Linden lamps keep distinct front and rear materials on the origi
   }
   assert.ok(lensVertices.front > 100 && lensVertices.rear > 100);
   assert.match(html, /uRearSignal\.x\*\(0\.65\+0\.35\*band\)/);
+});
+
+test("Neonhain: park, switch to a different car, then return to the original without duplicating cars", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.trafficCars.length = 0;
+  g.initParkedCars();
+  const original = { x: g.state.x, z: g.state.z, heading: g.state.heading };
+  const alternate = g.parkedCars[0];
+  const count = g.parkedCars.length;
+  assert.ok(Math.hypot(alternate.x - original.x, alternate.z - original.z) < 18);
+  g.state.fuel = 38;
+  g.state.damage = 21;
+  Object.assign(g.state, { fuelService: { time: 1 } });
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, false);
+  Object.assign(g.state, { fuelService: null });
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, true);
+  assert.equal(g.parkedCars.length, count + 1);
+  const own = g.parkedCars.at(-1)!;
+  assert.deepEqual([own.x, own.z, own.heading], [original.x, original.z, original.heading]);
+  assert.equal(own.fuel, 38);
+  assert.equal(own.damage, 21);
+
+  g.toggleVehicle();
+  assert.equal(g.state.fuel, 38);
+  g.toggleVehicle();
+  Object.assign(g.state, { x: alternate.x - 1.8, z: alternate.z });
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, false);
+  assert.equal(g.state.fuel, 100);
+  assert.equal(g.state.damage, 0);
+  assert.equal(g.state.vehicleColor, alternate.color);
+  assert.equal(g.state.vehicleProfile, g.trafficProfile(alternate.color));
+  assert.equal(g.parkedCars.length, count);
+  assert.ok(!g.parkedCars.includes(alternate));
+
+  g.state.fuel = 64;
+  g.toggleVehicle();
+  assert.equal(g.parkedCars.at(-1)?.color, alternate.color);
+  assert.equal(g.parkedCars.at(-1)?.fuel, 64);
+  Object.assign(g.state, { x: original.x - 1.8, z: original.z });
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, false);
+  assert.equal(g.state.fuel, 38);
+  assert.equal(g.state.damage, 21);
+  assert.equal(g.parkedCars.length, count);
+});
+
+test("Neonhain: a parked car is not accessible through a solid wall", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.trafficCars.length = 0;
+  g.parkedCars.length = 0;
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, true);
+  const { x, z } = g.parkedCars[0];
+  g.state.x = x - 3.2;
+  g.state.z = z;
+  g.colliders.push({ x0: x - 2.75, x1: x - 2.15, z0: z - 10, z1: z + 10 });
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, true);
+  assert.equal(g.parkedCars.length, 1);
 });

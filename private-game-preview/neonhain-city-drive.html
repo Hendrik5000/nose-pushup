@@ -499,6 +499,27 @@
         z-index: 5;
       }
 
+      #vehicle-prompt {
+        position: fixed;
+        inset: auto auto max(18px, env(safe-area-inset-bottom)) 50%;
+        transform: translateX(-50%);
+        max-width: min(58vw, 260px);
+        min-height: 44px;
+        padding: 8px 14px;
+        border: 0;
+        border-radius: 999px;
+        background: #171717;
+        color: #f5f5f5;
+        font:
+          600 12px system-ui,
+          sans-serif;
+        z-index: 4;
+        pointer-events: auto;
+      }
+      body.touch #vehicle-prompt {
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--touch-key-size, 52px) + 10px);
+      }
+
       /* Neutral Alo menu and HUD; the rendered city, minimap and vehicle stay unchanged. */
       :root {
         --alo-canvas: #000;
@@ -864,6 +885,10 @@
       #key-vehicle {
         font-size: 15px;
       }
+      .hud[data-on-foot="true"]:has(#vehicle-prompt:not([hidden])) #key-vehicle {
+        background: #f5f5f5;
+        color: #171717;
+      }
       #steer-pad[data-layout="track"] > .touch-key,
       #steer-pad[data-layout="buttons"] > #steer-track {
         display: none;
@@ -1181,6 +1206,7 @@
         </div>
       </div>
       <div id="toast" role="status" hidden></div>
+      <button id="vehicle-prompt" type="button" hidden>Einsteigen (E / Y)</button>
       <span id="story-sight" aria-hidden="true" hidden></span>
       <button id="place-action" type="button" hidden>
         <span id="place-action-label">Ort nutzen</span>
@@ -1329,6 +1355,11 @@
               <b>Grafikdetails:</b> Parkwiesen mit ambientCG-Bodenmaterial und gebogenen Halmen;
               unregelmäßige Wiesenränder und Linden Sedan mit detaillierten Scheinwerfern und
               Rückleuchten.
+            </li>
+            <li>
+              <b>Fahrzeugwechsel:</b> Auto abstellen, zur Tür eines anderen Autos gehen und
+              einsteigen. Abgestellte Autos behalten Farbe, Tankstand und Zustand. Dein zuletzt
+              abgestelltes Auto ist türkis auf der Karte markiert.
             </li>
             <li>
               <b>Kamera:</b> Beim Rückwärtsfahren rückt das Auto ins Bildzentrum, ohne dass die
@@ -6029,8 +6060,7 @@
         return trafficMeshes.get(color);
       }
       function parkedPlayerMesh(id, color) {
-        if (!(id in CARS)) return trafficMesh(color);
-        const key = "selected:" + id;
+        const key = "selected:" + id + ":" + color;
         if (!trafficMeshes.has(key)) trafficMeshes.set(key, makeBuffer(buildCar(color, id)));
         return trafficMeshes.get(key);
       }
@@ -6205,6 +6235,7 @@
             speed: 0,
             target: 9 + cityRandom() * 5,
             stopTimer: 0,
+            color: TRAFFIC_COLORS[tI % TRAFFIC_COLORS.length],
             mesh: trafficMesh(TRAFFIC_COLORS[tI % TRAFFIC_COLORS.length]),
           };
           trafficCars.push(npc);
@@ -6216,7 +6247,21 @@
       const parkedCars = [];
       function initParkedCars() {
         parkedCars.length = 0;
-        for (let n = 0; n < PARKED_COUNT; n += 1) {
+        const center = roadCenters[CENTRAL_ROAD];
+        const curb = ROAD_W / 2 - 1.7;
+        for (const [offset, color] of [
+          [13, TRAFFIC_COLORS[2]],
+          [37, TRAFFIC_COLORS[1]],
+        ]) {
+          parkedCars.push({
+            x: center + curb,
+            z: center + offset,
+            heading: 0,
+            color,
+            mesh: trafficMesh(color),
+          });
+        }
+        for (let n = 0; parkedCars.length < PARKED_COUNT && n < PARKED_COUNT * 4; n += 1) {
           const vertical = cityRandom() < 0.5;
           const line = roadCenters[1 + Math.floor(cityRandom() * (roadCenters.length - 2))];
           const along = -WORLD_HALF + 20 + cityRandom() * (WORLD_HALF * 2 - 40);
@@ -6224,11 +6269,15 @@
           const pc = vertical
             ? { x: line + off, z: along, heading: 0 }
             : { x: along, z: line - off, heading: Math.PI / 2 };
-          // Kein Doppel-Parkplatz auf derselben Stelle
-          if (parkedCars.some((o) => Math.hypot(o.x - pc.x, o.z - pc.z) < 6)) {
+          // Keep the crossing, shared curb spaces and existing traffic spawn clear.
+          if (
+            roadCenters.some((road) => Math.abs(road - along) < ROAD_W / 2 + 3) ||
+            [...parkedCars, ...trafficCars].some((o) => Math.hypot(o.x - pc.x, o.z - pc.z) < 6)
+          ) {
             continue;
           }
-          pc.mesh = trafficMesh(TRAFFIC_COLORS[(n + 2) % TRAFFIC_COLORS.length]);
+          pc.color = TRAFFIC_COLORS[(n + 2) % TRAFFIC_COLORS.length];
+          pc.mesh = trafficMesh(pc.color);
           parkedCars.push(pc);
         }
       }
@@ -6269,7 +6318,9 @@
                   other !== t &&
                   mustBrake(other, other.speed * Math.cos(other.heading - t.heading)),
               );
-            if (playerAhead || npcAhead) {
+            const parkedAhead =
+              !playerAhead && !npcAhead && parkedCars.some((other) => mustBrake(other, 0));
+            if (playerAhead || npcAhead || parkedAhead) {
               t.speed = Math.max(0, t.speed - 22 * dt);
             } else if (t.speed < desiredSpeed) {
               t.speed = Math.min(desiredSpeed, t.speed + 10 * dt);
@@ -7669,8 +7720,12 @@
         garageNeedsDraw = true;
       });
       function applyCar() {
-        const id = carSelect.value in CARS ? carSelect.value : "kaito";
+        activateVehicle(carSelect.value in CARS ? carSelect.value : "kaito");
+      }
+      function activateVehicle(id, color = CARS[id].color, profile = id) {
         state.carId = id;
+        state.vehicleColor = color;
+        state.vehicleProfile = profile;
         document.getElementById("sedan-credit").hidden = id !== "lindenSedan";
         const spec = CARS[id];
         carAccel = spec.accel;
@@ -7682,14 +7737,16 @@
           document.getElementById(id).textContent = String(bars[index]);
         });
         if (!gl || graphicsLost) return;
-        const nextMesh = makeBuffer(buildCar(spec.color, id, false));
+        const nextMesh = makeBuffer(buildCar(color, profile, false));
         if (carMesh) gl.deleteBuffer(carMesh.buffer);
         carMesh = nextMesh; // eigenes Auto in Fahrzeugfarbe
       }
       carSelect.addEventListener("change", applyCar);
       const vehicleButton = document.getElementById("key-vehicle");
       const pulseButton = document.getElementById("key-pulse");
+      const vehiclePrompt = document.getElementById("vehicle-prompt");
       function updateTravelMode() {
+        updateVehiclePrompt();
         hud.dataset.onFoot = String(state.onFoot);
         vehicleButton.textContent = state.onFoot ? "Ein" : "Aus";
         vehicleButton.setAttribute("aria-label", state.onFoot ? "Einsteigen" : "Aussteigen");
@@ -7724,6 +7781,60 @@
               ),
           )
         );
+      }
+      const VEHICLE_STOP_SPEED = 0.65;
+      function vehicleDoor(car, side) {
+        return [
+          car.x + Math.cos(car.heading) * side * 1.8,
+          car.z - Math.sin(car.heading) * side * 1.8,
+        ];
+      }
+      function nearbyVehicle() {
+        let closest = null;
+        let bestDistance = 3.65;
+        for (const car of [...parkedCars, ...trafficCars]) {
+          if (
+            Math.abs(car.speed ?? 0) > VEHICLE_STOP_SPEED ||
+            Math.hypot(car.x - state.x, car.z - state.z) > 5.5
+          )
+            continue;
+          for (const sign of [-1, 1]) {
+            const [x, z] = vehicleDoor(car, sign);
+            const distance = Math.hypot(x - state.x, z - state.z);
+            if (distance > bestDistance || !walkCanStand(x, z, car)) continue;
+            const clear = [0.25, 0.5, 0.75].every((t) =>
+              walkCanStand(state.x + (x - state.x) * t, state.z + (z - state.z) * t),
+            );
+            if (!clear) continue;
+            closest = car;
+            bestDistance = distance;
+          }
+        }
+        return closest;
+      }
+      function roadVehicleModel(profile) {
+        return profile === "trafficEstate"
+          ? "transit"
+          : profile === "trafficCompact"
+            ? "comet"
+            : "kaito";
+      }
+      function vehicleLabel(car) {
+        if (car.model && (car.profile ?? car.model) === car.model) return CARS[car.model].name;
+        const profile = car.profile ?? trafficProfile(car.color);
+        return profile === "trafficEstate"
+          ? "Kombi"
+          : profile === "trafficCompact"
+            ? "Kompaktwagen"
+            : "Limousine";
+      }
+      function updateVehiclePrompt() {
+        const car =
+          state.onFoot && !state.cruise && state.phase === "running" ? nearbyVehicle() : null;
+        vehiclePrompt.hidden = !car;
+        if (!car) return;
+        const label = vehicleLabel(car) + " · Einsteigen (E / Y)";
+        if (vehiclePrompt.textContent !== label) vehiclePrompt.textContent = label;
       }
       function travelHint(text) {
         toastEl.textContent = text;
@@ -8084,72 +8195,78 @@
         fuelValue.classList.toggle("reserve", percent <= 15);
       }
       placeAction.addEventListener("click", useCityPlace);
-      function toggleVehicle() {
+      function toggleVehicle(target = null) {
         if (state.phase !== "running" || state.cruise) return;
         if (!state.onFoot) {
-          if (Math.abs(state.speed) > 2.2) return travelHint("Erst anhalten, dann aussteigen.");
-          const [fx, fz] = forwardVector(state.heading);
+          if (Math.abs(state.speed) > VEHICLE_STOP_SPEED)
+            return travelHint("Erst anhalten, dann aussteigen.");
+          if (state.fuelService || state.repairTime > 0)
+            return travelHint("Warte, bis der Service beendet ist.");
           const side = [-1, 1]
-            .map((sign) => [state.x + fz * sign * 1.8, state.z - fx * sign * 1.8])
+            .map((sign) => vehicleDoor(state, sign))
             .find(([x, z]) => walkCanStand(x, z));
           if (!side) return travelHint("Hier ist kein Platz zum Aussteigen.");
+          const model = state.carId || "kaito";
+          const profile = state.vehicleProfile || model;
+          const color = state.vehicleColor || CARS[model].color;
           const car = {
             x: state.x,
             z: state.z,
             heading: state.heading,
-            model: state.carId,
+            model,
+            profile,
+            color,
             damage: state.damage,
-            current: true,
-            mesh: parkedPlayerMesh(state.carId, CARS[state.carId].color),
+            fuel: state.fuel,
+            wheelAngle,
+            leftByPlayer: true,
+            mesh: parkedPlayerMesh(profile, color),
           };
           parkedCars.push(car);
           state.lastVehicle = car;
           [state.x, state.z] = side;
           state.onFoot = true;
-          travelHint("Zu Fuß · Einsteigen, wenn du neben einem Auto stehst.");
+          travelHint("Auto abgestellt · Geh zu einem anderen Fahrzeug.");
         } else {
-          const range = 3.9;
-          const car = [...parkedCars, ...trafficCars.filter((t) => t.speed < 2.2)]
-            .map((vehicle) => ({
-              vehicle,
-              distance: Math.hypot(vehicle.x - state.x, vehicle.z - state.z),
-            }))
-            .filter(({ distance }) => distance <= range)
-            .sort((a, b) => a.distance - b.distance)[0]?.vehicle;
-          if (!car) return travelHint("Geh näher an ein stehendes Fahrzeug.");
+          const car = parkedCars.includes(target) ? target : nearbyVehicle();
+          if (!car) return travelHint("Geh näher an die Tür eines stehenden Autos.");
           const fromTraffic = trafficCars.includes(car);
           const list = fromTraffic ? trafficCars : parkedCars;
           list.splice(list.indexOf(car), 1);
-          // Keep the original car in the world, not in the active vehicle slot.
+          const color = car.color || TRAFFIC_COLORS[0];
+          const profile = car.profile || car.model || trafficProfile(color);
+          const model = car.model || roadVehicleModel(profile);
           state.x = car.x;
           state.z = car.z;
           state.heading = car.heading;
-          state.damage = car.damage || 0;
-          const model = car.model || "comet";
-          if (state.carId !== model) {
-            carSelect.value = model;
-            applyCar();
+          state.damage = car.damage ?? 0;
+          state.fuel = car.fuel ?? 100;
+          wheelAngle = car.wheelAngle ?? 0;
+          if (
+            state.carId !== model ||
+            state.vehicleColor !== color ||
+            state.vehicleProfile !== profile
+          ) {
+            activateVehicle(model, color, profile);
           }
           if (fromTraffic) {
-            const [fx, fz] = forwardVector(car.heading);
             const exit = [-1, 1]
-              .map((sign) => [car.x + sign * fz * 1.8, car.z - sign * fx * 1.8, sign])
+              .map((sign) => [...vehicleDoor(car, sign), sign])
               .find(([x, z]) => walkCanStand(x, z));
             if (exit) {
               const [x, z, sign] = exit;
-              dismountedNpcs.push({
-                x,
-                z,
-                heading: car.heading + (sign * Math.PI) / 2,
-                life: 8,
-              });
+              dismountedNpcs.push({ x, z, heading: car.heading + (sign * Math.PI) / 2, life: 8 });
             }
           }
           state.lastVehicle = null;
           state.onFoot = false;
           state.pulse = null;
-          travelHint(car.current ? "Wieder im Auto." : "Fahrzeug übernommen.");
+          travelHint(
+            vehicleLabel({ ...car, model, profile }) +
+              (car.leftByPlayer ? " · Wieder eingestiegen" : " · Eingestiegen"),
+          );
         }
+        state.slipAlpha = 0;
         state.vx =
           state.vz =
           state.speed =
@@ -8167,9 +8284,7 @@
       function recoverPlayer() {
         if (state.cruise) return finishHarborCruise(false);
         if (state.onFoot && state.lastVehicle) {
-          state.x = state.lastVehicle.x;
-          state.z = state.lastVehicle.z;
-          toggleVehicle();
+          toggleVehicle(state.lastVehicle);
           return;
         }
         resetCarOnRoad();
@@ -8498,7 +8613,8 @@
           }
         }
       }
-      vehicleButton.addEventListener("click", toggleVehicle);
+      vehicleButton.addEventListener("click", () => toggleVehicle());
+      vehiclePrompt.addEventListener("click", () => toggleVehicle());
       pulseButton.addEventListener("click", flashPulse);
       function renderSize(width, height, dpr) {
         const w = Math.max(1, width * dpr);
@@ -8619,6 +8735,7 @@
         state.pulseCooldown = 0;
         dismountedNpcs.length = 0;
         initParkedCars();
+        applyCar();
         updateTravelMode();
         state.x = roadCenters[CENTRAL_ROAD];
         state.z = roadCenters[CENTRAL_ROAD];
@@ -9152,10 +9269,10 @@
           mapCtx.fill();
         }
         // Runde 20: parkende Autos als helle Punkte am Rand
-        mapCtx.fillStyle = "#c5ccd9";
         for (const pc of parkedCars) {
+          mapCtx.fillStyle = pc === state.lastVehicle ? "#8ff2e6" : "#c5ccd9";
           mapCtx.beginPath();
-          mapCtx.arc(toMap(pc.x), toMap(pc.z), 2, 0, Math.PI * 2);
+          mapCtx.arc(toMap(pc.x), toMap(pc.z), pc === state.lastVehicle ? 4 : 2, 0, Math.PI * 2);
           mapCtx.fill();
         }
         // Verkehr als graue Punkte
@@ -9214,6 +9331,7 @@
         updateDistrictLabel();
         updateCityPlaceHUD();
         updateParkingHUD();
+        updateVehiclePrompt();
       }
 
       function renderGarage(now, dt) {
@@ -9521,8 +9639,11 @@
           );
         for (const t of trafficCars)
           drawMesh(shadowMesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
-        for (const pc of parkedCars)
-          drawMesh(shadowMesh, mat4Transform(pc.x, 0, pc.z, pc.heading, 0.95));
+        const parkedPoses = parkedCars.map((pc) => {
+          const slope = terrainPose(pc.x, pc.z, pc.heading);
+          return mat4Tilt(pc.x, slope.height, pc.z, pc.heading, slope.roll, slope.pitch, 1);
+        });
+        for (const pose of parkedPoses) drawMesh(shadowMesh, pose);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
         const vehicle = mat4Tilt(
@@ -9585,8 +9706,8 @@
           drawMesh(t.mesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
         }
         // Runde 20: parkende Autos zeichnen
-        for (const pc of parkedCars) {
-          drawMesh(pc.mesh, mat4Transform(pc.x, 0, pc.z, pc.heading, 0.95));
+        for (let i = 0; i < parkedCars.length; i += 1) {
+          drawMesh(parkedCars[i].mesh, parkedPoses[i]);
         }
         // Runde 8: Reparaturpakete in der Welt zeichnen
         for (const kit of repairKits) {
