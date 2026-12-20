@@ -2295,11 +2295,31 @@
       const carArrays = buildCar(undefined, "kaito", false);
 
       // ---------- Checkpoint-Marker ----------
+      const MARKER_RADIUS = 5.2;
       function buildMarker() {
         const a = [];
-        pushBox(a, 0, 0, 0, 3.4, 0.5, 3.4, "#58d8cb");
-        pushBox(a, 0, 0.5, 0, 1.1, 24, 1.1, "#8ff2e6");
+        // The soft landing ring matches the actual scoring radius.
+        const ring = (radius, angle) => [radius * Math.cos(angle), 0.045, radius * Math.sin(angle)];
+        for (let i = 0; i < 32; i += 1) {
+          const start = (i / 32) * Math.PI * 2;
+          const end = ((i + 1) / 32) * Math.PI * 2;
+          pushQuad(
+            a,
+            ring(MARKER_RADIUS - 0.4, start),
+            ring(MARKER_RADIUS - 0.4, end),
+            ring(MARKER_RADIUS, end),
+            ring(MARKER_RADIUS, start),
+            [0, 1, 0],
+            hexToRgb(i % 8 < 2 ? "#cbfff2" : "#62e2d0"),
+            7,
+          );
+        }
+        // Keep the distant beam legible without enclosing the car in a box.
+        pushBox(a, 0, 0.05, 0, 0.72, 24, 0.72, "#8ff2e6", 7);
         return a;
+      }
+      function checkpointOpacity(ms, reduceMotion) {
+        return reduceMotion ? 0.49 : 0.49 + Math.sin(ms * ((Math.PI * 2) / 2200)) * 0.085;
       }
       const markerArrays = buildMarker();
 
@@ -3282,7 +3302,6 @@
       function forwardVector(heading) {
         return [Math.sin(heading), Math.cos(heading)];
       }
-      const MARKER_RADIUS = 5.2;
       const PRECISION_MAX_SPEED = 2.4;
       let missionNumber = 0;
       function missionKind(number) {
@@ -4709,7 +4728,7 @@
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
-        gl.uniform1f(uniforms.uAlpha, 0.42);
+        gl.uniform1f(uniforms.uAlpha, checkpointOpacity(now, reducedMotion.matches));
         drawMesh(markerMesh, mat4Transform(state.marker.x, 0, state.marker.z, 0, 1));
         gl.depthMask(true);
         gl.disable(gl.BLEND);
