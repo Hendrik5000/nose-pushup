@@ -863,7 +863,13 @@
       </div>
       <div id="toast" role="status" hidden></div>
       <div id="map-panel" class="panel" aria-hidden="true">
-        <canvas id="minimap" width="264" height="264"></canvas>
+        <canvas
+          id="minimap"
+          width="264"
+          height="264"
+          role="img"
+          aria-label="Stadtkarte mit Route und Ziel"
+        ></canvas>
       </div>
       <div id="steer-pad" class="touch-pad" data-layout="track">
         <div
@@ -4481,6 +4487,24 @@
         }
       }
       prerenderMap();
+      function drawMapRoute(ctx, route, toMap) {
+        if (!route || route.length < 2) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(toMap(route[0].x), toMap(route[0].z));
+        for (let i = 1; i < route.length; i += 1) {
+          ctx.lineTo(toMap(route[i].x), toMap(route[i].z));
+        }
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#141824";
+        ctx.lineWidth = 9;
+        ctx.stroke();
+        ctx.strokeStyle = "#ffd891";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.restore();
+      }
       function drawMinimap() {
         const scale = 264 / (WORLD_HALF * 2);
         const toMap = (v) => (v + WORLD_HALF) * scale;
@@ -4491,20 +4515,17 @@
         mapCtx.font = "bold 12px sans-serif";
         mapCtx.textAlign = "center";
         mapCtx.fillText("N", 250, 16);
-        // A*-Route zum Missionsziel als gelbe Punkte auf den Kreuzungen
-        if (missionRoute && missionRoute.length > 0) {
-          mapCtx.fillStyle = "rgba(243, 207, 133, 0.85)";
-          for (const p of missionRoute) {
-            mapCtx.beginPath();
-            mapCtx.arc(toMap(p.x), toMap(p.z), 2.5, 0, Math.PI * 2);
-            mapCtx.fill();
-          }
-        }
-        // Marker
-        const pulse = 0.55 + 0.45 * Math.sin(performance.now() / 240);
-        mapCtx.fillStyle = "rgba(88, 216, 203, " + pulse.toFixed(2) + ")";
+        // A*-Route: a connected, outlined stroke stays legible on a small map.
+        drawMapRoute(mapCtx, missionRoute, toMap);
+        const markerX = Math.max(9, Math.min(255, toMap(state.marker.x)));
+        const markerY = Math.max(9, Math.min(255, toMap(state.marker.z)));
+        mapCtx.fillStyle = "#101e27";
         mapCtx.beginPath();
-        mapCtx.arc(toMap(state.marker.x), toMap(state.marker.z), 6, 0, Math.PI * 2);
+        mapCtx.arc(markerX, markerY, 8, 0, Math.PI * 2);
+        mapCtx.fill();
+        mapCtx.fillStyle = "#8ff2e6";
+        mapCtx.beginPath();
+        mapCtx.arc(markerX, markerY, 5, 0, Math.PI * 2);
         mapCtx.fill();
         // Runde 8: Reparaturpakete als grüne Punkte
         mapCtx.fillStyle = "#7ce8a9";
