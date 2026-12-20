@@ -2754,3 +2754,35 @@ tests/theme.test.ts
 
 - [x] Suchbegriffe Dunkelmodus, Hellmodus, Erscheinungsbild sowie englische Varianten finden die bestehende Darstellungskategorie. Sieben Einstellungstests, zwei Startseitentests, Typecheck und gezieltes ESLint bestanden.
 - [ ] Die übrigen Punkte 001–040 bleiben offen oder benötigen eine eigene Abnahme. PR #506 ist noch offen. Physische Geräte und geschützte Vorschau sind in dieser Etappe nicht geprüft.
+
+
+## 2026-12-20 · Neonhain · Codex GPT-6.3 Astra / OpenAI
+
+- [x] edfc6923 · Fahrzeugkonturen, Heckflügel für vier Modelle, Felgen, Diffusoren, Auspuffrohre, Geländeausrichtung, Gras, Stadtlicht, Schatten und Regenreflexionen. 80 Neonhain-Tests, Build und privater Buildtest bestanden.
+- [x] Lokales Chromium mit Software-WebGL. Fünf Modelle, Tag, Abend, Regennacht und Park gerendert. Kurze Fahrt bei niedriger Auflösung im simulierten Hochformat geprüft.
+- [ ] Bildrate und Speicherverbrauch auf realen Mobilgeräten prüfen. Lokaler Branch graphics/neonhain-city, kein Push oder Live-Publish.
+
+## 2026-12-20 · Neonhain Nahansichten · Codex
+
+- [x] 5bc766bd · Sportwagenfronten mit Kühlergittern, Leuchten und Haubenkonturen, getönte Scheiben, feinere Garagenansicht, Balkone, Hauseingänge, Palmen und Asphalt. 80/80 Neonhain-Tests, Build und privater Buildtest bestanden.
+- [x] Lokale Aufnahmen aus Chromium mit Software-WebGL, festen Kameras und fünf Garagenmodellen. Kein Push oder Deployment.
+- [ ] Bildrate und Speicherbedarf der detaillierten Stadt auf echten Mobilgeräten messen.
+
+## 2026-12-20 · Neonhain Reflexionen · Codex
+
+- [x] PR #560 für dd7b3086 geöffnet. Lint & Build und Android Agent Build grün. Beide Vercel-Vorschauen durch Ratenlimit blockiert.
+- [x] Separat lokal auf graphics/neonhain-reflections · 1b27806f · vereinfachte Reflexionen der acht nächsten Fassadenblöcke, Asphaltkörnung, Verwitterung und Unterpflanzung. 80 Spieltests, Build, privater Buildtest und Chromium mit Software-WebGL bei Tageslicht, Abendlicht und simuliertem Uniform-Limit bestanden.
+- [ ] Bildrate, Speicher und Reflexionswechsel auf realen Mobilgeräten prüfen. Kein Live-Publish.
+
+## 2026-12-20 · Neonhain Straßengärten · Codex
+
+- [x] #561 mit Head f230bbcc auf GitHub erstellt. Merge 0bf44932 auf main verifiziert. Lint & Build und Android-Build grün, Vercel-Vorschauen durch Tageslimit blockiert.
+- [x] 6dec1ee8 auf graphics/neonhain-gardens lokal. Reifenkontakt und Unterboden, Pflanzstreifen an Wohnfassaden, offene Kronen und Schatten. 80/80 Spieltests, Build, privater Buildtest, Prettier und Chromium mit Software-WebGL bei Tages- und Abendlicht bestanden.
+- [ ] Fahrtest auf physischem Mobilgerät, Bildrate und Speicher prüfen. Kein Live-Publish.
+
+## 2026-12-20 · Neonhain Karosserie · Codex
+
+- [x] #562 für Straßengärten auf GitHub erstellt. Merge 3dd910e1 verifiziert. Lint & Build und Android-Build grün, Vercel-Vorschauen durch Tageslimit blockiert.
+- [x] 4525905c und 6d579c12 auf graphics/neonhain-coachwork lokal. Gewölbte Sportwagenkabinen, Außenspiegel, Radläufe, Felgen, Türfugen und Heckleuchten. Maßüberschreitung der Spiegel und Kennzeichenhalterung korrigiert. 81/81 Tests, Build, privater Buildtest, Prettier und ESLint der Testdatei bestanden.
+- [x] Fünf Modelle aus je drei Garagenperspektiven, Straße bei Tages- und Abendlicht. Lokales Chromium mit Software-WebGL.
+- [ ] Leistung und Speicher auf physischen Mobilgeräten prüfen. Fahrzeugänderungen lokal, kein Live-Publish.
