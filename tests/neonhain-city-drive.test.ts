@@ -137,6 +137,9 @@ test("Neonhain City Drive: Inline-Skript ist gültiges JavaScript", () => {
  * Bewiesen wird echte Fahrphysik: Beschleunigung bewegt das Auto, Kollisionen
  * drücken es aus Gebäuden heraus, und Checkpoints erhöhen den Punktestand.
  */
+type TrialPose = { x: number; z: number; height: number };
+type TrialRing = { x: number; z: number; y: number; nx: number; nz: number };
+
 function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}) {
   const classList = () => {
     const set = new Set<string>();
@@ -265,7 +268,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -325,7 +328,24 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
     PLANE_RUNWAY: { x: number; z: number };
     AIRPORT_HELIPAD: { x: number; z: number; heading: number };
     WELLEN_HELIPAD: { x: number; z: number; heading: number };
-    getAirFlight: () => { kind?: string; speed: number; height: number; stage: string } | null;
+    startAirportTrial: () => boolean;
+    getAirportTrialBest: () => number | null;
+    airportTrialCourse: (pad: { id: string }) => TrialRing[];
+    trialRingCrossed: (a: TrialPose, b: TrialPose, ring: TrialRing) => boolean;
+    getAirFlight: () =>
+      | (TrialPose & {
+          kind?: string;
+          speed: number;
+          heading: number;
+          stage: string;
+          trial?: {
+            course: TrialRing[];
+            next: number;
+            elapsed: number;
+            lockedFinish: number | null;
+          } | null;
+        })
+      | null;
     getAirportDelivery: () => string;
     updateEastFlight: (dt: number) => void;
     recoverPlayer: () => void;
@@ -481,6 +501,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
       };
       parkingRun: { hold: number; elapsed: number } | null;
       parkingBest: number | null;
+      analogSteer?: number | null;
       score: number;
       checkpoints: number;
       marker: { x: number; z: number };
@@ -3425,4 +3446,98 @@ test("Neonhain: langsamen Verkehr anhalten, einsteigen und dasselbe Auto wieder 
   g.toggleVehicle();
   assert.ok(g.state.onFoot);
   assert.ok(g.parkedCars.some((p) => p.color === color));
+});
+
+test("Neonhain: Flughafen-Rundkurs spiegelt fünf erreichbare Tore und prüft Durchflug", () => {
+  const g = runGameSandbox();
+  const [west, east] = g.AIRPORT_PLANES.map(g.airportTrialCourse);
+  assert.equal(west.length, 5);
+  assert.equal(east.length, 5);
+  for (const [i, ring] of west.entries()) {
+    assert.equal(ring.x + east[i].x, g.PLANE_RUNWAY.x * 2);
+    assert.equal(ring.z, east[i].z);
+    assert.ok(ring.x >= 534 && ring.x <= 1200 && Math.abs(ring.z) <= 161);
+    const a = { x: ring.x - ring.nx * 3, z: ring.z - ring.nz * 3, height: ring.y };
+    const b = { x: ring.x + ring.nx * 3, z: ring.z + ring.nz * 3, height: ring.y };
+    assert.ok(g.trialRingCrossed(a, b, ring));
+    assert.equal(g.trialRingCrossed(b, a, ring), false);
+    assert.equal(g.trialRingCrossed({ ...a, height: 100 }, { ...b, height: 100 }, ring), false);
+    assert.equal(g.trialRingCrossed(a, a, ring), false);
+  }
+});
+
+test("Neonhain: Rundkurs ist optional und zählt die Bestzeit erst nach abgeschlossener Landung", () => {
+  const g = runGameSandbox();
+  Object.assign(g.state, { x: 0, z: 0, phase: "running", onFoot: true });
+  assert.equal(g.startAirportTrial(), false, "start requires a visible parked aircraft nearby");
+  for (const pad of g.AIRPORT_PLANES) {
+    Object.assign(g.state, { x: pad.x + 3.65, z: pad.z - 5.3, onFoot: true });
+    assert.equal(g.startAirportTrial(), true);
+    const f = g.getAirFlight()!;
+    const challenge = f.trial!;
+    for (let i = 0; i < 1300 && f.stage !== "free"; i++) g.updateEastFlight(1 / 60);
+    assert.equal(f.stage, "free");
+    assert.ok(challenge.elapsed < 0.1);
+    assert.equal(g.useCityPlace(), false, "no early finish before the gates");
+    g.state.phase = "paused";
+    const beforePause = challenge.elapsed;
+    g.updateEastFlight(0.05);
+    assert.equal(challenge.elapsed, beforePause);
+    g.state.phase = "running";
+
+    for (let i = 0; i < 5200 && challenge.next < challenge.course.length; i++) {
+      const ring = challenge.course[challenge.next];
+      const aim = Math.atan2(ring.x - f.x, ring.z - f.z);
+      let delta = aim - f.heading;
+      delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+      g.state.analogSteer = Math.max(-1, Math.min(1, delta * 4));
+      g.state.input.brake = true;
+      g.updateEastFlight(1 / 60);
+    }
+    assert.equal(challenge.next, 5);
+    for (
+      let i = 0;
+      i < 2200 && (Math.abs(f.x - g.PLANE_RUNWAY.x) > 85 || Math.abs(f.z - 129) > 35);
+      i++
+    ) {
+      const aim = Math.atan2(g.PLANE_RUNWAY.x - f.x, 129 - f.z);
+      const delta = Math.atan2(Math.sin(aim - f.heading), Math.cos(aim - f.heading));
+      g.state.analogSteer = Math.max(-1, Math.min(1, delta * 4));
+      g.updateEastFlight(1 / 60);
+    }
+    const beforeBest = g.getAirportTrialBest();
+    assert.equal(g.useCityPlace(), true);
+    assert.equal(f.stage, "landing");
+    assert.equal(g.getAirportTrialBest(), beforeBest, "landing must actually finish");
+    for (let i = 0; i < 1300 && g.getAirFlight(); i++) g.updateEastFlight(1 / 60);
+    assert.equal(g.getAirFlight(), null);
+    assert.ok(g.getAirportTrialBest()! > 0 && g.getAirportTrialBest()! < 90);
+    assert.ok(beforeBest === null || g.getAirportTrialBest()! <= beforeBest);
+    assert.equal(g.getAirportDelivery(), "unstarted", "heli mission remains independent");
+    assert.equal(g.useCityPlace(), true);
+    assert.equal(
+      g.getAirFlight()?.trial,
+      undefined,
+      "normal runway action still starts free-flight",
+    );
+    g.recoverPlayer();
+  }
+});
+
+test("Neonhain: Rundkurs nach Zeitablauf nicht werten und sicher im Freiflug bleiben", () => {
+  const g = runGameSandbox();
+  const pad = g.AIRPORT_PLANES[0];
+  Object.assign(g.state, { x: pad.x + 3.65, z: pad.z - 5.3, onFoot: true, phase: "running" });
+  assert.equal(g.startAirportTrial(), true);
+  const f = g.getAirFlight()!;
+  for (let i = 0; i < 1300 && f.stage !== "free"; i++) g.updateEastFlight(1 / 60);
+  f.trial!.elapsed = 89.98;
+  g.updateEastFlight(0.05);
+  assert.equal(f.trial, null);
+  assert.equal(f.stage, "free");
+  assert.equal(g.getAirportTrialBest(), null);
+  assert.equal(g.state.onFoot, true);
+  g.recoverPlayer();
+  assert.equal(g.getAirFlight(), null);
+  assert.equal(g.getAirportTrialBest(), null);
 });

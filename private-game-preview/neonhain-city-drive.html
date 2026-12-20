@@ -125,6 +125,32 @@
         cursor: pointer;
         pointer-events: auto;
       }
+      #place-action[hidden] + #airport-trial-start,
+      #airport-trial-start[hidden] {
+        display: none;
+      }
+      #airport-trial-start {
+        position: absolute;
+        z-index: 4;
+        left: 50%;
+        bottom: max(226px, calc(env(safe-area-inset-bottom) + 199px));
+        translate: -50% 0;
+        min-height: 44px;
+        max-width: min(80vw, 260px);
+        border: 1px solid #ffd891;
+        border-radius: 999px;
+        padding: 8px 14px;
+        color: #ffd891;
+        background: #17191cf2;
+        font: 700 13px/1.2 system-ui, sans-serif;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      @media (orientation: landscape) and (max-height: 480px) {
+        #airport-trial-start {
+          bottom: max(168px, calc(env(safe-area-inset-bottom) + 158px));
+        }
+      }
       #story-sight {
         position: absolute;
         inset: 50% auto auto 50%;
@@ -1361,6 +1387,7 @@
         <span id="place-action-label">Ort nutzen</span>
         <span id="place-timing" aria-hidden="true" hidden></span>
       </button>
+      <button id="airport-trial-start" type="button" aria-keyshortcuts="T" hidden>Rundkurs starten · T</button>
       <section id="cafe-menu" class="panel" hidden aria-label="Speisekarte im Kupfercafé">
         <h2>Kupfercafé</h2>
         <p>Tomatensuppe · Pasta mit Paprika · Zitronenlimonade</p>
@@ -1581,6 +1608,15 @@
               Über dem gelben Heli-Zielplatz kurz schweben und F / A zum Landen nutzen. R bringt dich bei
               Bedarf zurück.
             </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" id="airport-trial-guide" name="neonhain-menu">
+          <summary>Flughafen-Rundkurs · Zeitflug</summary>
+          <ul class="controls-list">
+            <li>Neben einem Flugzeug „Rundkurs starten“ antippen oder T drücken. Der normale Freiflug bleibt separat.</li>
+            <li>Flieg in Reihenfolge durch fünf goldene Ringe. Du hast 90 Sekunden ab dem Abheben; beim Pausieren steht die Uhr.</li>
+            <li>Nach Ring fünf zur Landebahn zurückfliegen und die Landehilfe wählen. Die Zeit zählt bis zur Landehilfe, der Versuch erst nach vollständiger Landung.</li>
+            <li>Bestzeit in dieser Spielsitzung: <span id="airport-trial-best">noch keine</span></li>
           </ul>
         </details>
         <details class="city-menu-section" id="story-guide" name="neonhain-menu">
@@ -3373,6 +3409,57 @@
       ];
       const PLANE_RUNWAY = { x: 1016, z: 129, name: "Flughafen · Landebahn" };
       const PLANE_HEIGHT = 53;
+      const TRIAL_LIMIT = 90;
+      const TRIAL_RING_RADIUS = 18;
+      // Original in-game course, mirrored so both aircraft start with the same route distance.
+      const airportTrialCourse = (pad) => {
+        const eastbound = pad.id === "west" ? 1 : -1;
+        const origin = { x: PLANE_RUNWAY.x, z: PLANE_RUNWAY.z };
+        let prev = origin;
+        return [[67, 123], [128, 40], [44, -49], [-81, -20], [-90, 75]].map(([dx, z], i) => {
+          const x = origin.x + eastbound * dx;
+          const vx = x - prev.x;
+          const vz = z - prev.z;
+          const distance = Math.hypot(vx, vz);
+          prev = { x, z };
+          return {
+            x,
+            z,
+            y: PLANE_HEIGHT,
+            nx: vx / distance,
+            nz: vz / distance,
+            name: "Ring " + (i + 1) + "/5",
+          };
+        });
+      };
+      function trialRingCrossed(before, after, ring) {
+        const plane = (p) => (p.x - ring.x) * ring.nx + (p.z - ring.z) * ring.nz;
+        const a = plane(before);
+        const b = plane(after);
+        if (!(a < 0 && b >= 0)) return false;
+        const mix = -a / (b - a);
+        const x = before.x + (after.x - before.x) * mix - ring.x;
+        const z = before.z + (after.z - before.z) * mix - ring.z;
+        const h = before.height + (after.height - before.height) * mix - ring.y;
+        const sideways = x * ring.nz - z * ring.nx;
+        return Math.hypot(sideways, h) <= TRIAL_RING_RADIUS;
+      }
+      const makeAirportTrial = (pad) => ({
+        course: airportTrialCourse(pad),
+        next: 0,
+        elapsed: 0,
+        lockedFinish: null,
+      });
+      function stepAirportTrial(trial, previous, flight, dt) {
+        if (flight.stage !== "free" || trial.lockedFinish !== null) return "inactive";
+        trial.elapsed = Math.min(TRIAL_LIMIT, trial.elapsed + Math.max(0, Math.min(0.05, dt)));
+        if (trial.elapsed >= TRIAL_LIMIT) return "timeout";
+        const ring = trial.course[trial.next];
+        if (!ring || previous.stage !== "free" || !trialRingCrossed(previous, flight, ring))
+          return "continue";
+        trial.next++;
+        return trial.next === trial.course.length ? "return" : "gate";
+      }
       function startPlaneFlight(pad) {
         const taxi = [
           [pad.x, 0, pad.z],
@@ -8681,6 +8768,24 @@
             })(),
           )
         : null;
+      const airportRingMesh = makeBuffer((() => {
+        const a = [];
+        const color = hexToRgb("#ffce64");
+        const point = (angle, radius, depth) => [Math.cos(angle) * radius, Math.sin(angle) * radius, depth];
+        for (let i = 0; i < 32; i++) {
+          const u = i * Math.PI / 16;
+          const v = (i + 1) * Math.PI / 16;
+          const r = TRIAL_RING_RADIUS;
+          for (const sign of [-1, 1]) {
+            const q = [point(u,r,sign), point(v,r,sign), point(v,r+2.2,sign), point(u,r+2.2,sign)];
+            if (sign > 0) q.reverse();
+            pushQuad(a, ...q, [0,0,sign], color, 7);
+          }
+          pushQuad(a, point(u,r,-1), point(v,r,-1), point(v,r,1), point(u,r,1), [0,1,0], color, 7);
+          pushQuad(a, point(u,r+2.2,1), point(v,r+2.2,1), point(v,r+2.2,-1), point(u,r+2.2,-1), [0,1,0], color, 7);
+        }
+        return a;
+      })());
       const planeMeshes = Object.fromEntries(
         AIRPORT_PLANES.map(({ id }) => {
           const a = [];
@@ -10782,7 +10887,10 @@
         const activeStory = isStoryActive();
         const quay = quayTourTarget();
         const cruise = state.cruise;
-        const airCaption = airFlight
+        const trial = airFlight?.trial;
+        const airCaption = trial
+          ? airportTrialCaption(trial)
+          : airFlight
           ? (airFlight.kind === "plane" ? airFlight.from.name : airportDelivery === "carrying" ? "Ersatzteile für Wellenstadt" : "Helikopter") +
             " · " +
             Math.round(airFlight.height) +
@@ -10986,6 +11094,8 @@
       const fuelValue = document.getElementById("fuel-value");
       const placeAction = document.getElementById("place-action");
       const placeActionLabel = document.getElementById("place-action-label");
+      const airportTrialStart = document.getElementById("airport-trial-start");
+      const airportTrialBest = document.getElementById("airport-trial-best");
       const placeTiming = document.getElementById("place-timing");
       const parkingPanel = document.getElementById("parking-panel");
       const storyLaunch = document.getElementById("story-launch");
@@ -11233,6 +11343,8 @@
             toggleParkingChallenge();
             event.preventDefault();
           }
+        } else if (!event.repeat && event.code === "KeyT" && state.phase === "running") {
+          if (startAirportTrial()) event.preventDefault();
         } else if (!event.repeat && event.code === "KeyE" && state.phase === "running") {
           toggleVehicle();
           event.preventDefault();
@@ -11755,6 +11867,38 @@
       let parkedHeli = AIRPORT_HELIPAD;
       let airRotorAngle = 0;
       let airportDelivery = "unstarted";
+      let airportTrialBestTime = null;
+      const trialTime = (time) => time.toFixed(1).replace(".", ",") + " s";
+      function airportTrialCaption(trial) {
+        if (trial.lockedFinish !== null) return "Rundkurs · Landung läuft";
+        if (airFlight.stage !== "free") return "Flughafen-Rundkurs · Gleich geht’s los";
+        const name = trial.course[trial.next]?.name ?? "Landebahn";
+        const remain = Math.max(0, Math.ceil(TRIAL_LIMIT - trial.elapsed));
+        return "Rundkurs · " + name + " · " + remain + " s";
+      }
+      function startAirportTrial() {
+        if (state.phase !== "running" || state.cruise || airFlight) return false;
+        const plane = nearbyPlane();
+        if (!plane) return false;
+        return boardAirportPlane(plane, makeAirportTrial(plane));
+      }
+      function boardAirportPlane(plane, trial = null) {
+        airFlight = startPlaneFlight(plane);
+        if (trial) airFlight.trial = trial;
+        syncPlaneHull(plane, false);
+        Object.assign(state, { x: plane.x, z: plane.z, heading: plane.heading, speed: 0, vx: 0, vz: 0 });
+        missionRouteClock = 0;
+        clearInputs();
+        travelHint(trial
+          ? "Zeitflug · Fünf Ringe durchfliegen, dann zurück zur Landebahn."
+          : "Flugzeug · Start automatisch, dann frei steuern. F / A für Landehilfe.");
+        updateTravelMode();
+        updateCityPlaceHUD();
+        updateMissionDisplay();
+        canvas.focus?.({ preventScroll: true });
+        return true;
+      }
+      airportTrialStart.addEventListener("click", startAirportTrial);
       function syncAirHull(pad) {
         const i = city.colliders.indexOf(AIR_PARKED_HULL);
         if (!pad) {
@@ -11779,7 +11923,9 @@
         if (!parked && index >= 0) city.colliders.splice(index, 1);
       }
       const airportDestination = () =>
-        airFlight?.kind === "plane" ? PLANE_RUNWAY : airportDelivery === "carrying" || (airFlight && airFlight.from === AIRPORT_HELIPAD)
+        airFlight?.kind === "plane"
+          ? (airFlight.trial?.course[airFlight.trial.next] ?? PLANE_RUNWAY)
+          : airportDelivery === "carrying" || (airFlight && airFlight.from === AIRPORT_HELIPAD)
           ? WELLEN_HELIPAD
           : AIRPORT_HELIPAD;
       function airPlaceLabel() {
@@ -11789,6 +11935,7 @@
             if (airFlight.stage === "taxi" || airFlight.stage === "taxiBack") return "Flugzeug rollt automatisch";
             if (airFlight.stage === "takeoff") return "Flugzeug hebt ab";
             if (airFlight.stage === "landing") return "Flugzeug landet";
+            if (airFlight.trial?.course[airFlight.trial.next]) return null;
             return "Landehilfe · F / A";
           }
           if (airFlight.stage === "takeoff") return "Heli steigt automatisch";
@@ -11810,10 +11957,18 @@
       function finishAirFlight(pad, arrived) {
         if (airFlight?.kind === "plane") {
           const plane = airFlight.from;
+          const finish = arrived ? airFlight.trial?.lockedFinish : null;
           airFlight = null;
           syncPlaneHull(plane, true);
           Object.assign(state, { x: plane.x + 3.65, z: plane.z - 5.3, vx: 0, vz: 0, speed: 0, onFoot: true });
-          travelHint(arrived ? "Flugzeug abgestellt · Zu Fuß weiter" : "Flug beendet · Zurück am Vorfeld");
+          if (typeof finish === "number") {
+            const best = airportTrialBestTime === null || finish < airportTrialBestTime;
+            if (best) airportTrialBestTime = finish;
+            airportTrialBest.textContent = trialTime(airportTrialBestTime);
+            travelHint("Rundkurs geschafft · " + trialTime(finish) + (best ? " · Neue Bestzeit!" : ""));
+          } else {
+            travelHint(arrived ? "Flugzeug abgestellt · Zu Fuß weiter" : "Flug beendet · Zurück am Vorfeld");
+          }
           missionRouteClock = 0;
           clearInputs();
           updateTravelMode();
@@ -11856,7 +12011,11 @@
         if (airFlight) {
           if (airFlight.stage !== "free") return false;
           if (airFlight.kind === "plane") {
-            if (!requestPlaneLanding(airFlight)) travelHint("Flieg zur markierten Landebahn, dann Landehilfe wählen.");
+            if (!requestPlaneLanding(airFlight)) {
+              travelHint("Flieg zur markierten Landebahn, dann Landehilfe wählen.");
+            } else if (airFlight.trial) {
+              airFlight.trial.lockedFinish = airFlight.trial.elapsed;
+            }
             return true;
           }
           if (!requestArcadeLanding(airFlight))
@@ -11864,18 +12023,7 @@
           return true;
         }
         const plane = nearbyPlane();
-        if (plane) {
-          airFlight = startPlaneFlight(plane);
-          syncPlaneHull(plane, false);
-          Object.assign(state, { x: plane.x, z: plane.z, heading: plane.heading, speed: 0, vx: 0, vz: 0 });
-          missionRouteClock = 0;
-          clearInputs();
-          travelHint("Flugzeug · Start automatisch, dann frei steuern. F / A für Landehilfe.");
-          updateTravelMode();
-          updateCityPlaceHUD();
-          canvas.focus?.({ preventScroll: true });
-          return true;
-        }
+        if (plane) return boardAirportPlane(plane);
         airFlight = startArcadeFlight(parkedHeli);
         if (airportDelivery === "waiting" && parkedHeli === AIRPORT_HELIPAD) {
           airportDelivery = "carrying";
@@ -11898,10 +12046,23 @@
       }
       function updateEastFlight(dt) {
         const f = airFlight;
+        if (!f || state.phase !== "running") return;
         const { gas, brake, left, right } = state.input;
         const turn = state.analogSteer ?? (left ? 1 : 0) - (right ? 1 : 0);
         const drive = (gas ? 1 : 0) - (brake ? 1 : 0);
+        const previous = f.trial ? { x: f.x, z: f.z, height: f.height, stage: f.stage } : null;
         const stage = (f.kind === "plane" ? stepPlaneFlight : stepArcadeFlight)(f, drive, turn, dt);
+        if (f.trial && previous) {
+          const result = stepAirportTrial(f.trial, previous, f, dt);
+          if (result === "timeout") {
+            f.trial = null;
+            missionRouteClock = 0;
+            travelHint("Zeit abgelaufen · Du kannst frei weiterfliegen oder landen.");
+          } else if (result === "return" || result === "gate") {
+            missionRouteClock = 0;
+            travelHint(result === "return" ? "Alle Ringe · Zurück zur Landebahn" : f.trial.next + "/5 Ringe geschafft");
+          }
+        }
         if (stage === "parked") return finishAirFlight(f.target, true);
         Object.assign(state, { x: f.x, z: f.z, heading: f.heading, speed: Math.abs(f.speed) });
         state.stats.playTime += dt;
@@ -12178,6 +12339,12 @@
         return true;
       }
       function updateCityPlaceHUD() {
+        const trialAvailable = state.phase === "running" && !airFlight && !state.cruise && !!nearbyPlane();
+        airportTrialStart.hidden = !trialAvailable;
+        if (trialAvailable) {
+          const label = airportTrialBestTime === null ? "Rundkurs starten · T" : "Rundkurs · " + trialTime(airportTrialBestTime) + " · T";
+          if (airportTrialStart.textContent !== label) airportTrialStart.textContent = label;
+        }
         const inside =
           state.phase === "running" &&
           state.onFoot &&
@@ -12816,7 +12983,7 @@
         return true;
       }
       function flashPulse() {
-        if (state.cruise) return;
+        if (state.cruise || airFlight?.trial) return;
         if (!state.onFoot || state.phase !== "running" || state.pulseCooldown > 0) return;
         state.pulseCooldown = 0.32;
         state.pulse = {
@@ -14213,6 +14380,11 @@
           if (Math.hypot(pose.x - camera.pos[0], pose.z - camera.pos[2]) < 295)
             drawMesh(planeMeshes[parked.id], mat4Tilt(pose.x, pose.height ?? 0, pose.z, pose.heading + Math.PI,
               reducedMotion.matches ? 0 : (pose.bank ?? 0), 0, 1));
+        }
+        const trialRing = activePlane?.trial?.course[activePlane.trial.next];
+        if (trialRing) {
+          drawMesh(airportRingMesh, mat4Transform(trialRing.x, trialRing.y, trialRing.z,
+            Math.atan2(trialRing.nx, trialRing.nz), 1));
         }
         for (const [x, z, kind] of CHANNEL_BUOYS) {
           if (Math.hypot(x - camera.pos[0], z - camera.pos[2]) > 133) continue;
