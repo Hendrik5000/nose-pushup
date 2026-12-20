@@ -257,7 +257,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -1521,4 +1521,23 @@ test("Neonhain: the handbrake stops more gently at parking speed in rain", () =>
     return g.state.vz;
   };
   assert.ok(run("rain") > run("clear"));
+});
+
+test("Neonhain: HUD separates distance, stages, countdown and precision hints", () => {
+  const g = runGameSandbox();
+  const { state, missionHudLabel } = g;
+  Object.assign(state, { x: 0, z: 0, marker: { x: 30, z: 40 } });
+  assert.match(missionHudLabel(), /50 m Luftlinie$/);
+  Object.assign(state, { missionKind: "relay", missionLeg: 2 });
+  assert.match(missionHudLabel(), /^Etappe 2\/2:/);
+  Object.assign(state, { missionKind: "sprint", missionLimit: 45, missionClock: 10.1 });
+  assert.match(missionHudLabel(), /50 m Luftlinie · 35 s$/);
+  state.missionClock = 49;
+  assert.match(missionHudLabel(), / · 0 s$/);
+  Object.assign(state, { missionKind: "precision", missionLimit: null, speed: 9 });
+  assert.match(missionHudLabel(), /^Stopp am Ziel:/);
+  Object.assign(state, { x: 30, z: 40 });
+  assert.match(missionHudLabel(), /^Jetzt bremsen:/);
+  state.speed = 2.4;
+  assert.match(missionHudLabel(), /^Stopp am Ziel:/);
 });

@@ -3282,6 +3282,8 @@
       function forwardVector(heading) {
         return [Math.sin(heading), Math.cos(heading)];
       }
+      const MARKER_RADIUS = 5.2;
+      const PRECISION_MAX_SPEED = 2.4;
       let missionNumber = 0;
       function missionKind(number) {
         if (number % 3 === 0) return "sprint";
@@ -3334,16 +3336,34 @@
         missionRouteClock = 0;
         // Sprint slots stay on the original schedule; the others vary their goal.
         state.missionLimit = state.missionKind === "sprint" ? 45 : null;
-        const district = districtName(candidate.x, candidate.z);
-        const label = {
+        updateMissionDisplay();
+      }
+      function missionHudLabel() {
+        const { x, z, marker, missionLeg, missionKind, missionLimit, missionClock, speed } = state;
+        const distance = Math.hypot(marker.x - x, marker.z - z);
+        const district = districtName(marker.x, marker.z);
+        const objective = {
           drive: "Fahre nach",
           sprint: "Sprint",
-          relay: "Etappe " + state.missionLeg + "/2",
-          precision: "Stopp am Ziel",
-        }[state.missionKind];
-        missionBaseText = label + ": " + district + " · Mission " + missionNumber;
-        missionValue.textContent =
-          missionBaseText + (state.missionLimit !== null ? " · Zeitlimit 45 s" : "");
+          relay: "Etappe " + missionLeg + "/2",
+          precision:
+            distance < MARKER_RADIUS && Math.abs(speed) > PRECISION_MAX_SPEED
+              ? "Jetzt bremsen"
+              : "Stopp am Ziel",
+        }[missionKind];
+        const distanceLabel = Math.max(0, Math.round(distance)) + " m Luftlinie";
+        const countdown =
+          missionLimit === null
+            ? ""
+            : " · " + Math.max(0, Math.ceil(missionLimit - missionClock)) + " s";
+        return objective + ": " + district + " · " + distanceLabel + countdown;
+      }
+      function updateMissionDisplay() {
+        const label =
+          state.damage >= 100 && state.phase === "running"
+            ? "Tempo gedrosselt · " + missionHudLabel()
+            : missionHudLabel();
+        if (missionValue.textContent !== label) missionValue.textContent = label;
       }
 
       // ---------- Runde 8: Reparatur-Pickups ----------
@@ -3394,7 +3414,6 @@
       // 2 Sekunden neu geplant, weil sich der Spieler bewegt
       let missionRoute = null;
       let missionRouteClock = 0;
-      let missionBaseText = "—"; // Runde 10: HUD-Grundtext ohne Countdown
       function nearestNodeIndex(v) {
         let best = 0;
         for (let i = 0; i < roadCenters.length; i += 1) {
@@ -4313,8 +4332,9 @@
         state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 6);
 
         // Checkpoint-Erfolg
-        if (Math.hypot(state.x - state.marker.x, state.z - state.marker.z) < 5.2) {
-          if (state.missionKind === "precision" && Math.abs(state.speed) > 2.4) return;
+        if (Math.hypot(state.x - state.marker.x, state.z - state.marker.z) < MARKER_RADIUS) {
+          if (state.missionKind === "precision" && Math.abs(state.speed) > PRECISION_MAX_SPEED)
+            return;
           if (state.missionKind === "relay" && state.missionLeg === 1) {
             state.missionLeg = 2;
             travelHint("Zwischenziel erreicht · weiter zur zweiten Etappe.");
@@ -4459,16 +4479,10 @@
         scoreValue.textContent = String(state.score);
         streakValue.textContent = String(state.streak);
         weatherValue.textContent = state.weather === "rain" ? "Regen" : "Klar";
-        if (state.missionLimit !== null && state.phase === "running") {
-          const remain = Math.max(0, Math.ceil(state.missionLimit - state.missionClock));
-          missionValue.textContent = missionBaseText + " · noch " + remain + " s";
-        }
+        updateMissionDisplay();
         // Runde 21: Erfolgs-Einblendung mit ehrlichem Timer
         state.toastTimer = Math.max(0, state.toastTimer - dt);
         toastEl.hidden = state.toastTimer <= 0;
-        if (state.damage >= 100 && state.phase === "running") {
-          missionValue.textContent = "Wrack! Fahre vorsichtig weiter (Tempo gedrosselt).";
-        }
       }
 
       function renderGarage(now, dt) {
