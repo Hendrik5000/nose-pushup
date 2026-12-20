@@ -2863,6 +2863,9 @@
         pushBox(a, x + 2.95, 6.35, z + 1.6, 0.75, 2.2, 0.75, foundation, 17);
         pushBox(a, x + 2.95, 8.48, z + 1.6, 0.91, 0.14, 0.92, "#393b38");
         pushBox(a, x, ridge - 0.06, z, 0.19, 0.17, 10.36, roof, 20);
+        // Close the visible gap between the pitched roof and ground-level wall box.
+        pushBox(a, x, y - 0.09, z, 10.43, 0.32, 9.41, wall);
+        pushBox(a, x, y - 0.1, z, 11.19, 0.105, 10.27, "#717068");
         for (const sign of [-1, 1]) {
           const wallX = x + sign * 5.2;
           const gableZ = z + sign * 4.7;
