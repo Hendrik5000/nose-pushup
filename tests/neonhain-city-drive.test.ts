@@ -1964,3 +1964,11 @@ test("Neonhain: map district holds near borders and its messages expire in elaps
   g.updateHud(0.02);
   assert.equal(g.state.toastTimer, 0);
 });
+
+test("Neonhain: road paint uses a nearby-only worn finish without glass shading", () => {
+  assert.match(htmlFlat, /const roadPaintMaterial = 15/);
+  assert.match(htmlFlat, /smoothstep\(15\.0,46\.0,vDist\)/);
+  assert.match(htmlFlat, /materialHash\(floor\(road\*29\.0\)\)/);
+  assert.match(htmlFlat, /vMaterial>13\.5 && vMaterial<14\.5/);
+  assert.match(htmlFlat, /0\.61, 0\.018, 1\.73, white, roadPaintMaterial/);
+});
