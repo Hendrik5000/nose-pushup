@@ -257,11 +257,18 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game  = { NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    NORTH_QUAY: { x: number; z: number };
+    QUAY_WALK_ENTRY: { x: number; z: number };
+    QUAY_WALK_STOPS: Array<{ x: number; z: number }>;
+    northQuayWalkable: (x: number, z: number) => boolean;
+    startQuayTour: () => boolean;
+    quayTourTarget: () => { x: number; z: number } | null;
+    updateQuayTour: () => boolean;
     WORLD_HALF: number;
     WATER_LEVEL: number;
     HARBOR_BOATS: Array<{ x: number; z: number; type: string }>;
@@ -366,6 +373,7 @@ function runGameSandbox() {
       fuel: number;
       repairTime: number;
       garageLift: number;
+      quayTour: { active: boolean; stop: number };
       relay: { stage: string; hold: number; harborRestored: boolean };
       story: {
         stage: string;
@@ -2254,5 +2262,49 @@ test("Neonhain: Funkwerk relay locks, loads and delivers only after stopping in 
   assert.equal(g.state.relay.stage, "done");
   assert.equal(g.storyTarget(), null);
   assert.equal(g.state.marker, marker);
+  assert.equal(g.state.score, 0);
+});
+
+test("Neonhain: only pedestrians pass the marked quay gap; water does not support walking", () => {
+  const g = runGameSandbox();
+  const { x, z } = g.NORTH_QUAY;
+  assert.equal(g.walkCanStand(x, z), true);
+  assert.equal(g.walkCanStand(x + 2, z), false);
+  assert.equal(g.walkCanStand(x + 9, z - 10), false);
+  assert.equal(g.walkCanStand(x + 2, z - 11), true);
+  assert.equal(g.walkCanStand(x + 2, z - 34), false);
+  assert.equal(g.walkCanStand(x + 30, z - 5), false);
+  for (const point of g.QUAY_WALK_STOPS) assert.equal(g.walkCanStand(point.x, point.z), true);
+  Object.assign(g.state, {
+    phase: "running",
+    x,
+    z: z + 6,
+    heading: Math.PI,
+    vx: 0,
+    vz: -7,
+    speed: 7,
+  });
+  for (let i = 0; i < 70; i++) g.updateCar(1 / 60);
+  assert.ok(g.state.z > z + 1);
+});
+
+test("Neonhain: optional quay circuit advances only on foot in order and leaves the regular target intact", () => {
+  const g = runGameSandbox();
+  const marker = g.state.marker;
+  assert.equal(g.startQuayTour(), true);
+  assert.equal(g.quayTourTarget(), g.QUAY_WALK_ENTRY);
+  assert.equal(g.updateQuayTour(), false);
+  const [first, second, third] = g.QUAY_WALK_STOPS;
+  Object.assign(g.state, { x: third.x, z: third.z, onFoot: true });
+  assert.equal(g.updateQuayTour(), false);
+  assert.equal(g.quayTourTarget(), first);
+  for (const point of [first, second, third]) {
+    Object.assign(g.state, { x: point.x, z: point.z });
+    assert.equal(g.updateQuayTour(), true);
+  }
+  assert.equal(g.state.quayTour.active, false);
+  assert.equal(g.state.quayTour.stop, 3);
+  assert.equal(g.state.marker, marker);
+  assert.equal(g.quayTourTarget(), null);
   assert.equal(g.state.score, 0);
 });
