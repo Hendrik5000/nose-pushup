@@ -1407,6 +1407,12 @@
         outline-offset: -3px;
       }
       #destination-query { width: 100%; margin-top: 5px; font-size: 16px; }
+      #motion-options { margin: 0 0 8px; padding: 8px 10px; min-inline-size: 0; border: 1px solid #494950; border-radius: 10px; }
+      #motion-options legend { padding-inline: 5px; font-weight: 700; }
+      #motion-options label { min-height: 44px; cursor: pointer; gap: 8px; }
+      #motion-options label span { flex: 1 1 auto; }
+      #motion-options input { width: 18px; height: 18px; flex: none; accent-color: #dac3ff; }
+      #motion-options p { margin: 2px 0 4px; font-size: 12px; }
       #destination-dialog label { display: block; margin-top: 9px; }
       #route-options { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin: 8px 0 2px; }
       #route-options label { margin: 0; }
@@ -2199,6 +2205,13 @@
         <details class="city-menu-section" name="neonhain-menu">
           <summary>Spiel &amp; Anzeige</summary>
           <div class="city-menu-settings">
+            <fieldset id="motion-options" aria-describedby="motion-system-note">
+              <legend>Weniger Bewegung</legend>
+              <p id="motion-system-note">Die Systemeinstellung für weniger Bewegung bleibt wirksam.</p>
+              <label class="quality-row" for="motion-shake"><span>Kamerawackeln aus</span><input id="motion-shake" type="checkbox" /></label>
+              <label class="quality-row" for="motion-transition"><span>Ansicht ohne Kameraschwenk wechseln</span><input id="motion-transition" type="checkbox" /></label>
+              <label class="quality-row" for="motion-effects"><span>Funken, Regenpartikel und Pulsieren reduzieren</span><input id="motion-effects" type="checkbox" /></label>
+            </fieldset>
             <div class="quality-row">
               <label for="day-cycle-select">Tag-Nacht-Zyklus</label>
               <select id="day-cycle-select" aria-label="Dauer eines Spieltags">
@@ -13267,6 +13280,32 @@
       applyTouchLayout();
       coarseInput.addEventListener?.("change", applyTouchLayout);
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const motionOptions = { shake: false, transition: false, effects: false };
+      let previousCameraMode = null;
+      function setMotionPreference(kind, reduce) {
+        if (!Object.hasOwn(motionOptions, kind)) return false;
+        motionOptions[kind] = !!reduce;
+        return true;
+      }
+      function shouldReduceMotion(kind, system = reducedMotion.matches) {
+        return !!system || motionOptions[kind] === true;
+      }
+      function cameraPanAmount(dt, rapid, modeChanged, reduce) {
+        if (modeChanged && reduce) return 1;
+        return Math.min(1, dt * (rapid ? 7.8 : 4.5));
+      }
+      for (const kind of Object.keys(motionOptions)) {
+        const input = document.getElementById("motion-" + kind);
+        input.addEventListener("change", () => setMotionPreference(kind, input.checked));
+      }
+      const motionNote = document.getElementById("motion-system-note");
+      const paintMotionNote = () => {
+        motionNote.textContent = reducedMotion.matches
+          ? "Dein Gerät reduziert Bewegung bereits. Diese Schalter können das nicht aufheben."
+          : "Die Schalter wirken unabhängig. Sie verändern keine Missionen oder Steuerung.";
+      };
+      paintMotionNote();
+      reducedMotion.addEventListener?.("change", paintMotionNote);
       if (typeof qualitySelect.value === "string" && document.body.classList.contains("touch")) {
         qualitySelect.value = "0.85"; // Mittel ist auf Handys der ehrliche Standard
       }
@@ -16196,7 +16235,7 @@
         const aspect = canvas.width / Math.max(1, canvas.height);
         // Runde 17: dynamisches FOV (höheres Tempo = weiteres Sichtfeld) + Shake
         const fovDeg = state.onFoot ? 64 : 59 + Math.min(11, Math.abs(state.speed) * 0.22);
-        const shake = cameraShakeStrength(state.shake, reducedMotion.matches);
+        const shake = cameraShakeStrength(state.shake, shouldReduceMotion("shake"));
         const shakeX = shake > 0 ? (Math.random() - 0.5) * shake * 0.8 : 0;
         const shakeY = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
         const proj = mat4Perspective((fovDeg * Math.PI) / 180, aspect, 0.5, 420);
@@ -16221,7 +16260,10 @@
           cameraHeight,
           state.z - fwd[1] * camDist,
         ];
-        const pan = Math.min(1, dt * (modeCamera ? 7.8 : 4.5));
+        const cameraMode = airFlight ? "air-" + airFlight.kind : state.cruise ? "ferry" : state.onFoot ? "walk" : "drive";
+        const modeChanged = previousCameraMode !== null && previousCameraMode !== cameraMode;
+        previousCameraMode = cameraMode;
+        const pan = cameraPanAmount(dt, !!modeCamera, modeChanged, shouldReduceMotion("transition"));
         for (let i = 0; i < 3; i += 1) camera.pos[i] += (desired[i] - camera.pos[i]) * pan;
         const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
         camera.lookAhead = cameraLookAhead(camera.lookAhead, forwardSpeed, state.onFoot, dt);
@@ -16686,7 +16728,7 @@
             }
           }
         }
-        drawParticles();
+        if (!shouldReduceMotion("effects")) drawParticles();
         drawSkidMarks(); // Runde 18: Reifenspuren halbtransparent zeichnen
         // Runde 11: Scheinwerfer nachts (Lichtpunkte + Lichtkegel auf der Fahrbahn)
         if (!state.onFoot && !modelHasLens(state.carId) && daynessFor(state.timeOfDay) < 0.45) {
@@ -16712,7 +16754,7 @@
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
-        gl.uniform1f(uniforms.uAlpha, checkpointOpacity(now, reducedMotion.matches));
+        gl.uniform1f(uniforms.uAlpha, checkpointOpacity(now, shouldReduceMotion("effects")));
         const quay = quayTourTarget();
         const objectiveMarker =
           airFlight || airportDelivery === "waiting"
