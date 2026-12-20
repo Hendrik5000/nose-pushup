@@ -265,7 +265,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -281,6 +281,11 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
       id: string;
     }>;
     eastVenueAt: (x: number, z: number) => { id: string } | null;
+    CHANNEL_VESSELS: Array<{ type: string; size: number }>;
+    channelVesselPose: (
+      v: { type: string; size: number },
+      t: number,
+    ) => { x: number; z: number; fx: number; fz: number; yaw: number };
     getEastOutfit: () => number;
     eastTraffic: Array<{
       x: number;
@@ -2441,7 +2446,11 @@ test("Neonhain: waterfront materials don't reuse road paint or put foam on the r
   const sea = html.slice(html.indexOf('"  if (vMaterial > 15.5 &&'), end);
   assert.match(sea, /materialNoise\(p\*0\.095/);
   assert.match(sea, /fresnel/);
-  assert.match(sea, /if\(coast-vColor\.r<7\.0 && detail>0\.0\)/);
+  assert.match(sea, /if\(coast<9\.0 && detail>0\.0\)/);
+  assert.match(sea, /coast=min\(west,east\)/);
+  assert.match(sea, /if\(coast < -0\.8\) discard/);
+  assert.match(sea, /channelWake\(p,uChannelNorth/);
+  assert.match(sea, /channelWake\(p,uChannelSouth/);
   assert.match(html, /vMaterial > 14\.5 && vMaterial < 15\.5/);
   assert.match(html, /vMaterial > 16\.5 && vMaterial < 17\.5/);
   assert.match(html, /vMaterial > 17\.5 && vMaterial < 18\.5/);
@@ -3195,4 +3204,21 @@ test("Neonhain: Supersportwagen erreicht A1-Tempo ohne Tempo-Bonus auf Stadtstra
   assert.ok(g.state.x >= 1080);
   g.resetCarOnRoad();
   assert.ok(g.state.x > g.WORLD_HALF && Math.abs(g.state.z) < 11);
+});
+
+test("Neonhain: zwei Kanalboote bleiben zwischen den Inseln außerhalb der Brücke", () => {
+  const g = runGameSandbox();
+  assert.equal(g.CHANNEL_VESSELS.length, 2);
+  assert.notEqual(g.CHANNEL_VESSELS[0].type, g.CHANNEL_VESSELS[1].type);
+  for (const [i, vessel] of g.CHANNEL_VESSELS.entries()) {
+    for (let t = 0; t < 300; t += 1.7) {
+      const pose = g.channelVesselPose(vessel, t);
+      assert.ok(pose.x > g.WORLD_HALF + 20 && pose.x < 490);
+      assert.ok(i === 0 ? pose.z < -32 : pose.z > 32);
+      assert.ok(Math.abs(Math.hypot(pose.fx, pose.fz) - 1) < 1e-10);
+      const next = g.channelVesselPose(vessel, t + 0.001);
+      assert.ok((next.x - pose.x) * pose.fx + (next.z - pose.z) * pose.fz > 0);
+    }
+    assert.deepEqual(g.channelVesselPose(vessel, 0), g.channelVesselPose(vessel, 0));
+  }
 });
