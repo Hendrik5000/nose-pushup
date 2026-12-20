@@ -272,7 +272,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -405,6 +405,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
     QUAY_WALK_STOPS: Array<{ x: number; z: number }>;
     northQuayWalkable: (x: number, z: number) => boolean;
     startQuayTour: () => boolean;
+    suspendQuayTour: () => boolean;
     quayTourTarget: () => { x: number; z: number } | null;
     updateQuayTour: () => boolean;
     WORLD_HALF: number;
@@ -523,7 +524,8 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
         shield: number;
         drones: Array<{ x: number; z: number; i: number; enabled: boolean }>;
       };
-      quayTour: { active: boolean; stop: number };
+      quayTour: { active: boolean; stop: number; suspended: boolean };
+      quayFerryComplete: boolean;
       relay: { stage: string; hold: number; harborRestored: boolean };
       story: {
         stage: string;
@@ -3723,4 +3725,48 @@ test("Neonhain: Flughafen-Rundkurs lässt sein Flugziel nicht wechseln", () => {
   assert.equal(g.airportDestination().name, "Ring 1/5");
   flight.trial!.next = flight.trial!.course.length;
   assert.equal(g.airportDestination().name, g.PLANE_RUNWAY.name);
+});
+
+test("Neonhain: Missionsjournal unterbricht sicher und nimmt beim nächsten Signal wieder auf", () => {
+  const g = runGameSandbox();
+  assert.equal(g.startQuayTour(), true);
+  const a = g.QUAY_WALK_STOPS[0];
+  Object.assign(g.state, { x: a.x, z: a.z, onFoot: true, score: 82, phase: "running" });
+  assert.equal(g.updateQuayTour(), true);
+  const marker = g.state.marker;
+  Object.assign(g.state, { phase: "paused" });
+  assert.equal(g.suspendQuayTour(), true);
+  assert.equal(g.state.quayTour.active, false);
+  assert.equal(g.state.quayTour.suspended, true);
+  assert.equal(g.quayTourTarget(), null);
+  assert.equal(g.state.phase, "paused");
+  assert.deepEqual([g.state.x, g.state.z, g.state.score, g.state.onFoot], [a.x, a.z, 82, true]);
+  assert.equal(g.state.marker, marker);
+  assert.equal(g.suspendQuayTour(), false);
+  assert.equal(g.startQuayTour(), true);
+  assert.equal(g.state.phase, "running");
+  assert.equal(g.state.quayTour.suspended, false);
+  assert.equal(g.state.quayTour.stop, 1);
+  assert.equal(g.quayTourTarget(), g.QUAY_WALK_STOPS[1]);
+  assert.deepEqual([g.state.x, g.state.z, g.state.score, g.state.onFoot], [a.x, a.z, 82, true]);
+  for (const point of g.QUAY_WALK_STOPS.slice(1)) {
+    Object.assign(g.state, { x: point.x, z: point.z });
+    assert.equal(g.updateQuayTour(), true);
+  }
+  assert.equal(g.state.quayTour.stop, 3);
+  assert.equal(g.state.quayTour.active, false);
+  assert.equal(g.state.quayFerryComplete, false);
+});
+
+test("Neonhain: optionale Hafenfähre zählt nur nach einer vollständigen Runde", () => {
+  const g = runGameSandbox();
+  Object.assign(g.state, { ...g.CRUISE_DOCK, onFoot: true, phase: "running" });
+  assert.equal(g.useHarborCruise(), true);
+  assert.equal(g.useHarborCruise(), true);
+  assert.equal(g.state.quayFerryComplete, false);
+  Object.assign(g.state, { ...g.CRUISE_DOCK });
+  assert.equal(g.useHarborCruise(), true);
+  assert.equal(g.updateHarborCruise(g.CRUISE_SECONDS), true);
+  assert.equal(g.state.quayFerryComplete, true);
+  assert.equal(g.state.quayTour.stop, 0, "Fähre ersetzt keine Pflichtetappe");
 });
