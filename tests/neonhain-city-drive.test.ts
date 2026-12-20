@@ -1847,3 +1847,20 @@ test("Neonhain: reversing recenters the camera smoothly without facing backward"
   assert.ok(Math.abs(cameraLookAhead(7.2, -6, true, 1) - 3.8) < 0.02);
   assert.match(htmlFlat, /Beim Rückwärtsfahren rückt das Auto ins Bildzentrum/);
 });
+
+test("Neonhain: start and pause menu link to a concise guide for all mission types", () => {
+  const guide = html.split('id="mission-guide"')[1]?.split("</details>")[0];
+  assert.ok(guide);
+  for (const label of [
+    "Checkpoints",
+    "Sprint",
+    "Etappenrennen",
+    "Präzisionsstopp",
+    "Lieferungen",
+    "Bezirkstour",
+  ]) {
+    assert.ok(guide.includes("<b>" + label + ":</b>"));
+  }
+  assert.match(guide, /name="neonhain-menu"/);
+  assert.match(guide, /45 Sekunden/);
+});
