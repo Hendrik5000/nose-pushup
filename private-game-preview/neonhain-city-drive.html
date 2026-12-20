@@ -125,6 +125,59 @@
         cursor: pointer;
         pointer-events: auto;
       }
+      #parking-panel {
+        --park-base: max(172px, calc(env(safe-area-inset-bottom) + 145px));
+        position: absolute;
+        z-index: 4;
+        left: 50%;
+        bottom: calc(var(--park-base) + 50px);
+        translate: -50% 0;
+        width: min(94vw, 350px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        pointer-events: none;
+      }
+      #parking-panel[hidden],
+      #parking-hint[hidden] {
+        display: none;
+      }
+      #parking-panel[data-running="true"] {
+        bottom: var(--park-base);
+        width: min(79vw, 350px);
+      }
+      #parking-control,
+      #parking-hint {
+        box-sizing: border-box;
+        border: 1px solid #ffffff37;
+        border-radius: 999px;
+        padding: 8px 13px;
+        color: #fff;
+        background: #17191cf2;
+        font:
+          700 13px/1.2 system-ui,
+          sans-serif;
+      }
+      #parking-control {
+        min-height: 44px;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      #parking-hint {
+        max-width: 236px;
+        border-radius: 15px;
+        text-align: center;
+      }
+      #parking-panel[data-aligned="true"] #parking-hint {
+        border-color: #82d6af;
+        color: #bbf1d8;
+      }
+      @media (orientation: landscape) and (max-height: 480px) {
+        #parking-panel {
+          --park-base: max(114px, calc(env(safe-area-inset-bottom) + 104px));
+        }
+      }
       #place-action[data-service="true"] {
         background: linear-gradient(
           90deg,
@@ -1085,6 +1138,10 @@
         <span id="place-action-label">Ort nutzen</span>
         <span id="place-timing" aria-hidden="true" hidden></span>
       </button>
+      <section id="parking-panel" hidden aria-label="Einparkprüfung">
+        <p id="parking-hint" hidden></p>
+        <button id="parking-control" type="button">Einparkprüfung · G / B</button>
+      </section>
       <div id="map-panel" class="panel">
         <span id="current-district" role="status" aria-label="Aktueller Bezirk"></span>
         <canvas
@@ -1264,6 +1321,23 @@
               <b>Timing-Challenge:</b> Drücke beim Tanken oder Reparieren erneut, wenn der Zeiger im
               grünen Feld ist. Ein Treffer beschleunigt den Ablauf. Ohne Treffer läuft er normal
               weiter.
+            </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" id="parking-guide" name="neonhain-menu">
+          <summary>Einparkprüfung</summary>
+          <ul class="controls-list">
+            <li>
+              Am eigenen Haus am Lindenring mit G, B am Gamepad oder per Knopf starten. Das Tor
+              öffnet automatisch.
+            </li>
+            <li>
+              Rückwärts in die markierte Garage fahren. Gerade stehen bleiben, bis die Markierung
+              grün bleibt.
+            </li>
+            <li>
+              Deine Bestzeit gilt nur für diese Spielsitzung. Kein Zeitlimit und keine Auswirkungen
+              auf Mission oder Punkte.
             </li>
           </ul>
         </details>
@@ -2826,6 +2900,12 @@
       const city = buildCity();
       const HOME_GARAGE = CITY_PLACES.find((place) => place.kind === "home");
       const garageGateZ = HOME_GARAGE.z + 5.48;
+      const PARKING_BAY = Object.freeze({
+        x: HOME_GARAGE.x,
+        z: garageGateZ + 3.42,
+        heading: Math.PI,
+      });
+      const PARKING_HOLD = 0.7;
       const garageGate = {
         x0: HOME_GARAGE.x - 3.42,
         x1: HOME_GARAGE.x + 3.42,
@@ -3978,6 +4058,22 @@
         return { buffer, count: arrays.length / VERTEX_FLOATS };
       }
       const cityMesh = gl ? makeBuffer(city.arrays) : null;
+      function buildParkingGuide(hex) {
+        const a = [];
+        for (const side of [-1, 1]) {
+          pushBox(a, side * 1.53, 0.01, 0, 0.1, 0.02, 5.76, hex, 7);
+          for (const end of [-1, 1]) {
+            pushBox(a, side * 1.18, 0.014, end * 2.88, 0.78, 0.02, 0.1, hex, 7);
+          }
+        }
+        for (const side of [-1, 1]) {
+          // A broken rear stop line stays visible on either side of the car.
+          pushBox(a, side * 0.84, 0.014, 2.68, 0.92, 0.02, 0.09, hex, 7);
+        }
+        return makeBuffer(a);
+      }
+      const parkingGuideMesh = gl ? buildParkingGuide("#8fd6ff") : null;
+      const alignedGuideMesh = gl ? buildParkingGuide("#a2ffd0") : null;
       const garageDoorMesh = gl
         ? makeBuffer(
             (() => {
@@ -4847,6 +4943,8 @@
         fuelService: null,
         garageLift: 0,
         garageRequested: false,
+        parkingRun: null,
+        parkingBest: null,
         score: 0,
         checkpoints: 0,
         streak: 0, // Runde 7: Missionen in Serie
@@ -5324,6 +5422,9 @@
       const placeAction = document.getElementById("place-action");
       const placeActionLabel = document.getElementById("place-action-label");
       const placeTiming = document.getElementById("place-timing");
+      const parkingPanel = document.getElementById("parking-panel");
+      const parkingControl = document.getElementById("parking-control");
+      const parkingHint = document.getElementById("parking-hint");
       const stateValue = document.getElementById("state-value");
       const scoreValue = document.getElementById("score-value");
       const streakValue = document.getElementById("streak-value");
@@ -5367,6 +5468,7 @@
         drift: false,
         vehicle: false,
         resume: false,
+        park: false,
         pause: false,
       });
       let gamepadInput = IDLE_GAMEPAD;
@@ -5396,6 +5498,7 @@
           drift: button(2),
           vehicle: button(3),
           resume: button(0),
+          park: button(1),
           pause: button(9),
         };
       }
@@ -5436,6 +5539,7 @@
         }
         if (!gamepadArmed) return;
         if (next.pause && !previous.pause) togglePause();
+        else if (next.park && !previous.park && state.phase === "running") toggleParkingChallenge();
         else if (
           next.resume &&
           !previous.resume &&
@@ -5524,6 +5628,11 @@
         } else if (event.code === "KeyP" || event.code === "Escape") {
           if (!event.repeat && (state.phase === "running" || state.phase === "paused")) {
             togglePause();
+            event.preventDefault();
+          }
+        } else if (!event.repeat && event.code === "KeyG" && state.phase === "running") {
+          if (state.parkingRun || nearestCityPlace(state.x, state.z)?.kind === "home") {
+            toggleParkingChallenge();
             event.preventDefault();
           }
         } else if (!event.repeat && event.code === "KeyE" && state.phase === "running") {
@@ -5893,7 +6002,7 @@
         return hit;
       }
       function useCityPlace() {
-        if (state.phase !== "running") return false;
+        if (state.phase !== "running" || state.parkingRun) return false;
         const place = nearestCityPlace(state.x, state.z);
         if (!place) return false;
         if (!state.onFoot && Math.abs(state.speed) > 1.1) {
@@ -5969,6 +6078,95 @@
           if (index >= 0) city.colliders.splice(index, 1);
         }
       }
+      function parkingAlignment(x, z, heading, speed) {
+        const angle = Math.acos(Math.max(-1, Math.min(1, Math.cos(heading - PARKING_BAY.heading))));
+        const centered = Math.abs(x - PARKING_BAY.x) <= 0.68 && Math.abs(z - PARKING_BAY.z) <= 0.95;
+        const straight = angle <= Math.PI / 10;
+        const still = Math.abs(speed) <= 0.32;
+        return { centered, straight, still, ready: centered && straight && still };
+      }
+      function toggleParkingChallenge() {
+        if (state.phase !== "running") return false;
+        if (state.parkingRun) {
+          state.parkingRun = null;
+          travelHint("Einparkprüfung beendet.");
+          updateParkingHUD();
+          canvas.focus?.({ preventScroll: true });
+          return false;
+        }
+        if (
+          state.onFoot ||
+          state.garageRequested ||
+          nearestCityPlace(state.x, state.z)?.kind !== "home"
+        )
+          return false;
+        if (Math.abs(state.speed) > 1.1) {
+          travelHint("Zum Starten kurz anhalten.");
+          return false;
+        }
+        state.parkingRun = { elapsed: 0, hold: 0, aligned: false };
+        canvas.focus?.({ preventScroll: true });
+        updateCityPlaceHUD();
+        updateParkingHUD();
+        return true;
+      }
+      function updateParkingChallenge(dt) {
+        const run = state.parkingRun;
+        if (!run) return false;
+        if (state.onFoot || Math.hypot(HOME_GARAGE.x - state.x, HOME_GARAGE.z - state.z) > 36) {
+          state.parkingRun = null;
+          travelHint("Einparkprüfung abgebrochen.");
+          return false;
+        }
+        if (state.garageLift < 0.95) return false;
+        run.elapsed += dt;
+        run.aligned = parkingAlignment(state.x, state.z, state.heading, state.speed).ready;
+        run.hold = run.aligned ? run.hold + dt : 0;
+        if (run.hold < PARKING_HOLD) return false;
+        const time = Math.max(0.1, run.elapsed);
+        const best = state.parkingBest === null || time < state.parkingBest;
+        if (best) state.parkingBest = time;
+        state.parkingRun = null;
+        travelHint(
+          "Sauber eingeparkt · " +
+            time.toFixed(1).replace(".", ",") +
+            " s" +
+            (best ? " · Bestzeit" : ""),
+        );
+        return true;
+      }
+      function updateParkingHUD() {
+        const run = state.parkingRun;
+        const near = nearestCityPlace(state.x, state.z)?.kind === "home";
+        parkingPanel.hidden = !run && (!near || state.onFoot || state.garageRequested);
+        parkingPanel.dataset.running = String(Boolean(run));
+        parkingPanel.dataset.aligned = String(Boolean(run?.aligned));
+        const controlText = run ? "Abbrechen" : "Einparkprüfung · G / B";
+        if (parkingControl.textContent !== controlText) parkingControl.textContent = controlText;
+        parkingHint.hidden = !run;
+        if (!run) return;
+        const alignment = parkingAlignment(state.x, state.z, state.heading, state.speed);
+        const nearBay = Math.hypot(state.x - PARKING_BAY.x, state.z - PARKING_BAY.z) < 3.3;
+        const tip =
+          state.garageLift < 0.95
+            ? "Rolltor öffnet"
+            : !nearBay
+              ? "Rückwärts in die Markierung"
+              : !alignment.straight
+                ? "Heck zur Garage drehen"
+                : !alignment.centered
+                  ? "Mittig ausrichten"
+                  : !alignment.still
+                    ? "Jetzt anhalten"
+                    : "Halten · " + Math.floor(Math.min(1, run.hold / PARKING_HOLD) * 100) + " %";
+        const best =
+          state.parkingBest === null
+            ? ""
+            : " · Best " + state.parkingBest.toFixed(1).replace(".", ",") + " s";
+        const next = tip + " · " + run.elapsed.toFixed(1).replace(".", ",") + " s" + best;
+        if (parkingHint.textContent !== next) parkingHint.textContent = next;
+      }
+      parkingControl.addEventListener("click", toggleParkingChallenge);
       function updateGarageDoor(dt) {
         const close = Math.hypot(HOME_GARAGE.x - state.x, HOME_GARAGE.z - state.z) > 15;
         if (
@@ -5977,7 +6175,10 @@
             (!state.onFoot && Math.abs(state.speed) > 1.1))
         )
           state.garageRequested = false;
-        if (state.garageRequested) {
+        if (state.parkingRun) {
+          state.garageLift = Math.min(1, state.garageLift + dt / 0.72);
+          syncGarageGate();
+        } else if (state.garageRequested) {
           state.garageLift = Math.min(1, state.garageLift + dt / 0.72);
           syncGarageGate();
           if (state.garageLift >= 1) {
@@ -6041,7 +6242,9 @@
           const stage = repairing ? "Reparatur" : refueling ? "Tanken" : "Rolltor öffnet";
           buttonText = hitZone ? "Jetzt drücken · F / A" : stage + " · " + percentage + " %";
         }
-        const visible = Boolean(place && !(place.kind !== "home" && state.onFoot));
+        const visible = Boolean(
+          !state.parkingRun && place && !(place.kind !== "home" && state.onFoot),
+        );
         placeAction.disabled = Boolean(lifting || ((repairing || refueling) && !timing));
         placeAction.hidden = !visible;
         placeAction.dataset.service = String(Boolean(repairing || refueling || lifting));
@@ -6299,6 +6502,7 @@
         state.fuelService = null;
         state.garageLift = 0;
         state.garageRequested = false;
+        state.parkingRun = null;
         syncGarageGate();
         state.score = 0;
         state.checkpoints = 0;
@@ -6836,6 +7040,7 @@
         updateMissionDisplay();
         updateDistrictLabel();
         updateCityPlaceHUD();
+        updateParkingHUD();
       }
 
       function renderGarage(now, dt) {
@@ -6936,6 +7141,7 @@
           updateWorkshop(dt);
           updateFuelService(dt);
           updateGarageDoor(dt);
+          updateParkingChallenge(dt);
           updateHud(dt);
           drawMinimap();
         } else if (state.phase === "intro") {
@@ -7040,6 +7246,13 @@
           const rollDoor = mat4Transform(HOME_GARAGE.x, 0.28 + clearance, garageGateZ, 0, 1);
           rollDoor[5] = Math.max(0.018, 1 - visibleLift);
           drawMesh(garageDoorMesh, rollDoor);
+        }
+        if (state.parkingRun && parkingGuideMesh) {
+          const y = groundHeight(PARKING_BAY.x, PARKING_BAY.z) + 0.008;
+          drawMesh(
+            state.parkingRun.aligned ? alignedGuideMesh : parkingGuideMesh,
+            mat4Transform(PARKING_BAY.x, y, PARKING_BAY.z, 0, 1),
+          );
         }
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
