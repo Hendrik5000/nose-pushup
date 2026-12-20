@@ -257,11 +257,25 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    WORLD_HALF: number;
+    WATER_LEVEL: number;
+    HARBOR_BOATS: Array<{ x: number; z: number; type: string }>;
+    harborBob: (
+      time: number,
+      index: number,
+      motionOff: boolean,
+    ) => { rise: number; roll: number; pitch: number };
+    cityMapCoord: (v: number) => number;
+    RELAY_PICKUP: { x: number; z: number };
+    RELAY_DELIVERY: { x: number; z: number };
+    startFunkwerkStory: () => boolean;
+    updateFunkwerkStory: (dt: number) => boolean;
+    storyTarget: () => { x: number; z: number } | null;
     STORY_PARK: { x: number; z: number };
     STORY_DESK: { x: number; z: number };
     startHarborStory: () => boolean;
@@ -352,6 +366,7 @@ function runGameSandbox() {
       fuel: number;
       repairTime: number;
       garageLift: number;
+      relay: { stage: string; hold: number; harborRestored: boolean };
       story: {
         stage: string;
         shield: number;
@@ -2199,4 +2214,45 @@ test("Neonhain: foot camera is over the shoulder and touch look does not jump", 
   assert.ok(g.walkingYawFromDrag(30) > 0);
   assert.equal(g.walkingYawFromDrag(300), g.walkingYawFromDrag(65));
   assert.equal(g.walkingYawFromDrag(-30), -g.walkingYawFromDrag(30));
+});
+
+test("Neonhain: island coast surrounds the road grid; harbor boats stay in water", () => {
+  const g = runGameSandbox();
+  assert.ok(g.WATER_LEVEL < -0.5);
+  assert.equal(g.cityMapCoord(-g.WORLD_HALF), 14);
+  assert.equal(g.cityMapCoord(g.WORLD_HALF), 250);
+  assert.equal(new Set(g.HARBOR_BOATS.map((boat) => boat.type)).size, 2);
+  assert.ok(g.HARBOR_BOATS.every((boat) => boat.z < -g.WORLD_HALF - 12));
+  assert.equal(g.harborBob(2, 1, true).rise, 0);
+  assert.notEqual(g.harborBob(2, 1, false).rise, g.harborBob(3, 1, false).rise);
+  assert.equal(g.walkCanStand(0, -g.WORLD_HALF), false);
+});
+
+test("Neonhain: Funkwerk relay locks, loads and delivers only after stopping in the car", () => {
+  const g = runGameSandbox();
+  assert.equal(g.startFunkwerkStory(), false);
+  g.state.relay.harborRestored = true;
+  assert.equal(g.startFunkwerkStory(), true);
+  assert.equal(g.storyTarget(), g.RELAY_PICKUP);
+  const marker = g.state.marker;
+  Object.assign(g.state, { x: g.RELAY_PICKUP.x, z: g.RELAY_PICKUP.z, speed: 0 });
+  assert.equal(g.updateFunkwerkStory(0.7), false);
+  g.state.speed = 2;
+  assert.equal(g.updateFunkwerkStory(0.7), false);
+  assert.equal(g.state.relay.hold, 0);
+  Object.assign(g.state, { speed: 0, onFoot: true });
+  assert.equal(g.updateFunkwerkStory(2), false);
+  g.state.onFoot = false;
+  assert.equal(g.updateFunkwerkStory(1.2), true);
+  assert.equal(g.state.relay.stage, "deliver");
+  assert.equal(g.storyTarget(), g.RELAY_DELIVERY);
+  assert.equal(g.startHarborStory(), false);
+  Object.assign(g.state, { x: g.RELAY_DELIVERY.x, z: g.RELAY_DELIVERY.z, phase: "paused" });
+  assert.equal(g.updateFunkwerkStory(2), false);
+  assert.equal(g.startFunkwerkStory(), true);
+  assert.equal(g.updateFunkwerkStory(1.2), true);
+  assert.equal(g.state.relay.stage, "done");
+  assert.equal(g.storyTarget(), null);
+  assert.equal(g.state.marker, marker);
+  assert.equal(g.state.score, 0);
 });
