@@ -1337,6 +1337,8 @@
         body.touch .hud {
           --landscape-key: clamp(44px, 14vh, 60px);
           --landscape-bottom: max(10px, env(safe-area-inset-bottom));
+          --landscape-left: max(18px, calc(env(safe-area-inset-left) + 10px));
+          --landscape-stick: clamp(90px, 32vh, 136px);
         }
         body.touch #steer-pad {
           display: none;
@@ -1344,9 +1346,10 @@
         body.touch #landscape-stick {
           display: grid;
           place-items: center;
-          left: max(18px, calc(env(safe-area-inset-left) + 10px));
+          left: var(--landscape-left);
           bottom: var(--landscape-bottom);
-          width: clamp(90px, 32vh, 136px);
+          box-sizing: border-box;
+          width: var(--landscape-stick);
           aspect-ratio: 1;
           border: 2px solid #8cc9ed99;
           border-radius: 50%;
@@ -1373,12 +1376,13 @@
         body.touch #drive-pad {
           right: max(14px, calc(env(safe-area-inset-right) + 8px));
           bottom: var(--landscape-bottom);
-          display: grid;
-          grid-template-columns: var(--landscape-key) auto;
-          align-items: end;
-          gap: 4px;
+          display: flex;
+          align-items: flex-end;
+          gap: 10px;
         }
         body.touch .touch-key {
+          box-sizing: border-box;
+          flex: none;
           width: var(--landscape-key);
           height: var(--landscape-key);
           border-radius: 50%;
@@ -1396,6 +1400,8 @@
           display: grid;
           align-content: space-between;
           justify-items: center;
+          box-sizing: border-box;
+          flex: none;
           width: clamp(55px, 16vh, 68px);
           height: clamp(93px, 29vh, 124px);
           padding-block: 4px;
@@ -1435,18 +1441,62 @@
           bottom: var(--landscape-bottom);
         }
         body.touch #map-panel {
-          left: 50%;
-          bottom: var(--landscape-bottom);
-          transform: translateX(-50%);
+          /* Keep the middle of the driving view and both thumb zones clear. */
+          left: var(--landscape-left);
+          bottom: calc(var(--landscape-bottom) + var(--landscape-stick) + 10px);
+          display: grid;
+          grid-template-columns: 72px 44px;
+          grid-template-rows: 44px 44px auto;
+          align-items: center;
+          gap: 3px 4px;
+          transform: none;
+          padding: 4px;
+          border-radius: 12px;
         }
-        body.touch #minimap {
-          width: clamp(48px, 16vh, 68px);
+        body.touch #map-panel .map-caption {
+          display: contents;
+        }
+        body.touch #map-panel #minimap {
+          grid-area: 1 / 1 / 3 / 2;
+          width: 72px;
+          height: 72px;
+        }
+        body.touch #map-view-toggle {
+          grid-area: 1 / 2;
+          border-radius: 8px;
+        }
+        body.touch #destination-open {
+          position: static;
+          grid-area: 2 / 2;
+          border-radius: 8px;
+        }
+        body.touch #current-district {
+          grid-area: 3 / 1;
+          min-width: 0;
+          margin: 0;
+          padding: 0;
+          overflow: hidden;
+          text-align: left;
+          text-overflow: ellipsis;
+        }
+        body.touch #world-clock {
+          grid-area: 3 / 2;
+          text-align: center;
+        }
+        body.touch #arcade-alert:not([hidden]) {
+          grid-row: 4;
+          grid-column: 1 / -1;
+          margin: 0;
+          white-space: normal;
+        }
+        body.touch #drive-pad > [hidden] {
+          display: none;
         }
       }
-      @media (orientation: landscape) and (min-width: 720px) and (max-height: 540px) {
+      @media (orientation: landscape) and (max-height: 285px) {
         body.touch #map-panel {
-          left: max(158px, calc(env(safe-area-inset-left) + 154px));
-          transform: none;
+          left: calc(var(--landscape-left) + var(--landscape-stick) + 8px);
+          bottom: var(--landscape-bottom);
         }
       }
       @media (max-height: 420px) and (min-width: 480px) {
