@@ -257,7 +257,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -373,6 +373,23 @@ function runGameSandbox() {
     updateParticles: (dt: number) => void;
     resetCarOnRoad: () => void;
     particles: Array<{ kind: string; life: number; maxLife: number }>;
+    initPedestrians: () => void;
+    updatePedestrians: (dt: number) => void;
+    pedestrians: Array<{
+      i: number;
+      j: number;
+      edge: number;
+      t: number;
+      speed: number;
+      stepPhase: number;
+      moving: boolean;
+    }>;
+    pedestrianPos: (p: { i: number; j: number; edge: number; t: number }) => {
+      x: number;
+      z: number;
+    };
+    pedestrianHeading: (p: { edge: number; t: number }) => number;
+    pedestrianPose: (p: { moving: boolean; stepPhase: number }) => number;
   };
 }
 
@@ -1700,4 +1717,32 @@ test("Neonhain: meadow material is restricted to the same grass footprints as dr
   }
   assert.ok(html.includes("vDist < 55.0 && n.y > 0.8"));
   assert.match(htmlFlat, /Bis 12 Punkte Frachtschaden gibt es 80 Bonuspunkte/);
+});
+
+test("Neonhain: pedestrians turn smoothly at sidewalk corners and stop stepping while idle", () => {
+  const g = runGameSandbox();
+  const heading = g.pedestrianHeading;
+  for (let edge = 0; edge < 4; edge += 1) {
+    const incoming = heading({ edge, t: 0.5 });
+    const halfwayAround = heading({ edge, t: 0.99 });
+    const atCorner = heading({ edge, t: 1 });
+    const afterCorner = heading({ edge: (edge + 1) % 4, t: 0 });
+    assert.ok(incoming > halfwayAround && halfwayAround > atCorner);
+    assert.ok(Math.abs(Math.cos(atCorner) - Math.cos(afterCorner)) < 1e-10);
+    assert.ok(Math.abs(Math.sin(atCorner) - Math.sin(afterCorner)) < 1e-10);
+  }
+  g.initPedestrians();
+  const p = g.pedestrians[0];
+  Object.assign(p, { edge: 3, t: 0.99, speed: 0.04, stepPhase: Math.PI / 2 });
+  Object.assign(g.state, g.pedestrianPos(p));
+  g.updatePedestrians(0.5);
+  assert.equal(g.pedestrianPose(p), 1);
+  assert.equal(p.stepPhase, Math.PI / 2);
+  assert.equal(p.t, 0.99);
+  g.state.x = -9999;
+  g.updatePedestrians(0.5);
+  assert.equal(p.edge, 0);
+  assert.ok(Math.abs(p.t - 0.01) < 1e-10);
+  assert.notEqual(p.stepPhase, Math.PI / 2);
+  assert.equal(g.pedestrianPose({ moving: true, stepPhase: Math.PI / 2 }), 2);
 });
