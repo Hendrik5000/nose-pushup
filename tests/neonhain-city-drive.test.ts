@@ -2928,3 +2928,36 @@ test("Neonhain: Nordkai-Fußweg verbindet Straße, Durchgang und drei Stege", ()
   }
   assert.match(inlineJs, /buildQuayWayfinding\(a, roadPaintMaterial\)/);
 });
+
+test("Neonhain: A1 verbindet Altstadt, Seebrücke, zwei Orte und Flughafen Ost", () => {
+  const map: { position?: number[]; rotation?: number } = {};
+  const g = runGameSandbox(map);
+  g.parkedCars.length = 0;
+  g.trafficCars.length = 0;
+  g.state.phase = "running";
+  const drive = (x: number, z: number, yaw: number, reached: () => boolean) => {
+    Object.assign(g.state, { x, z, heading: yaw, vx: 0, vz: 0, fuel: 100, weather: "clear" });
+    Object.assign(g.state.input, { gas: true, brake: false, steerLeft: false, steerRight: false });
+    for (let frame = 0; frame < 4300 && !reached(); frame++) g.updateCar(1 / 60);
+    assert.ok(reached(), `Straße bei ${g.state.x.toFixed(1)}, ${g.state.z.toFixed(1)} blockiert`);
+    assert.equal(g.state.damage, 0);
+  };
+  drive(188, -3.4, Math.PI / 2, () => g.state.x > 980);
+  drive(436, 3.4, -Math.PI / 2, () => g.state.x < 198);
+  drive(627, -3, Math.PI, () => g.state.z < -111);
+  assert.equal(g.districtName(g.state.x, g.state.z), "Wellenstadt");
+  drive(627, 3, 0, () => g.state.z > 111);
+  assert.equal(g.districtName(g.state.x, g.state.z), "Sonnenfeld");
+  drive(995, 3, 0, () => g.state.z > 128);
+  assert.equal(g.districtName(g.state.x, g.state.z), "Flughafen Ost");
+  drive(995, 129, Math.PI / 2, () => g.state.x > 1185);
+
+  g.drawMinimap();
+  assert.ok(map.position && map.position[0] > 232 && map.position[0] < 264);
+  assert.ok(map.position && map.position[1] > 175 && map.position[1] < 210);
+  assert.ok(g.walkCanStand(207, -3.4));
+  assert.ok(g.walkCanStand(510, -3.4));
+  assert.ok(!g.walkCanStand(350, -15));
+  assert.ok(!g.walkCanStand(220, 100));
+  assert.ok(!g.walkCanStand(1221, 129));
+});
