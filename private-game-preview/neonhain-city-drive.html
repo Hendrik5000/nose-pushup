@@ -1734,6 +1734,31 @@
           white-space: normal;
         }
       }
+      /* Three independent display preferences; default inherits responsive HUD. */
+      .hud[data-hud-speed="small"] #drive-panel #speed-value { font-size: 11px; }
+      .hud[data-hud-speed="large"] #drive-panel #speed-value {
+        font-size: clamp(17px, 4vw, 22px);
+      }
+      .hud[data-hud-mission="small"] #mission-panel #mission-value { font-size: 11px; }
+      .hud[data-hud-mission="large"] #mission-panel #mission-value {
+        font-size: clamp(14px, 3.6vw, 18px);
+        line-height: 1.2;
+      }
+      .hud[data-hud-map="small"] #map-panel #minimap { width: 96px; height: auto; }
+      .hud[data-hud-map="large"] #map-panel #minimap { width: 164px; height: auto; }
+      @media (orientation: portrait) and (max-width: 590px) {
+        body.touch .hud[data-hud-map="small"] #map-panel #minimap { width: 72px; height: auto; }
+        body.touch .hud[data-hud-map="large"] #map-panel #minimap {
+          width: clamp(102px, 14svh, 128px);
+          height: auto;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 480px) {
+        .hud[data-hud-map="small"] #map-panel #minimap { width: 56px; height: auto; }
+        .hud[data-hud-map="large"] #map-panel #minimap { width: 88px; height: auto; }
+        body.touch .hud[data-hud-map="small"] #map-panel { grid-template-columns: 56px 44px; }
+        body.touch .hud[data-hud-map="large"] #map-panel { grid-template-columns: 88px 44px; }
+      }
     </style>
   </head>
   <body>
@@ -2265,6 +2290,30 @@
         <details class="city-menu-section" name="neonhain-menu">
           <summary>Spiel &amp; Anzeige</summary>
           <div class="city-menu-settings">
+            <div class="quality-row">
+              <label for="hud-speed-size">Tempoanzeige</label>
+              <select id="hud-speed-size">
+                <option value="small">Klein</option>
+                <option value="standard" selected>Standard</option>
+                <option value="large">Groß</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="hud-map-size">Minimap</label>
+              <select id="hud-map-size">
+                <option value="small">Klein</option>
+                <option value="standard" selected>Standard</option>
+                <option value="large">Groß</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="hud-mission-size">Missionsanzeige</label>
+              <select id="hud-mission-size">
+                <option value="small">Klein</option>
+                <option value="standard" selected>Standard</option>
+                <option value="large">Groß</option>
+              </select>
+            </div>
             <div class="quality-row">
               <label for="day-cycle-select">Tag-Nacht-Zyklus</label>
               <select id="day-cycle-select" aria-label="Dauer eines Spieltags">
@@ -14983,6 +15032,22 @@
       let lastTime = 0;
       let graphicsLost = false;
       const hud = document.getElementById("driving-hud");
+      const hudSizing = {
+        speed: "hudSpeed",
+        map: "hudMap",
+        mission: "hudMission",
+      };
+      function applyHudSize(part, size) {
+        if (!Object.hasOwn(hudSizing, part) || !["small", "standard", "large"].includes(size)) {
+          return false;
+        }
+        hud.dataset[hudSizing[part]] = size;
+        return true;
+      }
+      for (const part of Object.keys(hudSizing)) {
+        const input = document.getElementById(`hud-${part}-size`);
+        input.addEventListener("change", () => applyHudSize(part, input.value));
+      }
       let footLookPointer = null;
       let footLookX = 0;
       function walkingYawFromDrag(delta) {
