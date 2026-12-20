@@ -257,7 +257,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -1873,4 +1873,23 @@ test("Neonhain: glass divisions and window ledges only affect nearby building wa
   assert.match(branch, /revealDetail = .*smoothstep\(25\.0, 76\.0, vDist\).*abs\(n\.y\)/);
   assert.match(branch, /paneSplit = .*glassMask/);
   assert.match(branch, /sillBand \* revealDetail/);
+});
+
+test("Neonhain: landscape stick has a dead zone and a normalized diagonal", () => {
+  const { joystickAxes } = runGameSandbox() as unknown as {
+    joystickAxes: (dx: number, dy: number, radius: number) => { x: number; y: number };
+  };
+  assert.equal(joystickAxes(1, 1, 30).x, 0);
+  assert.equal(joystickAxes(1, 1, 0).y, 0);
+  assert.equal(joystickAxes(-60, 0, 30).x, -1);
+  const diagonal = joystickAxes(80, -80, 30);
+  assert.ok(diagonal.x > 0 && diagonal.y < 0);
+  assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.y) - 1) < 1e-10);
+  assert.match(html, /landscapeMedia.addEventListener\?\.\("change", clearInputs\)/);
+});
+
+test("Neonhain: landscape lever routes forward and brake through the existing driving inputs", () => {
+  assert.match(htmlFlat, /Fahrhebel hoch: vorwärts\. Fahrhebel runter: bremsen, dann rückwärts/);
+  assert.match(html, /touchActions\.set\(event\.pointerId, leverAmount > 0 \? "gas" : "brake"\)/);
+  assert.match(html, /landscapeLever\.addEventListener\(event, releaseLever\)/);
 });
