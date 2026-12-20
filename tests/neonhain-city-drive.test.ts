@@ -75,7 +75,7 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "function initTraffic",
     "sanftes Lenken",
     "version-banner",
-    "Ausbau-Stand: Runde 26",
+    "Ausbau-Stand: Runde 27",
     "Ehrliche Grenzen: keine Musik",
     "Auto (empfohlen)",
     "function pickAutoScale",
@@ -224,6 +224,10 @@ function runGameSandbox() {
     width: 300,
     height: 300,
     style: {},
+    dataset: {},
+    querySelectorAll: () => [],
+    focus: () => {},
+    setAttribute: () => {},
     classList: classList(),
     addEventListener: () => {},
     getContext(type: string) {
@@ -253,7 +257,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -1310,7 +1314,7 @@ test("Neonhain: vehicle glass and lamps have separate materials without clipping
     for (const m of [3, 4, 5, 7]) assert.ok(materials.has(m), id + " material " + m);
   }
   assert.ok(html.includes("vMaterial > 3.5 && vMaterial < 4.5"));
-  assert.ok(html.includes("const camDist = 11.6 +"));
+  assert.ok(/const camDist = state\.onFoot \? 5\.2 : 11\.6 \+/.test(html));
 });
 
 test("Neonhain: touch steering has a neutral center and scales smoothly to full lock", () => {
@@ -1341,4 +1345,50 @@ test("Neonhain: the centered touch field is the default and arrow buttons remain
   assert.match(html, /<option value="buttons">Pfeiltasten<\/option>/);
   assert.match(html, /trackContacts\.clear\(\)/);
   assert.match(html, /\["pointerup", "pointercancel", "lostpointercapture"\]/);
+});
+
+test("Neonhain: exit safely, walk, fire an arcade effect and return to driving", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.trafficCars.length = 0;
+  g.parkedCars.length = 0;
+  g.state.speed = 6;
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, false);
+  g.state.speed = 0;
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, true);
+  assert.equal(g.parkedCars.length, 1);
+  const position = g.state.z;
+  g.state.input.gas = true;
+  g.updateWalking(0.1);
+  assert.ok(g.state.z > position);
+  g.flashPulse();
+  assert.equal(g.state.pulse.age, 0);
+  for (let i = 0; i < 8; i += 1) g.updateWalking(0.05);
+  assert.equal(g.state.pulse, null);
+  g.state.x = g.parkedCars[0].x + 1.8;
+  g.state.z = g.parkedCars[0].z;
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, false);
+  assert.equal(g.parkedCars.length, 0);
+});
+
+test("Neonhain: stopped NPC vehicle becomes the driven car but moving traffic cannot be taken", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.state.onFoot = true;
+  g.parkedCars.length = 0;
+  g.trafficCars.length = 0;
+  const npc = { x: g.state.x, z: g.state.z + 2.8, heading: 0, speed: 8 };
+  g.trafficCars.push(npc);
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, true);
+  assert.equal(g.trafficCars.length, 1);
+  npc.speed = 0;
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, false);
+  assert.equal(g.trafficCars.length, 0);
+  assert.equal(g.state.z, npc.z);
+  assert.equal(g.dismountedNpcs.length, 1);
 });
