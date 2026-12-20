@@ -9677,9 +9677,9 @@
         if (!gl || graphicsLost || state.phase !== "intro") return false;
         // Start on a free lane, facing the new block. Nothing is changed on ordinary starts.
         const target = [
+          [3.5, 44],
           [3.5, 39],
           [-3.5, 39],
-          [3.5, 44],
         ].find(
           ([x, z]) =>
             ![...parkedCars, ...trafficCars].some((car) => Math.hypot(car.x - x, car.z - z) < 5),
@@ -9693,6 +9693,8 @@
         camera.pos = [state.x - 2.3, 5.5, state.z - 11.4];
         missionRouteClock = 0;
         startGame();
+        updateDistrictLabel(true);
+        updateHud(0.13);
         return true;
       }
       promenadeStart.addEventListener("click", startPromenadeVisit);
