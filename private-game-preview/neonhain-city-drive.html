@@ -833,6 +833,95 @@
         color: var(--amber);
         font-size: 13px;
       }
+      #landscape-stick {
+        display: none;
+      }
+      @media (orientation: landscape) {
+        body.touch .hud {
+          --landscape-key: clamp(44px, 14vh, 60px);
+          --landscape-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        body.touch #steer-pad {
+          display: none;
+        }
+        body.touch #landscape-stick {
+          display: grid;
+          place-items: center;
+          left: max(18px, calc(env(safe-area-inset-left) + 10px));
+          bottom: var(--landscape-bottom);
+          width: clamp(90px, 32vh, 136px);
+          aspect-ratio: 1;
+          border: 2px solid #8cc9ed99;
+          border-radius: 50%;
+          color: #e9f8ff;
+          background: #102b44aa;
+          touch-action: none;
+          user-select: none;
+        }
+        #landscape-stick span {
+          display: grid;
+          place-items: center;
+          width: 49%;
+          aspect-ratio: 1;
+          border: 1px solid #c9efffb3;
+          border-radius: 50%;
+          background: #4a9dcad9;
+          color: #071b29;
+          font:
+            800 24px system-ui,
+            sans-serif;
+          transform: translate(var(--stick-x, 0px), var(--stick-y, 0px));
+          pointer-events: none;
+        }
+        body.touch #drive-pad {
+          right: max(14px, calc(env(safe-area-inset-right) + 8px));
+          bottom: var(--landscape-bottom);
+          display: grid;
+          grid-template-columns: repeat(3, var(--landscape-key));
+          grid-template-areas: ". gas ." "brake . drift";
+          gap: 4px;
+        }
+        body.touch .touch-key {
+          width: var(--landscape-key);
+          height: var(--landscape-key);
+          border-radius: 50%;
+          font-size: 15px;
+        }
+        body.touch #key-gas {
+          grid-area: gas;
+          background: #25553cee;
+        }
+        body.touch #key-brake {
+          grid-area: brake;
+          background: #753338ee;
+        }
+        body.touch #key-handbrake {
+          grid-area: drift;
+          background: #745525ee;
+        }
+        body.touch .touch-key.active {
+          outline: 2px solid #fff;
+          outline-offset: -3px;
+        }
+        body.touch #interaction-pad {
+          right: max(14px, calc(env(safe-area-inset-right) + 8px));
+          bottom: calc(var(--landscape-bottom) + var(--landscape-key) * 2 + 8px);
+        }
+        body.touch .hud[data-on-foot="true"] #drive-pad {
+          display: none;
+        }
+        body.touch .hud[data-on-foot="true"] #interaction-pad {
+          bottom: var(--landscape-bottom);
+        }
+        body.touch #map-panel {
+          left: 50%;
+          bottom: var(--landscape-bottom);
+          transform: translateX(-50%);
+        }
+        body.touch #minimap {
+          width: clamp(48px, 16vh, 68px);
+        }
+      }
       @media (max-height: 420px) and (min-width: 480px) {
         #minimap,
         body.touch #minimap {
@@ -898,6 +987,14 @@
           role="img"
           aria-label="Stadtkarte mit Route und Ziel"
         ></canvas>
+      </div>
+      <div
+        id="landscape-stick"
+        class="touch-pad"
+        role="group"
+        aria-label="Daumenstick für das Querformat"
+      >
+        <span aria-hidden="true">✥</span>
       </div>
       <div id="steer-pad" class="touch-pad" data-layout="track">
         <div
@@ -985,6 +1082,10 @@
               <b>Touch:</b> Wische im Lenkfeld nach links oder rechts. ▲ Gas · ▼ Bremse · HB
               Handbremse. Ein/Aus wechselt zwischen Fahren und Gehen. ◎ löst zu Fuß einen
               Arcade-Impuls aus.
+            </li>
+            <li>
+              <b>Querformat:</b> Dreh dein Handy. Links lenkst du mit dem Daumenstick oder gehst in
+              alle Richtungen. Rechts sind Gas, Bremse, Drift und Ein-/Aussteigen.
             </li>
             <li>
               <b>Fahrbahn:</b> Auf Parkwiesen beschleunigst du langsamer und hast weniger Grip. Der
@@ -3644,6 +3745,22 @@
       const steeringSelect = document.getElementById("steering-select");
       const steerPad = document.getElementById("steer-pad");
       const steerTrack = document.getElementById("steer-track");
+      const landscapeStick = document.getElementById("landscape-stick");
+      const landscapeMedia = window.matchMedia("(orientation: landscape)");
+      let landscapeContact = null;
+      let landscapeAxes = { x: 0, y: 0 };
+      function joystickAxes(dx, dy, radius) {
+        const distance = Math.hypot(dx, dy);
+        if (radius <= 0 || distance <= radius * 0.12) return { x: 0, y: 0 };
+        const strength = Math.min(1, (distance / radius - 0.12) / 0.88);
+        return { x: (dx / distance) * strength, y: (dy / distance) * strength };
+      }
+      function paintLandscapeStick() {
+        const travel = (landscapeStick.getBoundingClientRect?.().width ?? 0) * 0.25;
+        landscapeStick.style?.setProperty?.("--stick-x", landscapeAxes.x * travel + "px");
+        landscapeStick.style?.setProperty?.("--stick-y", landscapeAxes.y * travel + "px");
+      }
+
       const steeringLayout = document.getElementById("steer-layout-select");
       function steeringGain(mode) {
         return mode === "precise" ? 0.79 : mode === "direct" ? 1.18 : 1;
@@ -3721,6 +3838,9 @@
         steerPointers.clear();
         trackContacts.clear();
         touchSteering.clear();
+        landscapeContact = null;
+        landscapeAxes = { x: 0, y: 0 };
+        paintLandscapeStick();
         syncInput();
       }
       function isInteractiveTarget(target) {
@@ -3854,6 +3974,53 @@
       steerTrack.addEventListener("pointerleave", (event) => {
         if (!steerTrack.hasPointerCapture?.(event.pointerId)) releaseSteerTrack(event);
       });
+      function updateLandscapeStick(event) {
+        const box = landscapeStick.getBoundingClientRect();
+        landscapeAxes = joystickAxes(
+          event.clientX - box.left - box.width / 2,
+          event.clientY - box.top - box.height / 2,
+          Math.min(box.width, box.height) * 0.35,
+        );
+        if (!state.onFoot) touchSteering.set(event.pointerId, -landscapeAxes.x);
+        paintLandscapeStick();
+        syncInput();
+      }
+      landscapeStick.addEventListener("pointerdown", (event) => {
+        if (
+          !landscapeMedia.matches ||
+          state.phase !== "running" ||
+          event.button > 0 ||
+          landscapeContact !== null
+        )
+          return;
+        event.preventDefault();
+        landscapeContact = event.pointerId;
+        try {
+          if (event.isTrusted) landscapeStick.setPointerCapture?.(event.pointerId);
+        } catch {
+          // A disappearing touch is handled by pointer cancellation.
+        }
+        updateLandscapeStick(event);
+      });
+      landscapeStick.addEventListener("pointermove", (event) => {
+        if (state.phase === "running" && event.pointerId === landscapeContact)
+          updateLandscapeStick(event);
+      });
+      function releaseLandscapeStick(event) {
+        if (event.pointerId !== landscapeContact) return;
+        landscapeContact = null;
+        landscapeAxes = { x: 0, y: 0 };
+        touchSteering.delete(event.pointerId);
+        paintLandscapeStick();
+        syncInput();
+      }
+      for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        landscapeStick.addEventListener(event, releaseLandscapeStick);
+      }
+      landscapeStick.addEventListener("pointerleave", (event) => {
+        if (!landscapeStick.hasPointerCapture?.(event.pointerId)) releaseLandscapeStick(event);
+      });
+      landscapeMedia.addEventListener?.("change", clearInputs);
       steeringLayout.addEventListener("change", () => {
         clearInputs();
         steerPad.setAttribute(
@@ -4088,8 +4255,10 @@
         state.heading -= turn * 2.6 * dt;
         const advance = Number(state.input.gas) - Number(state.input.brake);
         const [fx, fz] = forwardVector(state.heading);
-        const dx = fx * advance * dt * 5.2,
-          dz = fz * advance * dt * 5.2;
+        const walkForward = landscapeContact === null ? advance : -landscapeAxes.y;
+        const walkSide = landscapeContact === null ? 0 : landscapeAxes.x;
+        const dx = (fx * walkForward + fz * walkSide) * dt * 5.2,
+          dz = (fz * walkForward - fx * walkSide) * dt * 5.2;
         const originalX = state.x,
           originalZ = state.z;
         if (walkCanStand(state.x + dx, state.z)) state.x += dx;
