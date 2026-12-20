@@ -119,6 +119,31 @@
         font-weight: 750;
         margin-top: 2px;
       }
+      .mission-segments {
+        display: flex;
+        gap: 3px;
+        margin-block-start: 4px;
+        max-width: 62px;
+      }
+      .mission-segments[hidden],
+      .mission-segments[data-total="2"] span:nth-child(3) {
+        display: none;
+      }
+      .mission-segments span {
+        background: #505267;
+        border-radius: 2px;
+        flex: 1;
+        height: 3px;
+      }
+      .mission-segments[data-leg="2"] span:first-child,
+      .mission-segments[data-leg="3"] span:nth-child(-n + 2) {
+        background: var(--teal);
+      }
+      .mission-segments[data-leg="1"] span:first-child,
+      .mission-segments[data-leg="2"] span:nth-child(2),
+      .mission-segments[data-leg="3"] span:nth-child(3) {
+        background: var(--amber);
+      }
       #score-value {
         font-variant-numeric: tabular-nums;
       }
@@ -826,6 +851,9 @@
           <div id="mission-panel" class="panel">
             <span class="metric-label">Missionsziel</span>
             <span id="mission-value">—</span>
+            <div class="mission-segments" id="mission-segments" aria-hidden="true" hidden>
+              <span></span><span></span><span></span>
+            </div>
           </div>
           <button id="pause-button" type="button" aria-label="Spiel pausieren">Pause</button>
         </div>
@@ -3474,12 +3502,24 @@
             : " · " + Math.max(0, Math.ceil(missionLimit - missionClock)) + " s";
         return objective + ": " + district + " · " + distanceLabel + countdown;
       }
+      function missionStageCount(kind) {
+        return kind === "tour" ? 3 : kind === "relay" ? 2 : 1;
+      }
       function updateMissionDisplay() {
         const label =
           state.damage >= 100 && state.phase === "running"
             ? "Tempo gedrosselt · " + missionHudLabel()
             : missionHudLabel();
         if (missionValue.textContent !== label) missionValue.textContent = label;
+        const total = missionStageCount(state.missionKind);
+        const hidden = total === 1;
+        if (missionSegments.hidden !== hidden) missionSegments.hidden = hidden;
+        if (!hidden) {
+          const leg = String(state.missionLeg);
+          if (missionSegments.dataset.leg !== leg) missionSegments.dataset.leg = leg;
+          if (missionSegments.dataset.total !== String(total))
+            missionSegments.dataset.total = String(total);
+        }
       }
 
       // ---------- Runde 8: Reparatur-Pickups ----------
@@ -3595,6 +3635,7 @@
       const finalCrashes = document.getElementById("final-crashes");
       const finalPlaytime = document.getElementById("final-playtime");
       const missionValue = document.getElementById("mission-value");
+      const missionSegments = document.getElementById("mission-segments");
       const finalScore = document.getElementById("final-score");
       const finalCheckpoints = document.getElementById("final-checkpoints");
       const minimap = document.getElementById("minimap");
@@ -4455,8 +4496,7 @@
         if (Math.hypot(state.x - state.marker.x, state.z - state.marker.z) < MARKER_RADIUS) {
           if (state.missionKind === "precision" && Math.abs(state.speed) > PRECISION_MAX_SPEED)
             return;
-          const stageCount =
-            state.missionKind === "tour" ? 3 : state.missionKind === "relay" ? 2 : 1;
+          const stageCount = missionStageCount(state.missionKind);
           if (state.missionLeg < stageCount) {
             state.missionLeg += 1;
             travelHint("Zwischenziel erreicht · Etappe " + state.missionLeg + "/" + stageCount);

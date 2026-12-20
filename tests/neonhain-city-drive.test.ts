@@ -257,7 +257,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -283,6 +283,7 @@ function runGameSandbox() {
     checkpointOpacity: (ms: number, reduced: boolean) => number;
     MARKER_RADIUS: number;
     missionHudLabel: () => string;
+    missionStageCount: (kind: string) => number;
     missionKind: (number: number) => string;
     steeringFromTouch: (x: number, left: number, width: number) => number;
     steeringGain: (mode: string) => number;
@@ -1806,4 +1807,14 @@ test("Neonhain: three-district tour has no time limit and pays only at the finis
   assert.equal(g.state.missionKind, "sprint");
   assert.equal(g.state.missionLeg, 1);
   assert.match(htmlFlat, /Drei Ziele in verschiedenen Bezirken, ohne Zeitlimit/);
+});
+
+test("Neonhain: only multistage missions use a decorative segment indicator", () => {
+  const { missionStageCount } = runGameSandbox();
+  assert.deepEqual(
+    ["drive", "relay", "tour", "sprint", "delivery"].map(missionStageCount),
+    [1, 2, 3, 1, 1],
+  );
+  assert.match(html, /id="mission-segments" aria-hidden="true" hidden/);
+  assert.match(html, /data-total="2"\] span:nth-child\(3\)/);
 });
