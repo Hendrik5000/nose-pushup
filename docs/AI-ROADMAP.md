@@ -2761,3 +2761,9 @@ tests/theme.test.ts
 - [x] edfc6923 · Fahrzeugkonturen, Heckflügel für vier Modelle, Felgen, Diffusoren, Auspuffrohre, Geländeausrichtung, Gras, Stadtlicht, Schatten und Regenreflexionen. 80 Neonhain-Tests, Build und privater Buildtest bestanden.
 - [x] Lokales Chromium mit Software-WebGL. Fünf Modelle, Tag, Abend, Regennacht und Park gerendert. Kurze Fahrt bei niedriger Auflösung im simulierten Hochformat geprüft.
 - [ ] Bildrate und Speicherverbrauch auf realen Mobilgeräten prüfen. Lokaler Branch graphics/neonhain-city, kein Push oder Live-Publish.
+
+## 2026-12-20 · Neonhain Nahansichten · Codex
+
+- [x] 5bc766bd · Sportwagenfronten mit Kühlergittern, Leuchten und Haubenkonturen, getönte Scheiben, feinere Garagenansicht, Balkone, Hauseingänge, Palmen und Asphalt. 80/80 Neonhain-Tests, Build und privater Buildtest bestanden.
+- [x] Lokale Aufnahmen aus Chromium mit Software-WebGL, festen Kameras und fünf Garagenmodellen. Kein Push oder Deployment.
+- [ ] Bildrate und Speicherbedarf der detaillierten Stadt auf echten Mobilgeräten messen.
