@@ -2357,6 +2357,16 @@
         "      color += environment*(0.065+0.15*grazing);",
         "      color = mix(color,vec3(1.0,0.14,0.075),uRearSignal.x*(0.65+0.35*band));",
         "    }",
+        "  } else if(vMaterial > 30.5 && vMaterial < 31.5) {",
+        "    float side=abs(n.z)>abs(n.x)?vWorld.x:vWorld.z;",
+        "    float wear=materialNoise(vec2(side*2.7,vWorld.y*0.49));",
+        "    float fine=materialNoise(vec2(side*11.8,vWorld.y*13.4));",
+        "    float dust=1.0-smoothstep(0.08,3.8,vWorld.y);",
+        "    color*=0.89+0.14*wear-0.15*dust*(0.6+0.4*wear)+0.091*(fine-0.5)*(1.0-smoothstep(17.0,66.0,vDist));",
+        "  } else if(vMaterial > 29.5 && vMaterial < 30.5) {",
+        "    float dusk=1.0-smoothstep(0.20,0.68,uDaylight);",
+        "    float slats=smoothstep(0.11,0.19,fract(vWorld.y*5.2));",
+        "    color=mix(color*0.73+environment*0.16,vec3(0.71,0.52,0.32)*(0.65+0.28*slats),dusk);",
         "  } else if (vMaterial > 19.5 && vMaterial < 20.5) {",
         "    float fade = 1.0-smoothstep(22.0,93.0,vDist);",
         "    float row = floor(vWorld.x/0.39);",
@@ -4952,7 +4962,142 @@
           }
         }
       }
-      function buildEastRegion(a, colliders) {
+      const EAST_STREET_PALETTES = [
+        ["#819e9f", "#a9ad9e", "#657e85", "#a69a87", "#7d9291"],
+        ["#bb9179", "#c5a77f", "#9e7162", "#ac967c", "#b99266"],
+      ];
+      function detailEastFacade(a, { x, z, width, depth, h, facing, open, seed, coastal, roof }) {
+        const front = z + facing * (depth / 2 + 0.035);
+        const trim = coastal ? "#53646b" : "#795e52";
+        const sill = coastal ? "#aeb7a7" : "#cfb498";
+        const glass = coastal ? "#597e88" : "#657e7c";
+        const dxs = [-width * 0.29, 0, width * 0.29];
+        const groundFloor = open ? 4.18 : 1.58;
+        const strip = (dx, y, along, w, height, d, tone, mat = 0) =>
+          pushBox(a, x + dx, y, front + facing * along, w, height, d, tone, mat);
+        for (const pos of [-width * 0.48, width * 0.48])
+          strip(pos, 0.12, 0.025, 0.25, Math.max(2.2, h - 0.8), 0.13, sill);
+        for (let floor = 0, y = groundFloor; y < h - 1; floor++, y += 2.55) {
+          strip(0, y - 0.24, 0.03, width - 0.22, 0.09, 0.19, sill);
+          for (let i = 0; i < dxs.length; i++) {
+            const dx = dxs[i],
+              lit = (seed + floor * 3 + i * 7) % 4 === 1;
+            strip(dx, y, 0.022, 1.82, 1.32, 0.14, trim);
+            strip(dx, y + 0.12, 0.085, 1.53, 1.06, 0.09, lit ? "#61808b" : glass, lit ? 30 : 5);
+            strip(dx, y + 0.12, 0.15, 0.061, 1.07, 0.051, trim);
+            strip(dx, y + 0.62, 0.15, 1.56, 0.06, 0.049, trim);
+            strip(dx, y - 0.03, 0.16, 1.96, 0.13, 0.34, sill);
+          }
+          if (y > 3 && (seed + floor) % 3 === 1) {
+            const dx = dxs[(seed + floor * 2) % 3];
+            const edge = 0.93;
+            strip(dx, y - 0.2, 0.57, 2.44, 0.14, 1.24, sill);
+            for (let k = -2; k <= 2; k++)
+              strip(dx + k * 0.48, y - 0.08, edge, 0.046, 0.8, 0.05, trim);
+            strip(dx, y + 0.72, edge, 2.43, 0.067, 0.093, trim);
+          }
+        }
+        // Treat approach-facing side walls as facades too, not blank end caps.
+        for (const edge of [-1, 1]) {
+          const wallX = x + edge * (width / 2 + 0.043);
+          pushBox(a, wallX, 0.15, z - facing * depth * 0.38, 0.16, h - 0.42, 0.16, trim);
+          for (let floor = 0, y = groundFloor; y < h - 1; floor++, y += 2.55) {
+            pushBox(a, wallX, y - 0.24, z, 0.22, 0.088, depth - 0.27, sill);
+            for (const f of [-0.28, 0.25]) {
+              const along = z + depth * f;
+              const lit = (seed + floor + edge + Number(f > 0) * 2) % 4 === 1;
+              pushBox(a, wallX, y, along, 0.15, 1.28, 1.74, trim);
+              pushBox(
+                a,
+                wallX + edge * 0.07,
+                y + 0.12,
+                along,
+                0.092,
+                1.03,
+                1.5,
+                lit ? "#61808b" : glass,
+                lit ? 30 : 5,
+              );
+              pushBox(a, wallX + edge * 0.14, y + 0.14, along, 0.07, 0.96, 0.066, trim);
+              pushBox(a, wallX + edge * 0.13, y - 0.03, along, 0.32, 0.116, 1.87, sill);
+            }
+          }
+        }
+        strip(0, h - 0.46, 0.08, width - 0.1, 0.13, 0.27, sill);
+        if (!open) {
+          const off = (seed % 2 ? 1 : -1) * width * 0.17;
+          strip(off, 0.02, 0.11, 1.44, 2.03, 0.23, trim);
+          strip(off + 0.42, 0.99, 0.242, 0.06, 0.14, 0.08, "#c8a47a");
+          strip(off - 0.85, 2.06, 0.222, 0.12, 0.26, 0.18, "#efe1b7", 7);
+        } else {
+          for (const side of [-1, 1])
+            strip(side * 1.22, 1.87, 0.2, 0.097, 0.44, 0.17, "#f4d8a5", 7);
+          for (let k = -4; k <= 4; k++)
+            if (k % 2 === 0) strip(k * width * 0.087, 2.6, 0.72, width * 0.078, 0.033, 0.9, sill);
+        }
+        // Roof vents and low trim catch the sun from the flight camera.
+        pushBox(a, x + width * 0.23, h + 0.42, z - facing * 1.19, 1.48, 0.68, 1.61, sill);
+        pushBox(a, x + width * 0.23, h + 1.09, z - facing * 1.19, 1.62, 0.09, 1.76, trim);
+        if (seed % 3 === 0) pushBox(a, x - width * 0.21, h + 0.42, z, 2.21, 0.19, 1.44, roof, 5);
+      }
+      const EAST_STREET_WALKERS = [
+        [594, 614, -119.18, 0.3, 0],
+        [643, 685, -119.18, 1.6, 1],
+        [697, 726, -119.18, 8.3, 2],
+        [637, 674, -103.95, 4.9, 0],
+        [591, 615, 119.18, 6.1, 2],
+        [641, 686, 119.18, 12.6, 0],
+        [702, 729, 119.18, 4.3, 1],
+        [650, 694, 103.95, 8.1, 2],
+      ];
+      function eastWalkerPose(walker, clock) {
+        const [start, end, z, offset] = walker;
+        const span = end - start;
+        const t = ((clock * 1.24 + offset) % (2 * span)) / span;
+        return {
+          x: start + span * (t <= 1 ? t : 2 - t),
+          z,
+          heading: t <= 1 ? Math.PI / 2 : -Math.PI / 2,
+        };
+      }
+      function buildEastWalkway(a, colliders, side) {
+        const pavement = side < 0 ? "#a5a9a6" : "#b2a08a";
+        for (const [from, to] of [
+          [574.5, 616.8],
+          [637.2, 736.8],
+          [751.5, 767],
+        ]) {
+          const x = (from + to) / 2;
+          const w = to - from;
+          for (const [dz, width] of [
+            [104.0, 0.83],
+            [119.13, 2.88],
+          ]) {
+            pushBox(a, x, 0.024, side * dz, w, 0.043, width, pavement, 6);
+            const edge = side * (dz < 111 ? dz + width / 2 : dz - width / 2);
+            pushBox(a, x, 0.03, edge, w, 0.082, 0.135, "#c8bdab");
+            for (let at = from + 4.8; at < to - 2; at += 6.37)
+              pushBox(
+                a,
+                at,
+                0.125,
+                edge + side * (dz < 111 ? 0.24 : -0.24),
+                0.48,
+                0.009,
+                0.22,
+                "#555d5d",
+              );
+          }
+        }
+        for (const x of [602, 651, 683, 724]) {
+          const z = side * 118.07;
+          solidCityBox(a, colliders, x, 0.08, z, 0.16, 5.2, 0.16, "#4e595e");
+          pushBox(a, x, 5.09, z - side * 0.64, 0.17, 0.13, 1.49, "#4e595e");
+          pushBox(a, x, 4.99, z - side * 1.18, 0.34, 0.13, 0.61, "#f5e1b5", 7);
+          pushBox(a, x, 0.05, z + side * 0.29, 0.24, 0.36, 0.25, "#5f6260");
+        }
+      }
+      function buildEastRegion(a, colliders, chunks) {
         EAST_VENUES.length = 0;
         const { coast, edge, halfDepth, bridgeHalf } = EAST_REGION;
         const asphalt = (x, z, w, d, y = 0.002) => pushBox(a, x, y, z, w, 0.016, d, "#555859", 1);
@@ -5109,6 +5254,7 @@
         for (const town of EAST_TOWNS) {
           const side = Math.sign(town.z);
           asphalt(659, town.z, 211, 13, 0.008);
+          buildEastWalkway(a, colliders, side);
           asphalt(744, side * 87, 11, 92, 0.008);
           asphalt(582, side * 87, 11, 91, 0.008);
           asphalt(663, side * 63, 173, 10, 0.008);
@@ -5116,6 +5262,7 @@
           for (let i = 0; i < 7; i++) {
             const x = 596 + i * 19;
             if (Math.abs(x - 627) < 13 || Math.abs(x - 744) < 13) continue;
+            let facades = [];
             const doorBand = [98, 129, 82, 149, 98][buildingColumn];
             const kind = EAST_VENUE_TYPES[buildingColumn++];
             for (const band of [82, 98, 129, 149]) {
@@ -5125,6 +5272,9 @@
               const depth = 11;
               const facing = band === 129 ? -side : side;
               const open = band === doorBand;
+              const seed = i * 11 + band * 7 + (side < 0 ? 2 : 5);
+              const palette = EAST_STREET_PALETTES[side < 0 ? 0 : 1];
+              const base = palette[(seed + i * 2) % palette.length];
               if (open) {
                 buildEastInterior(
                   a,
@@ -5132,15 +5282,33 @@
                   { x, z, width, depth, facing, kind, id: town.name + "-" + x },
                   town.roof,
                 );
-                pushBox(a, x, 3.15, z, width, h - 3.15, depth, town.base);
-              } else solidCityBox(a, colliders, x, 0, z, width, h, depth, town.base);
-              pushBox(a, x, h, z, width + 0.5, 0.42, depth + 0.5, town.roof);
-              const facade = z + facing * (depth / 2 + 0.04);
-              for (let y = open ? 4.2 : 1.6; y < h - 1; y += 2.55)
-                for (const dx of [-3.6, 0, 3.6]) {
-                  pushBox(a, x + dx, y, facade, 1.75, 1.35, 0.15, "#505a56");
-                  pushBox(a, x + dx, y + 0.12, facade, 1.49, 1.09, 0.18, "#658788", 5);
-                }
+                pushBox(facades, x, 3.15, z, width, h - 3.15, depth, base, 31);
+              } else {
+                pushBox(facades, x, 0, z, width, h, depth, base, 31);
+                colliders.push({
+                  x0: x - width / 2,
+                  x1: x + width / 2,
+                  z0: z - depth / 2,
+                  z1: z + depth / 2,
+                });
+              }
+              pushBox(facades, x, h, z, width + 0.5, 0.42, depth + 0.5, town.roof);
+              detailEastFacade(facades, {
+                x,
+                z,
+                width,
+                depth,
+                h,
+                facing,
+                open,
+                seed,
+                coastal: side < 0,
+                roof: town.roof,
+              });
+              if (band === 98 || band === 149) {
+                chunks.push({ x, z: side * (band === 98 ? 90 : 139), arrays: facades });
+                facades = [];
+              }
             }
           }
         }
@@ -5741,7 +5909,7 @@
             WORLD_HALF - 7,
             wall,
           );
-        buildEastRegion(a, colliders);
+        buildEastRegion(a, colliders, chunks);
         return { arrays: a, colliders, chunks, parkPatches };
       }
 
@@ -13497,6 +13665,19 @@
           const dx = block.x - camera.pos[0],
             dz = block.z - camera.pos[2];
           if (dx * dx + dz * dz <= districtViewDistance) drawMesh(block.mesh, townMatrix);
+        }
+        if (camera.pos[0] > 460 && camera.pos[0] < 842) {
+          const motionOff = reducedMotion.matches;
+          const time = motionOff ? 0 : state.stats.playTime;
+          for (const [i, walker] of EAST_STREET_WALKERS.entries()) {
+            const person = eastWalkerPose(walker, time);
+            if (Math.hypot(person.x - camera.pos[0], person.z - camera.pos[2]) > 104) continue;
+            const pose = walkFrame(time * 10.1 + i * 0.88, !motionOff);
+            drawMesh(
+              pedestrianMeshes[walker[4]][pose],
+              mat4Transform(person.x, 0.074, person.z, person.heading, 1),
+            );
+          }
         }
         if (Math.hypot(RESTAURANT_X - camera.pos[0], RESTAURANT_FRONT - camera.pos[2]) < 51) {
           const idle = reducedMotion.matches ? 0 : state.stats.playTime;
