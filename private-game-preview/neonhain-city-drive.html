@@ -125,6 +125,36 @@
         cursor: pointer;
         pointer-events: auto;
       }
+      #place-action[data-service="true"] {
+        background: linear-gradient(
+          90deg,
+          #19534bf2 var(--service-progress, 0%),
+          #17191cf2 var(--service-progress, 0%)
+        );
+      }
+      #place-action[data-timing="now"] {
+        box-shadow: 0 0 0 2px #8ae8ba;
+      }
+      #place-timing {
+        position: relative;
+        display: block;
+        height: 6px;
+        margin-block-start: 4px;
+        border-radius: 6px;
+        overflow: hidden;
+        background: linear-gradient(90deg, #ffffff35 0 45%, #82d6af 45% 68%, #ffffff35 68%);
+      }
+      #place-timing[hidden] {
+        display: none;
+      }
+      #place-timing::after {
+        position: absolute;
+        content: "";
+        left: clamp(0%, var(--service-progress, 0%), calc(100% - 3px));
+        width: 3px;
+        inset-block: 0;
+        background: white;
+      }
       #place-action[hidden] {
         display: none;
       }
@@ -1051,7 +1081,10 @@
         </div>
       </div>
       <div id="toast" role="status" hidden></div>
-      <button id="place-action" type="button" hidden>Ort nutzen</button>
+      <button id="place-action" type="button" hidden>
+        <span id="place-action-label">Ort nutzen</span>
+        <span id="place-timing" aria-hidden="true" hidden></span>
+      </button>
       <div id="map-panel" class="panel">
         <span id="current-district" role="status" aria-label="Aktueller Bezirk"></span>
         <canvas
@@ -1226,6 +1259,11 @@
             <li>
               <b>Bedienung:</b> Taste F, A am Gamepad oder den eingeblendeten Knopf nutzen. Ohne
               Sprit bleibt ein langsamer Notlauf.
+            </li>
+            <li>
+              <b>Timing-Challenge:</b> Drücke beim Tanken oder Reparieren erneut, wenn der Zeiger im
+              grünen Feld ist. Ein Treffer beschleunigt den Ablauf. Ohne Treffer läuft er normal
+              weiter.
             </li>
           </ul>
         </details>
@@ -2786,6 +2824,16 @@
       }
 
       const city = buildCity();
+      const HOME_GARAGE = CITY_PLACES.find((place) => place.kind === "home");
+      const garageGateZ = HOME_GARAGE.z + 5.48;
+      const garageGate = {
+        x0: HOME_GARAGE.x - 3.42,
+        x1: HOME_GARAGE.x + 3.42,
+        z0: garageGateZ - 0.11,
+        z1: garageGateZ + 0.11,
+      };
+      let gateCollides = true;
+      city.colliders.push(garageGate);
       const boundsData = new Float32Array(8 * 6);
       const boundsLocation = reflectBlocks && gl.getUniformLocation(program, "uBounds[0]");
       let probeX = Infinity,
@@ -3930,6 +3978,17 @@
         return { buffer, count: arrays.length / VERTEX_FLOATS };
       }
       const cityMesh = gl ? makeBuffer(city.arrays) : null;
+      const garageDoorMesh = gl
+        ? makeBuffer(
+            (() => {
+              const a = [];
+              for (let slat = 0; slat < 10; slat += 1)
+                pushBox(a, 0, slat * 0.315, 0, 6.86, 0.3, 0.16, slat % 2 ? "#a49889" : "#c8bcaa");
+              pushBox(a, 0, 0.03, -0.1, 0.45, 0.12, 0.16, "#4e5154");
+              return a;
+            })(),
+          )
+        : null;
       const cityBlocks = gl
         ? city.chunks.map(({ x, z, arrays }) => ({
             x,
@@ -4783,6 +4842,11 @@
         damage: 0,
         fuel: 100,
         repairTime: 0,
+        repairAttempted: false,
+        serviceSparkClock: 0,
+        fuelService: null,
+        garageLift: 0,
+        garageRequested: false,
         score: 0,
         checkpoints: 0,
         streak: 0, // Runde 7: Missionen in Serie
@@ -5258,6 +5322,8 @@
       const speedValue = document.getElementById("speed-value");
       const fuelValue = document.getElementById("fuel-value");
       const placeAction = document.getElementById("place-action");
+      const placeActionLabel = document.getElementById("place-action-label");
+      const placeTiming = document.getElementById("place-timing");
       const stateValue = document.getElementById("state-value");
       const scoreValue = document.getElementById("score-value");
       const streakValue = document.getElementById("streak-value");
@@ -5794,6 +5860,38 @@
         state.toastTimer = 2.5;
         toastEl.hidden = false;
       }
+      const WORKSHOP_SECONDS = 2.4;
+      const FUEL_SECONDS = 1.65;
+      function serviceProgress(time, total) {
+        return Math.max(0, Math.min(1, 1 - time / total));
+      }
+      function serviceTiming(progress) {
+        return progress >= 0.45 && progress <= 0.68;
+      }
+      function tryServiceTiming(kind) {
+        const fuel = state.fuelService;
+        const repair = kind === "workshop" && state.repairTime > 0;
+        if (
+          (!repair && (kind !== "fuel" || !fuel)) ||
+          (repair ? state.repairAttempted : fuel.attempted)
+        )
+          return false;
+        const hit = repair
+          ? serviceTiming(serviceProgress(state.repairTime, WORKSHOP_SECONDS))
+          : serviceTiming(serviceProgress(fuel.time, FUEL_SECONDS));
+        if (repair) {
+          state.repairAttempted = true;
+          if (hit) state.repairTime = Math.min(state.repairTime, 0.24);
+        } else {
+          fuel.attempted = true;
+          if (hit) fuel.time = Math.min(fuel.time, 0.2);
+        }
+        travelHint(
+          hit ? "Perfektes Timing · schneller fertig!" : "Knapp daneben · läuft normal weiter.",
+        );
+        canvas.focus?.({ preventScroll: true });
+        return hit;
+      }
       function useCityPlace() {
         if (state.phase !== "running") return false;
         const place = nearestCityPlace(state.x, state.z);
@@ -5810,9 +5908,18 @@
             travelHint("Zum Tanken im Auto bleiben.");
             return false;
           }
-          state.fuel = 100;
+          if (state.fuelService) return tryServiceTiming("fuel");
+          if (state.fuel >= 100) {
+            travelHint("Der Tank ist schon voll.");
+            return false;
+          }
+          state.fuelService = {
+            id: place.id,
+            from: state.fuel,
+            time: FUEL_SECONDS,
+            attempted: false,
+          };
           updateCityPlaceHUD();
-          travelHint(place.name + " · Tank voll.");
           canvas.focus?.({ preventScroll: true });
         } else if (place.kind === "workshop") {
           if (state.onFoot) {
@@ -5823,16 +5930,66 @@
             travelHint("Dein Fahrzeug ist bereits in Ordnung.");
             return false;
           }
-          if (state.repairTime > 0) return false;
-          state.repairTime = 2.4;
+          if (state.repairTime > 0) return tryServiceTiming("workshop");
+          state.repairTime = WORKSHOP_SECONDS;
+          state.repairAttempted = false;
+          state.serviceSparkClock = 0;
           canvas.focus?.({ preventScroll: true });
           updateCityPlaceHUD();
         } else {
-          state.phase = "paused";
-          showOverlay("paused");
-          garageMenu.open = true;
+          state.garageRequested = true;
+          canvas.focus?.({ preventScroll: true });
+          updateCityPlaceHUD();
         }
         return true;
+      }
+      function updateFuelService(dt) {
+        const fuel = state.fuelService;
+        if (!fuel) return false;
+        const place = nearestCityPlace(state.x, state.z);
+        if (state.onFoot || Math.abs(state.speed) > 1.1 || place?.id !== fuel.id) {
+          state.fuelService = null;
+          travelHint("Tanken abgebrochen.");
+          return false;
+        }
+        fuel.time = Math.max(0, fuel.time - dt);
+        state.fuel = fuel.from + (100 - fuel.from) * serviceProgress(fuel.time, FUEL_SECONDS);
+        if (fuel.time > 0) return false;
+        state.fuelService = null;
+        travelHint(place.name + " · Tank voll.");
+        return true;
+      }
+      function syncGarageGate() {
+        const needed = state.garageLift < 0.61;
+        if (needed === gateCollides) return;
+        gateCollides = needed;
+        if (needed) city.colliders.push(garageGate);
+        else {
+          const index = city.colliders.indexOf(garageGate);
+          if (index >= 0) city.colliders.splice(index, 1);
+        }
+      }
+      function updateGarageDoor(dt) {
+        const close = Math.hypot(HOME_GARAGE.x - state.x, HOME_GARAGE.z - state.z) > 15;
+        if (
+          state.garageRequested &&
+          (nearestCityPlace(state.x, state.z)?.kind !== "home" ||
+            (!state.onFoot && Math.abs(state.speed) > 1.1))
+        )
+          state.garageRequested = false;
+        if (state.garageRequested) {
+          state.garageLift = Math.min(1, state.garageLift + dt / 0.72);
+          syncGarageGate();
+          if (state.garageLift >= 1) {
+            state.garageRequested = false;
+            state.phase = "paused";
+            showOverlay("paused");
+            garageMenu.open = true;
+          }
+        } else if (close && state.garageLift > 0) {
+          state.garageLift = Math.max(0, state.garageLift - dt / 0.88);
+          syncGarageGate();
+        }
       }
       function updateWorkshop(dt) {
         if (state.repairTime <= 0) return false;
@@ -5846,27 +6003,53 @@
           return false;
         }
         state.repairTime = Math.max(0, state.repairTime - dt);
-        if (state.repairTime > 0) return false;
+        if (state.repairTime > 0) {
+          state.serviceSparkClock += dt;
+          if (!reducedMotion.matches && state.serviceSparkClock >= 0.29) {
+            state.serviceSparkClock = 0;
+            spawnParticles(state.x + 1.02, 0.72, state.z + 0.52, 2, "spark");
+          }
+          return false;
+        }
         state.damage = 0;
         travelHint("Werkstatt · Fahrzeug repariert.");
         return true;
       }
       function updateCityPlaceHUD() {
         const place = nearestCityPlace(state.x, state.z);
-        const servicing = state.repairTime > 0 && place?.kind === "workshop";
-        const workshopText = servicing
-          ? "Reparatur · " + Math.floor((1 - state.repairTime / 2.4) * 100) + " %"
-          : "Auto reparieren · F / A";
-        const buttonText =
+        const repairing = state.repairTime > 0 && place?.kind === "workshop";
+        const refueling = state.fuelService && place?.id === state.fuelService.id;
+        const lifting = state.garageRequested && place?.kind === "home";
+        const progress = repairing
+          ? serviceProgress(state.repairTime, WORKSHOP_SECONDS)
+          : refueling
+            ? serviceProgress(state.fuelService.time, FUEL_SECONDS)
+            : lifting
+              ? state.garageLift
+              : 0;
+        const timing =
+          (repairing && !state.repairAttempted) || (refueling && !state.fuelService.attempted);
+        const hitZone = timing && serviceTiming(progress);
+        const percentage = Math.min(99, Math.floor(progress * 100));
+        let buttonText =
           place?.kind === "fuel"
             ? "Tanken · F / A"
             : place?.kind === "workshop"
-              ? workshopText
+              ? "Auto reparieren · F / A"
               : "Garage öffnen · F / A";
+        if (repairing || refueling || lifting) {
+          const stage = repairing ? "Reparatur" : refueling ? "Tanken" : "Rolltor öffnet";
+          buttonText = hitZone ? "Jetzt drücken · F / A" : stage + " · " + percentage + " %";
+        }
         const visible = Boolean(place && !(place.kind !== "home" && state.onFoot));
-        placeAction.disabled = servicing;
+        placeAction.disabled = Boolean(lifting || ((repairing || refueling) && !timing));
         placeAction.hidden = !visible;
-        if (visible && placeAction.textContent !== buttonText) placeAction.textContent = buttonText;
+        placeAction.dataset.service = String(Boolean(repairing || refueling || lifting));
+        placeAction.dataset.timing = hitZone ? "now" : "";
+        placeAction.style?.setProperty?.("--service-progress", percentage + "%");
+        placeTiming.hidden = !timing;
+        if (visible && placeActionLabel.textContent !== buttonText)
+          placeActionLabel.textContent = buttonText;
         const percent = Math.ceil(state.fuel);
         fuelValue.textContent = percent + " %";
         fuelValue.classList.toggle("reserve", percent <= 15);
@@ -6111,6 +6294,12 @@
         state.damage = 0;
         state.fuel = 100;
         state.repairTime = 0;
+        state.repairAttempted = false;
+        state.serviceSparkClock = 0;
+        state.fuelService = null;
+        state.garageLift = 0;
+        state.garageRequested = false;
+        syncGarageGate();
         state.score = 0;
         state.checkpoints = 0;
         state.streak = 0;
@@ -6745,6 +6934,8 @@
           updateParticles(dt);
           updateMissionRoute(dt);
           updateWorkshop(dt);
+          updateFuelService(dt);
+          updateGarageDoor(dt);
           updateHud(dt);
           drawMinimap();
         } else if (state.phase === "intro") {
@@ -6833,6 +7024,22 @@
               drawMesh(meadowMesh, mat4Transform(patch.cx, 0, patch.cz, 0, 1));
           }
           gl.enable(gl.CULL_FACE);
+        }
+        if (
+          garageDoorMesh &&
+          Math.hypot(HOME_GARAGE.x - camera.pos[0], garageGateZ - camera.pos[2]) < 92
+        ) {
+          const progress = state.garageLift;
+          const visibleLift = reducedMotion.matches
+            ? progress >= 0.61
+              ? 1
+              : 0
+            : progress * progress * (3 - 2 * progress);
+          // Rolltor slats nest inside the fascia rather than rising over the roof.
+          const clearance = 3.14 * visibleLift;
+          const rollDoor = mat4Transform(HOME_GARAGE.x, 0.28 + clearance, garageGateZ, 0, 1);
+          rollDoor[5] = Math.max(0.018, 1 - visibleLift);
+          drawMesh(garageDoorMesh, rollDoor);
         }
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
