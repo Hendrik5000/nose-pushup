@@ -2880,6 +2880,15 @@
         if (p.edge === 2) return { x: ox + BLOCK_W - 1.5 - t, z: oz + BLOCK_W - 1.5 };
         return { x: ox + 1.5, z: oz + BLOCK_W - 1.5 - t };
       }
+      // Anticipate the turn over the last metre of sidewalk without cutting the corner.
+      function pedestrianHeading(p) {
+        const progress = Math.max(0, Math.min(1, 1 - (1 - p.t) * (BLOCK_W - 3)));
+        const turn = progress * progress * (3 - 2 * progress);
+        return (1 - p.edge - turn) * (Math.PI / 2);
+      }
+      function pedestrianPose(p) {
+        return p.moving ? Math.round(Math.sin(p.stepPhase)) + 1 : 1;
+      }
       function initPedestrians() {
         pedestrians.length = 0;
         for (let n = 0; n < PEDESTRIAN_COUNT; n += 1) {
@@ -2889,6 +2898,7 @@
             edge: Math.floor(cityRandom() * 4),
             t: cityRandom(),
             speed: 0.02 + cityRandom() * 0.02, // Streckenanteil pro Sekunde
+            stepPhase: n * 2.4,
             colorIdx: n % PEDESTRIAN_COLORS.length,
             moving: true,
           });
@@ -2901,11 +2911,11 @@
           const near = Math.hypot(pos.x - state.x, pos.z - state.z) < 5;
           p.moving = !near;
           if (!near) {
-            p.t += p.speed * dt;
-            if (p.t > 1) {
-              p.t = 0;
-              p.edge = (p.edge + 1) % 4;
-            }
+            const delta = p.speed * dt;
+            const progress = p.t + delta;
+            p.edge = (p.edge + Math.floor(progress)) % 4;
+            p.t = progress % 1;
+            p.stepPhase = (p.stepPhase + delta * (BLOCK_W - 3) * 7) % (2 * Math.PI);
           }
         }
       }
@@ -4795,10 +4805,8 @@
         for (const p of pedestrians) {
           const pos = pedestrianPos(p);
           drawMesh(
-            pedestrianMeshes[p.colorIdx][
-              p.moving ? Math.round(Math.sin((pos.x + pos.z) * 3.7)) + 1 : 1
-            ],
-            mat4Transform(pos.x, 0, pos.z, (1 - p.edge) * (Math.PI / 2), 1),
+            pedestrianMeshes[p.colorIdx][pedestrianPose(p)],
+            mat4Transform(pos.x, 0, pos.z, pedestrianHeading(p), 1),
           );
         }
         for (const npc of dismountedNpcs) {
