@@ -1213,12 +1213,16 @@
           </ul>
         </details>
         <details class="city-menu-section" id="places-guide" name="neonhain-menu">
-          <summary>Haus &amp; Tankstellen</summary>
+          <summary>Haus, Tankstellen &amp; Werkstatt</summary>
           <ul class="controls-list">
             <li>
               <b>H:</b> Dein Haus am Lindenring. Halte in der Einfahrt an, um die Garage zu öffnen.
             </li>
             <li><b>T:</b> Zwei Tankstellen. Halte neben den Zapfsäulen an und tanke gratis.</li>
+            <li>
+              <b>W:</b> Die Werkstatt am Hafen repariert dein Auto im Stillstand. Fracht und Mission
+              bleiben unverändert.
+            </li>
             <li>
               <b>Bedienung:</b> Taste F, A am Gamepad oder den eingeblendeten Knopf nutzen. Ohne
               Sprit bleibt ein langsamer Notlauf.
@@ -2410,6 +2414,16 @@
           localZ: 8,
           radius: 5.3,
         },
+        {
+          id: "harbor-workshop",
+          kind: "workshop",
+          name: "Werkstatt · Hafenkante",
+          i: 6,
+          j: 2,
+          localX: 18,
+          localZ: 13,
+          radius: 5.3,
+        },
       ].map((place) => ({
         ...place,
         x: blockOrigin(place.i) + place.localX,
@@ -2474,7 +2488,34 @@
         }
       }
       function buildNeighborhoodPlace(a, colliders, ox, oz, place) {
-        if (place.kind === "fuel") {
+        if (place.kind === "workshop") {
+          const x = ox + 18,
+            z = oz + 16;
+          pushBox(a, x, 0.282, oz + 12, 13, 0.02, 24, "#625f61", 1);
+          // The lift remains flush with the ground; only its four actual columns collide.
+          for (const dx of [-4.6, 4.6]) {
+            for (const dz of [-5, 6]) {
+              solidCityBox(a, colliders, x + dx, 0.28, z + dz, 0.4, 4.8, 0.44, "#a07843");
+              pushBox(a, x + dx, 0.52, z + dz, 0.51, 0.2, 0.53, "#ffd275");
+            }
+          }
+          for (const dx of [-0.9, 0.9]) {
+            pushBox(a, x + dx, 0.305, z - 2, 0.35, 0.018, 6.4, "#958e83", 6);
+            pushBox(a, x + dx, 0.32, z - 5.4, 0.53, 0.048, 0.38, "#e5aa50");
+          }
+          pushBox(a, x, 5.02, z, 10.1, 0.57, 14.5, "#37383d");
+          pushBox(a, x, 4.98, z - 7.24, 10.1, 0.27, 0.14, "#d08b52");
+          pushBox(a, x, 4.82, z - 1.8, 3.4, 0.12, 0.42, "#ffe8a6", 7);
+          solidCityBox(a, colliders, x, 0.28, oz + 29, 21, 4.9, 8, "#7b6156");
+          for (const dx of [-7, 7]) {
+            pushBox(a, x + dx, 2.4, oz + 24.9, 4.2, 1.28, 0.18, "#3a4850", 5);
+            pushBox(a, x + dx, 2.25, oz + 24.83, 4.5, 0.15, 0.3, "#be955d");
+          }
+          for (const dx of [-9, 9]) {
+            solidCityBox(a, colliders, x + dx, 0.28, oz + 19, 1.5, 1.15, 0.72, "#914b40");
+            pushBox(a, x + dx, 1.43, oz + 19, 1.58, 0.08, 0.77, "#c8aa79");
+          }
+        } else if (place.kind === "fuel") {
           const accent = place.id === "central-fuel" ? "#3f9f92" : "#b4773d";
           pushBox(a, ox + 18, 0.281, oz + 13, 30, 0.012, 26, "#676970", 1);
           solidCityBox(a, colliders, ox + 20, 0.28, oz + 29, 22, 3.5, 8, "#d0c8b7");
@@ -4741,6 +4782,7 @@
         slipAlpha: 0, // NEONBAY-Reifenmodell: Slipwinkel mit Relaxationslänge
         damage: 0,
         fuel: 100,
+        repairTime: 0,
         score: 0,
         checkpoints: 0,
         streak: 0, // Runde 7: Missionen in Serie
@@ -5758,7 +5800,8 @@
         if (!place) return false;
         if (!state.onFoot && Math.abs(state.speed) > 1.1) {
           travelHint(
-            "Erst anhalten, dann " + (place.kind === "fuel" ? "tanken." : "die Garage öffnen."),
+            "Erst anhalten, dann " +
+              { fuel: "tanken.", workshop: "reparieren.", home: "die Garage öffnen." }[place.kind],
           );
           return false;
         }
@@ -5771,6 +5814,19 @@
           updateCityPlaceHUD();
           travelHint(place.name + " · Tank voll.");
           canvas.focus?.({ preventScroll: true });
+        } else if (place.kind === "workshop") {
+          if (state.onFoot) {
+            travelHint("Für die Reparatur im Auto bleiben.");
+            return false;
+          }
+          if (state.damage <= 0) {
+            travelHint("Dein Fahrzeug ist bereits in Ordnung.");
+            return false;
+          }
+          if (state.repairTime > 0) return false;
+          state.repairTime = 2.4;
+          canvas.focus?.({ preventScroll: true });
+          updateCityPlaceHUD();
         } else {
           state.phase = "paused";
           showOverlay("paused");
@@ -5778,10 +5834,37 @@
         }
         return true;
       }
+      function updateWorkshop(dt) {
+        if (state.repairTime <= 0) return false;
+        if (
+          state.onFoot ||
+          Math.abs(state.speed) > 1.1 ||
+          nearestCityPlace(state.x, state.z)?.kind !== "workshop"
+        ) {
+          state.repairTime = 0;
+          travelHint("Reparatur abgebrochen.");
+          return false;
+        }
+        state.repairTime = Math.max(0, state.repairTime - dt);
+        if (state.repairTime > 0) return false;
+        state.damage = 0;
+        travelHint("Werkstatt · Fahrzeug repariert.");
+        return true;
+      }
       function updateCityPlaceHUD() {
         const place = nearestCityPlace(state.x, state.z);
-        const buttonText = place?.kind === "fuel" ? "Tanken · F / A" : "Garage öffnen · F / A";
-        const visible = Boolean(place && !(place.kind === "fuel" && state.onFoot));
+        const servicing = state.repairTime > 0 && place?.kind === "workshop";
+        const workshopText = servicing
+          ? "Reparatur · " + Math.floor((1 - state.repairTime / 2.4) * 100) + " %"
+          : "Auto reparieren · F / A";
+        const buttonText =
+          place?.kind === "fuel"
+            ? "Tanken · F / A"
+            : place?.kind === "workshop"
+              ? workshopText
+              : "Garage öffnen · F / A";
+        const visible = Boolean(place && !(place.kind !== "home" && state.onFoot));
+        placeAction.disabled = servicing;
         placeAction.hidden = !visible;
         if (visible && placeAction.textContent !== buttonText) placeAction.textContent = buttonText;
         const percent = Math.ceil(state.fuel);
@@ -6027,6 +6110,7 @@
         state.pitch = 0;
         state.damage = 0;
         state.fuel = 100;
+        state.repairTime = 0;
         state.score = 0;
         state.checkpoints = 0;
         state.streak = 0;
@@ -6491,9 +6575,10 @@
             y = toMap(place.z);
           mapCtx.fillStyle = "#141a20";
           mapCtx.fillRect(x - 7, y - 7, 14, 14);
-          mapCtx.fillStyle = place.kind === "fuel" ? "#ffd591" : "#c6dcff";
+          mapCtx.fillStyle =
+            place.kind === "fuel" ? "#ffd591" : place.kind === "workshop" ? "#ffac80" : "#c6dcff";
           mapCtx.font = "bold 12px sans-serif";
-          mapCtx.fillText(place.kind === "fuel" ? "T" : "H", x, y + 4);
+          mapCtx.fillText({ fuel: "T", workshop: "W", home: "H" }[place.kind], x, y + 4);
         }
         // Runde 8: Reparaturpakete als grüne Punkte
         mapCtx.fillStyle = "#7ce8a9";
@@ -6659,6 +6744,7 @@
           }
           updateParticles(dt);
           updateMissionRoute(dt);
+          updateWorkshop(dt);
           updateHud(dt);
           drawMinimap();
         } else if (state.phase === "intro") {
