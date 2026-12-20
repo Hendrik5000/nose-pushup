@@ -4204,11 +4204,20 @@
           };
           const lowK = 1 - sstep(0.6, 3, vAbs);
           if (lowK > 0) {
-            fy = fy * (1 - lowK) + Math.max(-TIRE_GRIP, Math.min(TIRE_GRIP, -vLat * 16)) * lowK;
-            fx = fx * (1 - lowK) + Math.max(-TIRE_GRIP, Math.min(TIRE_GRIP, -along * 16)) * lowK;
+            const lowGrip = TIRE_GRIP * wetK;
+            fy = fy * (1 - lowK) + Math.max(-lowGrip, Math.min(lowGrip, -vLat * 16 * wetK)) * lowK;
+            fx = fx * (1 - lowK) + Math.max(-lowGrip, Math.min(lowGrip, -along * 16 * wetK)) * lowK;
           }
-          state.vx += (rightV[0] * fy + fwd[0] * fx) * dt;
-          state.vz += (rightV[1] * fy + fwd[1] * fx) * dt;
+          // The locked rear axle can remove velocity, not push the car in the
+          // opposite direction on a long frame or from a stale slip angle.
+          const brakingDelta = (speed, force) =>
+            Math.sign(force) === Math.sign(speed)
+              ? 0
+              : -Math.sign(speed) * Math.min(Math.abs(speed), Math.abs(force * dt));
+          const dLat = brakingDelta(vLat, fy);
+          const dAlong = brakingDelta(along, fx);
+          state.vx += rightV[0] * dLat + fwd[0] * dAlong;
+          state.vz += rightV[1] * dLat + fwd[1] * dAlong;
         } else {
           const align = 1 - Math.exp(-carGripRate * rainGripFactor(state.weather) * dt);
           state.vx += (fwd[0] * along - state.vx) * align;
