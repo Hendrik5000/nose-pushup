@@ -137,7 +137,7 @@ test("Neonhain City Drive: Inline-Skript ist gültiges JavaScript", () => {
  * Bewiesen wird echte Fahrphysik: Beschleunigung bewegt das Auto, Kollisionen
  * drücken es aus Gebäuden heraus, und Checkpoints erhöhen den Punktestand.
  */
-function runGameSandbox() {
+function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}) {
   const classList = () => {
     const set = new Set<string>();
     return {
@@ -210,8 +210,12 @@ function runGameSandbox() {
     lineTo: () => {},
     save: () => {},
     restore: () => {},
-    translate: () => {},
-    rotate: () => {},
+    translate: (x: number, y: number) => {
+      mapDraw.position = [x, y];
+    },
+    rotate: (angle: number) => {
+      mapDraw.rotation = angle;
+    },
     drawImage: () => {},
     fillText: () => {},
     font: "",
@@ -261,11 +265,12 @@ function runGameSandbox() {
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { nightGlowStrength, createNightGlow, facadeBounds });";
+    "\n;Object.assign(globalThis.__game, { nightGlowStrength, createNightGlow, facadeBounds, drawMinimap });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    drawMinimap: () => void;
     nightGlowStrength: (day: number, scale: number) => number;
     createNightGlow: () => unknown;
     facadeBounds: Array<{ x: number; z: number; bounds: number[] }>;
@@ -2787,4 +2792,43 @@ test("Neonhain: two different bounded promenade displays leave a walkable sidewa
   assert.equal(g.walkCanStand(27.532, 62.35), false);
   assert.equal(g.walkCanStand(27.532, 61.2), true);
   assert.equal(g.walkCanStand(16, 62), true);
+});
+
+test("Neonhain: north-up map arrow follows the car, walking view and boat", () => {
+  const draw: { position?: number[]; rotation?: number } = {};
+  const g = runGameSandbox(draw);
+  const checkArrow = (dx: number, dy: number) => {
+    assert.ok(draw.rotation !== undefined);
+    assert.ok(Math.abs(Math.sin(draw.rotation) - dx) < 1e-8);
+    assert.ok(Math.abs(-Math.cos(draw.rotation) - dy) < 1e-8);
+  };
+  Object.assign(g.state, { x: 25, z: -30, cruise: null });
+  for (const onFoot of [false, true]) {
+    for (const [heading, dx, dy] of [
+      [0, 0, 1],
+      [Math.PI / 2, 1, 0],
+      [Math.PI, 0, -1],
+      [-Math.PI / 2, -1, 0],
+    ]) {
+      Object.assign(g.state, { heading, onFoot });
+      g.drawMinimap();
+      assert.deepEqual(draw.position, [g.cityMapCoord(25), g.cityMapCoord(-30)]);
+      checkArrow(dx, dy);
+    }
+  }
+  Object.assign(g.state, { x: 26, z: -31 });
+  g.drawMinimap();
+  assert.deepEqual(draw.position, [g.cityMapCoord(26), g.cityMapCoord(-31)]);
+  const elapsed = g.CRUISE_SECONDS / 8;
+  g.state.cruise = { elapsed };
+  const boat = g.cruisePose(elapsed);
+  const next = g.cruisePose(elapsed + 0.00001);
+  const dx = next.x - boat.x;
+  const dy = next.z - boat.z;
+  const distance = Math.hypot(dx, dy);
+  g.drawMinimap();
+  assert.deepEqual(draw.position, [g.cityMapCoord(boat.x), Math.max(7, g.cityMapCoord(boat.z))]);
+  assert.ok(draw.rotation !== undefined);
+  assert.ok(Math.abs(Math.sin(draw.rotation) - dx / distance) < 1e-4);
+  assert.ok(Math.abs(-Math.cos(draw.rotation) - dy / distance) < 1e-4);
 });
