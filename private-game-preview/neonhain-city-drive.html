@@ -1039,29 +1039,30 @@
           width: clamp(64px, 18vw, 82px);
         }
       }
+      /* The Alo drawer lives in the parent, so leave a permanent lane for its button. */
       html[data-alo-embedded] .hud-head {
+        --alo-hud-drawer-lane: 60px;
         top: max(8px, env(safe-area-inset-top));
+        inset-inline-start: calc(max(var(--gutter), env(safe-area-inset-left)) + var(--alo-hud-drawer-lane));
         grid-template-columns: minmax(0, 1fr);
         gap: 5px;
       }
       html[data-alo-embedded] .hud-actions {
         grid-column: 1;
         grid-row: 1;
-        min-height: 44px;
-        margin-inline-start: 52px;
-        pointer-events: none;
+        min-width: 0;
       }
       html[data-alo-embedded] #mission-panel {
         width: fit-content;
         max-width: 100%;
-        min-height: 36px;
+        min-height: 34px;
         display: grid;
         align-content: center;
-        padding: 5px 10px;
-        box-shadow: none;
+        padding: 5px 9px;
+        box-sizing: border-box;
         border: 0;
-        border-radius: 12px;
-        background: #17171bd9;
+        border-radius: 11px;
+        background: #17171be8;
       }
       html[data-alo-embedded] #mission-value {
         margin: 0;
@@ -1077,6 +1078,96 @@
       }
       html[data-alo-embedded] #drive-panel {
         grid-row: 2;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+        grid-template-columns: repeat(3, minmax(0, max-content)) auto;
+        gap: clamp(5px, 1.8vw, 12px);
+        padding: 3px 6px 3px 9px;
+        align-items: center;
+        background: #17171be8;
+      }
+      html[data-alo-embedded] #drive-panel .metric {
+        min-width: 0;
+        display: grid;
+        gap: 0;
+      }
+      html[data-alo-embedded] #drive-panel .metric-value {
+        font-size: clamp(12px, 3.2vw, 16px);
+      }
+      html[data-alo-embedded] #drive-panel .metric-label {
+        font-size: 9px;
+        line-height: 1.15;
+        letter-spacing: 0.04em;
+      }
+      html[data-alo-embedded] .drive-details summary {
+        margin: 0;
+        min-height: 44px;
+        min-width: 44px;
+      }
+      @media (min-width: 680px) {
+        html[data-alo-embedded] .hud-head {
+          grid-template-columns: auto minmax(0, 1fr);
+          gap: 8px;
+        }
+        html[data-alo-embedded] #drive-panel {
+          grid-row: 1;
+        }
+        html[data-alo-embedded] .hud-actions {
+          grid-column: 2;
+          align-self: center;
+        }
+      }
+      #map-view-toggle {
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        min-width: 32px;
+        min-height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        color: #f3cf85;
+        background: #2b2b30;
+        font: 700 16px/1 system-ui, sans-serif;
+        pointer-events: auto;
+        cursor: pointer;
+      }
+      .map-corner-icon {
+        position: relative;
+        display: block;
+        width: 15px;
+        height: 15px;
+      }
+      .map-corner-icon i {
+        position: absolute;
+        width: 5px;
+        height: 5px;
+        border-style: solid;
+        border-color: currentColor;
+      }
+      .map-corner-icon i:nth-child(1) { top: 0; left: 0; border-width: 2px 0 0 2px; }
+      .map-corner-icon i:nth-child(2) { top: 0; right: 0; border-width: 2px 2px 0 0; }
+      .map-corner-icon i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+      .map-corner-icon i:nth-child(4) { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+      #map-view-toggle[aria-pressed="true"] {
+        color: #161616;
+        background: #f3cf85;
+      }
+      #map-panel .map-caption {
+        gap: 5px;
+      }
+      body.touch #map-view-toggle {
+        min-width: 44px;
+        min-height: 44px;
+      }
+      body.touch #map-panel {
+        padding: 4px 6px 6px;
+      }
+      @media (orientation: portrait) {
+        body.touch #minimap {
+          width: clamp(86px, 13vh, 116px);
+        }
       }
       #paused-mission {
         margin: 6px 0 0;
@@ -1197,6 +1288,12 @@
           width: clamp(48px, 16vh, 68px);
         }
       }
+      @media (orientation: landscape) and (min-width: 720px) and (max-height: 540px) {
+        body.touch #map-panel {
+          left: max(158px, calc(env(safe-area-inset-left) + 154px));
+          transform: none;
+        }
+      }
       @media (max-height: 420px) and (min-width: 480px) {
         #minimap,
         body.touch #minimap {
@@ -1282,13 +1379,22 @@
         <div class="map-caption">
           <span id="current-district" role="status" aria-label="Aktueller Bezirk"></span>
           <time id="world-clock" aria-label="Spieluhr" datetime="06:00">06:00</time>
+          <button
+            id="map-view-toggle"
+            type="button"
+            aria-label="Kartenübersicht"
+            aria-pressed="false"
+            title="Kartenübersicht"
+          >
+            <span class="map-corner-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </button>
         </div>
         <canvas
           id="minimap"
           width="264"
           height="264"
           role="img"
-          aria-label="Karte mit Route, Stadtzielen und Ostregion"
+          aria-label="Minikarte · aktueller Standort im Mittelpunkt"
         ></canvas>
       </div>
       <div
@@ -5311,10 +5417,15 @@
           pushBox(a, x, 0.05, z + side * 0.29, 0.24, 0.36, 0.25, "#5f6260");
         }
       }
+      const EAST_MAP_SURFACES = [];
       function buildEastRegion(a, colliders, chunks) {
         EAST_VENUES.length = 0;
+        EAST_MAP_SURFACES.length = 0;
         const { coast, edge, halfDepth, bridgeHalf } = EAST_REGION;
-        const asphalt = (x, z, w, d, y = 0.002) => pushBox(a, x, y, z, w, 0.016, d, "#555859", 1);
+        const asphalt = (x, z, w, d, y = 0.002) => {
+          EAST_MAP_SURFACES.push([x, z, w, d, "#73858d"]);
+          pushBox(a, x, y, z, w, 0.016, d, "#555859", 1);
+        };
         const paint = (x, z, w, d, color = "#d9d4bf") =>
           pushBox(a, x, 0.025, z, w, 0.012, d, color, 15);
         const barrier = (x, z, w, d) => solidCityBox(a, colliders, x, 0, z, w, 0.84, d, "#a9aa9d");
@@ -5496,6 +5607,7 @@
               const h = town.height + ((i + band) % 4) * 1.75;
               const width = 12 + (i % 3);
               const depth = 11;
+              EAST_MAP_SURFACES.push([x, z, width, depth, "#405460"]);
               const facing = band === 129 ? -side : side;
               const open = band === doorBand;
               const seed = i * 11 + band * 7 + (side < 0 ? 2 : 5);
@@ -5552,6 +5664,7 @@
             pushBox(a, x, 0.03, z, 0.34, 0.13, 0.34, "#e0f6ff", 7);
         }
         for (const x of [923, 1072]) {
+          EAST_MAP_SURFACES.push([x, 57, 78, 17, "#405460"]);
           if (x === 923) {
             buildEastInterior(
               a,
@@ -10900,6 +11013,17 @@
       const currentDistrict = document.getElementById("current-district");
       const minimap = document.getElementById("minimap");
       const mapCtx = minimap.getContext("2d");
+      const mapViewToggle = document.getElementById("map-view-toggle");
+      let mapOverview = false;
+      mapViewToggle.addEventListener("click", () => {
+        mapOverview = !mapOverview;
+        mapViewToggle.setAttribute("aria-pressed", String(mapOverview));
+        minimap.setAttribute(
+          "aria-label",
+          mapOverview ? "Gesamtkarte von Neonhain" : "Minikarte · aktueller Standort im Mittelpunkt",
+        );
+        drawMinimap();
+      });
 
       // ---------- Eingaben: Tastatur ----------
       const KEY_MAP = {
@@ -13418,21 +13542,6 @@
           ctx.fillStyle = "#3f4d64";
           ctx.fillRect(toMap(box.x0), toMap(box.z0), w, h);
         }
-        // Runde 15: Bezirksnamen als Legende direkt auf der Karte
-        ctx.fillStyle = "#d8dee9";
-        ctx.font = "9px sans-serif";
-        ctx.textAlign = "center";
-        const seen = new Set();
-        for (let i = 0; i < BLOCKS; i += 1) {
-          for (let j = 0; j < BLOCKS; j += 1) {
-            const cx = blockOrigin(i) + BLOCK_W / 2;
-            const cz = blockOrigin(j) + BLOCK_W / 2;
-            const name = districtName(cx, cz);
-            if (seen.has(name)) continue;
-            seen.add(name);
-            ctx.fillText(name, toMap(cx), toMap(cz));
-          }
-        }
       }
       prerenderMap();
       function drawMapRoute(ctx, route, toMap, toMapZ = toMap) {
@@ -13453,120 +13562,152 @@
         ctx.stroke();
         ctx.restore();
       }
+      const MAP_CENTER = 132;
       const eastMapX = (v) => 12 + (v + WORLD_HALF) * (239 / (EAST_REGION.edge + WORLD_HALF));
-      const eastMapZ = (v) => 132 + v * 0.49;
-      function drawEastMap(ctx) {
+      const eastMapZ = (v) => MAP_CENTER + v * 0.49;
+      function trackedMapProjection(x, z, scale) {
+        return {
+          x: (worldX) => MAP_CENTER + (worldX - x) * scale,
+          z: (worldZ) => MAP_CENTER + (worldZ - z) * scale,
+        };
+      }
+      function mapPointInFrame(x, y, padding = 8) {
+        return x >= -padding && y >= -padding && x <= 264 + padding && y <= 264 + padding;
+      }
+      function drawWorldMap(ctx, toMap, toMapZ, overview) {
         ctx.fillStyle = "#153744";
         ctx.fillRect(0, 0, 264, 264);
-        const rect = (x1, z1, x2, z2, color) => {
+        const box = (x, z, w, d, color) => {
+          const left = toMap(x - w / 2);
+          const right = toMap(x + w / 2);
+          const top = toMapZ(z - d / 2);
+          const bottom = toMapZ(z + d / 2);
+          if (left > 264 || right < 0 || top > 264 || bottom < 0) return;
           ctx.fillStyle = color;
-          ctx.fillRect(
-            eastMapX(x1),
-            eastMapZ(z1),
-            eastMapX(x2) - eastMapX(x1),
-            eastMapZ(z2) - eastMapZ(z1),
-          );
+          ctx.fillRect(left, top, right - left, bottom - top);
         };
-        rect(-207, -207, 207, 207, "#314352");
-        rect(510, -174, 1220, 174, "#31464a");
-        rect(200, -11, 1214, 11, "#8b9b9f");
-        rect(618, -145, 636, 145, "#8b9b9f");
-        rect(554, -117, 765, -104, "#8b9b9f");
-        rect(554, 104, 765, 117, "#8b9b9f");
-        rect(986, 0, 1004, 84, "#8b9b9f");
-        rect(833, 44, 1171, 107, "#566972");
-        rect(823, 117, 1209, 141, "#a4adac");
-        ctx.fillStyle = "#eef0eb";
-        ctx.font = "bold 11px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("Neonhain", eastMapX(-15), eastMapZ(-28));
-        ctx.fillText("A1", eastMapX(358), eastMapZ(-24));
-        ctx.fillText("Wellenstadt", eastMapX(667), eastMapZ(-131));
-        ctx.fillText("Sonnenfeld", eastMapX(667), eastMapZ(146));
-        ctx.fillText("Flughafen Ost", eastMapX(1025), eastMapZ(95));
+        const cityExtent = 132 / CITY_MAP_SCALE;
+        const cityLeft = toMap(-cityExtent);
+        const cityTop = toMapZ(-cityExtent);
+        const cityRight = toMap(cityExtent);
+        const cityBottom = toMapZ(cityExtent);
+        if (cityLeft < 264 && cityTop < 264 && cityRight > 0 && cityBottom > 0) {
+          ctx.drawImage(mapBase, cityLeft, cityTop, cityRight - cityLeft, cityBottom - cityTop);
+        }
+        const { coast, edge, halfDepth, bridgeHalf } = EAST_REGION;
+        box((coast + edge) / 2, 0, edge - coast, 2 * halfDepth, "#31464a");
+        box((WORLD_HALF + coast) / 2, 0, coast - WORLD_HALF, 2 * bridgeHalf, "#52676c");
+        for (const [x, z, w, d, surface] of EAST_MAP_SURFACES) {
+          box(x, z, w, d, surface);
+        }
+        if (overview) {
+          ctx.fillStyle = "#eef0eb";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Neonhain", toMap(-15), toMapZ(-28));
+          ctx.fillText("A1", toMap(358), toMapZ(-24));
+          ctx.fillText("Wellenstadt", toMap(667), toMapZ(-131));
+          ctx.fillText("Sonnenfeld", toMap(667), toMapZ(146));
+          ctx.fillText("Flughafen Ost", toMap(1025), toMapZ(95));
+        }
         for (const place of EAST_VENUES) {
+          const x = toMap(place.x);
+          const y = toMapZ(place.z);
+          if (!mapPointInFrame(x, y)) continue;
           ctx.fillStyle = EAST_DECOR[place.kind].color;
-          ctx.fillRect(eastMapX(place.x) - 1.5, eastMapZ(place.z) - 1.5, 3, 3);
+          ctx.fillRect(x - 2, y - 2, 4, 4);
         }
         ctx.fillStyle = "#ffda85";
         for (const plane of AIRPORT_PLANES) {
           if (airFlight?.kind === "plane" && airFlight.from === plane) continue;
-          const px = eastMapX(plane.x), pz = eastMapZ(plane.z);
+          const px = toMap(plane.x), pz = toMapZ(plane.z);
+          if (!mapPointInFrame(px, pz)) continue;
           ctx.fillRect(px - 1, pz - 4, 2, 8);
           ctx.fillRect(px - 4, pz - 1, 8, 2);
         }
       }
-      function drawMinimap() {
-        const regional = state.x > WORLD_HALF - 5;
-        const toMap = regional ? eastMapX : cityMapCoord;
-        const toMapZ = regional ? eastMapZ : cityMapCoord;
+      function drawMinimap(overview = mapOverview) {
+        const boat = state.cruise ? cruisePose(state.cruise.elapsed) : null;
+        const pose = boat ?? airFlight ?? state;
+        const heading = boat?.yaw ?? airFlight?.heading ?? state.heading;
+        const trackingScale = airFlight ? 0.85 : state.onFoot && !boat ? 2.45 : 1.65;
+        const projection = trackedMapProjection(pose.x, pose.z, trackingScale);
+        const toMap = overview ? eastMapX : projection.x;
+        const toMapZ = overview ? eastMapZ : projection.z;
         mapCtx.clearRect(0, 0, 264, 264);
-        if (regional) drawEastMap(mapCtx);
-        else mapCtx.drawImage(mapBase, 0, 0);
-        // Runde 15: Kompass als Orientierungshilfe (Norden ist -Z)
-        mapCtx.fillStyle = "rgba(216, 222, 233, 0.85)";
-        mapCtx.font = "bold 12px sans-serif";
-        mapCtx.textAlign = "center";
-        mapCtx.fillText("N", 250, 16);
-        // A*-Route: a connected, outlined stroke stays legible on a small map.
+        drawWorldMap(mapCtx, toMap, toMapZ, overview);
         drawMapRoute(mapCtx, missionRoute, toMap, toMapZ);
         const destination =
           airFlight || airportDelivery === "waiting"
             ? airportDestination()
             : (storyTarget() ?? quayTourTarget() ?? state.marker);
-        const markerX = Math.max(9, Math.min(255, toMap(destination.x)));
-        const markerY = Math.max(9, Math.min(255, toMapZ(destination.z)));
+        const px = toMap(destination.x) - MAP_CENTER;
+        const py = toMapZ(destination.z) - MAP_CENTER;
+        const ratio = Math.min(1, 116 / Math.max(1, Math.abs(px), Math.abs(py)));
+        const markerX = MAP_CENTER + px * ratio;
+        const markerY = MAP_CENTER + py * ratio;
         mapCtx.fillStyle = "#101e27";
         mapCtx.beginPath();
-        mapCtx.arc(markerX, markerY, 8, 0, Math.PI * 2);
+        mapCtx.arc(markerX, markerY, ratio === 1 ? 8 : 6, 0, Math.PI * 2);
         mapCtx.fill();
         mapCtx.fillStyle = "#8ff2e6";
         mapCtx.beginPath();
-        mapCtx.arc(markerX, markerY, 5, 0, Math.PI * 2);
+        mapCtx.arc(markerX, markerY, ratio === 1 ? 5 : 3, 0, Math.PI * 2);
         mapCtx.fill();
         for (const place of CITY_PLACES) {
-          const x = toMap(place.x),
-            y = toMapZ(place.z);
+          const x = toMap(place.x);
+          const y = toMapZ(place.z);
+          if (!mapPointInFrame(x, y)) continue;
           mapCtx.fillStyle = "#141a20";
           mapCtx.fillRect(x - 7, y - 7, 14, 14);
           mapCtx.fillStyle =
             place.kind === "fuel" ? "#ffd591" : place.kind === "workshop" ? "#ffac80" : "#c6dcff";
           mapCtx.font = "bold 12px sans-serif";
+          mapCtx.textAlign = "center";
           mapCtx.fillText({ fuel: "T", workshop: "W", home: "H" }[place.kind], x, y + 4);
         }
-        // Runde 8: Reparaturpakete als grüne Punkte
-        mapCtx.fillStyle = "#7ce8a9";
-        for (const kit of repairKits) {
+        const dot = (worldX, worldZ, radius, color) => {
+          const x = toMap(worldX);
+          const y = toMapZ(worldZ);
+          if (!mapPointInFrame(x, y)) return;
+          mapCtx.fillStyle = color;
           mapCtx.beginPath();
-          mapCtx.arc(toMap(kit.x), toMapZ(kit.z), 3, 0, Math.PI * 2);
+          mapCtx.arc(x, y, radius, 0, Math.PI * 2);
           mapCtx.fill();
-        }
-        // Runde 20: parkende Autos als helle Punkte am Rand
+        };
+        for (const kit of repairKits) dot(kit.x, kit.z, 3, "#7ce8a9");
         for (const pc of parkedCars) {
-          mapCtx.fillStyle = pc === state.lastVehicle ? "#8ff2e6" : "#c5ccd9";
-          mapCtx.beginPath();
-          mapCtx.arc(toMap(pc.x), toMapZ(pc.z), pc === state.lastVehicle ? 4 : 2, 0, Math.PI * 2);
-          mapCtx.fill();
+          const last = pc === state.lastVehicle;
+          dot(pc.x, pc.z, last ? 5 : 2.5, last ? "#8ff2e6" : "#c5ccd9");
         }
-        // Verkehr als graue Punkte
-        mapCtx.fillStyle = "#9aa4b5";
-        for (const t of regional ? [...trafficCars, ...eastTraffic] : trafficCars) {
-          mapCtx.beginPath();
-          mapCtx.arc(toMap(t.x), toMapZ(t.z), 3, 0, Math.PI * 2);
-          mapCtx.fill();
-        }
-        // X projects right, Z projects down. The unrotated arrow points up.
+        for (const t of trafficCars) dot(t.x, t.z, 3, "#9aa4b5");
+        for (const t of eastTraffic) dot(t.x, t.z, 3, "#9aa4b5");
+        // North-up is stable. The view, rather than the arrow, follows the exact world position.
+        mapCtx.fillStyle = "#141a20";
+        mapCtx.fillRect(231, 6, 26, 22);
+        mapCtx.fillStyle = "#d8dee9";
+        mapCtx.font = "bold 14px sans-serif";
+        mapCtx.textAlign = "center";
+        mapCtx.fillText("N", 244, 22);
+        const x = toMap(pose.x);
+        const y = toMapZ(pose.z);
+        const [forwardX, forwardZ] = forwardVector(heading);
         mapCtx.save();
-        const boat = state.cruise ? cruisePose(state.cruise.elapsed) : null;
-        mapCtx.translate(toMap(boat?.x ?? state.x), Math.max(7, toMapZ(boat?.z ?? state.z)));
-        const [forwardX, forwardZ] = forwardVector(boat?.yaw ?? state.heading);
-        mapCtx.rotate(Math.atan2(forwardX, -forwardZ));
-        mapCtx.fillStyle = "#f3cf85";
+        mapCtx.translate(x, y);
+        mapCtx.rotate(Math.atan2(toMap(pose.x + forwardX) - x, y - toMapZ(pose.z + forwardZ)));
         mapCtx.beginPath();
-        mapCtx.moveTo(0, -8);
-        mapCtx.lineTo(5.5, 7);
-        mapCtx.lineTo(-5.5, 7);
+        mapCtx.moveTo(0, -13);
+        mapCtx.lineTo(9, 9);
+        mapCtx.lineTo(-9, 9);
         mapCtx.closePath();
+        mapCtx.fillStyle = "#141a20";
+        mapCtx.fill();
+        mapCtx.beginPath();
+        mapCtx.moveTo(0, -9);
+        mapCtx.lineTo(6, 6);
+        mapCtx.lineTo(-6, 6);
+        mapCtx.closePath();
+        mapCtx.fillStyle = "#f3cf85";
         mapCtx.fill();
         mapCtx.restore();
       }
