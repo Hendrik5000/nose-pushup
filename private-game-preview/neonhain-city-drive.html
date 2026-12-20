@@ -373,6 +373,17 @@
         margin-block: 0.35em;
         letter-spacing: -0.065em;
       }
+      #overlay[data-mode="paused"] {
+        background:
+          radial-gradient(ellipse at 82% 15%, #713a6a55, transparent 62%),
+          linear-gradient(110deg, #11101ae6, #19131c91);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+      }
+      #overlay[data-mode="paused"] .overlay-card h1 {
+        text-transform: uppercase;
+        font-stretch: condensed;
+      }
       .overlay-card .eyebrow {
         color: #e7b9d8;
         font-weight: 800;
@@ -481,6 +492,13 @@
       .hud-head > * {
         pointer-events: auto;
       }
+      html[data-alo-embedded] #pause-button {
+        display: none;
+      }
+      html[data-alo-embedded] .hud-actions {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
       #drive-panel,
       #mission-panel,
       #pause-button {
@@ -3431,6 +3449,7 @@
           section.open = false;
         });
         overlay.classList.remove("hidden");
+        overlay.setAttribute("data-mode", mode);
         hud.inert = true;
         overlayStats.hidden = mode !== "ended";
         startButton.hidden = mode !== "intro";
@@ -3529,6 +3548,18 @@
         recoverPlayer();
       });
       pauseButton.addEventListener("click", togglePause);
+      if (window.parent && window.parent !== window) {
+        document.documentElement.setAttribute("data-alo-embedded", "true");
+        window.addEventListener("message", (event) => {
+          if (
+            event.source === window.parent &&
+            event.data?.type === "alo:neonhain:pause" &&
+            state.phase === "running"
+          )
+            togglePause();
+        });
+      }
+
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) return;
         clearInputs();
