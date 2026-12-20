@@ -190,6 +190,29 @@
           top: max(76px, calc(env(safe-area-inset-top) + 69px));
         }
       }
+      #plane-destination {
+        display: block;
+        max-width: min(154px, 44vw);
+        min-height: 44px;
+        margin-top: 5px;
+        padding: 6px 9px;
+        border: 0;
+        border-radius: 11px;
+        background: #33363c;
+        color: #ffe0aa;
+        text-align: left;
+        font: 700 12px/1.2 system-ui, sans-serif;
+      }
+      #plane-destination[hidden] { display: none; }
+      #plane-destination:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+      @media (orientation: landscape) and (min-width: 680px) and (max-height: 480px) {
+        #plane-destination {
+          position: absolute;
+          inset: auto auto 0 calc(100% + 6px);
+          width: 146px;
+          margin: 0;
+        }
+      }
       #story-sight {
         position: absolute;
         inset: 50% auto auto 50%;
@@ -1523,6 +1546,7 @@
           <button type="button" id="plane-height-up" aria-label="Flughöhe erhöhen" aria-keyshortcuts="U" title="Höher · U">↑</button>
           <button type="button" id="plane-height-down" aria-label="Flughöhe senken" aria-keyshortcuts="J" title="Tiefer · J">↓</button>
         </div>
+        <button type="button" id="plane-destination" aria-keyshortcuts="L" title="Nächstes Flugziel · L" hidden></button>
       </section>
       <section id="cafe-menu" class="panel" hidden aria-label="Speisekarte im Kupfercafé">
         <h2>Kupfercafé</h2>
@@ -1768,6 +1792,7 @@
           <ul class="controls-list">
             <li>Neben einem Flugzeug „Rundkurs starten“ antippen oder T drücken. Der normale Freiflug bleibt separat.</li>
             <li>Im Freiflug: U für höher, J für tiefer oder die Pfeile neben der Höhenanzeige halten. Im Zeitflug bleibt die Höhe automatisch.</li>
+            <li>Flugziel mit L oder am Höhenfeld wechseln. Wellenstadt und Sonnenfeld haben markierte Pisten und eine Tankstelle. F / A aktiviert über der gewählten Piste die Landehilfe.</li>
             <li>Flieg in Reihenfolge durch fünf goldene Ringe. Du hast 90 Sekunden ab dem Abheben; beim Pausieren steht die Uhr.</li>
             <li>Nach Ring fünf zur Landebahn zurückfliegen und die Landehilfe wählen. Die Zeit zählt bis zur Landehilfe, der Versuch erst nach vollständiger Landung.</li>
             <li>Bestzeit in dieser Spielsitzung: <span id="airport-trial-best">noch keine</span></li>
@@ -3562,6 +3587,22 @@
         { id: "east", x: 1094, z: 91, linkX: 1168, heading: Math.PI, name: "Flugzeug Ost" },
       ];
       const PLANE_RUNWAY = { x: 1016, z: 129, name: "Flughafen · Landebahn" };
+      // Two fictional coastal strips on otherwise unused land, clear of the towns' buildings.
+      const REGIONAL_STRIPS = [-1, 1].map((side) => ({
+        id: side < 0 ? "wellen-strip" : "sonnen-strip",
+        name: side < 0 ? "Wellenstadt · Küstenpiste" : "Sonnenfeld · Dünenpiste",
+        x: 642, z: side * 162,
+        pad: {
+          x: 554, z: side * 139, linkX: 543, heading: Math.PI,
+          runwayX: 642, runwayZ: side * 162, touchdownX: 682,
+        },
+        service: { x: 531, z: side * 123 },
+      }));
+      const planePads = new Map();
+      const parkedPlanePose = (plane) => planePads.get(plane) ?? plane;
+      function regionalStripAvailable(strip, plane) {
+        return !AIRPORT_PLANES.some((craft) => craft !== plane && parkedPlanePose(craft) === strip.pad);
+      }
       const PLANE_HEIGHT = 53;
       const PLANE_MIN_FREE_HEIGHT = 46;
       const PLANE_MAX_FREE_HEIGHT = 124;
@@ -3620,29 +3661,31 @@
         trial.next++;
         return trial.next === trial.course.length ? "return" : "gate";
       }
-      function startPlaneFlight(pad) {
-        const taxi = [
-          [pad.x, 0, pad.z],
-          [pad.x, 0, 102],
-          [pad.linkX, 0, 102],
-          [pad.linkX, 0, 129],
-        ];
+      function planeTaxiTrack(pad) {
+        const taxiZ = pad.runwayZ === undefined ? 102 : pad.z;
+        return [[pad.x, 0, pad.z], [pad.x, 0, taxiZ], [pad.linkX, 0, taxiZ],
+          [pad.linkX, 0, pad.runwayZ ?? PLANE_RUNWAY.z]];
+      }
+      function startPlaneFlight(plane) {
+        const pad = parkedPlanePose(plane);
         return {
-          kind: "plane", from: pad, target: null, x: pad.x, z: pad.z,
-          height: 0, heading: Math.PI, speed: 0, bank: 0, stage: "taxi",
-          track: taxi, leg: 0, progress: 0,
+          kind: "plane", from: plane, startPad: pad, target: null, landingStrip: null,
+          x: pad.x, z: pad.z, height: 0, heading: pad.heading, speed: 0, bank: 0, stage: "taxi",
+          track: planeTaxiTrack(pad), leg: 0, progress: 0,
         };
       }
       function setPlaneTrack(f, stage, track) {
         Object.assign(f, { stage, track, leg: 0, progress: 0 });
       }
       function requestPlaneLanding(f) {
-        if (f.stage !== "free" || Math.abs(f.x - PLANE_RUNWAY.x) > 105 ||
-            Math.abs(f.z - PLANE_RUNWAY.z) > 44) return false;
-        const link = f.from.linkX;
-        const settleX = link < PLANE_RUNWAY.x ? 918 : 1100;
-        f.target = f.from;
-        setPlaneTrack(f, "landing", [[f.x, f.height, f.z], [settleX, 0, 129]]);
+        const strip = f.trial ? null : f.landingStrip;
+        const field = strip ?? PLANE_RUNWAY;
+        if (f.stage !== "free" || Math.abs(f.x - field.x) > (strip ? 79 : 105) ||
+            Math.abs(f.z - field.z) > (strip ? 18 : 44)) return false;
+        if (strip && !regionalStripAvailable(strip, f.from)) return false;
+        f.target = strip?.pad ?? f.from;
+        const settleX = strip?.pad.touchdownX ?? (f.from.linkX < PLANE_RUNWAY.x ? 918 : 1100);
+        setPlaneTrack(f, "landing", [[f.x, f.height, f.z], [settleX, 0, field.z]]);
         return true;
       }
       function stepPlaneFlight(f, drive, turn, dt, heightInput = 0) {
@@ -3657,7 +3700,7 @@
           // Soft inward turn at the edge keeps the map flyable instead of freezing at a wall.
           const x = f.x + Math.sin(f.heading) * f.speed * dt;
           const z = f.z + Math.cos(f.heading) * f.speed * dt;
-          if (x < 534 || x > 1200 || Math.abs(z) > 161) {
+          if (x < (f.trial ? 534 : 524) || x > 1200 || Math.abs(z) > (f.trial ? 161 : 170)) {
             const inward = Math.atan2(870 - f.x, -f.z);
             f.heading += angleDiff(inward, f.heading) * Math.min(1, 4 * dt);
           } else {
@@ -3682,13 +3725,10 @@
         f.leg++;
         if (f.leg < f.track.length - 1) return f.stage;
         if (f.stage === "taxi")
-          setPlaneTrack(f, "takeoff", [[f.x, 0, 129], [PLANE_RUNWAY.x, PLANE_HEIGHT, 129]]);
+          setPlaneTrack(f, "takeoff", [[f.x, 0, f.z], [f.startPad.runwayX ?? PLANE_RUNWAY.x, PLANE_HEIGHT, f.z]]);
         else if (f.stage === "takeoff") f.stage = "free";
         else if (f.stage === "landing")
-          setPlaneTrack(f, "taxiBack", [
-            [f.x, 0, 129], [f.from.linkX, 0, 129], [f.from.linkX, 0, 102],
-            [f.from.x, 0, 102], [f.from.x, 0, f.from.z],
-          ]);
+          setPlaneTrack(f, "taxiBack", [[f.x, 0, f.z], ...planeTaxiTrack(f.target).reverse()]);
         else {
           f.stage = "parked";
           f.speed = 0;
@@ -4929,6 +4969,9 @@
         x: blockOrigin(place.i) + place.localX,
         z: blockOrigin(place.j) + place.localZ,
       }));
+      for (const strip of REGIONAL_STRIPS) CITY_PLACES.push({
+        id: strip.id + "-fuel", name: strip.name + " · Tankstelle", kind: "fuel", ...strip.service, radius: 5.3,
+      });
       const HOME_STREET = "2-4";
       function rowHouse(a, colliders, x, z, wall, roof, accent) {
         solidCityBox(a, colliders, x, 0.28, z, 10.4, 5.6, 9.4, wall);
@@ -5940,6 +5983,33 @@
         solidCityBox(a, colliders, 1128, 0, 47, 6, 18, 6, "#929c92");
         pushBox(a, 1128, 17.5, 47, 8.8, 4.4, 8.8, "#7ca2a7", 5);
         pushBox(a, 1128, 21.9, 47, 9.2, 0.44, 9.1, "#485b64");
+        for (const strip of REGIONAL_STRIPS) {
+          const side = Math.sign(strip.z);
+          const accent = side < 0 ? "#70d6ff" : "#ffd28c";
+          // Paved coastal service lane, turn-in, apron and a small marked landing strip.
+          asphalt(532, side * 63, 15, 126, 0.01);
+          asphalt(560, side * 123, 66, 12, 0.011);
+          asphalt(543, side * 142.5, 14, 43, 0.013);
+          asphalt(556, side * 139, 38, 17, 0.015);
+          asphalt(strip.x, strip.z, 208, 12, 0.012);
+          for (const rim of [-1, 1]) {
+            paint(strip.x, strip.z + rim * 5.1, 200, 0.16, accent);
+            for (const x of [546, 739])
+              for (let i = 0; i < 4; i++) paint(x, strip.z + rim * (1.1 + i), 4, 0.21, "#f7e9c9");
+          }
+          for (let x = 558; x < 736; x += 16) paint(x, strip.z, 7.3, 0.28);
+          for (const x of [542, 578, 614, 650, 686, 722, 744])
+            pushBox(a, x, 0.035, strip.z + side * 6.35, 0.44, 0.09, 0.42, accent, 7);
+          paint(strip.pad.x, strip.pad.z - side * 4.65, 14, 0.14, accent);
+          // Open fuel canopy and two fixtures, set beside the drive-in service trigger.
+          pushBox(a, 526, 3.34, strip.service.z, 6, 0.36, 10.1, accent);
+          for (const d of [-3.6, 3.6]) {
+            solidCityBox(a, colliders, 525, 0.0, strip.service.z + d, 0.42, 3.3, 0.43, "#58677a");
+            solidCityBox(a, colliders, 526.7, 0.0, strip.service.z + d * 0.4, 0.75, 1.14, 0.66, "#e1b080");
+          }
+          pushBox(a, 578, 2.5, strip.pad.z - side * 3, 0.22, 4.9, 0.22, "#747d83");
+          pushBox(a, 578, 4.5, strip.pad.z - side * 3, 0.15, 0.67, 1.6, accent, 7);
+        }
         for (const plane of AIRPORT_PLANES) {
           plane.hull = { x0: plane.x - 1.6, x1: plane.x + 1.6, z0: plane.z - 10.3, z1: plane.z + 9.7 };
           colliders.push(plane.hull);
@@ -11215,6 +11285,8 @@
           { id: "cafe", name: "Kupfercafé · Neonpromenade", x: RESTAURANT_X, z: RESTAURANT_FRONT + 1, tags: "restaurant essen kaffee neonhain" },
           { id: "quay", name: "Signalpier · Nordhafen", ...QUAY_WALK_ENTRY, tags: "hafen steg boote neonhain" },
           { id: "airport", name: "Flughafen Ost · Vorfeld", x: 995, z: 79, tags: "airport flugzeug landebahn terminal" },
+          ...REGIONAL_STRIPS.map((strip) => ({ id: strip.id, name: strip.name, ...strip.service,
+            tags: "regionalflugplatz bahn flugzeug küste tankstelle" })),
           { id: "heli-east", name: "Heliport · Flughafen Ost", x: AIRPORT_HELIPAD.x, z: AIRPORT_HELIPAD.z, tags: "hubschrauber helikopter airport" },
           { id: "town-north", name: "Wellenstadt · Hauptstraße", x: 627, z: -111, tags: "stadt norden" },
           { id: "town-south", name: "Sonnenfeld · Hauptstraße", x: 627, z: 111, tags: "stadt süden" },
@@ -11274,6 +11346,8 @@
       }
       function eastWaypointLeg(point, endsAtDoor = false) {
         const { x, z } = point;
+        if (x >= EAST_REGION.coast && x < 560 && Math.abs(z) > 103)
+          return [point, { x: 532, z: Math.sign(z) * Math.min(Math.abs(z), 123) }, { x: 532, z: Math.sign(z) * 4 }];
         if (x >= EAST_REGION.coast && Math.abs(z) > 19 && x < 820) {
           const mainStreet = Math.abs(z) > 87 ? Math.sign(z) * 111 : Math.sign(z) * 63;
           const accessX = Math.abs(z) > 140 ? (x < 626 ? 582 : x > 695 ? 744 : 627) : x;
@@ -11709,6 +11783,8 @@
             toggleParkingChallenge();
             event.preventDefault();
           }
+        } else if (!event.repeat && event.code === "KeyL" && state.phase === "running") {
+          if (cyclePlaneDestination()) event.preventDefault();
         } else if (!event.repeat && event.code === "KeyT" && state.phase === "running") {
           if (startAirportTrial()) event.preventDefault();
         } else if (!event.repeat && event.code === "KeyE" && state.phase === "running") {
@@ -12246,14 +12322,15 @@
       function startAirportTrial() {
         if (state.phase !== "running" || state.cruise || airFlight) return false;
         const plane = nearbyPlane();
-        if (!plane) return false;
+        if (!plane || parkedPlanePose(plane) !== plane) return false;
         return boardAirportPlane(plane, makeAirportTrial(plane));
       }
       function boardAirportPlane(plane, trial = null) {
         airFlight = startPlaneFlight(plane);
         if (trial) airFlight.trial = trial;
         syncPlaneHull(plane, false);
-        Object.assign(state, { x: plane.x, z: plane.z, heading: plane.heading, speed: 0, vx: 0, vz: 0 });
+        const pad = airFlight.startPad;
+        Object.assign(state, { x: pad.x, z: pad.z, heading: pad.heading, speed: 0, vx: 0, vz: 0 });
         missionRouteClock = 0;
         clearInputs();
         travelHint(trial
@@ -12269,6 +12346,22 @@
       const planeHeightControl = document.getElementById("plane-height-control");
       const planeHeightButtons = document.getElementById("plane-height-buttons");
       const planeHeightValue = document.getElementById("plane-height-value");
+      const planeDestinationButton = document.getElementById("plane-destination");
+      function cyclePlaneDestination() {
+        if (!hasManualPlaneHeight()) return false;
+        const f = airFlight;
+        const fields = [null, ...REGIONAL_STRIPS.filter((strip) => regionalStripAvailable(strip, f.from))];
+        f.landingStrip = fields[(fields.indexOf(f.landingStrip) + 1) % fields.length];
+        missionRouteClock = 0;
+        updateMissionRoute(0);
+        updateMissionDisplay();
+        updatePlaneHeightHUD();
+        drawMinimap();
+        return true;
+      }
+      planeDestinationButton.addEventListener("click", () => {
+        if (cyclePlaneDestination()) canvas.focus?.({ preventScroll: true });
+      });
       for (const [id, direction] of [["plane-height-up", 1], ["plane-height-down", -1]]) {
         const button = document.getElementById(id);
         button.addEventListener("pointerdown", (event) => {
@@ -12293,6 +12386,14 @@
         if (!visible) return;
         const manual = hasManualPlaneHeight();
         planeHeightButtons.hidden = !manual;
+        planeDestinationButton.hidden = !manual;
+        if (manual) {
+          const current = "Flugziel: " + (airFlight.landingStrip?.name ?? "Flughafen Ost");
+          if (planeDestinationButton.textContent !== current) {
+            planeDestinationButton.textContent = current;
+            planeDestinationButton.setAttribute("aria-label", current + ". Nächstes Landefeld wählen");
+          }
+        }
         const label = Math.round(airFlight.height) + " m" + (manual ? " · U / J" : " · Automatisch");
         if (planeHeightValue.textContent !== label) planeHeightValue.textContent = label;
       }
@@ -12312,16 +12413,24 @@
       }
       function nearbyPlane() {
         if (!state.onFoot || isStoryActive()) return null;
-        return AIRPORT_PLANES.find((p) => Math.abs(p.x - state.x) <= 5 && Math.abs(state.z - (p.z - 6)) <= 6) ?? null;
+        return AIRPORT_PLANES.find((plane) => {
+          const p = parkedPlanePose(plane);
+          return Math.abs(p.x - state.x) <= 5 && Math.abs(state.z - (p.z - 6)) <= 6;
+        }) ?? null;
       }
       function syncPlaneHull(plane, parked) {
         const index = city.colliders.indexOf(plane.hull);
-        if (parked && index < 0) city.colliders.push(plane.hull);
+        if (parked) {
+          const p = parkedPlanePose(plane);
+          Object.assign(plane.hull, { x0: p.x - 1.6, x1: p.x + 1.6, z0: p.z - 10.3, z1: p.z + 9.7 });
+          if (index < 0) city.colliders.push(plane.hull);
+        }
         if (!parked && index >= 0) city.colliders.splice(index, 1);
       }
       const airportDestination = () =>
         airFlight?.kind === "plane"
-          ? (airFlight.trial?.course[airFlight.trial.next] ?? PLANE_RUNWAY)
+          ? (airFlight.trial ? airFlight.trial.course[airFlight.trial.next] ?? PLANE_RUNWAY :
+              airFlight.landingStrip ?? PLANE_RUNWAY)
           : airportDelivery === "carrying" || (airFlight && airFlight.from === AIRPORT_HELIPAD)
           ? WELLEN_HELIPAD
           : AIRPORT_HELIPAD;
@@ -12355,16 +12464,21 @@
         if (airFlight?.kind === "plane") {
           const plane = airFlight.from;
           const finish = arrived ? airFlight.trial?.lockedFinish : null;
+          const destinationPad = arrived ? pad : airFlight.startPad;
+          const regional = REGIONAL_STRIPS.find((strip) => strip.pad === destinationPad);
+          if (regional) planePads.set(plane, destinationPad);
+          else planePads.delete(plane);
           airFlight = null;
           syncPlaneHull(plane, true);
-          Object.assign(state, { x: plane.x + 3.65, z: plane.z - 5.3, vx: 0, vz: 0, speed: 0, onFoot: true });
+          Object.assign(state, { x: destinationPad.x + 3.65, z: destinationPad.z - 5.3, vx: 0, vz: 0, speed: 0, onFoot: true });
           if (typeof finish === "number") {
             const best = airportTrialBestTime === null || finish < airportTrialBestTime;
             if (best) airportTrialBestTime = finish;
             airportTrialBest.textContent = trialTime(airportTrialBestTime);
             travelHint("Rundkurs geschafft · " + trialTime(finish) + (best ? " · Neue Bestzeit!" : ""));
           } else {
-            travelHint(arrived ? "Flugzeug abgestellt · Zu Fuß weiter" : "Flug beendet · Zurück am Vorfeld");
+            travelHint(arrived ? "Flugzeug abgestellt · " + (regional?.name ?? "Flughafen Ost") :
+              "Flug abgebrochen · Zurück zum Startplatz");
           }
           missionRouteClock = 0;
           clearInputs();
@@ -12409,7 +12523,8 @@
           if (airFlight.stage !== "free") return false;
           if (airFlight.kind === "plane") {
             if (!requestPlaneLanding(airFlight)) {
-              travelHint("Flieg zur markierten Landebahn, dann Landehilfe wählen.");
+              travelHint(airFlight.landingStrip ? "Flieg zur markierten Piste: " + airFlight.landingStrip.name :
+                "Flieg zur markierten Landebahn, dann Landehilfe wählen.");
             } else if (airFlight.trial) {
               airFlight.trial.lockedFinish = airFlight.trial.elapsed;
             }
@@ -12739,7 +12854,8 @@
       }
       function updateCityPlaceHUD() {
         updatePlaneHeightHUD();
-        const trialAvailable = state.phase === "running" && !airFlight && !state.cruise && !!nearbyPlane();
+        const plane = state.phase === "running" && !airFlight && !state.cruise ? nearbyPlane() : null;
+        const trialAvailable = plane && parkedPlanePose(plane) === plane;
         airportTrialStart.hidden = !trialAvailable;
         if (trialAvailable) {
           const label = airportTrialBestTime === null ? "Rundkurs starten · T" : "Rundkurs · " + trialTime(airportTrialBestTime) + " · T";
@@ -13633,6 +13749,7 @@
         airFlight = null;
         parkedHeli = AIRPORT_HELIPAD;
         syncAirHull(parkedHeli);
+        planePads.clear();
         for (const plane of AIRPORT_PLANES) syncPlaneHull(plane, true);
         eastOutfit = 0;
         state.checkpoints = 0;
@@ -14189,7 +14306,8 @@
         ctx.fillStyle = "#ffda85";
         for (const plane of AIRPORT_PLANES) {
           if (airFlight?.kind === "plane" && airFlight.from === plane) continue;
-          const px = toMap(plane.x), pz = toMapZ(plane.z);
+          const pad = parkedPlanePose(plane);
+          const px = toMap(pad.x), pz = toMapZ(pad.z);
           if (!mapPointInFrame(px, pz)) continue;
           ctx.fillRect(px - 1, pz - 4, 2, 8);
           ctx.fillRect(px - 4, pz - 1, 8, 2);
@@ -14797,7 +14915,7 @@
           );
         }
         for (const parked of AIRPORT_PLANES) {
-          const pose = activePlane?.from === parked ? activePlane : parked;
+          const pose = activePlane?.from === parked ? activePlane : parkedPlanePose(parked);
           if (Math.hypot(pose.x - camera.pos[0], pose.z - camera.pos[2]) < 295)
             drawMesh(planeMeshes[parked.id], mat4Tilt(pose.x, pose.height ?? 0, pose.z, pose.heading + Math.PI,
               reducedMotion.matches ? 0 : (pose.bank ?? 0), 0, 1));
