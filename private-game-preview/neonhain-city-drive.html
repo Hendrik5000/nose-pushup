@@ -1459,13 +1459,20 @@
         "}",
       ].join("\n");
 
+      // Keep the basic sky reflections on devices with a small fragment uniform budget.
+      const reflectBlocks =
+        gl && gl.getParameter && gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) >= 36;
       const FRAG_SRC = [
+        reflectBlocks ? "#define CITY_REFLECTIONS" : "",
         "#ifdef GL_FRAGMENT_PRECISION_HIGH",
         "precision highp float;",
         "#else",
         "precision mediump float;",
         "#endif",
         "uniform bool uBake;",
+        "#ifdef CITY_REFLECTIONS",
+        "uniform vec3 uBounds[16];",
+        "#endif",
         "uniform sampler2D uShadow;",
         "uniform float uTexel;",
         "uniform vec3 uCar;",
@@ -1528,6 +1535,39 @@
         "float occlusion(vec2 uv, float height) {",
         "  return smoothstep(0.48,1.02, texture2D(uShadow,uv).r*96.0-height);",
         "}",
+        "// Slab intersections with the nearby buildings, using the same bays as the street shader.",
+        "vec3 streetReflection(vec3 ray) {",
+        "  vec3 radiance = skyRadiance(ray);",
+        "  if (ray.y < 0.0) radiance = mix(radiance,vec3(0.19,0.17,0.155)*uDaylight,smoothstep(0.0,0.18,-ray.y));",
+        "#ifdef CITY_REFLECTIONS",
+        "  if (uTexel > 0.0) {",
+        "    vec3 inv = (step(vec3(0.0),ray)*2.0-1.0)/max(abs(ray),vec3(0.001));",
+        "    float nearest = 68.0;",
+        "    float along = 0.0;",
+        "    for(int i=0;i<8;i++){",
+        "      vec3 a = (uBounds[i*2]-vWorld)*inv;",
+        "      vec3 b = (uBounds[i*2+1]-vWorld)*inv;",
+        "      vec3 lo = min(a,b), hi = max(a,b);",
+        "      float t = max(max(lo.x,lo.y),lo.z);",
+        "      if (t>0.0 && t<nearest && t<min(min(hi.x,hi.y),hi.z)) {",
+        "        nearest = t;",
+        "        along = step(lo.x,lo.z);",
+        "      }",
+        "    }",
+        "    if(nearest<68.0){",
+        "      vec3 hit = vWorld+ray*nearest;",
+        "      float district = step(0.0,hit.x)+2.0*step(0.0,hit.z);",
+        "      vec2 cell = vec2(mix(hit.z,hit.x,along)/(1.9+district*0.28)+district*0.19,(hit.y-0.9)/(2.52+district*0.19));",
+        "      vec2 frame = abs(fract(cell)-0.5);",
+        "      float pane = 1.0-smoothstep(0.19,0.32,max(frame.x,frame.y));",
+        "      vec3 wall = mix(vec3(0.12,0.15,0.21),vec3(0.49,0.43,0.37),along)*uDaylight;",
+        "      vec3 glass = uFogColor*0.24+vec3(1.0,0.64,0.3)*step(0.71,materialHash(floor(cell)))*(1.0-uDaylight);",
+        "      radiance = mix(mix(wall,glass,pane),radiance,smoothstep(25.0,68.0,nearest));",
+        "    }",
+        "  }",
+        "#endif",
+        "  return radiance;",
+        "}",
         "float cityShadow(vec3 n) {",
         "  if (uTexel == 0.0 || vDist > 175.0) return 0.0;",
         "  vec3 pos = vWorld + n * 0.23;",
@@ -1567,6 +1607,9 @@
         "  vec3 bounce = reflect(eyeRay,n);",
         "  float skyline = materialNoise(bounce.xz * 19.0)*0.48;",
         "  vec3 environment = atmosphere(bounce)*mix(0.21,1.0,smoothstep(skyline-0.025,skyline+0.015,bounce.y));",
+        "  if(vDist<24.0 && ((vMaterial>2.5 && vMaterial<5.5) || vMaterial>13.5)){",
+        "    environment = mix(streetReflection(bounce),environment,smoothstep(13.0,24.0,vDist));",
+        "  }",
         "  if (vMaterial > 0.5 && vMaterial < 1.5) {",
         "    float textureFade = 1.0 - smoothstep(15.0, 52.0, vDist);",
         "    float grain = (materialHash(floor(vWorld.xz * 46.0)) - 0.5) * 0.085 * textureFade * (1.0-smoothstep(5.0,22.0,vDist));",
@@ -1584,7 +1627,15 @@
         "    vec2 jointCell = abs(fract(vWorld.xz/4.7+0.014*fineWear)-0.5);",
         "    float jointEdge = smoothstep(0.495,0.499,max(jointCell.x,jointCell.y));",
         "    pavement *= 1.0-0.21*jointEdge*textureFade;",
+        "    if (vDist<18.0) {",
+        "      vec2 rock = vWorld.xz*36.0;",
+        "      float fleck = materialNoise(rock);",
+        "      float nearFade = (1.0-smoothstep(4.0,18.0,vDist))*uDaylight;",
+        "      float aggregate = (fleck-0.5)*0.22+0.12*smoothstep(0.67,0.94,fleck);",
+        "      pavement += nearFade*(aggregate*(0.39+direct)+direct*vec3(0.083,0.058,0.038));",
+        "    }",
         "    color = pavement;",
+
         "    if (uWet > 0.001) {",
         "      vec3 eye = normalize(uEye - vWorld);",
         "      vec3 halfVector = normalize(lightDir + eye);",
@@ -1614,6 +1665,9 @@
         "    float mortar = smoothstep(0.42,0.5,max(abs(fract(course.x)-0.5),abs(fract(course.y)-0.5)));",
         "    vec3 brickTint = mix(vec3(0.92,0.66,0.54),vec3(1.15,0.92,0.78),materialHash(floor(course)));",
         "    color *= mix(vec3(1.0),mix(brickTint,vec3(1.28),mortar),brick*(1.0-smoothstep(12.0,45.0,vDist)));",
+        "    float streaks = materialNoise(vec2(along*4.8,vWorld.y*0.38));",
+        "    float grime = (1.0-smoothstep(0.2,2.4,vWorld.y))*streaks;",
+        "    color *= 1.0-0.38*grime-0.13*streaks*step(0.78,fract(tile.y));",
         "    float windowMask = (1.0 - smoothstep(0.28, 0.32, frame.x)) * (1.0 - smoothstep(0.29, 0.33, frame.y));",
         "    float glassMask = (1.0 - smoothstep(0.22, 0.26, frame.x)) * (1.0 - smoothstep(0.23, 0.27, frame.y));",
         "    float floorMask = step(0.484, abs(fract(tile.y + 0.02) - 0.5));",
@@ -1652,7 +1706,7 @@
         "    cabin *= 0.37 + 0.63*uDaylight;",
         "    float streak = smoothstep(0.79,0.96,uv.y+0.31*uv.x);",
         "    float reflection = 0.5+0.5*sin(uv.x*11.0+uv.y*3.0+8.0*shift);",
-        "    color = mix(cabin,environment,0.035+0.13*streak+0.064*reflection+0.12*pow(1.0-clamp(abs(dot(eyeRay,n)),0.0,1.0),3.0));",
+        "    color = mix(cabin,environment,0.135+0.15*streak+0.065*reflection+0.23*pow(1.0-clamp(abs(dot(eyeRay,n)),0.0,1.0),3.0));",
         "    color *= 0.72+0.28*smoothstep(0.0,0.28,uv.y);",
         "    color *= 0.56+0.44*smoothstep(0.0,0.045,min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y)));",
         "  } else if (vMaterial > 12.5) {",
@@ -1697,8 +1751,8 @@
         "    float rim = pow(1.0 - clamp(dot(viewDir, n), 0.0, 1.0), 3.0);",
         "    float softSky = smoothstep(-0.15, 0.80, reflect(-viewDir, n).y);",
         "    float lowerBody = mix(0.81, 1.0, smoothstep(0.24, 1.02, vLocal.y));",
-        "    color *= lowerBody;",
-        "    color = mix(color,environment,0.09+rim*0.28);",
+        "    color *= lowerBody*(0.84+0.23*direct);",
+        "    color = mix(color,environment,0.13+rim*0.43+0.12*softSky);",
         "    color += vec3(1.0,0.93,0.79)*pow(max(dot(bounce,lightDir),0.0),96.0)*direct;",
         "    color += uFogColor * (clearcoat * 0.26 + rim * (0.035 + softSky * 0.14)) * (0.29 + 0.71 * uDaylight);",
         "  }",
@@ -1895,6 +1949,26 @@
       const PARK_CANOPY = ["#4c6a43", "#496647", "#607848", "#53694e"];
       // Feathered fronds use crossed, two-sided leaflets and a bent rib.
       function palm(a, x, y, z, height) {
+        // Broad leaves arch out from the tree pit, within the sidewalk.
+        for (let k = 0; k < 23; k++) {
+          const angle = k * 2.4 + z,
+            dx = Math.cos(angle),
+            dz = Math.sin(angle);
+          const length = 0.46 + (k % 5) * 0.134,
+            rise = 0.28 + (k % 7) * 0.103;
+          const leaf = (t, w) => [
+            x + dx * length * t - dz * w,
+            y + rise * t * (2.6 - 1.85 * t),
+            z + dz * length * t + dx * w,
+          ];
+          const green = hexToRgb(["#3e642b", "#869b37", "#325537", "#608634"][k % 4]);
+          for (const sign of [-1, 1]) {
+            const verts = [leaf(0, 0), leaf(0.51, 0.116 * sign), leaf(1, 0), leaf(0.55, 0)];
+            const n = [-dz * sign * 0.55, 0.83, dx * sign * 0.55];
+            pushQuad(a, ...verts, n, green, 12);
+            pushQuad(a, ...verts.reverse(), n, green, 12);
+          }
+        }
         const trunk = (t, r) =>
           roundedProfile(y + t * height, r, -r, r, 0.93 * r, 1).map(([dx, h, dz]) => [
             x + dx + 0.24 * t * t,
@@ -1972,7 +2046,13 @@
           }
         }
       }
+      const facadeBounds = [];
       function buildFacade(a, x, z, w, h, d, hex) {
+        facadeBounds.push({
+          x,
+          z,
+          bounds: [x - w / 2, 0.28, z - d / 2, x + w / 2, h + 0.28, z + d / 2],
+        });
         const tint = hexToRgb(hex);
         const ring = (y, inset) =>
           roundedProfile(y, w / 2 - inset, -d / 2 + inset, d / 2 - inset, 0.33, 2).map(
@@ -2292,6 +2372,20 @@
       }
 
       const city = buildCity();
+      const boundsData = new Float32Array(8 * 6);
+      const boundsLocation = reflectBlocks && gl.getUniformLocation(program, "uBounds[0]");
+      let probeX = Infinity,
+        probeZ = Infinity;
+      function updateReflections(x, z) {
+        if (!boundsLocation || Math.hypot(x - probeX, z - probeZ) < 3) return;
+        probeX = x;
+        probeZ = z;
+        for (const b of facadeBounds) b.distance = (b.x - x) ** 2 + (b.z - z) ** 2;
+        facadeBounds.sort((a, b) => a.distance - b.distance);
+        for (let i = 0; i < Math.min(8, facadeBounds.length); i++)
+          boundsData.set(facadeBounds[i].bounds, i * 6);
+        gl.uniform3fv(boundsLocation, boundsData);
+      }
       function grassBlendAt(x, z) {
         const i = Math.floor((x - blockOrigin(0)) / CELL);
         const j = Math.floor((z - blockOrigin(0)) / CELL);
@@ -5943,6 +6037,7 @@
         gl.uniform1f(uniforms.uAlpha, 1);
         gl.uniform1f(uniforms.uTexel, renderScale > 0.6 ? cityTexel : 0);
         gl.uniform1f(uniforms.uTwilight, Math.max(0, 1 - Math.abs(state.timeOfDay - 0.8) / 0.14));
+        updateReflections(state.x, state.z);
         gl.uniform3f(uniforms.uCar, state.x, 0, state.z);
         gl.uniform2f(uniforms.uForward, state.onFoot ? 0 : fwd[0], state.onFoot ? 0 : fwd[1]);
         gl.disable(gl.CULL_FACE);
