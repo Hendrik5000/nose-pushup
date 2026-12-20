@@ -1818,3 +1818,12 @@ test("Neonhain: only multistage missions use a decorative segment indicator", ()
   assert.match(html, /id="mission-segments" aria-hidden="true" hidden/);
   assert.match(html, /data-total="2"\] span:nth-child\(3\)/);
 });
+
+test("Neonhain: asphalt alone receives the layered puddle shader only during rain", () => {
+  const match = html.match(
+    /if \(vMaterial > 0\.5 && vMaterial < 1\.5\)([\s\S]+?)else if \(vMaterial > 1\.5/,
+  );
+  assert.ok(match);
+  assert.match(match[1], /color = pavement;[\s\S]+if \(uWet > 0\.001\)/);
+  assert.match(match[1], /waterEdge[\s\S]+puddle \* \(0\.25 \+ 0\.44 \* grazing\)/);
+});
