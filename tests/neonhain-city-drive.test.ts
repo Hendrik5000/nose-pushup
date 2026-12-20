@@ -3232,7 +3232,12 @@ test("Neonhain: zwei Kanalboote bleiben zwischen den Inseln außerhalb der Brüc
 
 test("Neonhain: zwanzig Ost-Fassadenabschnitte halten Fenster, Innenräume und Fußwege begrenzt", () => {
   const g = runGameSandbox();
-  const grouped = g.buildCity().chunks.filter((chunk) => chunk.x >= 510 && Math.abs(chunk.z) !== 122.16 && Math.abs(chunk.z) !== g.EAST_COURTYARD_Z);
+  const grouped = g
+    .buildCity()
+    .chunks.filter(
+      (chunk) =>
+        chunk.x >= 510 && Math.abs(chunk.z) !== 122.16 && Math.abs(chunk.z) !== g.EAST_COURTYARD_Z,
+    );
   assert.equal(grouped.filter((chunk) => chunk.z < 0).length, 10);
   assert.equal(grouped.filter((chunk) => chunk.z > 0).length, 10);
   const materials = new Set<number>();
