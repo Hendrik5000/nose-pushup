@@ -257,11 +257,24 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    applyImpactDamage: (amount: number) => void;
+    grassBlendAt: (x: number, z: number) => number;
+    parkPatches: Map<number, { cx: number; cz: number; half: number }>;
+    rearSignals: (
+      speed: number,
+      reverseHold: number,
+      input: { gas?: boolean; brake?: boolean; handbrake?: boolean },
+    ) => [number, number];
+    markerArrays: number[];
+    checkpointOpacity: (ms: number, reduced: boolean) => number;
+    MARKER_RADIUS: number;
+    missionHudLabel: () => string;
+    missionKind: (number: number) => string;
     steeringFromTouch: (x: number, left: number, width: number) => number;
     steeringGain: (mode: string) => number;
     selectedRenderScale: (s: string, dpr: number, cores: number) => number;
@@ -306,6 +319,9 @@ function runGameSandbox() {
       shake: number;
       distance: number;
       cleanStreak: number;
+      cargoDamage: number;
+      missionKind: string;
+      missionLeg: number;
       missionStartDamage: number;
       toastTimer: number;
       steerSmooth: number;
@@ -1590,4 +1606,28 @@ test("Neonhain: only rendered park grass has a blended lower-traction surface", 
   const road = accelerateAt(g.roadCenters[4], g.roadCenters[4]);
   const grass = accelerateAt(cx, cz);
   assert.ok(grass > 0 && grass < road * 0.8);
+});
+
+test("Neonhain: deliveries reward careful driving and repairs cannot undo cargo damage", () => {
+  function run(impact: number) {
+    const g = runGameSandbox();
+    g.trafficCars.length = g.parkedCars.length = g.colliders.length = 0;
+    g.state.phase = "running";
+    for (let i = 0; i < 6; i += 1) g.placeMarker();
+    assert.equal(g.state.missionKind, "delivery");
+    g.applyImpactDamage(impact);
+    // The vehicle can be repaired, but that cannot restore the fragile cargo bonus.
+    g.state.damage = 0;
+    assert.equal(g.state.cargoDamage, impact);
+    const label = g.missionHudLabel();
+    Object.assign(g.state, { x: g.state.marker.x, z: g.state.marker.z, vx: 0, vz: 0 });
+    g.updateCar(0.016);
+    assert.equal(g.state.checkpoints, 1);
+    assert.equal(g.state.cargoDamage, 0);
+    return { score: g.state.score, label };
+  }
+  assert.match(run(13).label, /Bonus verloren/);
+  const clean = run(12);
+  assert.match(clean.label, /Fracht 12\/12/);
+  assert.equal(clean.score - run(13).score, 80);
 });
