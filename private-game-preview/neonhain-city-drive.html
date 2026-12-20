@@ -953,6 +953,10 @@
               Arcade-Impuls aus.
             </li>
             <li>
+              <b>Fahrbahn:</b> Auf Parkwiesen beschleunigst du langsamer und hast weniger Grip. Der
+              leuchtende Bodenring zeigt die Zielzone.
+            </li>
+            <li>
               Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für
               diese Sitzung
             </li>
@@ -1674,6 +1678,7 @@
       function buildCity() {
         const a = [];
         const chunks = [];
+        const parkPatches = new Map();
         // Boden: eine große Asphalt-Platte
         pushBox(a, 0, -1, 0, WORLD_HALF * 2, 1, WORLD_HALF * 2, ASPHALT, 1);
         // Mittelstreifen auf allen Straßen (gestrichelt)
@@ -1730,7 +1735,9 @@
             const isPark = cityRandom() < 0.18;
             if (isPark) {
               // Kleiner Stadtpark: Wiese, Bäume, Bank-Boxen
-              pushBox(a, cx, 0.28, cz, BLOCK_W - 4, 0.06, BLOCK_W - 4, PARK_COLOR);
+              const meadowWidth = BLOCK_W - 4;
+              parkPatches.set(i * BLOCKS + j, { cx, cz, half: meadowWidth / 2 });
+              pushBox(a, cx, 0.28, cz, meadowWidth, 0.06, meadowWidth, PARK_COLOR);
               const trees = 4 + Math.floor(cityRandom() * 3);
               for (let t = 0; t < trees; t += 1) {
                 const tx = ox + 4 + cityRandom() * (BLOCK_W - 8);
@@ -1803,10 +1810,20 @@
         solidCityBox(a, colliders, 0, 0, WORLD_HALF, WORLD_HALF * 2, 2.4, 2, wall);
         solidCityBox(a, colliders, -WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
         solidCityBox(a, colliders, WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
-        return { arrays: a, colliders, chunks };
+        return { arrays: a, colliders, chunks, parkPatches };
       }
 
       const city = buildCity();
+      function grassBlendAt(x, z) {
+        const i = Math.floor((x - blockOrigin(0)) / CELL);
+        const j = Math.floor((z - blockOrigin(0)) / CELL);
+        if (i < 0 || i >= BLOCKS || j < 0 || j >= BLOCKS) return 0;
+        const patch = city.parkPatches.get(i * BLOCKS + j);
+        if (!patch) return 0;
+        const inset = patch.half - Math.max(Math.abs(x - patch.cx), Math.abs(z - patch.cz));
+        const t = Math.max(0, Math.min(1, inset / 1.25));
+        return t * t * (3 - 2 * t);
+      }
 
       // ---------- Auto-Modell (eigene Form,Front zeigt +Z) ----------
       // The collision hull stays unchanged. These profiles are for the rendered mesh only.
@@ -4151,6 +4168,9 @@
         }
         collectRepairKits(); // Runde 8: Reparaturpakete einsammeln
         let fwd = forwardVector(state.heading);
+        const grass = grassBlendAt(state.x, state.z);
+        const driveAccel = carAccel * (1 - 0.28 * grass);
+        const traction = rainGripFactor(state.weather) * (1 - 0.33 * grass);
         const limit = state.damage >= 100 ? MAX_SPEED * 0.35 : MAX_SPEED;
 
         // A thumb landing on both pedals means brake, never reverse or accelerate.
@@ -4163,18 +4183,19 @@
           (input.gas && forwardSpeed < -0.05);
         if (shouldBrake) {
           const velocity = Math.hypot(state.vx, state.vz);
-          const remaining = velocity > 0 ? Math.max(0, 1 - (BRAKE * dt) / velocity) : 0;
+          const remaining =
+            velocity > 0 ? Math.max(0, 1 - (BRAKE * (1 - 0.24 * grass) * dt) / velocity) : 0;
           state.vx *= remaining;
           state.vz *= remaining;
         } else if (input.gas && forwardSpeed < limit) {
-          state.vx += fwd[0] * carAccel * dt;
-          state.vz += fwd[1] * carAccel * dt;
+          state.vx += fwd[0] * driveAccel * dt;
+          state.vz += fwd[1] * driveAccel * dt;
         } else if (input.brake) {
-          state.vx -= fwd[0] * carAccel * 0.55 * dt;
-          state.vz -= fwd[1] * carAccel * 0.55 * dt;
+          state.vx -= fwd[0] * driveAccel * 0.55 * dt;
+          state.vz -= fwd[1] * driveAccel * 0.55 * dt;
         }
         // Rollwiderstand
-        const drag = Math.max(0, 1 - 0.45 * dt);
+        const drag = Math.max(0, 1 - (0.45 + 0.44 * grass) * dt);
         state.vx *= drag;
         state.vz *= drag;
         // Handbremse: blockiert die Hinterräder — das portierte NEONBAY-
@@ -4247,7 +4268,7 @@
           const syN = state.slipAlpha / 0.141;
           const sxN = sr / 0.119;
           const sN = Math.max(1e-6, Math.hypot(sxN, syN));
-          const wetK = rainGripFactor(state.weather); // Runde 12: Regen nimmt Grip
+          const wetK = traction;
           let fy = -((NB_MFy(sN * 0.141) * syN) / sN) * TIRE_GRIP * wetK;
           let fx = ((NB_MFx(sN * 0.119) * sxN) / sN) * TIRE_GRIP * wetK * 0.55; // nur Hinterachse bremst
           // NEONBAYs Niedriggeschwindigkeits-Dämpfer: verhindert Standzittern
@@ -4272,7 +4293,7 @@
           state.vx += rightV[0] * dLat + fwd[0] * dAlong;
           state.vz += rightV[1] * dLat + fwd[1] * dAlong;
         } else {
-          const align = 1 - Math.exp(-carGripRate * rainGripFactor(state.weather) * dt);
+          const align = 1 - Math.exp(-carGripRate * traction * dt);
           state.vx += (fwd[0] * along - state.vx) * align;
           state.vz += (fwd[1] * along - state.vz) * align;
           state.slipAlpha *= Math.max(0, 1 - dt * 4);
