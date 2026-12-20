@@ -1259,6 +1259,7 @@
         "uniform vec3 uFogColor;",
         "uniform vec2 uFogRange;",
         "uniform float uAlpha;",
+        "uniform vec2 uRearSignal;",
         "uniform vec3 uEye;",
         "uniform float uDaylight;",
         "uniform float uWet;",
@@ -1321,6 +1322,10 @@
         "    float wallNoise = materialNoise(vec2(along * 1.63, vWorld.y * 1.9));",
         "    float stone = 1.0 + (wallNoise - 0.5) * 0.14 * (1.0 - windowMask) * (1.0 - smoothstep(18.0, 64.0, vDist));",
         "    color *= (1.0 - floorMask * facadeDetail * 0.14 + limestone * facadeDetail) * stone;",
+        "  } else if (vMaterial > 8.5) {",
+        "    color = mix(color * 0.6, vec3(0.94, 0.97, 1.0), uRearSignal.y);",
+        "  } else if (vMaterial > 7.5) {",
+        "    color = mix(vColor * 0.56, vec3(1.0, 0.13, 0.09), uRearSignal.x);",
         "  } else if (vMaterial > 6.5) {",
         "    color = mix(color, vColor, 0.8 - uDaylight * 0.33);",
         "  } else if (vMaterial > 5.5) {",
@@ -1380,6 +1385,7 @@
           "uFogColor",
           "uFogRange",
           "uAlpha",
+          "uRearSignal",
           "uEye",
           "uDaylight",
           "uWet",
@@ -1400,7 +1406,7 @@
       }
 
       // ---------- Geometrie-Builder: Achsen-ausgerichtete Boxen ----------
-      // Vertex: position, normal, color, material (0 solid, 1 asphalt, 2 facade, 3 paint, 4 wheel arches, 5 glass, 6 paving, 7 lamps, negative shadow opacity).
+      // Vertex: position, normal, color, material (0 solid, 1 asphalt, 2 facade, 3 paint, 4 wheel arches, 5 glass, 6 paving, 7 lamps, 8 rear brake, 9 reverse, negative shadow opacity).
       const VERTEX_FLOATS = 10;
       function pushQuad(a, p1, p2, p3, p4, n, col, material = 0) {
         const faces = [p1, p2, p3, p1, p3, p4];
@@ -2277,7 +2283,8 @@
             pushBox(a, sign * 0.59, p.hood - 0.3, 2.135, 0.33, 0.046, 0.025, "#fff0cb", 7);
           }
           pushBox(a, sign * 0.56, p.hood - 0.31, -2.119, 0.43, 0.112, 0.038, "#6e212a");
-          pushBox(a, sign * 0.56, p.hood - 0.287, -2.142, 0.38, 0.039, 0.02, "#fa4d51", 7);
+          pushBox(a, sign * 0.56, p.hood - 0.287, -2.142, 0.38, 0.039, 0.02, "#fa4d51", 8);
+          pushBox(a, sign * 0.33, p.hood - 0.287, -2.142, 0.073, 0.037, 0.018, "#83909b", 9);
           const mirror = (y, size) =>
             roundedProfile(y, size * 0.51, -0.094, 0.094, 0.064, 3).map(([x, h, z]) => [
               sign * 0.86 + x,
@@ -3304,6 +3311,14 @@
       }
       const PRECISION_MAX_SPEED = 2.4;
       let missionNumber = 0;
+      function rearSignals(speedAlong, reverseHold, input) {
+        const braking =
+          input.handbrake ||
+          (input.brake && (input.gas || speedAlong > 0.05 || reverseHold > 0)) ||
+          (input.gas && speedAlong < -0.05);
+        const reverse = speedAlong < -0.05 && !braking;
+        return [Number(Boolean(braking)), Number(reverse)];
+      }
       function missionKind(number) {
         if (number % 3 === 0) return "sprint";
         if (number % 4 === 0) return "relay";
@@ -4672,7 +4687,12 @@
             );
           }
         } else {
+          const forward = forwardVector(state.heading);
+          const along = state.vx * forward[0] + state.vz * forward[1];
+          const [braking, reverse] = rearSignals(along, state.reverseHold, state.input);
+          gl.uniform2f(uniforms.uRearSignal, braking, reverse);
           drawMesh(carMesh, vehicle);
+          gl.uniform2f(uniforms.uRearSignal, 0, 0);
           for (const { sign, mesh } of playerWheels) {
             for (const axle of [-1.31, 1.31]) {
               drawMesh(

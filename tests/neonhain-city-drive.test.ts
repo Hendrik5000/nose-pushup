@@ -257,7 +257,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -1552,4 +1552,19 @@ test("Neonhain: checkpoint ring matches the scoring radius with a bounded reduce
   assert.equal(checkpointOpacity(0, true), checkpointOpacity(550, true));
   assert.ok(checkpointOpacity(550, false) > checkpointOpacity(0, false));
   assert.ok(checkpointOpacity(1650, false) < checkpointOpacity(0, false));
+});
+
+test("Neonhain: brake lamps and reverse lamps follow the motion, not just the pedal", () => {
+  const { rearSignals, buildCar, VERTEX_FLOATS } = runGameSandbox();
+  assert.equal(String(rearSignals(6, 0, { brake: true })), "1,0");
+  assert.equal(String(rearSignals(0, 0.1, { brake: true })), "1,0");
+  assert.equal(String(rearSignals(-2, 0, { brake: true })), "0,1");
+  assert.equal(String(rearSignals(-2, 0, { gas: true })), "1,0");
+  assert.equal(String(rearSignals(5, 0, { handbrake: true })), "1,0");
+  assert.equal(String(rearSignals(0, 0, {})), "0,0");
+  for (const id of ["kaito", "chiron", "porsche911"]) {
+    const mesh = buildCar("#58d8cb", id, false);
+    const materials = new Set(mesh.filter((_, n) => n % VERTEX_FLOATS === 9));
+    assert.ok(materials.has(8) && materials.has(9), id);
+  }
 });
