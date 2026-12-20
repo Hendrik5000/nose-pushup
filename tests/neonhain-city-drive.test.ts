@@ -1783,3 +1783,27 @@ test("Neonhain: traffic looks further ahead at speed and does not brake for an a
   g.updateTraffic(0.016);
   assert.ok(a.speed < 14);
 });
+
+test("Neonhain: three-district tour has no time limit and pays only at the finish", () => {
+  const g = runGameSandbox();
+  assert.equal(g.missionKind(11), "tour");
+  assert.equal(g.missionKind(33), "sprint");
+  g.state.phase = "running";
+  for (let i = 0; i < 10; i += 1) g.placeMarker(() => 0);
+  assert.equal(g.state.missionKind, "tour");
+  assert.equal(g.state.missionLimit, null);
+  g.state.missionClock = 90;
+  const visited = new Set();
+  for (let stage = 1; stage <= 3; stage += 1) {
+    assert.match(g.missionHudLabel(), new RegExp("^Bezirkstour " + stage + "/3:"));
+    visited.add(g.districtName(g.state.marker.x, g.state.marker.z));
+    Object.assign(g.state, g.state.marker);
+    g.updateCar(0.016);
+    assert.equal(g.state.score, stage < 3 ? 0 : 175);
+    assert.equal(g.state.checkpoints, stage < 3 ? 0 : 1);
+  }
+  assert.equal(visited.size, 3);
+  assert.equal(g.state.missionKind, "sprint");
+  assert.equal(g.state.missionLeg, 1);
+  assert.match(htmlFlat, /Drei Ziele in verschiedenen Bezirken, ohne Zeitlimit/);
+});
