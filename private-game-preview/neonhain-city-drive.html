@@ -1361,7 +1361,10 @@
           <ul class="controls-list">
             <li>Fahre zum Nordkai, steig aus und geh durch den beleuchteten Durchgang.</li>
             <li>Besuche die drei Signalpunkte am Ende der Stege. Kein Zeitlimit.</li>
-            <li>Die Stege sind auch ohne Aufgabe begehbar.</li>
+            <li>
+              Die Stege sind auch ohne Aufgabe begehbar. An der Kaimauer brandet Wasser mit
+              Schaumkanten.
+            </li>
           </ul>
           <button id="quay-tour-start" type="button">Rundgang starten</button>
         </details>
@@ -1886,24 +1889,37 @@
         "  }",
         "  if (vMaterial > 15.5 && vMaterial < 16.5) {",
         "    vec2 p = vWorld.xz;",
-        "    float a = dot(p,vec2(0.42,0.79))-uWaterClock*1.6;",
-        "    float b = dot(p,vec2(-1.16,0.31))+uWaterClock*1.2;",
-        "    float detail = 1.0-smoothstep(28.0,155.0,vDist);",
-        "    vec3 nSea = normalize(vec3((cos(a)*0.07+cos(b)*0.035)*detail,1.0,sin(a-b*0.4)*0.115*detail));",
+        "    float detail = 1.0-smoothstep(43.0,148.0,vDist);",
+        "    float broad = materialNoise(p*0.095 + vec2(uWaterClock*0.032,-uWaterClock*0.024));",
+        "    float drift = (broad-0.5)*3.1;",
+        "    float a = dot(p,vec2(0.52,0.68))-uWaterClock*1.41+drift;",
+        "    float b = dot(p,vec2(-1.12,0.47))+uWaterClock*1.08+drift*0.81;",
+        "    float c = dot(p,vec2(1.47,-1.23))-uWaterClock*1.86-drift;",
+        "    vec2 wave = vec2(cos(a)*0.065-cos(b)*0.039, sin(a)*0.072+cos(c)*0.039);",
+        "    wave += vec2(sin(c+b)*0.014,-cos(c-a)*0.021);",
+        "    vec3 nSea = normalize(vec3(wave.x*detail,1.0,wave.y*detail));",
         "    vec3 eyeSea = normalize(uEye-vWorld);",
         "    vec3 reflected = reflect(-eyeSea,nSea);",
-        "    float rim = pow(1.0-max(0.0,dot(eyeSea,nSea)),3.0);",
-        "    float swell = (sin(a+cos(b)*0.42)+sin(b))*0.5;",
-        "    vec3 water = mix(vec3(0.018,0.076,0.105),vec3(0.043,0.24,0.29),uDaylight);",
-        "    water += vec3(0.012,0.035,0.043)*swell*detail;",
-        "    vec3 seaSky = mix(uFogColor,vec3(0.21,0.40,0.51),0.32*uDaylight);",
-        "    float sheen = pow(max(0.0,dot(reflected,normalize(uLightDir))),18.0);",
-        "    water = mix(water,seaSky,0.22+0.38*rim);",
-        "    water += vec3(0.46,0.36,0.21)*sheen*uDaylight*(0.6+0.4*swell);",
+        "    float facing = 1.0-clamp(dot(eyeSea,nSea),0.0,1.0);",
+        "    float fresnel = 0.035+0.78*facing*facing*facing*facing*facing;",
         "    float coast = max(abs(p.x),abs(p.y));",
-        "    float foam = 1.0-smoothstep(0.2,2.1,abs(coast-vColor.r+sin(a)*0.7));",
-        "    water += vec3(0.32,0.48,0.53)*foam*detail*(0.62+0.38*swell)*(0.35+0.65*uDaylight);",
-        "    gl_FragColor = vec4(mix(water,uFogColor,smoothstep(95.0,340.0,vDist)),1.0);",
+        "    float shallow = 1.0-smoothstep(3.0,19.0,coast-vColor.r);",
+        "    float settle = 0.28+0.72*uDaylight;",
+        "    vec3 water = mix(vec3(0.021,0.142,0.175),vec3(0.059,0.245,0.239),shallow)*settle;",
+        "    water *= 0.88+0.21*broad;",
+        "    vec3 seaSky = mix(uFogColor,vec3(0.22,0.40,0.51),0.22*uDaylight);",
+        "    water = mix(water,seaSky,0.11+fresnel);",
+        "    vec3 sunSea = normalize(vec3(-0.43,0.37,-0.61));",
+        "    float sheen = pow(max(0.0,dot(reflected,sunSea)),37.0);",
+        "    water += mix(vec3(0.23,0.36,0.45),vec3(0.60,0.36,0.18),uTwilight)*sheen*uDaylight*(0.62+0.38*broad);",
+        "    float wash = 0.0;",
+        "    if(coast-vColor.r<7.0 && detail>0.0){",
+        "      float flecks=materialNoise(p*0.83+vec2(-uWaterClock*0.25,0.0));",
+        "      float line=abs(coast-vColor.r-1.42+sin(a)*0.56+(broad-0.5)*0.74);",
+        "      wash=(1.0-smoothstep(0.08,1.12,line))*smoothstep(0.30,0.79,flecks)*detail;",
+        "    }",
+        "    water=mix(water,vec3(0.62,0.72,0.72)*settle,0.67*wash);",
+        "    gl_FragColor = vec4(mix(water,uFogColor,smoothstep(110.0,335.0,vDist)),1.0);",
         "    return;",
         "  }",
         "  if (vMaterial > 3.5 && vMaterial < 4.5 && abs(vLocal.x) > 0.72) {",
@@ -2016,7 +2032,28 @@
         "    float stone = 1.0 + (wallNoise - 0.5) * 0.14 * (1.0 - windowMask) * (1.0 - smoothstep(18.0, 64.0, vDist));",
         "    color *= (1.0 - floorMask * facadeDetail * 0.14 + limestone * facadeDetail) * stone;",
         // A separate world-space finish for paint; its silhouettes and geometry stay intact.
-        "  } else if (vMaterial > 14.5) {",
+        "  } else if (vMaterial > 18.5 && vMaterial < 19.5) {",
+        "    float worn=materialNoise(vec2(vLocal.z*4.5,vLocal.y*17.0));",
+        "    color*=0.91+(worn-0.5)*0.15*(1.0-smoothstep(24.0,85.0,vDist));",
+        "    color+=vec3(0.19,0.23,0.23)*pow(max(0.0,dot(bounce,lightDir)),23.0)*uDaylight;",
+        "  } else if (vMaterial > 17.5 && vMaterial < 18.5) {",
+        "    float fade=1.0-smoothstep(17.0,67.0,vDist);",
+        "    float plank=floor(vWorld.z/0.43);",
+        "    float seam=1.0-smoothstep(0.020,0.079,abs(fract(vWorld.z/0.43)-0.5));",
+        "    float joint=1.0-smoothstep(0.012,0.044,abs(fract(vWorld.x/2.6+plank*0.37)-0.5));",
+        "    float grain=materialNoise(vec2(vWorld.x*2.7,vWorld.z*31.0));",
+        "    float stain=materialHash(vec2(plank,floor(vWorld.x/2.6+plank*0.37)));",
+        "    color*=1.0+fade*((stain-0.42)*0.21+(grain-0.47)*0.29-0.53*max(seam,joint));",
+        "  } else if (vMaterial > 16.5 && vMaterial < 17.5) {",
+        "    vec2 masonry=vec2(vWorld.x+vWorld.z,vWorld.y);",
+        "    float span=masonry.x/2.8+floor(masonry.y/0.46)*0.52;",
+        "    float seam=1.0-smoothstep(0.016,0.048,abs(fract(span)-0.5));",
+        "    float bed=1.0-smoothstep(0.018,0.082,abs(fract(masonry.y/0.46)-0.5));",
+        "    float rough=materialNoise(masonry*vec2(12.7,7.3));",
+        "    float damp=1.0-smoothstep(-1.28,-0.47,vWorld.y+materialNoise(masonry*0.8)*0.24);",
+        "    color=mix(color,vec3(0.06,0.103,0.088),0.49*damp);",
+        "    color*=1.0+(1.0-smoothstep(33.0,91.0,vDist))*((rough-0.5)*0.44-0.39*max(seam,bed));",
+        "  } else if (vMaterial > 14.5 && vMaterial < 15.5) {",
         "    if (vDist < 46.0) {",
         "      float detail = 1.0-smoothstep(15.0,46.0,vDist);",
         "      vec2 road = vWorld.xz;",
@@ -2179,7 +2216,13 @@
       function pushBox(a, cx, baseY, cz, w, h, d, hex, material = 0) {
         const col = hexToRgb(hex);
         const wall =
-          material === 5 || (material >= 7 && material <= 9) || material === 11 ? material : 0;
+          material === 5 ||
+          (material >= 7 && material <= 9) ||
+          material === 11 ||
+          material === 17 ||
+          material === 19
+            ? material
+            : 0;
         const x0 = cx - w / 2,
           x1 = cx + w / 2;
         const z0 = cz - d / 2,
@@ -2580,10 +2623,14 @@
         const rearZ = z + d / 2;
         const shops = Math.abs(Math.floor(x + z * 1.17)) % 3 !== 0;
         if (shops) {
-          const groundTrim = h > 15 ? "#57514c" : "#6a6255";
+          const entryStyle = Math.abs(Math.round(x * 0.61 + z * 0.89)) % 3;
+          const groundTrim = ["#57514c", "#625345", "#435852"][entryStyle];
+          const fasciaColor = ["#956d4f", "#54736e", "#566b7a"][entryStyle];
           for (const sign of [-1, 1]) {
             const faceZ = sign < 0 ? frontZ : rearZ;
             pushBox(a, x, 2.34, faceZ + sign * 0.09, w * 0.92, 0.2, 0.34, groundTrim);
+            pushBox(a, x, 2.27, faceZ + sign * 0.27, w * 0.68, 0.12, 0.055, fasciaColor);
+            pushBox(a, x, 0.34, faceZ + sign * 0.06, w * 0.72, 0.23, 0.1, groundTrim);
             pushBox(a, x, 0.36, faceZ + sign * 0.02, w * 0.74, 1.8, 0.11, "#344553", 5);
             for (const post of [-1, 0, 1])
               pushBox(
@@ -2963,6 +3010,30 @@
             }
           }
         }
+        // Flush utility covers plus curb drains break up repeated asphalt without colliders.
+        for (const [i, x] of roadCenters.slice(1, -1).entries()) {
+          for (const [j, z] of roadCenters.slice(1, -1).entries()) {
+            if ((i + j) % 2 !== 0) continue;
+            const coverX = x + 1.08,
+              coverZ = z - 2.45;
+            const rim = hexToRgb("#444b4c");
+            for (let k = 0; k < 10; k++) {
+              const u = (k * Math.PI) / 5,
+                v = ((k + 1) * Math.PI) / 5;
+              triangle(
+                a,
+                [coverX, 0.011, coverZ],
+                [coverX + Math.cos(v) * 0.45, 0.011, coverZ + Math.sin(v) * 0.45],
+                [coverX + Math.cos(u) * 0.45, 0.011, coverZ + Math.sin(u) * 0.45],
+                rim,
+                [0, 1, 0],
+              );
+            }
+            pushBox(a, x - 5.84, 0.004, z - 10.36, 0.56, 0.013, 1.04, "#293133");
+            for (let k = -2; k <= 2; k++)
+              pushBox(a, x - 5.84, 0.017, z - 10.36 + k * 0.17, 0.45, 0.005, 0.052, "#5e6561");
+          }
+        }
         // Crosswalks stay outside the turning area and don't intersect lane markings.
         for (const x of roadCenters.slice(1, -1)) {
           for (const z of roadCenters.slice(1, -1)) {
@@ -3110,13 +3181,13 @@
         }
         // The coastal road and its vehicle collision bounds are intentionally unchanged.
         for (const sign of [-1, 1]) {
-          pushBox(a, 0, -3.1, sign * WORLD_HALF, WORLD_HALF * 2 + 1.4, 3.15, 2.24, "#667071");
-          pushBox(a, sign * WORLD_HALF, -3.1, 0, 2.24, 3.15, WORLD_HALF * 2 + 1.4, "#667071");
+          pushBox(a, 0, -3.1, sign * WORLD_HALF, WORLD_HALF * 2 + 1.4, 3.15, 2.24, "#71807c", 17);
+          pushBox(a, sign * WORLD_HALF, -3.1, 0, 2.24, 3.15, WORLD_HALF * 2 + 1.4, "#71807c", 17);
           pushBox(a, 0, -0.78, sign * WORLD_HALF, WORLD_HALF * 2 + 1.4, 0.15, 2.39, "#a4a99e");
           pushBox(a, sign * WORLD_HALF, -0.78, 0, 2.39, 0.15, WORLD_HALF * 2 + 1.4, "#a4a99e");
         }
         // Three fingers extend beyond the sea wall, with fenders, cleats and lit bollards.
-        pushBox(a, NORTH_QUAY.x, -0.34, NORTH_QUAY.z - 4.4, 56, 0.36, 8.8, "#7b7f77", 6);
+        pushBox(a, NORTH_QUAY.x, -0.34, NORTH_QUAY.z - 4.4, 56, 0.36, 8.8, "#777f75", 17);
         for (const side of [-1, 1]) {
           pushBox(
             a,
@@ -3154,7 +3225,7 @@
         for (const { offset, length } of QUAY_PIERS) {
           const x = NORTH_QUAY.x + offset;
           const z = NORTH_QUAY.z - 8 - length / 2;
-          pushBox(a, x, -0.56, z, 3.8, 0.45, length, "#a1947c", 6);
+          pushBox(a, x, -0.56, z, 3.8, 0.45, length, "#a89878", 18);
           for (let at = -length / 2 + 1.3; at < length / 2; at += 3.6) {
             for (const side of [-1, 1]) {
               pushBox(a, x + side * 1.72, -2.05, z + at, 0.38, 2.38, 0.38, "#3d4949");
@@ -3371,6 +3442,28 @@
           hood: 0.96,
           far: 0.88,
           rear: -1.63,
+          short: true,
+        },
+        trafficEstate: {
+          roof: 1.68,
+          hood: 1.01,
+          far: 0.94,
+          rear: -1.86,
+          rearRake: 0.24,
+          frontRake: 0.45,
+          cabinWidth: 0.88,
+          topWidth: 0.69,
+          short: true,
+        },
+        trafficCompact: {
+          roof: 1.46,
+          hood: 0.84,
+          far: 0.93,
+          rear: -1.5,
+          rearRake: 0.32,
+          frontRake: 0.56,
+          cabinWidth: 0.78,
+          topWidth: 0.59,
           short: true,
         },
         chiron: {
@@ -4628,13 +4721,28 @@
         const a = [];
         const sections = [
           [-3.1, 0.79],
+          [-2.7, 0.97],
           [-1.95, 1.21],
+          [-0.73, 1.3],
           [0.65, 1.28],
+          [1.5, 1.09],
           [2.12, 0.87],
-          [3.43, 0.06],
+          [2.71, 0.55],
+          [3.18, 0.22],
+          [3.43, 0.024],
         ];
         const col = hexToRgb(ferry ? "#3d7481" : tug ? "#556b6d" : "#526e81");
-        const trim = hexToRgb(ferry ? "#ddc28a" : tug ? "#c5794b" : "#c5beb0");
+        const trim = hexToRgb(ferry ? "#b6a281" : tug ? "#9a735b" : "#b2ab9b");
+        const stripe = hexToRgb(ferry ? "#e4d8b8" : "#a8b5b5");
+        const lower = hexToRgb(ferry ? "#733f31" : "#603a32");
+        const tiers = [
+          [-0.37, 0.43, lower],
+          [0.02, 0.73, col],
+          [0.47, 0.96, col],
+          [0.54, 0.986, stripe],
+          [0.62, 0.99, col],
+          [0.73, 1, col],
+        ];
         for (let i = 1; i < sections.length; i++) {
           const [z0, w0] = sections[i - 1],
             [z1, w1] = sections[i];
@@ -4646,30 +4754,56 @@
             [w0, 0.73, z0],
             [0, 1, 0],
             trim,
+            18,
           );
           for (const sign of [-1, 1]) {
-            const panel = [
-              [sign * w0 * 0.48, -0.36, z0],
-              [sign * w1 * 0.48, -0.36, z1],
-              [sign * w1, 0.74, z1],
-              [sign * w0, 0.74, z0],
-            ];
-            if (sign > 0) panel.reverse();
-            pushQuad(a, ...panel, [sign, 0.17, 0], col);
+            for (let k = 1; k < tiers.length; k++) {
+              const [y0, t0] = tiers[k - 1],
+                [y1, t1, paint] = tiers[k];
+              const panel = [
+                [sign * w0 * t0, y0, z0],
+                [sign * w1 * t0, y0, z1],
+                [sign * w1 * t1, y1, z1],
+                [sign * w0 * t1, y1, z0],
+              ];
+              if (sign > 0) panel.reverse();
+              const profile = ((w1 - w0) * t1) / (z1 - z0);
+              pushQuad(a, ...panel, [sign, (-(t1 - t0) * w0) / (y1 - y0), -profile], paint, 19);
+            }
           }
         }
-        pushQuad(
-          a,
-          [-0.38, -0.36, -3.1],
-          [-0.79, 0.74, -3.1],
-          [0.79, 0.74, -3.1],
-          [0.38, -0.36, -3.1],
-          [0, 0, -1],
-          col,
-        );
+        for (let k = 1; k < tiers.length; k++) {
+          const [y0, t0] = tiers[k - 1],
+            [y1, t1, paint] = tiers[k];
+          pushQuad(
+            a,
+            [-0.79 * t0, y0, -3.1],
+            [-0.79 * t1, y1, -3.1],
+            [0.79 * t1, y1, -3.1],
+            [0.79 * t0, y0, -3.1],
+            [0, 0, -1],
+            paint,
+            19,
+          );
+        }
         pushBox(a, 0, 0.71, tug ? 0.43 : -0.92, tug ? 1.66 : 1.24, 1.0, 1.48, "#d6d3bf");
         pushBox(a, 0, 1.54, tug ? 0.43 : -0.92, tug ? 1.73 : 1.31, 0.31, 1.53, "#3b535a", 5);
-        pushBox(a, 0, 1.84, tug ? 0.43 : -0.92, 1.88, 0.16, 1.65, tug ? "#a96647" : "#d3d5c9");
+        const cabinZ = tug ? 0.43 : -0.92;
+        pushBox(a, 0, 1.81, cabinZ, 1.88, 0.105, 1.65, tug ? "#864d39" : "#d3d5c9", 19);
+        pushBox(a, 0, 1.905, cabinZ, 1.66, 0.085, 1.43, tug ? "#a66b52" : "#e0e0d1", 19);
+        for (const side of [-1, 1]) {
+          for (const dz of [-0.52, 0.09, 0.67])
+            pushBox(
+              a,
+              side * (tug ? 0.87 : 0.67),
+              1.47,
+              cabinZ + dz,
+              0.055,
+              0.39,
+              0.048,
+              "#c2beb0",
+            );
+        }
         pushBox(a, -0.33, 1.8, 0.11, 0.1, 1.12, 0.1, "#586569");
         pushBox(a, -0.33, 2.88, 0.11, 0.18, 0.16, 0.18, "#f6d29c", 7);
         for (const side of [-1, 1]) {
@@ -4782,15 +4916,39 @@
             [0.78, 0.76],
             [1, 0.3],
           ]);
+          const clothDetail = ["#504332", "#334b61", "#563238", "#314b4c"][index];
+          const footwear = ["#2b3032", "#2c323b", "#393035", "#252728"][index];
+          const trousers = ["#51554d", "#303a4b", "#55555c", "#334357"][index];
+          // Distinct silhouettes: zip jacket, hoodie, crossbody bag and utility overshirt.
+          if (index === 0 || index === 3) {
+            pushBox(a, 0, 0.96, 0.149, 0.022, 0.46, 0.014, clothDetail);
+            for (const side of [-1, 1])
+              pushBox(a, side * 0.098, 1.17, 0.147, 0.105, 0.101, 0.024, clothDetail);
+          } else if (index === 1) {
+            personForm(a, 0, 1.22, -0.126, 0.245, 0.25, 0.18, clothDetail, tapered);
+          } else {
+            pushBox(a, 0.185, 0.97, -0.164, 0.18, 0.27, 0.118, "#534137");
+            surface(
+              a,
+              [-0.16, 1.44, -0.146],
+              [-0.11, 1.45, -0.149],
+              [0.2, 1.07, -0.16],
+              [0.15, 1.05, -0.158],
+              hexToRgb("#534137"),
+            );
+          }
           for (const sign of [-1, 1]) {
+            personForm(a, sign * 0.105, 1.608, 0.011, 0.047, 0.075, 0.053, skin, tapered);
+            pushBox(a, sign * 0.047, 1.66, 0.121, 0.025, 0.016, 0.015, "#3b3230");
             const swing = 0.14 * sign * stride;
-            personForm(a, sign * 0.121, 0.12, swing, 0.205, 0.82, 0.22, "#334357", [
+            personForm(a, sign * 0.121, 0.12, swing, 0.205, 0.82, 0.22, trousers, [
               [0, 0.55],
               [0.43, 0.68],
               [0.83, 1],
               [1, 0.88],
             ]);
-            personForm(a, sign * 0.12, 0.028, swing + 0.058, 0.18, 0.13, 0.29, "#252728", tapered);
+            personForm(a, sign * 0.12, 0.028, swing + 0.058, 0.18, 0.13, 0.29, footwear, tapered);
+            pushBox(a, sign * 0.12, 0.028, swing + 0.063, 0.158, 0.027, 0.271, "#777772");
             personForm(a, sign * 0.247, 1.1, -swing, 0.151, 0.33, 0.173, shirt, tapered);
             personForm(a, sign * 0.266, 0.93, -1.23 * swing, 0.121, 0.24, 0.14, skin, tapered);
           }
@@ -4831,8 +4989,12 @@
         "#7f9a8f",
         "#9a8f7f",
       ];
+      function trafficProfile(hex) {
+        const k = TRAFFIC_COLORS.indexOf(hex);
+        return k >= 0 ? ["traffic", "trafficEstate", "trafficCompact"][k % 3] : "traffic";
+      }
       function buildTrafficCar(hex) {
-        return buildCar(hex, "traffic");
+        return buildCar(hex, trafficProfile(hex));
       }
       const TRAFFIC_COUNT = 8;
       const trafficCars = [];
@@ -4842,7 +5004,7 @@
         return trafficMeshes.get(color);
       }
       function parkedPlayerMesh(id, color) {
-        if (id !== "chiron" && id !== "porsche911") return trafficMesh(color);
+        if (!(id in CARS)) return trafficMesh(color);
         const key = "selected:" + id;
         if (!trafficMeshes.has(key)) trafficMeshes.set(key, makeBuffer(buildCar(color, id)));
         return trafficMeshes.get(key);
