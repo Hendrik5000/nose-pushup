@@ -257,11 +257,16 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    drawMapRoute: (
+      ctx: CanvasRenderingContext2D,
+      route: Array<{ x: number; z: number }> | null,
+      toMap: (v: number) => number,
+    ) => void;
     applyImpactDamage: (amount: number) => void;
     grassBlendAt: (x: number, z: number) => number;
     parkPatches: Map<number, { cx: number; cz: number; half: number }>;
@@ -1630,4 +1635,51 @@ test("Neonhain: deliveries reward careful driving and repairs cannot undo cargo 
   const clean = run(12);
   assert.match(clean.label, /Fracht 12\/12/);
   assert.equal(clean.score - run(13).score, 80);
+});
+
+test("Neonhain: minimap traces the actual turn, with a contrasting stroke and no fake route", () => {
+  const { drawMapRoute } = runGameSandbox();
+  const calls: unknown[] = [];
+  const ctx = {
+    save() {
+      calls.push("save");
+    },
+    restore() {
+      calls.push("restore");
+    },
+    beginPath() {
+      calls.push("start");
+    },
+    moveTo(x: number, y: number) {
+      calls.push(["move", x, y]);
+    },
+    lineTo(x: number, y: number) {
+      calls.push(["line", x, y]);
+    },
+    lineWidth: 0,
+    strokeStyle: "",
+    stroke() {
+      calls.push([this.lineWidth, this.strokeStyle]);
+    },
+  };
+  const paint = (route: Array<{ x: number; z: number }> | null) =>
+    drawMapRoute(ctx as unknown as CanvasRenderingContext2D, route, (n) => n * 2);
+  paint(null);
+  paint([{ x: 2, z: 3 }]);
+  assert.deepEqual(calls, []);
+  paint([
+    { x: 2, z: 3 },
+    { x: 5, z: 3 },
+    { x: 5, z: 7 },
+  ]);
+  assert.deepEqual(calls, [
+    "save",
+    "start",
+    ["move", 4, 6],
+    ["line", 10, 6],
+    ["line", 10, 14],
+    [9, "#141824"],
+    [4, "#ffd891"],
+    "restore",
+  ]);
 });
