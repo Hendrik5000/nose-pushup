@@ -961,6 +961,8 @@
                 <option value="kaito" selected>Kaito EV — ausbalanciert</option>
                 <option value="comet">Komet GT — schnell &amp; rutschig</option>
                 <option value="transit">Transit 5 — träge &amp; griffig</option>
+                <option value="chiron">Bugatti Chiron — Silber</option>
+                <option value="porsche911">Porsche 911 — Gelb / Schwarz</option>
               </select>
             </div>
           </div>
@@ -1190,6 +1192,19 @@
         "uniform vec3 uEye;",
         "uniform float uDaylight;",
         "uniform float uWet;",
+        // Original GLSL value-noise material layers, following the general
+        // multiscale noise and material-graph workflows in FastNoise2 and Material Maker.
+        "float materialHash(vec2 xy) {",
+        "  vec2 q = mod(xy, 61.0) * vec2(0.1031, 0.11369) + vec2(0.24, 0.51);",
+        "  return fract(dot(q, q.yx * vec2(13.71, 8.53)));",
+        "}",
+        "float materialNoise(vec2 p) {",
+        "  vec2 cell = floor(p);",
+        "  vec2 f = fract(p);",
+        "  f = f * f * (3.0 - 2.0 * f);",
+        "  return mix(mix(materialHash(cell), materialHash(cell + vec2(1.0, 0.0)), f.x),",
+        "             mix(materialHash(cell + vec2(0.0, 1.0)), materialHash(cell + 1.0), f.x), f.y);",
+        "}",
         "void main() {",
         "  if (vMaterial > 3.5 && vMaterial < 4.5 && abs(vLocal.x) > 0.72) {",
         "    vec2 axle = vec2(abs(vLocal.z) - 1.31, vLocal.y - 0.34);",
@@ -1202,16 +1217,20 @@
         "  float fog = smoothstep(uFogRange.x, uFogRange.y, vDist);",
         "  vec3 color = vColor * light;",
         "  if (vMaterial > 0.5 && vMaterial < 1.5) {",
-        "    vec2 grit = floor(vWorld.xz * 10.0);",
-        "    vec2 sample = mod(grit, 61.0) * 0.153 + 0.237;",
-        "    float speckle = fract(dot(sample.yx, sample * sample) * 0.81);",
-        "    float textureFade = 1.0 - smoothstep(13.0, 47.0, vDist);",
-        "    float grain = (speckle - 0.5) * 0.022 * textureFade;",
-        "    float wear = sin(vWorld.x * 0.71 + vWorld.z * 0.12) * sin(vWorld.z * 0.46) * 0.022;",
-        "    vec3 halfVector = normalize(lightDir + normalize(uEye - vWorld));",
-        "    float sheen = pow(max(dot(n, halfVector), 0.0), 16.0);",
-        "    float patches = smoothstep(0.61, 0.86, sin(vWorld.x * 0.37 + vWorld.z * 0.09) * cos(vWorld.z * 0.23));",
-        "    color = (color + grain * 1.15 + wear - patches * 0.029) * (1.0 - uWet * 0.24) + uWet * sheen * uFogColor * 0.24;",
+        "    float textureFade = 1.0 - smoothstep(15.0, 52.0, vDist);",
+        "    float grain = (materialHash(floor(vWorld.xz * 13.0)) - 0.5) * 0.041 * textureFade;",
+        "    float broadWear = materialNoise(vWorld.xz * 0.23);",
+        "    float fineWear = materialNoise(vWorld.xz * 0.89 + vec2(7.7, 3.2));",
+        "    float wear = broadWear * 0.68 + fineWear * 0.32;",
+        "    float repair = smoothstep(0.57, 0.78, broadWear) * (0.50 + fineWear * 0.5);",
+        "    vec3 pavement = max(vec3(0.0), color * (0.85 + wear * 0.30) + grain - repair * 0.023);",
+        "    vec3 eye = normalize(uEye - vWorld);",
+        "    vec3 halfVector = normalize(lightDir + eye);",
+        "    float sheen = pow(max(dot(n, halfVector), 0.0), 14.0);",
+        "    float puddle = smoothstep(0.48, 0.68, 0.73 * broadWear + 0.27 * fineWear) * abs(n.y);",
+        "    float grazing = pow(1.0 - clamp(abs(dot(n, eye)), 0.0, 1.0), 3.0);",
+        "    vec3 wetSky = uFogColor * (0.26 + 0.38 * grazing) * (0.5 + uDaylight * 0.5);",
+        "    color = mix(pavement, mix(pavement * 0.64, wetSky, puddle * 0.53) + uFogColor * sheen * 0.15, uWet);",
         "  } else if (vMaterial > 1.5 && vMaterial < 2.5) {",
         "    float along = abs(n.z) > abs(n.x) ? vWorld.x : vWorld.z;",
         "    float borough = step(0.0, vWorld.x) + 2.0 * step(0.0, vWorld.z);",
@@ -1229,7 +1248,9 @@
         "    color *= 0.79 + 0.21 * smoothstep(0.2, 4.5, vWorld.y);",
         "    color = mix(color, mix(color * 0.53, glass, glassMask), windowMask * facadeDetail);",
         "    float limestone = step(0.76, fract(tile.y * 0.5)) * (0.03 + borough * 0.012);",
-        "    color *= 1.0 - floorMask * facadeDetail * 0.14 + limestone * facadeDetail;",
+        "    float wallNoise = materialNoise(vec2(along * 1.63, vWorld.y * 1.9));",
+        "    float stone = 1.0 + (wallNoise - 0.5) * 0.14 * (1.0 - windowMask) * (1.0 - smoothstep(18.0, 64.0, vDist));",
+        "    color *= (1.0 - floorMask * facadeDetail * 0.14 + limestone * facadeDetail) * stone;",
         "  } else if (vMaterial > 6.5) {",
         "    color = mix(color, vColor, 0.8 - uDaylight * 0.33);",
         "  } else if (vMaterial > 5.5) {",
@@ -1250,7 +1271,10 @@
         "    vec3 halfVector = normalize(lightDir + viewDir);",
         "    float clearcoat = pow(max(dot(n, halfVector), 0.0), 22.0);",
         "    float rim = pow(1.0 - clamp(dot(viewDir, n), 0.0, 1.0), 3.0);",
-        "    color += (clearcoat * 0.23 + rim * 0.095) * (0.25 + 0.75 * uDaylight) * uFogColor;",
+        "    float softSky = smoothstep(-0.15, 0.80, reflect(-viewDir, n).y);",
+        "    float lowerBody = mix(0.81, 1.0, smoothstep(0.24, 1.02, vLocal.y));",
+        "    color *= lowerBody;",
+        "    color += uFogColor * (clearcoat * 0.26 + rim * (0.035 + softSky * 0.14)) * (0.29 + 0.71 * uDaylight);",
         "  }",
         "  gl_FragColor = vec4(mix(color, uFogColor, fog), vMaterial < 0.0 ? -vMaterial * uAlpha : uAlpha);",
         "}",
@@ -1343,11 +1367,12 @@
       }
 
       // ---------- Stadt Neonhain: Layout, Gebäude, Straßen ----------
-      const BLOCKS = 6; // 6x6 Häuserblocks
+      const BLOCKS = 8; // 64 Stadtblöcke statt 36
+      const CENTRAL_ROAD = Math.floor(BLOCKS / 2);
       const ROAD_W = 14; // Straßenbreite
       const BLOCK_W = 36; // Blockgröße
       const CELL = BLOCK_W + ROAD_W; // 50
-      const WORLD_HALF = (BLOCKS * CELL + ROAD_W) / 2; // 157
+      const WORLD_HALF = (BLOCKS * CELL + ROAD_W) / 2;
       const roadCenters = [];
       for (let k = 0; k <= BLOCKS; k += 1) {
         roadCenters.push(-WORLD_HALF + ROAD_W / 2 + k * CELL);
@@ -1367,9 +1392,9 @@
       // sichtbar, kollidierbar und gibt jedem Bezirk ein Gesicht.
       const LANDMARK_BLOCKS = {
         "0-0": "funkwerk", // Funkturm
-        "5-0": "hafenkante", // Hafenkran
-        "0-5": "lindenring", // Linden-Pavillon
-        "5-5": "kupferviertel", // Kupfer-Museum
+        "7-0": "hafenkante", // Hafenkran
+        "0-7": "lindenring", // Linden-Pavillon
+        "7-7": "kupferviertel", // Kupfer-Museum
       };
       function solidCityBox(a, colliders, x, y, z, width, height, depth, color) {
         pushBox(a, x, y, z, width, height, depth, color);
@@ -1412,7 +1437,6 @@
       const PARK_COLOR = "#3d5a40";
       const SIDEWALK = "#66686b";
       const ASPHALT = "#373b40";
-      const BUILDING_PALETTE = ["#7b838c", "#777d84", "#8d7362", "#737d70", "#88736e", "#647785"];
       const ROOF_ACCENTS = ["#58d8cb", "#f3cf85", "#8fb8e8"];
 
       // The visual geometry has its own detail, never a new collision or random layout.
@@ -1523,8 +1547,57 @@
           pushBox(a, x - w * 0.19, h + 0.28, z + d * 0.16, w * 0.25, 1.15, d * 0.22, "#696f74");
       }
 
+      // Each block gets its own palette, parcel pattern, and bounded scenery.
+      // Original generation, informed by Terrain3D's layering and FastNoise2's district-scale variation.
+      function districtBuilding(i, j, b, rand) {
+        const east = i >= CENTRAL_ROAD;
+        const north = j >= CENTRAL_ROAD;
+        const district = (east ? 1 : 0) + (north ? 2 : 0);
+        const palettes = [
+          ["#7f8792", "#646c7b", "#9497a1"],
+          ["#8d7262", "#736863", "#9c8b74"],
+          ["#838773", "#a19479", "#6e7c68"],
+          ["#8c7469", "#a98c77", "#777983"],
+        ];
+        const rise = [16, 7, 5, 12][district];
+        const max = [34, 16, 13, 28][district];
+        const square = (i * 17 + j * 11 + b * 3) % 7 === 0;
+        return {
+          height: rise + rand * rand * max + (square && district === 0 ? 18 : 0),
+          tone: palettes[district][(i + j + b) % 3],
+          district,
+        };
+      }
+      function buildStorefront(a, x, z, w, tone, district) {
+        const glass = ["#435566", "#514f51", "#34493d", "#493a45"][district];
+        const accent = ["#7bc9cf", "#c18b57", "#b7a46d", "#b97880"][district];
+        const span = Math.min(9, w * 0.75);
+        pushBox(a, x, 0.39, z, span, 2.4, 0.15, glass, 5);
+        for (const side of [-1, 1]) {
+          pushBox(a, x + side * span * 0.25, 0.39, z + 0.034, 0.11, 2.48, 0.21, tone);
+          pushBox(a, x + side * span * 0.48, 0.39, z + 0.038, 0.18, 2.54, 0.21, tone);
+        }
+        pushBox(a, x, 2.84, z + 0.28, span + 0.4, 0.22, 1.05, accent);
+        pushBox(a, x, 3.0, z - 0.01, span * 0.7, 0.3, 0.15, accent, 7);
+      }
+      function buildStreetFurniture(a, colliders, x, z, kind) {
+        if (kind === 0) {
+          solidCityBox(a, colliders, x, 0.28, z, 0.18, 4.7, 0.18, "#606975");
+          pushBox(a, x, 0.28 + 4.55, z + 0.44, 0.16, 0.15, 0.98, "#606975");
+          pushBox(a, x, 4.76, z + 0.9, 0.47, 0.12, 0.43, "#f3d9ae", 7);
+        } else if (kind === 1) {
+          solidCityBox(a, colliders, x, 0.28, z, 1.95, 0.36, 0.63, "#44413c");
+          pushBox(a, x, 0.64, z, 1.92, 0.1, 0.59, "#9d8266");
+          pushBox(a, x, 0.74, z - 0.25, 1.92, 0.56, 0.11, "#796850");
+        } else {
+          solidCityBox(a, colliders, x, 0.28, z, 0.65, 0.6, 0.65, "#66646c");
+          pushBox(a, x, 0.86, z, 0.7, 0.13, 0.7, "#796b61");
+          pushBox(a, x, 0.95, z, 0.46, 0.39, 0.45, "#516448");
+        }
+      }
       function buildCity() {
         const a = [];
+        const chunks = [];
         // Boden: eine große Asphalt-Platte
         pushBox(a, 0, -1, 0, WORLD_HALF * 2, 1, WORLD_HALF * 2, ASPHALT, 1);
         // Mittelstreifen auf allen Straßen (gestrichelt)
@@ -1557,6 +1630,7 @@
         const colliders = [];
         for (let i = 0; i < BLOCKS; i += 1) {
           for (let j = 0; j < BLOCKS; j += 1) {
+            const blockStart = a.length;
             const ox = blockOrigin(i);
             const oz = blockOrigin(j);
             const cx = ox + BLOCK_W / 2;
@@ -1574,6 +1648,7 @@
             const landmarkKind = LANDMARK_BLOCKS[i + "-" + j];
             if (landmarkKind) {
               buildLandmark(a, colliders, ox, oz, landmarkKind);
+              chunks.push({ x: cx, z: cz, arrays: a.splice(blockStart) });
               continue;
             }
             const isPark = cityRandom() < 0.18;
@@ -1586,18 +1661,26 @@
                 const tz = oz + 4 + cityRandom() * (BLOCK_W - 8);
                 buildStreetTree(a, tx, 0.34, tz, 2.9);
               }
+              buildStreetFurniture(a, colliders, ox + 6, oz + 5, 1);
+              buildStreetFurniture(a, colliders, ox + BLOCK_W - 6, oz + 5, 2);
+              chunks.push({ x: cx, z: cz, arrays: a.splice(blockStart) });
               continue;
             }
             // 2–4 Gebäude je Block
             const count = 2 + Math.floor(cityRandom() * 3);
             for (let b = 0; b < count; b += 1) {
-              const w = 8 + cityRandom() * (BLOCK_W / count - 6);
-              const d = 10 + cityRandom() * (BLOCK_W - 18);
-              const bx = ox + 3 + cityRandom() * (BLOCK_W - 6 - w);
-              const bz = oz + 3 + cityRandom() * (BLOCK_W - 6 - d);
-              const h = 6 + cityRandom() * cityRandom() * 38;
-              const hex = BUILDING_PALETTE[Math.floor(cityRandom() * BUILDING_PALETTE.length)];
+              const parcelWidth = (BLOCK_W - 6) / 2;
+              const w = 7 + cityRandom() * (parcelWidth - 8);
+              const d = 8 + cityRandom() * (parcelWidth - 9);
+              const bx = ox + 3 + (b % 2) * parcelWidth + cityRandom() * (parcelWidth - w - 0.6);
+              const bz =
+                oz + 3 + Math.floor(b / 2) * parcelWidth + cityRandom() * (parcelWidth - d - 0.6);
+              const spec = districtBuilding(i, j, b, cityRandom());
+              const h = spec.height,
+                hex = spec.tone;
               buildFacade(a, bx + w / 2, bz + d / 2, w, h, d, hex);
+              if ((i + j + b) % 3 !== 0 && b >= 2)
+                buildStorefront(a, bx + w / 2, bz + d, w, hex, spec.district);
               // Dach-Akzent (Neonkante) — Neonhains gestalterische Signatur
               if (cityRandom() < 0.5 && h > 12) {
                 const accent = ROOF_ACCENTS[Math.floor(cityRandom() * ROOF_ACCENTS.length)];
@@ -1613,6 +1696,15 @@
               buildStreetTree(a, tx, 0.28, tz, 2.35);
               colliders.push({ x0: tx - 0.195, x1: tx + 0.195, z0: tz - 0.18, z1: tz + 0.18 });
             }
+            buildStreetFurniture(a, colliders, ox + 3.2, oz + 1.65, 0);
+            buildStreetFurniture(
+              a,
+              colliders,
+              ox + BLOCK_W - 4.1,
+              oz + BLOCK_W - 1.65,
+              ((i + j) % 2) + 1,
+            );
+            chunks.push({ x: cx, z: cz, arrays: a.splice(blockStart) });
           }
         }
         // Straßenlaternen an Knotenpunkten (jeder zweite Kreuzungspunkt)
@@ -1630,7 +1722,7 @@
         solidCityBox(a, colliders, 0, 0, WORLD_HALF, WORLD_HALF * 2, 2.4, 2, wall);
         solidCityBox(a, colliders, -WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
         solidCityBox(a, colliders, WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
-        return { arrays: a, colliders };
+        return { arrays: a, colliders, chunks };
       }
 
       const city = buildCity();
@@ -1642,6 +1734,30 @@
         comet: { roof: 1.43, hood: 0.87, far: 0.67, rear: -1.54, short: false },
         transit: { roof: 1.82, hood: 1.08, far: 1.03, rear: -1.87, short: false },
         traffic: { roof: 1.55, hood: 0.96, far: 0.88, rear: -1.63, short: true },
+        chiron: {
+          roof: 1.25,
+          hood: 0.91,
+          far: 0.89,
+          rear: -1.49,
+          short: false,
+          radius: 0.53,
+          cabinWidth: 0.81,
+          topWidth: 0.56,
+          rearRake: 0.37,
+          frontRake: 0.71,
+        },
+        porsche911: {
+          roof: 1.44,
+          hood: 0.86,
+          far: 0.79,
+          rear: -1.81,
+          short: false,
+          radius: 0.61,
+          cabinWidth: 0.83,
+          topWidth: 0.58,
+          rearRake: 0.84,
+          frontRake: 0.56,
+        },
       };
       function faceNormal(p, q, r) {
         const [ax, ay, az] = q.map((n, i) => n - p[i]);
@@ -1842,6 +1958,126 @@
           surface(a, ...quad, color);
         }
       }
+      // Original low-poly details drawn from the supplied image; no logos or external models.
+      function ovalTrim(a, x, y, z, rx, ry, depth, base, trim, light = false) {
+        const color = hexToRgb(base);
+        const ring = hexToRgb(trim);
+        for (let i = 0; i < 20; i += 1) {
+          const t = (i / 20) * Math.PI * 2;
+          const u = ((i + 1) / 20) * Math.PI * 2;
+          const point = (angle, ratio, inset = 0) => [
+            x + Math.cos(angle) * rx * ratio,
+            y + Math.sin(angle) * ry * ratio,
+            z - Math.sin(angle) * depth - inset,
+          ];
+          triangle(
+            a,
+            [x, y, z - 0.004],
+            point(t, 0.82),
+            point(u, 0.82),
+            color,
+            null,
+            light ? 7 : 0,
+          );
+          surface(a, point(t, 0.82), point(t, 1, 0.014), point(u, 1, 0.014), point(u, 0.82), ring);
+        }
+      }
+      function referenceCarDetails(a, id, p, paint) {
+        const carbon = hexToRgb("#1b2028");
+        const silver = hexToRgb("#b4b8c2");
+        if (id === "chiron") {
+          ovalTrim(a, 0, 0.54, 2.163, 0.27, 0.244, 0.015, "#15171d", "#9aa4ac");
+          for (let chain = -2; chain <= 2; chain += 1) {
+            pushBox(
+              a,
+              chain * 0.059,
+              0.364,
+              2.169,
+              0.01,
+              0.325 - Math.abs(chain) * 0.038,
+              0.015,
+              "#404751",
+            );
+          }
+          for (const sign of [-1, 1]) {
+            pushBox(a, sign * 0.64, 0.315, 2.14, 0.51, 0.145, 0.05, "#1a1d24");
+            for (let i = 0; i < 4; i += 1) {
+              pushBox(
+                a,
+                sign * (0.49 + i * 0.082),
+                0.755 - i * 0.02,
+                2.16 - i * 0.028,
+                0.077,
+                0.033,
+                0.04,
+                "#f5f8ff",
+                7,
+              );
+            }
+            // The silver C sweeps around the side intake.
+            sideTrim(
+              a,
+              sign,
+              p.hood,
+              [
+                [0.82, -0.73],
+                [0.76, -0.88],
+                [0.62, -0.91],
+                [0.49, -0.76],
+                [0.44, -0.48],
+                [0.46, -0.09],
+                [0.56, 0.31],
+              ],
+              silver,
+              0.021,
+            );
+            sideTrim(
+              a,
+              sign,
+              p.hood,
+              [
+                [0.76, -0.7],
+                [0.64, -0.77],
+                [0.54, -0.58],
+                [0.51, -0.31],
+              ],
+              carbon,
+              0.049,
+            );
+          }
+          pushBox(a, 0, 0.675, -2.135, 1.44, 0.047, 0.035, "#e73743", 7);
+          pushBox(a, 0, 0.319, -2.12, 0.59, 0.11, 0.047, "#24252a");
+        } else {
+          for (const sign of [-1, 1]) {
+            const x = sign * 0.61;
+            // Small shoulders carry circular headlights high on the 911 nose.
+            const base = roundedProfile(0.7, 0.205, 1.58, 2.035, 0.13, 5).map((q) => [
+              q[0] + x,
+              q[1],
+              q[2],
+            ]);
+            const upper = roundedProfile(0.865, 0.174, 1.66, 1.96, 0.122, 5).map((q) => [
+              q[0] + x,
+              q[1],
+              q[2],
+            ]);
+            loft(a, base, upper, paint, true, 3);
+            ovalTrim(a, x, 0.839, 2.012, 0.151, 0.117, 0.127, "#e8eefa", "#19202b", true);
+            ovalTrim(a, x, 0.843, 2.035, 0.069, 0.056, 0.055, "#9baebd", "#313c4b");
+            pushBox(a, sign * 0.56, 0.39, 2.132, 0.31, 0.095, 0.037, "#181b23");
+            pushBox(a, sign * 0.57, 0.34, -2.14, 0.36, 0.076, 0.076, "#333743");
+          }
+          for (const [y, z0, z1] of [
+            [p.hood + 0.051, 1.1, 1.64],
+            [p.roof + 0.007, -0.89, 0.16],
+          ]) {
+            pushBox(a, 0, y, (z0 + z1) / 2, 0.36, 0.007, z1 - z0, "#20242c", 3);
+            for (const sign of [-1, 1])
+              pushBox(a, sign * 0.166, y + 0.009, (z0 + z1) / 2, 0.014, 0.006, z1 - z0, "#e7aa21");
+          }
+          pushBox(a, 0, 0.672, -2.138, 1.3, 0.034, 0.029, "#ff4b53", 7);
+        }
+      }
       function buildCar(bodyColor, id = "kaito", includeWheels = true) {
         const a = [];
         const p = VEHICLE_PROFILES[id] || VEHICLE_PROFILES.kaito;
@@ -1854,7 +2090,7 @@
         const sill = ring(0.26, 0.85, -1.91, 1.94, 0.29);
         const bumper = ring(0.45, 0.987, -2.13, 2.15, 0.42);
         const shoulder = ring(p.hood - 0.17, 1.01, -2.11, 2.1, 0.37);
-        const topRadius = id === "transit" ? 0.32 : id === "comet" ? 0.52 : 0.44;
+        const topRadius = p.radius ?? (id === "transit" ? 0.32 : id === "comet" ? 0.52 : 0.44);
         const belt = ring(p.hood, 0.9, -1.93, 1.93, topRadius);
         const hoodRidge = ring(
           p.hood + (id === "comet" ? 0.045 : 0.035),
@@ -1868,10 +2104,17 @@
         loft(a, shoulder, belt, paint, false, p.short ? 3 : 4);
         loft(a, belt, hoodRidge, shade(1.02), true, 3);
 
-        const cabin = ring(p.hood + 0.046, 0.84, p.rear, p.far, 0.15);
-        const upperRear = p.rear + (id === "transit" ? 0.13 : 0.55);
-        const upper = ring(p.roof - 0.065, 0.69, upperRear, p.far - 0.49, 0.12);
-        const roof = ring(p.roof, 0.62, upperRear + 0.07, p.far - 0.56, 0.11);
+        const cabin = ring(p.hood + 0.046, p.cabinWidth ?? 0.84, p.rear, p.far, 0.15);
+        const upperRear = p.rear + (p.rearRake ?? (id === "transit" ? 0.13 : 0.55));
+        const frontRake = p.frontRake ?? 0.49;
+        const upper = ring(p.roof - 0.065, 0.69, upperRear, p.far - frontRake, 0.12);
+        const roof = ring(
+          p.roof,
+          p.topWidth ?? 0.62,
+          upperRear + 0.07,
+          p.far - frontRake - 0.07,
+          0.11,
+        );
         loft(a, cabin, upper, shade(0.61), false);
         loft(a, upper, roof, shade(0.97), true, 3);
         for (let face = 0; face < 4; face += 1) {
@@ -1942,8 +2185,10 @@
             );
           }
           // Lamps and reflectors sit flush in the bumper; mirrors follow the A-pillars.
-          pushBox(a, sign * 0.59, p.hood - 0.34, 2.112, 0.36, 0.115, 0.039, "#30363b");
-          pushBox(a, sign * 0.59, p.hood - 0.3, 2.135, 0.33, 0.046, 0.025, "#fff0cb", 7);
+          if (id !== "chiron" && id !== "porsche911") {
+            pushBox(a, sign * 0.59, p.hood - 0.34, 2.112, 0.36, 0.115, 0.039, "#30363b");
+            pushBox(a, sign * 0.59, p.hood - 0.3, 2.135, 0.33, 0.046, 0.025, "#fff0cb", 7);
+          }
           pushBox(a, sign * 0.56, p.hood - 0.31, -2.119, 0.43, 0.112, 0.038, "#6e212a");
           pushBox(a, sign * 0.56, p.hood - 0.287, -2.142, 0.38, 0.039, 0.02, "#fa4d51", 7);
           const mirror = (y, size) =>
@@ -1954,7 +2199,8 @@
             ]);
           loft(a, mirror(p.hood + 0.1, 0.18), mirror(p.hood + 0.19, 0.2), shade(0.82), true, 3);
         }
-        pushBox(a, 0, 0.51, 2.149, 0.78, 0.14, 0.025, "#151b21");
+        if (id === "chiron" || id === "porsche911") referenceCarDetails(a, id, p, paint);
+        else pushBox(a, 0, 0.51, 2.149, 0.78, 0.14, 0.025, "#151b21");
         pushBox(a, 0, 0.5, -2.127, 0.83, 0.16, 0.025, "#1a2026");
         pushBox(a, 0, 0.54, -2.144, 0.34, 0.09, 0.015, "#dce2dc");
         return a;
@@ -1978,6 +2224,12 @@
         return { buffer, count: arrays.length / VERTEX_FLOATS };
       }
       const cityMesh = gl ? makeBuffer(city.arrays) : null;
+      const cityBlocks = gl
+        ? city.chunks.map(({ x, z, arrays }) => ({ x, z, mesh: makeBuffer(arrays) }))
+        : [];
+      // Drop intermediate scene arrays after upload; the collision map remains in memory.
+      city.arrays.length = 0;
+      city.chunks.length = 0;
       const shadowMesh = gl
         ? makeBuffer(
             (() => {
@@ -2125,6 +2377,12 @@
       function trafficMesh(color) {
         if (!trafficMeshes.has(color)) trafficMeshes.set(color, makeBuffer(buildTrafficCar(color)));
         return trafficMeshes.get(color);
+      }
+      function parkedPlayerMesh(id, color) {
+        if (id !== "chiron" && id !== "porsche911") return trafficMesh(color);
+        const key = "selected:" + id;
+        if (!trafficMeshes.has(key)) trafficMeshes.set(key, makeBuffer(buildCar(color, id)));
+        return trafficMeshes.get(key);
       }
       const LANE_OFFSET = 3.5; // Rechtsverkehr: Fahrbahnrand statt Straßenmitte
       function angleDiff(a, b) {
@@ -2691,8 +2949,8 @@
         walkMoving: false,
         pulse: null,
         pulseCooldown: 0,
-        x: roadCenters[3],
-        z: roadCenters[3],
+        x: roadCenters[CENTRAL_ROAD],
+        z: roadCenters[CENTRAL_ROAD],
         heading: 0,
         vx: 0, // Geschwindigkeitsvektor: erlaubt echten Drift (Queranteil)
         vz: 0,
@@ -2733,12 +2991,14 @@
       const CAR_HALF_LENGTH = 2.1; // OBB des Spielerautos (SAT-Kollision, NEONBAY-Port)
       const CAR_HALF_WIDTH = 1.0;
       const TIRE_GRIP = 24; // effektive Normalkraft × Haftbeiwert (Reifenmodell-Tuning)
-      // Runde 9: Garage — 3 fiktive Fahrzeuge mit ehrlich unterschiedlichen
+      // Garage: Modelle mit eigenen Arcade-Fahrwerten.
       // Fahrwerten; die Basiskonstanten bleiben, aktiv ist die Fahrzeugwahl.
       const CARS = {
         kaito: { name: "Kaito EV", accel: 34, turn: 1.9, grip: 6.5, color: "#58d8cb" },
         comet: { name: "Komet GT", accel: 42, turn: 2.2, grip: 4.8, color: "#e8735a" },
         transit: { name: "Transit 5", accel: 26, turn: 1.5, grip: 8.5, color: "#8fb8e8" },
+        chiron: { name: "Bugatti Chiron", accel: 50, turn: 1.83, grip: 7.7, color: "#bac5d2" },
+        porsche911: { name: "Porsche 911", accel: 44, turn: 2.18, grip: 7.15, color: "#efb521" },
       };
       let carAccel = ACCEL;
       let carTurnRate = TURN_RATE;
@@ -3356,7 +3616,7 @@
             model: state.carId,
             damage: state.damage,
             current: true,
-            mesh: trafficMesh(CARS[state.carId].color),
+            mesh: parkedPlayerMesh(state.carId, CARS[state.carId].color),
           };
           parkedCars.push(car);
           state.lastVehicle = car;
@@ -3551,8 +3811,8 @@
         dismountedNpcs.length = 0;
         initParkedCars();
         updateTravelMode();
-        state.x = roadCenters[3];
-        state.z = roadCenters[3];
+        state.x = roadCenters[CENTRAL_ROAD];
+        state.z = roadCenters[CENTRAL_ROAD];
         state.heading = 0;
         state.vx = 0;
         state.vz = 0;
@@ -4082,7 +4342,15 @@
         gl.uniformMatrix4fv(uniforms.uProj, false, new Float32Array(proj));
         gl.uniformMatrix4fv(uniforms.uView, false, new Float32Array(view));
         gl.uniform1f(uniforms.uAlpha, 1);
-        drawMesh(cityMesh, mat4Identity());
+        const townMatrix = mat4Identity();
+        drawMesh(cityMesh, townMatrix);
+        const visibleDistance = wet ? 249 : 324;
+        const districtViewDistance = visibleDistance * visibleDistance;
+        for (const block of cityBlocks) {
+          const dx = block.x - camera.pos[0],
+            dz = block.z - camera.pos[2];
+          if (dx * dx + dz * dz <= districtViewDistance) drawMesh(block.mesh, townMatrix);
+        }
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
@@ -4173,7 +4441,7 @@
         gl.depthMask(true);
         gl.disable(gl.BLEND);
       }
-      const camera = { pos: [roadCenters[3], 5.5, roadCenters[3] - 11.6] };
+      const camera = { pos: [roadCenters[CENTRAL_ROAD], 5.5, roadCenters[CENTRAL_ROAD] - 11.6] };
 
       // WebGL-Kontextverlust ehrlich melden (kein stiller schwarzer Bildschirm)
       canvas.addEventListener("webglcontextlost", (event) => {
