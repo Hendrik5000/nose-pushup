@@ -194,6 +194,7 @@ function runGameSandbox() {
     clear: () => {},
     depthMask: () => {},
     blendFunc: () => {},
+    blendFuncSeparate: () => {},
     cullFace: () => {},
     drawArrays: () => {},
   };

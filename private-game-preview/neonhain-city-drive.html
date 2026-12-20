@@ -11690,7 +11690,12 @@
           gl.uniform1i(uniforms.uMirror, 0);
           gl.clear(gl.DEPTH_BUFFER_BIT);
           gl.enable(gl.BLEND);
-          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.blendFuncSeparate(
+            gl.SRC_ALPHA,
+            gl.ONE_MINUS_SRC_ALPHA,
+            gl.ONE,
+            gl.ONE_MINUS_SRC_ALPHA,
+          );
         }
         gl.disable(gl.BLEND);
         gl.uniform1f(uniforms.uWaterClock, reducedMotion.matches ? 0 : state.stats.playTime % 1024);
@@ -11766,7 +11771,12 @@
             );
           }
           gl.enable(gl.BLEND);
-          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.blendFuncSeparate(
+            gl.SRC_ALPHA,
+            gl.ONE_MINUS_SRC_ALPHA,
+            gl.ONE,
+            gl.ONE_MINUS_SRC_ALPHA,
+          );
           gl.depthMask(false);
           drawMesh(restaurantGlass, townMatrix);
           gl.depthMask(true);
@@ -11804,7 +11814,7 @@
           );
         }
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         if (state.onFoot && !state.cruise)
           drawMesh(
@@ -11952,7 +11962,12 @@
         // Runde 11: Scheinwerfer nachts (Lichtpunkte + Lichtkegel auf der Fahrbahn)
         if (!state.onFoot && !modelHasLens(state.carId) && daynessFor(state.timeOfDay) < 0.45) {
           gl.enable(gl.BLEND);
-          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.blendFuncSeparate(
+            gl.SRC_ALPHA,
+            gl.ONE_MINUS_SRC_ALPHA,
+            gl.ONE,
+            gl.ONE_MINUS_SRC_ALPHA,
+          );
           gl.depthMask(false);
           gl.uniform1f(uniforms.uAlpha, 0.8);
           drawMesh(headlightMesh, vehicle);
@@ -11966,7 +11981,7 @@
         }
         // Checkpoint-Marker halbtransparent oberhalb der Stadt zeichnen
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         gl.uniform1f(uniforms.uAlpha, checkpointOpacity(now, reducedMotion.matches));
         const quay = quayTourTarget();
