@@ -258,7 +258,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game  = { meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game  = { buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -1035,13 +1035,13 @@ test("Neonhain City Drive: Tag/Nacht-Zyklus leitet Himmel und Helligkeit ehrlich
   assert.ok(g.daynessFor(0.0) < 0.2, "Nachts deutliche Dunkelheit");
   // Zyklus: Farbe wiederholt sich nach einer vollen Periode
   assert.equal(g.skyColorFor(1.0), g.skyColorFor(0.0), "Der Zyklus muss geschlossen sein");
-  // Spielfahrt schiebt die Uhr: 90 s = exakt ein halber Zyklus
+  // 90 s sind ein Achtel des normalen 12-Minuten-Spieltags.
   g.state.phase = "running";
   g.state.timeOfDay = 0.0;
   for (let i = 0; i < 20; i += 1) g.updateCar(4.5);
   assert.ok(
-    Math.abs(g.state.timeOfDay - 0.5) < 0.01,
-    `90 s Fahrt müssen einen halben Zyklus ergeben (ist: ${g.state.timeOfDay})`,
+    Math.abs(g.state.timeOfDay - 0.125) < 0.00001,
+    `90 s Fahrt müssen ein Achtel des normalen Zyklus ergeben (ist: ${g.state.timeOfDay})`,
   );
 });
 
@@ -2603,4 +2603,49 @@ test("Neonhain: original Neonpromenade, bounded street lights and an optional ni
   assert.ok(block);
   const neonFaces = block.arrays.filter((value, i) => i % g.VERTEX_FLOATS === 9 && value === 26);
   assert.ok(neonFaces.length > 150 && neonFaces.length < 2100);
+});
+
+test("Neonhain: world clock wraps across midnight and shares timing with walking and ferry", () => {
+  const g = runGameSandbox();
+  assert.equal(g.gameClockText(0.25), "06:00");
+  assert.equal(g.gameClockText(1439 / 1440), "23:59");
+  assert.equal(g.gameClockText(1), "00:00");
+  assert.equal(g.selectedDayCycle("180"), 180);
+  assert.equal(g.selectedDayCycle("720"), 720);
+  assert.equal(g.selectedDayCycle("1440"), 1440);
+  assert.equal(g.selectedDayCycle("0"), 720);
+  g.state.phase = "paused";
+  g.state.timeOfDay = 0.999;
+  g.advanceWorldClock(2);
+  assert.equal(g.state.timeOfDay, 0.999);
+  g.state.phase = "running";
+  g.dayCycleSelect.value = "180";
+  g.advanceWorldClock(0.36);
+  assert.ok(Math.abs(g.state.timeOfDay - 0.001) < 1e-8);
+  const t = g.state.timeOfDay;
+  g.state.onFoot = true;
+  g.updateWalking(1);
+  assert.ok(Math.abs(g.state.timeOfDay - t - 1 / 180) < 1e-8);
+  g.state.cruise = { elapsed: 0 };
+  g.updateHarborCruise(2);
+  assert.ok(Math.abs(g.state.timeOfDay - t - 3 / 180) < 1e-8);
+  assert.ok(g.sunDirectionAt(0.25)[0] < -0.9);
+  assert.ok(g.sunDirectionAt(0.5)[1] > 0.8);
+  assert.ok(g.sunDirectionAt(0.75)[0] > 0.9);
+  assert.ok(g.sunDirectionAt(0)[1] < -0.8);
+  assert.equal(g.twilightAt(0.5), 0);
+});
+
+test("Neonhain: cafe tables, restaurant furniture and individual pavers use bounded scene geometry", () => {
+  const g = runGameSandbox();
+  assert.match(html, /Fensterrahmen stehen gedeckte Tische/);
+  const a: number[] = [];
+  const colliders = [];
+  g.buildRestaurant(a, 16, 62, 12, 12.6, 17, "#b69eb0", colliders);
+  assert.equal(g.RESTAURANT_TABLES.length, 4);
+  assert.equal(colliders.length, 3, "two terrace tables and one rubbish bin block physically");
+  assert.ok(a.length > 40000 && a.length < 230000);
+  assert.ok(a.every(Number.isFinite));
+  assert.match(html, /vMaterial > 26\.5 && vMaterial < 27\.5/);
+  assert.match(html, /drawMesh\(restaurantGlass, townMatrix\)/);
 });
