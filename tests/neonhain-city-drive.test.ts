@@ -2408,3 +2408,17 @@ test("Neonhain: walk has ten cycle poses and lifts only the swinging foot", () =
   assert.equal(g.limbKick(2, false).reach, 0);
   assert.ok(Math.abs(g.limbKick(Math.PI / 2, true).reach - 0.26) < 1e-8);
 });
+
+test("Neonhain: the attributed offline road atlas has a fixed RGB budget and quality fallback", () => {
+  const block = /const ROAD_ATLAS_DATA =([\s\S]+?);/.exec(html);
+  assert.ok(block);
+  const bytes = Buffer.from(
+    [...block[1].matchAll(/"([A-Za-z0-9+/=]+)"/g)].map((part) => part[1]).join(""),
+    "base64",
+  );
+  assert.equal(bytes.length, 128 * 128 * 3);
+  assert.ok(new Set(bytes).size > 60);
+  assert.match(html, /roadAtlasReady && renderScale > 0\.6/);
+  assert.match(html, /Rob Tuytel \/ Poly Haven, CC0/);
+  assert.match(html, /gl\.generateMipmap\(gl\.TEXTURE_2D\)/);
+});
