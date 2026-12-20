@@ -11,6 +11,8 @@ Neonhain reorients and scales the model, quantizes its indexed geometry, assigns
 
 Rebuild the embedded data offline with Blender (factory startup and autoexec disabled), the trusted pinned FBX and scripts/pack-neonhain-sedan.py. The converter validates the downloaded FBX against the source git-lfs digest. The game itself never loads FBX or calls a remote server for this model.
 
+**Grass 001** by [ambientCG](https://ambientcg.com/view?id=Grass001), released under [CC0 1.0](https://docs.ambientcg.com/license/). Neonhain uses the colour map from the 1K JPG archive. It is resized to 128×128, vertically reoriented for the game, and packed inline as RGB bytes. The two differently scaled samples are blended at intermediate distances; lower graphics settings use the existing procedural base. The bent blade mesh and wind are original to Neonhain; no ambientCG scripts, network loading, or distribution dependencies are used.
+
 ## Audited, not integrated
 
 - [Kenney Car Kit](https://kenney.nl/assets/car-kit), CC0. Stylized, rather than a candidate for the detailed player-car model.
