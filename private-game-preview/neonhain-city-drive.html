@@ -490,6 +490,18 @@
         justify-content: center;
         gap: 2px 6px;
       }
+      #arcade-alert {
+        margin: 0 0 4px;
+        padding: 3px 6px;
+        border-radius: 6px;
+        background: #422f41;
+        color: #ffe0ed;
+        font:
+          700 11px system-ui,
+          sans-serif;
+        text-align: center;
+        white-space: nowrap;
+      }
       #world-clock {
         display: inline-block;
         min-width: 34px;
@@ -1237,6 +1249,7 @@
         <button id="parking-control" type="button">Einparkprüfung · G / B</button>
       </section>
       <div id="map-panel" class="panel">
+        <p id="arcade-alert" role="status" hidden></p>
         <div class="map-caption">
           <span id="current-district" role="status" aria-label="Aktueller Bezirk"></span>
           <time id="world-clock" aria-label="Spieluhr" datetime="06:00">06:00</time>
@@ -6968,6 +6981,17 @@
         for (let i = 1; i < rings.length; i += 1)
           loft(a, rings[i - 1], rings[i], color, i === rings.length - 1);
       }
+      const patrolMarker =
+        gl &&
+        makeBuffer(
+          (() => {
+            const a = [];
+            pushBox(a, 0, 1.32, -0.13, 0.97, 0.05, 0.22, "#202a35");
+            pushBox(a, -0.26, 1.36, -0.13, 0.43, 0.105, 0.17, "#e84e71", 7);
+            pushBox(a, 0.26, 1.36, -0.13, 0.43, 0.105, 0.17, "#64afff", 7);
+            return a;
+          })(),
+        );
       const cafeGuests = gl
         ? [0, 1].map((pose) =>
             makeBuffer(
@@ -7331,7 +7355,20 @@
         const nodeX = roadCenters[bestI];
         const nodeZ = roadCenters[bestJ];
         let pick = null;
-        if (Array.isArray(t.route) && t.routeIndex < t.route.length) {
+        if (state.arcadeAlert?.patrol === t) {
+          const route = routeHeadings(
+            bestI,
+            bestJ,
+            nearestNodeIndex(state.x),
+            nearestNodeIndex(state.z),
+          );
+          if (route?.length && canDrive(nodeX, nodeZ, route[0])) {
+            pick = route[0];
+            t.route = null;
+            t.routeIndex = 0;
+          }
+        }
+        if (pick === null && Array.isArray(t.route) && t.routeIndex < t.route.length) {
           // Aktivem A*-Ziel folgen
           const planned = t.route[t.routeIndex];
           t.routeIndex += 1;
@@ -7598,11 +7635,71 @@
 
       // ---------- Runde 14: Fußgänger (eigene Figuren auf dem Gehweg) ----------
       // 12 Figuren laufen auf dem Blockrand (Gehweg) entlang. Ehrliche Regel:
-      // sie halten respektvoll Abstand, wenn das Auto naht — es gibt keinen
-      // Anfahr-Schaden und keine Treffer, weil sie auf dem Gehweg bleiben.
+      // Sie bleiben auf Gehwegen. Kontakte werden als abstraktes Arcade-Ereignis gemeldet.
       const PEDESTRIAN_COUNT = 12;
       const pedestrians = [];
       const dismountedNpcs = [];
+      const arcadeAlertBadge = document.getElementById("arcade-alert");
+      function patrolCandidate() {
+        let best = null,
+          score = Infinity;
+        for (const car of trafficCars) {
+          const d = Math.hypot(car.x - state.x, car.z - state.z);
+          if (d < 9 || d > 115) continue;
+          if (d < score) {
+            best = car;
+            score = d;
+          }
+        }
+        return best;
+      }
+      function paintArcadeAlert() {
+        const a = state.arcadeAlert;
+        arcadeAlertBadge.hidden = !a;
+        if (!a) return;
+        const label = "Fahndung " + "◆".repeat(a.level) + "◇".repeat(3 - a.level);
+        if (arcadeAlertBadge.textContent !== label) arcadeAlertBadge.textContent = label;
+      }
+      // Fictional arcade consequence only. NPCs recover off-screen, with no injury depiction.
+      function reportArcadeIncident() {
+        if (state.phase !== "running" || state.cruise || isStoryActive()) return false;
+        let a = state.arcadeAlert;
+        if (!a) a = state.arcadeAlert = { level: 0, remaining: 0, patrol: patrolCandidate() };
+        a.level = Math.min(3, a.level + 1);
+        a.remaining = 12 + a.level * 9;
+        paintArcadeAlert();
+        return true;
+      }
+      function updateArcadeAlert(dt) {
+        const a = state.arcadeAlert;
+        if (!a || state.phase !== "running" || state.cruise) return;
+        if (isStoryActive()) {
+          state.arcadeAlert = null;
+          paintArcadeAlert();
+          return;
+        }
+        if (!a.patrol || !trafficCars.includes(a.patrol)) a.patrol = patrolCandidate();
+        const distance = a.patrol ? Math.hypot(a.patrol.x - state.x, a.patrol.z - state.z) : 80;
+        a.remaining -= dt * (distance > 21 ? 1 : 0.27);
+        if (a.remaining <= 0) {
+          state.arcadeAlert = null;
+          paintArcadeAlert();
+        }
+      }
+      function testPedestrianContact(x, z, radius) {
+        if (state.phase !== "running" || state.cruise || isStoryActive()) return false;
+        const r2 = radius * radius;
+        for (const p of pedestrians) {
+          if (p.outTime > 0) continue;
+          const pos = pedestrianPos(p);
+          if ((pos.x - x) ** 2 + (pos.z - z) ** 2 > r2) continue;
+          if (reportArcadeIncident()) {
+            p.outTime = 8;
+            return true;
+          }
+        }
+        return false;
+      }
       const PEDESTRIAN_COLORS = ["#c9b18a", "#8fa6c9", "#c98f8f"];
       function pedestrianPos(p) {
         const ox = blockOrigin(p.i);
@@ -7639,6 +7736,10 @@
       }
       function updatePedestrians(dt) {
         for (const p of pedestrians) {
+          if (p.outTime > 0) {
+            p.outTime = Math.max(0, p.outTime - dt);
+            if (p.outTime > 0) continue;
+          }
           const pos = pedestrianPos(p);
           // Respektvoller Abstand: Auto nahe → Figur bleibt stehen
           const near = Math.hypot(pos.x - state.x, pos.z - state.z) < 5;
@@ -9010,6 +9111,7 @@
         let closest = null;
         let bestDistance = 3.65;
         for (const car of [...parkedCars, ...trafficCars]) {
+          if (state.arcadeAlert?.patrol === car) continue;
           if (
             Math.abs(car.speed ?? 0) > VEHICLE_STOP_SPEED ||
             Math.hypot(car.x - state.x, car.z - state.z) > 5.5
@@ -9814,6 +9916,11 @@
               state.pulse.x + px * state.pulse.age * 22,
               state.pulse.z + pz * state.pulse.age * 22,
             ) ||
+            testPedestrianContact(
+              state.pulse.x + px * state.pulse.age * 22,
+              state.pulse.z + pz * state.pulse.age * 22,
+              0.58,
+            ) ||
             !walkCanStand(
               state.pulse.x + px * state.pulse.age * 22,
               state.pulse.z + pz * state.pulse.age * 22,
@@ -9951,6 +10058,8 @@
         state.walkPhase = 0;
         state.walkMoving = false;
         state.lastVehicle = null;
+        state.arcadeAlert = null;
+        paintArcadeAlert();
         state.pulseCooldown = 0;
         dismountedNpcs.length = 0;
         initParkedCars();
@@ -10679,6 +10788,9 @@
           else updateCar(dt);
           const [fx, fz] = forwardVector(state.heading);
           wheelAngle = rollWheel(wheelAngle, state.vx * fx + state.vz * fz, dt);
+          if (!state.onFoot && !state.cruise && state.speed > 5)
+            testPedestrianContact(state.x, state.z, 1.3);
+          updateArcadeAlert(dt);
           updateTraffic(dt);
           updatePedestrians(dt);
           for (let i = dismountedNpcs.length - 1; i >= 0; i -= 1) {
@@ -10988,7 +11100,9 @@
           }
         }
         for (const t of trafficCars) {
-          drawMesh(t.mesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
+          const tm = mat4Transform(t.x, 0, t.z, t.heading, 0.95);
+          drawMesh(t.mesh, tm);
+          if (t === state.arcadeAlert?.patrol) drawMesh(patrolMarker, tm);
         }
         // Runde 20: parkende Autos zeichnen
         for (let i = 0; i < parkedCars.length; i += 1) {
@@ -11000,6 +11114,7 @@
         }
         // Runde 14: Fußgänger auf dem Gehweg zeichnen
         for (const p of pedestrians) {
+          if (p.outTime > 0) continue;
           const pos = pedestrianPos(p);
           drawMesh(
             pedestrianMeshes[p.colorIdx][pedestrianPose(p)],

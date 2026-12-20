@@ -258,7 +258,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game  = { buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game  = { reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -2648,4 +2648,61 @@ test("Neonhain: cafe tables, restaurant furniture and individual pavers use boun
   assert.ok(a.every(Number.isFinite));
   assert.match(html, /vMaterial > 26\.5 && vMaterial < 27\.5/);
   assert.match(html, /drawMesh\(restaurantGlass, townMatrix\)/);
+});
+
+test("Neonhain: fictional alert dispatches a visible virtual patrol after an NPC incident", () => {
+  const g = runGameSandbox();
+  assert.ok(!g.reportArcadeIncident(), "no response before gameplay");
+  g.state.phase = "running";
+  g.trafficCars.length = 0;
+  g.pedestrians.length = 0;
+  const person = { i: 4, j: 4, edge: 0, t: 0.3, moving: true };
+  const position = g.pedestrianPos(person);
+  g.pedestrians.push(person);
+  const patrol = { x: position.x + 23, z: position.z, speed: 0, route: null, routeIndex: 0 };
+  g.trafficCars.push(patrol);
+  Object.assign(g.state, { x: position.x, z: position.z, onFoot: true });
+  assert.equal(g.testPedestrianContact(position.x + 2, position.z, 0.6), false);
+  assert.equal(g.testPedestrianContact(position.x, position.z, 0.6), true);
+  assert.equal(g.state.arcadeAlert?.level, 1);
+  assert.equal(g.state.arcadeAlert?.patrol, patrol);
+  assert.equal(
+    g.testPedestrianContact(position.x, position.z, 0.6),
+    false,
+    "same temporary NPC cannot retrigger",
+  );
+  assert.equal(g.reportArcadeIncident(), true);
+  assert.equal(g.state.arcadeAlert?.level, 2);
+  const left = g.state.arcadeAlert?.remaining;
+  g.state.phase = "paused";
+  g.updateArcadeAlert(5);
+  assert.equal(g.state.arcadeAlert?.remaining, left);
+  g.state.phase = "running";
+  g.updateArcadeAlert(60);
+  assert.equal(g.state.arcadeAlert, null);
+  g.state.story.stage = "fight";
+  assert.equal(g.reportArcadeIncident(), false, "do not disrupt story");
+  assert.match(html, /Fahndung /);
+});
+
+test("Neonhain: an alerted virtual patrol uses the street graph rather than steering through buildings", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  Object.assign(g.state, { x: 0, z: 56 });
+  g.trafficCars.length = 0;
+  const patrol = {
+    x: 0,
+    z: 0,
+    heading: 0,
+    speed: 0,
+    waypointHeading: 0,
+    route: null,
+    routeIndex: 0,
+  };
+  g.trafficCars.push(patrol);
+  assert.ok(g.reportArcadeIncident());
+  g.chooseNextWaypoint(patrol);
+  assert.equal(patrol.waypointHeading, 0);
+  assert.equal(patrol.waypoint.z, 50);
+  assert.equal(patrol.waypoint.x, 3.5);
 });
