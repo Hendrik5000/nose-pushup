@@ -3235,7 +3235,12 @@ test("Neonhain: zwei Kanalboote bleiben zwischen den Inseln außerhalb der Brüc
 
 test("Neonhain: zwanzig Ost-Fassadenabschnitte halten Fenster, Innenräume und Fußwege begrenzt", () => {
   const g = runGameSandbox();
-  const grouped = g.buildCity().chunks.filter((chunk) => chunk.x >= 510 && Math.abs(chunk.z) !== 122.16 && Math.abs(chunk.z) !== g.EAST_COURTYARD_Z);
+  const grouped = g
+    .buildCity()
+    .chunks.filter(
+      (chunk) =>
+        chunk.x >= 510 && Math.abs(chunk.z) !== 122.16 && Math.abs(chunk.z) !== g.EAST_COURTYARD_Z,
+    );
   assert.equal(grouped.filter((chunk) => chunk.z < 0).length, 10);
   assert.equal(grouped.filter((chunk) => chunk.z > 0).length, 10);
   const materials = new Set<number>();
@@ -3356,8 +3361,7 @@ test("Neonhain: beide vorhandenen Flugzeuge sind benutzbar, startbar und wiedere
     assert.ok(!g.colliders.includes(plane.hull));
     assert.equal(g.getAirFlight()?.kind, "plane");
     assert.equal(g.getAirFlight()?.stage, "taxi");
-    for (let i = 0; i < 1100 && g.getAirFlight()?.stage !== "free"; i++)
-      g.updateEastFlight(1 / 60);
+    for (let i = 0; i < 1100 && g.getAirFlight()?.stage !== "free"; i++) g.updateEastFlight(1 / 60);
     assert.equal(g.getAirFlight()?.height, 53);
     assert.equal(g.getAirFlight()?.stage, "free");
     const x = g.state.x;
