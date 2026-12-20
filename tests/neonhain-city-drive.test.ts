@@ -210,6 +210,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
     beginPath: () => {},
     closePath: () => {},
     setLineDash: () => {},
+    stroke: () => {},
     arc: () => {},
     fill: () => {},
     moveTo: () => {},
@@ -271,7 +272,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -351,6 +352,18 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
       | null;
     getAirportDelivery: () => string;
     updateEastFlight: (dt: number) => void;
+    cyclePlaneDestination: () => boolean;
+    airportDestination: () => { name: string; x: number; z: number };
+    REGIONAL_STRIPS: {
+      id: string;
+      name: string;
+      x: number;
+      z: number;
+      pad: DestinationPoint;
+      service: DestinationPoint;
+    }[];
+    parkedPlanePose: (plane: object) => DestinationPoint;
+    regionalStripAvailable: (strip: object, plane: object) => boolean;
     destinationCatalog: () => Destination[];
     findDestinations: (query: string) => Destination[];
     routeToPersonalDestination: (
@@ -3627,4 +3640,79 @@ test("Neonhain: persönlicher Wegpunkt nutzt Straße und Brücke ohne Missionswe
   g.setPersonalDestination(null);
   assert.equal(g.getPersonalDestination(), null);
   assert.equal(g.state.marker, marker);
+});
+
+test("Neonhain: Küstenpiste und Dünenpiste sind anfliegbar, begehbar und erlauben Rückflug", () => {
+  const g = runGameSandbox();
+  const plane = g.AIRPORT_PLANES[0];
+  const advanceUntil = (condition: () => boolean) => {
+    for (let i = 0; i < 2400 && !condition(); i++) g.updateEastFlight(1 / 60);
+    assert.ok(condition(), "Zeitlimit für Rollen/Start/Landung");
+  };
+  const pilotTo = (x: number, z: number) => {
+    const f = g.getAirFlight()!;
+    for (let i = 0; i < 5600 && Math.hypot(f.x - x, f.z - z) > 10; i++) {
+      const error = Math.atan2(x - f.x, z - f.z) - f.heading;
+      const wrapped = Math.atan2(Math.sin(error), Math.cos(error));
+      g.state.analogSteer = Math.max(-1, Math.min(1, wrapped * 4));
+      g.state.input.brake = true;
+      g.updateEastFlight(1 / 60);
+    }
+    assert.ok(Math.hypot(f.x - x, f.z - z) <= 10, "Piste wurde über echtes Flugmodell erreicht");
+  };
+  assert.equal(g.REGIONAL_STRIPS.length, 2);
+  for (const [index, strip] of g.REGIONAL_STRIPS.entries()) {
+    Object.assign(g.state, { x: plane.x + 3.65, z: plane.z - 5.3, onFoot: true, phase: "running" });
+    assert.equal(g.useCityPlace(), true);
+    advanceUntil(() => g.getAirFlight()?.stage === "free");
+    for (let i = 0; i <= index; i++) assert.equal(g.cyclePlaneDestination(), true);
+    assert.equal(g.airportDestination().name, strip.name);
+    assert.equal(g.useCityPlace(), true);
+    assert.equal(g.getAirFlight()?.stage, "free", "Landehilfe nicht am falschen Flughafen starten");
+    pilotTo(strip.x, strip.z - Math.sign(strip.z) * 7);
+    assert.equal(g.useCityPlace(), true);
+    assert.equal(g.getAirFlight()?.stage, "landing");
+    advanceUntil(() => !g.getAirFlight());
+    assert.equal(g.parkedPlanePose(plane), strip.pad);
+    assert.equal(g.walkCanStand(g.state.x, g.state.z), true);
+    assert.ok(g.walkCanStand(strip.service.x, strip.service.z));
+    assert.equal(g.nearestCityPlace(strip.service.x, strip.service.z)?.kind, "fuel");
+    const walkPosition = { x: g.state.x, z: g.state.z, onFoot: true };
+    Object.assign(g.state, {
+      x: strip.service.x,
+      z: strip.service.z,
+      onFoot: false,
+      speed: 0,
+      fuel: 20,
+    });
+    assert.equal(g.useCityPlace(), true);
+    assert.equal(g.updateFuelService(1.65), true);
+    assert.equal(g.state.fuel, 100, "Tankstelle ist keine Attrappe");
+    Object.assign(g.state, walkPosition);
+    assert.ok(g.findDestinations(strip.name).some((place) => place.id === strip.id));
+    assert.equal(g.startAirportTrial(), false, "Rundkurs startet nicht am regionalen Flugplatz");
+    assert.equal(g.regionalStripAvailable(strip, g.AIRPORT_PLANES[1]), false);
+    assert.equal(g.useCityPlace(), true);
+    advanceUntil(() => g.getAirFlight()?.stage === "free");
+    assert.equal(g.airportDestination().name, g.PLANE_RUNWAY.name);
+    pilotTo(g.PLANE_RUNWAY.x, g.PLANE_RUNWAY.z);
+    assert.equal(g.useCityPlace(), true);
+    assert.equal(g.getAirFlight()?.stage, "landing");
+    advanceUntil(() => !g.getAirFlight());
+    assert.equal(g.parkedPlanePose(plane), plane);
+  }
+  assert.equal(g.getAirportDelivery(), "unstarted", "Heli-Mission ist unabhängig");
+});
+
+test("Neonhain: Flughafen-Rundkurs lässt sein Flugziel nicht wechseln", () => {
+  const g = runGameSandbox();
+  const plane = g.AIRPORT_PLANES[0];
+  Object.assign(g.state, { x: plane.x + 3.65, z: plane.z - 5.3, onFoot: true, phase: "running" });
+  assert.equal(g.startAirportTrial(), true);
+  const flight = g.getAirFlight()!;
+  for (let i = 0; i < 1300 && flight.stage !== "free"; i++) g.updateEastFlight(1 / 60);
+  assert.equal(g.cyclePlaneDestination(), false);
+  assert.equal(g.airportDestination().name, "Ring 1/5");
+  flight.trial!.next = flight.trial!.course.length;
+  assert.equal(g.airportDestination().name, g.PLANE_RUNWAY.name);
 });
