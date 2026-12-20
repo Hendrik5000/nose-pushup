@@ -3282,8 +3282,29 @@
           }
           for (const x of [ox + 5.9, ox + 13.5]) {
             solidCityBox(a, colliders, x, 0.3, oz + 31, 5.6, 3.28, 4.7, "#5e665a");
-            for (const dx of [-1.6, 1.6])
-              pushBox(a, x + dx, 1.15, oz + 28.57, 1.36, 1.3, 0.12, "#314b56", 5);
+            // Prefab port offices: galvanized ribs, drip edges and framed glass.
+            const front = oz + 28.65;
+            pushBox(a, x, 3.58, oz + 31, 5.76, 0.12, 4.84, "#707a78");
+            pushBox(a, x, 3.28, front, 5.65, 0.12, 0.12, "#303f41");
+            pushBox(a, x, 0.44, front, 5.64, 0.12, 0.11, "#8d9690");
+            for (const side of [-1, 1]) {
+              const edgeX = x + side * 2.76;
+              pushBox(a, edgeX, 0.43, front, 0.12, 2.88, 0.1, "#a2a8a0");
+              for (let rib = 0; rib < 12; rib++) {
+                const z = oz + 28.86 + rib * 0.36;
+                pushBox(a, edgeX + side * 0.043, 0.55, z, 0.06, 2.69, 0.075, "#737f7b");
+              }
+              const wx = x + side * 1.6;
+              pushBox(a, wx, 1.12, front - 0.035, 1.48, 1.36, 0.12, "#a5aaa1");
+              pushBox(a, wx, 1.24, front - 0.1, 1.27, 1.06, 0.08, "#2a4652", 5);
+              pushBox(a, wx, 1.23, front - 0.15, 0.075, 1.08, 0.032, "#8b9994");
+              pushBox(a, wx, 1.88, front - 0.15, 1.29, 0.065, 0.032, "#8b9994");
+              pushBox(a, wx, 1.085, front - 0.12, 1.61, 0.075, 0.19, "#53615d");
+            }
+            pushBox(a, x, 0.47, front - 0.045, 1.13, 2.52, 0.13, "#a0a9a0");
+            pushBox(a, x, 0.51, front - 0.11, 0.95, 2.39, 0.085, "#394f54");
+            pushBox(a, x + 0.32, 1.45, front - 0.17, 0.18, 0.055, 0.08, "#c8bfaa");
+            pushBox(a, x, 0.48, front - 0.158, 1.17, 0.085, 0.19, "#8b928a");
           }
           solidCityBox(
             a,
