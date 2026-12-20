@@ -1702,6 +1702,9 @@
                 <option value="porsche911">Porsche 911 — Gelb / Schwarz</option>
                 <option value="lindenSedan">Linden Sedan — detailliertes Modell</option>
                 <option value="tevySedan">Tevy Sedan — Glas und Lichtmodule</option>
+                <option value="marinaSpyder">Marina Spyder — offener Roadster</option>
+                <option value="kammSUV">Kamm 4X — Geländewagen</option>
+                <option value="vortexEV">Vortex E — Elektro-Coupé</option>
               </select>
             </div>
             <p class="garage-asset-credit" id="tevy-credit" hidden>
@@ -5987,6 +5990,40 @@
       // ---------- Auto-Modell (eigene Form,Front zeigt +Z) ----------
       // The collision hull stays unchanged. These profiles are for the rendered mesh only.
       const VEHICLE_PROFILES = {
+        marinaSpyder: {
+          roof: 1.31,
+          hood: 0.827,
+          far: 0.86,
+          rear: -1.27,
+          rearRake: 0.46,
+          frontRake: 0.42,
+          cabinWidth: 0.78,
+          radius: 0.49,
+          short: false,
+        },
+        kammSUV: {
+          roof: 1.78,
+          hood: 1.115,
+          far: 0.78,
+          rear: -1.87,
+          rearRake: 0.23,
+          frontRake: 0.31,
+          cabinWidth: 0.87,
+          topWidth: 0.69,
+          radius: 0.29,
+          short: false,
+        },
+        vortexEV: {
+          roof: 1.29,
+          hood: 0.761,
+          far: 1.13,
+          rear: -1.48,
+          rearRake: 0.69,
+          frontRake: 0.82,
+          cabinWidth: 0.843,
+          radius: 0.48,
+          short: false,
+        },
         kaito: {
           roof: 1.48,
           hood: 0.92,
@@ -7911,6 +7948,105 @@
               appendSedanPart(a, source.wheel, paint, sign < 0, [0.91 * sign, 0.34, axle], tevy);
         return a;
       }
+      function openSpyderCabin(a, p, paint) {
+        const dark = hexToRgb("#27202b"),
+          leather = hexToRgb("#a8785b");
+        const floor = [
+          [-0.73, p.hood + 0.055, 0.76],
+          [0.73, p.hood + 0.055, 0.76],
+          [0.73, p.hood + 0.055, -1.19],
+          [-0.73, p.hood + 0.055, -1.19],
+        ];
+        surface(a, ...floor, dark, 0);
+        const frame = (u, v) => {
+          const side = u * 2 - 1;
+          return [
+            side * (0.742 - 0.115 * v),
+            p.hood + 0.07 + 0.414 * v + 0.057 * (1 - side * side),
+            p.far + 0.046 * (1 - side * side) - 0.42 * v,
+          ];
+        };
+        curvedPatch(a, 21, 7, frame, hexToRgb("#527786"), 5);
+        curvedPatch(a, 21, 7, (u, v) => frame(1 - u, v), hexToRgb("#3b5860"), 5);
+        for (const limit of [0, 0.94])
+          curvedPatch(a, 16, 1, (u, v) => frame(u, limit + v * 0.055), paint, 3);
+        for (const sign of [-1, 1]) {
+          curvedPatch(
+            a,
+            2,
+            6,
+            (u, v) => frame(sign < 0 ? u * 0.051 : 0.949 + u * 0.051, v),
+            paint,
+            3,
+          );
+          const cx = sign * 0.37;
+          const seat = (y, w, z0, z1) =>
+            roundedProfile(y, w, z0, z1, 0.092, 4).map(([dx, h, z]) => [cx + dx, h, z]);
+          loft(a, seat(0.9, 0.22, -0.73, -0.13), seat(1.02, 0.23, -0.72, -0.15), leather, true);
+          loft(a, seat(0.92, 0.21, -0.82, -0.58), seat(1.28, 0.187, -0.9, -0.68), leather, true);
+          loft(a, seat(1.28, 0.145, -0.88, -0.71), seat(1.39, 0.127, -0.86, -0.73), dark, true);
+          pushBox(a, sign * 0.72, 0.89, -0.54, 0.1, 0.089, 1.22, "#302833");
+        }
+        pushBox(a, 0, 0.94, 0.03, 0.182, 0.085, 0.69, "#33313a");
+        pushBox(a, -0.37, 1.01, 0.44, 0.31, 0.22, 0.065, "#292930");
+      }
+      function decorateOriginalCar(a, id, p, paint) {
+        if (id === "marinaSpyder") {
+          for (const sign of [-1, 1]) {
+            curvedPatch(
+              a,
+              8,
+              2,
+              (u, v) => [
+                sign * (0.35 + u * 0.43),
+                0.69 + 0.014 * u + v * 0.042,
+                -2.135 + u * u * 0.12,
+              ],
+              hexToRgb("#f76d65"),
+              8,
+            );
+            pushBox(a, sign * 0.37, 0.26, -2.128, 0.15, 0.082, 0.14, "#606670");
+          }
+        } else if (id === "kammSUV") {
+          for (const side of [-1, 1]) {
+            pushBox(a, side * 0.63, p.roof + 0.026, -0.5, 0.058, 0.093, 1.89, "#343338");
+            pushBox(a, side * 0.9, 0.34, 0.04, 0.21, 0.084, 1.99, "#34373c");
+            pushBox(a, side * 0.73, 0.52, 2.109, 0.19, 0.15, 0.023, "#d5dfe6", 7);
+            pushBox(a, side * 0.75, 0.72, -2.103, 0.112, 0.35, 0.071, "#bd3d37", 8);
+          }
+          for (const z of [-1.01, -0.04])
+            pushBox(a, 0, p.roof + 0.096, z, 1.26, 0.048, 0.084, "#8d9090");
+          pushBox(a, 0, 0.295, 2.104, 1.68, 0.13, 0.17, "#51575a");
+          pushBox(a, 0, 0.45, -2.15, 1.28, 0.097, 0.083, "#414953");
+        } else if (id === "vortexEV") {
+          const lamp = (u, v, sign, rear) => [
+            sign * (0.15 + u * 0.75),
+            p.hood - (rear ? 0.084 : 0.127) + u * u * 0.046 + 0.041 * v,
+            (rear ? -1 : 1) * (2.154 - u * u * (rear ? 0.09 : 0.22)),
+          ];
+          for (const sign of [-1, 1]) {
+            curvedPatch(
+              a,
+              12,
+              2,
+              (u, v) => lamp(sign < 0 ? 1 - u : u, v, sign, false),
+              hexToRgb("#d0f0f3"),
+              7,
+            );
+            curvedPatch(
+              a,
+              12,
+              2,
+              (u, v) => lamp(sign > 0 ? 1 - u : u, v, sign, true),
+              hexToRgb("#ff544d"),
+              8,
+            );
+            pushBox(a, sign * 0.8, 0.28, -2.06, 0.18, 0.07, 0.23, "#38434b");
+          }
+          pushBox(a, 0, 0.455, 2.151, 0.29, 0.129, 0.026, "#274855");
+          pushBox(a, 0, 0.612, -2.151, 0.31, 0.025, 0.026, "#a2e3e3");
+        }
+      }
       function buildCar(bodyColor, id = "kaito", includeWheels = true) {
         if (modelHasLens(id)) {
           const imported = buildLindenSedan(bodyColor, includeWheels, id);
@@ -7950,7 +8086,7 @@
               ring(p.hood + 0.022, 0.84, -1.88, 1.85, topRadius),
               hoodRidge,
             ];
-        const sports = ["chiron", "porsche911", "comet", "kaito"].includes(id);
+        const sports = ["chiron", "porsche911", "comet", "kaito", "vortexEV"].includes(id);
         if (sports)
           for (const contour of contours)
             for (const vertex of contour) {
@@ -7978,7 +8114,8 @@
               pushBox(a, 0, 0.513 + i * 0.032, 2.164, 0.75, 0.01, 0.01, "#737d84");
           }
         }
-        if (sports) sportCabin(a, p, paint);
+        if (id === "marinaSpyder") openSpyderCabin(a, p, paint);
+        else if (sports) sportCabin(a, p, paint);
         else {
           const cabin = ring(p.hood + 0.031, p.cabinWidth ?? 0.84, p.rear, p.far, 0.21);
           const upperRear = p.rear + (p.rearRake ?? (id === "transit" ? 0.13 : 0.55));
@@ -8045,7 +8182,9 @@
           }
           if (!p.short) {
             const doorTop = p.hood - 0.09;
-            const twoDoor = id === "chiron" || id === "comet" || id === "porsche911";
+            const twoDoor = ["chiron", "comet", "porsche911", "marinaSpyder", "vortexEV"].includes(
+              id,
+            );
             const seam = hexToRgb("#242934");
             sideTrim(
               a,
@@ -8137,17 +8276,18 @@
         if (sports) {
           sportFlanks(a, id, p, paint);
           if (id === "comet") engineDeck(a, p, paint);
-          else rearWing(a, id, p.hood, paint);
+          else if (id !== "vortexEV") rearWing(a, id, p.hood, paint);
           rearDiffuser(a);
         }
         if (id === "chiron" || id === "porsche911") referenceCarDetails(a, id, p, paint);
-        else if (sports) sportNose(a, id, p, paint);
+        else if (sports && id !== "vortexEV") sportNose(a, id, p, paint);
         else pushBox(a, 0, 0.51, 2.149, 0.78, 0.14, 0.025, "#151b21");
-        if (sports) sportTail(a, id, p, paint);
+        if (sports && id !== "vortexEV") sportTail(a, id, p, paint);
         else {
           pushBox(a, 0, 0.5, -2.127, 0.83, 0.16, 0.025, "#1a2026");
           pushBox(a, 0, 0.54, -2.144, 0.34, 0.09, 0.015, "#dce2dc");
         }
+        decorateOriginalCar(a, id, p, paint);
         return a;
       }
       const carArrays = buildCar(undefined, "kaito", false);
@@ -9313,8 +9453,14 @@
       }
       initTraffic();
       // ---------- Runde 20: Parkende Autos am Fahrbahnrand ----------
-      const PARKED_COUNT = 16;
+      const PARKED_COUNT = 20;
       const EAST_PARKING = [
+        [615, -115.1, "marinaSpyder"],
+        [699, -105.8, "kammSUV"],
+        [613, 115.1, "vortexEV"],
+        [699, 105.8, "marinaSpyder"],
+        [974, 72.5, "kammSUV"],
+        [1121, 72.5, "vortexEV"],
         [605, -114.8, "lindenSedan"],
         [657, -106.7, "porsche911"],
         [684, -115.1, "comet"],
@@ -9362,6 +9508,10 @@
           [94.7, -114, "porsche911"],
           [-105.3, 114, "transit"],
           [94.7, 114, "chiron"],
+          [-105.3, -136, "vortexEV"],
+          [94.7, -136, "marinaSpyder"],
+          [-105.3, 136, "kammSUV"],
+          [94.7, 136, "vortexEV"],
         ]) {
           if ([...parkedCars, ...trafficCars].every((o) => Math.hypot(o.x - x, o.z - z) >= 6))
             addShowroomCar(x, z, model, 0);
@@ -9941,6 +10091,15 @@
       // Garage: Modelle mit eigenen Arcade-Fahrwerten.
       // Fahrwerten; die Basiskonstanten bleiben, aktiv ist die Fahrzeugwahl.
       const CARS = {
+        marinaSpyder: {
+          name: "Marina Spyder",
+          accel: 39,
+          turn: 2.29,
+          grip: 6.62,
+          color: "#bc5650",
+        },
+        kammSUV: { name: "Kamm 4X", accel: 32.5, turn: 1.67, grip: 8.53, color: "#727d54" },
+        vortexEV: { name: "Vortex E", accel: 46, turn: 2.07, grip: 7.83, color: "#647db3" },
         kaito: {
           name: "Kaito EV",
           accel: 34,
@@ -12618,7 +12777,9 @@
             lane *
               (state.carId === "chiron"
                 ? 33
-                : state.carId === "porsche911" || state.carId === "comet"
+                : state.carId === "porsche911" ||
+                    state.carId === "comet" ||
+                    state.carId === "vortexEV"
                   ? 27
                   : 17)) *
           Math.min(state.damage >= 100 ? 0.35 : 1, state.fuel > 0 ? 1 : 0.28);
