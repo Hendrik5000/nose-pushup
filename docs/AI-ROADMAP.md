@@ -2773,3 +2773,9 @@ tests/theme.test.ts
 - [x] PR #560 für dd7b3086 geöffnet. Lint & Build und Android Agent Build grün. Beide Vercel-Vorschauen durch Ratenlimit blockiert.
 - [x] Separat lokal auf graphics/neonhain-reflections · 1b27806f · vereinfachte Reflexionen der acht nächsten Fassadenblöcke, Asphaltkörnung, Verwitterung und Unterpflanzung. 80 Spieltests, Build, privater Buildtest und Chromium mit Software-WebGL bei Tageslicht, Abendlicht und simuliertem Uniform-Limit bestanden.
 - [ ] Bildrate, Speicher und Reflexionswechsel auf realen Mobilgeräten prüfen. Kein Live-Publish.
+
+## 2026-12-20 · Neonhain Straßengärten · Codex
+
+- [x] #561 mit Head f230bbcc auf GitHub erstellt. Merge 0bf44932 auf main verifiziert. Lint & Build und Android-Build grün, Vercel-Vorschauen durch Tageslimit blockiert.
+- [x] 6dec1ee8 auf graphics/neonhain-gardens lokal. Reifenkontakt und Unterboden, Pflanzstreifen an Wohnfassaden, offene Kronen und Schatten. 80/80 Spieltests, Build, privater Buildtest, Prettier und Chromium mit Software-WebGL bei Tages- und Abendlicht bestanden.
+- [ ] Fahrtest auf physischem Mobilgerät, Bildrate und Speicher prüfen. Kein Live-Publish.
