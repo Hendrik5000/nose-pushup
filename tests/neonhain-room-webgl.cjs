@@ -12,7 +12,41 @@ async function main() {
     path.join(__dirname, "../private-game-preview/neonhain-city-drive.html"),
     "utf8",
   );
+  let db;
   try {
+    let rpc;
+    let room;
+    if (process.env.PGLITE_PATH) {
+      const { PGlite } = require(process.env.PGLITE_PATH);
+      db = new PGlite();
+      const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+      await db.exec(`
+        create role anon nologin; create role authenticated nologin;
+        create schema auth; grant usage on schema auth to anon,authenticated;
+        create table auth.users(id uuid primary key);
+        create function auth.uid() returns uuid language sql stable as $$
+          select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+        create function auth.jwt() returns jsonb language sql stable as $$
+          select current_setting('request.jwt.claims',true)::jsonb $$;
+      `);
+      await db.exec(fs.readFileSync(path.join(__dirname, "../staging/neonhain-room.sql"), "utf8"));
+      for (let i = 1; i <= 3; i++) await db.query("insert into auth.users values($1)", [id(i)]);
+      rpc = (who, op) =>
+        db.transaction(async (tx) => {
+          await tx.exec("set local role authenticated;");
+          await tx.query(
+            "select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",
+            [id(who), JSON.stringify({ is_anonymous: false })],
+          );
+          return (
+            await tx.query("select public.neonhain_room($1::jsonb) as result", [JSON.stringify(op)])
+          ).rows[0].result;
+        });
+      const created = await rpc(1, { action: "create" });
+      room = created.id;
+      assert.deepEqual(await rpc(2, { action: "join", code: created.code }), { id: room, slot: 2 });
+      assert.equal(await rpc(3, { action: "sync", room }), null);
+    }
     const pages = [];
     const errors = [];
     for (const [width, height] of [
@@ -86,15 +120,25 @@ async function main() {
       await p.waitForFunction(() => lastPose?.mode === "car");
     }
     const poses = await Promise.all(pages.map((p) => p.evaluate(() => lastPose)));
+    if (rpc) {
+      for (const [i, pose] of poses.entries()) {
+        assert.ok(await rpc(i + 1, { action: "sync", room, pose }));
+      }
+    }
     for (const [i, p] of pages.entries()) {
       const other = poses[1 - i];
       const f = p.frames().at(-1);
-      await send(p, true, { peers: [{ ...other, slot: 2 }], version: 2 });
+      const snapshot = rpc
+        ? await rpc(i + 1, { action: "sync", room })
+        : { peers: [{ ...other, slot: 2 }], version: 2 };
+      assert.equal(snapshot.peers.length, 1);
+      const slot = snapshot.peers[0].slot;
+      await send(p, true, snapshot);
       await f.waitForFunction(() => roomPeers.size === 1);
-      const state = await f.evaluate(() => {
+      const state = await f.evaluate((slot) => {
         let drawn = 0;
         const draw = drawMesh;
-        const peer = roomPeers.get(2);
+        const peer = roomPeers.get(slot);
         drawMesh = (mesh, model) => {
           if (Math.abs(model[12] - peer.x) < 0.001 && Math.abs(model[14] - peer.z) < 0.001) drawn++;
           return draw(mesh, model);
@@ -105,13 +149,13 @@ async function main() {
           drawMesh = draw;
         }
         return { x: peer.x, z: peer.z, error: gl.getError(), drawn };
-      });
+      }, slot);
       assert.ok(state.drawn > 0);
       assert.deepEqual(
         { x: state.x, z: state.z, error: state.error },
         { x: other.x, z: other.z, error: 0 },
       );
-      if (i === 1 && process.env.SAVE_ROOM_SCREENSHOT === "1") {
+      if (i === 0 && process.env.SAVE_ROOM_SCREENSHOT === "1") {
         const cdp = await p.context().newCDPSession(p);
         const capture = await cdp.send("Page.captureScreenshot", {
           format: "jpeg",
@@ -126,11 +170,19 @@ async function main() {
       await send(p, false, { peers: [], version: 0 });
       await f.waitForFunction(() => !roomActive && roomPeers.size === 0);
     }
+    if (rpc) {
+      assert.equal(await rpc(1, { action: "leave", room }), true);
+      assert.equal(await rpc(2, { action: "sync", room }), null);
+      console.log(
+        "Both Chromium windows exchanged their actual frame poses through disposable PostgreSQL room RPC.",
+      );
+    }
     assert.deepEqual(errors, []);
     console.log(
       "2 sandboxed Chromium/WebGL views: solo sends nothing, active rooms exchange poses, remote mesh renders, disconnect clears.",
     );
   } finally {
+    if (db) await db.close();
     await b.close();
   }
 }
