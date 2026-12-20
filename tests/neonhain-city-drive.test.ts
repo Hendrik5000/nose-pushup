@@ -257,11 +257,15 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    buildCity: () => {
+      chunks: Array<{ x: number; z: number; arrays: number[] }>;
+      parkPatches: Map<number, { cx: number; cz: number; half: number }>;
+    };
     drawMapRoute: (
       ctx: CanvasRenderingContext2D,
       route: Array<{ x: number; z: number }> | null,
@@ -1682,4 +1686,18 @@ test("Neonhain: minimap traces the actual turn, with a contrasting stroke and no
     [4, "#ffd891"],
     "restore",
   ]);
+});
+
+test("Neonhain: meadow material is restricted to the same grass footprints as driving physics", () => {
+  const { buildCity, VERTEX_FLOATS } = runGameSandbox();
+  const { parkPatches, chunks: parkCityChunks } = buildCity();
+  const grass = parkCityChunks.filter((chunk) =>
+    chunk.arrays.some((value, i) => i % VERTEX_FLOATS === 9 && value === 10),
+  );
+  assert.equal(grass.length, parkPatches.size);
+  for (const { cx, cz } of parkPatches.values()) {
+    assert.ok(grass.some((chunk) => chunk.x === cx && chunk.z === cz));
+  }
+  assert.ok(html.includes("vDist < 55.0 && n.y > 0.8"));
+  assert.match(htmlFlat, /Bis 12 Punkte Frachtschaden gibt es 80 Bonuspunkte/);
 });
