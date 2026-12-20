@@ -7,6 +7,7 @@ import { PRIVATE_GAME_IDS, type PrivateGameId } from "@/lib/private-game-policy"
 import { toggleGameFullscreen } from "@/lib/game-fullscreen";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   CarFront,
   ChevronLeft,
@@ -125,6 +126,13 @@ function GamesCatalog() {
 }
 
 function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
+  const edgeToEdge = selectedGame === "neonhain-city-drive";
+  const [viewportHost, setViewportHost] = useState<HTMLElement | null>(null);
+  const gameFrameRef = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    setViewportHost(document.body);
+  }, []);
+
   const { user } = Route.useRouteContext();
   const { state: accessState, status: accessStatus, hasAccess } = usePrivateGameAccess(user.id);
   const [loadState, setLoadState] = useState<GameLoadState | null>(null);
@@ -211,8 +219,50 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
     };
   }, [accessState.revision, hasAccess, selectedGame, user.id]);
   const title = GAMES.find((entry) => entry.game === selectedGame)?.title ?? "Alo-Spiel";
-  return (
+  const navigationActions = (
+    <div className="pointer-events-auto flex items-center gap-2">
+      <Link
+        to="/games"
+        search={{}}
+        aria-label="Zur Spieleübersicht"
+        title="Spieleübersicht"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-950/85 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+      >
+        <Grid2X2 size={18} aria-hidden="true" />
+      </Link>
+      {selectedGame && hasAccess && (
+        <button
+          type="button"
+          aria-label={isFullscreen ? "Vollbildmodus verlassen" : "Spiel im Vollbildmodus öffnen"}
+          aria-pressed={isFullscreen}
+          title={isFullscreen ? "Vollbildmodus verlassen" : "Vollbild"}
+          onClick={() => {
+            setFullscreenFailed(false);
+            void toggleGameFullscreen(gameShellRef.current, document).then((success) => {
+              setFullscreenFailed(!success);
+            });
+          }}
+          className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-slate-950/85 px-3 text-white shadow-lg backdrop-blur hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+        >
+          {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
+          <span className="text-xs font-semibold">
+            {isFullscreen ? "Vollbild verlassen" : "Vollbild"}
+          </span>
+        </button>
+      )}
+      <Link
+        to="/"
+        aria-label="Zur Alo-Startseite"
+        className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-slate-950/85 px-4 text-sm font-semibold text-white shadow-lg backdrop-blur hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+      >
+        <Home className="h-4 w-4" />
+        <span>Start</span>
+      </Link>
+    </div>
+  );
+  const player = (
     <main
+      data-game-full-bleed={edgeToEdge ? "true" : undefined}
       ref={gameShellRef}
       onKeyDown={(event) => {
         if (menuOpen && event.key === "Escape") closeMenu();
@@ -260,11 +310,12 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
         </section>
       ) : currentDocument ? (
         <iframe
+          ref={gameFrameRef}
           title={title}
           srcDoc={currentDocument}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
-          className="block h-full min-h-0 w-full border-0"
+          className="alo-game-frame block h-full min-h-0 w-full border-0"
         />
       ) : (
         <p
@@ -278,54 +329,14 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
         <button
           ref={menuTrigger}
           type="button"
-          aria-label="Seitenmenü öffnen"
+          aria-label={edgeToEdge ? "Neonhain-Menü" : "Seitenmenü öffnen"}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
           className="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-slate-950/85 text-white shadow-lg backdrop-blur hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
         >
           {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
-        <div className="pointer-events-auto flex items-center gap-2">
-          <Link
-            to="/games"
-            search={{}}
-            aria-label="Zur Spieleübersicht"
-            title="Spieleübersicht"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-950/85 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
-          >
-            <Grid2X2 size={18} aria-hidden="true" />
-          </Link>
-          {selectedGame && hasAccess && (
-            <button
-              type="button"
-              aria-label={
-                isFullscreen ? "Vollbildmodus verlassen" : "Spiel im Vollbildmodus öffnen"
-              }
-              aria-pressed={isFullscreen}
-              title={isFullscreen ? "Vollbildmodus verlassen" : "Vollbild"}
-              onClick={() => {
-                setFullscreenFailed(false);
-                void toggleGameFullscreen(gameShellRef.current, document).then((success) => {
-                  setFullscreenFailed(!success);
-                });
-              }}
-              className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-slate-950/85 px-3 text-white shadow-lg backdrop-blur hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
-            >
-              {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
-              <span className="text-xs font-semibold">
-                {isFullscreen ? "Vollbild verlassen" : "Vollbild"}
-              </span>
-            </button>
-          )}
-          <Link
-            to="/"
-            aria-label="Zur Alo-Startseite"
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-slate-950/85 px-4 text-sm font-semibold text-white shadow-lg backdrop-blur hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
-          >
-            <Home className="h-4 w-4" />
-            Start
-          </Link>
-        </div>
+        {!edgeToEdge && navigationActions}
       </div>
       {fullscreenFailed && (
         <p
@@ -341,7 +352,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
             type="button"
             aria-label="Menü schließen"
             onClick={closeMenu}
-            className="absolute inset-0 z-[70] bg-black/60"
+            className={`absolute inset-0 z-[70] bg-black/60 ${edgeToEdge ? "neonhain-menu-backdrop" : ""}`}
           />
           <HomeAppMenuSidebar
             ariaLabel="Alo-Spiele"
@@ -360,11 +371,31 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">
                 Alo Arcade
               </p>
-              <h2 className="mt-1 text-xl font-bold">Spiele</h2>
+              <h2 className="mt-1 text-xl font-bold">{edgeToEdge ? "Neonhain" : "Spiele"}</h2>
               <p className="mt-1 text-xs text-slate-400">
-                {hasAccess ? title : "Wähle ein Spiel aus."}
+                {edgeToEdge ? "City Drive" : hasAccess ? title : "Wähle ein Spiel aus."}
               </p>
             </div>
+            {edgeToEdge && (
+              <div className="neonhain-shell-actions">
+                {currentDocument && (
+                  <button
+                    className="neonhain-pause-action"
+                    type="button"
+                    onClick={() => {
+                      gameFrameRef.current?.contentWindow?.postMessage(
+                        { type: "alo:neonhain:pause" },
+                        "*",
+                      );
+                      closeMenu();
+                    }}
+                  >
+                    Pause &amp; Garage
+                  </button>
+                )}
+                {navigationActions}
+              </div>
+            )}
             <nav className="flex flex-col gap-2">
               {GAMES.map((entry) => (
                 <Link
@@ -401,4 +432,6 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       )}
     </main>
   );
+  // A transformed Alo card can otherwise turn a fixed game into an inset viewport.
+  return edgeToEdge && viewportHost ? createPortal(player, viewportHost) : player;
 }
