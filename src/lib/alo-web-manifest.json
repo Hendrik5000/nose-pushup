@@ -8,20 +8,11 @@
   "id": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": [
-    "fullscreen",
-    "standalone",
-    "minimal-ui"
-  ],
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#0b1017",
   "theme_color": "#0b1017",
-  "categories": [
-    "productivity",
-    "social",
-    "health",
-    "fitness"
-  ],
+  "categories": ["productivity", "social", "health", "fitness"],
   "prefer_related_applications": false,
   "icons": [
     {
@@ -39,101 +30,119 @@
   ],
   "shortcuts": [
     {
-      "name": "Nose-Pushup starten",
+      "name": "Training",
       "short_name": "Training",
-      "url": "/",
+      "url": "/training",
       "icons": [
         {
-          "src": "/alo-icon-192.png",
-          "sizes": "192x192"
+          "src": "/shortcut-icons/training.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
-      "name": "Mira fragen",
+      "name": "Mira",
       "short_name": "Mira",
       "url": "/ai",
       "icons": [
         {
-          "src": "/alo-icon-192.png",
-          "sizes": "192x192"
+          "src": "/shortcut-icons/mira.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
-      "name": "Nexus Chat",
+      "name": "Nexus",
       "short_name": "Nexus",
       "url": "/chat",
       "icons": [
         {
-          "src": "/alo-icon-192.png",
-          "sizes": "192x192"
+          "src": "/shortcut-icons/nexus.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
-      "name": "Alo Fußball",
+      "name": "Fußball",
       "short_name": "Fußball",
       "url": "/football",
       "icons": [
         {
-          "src": "/alo-icon-192.png",
-          "sizes": "192x192"
+          "src": "/shortcut-icons/football.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
       "name": "Alo Sports",
-      "short_name": "Sports",
+      "short_name": "Alo Sports",
       "url": "/sports",
       "icons": [
         {
-          "src": "/alo-icon-192.png",
-          "sizes": "192x192"
+          "src": "/shortcut-icons/sports.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
-      "name": "Alo Health",
-      "short_name": "Health",
+      "name": "Gesundheit",
+      "short_name": "Gesundheit",
       "url": "/health",
       "icons": [
         {
-          "src": "/alo-icon-192.png",
-          "sizes": "192x192"
+          "src": "/shortcut-icons/health.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
-      "name": "Alo Spiele",
+      "name": "Spiele",
       "short_name": "Spiele",
       "url": "/games",
       "icons": [
         {
-          "src": "/alo-icon-192.png",
-          "sizes": "192x192"
+          "src": "/shortcut-icons/games.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
-      "name": "Alo Marketplace",
+      "name": "Marketplace",
       "short_name": "Marketplace",
       "url": "/marketplace",
       "icons": [
         {
-          "src": "/alo-icon-192.png",
-          "sizes": "192x192"
+          "src": "/shortcut-icons/marketplace.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
-      "name": "Alo Browser",
+      "name": "Browser",
       "short_name": "Browser",
       "url": "/browser",
       "icons": [
         {
-          "src": "/alo-icon-192.png",
-          "sizes": "192x192"
+          "src": "/shortcut-icons/browser.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     }

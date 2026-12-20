@@ -159,7 +159,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "icon", type: "image/png", href: "/alo-icon-192.png" },
       { rel: "apple-touch-icon", href: "/alo-apple-touch-icon.png" },
-      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "manifest", href: "/manifest.webmanifest", crossOrigin: "use-credentials" },
       { rel: "stylesheet", href: appCss },
       { rel: "stylesheet", href: sportCss },
       { rel: "stylesheet", href: communityReferenceCss },
