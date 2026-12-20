@@ -2786,3 +2786,10 @@ tests/theme.test.ts
 - [x] 4525905c und 6d579c12 auf graphics/neonhain-coachwork lokal. Gewölbte Sportwagenkabinen, Außenspiegel, Radläufe, Felgen, Türfugen und Heckleuchten. Maßüberschreitung der Spiegel und Kennzeichenhalterung korrigiert. 81/81 Tests, Build, privater Buildtest, Prettier und ESLint der Testdatei bestanden.
 - [x] Fünf Modelle aus je drei Garagenperspektiven, Straße bei Tages- und Abendlicht. Lokales Chromium mit Software-WebGL.
 - [ ] Leistung und Speicher auf physischen Mobilgeräten prüfen. Fahrzeugänderungen lokal, kein Live-Publish.
+
+## 2026-12-20 · Neonhain Sportwagen und Promenade · Codex
+
+- [x] 101eb3ac · Komet GT mit Motorabdeckung, Haubenschlitzen, seitlichen Lufteinlässen und Hecklippe. Geänderte Radläufe und Beleuchtung der Sportwagen, Details an Transporter und Verkehr.
+- [x] ae04e679, 2e07b297, f8837fa8 · Fassaden, Wohnhäuser, Garage, Hotelterrassen, Licht bei Nacht und nasse Straße. Spiegelungen unter der Straße bleiben sichtbar. Niedrige Qualität überspringt die zusätzliche Lichtstreuung. Stand einschließlich Kupfercafé #585.
+- [x] Lokal 116/116 Neonhain-Tests, Build, privater Spiele-Buildtest, Typecheck, Prettier und ESLint bestanden. 21 Warnungen im Projekt. Chromium mit Software-WebGL, fünf Garagenmodelle und neun Straßenansichten einschließlich 390 × 720 im simulierten Hochformat geprüft.
+- [ ] Bildrate und Grafikspeicher auf physischen Mobilgeräten prüfen. Keine Live-Veröffentlichung.

@@ -194,6 +194,7 @@ function runGameSandbox() {
     clear: () => {},
     depthMask: () => {},
     blendFunc: () => {},
+    blendFuncSeparate: () => {},
     cullFace: () => {},
     drawArrays: () => {},
   };
@@ -259,10 +260,15 @@ function runGameSandbox() {
   context.globalThis = context;
   const exposure =
     "\n;globalThis.__game  = { isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
-  vm.runInNewContext(inlineJs + exposure, context, {
+  const graphics =
+    "\n;Object.assign(globalThis.__game, { nightGlowStrength, createNightGlow, facadeBounds });";
+  vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    nightGlowStrength: (day: number, scale: number) => number;
+    createNightGlow: () => unknown;
+    facadeBounds: Array<{ x: number; z: number; bounds: number[] }>;
     meadowDetailArrays: () => number[];
     buildLindenSedan: (color: string, includeWheels?: boolean) => number[] | null;
     walkFrame: (phase: number, moving: boolean) => number;
@@ -1590,7 +1596,9 @@ test("Neonhain: sports mirror caps stay on their side and rear lights work on bo
     for (let i = 0; i < mesh.length; i += 3 * stride) {
       const xs = [mesh[i], mesh[i + stride], mesh[i + 2 * stride]];
       const material = mesh[i + 9];
-      if (mesh[i + 2] < -2 && material === 8) brakes.add(Math.sign(xs[0]));
+      // The GT light bar spans the centerline. Require outboard brake faces on both sides.
+      if (mesh[i + 2] < -2 && material === 8 && Math.abs(xs[0]) > 0.38)
+        brakes.add(Math.sign(xs[0]));
       if (mesh[i + 2] < -2 && material === 9) reverse.add(Math.sign(xs[0]));
       if (
         material !== 3 ||
@@ -2587,6 +2595,44 @@ test("Neonhain: street photo channels are packed offline and skip windows, dista
     assert.ok(values.size > 15);
     assert.ok(data.some((value) => value < 60) && data.some((value) => value > 190));
   }
+});
+
+test("Neonhain: night glow fades with daylight and basic WebGL can skip the pass", () => {
+  const g = runGameSandbox();
+  assert.equal(g.nightGlowStrength(0, 0.6), 0);
+  assert.equal(g.nightGlowStrength(0, 0.85), 1);
+  assert.equal(g.nightGlowStrength(1, 1.25), 0);
+  const dusk = g.nightGlowStrength(0.27, 0.85);
+  assert.ok(dusk > 0 && dusk < 1);
+  assert.equal(g.createNightGlow(), null);
+});
+
+test("Neonhain: reflections use the actual homes and hotel instead of replaced lots", () => {
+  const { facadeBounds } = runGameSandbox();
+  const inside = (x: number, z: number) =>
+    facadeBounds.filter((b) => Math.abs(b.x - x) < 18 && Math.abs(b.z - z) < 18);
+  const hotel = inside(25, 75);
+  assert.deepEqual(Array.from(hotel, (b) => b.bounds[2]).sort(), [62, 63, 65]);
+  assert.equal(inside(-25, 25).length, 2);
+  assert.ok(facadeBounds.every((b) => b.bounds.length === 6 && b.bounds.every(Number.isFinite)));
+});
+
+test("Neonhain: GT engine louvers and paired intakes stay within the driving envelope", () => {
+  const { buildCar, VERTEX_FLOATS: stride } = runGameSandbox();
+  const body = buildCar("#e8735a", "comet", false);
+  const louvers = new Set<number>(),
+    vents = new Set<number>();
+  for (let i = 0; i < body.length; i += stride) {
+    const x = body[i],
+      y = body[i + 1],
+      z = body[i + 2];
+    assert.ok(Math.abs(x) <= 1.08 && Math.abs(z) <= 2.17);
+    if (body[i + 9] !== 0) continue;
+    if (z < -0.8 && y > 0.85 && Math.abs(x) < 0.6) louvers.add(z);
+    if (z > 1.1 && z < 1.8 && y > 0.72 && Math.abs(x) > 0.18) vents.add(Math.sign(x));
+  }
+  assert.ok(louvers.size >= 8);
+  assert.deepEqual([...vents].sort(), [-1, 1]);
 });
 
 test("Neonhain: original Neonpromenade, bounded street lights and an optional night start", () => {
