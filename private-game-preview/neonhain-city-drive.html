@@ -1467,6 +1467,19 @@
           </ul>
           <button id="funkwerk-launch" type="button" disabled>Erst Kapitel 1 abschließen</button>
         </details>
+        <details class="city-menu-section" id="dock-job-guide" name="neonhain-menu">
+          <summary>Hafenauftrag · Heißes Frachtgut</summary>
+          <ul class="controls-list">
+            <li>
+              Geh zu Fuß zum Lagerplatz und setze zwei Wächterdrohnen mit dem Impuls außer Gefecht.
+            </li>
+            <li>
+              Hol die violette Schmuggelkiste mit F / A oder per Knopf. Bring sie anschließend zum
+              Kontaktpunkt.
+            </li>
+          </ul>
+          <button id="dock-job-launch" type="button">Hafenauftrag starten</button>
+        </details>
         <details class="city-menu-section" id="quay-tour-guide" name="neonhain-menu">
           <summary>Nordkai · Steg-Rundgang</summary>
           <ul class="controls-list">
@@ -3236,6 +3249,9 @@
         z: roadCenters[0] + 3.6,
       };
       const RELAY_HOLD_SECONDS = 1.15;
+      const DOCK_JOB_PICKUP = { x: HARBOR_ORIGIN.x + 23, z: HARBOR_ORIGIN.z + 20 };
+      const DOCK_JOB_DROP = { x: HARBOR_ORIGIN.x + 13, z: HARBOR_ORIGIN.z + 7 };
+      const DOCK_JOB_REWARD = 250;
       const DRONE_BASES = [
         [8, 15],
         [25, 16],
@@ -7556,6 +7572,11 @@
           for (const x of [-0.32, 0.32]) {
             pushBox(a, x, 0.21, 0, 0.1, 0.2, 0.66, "#a9b5b6");
           }
+        } else if (type === "dock-crate") {
+          pushBox(a, 0, 0.02, 0, 0.94, 0.53, 0.67, "#45324f");
+          pushBox(a, 0, 0.55, 0, 0.94, 0.08, 0.67, "#775585");
+          for (const x of [-0.28, 0.28]) pushBox(a, x, 0.1, 0, 0.075, 0.55, 0.71, "#292231");
+          pushBox(a, 0, 0.39, -0.342, 0.32, 0.11, 0.025, "#d691e5", 7);
         } else if (type === "launcher") {
           pushBox(a, 0.26, 0.0, 0.34, 0.22, 0.18, 0.57, "#4d6380");
           pushBox(a, 0.26, 0.17, 0.45, 0.13, 0.07, 0.3, "#8fe7fa", 7);
@@ -7568,6 +7589,7 @@
       const storyDroneMesh = gl && makeStoryProp("drone");
       const storyBeaconMesh = gl && makeStoryProp("beacon");
       const relayCellMesh = gl && makeStoryProp("relay");
+      const dockCrateMesh = gl && makeStoryProp("dock-crate");
       const storyLauncherMesh = gl && makeStoryProp("launcher");
       const harborLightMesh = gl && makeStoryProp("light");
       // Runde 14: Fußgänger-Meshes (3 Shirt-Farben, eigene Figurenform).
@@ -8595,6 +8617,7 @@
         parkingBest: null,
         story: { stage: "idle", elapsed: 0, shield: 3, lastZap: 0, drones: [] },
         relay: { stage: "idle", hold: 0, harborRestored: false },
+        dockJob: { stage: "idle", elapsed: 0, shield: 3, lastZap: 0, drones: [] },
         quayTour: { active: false, stop: 0 },
         cruise: null,
         score: 0,
@@ -9149,6 +9172,7 @@
       const placeTiming = document.getElementById("place-timing");
       const parkingPanel = document.getElementById("parking-panel");
       const storyLaunch = document.getElementById("story-launch");
+      const dockJobLaunch = document.getElementById("dock-job-launch");
       const quayTourStart = document.getElementById("quay-tour-start");
       const funkwerkLaunch = document.getElementById("funkwerk-launch");
       const storySight = document.getElementById("story-sight");
@@ -9272,7 +9296,7 @@
         if (!gamepadArmed) return;
         if (
           state.onFoot &&
-          state.story.stage === "fight" &&
+          (state.story.stage === "fight" || state.dockJob.stage === "guards") &&
           next.gas > 0.25 &&
           previous.gas <= 0.25
         )
@@ -9289,7 +9313,8 @@
           next.resume &&
           !previous.resume &&
           state.phase === "running" &&
-          (nearestCityPlace(state.x, state.z) ||
+          (dockJobActionLabel() ||
+            nearestCityPlace(state.x, state.z) ||
             canBoardCruise() ||
             state.cruise ||
             (state.onFoot && isCafeInterior(state.x, state.z)))
@@ -9388,6 +9413,7 @@
           (nearestCityPlace(state.x, state.z) || state.onFoot)
         ) {
           if (
+            dockJobActionLabel() ||
             nearestCityPlace(state.x, state.z) ||
             canBoardCruise() ||
             state.cruise ||
@@ -9863,6 +9889,7 @@
         return state.cruise.elapsed >= CRUISE_SECONDS && finishHarborCruise(true);
       }
       function useCityPlace() {
+        if (dockJobActionLabel()) return useDockJobAction();
         if (
           state.phase === "running" &&
           state.onFoot &&
@@ -10107,6 +10134,16 @@
         const cafeMenu = document.getElementById("cafe-menu");
         if (!inside) state.cafeMenuOpen = false;
         cafeMenu.hidden = !inside || !state.cafeMenuOpen;
+        const dockLabel = dockJobActionLabel();
+        if (dockLabel) {
+          placeAction.disabled = false;
+          placeAction.hidden = false;
+          placeAction.dataset.service = "false";
+          placeAction.dataset.timing = "";
+          placeTiming.hidden = true;
+          if (placeActionLabel.textContent !== dockLabel) placeActionLabel.textContent = dockLabel;
+          return;
+        }
         if (inside) {
           placeAction.disabled = false;
           placeAction.hidden = false;
@@ -10265,7 +10302,139 @@
         resetCarOnRoad();
       }
       function isStoryActive() {
-        return isRelayActive() || !["idle", "done"].includes(state.story.stage);
+        return (
+          isDockJobActive() || isRelayActive() || !["idle", "done"].includes(state.story.stage)
+        );
+      }
+      function isDockJobActive() {
+        return !["idle", "done"].includes(state.dockJob.stage);
+      }
+      function setDockJobStage(stage, line) {
+        state.dockJob.stage = stage;
+        missionRouteClock = 0;
+        if (line) travelHint("Mira · " + line);
+        updateMissionDisplay();
+      }
+      function startDockJob() {
+        if (!gl || graphicsLost || state.cruise || state.phase === "ended") return false;
+        if (!isDockJobActive()) {
+          if (isStoryActive()) return false;
+          state.dockJob = {
+            stage: "approach",
+            elapsed: 0,
+            shield: 3,
+            lastZap: 0,
+            drones: DRONE_BASES.slice(1).map((base, i) => ({ ...base, i, enabled: true })),
+          };
+          state.pulse = null;
+          setDockJobStage(
+            "approach",
+            "Die violette Kiste steht auf dem Hafenplatz. Dort musst du zu Fuß hin.",
+          );
+        }
+        startGame();
+        return true;
+      }
+      dockJobLaunch.addEventListener("click", startDockJob);
+      function dockJobTarget() {
+        if (!isDockJobActive()) return null;
+        if (state.dockJob.stage === "drop") return DOCK_JOB_DROP;
+        if (state.dockJob.stage === "guards") {
+          const drone = state.dockJob.drones.find((d) => d.enabled);
+          if (drone) return storyDronePoint(drone, state.dockJob.elapsed);
+        }
+        return DOCK_JOB_PICKUP;
+      }
+      function dockJobObjective() {
+        const job = state.dockJob;
+        if (job.stage === "guards") {
+          const cleared = job.drones.filter((d) => !d.enabled).length;
+          return (
+            "Heißes Frachtgut · Wächter " +
+            cleared +
+            "/" +
+            job.drones.length +
+            " · Schild " +
+            job.shield +
+            "/3"
+          );
+        }
+        const target = dockJobTarget();
+        const distance = Math.round(Math.hypot(target.x - state.x, target.z - state.z));
+        const goal = job.stage === "drop" ? "Zum Kontaktpunkt" : "Zur Schmuggelkiste";
+        return goal + " · " + distance + " m" + (state.onFoot ? "" : " · Vor Ort aussteigen");
+      }
+      function dockJobActionLabel() {
+        if (state.phase !== "running" || !state.onFoot || state.cruise) return null;
+        const stage = state.dockJob.stage;
+        if (!(stage === "pickup" || stage === "drop")) return null;
+        const point = stage === "pickup" ? DOCK_JOB_PICKUP : DOCK_JOB_DROP;
+        if (Math.hypot(point.x - state.x, point.z - state.z) > 2.45) return null;
+        return stage === "pickup" ? "Schmuggelkiste nehmen · F / A" : "Kiste übergeben · F / A";
+      }
+      function useDockJobAction() {
+        if (!dockJobActionLabel()) return false;
+        if (state.dockJob.stage === "pickup") {
+          setDockJobStage("drop", "Du hast die Kiste. Bring sie zum Kontaktpunkt.");
+        } else {
+          state.score += DOCK_JOB_REWARD;
+          setDockJobStage("done", "Übergabe erledigt. +" + DOCK_JOB_REWARD + " Punkte.");
+        }
+        updateCityPlaceHUD();
+        canvas.focus?.({ preventScroll: true });
+        return true;
+      }
+      function updateDockJob(dt) {
+        if (state.phase !== "running" || !isDockJobActive() || state.cruise) return;
+        const job = state.dockJob;
+        job.elapsed += dt;
+        if (
+          job.stage === "approach" &&
+          state.onFoot &&
+          Math.hypot(DOCK_JOB_PICKUP.x - state.x, DOCK_JOB_PICKUP.z - state.z) < 11
+        )
+          setDockJobStage("guards", "Zwei Wächter sind aktiv. Erst die Drohnen, dann die Kiste.");
+        if (
+          job.stage === "guards" &&
+          state.onFoot &&
+          job.elapsed - job.lastZap > 3.2 &&
+          job.drones.some((d) => {
+            if (!d.enabled) return false;
+            const p = storyDronePoint(d, job.elapsed);
+            return Math.hypot(p.x - state.x, p.z - state.z) < 3.4;
+          })
+        ) {
+          job.lastZap = job.elapsed;
+          job.shield -= 1;
+          if (job.shield === 0) {
+            Object.assign(state, DOCK_JOB_DROP);
+            state.pulse = null;
+            job.shield = 3;
+            travelHint(
+              "Mira · Schild leer. Zurück am Kontaktpunkt. Ausgeschaltete Wächter bleiben aus.",
+            );
+          } else travelHint("Mira · Die Wächter feuern zurück. Schild " + job.shield + "/3.");
+        }
+        storySight.hidden = !(job.stage === "guards" && state.onFoot);
+        if (job.stage === "guards" && state.onFoot) {
+          pulseButton.textContent = "Impuls";
+          pulseButton.setAttribute("aria-label", "Impulswerfer abfeuern");
+        }
+      }
+      function hitDockDrone(x, z) {
+        const job = state.dockJob;
+        if (job.stage !== "guards") return false;
+        for (const drone of job.drones) {
+          if (!drone.enabled) continue;
+          const p = storyDronePoint(drone, job.elapsed);
+          if (Math.hypot(p.x - x, p.z - z) >= 0.9) continue;
+          drone.enabled = false;
+          if (!reducedMotion.matches) spawnParticles(p.x, p.y, p.z, 7, "spark");
+          if (job.drones.every((d) => !d.enabled))
+            setDockJobStage("pickup", "Die Wächter sind aus. Hol jetzt die Kiste.");
+          return true;
+        }
+        return false;
       }
       function quayTourTarget() {
         if (!state.quayTour.active || isStoryActive()) return null;
@@ -10307,7 +10476,8 @@
       }
       function syncFunkwerkButton() {
         const { stage, harborRestored } = state.relay;
-        funkwerkLaunch.disabled = !harborRestored || !!state.cruise || state.phase === "ended";
+        funkwerkLaunch.disabled =
+          !harborRestored || !!state.cruise || state.phase === "ended" || isDockJobActive();
         funkwerkLaunch.textContent = !harborRestored
           ? "Erst Kapitel 1 abschließen"
           : isRelayActive()
@@ -10322,7 +10492,8 @@
           graphicsLost ||
           state.phase === "ended" ||
           state.cruise ||
-          !state.relay.harborRestored
+          !state.relay.harborRestored ||
+          isDockJobActive()
         )
           return false;
         if (!isRelayActive()) {
@@ -10378,7 +10549,14 @@
         updateMissionDisplay();
       }
       function startHarborStory() {
-        if (!gl || graphicsLost || state.phase === "ended" || state.cruise || isRelayActive())
+        if (
+          !gl ||
+          graphicsLost ||
+          state.phase === "ended" ||
+          state.cruise ||
+          isRelayActive() ||
+          isDockJobActive()
+        )
           return false;
         if (!isStoryActive()) {
           state.story = {
@@ -10409,6 +10587,7 @@
         };
       }
       function storyTarget() {
+        if (isDockJobActive()) return dockJobTarget();
         if (isRelayActive()) {
           if (state.onFoot && state.lastVehicle) return state.lastVehicle;
           return state.relay.stage === "load" ? RELAY_PICKUP : RELAY_DELIVERY;
@@ -10429,6 +10608,7 @@
         return null;
       }
       function storyObjective() {
+        if (isDockJobActive()) return dockJobObjective();
         const stage = state.story.stage;
         const target = storyTarget();
         const distance = target
@@ -10463,7 +10643,7 @@
         return "Zum Servicepult zurück · " + distance + " m";
       }
       function updateHarborStory(dt) {
-        if (!isStoryActive() || isRelayActive()) return;
+        if (!isStoryActive() || isRelayActive() || isDockJobActive()) return;
         const story = state.story;
         story.elapsed += dt;
         if (
@@ -10515,6 +10695,7 @@
         }
       }
       function hitStoryDrone(x, z) {
+        if (isDockJobActive()) return hitDockDrone(x, z);
         if (state.story.stage !== "fight") return false;
         const drone = state.story.drones.find((d) => {
           if (!d.enabled) return false;
@@ -10661,7 +10842,15 @@
         promenadeStart.disabled = !gl || graphicsLost || mode !== "intro";
         resumeButton.hidden = mode !== "paused";
         restartButton.hidden = mode === "intro";
-        storyLaunch.disabled = mode === "ended" || !!state.cruise || isRelayActive();
+        storyLaunch.disabled =
+          mode === "ended" || !!state.cruise || isRelayActive() || isDockJobActive();
+        dockJobLaunch.disabled =
+          mode === "ended" || !!state.cruise || (isStoryActive() && !isDockJobActive());
+        dockJobLaunch.textContent = isDockJobActive()
+          ? "Hafenauftrag fortsetzen"
+          : state.dockJob.stage === "done"
+            ? "Hafenauftrag erneut spielen"
+            : "Hafenauftrag starten";
         quayTourStart.disabled = mode === "ended" || !!state.cruise || isStoryActive();
         syncFunkwerkButton();
         recoverButton.hidden = mode !== "paused" || graphicsLost || !!state.cruise;
@@ -10747,6 +10936,7 @@
           drones: [],
         };
         state.relay = { stage: "idle", hold: 0, harborRestored: false };
+        state.dockJob = { stage: "idle", elapsed: 0, shield: 3, lastZap: 0, drones: [] };
         state.quayTour = { active: false, stop: 0 };
         state.cruise = null;
         delete hud.dataset.cruise;
@@ -11635,6 +11825,7 @@
           }
           updateParticles(dt);
           updateHarborStory(dt);
+          updateDockJob(dt);
           updateFunkwerkStory(dt);
           updateQuayTour();
           updateMissionRoute(dt);
@@ -11900,7 +12091,7 @@
             pedestrianMeshes[3][pose],
             mat4Transform(state.x, groundHeight(state.x, state.z), state.z, state.heading, 1),
           );
-          if (state.story.stage === "fight")
+          if (state.story.stage === "fight" || state.dockJob.stage === "guards")
             drawMesh(
               storyLauncherMesh,
               mat4Transform(
@@ -11980,6 +12171,29 @@
             harborLightMesh,
             mat4Transform(STORY_DESK.x, 1.89, STORY_DESK.z + 2.82, 0, 0.48),
           );
+        }
+        if (
+          isDockJobActive() &&
+          Math.hypot(state.x - DOCK_JOB_PICKUP.x, state.z - DOCK_JOB_PICKUP.z) < 90
+        ) {
+          const job = state.dockJob;
+          if (job.stage !== "drop") {
+            const point = DOCK_JOB_PICKUP;
+            drawMesh(
+              dockCrateMesh,
+              mat4Transform(point.x, groundHeight(point.x, point.z), point.z, 0, 1),
+            );
+          }
+          if (job.stage === "guards")
+            for (const drone of job.drones) {
+              if (!drone.enabled) continue;
+              const p = storyDronePoint(drone, job.elapsed);
+              drawMesh(
+                storyDroneMesh,
+                mat4Transform(p.x, p.y, p.z, job.elapsed * 0.65 + drone.i, 1),
+              );
+              drawMesh(storyBeaconMesh, mat4Transform(p.x, groundHeight(p.x, p.z), p.z, 0, 1));
+            }
         }
         if (isRelayActive() || state.relay.stage === "done") {
           const loaded = state.relay.stage !== "load";

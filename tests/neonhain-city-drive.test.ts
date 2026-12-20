@@ -265,12 +265,17 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { nightGlowStrength, createNightGlow, facadeBounds, drawMinimap });";
+    "\n;Object.assign(globalThis.__game, { nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
     drawMinimap: () => void;
+    startDockJob: () => boolean;
+    updateDockJob: (dt: number) => void;
+    dockJobActionLabel: () => string | null;
+    DOCK_JOB_PICKUP: { x: number; z: number };
+    DOCK_JOB_DROP: { x: number; z: number };
     nightGlowStrength: (day: number, scale: number) => number;
     createNightGlow: () => unknown;
     facadeBounds: Array<{ x: number; z: number; bounds: number[] }>;
@@ -311,7 +316,10 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
     STORY_DESK: { x: number; z: number };
     startHarborStory: () => boolean;
     updateHarborStory: (dt: number) => void;
-    storyDronePoint: (drone: { x: number; z: number; i: number }) => {
+    storyDronePoint: (
+      drone: { x: number; z: number; i: number },
+      elapsed?: number,
+    ) => {
       x: number;
       z: number;
       y: number;
@@ -398,6 +406,12 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
       repairTime: number;
       garageLift: number;
       cruise: { elapsed: number } | null;
+      dockJob: {
+        stage: string;
+        elapsed: number;
+        shield: number;
+        drones: Array<{ x: number; z: number; i: number; enabled: boolean }>;
+      };
       quayTour: { active: boolean; stop: number };
       relay: { stage: string; hold: number; harborRestored: boolean };
       story: {
@@ -2831,4 +2845,42 @@ test("Neonhain: north-up map arrow follows the car, walking view and boat", () =
   assert.ok(draw.rotation !== undefined);
   assert.ok(Math.abs(Math.sin(draw.rotation) - dx / distance) < 1e-4);
   assert.ok(Math.abs(-Math.cos(draw.rotation) - dy / distance) < 1e-4);
+});
+
+test("Neonhain: dock job needs foot combat, collecting and handing off the crate", () => {
+  const g = runGameSandbox();
+  assert.match(html, /Hafenauftrag · Heißes Frachtgut/);
+  assert.ok(g.walkCanStand(g.DOCK_JOB_PICKUP.x, g.DOCK_JOB_PICKUP.z));
+  assert.ok(g.walkCanStand(g.DOCK_JOB_DROP.x, g.DOCK_JOB_DROP.z));
+  assert.ok(g.startDockJob());
+  assert.equal(g.startHarborStory(), false);
+  assert.deepEqual(g.storyTarget(), g.DOCK_JOB_PICKUP);
+  Object.assign(g.state, g.DOCK_JOB_PICKUP, { onFoot: false });
+  g.updateDockJob(0.1);
+  assert.equal(g.state.dockJob.stage, "approach");
+  Object.assign(g.state, { onFoot: true });
+  g.updateDockJob(0.1);
+  assert.equal(g.state.dockJob.stage, "guards");
+  assert.equal(g.dockJobActionLabel(), null);
+  g.updateDockJob(4);
+  for (const drone of g.state.dockJob.drones) {
+    const point = g.storyDronePoint(drone, g.state.dockJob.elapsed);
+    assert.ok(g.hitStoryDrone(point.x, point.z));
+  }
+  assert.equal(g.state.dockJob.stage, "pickup");
+  Object.assign(g.state, g.DOCK_JOB_PICKUP, { onFoot: true });
+  assert.match(g.dockJobActionLabel() ?? "", /Schmuggelkiste nehmen/);
+  assert.ok(g.useCityPlace());
+  assert.deepEqual(g.storyTarget(), g.DOCK_JOB_DROP);
+  const score = g.state.score;
+  assert.equal(g.dockJobActionLabel(), null);
+  Object.assign(g.state, g.DOCK_JOB_DROP);
+  assert.match(g.dockJobActionLabel() ?? "", /Kiste übergeben/);
+  assert.ok(g.useCityPlace());
+  assert.equal(g.state.score, score + 250);
+  assert.equal(g.state.dockJob.stage, "done");
+  assert.equal(g.state.relay.harborRestored, false);
+  assert.equal(g.dockJobActionLabel(), null);
+  assert.ok(g.startDockJob());
+  assert.equal(g.state.dockJob.drones.filter((d) => d.enabled).length, 2);
 });
