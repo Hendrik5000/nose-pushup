@@ -1444,7 +1444,10 @@
         <details class="city-menu-section" id="east-region-guide" name="neonhain-menu">
           <summary>Ostregion · A1, Flughafen und zwei Städte</summary>
           <ul class="controls-list">
-            <li>Fahre auf der mittleren Ost-West-Straße ganz nach Osten und über die Seebrücke.</li>
+            <li>
+              Fahre auf der mittleren Ost-West-Straße ganz nach Osten und über die Seebrücke. Auf
+              der A1 sind höhere Geschwindigkeiten möglich; an den Enden nimmt das Tempo sanft ab.
+            </li>
             <li>Abfahrt 1 führt nach Wellenstadt im Norden und Sonnenfeld im Süden.</li>
             <li>
               Abfahrt 2 führt nach Süden zum Flughafen Ost. Vorfeld und Terminal-Café sind
@@ -1630,9 +1633,9 @@
             <div class="quality-row">
               <label for="traffic-select">Verkehr</label>
               <select id="traffic-select" aria-label="Verkehrsdichte wählen">
-                <option value="4">Wenig (4 Autos)</option>
-                <option value="8" selected>Normal (8 Autos)</option>
-                <option value="12">Viel (12 Autos)</option>
+                <option value="4">Wenig</option>
+                <option value="8" selected>Normal</option>
+                <option value="12">Viel</option>
               </select>
             </div>
             <div class="quality-row">
@@ -4807,6 +4810,81 @@
         });
         EAST_VENUES.push(place);
       }
+      function buildWellenstadtGarden(a, colliders) {
+        const x = 551,
+          z = -73;
+        const path = (dx, dz, w, d) => pushBox(a, x + dx, 0.006, z + dz, w, 0.023, d, "#ada18a", 6);
+        path(9.35, 0, 32.3, 2.45);
+        path(-6.8, 0, 2.45, 28);
+        path(1.7, -13.6, 19.4, 2.4);
+        path(1.7, 13.6, 19.4, 2.4);
+        path(10.2, 0, 2.43, 28);
+        for (const [dx, dz, w, d] of [
+          [-1.6, -7.8, 8.6, 7.1],
+          [4.1, 8.8, 7.4, 4.65],
+        ]) {
+          pushBox(a, x + dx, 0.008, z + dz, w, 0.1, d, "#796a54", 10);
+          for (const side of [-1, 1]) {
+            pushBox(a, x + dx + (side * w) / 2, 0.013, z + dz, 0.13, 0.2, d + 0.14, "#a79a80");
+            pushBox(a, x + dx, 0.013, z + dz + (side * d) / 2, w, 0.2, 0.13, "#a79a80");
+          }
+          for (let i = 0; i < 6; i++) {
+            const px = x + dx + ((i * 3.13) % (w - 0.8)) - (w - 0.8) / 2;
+            const pz = z + dz + ((i * 2.39) % (d - 0.8)) - (d - 0.8) / 2;
+            fanPlant(a, px, 0.11, pz, 0.55 + (i % 3) * 0.1);
+            const color = ["#c8a9b5", "#d8be82", "#9a8fbc"][i % 3];
+            for (const wing of [-1, 1])
+              pushBox(a, px + wing * 0.17, 0.46, pz, 0.12, 0.074, 0.14, color);
+          }
+        }
+        for (const [dx, dz] of [
+          [-10, -9],
+          [-10, 7],
+          [13, -11],
+          [13, 9],
+        ]) {
+          buildStreetTree(a, x + dx, 0, z + dz, 2.52, "#496b47");
+          colliders.push({
+            x0: x + dx - 0.21,
+            x1: x + dx + 0.21,
+            z0: z + dz - 0.21,
+            z1: z + dz + 0.21,
+          });
+        }
+        for (const [dx, dz] of [
+          [-4.2, 4.2],
+          [3.3, 4.2],
+        ]) {
+          solidCityBox(a, colliders, x + dx, 0, z + dz, 2.1, 0.38, 0.56, "#534b3e");
+          pushBox(a, x + dx, 0.38, z + dz, 2.18, 0.09, 0.63, "#a28162");
+          pushBox(a, x + dx, 0.48, z + dz + 0.23, 2.08, 0.54, 0.11, "#836c53");
+        }
+        // Procedural edge tufts stay away from paved paths and run only in this small garden.
+        const greens = ["#67834b", "#81965f", "#58774c", "#a3a568"].map(hexToRgb);
+        for (let i = 0; i < 96; i++) {
+          const dx = ((i * 3.411) % 26) - 12.8,
+            dz = ((i * 5.093) % 31) - 15.5;
+          if (
+            Math.abs(dx + 6.8) < 1.9 ||
+            Math.abs(dx - 10.2) < 1.9 ||
+            Math.abs(dz) < 1.57 ||
+            Math.abs(Math.abs(dz) - 13.6) < 1.62
+          )
+            continue;
+          const px = x + dx,
+            pz = z + dz;
+          for (let b = 0; b < 3; b++) {
+            const blade = (b - 1) * 0.075,
+              h = 0.12 + (i % 7) * 0.025;
+            const col = greens[(i + b) % greens.length];
+            const left = [px + blade - 0.037, 0.013, pz],
+              right = [px + blade + 0.037, 0.013, pz];
+            const tip = [px + blade + (b - 1) * 0.062, h, pz + (b - 1) * 0.029];
+            pushQuad(a, left, right, tip, tip, [0, 0, 1], col, 13);
+            pushQuad(a, right, left, tip, tip, [0, 0, -1], col, 13);
+          }
+        }
+      }
       function buildEastRegion(a, colliders) {
         EAST_VENUES.length = 0;
         const { coast, edge, halfDepth, bridgeHalf } = EAST_REGION;
@@ -4859,6 +4937,58 @@
           ])
             paint((from + to) / 2, side * 10.85, to - from, 0.14);
         }
+        // Delineators at the bridge and directional boards keep the shoulders identifiable.
+        for (const side of [-1, 1]) {
+          for (let x = 237; x < 1194; x += 22) {
+            if (Math.abs(x - 627) < 16 || Math.abs(x - 995) < 16) continue;
+            const z = side * (x < coast ? 12.63 : 12.15);
+            pushBox(a, x, 0.02, z, 0.135, 0.89, 0.18, "#bec7bb");
+            pushBox(a, x, 0.71, z - side * 0.087, 0.153, 0.14, 0.077, "#353f40");
+            pushBox(a, x, 0.81, z - side * 0.11, 0.145, 0.069, 0.04, "#f5e2b9", 7);
+          }
+        }
+        for (const x of [562, 829]) {
+          const y = 5.84;
+          for (const z of [-13.55, 13.55])
+            solidCityBox(a, colliders, x, 0, z, 0.46, y + 0.56, 0.46, "#708080");
+          pushBox(a, x, y + 0.46, 0, 0.5, 0.39, 27.1, "#708080");
+          for (const side of [-1, 1]) {
+            const z = side * 4.2;
+            pushBox(a, x, y - 0.62, z, 0.25, 1.59, 5.9, "#24566f");
+            for (const face of [-1, 1]) {
+              const glyphs = [
+                ["01110", "11011", "11011", "11111", "11011", "11011", "11011"],
+                ["00110", "01110", "00110", "00110", "00110", "00110", "01111"],
+                ["00100", "01110", "11111", "00100", "00100", "00100", "00100"],
+              ];
+              for (let g = 0; g < glyphs.length; g++)
+                for (let line = 0; line < 7; line++) {
+                  const row = glyphs[g][line];
+                  for (let start = 0; start < row.length; ) {
+                    if (row[start] === "0") {
+                      start++;
+                      continue;
+                    }
+                    let end = start + 1;
+                    while (end < row.length && row[end] === "1") end++;
+                    const dz = -1.67 + 1.65 * g + ((start + end - 1) / 2 - 2) * 0.235;
+                    pushBox(
+                      a,
+                      x + face * 0.146,
+                      y + 0.76 - line * 0.19,
+                      z + dz * -face,
+                      0.038,
+                      0.194,
+                      (end - start) * 0.242,
+                      "#dfebd8",
+                      7,
+                    );
+                    start = end;
+                  }
+                }
+            }
+          }
+        }
         for (const x of [627, 995]) {
           asphalt(x, x === 627 ? 0 : 42, 18, x === 627 ? 292 : 84, 0.006);
           for (const side of [-1, 1]) {
@@ -4876,6 +5006,7 @@
             colliders.push({ x0: x - 0.19, x1: x + 0.19, z0: z - 0.19, z1: z + 0.19 });
           }
         }
+        buildWellenstadtGarden(a, colliders);
         for (const town of EAST_TOWNS) {
           const side = Math.sign(town.z);
           asphalt(659, town.z, 211, 13, 0.008);
@@ -8574,6 +8705,127 @@
       }
       const TRAFFIC_COUNT = 8;
       const trafficCars = [];
+      const eastTraffic = [];
+      function roundedRoadLoop(points, bend, cruise, corner) {
+        const path = [];
+        const interpolate = (p, q, d) => {
+          const t = Math.min(0.44, d / Math.hypot(p[0] - q[0], p[1] - q[1]));
+          return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+        };
+        let length = 0;
+        const corners = points.map((p, i) => ({
+          p,
+          enter: interpolate(p, points[(i + points.length - 1) % points.length], bend),
+          exit: interpolate(p, points[(i + 1) % points.length], bend),
+        }));
+        const append = (a, b, curved) => {
+          const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          path.push({ a, b, start: length, d, curved });
+          length += d;
+        };
+        for (let i = 0; i < corners.length; i++) {
+          const { p, enter, exit } = corners[i];
+          let last = enter;
+          for (let a = 1; a <= 12; a++) {
+            const t = a / 12;
+            const q = [0, 1].map(
+              (k) => (1 - t) ** 2 * enter[k] + 2 * (1 - t) * t * p[k] + t ** 2 * exit[k],
+            );
+            append(last, q, true);
+            last = q;
+          }
+          append(exit, corners[(i + 1) % corners.length].enter, false);
+        }
+        return { path, length, cruise, corner };
+      }
+      const EAST_ROAD_LOOPS = [
+        roundedRoadLoop(
+          [
+            [245, -3.55],
+            [1210, -3.55],
+            [1210, 3.55],
+            [245, 3.55],
+          ],
+          4,
+          30,
+          7.3,
+        ),
+        roundedRoadLoop(
+          [
+            [239.8, -8.65],
+            [1215.2, -8.65],
+            [1215.2, 8.65],
+            [239.8, 8.65],
+          ],
+          7.4,
+          25,
+          9.5,
+        ),
+        roundedRoadLoop(
+          [
+            [583.9, -64.6],
+            [742.3, -64.6],
+            [742.3, -109.3],
+            [583.9, -109.3],
+          ],
+          4.7,
+          12,
+          6,
+        ),
+        roundedRoadLoop(
+          [
+            [583.9, 64.5],
+            [742.3, 64.5],
+            [742.3, 109.2],
+            [583.9, 109.2],
+          ],
+          4.7,
+          12,
+          6,
+        ),
+      ];
+      function eastRoadPose(loop, distance) {
+        const s = ((distance % loop.length) + loop.length) % loop.length;
+        const edge = loop.path.find((part) => s < part.start + part.d);
+        const t = (s - edge.start) / edge.d;
+        const dx = edge.b[0] - edge.a[0],
+          dz = edge.b[1] - edge.a[1];
+        const untilTurn = edge.curved ? 0 : edge.d * (1 - t);
+        return {
+          x: edge.a[0] + dx * t,
+          z: edge.a[1] + dz * t,
+          heading: Math.atan2(dx, dz),
+          limit: Math.min(loop.cruise, Math.sqrt(loop.corner ** 2 + 2 * 8.25 * untilTurn)),
+        };
+      }
+      function eastTrafficMix(level) {
+        return level <= 4 ? [5, 6, 2, 2] : level >= 12 ? [12, 13, 4, 4] : [9, 10, 3, 3];
+      }
+      function initEastTraffic(level, player = null) {
+        eastTraffic.length = 0;
+        const distribution = eastTrafficMix(level);
+        for (let lane = 0; lane < EAST_ROAD_LOOPS.length; lane++) {
+          const loop = EAST_ROAD_LOOPS[lane];
+          const count = distribution[lane];
+          for (let i = 0; i < count; i++) {
+            const progress = (loop.length * (i + 0.18 + lane * 0.15)) / count;
+            const pose = eastRoadPose(loop, progress);
+            if (player && Math.hypot(player.x - pose.x, player.z - pose.z) < 13) continue;
+            const color = TRAFFIC_COLORS[(i * 3 + lane) % TRAFFIC_COLORS.length];
+            const pace = 0.87 + ((i + lane) % 4) * 0.035;
+            eastTraffic.push({
+              ...pose,
+              loop,
+              progress,
+              pace,
+              speed: pose.limit * pace,
+              stopTimer: 0,
+              color,
+              mesh: trafficMesh(color),
+            });
+          }
+        }
+      }
       const trafficMeshes = new Map();
       function trafficMesh(color) {
         if (!trafficMeshes.has(color)) trafficMeshes.set(color, makeBuffer(buildTrafficCar(color)));
@@ -8739,8 +8991,9 @@
         const v = trafficSelectEl ? parseInt(trafficSelectEl.value, 10) : NaN;
         return Number.isFinite(v) && v > 0 ? v : TRAFFIC_COUNT;
       }
-      function initTraffic() {
+      function initTraffic(player = null) {
         trafficCars.length = 0;
+        initEastTraffic(trafficTargetCount(), player);
         const lanes = [];
         for (const x of roadCenters) {
           for (const z of roadCenters) {
@@ -8859,15 +9112,20 @@
         return ahead <= gap;
       }
       function updateTraffic(dt) {
-        for (const t of trafficCars) {
+        const activeCars = state.x >= 142 ? [...trafficCars, ...eastTraffic] : trafficCars;
+        for (const t of activeCars) {
           if (t.stopTimer > 0) {
             t.stopTimer -= dt;
             t.speed = 0;
           } else {
-            const distWp = Math.hypot(t.waypoint.x - t.x, t.waypoint.z - t.z);
-            if (distWp < 3) chooseNextWaypoint(t);
-            const turning = Math.abs(angleDiff(t.waypointHeading, t.heading)) > 0.1;
-            const desiredSpeed = turning ? Math.min(t.target, 6) : t.target;
+            let desiredSpeed;
+            if (t.loop) desiredSpeed = eastRoadPose(t.loop, t.progress).limit * t.pace;
+            else {
+              const distWp = Math.hypot(t.waypoint.x - t.x, t.waypoint.z - t.z);
+              if (distWp < 3) chooseNextWaypoint(t);
+              const turning = Math.abs(angleDiff(t.waypointHeading, t.heading)) > 0.1;
+              desiredSpeed = turning ? Math.min(t.target, 6) : t.target;
+            }
             const forwardX = Math.sin(t.heading);
             const forwardZ = Math.cos(t.heading);
             const mustBrake = (other, projectedSpeed) => {
@@ -8879,14 +9137,20 @@
             };
             const playerAhead =
               state.phase === "running" &&
+              !airFlight &&
               mustBrake(state, state.onFoot ? 0 : state.vx * forwardX + state.vz * forwardZ);
             const npcAhead =
               !playerAhead &&
-              trafficCars.some(
-                (other) =>
-                  other !== t &&
-                  mustBrake(other, other.speed * Math.cos(other.heading - t.heading)),
-              );
+              activeCars.some((other) => {
+                if (other === t) return false;
+                if (t.loop && t.loop === other.loop) {
+                  const gap =
+                    (((other.progress - t.progress) % t.loop.length) + t.loop.length) %
+                    t.loop.length;
+                  return trafficNeedsBrake(gap, 0, t.speed - other.speed);
+                }
+                return mustBrake(other, other.speed * Math.cos(other.heading - t.heading));
+              });
             const parkedAhead =
               !playerAhead && !npcAhead && parkedCars.some((other) => mustBrake(other, 0));
             if (playerAhead || npcAhead || parkedAhead) {
@@ -8898,12 +9162,17 @@
             }
           }
           // Zum Wegpunkt lenken (begrenzte Lenkrate) und fahren
-          const toWp = Math.atan2(t.waypoint.x - t.x, t.waypoint.z - t.z);
-          const turn = angleDiff(toWp, t.heading);
-          const maxTurn = 2.4 * dt;
-          t.heading += Math.max(-maxTurn, Math.min(maxTurn, turn));
-          t.x += Math.sin(t.heading) * t.speed * dt;
-          t.z += Math.cos(t.heading) * t.speed * dt;
+          if (t.loop) {
+            t.progress += t.speed * dt;
+            Object.assign(t, eastRoadPose(t.loop, t.progress));
+          } else {
+            const toWp = Math.atan2(t.waypoint.x - t.x, t.waypoint.z - t.z);
+            const turn = angleDiff(toWp, t.heading);
+            const maxTurn = 2.4 * dt;
+            t.heading += Math.max(-maxTurn, Math.min(maxTurn, turn));
+            t.x += Math.sin(t.heading) * t.speed * dt;
+            t.z += Math.cos(t.heading) * t.speed * dt;
+          }
           // Zusammenstoß mit dem Spieler: SAT-Boxkollision (NEONBAY-Port),
           // Anrempeln schadet und stoppt den NPC
           const playerObb = {
@@ -8940,10 +9209,11 @@
           }
         }
         // NPC-Gegeneinander: SAT-Boxkollision verhindert Durchfahren
-        for (let i = 0; i < trafficCars.length; i += 1) {
-          for (let j = i + 1; j < trafficCars.length; j += 1) {
-            const a = trafficCars[i];
-            const b = trafficCars[j];
+        for (let i = 0; i < activeCars.length; i += 1) {
+          for (let j = i + 1; j < activeCars.length; j += 1) {
+            const a = activeCars[i];
+            const b = activeCars[j];
+            if (Math.abs(a.x - b.x) > 5.6 || Math.abs(a.z - b.z) > 5.6) continue;
             const hit = nbSat(
               { x: a.x, z: a.z, h: a.heading, hl: 2.05, hw: 0.95 },
               { x: b.x, z: b.z, h: b.heading, hl: 2.05, hw: 0.95 },
@@ -8973,6 +9243,15 @@
             bestDist = dz;
             best = { x: state.x, z: c };
           }
+        }
+        if (state.x > WORLD_HALF) {
+          const lane = state.z <= 0 ? -8.65 : 8.65;
+          const nearX = Math.max(245, Math.min(1185, state.x));
+          const available = [0, -12, 12, -24, 24].map((dx) => ({ x: nearX + dx, z: lane }));
+          best = available.find((p) =>
+            eastTraffic.every((car) => Math.hypot(car.x - p.x, car.z - p.z) >= 7),
+          ) ?? { x: 238, z: lane };
+          state.heading = lane < 0 ? Math.PI / 2 : -Math.PI / 2;
         }
         state.x = best.x;
         state.z = best.z;
@@ -10417,7 +10696,7 @@
       qualitySelect.addEventListener("change", applyQuality);
       // Runde 24: Verkehrsdichte im Intro und in der Pause wählbar
       const trafficSelect = document.getElementById("traffic-select");
-      trafficSelect.addEventListener("change", initTraffic);
+      trafficSelect.addEventListener("change", () => initTraffic(state));
       // ---------- Runde 9: Garage (Fahrzeugauswahl mit echten Fahrwerten) ----------
       const carSelect = document.getElementById("car-select");
       const garageMenu = document.getElementById("garage-menu");
@@ -10501,7 +10780,7 @@
               z + radius > box.z0 &&
               z - radius < box.z1,
           ) &&
-          ![...parkedCars, ...trafficCars].some(
+          ![...parkedCars, ...trafficCars, ...eastTraffic].some(
             (car) =>
               car !== skip &&
               nbSat(
@@ -10521,7 +10800,7 @@
       function nearbyVehicle() {
         let closest = null;
         let bestDistance = 3.65;
-        for (const car of [...parkedCars, ...trafficCars]) {
+        for (const car of [...parkedCars, ...trafficCars, ...eastTraffic]) {
           if (state.arcadeAlert?.patrol === car) continue;
           if (
             Math.abs(car.speed ?? 0) > VEHICLE_STOP_SPEED ||
@@ -11190,8 +11469,9 @@
         } else {
           const car = parkedCars.includes(target) ? target : nearbyVehicle();
           if (!car) return travelHint("Geh näher an die Tür eines stehenden Autos.");
-          const fromTraffic = trafficCars.includes(car);
-          const list = fromTraffic ? trafficCars : parkedCars;
+          const fromEastTraffic = eastTraffic.includes(car);
+          const fromTraffic = fromEastTraffic || trafficCars.includes(car);
+          const list = fromEastTraffic ? eastTraffic : fromTraffic ? trafficCars : parkedCars;
           list.splice(list.indexOf(car), 1);
           const color = car.color || TRAFFIC_COLORS[0];
           const profile = car.profile || car.model || trafficProfile(color);
@@ -11811,7 +12091,9 @@
           mode === "ended" || !!state.cruise || !!airFlight || isStoryActive();
         syncFunkwerkButton();
         recoverButton.hidden = mode !== "paused" || graphicsLost || !!state.cruise;
-        recoverButton.textContent = airFlight ? "Flug abbrechen und zurück" : "Zurück auf die Straße";
+        recoverButton.textContent = airFlight
+          ? "Flug abbrechen und zurück"
+          : "Zurück auf die Straße";
         const pausedMission = document.getElementById("paused-mission");
         pausedMission.hidden = mode !== "paused";
         pausedMission.textContent = mode === "paused" ? missionValue.textContent : "";
@@ -11994,7 +12276,21 @@
 
       // ---------- Physik + Kollision ----------
       let smokeClock = 0;
+      function motorwayBoost(x, z, forwardX) {
+        const bound = (v) => Math.max(0, Math.min(1, v));
+        return (
+          bound((x - 235) / 34) *
+          bound((1200 - x) / 90) *
+          bound((11.4 - Math.abs(z)) / 1.9) *
+          bound((Math.abs(forwardX) - 0.53) / 0.31)
+        );
+      }
       function updateCar(dt) {
+        if (state.x > WORLD_HALF && state.speed > 39 && dt > 1 / 70) {
+          const steps = Math.ceil(dt * 70);
+          for (let i = 0; i < steps && state.phase !== "ended"; i++) updateCar(dt / steps);
+          return;
+        }
         const input = state.input;
         if (!isStoryActive()) state.missionClock += dt; // Freie Aufgaben pausieren während der Story.
         state.stats.playTime += dt; // Runde 22: ehrliche Spielzeit
@@ -12030,10 +12326,18 @@
         collectRepairKits(); // Runde 8: Reparaturpakete einsammeln
         let fwd = forwardVector(state.heading);
         const grass = grassBlendAt(state.x, state.z);
+        const lane = motorwayBoost(state.x, state.z, fwd[0]);
         const driveAccel = carAccel * (1 - 0.28 * grass) * (state.fuel > 0 ? 1 : 0.36);
         const traction = rainGripFactor(state.weather) * (1 - 0.33 * grass);
         const limit =
-          MAX_SPEED * Math.min(state.damage >= 100 ? 0.35 : 1, state.fuel > 0 ? 1 : 0.28);
+          (MAX_SPEED +
+            lane *
+              (state.carId === "chiron"
+                ? 33
+                : state.carId === "porsche911" || state.carId === "comet"
+                  ? 27
+                  : 17)) *
+          Math.min(state.damage >= 100 ? 0.35 : 1, state.fuel > 0 ? 1 : 0.28);
 
         const gasPower = powerFor(
           "gas",
@@ -12488,7 +12792,7 @@
         }
         // Verkehr als graue Punkte
         mapCtx.fillStyle = "#9aa4b5";
-        for (const t of trafficCars) {
+        for (const t of regional ? [...trafficCars, ...eastTraffic] : trafficCars) {
           mapCtx.beginPath();
           mapCtx.arc(toMap(t.x), toMapZ(t.z), 3, 0, Math.PI * 2);
           mapCtx.fill();
@@ -12959,7 +13263,7 @@
             if (dx * dx + dz * dz < 95 * 95) drawMesh(block.mesh, townMatrix);
           }
           if (!state.onFoot && !state.cruise) drawDrivenCar(vehicle);
-          for (const car of trafficCars) {
+          for (const car of [...trafficCars, ...eastTraffic]) {
             if (Math.hypot(car.x - state.x, car.z - state.z) < 32)
               drawMesh(car.mesh, mat4Transform(car.x, 0, car.z, car.heading, 0.95));
           }
@@ -13121,7 +13425,10 @@
               1,
             ),
           );
-        for (const t of trafficCars)
+        const renderedTraffic = [...trafficCars, ...eastTraffic].filter(
+          (car) => Math.hypot(car.x - camera.pos[0], car.z - camera.pos[2]) < 230,
+        );
+        for (const t of renderedTraffic)
           drawMesh(shadowMesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
         const visibleParked = parkedCars.filter(
           (pc) => Math.hypot(pc.x - camera.pos[0], pc.z - camera.pos[2]) < 174,
@@ -13184,7 +13491,7 @@
         } else if (!state.cruise && !airFlight) {
           drawDrivenCar(vehicle);
         }
-        for (const t of trafficCars) {
+        for (const t of renderedTraffic) {
           const tm = mat4Transform(t.x, 0, t.z, t.heading, 0.95);
           drawMesh(t.mesh, tm);
           if (t === state.arcadeAlert?.patrol) drawMesh(patrolMarker, tm);
