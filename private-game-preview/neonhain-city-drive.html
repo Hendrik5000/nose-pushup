@@ -1412,6 +1412,8 @@
       #route-options label { margin: 0; }
       #route-profile { color: #fff; background: #26242b; border: 1px solid #87818e; padding: 5px 8px; border-radius: 6px; min-height: 36px; }
       #route-profile-note { min-height: 2.4em; margin: 2px 0 8px; }
+      #destination-dialog .finder-follow-row { display: flex; align-items: center; min-height: 44px; gap: 8px; cursor: pointer; }
+      #vehicle-finder-follow { inline-size: 18px; block-size: 18px; margin: 0; flex: none; accent-color: #9bcfff; }
       #destination-dialog p { margin: 8px 0; color: #d3cedb; }
       #destination-results { margin: 6px 0 12px; padding: 0; list-style: none; }
       #destination-results button { width: 100%; text-align: left; margin-bottom: 4px; }
@@ -1889,7 +1891,11 @@
         <section id="vehicle-finder" aria-labelledby="vehicle-finder-title">
           <h3 id="vehicle-finder-title">Fahrzeugfinder</h3>
           <p id="vehicle-finder-last"></p>
-          <p id="vehicle-finder-tracked" hidden></p>
+          <p id="vehicle-finder-tracked" role="status" hidden></p>
+          <label for="vehicle-finder-follow" class="finder-follow-row">
+            <input id="vehicle-finder-follow" type="checkbox" />
+            Immer das zuletzt abgestellte Auto markieren
+          </label>
           <div class="finder-actions">
             <button type="button" id="vehicle-finder-mark" hidden>Auto markieren</button>
             <button type="button" id="vehicle-finder-clear" hidden>Automarkierung lösen</button>
@@ -11209,10 +11215,17 @@
       let activeVehicleIdentity = nextVehicleIdentity++;
       let lastParkedIdentity = null;
       let markedVehicleIdentity = null;
+      let followLastParked = false;
       const findParkedByIdentity = (identity) => identity === null ? null :
         parkedCars.find((car) => car.leftByPlayer && car.vehicleIdentity === identity) ?? null;
       const lastFinderVehicle = () => findParkedByIdentity(lastParkedIdentity);
+      function setFinderFollow(enabled) {
+        const value = !!enabled;
+        if (followLastParked !== value) markedVehicleIdentity = null;
+        followLastParked = value;
+      }
       function trackedFinderVehicle() {
+        if (followLastParked) return lastFinderVehicle();
         const car = findParkedByIdentity(markedVehicleIdentity);
         if (!car) markedVehicleIdentity = null;
         return car;
@@ -11224,6 +11237,7 @@
         return true;
       }
       function clearFinderVehicle() {
+        setFinderFollow(false);
         markedVehicleIdentity = null;
       }
       function vehicleFinderMatches(query, car) {
@@ -12790,19 +12804,28 @@
       const vehicleFinderTracked = document.getElementById("vehicle-finder-tracked");
       const vehicleFinderMark = document.getElementById("vehicle-finder-mark");
       const vehicleFinderClear = document.getElementById("vehicle-finder-clear");
+      const vehicleFinderFollow = document.getElementById("vehicle-finder-follow");
       function paintVehicleFinder() {
         const last = lastFinderVehicle(), tracked = trackedFinderVehicle();
         const matches = vehicleFinderMatches(destinationQuery.value, last);
-        vehicleFinder.hidden = !tracked && (!matches || (!last && !normalizeDestination(destinationQuery.value)));
+        vehicleFinder.hidden = !followLastParked && !tracked &&
+          (!matches || (!last && !normalizeDestination(destinationQuery.value)));
+        vehicleFinderFollow.checked = followLastParked;
         vehicleFinderLast.hidden = !matches;
         vehicleFinderLast.textContent = last ? "Zuletzt abgestellt: " + vehicleLabel(last) + " · " +
           districtName(last.x, last.z) + " · " + Math.round(Math.hypot(last.x - state.x, last.z - state.z)) + " m" :
           "Kein abgestelltes Auto. Die Modellwahl allein erzeugt keinen Parkplatz.";
-        vehicleFinderTracked.hidden = vehicleFinderClear.hidden = !tracked;
-        vehicleFinderTracked.textContent = tracked ? "Blau auf der Karte: " + vehicleLabel(tracked) : "";
-        vehicleFinderMark.hidden = !matches || !last || tracked === last;
+        vehicleFinderTracked.hidden = vehicleFinderClear.hidden = !tracked && !followLastParked;
+        vehicleFinderTracked.textContent = tracked ? "Blau auf der Karte: " + vehicleLabel(tracked) :
+          followLastParked ? "Wartet, bis du ein Auto abstellst." : "";
+        vehicleFinderMark.hidden = followLastParked || !matches || !last || tracked === last;
         return !!last && matches;
       }
+      vehicleFinderFollow.addEventListener("change", () => {
+        setFinderFollow(vehicleFinderFollow.checked);
+        paintVehicleFinder();
+        drawMinimap();
+      });
       vehicleFinderMark.addEventListener("click", () => {
         if (!markLastFinderVehicle()) return;
         destinationResumePlay = true;
@@ -14367,7 +14390,7 @@
           const list = fromEastTraffic ? eastTraffic : fromTraffic ? trafficCars : parkedCars;
           list.splice(list.indexOf(car), 1);
           activeVehicleIdentity = car.vehicleIdentity ?? nextVehicleIdentity++;
-          if (markedVehicleIdentity === activeVehicleIdentity) clearFinderVehicle();
+          if (markedVehicleIdentity === activeVehicleIdentity) markedVehicleIdentity = null;
           if (state.arcadeAlert?.patrol === car) state.arcadeAlert.patrol = null;
           const color = car.color || TRAFFIC_COLORS[0];
           const profile = car.profile || car.model || trafficProfile(color);
