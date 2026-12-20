@@ -1347,6 +1347,15 @@
       #destination-confirm:not(:disabled) { background: #e4caff; color: #17111e; }
       #destination-confirm:disabled { opacity: .62; cursor: default; }
       #destination-dialog [hidden] { display: none; }
+      #vehicle-finder {
+        padding: 8px 10px 10px;
+        margin: 8px 0 12px;
+        background: #232733;
+        border-radius: 12px;
+      }
+      #vehicle-finder h3 { margin: 0; color: #b7d8ff; font-size: 15px; }
+      #vehicle-finder .finder-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+      #vehicle-finder button:disabled { opacity: .65; cursor: default; }
       #paused-mission {
         margin: 6px 0 0;
         color: var(--amber);
@@ -1670,8 +1679,17 @@
         <header><h2 id="destination-title">Zielsuche</h2><button id="destination-close" type="button" aria-label="Zielsuche schließen">Schließen</button></header>
         <p>Violett: dein Wegpunkt. Gold: deine Mission. Die Mission bleibt unverändert.</p>
         <p id="destination-active" hidden></p>
-        <label for="destination-query">Ort oder Stichwort</label>
-        <input id="destination-query" type="search" maxlength="64" autocomplete="off" placeholder="z. B. Kupfercafé" />
+        <label for="destination-query">Ort, Auto oder Stichwort</label>
+        <input id="destination-query" type="search" maxlength="64" autocomplete="off" placeholder="z. B. Kupfercafé oder Auto" />
+        <section id="vehicle-finder" aria-labelledby="vehicle-finder-title">
+          <h3 id="vehicle-finder-title">Fahrzeugfinder</h3>
+          <p id="vehicle-finder-last"></p>
+          <p id="vehicle-finder-tracked" hidden></p>
+          <div class="finder-actions">
+            <button type="button" id="vehicle-finder-mark" hidden>Auto markieren</button>
+            <button type="button" id="vehicle-finder-clear" hidden>Automarkierung lösen</button>
+          </div>
+        </section>
         <p id="destination-count" role="status"></p>
         <ul id="destination-results" aria-label="Gefundene Orte"></ul>
         <footer>
@@ -10255,6 +10273,36 @@
         [1093, 72.5, "lindenSedan"],
       ];
       const parkedCars = [];
+      // Session-local identity belongs to the physical vehicle, never to its paint or preview selection.
+      let nextVehicleIdentity = 1;
+      let activeVehicleIdentity = nextVehicleIdentity++;
+      let lastParkedIdentity = null;
+      let markedVehicleIdentity = null;
+      const findParkedByIdentity = (identity) => identity === null ? null :
+        parkedCars.find((car) => car.leftByPlayer && car.vehicleIdentity === identity) ?? null;
+      const lastFinderVehicle = () => findParkedByIdentity(lastParkedIdentity);
+      function trackedFinderVehicle() {
+        const car = findParkedByIdentity(markedVehicleIdentity);
+        if (!car) markedVehicleIdentity = null;
+        return car;
+      }
+      function markLastFinderVehicle() {
+        const car = lastFinderVehicle();
+        if (!car) return false;
+        markedVehicleIdentity = car.vehicleIdentity;
+        return true;
+      }
+      function clearFinderVehicle() {
+        markedVehicleIdentity = null;
+      }
+      function vehicleFinderMatches(query, car) {
+        const words = normalizeDestination(query).split(" ").filter(Boolean);
+        if (!words.length) return true;
+        const terms = normalizeDestination("auto fahrzeug wagen parken abgestellt garage " +
+          (car ? vehicleLabel(car) + " " + districtName(car.x, car.z) : "")).split(" ");
+        return words.every((word) => terms.some((term) => term.startsWith(word) ||
+          (word.length >= 4 && oneDestinationEdit(word, term))));
+      }
       function addShowroomCar(x, z, model, heading = Math.PI / 2) {
         const color = CARS[model].color;
         parkedCars.push({
@@ -11597,13 +11645,47 @@
       const destinationClear = document.getElementById("destination-clear");
       const destinationActive = document.getElementById("destination-active");
       const destinationFeedback = document.getElementById("destination-feedback");
+      const vehicleFinder = document.getElementById("vehicle-finder");
+      const vehicleFinderLast = document.getElementById("vehicle-finder-last");
+      const vehicleFinderTracked = document.getElementById("vehicle-finder-tracked");
+      const vehicleFinderMark = document.getElementById("vehicle-finder-mark");
+      const vehicleFinderClear = document.getElementById("vehicle-finder-clear");
+      function paintVehicleFinder() {
+        const last = lastFinderVehicle(), tracked = trackedFinderVehicle();
+        const matches = vehicleFinderMatches(destinationQuery.value, last);
+        vehicleFinder.hidden = !tracked && (!matches || (!last && !normalizeDestination(destinationQuery.value)));
+        vehicleFinderLast.hidden = !matches;
+        vehicleFinderLast.textContent = last ? "Zuletzt abgestellt: " + vehicleLabel(last) + " · " +
+          districtName(last.x, last.z) + " · " + Math.round(Math.hypot(last.x - state.x, last.z - state.z)) + " m" :
+          "Kein abgestelltes Auto. Die Modellwahl allein erzeugt keinen Parkplatz.";
+        vehicleFinderTracked.hidden = vehicleFinderClear.hidden = !tracked;
+        vehicleFinderTracked.textContent = tracked ? "Blau auf der Karte: " + vehicleLabel(tracked) : "";
+        vehicleFinderMark.hidden = !matches || !last || tracked === last;
+        return !!last && matches;
+      }
+      vehicleFinderMark.addEventListener("click", () => {
+        if (!markLastFinderVehicle()) return;
+        destinationResumePlay = true;
+        destinationDialog.close();
+        drawMinimap();
+        destinationFeedback.textContent = "Auto blau markiert. Wegpunkt und Mission bleiben unverändert.";
+      });
+      vehicleFinderClear.addEventListener("click", () => {
+        clearFinderVehicle();
+        destinationResumePlay = true;
+        destinationDialog.close();
+        drawMinimap();
+        destinationFeedback.textContent = "Automarkierung entfernt.";
+      });
       let destinationCandidate = null;
       let destinationResumePlay = false;
       function renderDestinationResults() {
         destinationCandidate = null;
         destinationConfirm.disabled = true;
         const places = findDestinations(destinationQuery.value);
-        destinationCount.textContent = places.length ? places.length + (places.length === 1 ? " Ort" : " Orte") : "Keine Orte gefunden";
+        const vehicleMatch = paintVehicleFinder();
+        destinationCount.textContent = places.length ? places.length + (places.length === 1 ? " Ort" : " Orte") :
+          vehicleMatch ? "Nur ein Fahrzeugtreffer" : "Keine Orte gefunden";
         destinationList.replaceChildren();
         const choices = [];
         for (const place of places) {
@@ -13117,10 +13199,12 @@
             fuel: state.fuel,
             wheelAngle,
             leftByPlayer: true,
+            vehicleIdentity: activeVehicleIdentity,
             mesh: parkedPlayerMesh(profile, color),
           };
           parkedCars.push(car);
           state.lastVehicle = car;
+          lastParkedIdentity = car.vehicleIdentity;
           [state.x, state.z] = side;
           state.onFoot = true;
           travelHint("Auto abgestellt · Geh zu einem anderen Fahrzeug.");
@@ -13134,6 +13218,8 @@
           const fromTraffic = fromEastTraffic || trafficCars.includes(car);
           const list = fromEastTraffic ? eastTraffic : fromTraffic ? trafficCars : parkedCars;
           list.splice(list.indexOf(car), 1);
+          activeVehicleIdentity = car.vehicleIdentity ?? nextVehicleIdentity++;
+          if (markedVehicleIdentity === activeVehicleIdentity) clearFinderVehicle();
           if (state.arcadeAlert?.patrol === car) state.arcadeAlert.patrol = null;
           const color = car.color || TRAFFIC_COLORS[0];
           const profile = car.profile || car.model || trafficProfile(color);
@@ -13865,6 +13951,9 @@
         state.walkPhase = 0;
         state.walkMoving = false;
         state.lastVehicle = null;
+        lastParkedIdentity = null;
+        clearFinderVehicle();
+        activeVehicleIdentity = nextVehicleIdentity++;
         state.arcadeAlert = null;
         paintArcadeAlert();
         state.pulseCooldown = 0;
@@ -14490,6 +14579,21 @@
         ctx.fillStyle = "#191424"; diamond(10);
         ctx.fillStyle = "#e4caff"; diamond(6.5);
       }
+      function drawTrackedVehiclePin(ctx, car, toMap, toMapZ) {
+        if (!car) return;
+        const dx = toMap(car.x) - MAP_CENTER, dy = toMapZ(car.z) - MAP_CENTER;
+        const factor = Math.min(1, 115 / Math.max(1, Math.abs(dx), Math.abs(dy)));
+        const x = MAP_CENTER + dx * factor, y = MAP_CENTER + dy * factor;
+        ctx.fillStyle = "#131e33";
+        ctx.fillRect(x - 11, y - 10, 22, 20);
+        ctx.strokeStyle = "#9bcfff";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x - 10, y - 9, 20, 18);
+        ctx.fillStyle = "#e7f3ff";
+        ctx.textAlign = "center";
+        ctx.font = "bold 12px sans-serif";
+        ctx.fillText("A", x, y + 4);
+      }
       function drawMinimap(overview = mapOverview) {
         const boat = state.cruise ? cruisePose(state.cruise.elapsed) : null;
         const pose = boat ?? airFlight ?? state;
@@ -14551,6 +14655,7 @@
         for (const t of trafficCars) dot(t.x, t.z, 3, "#9aa4b5");
         for (const t of eastTraffic) dot(t.x, t.z, 3, "#9aa4b5");
         drawPersonalMapPin(mapCtx, toMap, toMapZ);
+        drawTrackedVehiclePin(mapCtx, trackedFinderVehicle(), toMap, toMapZ);
         // North-up is stable. The view, rather than the arrow, follows the exact world position.
         mapCtx.fillStyle = "#141a20";
         mapCtx.fillRect(231, 6, 26, 22);
