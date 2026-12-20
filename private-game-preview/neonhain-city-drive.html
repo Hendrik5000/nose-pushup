@@ -483,6 +483,21 @@
         color: var(--muted);
         text-align: center;
       }
+      .map-caption {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 2px 6px;
+      }
+      #world-clock {
+        display: inline-block;
+        min-width: 34px;
+        font-size: 11px;
+        font-weight: 750;
+        color: #ece5dc;
+        font-variant-numeric: tabular-nums;
+      }
       #toast {
         position: fixed;
         top: 14px;
@@ -1222,7 +1237,10 @@
         <button id="parking-control" type="button">Einparkprüfung · G / B</button>
       </section>
       <div id="map-panel" class="panel">
-        <span id="current-district" role="status" aria-label="Aktueller Bezirk"></span>
+        <div class="map-caption">
+          <span id="current-district" role="status" aria-label="Aktueller Bezirk"></span>
+          <time id="world-clock" aria-label="Spieluhr" datetime="06:00">06:00</time>
+        </div>
         <canvas
           id="minimap"
           width="264"
@@ -1368,6 +1386,10 @@
               abgestelltes Auto ist türkis auf der Karte markiert.
             </li>
             <li>
+              <b>Spieluhr:</b> Die Uhr an der Karte läuft beim Fahren, Gehen und auf der Fähre. Ein
+              Spieltag dauert standardmäßig zwölf Minuten; in der Pause steht die Zeit still.
+            </li>
+            <li>
               <b>Kamera:</b> Beim Rückwärtsfahren rückt das Auto ins Bildzentrum, ohne dass die
               Kamera herumdreht.
             </li>
@@ -1500,14 +1522,23 @@
         <details class="city-menu-section" id="promenade-guide" name="neonhain-menu">
           <summary>Neonpromenade</summary>
           <p>
-            Art-déco-Häuser und Palmen im Kupferviertel. Bei Regen spiegeln sich pinke und
-            cyanfarbene Leuchten auf der Straße.
+            Art-déco-Häuser, Palmen und ein Restaurant im Kupferviertel. Vor und hinter den
+            Fensterrahmen stehen gedeckte Tische. Bei Regen spiegeln sich die Leuchten auf der
+            Straße.
           </p>
           <button id="promenade-start" type="button" disabled>Bei Nacht hier starten</button>
         </details>
         <details class="city-menu-section" name="neonhain-menu">
           <summary>Spiel &amp; Anzeige</summary>
           <div class="city-menu-settings">
+            <div class="quality-row">
+              <label for="day-cycle-select">Tag-Nacht-Zyklus</label>
+              <select id="day-cycle-select" aria-label="Dauer eines Spieltags">
+                <option value="180">Schnell · 3 Min.</option>
+                <option value="720" selected>Normal · 12 Min.</option>
+                <option value="1440">Lang · 24 Min.</option>
+              </select>
+            </div>
             <div class="quality-row">
               <label for="traffic-select">Verkehr</label>
               <select id="traffic-select" aria-label="Verkehrsdichte wählen">
@@ -1843,6 +1874,7 @@
         "uniform vec3 uCar;",
         "uniform vec2 uForward;",
         "uniform float uTwilight;",
+        "uniform vec3 uSunDir;",
         "varying vec3 vColor;",
         "varying vec3 vNormal;",
         "varying float vDist;",
@@ -1874,16 +1906,19 @@
         "}",
         "vec3 atmosphere(vec3 ray) {",
         "  float altitude = clamp(ray.y, 0.0, 1.0);",
+        "  float blueHour=(1.0-smoothstep(0.12,0.68,uDaylight))*uTwilight;",
         "  vec3 horizon = uFogColor * 1.09 + vec3(0.13,0.11,0.09) * uDaylight;",
+        "  horizon += vec3(0.072,0.10,0.19)*blueHour*(1.0-0.42*uWet);",
         "  vec3 zenith = uFogColor * mix(vec3(0.38,0.61,0.96),vec3(0.59,0.66,0.73),uWet);",
         "  return mix(horizon, zenith, smoothstep(0.0,0.45,altitude));",
         "}",
         "vec3 skyRadiance(vec3 ray) {",
         "  vec3 sky = atmosphere(ray);",
-        "  vec3 sunDirection = normalize(vec3(0.45,0.8 - 0.65*uTwilight,0.35));",
+        "  vec3 sunDirection = normalize(uSunDir);",
+        "  float diskVisible = smoothstep(-0.035,0.026,sunDirection.y);",
         "  float alignment = clamp(dot(ray,sunDirection),0.0,1.0);",
         "  vec3 glow = mix(vec3(1.0,0.84,0.62),vec3(1.0,0.39,0.12),uTwilight);",
-        "  sky += glow * (1.0-uWet) * uDaylight * (0.32*pow(alignment,9.0)+0.76*pow(alignment,180.0)+smoothstep(0.9996,0.9999,alignment));",
+        "  sky += glow * (1.0-uWet) * uDaylight * diskVisible * (0.32*pow(alignment,9.0)+0.76*pow(alignment,180.0)+smoothstep(0.9996,0.9999,alignment));",
         "  vec2 p = ray.xz / max(0.07,ray.y + 0.085);",
         "  float cloud = materialNoise(p*1.35)*0.55 + materialNoise(p*3.3)*0.30 + materialNoise(p*8.6)*0.15;",
         "  float cover = smoothstep(0.45-uWet*0.22,0.75-uWet*0.12,cloud) * smoothstep(0.01,0.18,ray.y);",
@@ -2013,9 +2048,9 @@
         "    if (dot(axle, axle) < 0.375 * 0.375) discard;",
         "  }",
         "  vec3 n = normalize(vNormal);",
-        "  vec3 lightDir = normalize(uLightDir);",
+        "  vec3 lightDir = normalize(mix(uLightDir,normalize(vec3(uSunDir.x,max(0.13,uSunDir.y),uSunDir.z)),smoothstep(0.24,0.68,uDaylight)));",
         "  float sun = max(dot(n, lightDir), 0.0);",
-        "  float shadow = cityShadow(n);",
+        "  float shadow = cityShadow(n) * mix(0.45,1.0,max(0.0,dot(normalize(uLightDir),lightDir)));",
         "  float direct = sun*(1.0-shadow)*(1.0-0.76*uWet);",
         "  float light = mix(0.31,0.65,uDaylight) + direct*(0.14+0.42*uDaylight);",
         "  light *= 1.0 - shadow * 0.16 * uDaylight;",
@@ -2032,7 +2067,13 @@
         "  if(vDist<24.0 && ((vMaterial>2.5 && vMaterial<5.5) || (vMaterial>13.5 && vMaterial<14.5))){",
         "    environment = mix(streetReflection(bounce),environment,smoothstep(13.0,24.0,vDist));",
         "  }",
-        "  if (vMaterial > 25.5 && vMaterial < 26.5) {",
+        "  if (vMaterial > 26.5 && vMaterial < 27.5) {",
+        "    float reflection = pow(1.0-clamp(abs(dot(n,eyeRay)),0.0,1.0),2.6);",
+        "    float runs = materialNoise(vWorld.xy*vec2(33.0,3.8))*uWet;",
+        "    vec3 pane = mix(vec3(0.10,0.19,0.22), environment, 0.26+reflection*0.56);",
+        "    gl_FragColor = vec4(pane, min(0.50,0.09+0.29*reflection+0.10*runs));",
+        "    return;",
+        "  } else if (vMaterial > 25.5 && vMaterial < 26.5) {",
         "    color = mix(color, vColor*0.52, uDaylight) + (1.0-uDaylight)*vColor*2.7 + vec3(0.30,0.27,0.31)*(1.0-uDaylight);",
         "  } else if (vMaterial > 0.5 && vMaterial < 1.5) {",
         "    float textureFade = 1.0 - smoothstep(15.0, 52.0, vDist);",
@@ -2345,6 +2386,13 @@
         "    float tail = (1.0-smoothstep(0.0,2.3,abs(across-0.69)))*(1.0-smoothstep(0.0,3.2,abs(ahead+2.55)));",
         "    color += vec3(0.49,0.024,0.009)*tail*night*(0.24+uWet*0.6)*(1.0-smoothstep(0.0,0.4,vWorld.y));",
         "  }",
+        "  if (vDist < 51.0 && vWorld.x > 10.1 && vWorld.x < 21.9 && vWorld.z > 62.02 && vWorld.z < 68.56 && vWorld.y < 3.38 && vMaterial < 7.0) {",
+        "    float sideLight = min(abs(vWorld.x-12.6),min(abs(vWorld.x-16.0),abs(vWorld.x-19.5)));",
+        "    vec2 shift = vec2(sideLight,vWorld.z-64.28);",
+        "    float pool = 1.0-smoothstep(0.45,3.8,length(shift));",
+        "    float warmInterior = (0.25+0.75*(1.0-uDaylight))*(0.39+0.61*pool);",
+        "    color += vColor*vec3(1.0,0.66,0.37)*warmInterior*0.49;",
+        "  }",
         "  fog = max(fog,0.38*smoothstep(14.0,170.0,vDist));",
         "  if (uDaylight < 0.48 && vDist < 79.0 && distance(vWorld.xz,vec2(23.0,65.0)) < 36.0 && vMaterial < 26.0) {",
         "    float dusk = 1.0-smoothstep(0.10,0.48,uDaylight);",
@@ -2429,6 +2477,7 @@
           "uWind",
           "uWaterClock",
           "uTwilight",
+          "uSunDir",
           "uCar",
           "uForward",
         ].forEach((name) => {
@@ -3535,6 +3584,150 @@
         pushBox(a, x, 2.84, z + 0.28, span + 0.4, 0.22, 1.05, accent);
         pushBox(a, x, 3.0, z - 0.01, span * 0.7, 0.3, 0.15, accent, 7);
       }
+      const RESTAURANT_X = 16;
+      const RESTAURANT_FRONT = 62;
+      const RESTAURANT_TABLES = [
+        [12.6, 60.15],
+        [17.6, 60.18],
+        [13.5, 64.35],
+        [18.4, 64.5],
+      ];
+      function cafeRound(a, x, y, z, radius, depth, hex, material = 0) {
+        const color = hexToRgb(hex);
+        const ring = (height) =>
+          Array.from({ length: 12 }, (_, k) => {
+            const t = (k * Math.PI) / 6;
+            return [x + Math.cos(t) * radius, height, z + Math.sin(t) * radius];
+          });
+        loft(a, ring(y), ring(y + depth), color, true, material);
+      }
+      function buildCafeTable(a, x, z, seating, colliders) {
+        const foot = 0.29;
+        const surfaceY = 1.09;
+        cafeRound(a, x, foot, z, 0.34, 0.044, "#31393a");
+        cafeRound(a, x, foot + 0.044, z, 0.07, 0.68, "#2c3032");
+        cafeRound(a, x, surfaceY - 0.081, z, 0.57, 0.081, "#755640");
+        cafeRound(a, x, surfaceY, z, 0.52, 0.014, "#947050");
+        for (const [sign, dish] of [
+          [-1, "#e5c27b"],
+          [1, "#ce7750"],
+        ]) {
+          const sz = z + sign * 0.91;
+          const collar = sign > 0 ? "#714953" : "#4d6962";
+          pushBox(a, x, foot + 0.43, sz, 0.54, 0.07, 0.46, collar);
+          pushBox(a, x, foot + 0.48, sz + sign * 0.21, 0.48, 0.41, 0.069, collar);
+          for (const dx of [-0.22, 0.22])
+            for (const dz of [-0.19, 0.19])
+              pushBox(a, x + dx, foot, sz + dz, 0.04, 0.43, 0.042, "#452f24");
+          const dishX = x + sign * 0.18,
+            dishZ = z + sign * 0.235;
+          cafeRound(a, dishX, surfaceY + 0.018, dishZ, 0.153, 0.022, "#f1e8dc");
+          cafeRound(a, dishX, surfaceY + 0.04, dishZ, 0.101, 0.042, dish);
+          for (const dx of [-0.035, 0.035])
+            pushBox(
+              a,
+              dishX + dx,
+              surfaceY + 0.083,
+              dishZ + sign * 0.02,
+              0.057,
+              0.024,
+              0.044,
+              sign > 0 ? "#95ad67" : "#ce744b",
+            );
+          cafeRound(
+            a,
+            dishX + sign * 0.19,
+            surfaceY + 0.015,
+            dishZ - sign * 0.07,
+            0.062,
+            0.157,
+            "#bb774c",
+          );
+          pushBox(a, dishX - sign * 0.21, surfaceY + 0.016, dishZ, 0.027, 0.014, 0.19, "#bbbdb4");
+        }
+        if (seating) colliders.push({ x0: x - 0.62, x1: x + 0.62, z0: z - 1.11, z1: z + 1.11 });
+      }
+      function buildRestaurant(a, x, front, w, h, d, tone, colliders) {
+        const depth = d / 2;
+        const center = front + d / 2;
+        facadeBounds.push({
+          x,
+          z: center,
+          bounds: [x - w / 2, 0.28, front, x + w / 2, h + 0.28, front + d],
+        });
+        // Only the upper floors are a closed shell. Ground-floor seats are actual 3D geometry.
+        pushBox(a, x, h + 0.19, center, w, 0.09, d, tone, 2);
+        // Keep the four upper walls lit with the window shader instead of an opaque ground panel.
+        const lower = roundedProfile(3.49, w / 2, -depth, depth, 0.16, 2).map(([xx, y, zz]) => [
+          x + xx,
+          y,
+          center + zz,
+        ]);
+        const upper = lower.map(([xx, _, zz]) => [xx, h + 0.28, zz]);
+        loft(a, lower, upper, hexToRgb(tone), false, 2);
+        pushBox(a, x, 0.29, front + 4.4, w - 0.47, 0.058, 8.68, "#7f6859", 6);
+        for (const side of [-1, 1])
+          pushBox(a, x + side * (w / 2 - 0.16), 0.32, center, 0.32, 3.17, d, "#8e8490");
+        pushBox(a, x, 0.32, front + 6.6, w - 0.55, 3.17, 0.23, "#8e654e");
+        pushBox(a, x, 3.27, front + 3.45, w - 0.7, 0.23, 7.0, "#a68563");
+        pushBox(a, x, 0.33, front + 5.73, 6.45, 0.78, 0.62, "#634035");
+        pushBox(a, x, 1.12, front + 5.73, 6.52, 0.11, 0.73, "#9f7753");
+        for (let k = -3; k <= 3; k++) {
+          const px = x + k * 0.72;
+          cafeRound(a, px, 1.24, front + 5.66, 0.08, 0.23, k % 2 ? "#5d7358" : "#b8795b");
+          cafeRound(a, px, 0.35, front + 5.04, 0.23, 0.55, "#593736");
+        }
+        const frame = "#4a3b3e",
+          trim = "#d0a981",
+          head = 2.76;
+        const frontZ = front - 0.075;
+        pushBox(a, x, 0.31, frontZ, w - 0.35, 0.15, 0.25, trim);
+        pushBox(a, x, head, frontZ, w - 0.35, 0.21, 0.23, trim);
+        for (let i = 0; i < 6; i++) {
+          const xx = x - w * 0.44 + i * w * 0.176;
+          pushBox(a, xx, 0.43, frontZ, 0.16, 2.4, 0.225, frame);
+          if (i < 5) pushBox(a, xx + w * 0.088, 1.68, frontZ, w * 0.176, 0.055, 0.16, frame);
+        }
+        for (const y of [4.1, 7.45, 10.05]) {
+          for (const dx of [-3.55, -1.15, 1.25, 3.65]) {
+            const wx = x + dx;
+            pushBox(a, wx, y, front - 0.082, 1.36, 1.66, 0.17, frame);
+            pushBox(a, wx, y + 0.103, front - 0.18, 1.14, 1.44, 0.028, "#344452", 5);
+            pushBox(a, wx, y + 0.089, front - 0.227, 0.052, 1.48, 0.071, trim);
+            pushBox(a, wx, y + 1.11, front - 0.212, 1.14, 0.055, 0.055, trim);
+            pushBox(a, wx, y - 0.046, front - 0.16, 1.47, 0.12, 0.3, trim);
+          }
+        }
+        for (const tx of [12.6, 16.0, 19.5]) {
+          const tz = front + 2.28;
+          cafeRound(a, tx, 2.54, tz, 0.21, 0.12, "#f7ce91", 7);
+          cafeRound(a, tx, 2.64, tz, 0.026, 0.55, "#4f3c35");
+        }
+        for (const [tx, tz] of RESTAURANT_TABLES) buildCafeTable(a, tx, tz, tz < front, colliders);
+        // Individual short curb pavers underfoot. Use colors independent of the city seed.
+        for (let row = 0; row < 3; row++)
+          for (let col = 0; col < 15; col++) {
+            const light = (row * 7 + col * 13) % 5;
+            pushBox(
+              a,
+              11 + col * 0.57 + (row % 2) * 0.13,
+              0.28,
+              58.4 + row * 0.36,
+              0.548,
+              0.036,
+              0.34,
+              ["#776b62", "#958577", "#82736c", "#7c7169", "#89796f"][light],
+              6,
+            );
+          }
+        // Tall street bin, inset lid and slot.
+        const bx = 20.96,
+          bz = 58.96;
+        cafeRound(a, bx, 0.29, bz, 0.21, 0.69, "#41494b");
+        cafeRound(a, bx, 0.96, bz, 0.235, 0.072, "#252f34");
+        pushBox(a, bx, 1.034, bz, 0.2, 0.027, 0.075, "#151619");
+        colliders.push({ x0: bx - 0.22, x1: bx + 0.22, z0: bz - 0.22, z1: bz + 0.22 });
+      }
       // Original Art Deco promenade; no third-party art or brand marks.
       function buildNeonPromenade(a, colliders) {
         const buildings = [
@@ -3562,7 +3755,9 @@
         ];
         for (const { x, front, w, d, h, tone, neon, band } of buildings) {
           const z = front + d / 2;
-          buildFacade(a, x, z, w, h, d, tone, false);
+          const cafe = x === RESTAURANT_X;
+          if (cafe) buildRestaurant(a, x, front, w, h, d, tone, colliders);
+          else buildFacade(a, x, z, w, h, d, tone, false);
           colliders.push({ x0: x - w / 2, x1: x + w / 2, z0: front, z1: front + d });
           pushBox(a, x, h + 0.28, z, w * 0.83, 0.46, d * 0.97, tone);
           pushBox(a, x, h + 0.74, z, w * 0.67, 1.52, d * 0.7, tone);
@@ -3601,6 +3796,7 @@
               );
             }
           }
+          if (cafe) continue;
           for (let shop = -2; shop <= 2; shop++) {
             const cx = x + shop * w * 0.16;
             pushBox(a, cx, 0.46, front - 0.08, w * 0.145, 2.43, 0.18, "#24404a", 5);
@@ -6343,6 +6539,30 @@
             })(),
           )
         : null;
+      const restaurantGlass =
+        gl &&
+        makeBuffer(
+          (() => {
+            const a = [],
+              z = RESTAURANT_FRONT - 0.206;
+            const tint = hexToRgb("#46535a");
+            for (let i = 0; i < 5; i++) {
+              const x = RESTAURANT_X - 12 * 0.44 + i * 12 * 0.176 + 0.094;
+              const x1 = x + 12 * 0.176 - 0.188;
+              pushQuad(
+                a,
+                [x1, 0.47, z],
+                [x, 0.47, z],
+                [x, 2.76, z],
+                [x1, 2.76, z],
+                [0, 0, -1],
+                tint,
+                27,
+              );
+            }
+            return a;
+          })(),
+        );
       const cityBlocks = gl
         ? city.chunks.map(({ x, z, arrays }) => ({
             x,
@@ -6748,6 +6968,103 @@
         for (let i = 1; i < rings.length; i += 1)
           loft(a, rings[i - 1], rings[i], color, i === rings.length - 1);
       }
+      const cafeGuests = gl
+        ? [0, 1].map((pose) =>
+            makeBuffer(
+              (() => {
+                const a = [];
+                const taper = [
+                  [0, 0.64],
+                  [0.18, 0.92],
+                  [0.78, 1],
+                  [1, 0.54],
+                ];
+                const shirt = pose ? "#718496" : "#785249",
+                  skin = pose ? "#8b654f" : "#b58c70";
+                personForm(a, 0, 0.5, 0, 0.43, 0.51, 0.28, shirt, taper);
+                personForm(a, 0, 0.96, 0, 0.103, 0.15, 0.105, skin, taper);
+                personForm(a, 0, 1.055, 0.024, 0.207, 0.222, 0.205, skin, taper);
+                personForm(a, 0, 1.195, -0.013, 0.216, 0.095, 0.21, "#383035", taper);
+                for (const side of [-1, 1]) {
+                  pushBox(a, side * 0.109, 0.459, 0.164, 0.155, 0.14, 0.385, "#3e4148");
+                  pushBox(a, side * 0.102, 0.057, 0.334, 0.139, 0.47, 0.165, "#3e4148");
+                  pushBox(a, side * 0.101, 0.006, 0.395, 0.153, 0.073, 0.245, "#393333");
+                  personForm(
+                    a,
+                    side * 0.204,
+                    0.684,
+                    0.108,
+                    0.122,
+                    0.267,
+                    0.137,
+                    shirt,
+                    taper,
+                    -0.08,
+                  );
+                  if (side < 0)
+                    personForm(a, side * 0.183, 0.74, 0.205, 0.083, 0.101, 0.089, skin, taper);
+                }
+                return a;
+              })(),
+            ),
+          )
+        : [];
+      const dinerArms = gl
+        ? ["#b58c70", "#8b654f"].map((skin) =>
+            Array.from({ length: 5 }, (_, step) =>
+              makeBuffer(
+                (() => {
+                  const a = [];
+                  const reach = step / 4;
+                  const wrist = [0.196 - 0.126 * reach, 0.78 + 0.31 * reach, 0.43 - 0.26 * reach];
+                  const elbow = [0.219, 0.755, 0.145];
+                  const delta = wrist.map((v, i) => v - elbow[i]);
+                  const axisLen = Math.hypot(...delta);
+                  const along = delta.map((v) => v / axisLen);
+                  const perpendicular = [0, along[2], -along[1]];
+                  const ring = (point, r) =>
+                    Array.from({ length: 8 }, (_, k) => {
+                      const t = (k * Math.PI) / 4;
+                      return [
+                        point[0] + Math.cos(t) * r,
+                        point[1] + Math.sin(t) * r * perpendicular[1],
+                        point[2] + Math.sin(t) * r * perpendicular[2],
+                      ];
+                    });
+                  loft(a, ring(elbow, 0.054), ring(wrist, 0.037), hexToRgb(skin), true);
+                  const taper = [
+                    [0, 0.55],
+                    [0.23, 0.9],
+                    [0.78, 1],
+                    [1, 0.55],
+                  ];
+                  personForm(
+                    a,
+                    wrist[0],
+                    wrist[1] - 0.028,
+                    wrist[2],
+                    0.067,
+                    0.079,
+                    0.081,
+                    skin,
+                    taper,
+                  );
+                  pushBox(
+                    a,
+                    wrist[0] + 0.024,
+                    wrist[1] + 0.028,
+                    wrist[2] + 0.055,
+                    0.019,
+                    0.016,
+                    0.143,
+                    "#b6bac0",
+                  );
+                  return a;
+                })(),
+              ),
+            ),
+          )
+        : [];
       const pedestrianMeshes = ["#c9b18a", "#8fa6c9", "#c98f8f", "#547c7d"].map((shirt, index) =>
         Array.from({ length: WALK_FRAMES + 1 }, (_, step) => {
           const phase = ((step - 1) / WALK_FRAMES) * Math.PI * 2;
@@ -7660,17 +7977,44 @@
       let carTurnRate = TURN_RATE;
       let carGripRate = GRIP_RATE;
 
-      // ---------- Runde 11: Tag/Nacht-Zyklus (Himmel, Nebel, Scheinwerfer) ----------
-      // Ein Zyklus dauert 180 Spielminuten-Sekunden; die Himmelfarbe und die
-      // Helligkeit werden ehrlich aus der Spielzeit abgeleitet (kein Zufall).
-      const DAY_CYCLE = 180;
+      // Time-of-day from one central clock shared by the three playable travel modes.
+      const DAY_CYCLE = 720;
+      const DAY_CYCLE_OPTIONS = [180, DAY_CYCLE, 1440];
+      const dayCycleSelect = document.getElementById("day-cycle-select");
+      function selectedDayCycle(value) {
+        const seconds = Number(value);
+        return DAY_CYCLE_OPTIONS.includes(seconds) ? seconds : DAY_CYCLE;
+      }
+      function advanceWorldClock(dt) {
+        if (state.phase !== "running" || !Number.isFinite(dt) || dt <= 0) return;
+        state.timeOfDay = (state.timeOfDay + dt / selectedDayCycle(dayCycleSelect.value)) % 1;
+      }
+      function gameClockText(t) {
+        const minutes = Math.floor((((t % 1) + 1) % 1) * 1440 + 1e-8) % 1440;
+        return (
+          String(Math.floor(minutes / 60)).padStart(2, "0") +
+          ":" +
+          String(minutes % 60).padStart(2, "0")
+        );
+      }
+      function sunDirectionAt(t) {
+        const orbit = (t - 0.25) * 2 * Math.PI;
+        return [-Math.cos(orbit), Math.sin(orbit) * 0.83, 0.34];
+      }
+      function twilightAt(t) {
+        const edge = Math.min(Math.abs(t - 0.25), Math.abs(t - 0.75));
+        const light = Math.max(0, 1 - edge / 0.14);
+        return light * light * (3 - 2 * light);
+      }
       const SKY_KEYS = [
         { t: 0.0, hex: "#0a1220", b: 0.14 }, // Mitternacht
-        { t: 0.2, hex: "#7f94b8", b: 0.75 }, // Morgen
+        { t: 0.145, hex: "#15233d", b: 0.16 }, // Vor dem ersten Licht
+        { t: 0.2, hex: "#7f94b8", b: 0.37 }, // Kühle Morgendämmerung
         { t: 0.35, hex: "#a9c4e0", b: 1.0 }, // Tag
         { t: 0.65, hex: "#9fb6d8", b: 0.95 }, // Nachmittag
-        { t: 0.8, hex: "#c47a5a", b: 0.55 }, // Abendrot
-        { t: 0.9, hex: "#16233a", b: 0.25 }, // Dämmerung
+        { t: 0.755, hex: "#d9936b", b: 0.59 }, // Abendrot
+        { t: 0.8, hex: "#546992", b: 0.35 }, // Blaue Stunde
+        { t: 0.9, hex: "#16233a", b: 0.2 }, // Nacht
         { t: 1.0, hex: "#0a1220", b: 0.14 }, // Mitternacht
       ];
       function skyLerp(t) {
@@ -7685,7 +8029,8 @@
           }
         }
         const span = b.t - a.t || 1;
-        const f = Math.max(0, Math.min(1, (tt - a.t) / span));
+        const fraction = Math.max(0, Math.min(1, (tt - a.t) / span));
+        const f = fraction * fraction * (3 - 2 * fraction);
         const ca = hexToRgb(a.hex);
         const cb = hexToRgb(b.hex);
         return {
@@ -8096,6 +8441,7 @@
       const streakValue = document.getElementById("streak-value");
       const weatherValue = document.getElementById("weather-value");
       const clockValue = document.getElementById("clock-value");
+      const worldClock = document.getElementById("world-clock");
       const toastEl = document.getElementById("toast");
       const finalDistance = document.getElementById("final-distance");
       const finalTop = document.getElementById("final-top");
@@ -8786,7 +9132,7 @@
         if (!state.cruise || state.phase !== "running") return false;
         state.cruise.elapsed = Math.min(CRUISE_SECONDS, state.cruise.elapsed + dt);
         state.stats.playTime += dt;
-        state.timeOfDay = (state.timeOfDay + dt / DAY_CYCLE) % 1;
+        advanceWorldClock(dt);
         return state.cruise.elapsed >= CRUISE_SECONDS && finishHarborCruise(true);
       }
       function useCityPlace() {
@@ -9440,7 +9786,7 @@
         if (state.cruise) return;
         state.pulseCooldown = Math.max(0, state.pulseCooldown - dt);
         state.stats.playTime += dt;
-        state.timeOfDay = (state.timeOfDay + dt / DAY_CYCLE) % 1;
+        advanceWorldClock(dt);
         const turn = state.analogSteer ?? Number(state.input.left) - Number(state.input.right);
         state.heading += ((gamepadInput.look || 0) * 2.8 - turn * 2.6) * dt;
         const advance = Number(state.input.gas) - Number(state.input.brake);
@@ -9732,7 +10078,7 @@
         if (!isStoryActive()) state.missionClock += dt; // Freie Aufgaben pausieren während der Story.
         state.stats.playTime += dt; // Runde 22: ehrliche Spielzeit
         // Runden 11/12: Tag/Nacht-Zyklus und Wetterwechsel nur während der Fahrt
-        state.timeOfDay = (state.timeOfDay + dt / DAY_CYCLE) % 1;
+        advanceWorldClock(dt);
         state.weatherClock += dt;
         if (state.weatherClock >= WEATHER_INTERVAL) {
           state.weatherClock = 0;
@@ -10219,6 +10565,11 @@
         hudClock = 0;
         speedValue.textContent = String(Math.round(Math.abs(state.speed) * KMH_FACTOR));
         clockValue.textContent = Math.floor(state.missionClock) + " s";
+        const gameClock = gameClockText(state.timeOfDay);
+        if (worldClock.textContent !== gameClock) {
+          worldClock.textContent = gameClock;
+          worldClock.setAttribute("datetime", gameClock);
+        }
         const condition = Math.max(0, Math.round(100 - state.damage));
         stateValue.textContent = String(condition);
         stateValue.classList.toggle("damaged", condition < 45);
@@ -10259,6 +10610,7 @@
         gl.uniform2f(uniforms.uForward, 0, 0);
         gl.uniform1f(uniforms.uTexel, 0);
         gl.uniform1f(uniforms.uTwilight, 0);
+        gl.uniform3f(uniforms.uSunDir, 0.45, 0.8, 0.35);
         gl.uniform1f(uniforms.uDaylight, 1.0);
         gl.uniform1f(uniforms.uWet, 0);
         gl.uniform1f(uniforms.uAlpha, 1);
@@ -10410,7 +10762,8 @@
         gl.uniform1f(uniforms.uGrassPhoto, grassAtlasReady && renderScale > 0.6 ? 1 : 0);
         gl.uniform1f(uniforms.uStreetDetail, streetAtlasReady && renderScale > 0.6 ? 1 : 0);
         gl.uniform1f(uniforms.uWind, reducedMotion.matches ? 0 : state.stats.playTime % 1024);
-        gl.uniform1f(uniforms.uTwilight, Math.max(0, 1 - Math.abs(state.timeOfDay - 0.8) / 0.14));
+        gl.uniform1f(uniforms.uTwilight, twilightAt(state.timeOfDay));
+        gl.uniform3f(uniforms.uSunDir, ...sunDirectionAt(state.timeOfDay));
         updateReflections(state.x, state.z);
         gl.uniform3f(uniforms.uCar, state.x, 0, state.z);
         gl.uniform2f(uniforms.uForward, state.onFoot ? 0 : fwd[0], state.onFoot ? 0 : fwd[1]);
@@ -10482,6 +10835,39 @@
           const dx = block.x - camera.pos[0],
             dz = block.z - camera.pos[2];
           if (dx * dx + dz * dz <= districtViewDistance) drawMesh(block.mesh, townMatrix);
+        }
+        if (Math.hypot(RESTAURANT_X - camera.pos[0], RESTAURANT_FRONT - camera.pos[2]) < 51) {
+          const idle = reducedMotion.matches ? 0 : state.stats.playTime;
+          RESTAURANT_TABLES.forEach(([x, z], i) => {
+            for (const sign of [-1, 1]) {
+              const guestZ = z + sign * 0.91;
+              const variant = (i + (sign > 0 ? 1 : 0)) % 2;
+              const pitch = 0.015 + 0.022 * Math.sin(idle * 1.5 + i * 1.9 + sign);
+              const pose = mat4Tilt(x, 0.29, guestZ, sign < 0 ? 0 : Math.PI, 0, pitch, 1);
+              const cycle = 0.5 + 0.5 * Math.sin(idle * 1.1 + i * 2.7 + sign);
+              const bite = reducedMotion.matches ? 0 : Math.round(4 * cycle);
+              drawMesh(cafeGuests[variant], pose);
+              drawMesh(dinerArms[variant][bite], pose);
+            }
+          });
+          // Four local walkers use the clear stretch nearest the curb, not the terrace tables.
+          for (let i = 0; i < 4; i++) {
+            const position = (idle * 1.1 + i * 6.3) % 51.6;
+            const face = position < 25.8 ? 1 : -1;
+            const walkX = 9.0 + (face > 0 ? position : 51.6 - position);
+            const walkZ = 57.67 + i * 0.13;
+            const pose = walkFrame(idle * 8 + i * 1.8, !reducedMotion.matches);
+            drawMesh(
+              pedestrianMeshes[i % 3][pose],
+              mat4Transform(walkX, 0.28, walkZ, (face * Math.PI) / 2, 0.94),
+            );
+          }
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);
+          drawMesh(restaurantGlass, townMatrix);
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
         }
         if (renderScale > 0.6) {
           gl.disable(gl.CULL_FACE);
