@@ -1142,8 +1142,10 @@
       // ---------- WebGL-Grundlagen ----------
       const canvas = document.getElementById("scene");
       const gl =
-        canvas.getContext("webgl", { antialias: true, powerPreference: "high-performance" }) ||
-        canvas.getContext("experimental-webgl");
+        canvas.getContext("webgl", {
+          antialias: true,
+          powerPreference: "high-performance",
+        }) || canvas.getContext("experimental-webgl");
       const warning = document.getElementById("webgl-warning");
       if (!gl) {
         warning.textContent =
@@ -1694,7 +1696,12 @@
               const tx = ox + 1.5 + cityRandom() * (BLOCK_W - 3);
               const tz = s === 0 ? oz + 1.5 : oz + BLOCK_W - 1.5;
               buildStreetTree(a, tx, 0.28, tz, 2.35);
-              colliders.push({ x0: tx - 0.195, x1: tx + 0.195, z0: tz - 0.18, z1: tz + 0.18 });
+              colliders.push({
+                x0: tx - 0.195,
+                x1: tx + 0.195,
+                z0: tz - 0.18,
+                z1: tz + 0.18,
+              });
             }
             buildStreetFurniture(a, colliders, ox + 3.2, oz + 1.65, 0);
             buildStreetFurniture(
@@ -1732,8 +1739,20 @@
       const VEHICLE_PROFILES = {
         kaito: { roof: 1.57, hood: 0.97, far: 0.84, rear: -1.68, short: false },
         comet: { roof: 1.43, hood: 0.87, far: 0.67, rear: -1.54, short: false },
-        transit: { roof: 1.82, hood: 1.08, far: 1.03, rear: -1.87, short: false },
-        traffic: { roof: 1.55, hood: 0.96, far: 0.88, rear: -1.63, short: true },
+        transit: {
+          roof: 1.82,
+          hood: 1.08,
+          far: 1.03,
+          rear: -1.87,
+          short: false,
+        },
+        traffic: {
+          roof: 1.55,
+          hood: 0.96,
+          far: 0.88,
+          rear: -1.63,
+          short: true,
+        },
         chiron: {
           roof: 1.25,
           hood: 0.91,
@@ -2225,7 +2244,11 @@
       }
       const cityMesh = gl ? makeBuffer(city.arrays) : null;
       const cityBlocks = gl
-        ? city.chunks.map(({ x, z, arrays }) => ({ x, z, mesh: makeBuffer(arrays) }))
+        ? city.chunks.map(({ x, z, arrays }) => ({
+            x,
+            z,
+            mesh: makeBuffer(arrays),
+          }))
         : [];
       // Drop intermediate scene arrays after upload; the collision map remains in memory.
       city.arrays.length = 0;
@@ -2759,8 +2782,16 @@
         { id: "first", label: "Erste Fahrt", test: (s) => s.checkpoints >= 1 },
         { id: "streak3", label: "Serie ×3", test: (s) => s.streak >= 3 },
         { id: "points500", label: "500 Punkte", test: (s) => s.score >= 500 },
-        { id: "distance", label: "1000 m gefahren", test: (s) => s.distance >= 1000 },
-        { id: "careful", label: "3 Missionen schadenfrei", test: (s) => s.cleanStreak >= 3 },
+        {
+          id: "distance",
+          label: "1000 m gefahren",
+          test: (s) => s.distance >= 1000,
+        },
+        {
+          id: "careful",
+          label: "3 Missionen schadenfrei",
+          test: (s) => s.cleanStreak >= 3,
+        },
       ];
       const unlockedAchievements = [];
       function checkAchievements() {
@@ -2964,6 +2995,8 @@
         streak: 0, // Runde 7: Missionen in Serie
         missionClock: 0, // Runde 7: Sekunden seit Missionsstart (Zeitbonus)
         missionLimit: null, // Runde 10: Zeitlimit in Sekunden (jede 3. Mission) oder null
+        missionKind: "drive",
+        missionLeg: 1,
         timeOfDay: 0.25, // Runde 11: 0 = Mitternacht, 0.35 = Tag (Start am Morgen)
         weather: "clear", // Runde 12: clear | rain
         weatherClock: 0, // Runde 12: Sekunden bis zum nächsten Wetterwechsel
@@ -2977,7 +3010,13 @@
         toastTimer: 0, // Runde 21: Erfolgs-Einblendung (Sekunden)
         stats: { topSpeed: 0, crashes: 0, playTime: 0 }, // Runde 22
         marker: { x: 0, z: 0 },
-        input: { gas: false, brake: false, left: false, right: false, handbrake: false },
+        input: {
+          gas: false,
+          brake: false,
+          left: false,
+          right: false,
+          handbrake: false,
+        },
       };
       const MAX_SPEED = 46;
       const MAX_REVERSE = 13;
@@ -2994,11 +3033,41 @@
       // Garage: Modelle mit eigenen Arcade-Fahrwerten.
       // Fahrwerten; die Basiskonstanten bleiben, aktiv ist die Fahrzeugwahl.
       const CARS = {
-        kaito: { name: "Kaito EV", accel: 34, turn: 1.9, grip: 6.5, color: "#58d8cb" },
-        comet: { name: "Komet GT", accel: 42, turn: 2.2, grip: 4.8, color: "#e8735a" },
-        transit: { name: "Transit 5", accel: 26, turn: 1.5, grip: 8.5, color: "#8fb8e8" },
-        chiron: { name: "Bugatti Chiron", accel: 50, turn: 1.83, grip: 7.7, color: "#bac5d2" },
-        porsche911: { name: "Porsche 911", accel: 44, turn: 2.18, grip: 7.15, color: "#efb521" },
+        kaito: {
+          name: "Kaito EV",
+          accel: 34,
+          turn: 1.9,
+          grip: 6.5,
+          color: "#58d8cb",
+        },
+        comet: {
+          name: "Komet GT",
+          accel: 42,
+          turn: 2.2,
+          grip: 4.8,
+          color: "#e8735a",
+        },
+        transit: {
+          name: "Transit 5",
+          accel: 26,
+          turn: 1.5,
+          grip: 8.5,
+          color: "#8fb8e8",
+        },
+        chiron: {
+          name: "Bugatti Chiron",
+          accel: 50,
+          turn: 1.83,
+          grip: 7.7,
+          color: "#bac5d2",
+        },
+        porsche911: {
+          name: "Porsche 911",
+          accel: 44,
+          turn: 2.18,
+          grip: 7.15,
+          color: "#efb521",
+        },
       };
       let carAccel = ACCEL;
       let carTurnRate = TURN_RATE;
@@ -3146,13 +3215,24 @@
         return [Math.sin(heading), Math.cos(heading)];
       }
       let missionNumber = 0;
-      function placeMarker(random = cityRandom) {
+      function missionKind(number) {
+        if (number % 3 === 0) return "sprint";
+        if (number % 4 === 0) return "relay";
+        if (number % 5 === 0) return "precision";
+        return "drive";
+      }
+      function placeMarker(random = cityRandom, continueRelay = false) {
         // Missionsziel in einem Bezirk: der neue Bezirk unterscheidet sich vom
         // vorherigen, damit Neonhain komplett erkundet wird (kein Quadrant-
         // Hängen). Kandidaten liegen immer auf Straßenkreuzungen.
         const previousDistrict = districtName(state.marker.x, state.marker.z);
-        state.missionClock = 0; // Runde 7: Zeitbonus-Zähler startet mit jeder Mission neu
-        state.missionStartDamage = state.damage; // Runde 21: für schadenfreie Serie
+        if (!continueRelay) {
+          state.missionClock = 0;
+          state.missionStartDamage = state.damage;
+          missionNumber += 1;
+          state.missionKind = missionKind(missionNumber);
+          state.missionLeg = 1;
+        }
         let candidate = null;
         for (let attempt = 0; attempt < 24; attempt += 1) {
           const rx = roadCenters[Math.floor(random() * roadCenters.length)];
@@ -3184,11 +3264,16 @@
         state.marker = candidate;
         missionRoute = null;
         missionRouteClock = 0;
-        // Every third offered mission is timed; failure doesn't repeat it.
-        missionNumber += 1;
-        state.missionLimit = missionNumber % 3 === 0 ? 45 : null;
-        missionBaseText =
-          "Fahre nach: " + districtName(candidate.x, candidate.z) + " · Mission " + missionNumber;
+        // Sprint slots stay on the original schedule; the others vary their goal.
+        state.missionLimit = state.missionKind === "sprint" ? 45 : null;
+        const district = districtName(candidate.x, candidate.z);
+        const label = {
+          drive: "Fahre nach",
+          sprint: "Sprint",
+          relay: "Etappe " + state.missionLeg + "/2",
+          precision: "Stopp am Ziel",
+        }[state.missionKind];
+        missionBaseText = label + ": " + district + " · Mission " + missionNumber;
         missionValue.textContent =
           missionBaseText + (state.missionLimit !== null ? " · Zeitlimit 45 s" : "");
       }
@@ -3653,7 +3738,12 @@
               .find(([x, z]) => walkCanStand(x, z));
             if (exit) {
               const [x, z, sign] = exit;
-              dismountedNpcs.push({ x, z, heading: car.heading + (sign * Math.PI) / 2, life: 8 });
+              dismountedNpcs.push({
+                x,
+                z,
+                heading: car.heading + (sign * Math.PI) / 2,
+                life: 8,
+              });
             }
           }
           state.lastVehicle = null;
@@ -3686,7 +3776,12 @@
       function flashPulse() {
         if (!state.onFoot || state.phase !== "running" || state.pulseCooldown > 0) return;
         state.pulseCooldown = 0.32;
-        state.pulse = { x: state.x, z: state.z, heading: state.heading, age: 0 };
+        state.pulse = {
+          x: state.x,
+          z: state.z,
+          heading: state.heading,
+          age: 0,
+        };
       }
       function updateWalking(dt) {
         state.pulseCooldown = Math.max(0, state.pulseCooldown - dt);
@@ -4119,6 +4214,13 @@
 
         // Checkpoint-Erfolg
         if (Math.hypot(state.x - state.marker.x, state.z - state.marker.z) < 5.2) {
+          if (state.missionKind === "precision" && Math.abs(state.speed) > 2.4) return;
+          if (state.missionKind === "relay" && state.missionLeg === 1) {
+            state.missionLeg = 2;
+            travelHint("Zwischenziel erreicht · weiter zur zweiten Etappe.");
+            placeMarker(cityRandom, true);
+            return;
+          }
           // Runde 7: ehrliche Belohnung — Basis 100, Zeitbonus für schnelle
           // Missionen, Serienbonus ab 3 Missionen in Folge.
           let gained = 100;
@@ -4441,7 +4543,9 @@
         gl.depthMask(true);
         gl.disable(gl.BLEND);
       }
-      const camera = { pos: [roadCenters[CENTRAL_ROAD], 5.5, roadCenters[CENTRAL_ROAD] - 11.6] };
+      const camera = {
+        pos: [roadCenters[CENTRAL_ROAD], 5.5, roadCenters[CENTRAL_ROAD] - 11.6],
+      };
 
       // WebGL-Kontextverlust ehrlich melden (kein stiller schwarzer Bildschirm)
       canvas.addEventListener("webglcontextlost", (event) => {
