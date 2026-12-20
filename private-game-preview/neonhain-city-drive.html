@@ -967,6 +967,10 @@
               helfen dem Auto, nicht der Fracht.
             </li>
             <li>
+              <b>Bezirkstour:</b> Drei Ziele in verschiedenen Bezirken, ohne Zeitlimit. Die
+              Belohnung gibt es am letzten Ziel.
+            </li>
+            <li>
               Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für
               diese Sitzung
             </li>
@@ -3369,6 +3373,7 @@
       }
       const PRECISION_MAX_SPEED = 2.4;
       let missionNumber = 0;
+      const tourDistricts = new Set();
       function rearSignals(speedAlong, reverseHold, input) {
         const braking =
           input.handbrake ||
@@ -3388,14 +3393,16 @@
         if (number % 4 === 0) return "relay";
         if (number % 5 === 0) return "precision";
         if (number % 7 === 0) return "delivery";
+        if (number % 11 === 0) return "tour";
         return "drive";
       }
-      function placeMarker(random = cityRandom, continueRelay = false) {
+      function placeMarker(random = cityRandom, continueStages = false) {
         // Missionsziel in einem Bezirk: der neue Bezirk unterscheidet sich vom
         // vorherigen, damit Neonhain komplett erkundet wird (kein Quadrant-
         // Hängen). Kandidaten liegen immer auf Straßenkreuzungen.
         const previousDistrict = districtName(state.marker.x, state.marker.z);
-        if (!continueRelay) {
+        if (!continueStages) {
+          tourDistricts.clear();
           state.missionClock = 0;
           state.missionStartDamage = state.damage;
           missionNumber += 1;
@@ -3403,6 +3410,9 @@
           state.missionLeg = 1;
           state.cargoDamage = 0;
         }
+        const eligibleDistrict = (district) =>
+          district !== previousDistrict &&
+          (state.missionKind !== "tour" || !tourDistricts.has(district));
         let candidate = null;
         for (let attempt = 0; attempt < 24; attempt += 1) {
           const rx = roadCenters[Math.floor(random() * roadCenters.length)];
@@ -3411,7 +3421,7 @@
           const district = districtName(rx, rz);
           const ok =
             dist > 60 &&
-            district !== previousDistrict &&
+            eligibleDistrict(district) &&
             !(state.marker.x === rx && state.marker.z === rz);
           if (ok) {
             candidate = { x: rx, z: rz };
@@ -3424,7 +3434,7 @@
           for (const x of roadCenters) {
             for (const z of roadCenters) {
               const dist = Math.hypot(x - state.x, z - state.z);
-              if (dist > farthest && districtName(x, z) !== previousDistrict) {
+              if (dist > farthest && eligibleDistrict(districtName(x, z))) {
                 candidate = { x, z };
                 farthest = dist;
               }
@@ -3432,6 +3442,7 @@
           }
         }
         state.marker = candidate;
+        if (state.missionKind === "tour") tourDistricts.add(districtName(candidate.x, candidate.z));
         missionRoute = null;
         missionRouteClock = 0;
         // Sprint slots stay on the original schedule; the others vary their goal.
@@ -3446,6 +3457,7 @@
           drive: "Fahre nach",
           sprint: "Sprint",
           relay: "Etappe " + missionLeg + "/2",
+          tour: "Bezirkstour " + missionLeg + "/3",
           delivery:
             state.cargoDamage <= CARGO_DAMAGE_LIMIT
               ? "Lieferung · Fracht " + Math.floor(state.cargoDamage) + "/" + CARGO_DAMAGE_LIMIT
@@ -4443,17 +4455,23 @@
         if (Math.hypot(state.x - state.marker.x, state.z - state.marker.z) < MARKER_RADIUS) {
           if (state.missionKind === "precision" && Math.abs(state.speed) > PRECISION_MAX_SPEED)
             return;
-          if (state.missionKind === "relay" && state.missionLeg === 1) {
-            state.missionLeg = 2;
-            travelHint("Zwischenziel erreicht · weiter zur zweiten Etappe.");
+          const stageCount =
+            state.missionKind === "tour" ? 3 : state.missionKind === "relay" ? 2 : 1;
+          if (state.missionLeg < stageCount) {
+            state.missionLeg += 1;
+            travelHint("Zwischenziel erreicht · Etappe " + state.missionLeg + "/" + stageCount);
             placeMarker(cityRandom, true);
             return;
           }
           // Runde 7: ehrliche Belohnung — Basis 100, Zeitbonus für schnelle
           // Missionen, Serienbonus ab 3 Missionen in Folge.
-          let gained = 100;
-          if (state.missionClock < 20) gained += 50;
-          else if (state.missionClock < 35) gained += 25;
+          let gained = state.missionKind === "tour" ? 175 : 100;
+          if (state.missionKind !== "tour") {
+            if (state.missionClock < 20) gained += 50;
+            else if (state.missionClock < 35) gained += 25;
+          } else {
+            travelHint("Bezirkstour abgeschlossen · 175 Basispunkte");
+          }
           state.streak += 1;
           if (state.streak >= 3) gained += 25;
           if (state.missionKind === "delivery") {
