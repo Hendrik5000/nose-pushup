@@ -1497,6 +1497,14 @@
             </li>
           </ul>
         </details>
+        <details class="city-menu-section" id="promenade-guide" name="neonhain-menu">
+          <summary>Neonpromenade</summary>
+          <p>
+            Art-déco-Häuser und Palmen im Kupferviertel. Bei Regen spiegeln sich pinke und
+            cyanfarbene Leuchten auf der Straße.
+          </p>
+          <button id="promenade-start" type="button" disabled>Bei Nacht hier starten</button>
+        </details>
         <details class="city-menu-section" name="neonhain-menu">
           <summary>Spiel &amp; Anzeige</summary>
           <div class="city-menu-settings">
@@ -2024,7 +2032,9 @@
         "  if(vDist<24.0 && ((vMaterial>2.5 && vMaterial<5.5) || (vMaterial>13.5 && vMaterial<14.5))){",
         "    environment = mix(streetReflection(bounce),environment,smoothstep(13.0,24.0,vDist));",
         "  }",
-        "  if (vMaterial > 0.5 && vMaterial < 1.5) {",
+        "  if (vMaterial > 25.5 && vMaterial < 26.5) {",
+        "    color = mix(color, vColor*0.52, uDaylight) + (1.0-uDaylight)*vColor*2.7 + vec3(0.30,0.27,0.31)*(1.0-uDaylight);",
+        "  } else if (vMaterial > 0.5 && vMaterial < 1.5) {",
         "    float textureFade = 1.0 - smoothstep(15.0, 52.0, vDist);",
         "    float grain = (materialHash(floor(vWorld.xz * 46.0)) - 0.5) * 0.085 * textureFade * (1.0-smoothstep(5.0,22.0,vDist));",
         "    grain += (materialNoise(vWorld.xz*12.7)-0.5)*0.052*textureFade;",
@@ -2336,6 +2346,39 @@
         "    color += vec3(0.49,0.024,0.009)*tail*night*(0.24+uWet*0.6)*(1.0-smoothstep(0.0,0.4,vWorld.y));",
         "  }",
         "  fog = max(fog,0.38*smoothstep(14.0,170.0,vDist));",
+        "  if (uDaylight < 0.48 && vDist < 79.0 && distance(vWorld.xz,vec2(23.0,65.0)) < 36.0 && vMaterial < 26.0) {",
+        "    float dusk = 1.0-smoothstep(0.10,0.48,uDaylight);",
+        "    vec3 gleam = vec3(0.0);",
+        "    for(int k=0;k<3;k++){",
+        "      vec3 source = k==0 ? vec3(16.0,3.8,61.96) : (k==1 ? vec3(29.5,4.0,62.96) : vec3(37.0,4.4,64.96));",
+        "      vec3 neon = k==0 ? vec3(1.0,0.075,0.66) : (k==1 ? vec3(0.075,0.76,1.0) : vec3(1.0,0.37,0.12));",
+        "      vec3 rel = source - vWorld;",
+        "      float radius = length(rel);",
+        "      vec3 ray = normalize(rel);",
+        "      float falloff = (1.0-smoothstep(4.0,34.0,radius))/(1.0+radius*radius*0.037);",
+        "      float litHere = max(0.0,dot(n,ray))*falloff;",
+        "      float wetGleam = 0.0;",
+        "      if (uWet > 0.0 && n.y > 0.72 && uStreetDetail > 0.5) {",
+        "        float water = smoothstep(0.35,0.72,materialNoise(vWorld.xz*0.31));",
+        "        float pebbles = materialNoise(vWorld.xz*15.0);",
+        "        vec3 reflection = normalize(bounce+vec3((pebbles-0.5)*0.042,0.0,(water-0.5)*0.078));",
+        "        float reflected = pow(max(dot(reflection,ray),0.0),mix(27.0,120.0,water));",
+        "        vec3 mirrorSource = vec3(source.x, 2.0*vWorld.y-source.y, source.z);",
+        "        float crossGround = (uEye.y-vWorld.y)/max(0.05,uEye.y-mirrorSource.y);",
+        "        vec2 pool = mix(uEye.xz,mirrorSource.xz,crossGround);",
+        "        vec2 away = normalize(source.xz-uEye.xz+vec2(0.0003));",
+        "        vec2 dPool = vWorld.xz-pool;",
+        "        float ripple = materialNoise(vWorld.xz*vec2(8.0,13.0));",
+        "        float across = dot(dPool,vec2(-away.y,away.x))+(ripple-0.5)*0.43;",
+        "        float lengthwise = dot(dPool,away);",
+        "        float thin = (1.0-smoothstep(0.10,0.48,abs(across)))*(1.0-smoothstep(0.7,5.6,abs(lengthwise)));",
+        "        float longStreak = thin*smoothstep(0.32,0.72,water*0.63+ripple*0.37);",
+        "        wetGleam = (reflected*(0.39+water*0.61)*falloff*2.7 + longStreak*0.51)*uWet;",
+        "      }",
+        "      gleam += neon * (litHere*0.62+wetGleam);",
+        "    }",
+        "    color += gleam*dusk;",
+        "  }",
         "  gl_FragColor = vec4(mix(color, uFogColor, fog), opacity);",
         "}",
       ].join("\n");
@@ -2934,7 +2977,8 @@
           (material >= 7 && material <= 9) ||
           material === 11 ||
           material === 17 ||
-          material === 19
+          material === 19 ||
+          material === 26
             ? material
             : 0;
         const x0 = cx - w / 2,
@@ -3491,6 +3535,89 @@
         pushBox(a, x, 2.84, z + 0.28, span + 0.4, 0.22, 1.05, accent);
         pushBox(a, x, 3.0, z - 0.01, span * 0.7, 0.3, 0.15, accent, 7);
       }
+      // Original Art Deco promenade; no third-party art or brand marks.
+      function buildNeonPromenade(a, colliders) {
+        const buildings = [
+          { x: 16, front: 62, w: 12, d: 17, h: 12.6, tone: "#b69eb0", neon: "#ff55d1", band: 3.8 },
+          {
+            x: 29.5,
+            front: 63,
+            w: 12.3,
+            d: 19,
+            h: 18.4,
+            tone: "#8faaa9",
+            neon: "#43deff",
+            band: 4.0,
+          },
+          {
+            x: 37,
+            front: 65,
+            w: 5.3,
+            d: 18.4,
+            h: 13.8,
+            tone: "#ad9d85",
+            neon: "#ffad6e",
+            band: 4.4,
+          },
+        ];
+        for (const { x, front, w, d, h, tone, neon, band } of buildings) {
+          const z = front + d / 2;
+          buildFacade(a, x, z, w, h, d, tone, false);
+          colliders.push({ x0: x - w / 2, x1: x + w / 2, z0: front, z1: front + d });
+          pushBox(a, x, h + 0.28, z, w * 0.83, 0.46, d * 0.97, tone);
+          pushBox(a, x, h + 0.74, z, w * 0.67, 1.52, d * 0.7, tone);
+          pushBox(a, x, h + 2.26, z, w * 0.48, 0.24, d * 0.62, neon, 26);
+          for (const side of [-1, 1]) {
+            const edge = x + side * (w * 0.42);
+            pushBox(a, edge, 2.1, front - 0.16, 0.48, h - 2.1, 0.37, tone);
+            pushBox(a, edge, band + 0.23, front - 0.39, 0.09, h - band - 0.4, 0.11, neon, 26);
+          }
+          pushBox(a, x, band - 0.2, front - 0.79, w * 0.95, 0.43, 1.3, tone);
+          pushBox(a, x, band - 0.12, front - 1.48, w * 0.925, 0.16, 0.17, neon, 26);
+          pushBox(a, x, band + 0.34, front - 0.21, w * 0.72, 0.14, 0.19, neon, 26);
+          for (const [rise, span] of [
+            [0.98, 0.31],
+            [1.23, 0.2],
+            [1.46, 0.11],
+          ]) {
+            pushBox(a, x, band + rise, front - 0.18, w * span, 0.09, 0.13, neon, 26);
+          }
+          if (h > 15) {
+            pushBox(a, x + w * 0.39, 6.35, front - 0.43, 1.06, 5.67, 0.7, "#263644");
+            pushBox(a, x + w * 0.39 - 0.44, 6.43, front - 0.83, 0.075, 5.48, 0.1, neon, 26);
+            pushBox(a, x + w * 0.39 + 0.44, 6.43, front - 0.83, 0.075, 5.48, 0.1, neon, 26);
+            for (let panel = 0; panel < 5; panel++) {
+              pushBox(a, x + w * 0.39, 7.0 + panel * 0.88, front - 0.82, 0.4, 0.16, 0.15, neon, 26);
+              pushBox(
+                a,
+                x + w * 0.39,
+                7.22 + panel * 0.88,
+                front - 0.82,
+                0.29,
+                0.12,
+                0.15,
+                "#d1f6fc",
+                26,
+              );
+            }
+          }
+          for (let shop = -2; shop <= 2; shop++) {
+            const cx = x + shop * w * 0.16;
+            pushBox(a, cx, 0.46, front - 0.08, w * 0.145, 2.43, 0.18, "#24404a", 5);
+            pushBox(a, cx, 2.64, front - 0.185, w * 0.087, 0.146, 0.1, neon, 26);
+            pushBox(a, cx, 0.32, front - 0.21, w * 0.17, 0.14, 0.42, "#5e524e");
+          }
+        }
+        for (const [x, z, height] of [
+          [10.5, 59.9, 6.2],
+          [21.5, 59.55, 7.15],
+          [34.6, 59.8, 5.9],
+          [40, 67.1, 7.2],
+        ]) {
+          palm(a, x, 0.28, z, height);
+          colliders.push({ x0: x - 0.21, x1: x + 0.21, z0: z - 0.21, z1: z + 0.21 });
+        }
+      }
       const CITY_PLACES = [
         {
           id: "home",
@@ -3912,6 +4039,12 @@
                 colliders.length = colliderStart;
                 parkPatches.delete(i * BLOCKS + j);
                 buildNeighborhoodPlace(a, colliders, ox, oz, place ?? { kind: "homes" });
+              }
+              if (i === CENTRAL_ROAD && j === CENTRAL_ROAD + 1) {
+                a.length = parcelStart;
+                colliders.length = colliderStart;
+                parkPatches.delete(i * BLOCKS + j);
+                buildNeonPromenade(a, colliders);
               }
               chunks.push({ x: cx, z: cz, arrays: a.splice(blockStart) });
             }
@@ -7905,6 +8038,7 @@
       const overlayText = document.getElementById("overlay-text");
       const overlayStats = document.getElementById("overlay-stats");
       const startButton = document.getElementById("start-button");
+      const promenadeStart = document.getElementById("promenade-start");
       const resumeButton = document.getElementById("resume-button");
       const restartButton = document.getElementById("restart-button");
       const recoverButton = document.getElementById("recover-button");
@@ -9414,6 +9548,8 @@
         hud.inert = true;
         overlayStats.hidden = mode !== "ended";
         startButton.hidden = mode !== "intro";
+        promenadeStart.hidden = mode !== "intro";
+        promenadeStart.disabled = !gl || graphicsLost || mode !== "intro";
         resumeButton.hidden = mode !== "paused";
         restartButton.hidden = mode === "intro";
         storyLaunch.disabled = mode === "ended" || !!state.cruise || isRelayActive();
@@ -9537,6 +9673,29 @@
         updateHud(0.13);
         startGame();
       }
+      function startPromenadeVisit() {
+        if (!gl || graphicsLost || state.phase !== "intro") return false;
+        // Start on a free lane, facing the new block. Nothing is changed on ordinary starts.
+        const target = [
+          [3.5, 39],
+          [-3.5, 39],
+          [3.5, 44],
+        ].find(
+          ([x, z]) =>
+            ![...parkedCars, ...trafficCars].some((car) => Math.hypot(car.x - x, car.z - z) < 5),
+        );
+        if (!target) return false;
+        [state.x, state.z] = target;
+        state.heading = 0.2;
+        state.timeOfDay = 0.92;
+        state.weather = "rain";
+        state.weatherClock = 0;
+        camera.pos = [state.x - 2.3, 5.5, state.z - 11.4];
+        missionRouteClock = 0;
+        startGame();
+        return true;
+      }
+      promenadeStart.addEventListener("click", startPromenadeVisit);
       startButton.addEventListener("click", startGame);
       resumeButton.addEventListener("click", startGame);
       restartButton.addEventListener("click", restartGame);
