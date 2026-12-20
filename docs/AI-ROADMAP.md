@@ -2779,3 +2779,10 @@ tests/theme.test.ts
 - [x] #561 mit Head f230bbcc auf GitHub erstellt. Merge 0bf44932 auf main verifiziert. Lint & Build und Android-Build grün, Vercel-Vorschauen durch Tageslimit blockiert.
 - [x] 6dec1ee8 auf graphics/neonhain-gardens lokal. Reifenkontakt und Unterboden, Pflanzstreifen an Wohnfassaden, offene Kronen und Schatten. 80/80 Spieltests, Build, privater Buildtest, Prettier und Chromium mit Software-WebGL bei Tages- und Abendlicht bestanden.
 - [ ] Fahrtest auf physischem Mobilgerät, Bildrate und Speicher prüfen. Kein Live-Publish.
+
+## 2026-12-20 · Neonhain Karosserie · Codex
+
+- [x] #562 für Straßengärten auf GitHub erstellt. Merge 3dd910e1 verifiziert. Lint & Build und Android-Build grün, Vercel-Vorschauen durch Tageslimit blockiert.
+- [x] 4525905c und 6d579c12 auf graphics/neonhain-coachwork lokal. Gewölbte Sportwagenkabinen, Außenspiegel, Radläufe, Felgen, Türfugen und Heckleuchten. Maßüberschreitung der Spiegel und Kennzeichenhalterung korrigiert. 81/81 Tests, Build, privater Buildtest, Prettier und ESLint der Testdatei bestanden.
+- [x] Fünf Modelle aus je drei Garagenperspektiven, Straße bei Tages- und Abendlicht. Lokales Chromium mit Software-WebGL.
+- [ ] Leistung und Speicher auf physischen Mobilgeräten prüfen. Fahrzeugänderungen lokal, kein Live-Publish.

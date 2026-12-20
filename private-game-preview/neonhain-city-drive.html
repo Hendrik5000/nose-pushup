@@ -1605,7 +1605,7 @@
         "  }",
         "  if (vMaterial > 3.5 && vMaterial < 4.5 && abs(vLocal.x) > 0.72) {",
         "    vec2 axle = vec2(abs(vLocal.z) - 1.31, vLocal.y - 0.34);",
-        "    if (dot(axle, axle) < 0.418 * 0.418) discard;",
+        "    if (dot(axle, axle) < 0.375 * 0.375) discard;",
         "  }",
         "  vec3 n = normalize(vNormal);",
         "  vec3 lightDir = normalize(uLightDir);",
@@ -1767,8 +1767,10 @@
         "    float rim = pow(1.0 - clamp(dot(viewDir, n), 0.0, 1.0), 3.0);",
         "    float softSky = smoothstep(-0.15, 0.80, reflect(-viewDir, n).y);",
         "    float lowerBody = mix(0.81, 1.0, smoothstep(0.24, 1.02, vLocal.y));",
-        "    color *= lowerBody*(0.84+0.23*direct);",
-        "    color = mix(color,environment,0.13+rim*0.43+0.12*softSky);",
+        "    color *= lowerBody*(0.78+0.30*direct);",
+        "    float horizon = 1.0-smoothstep(0.0,0.065,abs(bounce.y-0.035));",
+        "    environment += vec3(0.36,0.42,0.52)*horizon*uDaylight*(1.0-0.72*uWet);",
+        "    color = mix(color,environment,0.155+rim*0.46+0.145*softSky);",
         "    color += vec3(1.0,0.93,0.79)*pow(max(dot(bounce,lightDir),0.0),96.0)*direct;",
         "    color += uFogColor * (clearcoat * 0.26 + rim * (0.035 + softSky * 0.14)) * (0.29 + 0.71 * uDaylight);",
         "  }",
@@ -2541,11 +2543,11 @@
           radius: 0.53,
           cabinWidth: 0.81,
           topWidth: 0.56,
-          rearRake: 0.37,
+          rearRake: 0.49,
           frontRake: 0.71,
         },
         porsche911: {
-          roof: 1.44,
+          roof: 1.36,
           hood: 0.86,
           far: 0.79,
           rear: -1.81,
@@ -2553,8 +2555,8 @@
           radius: 0.61,
           cabinWidth: 0.83,
           topWidth: 0.58,
-          rearRake: 0.84,
-          frontRake: 0.56,
+          rearRake: 1.03,
+          frontRake: 0.665,
         },
       };
       function faceNormal(p, q, r) {
@@ -2644,7 +2646,7 @@
       function wheel(a, sign, z, detailed, centered = false) {
         const count = detailed ? 40 : 12;
         const rubber = hexToRgb("#1b2025");
-        const sidewall = hexToRgb("#2a3036");
+        const sidewall = hexToRgb("#151820");
         const metal = hexToRgb("#a9b5bc");
         const brake = hexToRgb("#242934");
         const ring = (edge, radius, angle) => [
@@ -2662,31 +2664,38 @@
           };
           panel(0.75, 0.29, 0.81, 0.335, rubber);
           panel(0.81, 0.335, 0.99, 0.335, rubber);
-          panel(0.99, 0.335, 1.066, 0.3, sidewall);
-          panel(1.066, 0.3, 1.064, 0.225, rubber);
-          panel(1.064, 0.225, 1.057, 0.195, metal);
-          panel(1.057, 0.195, 1.051, 0, brake);
           if (detailed) {
-            panel(1.062, 0.19, 1.062, 0.175, sidewall);
-            panel(
-              1.058,
-              0.154,
-              1.058,
-              0.097,
-              brake.map((n) => n * 1.65),
-            );
-            if (i % 5 === 0) {
-              // Winding runs from the outer rim towards the hub on the visible face.
-              const spoke = [
-                ring(1.067, 0.206, s - 0.09),
-                ring(1.072, 0.048, s - 0.16),
-                ring(1.072, 0.048, s + 0.19),
-                ring(1.067, 0.206, s + 0.048),
-              ];
-              if (sign < 0) spoke.reverse();
-              surface(a, ...spoke, metal, 3);
+            panel(0.99, 0.335, 1.036, 0.329, rubber);
+            panel(1.036, 0.329, 1.062, 0.31, sidewall);
+            panel(1.062, 0.31, 1.067, 0.29, rubber);
+            panel(1.067, 0.29, 1.066, 0.285, sidewall);
+            panel(1.066, 0.285, 1.063, 0.259, rubber);
+            panel(1.063, 0.259, 1.067, 0.246, metal);
+            panel(1.067, 0.246, 1.036, 0.216, brake);
+            panel(1.036, 0.216, 1.036, 0.191, sidewall);
+            panel(1.038, 0.191, 1.038, 0.094, hexToRgb("#353d49"));
+            panel(1.038, 0.094, 1.038, 0, brake);
+            if (i % 8 === 0) {
+              for (const fork of [-1, 1]) {
+                const rim = s + fork * 0.27;
+                const spoke = [
+                  ring(1.068, 0.25, rim - 0.081),
+                  ring(1.077, 0.05, s + fork * 0.115 - 0.15),
+                  ring(1.077, 0.05, s + fork * 0.115 + 0.15),
+                  ring(1.068, 0.25, rim + 0.081),
+                ];
+                if (sign < 0) spoke.reverse();
+                surface(a, ...spoke, metal, 3);
+              }
             }
-            panel(1.075, 0.048, 1.076, 0.027, sidewall);
+            panel(1.076, 0.063, 1.078, 0.041, i % 8 === 0 ? metal : brake);
+            panel(1.078, 0.041, 1.079, 0.032, metal);
+            panel(1.079, 0.032, 1.079, 0, sidewall);
+          } else {
+            panel(0.99, 0.335, 1.066, 0.3, sidewall);
+            panel(1.066, 0.3, 1.064, 0.225, rubber);
+            panel(1.064, 0.225, 1.057, 0.195, metal);
+            panel(1.057, 0.195, 1.051, 0, brake);
           }
           panel(1.068, 0.058, 1.068, 0, metal);
         }
@@ -2720,9 +2729,12 @@
       function bodySideWidth(y, hood) {
         const profile = [
           [0.26, 0.85],
-          [0.45, 0.982],
+          [0.32, 0.924],
+          [0.45, 0.987],
+          [(hood + 0.28) / 2, 1.005],
           [hood - 0.17, 1.01],
-          [hood, 0.91],
+          [hood - 0.077, 0.966],
+          [hood, 0.9],
         ];
         for (let i = 1; i < profile.length; i += 1) {
           const [limit, width] = profile[i];
@@ -2753,8 +2765,8 @@
             if (sign > 0) quad.reverse();
             surface(a, ...quad, color, material);
           };
-          strip(0.403, 0.1, 0.418, 0, hexToRgb("#293038"), 0);
-          strip(0.418, 0, 0.443, 0, shade(0.92), 3);
+          strip(0.36, 0.1, 0.375, 0, hexToRgb("#293038"), 0);
+          strip(0.375, 0, 0.398, 0, shade(0.92), 3);
         }
       }
       function sideTrim(a, sign, hood, points, color, thickness) {
@@ -2765,14 +2777,20 @@
           const dy = ((z1 - z0) * thickness) / len;
           const dz = ((y0 - y1) * thickness) / len;
           const p = (y, z) => [sign * (bodySideWidth(y, hood) + 0.013), y, z];
-          const quad = [
-            p(y0 - dy, z0 - dz),
-            p(y1 - dy, z1 - dz),
-            p(y1 + dy, z1 + dz),
-            p(y0 + dy, z0 + dz),
-          ];
-          if (sign > 0) quad.reverse();
-          surface(a, ...quad, color);
+          // Short segments follow the outward curvature of the door skin.
+          const steps = Math.ceil(len / 0.062);
+          for (let k = 0; k < steps; k++) {
+            const edge = (t, side) =>
+              p(y0 + (y1 - y0) * t + side * dy, z0 + (z1 - z0) * t + side * dz);
+            const quad = [
+              edge(k / steps, -1),
+              edge((k + 1) / steps, -1),
+              edge((k + 1) / steps, 1),
+              edge(k / steps, 1),
+            ];
+            if (sign > 0) quad.reverse();
+            surface(a, ...quad, color);
+          }
         }
       }
       // Parametric patches with shared normals give curved panels continuous highlights.
@@ -2912,10 +2930,10 @@
               face(sign * 0.66 + radius * Math.cos(t), 0.754 + radius * Math.sin(t) * 0.9, depth);
             for (const [inner, outer, depth, tint, mat] of [
               [0.138, 0.159, 0.027, carbon, 3],
-              [0.116, 0.138, 0.039, alloy, 3],
-              [0.089, 0.116, 0.042, ink, 0],
-              [0.072, 0.089, 0.052, led, 7],
-              [0.032, 0.072, 0.057, hexToRgb("#304153"), 3],
+              [0.129, 0.138, 0.039, alloy, 3],
+              [0.088, 0.129, 0.042, ink, 0],
+              [0.079, 0.088, 0.052, led, 7],
+              [0.032, 0.079, 0.057, hexToRgb("#304153"), 3],
               [0, 0.032, 0.058, ink, 0],
             ])
               curvedPatch(
@@ -3003,14 +3021,49 @@
               0.049,
             );
           }
-          pushBox(a, 0, 0.675, -2.135, 1.44, 0.047, 0.035, "#e73743", 7);
-          pushBox(a, 0, 0.319, -2.12, 0.59, 0.11, 0.047, "#24252a");
-        } else {
-          for (const sign of [-1, 1]) {
-            pushBox(a, sign * 0.57, 0.34, -2.14, 0.36, 0.076, 0.076, "#333743");
-          }
-          pushBox(a, 0, 0.672, -2.138, 1.3, 0.034, 0.029, "#ff4b53", 7);
         }
+      }
+
+      function sportTail(a, p) {
+        const dark = hexToRgb("#10151b");
+        const trim = hexToRgb("#576574");
+        const y = p.hood - 0.253;
+        const band = (l, r, b, t, offset, color, mat = 0) => {
+          curvedPatch(
+            a,
+            Math.max(3, Math.ceil((r - l) * 26)),
+            2,
+            (u, v) => {
+              const x = r - u * (r - l);
+              return [
+                x,
+                y + b + (t - b) * v + 0.037 * x * x,
+                -2.14 + 0.68 * Math.max(0, Math.abs(x) - 0.58) ** 2 * 2.7 - offset,
+              ];
+            },
+            color,
+            mat,
+          );
+        };
+        band(-0.88, 0.88, -0.095, 0.071, 0.006, dark);
+        band(-0.85, 0.85, 0.009, 0.037, 0.016, hexToRgb("#e42b37"), 7);
+        for (const sign of [-1, 1]) {
+          const pair = (x1, x2) => (sign > 0 ? [x1, x2] : [-x2, -x1]);
+          band(...pair(0.42, 0.85), -0.058, 0.049, 0.02, hexToRgb("#7b1d22"));
+          for (let n = 0; n < 9; n++) {
+            const start = 0.436 + 0.045 * n;
+            band(...pair(start, start + 0.038), -0.033, 0.029, 0.026, hexToRgb("#fa4347"), 8);
+          }
+          band(...pair(0.315, 0.395), -0.056, -0.03, 0.03, trim, 9);
+          band(...pair(0.41, 0.815), -0.26, -0.121, 0.012, dark);
+          for (let j = 0; j < 3; j++)
+            band(...pair(0.415, 0.808), -0.235 + j * 0.04, -0.227 + j * 0.04, 0.021, trim);
+        }
+        // Model the number plate recess and fasteners separately from the lens.
+        pushBox(a, 0, y - 0.225, -2.137, 0.55, 0.161, 0.028, "#17191e");
+        pushBox(a, 0, y - 0.207, -2.156, 0.48, 0.124, 0.012, "#c0c5bf");
+        for (const x of [-0.209, 0.209])
+          pushBox(a, x, y - 0.147, -2.166, 0.012, 0.012, 0.006, "#323338");
       }
       // Interpolate normals across successive contours so highlights follow the
       // shoulder, belt and roof instead of ending at every polygon boundary.
@@ -3041,7 +3094,7 @@
           }
         }
         const lid = rings.at(-1);
-        const center = [0, lid[0][1], (lid[0][2] + lid[count / 2][2]) / 2];
+        const center = lerpPoint(lid[0], lid[count / 2], 0.5);
         for (let i = 0; i < count; i++)
           triangle(a, center, lid[(i + 1) % count], lid[i], paint, [0, 1, 0], 3);
       }
@@ -3153,6 +3206,153 @@
         }
       }
 
+      // Sections of a continuously curved greenhouse. All panes share their
+      // boundary vertices with the seals and pillars so no paint shows through.
+      function sportCabin(a, p, paint) {
+        const seal = hexToRgb("#111620"),
+          glass = hexToRgb("#263849");
+        const section = (angle, t) => {
+          const dx = Math.sin(angle),
+            dz = Math.cos(angle);
+          const scale = (dx ** 6 + dz ** 6) ** (-1 / 6);
+          const arch = Math.max(0, t - 0.51) / 0.49;
+          const raise = t + 0.075 * t * (1 - t) - 0.098 * arch ** 3;
+          const width = (p.cabinWidth ?? 0.84) - 0.203 * t - 0.225 * arch ** 2;
+          const rear = p.rear + (p.rearRake ?? 0.55) * t + 0.237 * arch ** 2;
+          const front = p.far + 0.09 - ((p.frontRake ?? 0.49) + 0.06) * t - 0.237 * arch ** 2;
+          return [
+            width * dx * scale,
+            p.hood + 0.022 + ((p.roof - p.hood + 0.018) * raise) / 0.902,
+            (front + rear + (front - rear) * dz * scale) * 0.5,
+          ];
+        };
+        const pi = Math.PI;
+        const top = section(0, 1),
+          back = section(pi, 1);
+        const center = [0, top[1], (top[2] + back[2]) / 2];
+        for (let side = 0; side < 4; side++) {
+          const mid = (side * pi) / 2;
+          const span = side === 0 ? 0.745 : side === 2 ? 0.65 : 0.72;
+          const bands = [-pi / 4, -span - 0.022, -span, span, span + 0.022, pi / 4];
+          for (let k = 0; k < 5; k++) {
+            const angle = (u) => mid + bands[k] + u * (bands[k + 1] - bands[k]);
+            const cols = k === 2 ? 20 : 2;
+            const patch = (lo, hi, rows, color, mat) =>
+              curvedPatch(
+                a,
+                cols,
+                rows,
+                (u, v) => section(angle(u), lo + (hi - lo) * v),
+                color,
+                mat,
+              );
+            patch(0, 0.065, 1, paint, 3);
+            patch(0.065, 0.095, 1, k > 0 && k < 4 ? seal : paint, k > 0 && k < 4 ? 0 : 3);
+            const pillar = k === 0 || k === 4;
+            patch(
+              0.095,
+              0.755,
+              7,
+              pillar ? paint : k === 2 ? glass : seal,
+              pillar ? 3 : k === 2 ? (side === 0 ? 14 : 5) : 0,
+            );
+            patch(0.755, 0.784, 1, pillar ? paint : seal, pillar ? 3 : 0);
+            patch(0.784, 1, 6, paint, 3);
+            for (let i = 0; i < cols; i++)
+              triangle(
+                a,
+                center,
+                section(angle(i / cols), 1),
+                section(angle((i + 1) / cols), 1),
+                paint,
+                [0, 1, 0],
+                3,
+              );
+          }
+        }
+        for (const sign of [-1, 1]) {
+          // Quarter-light divider runs down the curved side glass.
+          curvedPatch(
+            a,
+            2,
+            12,
+            (u, v) => {
+              const q = section(
+                sign * (pi / 2 + 0.275 + 0.12 * v) + (u - 0.5) * 0.041,
+                0.09 + 0.68 * v,
+              );
+              q[0] += sign * 0.008;
+              return q;
+            },
+            seal,
+            0,
+          );
+        }
+        // Wiper blades follow the bow of the glass.
+        for (const start of [-0.66, -0.05])
+          curvedPatch(
+            a,
+            14,
+            1,
+            (u, v) => {
+              const q = section(start + u * 0.57, 0.114 + 0.045 * u + 0.013 * v);
+              q[1] += 0.005;
+              q[2] += 0.009;
+              return q;
+            },
+            seal,
+            0,
+          );
+      }
+
+      function sportMirror(a, sign, p, paint) {
+        const trim = hexToRgb("#121a23");
+        const cx = sign * 0.932,
+          cz = p.far - 0.245,
+          cy = p.hood + 0.153;
+        const cross = (y, w, d, offset) =>
+          roundedProfile(cy + y, w, -d, d, Math.min(w, d) * 0.94, 4).map(([x, h, z]) => [
+            cx + x + sign * offset,
+            h + x * sign * 0.14,
+            cz + z - 0.22 * x * sign,
+          ]);
+        loft(
+          a,
+          cross(-0.148, 0.105, 0.043, -0.205),
+          cross(-0.023, 0.056, 0.03, -0.078),
+          trim,
+          false,
+        );
+        const rim = cross(-0.009, 0.147, 0.082, 0);
+        loft(a, cross(-0.059, 0.096, 0.038, -0.01), rim, trim, false);
+        coachwork(
+          a,
+          [
+            rim,
+            cross(0.026, 0.141, 0.077, 0),
+            cross(0.056, 0.106, 0.05, 0),
+            cross(0.063, 0.066, 0.031, 0),
+          ],
+          paint,
+          3,
+        );
+        curvedPatch(
+          a,
+          10,
+          4,
+          (u, v) => {
+            const x = (0.5 - u) * 0.215;
+            return [
+              cx + x,
+              cy + 0.14 * sign * x + (v - 0.5) * 0.076 * (1 - 0.35 * (2 * u - 1) ** 4),
+              cz - 0.084 - sign * x * 0.22 + 0.88 * x * x,
+            ];
+          },
+          hexToRgb("#8393a4"),
+          5,
+        );
+      }
+
       function buildCar(bodyColor, id = "kaito", includeWheels = true) {
         const a = [];
         const p = VEHICLE_PROFILES[id] || VEHICLE_PROFILES.kaito;
@@ -3197,61 +3397,64 @@
             }
         coachwork(a, contours, paint, p.short ? 3 : 4);
 
-        const cabin = ring(p.hood + 0.031, p.cabinWidth ?? 0.84, p.rear, p.far, 0.21);
-        const upperRear = p.rear + (p.rearRake ?? (id === "transit" ? 0.13 : 0.55));
-        const frontRake = p.frontRake ?? 0.49;
-        const upper = ring(p.roof - 0.065, 0.69, upperRear, p.far - frontRake, 0.187);
-        const roof = ring(
-          p.roof,
-          p.topWidth ?? 0.62,
-          upperRear + 0.07,
-          p.far - frontRake - 0.07,
-          0.11,
-        );
-        // The pillars share a continuous highlight with the top arch. Glass
-        // retains the four matching flat spans of these two contours.
-        loft(a, cabin, upper, shade(0.72), false, 3);
-        const crown = ring(
-          p.roof + 0.042,
-          (p.topWidth ?? 0.62) * 0.63,
-          upperRear + 0.19,
-          p.far - frontRake - 0.19,
-          0.16,
-        );
-        coachwork(a, [upper, roof, crown], paint, 3);
-        for (let face = 0; face < 4; face += 1) {
-          const i = (face + 1) * (segments + 1) - 1;
-          const glass = hexToRgb(face === 0 ? "#354e5e" : "#283a47");
-          if (face === 0 && !p.short) {
-            const screen = (u, v) => {
-              const sx = 2 * u - 1;
-              const y = 0.04 + v * 0.91;
-              const width = (p.cabinWidth ?? 0.84) - 0.084 - y * 0.164;
-              return [
-                sx * (width - 0.036 * (2 * v - 1) ** 6),
-                p.hood + 0.031 + (p.roof - 0.065 - p.hood - 0.031) * y,
-                p.far - y * frontRake + 0.018 + 0.092 * (1 - sx * sx),
-              ];
-            };
-            curvedPatch(a, 24, 6, screen, null, 14);
-            for (const side of [0.08, 0.48])
-              curvedPatch(
-                a,
-                10,
-                1,
-                (u, v) => {
-                  const q = screen(side + u * 0.38, 0.035 + 0.04 * u + v * 0.014);
-                  q[2] += 0.007;
-                  return q;
-                },
-                [0.04, 0.05, 0.062],
-                0,
-              );
-          } else if (face % 2 === 0) {
-            insetWindow(a, cabin, upper, i, 0.04, 0.96, glass);
-          } else {
-            insetWindow(a, cabin, upper, i, 0.04, 0.55, glass);
-            insetWindow(a, cabin, upper, i, 0.61, 0.96, glass);
+        if (sports) sportCabin(a, p, paint);
+        else {
+          const cabin = ring(p.hood + 0.031, p.cabinWidth ?? 0.84, p.rear, p.far, 0.21);
+          const upperRear = p.rear + (p.rearRake ?? (id === "transit" ? 0.13 : 0.55));
+          const frontRake = p.frontRake ?? 0.49;
+          const upper = ring(p.roof - 0.065, 0.69, upperRear, p.far - frontRake, 0.187);
+          const roof = ring(
+            p.roof,
+            p.topWidth ?? 0.62,
+            upperRear + 0.07,
+            p.far - frontRake - 0.07,
+            0.11,
+          );
+          // The pillars share a continuous highlight with the top arch. Glass
+          // retains the four matching flat spans of these two contours.
+          loft(a, cabin, upper, shade(0.72), false, 3);
+          const crown = ring(
+            p.roof + 0.042,
+            (p.topWidth ?? 0.62) * 0.63,
+            upperRear + 0.19,
+            p.far - frontRake - 0.19,
+            0.16,
+          );
+          coachwork(a, [upper, roof, crown], paint, 3);
+          for (let face = 0; face < 4; face += 1) {
+            const i = (face + 1) * (segments + 1) - 1;
+            const glass = hexToRgb(face === 0 ? "#354e5e" : "#283a47");
+            if (face === 0 && !p.short) {
+              const screen = (u, v) => {
+                const sx = 2 * u - 1;
+                const y = 0.04 + v * 0.91;
+                const width = (p.cabinWidth ?? 0.84) - 0.084 - y * 0.164;
+                return [
+                  sx * (width - 0.036 * (2 * v - 1) ** 6),
+                  p.hood + 0.031 + (p.roof - 0.065 - p.hood - 0.031) * y,
+                  p.far - y * frontRake + 0.018 + 0.092 * (1 - sx * sx),
+                ];
+              };
+              curvedPatch(a, 24, 6, screen, null, 14);
+              for (const side of [0.08, 0.48])
+                curvedPatch(
+                  a,
+                  10,
+                  1,
+                  (u, v) => {
+                    const q = screen(side + u * 0.38, 0.035 + 0.04 * u + v * 0.014);
+                    q[2] += 0.007;
+                    return q;
+                  },
+                  [0.04, 0.05, 0.062],
+                  0,
+                );
+            } else if (face % 2 === 0) {
+              insetWindow(a, cabin, upper, i, 0.04, 0.96, glass);
+            } else {
+              insetWindow(a, cabin, upper, i, 0.04, 0.55, glass);
+              insetWindow(a, cabin, upper, i, 0.61, 0.96, glass);
+            }
           }
         }
         for (const sign of [-1, 1]) {
@@ -3261,6 +3464,8 @@
           }
           if (!p.short) {
             const doorTop = p.hood - 0.09;
+            const twoDoor = id === "chiron" || id === "comet" || id === "porsche911";
+            const seam = hexToRgb("#242934");
             sideTrim(
               a,
               sign,
@@ -3268,47 +3473,63 @@
               [
                 [doorTop, -0.83],
                 [0.46, -0.78],
-                [0.43, -0.67],
-                [0.43, 0.58],
+                [0.405, -0.67],
+                [0.405, 0.58],
                 [0.47, 0.69],
                 [doorTop, 0.79],
               ],
-              shade(0.44),
-              0.009,
+              seam,
+              0.005,
             );
+            if (!twoDoor)
+              sideTrim(
+                a,
+                sign,
+                p.hood,
+                [
+                  [doorTop, -0.27],
+                  [0.45, -0.31],
+                ],
+                seam,
+                0.006,
+              );
+            for (const z of twoDoor ? [-0.52] : [-0.63, -0.13]) {
+              const y = p.hood - 0.155;
+              sideTrim(
+                a,
+                sign,
+                p.hood,
+                [
+                  [y, z - 0.089],
+                  [y - 0.003, z + 0.089],
+                ],
+                seam,
+                0.016,
+              );
+              sideTrim(
+                a,
+                sign,
+                p.hood,
+                [
+                  [y + 0.004, z - 0.075],
+                  [y + 0.001, z + 0.075],
+                ],
+                shade(0.82),
+                0.008,
+              );
+            }
             sideTrim(
               a,
               sign,
               p.hood,
               [
-                [doorTop, -0.27],
-                [p.hood - 0.17, -0.29],
-                [0.45, -0.31],
+                [0.38, -0.875],
+                [0.344, -0.55],
+                [0.344, 0.73],
+                [0.375, 0.87],
               ],
-              shade(0.51),
-              0.009,
-            );
-            sideTrim(
-              a,
-              sign,
-              p.hood,
-              [
-                [p.hood - 0.16, -0.72],
-                [p.hood - 0.16, -0.55],
-              ],
-              shade(0.44),
-              0.018,
-            );
-            sideTrim(
-              a,
-              sign,
-              p.hood,
-              [
-                [p.hood - 0.16, -0.21],
-                [p.hood - 0.16, -0.04],
-              ],
-              shade(0.44),
-              0.018,
+              seam,
+              0.029,
             );
           }
           // Lamps and reflectors sit flush in the bumper; mirrors follow the A-pillars.
@@ -3316,16 +3537,21 @@
             pushBox(a, sign * 0.59, p.hood - 0.34, 2.112, 0.36, 0.115, 0.039, "#30363b");
             pushBox(a, sign * 0.59, p.hood - 0.3, 2.135, 0.33, 0.046, 0.025, "#fff0cb", 7);
           }
-          pushBox(a, sign * 0.56, p.hood - 0.31, -2.119, 0.43, 0.112, 0.038, "#6e212a");
-          pushBox(a, sign * 0.56, p.hood - 0.287, -2.142, 0.38, 0.039, 0.02, "#fa4d51", 8);
-          pushBox(a, sign * 0.33, p.hood - 0.287, -2.142, 0.073, 0.037, 0.018, "#83909b", 9);
-          const mirror = (y, size) =>
-            roundedProfile(y, size * 0.51, -0.094, 0.094, 0.064, 3).map(([x, h, z]) => [
-              sign * 0.86 + x,
-              h,
-              p.far - 0.22 + z,
-            ]);
-          loft(a, mirror(p.hood + 0.1, 0.18), mirror(p.hood + 0.19, 0.2), shade(0.82), true, 3);
+          if (!sports) {
+            pushBox(a, sign * 0.56, p.hood - 0.31, -2.119, 0.43, 0.112, 0.038, "#6e212a");
+            pushBox(a, sign * 0.56, p.hood - 0.287, -2.142, 0.38, 0.039, 0.02, "#fa4d51", 8);
+            pushBox(a, sign * 0.33, p.hood - 0.287, -2.142, 0.073, 0.037, 0.018, "#83909b", 9);
+          }
+          if (sports) sportMirror(a, sign, p, paint);
+          else {
+            const mirror = (y, size) =>
+              roundedProfile(y, size * 0.51, -0.094, 0.094, 0.064, 3).map(([x, h, z]) => [
+                sign * 0.86 + x,
+                h,
+                p.far - 0.22 + z,
+              ]);
+            loft(a, mirror(p.hood + 0.1, 0.18), mirror(p.hood + 0.19, 0.2), shade(0.82), true, 3);
+          }
         }
         if (sports) {
           rearWing(a, id, p.hood, paint);
@@ -3334,8 +3560,11 @@
         if (id === "chiron" || id === "porsche911") referenceCarDetails(a, id, p, paint);
         else if (sports) sportNose(a, id, p, paint);
         else pushBox(a, 0, 0.51, 2.149, 0.78, 0.14, 0.025, "#151b21");
-        pushBox(a, 0, 0.5, -2.127, 0.83, 0.16, 0.025, "#1a2026");
-        pushBox(a, 0, 0.54, -2.144, 0.34, 0.09, 0.015, "#dce2dc");
+        if (sports) sportTail(a, p);
+        else {
+          pushBox(a, 0, 0.5, -2.127, 0.83, 0.16, 0.025, "#1a2026");
+          pushBox(a, 0, 0.54, -2.144, 0.34, 0.09, 0.015, "#dce2dc");
+        }
         return a;
       }
       const carArrays = buildCar(undefined, "kaito", false);
