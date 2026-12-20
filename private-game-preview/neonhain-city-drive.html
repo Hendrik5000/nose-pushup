@@ -1122,6 +1122,12 @@
               alle Richtungen. Fahrhebel hoch: vorwärts. Fahrhebel runter: bremsen, dann rückwärts.
             </li>
             <li>
+              <b>Controller:</b> Linker Stick lenkt oder bewegt dich. RT/R2/ZR gibt Gas, LT/L2/ZL
+              bremst und setzt zurück. Die linke Aktionstaste (Xbox X / PlayStation Quadrat) zieht
+              die Handbremse. Die obere (Y / Dreieck) steigt ein oder aus. Menü/Options pausiert,
+              die untere Aktionstaste (A / Kreuz) startet oder fährt weiter.
+            </li>
+            <li>
               <b>Fahrbahn:</b> Auf Parkwiesen beschleunigst du langsamer und hast weniger Grip. Der
               leuchtende Bodenring zeigt die Zielzone.
             </li>
@@ -3846,6 +3852,98 @@
       const steerPointers = new Set();
       const touchSteering = new Map();
       const touchButtons = new Map();
+      const IDLE_GAMEPAD = Object.freeze({
+        x: 0,
+        y: 0,
+        gas: 0,
+        brake: 0,
+        drift: false,
+        vehicle: false,
+        resume: false,
+        pause: false,
+      });
+      let gamepadInput = IDLE_GAMEPAD;
+      let priorGamepad = IDLE_GAMEPAD;
+      let gamepadIndex = null;
+      let gamepadArmed = false;
+      function readStandardGamepad(pad) {
+        if (!pad || pad.mapping !== "standard" || pad.connected === false) return IDLE_GAMEPAD;
+        const axis = (i) =>
+          Number.isFinite(pad.axes?.[i]) ? Math.max(-1, Math.min(1, pad.axes[i])) : 0;
+        const button = (i) => Boolean(pad.buttons?.[i]?.pressed);
+        const trigger = (i) => {
+          const value = pad.buttons?.[i]?.value;
+          const amount = Number.isFinite(value)
+            ? Math.max(0, Math.min(1, value))
+            : Number(button(i));
+          return amount <= 0.06 ? 0 : (amount - 0.06) / 0.94;
+        };
+        const x = axis(0),
+          y = axis(1);
+        const stick = joystickAxes(x, y, 1);
+        return {
+          x: stick.x || Number(button(15)) - Number(button(14)),
+          y: stick.y || Number(button(13)) - Number(button(12)),
+          gas: trigger(7),
+          brake: trigger(6),
+          drift: button(2),
+          vehicle: button(3),
+          resume: button(0),
+          pause: button(9),
+        };
+      }
+      function pollGamepad() {
+        let pad = null;
+        if (!document.hidden && document.hasFocus?.() !== false) {
+          try {
+            pad = Array.from(navigator.getGamepads?.() ?? []).find(
+              (candidate) => candidate?.connected && candidate.mapping === "standard",
+            );
+          } catch {
+            // Gamepad APIs can be blocked by browser permissions. Touch and keyboard still work.
+          }
+        }
+        if (!pad) {
+          gamepadIndex = null;
+          gamepadArmed = false;
+          priorGamepad = IDLE_GAMEPAD;
+          if (gamepadInput !== IDLE_GAMEPAD) {
+            gamepadInput = IDLE_GAMEPAD;
+            syncInput();
+          }
+          return;
+        }
+        if (gamepadIndex !== pad.index) {
+          gamepadIndex = pad.index;
+          gamepadArmed = false;
+          priorGamepad = IDLE_GAMEPAD;
+        }
+        const next = readStandardGamepad(pad);
+        if (!gamepadArmed && !Object.values(next).some(Boolean)) gamepadArmed = true;
+        const previous = priorGamepad;
+        priorGamepad = next;
+        const active = gamepadArmed && state.phase === "running" ? next : IDLE_GAMEPAD;
+        if (Object.keys(active).some((key) => active[key] !== gamepadInput[key])) {
+          gamepadInput = active;
+          syncInput();
+        }
+        if (!gamepadArmed) return;
+        if (next.pause && !previous.pause) togglePause();
+        else if (
+          next.resume &&
+          !previous.resume &&
+          (state.phase === "intro" || state.phase === "paused")
+        )
+          startGame();
+        else if (next.vehicle && !previous.vehicle && state.phase === "running") toggleVehicle();
+      }
+      function powerFor(action, lever, gamepad, key, arrow) {
+        if (heldKeys.has(key) || heldKeys.has(arrow)) return 1;
+        for (const [pointer, value] of touchActions) {
+          if (pointer !== leverContact && value === action) return 1;
+        }
+        return Math.max(lever, gamepad) || 1;
+      }
       function syncInput() {
         for (const k of Object.keys(state.input)) state.input[k] = false;
         for (const key of heldKeys) state.input[KEY_MAP[key]] = true;
@@ -3853,9 +3951,12 @@
         const steeringOnKeyboard = [...heldKeys].some(
           (k) => KEY_MAP[k] === "left" || KEY_MAP[k] === "right",
         );
-        state.analogSteer =
-          steeringOnKeyboard || !touchSteering.size
-            ? null
+        state.analogSteer = steeringOnKeyboard
+          ? null
+          : !touchSteering.size
+            ? !state.onFoot && gamepadInput.x
+              ? -gamepadInput.x
+              : null
             : Math.max(
                 -1,
                 Math.min(
@@ -3864,6 +3965,11 @@
                 ),
               );
         for (const action of heldTouchActions) state.input[action] = true;
+        if (!state.onFoot) {
+          if (gamepadInput.gas > 0) state.input.gas = true;
+          if (gamepadInput.brake > 0) state.input.brake = true;
+          if (gamepadInput.drift) state.input.handbrake = true;
+        }
         for (const [action, el] of touchButtons)
           el.classList.toggle("active", heldTouchActions.has(action));
         const amount =
@@ -3883,6 +3989,8 @@
         landscapeAxes = { x: 0, y: 0 };
         leverContact = null;
         leverAmount = 0;
+        gamepadInput = IDLE_GAMEPAD;
+        gamepadArmed = false;
         paintLever();
         paintLandscapeStick();
         syncInput();
@@ -4343,8 +4451,11 @@
         state.heading -= turn * 2.6 * dt;
         const advance = Number(state.input.gas) - Number(state.input.brake);
         const [fx, fz] = forwardVector(state.heading);
-        const walkForward = landscapeContact === null ? advance : -landscapeAxes.y;
-        const walkSide = landscapeContact === null ? 0 : landscapeAxes.x;
+        const padWalking = Boolean(gamepadInput.x || gamepadInput.y) && advance === 0;
+        const walkForward =
+          landscapeContact !== null ? -landscapeAxes.y : padWalking ? -gamepadInput.y : advance;
+        const walkSide =
+          landscapeContact !== null ? landscapeAxes.x : padWalking ? gamepadInput.x : 0;
         const dx = (fx * walkForward + fz * walkSide) * dt * 5.2,
           dz = (fz * walkForward - fx * walkSide) * dt * 5.2;
         const originalX = state.x,
@@ -4566,10 +4677,20 @@
         const traction = rainGripFactor(state.weather) * (1 - 0.33 * grass);
         const limit = state.damage >= 100 ? MAX_SPEED * 0.35 : MAX_SPEED;
 
-        const gasPower =
-          leverAmount > 0 && !heldKeys.has("KeyW") && !heldKeys.has("ArrowUp") ? leverAmount : 1;
-        const brakePower =
-          leverAmount < 0 && !heldKeys.has("KeyS") && !heldKeys.has("ArrowDown") ? -leverAmount : 1;
+        const gasPower = powerFor(
+          "gas",
+          Math.max(0, leverAmount),
+          gamepadInput.gas,
+          "KeyW",
+          "ArrowUp",
+        );
+        const brakePower = powerFor(
+          "brake",
+          Math.max(0, -leverAmount),
+          gamepadInput.brake,
+          "KeyS",
+          "ArrowDown",
+        );
 
         // A thumb landing on both pedals means brake, never reverse or accelerate.
         const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
@@ -5037,6 +5158,7 @@
         requestAnimationFrame(frame);
         const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000 || 0));
         lastTime = now;
+        pollGamepad();
         if (state.phase === "running") {
           if (state.onFoot) updateWalking(dt);
           else updateCar(dt);
