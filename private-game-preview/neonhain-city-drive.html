@@ -9330,6 +9330,7 @@
         ) {
           state.cafeMenuOpen = !state.cafeMenuOpen;
           updateCityPlaceHUD();
+          canvas.focus?.({ preventScroll: true });
           return true;
         }
         if (state.cruise || canBoardCruise()) return useHarborCruise();
