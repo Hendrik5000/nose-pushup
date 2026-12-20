@@ -1864,3 +1864,13 @@ test("Neonhain: start and pause menu link to a concise guide for all mission typ
   assert.match(guide, /name="neonhain-menu"/);
   assert.match(guide, /45 Sekunden/);
 });
+
+test("Neonhain: glass divisions and window ledges only affect nearby building walls", () => {
+  const branch = html
+    .split("else if (vMaterial > 1.5 && vMaterial < 2.5)")[1]
+    ?.split("else if (vMaterial > 9.5)")[0];
+  assert.ok(branch);
+  assert.match(branch, /revealDetail = .*smoothstep\(25\.0, 76\.0, vDist\).*abs\(n\.y\)/);
+  assert.match(branch, /paneSplit = .*glassMask/);
+  assert.match(branch, /sillBand \* revealDetail/);
+});
