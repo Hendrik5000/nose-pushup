@@ -1470,7 +1470,9 @@
               Flug.
             </li>
             <li>
-              Über dem gelben Zielplatz kurz schweben und F / A zum Landen nutzen. R bringt dich bei
+              Beide Flugzeuge am Vorfeld lassen sich am Rumpf mit F / A starten. Danach kannst du
+              lenken, beschleunigen und bremsen. Für die Landehilfe nahe der Landebahn erneut F / A wählen.
+              Über dem gelben Heli-Zielplatz kurz schweben und F / A zum Landen nutzen. R bringt dich bei
               Bedarf zurück.
             </li>
           </ul>
@@ -3258,6 +3260,87 @@
         heading: Math.atan2(613, 197),
         name: "Wellenstadt",
       };
+      // The visible apron aircraft are playable. Taxi, takeoff and landing are arcade animations.
+      const AIRPORT_PLANES = [
+        { id: "west", x: 916, z: 91, linkX: 847, heading: Math.PI, name: "Flugzeug West" },
+        { id: "east", x: 1094, z: 91, linkX: 1168, heading: Math.PI, name: "Flugzeug Ost" },
+      ];
+      const PLANE_RUNWAY = { x: 1016, z: 129, name: "Flughafen · Landebahn" };
+      const PLANE_HEIGHT = 53;
+      function startPlaneFlight(pad) {
+        const taxi = [
+          [pad.x, 0, pad.z],
+          [pad.x, 0, 102],
+          [pad.linkX, 0, 102],
+          [pad.linkX, 0, 129],
+        ];
+        return {
+          kind: "plane", from: pad, target: null, x: pad.x, z: pad.z,
+          height: 0, heading: Math.PI, speed: 0, bank: 0, stage: "taxi",
+          track: taxi, leg: 0, progress: 0,
+        };
+      }
+      function setPlaneTrack(f, stage, track) {
+        Object.assign(f, { stage, track, leg: 0, progress: 0 });
+      }
+      function requestPlaneLanding(f) {
+        if (f.stage !== "free" || Math.abs(f.x - PLANE_RUNWAY.x) > 105 ||
+            Math.abs(f.z - PLANE_RUNWAY.z) > 44) return false;
+        const link = f.from.linkX;
+        const settleX = link < PLANE_RUNWAY.x ? 918 : 1100;
+        f.target = f.from;
+        setPlaneTrack(f, "landing", [[f.x, f.height, f.z], [settleX, 0, 129]]);
+        return true;
+      }
+      function stepPlaneFlight(f, drive, turn, dt) {
+        dt = Math.max(0, Math.min(0.05, dt));
+        if (f.stage === "parked") return f.stage;
+        if (f.stage === "free") {
+          f.heading += Math.max(-1, Math.min(1, turn)) * dt * 1.05;
+          f.bank += (-turn * 0.3 - f.bank) * (1 - Math.exp(-5 * dt));
+          const desired = drive > 0 ? 59 : drive < 0 ? 24 : 38;
+          f.speed += (desired - f.speed) * (1 - Math.exp(-1.9 * dt));
+          // Soft inward turn at the edge keeps the map flyable instead of freezing at a wall.
+          const x = f.x + Math.sin(f.heading) * f.speed * dt;
+          const z = f.z + Math.cos(f.heading) * f.speed * dt;
+          if (x < 534 || x > 1200 || Math.abs(z) > 161) {
+            const inward = Math.atan2(870 - f.x, -f.z);
+            f.heading += angleDiff(inward, f.heading) * Math.min(1, 4 * dt);
+          } else {
+            f.x = x;
+            f.z = z;
+          }
+          return f.stage;
+        }
+        f.bank += -f.bank * Math.min(1, dt * 7);
+        const a = f.track[f.leg], b = f.track[f.leg + 1];
+        const distance = Math.max(0.01, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+        f.speed = f.stage === "takeoff" ? 52 : f.stage === "landing" ? 45 : 17;
+        f.progress = Math.min(1, f.progress + dt * f.speed / distance);
+        const t = f.progress;
+        f.x = a[0] + (b[0] - a[0]) * t;
+        f.z = a[2] + (b[2] - a[2]) * t;
+        f.height = a[1] + (b[1] - a[1]) * t * t * (3 - 2 * t);
+        const nextHeading = Math.atan2(b[0] - a[0], b[2] - a[2]);
+        f.heading += angleDiff(nextHeading, f.heading) * Math.min(1, dt * 8);
+        if (t < 1) return f.stage;
+        f.progress = 0;
+        f.leg++;
+        if (f.leg < f.track.length - 1) return f.stage;
+        if (f.stage === "taxi")
+          setPlaneTrack(f, "takeoff", [[f.x, 0, 129], [PLANE_RUNWAY.x, PLANE_HEIGHT, 129]]);
+        else if (f.stage === "takeoff") f.stage = "free";
+        else if (f.stage === "landing")
+          setPlaneTrack(f, "taxiBack", [
+            [f.x, 0, 129], [f.from.linkX, 0, 129], [f.from.linkX, 0, 102],
+            [f.from.x, 0, 102], [f.from.x, 0, f.from.z],
+          ]);
+        else {
+          f.stage = "parked";
+          f.speed = 0;
+        }
+        return f.stage;
+      }
       const EAST_FLIGHT_CEILING = 33;
       const EAST_FLIGHT_BOUNDS = { x0: 530, x1: 1205, z0: -155, z1: 155 };
       function startArcadeFlight(pad) {
@@ -5496,7 +5579,10 @@
         solidCityBox(a, colliders, 1128, 0, 47, 6, 18, 6, "#929c92");
         pushBox(a, 1128, 17.5, 47, 8.8, 4.4, 8.8, "#7ca2a7", 5);
         pushBox(a, 1128, 21.9, 47, 9.2, 0.44, 9.1, "#485b64");
-        for (const x of [916, 1094]) buildApronPlane(a, colliders, x, 91);
+        for (const plane of AIRPORT_PLANES) {
+          plane.hull = { x0: plane.x - 1.6, x1: plane.x + 1.6, z0: plane.z - 10.3, z1: plane.z + 9.7 };
+          colliders.push(plane.hull);
+        }
         for (const pad of [AIRPORT_HELIPAD, WELLEN_HELIPAD]) buildHelipad(a, pad.x, pad.z);
         colliders.push(AIR_PARKED_HULL);
       }
@@ -5551,9 +5637,9 @@
         pushBox(a, x, 1.35, z + 6.37, 0.12, 1.65, 0.82, "#567f80");
         pushBox(a, x + 0.23, 2.01, z + 6.59, 0.06, 1.47, 0.15, "#3e5052");
       }
-      function buildApronPlane(a, colliders, x, z) {
-        const surface = hexToRgb("#d3dfdc"),
-          trim = hexToRgb("#517986");
+      function buildApronPlane(a, x, z, livery) {
+        const surface = hexToRgb(livery === "east" ? "#e5ded2" : "#d3dfdc"),
+          trim = hexToRgb(livery === "east" ? "#a26543" : "#517986");
         const p = (dx, y, dz) => [x + dx, y, z + dz];
         const rings = [
           [-11.2, 0.12, 0.18, 2.67],
@@ -5615,7 +5701,7 @@
         pushQuad(a, ...tail, [-1, 0, 0], trim);
         pushBox(a, x, 0.36, z - 7.8, 0.17, 1.1, 0.16, "#a6ada3");
         pushBox(a, x, 0, z - 7.8, 0.33, 0.58, 0.61, "#31383b");
-        colliders.push({ x0: x - 1.6, x1: x + 1.6, z0: z - 10.3, z1: z + 9.7 });
+
       }
       function buildQuayWayfinding(a, paintMaterial) {
         const { x, z } = NORTH_QUAY;
@@ -8482,6 +8568,13 @@
             })(),
           )
         : null;
+      const planeMeshes = Object.fromEntries(
+        AIRPORT_PLANES.map(({ id }) => {
+          const a = [];
+          buildApronPlane(a, 0, 0, id);
+          return [id, makeBuffer(a)];
+        }),
+      );
       const eastAirRotor = gl
         ? makeBuffer(
             (() => {
@@ -9688,7 +9781,10 @@
       function updateTraffic(dt) {
         const activeCars = state.x >= 142 ? [...trafficCars, ...eastTraffic] : trafficCars;
         for (const t of activeCars) {
-          if (t.stopTimer > 0) {
+          if (t.boardWait > 0) {
+            t.boardWait = Math.max(0, t.boardWait - dt);
+            t.speed = Math.max(0, t.speed - 18 * dt);
+          } else if (t.stopTimer > 0) {
             t.stopTimer -= dt;
             t.speed = 0;
           } else {
@@ -10574,7 +10670,7 @@
         const quay = quayTourTarget();
         const cruise = state.cruise;
         const airCaption = airFlight
-          ? (airportDelivery === "carrying" ? "Ersatzteile für Wellenstadt" : "Helikopter") +
+          ? (airFlight.kind === "plane" ? airFlight.from.name : airportDelivery === "carrying" ? "Ersatzteile für Wellenstadt" : "Helikopter") +
             " · " +
             Math.round(airFlight.height) +
             " m · Ziel: " +
@@ -11344,7 +11440,7 @@
           .getElementById("key-brake")
           .setAttribute(
             "aria-label",
-            airFlight ? "Rückwärts fliegen" : state.onFoot ? "Rückwärts gehen" : "Bremsen",
+            airFlight?.kind === "plane" ? "Langsamer fliegen" : airFlight ? "Rückwärts fliegen" : state.onFoot ? "Rückwärts gehen" : "Bremsen",
           );
       }
       function walkCanStand(x, z, skip = null) {
@@ -11384,7 +11480,6 @@
         let closest = null;
         let bestDistance = 3.65;
         for (const car of [...parkedCars, ...trafficCars, ...eastTraffic]) {
-          if (state.arcadeAlert?.patrol === car) continue;
           if (
             Math.abs(car.speed ?? 0) > VEHICLE_STOP_SPEED ||
             Math.hypot(car.x - state.x, car.z - state.z) > 5.5
@@ -11403,6 +11498,26 @@
           }
         }
         return closest;
+      }
+      function waveToVehicle() {
+        let car = null;
+        let best = 8.5;
+        for (const candidate of [...trafficCars, ...eastTraffic]) {
+          const velocity = Math.abs(candidate.speed ?? 0);
+          const distance = Math.hypot(candidate.x - state.x, candidate.z - state.z);
+          if (velocity <= VEHICLE_STOP_SPEED || velocity > 12 || distance > best) continue;
+          if (![-1, 1].some((side) => {
+            const [x, z] = vehicleDoor(candidate, side);
+            return walkCanStand(x, z, candidate) && [0.33, 0.66].every((t) =>
+              walkCanStand(state.x + (x - state.x) * t, state.z + (z - state.z) * t));
+          })) continue;
+          best = distance;
+          car = candidate;
+        }
+        if (!car) return false;
+        car.boardWait = 5.2;
+        travelHint(vehicleLabel(car) + " hält an · Dann an der Tür einsteigen");
+        return true;
       }
       function roadVehicleModel(profile) {
         return profile === "trafficEstate"
@@ -11530,17 +11645,34 @@
         });
         if (i < 0) city.colliders.push(AIR_PARKED_HULL);
       }
+      function nearbyPlane() {
+        if (!state.onFoot || isStoryActive()) return null;
+        return AIRPORT_PLANES.find((p) => Math.abs(p.x - state.x) <= 5 && Math.abs(state.z - (p.z - 6)) <= 6) ?? null;
+      }
+      function syncPlaneHull(plane, parked) {
+        const index = city.colliders.indexOf(plane.hull);
+        if (parked && index < 0) city.colliders.push(plane.hull);
+        if (!parked && index >= 0) city.colliders.splice(index, 1);
+      }
       const airportDestination = () =>
-        airportDelivery === "carrying" || (airFlight && airFlight.from === AIRPORT_HELIPAD)
+        airFlight?.kind === "plane" ? PLANE_RUNWAY : airportDelivery === "carrying" || (airFlight && airFlight.from === AIRPORT_HELIPAD)
           ? WELLEN_HELIPAD
           : AIRPORT_HELIPAD;
       function airPlaceLabel() {
         if (state.phase !== "running" || state.cruise) return null;
         if (airFlight) {
+          if (airFlight.kind === "plane") {
+            if (airFlight.stage === "taxi" || airFlight.stage === "taxiBack") return "Flugzeug rollt automatisch";
+            if (airFlight.stage === "takeoff") return "Flugzeug hebt ab";
+            if (airFlight.stage === "landing") return "Flugzeug landet";
+            return "Landehilfe · F / A";
+          }
           if (airFlight.stage === "takeoff") return "Heli steigt automatisch";
           if (airFlight.stage === "landing") return "Landung läuft";
           return "Am Heliport landen · F / A";
         }
+        const plane = nearbyPlane();
+        if (plane) return plane.name + " starten · F / A";
         if (
           state.onFoot &&
           !isStoryActive() &&
@@ -11552,6 +11684,18 @@
         return null;
       }
       function finishAirFlight(pad, arrived) {
+        if (airFlight?.kind === "plane") {
+          const plane = airFlight.from;
+          airFlight = null;
+          syncPlaneHull(plane, true);
+          Object.assign(state, { x: plane.x + 3.65, z: plane.z - 5.3, vx: 0, vz: 0, speed: 0, onFoot: true });
+          travelHint(arrived ? "Flugzeug abgestellt · Zu Fuß weiter" : "Flug beendet · Zurück am Vorfeld");
+          missionRouteClock = 0;
+          clearInputs();
+          updateTravelMode();
+          updateCityPlaceHUD();
+          return;
+        }
         parkedHeli = pad;
         airFlight = null;
         syncAirHull(pad);
@@ -11587,8 +11731,25 @@
         if (!airPlaceLabel()) return false;
         if (airFlight) {
           if (airFlight.stage !== "free") return false;
+          if (airFlight.kind === "plane") {
+            if (!requestPlaneLanding(airFlight)) travelHint("Flieg zur markierten Landebahn, dann Landehilfe wählen.");
+            return true;
+          }
           if (!requestArcadeLanding(airFlight))
             travelHint("Über einem Heliport vom Gas gehen und dann landen.");
+          return true;
+        }
+        const plane = nearbyPlane();
+        if (plane) {
+          airFlight = startPlaneFlight(plane);
+          syncPlaneHull(plane, false);
+          Object.assign(state, { x: plane.x, z: plane.z, heading: plane.heading, speed: 0, vx: 0, vz: 0 });
+          missionRouteClock = 0;
+          clearInputs();
+          travelHint("Flugzeug · Start automatisch, dann frei steuern. F / A für Landehilfe.");
+          updateTravelMode();
+          updateCityPlaceHUD();
+          canvas.focus?.({ preventScroll: true });
           return true;
         }
         airFlight = startArcadeFlight(parkedHeli);
@@ -11616,12 +11777,12 @@
         const { gas, brake, left, right } = state.input;
         const turn = state.analogSteer ?? (left ? 1 : 0) - (right ? 1 : 0);
         const drive = (gas ? 1 : 0) - (brake ? 1 : 0);
-        const stage = stepArcadeFlight(f, drive, turn, dt);
+        const stage = (f.kind === "plane" ? stepPlaneFlight : stepArcadeFlight)(f, drive, turn, dt);
         if (stage === "parked") return finishAirFlight(f.target, true);
         Object.assign(state, { x: f.x, z: f.z, heading: f.heading, speed: Math.abs(f.speed) });
         state.stats.playTime += dt;
         advanceWorldClock(dt);
-        if (!reducedMotion.matches) airRotorAngle = (airRotorAngle + dt * 23) % (2 * Math.PI);
+        if (f.kind !== "plane" && !reducedMotion.matches) airRotorAngle = (airRotorAngle + dt * 23) % (2 * Math.PI);
       }
       let eastOutfit = 0;
       const eastVenueRewards = new Set();
@@ -12051,11 +12212,15 @@
           travelHint("Auto abgestellt · Geh zu einem anderen Fahrzeug.");
         } else {
           const car = parkedCars.includes(target) ? target : nearbyVehicle();
-          if (!car) return travelHint("Geh näher an die Tür eines stehenden Autos.");
+          if (!car) {
+            if (waveToVehicle()) return;
+            return travelHint("Geh zur Tür. Mit E / Y kannst du langsamen Verkehr anhalten.");
+          }
           const fromEastTraffic = eastTraffic.includes(car);
           const fromTraffic = fromEastTraffic || trafficCars.includes(car);
           const list = fromEastTraffic ? eastTraffic : fromTraffic ? trafficCars : parkedCars;
           list.splice(list.indexOf(car), 1);
+          if (state.arcadeAlert?.patrol === car) state.arcadeAlert.patrol = null;
           const color = car.color || TRAFFIC_COLORS[0];
           const profile = car.profile || car.model || trafficProfile(color);
           const model = car.model || roadVehicleModel(profile);
@@ -12776,6 +12941,7 @@
         airFlight = null;
         parkedHeli = AIRPORT_HELIPAD;
         syncAirHull(parkedHeli);
+        for (const plane of AIRPORT_PLANES) syncPlaneHull(plane, true);
         eastOutfit = 0;
         state.checkpoints = 0;
         state.streak = 0;
@@ -13322,6 +13488,13 @@
           ctx.fillStyle = EAST_DECOR[place.kind].color;
           ctx.fillRect(eastMapX(place.x) - 1.5, eastMapZ(place.z) - 1.5, 3, 3);
         }
+        ctx.fillStyle = "#ffda85";
+        for (const plane of AIRPORT_PLANES) {
+          if (airFlight?.kind === "plane" && airFlight.from === plane) continue;
+          const px = eastMapX(plane.x), pz = eastMapZ(plane.z);
+          ctx.fillRect(px - 1, pz - 4, 2, 8);
+          ctx.fillRect(px - 4, pz - 1, 8, 2);
+        }
       }
       function drawMinimap() {
         const regional = state.x > WORLD_HALF - 5;
@@ -13780,7 +13953,7 @@
         const walkCamera = state.onFoot ? walkingCameraGoal(state.x, state.z, state.heading) : null;
         const airCamera = airFlight
           ? {
-              position: [state.x - fwd[0] * 14, airFlight.height + 8.8, state.z - fwd[1] * 14],
+              position: [state.x - fwd[0] * (airFlight.kind === "plane" ? 32 : 14), airFlight.height + (airFlight.kind === "plane" ? 14 : 8.8), state.z - fwd[1] * (airFlight.kind === "plane" ? 32 : 14)],
               look: [state.x + fwd[0] * 3, airFlight.height - 2.9, state.z + fwd[1] * 3],
             }
           : null;
@@ -13882,15 +14055,23 @@
         if (wet && renderScale > 0.6 && cityTexel) gl.enable(gl.BLEND);
         drawMesh(cityMesh, townMatrix);
         gl.disable(gl.BLEND);
-        const heli = airFlight ?? parkedHeli;
+        const activePlane = airFlight?.kind === "plane" ? airFlight : null;
+        const heliFlight = activePlane ? null : airFlight;
+        const heli = heliFlight ?? parkedHeli;
         if (Math.hypot(heli.x - camera.pos[0], heli.z - camera.pos[2]) < 295) {
-          const altitude = airFlight?.height ?? 0;
+          const altitude = heliFlight?.height ?? 0;
           const facing = heli.heading + Math.PI;
           drawMesh(eastAirBody, mat4Transform(heli.x, altitude, heli.z, facing, 1));
           drawMesh(
             eastAirRotor,
             mat4Transform(heli.x, altitude, heli.z, facing + airRotorAngle, 1),
           );
+        }
+        for (const parked of AIRPORT_PLANES) {
+          const pose = activePlane?.from === parked ? activePlane : parked;
+          if (Math.hypot(pose.x - camera.pos[0], pose.z - camera.pos[2]) < 295)
+            drawMesh(planeMeshes[parked.id], mat4Tilt(pose.x, pose.height ?? 0, pose.z, pose.heading + Math.PI,
+              reducedMotion.matches ? 0 : (pose.bank ?? 0), 0, 1));
         }
         for (const [x, z, kind] of CHANNEL_BUOYS) {
           if (Math.hypot(x - camera.pos[0], z - camera.pos[2]) > 133) continue;
