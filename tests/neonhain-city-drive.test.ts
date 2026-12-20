@@ -2974,7 +2974,7 @@ test("Neonhain: an alerted virtual patrol uses the street graph rather than stee
   g.chooseNextWaypoint(patrol);
   assert.equal(patrol.waypointHeading, 0);
   assert.equal(patrol.waypoint.z, 50);
-  assert.equal(patrol.waypoint.x, 3.5);
+  assert.equal(patrol.waypoint.x, -3.5, "auch die Streife bleibt rechts");
 });
 
 test("Neonhain: enter the cafe through its door on foot without crossing the glazing", () => {
@@ -4194,4 +4194,18 @@ test("Neonhain: Stadtfahrzeuge, A1 und die Oststädte fahren in ihrer rechten Sp
       "Umsetzen richtet sich nach dem Rechtsverkehr",
     );
   }
+});
+
+test("Neonhain: Reparaturkits funktionieren ohne grüne Kartenmarker", () => {
+  const section = html.slice(
+    html.indexOf("function drawMinimap("),
+    html.indexOf("// ---------- HUD ----------", html.indexOf("function drawMinimap(")),
+  );
+  assert.doesNotMatch(section, /repairKits/);
+  assert.match(html, /drawMesh\(repairKitMesh/);
+  const g = runGameSandbox();
+  const kit = g.repairKits[0];
+  Object.assign(g.state, { x: kit.x, z: kit.z, damage: 75 });
+  g.collectRepairKits();
+  assert.ok(g.state.damage < 75);
 });

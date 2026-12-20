@@ -15779,7 +15779,6 @@
           mapCtx.arc(x, y, radius, 0, Math.PI * 2);
           mapCtx.fill();
         };
-        for (const kit of repairKits) dot(kit.x, kit.z, 3, "#7ce8a9");
         for (const pc of parkedCars) {
           const last = mapLayerState.own && pc === state.lastVehicle;
           dot(pc.x, pc.z, last ? 5 : 2.5, last ? "#8ff2e6" : "#c5ccd9");
