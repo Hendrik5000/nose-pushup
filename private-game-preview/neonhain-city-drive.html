@@ -1641,7 +1641,7 @@
         "  vec3 bounce = reflect(eyeRay,n);",
         "  float skyline = materialNoise(bounce.xz * 19.0)*0.48;",
         "  vec3 environment = atmosphere(bounce)*mix(0.21,1.0,smoothstep(skyline-0.025,skyline+0.015,bounce.y));",
-        "  if(vDist<24.0 && ((vMaterial>2.5 && vMaterial<5.5) || vMaterial>13.5)){",
+        "  if(vDist<24.0 && ((vMaterial>2.5 && vMaterial<5.5) || (vMaterial>13.5 && vMaterial<14.5))){",
         "    environment = mix(streetReflection(bounce),environment,smoothstep(13.0,24.0,vDist));",
         "  }",
         "  if (vMaterial > 0.5 && vMaterial < 1.5) {",
@@ -1729,6 +1729,18 @@
         "    float wallNoise = materialNoise(vec2(along * 1.63, vWorld.y * 1.9));",
         "    float stone = 1.0 + (wallNoise - 0.5) * 0.14 * (1.0 - windowMask) * (1.0 - smoothstep(18.0, 64.0, vDist));",
         "    color *= (1.0 - floorMask * facadeDetail * 0.14 + limestone * facadeDetail) * stone;",
+        // A separate world-space finish for paint; its silhouettes and geometry stay intact.
+        "  } else if (vMaterial > 14.5) {",
+        "    if (vDist < 46.0) {",
+        "      float detail = 1.0-smoothstep(15.0,46.0,vDist);",
+        "      vec2 road = vWorld.xz;",
+        "      float flake = materialNoise(road*7.0 + vec2(5.1,2.4));",
+        "      float grain = materialHash(floor(road*29.0));",
+        "      float exposed = smoothstep(0.61,0.83,flake*0.72+grain*0.28);",
+        "      float scuff = materialNoise(road*vec2(0.9,1.3));",
+        "      color *= mix(1.0, 0.94 - 0.51*exposed - 0.10*scuff, detail);",
+        "    }",
+        "    color *= 1.0 - 0.13*uWet;",
         "  } else if (vMaterial > 13.5) {",
         "    vec2 uv = vColor.xy;",
         "    float shift = 0.12*dot(eyeRay,normalize(vec3(n.z,0.0,-n.x)));",
@@ -1791,7 +1803,7 @@
         "    color += vec3(1.0,0.93,0.79)*pow(max(dot(bounce,lightDir),0.0),96.0)*direct;",
         "    color += uFogColor * (clearcoat * 0.26 + rim * (0.035 + softSky * 0.14)) * (0.29 + 0.71 * uDaylight);",
         "  }",
-        "  if (vWorld.y < 7.0 && vDist < 95.0 && vMaterial >= 0.0 && vMaterial < 7.0) {",
+        "  if (vWorld.y < 7.0 && vDist < 95.0 && vMaterial >= 0.0 && (vMaterial < 7.0 || vMaterial > 14.5)) {",
         "    vec2 lamp = mod(vWorld.xz - 5.8 + 50.0,100.0)-50.0;",
         "    vec2 post = mod(vWorld.xz - vec2(10.2,9.55) + 25.0,50.0)-25.0;",
         "    float distance2 = min(dot(lamp,lamp),dot(post,post));",
@@ -1869,7 +1881,7 @@
       }
 
       // ---------- Geometrie-Builder: Achsen-ausgerichtete Boxen ----------
-      // Vertex: position, normal, color, material (0 solid, 1 asphalt, 2 facade, 3 paint, 4 wheel arches, 5 glass, 6 paving, 7 lamps, 8 rear brake, 9 reverse, 10 meadow, 11 sky, 12 foliage, 13 grass blades, 14 windscreen UV, negative vehicle contact shadow).
+      // Vertex: position, normal, color, material (0 solid, 1 asphalt, 2 facade, 3 paint, 4 wheel arches, 5 glass, 6 paving, 7 lamps, 8 rear brake, 9 reverse, 10 meadow, 11 sky, 12 foliage, 13 grass blades, 14 windscreen UV, 15 road paint, negative vehicle contact shadow).
       const VERTEX_FLOATS = 10;
       function pushQuad(a, p1, p2, p3, p4, n, col, material = 0) {
         const faces = [p1, p2, p3, p1, p3, p4];
@@ -2341,20 +2353,41 @@
         // Boden: eine große Asphalt-Platte
         pushBox(a, 0, -1, 0, WORLD_HALF * 2, 1, WORLD_HALF * 2, ASPHALT, 1);
         // Mittelstreifen auf allen Straßen (gestrichelt)
+        const roadPaintMaterial = 15;
         const stripe = "#bba778";
         const white = "#c2c3bd";
         for (const c of roadCenters) {
           for (let i = 0; i < BLOCKS; i += 1) {
             const begin = roadCenters[i];
             for (let p = begin + 15; p < begin + CELL - 11; p += 6.7) {
-              pushBox(a, p, 0.005, c, 2.9, 0.016, 0.2, stripe);
-              pushBox(a, c, 0.005, p, 0.2, 0.016, 2.9, stripe);
+              pushBox(a, p, 0.005, c, 2.9, 0.016, 0.2, stripe, roadPaintMaterial);
+              pushBox(a, c, 0.005, p, 0.2, 0.016, 2.9, stripe, roadPaintMaterial);
             }
             const mid = begin + CELL / 2;
             for (const side of [-1, 1]) {
               const offset = c + side * (ROAD_W / 2 - 0.53);
-              pushBox(a, mid, 0.005, offset, CELL - ROAD_W - 7, 0.017, 0.11, white);
-              pushBox(a, offset, 0.005, mid, 0.11, 0.017, CELL - ROAD_W - 7, white);
+              pushBox(
+                a,
+                mid,
+                0.005,
+                offset,
+                CELL - ROAD_W - 7,
+                0.017,
+                0.11,
+                white,
+                roadPaintMaterial,
+              );
+              pushBox(
+                a,
+                offset,
+                0.005,
+                mid,
+                0.11,
+                0.017,
+                CELL - ROAD_W - 7,
+                white,
+                roadPaintMaterial,
+              );
             }
           }
         }
@@ -2362,8 +2395,28 @@
         for (const x of roadCenters.slice(1, -1)) {
           for (const z of roadCenters.slice(1, -1)) {
             for (let i = -4; i <= 4; i += 1) {
-              pushBox(a, x + i * 1.28, 0.008, z + 8.15, 0.61, 0.018, 1.73, white);
-              pushBox(a, x - 8.15, 0.008, z + i * 1.28, 1.73, 0.018, 0.61, white);
+              pushBox(
+                a,
+                x + i * 1.28,
+                0.008,
+                z + 8.15,
+                0.61,
+                0.018,
+                1.73,
+                white,
+                roadPaintMaterial,
+              );
+              pushBox(
+                a,
+                x - 8.15,
+                0.008,
+                z + i * 1.28,
+                1.73,
+                0.018,
+                0.61,
+                white,
+                roadPaintMaterial,
+              );
             }
           }
         }
