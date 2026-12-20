@@ -6,7 +6,10 @@ import { usePrivateGameAccess } from "@/lib/use-private-game-access";
 import { PRIVATE_GAME_IDS, type PrivateGameId } from "@/lib/private-game-policy";
 import { toggleGameFullscreen } from "@/lib/game-fullscreen";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NeonhainRoomPanel } from "@/components/NeonhainRoomPanel";
+import { createNeonhainRoomApi } from "@/lib/neonhain-room-api";
+import { neonhainRoom } from "@/lib/neonhain-room.functions";
 import { createPortal } from "react-dom";
 import {
   CarFront,
@@ -129,6 +132,15 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
   const edgeToEdge = selectedGame === "neonhain-city-drive";
   const [viewportHost, setViewportHost] = useState<HTMLElement | null>(null);
   const gameFrameRef = useRef<HTMLIFrameElement>(null);
+  const [roomsOpen, setRoomsOpen] = useState(false);
+  const closeRooms = () => {
+    setRoomsOpen(false);
+    menuTrigger.current?.focus();
+  };
+  const roomsApi = useMemo(() => createNeonhainRoomApi((data) => neonhainRoom({ data })), []);
+  const getRoomFrame = useCallback(() => gameFrameRef.current?.contentWindow ?? null, []);
+  const allowRooms = edgeToEdge && import.meta.env.VITE_NEONHAIN_MULTIPLAYER_PREVIEW === "true";
+
   useEffect(() => {
     setViewportHost(document.body);
   }, []);
@@ -265,7 +277,10 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       data-game-full-bleed={edgeToEdge ? "true" : undefined}
       ref={gameShellRef}
       onKeyDown={(event) => {
-        if (menuOpen && event.key === "Escape") closeMenu();
+        if (event.key === "Escape") {
+          if (roomsOpen) closeRooms();
+          else if (menuOpen) closeMenu();
+        }
       }}
       className="alo-games-page fixed inset-0 z-50 h-dvh w-screen overflow-hidden bg-slate-950 text-white"
     >
@@ -346,6 +361,29 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
           Vollbild ist in diesem Browser oder auf diesem Gerät nicht verfügbar.
         </p>
       )}
+      {allowRooms && currentDocument && (
+        <aside
+          hidden={!roomsOpen}
+          aria-label="Private Neonhain-Räume"
+          className="absolute left-3 top-3 z-[81] max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[26rem] overflow-auto rounded-3xl bg-neutral-950 shadow-2xl ring-1 ring-white/15"
+        >
+          <button
+            type="button"
+            onClick={closeRooms}
+            aria-label="Raumansicht schließen"
+            className="absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+          <NeonhainRoomPanel
+            key={user.id}
+            api={roomsApi}
+            getFrame={getRoomFrame}
+            guest={user.is_anonymous !== false}
+            shown={roomsOpen}
+          />
+        </aside>
+      )}
       {menuOpen && (
         <>
           <button
@@ -391,6 +429,18 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
                     }}
                   >
                     Pause &amp; Garage
+                  </button>
+                )}
+                {allowRooms && currentDocument && (
+                  <button
+                    type="button"
+                    className="neonhain-pause-action"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setRoomsOpen(true);
+                    }}
+                  >
+                    Multiplayer
                   </button>
                 )}
                 {navigationActions}

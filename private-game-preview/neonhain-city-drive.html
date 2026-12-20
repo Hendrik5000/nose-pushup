@@ -6268,6 +6268,105 @@
         return previous + (target - previous) * (1 - Math.exp(-6 * dt));
       }
 
+      // Preview-only networking: the trusted Alo parent owns invitations and auth.
+      // The opaque sandbox never receives credentials or creates a network request.
+      const roomPeers = new Map();
+      let roomActive = false;
+      let roomVersion = -1;
+      let roomPoseSequence = 0;
+      let roomLastPose = -Infinity;
+      const isBoundedRoomNumber = (n, max) => Number.isFinite(n) && Math.abs(n) <= max;
+      const wrapRoomAngle = (n) => ((n + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+
+      window.addEventListener("message", (event) => {
+        if (window.parent === window || event.source !== window.parent) return;
+        const message = event.data;
+        if (!message || message.type !== "neonhain:peers:v1") return;
+        if (message.active === false) {
+          roomActive = false;
+          roomVersion = -1;
+          roomPeers.clear();
+          return;
+        }
+        const snapshot = message.snapshot;
+        if (
+          message.active !== true ||
+          !snapshot ||
+          !Number.isSafeInteger(snapshot.version) ||
+          snapshot.version < 0 ||
+          snapshot.version < roomVersion ||
+          !Array.isArray(snapshot.peers) ||
+          snapshot.peers.length > 3
+        )
+          return;
+        const slots = new Set();
+        for (const p of snapshot.peers) {
+          if (
+            !p ||
+            !Number.isInteger(p.slot) ||
+            p.slot < 1 ||
+            p.slot > 4 ||
+            slots.has(p.slot) ||
+            !Number.isSafeInteger(p.sequence) ||
+            p.sequence < 0 ||
+            p.sequence > 2000000000 ||
+            !isBoundedRoomNumber(p.x, 1500) ||
+            !isBoundedRoomNumber(p.z, 1500) ||
+            !isBoundedRoomNumber(p.heading, Math.PI) ||
+            (p.mode !== "car" && p.mode !== "foot")
+          )
+            return;
+          slots.add(p.slot);
+        }
+        roomActive = true;
+        roomVersion = snapshot.version;
+        for (const slot of roomPeers.keys()) if (!slots.has(slot)) roomPeers.delete(slot);
+        for (const pose of snapshot.peers) {
+          const peer = roomPeers.get(pose.slot);
+          if (!peer || pose.sequence > peer.target.sequence)
+            roomPeers.set(
+              pose.slot,
+              peer
+                ? { ...peer, target: pose }
+                : { x: pose.x, z: pose.z, heading: pose.heading, target: pose },
+            );
+        }
+      });
+      function updateRoomVisuals(now, dt) {
+        if (!roomActive) return;
+        if (state.phase === "running" && now - roomLastPose >= 250) {
+          roomLastPose = now;
+          window.parent.postMessage(
+            {
+              type: "neonhain:pose:v1",
+              pose: {
+                x: state.x,
+                z: state.z,
+                heading: wrapRoomAngle(state.heading),
+                mode: state.onFoot ? "foot" : "car",
+                sequence: roomPoseSequence++,
+              },
+            },
+            "*",
+          );
+        }
+        const blend = 1 - Math.exp(-dt * 14);
+        for (const peer of roomPeers.values()) {
+          const p = peer.target;
+          if (Math.hypot(p.x - peer.x, p.z - peer.z) > 40) {
+            peer.x = p.x;
+            peer.z = p.z;
+            peer.heading = p.heading;
+          } else {
+            peer.x += (p.x - peer.x) * blend;
+            peer.z += (p.z - peer.z) * blend;
+            peer.heading = wrapRoomAngle(
+              peer.heading + wrapRoomAngle(p.heading - peer.heading) * blend,
+            );
+          }
+        }
+      }
+
       // ---------- Render-Schleife ----------
       function frame(now) {
         if (!gl || graphicsLost) return;
@@ -6302,6 +6401,7 @@
           drawMinimap();
         }
 
+        updateRoomVisuals(now, dt);
         resize();
         renderGarage(now, dt);
         // Runde 11: Himmel und Nebel folgen ehrlich der Spielzeit
@@ -6446,6 +6546,23 @@
         }
         for (const t of trafficCars) {
           drawMesh(t.mesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
+        }
+        // Guests are visual only: no collision, shared missions or damage in v1.
+        for (const peer of roomPeers.values()) {
+          if (Math.hypot(peer.x - camera.pos[0], peer.z - camera.pos[2]) > 120) continue;
+          const ground = groundHeight(peer.x, peer.z);
+          if (peer.target.mode === "foot") {
+            drawMesh(
+              pedestrianMeshes[3][1],
+              mat4Transform(peer.x, ground, peer.z, peer.heading, 1),
+            );
+          } else {
+            const donor = trafficCars[(peer.target.slot - 1) % Math.max(1, trafficCars.length)];
+            drawMesh(
+              donor?.mesh ?? carMesh,
+              mat4Transform(peer.x, ground, peer.z, peer.heading, 1),
+            );
+          }
         }
         // Runde 20: parkende Autos zeichnen
         for (const pc of parkedCars) {
