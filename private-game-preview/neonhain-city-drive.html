@@ -213,6 +213,20 @@
           margin: 0;
         }
       }
+      @media (orientation: landscape) {
+        html body.touch #plane-height-control,
+        html[data-alo-embedded] body.touch #plane-height-control {
+          inset: auto calc(max(14px, calc(env(safe-area-inset-right) + 8px)) + clamp(55px, 16vh, 68px) + 10px)
+            max(10px, env(safe-area-inset-bottom)) auto;
+          width: 114px;
+        }
+        html body.touch #plane-destination {
+          position: static;
+          width: 100%;
+          margin: 4px 0 0;
+        }
+      }
+      #plane-height-buttons button[aria-disabled="true"] { opacity: .58; }
       #story-sight {
         position: absolute;
         inset: 50% auto auto 50%;
@@ -3946,6 +3960,16 @@
         return f.stage;
       }
       const EAST_FLIGHT_CEILING = 33;
+      const HELI_MIN_FREE_HEIGHT = 24;
+      const HELI_MAX_FREE_HEIGHT = 56;
+      function changeArcadeHeight(flight, amount) {
+        if (!flight || flight.stage !== "free" || flight.trial) return;
+        if (flight.kind === "plane") {
+          changePlaneHeight(flight, amount);
+        } else {
+          flight.height = Math.min(HELI_MAX_FREE_HEIGHT, Math.max(HELI_MIN_FREE_HEIGHT, flight.height + amount));
+        }
+      }
       const EAST_FLIGHT_BOUNDS = { x0: 530, x1: 1205, z0: -155, z1: 155 };
       function startArcadeFlight(pad) {
         return {
@@ -3966,7 +3990,7 @@
           ) ?? null
         );
       }
-      function stepArcadeFlight(flight, drive, turn, dt) {
+      function stepArcadeFlight(flight, drive, turn, dt, heightInput = 0) {
         dt = Math.max(0, Math.min(0.05, dt));
         if (flight.stage === "takeoff") {
           flight.height = Math.min(EAST_FLIGHT_CEILING, flight.height + 13.2 * dt);
@@ -3983,6 +4007,7 @@
             flight.stage = "parked";
           }
         } else if (flight.stage === "free") {
+          changeArcadeHeight(flight, Math.max(-1, Math.min(1, heightInput)) * dt * 14);
           flight.heading += Math.min(1, Math.max(-1, turn)) * dt * 1.73;
           const goal = Math.max(-1, Math.min(1, drive)) * (drive < 0 ? 14 : 39);
           flight.speed += (goal - flight.speed) * (1 - Math.exp(-2.2 * dt));
@@ -11995,8 +12020,7 @@
       const planeHeightKeys = new Set();
       const planeHeightPointers = new Map();
       function hasManualPlaneHeight() {
-        return state.phase === "running" && airFlight?.kind === "plane" &&
-          airFlight.stage === "free" && !airFlight.trial;
+        return state.phase === "running" && airFlight?.stage === "free" && !airFlight.trial;
       }
       function airportHeightInput() {
         if (!hasManualPlaneHeight()) return 0;
@@ -12772,7 +12796,7 @@
       const planeHeightValue = document.getElementById("plane-height-value");
       const planeDestinationButton = document.getElementById("plane-destination");
       function cyclePlaneDestination() {
-        if (!hasManualPlaneHeight()) return false;
+        if (airFlight?.kind !== "plane" || !hasManualPlaneHeight()) return false;
         const f = airFlight;
         const fields = [null, ...REGIONAL_STRIPS.filter((strip) => regionalStripAvailable(strip, f.from))];
         f.landingStrip = fields[(fields.indexOf(f.landingStrip) + 1) % fields.length];
@@ -12793,7 +12817,8 @@
           event.preventDefault();
           button.setPointerCapture?.(event.pointerId);
           canvas.focus?.({ preventScroll: true });
-          changePlaneHeight(airFlight, direction * 2);
+          changeArcadeHeight(airFlight, direction * 2);
+          updatePlaneHeightHUD();
           planeHeightPointers.set(event.pointerId, direction);
         });
         for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -12801,24 +12826,38 @@
         }
         // Native Enter/Space and assistive activation work without holding a pointer.
         button.addEventListener("click", (event) => {
-          if (!event.detail && hasManualPlaneHeight()) changePlaneHeight(airFlight, direction * 6);
+          if (!event.detail && hasManualPlaneHeight()) {
+            changeArcadeHeight(airFlight, direction * 6);
+            updatePlaneHeightHUD();
+          }
         });
       }
       function updatePlaneHeightHUD() {
-        const visible = airFlight?.kind === "plane" && airFlight.stage === "free" && state.phase === "running";
+        const visible = airFlight?.stage === "free" && state.phase === "running";
         planeHeightControl.hidden = !visible;
         if (!visible) return;
         const manual = hasManualPlaneHeight();
         planeHeightButtons.hidden = !manual;
-        planeDestinationButton.hidden = !manual;
-        if (manual) {
+        const isPlane = airFlight.kind === "plane";
+        planeDestinationButton.hidden = !manual || !isPlane;
+        if (manual && isPlane) {
           const current = "Flugziel: " + (airFlight.landingStrip?.name ?? "Flughafen Ost");
           if (planeDestinationButton.textContent !== current) {
             planeDestinationButton.textContent = current;
             planeDestinationButton.setAttribute("aria-label", current + ". Nächstes Landefeld wählen");
           }
         }
-        const label = Math.round(airFlight.height) + " m" + (manual ? " · U / J" : " · Automatisch");
+        const minimum = isPlane ? PLANE_MIN_FREE_HEIGHT : HELI_MIN_FREE_HEIGHT;
+        const maximum = isPlane ? PLANE_MAX_FREE_HEIGHT : HELI_MAX_FREE_HEIGHT;
+        const atMinimum = airFlight.height <= minimum;
+        const atMaximum = airFlight.height >= maximum;
+        for (const [id, atLimit] of [["plane-height-down", atMinimum], ["plane-height-up", atMaximum]]) {
+          const button = document.getElementById(id);
+          const disabled = String(manual && atLimit);
+          if (button.getAttribute?.("aria-disabled") !== disabled) button.setAttribute("aria-disabled", disabled);
+        }
+        const label = Math.round(airFlight.height) + " m" + (!manual ? " · Automatisch" :
+          atMinimum ? " · Mindesthöhe" : atMaximum ? " · Höchstgrenze" : " · U / J");
         if (planeHeightValue.textContent !== label) planeHeightValue.textContent = label;
       }
       function syncAirHull(pad) {
@@ -12988,7 +13027,7 @@
         const drive = (gas ? 1 : 0) - (brake ? 1 : 0);
         const previous = f.trial ? { x: f.x, z: f.z, height: f.height, stage: f.stage } : null;
         const stage = f.kind === "plane" ? stepPlaneFlight(f, drive, turn, dt, airportHeightInput()) :
-          stepArcadeFlight(f, drive, turn, dt);
+          stepArcadeFlight(f, drive, turn, dt, airportHeightInput());
         updatePlaneHeightHUD();
         if (f.trial && previous) {
           const result = stepAirportTrial(f.trial, previous, f, dt);
