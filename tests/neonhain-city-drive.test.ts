@@ -268,7 +268,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -348,6 +348,13 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
       | null;
     getAirportDelivery: () => string;
     updateEastFlight: (dt: number) => void;
+    stepPlaneFlight: (
+      flight: object,
+      drive: number,
+      turn: number,
+      dt: number,
+      height?: number,
+    ) => string;
     recoverPlayer: () => void;
     startDockJob: () => boolean;
     updateDockJob: (dt: number) => void;
@@ -3540,4 +3547,31 @@ test("Neonhain: Rundkurs nach Zeitablauf nicht werten und sicher im Freiflug ble
   g.recoverPlayer();
   assert.equal(g.getAirFlight(), null);
   assert.equal(g.getAirportTrialBest(), null);
+});
+
+test("Neonhain: Arcade-Flughöhe reagiert begrenzt nur im Freiflug", () => {
+  const g = runGameSandbox();
+  const pad = g.AIRPORT_PLANES[0];
+  Object.assign(g.state, { x: pad.x + 3.65, z: pad.z - 5.3, onFoot: true, phase: "running" });
+  assert.equal(g.useCityPlace(), true);
+  const f = g.getAirFlight()!;
+  for (let i = 0; i < 1300 && f.stage !== "free"; i++) g.stepPlaneFlight(f, 0, 0, 1 / 60, 1);
+  assert.equal(f.height, 53, "automatischer Start bleibt unverändert");
+  g.stepPlaneFlight(f, 0, 0, 0.05, 1);
+  assert.ok(f.height > 53);
+  const level = f.height;
+  g.stepPlaneFlight(f, 0, 0, 0.05);
+  assert.equal(f.height, level);
+  for (let i = 0; i < 250; i++) g.stepPlaneFlight(f, 0, 0, 0.05, 1);
+  assert.equal(f.height, 124);
+  for (let i = 0; i < 250; i++) g.stepPlaneFlight(f, 0, 0, 0.05, -1);
+  assert.equal(f.height, 46);
+  g.recoverPlayer();
+  Object.assign(g.state, { x: pad.x + 3.65, z: pad.z - 5.3, onFoot: true, phase: "running" });
+  assert.equal(g.startAirportTrial(), true);
+  const trial = g.getAirFlight()!;
+  for (let i = 0; i < 1300 && trial.stage !== "free"; i++)
+    g.stepPlaneFlight(trial, 0, 0, 1 / 60, 1);
+  for (let i = 0; i < 250; i++) g.stepPlaneFlight(trial, 0, 0, 0.05, i % 2 ? 1 : -1);
+  assert.equal(trial.height, 53, "Eingaben ändern im Zeitflug keine Höhe");
 });
