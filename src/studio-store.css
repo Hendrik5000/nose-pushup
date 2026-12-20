@@ -343,3 +343,60 @@ html body .alo-games-page {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Neonhain's viewport is a body-level layer, independent of dashboard padding
+   and transforms. Only overlay controls, not the canvas, respect the safe area. */
+body:has(> .alo-games-page[data-game-full-bleed="true"]) {
+  overflow: hidden;
+}
+
+html:root body .alo-games-page[data-game-full-bleed="true"] {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1000;
+  inline-size: 100% !important;
+  block-size: 100% !important;
+  max-inline-size: none !important;
+  max-block-size: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+html:root body .alo-games-page[data-game-full-bleed="true"] > .alo-game-frame {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  border: 0;
+  border-radius: 0;
+}
+
+html:root body .alo-games-page[data-game-full-bleed="true"] .store-game-tools {
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0
+    max(8px, env(safe-area-inset-left));
+}
+
+html:root body .alo-games-page[data-game-full-bleed="true"] .store-game-tools :is(button, a) {
+  display: inline-flex;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+  background: #17171bd9;
+  color: #fff;
+}
+
+@media (width <= 600px) {
+  .alo-games-page[data-game-full-bleed="true"] .store-game-tools :is(button, a) span {
+    display: none;
+  }
+}

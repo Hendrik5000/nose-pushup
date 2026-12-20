@@ -7,6 +7,7 @@ import { PRIVATE_GAME_IDS, type PrivateGameId } from "@/lib/private-game-policy"
 import { toggleGameFullscreen } from "@/lib/game-fullscreen";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   CarFront,
   ChevronLeft,
@@ -125,6 +126,12 @@ function GamesCatalog() {
 }
 
 function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
+  const edgeToEdge = selectedGame === "neonhain-city-drive";
+  const [viewportHost, setViewportHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setViewportHost(document.body);
+  }, []);
+
   const { user } = Route.useRouteContext();
   const { state: accessState, status: accessStatus, hasAccess } = usePrivateGameAccess(user.id);
   const [loadState, setLoadState] = useState<GameLoadState | null>(null);
@@ -211,8 +218,9 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
     };
   }, [accessState.revision, hasAccess, selectedGame, user.id]);
   const title = GAMES.find((entry) => entry.game === selectedGame)?.title ?? "Alo-Spiel";
-  return (
+  const player = (
     <main
+      data-game-full-bleed={edgeToEdge ? "true" : undefined}
       ref={gameShellRef}
       onKeyDown={(event) => {
         if (menuOpen && event.key === "Escape") closeMenu();
@@ -264,7 +272,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
           srcDoc={currentDocument}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
-          className="block h-full min-h-0 w-full border-0"
+          className="alo-game-frame block h-full min-h-0 w-full border-0"
         />
       ) : (
         <p
@@ -323,7 +331,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
             className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-slate-950/85 px-4 text-sm font-semibold text-white shadow-lg backdrop-blur hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
           >
             <Home className="h-4 w-4" />
-            Start
+            <span>Start</span>
           </Link>
         </div>
       </div>
@@ -401,4 +409,6 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       )}
     </main>
   );
+  // A transformed Alo card can otherwise turn a fixed game into an inset viewport.
+  return edgeToEdge && viewportHost ? createPortal(player, viewportHost) : player;
 }
