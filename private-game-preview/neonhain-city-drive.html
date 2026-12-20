@@ -1272,6 +1272,57 @@
         pointer-events: auto;
       }
       #destination-open[hidden] { display: none; }
+      #map-layers-open {
+        position: absolute;
+        inset: auto auto 50px calc(100% + 6px);
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 12px;
+        background: #22232af2;
+        color: #fff;
+        cursor: pointer;
+        pointer-events: auto;
+        display: grid;
+        place-items: center;
+        font: 800 24px/1 system-ui, sans-serif;
+      }
+      #map-layers-open[hidden] { display: none; }
+      #map-layers-open[data-custom="true"] { color: #e4caff; }
+      #map-layers-dialog {
+        width: min(330px, calc(100% - 32px));
+        max-height: 84%;
+        box-sizing: border-box;
+        padding: 16px;
+        border: 1px solid #44444d;
+        border-radius: 22px;
+        background: #17171b;
+        color: #f7f7f9;
+        font: 14px/1.35 system-ui, sans-serif;
+      }
+      #map-layers-dialog::backdrop { background: #08090bd1; }
+      #map-layers-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      #map-layers-dialog h2 { font-size: 19px; margin: 0; }
+      #map-layers-dialog p { margin: 8px 0; color: #cbc6d1; }
+      #map-layers-close, .map-layer-row {
+        min-height: 44px;
+        box-sizing: border-box;
+        border: 1px solid #464650;
+        border-radius: 11px;
+        background: #25252c;
+        color: inherit;
+        font: inherit;
+        padding: 8px 11px;
+        cursor: pointer;
+      }
+      .map-layer-row { display: flex; align-items: center; gap: 9px; margin-top: 6px; }
+      .map-layer-row input { inline-size: 18px; block-size: 18px; margin: 0 0 0 auto; accent-color: #af94df; }
+      .map-layer-swatch { display: grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 8px; color: #16161b; font-weight: 800; }
+      .map-layer-swatch[data-layer="transit"] { background: #8bdffc; }
+      .map-layer-swatch[data-layer="activities"] { background: #ffc0e4; }
+      .map-layer-swatch[data-layer="walkable"] { background: #b6e8ac; }
+      .map-layer-swatch[data-layer="own"] { background: #dec3ff; }
+      #map-layers-dialog :focus-visible, #map-layers-open:focus-visible { outline: 2px solid #e4caff; outline-offset: -3px; }
       #destination-feedback {
         position: absolute;
         width: 1px;
@@ -1673,8 +1724,20 @@
         <button id="destination-open" type="button" aria-label="Ziel suchen" aria-haspopup="dialog" title="Ziel suchen" hidden>
           <span class="destination-glass" aria-hidden="true"></span>
         </button>
+        <button id="map-layers-open" type="button" aria-label="Kartenebenen" aria-haspopup="dialog" title="Kartenebenen" hidden>
+          <span aria-hidden="true">▱</span>
+        </button>
         <span id="destination-feedback" role="status"></span>
       </div>
+      <dialog id="map-layers-dialog" aria-labelledby="map-layers-title">
+        <header><h2 id="map-layers-title">Kartenebenen</h2><button id="map-layers-close" type="button">Schließen</button></header>
+        <p>Gilt für Mini- und Gesamtkarte. Standort und Missionsroute bleiben sichtbar.</p>
+        <label class="map-layer-row"><span class="map-layer-swatch" data-layer="transit" aria-hidden="true">F</span> Öffentlicher Verkehr <input id="map-layer-transit" type="checkbox" checked /></label>
+        <label class="map-layer-row"><span class="map-layer-swatch" data-layer="activities" aria-hidden="true">★</span> Aktivitäten <input id="map-layer-activities" type="checkbox" checked /></label>
+        <label class="map-layer-row"><span class="map-layer-swatch" data-layer="walkable" aria-hidden="true">D</span> Begehbare Orte <input id="map-layer-walkable" type="checkbox" checked /></label>
+        <label class="map-layer-row"><span class="map-layer-swatch" data-layer="own" aria-hidden="true">◆</span> Eigene Punkte <input id="map-layer-own" type="checkbox" checked /></label>
+        <p>Ausblenden löscht keine eigenen Wegpunkte oder Automarkierungen.</p>
+      </dialog>
       <dialog id="destination-dialog" aria-labelledby="destination-title">
         <header><h2 id="destination-title">Zielsuche</h2><button id="destination-close" type="button" aria-label="Zielsuche schließen">Schließen</button></header>
         <p>Violett: dein Wegpunkt. Gold: deine Mission. Die Mission bleibt unverändert.</p>
@@ -11626,6 +11689,40 @@
       const mapCtx = minimap.getContext("2d");
       const mapViewToggle = document.getElementById("map-view-toggle");
       let mapOverview = false;
+      const mapLayerStyles = {
+        transit: { tint: "#8bdffc", glyph: "F" },
+        activities: { tint: "#ffc0e4", glyph: "★" },
+        walkable: { tint: "#b6e8ac", glyph: "D" },
+        own: { tint: "#dec3ff", glyph: "◆" },
+      };
+      const mapLayerState = { transit: true, activities: true, walkable: true, own: true };
+      function setMapLayerVisibility(layer, visible) {
+        if (!Object.hasOwn(mapLayerState, layer)) return false;
+        mapLayerState[layer] = !!visible;
+        return true;
+      }
+      const mapLayersOpen = document.getElementById("map-layers-open");
+      const mapLayersDialog = document.getElementById("map-layers-dialog");
+      const mapLayersClose = document.getElementById("map-layers-close");
+      for (const layer of Object.keys(mapLayerState)) {
+        const input = document.getElementById("map-layer-" + layer);
+        input.addEventListener("change", () => {
+          setMapLayerVisibility(layer, input.checked);
+          mapLayersOpen.dataset.custom = String(Object.values(mapLayerState).some((visible) => !visible));
+          drawMinimap();
+        });
+      }
+      mapLayersOpen.addEventListener("click", () => {
+        if (state.phase !== "running" || mapLayersDialog.open) return;
+        clearInputs();
+        mapLayersDialog.showModal();
+        mapLayersClose.focus({ preventScroll: true });
+      });
+      mapLayersClose.addEventListener("click", () => mapLayersDialog.close());
+      mapLayersDialog.addEventListener("close", () => {
+        clearInputs();
+        mapLayersOpen.focus({ preventScroll: true });
+      });
       mapViewToggle.addEventListener("click", () => {
         mapOverview = !mapOverview;
         mapViewToggle.setAttribute("aria-pressed", String(mapOverview));
@@ -11950,7 +12047,7 @@
         );
       }
       window.addEventListener("keydown", (event) => {
-        if (destinationDialog.open || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+        if (destinationDialog.open || mapLayersDialog.open || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
         if ((event.code === "KeyU" || event.code === "KeyJ") && hasManualPlaneHeight()) {
           planeHeightKeys.add(event.code);
           event.preventDefault();
@@ -13939,6 +14036,7 @@
       function togglePause() {
         if (state.phase === "running") {
           if (destinationDialog.open) destinationDialog.close();
+          if (mapLayersDialog.open) mapLayersDialog.close();
           state.phase = "paused";
           showOverlay("paused");
         } else if (state.phase === "paused") {
@@ -14550,13 +14648,7 @@
           ctx.fillText("Sonnenfeld", toMap(667), toMapZ(146));
           ctx.fillText("Flughafen Ost", toMap(1025), toMapZ(95));
         }
-        for (const place of EAST_VENUES) {
-          const x = toMap(place.x);
-          const y = toMapZ(place.z);
-          if (!mapPointInFrame(x, y)) continue;
-          ctx.fillStyle = EAST_DECOR[place.kind].color;
-          ctx.fillRect(x - 2, y - 2, 4, 4);
-        }
+        // The brown/gray base is geometry. Switchable venue pins are drawn separately.
         ctx.fillStyle = "#ffda85";
         for (const plane of AIRPORT_PLANES) {
           if (airFlight?.kind === "plane" && airFlight.from === plane) continue;
@@ -14565,6 +14657,35 @@
           if (!mapPointInFrame(px, pz)) continue;
           ctx.fillRect(px - 1, pz - 4, 2, 8);
           ctx.fillRect(px - 4, pz - 1, 8, 2);
+        }
+      }
+      function worldLayerPoints(layer) {
+        if (layer === "transit") return [CRUISE_DOCK];
+        if (layer === "activities") return [QUAY_WALK_ENTRY, PARKING_BAY, PLANE_RUNWAY, ...REGIONAL_STRIPS];
+        if (layer !== "walkable") return [];
+        return [
+          { x: RESTAURANT_X, z: RESTAURANT_FRONT + 1 },
+          ...EAST_VENUES.map((venue) => ({
+            x: venue.x, z: venue.z + venue.facing * (venue.depth / 2 + 1.15),
+          })),
+        ];
+      }
+      function drawWorldLayerPins(ctx, xOf, zOf, overview) {
+        const cells = [];
+        for (const layer of ["transit", "activities", "walkable"]) {
+          if (!mapLayerState[layer]) continue;
+          const { tint, glyph } = mapLayerStyles[layer];
+          for (const point of worldLayerPoints(layer)) {
+            const x = xOf(point.x), y = zOf(point.z);
+            if (!mapPointInFrame(x, y, -10) || cells.some(([px, py]) => Math.hypot(px - x, py - y) < (overview ? 15 : 12))) continue;
+            cells.push([x, y]);
+            ctx.fillStyle = "#182431";
+            ctx.fillRect(x - 8, y - 8, 16, 16);
+            ctx.fillStyle = tint;
+            ctx.font = "bold 12px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(glyph, x, y + 4);
+          }
         }
       }
       function drawPersonalMapPin(ctx, toMap, toMapZ) {
@@ -14604,8 +14725,9 @@
         const toMapZ = overview ? eastMapZ : projection.z;
         mapCtx.clearRect(0, 0, 264, 264);
         drawWorldMap(mapCtx, toMap, toMapZ, overview);
+        drawWorldLayerPins(mapCtx, toMap, toMapZ, overview);
         drawMapRoute(mapCtx, missionRoute, toMap, toMapZ);
-        if (personalDestination) {
+        if (mapLayerState.own && personalDestination) {
           if (!personalRoute.length) updatePersonalRoute(0, pose);
           drawMapRoute(mapCtx, personalRoute, toMap, toMapZ, true);
         }
@@ -14649,13 +14771,16 @@
         };
         for (const kit of repairKits) dot(kit.x, kit.z, 3, "#7ce8a9");
         for (const pc of parkedCars) {
-          const last = pc === state.lastVehicle;
+          const last = mapLayerState.own && pc === state.lastVehicle;
           dot(pc.x, pc.z, last ? 5 : 2.5, last ? "#8ff2e6" : "#c5ccd9");
         }
         for (const t of trafficCars) dot(t.x, t.z, 3, "#9aa4b5");
         for (const t of eastTraffic) dot(t.x, t.z, 3, "#9aa4b5");
-        drawPersonalMapPin(mapCtx, toMap, toMapZ);
-        drawTrackedVehiclePin(mapCtx, trackedFinderVehicle(), toMap, toMapZ);
+        const vehicle = trackedFinderVehicle();
+        if (mapLayerState.own) {
+          drawPersonalMapPin(mapCtx, toMap, toMapZ);
+          drawTrackedVehiclePin(mapCtx, vehicle, toMap, toMapZ);
+        }
         // North-up is stable. The view, rather than the arrow, follows the exact world position.
         mapCtx.fillStyle = "#141a20";
         mapCtx.fillRect(231, 6, 26, 22);
@@ -14725,7 +14850,7 @@
         weatherValue.textContent = state.weather === "rain" ? "Regen" : "Klar";
         updateMissionDisplay();
         updateDistrictLabel();
-        destinationOpen.hidden = state.phase !== "running";
+        destinationOpen.hidden = mapLayersOpen.hidden = state.phase !== "running";
         updateCityPlaceHUD();
         updateParkingHUD();
         updateVehiclePrompt();
@@ -15003,8 +15128,9 @@
         requestAnimationFrame(frame);
         const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000 || 0));
         lastTime = now;
-        if (!destinationDialog.open) pollGamepad();
-        if (state.phase === "running" && !destinationDialog.open) {
+        const mapModalOpen = destinationDialog.open || mapLayersDialog.open;
+        if (!mapModalOpen) pollGamepad();
+        if (state.phase === "running" && !mapModalOpen) {
           if (airFlight) updateEastFlight(dt);
           else if (state.cruise) updateHarborCruise(dt);
           else if (state.onFoot) updateWalking(dt);
