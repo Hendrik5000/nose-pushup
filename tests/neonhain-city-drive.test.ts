@@ -257,7 +257,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { CITY_PLACES, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { CITY_PLACES, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -267,6 +267,11 @@ function runGameSandbox() {
     fuelAfterDistance: (fuel: number, meters: number) => number;
     useCityPlace: () => boolean;
     updateWorkshop: (dt: number) => boolean;
+    updateFuelService: (dt: number) => boolean;
+    updateGarageDoor: (dt: number) => void;
+    serviceTiming: (progress: number) => boolean;
+    garageGate: { x0: number; x1: number; z0: number; z1: number };
+
     garageMenu: { open: boolean };
 
     buildCity: () => {
@@ -320,6 +325,7 @@ function runGameSandbox() {
       damage: number;
       fuel: number;
       repairTime: number;
+      garageLift: number;
       score: number;
       checkpoints: number;
       marker: { x: number; z: number };
@@ -2007,10 +2013,18 @@ test("Neonhain: two fuel stops and the home driveway are reachable and use the c
   assert.equal(game.state.fuel, 20);
   game.state.speed = 0;
   assert.equal(game.useCityPlace(), true);
+  assert.equal(game.state.fuel, 20);
+  assert.equal(game.updateFuelService(1.65), true);
   assert.equal(game.state.fuel, 100);
   const home = game.CITY_PLACES.find((place) => place.kind === "home")!;
   Object.assign(game.state, { x: home.x, z: home.z, phase: "running", speed: 0 });
   assert.equal(game.useCityPlace(), true);
+  assert.equal(game.state.phase, "running");
+  game.updateGarageDoor(0.36);
+  assert.equal(game.state.garageLift, 0.5);
+  assert.ok(game.colliders.includes(game.garageGate));
+  game.updateGarageDoor(0.36);
+  assert.ok(!game.colliders.includes(game.garageGate));
   assert.equal(game.state.phase, "paused");
   assert.equal(game.garageMenu.open, true);
 });
@@ -2041,4 +2055,34 @@ test("Neonhain: workshop has a reachable bay, interruption, and repairs only the
   assert.equal(g.state.damage, 0);
   assert.equal(g.state.fuel, 34);
   assert.equal((g.state as unknown as { cargoDamage: number }).cargoDamage, 8);
+});
+
+test("Neonhain: optional timing is accurate, and missed timing or moving away never invents repairs or fuel", () => {
+  const g = runGameSandbox();
+  assert.equal(g.serviceTiming(0.44), false);
+  assert.equal(g.serviceTiming(0.56), true);
+  assert.equal(g.serviceTiming(0.69), false);
+  const fuel = g.CITY_PLACES.find((p) => p.kind === "fuel")!;
+  Object.assign(g.state, { x: fuel.x, z: fuel.z, fuel: 20, speed: 0, phase: "running" });
+  assert.equal(g.useCityPlace(), true);
+  assert.equal(g.updateFuelService(0.825), false);
+  assert.equal(g.state.fuel, 60);
+  assert.equal(g.useCityPlace(), true);
+  assert.equal(g.updateFuelService(0.21), true);
+  assert.equal(g.state.fuel, 100);
+  g.state.fuel = 30;
+  assert.equal(g.useCityPlace(), true);
+  assert.equal(g.useCityPlace(), false);
+  g.updateFuelService(0.55);
+  const partial = g.state.fuel;
+  g.state.speed = 4;
+  assert.equal(g.updateFuelService(0.5), false);
+  assert.equal(g.state.fuel, partial);
+  const workshop = g.CITY_PLACES.find((p) => p.kind === "workshop")!;
+  Object.assign(g.state, { x: workshop.x, z: workshop.z, damage: 45, speed: 0 });
+  assert.equal(g.useCityPlace(), true);
+  g.updateWorkshop(1.3);
+  assert.equal(g.useCityPlace(), true);
+  assert.equal(g.updateWorkshop(0.25), true);
+  assert.equal(g.state.damage, 0);
 });
