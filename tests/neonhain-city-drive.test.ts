@@ -2209,10 +2209,18 @@ test("Neonhain: road paint uses a nearby-only worn finish without glass shading"
 
 test("Neonhain: two fuel stops and the home driveway are reachable and use the correct action", () => {
   const game = runGameSandbox();
-  assert.equal(game.CITY_PLACES.filter((place) => place.kind === "fuel").length, 2);
+  const regionalFuelIds = new Set(game.REGIONAL_STRIPS.map((strip) => strip.id + "-fuel"));
+  const cityPlaces = game.CITY_PLACES.filter((place) => !regionalFuelIds.has(place.id));
+  const cityFuel = cityPlaces.filter((place) => place.kind === "fuel");
+  assert.equal(cityFuel.length, 2);
+  assert.ok(cityFuel.some((place) => place.id === "central-fuel"));
+  assert.ok(cityFuel.some((place) => place.id === "east-fuel"));
+  const regionalFuel = game.CITY_PLACES.filter((place) => regionalFuelIds.has(place.id));
+  assert.equal(regionalFuel.length, 2);
+  assert.ok(regionalFuel.every((place) => place.kind === "fuel"));
   assert.equal(game.CITY_PLACES.filter((place) => place.kind === "home").length, 1);
   assert.equal(game.nearestCityPlace(0, 0), null);
-  for (const place of game.CITY_PLACES) {
+  for (const place of cityPlaces) {
     assert.equal(game.nearestCityPlace(place.x, place.z)?.id, place.id);
     // Straight northbound approach corridor from the street, including full car clearance.
     const path = Array.from({ length: 16 }, (_, i) => place.z - i);
