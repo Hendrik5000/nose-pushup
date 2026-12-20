@@ -2901,3 +2901,30 @@ test("Neonhain: dock route keeps a ground ring while the beacon fades nearby", (
     assert.ok(Math.hypot(ring[i], ring[i + 2]) <= 1.65 + 1e-8);
   }
 });
+
+test("Neonhain: Nordkai-Fußweg verbindet Straße, Durchgang und drei Stege", () => {
+  const boxCalls = vm.runInNewContext(`
+    const NORTH_QUAY = { x: 174, z: -207 };
+    const QUAY_PIERS = [{ offset: -25 }, { offset: 2 }, { offset: 26 }];
+    const boxes = [];
+    function pushBox(_, ...box) { boxes.push(box); }
+    ${inlineJs.slice(inlineJs.indexOf("function buildQuayWayfinding("), inlineJs.indexOf("function buildCity("))}
+    buildQuayWayfinding([], 15);
+    JSON.stringify(boxes);
+  `);
+  const marks: Array<[number, number, number, number, number, number, string, number?]> =
+    JSON.parse(boxCalls);
+  const stripes = marks.filter((mark) => mark[7] === 15);
+  assert.equal(stripes.length, 12);
+  for (const [x, y, z, width, height, depth] of stripes) {
+    assert.equal(x, 174);
+    assert.ok(z - depth / 2 > -206 && z + depth / 2 < -194);
+    assert.ok(Math.abs(z + 200) > depth / 2 + 0.12);
+    assert.ok(width > 2 && y + height < 0.04);
+  }
+  for (const pierX of [149, 176, 200]) {
+    const entrance = marks.filter(([x, , z]) => Math.abs(x - pierX) < 1 && z < -213);
+    assert.equal(entrance.length, 4);
+  }
+  assert.match(inlineJs, /buildQuayWayfinding\(a, roadPaintMaterial\)/);
+});

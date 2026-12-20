@@ -4557,6 +4557,28 @@
           pushBox(a, x, 0.95, z, 0.46, 0.39, 0.45, "#516448");
         }
       }
+      function buildQuayWayfinding(a, paintMaterial) {
+        const { x, z } = NORTH_QUAY;
+        // A weathered crossing runs from the south approach straight to the sea-wall gap.
+        for (const dz of [
+          1.73, 2.67, 3.61, 4.55, 5.49, 6.43, 7.57, 8.51, 9.45, 10.39, 11.33, 12.27,
+        ])
+          pushBox(a, x, 0.007, z + dz, 2.56, 0.014, 0.54, "#d4d1bd", paintMaterial);
+
+        // Raised amber studs signal the transition from the road to the narrow entrance.
+        for (const sideZ of [1.32, 12.88])
+          for (let n = -3; n <= 3; n++)
+            pushBox(a, x + n * 0.18, 0.009, z + sideZ, 0.095, 0.018, 0.14, "#d9a44f");
+
+        // Painted wayfinding at the entrances to all three piers, away from the railing.
+        for (const { offset } of QUAY_PIERS) {
+          const pierX = x + offset;
+          for (const side of [-1, 1]) {
+            pushBox(a, pierX + side * 0.89, 0.021, z - 7.1, 0.09, 0.014, 1.48, "#dcb97c");
+            pushBox(a, pierX + side * 0.62, 0.021, z - 7.88, 0.46, 0.014, 0.09, "#dcb97c");
+          }
+        }
+      }
       function buildCity() {
         const a = [];
         const chunks = [];
@@ -4870,6 +4892,7 @@
             "#e0b66f",
           );
         }
+        buildQuayWayfinding(a, roadPaintMaterial);
         const wetEdge = NORTH_QUAY.z - 8.67;
         let railStart = -28;
         for (const gap of [...QUAY_PIERS.map((pier) => pier.offset), 30]) {
