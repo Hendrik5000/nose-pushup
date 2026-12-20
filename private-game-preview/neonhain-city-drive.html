@@ -3060,10 +3060,10 @@
             band(...pair(0.415, 0.808), -0.235 + j * 0.04, -0.227 + j * 0.04, 0.021, trim);
         }
         // Model the number plate recess and fasteners separately from the lens.
-        pushBox(a, 0, y - 0.225, -2.151, 0.55, 0.161, 0.028, "#17191e");
-        pushBox(a, 0, y - 0.207, -2.171, 0.48, 0.124, 0.012, "#c0c5bf");
+        pushBox(a, 0, y - 0.225, -2.137, 0.55, 0.161, 0.028, "#17191e");
+        pushBox(a, 0, y - 0.207, -2.156, 0.48, 0.124, 0.012, "#c0c5bf");
         for (const x of [-0.209, 0.209])
-          pushBox(a, x, y - 0.147, -2.18, 0.012, 0.012, 0.006, "#323338");
+          pushBox(a, x, y - 0.147, -2.166, 0.012, 0.012, 0.006, "#323338");
       }
       // Interpolate normals across successive contours so highlights follow the
       // shoulder, belt and roof instead of ending at every polygon boundary.
@@ -3307,7 +3307,7 @@
 
       function sportMirror(a, sign, p, paint) {
         const trim = hexToRgb("#121a23");
-        const cx = sign * 1.006,
+        const cx = sign * 0.932,
           cz = p.far - 0.245,
           cy = p.hood + 0.153;
         const cross = (y, w, d, offset) =>

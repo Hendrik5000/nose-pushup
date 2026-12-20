@@ -1503,7 +1503,13 @@ test("Neonhain: sports mirror caps stay on their side and rear lights work on bo
       const material = mesh[i + 9];
       if (mesh[i + 2] < -2 && material === 8) brakes.add(Math.sign(xs[0]));
       if (mesh[i + 2] < -2 && material === 9) reverse.add(Math.sign(xs[0]));
-      if (material !== 3 || Math.max(...xs.map(Math.abs)) < 1.09 || mesh[i + 1] < 0.9) continue;
+      if (
+        material !== 3 ||
+        Math.max(...xs.map(Math.abs)) < 0.96 ||
+        mesh[i + 1] < 0.96 ||
+        Math.abs(mesh[i + 2]) > 1
+      )
+        continue;
       mirrors.add(Math.sign(xs[0]));
       assert.ok(Math.max(...xs) - Math.min(...xs) < 0.31, id + " mirror spans the cabin");
     }
