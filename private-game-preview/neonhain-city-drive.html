@@ -1664,6 +1664,72 @@
           height: auto;
         }
       }
+      /* Portrait controls leave the driving view open. Do not change thumb targets. */
+      @media (orientation: portrait) and (max-width: 590px) {
+        body.touch .hud-head { gap: 3px; }
+        body.touch #mission-panel { min-height: 28px; padding: 4px 8px; }
+        body.touch #mission-value { font-size: clamp(11px, 2.85vw, 13px); }
+        body.touch #drive-panel {
+          grid-template-columns: repeat(4, max-content);
+          gap: 7px;
+          padding: 0 3px 0 8px;
+        }
+        body.touch #drive-panel .metric { display: flex; align-items: baseline; gap: 3px; }
+        body.touch #drive-panel:not(:has(.drive-details[open])) > .metric:not(:first-child):not(:has(.damaged)) {
+          display: none;
+        }
+        body.touch #drive-panel > .metric:first-child .metric-value { order: -1; }
+        body.touch .drive-details summary {
+          min-width: 44px;
+          min-height: 44px;
+          background: transparent;
+          border: 0;
+        }
+        body.touch .drive-details[open] summary { background: #303038; }
+
+        body.touch #map-panel {
+          display: grid;
+          grid-template-columns: repeat(3, 44px);
+          grid-template-areas: "district district clock" "canvas canvas canvas" "overview layers search";
+          align-items: center;
+          gap: 2px 0;
+          padding: 4px;
+          border-radius: 12px;
+          background: #16161bd9;
+        }
+        body.touch #map-panel .map-caption { display: contents; }
+        body.touch #current-district {
+          grid-area: district;
+          min-width: 0;
+          margin: 0;
+          overflow: hidden;
+          text-align: left;
+          text-overflow: ellipsis;
+        }
+        body.touch #world-clock { grid-area: clock; font-size: 10px; text-align: right; }
+        body.touch #map-panel #minimap {
+          grid-area: canvas;
+          width: clamp(82px, 11svh, 100px);
+          height: auto;
+        }
+        body.touch #map-view-toggle { grid-area: overview; }
+        body.touch #map-layers-open { grid-area: layers; }
+        body.touch #destination-open { grid-area: search; }
+        body.touch #map-panel :is(#map-view-toggle, #map-layers-open, #destination-open) {
+          position: static;
+          min-width: 44px;
+          min-height: 44px;
+          border-radius: 8px;
+          background: transparent;
+        }
+        body.touch #map-view-toggle[aria-pressed="true"] { color: #17171b; background: #f3cf85; }
+        body.touch #arcade-alert:not([hidden]) {
+          grid-column: 1 / -1;
+          grid-row: 4;
+          margin: 0;
+          white-space: normal;
+        }
+      }
     </style>
   </head>
   <body>
@@ -10774,7 +10840,9 @@
       const TRAFFIC_COUNT = 8;
       const trafficCars = [];
       const eastTraffic = [];
-      function roundedRoadLoop(points, bend, cruise, corner) {
+      function roundedRoadLoop(points, bend, cruise, corner, reverse = false) {
+        // Keep the same curved geometry while choosing the legal direction of travel.
+        if (reverse) points = [points[0], ...points.slice(1).reverse()];
         const path = [];
         const interpolate = (p, q, d) => {
           const t = Math.min(0.44, d / Math.hypot(p[0] - q[0], p[1] - q[1]));
@@ -10817,6 +10885,7 @@
           4,
           30,
           7.3,
+          true,
         ),
         roundedRoadLoop(
           [
@@ -10828,6 +10897,7 @@
           7.4,
           25,
           9.5,
+          true,
         ),
         roundedRoadLoop(
           [
@@ -10839,6 +10909,7 @@
           4.7,
           12,
           6,
+          true, // Wellenstadt; the Sonnenfeld circuit below already runs right.
         ),
         roundedRoadLoop(
           [
@@ -10912,10 +10983,11 @@
         return d;
       }
       function lanePoint(nodeX, nodeZ, heading) {
-        // Spurpunkt: Kreuzungsmittelpunkt + Rechtsversatz der Fahrtrichtung
+        // Positive X is east and positive Z is south. The right-hand vector
+        // for the heading unit vector (sin, cos) is (-cos, sin).
         return {
-          x: nodeX + Math.cos(heading) * LANE_OFFSET,
-          z: nodeZ - Math.sin(heading) * LANE_OFFSET,
+          x: nodeX - Math.cos(heading) * LANE_OFFSET,
+          z: nodeZ + Math.sin(heading) * LANE_OFFSET,
         };
       }
       function canDrive(nodeX, nodeZ, heading) {
@@ -11079,8 +11151,7 @@
           const nextZ = nodeZ + Math.cos(heading) * CELL;
           const npc = {
             // Start between this node and the next valid node, not behind the border.
-            x: (nodeX + nextX) / 2 + Math.cos(heading) * LANE_OFFSET,
-            z: (nodeZ + nextZ) / 2 - Math.sin(heading) * LANE_OFFSET,
+            ...lanePoint((nodeX + nextX) / 2, (nodeZ + nextZ) / 2, heading),
             heading,
             waypointHeading: heading,
             waypoint: lanePoint(nextX, nextZ, heading),
@@ -11362,7 +11433,7 @@
           best = available.find((p) =>
             eastTraffic.every((car) => Math.hypot(car.x - p.x, car.z - p.z) >= 7),
           ) ?? { x: 238, z: lane };
-          state.heading = lane < 0 ? Math.PI / 2 : -Math.PI / 2;
+          state.heading = lane > 0 ? Math.PI / 2 : -Math.PI / 2;
         }
         state.x = best.x;
         state.z = best.z;
@@ -15708,7 +15779,6 @@
           mapCtx.arc(x, y, radius, 0, Math.PI * 2);
           mapCtx.fill();
         };
-        for (const kit of repairKits) dot(kit.x, kit.z, 3, "#7ce8a9");
         for (const pc of parkedCars) {
           const last = mapLayerState.own && pc === state.lastVehicle;
           dot(pc.x, pc.z, last ? 5 : 2.5, last ? "#8ff2e6" : "#c5ccd9");
