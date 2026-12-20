@@ -845,9 +845,12 @@
       .hud[data-cruise="true"] #drive-pad,
       .hud[data-cruise="true"] #steer-pad,
       .hud[data-cruise="true"] #landscape-stick,
-      .hud[data-cruise="true"] #landscape-throttle,
+      .hud[data-cruise="true"] #landscape-drive-lever,
       .hud[data-cruise="true"] #interaction-pad {
         display: none !important;
+      }
+      .hud[data-cruise="true"] #place-action {
+        bottom: max(42px, calc(env(safe-area-inset-bottom) + 35px));
       }
       #interaction-pad [hidden],
       .hud[data-on-foot="true"] #key-handbrake {
@@ -8142,25 +8145,22 @@
         const proj = mat4Perspective((fovDeg * Math.PI) / 180, aspect, 0.5, 420);
         const fwd = forwardVector(state.heading);
         const boatPose = cruisePose(state.cruise?.elapsed ?? 0);
-        const walkCamera = state.cruise
-          ? cruiseCameraGoal(boatPose)
-          : state.onFoot
-            ? walkingCameraGoal(state.x, state.z, state.heading)
-            : null;
+        const walkCamera = state.onFoot ? walkingCameraGoal(state.x, state.z, state.heading) : null;
+        const modeCamera = state.cruise ? cruiseCameraGoal(boatPose) : walkCamera;
         const camDist = 11.6 + Math.min(5.1, Math.abs(state.speed) * 0.12);
         const cameraHeight = 4.35 + Math.min(1.8, Math.abs(state.speed) * 0.04);
-        const desired = walkCamera?.position ?? [
+        const desired = modeCamera?.position ?? [
           state.x - fwd[0] * camDist,
           cameraHeight,
           state.z - fwd[1] * camDist,
         ];
-        const pan = Math.min(1, dt * (walkCamera ? 7.8 : 4.5));
+        const pan = Math.min(1, dt * (modeCamera ? 7.8 : 4.5));
         for (let i = 0; i < 3; i += 1) camera.pos[i] += (desired[i] - camera.pos[i]) * pan;
         const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
         camera.lookAhead = cameraLookAhead(camera.lookAhead, forwardSpeed, state.onFoot, dt);
         const view = mat4LookAt(
           [camera.pos[0] + shakeX, camera.pos[1] + shakeY, camera.pos[2]],
-          walkCamera?.look ?? [
+          modeCamera?.look ?? [
             state.x + fwd[0] * camera.lookAhead,
             1.45,
             state.z + fwd[1] * camera.lookAhead,
