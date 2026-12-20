@@ -1346,6 +1346,15 @@
           </ul>
           <button id="funkwerk-launch" type="button" disabled>Erst Kapitel 1 abschließen</button>
         </details>
+        <details class="city-menu-section" id="quay-tour-guide" name="neonhain-menu">
+          <summary>Nordkai · Steg-Rundgang</summary>
+          <ul class="controls-list">
+            <li>Fahre zum Nordkai, steig aus und geh durch den beleuchteten Durchgang.</li>
+            <li>Besuche die drei Signalpunkte am Ende der Stege. Kein Zeitlimit.</li>
+            <li>Die Stege sind auch ohne Aufgabe begehbar. Die Boote sind nicht steuerbar.</li>
+          </ul>
+          <button id="quay-tour-start" type="button">Rundgang starten</button>
+        </details>
         <details class="city-menu-section" id="mission-guide" name="neonhain-menu">
           <summary>Missionen</summary>
           <ul class="controls-list">
@@ -2215,6 +2224,30 @@
       const HARBOR_ORIGIN = { x: blockOrigin(7), z: blockOrigin(0) };
       const WATER_LEVEL = -1.65;
       const NORTH_QUAY = { x: HARBOR_ORIGIN.x + 17, z: -WORLD_HALF };
+      const QUAY_PIERS = [
+        { offset: -25, length: 16, tag: "Fischersteg" },
+        { offset: 2, length: 24, tag: "Signalsteg" },
+        { offset: 26, length: 13, tag: "Schleppersteg" },
+      ];
+      const QUAY_WALK_ENTRY = { x: NORTH_QUAY.x, z: NORTH_QUAY.z + 3.35 };
+      const QUAY_WALK_STOPS = [QUAY_PIERS[1], QUAY_PIERS[0], QUAY_PIERS[2]].map((pier) => ({
+        x: NORTH_QUAY.x + pier.offset,
+        z: NORTH_QUAY.z - 6 - pier.length,
+        tag: pier.tag,
+      }));
+      function northQuayWalkable(x, z, radius = 0.38) {
+        const north = NORTH_QUAY.z - z;
+        const offset = x - NORTH_QUAY.x;
+        if (north <= 0) return true;
+        if (north <= 1.1) return Math.abs(offset) <= 0.84 - radius;
+        if (Math.abs(offset) <= 28 - radius && north <= 8.6 - radius) return true;
+        return QUAY_PIERS.some(
+          (pier) =>
+            Math.abs(offset - pier.offset) <= 1.9 - radius &&
+            north >= 8.15 - radius &&
+            north <= pier.length + 8.4 - radius,
+        );
+      }
       const HARBOR_BOATS = [
         {
           x: NORTH_QUAY.x - 12,
@@ -3047,12 +3080,42 @@
           pushBox(a, sign * WORLD_HALF, -0.78, 0, 2.39, 0.15, WORLD_HALF * 2 + 1.4, "#a4a99e");
         }
         // Three fingers extend beyond the sea wall, with fenders, cleats and lit bollards.
-        pushBox(a, NORTH_QUAY.x, -0.34, NORTH_QUAY.z - 4.4, 54, 0.36, 8.8, "#7b7f77", 6);
-        for (const [offset, length] of [
-          [-25, 16],
-          [2, 24],
-          [26, 13],
-        ]) {
+        pushBox(a, NORTH_QUAY.x, -0.34, NORTH_QUAY.z - 4.4, 56, 0.36, 8.8, "#7b7f77", 6);
+        for (const side of [-1, 1]) {
+          pushBox(
+            a,
+            NORTH_QUAY.x + side * 0.31,
+            0.025,
+            NORTH_QUAY.z - 2.6,
+            0.095,
+            0.025,
+            5.2,
+            "#adcac2",
+            7,
+          );
+          pushBox(
+            a,
+            NORTH_QUAY.x + side * 1.05,
+            0.01,
+            NORTH_QUAY.z + 0.17,
+            0.39,
+            1.53,
+            0.53,
+            "#3d565a",
+          );
+          pushBox(
+            a,
+            NORTH_QUAY.x + side * 1.05,
+            1.37,
+            NORTH_QUAY.z + 0.17,
+            0.41,
+            0.15,
+            0.56,
+            "#b8eee1",
+            7,
+          );
+        }
+        for (const { offset, length } of QUAY_PIERS) {
           const x = NORTH_QUAY.x + offset;
           const z = NORTH_QUAY.z - 8 - length / 2;
           pushBox(a, x, -0.56, z, 3.8, 0.45, length, "#a1947c", 6);
@@ -3062,8 +3125,47 @@
               pushBox(a, x + side * 2, -1.04, z + at, 0.38, 0.56, 1.12, "#252e30");
             }
           }
-          pushBox(a, x, 0, NORTH_QUAY.z - 7 - length, 0.36, 1.16, 0.36, "#38484b");
-          pushBox(a, x, 1.13, NORTH_QUAY.z - 7 - length, 0.55, 0.2, 0.55, "#f5d399", 7);
+          for (const side of [-1, 1]) {
+            for (const y of [0.46, 0.79])
+              pushBox(a, x + side * 1.78, y, z, 0.09, 0.09, length, "#a9b0a5");
+          }
+          pushBox(a, x, 0.8, NORTH_QUAY.z - 7.9 - length, 3.65, 0.1, 0.12, "#a9b0a5");
+          pushBox(a, x + 1.35, 0, NORTH_QUAY.z - 7.2 - length, 0.32, 1.12, 0.32, "#38484b");
+          pushBox(a, x + 1.35, 1.1, NORTH_QUAY.z - 7.2 - length, 0.52, 0.2, 0.52, "#f5d399", 7);
+        }
+        const wetEdge = NORTH_QUAY.z - 8.67;
+        let railStart = -28;
+        for (const gap of [...QUAY_PIERS.map((pier) => pier.offset), 30]) {
+          const railEnd = Math.min(28, gap - 1.94);
+          if (railEnd > railStart) {
+            for (const y of [0.48, 0.81])
+              pushBox(
+                a,
+                NORTH_QUAY.x + (railStart + railEnd) / 2,
+                y,
+                wetEdge,
+                railEnd - railStart,
+                0.085,
+                0.12,
+                "#acb4ab",
+              );
+            for (let x = railStart + 0.13; x < railEnd; x += 2.45)
+              pushBox(a, NORTH_QUAY.x + x, 0.02, wetEdge, 0.11, 0.83, 0.14, "#546362");
+          }
+          railStart = gap + 1.94;
+        }
+        for (const side of [-1, 1]) {
+          for (const y of [0.48, 0.81])
+            pushBox(
+              a,
+              NORTH_QUAY.x + side * 27.91,
+              y,
+              NORTH_QUAY.z - 4.35,
+              0.11,
+              0.085,
+              8.6,
+              "#acb4ab",
+            );
         }
         for (let i = 0; i < 13; i++) {
           const x = NORTH_QUAY.x - 26 + i * 4.2;
@@ -3090,13 +3192,32 @@
             wall,
           );
         }
-        solidCityBox(a, colliders, NORTH_QUAY.x, 0, -WORLD_HALF, 68, 0.57, 2, "#777f7b");
-        for (const y of [0.79, 1.15]) {
-          pushBox(a, NORTH_QUAY.x, y, -WORLD_HALF + 0.18, 68, 0.075, 0.14, "#a9b0a5");
+        for (const side of [-1, 1]) {
+          const center = NORTH_QUAY.x + side * 17.42;
+          solidCityBox(a, colliders, center, 0, -WORLD_HALF, 33.16, 0.57, 2, "#777f7b");
+          for (const y of [0.79, 1.15])
+            pushBox(a, center, y, -WORLD_HALF + 0.18, 33.16, 0.075, 0.14, "#a9b0a5");
+          for (let i = 0; i < 13; i++)
+            pushBox(
+              a,
+              center - 16.4 + i * 2.6,
+              0.49,
+              -WORLD_HALF + 0.18,
+              0.12,
+              0.78,
+              0.13,
+              "#566666",
+            );
         }
-        for (let x = quayStart + 0.14; x < quayEnd; x += 2.6) {
-          pushBox(a, x, 0.49, -WORLD_HALF + 0.18, 0.12, 0.78, 0.13, "#566666");
-        }
+        // The narrow visible gap is passable to people, but cannot fit a car.
+        // Overlapping sides keep each solid wall's road collision intact.
+        colliders.push({
+          x0: NORTH_QUAY.x - 0.85,
+          x1: NORTH_QUAY.x + 0.85,
+          z0: NORTH_QUAY.z - 1,
+          z1: NORTH_QUAY.z + 1,
+          vehicleOnly: true,
+        });
         solidCityBox(a, colliders, 0, 0, WORLD_HALF, WORLD_HALF * 2, 2.4, 2, wall);
         solidCityBox(a, colliders, -WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
         solidCityBox(a, colliders, WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
@@ -5270,6 +5391,7 @@
         parkingBest: null,
         story: { stage: "idle", elapsed: 0, shield: 3, lastZap: 0, drones: [] },
         relay: { stage: "idle", hold: 0, harborRestored: false },
+        quayTour: { active: false, stop: 0 },
         score: 0,
         checkpoints: 0,
         streak: 0, // Runde 7: Missionen in Serie
@@ -5603,14 +5725,19 @@
       }
       function updateMissionDisplay() {
         const activeStory = isStoryActive();
+        const quay = quayTourTarget();
         const label = activeStory
           ? storyObjective()
-          : state.damage >= 100 && state.phase === "running"
-            ? "Tempo gedrosselt · " + missionHudLabel()
-            : missionHudLabel();
+          : quay
+            ? state.onFoot
+              ? "Nordkai " + state.quayTour.stop + "/3 · " + quay.tag
+              : "Nordkai " + state.quayTour.stop + "/3 · An der Küstenstraße aussteigen"
+            : state.damage >= 100 && state.phase === "running"
+              ? "Tempo gedrosselt · " + missionHudLabel()
+              : missionHudLabel();
         if (missionValue.textContent !== label) missionValue.textContent = label;
         const total = missionStageCount(state.missionKind);
-        const hidden = total === 1 || activeStory;
+        const hidden = total === 1 || activeStory || !!quay;
         if (missionSegments.hidden !== hidden) missionSegments.hidden = hidden;
         if (!hidden) {
           const leg = String(state.missionLeg);
@@ -5681,7 +5808,22 @@
         missionRouteClock = 2;
         const fromI = nearestNodeIndex(state.x);
         const fromJ = nearestNodeIndex(state.z);
-        const destination = storyTarget() ?? state.marker;
+        const quay = quayTourTarget();
+        const destination = storyTarget() ?? quay ?? state.marker;
+        if (quay && state.onFoot) {
+          const deckZ = NORTH_QUAY.z - 6.4;
+          const entrance = { x: NORTH_QUAY.x, z: deckZ };
+          const atPier = state.z < NORTH_QUAY.z - 1.1;
+          missionRoute = [{ x: state.x, z: state.z }];
+          if (state.z < deckZ && Math.abs(state.x - quay.x) < 1.5) {
+            missionRoute.push(quay);
+          } else {
+            if (!atPier) missionRoute.push(QUAY_WALK_ENTRY, entrance);
+            else missionRoute.push({ x: state.x, z: deckZ });
+            missionRoute.push({ x: quay.x, z: deckZ }, quay);
+          }
+          return;
+        }
         if (isStoryActive() && state.onFoot) {
           missionRoute = [{ x: state.x, z: state.z }, destination];
           return;
@@ -5756,6 +5898,7 @@
       const placeTiming = document.getElementById("place-timing");
       const parkingPanel = document.getElementById("parking-panel");
       const storyLaunch = document.getElementById("story-launch");
+      const quayTourStart = document.getElementById("quay-tour-start");
       const funkwerkLaunch = document.getElementById("funkwerk-launch");
       const storySight = document.getElementById("story-sight");
       const parkingControl = document.getElementById("parking-control");
@@ -6292,8 +6435,12 @@
       function walkCanStand(x, z, skip = null) {
         const radius = 0.38;
         return (
+          northQuayWalkable(x, z, radius) &&
+          Math.abs(x) <= WORLD_HALF - radius &&
+          z <= WORLD_HALF - radius &&
           !city.colliders.some(
             (box) =>
+              !box.vehicleOnly &&
               x + radius > box.x0 &&
               x - radius < box.x1 &&
               z + radius > box.z0 &&
@@ -6678,6 +6825,7 @@
           state.pitch =
             0;
         state.walkMoving = false;
+        missionRouteClock = 0;
         clearInputs();
         updateTravelMode();
         canvas.focus({ preventScroll: true });
@@ -6693,6 +6841,40 @@
       }
       function isStoryActive() {
         return isRelayActive() || !["idle", "done"].includes(state.story.stage);
+      }
+      function quayTourTarget() {
+        if (!state.quayTour.active || isStoryActive()) return null;
+        return state.onFoot ? QUAY_WALK_STOPS[state.quayTour.stop] : QUAY_WALK_ENTRY;
+      }
+      function startQuayTour() {
+        if (!gl || graphicsLost || state.phase === "ended" || isStoryActive()) return false;
+        if (!state.quayTour.active) {
+          state.quayTour = { active: true, stop: 0 };
+          travelHint("Nordkai · Besuche zu Fuß die drei Signalpunkte auf den Stegen.");
+        }
+        quayTourStart.textContent = "Rundgang fortsetzen";
+        missionRouteClock = 0;
+        updateMissionDisplay();
+        startGame();
+        return true;
+      }
+      quayTourStart.addEventListener("click", startQuayTour);
+      function updateQuayTour() {
+        if (state.phase !== "running" || !state.onFoot) return false;
+        const point = quayTourTarget();
+        if (!point || Math.hypot(state.x - point.x, state.z - point.z) >= 1.55) return false;
+        if (!reducedMotion.matches) spawnParticles(point.x, 0.45, point.z, 7, "spark");
+        state.quayTour.stop++;
+        if (state.quayTour.stop === QUAY_WALK_STOPS.length) {
+          state.quayTour.active = false;
+          quayTourStart.textContent = "Rundgang erneut starten";
+          travelHint("Nordkai · Alle drei Stege besucht. Rundgang abgeschlossen.");
+        } else {
+          travelHint(point.tag + " · Signal " + state.quayTour.stop + "/3 bestätigt.");
+        }
+        missionRouteClock = 0;
+        updateMissionDisplay();
+        return true;
       }
       function isRelayActive() {
         return state.relay.stage === "load" || state.relay.stage === "deliver";
@@ -7032,6 +7214,7 @@
         resumeButton.hidden = mode !== "paused";
         restartButton.hidden = mode === "intro";
         storyLaunch.disabled = mode === "ended" || isRelayActive();
+        quayTourStart.disabled = mode === "ended" || isStoryActive();
         syncFunkwerkButton();
         recoverButton.hidden = mode !== "paused" || graphicsLost;
         const pausedMission = document.getElementById("paused-mission");
@@ -7103,6 +7286,8 @@
         state.parkingRun = null;
         state.story = { stage: "idle", elapsed: 0, shield: 3, lastZap: 0, drones: [] };
         state.relay = { stage: "idle", hold: 0, harborRestored: false };
+        state.quayTour = { active: false, stop: 0 };
+        quayTourStart.textContent = "Rundgang starten";
         syncFunkwerkButton();
         storySight.hidden = true;
         storyLaunch.textContent = "Kapitel starten";
@@ -7504,12 +7689,12 @@
         ctx.fillRect(CITY_MAP_MARGIN, CITY_MAP_MARGIN, 236, 236);
         ctx.fillStyle = "#b3a992";
         ctx.fillRect(toMap(NORTH_QUAY.x - 27), toMap(NORTH_QUAY.z - 8), 54 * scale, 8 * scale);
-        for (const offset of [-25, 2, 26])
+        for (const { offset, length } of QUAY_PIERS)
           ctx.fillRect(
             toMap(NORTH_QUAY.x + offset) - 0.8,
-            toMap(NORTH_QUAY.z - 26),
+            toMap(NORTH_QUAY.z - 8 - length),
             1.6,
-            18 * scale,
+            length * scale,
           );
         for (const boat of HARBOR_BOATS) ctx.fillRect(toMap(boat.x) - 1, toMap(boat.z), 2, 3);
         for (let i = 0; i < BLOCKS; i += 1) {
@@ -7576,7 +7761,7 @@
         mapCtx.fillText("N", 250, 16);
         // A*-Route: a connected, outlined stroke stays legible on a small map.
         drawMapRoute(mapCtx, missionRoute, toMap);
-        const destination = storyTarget() ?? state.marker;
+        const destination = storyTarget() ?? quayTourTarget() ?? state.marker;
         const markerX = Math.max(9, Math.min(255, toMap(destination.x)));
         const markerY = Math.max(9, Math.min(255, toMap(destination.z)));
         mapCtx.fillStyle = "#101e27";
@@ -7770,6 +7955,7 @@
           updateParticles(dt);
           updateHarborStory(dt);
           updateFunkwerkStory(dt);
+          updateQuayTour();
           updateMissionRoute(dt);
           updateWorkshop(dt);
           updateFuelService(dt);
@@ -8078,11 +8264,18 @@
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         gl.uniform1f(uniforms.uAlpha, checkpointOpacity(now, reducedMotion.matches));
-        const objectiveMarker = storyTarget() ?? state.marker;
+        const quay = quayTourTarget();
+        const objectiveMarker = storyTarget() ?? quay ?? state.marker;
         if (state.story.stage !== "fight") {
           drawMesh(
             markerMesh,
-            mat4Transform(objectiveMarker.x, 0, objectiveMarker.z, 0, isStoryActive() ? 0.58 : 1),
+            mat4Transform(
+              objectiveMarker.x,
+              0,
+              objectiveMarker.z,
+              0,
+              quay || isStoryActive() ? 0.58 : 1,
+            ),
           );
         }
         gl.depthMask(true);
