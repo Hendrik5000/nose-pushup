@@ -279,7 +279,7 @@ function runGameSandbox(
   const graphics =
     "\n;Object.assign(globalThis.__game, { worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   const lighting =
-    "\n;Object.assign(globalThis.__game, { shadowView, chaseFraming, blockVisible, blockBounds });";
+    "\n;Object.assign(globalThis.__game, { shadowView, chaseFraming, blockVisible, blockBounds, crossingKit, crossingBlocks, shopFront, rowHouse });";
   vm.runInNewContext(inlineJs + exposure + graphics + lighting, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -291,6 +291,32 @@ function runGameSandbox(
     shadowView: (previous: SunView | null, x: number, z: number, dir: number[]) => SunView;
     blockVisible: (b: Bounds, m: number[], mirror?: boolean) => boolean;
     blockBounds: (v: number[]) => Bounds;
+    crossingKit: (index: number) => number[];
+    crossingBlocks: () => Array<{
+      bounds: Bounds;
+      x: number;
+      z: number;
+      model: number[];
+      mesh: unknown;
+    }>;
+    shopFront: (
+      mesh: number[],
+      x: number,
+      z: number,
+      width: number,
+      sign: number,
+      style: number,
+      sideWall: boolean,
+    ) => void;
+    rowHouse: (
+      mesh: number[],
+      colliders: unknown[],
+      x: number,
+      z: number,
+      wall: string,
+      roof: string,
+      accent: string,
+    ) => void;
     drawMinimap: (overview?: boolean) => void;
     eastMapX: (x: number) => number;
     eastMapZ: (z: number) => number;
@@ -3945,4 +3971,66 @@ test("Neonhain: chase view leaves space in portrait and opens to the wide frame 
     prev = next;
   }
   assert.equal(prev.distance, 11.6 + 5.1);
+});
+
+test("Neonhain: shared crossing meshes keep planting and low hardware outside the carriageway", () => {
+  const { crossingKit, crossingBlocks, VERTEX_FLOATS: stride } = runGameSandbox();
+  const blocks = crossingBlocks();
+  assert.equal(blocks.length, 49);
+  assert.equal(new Set(blocks.map((b) => b.mesh)).size, 4);
+  const cafe = blocks.find((b) => b.x === 0 && b.z === 50);
+  assert.ok(cafe && cafe.bounds.hi[0] < 10, "no extra palm in front of the café doors");
+  for (let i = 0; i < 4; i++) {
+    const a = crossingKit(i);
+    assert.ok(a.every(Number.isFinite));
+    assert.equal(a.length % (3 * stride), 0);
+    assert.ok(a.length / stride < 22000);
+    let leaves = 0;
+    for (let k = 0; k < a.length; k += stride) {
+      if (a[k + 9] === 34) leaves++;
+      if (a[k + 1] < 2.1)
+        assert.ok(Math.abs(a[k]) >= 7 && Math.abs(a[k + 2]) >= 7, "low mesh in driving lane");
+    }
+    assert.equal(leaves > 0, i !== 3);
+  }
+});
+
+test("Neonhain: displays face the street and residential fittings keep the existing footprint", () => {
+  const { shopFront, rowHouse, VERTEX_FLOATS: stride } = runGameSandbox();
+  for (const sign of [-1, 1]) {
+    for (const side of [true, false]) {
+      const a: number[] = [];
+      shopFront(a, 0, 0, 7.8, sign, 2, side);
+      let panes = 0;
+      for (let k = 0; k < a.length; k += stride) {
+        if (a[k + 9] !== 33) continue;
+        panes++;
+        assert.ok(sign * a[k + (side ? 0 : 2)] > 0);
+        assert.equal(a[k + (side ? 3 : 5)], sign);
+        assert.ok([0, 1].includes(a[k + 6]) && [0, 1].includes(a[k + 7]));
+      }
+      assert.equal(panes, 12);
+    }
+  }
+  const building: number[] = [],
+    colliders: unknown[] = [];
+  rowHouse(building, colliders, 0, 0, "#cfbda9", "#555354", "#70948a");
+  assert.ok(building.every(Number.isFinite));
+  assert.equal(colliders.length, 1);
+  assert.deepEqual({ ...(colliders[0] as object) }, { x0: -5.2, x1: 5.2, z0: -4.7, z1: 4.7 });
+  const materials = new Set(building.filter((_, k) => k % stride === 9));
+  for (const id of [12, 20, 30, 31]) assert.ok(materials.has(id));
+});
+
+test("Neonhain: the raised GT wing spans the engine deck and stays below the roof", () => {
+  const { buildCar, VERTEX_FLOATS: stride } = runGameSandbox();
+  const a = buildCar("#e8735a", "comet", false);
+  const ends = new Set<number>();
+  for (let k = 0; k < a.length; k += stride) {
+    if (a[k + 2] < -1.74 && a[k + 1] > 1.065 && Math.abs(a[k]) > 0.9) {
+      assert.ok(a[k + 1] < 1.24);
+      ends.add(Math.sign(a[k]));
+    }
+  }
+  assert.deepEqual([...ends].sort(), [-1, 1]);
 });

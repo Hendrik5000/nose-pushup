@@ -2464,6 +2464,7 @@
         "uniform sampler2D uGrassAtlas;",
         "uniform float uGrassPhoto;",
         "uniform sampler2D uStreetAtlas;",
+        "uniform sampler2D uLettering;",
         "uniform float uStreetDetail;",
         "uniform float uRoadPhoto;",
         "uniform float uWaterClock;",
@@ -2608,6 +2609,18 @@
         "    float threshold = uBake ? 0.385 : 0.385*(1.0-smoothstep(21.0,56.0,vDist));",
         "    if(leafDensity < threshold) discard;",
         "  }",
+        "  if(vMaterial>33.5 && vMaterial<34.5) {",
+        "    // Split each arched frond into drooping fingers, including in its cast shadow.",
+        "    float stem=vColor.x;",
+        "    float rib=abs(vColor.y);",
+        "    float strand=stem*29.0-rib*(1.9-stem*0.9);",
+        "    float seed=fract(sin(floor(strand)+vColor.z*84.0)*743.5);",
+        "    float cut=smoothstep(0.055,0.27,rib);",
+        "    float gap=(0.065+seed*0.26)*cut;",
+        "    if(!uBake) gap*=1.0-smoothstep(18.0,48.0,vDist);",
+        "    if(fract(strand)<gap || rib>0.76+seed*0.24) discard;",
+        "    leafDensity=0.71+0.29*seed+0.14*fract(strand)-rib*0.23;",
+        "  }",
         "  if (uBake) {",
         "    float h = clamp(2.0*vWorld.y,0.0,255.0);",
         "    gl_FragColor = vec4(floor(h)/255.0,fract(h),0.0,1.0);",
@@ -2711,7 +2724,57 @@
         "  if(vDist<24.0 && ((vMaterial>2.5 && vMaterial<5.5) || (vMaterial>13.5 && vMaterial<14.5))){",
         "    environment = mix(streetReflection(bounce),environment,smoothstep(13.0,24.0,vDist));",
         "  }",
-        "  if (vMaterial > 26.5 && vMaterial < 27.5) {",
+        "  if (vMaterial > 35.5 && vMaterial < 36.5) {",
+        "    // UVs wrap with the wheel. Fade fine sipes before they alias at distance.",
+        "    float axial=abs(vColor.x-0.5);",
+        "    float slot=abs(fract(vColor.x*4.0+0.5)-0.5);",
+        "    float rib=abs(fract(vColor.y+2.2*axial)-0.5);",
+        "    float tread=smoothstep(0.016,0.12,min(slot,rib));",
+        "    vec3 graphite=mix(vec3(0.026,0.032,0.043),vec3(0.124,0.13,0.142),tread);",
+        "    color=mix(graphite,vec3(0.094,0.108,0.126),smoothstep(6.0,13.0,vDist))*light;",
+        "    color+=environment*(0.024+uWet*0.085);",
+        "  } else if (vMaterial > 34.5 && vMaterial < 35.5) {",
+        "    vec2 iron=mod(vWorld.xz-vec2(1.08,-2.45)+25.0,50.0)-25.0;",
+        "    float radial=length(iron);",
+        "    float groove=smoothstep(0.014,0.023,abs(radial-0.35));",
+        "    vec2 emboss=abs(fract(mat2(1.0,1.0,1.0,-1.0)*iron*10.0)-0.5);",
+        "    float grip=smoothstep(0.037,0.15,min(emboss.x,emboss.y));",
+        "    float stamp=(0.44+0.73*grip)*groove+0.41*smoothstep(0.40,0.43,radial);",
+        "    color*=mix(stamp,0.92,smoothstep(8.0,21.0,vDist));",
+        "    color+=environment*(0.059+uWet*0.12);",
+        "  } else if (vMaterial > 33.5 && vMaterial < 34.5) {",
+        "    vec3 leaf=mix(vec3(0.115,0.255,0.127),vec3(0.45,0.57,0.19),vColor.z);",
+        "    leaf*=0.49+0.67*smoothstep(0.0,0.8,vColor.x);",
+        "    float transmission=max(0.0,dot(-n,lightDir))*uDaylight*(1.0-shadow);",
+        "    color=leaf*leafDensity*(light+transmission*0.45)+0.048*environment;",
+        "  } else if (vMaterial > 32.5 && vMaterial < 33.5) {",
+        "    // A recessed display, with a second layer of shelving behind the glass.",
+        "    vec2 uv=vec2(vColor.x,1.0-vColor.y);",
+        "    vec2 shift=vec2(dot(eyeRay,vec3(n.z,0.0,-n.x)),eyeRay.y);",
+        "    vec2 cell=uv+shift*vec2(0.28,0.34);",
+        "    vec2 shelf=vec2(cell.x*14.0,cell.y*3.1);",
+        "    float goods=materialHash(floor(shelf)+vColor.z);",
+        "    float jar=(1.0-step(0.18+0.56*goods,fract(shelf.y)))*(1.0-smoothstep(0.18,0.37,abs(fract(shelf.x)-0.5)));",
+        "    vec3 display=mix(vec3(0.24,0.13,0.085),vec3(0.76,0.39,0.18),goods);",
+        "    display=mix(display,vec3(0.18,0.37,0.31),step(0.73,goods));",
+        "    display*=0.18+0.61*jar;",
+        "    display+=vec3(0.58,0.31,0.12)*(1.0-smoothstep(0.02,0.065,fract(shelf.y)));",
+        "    display*=0.45+0.55*smoothstep(0.0,0.32,uv.y);",
+        "    float bulb=length(vec2((fract(cell.x*3.0)-0.5)*0.67,cell.y-0.84));",
+        "    display+=vec3(1.0,0.71,0.36)*exp(-bulb*14.0);",
+        "    float facing=clamp(abs(dot(eyeRay,n)),0.0,1.0);",
+        "    color=mix(display*(1.15-uDaylight*0.43),environment,0.20+0.53*pow(1.0-facing,2.0));",
+        "    color+=vec3(0.10,0.14,0.16)*uDaylight*uv.y;",
+        "  } else if (vMaterial > 31.5 && vMaterial < 32.5) {",
+        "    float index=floor(vColor.z+0.5);",
+        "    vec2 tile=vec2(mod(index,2.0),floor(index*0.5));",
+        "    vec2 uv=(tile+mix(vec2(0.009,0.034),vec2(0.991,0.966),vColor.xy))/vec2(2.0,8.0);",
+        "    if(index==14.0) uv.x=0.25+(vColor.x-0.5)*0.121;",
+        "    vec3 signInk=texture2D(uLettering,uv).rgb;",
+        "    float plate=step(9.5,index)*(1.0-step(13.5,index));",
+        "    color=signInk*mix(1.44-0.51*uDaylight,0.62+0.31*light,plate);",
+        "    color=mix(color,signInk*0.96,step(13.5,index));",
+        "  } else if (vMaterial > 26.5 && vMaterial < 27.5) {",
         "    float reflection = pow(1.0-clamp(abs(dot(n,eyeRay)),0.0,1.0),2.6);",
         "    float runs = materialNoise(vWorld.xy*vec2(33.0,3.8))*uWet;",
         "    vec3 pane = mix(vec3(0.10,0.19,0.22), environment, 0.26+reflection*0.56);",
@@ -2758,6 +2821,23 @@
         "      vec3 detailRoad = max(vec3(0.0), color * (0.88 + wear*0.35) * albedo)",
         "        * clamp(1.0+lit,0.72,1.26) - repair*0.017;",
         "      pavement = mix(pavement,detailRoad,0.95*photoFade);",
+        "    }",
+        "    if(vDist<38.0 && uRoadPhoto>0.5 && vWorld.y<0.44) {",
+        "      float wash=1.0-smoothstep(12.0,38.0,vDist);",
+        "      float verge=stretch*smoothstep(5.52,6.93,lane);",
+        "      float aggregate=mix(materialNoise(vWorld.xz*24.0),materialHash(floor(vWorld.xz*58.0)),0.52)-0.5;",
+        "      pavement*=1.0+wash*(aggregate*0.112-stretch*rubber*0.093-0.38*verge);",
+        "      pavement+=wash*verge*smoothstep(0.27,0.48,aggregate)*vec3(0.13,0.094,0.048)*uDaylight;",
+        "    }",
+        "    if(vDist<34.0 && uSunMap.z>0.0 && dot(uForward,uForward)>0.5 && vWorld.y<0.44) {",
+        "      // Project the wheelbase and the narrower cabin along the same sun as the buildings.",
+        "      vec2 local=vWorld.xz-uCar.xz;",
+        "      vec2 slope=uLightDir.xz/uLightDir.y;",
+        "      mat2 axes=mat2(uForward.y,uForward.x,-uForward.x,uForward.y);",
+        "      vec2 body=abs(axes*(local+0.64*slope))-vec2(0.78,1.92);",
+        "      vec2 roof=abs(axes*(local+1.16*slope))-vec2(0.63,0.91);",
+        "      float rim=min(length(max(body,0.0)),length(max(roof,0.0)));",
+        "      pavement*=1.0-0.52*(1.0-smoothstep(0.115,0.28,rim))*direct*uDaylight;",
         "    }",
         "    color = pavement;",
 
@@ -2874,11 +2954,20 @@
         "    float wear=materialNoise(vec2(side*2.7,vWorld.y*0.49));",
         "    float fine=materialNoise(vec2(side*11.8,vWorld.y*13.4));",
         "    float dust=1.0-smoothstep(0.08,3.8,vWorld.y);",
+        "    if(uStreetDetail>0.5 && vDist<41.0) {",
+        "      float stucco=texture2D(uStreetAtlas,vec2(side,vWorld.y)*0.56).b;",
+        "      float fleck=materialNoise(vec2(side*43.0,vWorld.y*46.0));",
+        "      color*=1.0+((stucco-0.5)*0.52+(fleck-0.5)*0.16)*(1.0-smoothstep(14.0,41.0,vDist));",
+        "    }",
         "    color*=0.89+0.14*wear-0.15*dust*(0.6+0.4*wear)+0.091*(fine-0.5)*(1.0-smoothstep(17.0,66.0,vDist));",
         "  } else if(vMaterial > 29.5 && vMaterial < 30.5) {",
         "    float dusk=1.0-smoothstep(0.20,0.68,uDaylight);",
         "    float slats=smoothstep(0.11,0.19,fract(vWorld.y*5.2));",
-        "    color=mix(color*0.73+environment*0.16,vec3(0.71,0.52,0.32)*(0.65+0.28*slats),dusk);",
+        "    float room=materialHash(floor(vec2(dot(vWorld.xz,abs(n.xz)),vWorld.y)*vec2(0.25,0.33)));",
+        "    float curtain=sin((vWorld.x+vWorld.z)*21.0+dot(eyeRay,vec3(n.z,0.0,-n.x))*4.1);",
+        "    float sheen=0.18+0.41*pow(max(0.0,1.0-abs(dot(n,eyeRay))),2.0);",
+        "    vec3 roomColor=vec3(0.87,0.59,0.29)*(0.65+0.28*slats+0.064*curtain);",
+        "    color=mix(color*0.62+environment*sheen+0.058*slats,roomColor,dusk*(0.32+0.68*smoothstep(0.15,0.38,room)));",
         "  } else if (vMaterial > 19.5 && vMaterial < 20.5) {",
         "    float fade = 1.0-smoothstep(22.0,93.0,vDist);",
         "    float row = floor(vWorld.x/0.39);",
@@ -2942,8 +3031,8 @@
         "    color += vColor*(0.14+0.28*bladeTip)*backLight*(1.0-0.50*uWet);",
         "  } else if (vMaterial > 11.5) {",
         "    float detail = leafDensity;",
-        "    color *= vec3(1.03,1.08,0.84)*(0.55+detail*0.84);",
-        "    color += vec3(0.08,0.11,0.02)*smoothstep(0.51,0.87,detail)*uDaylight;",
+        "    color *= vec3(0.94,1.02,0.83)*(0.51+detail*0.72);",
+        "    color += vec3(0.05,0.073,0.017)*smoothstep(0.51,0.87,detail)*uDaylight;",
         "  } else if (vMaterial > 9.5) {",
         "    float meadow = materialNoise(vWorld.xz * 0.24);",
         "    vec3 grass = mix(color * vec3(0.82, 0.92, 0.94), color * vec3(1.37, 1.28, 1.00), meadow);",
@@ -3019,9 +3108,9 @@
         "    float lowerBody = mix(0.72,1.0,smoothstep(0.29,1.05,vLocal.y));",
         "    float skyFill = smoothstep(-0.20,0.63,bounce.y);",
         "    vec3 filteredSky = mix(vec3(0.085,0.080,0.074)*(0.34+0.66*uDaylight),atmosphere(bounce),skyFill);",
-        "    vec3 coatEnv = mix(environment,filteredSky,0.59+0.13*uWet);",
-        "    vec3 substrate = color*lowerBody*(0.88+0.25*direct);",
-        "    color = mix(substrate,coatEnv,clamp(fresnel+0.064,0.0,0.80));",
+        "    vec3 coatEnv = mix(environment,filteredSky,0.32+0.15*uWet);",
+        "    vec3 substrate = color*lowerBody*(0.84+0.21*direct);",
+        "    color = mix(substrate,coatEnv,clamp(fresnel+0.12,0.0,0.85));",
         "    float nh = max(0.0,dot(n,halfVector));",
         "    float undercoat = pow(nh,17.0);",
         "    float glint = pow(nh,mix(74.0,132.0,uWet));",
@@ -3029,11 +3118,16 @@
         "    color += coatSun*direct*(0.37*glint+0.083*undercoat)*(0.66+0.34*uDaylight);",
         "    color += uFogColor*undercoat*0.09*(0.32+0.68*uDaylight);",
         "  }",
-        "  if (vWorld.y < 7.0 && vDist < 95.0 && vMaterial >= 0.0 && (vMaterial < 7.0 || vMaterial > 14.5)) {",
-        "    vec2 lamp = mod(vWorld.xz - 5.8 + 50.0,100.0)-50.0;",
+        "  if (vWorld.y < 7.0 && vDist < 95.0 && vMaterial >= 0.0 && (vMaterial < 7.0 || (vMaterial > 14.5 && vMaterial < 31.5))) {",
+        "    vec2 crossId = floor(vWorld.xz / 50.0 + 0.5);",
+        "    vec2 at = vWorld.xz - crossId*50.0;",
+        "    bool turned = mod(crossId.x + crossId.y,2.0) > 0.5;",
+        "    vec2 lamp = turned ? vec2(at.y,-at.x) : at;",
+        "    lamp = vec2(abs(lamp.x)-4.02,lamp.y-9.45);",
+        "    float inner = 1.0-step(3.5,max(abs(crossId.x),abs(crossId.y)));",
         "    vec2 post = mod(vWorld.xz - vec2(10.2,9.55) + 25.0,50.0)-25.0;",
-        "    float distance2 = min(dot(lamp,lamp),dot(post,post));",
-        "    float pool = 1.0-smoothstep(0.0,68.0,distance2);",
+        "    float distance2 = min(dot(lamp,lamp)+100.0*(1.0-inner),dot(post,post));",
+        "    float pool = (1.0-smoothstep(0.0,96.0,distance2))*(1.0-step(201.0,max(abs(vWorld.x),abs(vWorld.z))));",
         "    float night = (1.0-smoothstep(0.22,0.74,uDaylight))*(1.0-smoothstep(55.0,95.0,vDist));",
         "    color += vec3(1.0,0.61,0.28)*pool*pool*night*(0.15+vColor*0.55)*(1.0-smoothstep(2.0,6.0,vWorld.y));",
         "    vec2 offset = vWorld.xz-uCar.xz;",
@@ -3163,6 +3257,7 @@
           "uGrassAtlas",
           "uGrassPhoto",
           "uStreetAtlas",
+          "uLettering",
           "uStreetDetail",
           "uWind",
           "uWaterClock",
@@ -3705,6 +3800,121 @@
 
       // ---------- Geometrie-Builder: Achsen-ausgerichtete Boxen ----------
       // Vertex: position, normal, color, material (0 solid, 1 asphalt, 2 facade, 3 paint, 4 wheel arches, 5 glass, 6 paving, 7 lamps, 8 rear brake, 9 reverse, 10 meadow, 11 sky, 12 foliage, 13 grass blades, 14 windscreen UV, 15 road paint, negative vehicle contact shadow).
+      // Locally drawn shop signs and fictional plates. No remote fonts or textures.
+      const SIGNS = [
+        ["KLANGWERK", "#162d37", "#f7eac8"],
+        ["NORDLICHT", "#244955", "#8dfff4"],
+        ["SALZ & SEE", "#214d5f", "#fff4d8"],
+        ["HAFENPOST", "#973825", "#ffe4b1"],
+        ["Lindenblüte", "#29503f", "#ffe4bd"],
+        ["BÄCKEREI", "#a24a29", "#fff0bc"],
+        ["KUPFER", "#753951", "#ffe0c5"],
+        ["STUDIO  08", "#252b40", "#ffc9ec"],
+        ["Kupfercafé", "#45213a", "#ffd0f0"],
+        ["L U M A", "#133347", "#a3faff"],
+        ["NH · 087", "#e7e5d6", "#132138"],
+        ["NH · 412", "#eee1b8", "#17202f"],
+        ["NH · 916", "#e6e9dc", "#152637"],
+        ["NH · 707", "#eedfb5", "#151d29"],
+        ["", "#184882", "#fffbea"],
+        ["NEONHAIN", "#215468", "#fff8d8"],
+      ];
+      function initLettering() {
+        if (!gl?.activeTexture) return false;
+        const atlas = document.createElement("canvas");
+        atlas.width = atlas.height = 1024;
+        const ctx = atlas.getContext("2d");
+        if (!ctx) return false;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (const [i, [text, bg, ink]] of SIGNS.entries()) {
+          const x = (i % 2) * 512,
+            y = Math.floor(i / 2) * 128;
+          if (i === 14) {
+            // Keep the square symbol at native aspect so mipmaps preserve the silhouette.
+            ctx.save();
+            ctx.fillStyle = bg;
+            ctx.fillRect(x, y, 512, 128);
+            ctx.translate(x + 192, y);
+            ctx.fillStyle = "#184882";
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.strokeStyle = ctx.fillStyle = "#fffbea";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(5, 5, 118, 118);
+            ctx.beginPath();
+            ctx.moveTo(64, 13);
+            ctx.lineTo(117, 111);
+            ctx.lineTo(11, 111);
+            ctx.fill();
+            ctx.strokeStyle = ctx.fillStyle = "#192533";
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(63, 49, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(50, 72);
+            ctx.lineTo(62, 59);
+            ctx.lineTo(75, 68);
+            ctx.moveTo(62, 59);
+            ctx.lineTo(64, 77);
+            ctx.lineTo(51, 94);
+            ctx.moveTo(64, 77);
+            ctx.lineTo(78, 94);
+            ctx.stroke();
+            for (let k = 0; k < 6; k++) ctx.fillRect(23 + k * 14, 98, 10, 5);
+            ctx.restore();
+            continue;
+          }
+          const plate = i >= 10 && i < 14;
+          ctx.fillStyle = bg;
+          ctx.fillRect(x, y, 512, 128);
+          ctx.strokeStyle = ctx.fillStyle = ink;
+          ctx.lineWidth = plate ? 6 : 3;
+          ctx.strokeRect(x + 12, y + 11, 488, 106);
+          ctx.font = plate
+            ? "bold 91px monospace"
+            : i === 4 || i === 8
+              ? "italic bold 78px Georgia,serif"
+              : i % 3 === 0
+                ? "bold 67px Georgia,serif"
+                : "bold 70px Arial,sans-serif";
+          ctx.fillText(text, x + 256, y + 68, plate ? 398 : 428);
+        }
+        const texture = gl.createTexture();
+        if (!texture) return false;
+        gl.activeTexture(gl.TEXTURE5);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.uniform1i(uniforms.uLettering, 5);
+        gl.activeTexture(gl.TEXTURE0);
+        return true;
+      }
+      const letteringReady = initLettering();
+
+      // These planar materials use the colour slot for UV and finish, keeping the
+      // vertex stride unchanged for all other meshes and for the shadow pass.
+      function detailQuad(a, vertices, n, material, finish, uv, twoSided = false) {
+        const index = twoSided ? [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0] : [0, 1, 2, 0, 2, 3];
+        for (const i of index) a.push(...vertices[i], ...n, ...uv[i], finish, material);
+      }
+      function frontPanel(a, x, y, z, width, height, sign, material, finish, sideWall = false) {
+        const edge = width * sign * 0.5;
+        const point = (t, h) => (sideWall ? [x, y + h, z - t * edge] : [x + t * edge, y + h, z]);
+        const pts = [point(-1, 0), point(1, 0), point(1, height), point(-1, height)];
+        const normal = sideWall ? [sign, 0, 0] : [0, 0, sign];
+        if (material === 32 && !letteringReady) {
+          pushQuad(a, ...pts, normal, hexToRgb(SIGNS[finish][1]));
+          return;
+        }
+        detailQuad(a, pts, normal, material, finish, [
+          [0, 1],
+          [1, 1],
+          [1, 0],
+          [0, 0],
+        ]);
+      }
       const VERTEX_FLOATS = 10;
       function pushQuad(a, p1, p2, p3, p4, n, col, material = 0) {
         const faces = [p1, p2, p3, p1, p3, p4];
@@ -3720,6 +3930,8 @@
           material === 11 ||
           material === 17 ||
           material === 19 ||
+          material === 30 ||
+          material === 31 ||
           material === 26
             ? material
             : 0;
@@ -4051,8 +4263,8 @@
         "0-7": "lindenring", // Linden-Pavillon
         "7-7": "kupferviertel", // Kupfer-Museum
       };
-      function solidCityBox(a, colliders, x, y, z, width, height, depth, color) {
-        pushBox(a, x, y, z, width, height, depth, color);
+      function solidCityBox(a, colliders, x, y, z, width, height, depth, color, material = 0) {
+        pushBox(a, x, y, z, width, height, depth, color, material);
         colliders.push({
           x0: x - width / 2,
           x1: x + width / 2,
@@ -4374,7 +4586,7 @@
         }
       }
 
-      function palm(a, x, y, z, height) {
+      function palm(a, x, y, z, height, segments = 6) {
         fanPlant(a, x, y, z, 1.13);
         for (const side of [-1, 1]) {
           fanPlant(a, x + side * 0.83, y, z, 0.68);
@@ -4395,34 +4607,50 @@
             false,
           );
         }
-        for (let i = 0; i < 13; i++) {
-          const angle = 2.4 * i + x;
-          const dx = Math.cos(angle),
+        for (let i = 0; i < 18; i++) {
+          const angle = 2.4 * i + x + z,
+            dx = Math.cos(angle),
             dz = Math.sin(angle);
-          const length = 1.5 + (i % 5) * 0.33;
-          const leaf = (t, side, drop) => [
-            x + 0.24 + length * t * dx - side * dz,
-            y + height + t * (3.6 - i * 0.16) - t * t * 3.18 - drop,
-            z + length * t * dz + side * dx,
-          ];
-          const green = hexToRgb(["#426434", "#587d39", "#314f32", "#698541"][i % 4]);
-          for (let j = 0; j < 9; j++) {
-            const t = j / 9;
-            const width = 0.085 + Math.sin(t * 3.14) * 0.22;
-            for (const sign of [-1, 1]) {
-              const q = [
-                leaf(t, 0, 0),
-                leaf(t + 0.116, 0, 0),
-                leaf(t + 0.16, sign * width * 0.69, 0.23),
-                leaf(t + 0.088, sign * width, 0.14),
-              ];
-              pushQuad(a, ...q, [0, 0.8, 0.6 * sign], green, 12);
-              pushQuad(a, ...q.reverse(), [0, 0.8, 0.6 * sign], green, 12);
+          const age = i / 17,
+            length = (1.25 + 1.79 * Math.sin(age * 2.35)) * Math.min(1.28, height / 5.05);
+          const point = (t, side) => {
+            const w = side * (0.02 + 0.48 * Math.sin(t * Math.PI) ** 0.78);
+            const reach = length * t + Math.abs(w) * 0.33;
+            return [
+              x + 0.24 + dx * reach - dz * w,
+              y +
+                height +
+                t * (3.92 - 3.1 * age) -
+                t * t * (2.53 + 0.48 * age) -
+                Math.abs(w) * 0.72,
+              z + dz * reach + dx * w,
+            ];
+          };
+          for (let j = 0; j < segments; j++) {
+            const t = j / segments,
+              u = (j + 1) / segments;
+            for (const side of [-1, 1]) {
+              const q = [point(t, 0), point(u, 0), point(u, side), point(t, side)];
+              const n = faceNormal(...q.slice(0, 3));
+              if (n[1] < 0) for (let k = 0; k < 3; k++) n[k] *= -1;
+              detailQuad(
+                a,
+                q,
+                n,
+                34,
+                (1 - age) * 0.77 + 0.19 * (i % 2),
+                [
+                  [t, 0],
+                  [u, 0],
+                  [u, side],
+                  [t, side],
+                ],
+                true,
+              );
             }
           }
         }
       }
-
       function buildStreetTree(a, x, y, z, width, canopy = "#405a41") {
         const color = hexToRgb(canopy);
         const bark = (h, r) =>
@@ -4486,6 +4714,62 @@
         }
       }
       const facadeBounds = [];
+      function shopFront(a, x, z, span, sign, style, sideWall = false) {
+        const trim = ["#214144", "#643c30", "#344c45", "#49343d"][Math.floor(style / 2)];
+        const paint = ["#24716b", "#b14e36", "#407259", "#a94959"][Math.floor(style / 2)];
+        const pose = (u, d) => (sideWall ? [x + sign * d, z - u] : [x + u, z + sign * d]);
+        const box = (u, y, d, w, h, depth, tone, mat = 0) => {
+          const [px, pz] = pose(u, d);
+          pushBox(a, px, y, pz, sideWall ? depth : w, h, sideWall ? w : depth, tone, mat);
+        };
+        const panel = (u, y, d, w, h, mat) => {
+          const [px, pz] = pose(u, d);
+          frontPanel(a, px, y, pz, w, h, sign, mat, style, sideWall);
+        };
+        const door = Math.min(1.14, span * 0.23),
+          pane = (span - door) * 0.5;
+        box(0, 0.295, 0.13, span, 0.28, 0.27, trim);
+        for (const side of [-1, 1]) {
+          const u = side * (door + pane) * 0.5;
+          panel(u, 0.56, 0.175, pane, 1.75, 33);
+          box(side * span * 0.5, 0.29, 0.16, 0.13, 2.34, 0.22, trim);
+          box(side * door * 0.5, 0.29, 0.16, 0.095, 2.21, 0.22, trim);
+          box(u, 2.05, 0.192, pane, 0.055, 0.07, trim);
+          box(u, 0.54, 0.23, pane, 0.065, 0.24, "#b5a68e");
+        }
+        box(0, 0.3, 0.158, door, 2, 0.109, "#324a4f", 5);
+        box(door * 0.35, 1.09, 0.234, 0.045, 0.42, 0.07, "#eab978");
+        box(0, 2.29, 0.18, span + 0.31, 0.79, 0.43, trim);
+        const board = Math.min(span * 0.69, 3.54);
+        panel(0, 2.33, 0.412, board, 0.71, 32);
+        if (style % 2 === 0) {
+          // Sewn striped awning and a short vertical valance.
+          const stripes = 13,
+            width = (span + 0.26) / stripes;
+          for (let i = 0; i < stripes; i++) {
+            const u = width * (i - stripes / 2),
+              tone = i % 2 ? "#fbeac2" : paint;
+            const pt = (s, d, h) => {
+              const [px, pz] = pose(s, d);
+              return [px, h, pz];
+            };
+            const q = [
+              pt(u, 0.23, 2.34),
+              pt(u + width, 0.23, 2.34),
+              pt(u + width, 1.29, 2.1),
+              pt(u, 1.29, 2.1),
+            ];
+            const n = sideWall ? [sign * 0.22, 0.975, 0] : [0, 0.975, sign * 0.22];
+            pushQuad(a, ...q, n, hexToRgb(tone));
+            pushQuad(a, ...q.reverse(), n, hexToRgb(tone));
+            box(u + width / 2, 1.99, 1.29, width, 0.125, 0.043, tone);
+          }
+        } else {
+          box(0, 2.25, 0.61, span + 0.3, 0.094, 1.24, paint);
+          box(0, 2.21, 1.21, span, 0.056, 0.034, "#fbd699", 7);
+        }
+      }
+
       function buildFacade(a, x, z, w, h, d, hex, storefront) {
         facadeBounds.push({
           x,
@@ -4591,14 +4875,21 @@
           pushBox(a, x + side * 0.095, 1.062, face + sign * 0.196, 0.035, 0.45, 0.052, sill);
         }
         pushBox(a, x, 0.3, face + sign * 0.094, w * 0.21, 2.06, 0.065, "#283941", 5);
-        pushBox(a, x, 2.52, face + sign * 0.57, w * 0.41, 0.14, 1.23, trim);
-        pushBox(a, x, 2.52, face + sign * 1.194, w * 0.39, 0.042, 0.023, "#ffcf85", 7);
-        if (!shops && !storefront) {
+        const district = (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0);
+        const style = 2 * district + (Math.abs(Math.floor(z - x)) % 2);
+        if (shops || storefront) {
+          shopFront(a, x, face, w * 0.78, sign, style);
+        } else {
+          pushBox(a, x, 2.52, face + sign * 0.57, w * 0.41, 0.14, 1.23, trim);
+          pushBox(a, x, 2.52, face + sign * 1.194, w * 0.39, 0.042, 0.023, "#ffcf85", 7);
+
           for (const side of [-1, 1]) gardenScreen(a, x + side * w * 0.312, face, w * 0.26, sign);
         }
         // Street-facing towers have a second, recessed-looking rhythm on the side elevation.
         const sideSign = x - Math.round(x / CELL) * CELL > 0 ? -1 : 1;
         const sideX = x + (sideSign * w) / 2;
+        if (Math.abs(Math.floor(z + x)) % 3 !== 2)
+          shopFront(a, sideX, z, d * 0.75, sideSign, style ^ 1, true);
         if (h > 12) {
           for (const end of [-1, 1]) {
             pushBox(a, sideX, 0.31, z + end * (d / 2 - 0.39), 0.31, h, 0.28, sill);
@@ -4677,18 +4968,6 @@
           district,
         };
       }
-      function buildStorefront(a, x, z, w, tone, district) {
-        const glass = ["#435566", "#514f51", "#34493d", "#493a45"][district];
-        const accent = ["#7bc9cf", "#c18b57", "#b7a46d", "#b97880"][district];
-        const span = Math.min(9, w * 0.75);
-        pushBox(a, x, 0.39, z, span, 2.4, 0.15, glass, 5);
-        for (const side of [-1, 1]) {
-          pushBox(a, x + side * span * 0.25, 0.39, z + 0.034, 0.11, 2.48, 0.21, tone);
-          pushBox(a, x + side * span * 0.48, 0.39, z + 0.038, 0.18, 2.54, 0.21, tone);
-        }
-        pushBox(a, x, 2.84, z + 0.28, span + 0.4, 0.22, 1.05, accent);
-        pushBox(a, x, 3.0, z - 0.01, span * 0.7, 0.3, 0.15, accent, 7);
-      }
       const RESTAURANT_X = 16;
       const RESTAURANT_FRONT = 62;
       const CAFE_DOOR = { left: 15.03, right: 16.97 };
@@ -4709,6 +4988,37 @@
             return [x + Math.cos(t) * radius, height, z + Math.sin(t) * radius];
           });
         loft(a, ring(y), ring(y + depth), color, true, material);
+      }
+      function terraceParasol(a, x, z, tone) {
+        const point = (k, rise, radius) => {
+          const angle = (k * Math.PI) / 6;
+          return [x + Math.cos(angle) * radius, rise, z + Math.sin(angle) * radius];
+        };
+        cafeRound(a, x, 1.1, z, 0.034, 1.69, "#80624a");
+        cafeRound(a, x, 2.77, z, 0.052, 0.107, "#bfa575");
+        for (let i = 0; i < 12; i++) {
+          const color = hexToRgb(i % 2 ? tone : "#eddbb6");
+          const q = [
+            point(i, 2.79, 0.04),
+            point(i + 1, 2.79, 0.04),
+            point(i + 1, 2.36, 1.4),
+            point(i, 2.36, 1.4),
+          ];
+          const v = [q[3], q[2], point(i + 1, 2.2, 1.4), point(i, 2.2, 1.4)];
+          for (const panel of [q, v]) {
+            surface(a, ...panel, color);
+            surface(a, ...panel.reverse(), color);
+          }
+          // Wood ribs below each fabric seam.
+          surface(
+            a,
+            point(i, 2.75, 0.04),
+            point(i, 2.33, 1.38),
+            point(i + 0.047, 2.33, 1.38),
+            point(i + 0.3, 2.75, 0.04),
+            hexToRgb("#805746"),
+          );
+        }
       }
       function buildCafeTable(a, x, z, seating, colliders) {
         const foot = 0.29;
@@ -4754,6 +5064,8 @@
           );
           pushBox(a, dishX - sign * 0.21, surfaceY + 0.016, dishZ, 0.027, 0.014, 0.19, "#bbbdb4");
         }
+        if (seating && z < RESTAURANT_FRONT)
+          terraceParasol(a, x, z, x < RESTAURANT_X ? "#8e3b4e" : "#2c6365");
         if (seating) colliders.push({ x0: x - 0.62, x1: x + 0.62, z0: z - 1.11, z1: z + 1.11 });
       }
       function buildRestaurant(a, x, front, w, h, d, tone, colliders) {
@@ -5080,6 +5392,10 @@
           pushBox(a, x, band - 0.2, front - 0.79, w * 0.95, 0.43, 1.3, tone);
           pushBox(a, x, band - 0.12, front - 1.48, w * 0.925, 0.16, 0.17, neon, 26);
           pushBox(a, x, band + 0.34, front - 0.21, w * 0.72, 0.14, 0.19, neon, 26);
+          if (w > 7) {
+            pushBox(a, x, band + 0.31, front - 0.42, 4.52, 1.03, 0.39, "#192536");
+            frontPanel(a, x, band + 0.35, front - 0.633, 4.4, 0.95, -1, 32, cafe ? 8 : 9);
+          }
           for (const [rise, span] of [
             [0.98, 0.31],
             [1.23, 0.2],
@@ -5174,7 +5490,7 @@
       });
       const HOME_STREET = "2-4";
       function rowHouse(a, colliders, x, z, wall, roof, accent) {
-        solidCityBox(a, colliders, x, 0.28, z, 10.4, 5.6, 9.4, wall);
+        solidCityBox(a, colliders, x, 0.28, z, 10.4, 5.6, 9.4, wall, 31);
         facadeBounds.push({ x, z, bounds: [x - 5.2, 0.28, z - 4.7, x + 5.2, 5.88, z + 4.7] });
         const cottage = Math.abs(Math.round(x * 0.7 + z * 0.37)) % 3;
         const foundation = ["#7d7568", "#81756e", "#6a726a"][cottage];
@@ -5185,7 +5501,7 @@
           for (const level of [1.12, 3.75]) {
             const cx = x + sign * 2.83;
             pushBox(a, cx, level, rear, 2.06, 1.42, 0.19, surrounds);
-            pushBox(a, cx, level + 0.1, rear + 0.107, 1.84, 1.21, 0.08, "#3d5158", 5);
+            pushBox(a, cx, level + 0.1, rear + 0.107, 1.84, 1.21, 0.08, "#3d5158", 30);
             pushBox(a, cx, level + 0.1, rear + 0.17, 0.068, 1.21, 0.08, surrounds);
             pushBox(a, cx, level - 0.108, rear + 0.12, 2.27, 0.12, 0.42, surrounds);
           }
@@ -5198,7 +5514,7 @@
           fanPlant(a, x + sign * 2.09, 0.29, z - 5.33, 1.08);
         }
         pushBox(a, x, 3.8, z - 4.77, 1.22, 1.22, 0.18, surrounds);
-        pushBox(a, x, 3.91, z - 4.88, 1.04, 1.02, 0.08, "#475965", 5);
+        pushBox(a, x, 3.91, z - 4.88, 1.04, 1.02, 0.08, "#475965", 30);
         pushBox(a, x, 3.91, z - 4.94, 0.07, 1.02, 0.06, surrounds);
         const y = 5.88,
           ridge = [8.14, 8.55, 7.82][cottage],
@@ -5255,7 +5571,7 @@
                 1.04,
                 width - 0.2,
                 "#334952",
-                5,
+                30,
               );
               pushBox(
                 a,
@@ -5293,9 +5609,37 @@
             pushBox(a, wallX + sign * 0.09, 0.38, z + 4.39, 0.13, 5.31, 0.13, "#59605a");
           }
         }
-        pushBox(a, x, 6.04, z - 4.59, 0.92, 0.69, 0.096, surrounds);
-        pushBox(a, x, 6.12, z - 4.65, 0.72, 0.49, 0.084, "#344b57", 5);
-        pushBox(a, x, 6.13, z - 4.7, 0.044, 0.49, 0.036, surrounds);
+        for (const end of [-1, 1]) {
+          const edge = z + end * 5.15;
+          // Bargeboards and a framed louvred attic vent on both gables.
+          streetTube(
+            a,
+            [
+              [l, y, edge],
+              [x, ridge, edge],
+              [r, y, edge],
+            ],
+            0.105,
+            surrounds,
+          );
+          pushBox(a, x, 6.11, edge + end * 0.032, 1.19, 0.91, 0.115, surrounds);
+          pushBox(a, x, 6.17, edge + end * 0.11, 1.03, 0.78, 0.1, "#303a3d");
+          for (let k = 0; k < 6; k++)
+            pushBox(a, x, 6.22 + k * 0.119, edge + end * 0.182, 1.036, 0.052, 0.089, accent);
+          pushBox(a, x, 6.06, edge + end * 0.107, 1.34, 0.095, 0.25, surrounds);
+          const px = x + end * 3.48;
+          // Planting sits along the plinth, clear of the doorway and driveway.
+          pushBox(a, px, 0.29, z - 5.31, 2.95, 0.24, 0.81, foundation, 17);
+          pushBox(a, px, 0.53, z - 5.31, 2.79, 0.036, 0.68, "#443630");
+          for (let k = -2; k <= 2; k++) {
+            fanPlant(a, px + k * 0.52, 0.56, z - 5.32, 0.45 + 0.14 * Math.sin(k * 4.2 + x));
+          }
+        }
+        for (const side of [-1, 1]) {
+          pushBox(a, x + side * 0.49, 0.32, z - 4.852, 0.1, 2.22, 0.092, surrounds);
+          pushBox(a, x + side * 0.25, 0.51, z - 4.86, 0.37, 0.58, 0.086, foundation);
+          pushBox(a, x + side * 0.25, 1.54, z - 4.86, 0.37, 0.79, 0.086, "#435660", 30);
+        }
         pushBox(a, x, 0.29, z - 4.77, 1.24, 2.35, 0.13, accent);
         pushBox(a, x, 2.65, z - 5.08, 2.45, 0.18, 1, roof, 20);
         pushBox(a, x, 0.283, z - 5.11, 1.7, 0.11, 0.71, foundation, 17);
@@ -5304,8 +5648,10 @@
         for (const dx of [-3.45, 3.45]) {
           for (const floor of [1.32, 3.75]) {
             pushBox(a, x + dx, floor, z - 4.78, 1.86, 1.35, 0.12, "#d0c3a9");
-            pushBox(a, x + dx, floor + 0.12, z - 4.86, 1.54, 1.1, 0.12, "#364a58", 5);
+            pushBox(a, x + dx, floor + 0.12, z - 4.86, 1.54, 1.1, 0.12, "#364a58", 30);
             pushBox(a, x + dx, floor - 0.12, z - 5.0, 2.02, 0.13, 0.34, surrounds);
+            pushBox(a, x + dx, floor + 0.09, z - 4.965, 0.067, 1.2, 0.07, surrounds);
+            pushBox(a, x + dx, floor + 0.82, z - 4.97, 1.61, 0.054, 0.07, surrounds);
             if (cottage === 0 || floor < 2) {
               for (const side of [-1, 1])
                 pushBox(a, x + dx + side * 0.96, floor + 0.03, z - 4.8, 0.3, 1.24, 0.12, accent);
@@ -6418,6 +6764,7 @@
                 [coverX + Math.cos(u) * 0.45, 0.011, coverZ + Math.sin(u) * 0.45],
                 rim,
                 [0, 1, 0],
+                35,
               );
             }
             pushBox(a, x - 5.84, 0.004, z - 10.36, 0.56, 0.013, 1.04, "#293133");
@@ -6538,7 +6885,6 @@
                 hex = spec.tone;
               const storefront = (i + j + b) % 3 !== 0 && b >= 2;
               buildFacade(a, bx + w / 2, bz + d / 2, w, h, d, hex, storefront);
-              if (storefront) buildStorefront(a, bx + w / 2, bz + d, w, hex, spec.district);
               // Dach-Akzent (Neonkante) — Neonhains gestalterische Signatur
               if (cityRandom() < 0.5 && h > 12) {
                 const accent = ROOF_ACCENTS[Math.floor(cityRandom() * ROOF_ACCENTS.length)];
@@ -6570,18 +6916,6 @@
               ((i + j) % 2) + 1,
             );
             finishBlock();
-          }
-        }
-        // Straßenlaternen an Knotenpunkten (jeder zweite Kreuzungspunkt)
-        for (let k = 0; k < roadCenters.length; k += 2) {
-          for (let l = 0; l < roadCenters.length; l += 2) {
-            const lx = roadCenters[k] + ROAD_W / 2 - 1.2;
-            const lz = roadCenters[l] + ROAD_W / 2 - 1.2;
-            pushBox(a, lx, 0, lz, 0.35, 5.4, 0.35, "#5d6673");
-            pushBox(a, lx, 0, lz, 0.49, 0.67, 0.49, "#44494e");
-            pushBox(a, lx, 5.37, lz, 0.82, 0.12, 0.82, "#242c36");
-            pushBox(a, lx, 5.78, lz, 0.88, 0.13, 0.88, "#303945");
-            pushBox(a, lx, 5.49, lz, 0.68, 0.29, 0.68, "#ffe4ae", 7);
           }
         }
         // The coastal road and its vehicle collision bounds are intentionally unchanged.
@@ -7065,7 +7399,21 @@
             surface(a, ...corners, tone);
           };
           panel(0.75, 0.29, 0.81, 0.335, rubber);
-          panel(0.81, 0.335, 0.99, 0.335, rubber);
+          if (detailed) {
+            const tread = [
+              ring(0.81, 0.335, s),
+              ring(0.99, 0.335, s),
+              ring(0.99, 0.335, t),
+              ring(0.81, 0.335, t),
+            ];
+            if (sign < 0) tread.reverse();
+            detailQuad(a, tread, [0, Math.sin((s + t) / 2), Math.cos((s + t) / 2)], 36, 0, [
+              [0, i],
+              [1, i],
+              [1, i + 1],
+              [0, i + 1],
+            ]);
+          } else panel(0.81, 0.335, 0.99, 0.335, rubber);
           if (detailed) {
             panel(0.99, 0.335, 1.036, 0.329, rubber);
             panel(1.036, 0.329, 1.062, 0.31, sidewall);
@@ -7075,7 +7423,17 @@
             panel(1.063, 0.259, 1.067, 0.246, metal);
             panel(1.067, 0.246, 1.036, 0.216, brake);
             panel(1.036, 0.216, 1.036, 0.191, sidewall);
-            panel(1.038, 0.191, 1.038, 0.094, hexToRgb("#353d49"));
+            panel(1.038, 0.191, 1.038, 0.094, hexToRgb("#545860"));
+            if (i % 2 === 0) {
+              const bolt = [
+                ring(1.04, 0.152, s),
+                ring(1.04, 0.169, s),
+                ring(1.04, 0.169, s + 0.062),
+                ring(1.04, 0.152, s + 0.062),
+              ];
+              if (sign < 0) bolt.reverse();
+              surface(a, ...bolt, sidewall);
+            }
             panel(1.038, 0.094, 1.038, 0, brake);
             if (i % 8 === 0) {
               for (const fork of [-1, 1]) {
@@ -7635,6 +7993,11 @@
             return [x, p.hood - 0.086 + 0.021 * x * x + v, -2.14 + 1.14 * corner ** 2 - depth];
           };
           curvedPatch(a, 44, 4, (u, v) => strip(u, -0.24 + 0.305 * v, 0.003), dark, 0);
+          // Stagger the short vertical supports behind the five horizontal blades.
+          for (let i = -16; i <= 16; i++) {
+            const t = 0.5 + i * 0.026;
+            curvedPatch(a, 1, 1, (u, v) => strip(t + u * 0.004, -0.213 + 0.167 * v, 0.007), trim);
+          }
           for (let j = 0; j < 5; j++)
             curvedPatch(
               a,
@@ -7652,7 +8015,24 @@
             lens,
             8,
           );
+          curvedPatch(
+            a,
+            44,
+            1,
+            (u, v) => strip(u, -0.021 + v * 0.009, 0.023),
+            hexToRgb("#ffb379"),
+            8,
+          );
           for (const sign of [-1, 1]) {
+            // Machined chevron in the centre of the grille.
+            const badge = [
+              [0, y - 0.012, -2.169],
+              [sign * 0.104, y + 0.079, -2.169],
+              [sign * 0.05, y + 0.079, -2.169],
+              [0, y + 0.027, -2.169],
+            ];
+            if (sign < 0) badge.reverse();
+            pushQuad(a, ...badge, [0, 0, -1], hexToRgb("#d6d1bc"), 3);
             const corner = (u, v) => {
               const t = sign > 0 ? u : 1 - u;
               return strip(
@@ -7700,6 +8080,17 @@
         // Model the number plate recess and fasteners separately from the lens.
         pushBox(a, 0, y - 0.225, -2.137, 0.55, 0.161, 0.028, "#17191e");
         pushBox(a, 0, y - 0.207, -2.156, 0.48, 0.124, 0.012, "#c0c5bf");
+        frontPanel(
+          a,
+          0,
+          y - 0.207,
+          -2.163,
+          0.476,
+          0.124,
+          -1,
+          32,
+          10 + ["comet", "kaito", "porsche911", "chiron"].indexOf(id),
+        );
         for (const x of [-0.209, 0.209])
           pushBox(a, x, y - 0.147, -2.166, 0.012, 0.012, 0.006, "#323338");
       }
@@ -7739,7 +8130,7 @@
 
       function rearWing(a, id, hood, paint) {
         const carbon = hexToRgb("#1b222d");
-        const height = hood + { kaito: 0.155, chiron: 0.245, porsche911: 0.37 }[id];
+        const height = hood + { comet: 0.273, kaito: 0.155, chiron: 0.245, porsche911: 0.37 }[id];
         const span = id === "kaito" ? 0.84 : 0.96;
         const wingY = (x) => height + 0.045 * x * x;
         // A swept airfoil with a thin trailing edge and a rounded leading edge.
@@ -7803,7 +8194,6 @@
           );
         }
       }
-
       function rearDiffuser(a) {
         const dark = hexToRgb("#171c24");
         const rim = hexToRgb("#a9b5bb");
@@ -8960,6 +9350,32 @@
             pushBox(a, sign * 0.981, p.hood - 0.134, 0, 0.046, 0.039, 1.85, "#29323c");
           }
           pushBox(a, 0, 0.247, 2.036, 1.49, 0.149, 0.23, "#161a22");
+          if (p.short) {
+            for (const sign of [-1, 1]) {
+              const x = sign * 0.632;
+              pushBox(a, x, 0.53, -2.119, 0.405, 0.164, 0.058, "#281f24");
+              pushBox(a, x, 0.65, -2.151, 0.37, 0.042, 0.018, "#f6402a", 8);
+              pushBox(a, x, 0.568, -2.151, 0.31, 0.034, 0.018, "#d02b22", 8);
+              pushBox(a, x - sign * 0.11, 0.608, -2.151, 0.094, 0.027, 0.018, "#ebe6cd", 9);
+              pushBox(a, sign * 0.94, p.hood + 0.046, 0.54, 0.21, 0.123, 0.18, "#2b3742");
+              pushBox(a, sign * 0.961, p.hood + 0.064, 0.444, 0.145, 0.082, 0.02, "#8d9ba4", 5);
+              if (id === "trafficEstate")
+                pushBox(a, sign * 0.51, p.roof + 0.016, -0.35, 0.058, 0.062, 1.33, "#272934");
+            }
+            pushBox(a, 0, 0.28, -2.035, 1.52, 0.093, 0.2, "#242b32");
+            pushBox(a, 0, 0.46, -2.132, 0.517, 0.156, 0.048, "#1b2431");
+            frontPanel(
+              a,
+              0,
+              0.478,
+              -2.159,
+              0.46,
+              0.125,
+              -1,
+              32,
+              10 + ["traffic", "trafficEstate", "trafficCompact"].indexOf(id),
+            );
+          }
           if (id === "transit") {
             for (const sign of [-1, 1]) {
               pushBox(a, sign * 0.624, 0.3, 2.155, 0.232, 0.044, 0.024, "#e0e9fa", 7);
@@ -9114,13 +9530,13 @@
             pushBox(a, sign * 0.59, p.hood - 0.34, 2.112, 0.36, 0.115, 0.039, "#30363b");
             pushBox(a, sign * 0.59, p.hood - 0.3, 2.135, 0.33, 0.046, 0.025, "#fff0cb", 7);
           }
-          if (!sports) {
+          if (!sports && !p.short) {
             pushBox(a, sign * 0.56, p.hood - 0.31, -2.119, 0.43, 0.112, 0.038, "#6e212a");
             pushBox(a, sign * 0.56, p.hood - 0.287, -2.142, 0.38, 0.039, 0.02, "#fa4d51", 8);
             pushBox(a, sign * 0.33, p.hood - 0.287, -2.142, 0.073, 0.037, 0.018, "#83909b", 9);
           }
           if (sports) sportMirror(a, sign, p, paint);
-          else {
+          else if (!p.short) {
             const mirror = (y, size) =>
               roundedProfile(y, size * 0.51, -0.094, 0.094, 0.064, 3).map(([x, h, z]) => [
                 sign * 0.86 + x,
@@ -9133,14 +9549,14 @@
         if (sports) {
           sportFlanks(a, id, p, paint);
           if (id === "comet") engineDeck(a, p, paint);
-          else if (id !== "vortexEV") rearWing(a, id, p.hood, paint);
+          if (id !== "vortexEV") rearWing(a, id, p.hood, paint);
           rearDiffuser(a);
         }
         if (id === "chiron" || id === "porsche911") referenceCarDetails(a, id, p, paint);
         else if (sports && id !== "vortexEV") sportNose(a, id, p, paint);
         else pushBox(a, 0, 0.51, 2.149, 0.78, 0.14, 0.025, "#151b21");
         if (sports && id !== "vortexEV") sportTail(a, id, p, paint);
-        else {
+        else if (!p.short) {
           pushBox(a, 0, 0.5, -2.127, 0.83, 0.16, 0.025, "#1a2026");
           pushBox(a, 0, 0.54, -2.144, 0.34, 0.09, 0.015, "#dce2dc");
         }
@@ -9293,8 +9709,9 @@
           hi = [-Infinity, -Infinity, -Infinity];
         for (let i = 0; i < vertices.length; i += VERTEX_FLOATS) {
           for (let axis = 0; axis < 3; axis++) {
-            lo[axis] = Math.min(lo[axis], vertices[i + axis]);
-            hi[axis] = Math.max(hi[axis], vertices[i + axis]);
+            const value = vertices[i + axis];
+            if (value < lo[axis]) lo[axis] = value;
+            if (value > hi[axis]) hi[axis] = value;
           }
         }
         return { lo, hi };
@@ -9314,14 +9731,159 @@
         }
         return true;
       }
-      const cityBlocks = gl
-        ? city.chunks.map(({ x, z, arrays }) => ({
-            x,
+      // Thin bent rails and suspended power lines, with an actual cross section.
+      function streetTube(a, points, radius, hex) {
+        const col = hexToRgb(hex);
+        let last;
+        for (const [i, p] of points.entries()) {
+          const prev = points[Math.max(0, i - 1)],
+            next = points[Math.min(i + 1, points.length - 1)];
+          const dx = next[0] - prev[0],
+            dy = next[1] - prev[1],
+            length = Math.hypot(dx, dy) || 1;
+          const ring = Array.from({ length: 6 }, (_, k) => {
+            const t = (k * Math.PI) / 3,
+              shift = (radius * Math.cos(t)) / length;
+            return [p[0] - dy * shift, p[1] + dx * shift, p[2] + radius * Math.sin(t)];
+          });
+          if (last) {
+            for (let k = 0; k < 6; k++) {
+              const v = (k + 1) % 6;
+              surface(a, last[k], last[v], ring[v], ring[k], col);
+            }
+          }
+          last = ring;
+        }
+      }
+      function palmBed(a, x, z, height) {
+        pushBox(a, x, 0.28, z, 1.52, 0.046, 3.98, "#776457");
+        pushBox(a, x, 0.326, z, 1.39, 0.019, 3.82, "#47342b");
+        palm(a, x, 0.345, z, height, 4);
+        for (const side of [-1, 1]) {
+          fanPlant(a, x, 0.345, z + side * 1.14, 0.72);
+          for (let k = 0; k < 38; k++) {
+            const angle = k * 2.39,
+              dx = Math.sin(angle),
+              dz = Math.cos(angle);
+            const px = x + 0.55 * dx,
+              pz = z + side * (0.78 + 0.96 * dz);
+            const tip = [px + dx * 0.12, 0.48 + (k % 7) * 0.043, pz + dz * 0.11];
+            const col = hexToRgb(["#82903e", "#465524", "#b2a25d", "#495e30"][k % 4]);
+            const p = [px - 0.037, 0.344, pz + 0.023],
+              q = [px + 0.037, 0.344, pz - 0.023];
+            triangle(a, p, q, tip, col, [dx, 0.56, dz]);
+            triangle(a, q, p, tip, col, [dx, 0.56, dz]);
+          }
+        }
+      }
+      function crossingKit(variant) {
+        const a = [],
+          metal = "#42515b",
+          trim = "#a1a39c",
+          z = 9.45;
+        for (const sign of [-1, 1]) {
+          const x = sign * 7.84;
+          // The poles sit just beyond the painted crossing. Only the arm spans a lane.
+          streetTube(
+            a,
+            [
+              [x, 0.31, z],
+              [x, 4.76, z],
+              [x - sign * 0.08, 5.24, z],
+              [x - sign * 0.36, 5.61, z],
+              [x - sign * 0.84, 5.91, z],
+              [x - sign * 1.41, 6.03, z],
+              [sign * 4.11, 6.03, z],
+            ],
+            0.084,
+            metal,
+          );
+          cafeRound(a, x, 0.28, z, 0.24, 0.15, metal);
+          cafeRound(a, x, 0.41, z, 0.155, 0.71, metal);
+          for (const y of [0.52, 0.92, 1.13, 3.88, 4.73])
+            cafeRound(a, x, y, z, y < 1.16 ? 0.16 : 0.11, 0.068, trim);
+          pushBox(a, x, 1.35, z - 0.12, 0.24, 0.36, 0.17, "#d4a533");
+          pushBox(a, x, 1.42, z - 0.207, 0.155, 0.19, 0.04, metal);
+          const light = sign * 4.02;
+          pushBox(a, light, 5.84, z, 1.03, 0.175, 0.51, metal);
+          pushBox(a, light, 5.8, z, 1.12, 0.058, 0.55, trim);
+          pushBox(a, light, 5.76, z, 0.98, 0.066, 0.46, "#ffe6b4", 7);
+          const board = sign * 5.76;
+          for (const offset of [-0.29, 0.29])
+            pushBox(a, board + offset, 5.62, z, 0.041, 0.41, 0.052, trim);
+          pushBox(a, board, 4.65, z, 1.02, 1.02, 0.11, trim);
+          for (const face of [-1, 1])
+            frontPanel(a, board, 4.66, z + face * 0.061, 1, 1, face, 32, 14);
+          // Tactile paving and drainage are flush with the existing kerb.
+          pushBox(a, x, 0.281, 8.15, 0.74, 0.022, 1.6, "#d4b674");
+          for (let i = 0; i < 8; i++)
+            pushBox(a, x, 0.303, 7.45 + i * 0.2, 0.65, 0.012, 0.05, "#ad8b4e");
+          if (variant === 3) continue;
+          palmBed(
+            a,
+            sign * 8.46,
+            sign > 0 ? 17 + variant * 1.5 : 20.5 - variant,
+            sign > 0 ? 6.85 - variant * 0.64 : 5.72 + variant * 0.92,
+          );
+          palmBed(
+            a,
+            sign * 8.46,
+            -13.75 - variant * 2.35,
+            sign > 0 ? 5.38 + variant * 0.73 : 7.35 - variant * 0.63,
+          );
+        }
+        if (variant !== 1) {
+          const cable = Array.from({ length: 13 }, (_, k) => [
+            (k - 6) * 1.307,
+            4.91 + 0.021 * (k - 6) ** 2,
             z,
-            bounds: blockBounds(arrays),
-            mesh: makeBuffer(arrays),
-          }))
+          ]);
+          for (const sign of [-1, 1]) {
+            pushBox(a, sign * 7.84, 4.58, z, 0.11, 1.22, 0.11, metal);
+            cafeRound(a, sign * 7.84, 5.55, z, 0.107, 0.19, "#282831");
+          }
+          streetTube(a, cable, 0.026, "#23272e");
+        }
+        return a;
+      }
+
+      // Reuse four buffers at all 49 crossings. Translate their bounds too so
+      // wet-road, sun and visible passes all agree on the same curb positions.
+      function crossingBlocks() {
+        const kits = [0, 1, 2, 3].map((variant) => {
+          const a = crossingKit(variant);
+          return { mesh: makeBuffer(a), bounds: blockBounds(a) };
+        });
+        const blocks = [];
+        for (const x of roadCenters.slice(1, -1)) {
+          for (const z of roadCenters.slice(1, -1)) {
+            const turn = (x + z) % 100 !== 0;
+            // Keep the café apron and service driveways clear of extra planting.
+            const serviceFront = turn && (x === 0 || x === 100) && Math.abs(z) === 50;
+            const kit = kits[serviceFront ? 3 : Math.abs((x * 5 - z * 7) / CELL + 1) % 3];
+            const { lo, hi } = kit.bounds;
+            const bounds = turn
+              ? { lo: [x - hi[2], lo[1], z + lo[0]], hi: [x - lo[2], hi[1], z + hi[0]] }
+              : { lo: [x + lo[0], lo[1], z + lo[2]], hi: [x + hi[0], hi[1], z + hi[2]] };
+            blocks.push({
+              x,
+              z,
+              mesh: kit.mesh,
+              bounds,
+              model: mat4Transform(x, 0, z, turn ? -Math.PI / 2 : 0, 1),
+            });
+          }
+        }
+        return blocks;
+      }
+      const cityBlocks = gl
+        ? city.chunks.map(({ x, z, arrays }) => {
+            const block = { x, z, bounds: blockBounds(arrays), mesh: makeBuffer(arrays) };
+            arrays.length = 0;
+            return block;
+          })
         : [];
+      if (gl) cityBlocks.push(...crossingBlocks());
       // Drop intermediate scene arrays after upload; the collision map remains in memory.
       city.arrays.length = 0;
       city.chunks.length = 0;
@@ -9342,7 +9904,7 @@
         return { x: 24 * Math.round(x / 24), z: 24 * Math.round(z / 24), dx, dz };
       }
       function createSunMap() {
-        if (!gl || !gl.createFramebuffer) return 0;
+        if (!gl || !gl.createFramebuffer) return null;
         const size = Math.min(
           canvas.clientWidth <= 700 ? 1024 : 1536,
           gl.getParameter(gl.MAX_TEXTURE_SIZE),
@@ -9355,7 +9917,7 @@
           gl.deleteTexture(texture);
           gl.deleteRenderbuffer(depth);
           gl.deleteFramebuffer(target);
-          return 0;
+          return null;
         }
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -9421,7 +9983,7 @@
             lo[2] - Math.max(lo[1] * view.dz, hi[1] * view.dz) > view.z + SUN_RADIUS
           )
             continue;
-          drawMesh(block.mesh, identity);
+          drawMesh(block.mesh, block.model ?? identity);
         }
         gl.uniform1i(uniforms.uBake, 0);
         gl.enable(gl.DITHER);
@@ -9801,6 +10363,49 @@
         for (let i = 1; i < rings.length; i += 1)
           loft(a, rings[i - 1], rings[i], color, i === rings.length - 1);
       }
+      function streetFace(a, y, skin, style, scale = 1) {
+        const shade = ["#30242b", "#241e1b", "#432f2b", "#332935"][style % 4];
+        const part = (x, h, z, w, height, depth, color) =>
+          pushBox(
+            a,
+            x * scale,
+            y + h * scale,
+            z * scale,
+            w * scale,
+            height * scale,
+            depth * scale,
+            color,
+          );
+        for (const side of [-1, 1]) {
+          part(side * 0.052, 0.153, 0.128, 0.046, 0.009, 0.009, shade);
+          part(side * 0.05, 0.126, 0.131, 0.027, 0.014, 0.009, "#302a2b");
+          if (style % 2 === 0) {
+            part(side * 0.055, 0.101, 0.138, 0.091, 0.053, 0.012, "#26303b");
+            part(side * 0.105, 0.131, 0.073, 0.011, 0.012, 0.134, shade);
+          }
+        }
+        part(0, 0.082, 0.133, 0.027, 0.049, 0.032, skin);
+        part(0, 0.052, 0.113, 0.047, 0.008, 0.013, "#763e35");
+        if (style % 2 === 0) part(0, 0.139, 0.143, 0.035, 0.01, 0.008, shade);
+        if (style === 1 || style === 3) {
+          personForm(
+            a,
+            0,
+            y + 0.066 * scale,
+            -0.109 * scale,
+            0.197 * scale,
+            0.147 * scale,
+            0.155 * scale,
+            shade,
+            [
+              [0, 0.41],
+              [0.44, 1],
+              [1, 0.76],
+            ],
+          );
+        }
+        if (style === 0) part(0, 0.183, 0.12, 0.203, 0.016, 0.126, "#463e32");
+      }
       const patrolMarker =
         gl &&
         makeBuffer(
@@ -9829,6 +10434,7 @@
                 personForm(a, 0, 0.96, 0, 0.103, 0.15, 0.105, skin, taper);
                 personForm(a, 0, 1.055, 0.024, 0.207, 0.222, 0.205, skin, taper);
                 personForm(a, 0, 1.195, -0.013, 0.216, 0.095, 0.21, "#383035", taper);
+                streetFace(a, 1.055, skin, pose + 1, 0.94);
                 for (const side of [-1, 1]) {
                   pushBox(a, side * 0.109, 0.459, 0.164, 0.155, 0.14, 0.385, "#3e4148");
                   pushBox(a, side * 0.102, 0.057, 0.334, 0.139, 0.47, 0.165, "#3e4148");
@@ -9950,6 +10556,7 @@
             [0.78, 0.76],
             [1, 0.3],
           ]);
+          streetFace(a, 1.53, skin, index);
           const clothDetail = ["#504332", "#334b61", "#563238", "#314b4c"][index];
           const footwear = ["#2b3032", "#2c323b", "#393035", "#252728"][index];
           const trousers = ["#51554d", "#303a4b", "#55555c", "#334357"][index];
@@ -9973,7 +10580,6 @@
           }
           for (const sign of [-1, 1]) {
             personForm(a, sign * 0.105, 1.608, 0.011, 0.047, 0.075, 0.053, skin, tapered);
-            pushBox(a, sign * 0.047, 1.66, 0.121, 0.025, 0.016, 0.015, "#3b3230");
             const travel = limbKick(phase + (sign < 0 ? Math.PI : 0), step > 0);
             const reach = travel.reach;
             const lift = travel.lift;
@@ -15030,8 +15636,8 @@
         const camDist = 11.6 + Math.min(5.1, Math.abs(speed) * 0.12);
         const cameraHeight = 4.35 + Math.min(1.8, Math.abs(speed) * 0.04);
         return {
-          distance: camDist - (4.45 - 1.6 * portrait) * (1 - wide),
-          height: cameraHeight - (1.59 - 0.42 * portrait) * (1 - wide),
+          distance: camDist - (4.45 - 3.26 * portrait) * (1 - wide),
+          height: cameraHeight - (1.59 - 0.2 * portrait) * (1 - wide),
         };
       }
       function cameraLookAhead(previous, forwardSpeed, onFoot, dt) {
@@ -15320,6 +15926,11 @@
             }
           : null;
         const modeCamera = airCamera ?? (state.cruise ? cruiseCameraGoal(boatPose) : walkCamera);
+        if (!modeCamera && aspect < 1 && document.body.classList.contains("touch")) {
+          // Leave room for the minimap and pedals even on short portrait screens.
+          const space = Math.max(0.1, Math.min(0.29, 0.47 - canvas.clientHeight * 0.00042));
+          proj[9] = -space * Math.min(1, (1 - aspect) * 3);
+        }
         const { distance: camDist, height: cameraHeight } = chaseFraming(state.speed, aspect);
         const desired = modeCamera?.position ?? [
           state.x - fwd[0] * camDist,
@@ -15353,7 +15964,8 @@
         gl.uniform3f(uniforms.uSunDir, ...sun);
         updateReflections(state.x, state.z);
         gl.uniform3f(uniforms.uCar, state.x, 0, state.z);
-        gl.uniform2f(uniforms.uForward, state.onFoot ? 0 : fwd[0], state.onFoot ? 0 : fwd[1]);
+        const driving = !state.onFoot && !state.cruise && !airFlight;
+        gl.uniform2f(uniforms.uForward, driving ? fwd[0] : 0, driving ? fwd[1] : 0);
         gl.disable(gl.CULL_FACE);
         gl.depthMask(false);
         drawMesh(skyMesh, mat4Transform(...camera.pos, 0, 1));
@@ -15381,7 +15993,7 @@
             const dx = block.x - camera.pos[0],
               dz = block.z - camera.pos[2];
             if (dx * dx + dz * dz < 95 * 95 && blockVisible(block.bounds, clip, true))
-              drawMesh(block.mesh, townMatrix);
+              drawMesh(block.mesh, block.model ?? townMatrix);
           }
           if (!state.onFoot && !state.cruise) drawDrivenCar(vehicle);
           for (const car of [...trafficCars, ...eastTraffic]) {
@@ -15514,8 +16126,9 @@
         for (const block of cityBlocks) {
           const dx = block.x - camera.pos[0],
             dz = block.z - camera.pos[2];
-          if (dx * dx + dz * dz <= districtViewDistance && blockVisible(block.bounds, clip))
-              drawMesh(block.mesh, townMatrix);
+          const range = block.model ? 159 * 159 : districtViewDistance;
+          if (dx * dx + dz * dz <= range && blockVisible(block.bounds, clip))
+            drawMesh(block.mesh, block.model ?? townMatrix);
         }
         if (camera.pos[0] > 460 && camera.pos[0] < 842) {
           const motionOff = reducedMotion.matches;
