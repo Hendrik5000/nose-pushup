@@ -427,6 +427,49 @@
         padding: 3px 14px 14px;
         background: transparent;
       }
+      .garage-model {
+        position: relative;
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 8;
+        margin-block: 4px 8px;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #171820;
+      }
+      .garage-model canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .garage-model button {
+        position: absolute;
+        inset: auto 8px 8px auto;
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 10px;
+        border: 0;
+        background: #33313ccf;
+        font-weight: 700;
+        padding-inline: 9px;
+      }
+      .garage-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 5px;
+        margin: 0;
+        color: #dedbe2;
+        font-size: 11px;
+      }
+      .garage-stats div {
+        padding: 5px;
+      }
+      .garage-stats dd {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 750;
+      }
       .city-menu-settings select {
         max-width: 100%;
       }
@@ -952,9 +995,34 @@
             </div>
           </div>
         </details>
-        <details class="city-menu-section" name="neonhain-menu">
+        <details class="city-menu-section" id="garage-menu" name="neonhain-menu">
           <summary>Garage</summary>
           <div class="city-menu-settings">
+            <div class="garage-model" id="garage-model" hidden>
+              <canvas
+                id="garage-canvas"
+                width="360"
+                height="180"
+                aria-label="3D-Vorschau des gewählten Autos"
+              ></canvas>
+              <button type="button" id="garage-turn" aria-label="Fahrzeugansicht drehen">
+                Drehen
+              </button>
+            </div>
+            <dl class="garage-stats" aria-label="Arcade-Fahrwerte, keine echten Fahrzeugdaten">
+              <div>
+                <dt>Antritt</dt>
+                <dd id="garage-accel">—</dd>
+              </div>
+              <div>
+                <dt>Lenkung</dt>
+                <dd id="garage-turn-rate">—</dd>
+              </div>
+              <div>
+                <dt>Grip</dt>
+                <dd id="garage-grip">—</dd>
+              </div>
+            </dl>
             <div class="quality-row">
               <label for="car-select">Fahrzeug</label>
               <select id="car-select" aria-label="Fahrzeug wählen">
@@ -3634,6 +3702,23 @@
       trafficSelect.addEventListener("change", initTraffic);
       // ---------- Runde 9: Garage (Fahrzeugauswahl mit echten Fahrwerten) ----------
       const carSelect = document.getElementById("car-select");
+      const garageMenu = document.getElementById("garage-menu");
+      const garageModel = document.getElementById("garage-model");
+      const garageCanvas = document.getElementById("garage-canvas");
+      const garageContext = garageCanvas.getContext("2d");
+      let garageYaw = 0.62;
+      let garageLastFrame = -Infinity;
+      let garageNeedsDraw = true;
+      function garageBars(spec) {
+        return [Math.round(spec.accel), Math.round(spec.turn * 20), Math.round(spec.grip * 6)];
+      }
+      document.getElementById("garage-turn").addEventListener("click", () => {
+        garageYaw = (garageYaw + Math.PI / 3) % (2 * Math.PI);
+        garageNeedsDraw = true;
+      });
+      garageMenu.addEventListener("toggle", () => {
+        garageNeedsDraw = true;
+      });
       function applyCar() {
         const id = carSelect.value in CARS ? carSelect.value : "kaito";
         state.carId = id;
@@ -3641,6 +3726,12 @@
         carAccel = spec.accel;
         carTurnRate = spec.turn;
         carGripRate = spec.grip;
+        garageNeedsDraw = true;
+        const bars = garageBars(spec);
+        ["garage-accel", "garage-turn-rate", "garage-grip"].forEach((id, index) => {
+          document.getElementById(id).textContent = String(bars[index]);
+        });
+        if (!gl || graphicsLost) return;
         const nextMesh = makeBuffer(buildCar(spec.color, id, false));
         if (carMesh) gl.deleteBuffer(carMesh.buffer);
         carMesh = nextMesh; // eigenes Auto in Fahrzeugfarbe
@@ -4371,6 +4462,62 @@
         }
       }
 
+      function renderGarage(now, dt) {
+        if (
+          state.phase === "running" ||
+          !garageMenu.open ||
+          !garageContext ||
+          !garageContext.drawImage
+        )
+          return;
+        const reduced = reducedMotion.matches;
+        if ((!garageNeedsDraw && reduced) || now - garageLastFrame < 42) return;
+        const width = Math.min(garageCanvas.width, canvas.width);
+        const height = Math.min(garageCanvas.height, canvas.height);
+        if (width < 2 || height < 2) return;
+        garageLastFrame = now;
+        garageNeedsDraw = false;
+        if (!reduced) garageYaw = (garageYaw + Math.min(dt, 0.05) * 0.45) % (2 * Math.PI);
+        const eye = [Math.sin(garageYaw) * 5.8, 2.1, Math.cos(garageYaw) * 5.8];
+        const target = [0, 0.71, 0];
+        gl.viewport(0, 0, width, height);
+        gl.clearColor(0.09, 0.092, 0.13, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.uniform3f(uniforms.uFogColor, 0.38, 0.43, 0.57);
+        gl.uniform2f(uniforms.uFogRange, 20, 40);
+        gl.uniform1f(uniforms.uDaylight, 1.0);
+        gl.uniform1f(uniforms.uWet, 0);
+        gl.uniform1f(uniforms.uAlpha, 1);
+        gl.uniform3f(uniforms.uEye, ...eye);
+        gl.uniformMatrix4fv(
+          uniforms.uProj,
+          false,
+          new Float32Array(mat4Perspective(0.66, width / height, 0.3, 32)),
+        );
+        gl.uniformMatrix4fv(
+          uniforms.uView,
+          false,
+          new Float32Array(mat4LookAt(eye, target, [0, 1, 0])),
+        );
+        drawMesh(carMesh, mat4Identity());
+        for (const { sign, mesh } of playerWheels) {
+          for (const axle of [-1.31, 1.31]) drawMesh(mesh, wheelLocalMatrix(sign, axle, 0, 0));
+        }
+        garageContext.drawImage(
+          canvas,
+          0,
+          canvas.height - height,
+          width,
+          height,
+          0,
+          0,
+          garageCanvas.width,
+          garageCanvas.height,
+        );
+        garageModel.hidden = false;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+
       // ---------- Render-Schleife ----------
       function frame(now) {
         if (!gl || graphicsLost) return;
@@ -4405,6 +4552,7 @@
         }
 
         resize();
+        renderGarage(now, dt);
         // Runde 11: Himmel und Nebel folgen ehrlich der Spielzeit
         const sky = hexToRgb(skyColorFor(state.timeOfDay));
         gl.clearColor(sky[0], sky[1], sky[2], 1);
