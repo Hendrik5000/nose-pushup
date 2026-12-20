@@ -5,7 +5,7 @@ import { test } from "node:test";
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("Das Web-App-Manifest bereitet Alo auf den PC-Dashboard-Einsatz vor", () => {
-  const manifest = JSON.parse(read("public/manifest.webmanifest"));
+  const manifest = JSON.parse(read("src/lib/alo-web-manifest.json"));
   assert.equal(manifest.display, "standalone");
   // PC-Fenster dürfen nicht in Hochformat gezwungen werden
   assert.equal(manifest.orientation, "any");

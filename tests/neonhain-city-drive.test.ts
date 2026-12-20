@@ -503,10 +503,10 @@ test("Neonhain City Drive: Wegpunkt-Navigation — NPC biegt an der Stadtgrenze 
   g.state.x = 500;
   g.state.z = 500;
   const npc = g.trafficCars[0];
-  // NPC fährt +x auf die Eck-Kreuzung (roadCenters[6], roadCenters[6]) zu:
+  // NPC fährt +x auf die Eck-Kreuzung (roadCenters.at(-1)!, roadCenters.at(-1)!) zu:
   // geradeaus verlässt die Stadt, rechts raus — nur links (−x) bleibt übrig.
-  const nodeX = g.roadCenters[6];
-  const nodeZ = g.roadCenters[6];
+  const nodeX = g.roadCenters.at(-1)!;
+  const nodeZ = g.roadCenters.at(-1)!;
   npc.x = nodeX - 6;
   npc.z = nodeZ - 3.5;
   npc.heading = Math.PI / 2;
@@ -517,9 +517,10 @@ test("Neonhain City Drive: Wegpunkt-Navigation — NPC biegt an der Stadtgrenze 
   };
   npc.speed = npc.target;
   npc.stopTimer = 0;
+  const bound = g.roadCenters.at(-1)! + 10;
   for (let step = 0; step < 400; step += 1) {
     g.updateTraffic(0.016);
-    assert.ok(Math.abs(npc.x) <= 160 && Math.abs(npc.z) <= 160, "NPC bleibt im Stadtgebiet");
+    assert.ok(Math.abs(npc.x) <= bound && Math.abs(npc.z) <= bound, "NPC bleibt im Stadtgebiet");
   }
   assert.ok(
     Math.cos(npc.heading) < -0.9,
@@ -593,7 +594,7 @@ test("Neonhain City Drive: A*-Routenplanung liefert kürzeste Fahrtrichtungen", 
   // Start = Ziel: leere Route
   const same = routeHeadings(2, 2, 2, 2);
   assert.ok(same && same.length === 0, "Start = Ziel muss eine leere Route liefern");
-  assert.ok(roadCenters.length === 7, "7x7-Straßenraster bleibt Basis der Planung");
+  assert.equal(roadCenters.length, 9, "9×9-Straßenraster bleibt Basis der Planung");
 });
 
 test("Neonhain City Drive: NPC-Gegenseitig-Vermeidung — Verkehr bremst vor anderem Fahrzeug", () => {
@@ -825,7 +826,7 @@ test("Neonhain City Drive: Reparatur-Pickups heilen 25 Schaden und wechseln den 
 test("Neonhain City Drive: Garage wählt Fahrzeuge mit echt unterschiedlichen Fahrwerten", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
-  assert.ok(Object.keys(g.CARS).length === 3, "es muss 3 Fahrzeuge geben");
+  assert.ok(Object.keys(g.CARS).length === 5, "alle fünf Fahrzeuge müssen verfügbar sein");
   g.applyCar();
   const base = g.carAccel;
   assert.equal(g.state.carId, "kaito", "Standard ist der Kaito EV");
@@ -835,7 +836,10 @@ test("Neonhain City Drive: Garage wählt Fahrzeuge mit echt unterschiedlichen Fa
   const specs = Object.values(g.CARS);
   const accels = new Set(specs.map((c) => c.accel));
   const grips = new Set(specs.map((c) => c.grip));
-  assert.ok(accels.size === 3 && grips.size === 3, "Fahrwerte müssen sich wirklich unterscheiden");
+  assert.ok(
+    accels.size === specs.length && grips.size === specs.length,
+    "Fahrwerte müssen sich wirklich unterscheiden",
+  );
   assert.ok(
     Math.max(...accels) > 40 && Math.min(...accels) < 30,
     "schnellster > 40, trägster < 30",
@@ -943,7 +947,11 @@ test("Neonhain City Drive: Fußgänger bewegen sich auf dem Gehweg und halten Ab
   // Fußgänger bleiben im Stadtbereich und auf Gehwegen (nicht auf der Straße)
   for (const p of g.pedestrians) {
     const pos = g.pedestrianPos(p);
-    assert.ok(Math.abs(pos.x) <= 157 && Math.abs(pos.z) <= 157, "Fußgänger bleiben in der Stadt");
+    const boundary = g.roadCenters.at(-1)! + 7;
+    assert.ok(
+      Math.abs(pos.x) <= boundary && Math.abs(pos.z) <= boundary,
+      "Fußgänger bleiben in der Stadt",
+    );
   }
 });
 
@@ -1225,7 +1233,8 @@ test("traffic and parked cars stay inside the world, even after repeated re-seed
     g.initTraffic();
     g.initParkedCars();
     for (const car of [...g.trafficCars, ...g.parkedCars]) {
-      assert.ok(Math.abs(car.x) <= 154 && Math.abs(car.z) <= 154);
+      const bound = g.roadCenters.at(-1)! + 4;
+      assert.ok(Math.abs(car.x) <= bound && Math.abs(car.z) <= bound);
     }
     assert.equal(
       new Set(g.trafficCars.map((car) => [car.x, car.z].join(","))).size,
@@ -1270,7 +1279,7 @@ test("invalid quality values fall back safely and reduced motion removes camera 
 
 test("Neonhain: the museum does not hit a car before its visible wall", () => {
   const g = runGameSandbox();
-  const center = (g.roadCenters[5] + g.roadCenters[6]) / 2;
+  const center = (g.roadCenters.at(-2)! + g.roadCenters.at(-1)!) / 2;
   g.state.phase = "running";
   g.parkedCars.length = 0;
   Object.assign(g.state, { x: center, z: center + 10.1, heading: Math.PI, vx: 0, vz: -16 });
@@ -1285,7 +1294,7 @@ test("Neonhain: the museum does not hit a car before its visible wall", () => {
 test("Neonhain: the park pavilion is open under the roof between columns", () => {
   const g = runGameSandbox();
   const centerX = (g.roadCenters[0] + g.roadCenters[1]) / 2;
-  const centerZ = (g.roadCenters[5] + g.roadCenters[6]) / 2;
+  const centerZ = (g.roadCenters.at(-2)! + g.roadCenters.at(-1)!) / 2;
   g.state.phase = "running";
   g.parkedCars.length = 0;
   Object.assign(g.state, { x: centerX, z: centerZ - 9.15, heading: 0, vx: 0, vz: 12 });
@@ -1391,4 +1400,28 @@ test("Neonhain: stopped NPC vehicle becomes the driven car but moving traffic ca
   assert.equal(g.trafficCars.length, 0);
   assert.equal(g.state.z, npc.z);
   assert.equal(g.dismountedNpcs.length, 1);
+});
+
+test("Neonhain: Chiron and 911 keep unique geometry, color and garage handling", () => {
+  const { buildCar, CARS, VERTEX_FLOATS } = runGameSandbox();
+  assert.match(html, /<option value="chiron">Bugatti Chiron/);
+  assert.match(html, /<option value="porsche911">Porsche 911/);
+  const a = buildCar(CARS.chiron.color, "chiron", false);
+  const b = buildCar(CARS.porsche911.color, "porsche911", false);
+  const roof = (mesh: number[]) =>
+    mesh.reduce((top, y, i) => (i % VERTEX_FLOATS === 1 ? Math.max(top, y) : top), 0);
+  assert.ok(roof(a) < roof(b));
+  assert.ok(a.length > 2000 && b.length > 2000 && a.length !== b.length);
+  assert.ok(a.every(Number.isFinite) && b.every(Number.isFinite));
+  assert.ok(CARS.chiron.accel > CARS.porsche911.accel);
+  assert.ok(CARS.porsche911.turn > CARS.chiron.turn);
+});
+
+test("Neonhain: expanded city keeps a fully navigable nine-by-nine junction grid", () => {
+  const g = runGameSandbox();
+  assert.equal(g.roadCenters.length, 9);
+  assert.ok(g.roadCenters.at(-1)! - g.roadCenters[0] > 300);
+  const route = g.routeHeadings(0, 0, 8, 8);
+  assert.ok(route && route.length >= 16, "both new outer districts remain reachable");
+  assert.match(html, /const cityBlocks = gl/);
 });
