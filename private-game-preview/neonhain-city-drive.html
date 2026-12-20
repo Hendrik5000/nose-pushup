@@ -1456,6 +1456,22 @@
             </li>
           </ul>
         </details>
+        <details class="city-menu-section" id="airport-flight-guide" name="neonhain-menu">
+          <summary>Flughafenstory · Ersatzteile für Wellenstadt</summary>
+          <ul class="controls-list">
+            <li>
+              Hol den Frachtbrief zu Fuß im Terminal-Café ab. Der Hubschrauber steht östlich davon.
+            </li>
+            <li>
+              Am Helipad F / A wählen. Der Heli steigt von selbst. Lenken und Vor/Zurück steuern den
+              Flug.
+            </li>
+            <li>
+              Über dem gelben Zielplatz kurz schweben und F / A zum Landen nutzen. R bringt dich bei
+              Bedarf zurück.
+            </li>
+          </ul>
+        </details>
         <details class="city-menu-section" id="story-guide" name="neonhain-menu">
           <summary>Story · Hafen ohne Licht</summary>
           <ul class="controls-list">
@@ -3172,6 +3188,80 @@
         { name: "Wellenstadt", z: -111, base: "#77918e", roof: "#49636a", height: 12 },
         { name: "Sonnenfeld", z: 111, base: "#b89474", roof: "#886451", height: 5.2 },
       ];
+      // Independent flight-state proposal; no real-world flight or aircraft procedure.
+      const AIRPORT_HELIPAD = {
+        x: 1167,
+        z: 67,
+        heading: Math.atan2(-613, -197),
+        name: "Flughafen Ost",
+      };
+      const WELLEN_HELIPAD = {
+        x: 554,
+        z: -130,
+        heading: Math.atan2(613, 197),
+        name: "Wellenstadt",
+      };
+      const EAST_FLIGHT_CEILING = 33;
+      const EAST_FLIGHT_BOUNDS = { x0: 530, x1: 1205, z0: -155, z1: 155 };
+      function startArcadeFlight(pad) {
+        return {
+          x: pad.x,
+          z: pad.z,
+          height: 0,
+          heading: pad.heading,
+          speed: 0,
+          stage: "takeoff",
+          from: pad,
+          target: null,
+        };
+      }
+      function nearestHelipad(x, z, maxDistance) {
+        return (
+          [AIRPORT_HELIPAD, WELLEN_HELIPAD].find(
+            (p) => Math.hypot(p.x - x, p.z - z) <= maxDistance,
+          ) ?? null
+        );
+      }
+      function stepArcadeFlight(flight, drive, turn, dt) {
+        dt = Math.max(0, Math.min(0.05, dt));
+        if (flight.stage === "takeoff") {
+          flight.height = Math.min(EAST_FLIGHT_CEILING, flight.height + 13.2 * dt);
+          if (flight.height === EAST_FLIGHT_CEILING) flight.stage = "free";
+        } else if (flight.stage === "landing") {
+          const target = flight.target;
+          flight.x += (target.x - flight.x) * (1 - Math.exp(-4.2 * dt));
+          flight.z += (target.z - flight.z) * (1 - Math.exp(-4.2 * dt));
+          flight.height = Math.max(0, flight.height - 11.6 * dt);
+          if (flight.height === 0) {
+            flight.x = target.x;
+            flight.z = target.z;
+            flight.speed = 0;
+            flight.stage = "parked";
+          }
+        } else if (flight.stage === "free") {
+          flight.heading += Math.min(1, Math.max(-1, turn)) * dt * 1.73;
+          const goal = Math.max(-1, Math.min(1, drive)) * (drive < 0 ? 14 : 39);
+          flight.speed += (goal - flight.speed) * (1 - Math.exp(-2.2 * dt));
+          const { x0, x1, z0, z1 } = EAST_FLIGHT_BOUNDS;
+          const clip = (v, min, max) => Math.min(max, Math.max(min, v));
+          const x = flight.x + Math.sin(flight.heading) * flight.speed * dt;
+          const z = flight.z + Math.cos(flight.heading) * flight.speed * dt;
+          flight.x = clip(x, x0, x1);
+          flight.z = clip(z, z0, z1);
+          if (x !== flight.x || z !== flight.z) flight.speed = 0;
+        }
+        return flight.stage;
+      }
+      function requestArcadeLanding(flight) {
+        if (flight.stage !== "free" || Math.abs(flight.speed) > 4) return false;
+        const pad = nearestHelipad(flight.x, flight.z, 7.5);
+        if (!pad) return false;
+        flight.target = pad;
+        flight.stage = "landing";
+        flight.speed = 0;
+        return true;
+      }
+      const AIR_PARKED_HULL = { x0: 1165.5, x1: 1168.5, z0: 63.8, z1: 69.13 };
       const EAST_VENUES = [];
       const EAST_VENUE_TYPES = ["restaurant", "clothes", "home", "arcade", "home"];
       const EAST_DECOR = {
@@ -4866,18 +4956,27 @@
         pushBox(a, 1128, 17.5, 47, 8.8, 4.4, 8.8, "#7ca2a7", 5);
         pushBox(a, 1128, 21.9, 47, 9.2, 0.44, 9.1, "#485b64");
         for (const x of [916, 1094]) buildApronPlane(a, colliders, x, 91);
-        buildParkingHelicopter(a, colliders, 1167, 67);
+        for (const pad of [AIRPORT_HELIPAD, WELLEN_HELIPAD]) buildHelipad(a, pad.x, pad.z);
+        colliders.push(AIR_PARKED_HULL);
       }
-      function buildParkingHelicopter(a, colliders, x, z) {
+      function buildHelipad(a, x, z) {
         pushBox(a, x, 0.008, z, 17.4, 0.019, 17.4, "#677679", 1);
         for (const side of [-1, 1]) {
           pushBox(a, x + side * 0.82, 0.036, z, 0.18, 0.015, 3.8, "#e5dacc");
+          pushBox(a, x + side * 7.7, 0.034, z, 0.16, 0.019, 15.4, "#dfc177");
+          pushBox(a, x, 0.034, z + side * 7.7, 15.4, 0.019, 0.16, "#dfc177");
+        }
+        pushBox(a, x, 0.034, z, 1.85, 0.017, 0.19, "#e5dacc");
+      }
+      function helicopterBody(a) {
+        const x = 0,
+          z = 0;
+        for (const side of [-1, 1]) {
           pushBox(a, x + side * 1.18, 0.05, z, 0.17, 0.19, 5.19, "#343d41");
           for (const dz of [-1.6, 1.6])
             pushBox(a, x + side * 1.15, 0.17, z + dz, 0.2, 0.58, 0.21, "#b2b4a3");
           pushBox(a, x + side * 1.42, 1.34, z - 0.5, 0.1, 0.81, 2.63, "#385d68", 5);
         }
-        pushBox(a, x, 0.034, z, 1.85, 0.017, 0.19, "#e5dacc");
         const ring = (dz, rx, ry) =>
           Array.from({ length: 10 }, (_, j) => {
             const t = (j * Math.PI) / 5;
@@ -4907,11 +5006,9 @@
             );
           }
         pushBox(a, x, 2.53, z, 0.55, 0.55, 0.52, "#47595a");
-        pushBox(a, x, 3.04, z, 11.46, 0.073, 0.22, "#253638");
-        pushBox(a, x, 3.05, z, 0.2, 0.067, 10.96, "#3a4242");
+
         pushBox(a, x, 1.35, z + 6.37, 0.12, 1.65, 0.82, "#567f80");
         pushBox(a, x + 0.23, 2.01, z + 6.59, 0.06, 1.47, 0.15, "#3e5052");
-        colliders.push({ x0: x - 1.4, x1: x + 1.4, z0: z - 3.22, z1: z + 2.13 });
       }
       function buildApronPlane(a, colliders, x, z) {
         const surface = hexToRgb("#d3dfdc"),
@@ -7698,6 +7795,25 @@
         return { buffer, count: arrays.length / VERTEX_FLOATS };
       }
       const cityMesh = gl ? makeBuffer(city.arrays) : null;
+      const eastAirBody = gl
+        ? makeBuffer(
+            (() => {
+              const a = [];
+              helicopterBody(a);
+              return a;
+            })(),
+          )
+        : null;
+      const eastAirRotor = gl
+        ? makeBuffer(
+            (() => {
+              const a = [];
+              pushBox(a, 0, 3.04, 0, 11.46, 0.073, 0.22, "#253638");
+              pushBox(a, 0, 3.05, 0, 0.2, 0.067, 10.96, "#3a4242");
+              return a;
+            })(),
+          )
+        : null;
       function buildParkingGuide(hex) {
         const a = [];
         for (const side of [-1, 1]) {
@@ -9595,20 +9711,31 @@
         const activeStory = isStoryActive();
         const quay = quayTourTarget();
         const cruise = state.cruise;
-        const label = cruise
-          ? "Hafenrundfahrt · Rückkehr in " + Math.ceil(CRUISE_SECONDS - cruise.elapsed) + " s"
-          : activeStory
-            ? storyObjective()
-            : quay
-              ? state.onFoot
-                ? "Nordkai " + state.quayTour.stop + "/3 · " + quay.tag
-                : "Nordkai " + state.quayTour.stop + "/3 · An der Küstenstraße aussteigen"
-              : state.damage >= 100 && state.phase === "running"
-                ? "Tempo gedrosselt · " + missionHudLabel()
-                : missionHudLabel();
+        const airCaption = airFlight
+          ? (airportDelivery === "carrying" ? "Ersatzteile für Wellenstadt" : "Helikopter") +
+            " · " +
+            Math.round(airFlight.height) +
+            " m · Ziel: " +
+            airportDestination().name
+          : airportDelivery === "waiting"
+            ? "Flughafenstory · Zum Helipad"
+            : null;
+        const label =
+          airCaption ??
+          (cruise
+            ? "Hafenrundfahrt · Rückkehr in " + Math.ceil(CRUISE_SECONDS - cruise.elapsed) + " s"
+            : activeStory
+              ? storyObjective()
+              : quay
+                ? state.onFoot
+                  ? "Nordkai " + state.quayTour.stop + "/3 · " + quay.tag
+                  : "Nordkai " + state.quayTour.stop + "/3 · An der Küstenstraße aussteigen"
+                : state.damage >= 100 && state.phase === "running"
+                  ? "Tempo gedrosselt · " + missionHudLabel()
+                  : missionHudLabel());
         if (missionValue.textContent !== label) missionValue.textContent = label;
         const total = missionStageCount(state.missionKind);
-        const hidden = total === 1 || activeStory || !!quay || !!cruise;
+        const hidden = total === 1 || activeStory || !!quay || !!cruise || !!airCaption;
         if (missionSegments.hidden !== hidden) missionSegments.hidden = hidden;
         if (!hidden) {
           const leg = String(state.missionLeg);
@@ -9681,6 +9808,10 @@
         const fromJ = nearestNodeIndex(state.z);
         const quay = quayTourTarget();
         const destination = storyTarget() ?? quay ?? state.marker;
+        if (airFlight || airportDelivery === "waiting") {
+          missionRoute = [{ x: state.x, z: state.z }, airportDestination()];
+          return;
+        }
         if (quay && state.onFoot) {
           const deckZ = NORTH_QUAY.z - 6.4;
           const entrance = { x: NORTH_QUAY.x, z: deckZ };
@@ -9933,6 +10064,7 @@
             canBoardCruise() ||
             state.cruise ||
             activeEastVenue() ||
+            airPlaceLabel() ||
             (state.onFoot && isCafeInterior(state.x, state.z)))
         )
           useCityPlace();
@@ -9955,7 +10087,7 @@
         state.analogSteer = steeringOnKeyboard
           ? null
           : !touchSteering.size
-            ? !state.onFoot && gamepadInput.x
+            ? (!state.onFoot || airFlight) && gamepadInput.x
               ? -gamepadInput.x
               : null
             : Math.max(
@@ -9966,7 +10098,7 @@
                 ),
               );
         for (const action of heldTouchActions) state.input[action] = true;
-        if (!state.onFoot) {
+        if (!state.onFoot || airFlight) {
           if (gamepadInput.gas > 0) state.input.gas = true;
           if (gamepadInput.brake > 0) state.input.brake = true;
           if (gamepadInput.drift) state.input.handbrake = true;
@@ -10034,6 +10166,7 @@
             canBoardCruise() ||
             state.cruise ||
             activeEastVenue() ||
+            airPlaceLabel() ||
             (state.onFoot && isCafeInterior(state.x, state.z))
           )
             useCityPlace();
@@ -10149,7 +10282,7 @@
           event.clientY - box.top - box.height / 2,
           Math.min(box.width, box.height) * 0.35,
         );
-        if (!state.onFoot) touchSteering.set(event.pointerId, -landscapeAxes.x);
+        if (!state.onFoot || airFlight) touchSteering.set(event.pointerId, -landscapeAxes.x);
         paintLandscapeStick();
         syncInput();
       }
@@ -10201,7 +10334,7 @@
         if (
           !landscapeMedia.matches ||
           state.phase !== "running" ||
-          state.onFoot ||
+          (state.onFoot && !airFlight) ||
           event.button > 0 ||
           leverContact !== null
         )
@@ -10333,16 +10466,24 @@
       const vehiclePrompt = document.getElementById("vehicle-prompt");
       function updateTravelMode() {
         updateVehiclePrompt();
-        hud.dataset.onFoot = String(state.onFoot);
+        hud.dataset.onFoot = String(state.onFoot && !airFlight);
+        vehicleButton.hidden = !!airFlight;
+        document.getElementById("key-handbrake").hidden = !!airFlight;
         vehicleButton.textContent = state.onFoot ? "Ein" : "Aus";
         vehicleButton.setAttribute("aria-label", state.onFoot ? "Einsteigen" : "Aussteigen");
-        pulseButton.hidden = !state.onFoot;
+        pulseButton.hidden = !state.onFoot || !!airFlight;
         document
           .getElementById("key-gas")
-          .setAttribute("aria-label", state.onFoot ? "Vorwärts gehen" : "Gas geben");
+          .setAttribute(
+            "aria-label",
+            airFlight ? "Vorwärts fliegen" : state.onFoot ? "Vorwärts gehen" : "Gas geben",
+          );
         document
           .getElementById("key-brake")
-          .setAttribute("aria-label", state.onFoot ? "Rückwärts gehen" : "Bremsen");
+          .setAttribute(
+            "aria-label",
+            airFlight ? "Rückwärts fliegen" : state.onFoot ? "Rückwärts gehen" : "Bremsen",
+          );
       }
       function walkCanStand(x, z, skip = null) {
         const radius = 0.38;
@@ -10419,7 +10560,9 @@
       }
       function updateVehiclePrompt() {
         const car =
-          state.onFoot && !state.cruise && state.phase === "running" ? nearbyVehicle() : null;
+          state.onFoot && !state.cruise && !airFlight && state.phase === "running"
+            ? nearbyVehicle()
+            : null;
         vehiclePrompt.hidden = !car;
         if (!car) return;
         const label = vehicleLabel(car) + " · Einsteigen (E / Y)";
@@ -10507,15 +10650,130 @@
         advanceWorldClock(dt);
         return state.cruise.elapsed >= CRUISE_SECONDS && finishHarborCruise(true);
       }
+      let airFlight = null;
+      let parkedHeli = AIRPORT_HELIPAD;
+      let airRotorAngle = 0;
+      let airportDelivery = "unstarted";
+      function syncAirHull(pad) {
+        const i = city.colliders.indexOf(AIR_PARKED_HULL);
+        if (!pad) {
+          if (i >= 0) city.colliders.splice(i, 1);
+          return;
+        }
+        Object.assign(AIR_PARKED_HULL, {
+          x0: pad.x - 2.5,
+          x1: pad.x + 2.5,
+          z0: pad.z - 2.45,
+          z1: pad.z + 2.45,
+        });
+        if (i < 0) city.colliders.push(AIR_PARKED_HULL);
+      }
+      const airportDestination = () =>
+        airportDelivery === "carrying" || (airFlight && airFlight.from === AIRPORT_HELIPAD)
+          ? WELLEN_HELIPAD
+          : AIRPORT_HELIPAD;
+      function airPlaceLabel() {
+        if (state.phase !== "running" || state.cruise) return null;
+        if (airFlight) {
+          if (airFlight.stage === "takeoff") return "Heli steigt automatisch";
+          if (airFlight.stage === "landing") return "Landung läuft";
+          return "Am Heliport landen · F / A";
+        }
+        if (
+          state.onFoot &&
+          !isStoryActive() &&
+          Math.hypot(state.x - parkedHeli.x, state.z - parkedHeli.z) < 5.3
+        )
+          return airportDelivery === "waiting" && parkedHeli === AIRPORT_HELIPAD
+            ? "Ersatzteile aufnehmen und starten · F / A"
+            : "Helikopter starten · F / A";
+        return null;
+      }
+      function finishAirFlight(pad, arrived) {
+        parkedHeli = pad;
+        airFlight = null;
+        syncAirHull(pad);
+        Object.assign(state, {
+          x: pad.x + 3.45,
+          z: pad.z + 0.8,
+          vx: 0,
+          vz: 0,
+          speed: 0,
+          onFoot: true,
+        });
+        if (airportDelivery === "carrying") {
+          if (arrived && pad === WELLEN_HELIPAD) {
+            airportDelivery = "done";
+            state.score += 180;
+            travelHint("Mira · Ersatzteile angekommen. Wellenstadt hat wieder Licht! +180");
+          } else {
+            airportDelivery = "waiting";
+            travelHint("Ersatzteile warten am Flughafen. Du kannst erneut starten.");
+          }
+        } else
+          travelHint(
+            arrived
+              ? "Helikopter abgestellt · Zu Fuß weiter"
+              : "Flug beendet · Zurück am Startplatz",
+          );
+        missionRouteClock = 0;
+        clearInputs();
+        updateTravelMode();
+        updateCityPlaceHUD();
+      }
+      function useEastAir() {
+        if (!airPlaceLabel()) return false;
+        if (airFlight) {
+          if (airFlight.stage !== "free") return false;
+          if (!requestArcadeLanding(airFlight))
+            travelHint("Über einem Heliport vom Gas gehen und dann landen.");
+          return true;
+        }
+        airFlight = startArcadeFlight(parkedHeli);
+        if (airportDelivery === "waiting" && parkedHeli === AIRPORT_HELIPAD) {
+          airportDelivery = "carrying";
+          travelHint("Mira · Ersatzteile an Bord. Wellenstadt wartet auf dich.");
+        } else travelHint("Heli · Vor/Zurück und Lenken wie am Boden.");
+        Object.assign(state, {
+          x: parkedHeli.x,
+          z: parkedHeli.z,
+          heading: parkedHeli.heading,
+          speed: 0,
+          vx: 0,
+          vz: 0,
+        });
+        syncAirHull(null);
+        missionRouteClock = 0;
+        updateTravelMode();
+        updateCityPlaceHUD();
+        canvas.focus?.({ preventScroll: true });
+        return true;
+      }
+      function updateEastFlight(dt) {
+        const f = airFlight;
+        const { gas, brake, left, right } = state.input;
+        const turn = state.analogSteer ?? (left ? 1 : 0) - (right ? 1 : 0);
+        const drive = (gas ? 1 : 0) - (brake ? 1 : 0);
+        const stage = stepArcadeFlight(f, drive, turn, dt);
+        if (stage === "parked") return finishAirFlight(f.target, true);
+        Object.assign(state, { x: f.x, z: f.z, heading: f.heading, speed: Math.abs(f.speed) });
+        state.stats.playTime += dt;
+        advanceWorldClock(dt);
+        if (!reducedMotion.matches) airRotorAngle = (airRotorAngle + dt * 23) % (2 * Math.PI);
+      }
       let eastOutfit = 0;
       const eastVenueRewards = new Set();
       function activeEastVenue() {
-        return state.phase === "running" && state.onFoot && !state.cruise
+        return state.phase === "running" && state.onFoot && !state.cruise && !airFlight
           ? eastVenueAt(state.x, state.z)
           : null;
       }
       function useEastVenue(venue) {
-        if (venue.kind === "clothes") {
+        if (venue.kind === "lounge" && airportDelivery === "unstarted") {
+          airportDelivery = "waiting";
+          missionRouteClock = 0;
+          travelHint("Mira · Wellenstadt braucht Ersatzteile. Geh zum östlichen Helipad.");
+        } else if (venue.kind === "clothes") {
           eastOutfit = (eastOutfit + 1) % EAST_OUTFITS.length;
           travelHint("Neues Outfit · " + EAST_OUTFITS[eastOutfit].name);
         } else if (venue.kind === "restaurant" || venue.kind === "lounge") {
@@ -10533,6 +10791,7 @@
         return true;
       }
       function useCityPlace() {
+        if (airPlaceLabel()) return useEastAir();
         if (dockJobActionLabel()) return useDockJobAction();
         const eastVenue = activeEastVenue();
         if (eastVenue) return useEastVenue(eastVenue);
@@ -10822,13 +11081,26 @@
           if (placeActionLabel.textContent !== label) placeActionLabel.textContent = label;
           return;
         }
+        const airLabel = airPlaceLabel();
+        if (airLabel) {
+          placeAction.disabled = !!airFlight && airFlight.stage !== "free";
+          placeAction.hidden = false;
+          placeAction.dataset.service = "false";
+          placeAction.dataset.timing = "";
+          placeTiming.hidden = true;
+          if (placeActionLabel.textContent !== airLabel) placeActionLabel.textContent = airLabel;
+          return;
+        }
         if (eastVenue) {
           placeAction.disabled = false;
           placeAction.hidden = false;
           placeAction.dataset.service = "false";
           placeAction.dataset.timing = "";
           placeTiming.hidden = true;
-          const label = EAST_DECOR[eastVenue.kind].action + " · F / A";
+          const label =
+            eastVenue.kind === "lounge" && airportDelivery === "unstarted"
+              ? "Frachtbrief abholen · F / A"
+              : EAST_DECOR[eastVenue.kind].action + " · F / A";
           if (placeActionLabel.textContent !== label) placeActionLabel.textContent = label;
           return;
         }
@@ -10884,7 +11156,7 @@
       }
       placeAction.addEventListener("click", useCityPlace);
       function toggleVehicle(target = null) {
-        if (state.phase !== "running" || state.cruise) return;
+        if (state.phase !== "running" || state.cruise || airFlight) return;
         if (!state.onFoot) {
           if (Math.abs(state.speed) > VEHICLE_STOP_SPEED)
             return travelHint("Erst anhalten, dann aussteigen.");
@@ -10970,6 +11242,7 @@
         canvas.focus({ preventScroll: true });
       }
       function recoverPlayer() {
+        if (airFlight) return finishAirFlight(airFlight.from, false);
         if (state.cruise) return finishHarborCruise(false);
         if (state.onFoot && state.lastVehicle) {
           toggleVehicle(state.lastVehicle);
@@ -10992,6 +11265,7 @@
         updateMissionDisplay();
       }
       function startDockJob() {
+        if (airFlight) return false;
         if (!gl || graphicsLost || state.cruise || state.phase === "ended") return false;
         if (!isDockJobActive()) {
           if (isStoryActive()) return false;
@@ -11117,6 +11391,7 @@
         return state.onFoot ? QUAY_WALK_STOPS[state.quayTour.stop] : QUAY_WALK_ENTRY;
       }
       function startQuayTour() {
+        if (airFlight) return false;
         if (!gl || graphicsLost || state.phase === "ended" || state.cruise || isStoryActive())
           return false;
         if (!state.quayTour.active) {
@@ -11163,6 +11438,7 @@
               : "Kapitel 2 starten";
       }
       function startFunkwerkStory() {
+        if (airFlight) return false;
         if (
           !gl ||
           graphicsLost ||
@@ -11225,6 +11501,7 @@
         updateMissionDisplay();
       }
       function startHarborStory() {
+        if (airFlight) return false;
         if (
           !gl ||
           graphicsLost ||
@@ -11519,17 +11796,22 @@
         resumeButton.hidden = mode !== "paused";
         restartButton.hidden = mode === "intro";
         storyLaunch.disabled =
-          mode === "ended" || !!state.cruise || isRelayActive() || isDockJobActive();
+          mode === "ended" || !!state.cruise || !!airFlight || isRelayActive() || isDockJobActive();
         dockJobLaunch.disabled =
-          mode === "ended" || !!state.cruise || (isStoryActive() && !isDockJobActive());
+          mode === "ended" ||
+          !!state.cruise ||
+          !!airFlight ||
+          (isStoryActive() && !isDockJobActive());
         dockJobLaunch.textContent = isDockJobActive()
           ? "Hafenauftrag fortsetzen"
           : state.dockJob.stage === "done"
             ? "Hafenauftrag erneut spielen"
             : "Hafenauftrag starten";
-        quayTourStart.disabled = mode === "ended" || !!state.cruise || isStoryActive();
+        quayTourStart.disabled =
+          mode === "ended" || !!state.cruise || !!airFlight || isStoryActive();
         syncFunkwerkButton();
         recoverButton.hidden = mode !== "paused" || graphicsLost || !!state.cruise;
+        recoverButton.textContent = airFlight ? "Flug abbrechen und zurück" : "Zurück auf die Straße";
         const pausedMission = document.getElementById("paused-mission");
         pausedMission.hidden = mode !== "paused";
         pausedMission.textContent = mode === "paused" ? missionValue.textContent : "";
@@ -11538,9 +11820,11 @@
           document.getElementById("overlay-title").textContent = "Spiel pausiert";
           resumeButton.textContent = state.cruise
             ? "Rundfahrt fortsetzen"
-            : state.onFoot
-              ? "Weiter zu Fuß"
-              : "Weiterfahren";
+            : airFlight
+              ? "Flug fortsetzen"
+              : state.onFoot
+                ? "Weiter zu Fuß"
+                : "Weiterfahren";
           resumeButton.focus?.({ preventScroll: true });
         } else if (mode === "ended") {
           finalScore.textContent = String(state.score);
@@ -11623,6 +11907,10 @@
         syncGarageGate();
         state.score = 0;
         eastVenueRewards.clear();
+        airportDelivery = "unstarted";
+        airFlight = null;
+        parkedHeli = AIRPORT_HELIPAD;
+        syncAirHull(parkedHeli);
         eastOutfit = 0;
         state.checkpoints = 0;
         state.streak = 0;
@@ -12160,7 +12448,10 @@
         mapCtx.fillText("N", 250, 16);
         // A*-Route: a connected, outlined stroke stays legible on a small map.
         drawMapRoute(mapCtx, missionRoute, toMap, toMapZ);
-        const destination = storyTarget() ?? quayTourTarget() ?? state.marker;
+        const destination =
+          airFlight || airportDelivery === "waiting"
+            ? airportDestination()
+            : (storyTarget() ?? quayTourTarget() ?? state.marker);
         const markerX = Math.max(9, Math.min(255, toMap(destination.x)));
         const markerY = Math.max(9, Math.min(255, toMapZ(destination.z)));
         mapCtx.fillStyle = "#101e27";
@@ -12536,7 +12827,8 @@
         lastTime = now;
         pollGamepad();
         if (state.phase === "running") {
-          if (state.cruise) updateHarborCruise(dt);
+          if (airFlight) updateEastFlight(dt);
+          else if (state.cruise) updateHarborCruise(dt);
           else if (state.onFoot) updateWalking(dt);
           else updateCar(dt);
           const [fx, fz] = forwardVector(state.heading);
@@ -12597,7 +12889,13 @@
         const fwd = forwardVector(state.heading);
         const boatPose = cruisePose(state.cruise?.elapsed ?? 0);
         const walkCamera = state.onFoot ? walkingCameraGoal(state.x, state.z, state.heading) : null;
-        const modeCamera = state.cruise ? cruiseCameraGoal(boatPose) : walkCamera;
+        const airCamera = airFlight
+          ? {
+              position: [state.x - fwd[0] * 14, airFlight.height + 8.8, state.z - fwd[1] * 14],
+              look: [state.x + fwd[0] * 3, airFlight.height - 2.9, state.z + fwd[1] * 3],
+            }
+          : null;
+        const modeCamera = airCamera ?? (state.cruise ? cruiseCameraGoal(boatPose) : walkCamera);
         const camDist = 11.6 + Math.min(5.1, Math.abs(state.speed) * 0.12);
         const cameraHeight = 4.35 + Math.min(1.8, Math.abs(state.speed) * 0.04);
         const desired = modeCamera?.position ?? [
@@ -12682,6 +12980,16 @@
         if (wet && renderScale > 0.6 && cityTexel) gl.enable(gl.BLEND);
         drawMesh(cityMesh, townMatrix);
         gl.disable(gl.BLEND);
+        const heli = airFlight ?? parkedHeli;
+        if (Math.hypot(heli.x - camera.pos[0], heli.z - camera.pos[2]) < 295) {
+          const altitude = airFlight?.height ?? 0;
+          const facing = heli.heading + Math.PI;
+          drawMesh(eastAirBody, mat4Transform(heli.x, altitude, heli.z, facing, 1));
+          drawMesh(
+            eastAirRotor,
+            mat4Transform(heli.x, altitude, heli.z, facing + airRotorAngle, 1),
+          );
+        }
         if (Math.hypot(NORTH_QUAY.x - camera.pos[0], NORTH_QUAY.z - camera.pos[2]) < 164) {
           const ferryMotion = harborBob(state.stats.playTime, 3, reducedMotion.matches);
           const boatMatrix = mat4Tilt(
@@ -12795,12 +13103,12 @@
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
-        if (state.onFoot && !state.cruise)
+        if (state.onFoot && !state.cruise && !airFlight)
           drawMesh(
             walkingShadowMesh,
             mat4Transform(state.x, groundHeight(state.x, state.z), state.z, state.heading, 1),
           );
-        else if (!state.cruise)
+        else if (!state.cruise && !airFlight)
           drawMesh(
             shadowMesh,
             mat4Tilt(
@@ -12825,7 +13133,7 @@
         for (const pose of parkedPoses) drawMesh(shadowMesh, pose);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
-        if (state.onFoot && !state.cruise) {
+        if (state.onFoot && !state.cruise && !airFlight) {
           const pose = walkFrame(state.walkPhase, state.walkMoving);
           const carrying = state.dockJob.stage === "drop";
           const y = groundHeight(state.x, state.z);
@@ -12873,7 +13181,7 @@
               ),
             );
           }
-        } else if (!state.cruise) {
+        } else if (!state.cruise && !airFlight) {
           drawDrivenCar(vehicle);
         }
         for (const t of trafficCars) {
@@ -13007,7 +13315,10 @@
         gl.depthMask(false);
         gl.uniform1f(uniforms.uAlpha, checkpointOpacity(now, reducedMotion.matches));
         const quay = quayTourTarget();
-        const objectiveMarker = storyTarget() ?? quay ?? state.marker;
+        const objectiveMarker =
+          airFlight || airportDelivery === "waiting"
+            ? airportDestination()
+            : (storyTarget() ?? quay ?? state.marker);
         if (isDockJobActive() && !state.cruise) {
           const { x, z } = objectiveMarker;
           const marker = mat4Transform(x, groundHeight(x, z), z, 0, 1);
