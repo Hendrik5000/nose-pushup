@@ -842,6 +842,13 @@
         right: var(--touch-right);
         bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--touch-key-size) + 10px);
       }
+      .hud[data-cruise="true"] #drive-pad,
+      .hud[data-cruise="true"] #steer-pad,
+      .hud[data-cruise="true"] #landscape-stick,
+      .hud[data-cruise="true"] #landscape-throttle,
+      .hud[data-cruise="true"] #interaction-pad {
+        display: none !important;
+      }
       #interaction-pad [hidden],
       .hud[data-on-foot="true"] #key-handbrake {
         display: none;
@@ -1317,8 +1324,8 @@
           <summary>Story · Hafen ohne Licht</summary>
           <ul class="controls-list">
             <li>
-              <b>Küste:</b> Am Nordkai liegen Fischerboot und Schlepper im Hafenbecken. Die Boote
-              gehören zur Kulisse.
+              <b>Küste:</b> Am Nordkai liegen Fischerboote im Hafenbecken. Am Signalsteg nimmt dich
+              die Hafenfähre auf eine Runde mit.
             </li>
             <li>
               <b>Kapitel 1:</b> Mira meldet einen Stromausfall. Fahre zum Hafen, steig aus und suche
@@ -1351,9 +1358,23 @@
           <ul class="controls-list">
             <li>Fahre zum Nordkai, steig aus und geh durch den beleuchteten Durchgang.</li>
             <li>Besuche die drei Signalpunkte am Ende der Stege. Kein Zeitlimit.</li>
-            <li>Die Stege sind auch ohne Aufgabe begehbar. Die Boote sind nicht steuerbar.</li>
+            <li>Die Stege sind auch ohne Aufgabe begehbar.</li>
           </ul>
           <button id="quay-tour-start" type="button">Rundgang starten</button>
+        </details>
+        <details class="city-menu-section" id="harbor-cruise-guide" name="neonhain-menu">
+          <summary>Nordkai · Hafenrundfahrt</summary>
+          <ul class="controls-list">
+            <li>
+              Geh zu Fuß bis ans Ende des mittleren Stegs. Dort legst du mit F, A oder dem
+              angezeigten Knopf ab.
+            </li>
+            <li>Die Fähre fährt automatisch eine Runde und setzt dich wieder am Signalsteg ab.</li>
+            <li>
+              Mit demselben Knopf kannst du jederzeit zurück zum Steg. Dein Auto und deine Missionen
+              bleiben, wie sie waren.
+            </li>
+          </ul>
         </details>
         <details class="city-menu-section" id="mission-guide" name="neonhain-menu">
           <summary>Missionen</summary>
@@ -2248,6 +2269,18 @@
             north <= pier.length + 8.4 - radius,
         );
       }
+      const CRUISE_SECONDS = 34;
+      const CRUISE_DOCK = QUAY_WALK_STOPS[0];
+      function cruisePose(elapsed) {
+        const progress = Math.max(0, Math.min(1, elapsed / CRUISE_SECONDS));
+        const ease = progress - (Math.sin(progress * Math.PI * 2) / (Math.PI * 2)) * 0.58;
+        const angle = ease * Math.PI * 2;
+        return {
+          x: CRUISE_DOCK.x + Math.sin(angle) * 35,
+          z: CRUISE_DOCK.z - 6 - (1 - Math.cos(angle)) * 14,
+          yaw: Math.atan2(Math.cos(angle) * 35, -Math.sin(angle) * 14),
+        };
+      }
       const HARBOR_BOATS = [
         {
           x: NORTH_QUAY.x - 12,
@@ -2256,8 +2289,8 @@
           size: 0.85,
           type: "fishing",
         },
-        { x: NORTH_QUAY.x + 20, z: NORTH_QUAY.z - 36, yaw: -0.22, size: 1.24, type: "tug" },
-        { x: NORTH_QUAY.x - 30, z: NORTH_QUAY.z - 52, yaw: 2.06, size: 0.7, type: "fishing" },
+        { x: NORTH_QUAY.x + 27, z: NORTH_QUAY.z - 27, yaw: -0.22, size: 1.24, type: "tug" },
+        { x: NORTH_QUAY.x - 52, z: NORTH_QUAY.z - 52, yaw: 2.06, size: 0.7, type: "fishing" },
       ];
       function harborBob(time, index, motionOff) {
         if (motionOff) return { rise: 0, roll: 0, pitch: 0 };
@@ -3132,6 +3165,30 @@
           pushBox(a, x, 0.8, NORTH_QUAY.z - 7.9 - length, 3.65, 0.1, 0.12, "#a9b0a5");
           pushBox(a, x + 1.35, 0, NORTH_QUAY.z - 7.2 - length, 0.32, 1.12, 0.32, "#38484b");
           pushBox(a, x + 1.35, 1.1, NORTH_QUAY.z - 7.2 - length, 0.52, 0.2, 0.52, "#f5d399", 7);
+        }
+        // The small floating landing sits between the signal pier and the ferry berth.
+        pushBox(
+          a,
+          CRUISE_DOCK.x,
+          WATER_LEVEL + 0.35,
+          CRUISE_DOCK.z - 3.38,
+          2.08,
+          0.34,
+          3.28,
+          "#756b51",
+          6,
+        );
+        for (const side of [-1, 1]) {
+          pushBox(
+            a,
+            CRUISE_DOCK.x + side * 0.99,
+            WATER_LEVEL + 0.55,
+            CRUISE_DOCK.z - 3.38,
+            0.12,
+            0.15,
+            3.3,
+            "#e0b66f",
+          );
         }
         const wetEdge = NORTH_QUAY.z - 8.67;
         let railStart = -28;
@@ -4564,7 +4621,7 @@
         16,
       );
       const oceanMesh = makeBuffer(oceanVertices);
-      function buildHarborBoat(tug) {
+      function buildHarborBoat(tug, ferry = false) {
         const a = [];
         const sections = [
           [-3.1, 0.79],
@@ -4573,8 +4630,8 @@
           [2.12, 0.87],
           [3.43, 0.06],
         ];
-        const col = hexToRgb(tug ? "#556b6d" : "#526e81");
-        const trim = hexToRgb(tug ? "#c5794b" : "#c5beb0");
+        const col = hexToRgb(ferry ? "#3d7481" : tug ? "#556b6d" : "#526e81");
+        const trim = hexToRgb(ferry ? "#ddc28a" : tug ? "#c5794b" : "#c5beb0");
         for (let i = 1; i < sections.length; i++) {
           const [z0, w0] = sections[i - 1],
             [z1, w1] = sections[i];
@@ -4626,12 +4683,21 @@
             7,
           );
         }
+        if (ferry) {
+          for (const x of [-0.79, 0.79]) {
+            pushBox(a, x, 0.77, -1.53, 0.09, 0.51, 0.09, "#b0c1bb");
+            pushBox(a, x, 1.24, -1.72, 0.09, 0.08, 2.0, "#b0c1bb");
+          }
+          pushBox(a, 0, 0.75, -2.25, 1.35, 0.24, 0.37, "#5c6e70");
+          pushBox(a, 0, 2.05, 0.59, 0.88, 0.16, 0.38, "#fff0ce", 7);
+        }
         return makeBuffer(a);
       }
       const harborBoatMeshes = gl
         ? {
             fishing: buildHarborBoat(false),
             tug: buildHarborBoat(true),
+            ferry: buildHarborBoat(true, true),
           }
         : null;
       function makeStoryProp(type) {
@@ -5392,6 +5458,7 @@
         story: { stage: "idle", elapsed: 0, shield: 3, lastZap: 0, drones: [] },
         relay: { stage: "idle", hold: 0, harborRestored: false },
         quayTour: { active: false, stop: 0 },
+        cruise: null,
         score: 0,
         checkpoints: 0,
         streak: 0, // Runde 7: Missionen in Serie
@@ -5726,18 +5793,21 @@
       function updateMissionDisplay() {
         const activeStory = isStoryActive();
         const quay = quayTourTarget();
-        const label = activeStory
-          ? storyObjective()
-          : quay
-            ? state.onFoot
-              ? "Nordkai " + state.quayTour.stop + "/3 · " + quay.tag
-              : "Nordkai " + state.quayTour.stop + "/3 · An der Küstenstraße aussteigen"
-            : state.damage >= 100 && state.phase === "running"
-              ? "Tempo gedrosselt · " + missionHudLabel()
-              : missionHudLabel();
+        const cruise = state.cruise;
+        const label = cruise
+          ? "Hafenrundfahrt · Rückkehr in " + Math.ceil(CRUISE_SECONDS - cruise.elapsed) + " s"
+          : activeStory
+            ? storyObjective()
+            : quay
+              ? state.onFoot
+                ? "Nordkai " + state.quayTour.stop + "/3 · " + quay.tag
+                : "Nordkai " + state.quayTour.stop + "/3 · An der Küstenstraße aussteigen"
+              : state.damage >= 100 && state.phase === "running"
+                ? "Tempo gedrosselt · " + missionHudLabel()
+                : missionHudLabel();
         if (missionValue.textContent !== label) missionValue.textContent = label;
         const total = missionStageCount(state.missionKind);
-        const hidden = total === 1 || activeStory || !!quay;
+        const hidden = total === 1 || activeStory || !!quay || !!cruise;
         if (missionSegments.hidden !== hidden) missionSegments.hidden = hidden;
         if (!hidden) {
           const leg = String(state.missionLeg);
@@ -6037,7 +6107,7 @@
           next.resume &&
           !previous.resume &&
           state.phase === "running" &&
-          nearestCityPlace(state.x, state.z)
+          (nearestCityPlace(state.x, state.z) || canBoardCruise() || state.cruise)
         )
           useCityPlace();
         else if (next.vehicle && !previous.vehicle && state.phase === "running") toggleVehicle();
@@ -6132,7 +6202,8 @@
           state.phase === "running" &&
           (nearestCityPlace(state.x, state.z) || state.onFoot)
         ) {
-          if (nearestCityPlace(state.x, state.z)) useCityPlace();
+          if (nearestCityPlace(state.x, state.z) || canBoardCruise() || state.cruise)
+            useCityPlace();
           else flashPulse();
           event.preventDefault();
         } else if (!event.repeat && event.code === "KeyR" && state.phase === "running") {
@@ -6493,7 +6564,53 @@
         canvas.focus?.({ preventScroll: true });
         return hit;
       }
+      function canBoardCruise() {
+        return (
+          state.onFoot &&
+          !isStoryActive() &&
+          !state.cruise &&
+          Math.hypot(state.x - CRUISE_DOCK.x, state.z - CRUISE_DOCK.z) < 1.75
+        );
+      }
+      function finishHarborCruise(completed) {
+        if (!state.cruise) return false;
+        state.cruise = null;
+        state.heading = 0;
+        state.walkMoving = false;
+        delete hud.dataset.cruise;
+        clearInputs();
+        camera.pos = walkingCameraGoal(state.x, state.z, state.heading).position;
+        travelHint(completed ? "Willkommen zurück am Signalsteg." : "Zurück am Signalsteg.");
+        updateCityPlaceHUD();
+        updateMissionDisplay();
+        canvas.focus?.({ preventScroll: true });
+        return true;
+      }
+      function useHarborCruise() {
+        if (state.phase !== "running") return false;
+        if (state.cruise) return finishHarborCruise(false);
+        if (!canBoardCruise()) return false;
+        state.cruise = { elapsed: 0 };
+        state.pulse = null;
+        state.walkMoving = false;
+        hud.dataset.cruise = "true";
+        clearInputs();
+        if (reducedMotion.matches) camera.pos = cruiseCameraGoal(cruisePose(0)).position;
+        travelHint("Hafenfähre · Die Runde beginnt. Du kannst jederzeit zurück zum Steg.");
+        updateCityPlaceHUD();
+        updateMissionDisplay();
+        canvas.focus?.({ preventScroll: true });
+        return true;
+      }
+      function updateHarborCruise(dt) {
+        if (!state.cruise || state.phase !== "running") return false;
+        state.cruise.elapsed = Math.min(CRUISE_SECONDS, state.cruise.elapsed + dt);
+        state.stats.playTime += dt;
+        state.timeOfDay = (state.timeOfDay + dt / DAY_CYCLE) % 1;
+        return state.cruise.elapsed >= CRUISE_SECONDS && finishHarborCruise(true);
+      }
       function useCityPlace() {
+        if (state.cruise || canBoardCruise()) return useHarborCruise();
         if (state.phase !== "running" || state.parkingRun) return false;
         const place = nearestCityPlace(state.x, state.z);
         if (!place) return false;
@@ -6709,6 +6826,16 @@
         return true;
       }
       function updateCityPlaceHUD() {
+        if (state.cruise || canBoardCruise()) {
+          placeAction.disabled = false;
+          placeAction.hidden = false;
+          placeAction.dataset.service = "false";
+          placeAction.dataset.timing = "";
+          placeTiming.hidden = true;
+          const label = state.cruise ? "Zurück zum Steg · F / A" : "Hafenrundfahrt · F / A";
+          if (placeActionLabel.textContent !== label) placeActionLabel.textContent = label;
+          return;
+        }
         const place = nearestCityPlace(state.x, state.z);
         const repairing = state.repairTime > 0 && place?.kind === "workshop";
         const refueling = state.fuelService && place?.id === state.fuelService.id;
@@ -6751,7 +6878,7 @@
       }
       placeAction.addEventListener("click", useCityPlace);
       function toggleVehicle() {
-        if (state.phase !== "running") return;
+        if (state.phase !== "running" || state.cruise) return;
         if (!state.onFoot) {
           if (Math.abs(state.speed) > 2.2) return travelHint("Erst anhalten, dann aussteigen.");
           const [fx, fz] = forwardVector(state.heading);
@@ -6831,6 +6958,7 @@
         canvas.focus({ preventScroll: true });
       }
       function recoverPlayer() {
+        if (state.cruise) return finishHarborCruise(false);
         if (state.onFoot && state.lastVehicle) {
           state.x = state.lastVehicle.x;
           state.z = state.lastVehicle.z;
@@ -6847,7 +6975,8 @@
         return state.onFoot ? QUAY_WALK_STOPS[state.quayTour.stop] : QUAY_WALK_ENTRY;
       }
       function startQuayTour() {
-        if (!gl || graphicsLost || state.phase === "ended" || isStoryActive()) return false;
+        if (!gl || graphicsLost || state.phase === "ended" || state.cruise || isStoryActive())
+          return false;
         if (!state.quayTour.active) {
           state.quayTour = { active: true, stop: 0 };
           travelHint("Nordkai · Besuche zu Fuß die drei Signalpunkte auf den Stegen.");
@@ -6860,7 +6989,7 @@
       }
       quayTourStart.addEventListener("click", startQuayTour);
       function updateQuayTour() {
-        if (state.phase !== "running" || !state.onFoot) return false;
+        if (state.phase !== "running" || !state.onFoot || state.cruise) return false;
         const point = quayTourTarget();
         if (!point || Math.hypot(state.x - point.x, state.z - point.z) >= 1.55) return false;
         if (!reducedMotion.matches) spawnParticles(point.x, 0.45, point.z, 7, "spark");
@@ -6881,7 +7010,7 @@
       }
       function syncFunkwerkButton() {
         const { stage, harborRestored } = state.relay;
-        funkwerkLaunch.disabled = !harborRestored || state.phase === "ended";
+        funkwerkLaunch.disabled = !harborRestored || !!state.cruise || state.phase === "ended";
         funkwerkLaunch.textContent = !harborRestored
           ? "Erst Kapitel 1 abschließen"
           : isRelayActive()
@@ -6891,7 +7020,13 @@
               : "Kapitel 2 starten";
       }
       function startFunkwerkStory() {
-        if (!gl || graphicsLost || state.phase === "ended" || !state.relay.harborRestored)
+        if (
+          !gl ||
+          graphicsLost ||
+          state.phase === "ended" ||
+          state.cruise ||
+          !state.relay.harborRestored
+        )
           return false;
         if (!isRelayActive()) {
           state.relay.stage = "load";
@@ -6946,7 +7081,8 @@
         updateMissionDisplay();
       }
       function startHarborStory() {
-        if (!gl || graphicsLost || state.phase === "ended" || isRelayActive()) return false;
+        if (!gl || graphicsLost || state.phase === "ended" || state.cruise || isRelayActive())
+          return false;
         if (!isStoryActive()) {
           state.story = {
             stage: "idle",
@@ -7093,6 +7229,7 @@
         return true;
       }
       function flashPulse() {
+        if (state.cruise) return;
         if (!state.onFoot || state.phase !== "running" || state.pulseCooldown > 0) return;
         state.pulseCooldown = 0.32;
         state.pulse = {
@@ -7103,6 +7240,7 @@
         };
       }
       function updateWalking(dt) {
+        if (state.cruise) return;
         state.pulseCooldown = Math.max(0, state.pulseCooldown - dt);
         state.stats.playTime += dt;
         state.timeOfDay = (state.timeOfDay + dt / DAY_CYCLE) % 1;
@@ -7213,17 +7351,21 @@
         startButton.hidden = mode !== "intro";
         resumeButton.hidden = mode !== "paused";
         restartButton.hidden = mode === "intro";
-        storyLaunch.disabled = mode === "ended" || isRelayActive();
-        quayTourStart.disabled = mode === "ended" || isStoryActive();
+        storyLaunch.disabled = mode === "ended" || !!state.cruise || isRelayActive();
+        quayTourStart.disabled = mode === "ended" || !!state.cruise || isStoryActive();
         syncFunkwerkButton();
-        recoverButton.hidden = mode !== "paused" || graphicsLost;
+        recoverButton.hidden = mode !== "paused" || graphicsLost || !!state.cruise;
         const pausedMission = document.getElementById("paused-mission");
         pausedMission.hidden = mode !== "paused";
         pausedMission.textContent = mode === "paused" ? missionValue.textContent : "";
         overlayText.hidden = mode !== "intro";
         if (mode === "paused") {
           document.getElementById("overlay-title").textContent = "Spiel pausiert";
-          resumeButton.textContent = state.onFoot ? "Weiter zu Fuß" : "Weiterfahren";
+          resumeButton.textContent = state.cruise
+            ? "Rundfahrt fortsetzen"
+            : state.onFoot
+              ? "Weiter zu Fuß"
+              : "Weiterfahren";
           resumeButton.focus?.({ preventScroll: true });
         } else if (mode === "ended") {
           finalScore.textContent = String(state.score);
@@ -7287,6 +7429,8 @@
         state.story = { stage: "idle", elapsed: 0, shield: 3, lastZap: 0, drones: [] };
         state.relay = { stage: "idle", hold: 0, harborRestored: false };
         state.quayTour = { active: false, stop: 0 };
+        state.cruise = null;
+        delete hud.dataset.cruise;
         quayTourStart.textContent = "Rundgang starten";
         syncFunkwerkButton();
         storySight.hidden = true;
@@ -7805,8 +7949,10 @@
         }
         // Fahrzeug als Pfeil in Fahrtrichtung
         mapCtx.save();
-        mapCtx.translate(toMap(state.x), toMap(state.z));
-        mapCtx.rotate(Math.atan2(Math.sin(state.heading), Math.cos(state.heading)));
+        const boat = state.cruise ? cruisePose(state.cruise.elapsed) : null;
+        mapCtx.translate(toMap(boat?.x ?? state.x), Math.max(7, toMap(boat?.z ?? state.z)));
+        const bearing = boat?.yaw ?? state.heading;
+        mapCtx.rotate(Math.atan2(Math.sin(bearing), Math.cos(bearing)));
         mapCtx.fillStyle = "#f3cf85";
         mapCtx.beginPath();
         mapCtx.moveTo(0, -8);
@@ -7927,6 +8073,14 @@
           look: [x + fx * 6.25, 1.43, z + fz * 6.25],
         };
       }
+      function cruiseCameraGoal(pose) {
+        const fx = Math.sin(pose.yaw);
+        const off = reducedMotion.matches ? 0 : fx * 1.8;
+        return {
+          position: [pose.x - 5 + off, 7.25, pose.z - 12.5],
+          look: [pose.x + 1, 0.8, pose.z + 4.8],
+        };
+      }
       function frame(now) {
         if (!gl || graphicsLost) return;
         requestAnimationFrame(frame);
@@ -7934,7 +8088,8 @@
         lastTime = now;
         pollGamepad();
         if (state.phase === "running") {
-          if (state.onFoot) updateWalking(dt);
+          if (state.cruise) updateHarborCruise(dt);
+          else if (state.onFoot) updateWalking(dt);
           else updateCar(dt);
           const [fx, fz] = forwardVector(state.heading);
           wheelAngle = rollWheel(wheelAngle, state.vx * fx + state.vz * fz, dt);
@@ -7986,7 +8141,12 @@
         const shakeY = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
         const proj = mat4Perspective((fovDeg * Math.PI) / 180, aspect, 0.5, 420);
         const fwd = forwardVector(state.heading);
-        const walkCamera = state.onFoot ? walkingCameraGoal(state.x, state.z, state.heading) : null;
+        const boatPose = cruisePose(state.cruise?.elapsed ?? 0);
+        const walkCamera = state.cruise
+          ? cruiseCameraGoal(boatPose)
+          : state.onFoot
+            ? walkingCameraGoal(state.x, state.z, state.heading)
+            : null;
         const camDist = 11.6 + Math.min(5.1, Math.abs(state.speed) * 0.12);
         const cameraHeight = 4.35 + Math.min(1.8, Math.abs(state.speed) * 0.04);
         const desired = walkCamera?.position ?? [
@@ -8046,6 +8206,23 @@
         drawMesh(cityMesh, townMatrix);
         gl.disable(gl.BLEND);
         if (Math.hypot(NORTH_QUAY.x - camera.pos[0], NORTH_QUAY.z - camera.pos[2]) < 164) {
+          const ferryMotion = harborBob(state.stats.playTime, 3, reducedMotion.matches);
+          const boatMatrix = mat4Tilt(
+            boatPose.x,
+            WATER_LEVEL + ferryMotion.rise,
+            boatPose.z,
+            boatPose.yaw,
+            ferryMotion.roll,
+            ferryMotion.pitch,
+            1.46,
+          );
+          drawMesh(harborBoatMeshes.ferry, boatMatrix);
+          if (state.cruise) {
+            drawMesh(
+              pedestrianMeshes[3][1],
+              mat4Mul(boatMatrix, mat4Transform(0.35, 0.74, -1.45, 0, 0.68)),
+            );
+          }
           HARBOR_BOATS.forEach((boat, i) => {
             const motion = harborBob(state.stats.playTime, i, reducedMotion.matches);
             drawMesh(
@@ -8104,10 +8281,19 @@
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         const terrain = terrainPose(state.x, state.z, state.heading);
-        drawMesh(
-          shadowMesh,
-          mat4Tilt(state.x, terrain.height, state.z, state.heading, terrain.roll, terrain.pitch, 1),
-        );
+        if (!state.cruise)
+          drawMesh(
+            shadowMesh,
+            mat4Tilt(
+              state.x,
+              terrain.height,
+              state.z,
+              state.heading,
+              terrain.roll,
+              terrain.pitch,
+              1,
+            ),
+          );
         for (const t of trafficCars)
           drawMesh(shadowMesh, mat4Transform(t.x, 0, t.z, t.heading, 0.95));
         for (const pc of parkedCars)
@@ -8123,7 +8309,7 @@
           terrain.pitch + state.pitch,
           1,
         );
-        if (state.onFoot) {
+        if (state.onFoot && !state.cruise) {
           const pose = state.walkMoving ? Math.round(Math.sin(state.walkPhase)) + 1 : 1;
           drawMesh(
             pedestrianMeshes[3][pose],
@@ -8154,7 +8340,7 @@
               ),
             );
           }
-        } else {
+        } else if (!state.cruise) {
           const forward = forwardVector(state.heading);
           const along = state.vx * forward[0] + state.vz * forward[1];
           const [braking, reverse] = rearSignals(along, state.reverseHold, state.input);
@@ -8266,7 +8452,7 @@
         gl.uniform1f(uniforms.uAlpha, checkpointOpacity(now, reducedMotion.matches));
         const quay = quayTourTarget();
         const objectiveMarker = storyTarget() ?? quay ?? state.marker;
-        if (state.story.stage !== "fight") {
+        if (state.story.stage !== "fight" && !state.cruise) {
           drawMesh(
             markerMesh,
             mat4Transform(
