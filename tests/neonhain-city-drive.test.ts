@@ -257,11 +257,20 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { CITY_PLACES, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    PARKING_BAY: { x: number; z: number; heading: number };
+    parkingAlignment: (
+      x: number,
+      z: number,
+      heading: number,
+      speed: number,
+    ) => { centered: boolean; straight: boolean; still: boolean; ready: boolean };
+    toggleParkingChallenge: () => boolean;
+    updateParkingChallenge: (dt: number) => boolean;
     CITY_PLACES: Array<{ id: string; kind: string; x: number; z: number; radius: number }>;
     nearestCityPlace: (x: number, z: number) => { id: string } | null;
     fuelAfterDistance: (fuel: number, meters: number) => number;
@@ -326,6 +335,8 @@ function runGameSandbox() {
       fuel: number;
       repairTime: number;
       garageLift: number;
+      parkingRun: { hold: number; elapsed: number } | null;
+      parkingBest: number | null;
       score: number;
       checkpoints: number;
       marker: { x: number; z: number };
@@ -2085,4 +2096,42 @@ test("Neonhain: optional timing is accurate, and missed timing or moving away ne
   assert.equal(g.useCityPlace(), true);
   assert.equal(g.updateWorkshop(0.25), true);
   assert.equal(g.state.damage, 0);
+});
+
+test("Neonhain: parking challenge requires a real reverse orientation and uninterrupted standstill", () => {
+  const g = runGameSandbox();
+  const home = g.CITY_PLACES.find((p) => p.kind === "home")!;
+  const bay = g.PARKING_BAY;
+  assert.ok(home && bay);
+  assert.equal(g.parkingAlignment(bay.x, bay.z, 0, 0).straight, false);
+  assert.equal(g.parkingAlignment(bay.x + 0.75, bay.z, Math.PI, 0).centered, false);
+  assert.equal(g.parkingAlignment(bay.x, bay.z, -Math.PI, 0.36).still, false);
+  assert.equal(g.parkingAlignment(bay.x, bay.z, -Math.PI, 0.3).ready, true);
+  Object.assign(g.state, { phase: "running", x: home.x, z: home.z, speed: 2, score: 72, fuel: 60 });
+  assert.equal(g.toggleParkingChallenge(), false);
+  g.state.speed = 0;
+  assert.equal(g.toggleParkingChallenge(), true);
+  assert.equal(g.updateParkingChallenge(0.3), false);
+  assert.equal(g.state.parkingRun?.elapsed, 0);
+  assert.ok(g.colliders.includes(g.garageGate));
+  g.updateGarageDoor(0.72);
+  assert.equal(g.state.phase, "running");
+  assert.ok(!g.colliders.includes(g.garageGate));
+  Object.assign(g.state, { x: bay.x, z: bay.z, heading: -Math.PI, speed: 0 });
+  assert.equal(g.updateParkingChallenge(0.5), false);
+  g.state.speed = 0.6;
+  g.updateParkingChallenge(0.22);
+  assert.equal(g.state.parkingRun?.hold, 0);
+  g.state.speed = 0;
+  assert.equal(g.updateParkingChallenge(0.69), false);
+  assert.equal(g.updateParkingChallenge(0.02), true);
+  assert.equal(g.state.parkingRun, null);
+  assert.ok(g.state.parkingBest !== null && g.state.parkingBest > 1.3);
+  assert.equal(g.state.score, 72);
+  assert.equal(g.state.fuel, 60);
+  Object.assign(g.state, { x: home.x, z: home.z });
+  assert.equal(g.toggleParkingChallenge(), true);
+  g.state.x += 37;
+  assert.equal(g.updateParkingChallenge(0.1), false);
+  assert.equal(g.state.parkingRun, null);
 });
