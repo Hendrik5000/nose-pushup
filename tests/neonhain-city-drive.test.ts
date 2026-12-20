@@ -265,12 +265,22 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
-    drawMinimap: () => void;
+    drawMinimap: (overview?: boolean) => void;
+    eastMapX: (x: number) => number;
+    eastMapZ: (z: number) => number;
+    trackedMapProjection: (
+      x: number,
+      z: number,
+      scale: number,
+    ) => {
+      x: (worldX: number) => number;
+      z: (worldZ: number) => number;
+    };
     EAST_VENUES: Array<{
       x: number;
       z: number;
@@ -2883,13 +2893,20 @@ test("Neonhain: north-up map arrow follows the car, walking view and boat", () =
     ]) {
       Object.assign(g.state, { heading, onFoot });
       g.drawMinimap();
-      assert.deepEqual(draw.position, [g.cityMapCoord(25), g.cityMapCoord(-30)]);
+      assert.deepEqual(draw.position, [132, 132]);
       checkArrow(dx, dy);
     }
   }
   Object.assign(g.state, { x: 26, z: -31 });
   g.drawMinimap();
-  assert.deepEqual(draw.position, [g.cityMapCoord(26), g.cityMapCoord(-31)]);
+  assert.deepEqual(draw.position, [132, 132]);
+  const exact = g.trackedMapProjection(26.125, -31.625, 1.65);
+  assert.equal(exact.x(26.125), 132);
+  assert.equal(exact.z(-31.625), 132);
+  assert.ok(Math.abs(exact.x(26.375) - 132.4125) < 1e-8);
+  assert.ok(Math.abs(exact.z(-31.875) - 131.5875) < 1e-8);
+  g.drawMinimap(true);
+  assert.deepEqual(draw.position, [g.eastMapX(26), g.eastMapZ(-31)]);
   const elapsed = g.CRUISE_SECONDS / 8;
   g.state.cruise = { elapsed };
   const boat = g.cruisePose(elapsed);
@@ -2898,7 +2915,7 @@ test("Neonhain: north-up map arrow follows the car, walking view and boat", () =
   const dy = next.z - boat.z;
   const distance = Math.hypot(dx, dy);
   g.drawMinimap();
-  assert.deepEqual(draw.position, [g.cityMapCoord(boat.x), Math.max(7, g.cityMapCoord(boat.z))]);
+  assert.deepEqual(draw.position, [132, 132]);
   assert.ok(draw.rotation !== undefined);
   assert.ok(Math.abs(Math.sin(draw.rotation) - dx / distance) < 1e-4);
   assert.ok(Math.abs(-Math.cos(draw.rotation) - dy / distance) < 1e-4);
@@ -3009,6 +3026,8 @@ test("Neonhain: A1 verbindet Altstadt, Seebrücke, zwei Orte und Flughafen Ost",
   drive(995, 129, Math.PI / 2, () => g.state.x > 1185);
 
   g.drawMinimap();
+  assert.deepEqual(map.position, [132, 132]);
+  g.drawMinimap(true);
   assert.ok(map.position && map.position[0] > 232 && map.position[0] < 264);
   assert.ok(map.position && map.position[1] > 175 && map.position[1] < 210);
   assert.ok(g.walkCanStand(207, -3.4));
