@@ -106,6 +106,36 @@
       #state-value.damaged {
         color: var(--danger);
       }
+      #place-action {
+        position: absolute;
+        z-index: 4;
+        left: 50%;
+        bottom: max(172px, calc(env(safe-area-inset-bottom) + 145px));
+        translate: -50% 0;
+        min-height: 44px;
+        max-width: min(80vw, 260px);
+        border: 1px solid #ffffff37;
+        border-radius: 999px;
+        padding: 8px 14px;
+        color: #fff;
+        background: #17191cf2;
+        font:
+          700 13px/1.2 system-ui,
+          sans-serif;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      #place-action[hidden] {
+        display: none;
+      }
+      #fuel-value.reserve {
+        color: var(--amber);
+      }
+      @media (orientation: landscape) and (max-height: 480px) {
+        #place-action {
+          bottom: max(114px, calc(env(safe-area-inset-bottom) + 104px));
+        }
+      }
       #mission-panel {
         top: max(10px, env(safe-area-inset-top));
         right: max(10px, env(safe-area-inset-right));
@@ -998,8 +1028,12 @@
             ><span class="metric-value" id="score-value">0</span></span
           >
           <details class="drive-details">
-            <summary aria-label="Zeit, Serie und Wetter zeigen">···</summary>
+            <summary aria-label="Tankstand, Zeit, Serie und Wetter zeigen">···</summary>
             <div class="drive-details-content">
+              <span class="metric">
+                <span class="metric-label">Tank</span>
+                <span class="metric-value" id="fuel-value">100 %</span>
+              </span>
               <span class="metric"
                 ><span class="metric-label">Zeit</span
                 ><span class="metric-value" id="clock-value">0 s</span></span
@@ -1017,6 +1051,7 @@
         </div>
       </div>
       <div id="toast" role="status" hidden></div>
+      <button id="place-action" type="button" hidden>Ort nutzen</button>
       <div id="map-panel" class="panel">
         <span id="current-district" role="status" aria-label="Aktueller Bezirk"></span>
         <canvas
@@ -1024,7 +1059,7 @@
           width="264"
           height="264"
           role="img"
-          aria-label="Stadtkarte mit Route und Ziel"
+          aria-label="Stadtkarte mit Route, Ziel, Haus und Tankstellen"
         ></canvas>
       </div>
       <div
@@ -1174,6 +1209,19 @@
             <li>
               <b>Bezirkstour:</b> Drei Ziele in verschiedenen Bezirken, ohne Zeitlimit. Die
               Belohnung gibt es am letzten Ziel.
+            </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" id="places-guide" name="neonhain-menu">
+          <summary>Haus &amp; Tankstellen</summary>
+          <ul class="controls-list">
+            <li>
+              <b>H:</b> Dein Haus am Lindenring. Halte in der Einfahrt an, um die Garage zu öffnen.
+            </li>
+            <li><b>T:</b> Zwei Tankstellen. Halte neben den Zapfsäulen an und tanke gratis.</li>
+            <li>
+              <b>Bedienung:</b> Taste F, A am Gamepad oder den eingeblendeten Knopf nutzen. Ohne
+              Sprit bleibt ein langsamer Notlauf.
             </li>
           </ul>
         </details>
@@ -2331,6 +2379,157 @@
         pushBox(a, x, 2.84, z + 0.28, span + 0.4, 0.22, 1.05, accent);
         pushBox(a, x, 3.0, z - 0.01, span * 0.7, 0.3, 0.15, accent, 7);
       }
+      const CITY_PLACES = [
+        {
+          id: "home",
+          kind: "home",
+          name: "Dein Haus · Lindenring",
+          i: 3,
+          j: 4,
+          localX: 26,
+          localZ: 8,
+          radius: 5.3,
+        },
+        {
+          id: "central-fuel",
+          kind: "fuel",
+          name: "Tankstelle · Hafenstraße",
+          i: 4,
+          j: 3,
+          localX: 15,
+          localZ: 8,
+          radius: 5.3,
+        },
+        {
+          id: "east-fuel",
+          kind: "fuel",
+          name: "Tankstelle · Kupferallee",
+          i: 6,
+          j: 5,
+          localX: 15,
+          localZ: 8,
+          radius: 5.3,
+        },
+      ].map((place) => ({
+        ...place,
+        x: blockOrigin(place.i) + place.localX,
+        z: blockOrigin(place.j) + place.localZ,
+      }));
+      const HOME_STREET = "2-4";
+      function rowHouse(a, colliders, x, z, wall, roof, accent) {
+        solidCityBox(a, colliders, x, 0.28, z, 10.4, 5.6, 9.4, wall);
+        const y = 5.88,
+          ridge = 8.28,
+          l = x - 5.6,
+          r = x + 5.6,
+          n = z - 5.15,
+          f = z + 5.15;
+        pushQuad(
+          a,
+          [l, y, n],
+          [l, y, f],
+          [x, ridge, f],
+          [x, ridge, n],
+          [-0.39, 0.92, 0],
+          hexToRgb(roof),
+        );
+        pushQuad(
+          a,
+          [x, ridge, n],
+          [x, ridge, f],
+          [r, y, f],
+          [r, y, n],
+          [0.39, 0.92, 0],
+          hexToRgb(roof),
+        );
+        pushQuad(a, [r, y, n], [l, y, n], [x, ridge, n], [x, ridge, n], [0, 0, -1], hexToRgb(wall));
+        pushQuad(a, [l, y, f], [r, y, f], [x, ridge, f], [x, ridge, f], [0, 0, 1], hexToRgb(wall));
+        pushBox(a, x + 3.2, 6.35, z + 1.8, 0.75, 2.2, 0.75, roof);
+        pushBox(a, x, 0.29, z - 4.77, 1.24, 2.35, 0.13, accent);
+        pushBox(a, x, 2.65, z - 5.08, 2.45, 0.18, 1, roof);
+        for (const dx of [-3.45, 3.45]) {
+          for (const floor of [1.32, 3.75]) {
+            pushBox(a, x + dx, floor, z - 4.78, 1.86, 1.35, 0.12, "#d0c3a9");
+            pushBox(a, x + dx, floor + 0.12, z - 4.86, 1.54, 1.1, 0.12, "#364a58", 5);
+            pushBox(a, x + dx, floor - 0.12, z - 5.0, 2.02, 0.13, 0.34, "#e0d2b7");
+          }
+        }
+        pushBox(a, x - 0.75, 2.02, z - 4.86, 0.16, 0.29, 0.18, "#efbe78", 7);
+      }
+      function stationSign(a, x, y, z) {
+        const glyphs = [
+          "11111" + "00100" + "00100" + "00100" + "00100",
+          "01110" + "10001" + "11111" + "10001" + "10001",
+          "10001" + "11001" + "10101" + "10011" + "10001",
+          "10001" + "10010" + "11100" + "10010" + "10001",
+        ];
+        const cell = 0.12;
+        for (let i = 0; i < glyphs.length; i += 1) {
+          for (let j = 0; j < glyphs[i].length; j += 1) {
+            if (glyphs[i][j] !== "1") continue;
+            const px = x - (i * 6 + (j % 5) - 11) * cell;
+            const py = y + (4 - Math.floor(j / 5)) * cell;
+            pushBox(a, px, py, z, cell * 0.94, cell * 0.94, 0.08, "#eaf8ea", 7);
+          }
+        }
+      }
+      function buildNeighborhoodPlace(a, colliders, ox, oz, place) {
+        if (place.kind === "fuel") {
+          const accent = place.id === "central-fuel" ? "#3f9f92" : "#b4773d";
+          pushBox(a, ox + 18, 0.281, oz + 13, 30, 0.012, 26, "#676970", 1);
+          solidCityBox(a, colliders, ox + 20, 0.28, oz + 29, 22, 3.5, 8, "#d0c8b7");
+          for (const dx of [13, 20, 27])
+            pushBox(a, ox + dx, 1.05, oz + 24.9, 5.25, 2.12, 0.12, "#455560", 5);
+          for (const [dx, dz] of [
+            [6, 4],
+            [30, 4],
+            [6, 17],
+            [30, 17],
+          ]) {
+            solidCityBox(a, colliders, ox + dx, 0.28, oz + dz, 0.48, 4.15, 0.48, "#777f87");
+          }
+          pushBox(a, ox + 18, 4.27, oz + 10.2, 26, 0.5, 15, "#ddd9ca");
+          pushBox(a, ox + 18, 4.46, oz + 2.66, 26, 0.27, 0.12, accent);
+          pushBox(a, ox + 18, 4.36, oz + 2.56, 3.2, 0.94, 0.16, accent);
+          stationSign(a, ox + 18, 4.47, oz + 2.43);
+
+          for (const dx of [10.5, 18, 25.5])
+            pushBox(a, ox + dx, 4.18, oz + 10.4, 1.48, 0.08, 0.44, "#ffe9b5", 7);
+          for (const dz of [7, 13]) {
+            solidCityBox(a, colliders, ox + 20.5, 0.28, oz + dz, 1.85, 0.19, 3.8, "#4e5153");
+            solidCityBox(a, colliders, ox + 20.5, 0.46, oz + dz, 0.74, 1.55, 0.6, accent);
+            pushBox(a, ox + 20.1, 1.3, oz + dz, 0.1, 0.4, 0.38, "#c8e8d8", 7);
+          }
+          solidCityBox(a, colliders, ox + 33, 0.28, oz + 3, 0.32, 4.8, 0.4, "#555d63");
+          pushBox(a, ox + 33, 4.2, oz + 3, 2.3, 1.6, 0.52, accent);
+          pushBox(a, ox + 33, 4.6, oz + 2.71, 1.66, 0.33, 0.08, "#e7f2e7", 7);
+        } else {
+          rowHouse(a, colliders, ox + 12, oz + 18, "#b4927c", "#594c50", "#3b5350");
+          rowHouse(a, colliders, ox + 25, oz + 29, "#d3c4a8", "#625954", "#695344");
+          if (place.kind === "home") {
+            pushBox(a, ox + 26, 0.282, oz + 7.7, 9, 0.016, 15, "#5d6066", 6);
+            const gx = ox + 26,
+              gz = oz + 17;
+            for (const side of [-1, 1]) {
+              solidCityBox(a, colliders, gx + side * 3.65, 0.28, gz, 0.4, 3.6, 7.1, "#b3a292");
+            }
+            solidCityBox(a, colliders, gx, 0.28, gz + 3.45, 7.7, 3.6, 0.45, "#9a8576");
+            pushBox(a, gx, 3.87, gz, 8.0, 0.36, 7.7, "#665d61");
+            pushBox(a, gx, 3.61, gz - 3.49, 1.8, 0.12, 0.19, "#f5dda7", 7);
+          } else {
+            rowHouse(a, colliders, ox + 25, oz + 10, "#9aa7a1", "#4c5a5d", "#405a61");
+          }
+          for (const dx of [5, 17]) buildStreetTree(a, ox + dx, 0.28, oz + 5.1, 2.6, "#42634b");
+        }
+      }
+      function nearestCityPlace(x, z) {
+        return (
+          CITY_PLACES.find((place) => Math.hypot(x - place.x, z - place.z) < place.radius) ?? null
+        );
+      }
+      function fuelAfterDistance(fuel, meters) {
+        return Math.max(0, Math.min(100, fuel - Math.max(0, meters) / 42));
+      }
       function buildStreetFurniture(a, colliders, x, z, kind) {
         if (kind === 0) {
           solidCityBox(a, colliders, x, 0.28, z, 0.18, 4.7, 0.18, "#606975");
@@ -2437,6 +2636,20 @@
               pushBox(a, cx, 0.19, cz + edge, BLOCK_W - 0.82, 0.12, 0.36, curb, 6);
             }
 
+            const place = CITY_PLACES.find((p) => p.i === i && p.j === j);
+            // Keep the original seeded layout unchanged in every non-arrival block.
+            const parcelStart = a.length;
+            const colliderStart = colliders.length;
+            function finishBlock() {
+              if (place || i + "-" + j === HOME_STREET) {
+                a.length = parcelStart;
+                colliders.length = colliderStart;
+                parkPatches.delete(i * BLOCKS + j);
+                buildNeighborhoodPlace(a, colliders, ox, oz, place ?? { kind: "homes" });
+              }
+              chunks.push({ x: cx, z: cz, arrays: a.splice(blockStart) });
+            }
+
             // Runde 19: Landmarken-Block ersetzt Park/Belebung komplett
             const landmarkKind = LANDMARK_BLOCKS[i + "-" + j];
             if (landmarkKind) {
@@ -2459,7 +2672,7 @@
               }
               buildStreetFurniture(a, colliders, ox + 6, oz + 5, 1);
               buildStreetFurniture(a, colliders, ox + BLOCK_W - 6, oz + 5, 2);
-              chunks.push({ x: cx, z: cz, arrays: a.splice(blockStart) });
+              finishBlock();
               continue;
             }
             // 2–4 Gebäude je Block
@@ -2507,7 +2720,7 @@
               oz + BLOCK_W - 1.65,
               ((i + j) % 2) + 1,
             );
-            chunks.push({ x: cx, z: cz, arrays: a.splice(blockStart) });
+            finishBlock();
           }
         }
         // Straßenlaternen an Knotenpunkten (jeder zweite Kreuzungspunkt)
@@ -4527,6 +4740,7 @@
         pitch: 0, // optischer Gewichtstransfer: Nicken
         slipAlpha: 0, // NEONBAY-Reifenmodell: Slipwinkel mit Relaxationslänge
         damage: 0,
+        fuel: 100,
         score: 0,
         checkpoints: 0,
         streak: 0, // Runde 7: Missionen in Serie
@@ -5000,6 +5214,8 @@
         return Math.abs(axis) < 0.1 ? 0 : -Math.sign(axis) * Math.pow(Math.abs(axis), 0.82);
       }
       const speedValue = document.getElementById("speed-value");
+      const fuelValue = document.getElementById("fuel-value");
+      const placeAction = document.getElementById("place-action");
       const stateValue = document.getElementById("state-value");
       const scoreValue = document.getElementById("score-value");
       const streakValue = document.getElementById("streak-value");
@@ -5118,6 +5334,13 @@
           (state.phase === "intro" || state.phase === "paused")
         )
           startGame();
+        else if (
+          next.resume &&
+          !previous.resume &&
+          state.phase === "running" &&
+          nearestCityPlace(state.x, state.z)
+        )
+          useCityPlace();
         else if (next.vehicle && !previous.vehicle && state.phase === "running") toggleVehicle();
       }
       function powerFor(action, lever, gamepad, key, arrow) {
@@ -5202,9 +5425,10 @@
           !event.repeat &&
           event.code === "KeyF" &&
           state.phase === "running" &&
-          state.onFoot
+          (nearestCityPlace(state.x, state.z) || state.onFoot)
         ) {
-          flashPulse();
+          if (nearestCityPlace(state.x, state.z)) useCityPlace();
+          else flashPulse();
           event.preventDefault();
         } else if (!event.repeat && event.code === "KeyR" && state.phase === "running") {
           recoverPlayer();
@@ -5528,6 +5752,43 @@
         state.toastTimer = 2.5;
         toastEl.hidden = false;
       }
+      function useCityPlace() {
+        if (state.phase !== "running") return false;
+        const place = nearestCityPlace(state.x, state.z);
+        if (!place) return false;
+        if (!state.onFoot && Math.abs(state.speed) > 1.1) {
+          travelHint(
+            "Erst anhalten, dann " + (place.kind === "fuel" ? "tanken." : "die Garage öffnen."),
+          );
+          return false;
+        }
+        if (place.kind === "fuel") {
+          if (state.onFoot) {
+            travelHint("Zum Tanken im Auto bleiben.");
+            return false;
+          }
+          state.fuel = 100;
+          updateCityPlaceHUD();
+          travelHint(place.name + " · Tank voll.");
+          canvas.focus?.({ preventScroll: true });
+        } else {
+          state.phase = "paused";
+          showOverlay("paused");
+          garageMenu.open = true;
+        }
+        return true;
+      }
+      function updateCityPlaceHUD() {
+        const place = nearestCityPlace(state.x, state.z);
+        const buttonText = place?.kind === "fuel" ? "Tanken · F / A" : "Garage öffnen · F / A";
+        const visible = Boolean(place && !(place.kind === "fuel" && state.onFoot));
+        placeAction.hidden = !visible;
+        if (visible && placeAction.textContent !== buttonText) placeAction.textContent = buttonText;
+        const percent = Math.ceil(state.fuel);
+        fuelValue.textContent = percent + " %";
+        fuelValue.classList.toggle("reserve", percent <= 15);
+      }
+      placeAction.addEventListener("click", useCityPlace);
       function toggleVehicle() {
         if (state.phase !== "running") return;
         if (!state.onFoot) {
@@ -5765,6 +6026,7 @@
         state.roll = 0;
         state.pitch = 0;
         state.damage = 0;
+        state.fuel = 100;
         state.score = 0;
         state.checkpoints = 0;
         state.streak = 0;
@@ -5858,9 +6120,10 @@
         collectRepairKits(); // Runde 8: Reparaturpakete einsammeln
         let fwd = forwardVector(state.heading);
         const grass = grassBlendAt(state.x, state.z);
-        const driveAccel = carAccel * (1 - 0.28 * grass);
+        const driveAccel = carAccel * (1 - 0.28 * grass) * (state.fuel > 0 ? 1 : 0.36);
         const traction = rainGripFactor(state.weather) * (1 - 0.33 * grass);
-        const limit = state.damage >= 100 ? MAX_SPEED * 0.35 : MAX_SPEED;
+        const limit =
+          MAX_SPEED * Math.min(state.damage >= 100 ? 0.35 : 1, state.fuel > 0 ? 1 : 0.28);
 
         const gasPower = powerFor(
           "gas",
@@ -6010,6 +6273,10 @@
         state.speed = Math.hypot(state.vx, state.vz);
         // Runde 21/22: gefahrene Meter + Top-Tempo ehrlich aufzeichnen
         state.distance += state.speed * dt;
+        const beforeFuel = state.fuel;
+        state.fuel = fuelAfterDistance(state.fuel, state.speed * dt);
+        if (beforeFuel > 15 && state.fuel <= 15)
+          travelHint("Tankreserve. Das T auf der Karte zeigt eine Tankstelle.");
         state.stats.topSpeed = Math.max(state.stats.topSpeed, state.speed);
         checkAchievements();
         if (state.speed < 0.02) {
@@ -6219,6 +6486,15 @@
         mapCtx.beginPath();
         mapCtx.arc(markerX, markerY, 5, 0, Math.PI * 2);
         mapCtx.fill();
+        for (const place of CITY_PLACES) {
+          const x = toMap(place.x),
+            y = toMap(place.z);
+          mapCtx.fillStyle = "#141a20";
+          mapCtx.fillRect(x - 7, y - 7, 14, 14);
+          mapCtx.fillStyle = place.kind === "fuel" ? "#ffd591" : "#c6dcff";
+          mapCtx.font = "bold 12px sans-serif";
+          mapCtx.fillText(place.kind === "fuel" ? "T" : "H", x, y + 4);
+        }
         // Runde 8: Reparaturpakete als grüne Punkte
         mapCtx.fillStyle = "#7ce8a9";
         for (const kit of repairKits) {
@@ -6285,6 +6561,7 @@
         weatherValue.textContent = state.weather === "rain" ? "Regen" : "Klar";
         updateMissionDisplay();
         updateDistrictLabel();
+        updateCityPlaceHUD();
       }
 
       function renderGarage(now, dt) {
