@@ -1420,10 +1420,13 @@ test("traffic and parked cars stay inside the world, even after repeated re-seed
   for (let i = 0; i < 30; i += 1) {
     g.initTraffic();
     g.initParkedCars();
-    for (const car of [...g.trafficCars, ...g.parkedCars]) {
+    for (const car of [...g.trafficCars, ...g.parkedCars.filter((p) => p.x <= g.WORLD_HALF)]) {
       const bound = g.roadCenters.at(-1)! + 4;
       assert.ok(Math.abs(car.x) <= bound && Math.abs(car.z) <= bound);
     }
+    const regional = g.parkedCars.filter((p) => p.x > g.WORLD_HALF);
+    assert.equal(regional.length, 12);
+    for (const car of regional) assert.ok(car.x >= 510 && car.x < 1220 && Math.abs(car.z) < 174);
     assert.equal(
       new Set(g.trafficCars.map((car) => [car.x, car.z].join(","))).size,
       g.trafficCars.length,
