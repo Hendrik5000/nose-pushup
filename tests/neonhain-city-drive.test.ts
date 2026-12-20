@@ -1491,6 +1491,27 @@ test("Neonhain: Chiron and 911 keep unique geometry, color and garage handling",
   assert.ok(CARS.porsche911.turn > CARS.chiron.turn);
 });
 
+test("Neonhain: sports mirror caps stay on their side and rear lights work on both sides", () => {
+  const { buildCar, VERTEX_FLOATS: stride } = runGameSandbox();
+  for (const id of ["chiron", "porsche911", "kaito", "comet"]) {
+    const mesh = buildCar("#e8eaeb", id, false);
+    const mirrors = new Set<number>();
+    const brakes = new Set<number>();
+    const reverse = new Set<number>();
+    for (let i = 0; i < mesh.length; i += 3 * stride) {
+      const xs = [mesh[i], mesh[i + stride], mesh[i + 2 * stride]];
+      const material = mesh[i + 9];
+      if (mesh[i + 2] < -2 && material === 8) brakes.add(Math.sign(xs[0]));
+      if (mesh[i + 2] < -2 && material === 9) reverse.add(Math.sign(xs[0]));
+      if (material !== 3 || Math.max(...xs.map(Math.abs)) < 1.09 || mesh[i + 1] < 0.9) continue;
+      mirrors.add(Math.sign(xs[0]));
+      assert.ok(Math.max(...xs) - Math.min(...xs) < 0.31, id + " mirror spans the cabin");
+    }
+    for (const parts of [mirrors, brakes, reverse])
+      assert.deepEqual([...parts].sort(), [-1, 1], id);
+  }
+});
+
 test("Neonhain: expanded city keeps a fully navigable nine-by-nine junction grid", () => {
   const g = runGameSandbox();
   assert.equal(g.roadCenters.length, 9);
