@@ -1887,3 +1887,9 @@ test("Neonhain: landscape stick has a dead zone and a normalized diagonal", () =
   assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.y) - 1) < 1e-10);
   assert.match(html, /landscapeMedia.addEventListener\?\.\("change", clearInputs\)/);
 });
+
+test("Neonhain: landscape lever routes forward and brake through the existing driving inputs", () => {
+  assert.match(htmlFlat, /Fahrhebel hoch: vorwärts\. Fahrhebel runter: bremsen, dann rückwärts/);
+  assert.match(html, /touchActions\.set\(event\.pointerId, leverAmount > 0 \? "gas" : "brake"\)/);
+  assert.match(html, /landscapeLever\.addEventListener\(event, releaseLever\)/);
+});

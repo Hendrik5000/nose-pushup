@@ -833,7 +833,8 @@
         color: var(--amber);
         font-size: 13px;
       }
-      #landscape-stick {
+      #landscape-stick,
+      #landscape-drive-lever {
         display: none;
       }
       @media (orientation: landscape) {
@@ -877,8 +878,8 @@
           right: max(14px, calc(env(safe-area-inset-right) + 8px));
           bottom: var(--landscape-bottom);
           display: grid;
-          grid-template-columns: repeat(3, var(--landscape-key));
-          grid-template-areas: ". gas ." "brake . drift";
+          grid-template-columns: var(--landscape-key) auto;
+          align-items: end;
           gap: 4px;
         }
         body.touch .touch-key {
@@ -887,17 +888,41 @@
           border-radius: 50%;
           font-size: 15px;
         }
-        body.touch #key-gas {
-          grid-area: gas;
-          background: #25553cee;
-        }
+        body.touch #key-gas,
         body.touch #key-brake {
-          grid-area: brake;
-          background: #753338ee;
+          display: none;
         }
         body.touch #key-handbrake {
-          grid-area: drift;
           background: #745525ee;
+        }
+        body.touch #landscape-drive-lever {
+          position: relative;
+          display: grid;
+          align-content: space-between;
+          justify-items: center;
+          width: clamp(55px, 16vh, 68px);
+          height: clamp(93px, 29vh, 124px);
+          padding-block: 4px;
+          border: 2px solid #ffbc829c;
+          border-radius: 999px;
+          background: #3a251de3;
+          color: #ffe4cd;
+          touch-action: none;
+          user-select: none;
+        }
+        #landscape-drive-lever span {
+          pointer-events: none;
+        }
+        .drive-lever-thumb {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          width: 72%;
+          aspect-ratio: 1;
+          border-radius: 50%;
+          border: 1px solid #fff9;
+          background: #efb778;
+          transform: translate(-50%, calc(-50% + var(--lever-y, 0px)));
         }
         body.touch .touch-key.active {
           outline: 2px solid #fff;
@@ -905,7 +930,7 @@
         }
         body.touch #interaction-pad {
           right: max(14px, calc(env(safe-area-inset-right) + 8px));
-          bottom: calc(var(--landscape-bottom) + var(--landscape-key) * 2 + 8px);
+          bottom: calc(var(--landscape-bottom) + clamp(93px, 29vh, 124px) + 10px);
         }
         body.touch .hud[data-on-foot="true"] #drive-pad {
           display: none;
@@ -1027,6 +1052,15 @@
         </button>
       </div>
       <div id="drive-pad" class="touch-pad">
+        <div
+          id="landscape-drive-lever"
+          role="group"
+          aria-label="Fahrhebel: hoch vorwärts, runter bremsen und rückwärts"
+        >
+          <span aria-hidden="true">▲</span>
+          <span class="drive-lever-thumb" aria-hidden="true"></span>
+          <span aria-hidden="true">▼</span>
+        </div>
         <button class="touch-key" id="key-brake" type="button" aria-label="Bremsen">▼</button>
         <button class="touch-key" id="key-gas" type="button" aria-label="Gas geben">▲</button>
         <button
@@ -1085,7 +1119,7 @@
             </li>
             <li>
               <b>Querformat:</b> Dreh dein Handy. Links lenkst du mit dem Daumenstick oder gehst in
-              alle Richtungen. Rechts sind Gas, Bremse, Drift und Ein-/Aussteigen.
+              alle Richtungen. Fahrhebel hoch: vorwärts. Fahrhebel runter: bremsen, dann rückwärts.
             </li>
             <li>
               <b>Fahrbahn:</b> Auf Parkwiesen beschleunigst du langsamer und hast weniger Grip. Der
@@ -3748,6 +3782,13 @@
       const landscapeStick = document.getElementById("landscape-stick");
       const landscapeMedia = window.matchMedia("(orientation: landscape)");
       let landscapeContact = null;
+      const landscapeLever = document.getElementById("landscape-drive-lever");
+      let leverContact = null;
+      let leverAmount = 0;
+      function paintLever() {
+        const travel = (landscapeLever.getBoundingClientRect?.().height ?? 0) * 0.26;
+        landscapeLever.style?.setProperty?.("--lever-y", -leverAmount * travel + "px");
+      }
       let landscapeAxes = { x: 0, y: 0 };
       function joystickAxes(dx, dy, radius) {
         const distance = Math.hypot(dx, dy);
@@ -3840,6 +3881,9 @@
         touchSteering.clear();
         landscapeContact = null;
         landscapeAxes = { x: 0, y: 0 };
+        leverContact = null;
+        leverAmount = 0;
+        paintLever();
         paintLandscapeStick();
         syncInput();
       }
@@ -4019,6 +4063,50 @@
       }
       landscapeStick.addEventListener("pointerleave", (event) => {
         if (!landscapeStick.hasPointerCapture?.(event.pointerId)) releaseLandscapeStick(event);
+      });
+      function updateLever(event) {
+        const box = landscapeLever.getBoundingClientRect();
+        leverAmount = -joystickAxes(0, event.clientY - box.top - box.height / 2, box.height * 0.33)
+          .y;
+        if (leverAmount === 0) touchActions.delete(event.pointerId);
+        else touchActions.set(event.pointerId, leverAmount > 0 ? "gas" : "brake");
+        paintLever();
+        syncInput();
+      }
+      landscapeLever.addEventListener("pointerdown", (event) => {
+        if (
+          !landscapeMedia.matches ||
+          state.phase !== "running" ||
+          state.onFoot ||
+          event.button > 0 ||
+          leverContact !== null
+        )
+          return;
+        event.preventDefault();
+        leverContact = event.pointerId;
+        try {
+          if (event.isTrusted) landscapeLever.setPointerCapture?.(event.pointerId);
+        } catch {
+          // Cancellation resets the lever if its pointer disappears.
+        }
+        updateLever(event);
+      });
+      landscapeLever.addEventListener("pointermove", (event) => {
+        if (state.phase === "running" && event.pointerId === leverContact) updateLever(event);
+      });
+      function releaseLever(event) {
+        if (event.pointerId !== leverContact) return;
+        leverContact = null;
+        leverAmount = 0;
+        touchActions.delete(event.pointerId);
+        paintLever();
+        syncInput();
+      }
+      for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        landscapeLever.addEventListener(event, releaseLever);
+      }
+      landscapeLever.addEventListener("pointerleave", (event) => {
+        if (!landscapeLever.hasPointerCapture?.(event.pointerId)) releaseLever(event);
       });
       landscapeMedia.addEventListener?.("change", clearInputs);
       steeringLayout.addEventListener("change", () => {
@@ -4478,6 +4566,11 @@
         const traction = rainGripFactor(state.weather) * (1 - 0.33 * grass);
         const limit = state.damage >= 100 ? MAX_SPEED * 0.35 : MAX_SPEED;
 
+        const gasPower =
+          leverAmount > 0 && !heldKeys.has("KeyW") && !heldKeys.has("ArrowUp") ? leverAmount : 1;
+        const brakePower =
+          leverAmount < 0 && !heldKeys.has("KeyS") && !heldKeys.has("ArrowDown") ? -leverAmount : 1;
+
         // A thumb landing on both pedals means brake, never reverse or accelerate.
         const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
         if (input.brake && forwardSpeed > 0.05) state.reverseHold = 0.17;
@@ -4489,15 +4582,17 @@
         if (shouldBrake) {
           const velocity = Math.hypot(state.vx, state.vz);
           const remaining =
-            velocity > 0 ? Math.max(0, 1 - (BRAKE * (1 - 0.24 * grass) * dt) / velocity) : 0;
+            velocity > 0
+              ? Math.max(0, 1 - (BRAKE * brakePower * (1 - 0.24 * grass) * dt) / velocity)
+              : 0;
           state.vx *= remaining;
           state.vz *= remaining;
         } else if (input.gas && forwardSpeed < limit) {
-          state.vx += fwd[0] * driveAccel * dt;
-          state.vz += fwd[1] * driveAccel * dt;
+          state.vx += fwd[0] * driveAccel * gasPower * dt;
+          state.vz += fwd[1] * driveAccel * gasPower * dt;
         } else if (input.brake) {
-          state.vx -= fwd[0] * driveAccel * 0.55 * dt;
-          state.vz -= fwd[1] * driveAccel * 0.55 * dt;
+          state.vx -= fwd[0] * driveAccel * 0.55 * brakePower * dt;
+          state.vz -= fwd[1] * driveAccel * 0.55 * brakePower * dt;
         }
         // Rollwiderstand
         const drag = Math.max(0, 1 - (0.45 + 0.44 * grass) * dt);
