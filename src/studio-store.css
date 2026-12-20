@@ -401,12 +401,12 @@ html:root body .alo-games-page[data-game-full-bleed="true"] .store-game-tools :i
   }
 }
 
-html:root body .alo-games-page .neonhain-shell-menu {
+html:root body .alo-games-page[data-game-full-bleed="true"] > .store-arcade {
   border-inline-end: 0;
   background: linear-gradient(160deg, #26192a 0%, #131218 45%, #0c0c0e 100%);
   padding-block-start: max(14px, env(safe-area-inset-top));
 }
-.neonhain-shell-menu h2 {
+.alo-games-page[data-game-full-bleed="true"] > .store-arcade h2 {
   font-size: clamp(2.4rem, 8vw, 3.45rem);
   line-height: 0.96;
   letter-spacing: -0.07em;
@@ -441,15 +441,15 @@ html:root body .alo-games-page .neonhain-shell-menu {
   backdrop-filter: blur(12px);
 }
 
-html:root body .alo-games-page .neonhain-shell-menu {
+html:root body .alo-games-page[data-game-full-bleed="true"] > .store-arcade {
   border-radius: 0;
   background: linear-gradient(155deg, #211d2df5 0%, #171725f5 54%, #111118f5 100%);
 }
-.neonhain-shell-menu h2 {
+.alo-games-page[data-game-full-bleed="true"] > .store-arcade h2 {
   text-transform: uppercase;
   font-stretch: condensed;
 }
-.neonhain-shell-menu nav a[aria-current="page"] {
+.alo-games-page[data-game-full-bleed="true"] > .store-arcade nav a[aria-current="page"] {
   border-color: transparent;
   background: linear-gradient(90deg, #eeebf1, #bba8c4);
   color: #141019;

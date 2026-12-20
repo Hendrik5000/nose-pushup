@@ -721,6 +721,50 @@
           width: clamp(64px, 18vw, 82px);
         }
       }
+      html[data-alo-embedded] .hud-head {
+        top: max(8px, env(safe-area-inset-top));
+        grid-template-columns: minmax(0, 1fr);
+        gap: 5px;
+      }
+      html[data-alo-embedded] .hud-actions {
+        grid-column: 1;
+        grid-row: 1;
+        min-height: 44px;
+        margin-inline-start: 52px;
+        pointer-events: none;
+      }
+      html[data-alo-embedded] #mission-panel {
+        width: fit-content;
+        max-width: 100%;
+        min-height: 36px;
+        display: grid;
+        align-content: center;
+        padding: 5px 10px;
+        box-shadow: none;
+        border: 0;
+        border-radius: 12px;
+        background: #17171bd9;
+      }
+      html[data-alo-embedded] #mission-value {
+        margin: 0;
+        font-size: clamp(11px, 2.8vw, 13px);
+        line-height: 1.25;
+      }
+      html[data-alo-embedded] #mission-panel > .metric-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        overflow: hidden;
+      }
+      html[data-alo-embedded] #drive-panel {
+        grid-row: 2;
+      }
+      #paused-mission {
+        margin: 6px 0 0;
+        color: var(--amber);
+        font-size: 13px;
+      }
       @media (max-height: 420px) and (min-width: 480px) {
         #minimap,
         body.touch #minimap {
@@ -831,6 +875,7 @@
           Lindenring und Kupferviertel. Fahre zum leuchtenden Marker, um Checkpoints zu sammeln.
           Neonhain ist eine frei erfundene Welt.
         </p>
+        <p id="paused-mission" aria-label="Aktuelles Missionsziel" hidden></p>
         <div class="stats" id="overlay-stats" hidden>
           <span>Punkte: <b id="final-score">0</b></span>
           <span>Checkpoints: <b id="final-checkpoints">0</b></span>
@@ -3458,7 +3503,10 @@
         resumeButton.hidden = mode !== "paused";
         restartButton.hidden = mode === "intro";
         recoverButton.hidden = mode !== "paused" || graphicsLost;
-        overlayText.hidden = mode === "ended";
+        const pausedMission = document.getElementById("paused-mission");
+        pausedMission.hidden = mode !== "paused";
+        pausedMission.textContent = mode === "paused" ? missionValue.textContent : "";
+        overlayText.hidden = mode !== "intro";
         if (mode === "paused") {
           document.getElementById("overlay-title").textContent = "Spiel pausiert";
           resumeButton.textContent = state.onFoot ? "Weiter zu Fuß" : "Weiterfahren";
