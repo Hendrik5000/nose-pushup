@@ -257,11 +257,28 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    STORY_PARK: { x: number; z: number };
+    STORY_DESK: { x: number; z: number };
+    startHarborStory: () => boolean;
+    updateHarborStory: (dt: number) => void;
+    storyDronePoint: (drone: { x: number; z: number; i: number }) => {
+      x: number;
+      z: number;
+      y: number;
+    };
+    hitStoryDrone: (x: number, z: number) => boolean;
+    walkingCameraGoal: (
+      x: number,
+      z: number,
+      heading: number,
+    ) => { position: number[]; look: number[] };
+    walkingYawFromDrag: (delta: number) => number;
+
     PARKING_BAY: { x: number; z: number; heading: number };
     parkingAlignment: (
       x: number,
@@ -335,6 +352,11 @@ function runGameSandbox() {
       fuel: number;
       repairTime: number;
       garageLift: number;
+      story: {
+        stage: string;
+        shield: number;
+        drones: Array<{ x: number; z: number; i: number; enabled: boolean }>;
+      };
       parkingRun: { hold: number; elapsed: number } | null;
       parkingBest: number | null;
       score: number;
@@ -1423,7 +1445,8 @@ test("Neonhain: vehicle glass and lamps have separate materials without clipping
     for (const m of [3, 4, 5, 7]) assert.ok(materials.has(m), id + " material " + m);
   }
   assert.ok(html.includes("vMaterial > 3.5 && vMaterial < 4.5"));
-  assert.ok(/const camDist = state\.onFoot \? 5\.2 : 11\.6 \+/.test(html));
+  assert.match(html, /const camDist = 11\.6 \+ Math\.min/);
+  assert.match(html, /const walkCamera = state\.onFoot \? walkingCameraGoal/);
 });
 
 test("Neonhain: touch steering has a neutral center and scales smoothly to full lock", () => {
@@ -2134,4 +2157,46 @@ test("Neonhain: parking challenge requires a real reverse orientation and uninte
   g.state.x += 37;
   assert.equal(g.updateParkingChallenge(0.1), false);
   assert.equal(g.state.parkingRun, null);
+});
+
+test("Neonhain: Hafenstory advances through parking, dismount, drone combat and lights", () => {
+  const g = runGameSandbox();
+  assert.equal(g.startHarborStory(), true);
+  assert.equal(g.state.story.stage, "drive");
+  const regularTarget = g.state.marker;
+  Object.assign(g.state, { x: g.STORY_PARK.x, z: g.STORY_PARK.z });
+  g.updateHarborStory(0.1);
+  assert.equal(g.state.story.stage, "equip");
+  Object.assign(g.state, { x: g.STORY_DESK.x, z: g.STORY_DESK.z, onFoot: false });
+  g.updateHarborStory(0.1);
+  assert.equal(g.state.story.stage, "equip");
+  Object.assign(g.state, { onFoot: true });
+  g.updateHarborStory(0.1);
+  assert.equal(g.state.story.stage, "fight");
+  assert.equal(g.hitStoryDrone(g.STORY_DESK.x, g.STORY_DESK.z), false);
+  for (const d of g.state.story.drones) {
+    const p = g.storyDronePoint(d);
+    assert.equal(g.hitStoryDrone(p.x, p.z), true);
+    assert.equal(g.hitStoryDrone(p.x, p.z), false);
+  }
+  assert.equal(g.state.story.stage, "return");
+  Object.assign(g.state, { x: g.STORY_DESK.x + 7, z: g.STORY_DESK.z });
+  g.updateHarborStory(0.1);
+  assert.equal(g.state.story.stage, "return");
+  Object.assign(g.state, { x: g.STORY_DESK.x, z: g.STORY_DESK.z });
+  g.updateHarborStory(0.1);
+  assert.equal(g.state.story.stage, "done");
+  assert.equal(g.state.marker, regularTarget);
+});
+
+test("Neonhain: foot camera is over the shoulder and touch look does not jump", () => {
+  const g = runGameSandbox();
+  const camera = g.walkingCameraGoal(10, 20, 0);
+  assert.ok(Math.abs(camera.position[0] - 10.72) < 1e-8);
+  assert.equal(camera.position[1], 2.53);
+  assert.ok(Math.abs(camera.position[2] - 16.45) < 1e-8);
+  assert.ok(camera.look[2] > 20);
+  assert.ok(g.walkingYawFromDrag(30) > 0);
+  assert.equal(g.walkingYawFromDrag(300), g.walkingYawFromDrag(65));
+  assert.equal(g.walkingYawFromDrag(-30), -g.walkingYawFromDrag(30));
 });
