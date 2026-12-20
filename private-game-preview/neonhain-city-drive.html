@@ -1395,6 +1395,33 @@
         border-color: #e4caff;
         color: #e4caff;
       }
+      #waypoint-queue {
+        padding: 8px 10px 10px;
+        margin: 8px 0 12px;
+        border: 1px solid #494052;
+        border-radius: 12px;
+        background: #23212a;
+      }
+      #waypoint-queue h3 { margin: 0; color: #e4caff; font-size: 15px; }
+      #waypoint-list { list-style: none; padding: 0; margin: 0 0 5px; }
+      #waypoint-list li { padding: 5px 0; }
+      .waypoint-edit { display: flex; flex-wrap: wrap; gap: 5px; }
+      .waypoint-edit input {
+        flex: 1 1 112px;
+        min-width: 90px;
+        min-height: 44px;
+        box-sizing: border-box;
+        border: 1px solid #464650;
+        border-radius: 11px;
+        background: #18181e;
+        color: #fff;
+        font: inherit;
+        font-size: 16px;
+        padding: 8px;
+      }
+      .waypoint-edit button { min-width: 44px; }
+      .waypoint-edit button:disabled { opacity: .48; cursor: default !important; }
+      .waypoint-caption { display: block; color: #d3cedb; margin: 5px 0; }
       #destination-confirm:not(:disabled) { background: #e4caff; color: #17111e; }
       #destination-confirm:disabled { opacity: .62; cursor: default; }
       #destination-dialog [hidden] { display: none; }
@@ -1741,7 +1768,12 @@
       <dialog id="destination-dialog" aria-labelledby="destination-title">
         <header><h2 id="destination-title">Zielsuche</h2><button id="destination-close" type="button" aria-label="Zielsuche schließen">Schließen</button></header>
         <p>Violett: dein Wegpunkt. Gold: deine Mission. Die Mission bleibt unverändert.</p>
-        <p id="destination-active" hidden></p>
+        <section id="waypoint-queue" aria-labelledby="waypoint-title" hidden>
+          <h3 id="waypoint-title">Eigene Route</h3>
+          <p id="waypoint-count"></p>
+          <ol id="waypoint-list" aria-label="Wegpunkte in Fahrreihenfolge"></ol>
+          <button type="button" id="waypoint-advance">Aktive Station abschließen</button>
+        </section>
         <label for="destination-query">Ort, Auto oder Stichwort</label>
         <input id="destination-query" type="search" maxlength="64" autocomplete="off" placeholder="z. B. Kupfercafé oder Auto" />
         <section id="vehicle-finder" aria-labelledby="vehicle-finder-title">
@@ -1756,8 +1788,7 @@
         <p id="destination-count" role="status"></p>
         <ul id="destination-results" aria-label="Gefundene Orte"></ul>
         <footer>
-          <button id="destination-clear" type="button" hidden>Wegpunkt löschen</button>
-          <button id="destination-confirm" type="button" disabled>Wegpunkt setzen</button>
+          <button id="destination-confirm" type="button" disabled>Wegpunkt hinzufügen</button>
         </footer>
       </dialog>
       <div
@@ -11595,10 +11626,44 @@
           ? [from, personalDestination]
           : routeToPersonalDestination(from, personalDestination);
       }
-      function setPersonalDestination(destination) {
-        personalDestination = destination;
+      const personalStops = [];
+      const activeWaypointName = () => personalStops[0]?.name ?? personalDestination?.name;
+      function syncActiveWaypoint() {
+        const first = personalStops[0]?.place ?? null;
+        if (first === personalDestination) return;
+        personalDestination = first;
         personalRoute = [];
         personalRouteClock = 0;
+      }
+      function setPersonalDestination(destination) {
+        personalStops.length = 0;
+        if (destination) personalStops.push({ place: destination, name: destination.name });
+        syncActiveWaypoint();
+      }
+      function addPersonalWaypoint(place) {
+        if (!place || personalStops.length >= 3 || personalStops.some((item) => item.place.id === place.id)) return false;
+        personalStops.push({ place, name: place.name });
+        syncActiveWaypoint();
+        return true;
+      }
+      function renamePersonalWaypoint(index, name) {
+        const stop = personalStops[index];
+        if (!stop) return false;
+        stop.name = name.trim().slice(0, 40) || stop.place.name;
+        return true;
+      }
+      function movePersonalWaypoint(index, offset) {
+        const target = index + offset;
+        if (!personalStops[index] || !personalStops[target] || Math.abs(offset) !== 1) return false;
+        [personalStops[index], personalStops[target]] = [personalStops[target], personalStops[index]];
+        syncActiveWaypoint();
+        return true;
+      }
+      function removePersonalWaypoint(index) {
+        if (!personalStops[index]) return false;
+        personalStops.splice(index, 1);
+        syncActiveWaypoint();
+        return true;
       }
 
       // ---------- DOM-Bezüge ----------
@@ -11739,8 +11804,88 @@
       const destinationList = document.getElementById("destination-results");
       const destinationCount = document.getElementById("destination-count");
       const destinationConfirm = document.getElementById("destination-confirm");
-      const destinationClear = document.getElementById("destination-clear");
-      const destinationActive = document.getElementById("destination-active");
+      const waypointSection = document.getElementById("waypoint-queue");
+      const waypointList = document.getElementById("waypoint-list");
+      const waypointCount = document.getElementById("waypoint-count");
+      const waypointAdvance = document.getElementById("waypoint-advance");
+      function waypointFocus(index) {
+        const options = waypointList.querySelectorAll("input");
+        (options[Math.min(index, options.length - 1)] ?? destinationQuery).focus({ preventScroll: true });
+      }
+      function updateWaypointInput() {
+        const full = personalStops.length >= 3;
+        const duplicate = destinationCandidate && personalStops.some(({ place }) => place.id === destinationCandidate.id);
+        destinationConfirm.disabled = full || !!duplicate || !destinationCandidate;
+        destinationConfirm.textContent = full ? "3 von 3 Wegpunkten belegt" :
+          duplicate ? "Schon in deiner Route" : "Wegpunkt hinzufügen";
+      }
+      function paintWaypoints() {
+        waypointSection.hidden = !personalStops.length;
+        waypointCount.textContent = personalStops.length + "/3 · Die erste Station ist aktiv.";
+        waypointAdvance.textContent = personalStops.length > 1 ? "Aktive Station abschließen und weiter" : "Aktive Station abschließen";
+        waypointList.replaceChildren();
+        for (const [index, stop] of personalStops.entries()) {
+          const li = document.createElement("li"), title = document.createElement("span");
+          const controls = document.createElement("div"), name = document.createElement("input");
+          title.className = "waypoint-caption";
+          const paintTitle = () => {
+            title.textContent = String(index + 1) + (index === 0 ? " · Aktiv · " : " · Danach · ") + stop.name;
+            title.title = stop.place.name;
+          };
+          paintTitle();
+          controls.className = "waypoint-edit";
+          name.type = "text";
+          name.maxLength = 40;
+          name.value = stop.name;
+          name.setAttribute("aria-label", "Name für Station " + (index + 1));
+          name.addEventListener("change", () => {
+            renamePersonalWaypoint(index, name.value);
+            name.value = personalStops[index].name;
+            paintTitle();
+            paintDestinationStatus();
+          });
+          name.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") name.blur();
+          });
+          controls.append(name);
+          function action(glyph, label, disabled, callback) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = glyph;
+            button.setAttribute("aria-label", label + " · Station " + (index + 1));
+            button.disabled = disabled;
+            button.addEventListener("click", callback);
+            controls.append(button);
+          }
+          function refresh(focusIndex) {
+            paintWaypoints();
+            paintDestinationStatus();
+            drawMinimap();
+            waypointFocus(focusIndex);
+          }
+          action("↑", "Nach oben verschieben", index === 0, () => {
+            if (movePersonalWaypoint(index, -1)) refresh(index - 1);
+          });
+          action("↓", "Nach unten verschieben", index === personalStops.length - 1, () => {
+            if (movePersonalWaypoint(index, 1)) refresh(index + 1);
+          });
+          action("×", "Wegpunkt entfernen", false, () => {
+            if (removePersonalWaypoint(index)) refresh(index);
+          });
+          li.append(title, controls);
+          waypointList.append(li);
+        }
+        updateWaypointInput();
+      }
+      waypointAdvance.addEventListener("click", () => {
+        if (!removePersonalWaypoint(0)) return;
+        destinationResumePlay = true;
+        destinationDialog.close();
+        paintDestinationStatus();
+        drawMinimap();
+        destinationFeedback.textContent = personalDestination ?
+          "Nächste Station: " + activeWaypointName() : "Eigene Route abgeschlossen.";
+      });
       const destinationFeedback = document.getElementById("destination-feedback");
       const vehicleFinder = document.getElementById("vehicle-finder");
       const vehicleFinderLast = document.getElementById("vehicle-finder-last");
@@ -11794,14 +11939,16 @@
           button.addEventListener("click", () => {
             destinationCandidate = place;
             for (const choice of choices) choice.setAttribute("aria-pressed", String(choice === button));
-            destinationConfirm.disabled = false;
+            updateWaypointInput();
           });
           li.append(button);
           destinationList.append(li);
         }
+        paintWaypoints();
       }
       function paintDestinationStatus() {
-        const label = personalDestination ? "Zielsuche · Wegpunkt: " + personalDestination.name : "Ziel suchen";
+        const label = personalDestination ? "Zielsuche · Aktive Station: " + activeWaypointName() :
+          "Ziel suchen";
         destinationOpen.setAttribute("aria-label", label);
         destinationOpen.title = label;
         destinationOpen.dataset.active = String(!!personalDestination);
@@ -11810,8 +11957,6 @@
         if (state.phase !== "running" || destinationDialog.open) return;
         clearInputs();
         destinationQuery.value = "";
-        destinationActive.hidden = destinationClear.hidden = !personalDestination;
-        destinationActive.textContent = personalDestination ? "Dein Wegpunkt: " + personalDestination.name : "";
         renderDestinationResults();
         destinationDialog.showModal();
         destinationQuery.focus({ preventScroll: true });
@@ -11819,22 +11964,15 @@
       destinationQuery.addEventListener("input", renderDestinationResults);
       document.getElementById("destination-close").addEventListener("click", () => destinationDialog.close());
       destinationConfirm.addEventListener("click", () => {
-        if (!destinationCandidate) return;
-        setPersonalDestination(destinationCandidate);
+        if (!addPersonalWaypoint(destinationCandidate)) return;
         destinationResumePlay = true;
         destinationDialog.close();
         paintDestinationStatus();
         drawMinimap();
-        destinationFeedback.textContent = "Wegpunkt gesetzt · " + personalDestination.name;
+        destinationFeedback.textContent = "Station " + personalStops.length + " hinzugefügt: " +
+          personalStops.at(-1).name;
       });
-      destinationClear.addEventListener("click", () => {
-        setPersonalDestination(null);
-        destinationResumePlay = true;
-        destinationDialog.close();
-        paintDestinationStatus();
-        drawMinimap();
-        destinationFeedback.textContent = "Dein Wegpunkt wurde gelöscht.";
-      });
+
       destinationDialog.addEventListener("close", () => {
         clearInputs();
         (destinationResumePlay ? canvas : destinationOpen).focus({ preventScroll: true });
@@ -14697,6 +14835,17 @@
           ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y);
           ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
         };
+        for (let i = 1; i < personalStops.length; i++) {
+          const place = personalStops[i].place;
+          const px = toMap(place.x), py = toMapZ(place.z);
+          if (!mapPointInFrame(px, py, -9) || Math.hypot(px - x, py - y) < 14) continue;
+          ctx.fillStyle = "#241c35";
+          ctx.fillRect(px - 8, py - 8, 16, 16);
+          ctx.fillStyle = "#d8b8fc";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(String(i + 1), px, py + 4);
+        }
         ctx.fillStyle = "#191424"; diamond(10);
         ctx.fillStyle = "#e4caff"; diamond(6.5);
       }
