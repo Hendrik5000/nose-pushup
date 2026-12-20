@@ -1498,3 +1498,27 @@ test("Neonhain: precision mission does not pay until the car slows within the ta
   g.updateCar(0.016);
   assert.equal(g.state.checkpoints, 1);
 });
+
+test("Neonhain: the handbrake does not change direction during a slow frame", () => {
+  for (const direction of [-1, 1]) {
+    const g = runGameSandbox();
+    g.trafficCars.length = g.parkedCars.length = 0;
+    Object.assign(g.state, { phase: "running", heading: 0, vx: 0, vz: direction * 0.3 });
+    g.state.input.handbrake = true;
+    g.updateCar(0.08);
+    assert.ok(g.state.vz * direction >= 0);
+    assert.ok(Math.abs(g.state.vz) < 0.3);
+  }
+});
+
+test("Neonhain: the handbrake stops more gently at parking speed in rain", () => {
+  const run = (weather: string) => {
+    const g = runGameSandbox();
+    g.trafficCars.length = g.parkedCars.length = 0;
+    Object.assign(g.state, { phase: "running", heading: 0, vx: 0, vz: 0.5, weather });
+    g.state.input.handbrake = true;
+    g.updateCar(0.016);
+    return g.state.vz;
+  };
+  assert.ok(run("rain") > run("clear"));
+});
