@@ -1234,6 +1234,96 @@
           width: clamp(86px, 13vh, 116px);
         }
       }
+      #destination-open {
+        position: absolute;
+        inset: auto auto 0 calc(100% + 6px);
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 12px;
+        background: #22232af2;
+        color: #fff;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      #destination-open[hidden] { display: none; }
+      #destination-feedback {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        pointer-events: none;
+      }
+      #destination-open[data-active="true"] { color: #e4caff; }
+      .destination-glass {
+        position: relative;
+        display: block;
+        width: 11px;
+        height: 11px;
+        border: 2px solid currentColor;
+        border-radius: 50%;
+        transform: translate(-2px, -2px);
+      }
+      .destination-glass::after {
+        content: "";
+        position: absolute;
+        top: 10px;
+        left: 8px;
+        width: 7px;
+        height: 2px;
+        border-radius: 2px;
+        background: currentColor;
+        rotate: 45deg;
+      }
+      #destination-dialog {
+        width: min(390px, calc(100% - 32px));
+        max-height: 84%;
+        box-sizing: border-box;
+        padding: 18px;
+        border: 1px solid #44444d;
+        border-radius: 22px;
+        background: #17171b;
+        color: #f7f7f9;
+        font: 14px/1.35 system-ui, sans-serif;
+      }
+      #destination-dialog::backdrop { background: #08090bd1; }
+      #destination-dialog h2 { margin: 0; font-size: 19px; }
+      #destination-dialog header, #destination-dialog footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      #destination-dialog button, #destination-query {
+        min-height: 44px;
+        box-sizing: border-box;
+        border: 1px solid #464650;
+        border-radius: 11px;
+        background: #25252c;
+        color: #f7f7f9;
+        font: inherit;
+        padding: 8px 11px;
+      }
+      #destination-dialog button { cursor: pointer; }
+      #destination-dialog :focus-visible, #destination-open:focus-visible {
+        outline: 2px solid #e4caff;
+        outline-offset: -3px;
+      }
+      #destination-query { width: 100%; margin-top: 5px; font-size: 16px; }
+      #destination-dialog label { display: block; margin-top: 9px; }
+      #destination-dialog p { margin: 8px 0; color: #d3cedb; }
+      #destination-results { margin: 6px 0 12px; padding: 0; list-style: none; }
+      #destination-results button { width: 100%; text-align: left; margin-bottom: 4px; }
+      #destination-results button[aria-pressed="true"] {
+        border-color: #e4caff;
+        color: #e4caff;
+      }
+      #destination-confirm:not(:disabled) { background: #e4caff; color: #17111e; }
+      #destination-confirm:disabled { opacity: .62; cursor: default; }
+      #destination-dialog [hidden] { display: none; }
       #paused-mission {
         margin: 6px 0 0;
         color: var(--amber);
@@ -1469,7 +1559,24 @@
           role="img"
           aria-label="Minikarte · aktueller Standort im Mittelpunkt"
         ></canvas>
+        <button id="destination-open" type="button" aria-label="Ziel suchen" aria-haspopup="dialog" title="Ziel suchen" hidden>
+          <span class="destination-glass" aria-hidden="true"></span>
+        </button>
+        <span id="destination-feedback" role="status"></span>
       </div>
+      <dialog id="destination-dialog" aria-labelledby="destination-title">
+        <header><h2 id="destination-title">Zielsuche</h2><button id="destination-close" type="button" aria-label="Zielsuche schließen">Schließen</button></header>
+        <p>Violett: dein Wegpunkt. Gold: deine Mission. Die Mission bleibt unverändert.</p>
+        <p id="destination-active" hidden></p>
+        <label for="destination-query">Ort oder Stichwort</label>
+        <input id="destination-query" type="search" maxlength="64" autocomplete="off" placeholder="z. B. Kupfercafé" />
+        <p id="destination-count" role="status"></p>
+        <ul id="destination-results" aria-label="Gefundene Orte"></ul>
+        <footer>
+          <button id="destination-clear" type="button" hidden>Wegpunkt löschen</button>
+          <button id="destination-confirm" type="button" disabled>Wegpunkt setzen</button>
+        </footer>
+      </dialog>
       <div
         id="landscape-stick"
         class="touch-pad"
@@ -11098,6 +11205,118 @@
         missionRoute = points;
       }
 
+      // The personal waypoint is intentionally session-only and independent of mission state.
+      let personalDestination = null;
+      let personalRoute = [];
+      let personalRouteClock = 0;
+      function destinationCatalog() {
+        const result = CITY_PLACES.map((place) => ({ ...place, tags: "Neonhain " + place.kind }));
+        result.push(
+          { id: "cafe", name: "Kupfercafé · Neonpromenade", x: RESTAURANT_X, z: RESTAURANT_FRONT + 1, tags: "restaurant essen kaffee neonhain" },
+          { id: "quay", name: "Signalpier · Nordhafen", ...QUAY_WALK_ENTRY, tags: "hafen steg boote neonhain" },
+          { id: "airport", name: "Flughafen Ost · Vorfeld", x: 995, z: 79, tags: "airport flugzeug landebahn terminal" },
+          { id: "heli-east", name: "Heliport · Flughafen Ost", x: AIRPORT_HELIPAD.x, z: AIRPORT_HELIPAD.z, tags: "hubschrauber helikopter airport" },
+          { id: "town-north", name: "Wellenstadt · Hauptstraße", x: 627, z: -111, tags: "stadt norden" },
+          { id: "town-south", name: "Sonnenfeld · Hauptstraße", x: 627, z: 111, tags: "stadt süden" },
+        );
+        for (const venue of EAST_VENUES) {
+          const district = venue.kind === "lounge" ? "Flughafen Ost" : venue.z < 0 ? "Wellenstadt" : "Sonnenfeld";
+          result.push({
+            id: venue.id, name: EAST_DECOR[venue.kind].label + " · " + district,
+            x: venue.x, z: venue.z + venue.facing * (venue.depth / 2 + 1.15),
+            tags: { restaurant: "essen café imbiss", clothes: "mode kleidung shop outfit",
+              home: "haus wohnung", arcade: "laden shop", lounge: "kaffee restaurant airport terminal" }[venue.kind],
+          });
+        }
+        return result;
+      }
+      function normalizeDestination(value) {
+        return value.toLowerCase().replace(/ß/g, "ss").normalize("NFD")
+          .replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+      }
+      function oneDestinationEdit(a, b) {
+        if (Math.abs(a.length - b.length) > 1) return false;
+        if (a.length > b.length) return oneDestinationEdit(b, a);
+        let i = 0;
+        while (i < a.length && a[i] === b[i]) i++;
+        if (a.length !== b.length) return a.slice(i) === b.slice(i + 1);
+        return a.slice(i + 1) === b.slice(i + 1) ||
+          (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+      }
+      function findDestinations(query, catalog = destinationCatalog()) {
+        const words = normalizeDestination(query).split(" ").filter(Boolean);
+        if (!words.length) {
+          const featured = ["cafe", "airport", "quay", "town-north", "town-south", "central-fuel"];
+          return [...featured.map((id) => catalog.find((place) => place.id === id)).filter(Boolean),
+            ...catalog.filter((place) => !featured.includes(place.id))].slice(0, 6);
+        }
+        return catalog.map((place) => {
+          const names = normalizeDestination(place.name).split(" ");
+          const tags = normalizeDestination(place.tags).split(" ");
+          const scores = words.map((term) => names.includes(term) ? 8 :
+            names.some((word) => word.startsWith(term)) ? 5 :
+            tags.some((word) => word.startsWith(term)) ? 3 :
+            term.length >= 4 && [...names, ...tags].some((word) => oneDestinationEdit(term, word)) ? 1 : 0);
+          return { place, score: scores.every(Boolean) ? scores.reduce((sum, score) => sum + score, 0) : 0 };
+        }).filter(({ score }) => score).sort((a, b) => b.score - a.score).slice(0, 8).map(({ place }) => place);
+      }
+      function personalCityLeg(from, to) {
+        let i = nearestNodeIndex(from.x), j = nearestNodeIndex(from.z);
+        const legs = routeHeadings(i, j, nearestNodeIndex(to.x), nearestNodeIndex(to.z)) ?? [];
+        // Approach the nearest street before following the grid; the pin itself stays at the door.
+        const points = [from, { x: roadCenters[i], z: roadCenters[j] }];
+        for (const heading of legs) {
+          i += Math.round(Math.sin(heading));
+          j += Math.round(Math.cos(heading));
+          points.push({ x: roadCenters[i], z: roadCenters[j] });
+        }
+        return [...points, to];
+      }
+      function eastWaypointLeg(point, endsAtDoor = false) {
+        const { x, z } = point;
+        if (x >= EAST_REGION.coast && Math.abs(z) > 19 && x < 820) {
+          const mainStreet = Math.abs(z) > 87 ? Math.sign(z) * 111 : Math.sign(z) * 63;
+          const accessX = Math.abs(z) > 140 ? (x < 626 ? 582 : x > 695 ? 744 : 627) : x;
+          return [point, { x: accessX, z }, { x: accessX, z: mainStreet },
+            { x: 627, z: mainStreet }, { x: 627, z: 0 }];
+        }
+        if (x >= 820 && z > 18)
+          return [point, { x, z: endsAtDoor && z < 79 ? 72 : Math.min(z, 80) }, { x: 995, z: endsAtDoor && z < 79 ? 72 : Math.min(z, 80) }, { x: 995, z: 0 }];
+        return [point, { x, z: z < 0 ? -4 : 4 }];
+      }
+      function routeToPersonalDestination(from, destination) {
+        const westFrom = from.x <= WORLD_HALF, westTo = destination.x <= WORLD_HALF;
+        if (westFrom && westTo) return personalCityLeg(from, destination);
+        const westExit = { x: 245, z: 0 };
+        const left = westFrom ? personalCityLeg(from, { x: 200, z: 0 }).concat(westExit) : eastWaypointLeg(from);
+        const right = westTo ? [westExit, ...personalCityLeg({ x: 200, z: 0 }, destination)] : eastWaypointLeg(destination, true).reverse();
+        const a = left.at(-1), b = right[0];
+        const lane = a.x <= b.x ? 4 : -4;
+        // Approach access ramps via the gap in the median when changing lanes.
+        const connect = (p) => {
+          if (Math.abs(p.z) <= 1 || Math.sign(p.z) === Math.sign(lane)) return [{ x: p.x, z: lane }];
+          const gaps = [245, 627, 995, 1205];
+          const near = gaps.reduce((best, gap) => Math.abs(gap - p.x) < Math.abs(best - p.x) ? gap : best, gaps[0]);
+          return [{ x: near, z: p.z }, { x: near, z: lane }];
+        };
+        if (a.x === b.x && a.z === 0 && b.z === 0) return [...left, ...right];
+        return [...left, ...connect(a), ...connect(b).reverse(), ...right];
+      }
+      function updatePersonalRoute(dt, from) {
+        if (!personalDestination) return;
+        personalRouteClock -= dt;
+        if (personalRouteClock > 0) return;
+        personalRouteClock = 0.7;
+        personalRoute = airFlight || state.cruise
+          ? [from, personalDestination]
+          : routeToPersonalDestination(from, personalDestination);
+      }
+      function setPersonalDestination(destination) {
+        personalDestination = destination;
+        personalRoute = [];
+        personalRouteClock = 0;
+      }
+
       // ---------- DOM-Bezüge ----------
       const overlay = document.getElementById("overlay");
       const overlayText = document.getElementById("overlay-text");
@@ -11187,6 +11406,80 @@
           mapOverview ? "Gesamtkarte von Neonhain" : "Minikarte · aktueller Standort im Mittelpunkt",
         );
         drawMinimap();
+      });
+
+      const destinationOpen = document.getElementById("destination-open");
+      const destinationDialog = document.getElementById("destination-dialog");
+      const destinationQuery = document.getElementById("destination-query");
+      const destinationList = document.getElementById("destination-results");
+      const destinationCount = document.getElementById("destination-count");
+      const destinationConfirm = document.getElementById("destination-confirm");
+      const destinationClear = document.getElementById("destination-clear");
+      const destinationActive = document.getElementById("destination-active");
+      const destinationFeedback = document.getElementById("destination-feedback");
+      let destinationCandidate = null;
+      let destinationResumePlay = false;
+      function renderDestinationResults() {
+        destinationCandidate = null;
+        destinationConfirm.disabled = true;
+        const places = findDestinations(destinationQuery.value);
+        destinationCount.textContent = places.length ? places.length + (places.length === 1 ? " Ort" : " Orte") : "Keine Orte gefunden";
+        destinationList.replaceChildren();
+        const choices = [];
+        for (const place of places) {
+          const li = document.createElement("li"), button = document.createElement("button");
+          button.type = "button";
+          button.textContent = place.name;
+          button.setAttribute("aria-pressed", "false");
+          choices.push(button);
+          button.addEventListener("click", () => {
+            destinationCandidate = place;
+            for (const choice of choices) choice.setAttribute("aria-pressed", String(choice === button));
+            destinationConfirm.disabled = false;
+          });
+          li.append(button);
+          destinationList.append(li);
+        }
+      }
+      function paintDestinationStatus() {
+        const label = personalDestination ? "Zielsuche · Wegpunkt: " + personalDestination.name : "Ziel suchen";
+        destinationOpen.setAttribute("aria-label", label);
+        destinationOpen.title = label;
+        destinationOpen.dataset.active = String(!!personalDestination);
+      }
+      destinationOpen.addEventListener("click", () => {
+        if (state.phase !== "running" || destinationDialog.open) return;
+        clearInputs();
+        destinationQuery.value = "";
+        destinationActive.hidden = destinationClear.hidden = !personalDestination;
+        destinationActive.textContent = personalDestination ? "Dein Wegpunkt: " + personalDestination.name : "";
+        renderDestinationResults();
+        destinationDialog.showModal();
+        destinationQuery.focus({ preventScroll: true });
+      });
+      destinationQuery.addEventListener("input", renderDestinationResults);
+      document.getElementById("destination-close").addEventListener("click", () => destinationDialog.close());
+      destinationConfirm.addEventListener("click", () => {
+        if (!destinationCandidate) return;
+        setPersonalDestination(destinationCandidate);
+        destinationResumePlay = true;
+        destinationDialog.close();
+        paintDestinationStatus();
+        drawMinimap();
+        destinationFeedback.textContent = "Wegpunkt gesetzt · " + personalDestination.name;
+      });
+      destinationClear.addEventListener("click", () => {
+        setPersonalDestination(null);
+        destinationResumePlay = true;
+        destinationDialog.close();
+        paintDestinationStatus();
+        drawMinimap();
+        destinationFeedback.textContent = "Dein Wegpunkt wurde gelöscht.";
+      });
+      destinationDialog.addEventListener("close", () => {
+        clearInputs();
+        (destinationResumePlay ? canvas : destinationOpen).focus({ preventScroll: true });
+        destinationResumePlay = false;
       });
 
       // ---------- Eingaben: Tastatur ----------
@@ -11395,7 +11688,7 @@
         );
       }
       window.addEventListener("keydown", (event) => {
-        if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+        if (destinationDialog.open || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
         if ((event.code === "KeyU" || event.code === "KeyJ") && hasManualPlaneHeight()) {
           planeHeightKeys.add(event.code);
           event.preventDefault();
@@ -13279,6 +13572,7 @@
       }
       function togglePause() {
         if (state.phase === "running") {
+          if (destinationDialog.open) destinationDialog.close();
           state.phase = "paused";
           showOverlay("paused");
         } else if (state.phase === "paused") {
@@ -13818,7 +14112,7 @@
         }
       }
       prerenderMap();
-      function drawMapRoute(ctx, route, toMap, toMapZ = toMap) {
+      function drawMapRoute(ctx, route, toMap, toMapZ = toMap, personal = false) {
         if (!route || route.length < 2) return;
         ctx.save();
         ctx.beginPath();
@@ -13829,10 +14123,11 @@
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
         ctx.strokeStyle = "#141824";
-        ctx.lineWidth = 9;
+        if (personal) ctx.setLineDash([6, 8]);
+        ctx.lineWidth = personal ? 6.5 : 9;
         ctx.stroke();
-        ctx.strokeStyle = "#ffd891";
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = personal ? "#e4caff" : "#ffd891";
+        ctx.lineWidth = personal ? 4.5 : 4;
         ctx.stroke();
         ctx.restore();
       }
@@ -13900,6 +14195,18 @@
           ctx.fillRect(px - 4, pz - 1, 8, 2);
         }
       }
+      function drawPersonalMapPin(ctx, toMap, toMapZ) {
+        if (!personalDestination) return;
+        const dx = toMap(personalDestination.x) - MAP_CENTER, dy = toMapZ(personalDestination.z) - MAP_CENTER;
+        const factor = Math.min(1, 115 / Math.max(1, Math.abs(dx), Math.abs(dy)));
+        const x = MAP_CENTER + dx * factor, y = MAP_CENTER + dy * factor;
+        const diamond = (r) => {
+          ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y);
+          ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
+        };
+        ctx.fillStyle = "#191424"; diamond(10);
+        ctx.fillStyle = "#e4caff"; diamond(6.5);
+      }
       function drawMinimap(overview = mapOverview) {
         const boat = state.cruise ? cruisePose(state.cruise.elapsed) : null;
         const pose = boat ?? airFlight ?? state;
@@ -13911,6 +14218,10 @@
         mapCtx.clearRect(0, 0, 264, 264);
         drawWorldMap(mapCtx, toMap, toMapZ, overview);
         drawMapRoute(mapCtx, missionRoute, toMap, toMapZ);
+        if (personalDestination) {
+          if (!personalRoute.length) updatePersonalRoute(0, pose);
+          drawMapRoute(mapCtx, personalRoute, toMap, toMapZ, true);
+        }
         const destination =
           airFlight || airportDelivery === "waiting"
             ? airportDestination()
@@ -13956,6 +14267,7 @@
         }
         for (const t of trafficCars) dot(t.x, t.z, 3, "#9aa4b5");
         for (const t of eastTraffic) dot(t.x, t.z, 3, "#9aa4b5");
+        drawPersonalMapPin(mapCtx, toMap, toMapZ);
         // North-up is stable. The view, rather than the arrow, follows the exact world position.
         mapCtx.fillStyle = "#141a20";
         mapCtx.fillRect(231, 6, 26, 22);
@@ -14025,6 +14337,7 @@
         weatherValue.textContent = state.weather === "rain" ? "Regen" : "Klar";
         updateMissionDisplay();
         updateDistrictLabel();
+        destinationOpen.hidden = state.phase !== "running";
         updateCityPlaceHUD();
         updateParkingHUD();
         updateVehiclePrompt();
@@ -14302,8 +14615,8 @@
         requestAnimationFrame(frame);
         const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000 || 0));
         lastTime = now;
-        pollGamepad();
-        if (state.phase === "running") {
+        if (!destinationDialog.open) pollGamepad();
+        if (state.phase === "running" && !destinationDialog.open) {
           if (airFlight) updateEastFlight(dt);
           else if (state.cruise) updateHarborCruise(dt);
           else if (state.onFoot) updateWalking(dt);
@@ -14335,6 +14648,7 @@
           updateFunkwerkStory(dt);
           updateQuayTour();
           updateMissionRoute(dt);
+          updatePersonalRoute(dt, state.cruise ? cruisePose(state.cruise.elapsed) : airFlight ?? state);
           updateWorkshop(dt);
           updateFuelService(dt);
           updateGarageDoor(dt);
