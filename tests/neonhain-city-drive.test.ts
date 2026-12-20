@@ -277,7 +277,7 @@ function runGameSandbox(
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { stepArcadeFlight, setMapStyle, mapRouteInk, personalStops, addPersonalWaypoint, renamePersonalWaypoint, movePersonalWaypoint, removePersonalWaypoint, worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { stepArcadeFlight, setMapStyle, mapRouteInk, setPersonalRouteProfile, personalStops, addPersonalWaypoint, renamePersonalWaypoint, movePersonalWaypoint, removePersonalWaypoint, worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   const lighting =
     "\n;Object.assign(globalThis.__game, { shadowView, chaseFraming, blockVisible, blockBounds, crossingKit, crossingBlocks, shopFront, rowHouse });";
   vm.runInNewContext(inlineJs + exposure + graphics + lighting, context, {
@@ -286,6 +286,7 @@ function runGameSandbox(
   type SunView = { x: number; z: number; dx: number; dz: number };
   type Bounds = { lo: number[]; hi: number[] };
   return context.__game as {
+    setPersonalRouteProfile: (style: string) => boolean;
     setMapStyle: (style: string) => boolean;
     mapRouteInk: (
       personal: boolean,
@@ -433,6 +434,7 @@ function runGameSandbox(
     routeToPersonalDestination: (
       from: DestinationPoint,
       to: DestinationPoint,
+      profile?: "short" | "fast" | "scenic",
     ) => DestinationPoint[];
     setPersonalDestination: (destination: Destination | null) => void;
     getPersonalDestination: () => Destination | null;
@@ -4130,4 +4132,38 @@ test("Neonhain: Kartenstile bewahren Linienmuster und bestehende Ziele", () => {
     assert.equal(g.getPersonalDestination(), place);
   }
   assert.equal(g.setMapStyle("invalid"), false);
+});
+
+test("Neonhain: kurz, schnell und landschaftlich nutzen drei echte Straßenwege", () => {
+  const g = runGameSandbox();
+  const from = { x: -150, z: 100 },
+    to = { x: 150, z: 100 };
+  const path = (style: "short" | "fast" | "scenic") =>
+    g.routeToPersonalDestination(from, to, style);
+  const variants = [path("short"), path("fast"), path("scenic")];
+  const distance = (route: (typeof variants)[number]) =>
+    route
+      .slice(1)
+      .reduce((sum, point, i) => sum + Math.hypot(point.x - route[i].x, point.z - route[i].z), 0);
+  assert.equal(new Set(variants.map((route) => JSON.stringify(route))).size, 3);
+  assert.ok(distance(variants[0]) < distance(variants[1]));
+  assert.ok(distance(variants[0]) < distance(variants[2]));
+  assert.ok(variants[1].some((point) => point.z === 0));
+  assert.ok(variants[2].some((point) => point.z === 50));
+  for (const route of variants) {
+    assert.equal(route.at(0), from);
+    assert.equal(route.at(-1), to);
+    for (let i = 1; i < route.length; i++) {
+      const [a, b] = [route[i - 1], route[i]];
+      assert.ok(a.x === b.x || a.z === b.z, "keine Abkürzung quer durch einen Block");
+      assert.ok(g.roadCenters.includes(b.x) && g.roadCenters.includes(b.z));
+    }
+  }
+  const mission = g.state.marker;
+  const station = g.findDestinations("kupfercafe")[0];
+  assert.ok(g.addPersonalWaypoint(station));
+  assert.equal(g.setPersonalRouteProfile("scenic"), true);
+  assert.equal(g.setPersonalRouteProfile("offroad"), false);
+  assert.equal(g.getPersonalDestination(), station);
+  assert.equal(g.state.marker, mission);
 });

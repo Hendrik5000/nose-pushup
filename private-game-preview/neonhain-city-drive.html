@@ -1408,6 +1408,10 @@
       }
       #destination-query { width: 100%; margin-top: 5px; font-size: 16px; }
       #destination-dialog label { display: block; margin-top: 9px; }
+      #route-options { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin: 8px 0 2px; }
+      #route-options label { margin: 0; }
+      #route-profile { color: #fff; background: #26242b; border: 1px solid #87818e; padding: 5px 8px; border-radius: 6px; min-height: 36px; }
+      #route-profile-note { min-height: 2.4em; margin: 2px 0 8px; }
       #destination-dialog p { margin: 8px 0; color: #d3cedb; }
       #destination-results { margin: 6px 0 12px; padding: 0; list-style: none; }
       #destination-results button { width: 100%; text-align: left; margin-bottom: 4px; }
@@ -1799,6 +1803,15 @@
       <dialog id="destination-dialog" aria-labelledby="destination-title">
         <header><h2 id="destination-title">Zielsuche</h2><button id="destination-close" type="button" aria-label="Zielsuche schließen">Schließen</button></header>
         <p>Gestrichelt mit Raute: dein Wegpunkt. Durchgehend mit Ring: deine Mission. Die Mission bleibt unverändert.</p>
+        <div id="route-options">
+          <label for="route-profile">Straßenroute</label>
+          <select id="route-profile" aria-describedby="route-profile-note">
+            <option value="short">Kurz</option>
+            <option value="fast">Schnell</option>
+            <option value="scenic">Landschaftlich</option>
+          </select>
+        </div>
+        <p id="route-profile-note" role="status">Die kürzeste Strecke durchs Straßennetz.</p>
         <section id="waypoint-queue" aria-labelledby="waypoint-title" hidden>
           <h3 id="waypoint-title">Eigene Route</h3>
           <p id="waypoint-count"></p>
@@ -10928,9 +10941,10 @@
           nextZ <= WORLD_HALF + 0.5
         );
       }
-      function routeHeadings(fromI, fromJ, toI, toJ) {
-        // A*-Routenplanung über das 7x7-Straßenraster (uniforme Kantenkosten):
-        // liefert die kürzeste Folge von Fahrtrichtungen (Headings) oder null.
+      function routeHeadings(fromI, fromJ, toI, toJ, edgeWeight = null) {
+        // The default A* is unchanged for traffic and missions. A weighted personal
+        // route uses a zero heuristic because its cheapest edge can cost less than 1.
+        const estimate = (i, j) => edgeWeight ? 0 : Math.abs(toI - i) + Math.abs(toJ - j);
         const N = roadCenters.length;
         const key = (i, j) => j * N + i;
         const open = [
@@ -10939,7 +10953,7 @@
             j: fromJ,
             g: 0,
             path: [],
-            f: Math.abs(toI - fromI) + Math.abs(toJ - fromJ),
+            f: estimate(fromI, fromJ),
           },
         ];
         const bestG = new Map([[key(fromI, fromJ), 0]]);
@@ -10954,7 +10968,7 @@
             const ni = cur.i + Math.round(Math.sin(h));
             const nj = cur.j + Math.round(Math.cos(h));
             if (!canDrive(roadCenters[cur.i], roadCenters[cur.j], h)) continue;
-            const g = cur.g + 1;
+            const g = cur.g + (edgeWeight ? edgeWeight(cur.i, cur.j, ni, nj) : 1);
             const nk = key(ni, nj);
             if (bestG.has(nk) && bestG.get(nk) <= g) continue;
             bestG.set(nk, g);
@@ -10962,7 +10976,7 @@
               i: ni,
               j: nj,
               g,
-              f: g + Math.abs(toI - ni) + Math.abs(toJ - nj),
+              f: g + estimate(ni, nj),
               path: cur.path.concat([h]),
             });
           }
@@ -12272,6 +12286,32 @@
       let personalDestination = null;
       let personalRoute = [];
       let personalRouteClock = 0;
+      const ROUTE_PROFILE_NOTES = {
+        short: "Die kürzeste Strecke durchs Straßennetz.",
+        fast: "Bevorzugt Hauptstraßen, auch wenn der Weg länger ist.",
+        scenic: "Bevorzugt Promenade und Küstenstraße, wenn sie auf dem Weg liegen.",
+      };
+      let personalRouteProfile = "short";
+      function setPersonalRouteProfile(profile) {
+        if (!Object.hasOwn(ROUTE_PROFILE_NOTES, profile)) return false;
+        if (profile !== personalRouteProfile) {
+          personalRouteProfile = profile;
+          personalRoute = [];
+          personalRouteClock = 0;
+        }
+        return true;
+      }
+      function personalRoadWeight(profile, i, j, ni, nj) {
+        // Prefer existing arterials or scenic corridors; never route off-grid.
+        const alongX = j === nj;
+        const corridor = roadCenters[alongX ? j : i];
+        if (profile === "fast") return corridor === 0 ? 0.26 : 1;
+        if (profile === "scenic") {
+          if (alongX && (corridor === 50 || corridor === roadCenters[0])) return 0.36;
+          if (!alongX && Math.abs(corridor) === roadCenters.at(-1)) return 0.62;
+        }
+        return 1;
+      }
       function destinationCatalog() {
         const result = CITY_PLACES.map((place) => ({ ...place, tags: "Neonhain " + place.kind }));
         result.push(
@@ -12325,9 +12365,11 @@
           return { place, score: scores.every(Boolean) ? scores.reduce((sum, score) => sum + score, 0) : 0 };
         }).filter(({ score }) => score).sort((a, b) => b.score - a.score).slice(0, 8).map(({ place }) => place);
       }
-      function personalCityLeg(from, to) {
+      function personalCityLeg(from, to, profile) {
         let i = nearestNodeIndex(from.x), j = nearestNodeIndex(from.z);
-        const legs = routeHeadings(i, j, nearestNodeIndex(to.x), nearestNodeIndex(to.z)) ?? [];
+        const weight = profile === "fast" || profile === "scenic"
+          ? (si, sj, ti, tj) => personalRoadWeight(profile, si, sj, ti, tj) : null;
+        const legs = routeHeadings(i, j, nearestNodeIndex(to.x), nearestNodeIndex(to.z), weight) ?? [];
         // Approach the nearest street before following the grid; the pin itself stays at the door.
         const points = [from, { x: roadCenters[i], z: roadCenters[j] }];
         for (const heading of legs) {
@@ -12351,12 +12393,12 @@
           return [point, { x, z: endsAtDoor && z < 79 ? 72 : Math.min(z, 80) }, { x: 995, z: endsAtDoor && z < 79 ? 72 : Math.min(z, 80) }, { x: 995, z: 0 }];
         return [point, { x, z: z < 0 ? -4 : 4 }];
       }
-      function routeToPersonalDestination(from, destination) {
+      function routeToPersonalDestination(from, destination, profile = "short") {
         const westFrom = from.x <= WORLD_HALF, westTo = destination.x <= WORLD_HALF;
-        if (westFrom && westTo) return personalCityLeg(from, destination);
+        if (westFrom && westTo) return personalCityLeg(from, destination, profile);
         const westExit = { x: 245, z: 0 };
-        const left = westFrom ? personalCityLeg(from, { x: 200, z: 0 }).concat(westExit) : eastWaypointLeg(from);
-        const right = westTo ? [westExit, ...personalCityLeg({ x: 200, z: 0 }, destination)] : eastWaypointLeg(destination, true).reverse();
+        const left = westFrom ? personalCityLeg(from, { x: 200, z: 0 }, profile).concat(westExit) : eastWaypointLeg(from);
+        const right = westTo ? [westExit, ...personalCityLeg({ x: 200, z: 0 }, destination, profile)] : eastWaypointLeg(destination, true).reverse();
         const a = left.at(-1), b = right[0];
         const lane = a.x <= b.x ? 4 : -4;
         // Approach access ramps via the gap in the median when changing lanes.
@@ -12376,7 +12418,7 @@
         personalRouteClock = 0.7;
         personalRoute = airFlight || state.cruise
           ? [from, personalDestination]
-          : routeToPersonalDestination(from, personalDestination);
+          : routeToPersonalDestination(from, personalDestination, personalRouteProfile);
       }
       const personalStops = [];
       const activeWaypointName = () => personalStops[0]?.name ?? personalDestination?.name;
@@ -12577,6 +12619,18 @@
       const destinationList = document.getElementById("destination-results");
       const destinationCount = document.getElementById("destination-count");
       const destinationConfirm = document.getElementById("destination-confirm");
+      const routeProfileSelect = document.getElementById("route-profile");
+      const routeProfileNote = document.getElementById("route-profile-note");
+      function updateRouteProfileNote() {
+        routeProfileNote.textContent = airFlight || state.cruise
+          ? "Im Flug oder auf der Fähre bleibt die direkte Ziellinie."
+          : ROUTE_PROFILE_NOTES[personalRouteProfile];
+      }
+      routeProfileSelect.addEventListener("change", () => {
+        if (!setPersonalRouteProfile(routeProfileSelect.value)) return;
+        updateRouteProfileNote();
+        drawMinimap();
+      });
       const waypointSection = document.getElementById("waypoint-queue");
       const waypointList = document.getElementById("waypoint-list");
       const waypointCount = document.getElementById("waypoint-count");
@@ -12731,6 +12785,7 @@
         clearInputs();
         destinationQuery.value = "";
         renderDestinationResults();
+        updateRouteProfileNote();
         destinationDialog.showModal();
         destinationQuery.focus({ preventScroll: true });
       });
