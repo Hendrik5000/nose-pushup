@@ -2588,3 +2588,19 @@ test("Neonhain: street photo channels are packed offline and skip windows, dista
     assert.ok(data.some((value) => value < 60) && data.some((value) => value > 190));
   }
 });
+
+test("Neonhain: original Neonpromenade, bounded street lights and an optional night start", () => {
+  const g = runGameSandbox();
+  assert.match(html, /<summary>Neonpromenade<\/summary>/);
+  assert.match(html, /Bei Nacht hier starten/);
+  assert.match(html, /material === 26\s*\? material/);
+  assert.match(html, /for\(int k=0;k<3;k\+\+\)/);
+  assert.match(html, /uWet > 0\.0 && n\.y > 0\.72 && uStreetDetail > 0\.5/);
+  assert.match(html, /state\.phase !== "intro"\) return false/);
+  assert.match(html, /function startPromenadeVisit\(\)/);
+  assert.equal(g.state.timeOfDay, 0.25, "normal game still starts at the usual time");
+  const block = g.buildCity().chunks.find((part) => part.x === 25 && part.z === 75);
+  assert.ok(block);
+  const neonFaces = block.arrays.filter((value, i) => i % g.VERTEX_FLOATS === 9 && value === 26);
+  assert.ok(neonFaces.length > 150 && neonFaces.length < 2100);
+});
