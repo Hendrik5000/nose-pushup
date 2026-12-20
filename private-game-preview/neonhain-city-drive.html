@@ -3269,10 +3269,69 @@
           pushBox(a, cx, 29.3, cz, 6, 2.4, 6, "#e8e8e8");
           pushBox(a, cx, 32.4, cz, 1.2, 5, 1.2, "#b34a4a");
         } else if (kind === "hafenkante") {
-          solidCityBox(a, colliders, cx, 0.28, cz, 4.5, 14, 4.5, "#c98a3a");
-          pushBox(a, cx, 14.3, cz - 7, 2.5, 2, 22, "#c98a3a");
-          pushBox(a, cx, 14.3, cz + 7, 2.5, 2, 8, "#c98a3a");
-          pushBox(a, cx, 8, cz - 12, 3, 8, 3, "#8a6a52");
+          // Keep the original footprint solid; the crane above it is open steelwork.
+          solidCityBox(a, colliders, cx, 0.28, cz, 4.5, 1.18, 4.5, "#727672");
+          const steel = "#b88039";
+          const braceColor = "#e5aa54";
+          const brace = (x, y0, z0, y1, z1) => {
+            const length = Math.hypot(y1 - y0, z1 - z0);
+            const ny = (z0 - z1) / length;
+            const nz = (y1 - y0) / length;
+            const edge = (y, z, sign, dx) => [x + dx, y + ny * sign * 0.15, z + nz * sign * 0.15];
+            const color = hexToRgb(braceColor);
+            for (const sign of [-1, 1]) {
+              const u = edge(y0, z0, -1, sign * 0.16);
+              const v = edge(y1, z1, -1, sign * 0.16);
+              const w = edge(y1, z1, 1, sign * 0.16);
+              const q = edge(y0, z0, 1, sign * 0.16);
+              if (sign > 0) pushQuad(a, u, v, w, q, [1, 0, 0], color);
+              else pushQuad(a, q, w, v, u, [-1, 0, 0], color);
+              const b0 = edge(y0, z0, sign, -0.16);
+              const b1 = edge(y1, z1, sign, -0.16);
+              const b2 = edge(y1, z1, sign, 0.16);
+              const b3 = edge(y0, z0, sign, 0.16);
+              if (sign > 0) pushQuad(a, b0, b3, b2, b1, [0, ny, nz], color);
+              else pushQuad(a, b1, b2, b3, b0, [0, -ny, -nz], color);
+            }
+          };
+          for (const side of [-1, 1]) {
+            const x = cx + side * 1.74;
+            for (const z of [cz - 1.74, cz + 1.74]) {
+              pushBox(a, x, 1.45, z, 0.39, 12.85, 0.39, steel);
+              pushBox(a, x, 1.4, z, 0.73, 0.22, 0.73, "#626965");
+            }
+            for (let bay = 0; bay < 4; bay++) {
+              const y = 1.6 + bay * 3.08;
+              const s = bay % 2 ? -1 : 1;
+              pushBox(a, x, y, cz, 0.32, 0.24, 3.72, steel);
+              brace(x, y, cz + s * 1.73, y + 3.09, cz - s * 1.73);
+            }
+            const armX = cx + side * 1.0;
+            for (const y of [14.3, 16.02])
+              pushBox(a, armX, y, cz - 5.4, 0.28, 0.25, 26.4, steel);
+            for (let bay = 0; bay < 8; bay++) {
+              const z = cz - 18.5 + bay * 3.26;
+              const y = bay % 2 ? 14.46 : 16.1;
+              brace(armX, y, z, 30.56 - y, z + 3.26);
+            }
+          }
+          for (let rung = 0; rung < 31; rung++) {
+            pushBox(a, cx, 1.58 + rung * 0.4, cz + 1.77, 0.52, 0.065, 0.075, "#555d59");
+          }
+          for (const x of [cx - 0.29, cx + 0.29])
+            pushBox(a, x, 1.46, cz + 1.77, 0.075, 12.8, 0.095, "#66706c");
+          pushBox(a, cx, 13.75, cz, 4.2, 0.56, 4.2, "#5b625e");
+          pushBox(a, cx + 1.15, 13.97, cz - 2.05, 2.22, 1.9, 2.52, steel);
+          pushBox(a, cx + 1.15, 14.64, cz - 3.33, 1.9, 0.94, 0.09, "#355967", 5);
+          pushBox(a, cx + 2.27, 14.64, cz - 2.12, 0.085, 0.94, 1.72, "#355967", 5);
+          pushBox(a, cx, 13.36, cz + 6.05, 2.42, 0.94, 2.3, "#616c71");
+          pushBox(a, cx, 14.21, cz - 10.1, 1.55, 0.6, 1.42, "#51595b");
+          for (const x of [cx - 0.24, cx + 0.24])
+            pushBox(a, x, 7.64, cz - 10.1, 0.055, 6.57, 0.055, "#454846");
+          pushBox(a, cx, 7.26, cz - 10.1, 0.76, 0.42, 0.48, steel);
+          pushBox(a, cx, 6.73, cz - 10.1, 0.165, 0.56, 0.17, "#51595b");
+          pushBox(a, cx, 6.69, cz - 9.91, 0.165, 0.15, 0.48, "#51595b");
+          pushBox(a, cx, 6.71, cz - 9.69, 0.165, 0.22, 0.13, "#51595b");
           pushBox(a, ox + 18, 0.284, oz + 16, 29, 0.03, 30, "#46535c", 1);
           // Painted service lane and modular dock cabins. Entry stays open from the road.
           for (const x of [ox + 5.3, ox + 30.7]) {
