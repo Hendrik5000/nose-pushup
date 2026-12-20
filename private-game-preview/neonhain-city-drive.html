@@ -519,6 +519,11 @@
       body.touch #vehicle-prompt {
         bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--touch-key-size, 52px) + 10px);
       }
+      @media (orientation: portrait) {
+        body.touch #vehicle-prompt {
+          bottom: calc(max(10px, env(safe-area-inset-bottom)) + 2 * var(--touch-key-size) + 20px);
+        }
+      }
 
       /* Neutral Alo menu and HUD; the rendered city, minimap and vehicle stay unchanged. */
       :root {
