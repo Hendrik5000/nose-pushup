@@ -2557,3 +2557,32 @@ test("Neonhain: a parked car is not accessible through a solid wall", () => {
   assert.equal(g.state.onFoot, true);
   assert.equal(g.parkedCars.length, 1);
 });
+
+test("Neonhain: Tevy is an extra, offline sedan with actual separate optical geometry", () => {
+  const { buildCar, CARS, VERTEX_FLOATS } = runGameSandbox();
+  assert.match(html, /tevy\.dev\/models\/family-sedan/);
+  const a = buildCar(CARS.tevySedan.color, "tevySedan", false);
+  const b = buildCar(CARS.tevySedan.color, "tevySedan", true);
+  assert.equal(a.length / (3 * VERTEX_FLOATS), 15979);
+  assert.equal((b.length - a.length) / (3 * VERTEX_FLOATS), 4 * 1177);
+  const materials = new Set(a.filter((_, n) => n % VERTEX_FLOATS === 9));
+  for (const id of [3, 5, 23, 24, 25]) assert.ok(materials.has(id), String(id));
+  assert.ok(a.every(Number.isFinite));
+  assert.notEqual(a.length, buildCar(CARS.lindenSedan.color, "lindenSedan", false).length);
+});
+
+test("Neonhain: street photo channels are packed offline and skip windows, distant scenery and Eco mode", () => {
+  const match = html.match(/const STREET_ATLAS_DATA\s*=\s*([\s\S]*?);/);
+  assert.ok(match);
+  const fragments = [...match[1].matchAll(/"([\w+/=]+)"/g)].map(([, data]) => data);
+  const pixels = Buffer.from(fragments.join(""), "base64");
+  assert.equal(pixels.length, 128 * 128 * 3);
+  assert.match(html, /polyhaven\.com\/a\/cobblestone_pavement/);
+  assert.match(html, /polyhaven\.com\/a\/painted_plaster_wall/);
+  assert.match(html, /streetAtlasReady && renderScale > 0\.6/);
+  assert.match(html, /1\.0-glassMask\*windowMask/);
+  for (let channel = 0; channel < 3; channel += 1) {
+    const values = new Set(pixels.filter((_, n) => n % 3 === channel));
+    assert.ok(values.size > 86);
+  }
+});
