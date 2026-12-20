@@ -265,7 +265,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -301,6 +301,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
       speed: number;
       progress: number;
       loop: { length: number; cruise: number };
+      boardWait?: number;
     }>;
     initEastTraffic: (level: number, player?: { x: number; z: number } | null) => void;
     EAST_ROAD_LOOPS: Array<{ length: number; cruise: number; corner: number }>;
@@ -310,9 +311,11 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
     ) => { x: number; z: number; heading: number; limit: number };
     motorwayBoost: (x: number, z: number, forwardX: number) => number;
     activateVehicle: (model: string, color: string) => void;
+    AIRPORT_PLANES: Array<{ id: string; x: number; z: number; heading: number; hull: object }>;
+    PLANE_RUNWAY: { x: number; z: number };
     AIRPORT_HELIPAD: { x: number; z: number; heading: number };
     WELLEN_HELIPAD: { x: number; z: number; heading: number };
-    getAirFlight: () => { speed: number; height: number; stage: string } | null;
+    getAirFlight: () => { kind?: string; speed: number; height: number; stage: string } | null;
     getAirportDelivery: () => string;
     updateEastFlight: (dt: number) => void;
     recoverPlayer: () => void;
@@ -3341,4 +3344,62 @@ test("Neonhain: sechs begrünte Innenhöfe mit durchgängigen Wegen und begrenzt
     for (let d = 120; d <= 143; d += 0.75)
       assert.ok(g.walkCanStand(x, Math.sign(z) * d), "Mittelweg bleibt frei: " + x + " / " + z);
   }
+});
+
+test("Neonhain: beide vorhandenen Flugzeuge sind benutzbar, startbar und wiedereinstiegsfähig", () => {
+  const g = runGameSandbox();
+  assert.equal(g.AIRPORT_PLANES.length, 2);
+  for (const plane of g.AIRPORT_PLANES) {
+    Object.assign(g.state, { x: plane.x + 3.65, z: plane.z - 5.3, phase: "running", onFoot: true });
+    assert.ok(g.colliders.includes(plane.hull));
+    assert.equal(g.useCityPlace(), true);
+    assert.ok(!g.colliders.includes(plane.hull));
+    assert.equal(g.getAirFlight()?.kind, "plane");
+    assert.equal(g.getAirFlight()?.stage, "taxi");
+    for (let i = 0; i < 1100 && g.getAirFlight()?.stage !== "free"; i++)
+      g.updateEastFlight(1 / 60);
+    assert.equal(g.getAirFlight()?.height, 53);
+    assert.equal(g.getAirFlight()?.stage, "free");
+    const x = g.state.x;
+    g.state.input.gas = true;
+    for (let i = 0; i < 36; i++) g.updateEastFlight(1 / 60);
+    assert.ok(Math.abs(g.state.x - x) > 15);
+    assert.equal(g.useCityPlace(), true);
+    assert.equal(g.getAirFlight()?.stage, "landing");
+    for (let i = 0; i < 1100 && g.getAirFlight(); i++) g.updateEastFlight(1 / 60);
+    assert.equal(g.getAirFlight(), null);
+    assert.ok(g.colliders.includes(plane.hull));
+    assert.ok(g.walkCanStand(g.state.x, g.state.z));
+    assert.equal(g.getAirportDelivery(), "unstarted", "Flugzeug startet keine Heli-Mission");
+    assert.equal(g.useCityPlace(), true);
+    g.recoverPlayer();
+    assert.equal(g.getAirFlight(), null);
+    assert.ok(g.colliders.includes(plane.hull));
+  }
+});
+
+test("Neonhain: langsamen Verkehr anhalten, einsteigen und dasselbe Auto wieder parken", () => {
+  const g = runGameSandbox();
+  g.parkedCars.length = g.trafficCars.length = 0;
+  g.initEastTraffic(9);
+  const car = g.eastTraffic.find((c) => c.x > 790 && c.x < 970 && Math.abs(c.z) < 12)!;
+  assert.ok(car);
+  g.eastTraffic.splice(0, g.eastTraffic.length, car);
+  car.speed = 8;
+  const door = () => [car.x + Math.cos(car.heading) * 1.8, car.z - Math.sin(car.heading) * 1.8];
+  const [x, z] = door();
+  Object.assign(g.state, { x, z, phase: "running", onFoot: true, speed: 0 });
+  g.toggleVehicle();
+  assert.ok((car.boardWait ?? 0) > 4);
+  assert.ok(g.state.onFoot, "kein Einstieg in ein fahrendes Auto");
+  for (let i = 0; i < 45; i++) g.updateTraffic(1 / 60);
+  assert.equal(car.speed, 0);
+  [g.state.x, g.state.z] = door();
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, false);
+  assert.ok(!g.eastTraffic.includes(car));
+  const color = g.state.vehicleColor;
+  g.toggleVehicle();
+  assert.ok(g.state.onFoot);
+  assert.ok(g.parkedCars.some((p) => p.color === color));
 });
