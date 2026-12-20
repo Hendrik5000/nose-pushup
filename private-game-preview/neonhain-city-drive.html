@@ -4671,8 +4671,25 @@
       // ---------- Auto-Modell (eigene Form,Front zeigt +Z) ----------
       // The collision hull stays unchanged. These profiles are for the rendered mesh only.
       const VEHICLE_PROFILES = {
-        kaito: { roof: 1.57, hood: 0.97, far: 0.84, rear: -1.68, short: false },
-        comet: { roof: 1.43, hood: 0.87, far: 0.67, rear: -1.54, short: false },
+        kaito: {
+          roof: 1.48,
+          hood: 0.92,
+          far: 0.94,
+          rear: -1.77,
+          rearRake: 0.89,
+          frontRake: 0.63,
+          short: false,
+        },
+        comet: {
+          roof: 1.205,
+          hood: 0.82,
+          far: 1.035,
+          rear: -1.26,
+          rearRake: 0.54,
+          frontRake: 0.87,
+          cabinWidth: 0.8,
+          short: false,
+        },
         transit: {
           roof: 1.82,
           hood: 1.08,
@@ -5080,8 +5097,69 @@
               trim,
             );
         }
-        if (id === "kaito" || id === "comet") {
-          const span = id === "comet" ? 0.49 : 0.38;
+        if (id === "comet") {
+          // A split lower jaw, light blades and two heat extractors inset into the bonnet.
+          grille(-0.45, 0.45, 0.258, 0.435, 16, 3, hexToRgb("#30343e"));
+          for (const sign of [-1, 1]) {
+            const local = (u) => (sign > 0 ? u : 1 - u);
+            const scoop = (u, v, d) => {
+              const t = local(u);
+              return face(
+                sign * (0.485 + 0.38 * t - 0.058 * v),
+                0.266 + t * 0.066 + (0.19 + 0.043 * t) * v,
+                d,
+              );
+            };
+            curvedPatch(a, 10, 3, (u, v) => scoop(u, v, 0.019), ink, 0);
+            for (const k of [0.15, 0.43, 0.71])
+              curvedPatch(a, 10, 1, (u, v) => scoop(u, k + 0.06 * v, 0.033), carbon);
+            curvedPatch(a, 10, 1, (u, v) => scoop(u, v * 0.08, 0.043), alloy);
+            const blade = (u, v, d) => {
+              const t = local(u);
+              return face(
+                sign * (0.275 + 0.586 * t),
+                0.511 + 0.097 * t + v * (0.048 + 0.05 * t),
+                d,
+              );
+            };
+            curvedPatch(a, 14, 2, (u, v) => blade(u, v, 0.015), ink, 0);
+            curvedPatch(a, 14, 1, (u, v) => blade(u, 0.68 + 0.18 * v, 0.026), led, 7);
+            for (let j = 0; j < 3; j++)
+              curvedPatch(
+                a,
+                3,
+                1,
+                (u, v) => blade(0.13 + 0.26 * j + 0.185 * u, 0.18 + 0.21 * v, 0.024),
+                alloy,
+                7,
+              );
+            const vent = (u, v) => {
+              const q = hood(
+                sign * (0.21 + 0.14 * v + local(u) * (0.18 - 0.08 * v)),
+                0.33 + 0.48 * v,
+              );
+              q[1] += 0.009;
+              return q;
+            };
+            curvedPatch(a, 7, 8, vent, carbon, 0);
+            for (let j = 1; j <= 4; j++)
+              curvedPatch(
+                a,
+                7,
+                1,
+                (u, v) => {
+                  const q = vent(u, 0.19 * j + v * 0.053);
+                  q[1] += 0.007 + v * 0.008;
+                  return q;
+                },
+                hexToRgb("#485461"),
+              );
+          }
+          return;
+        }
+        if (id === "kaito") {
+          const span = 0.38;
+          panel(-0.38, 0.38, 0.621, 0.64, led, 0.024, 7);
           grille(-span, span, 0.27, 0.56, 13, 4, hexToRgb("#46535a"));
           for (const sign of [-1, 1]) {
             const outer = sign * 0.865,
@@ -5199,7 +5277,117 @@
         }
       }
 
-      function sportTail(a, p) {
+      // Raised haunches arch around the suspension, tapering into the doors.
+      function sportFlanks(a, id, p, paint) {
+        const midEngine = id === "comet" || id === "chiron";
+        const carbon = hexToRgb("#121922");
+        for (const sign of [-1, 1]) {
+          const side = (u) => (sign > 0 ? u : 1 - u);
+          for (const axle of [-1.31, 1.31]) {
+            const bulge = axle < 0 ? (midEngine ? 0.147 : 0.12) : 0.079;
+            curvedPatch(
+              a,
+              24,
+              9,
+              (u, v) => {
+                const t = side(u);
+                const z = axle + (axle>0 ? 0.413 - 1.1*t : 0.71-1.28*t);
+                const crown = Math.sin(Math.PI * t) ** 2;
+                const y0 = p.hood - 0.21 + 0.045 * crown;
+                const y = y0 + v * (p.hood - y0) + bulge * crown * Math.sin(2.45 * v);
+                const x = 0.928 + 0.124 * crown - 0.334 * v ** 3 - 0.108 * (1 - crown);
+                return [sign * x, y - 0.26 * Math.max(0, z - 0.79) * (y - 0.46) - 0.085*(1-crown)**4-0.054*v**5, z];
+              },
+              paint,
+              4,
+            );
+          }
+          // Sill blade and shadow channel. The upper edge rises towards the rear intake.
+          const sill = (u, v) => {
+            const t = side(u);
+            return [
+              sign * (1.027 - 0.081 * v + 0.018 * Math.cos(2 * Math.PI * t)),
+              0.202 + 0.131 * v + 0.099 * v * (1 - t) ** 5,
+              0.91 - 1.82 * t,
+            ];
+          };
+          curvedPatch(a, 18, 3, sill, carbon);
+          curvedPatch(
+            a,
+            18,
+            1,
+            (u, v) => {
+              const q = sill(u, 0.42 + 0.18 * v);
+              q[0] += sign * 0.006;
+              return q;
+            },
+            paint,
+          );
+          if (!midEngine) continue;
+          const scoop = (u, v, offset) => {
+            const t = side(u);
+            const y = 0.383 + 0.029 * t + v * (0.055 + 0.303 * t);
+            const z = -0.842 + (1 - t) * (0.83 - 0.28 * v) + 0.081 * (1 - v);
+            return [sign * (bodySideWidth(y, p.hood) + offset), y, z];
+          };
+          curvedPatch(a, 12, 8, (u, v) => scoop(u, v, 0.021), carbon, 0);
+          for (const j of [0.58, 0.71, 0.84])
+            curvedPatch(
+              a,
+              1,
+              7,
+              (u, v) => scoop(sign > 0 ? j + 0.023 * u : 1 - j - 0.023 * (1 - u), v, 0.032),
+              hexToRgb("#38424d"),
+            );
+          curvedPatch(a, 12, 2, (u, v) => scoop(u, 0.91 + 0.17 * v, 0.047 - 0.018 * v), paint);
+        }
+      }
+
+      function engineDeck(a, p, paint) {
+        for (const sign of [-1, 1]) {
+          // Flying buttresses connect the rear quarter windows to the tapered engine lid.
+          curvedPatch(
+            a,
+            10,
+            14,
+            (u, v) => {
+              const t = sign > 0 ? u : 1 - u;
+              const arch = Math.sin(Math.PI * t);
+              return [
+                sign * (0.37 + 0.416 * t + 0.105 * v),
+                p.hood + 0.009 + (1 - v) * (0.032 + 0.305 * arch) + 0.091 * v,
+                -0.46 - 1.38 * v,
+              ];
+            },
+            paint,
+          );
+        }
+        for (let i = 0; i < 8; i++) {
+          const z = -0.89 - 0.126 * i;
+          const y = p.hood + 0.181 - 0.017 * i;
+          pushBox(a, 0, y, z, 0.888 + 0.016 * i, 0.044, 0.135, "#151922");
+          pushBox(a, 0, y + 0.044, z - 0.05, 0.89 + 0.016 * i, 0.018, 0.026, "#58606a");
+        }
+        // Integrated trailing lip, with a sloping underside.
+        const lip = (u, v) => {
+          const x = (u - 0.5) * 1.84;
+          return [x, p.hood + 0.008 + 0.084 * v + 0.035 * x * x, -1.79 - 0.34 * v + 0.21 * x * x];
+        };
+        curvedPatch(a, 24, 3, lip, paint);
+        curvedPatch(
+          a,
+          24,
+          1,
+          (u, v) => {
+            const q = lip(1 - u, 1);
+            q[1] -= 0.129 * (1 - v);
+            return q;
+          },
+          paint,
+        );
+      }
+
+      function sportTail(a, id, p, paint) {
         const dark = hexToRgb("#10151b");
         const trim = hexToRgb("#576574");
         const y = p.hood - 0.253;
@@ -5220,19 +5408,77 @@
             mat,
           );
         };
-        band(-0.88, 0.88, -0.095, 0.071, 0.006, dark);
-        band(-0.85, 0.85, 0.009, 0.037, 0.016, hexToRgb("#e42b37"), 7);
-        for (const sign of [-1, 1]) {
-          const pair = (x1, x2) => (sign > 0 ? [x1, x2] : [-x2, -x1]);
-          band(...pair(0.42, 0.85), -0.058, 0.049, 0.02, hexToRgb("#7b1d22"));
-          for (let n = 0; n < 9; n++) {
-            const start = 0.436 + 0.045 * n;
-            band(...pair(start, start + 0.038), -0.033, 0.029, 0.026, hexToRgb("#fa4347"), 8);
+        if (id === "comet" || id === "chiron") {
+          // Recessed rear grille with an uninterrupted stop strip and folded corner lights.
+          const gt = id === "comet";
+          const lens = hexToRgb("#fa281a");
+          const strip = (u, v, depth) => {
+            const x = 0.887 - 1.774 * u;
+            const corner = Math.max(0, Math.abs(x) - 0.58);
+            return [x, p.hood - 0.086 + 0.021 * x * x + v, -2.14 + 1.14 * corner ** 2 - depth];
+          };
+          curvedPatch(a, 44, 4, (u, v) => strip(u, -0.24 + 0.305 * v, 0.003), dark, 0);
+          for (let j = 0; j < 5; j++)
+            curvedPatch(
+              a,
+              38,
+              1,
+              (u, v) => strip(u, -0.214 + 0.038 * j + 0.008 * v, 0.009),
+              hexToRgb("#353d48"),
+            );
+          curvedPatch(a, 44, 1, (u, v) => strip(u, 0.018 + 0.056 * v, 0.013), paint);
+          curvedPatch(
+            a,
+            44,
+            1,
+            (u, v) => strip(u, -0.028 + (gt ? 0.041 : 0.022) * v, 0.022),
+            lens,
+            8,
+          );
+          for (const sign of [-1, 1]) {
+            const corner = (u, v) => {
+              const t = sign > 0 ? u : 1 - u;
+              return strip(
+                0.5 + sign * (-0.478 + 0.192 * t),
+                -0.198 + 0.178 * t + v * 0.032,
+                0.024,
+              );
+            };
+            if (gt) curvedPatch(a, 13, 1, corner, lens, 8);
+            else
+              for (let j = 0; j < 6; j++)
+                curvedPatch(
+                  a,
+                  1,
+                  2,
+                  (u, v) =>
+                    strip(
+                      (sign > 0 ? 0.062 : 0.78) + 0.028 * j + 0.016 * u,
+                      -0.145 + 0.09 * v,
+                      0.023,
+                    ),
+                  lens,
+                  8,
+                );
+            const pair = sign > 0 ? [0.252, 0.344] : [-0.344, -0.252];
+            band(...pair, -0.162, -0.14, 0.021, trim, 9);
+            band(...(sign > 0 ? [0.42, 0.81] : [-0.81, -0.42]), -0.166, -0.141, 0.01, paint);
           }
-          band(...pair(0.315, 0.395), -0.056, -0.03, 0.03, trim, 9);
-          band(...pair(0.41, 0.815), -0.26, -0.121, 0.012, dark);
-          for (let j = 0; j < 3; j++)
-            band(...pair(0.415, 0.808), -0.235 + j * 0.04, -0.227 + j * 0.04, 0.021, trim);
+        } else {
+          band(-0.88, 0.88, -0.095, 0.071, 0.006, dark);
+          band(-0.85, 0.85, 0.009, 0.037, 0.016, hexToRgb("#e42b37"), 7);
+          for (const sign of [-1, 1]) {
+            const pair = (x1, x2) => (sign > 0 ? [x1, x2] : [-x2, -x1]);
+            band(...pair(0.42, 0.85), -0.058, 0.049, 0.02, hexToRgb("#7b1d22"));
+            for (let n = 0; n < 9; n++) {
+              const start = 0.436 + 0.045 * n;
+              band(...pair(start, start + 0.038), -0.033, 0.029, 0.026, hexToRgb("#fa4347"), 8);
+            }
+            band(...pair(0.315, 0.395), -0.056, -0.03, 0.03, trim, 9);
+            band(...pair(0.41, 0.815), -0.26, -0.121, 0.012, dark);
+            for (let j = 0; j < 3; j++)
+              band(...pair(0.415, 0.808), -0.235 + j * 0.04, -0.227 + j * 0.04, 0.021, trim);
+          }
         }
         // Model the number plate recess and fasteners separately from the lens.
         pushBox(a, 0, y - 0.225, -2.137, 0.55, 0.161, 0.028, "#17191e");
@@ -5276,7 +5522,7 @@
 
       function rearWing(a, id, hood, paint) {
         const carbon = hexToRgb("#1b222d");
-        const height = hood + { kaito: 0.32, comet: 0.48, chiron: 0.29, porsche911: 0.47 }[id];
+        const height = hood + { kaito: 0.155, chiron: 0.245, porsche911: 0.37 }[id];
         const span = id === "kaito" ? 0.84 : 0.96;
         const wingY = (x) => height + 0.045 * x * x;
         // A swept airfoil with a thin trailing edge and a rounded leading edge.
@@ -6391,6 +6637,24 @@
             }
         coachwork(a, contours, paint, p.short ? 3 : 4);
 
+        if (id === "transit" || p.short) {
+          // Recessed rocker panels, bumper inserts and belt mouldings on the street fleet.
+          for (const sign of [-1, 1]) {
+            pushBox(a, sign * 0.96, 0.295, 0, 0.094, 0.09, 1.82, "#232935");
+            pushBox(a, sign * 0.981, p.hood - 0.134, 0, 0.046, 0.039, 1.85, "#29323c");
+          }
+          pushBox(a, 0, 0.247, 2.036, 1.49, 0.149, 0.23, "#161a22");
+          if (id === "transit") {
+            for (const sign of [-1, 1]) {
+              pushBox(a, sign * 0.624, 0.3, 2.155, 0.232, 0.044, 0.024, "#e0e9fa", 7);
+              pushBox(a, sign * 0.744, 0.52, -2.092, 0.102, 0.48, 0.098, "#ac2237", 8);
+              pushBox(a, sign * 0.397, 0.952, -1.982, 0.31, 0.043, 0.06, "#1d2226");
+              pushBox(a, sign * 0.574, 1.84, -0.39, 0.049, 0.062, 1.86, "#36414b");
+            }
+            for (let i = 0; i < 5; i++)
+              pushBox(a, 0, 0.513 + i * 0.032, 2.164, 0.75, 0.01, 0.01, "#737d84");
+          }
+        }
         if (sports) sportCabin(a, p, paint);
         else {
           const cabin = ring(p.hood + 0.031, p.cabinWidth ?? 0.84, p.rear, p.far, 0.21);
@@ -6548,13 +6812,15 @@
           }
         }
         if (sports) {
-          rearWing(a, id, p.hood, paint);
+          sportFlanks(a, id, p, paint);
+          if (id === "comet") engineDeck(a, p, paint);
+          else rearWing(a, id, p.hood, paint);
           rearDiffuser(a);
         }
         if (id === "chiron" || id === "porsche911") referenceCarDetails(a, id, p, paint);
         else if (sports) sportNose(a, id, p, paint);
         else pushBox(a, 0, 0.51, 2.149, 0.78, 0.14, 0.025, "#151b21");
-        if (sports) sportTail(a, p);
+        if (sports) sportTail(a, id, p, paint);
         else {
           pushBox(a, 0, 0.5, -2.127, 0.83, 0.16, 0.025, "#1a2026");
           pushBox(a, 0, 0.54, -2.144, 0.34, 0.09, 0.015, "#dce2dc");
