@@ -1454,7 +1454,7 @@ test("traffic and parked cars stay inside the world, even after repeated re-seed
       assert.ok(Math.abs(car.x) <= bound && Math.abs(car.z) <= bound);
     }
     const regional = g.parkedCars.filter((p) => p.x > g.WORLD_HALF);
-    assert.equal(regional.length, 12);
+    assert.equal(regional.length, 18);
     for (const car of regional) assert.ok(car.x >= 510 && car.x < 1220 && Math.abs(car.z) < 174);
     assert.equal(
       new Set(g.trafficCars.map((car) => [car.x, car.z].join(","))).size,
@@ -3045,13 +3045,13 @@ test("Neonhain: zehn Häuser und Terminal haben echte Türen und Innenraum-Aktio
   assert.equal(g.state.score, 35, "nur eine Belohnung pro Restaurant und Lauf");
 });
 
-test("Neonhain: zwölf Ostregion-Autos mit sieben Modellen, echter Einstieg und Wechsel", () => {
+test("Neonhain: achtzehn Ostregion-Autos mit zehn Modellen, echter Einstieg und Wechsel", () => {
   const g = runGameSandbox();
   g.trafficCars.length = 0;
   g.initParkedCars();
   const cars = g.parkedCars.filter((p) => p.x > g.WORLD_HALF);
-  assert.equal(cars.length, 12);
-  assert.equal(new Set(cars.map((p) => p.model)).size, 7);
+  assert.equal(cars.length, 18);
+  assert.equal(new Set(cars.map((p) => p.model)).size, 10);
   for (const pc of cars) {
     assert.ok(
       g.colliders.every(
@@ -3248,5 +3248,40 @@ test("Neonhain: zwanzig Ost-Fassadenabschnitte halten Fenster, Innenräume und F
       assert.ok(g.walkCanStand(pose.x, pose.z), "Fußweg kollidiert");
       assert.ok(Math.abs(pose.z) >= 103.9, "Fußgänger bleibt neben der Fahrbahn");
     }
+  }
+});
+
+test("Neonhain: Cabrio, Geländewagen und Elektro-Coupé haben unterschiedliche Meshes und sind fahrbar", () => {
+  const g = runGameSandbox();
+  const ids = ["marinaSpyder", "kammSUV", "vortexEV"];
+  const height = (model: string) => {
+    const mesh = g.buildCar(g.CARS[model].color, model, false);
+    assert.ok(mesh.every(Number.isFinite));
+    let y = 0;
+    for (let i = 1; i < mesh.length; i += g.VERTEX_FLOATS) y = Math.max(y, mesh[i]);
+    return [y, mesh.length];
+  };
+  const [roadster, suv, coupe] = ids.map(height);
+  assert.ok(roadster[0] > 1.32 && roadster[0] < 1.47, "offener Sitzbereich statt Dach");
+  assert.ok(suv[0] > 1.87 && suv[0] < 2.12, "Dachreling und höhere Kabine");
+  assert.ok(coupe[0] > 1.22 && coupe[0] < 1.35, "niedriges Coupé-Dach");
+  assert.equal(new Set([roadster[1], suv[1], coupe[1]]).size, 3);
+  assert.ok(g.CARS.vortexEV.accel > g.CARS.kammSUV.accel);
+  assert.ok(g.CARS.kammSUV.grip > g.CARS.marinaSpyder.grip);
+
+  g.trafficCars.length = g.eastTraffic.length = 0;
+  g.initParkedCars();
+  for (const id of ids) {
+    const locations = g.parkedCars.filter((p) => p.model === id);
+    assert.ok(locations.some((p) => p.x < g.WORLD_HALF));
+    const car = locations.find((p) => p.x > g.WORLD_HALF)!;
+    assert.ok(car);
+    Object.assign(g.state, { x: car.x, z: car.z + 1.8, onFoot: true, phase: "running", speed: 0 });
+    g.toggleVehicle();
+    assert.equal(g.state.carId, id);
+    assert.equal(g.state.onFoot, false);
+    g.toggleVehicle();
+    assert.equal(g.state.onFoot, true);
+    assert.ok(g.parkedCars.some((p) => p.model === id && p.x === car.x && p.z === car.z));
   }
 });
