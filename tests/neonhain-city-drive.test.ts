@@ -2020,6 +2020,9 @@ test("Neonhain: minimap traces the actual turn, with a contrasting stroke and no
     },
     lineWidth: 0,
     strokeStyle: "",
+    setLineDash(dash: number[]) {
+      calls.push(["dash", ...dash]);
+    },
     stroke() {
       calls.push([this.lineWidth, this.strokeStyle]);
     },
@@ -2040,6 +2043,7 @@ test("Neonhain: minimap traces the actual turn, with a contrasting stroke and no
     ["move", 4, 6],
     ["line", 10, 6],
     ["line", 10, 14],
+    ["dash"],
     [9, "#141824"],
     [4, "#ffd891"],
     "restore",
