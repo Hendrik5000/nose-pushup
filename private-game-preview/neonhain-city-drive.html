@@ -355,7 +355,68 @@
         background: var(--alo-panel);
         border-radius: 14px;
       }
-      .overlay-card .eyebrow,
+      #overlay {
+        background:
+          radial-gradient(ellipse at 85% 22%, rgba(86, 45, 99, 0.3), transparent 58%),
+          radial-gradient(ellipse at 10% 12%, rgba(98, 54, 35, 0.25), transparent 54%),
+          var(--alo-canvas);
+      }
+      .overlay-card {
+        width: min(660px, 100%);
+        padding: clamp(16px, 3.4vw, 36px);
+        background: rgba(15, 13, 19, 0.94);
+      }
+      .overlay-card h1 {
+        font-size: clamp(30px, 6vw, 60px);
+        font-weight: 850;
+        line-height: 0.96;
+        margin-block: 0.35em;
+        letter-spacing: -0.065em;
+      }
+      .overlay-card .eyebrow {
+        color: #e7b9d8;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .city-menu-section {
+        margin-top: 6px;
+        border-radius: 12px;
+        background: #232029;
+      }
+      .city-menu-section:first-of-type {
+        margin-top: 18px;
+      }
+      .city-menu-section summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 48px;
+        padding-inline: 14px;
+        list-style: none;
+        color: #efedf0;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .city-menu-section summary::-webkit-details-marker {
+        display: none;
+      }
+      .city-menu-section summary::after {
+        content: "+";
+        color: #e7b9d8;
+      }
+      .city-menu-section[open] summary::after {
+        content: "−";
+      }
+      .city-menu-section .controls-list,
+      .city-menu-settings {
+        margin: 0;
+        padding: 3px 14px 14px;
+        background: transparent;
+      }
+      .city-menu-settings select {
+        max-width: 100%;
+      }
       .metric-label {
         color: var(--muted);
         text-transform: none;
@@ -400,8 +461,11 @@
       /* Keep the game HUD below Alo's outer toolbar, including in its iframe. */
       .hud {
         --gutter: clamp(8px, 2.5vw, 16px);
-        --touch-key-size: clamp(44px, 12.5vw, 60px);
+        --touch-key-size: clamp(50px, 15.5vw, 76px);
         --touch-gap: clamp(5px, 1.65vw, 10px);
+        --touch-left: max(var(--gutter), env(safe-area-inset-left));
+        --touch-right: max(var(--gutter), env(safe-area-inset-right));
+        --drive-pad-width: calc(3 * var(--touch-key-size) + 2 * var(--touch-gap));
       }
       .hud-head {
         position: absolute;
@@ -517,16 +581,27 @@
         gap: var(--touch-gap);
       }
       #steer-pad {
-        left: max(var(--gutter), env(safe-area-inset-left));
+        left: var(--touch-left);
       }
       #drive-pad {
-        right: max(var(--gutter), env(safe-area-inset-right));
+        right: var(--touch-right);
       }
       .touch-key {
         width: var(--touch-key-size);
         height: var(--touch-key-size);
         border-radius: 14px;
-        font-size: clamp(15px, 3.8vw, 20px);
+        font-size: clamp(17px, 4.7vw, 25px);
+      }
+      #interaction-pad {
+        right: var(--touch-right);
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--touch-key-size) + 10px);
+      }
+      #interaction-pad [hidden],
+      .hud[data-on-foot="true"] #key-handbrake {
+        display: none;
+      }
+      #key-vehicle {
+        font-size: 15px;
       }
       #steer-pad[data-layout="track"] > .touch-key,
       #steer-pad[data-layout="buttons"] > #steer-track {
@@ -538,7 +613,12 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        width: min(41vw, calc(var(--touch-key-size) * 2 + var(--touch-gap)));
+        box-sizing: border-box;
+        width: min(
+          45vw,
+          250px,
+          calc(100vw - var(--touch-left) - var(--touch-right) - var(--drive-pad-width) - 12px)
+        );
         height: var(--touch-key-size);
         padding: 0 0.62rem;
         border-radius: 999px;
@@ -667,6 +747,14 @@
           ►
         </button>
       </div>
+      <div id="interaction-pad" class="touch-pad">
+        <button class="touch-key" id="key-vehicle" type="button" aria-label="Aussteigen">
+          Aus
+        </button>
+        <button class="touch-key" id="key-pulse" type="button" aria-label="Arcade-Impuls" hidden>
+          ◎
+        </button>
+      </div>
       <div id="drive-pad" class="touch-pad">
         <button class="touch-key" id="key-brake" type="button" aria-label="Bremsen">▼</button>
         <button class="touch-key" id="key-gas" type="button" aria-label="Gas geben">▲</button>
@@ -683,7 +771,7 @@
 
     <div id="overlay">
       <div class="overlay-card" role="dialog" aria-labelledby="overlay-title" aria-modal="true">
-        <p class="eyebrow">Alo Arcade · Alo Open-World-Fahrt · Erste Ausgabe</p>
+        <p class="eyebrow">Alo Arcade / Open World</p>
         <h1 id="overlay-title">Neonhain City Drive</h1>
         <p id="overlay-text">
           Erkunde die fiktive Stadt Neonhain mit ihren vier Bezirken — Funkwerk, Hafenkante,
@@ -698,60 +786,6 @@
           <span>Kollisionen: <b id="final-crashes">0</b></span>
           <span>Spielzeit: <b id="final-playtime">0 s</b></span>
         </div>
-        <ul class="controls-list">
-          <li>
-            <b>Tastatur:</b> W/↑ Gas · S/↓ Bremse &amp; Rückwärts · A/D oder ←/→ Lenken · Leertaste
-            Handbremse (Drift) · R zurück auf die Straße · P oder Esc Pause
-          </li>
-          <li>
-            <b>Touch:</b> Wische im Lenkfeld nach links oder rechts. ▲ Gas · ▼ Bremse · HB
-            Handbremse.
-          </li>
-          <li>
-            Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für diese
-            Sitzung
-          </li>
-        </ul>
-        <div class="quality-row">
-          <label for="traffic-select">Verkehr</label>
-          <select id="traffic-select" aria-label="Verkehrsdichte wählen">
-            <option value="4">Wenig (4 Autos)</option>
-            <option value="8" selected>Normal (8 Autos)</option>
-            <option value="12">Viel (12 Autos)</option>
-          </select>
-        </div>
-        <div class="quality-row">
-          <label for="quality-select">Grafikqualität</label>
-          <select id="quality-select" aria-label="Grafikqualität wählen">
-            <option value="auto">Auto (empfohlen)</option>
-            <option value="0.6">Niedrig (schwache Geräte)</option>
-            <option value="0.85" selected>Mittel</option>
-            <option value="1.25">Hoch</option>
-          </select>
-        </div>
-        <div class="quality-row">
-          <label for="steering-select">Lenkung</label>
-          <select id="steering-select" aria-label="Lenkung einstellen">
-            <option value="precise">Präzise</option>
-            <option value="balanced" selected>Ausgeglichen</option>
-            <option value="direct">Direkt</option>
-          </select>
-        </div>
-        <div class="quality-row">
-          <label for="steer-layout-select">Touch-Lenkung</label>
-          <select id="steer-layout-select" aria-label="Touch-Lenkung auswählen">
-            <option value="track" selected>Lenkfeld</option>
-            <option value="buttons">Pfeiltasten</option>
-          </select>
-        </div>
-        <div class="quality-row">
-          <label for="car-select">Fahrzeug</label>
-          <select id="car-select" aria-label="Fahrzeug wählen">
-            <option value="kaito" selected>Kaito EV — ausbalanciert</option>
-            <option value="comet">Komet GT — schnell &amp; rutschig</option>
-            <option value="transit">Transit 5 — träge &amp; griffig</option>
-          </select>
-        </div>
         <div class="overlay-actions">
           <button class="primary-button" id="start-button" type="button">Spiel starten</button>
           <button class="secondary-button" id="resume-button" type="button" hidden>
@@ -764,8 +798,77 @@
             Neu starten
           </button>
         </div>
+        <details class="city-menu-section" name="neonhain-menu">
+          <summary>Steuerung &amp; Spielregeln</summary>
+          <ul class="controls-list">
+            <li>
+              <b>Tastatur:</b> W/↑ Gas · S/↓ Bremse &amp; Rückwärts · A/D oder ←/→ Lenken ·
+              Leertaste Handbremse (Drift) · E Ein-/Aussteigen · F Arcade-Impuls · R zurück · P/Esc
+              Pause
+            </li>
+            <li>
+              <b>Touch:</b> Wische im Lenkfeld nach links oder rechts. ▲ Gas · ▼ Bremse · HB
+              Handbremse. Ein/Aus wechselt zwischen Fahren und Gehen. ◎ löst zu Fuß einen
+              Arcade-Impuls aus.
+            </li>
+            <li>
+              Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für
+              diese Sitzung
+            </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" name="neonhain-menu">
+          <summary>Spiel &amp; Anzeige</summary>
+          <div class="city-menu-settings">
+            <div class="quality-row">
+              <label for="traffic-select">Verkehr</label>
+              <select id="traffic-select" aria-label="Verkehrsdichte wählen">
+                <option value="4">Wenig (4 Autos)</option>
+                <option value="8" selected>Normal (8 Autos)</option>
+                <option value="12">Viel (12 Autos)</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="quality-select">Grafikqualität</label>
+              <select id="quality-select" aria-label="Grafikqualität wählen">
+                <option value="auto">Auto (empfohlen)</option>
+                <option value="0.6">Niedrig (schwache Geräte)</option>
+                <option value="0.85" selected>Mittel</option>
+                <option value="1.25">Hoch</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="steering-select">Lenkung</label>
+              <select id="steering-select" aria-label="Lenkung einstellen">
+                <option value="precise">Präzise</option>
+                <option value="balanced" selected>Ausgeglichen</option>
+                <option value="direct">Direkt</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="steer-layout-select">Touch-Lenkung</label>
+              <select id="steer-layout-select" aria-label="Touch-Lenkung auswählen">
+                <option value="track" selected>Lenkfeld</option>
+                <option value="buttons">Pfeiltasten</option>
+              </select>
+            </div>
+          </div>
+        </details>
+        <details class="city-menu-section" name="neonhain-menu">
+          <summary>Garage</summary>
+          <div class="city-menu-settings">
+            <div class="quality-row">
+              <label for="car-select">Fahrzeug</label>
+              <select id="car-select" aria-label="Fahrzeug wählen">
+                <option value="kaito" selected>Kaito EV — ausbalanciert</option>
+                <option value="comet">Komet GT — schnell &amp; rutschig</option>
+                <option value="transit">Transit 5 — träge &amp; griffig</option>
+              </select>
+            </div>
+          </div>
+        </details>
         <p class="version-banner" id="version-banner">
-          Ausbau-Stand: Runde 26 · Dezember 2026 · Neonhain City Drive
+          Ausbau-Stand: Runde 27 · Dezember 2026 · Neonhain City Drive
         </p>
         <ul class="controls-list">
           <li>
@@ -1824,15 +1927,69 @@
       // Runde 14: Fußgänger-Meshes (3 Shirt-Farben, eigene Figurenform).
       // Farben hier als Literal, weil die Fußgänger-Sektion erst später im
       // Skript deklariert ist (keine TDZ-Falle).
-      const pedestrianMeshes = ["#c9b18a", "#8fa6c9", "#c98f8f"].map((shirt) =>
-        makeBuffer(
-          (() => {
-            const a = [];
-            pushBox(a, 0, 0.45, 0, 0.5, 0.9, 0.35, shirt);
-            pushBox(a, 0, 1.05, 0, 0.3, 0.3, 0.3, "#e8c9a8");
-            return a;
-          })(),
-        ),
+      function personForm(a, x, y, z, width, height, depth, hex, profile) {
+        const color = hexToRgb(hex);
+        const rings = profile.map(([rise, widthFactor]) => {
+          const w = (width * widthFactor) / 2;
+          const d = (depth * widthFactor) / 2;
+          return roundedProfile(y + rise * height, w, -d, d, Math.min(w, d) * 0.79, 3).map(
+            ([px, py, pz]) => [px + x, py, pz + z],
+          );
+        });
+        for (let i = 1; i < rings.length; i += 1)
+          loft(a, rings[i - 1], rings[i], color, i === rings.length - 1);
+      }
+      const pedestrianMeshes = ["#c9b18a", "#8fa6c9", "#c98f8f", "#547c7d"].map((shirt, index) =>
+        [-1, 0, 1].map((stride) => {
+          const a = [];
+          const skin = ["#cfa984", "#795444", "#a87457", "#c79a7b"][index];
+          const tapered = [
+            [0, 0.7],
+            [0.22, 0.93],
+            [0.74, 1],
+            [1, 0.65],
+          ];
+          personForm(a, 0, 0.91, 0, 0.48, 0.59, 0.3, shirt, [
+            [0, 0.79],
+            [0.55, 0.93],
+            [0.79, 1],
+            [1, 0.59],
+          ]);
+          personForm(a, 0, 1.43, 0, 0.16, 0.17, 0.16, skin, tapered);
+          personForm(a, 0, 1.53, 0.014, 0.235, 0.25, 0.24, skin, [
+            [0, 0.55],
+            [0.34, 0.88],
+            [0.67, 1],
+            [0.9, 0.88],
+            [1, 0.44],
+          ]);
+          personForm(a, 0, 1.68, -0.033, 0.247, 0.125, 0.246, "#312726", [
+            [0, 0.81],
+            [0.4, 1],
+            [0.78, 0.76],
+            [1, 0.3],
+          ]);
+          for (const sign of [-1, 1]) {
+            const swing = 0.14 * sign * stride;
+            personForm(a, sign * 0.121, 0.12, swing, 0.205, 0.82, 0.22, "#334357", [
+              [0, 0.55],
+              [0.43, 0.68],
+              [0.83, 1],
+              [1, 0.88],
+            ]);
+            personForm(a, sign * 0.12, 0.028, swing + 0.058, 0.18, 0.13, 0.29, "#252728", tapered);
+            personForm(a, sign * 0.247, 1.1, -swing, 0.151, 0.33, 0.173, shirt, tapered);
+            personForm(a, sign * 0.266, 0.93, -1.23 * swing, 0.121, 0.24, 0.14, skin, tapered);
+          }
+          return makeBuffer(a);
+        }),
+      );
+      const pulseMesh = makeBuffer(
+        (() => {
+          const a = [];
+          pushBox(a, 0, 0, 0, 0.105, 0.105, 1.2, "#9dfff1");
+          return a;
+        })(),
       );
       // Runde 8: Reparatur-Pickup-Mesh (grünes Paket mit Leucht-Kappe)
       const repairKitMesh = makeBuffer(
@@ -2122,7 +2279,7 @@
             hw: CAR_HALF_WIDTH,
           };
           const npcObb = { x: t.x, z: t.z, h: t.heading, hl: 2.05, hw: 0.95 };
-          const hit = nbSat(playerObb, npcObb);
+          const hit = !state.onFoot && nbSat(playerObb, npcObb);
           if (hit) {
             const [nx, nz] = hit.n;
             state.x += nx * hit.d * 0.6;
@@ -2200,6 +2357,7 @@
       // Anfahr-Schaden und keine Treffer, weil sie auf dem Gehweg bleiben.
       const PEDESTRIAN_COUNT = 12;
       const pedestrians = [];
+      const dismountedNpcs = [];
       const PEDESTRIAN_COLORS = ["#c9b18a", "#8fa6c9", "#c98f8f"];
       function pedestrianPos(p) {
         const ox = blockOrigin(p.i);
@@ -2430,6 +2588,11 @@
       // ---------- Spielzustand ----------
       const state = {
         phase: "intro", // intro | running | paused | ended
+        onFoot: false,
+        walkPhase: 0,
+        walkMoving: false,
+        pulse: null,
+        pulseCooldown: 0,
         x: roadCenters[3],
         z: roadCenters[3],
         heading: 0,
@@ -2860,8 +3023,19 @@
             togglePause();
             event.preventDefault();
           }
+        } else if (!event.repeat && event.code === "KeyE" && state.phase === "running") {
+          toggleVehicle();
+          event.preventDefault();
+        } else if (
+          !event.repeat &&
+          event.code === "KeyF" &&
+          state.phase === "running" &&
+          state.onFoot
+        ) {
+          flashPulse();
+          event.preventDefault();
         } else if (!event.repeat && event.code === "KeyR" && state.phase === "running") {
-          resetCarOnRoad();
+          recoverPlayer();
           event.preventDefault();
         }
       });
@@ -3029,6 +3203,172 @@
         carMesh = nextMesh; // eigenes Auto in Fahrzeugfarbe
       }
       carSelect.addEventListener("change", applyCar);
+      const vehicleButton = document.getElementById("key-vehicle");
+      const pulseButton = document.getElementById("key-pulse");
+      function updateTravelMode() {
+        hud.dataset.onFoot = String(state.onFoot);
+        vehicleButton.textContent = state.onFoot ? "Ein" : "Aus";
+        vehicleButton.setAttribute("aria-label", state.onFoot ? "Einsteigen" : "Aussteigen");
+        pulseButton.hidden = !state.onFoot;
+        document
+          .getElementById("key-gas")
+          .setAttribute("aria-label", state.onFoot ? "Vorwärts gehen" : "Gas geben");
+        document
+          .getElementById("key-brake")
+          .setAttribute("aria-label", state.onFoot ? "Rückwärts gehen" : "Bremsen");
+      }
+      function walkCanStand(x, z, skip = null) {
+        const radius = 0.38;
+        return (
+          !city.colliders.some(
+            (box) =>
+              x + radius > box.x0 &&
+              x - radius < box.x1 &&
+              z + radius > box.z0 &&
+              z - radius < box.z1,
+          ) &&
+          ![...parkedCars, ...trafficCars].some(
+            (car) =>
+              car !== skip &&
+              nbSat(
+                { x, z, h: 0, hl: radius, hw: radius },
+                { x: car.x, z: car.z, h: car.heading, hl: 2.25, hw: 1.04 },
+              ),
+          )
+        );
+      }
+      function travelHint(text) {
+        toastEl.textContent = text;
+        state.toastTimer = 2.5;
+        toastEl.hidden = false;
+      }
+      function toggleVehicle() {
+        if (state.phase !== "running") return;
+        if (!state.onFoot) {
+          if (Math.abs(state.speed) > 2.2) return travelHint("Erst anhalten, dann aussteigen.");
+          const [fx, fz] = forwardVector(state.heading);
+          const side = [-1, 1]
+            .map((sign) => [state.x + fz * sign * 1.8, state.z - fx * sign * 1.8])
+            .find(([x, z]) => walkCanStand(x, z));
+          if (!side) return travelHint("Hier ist kein Platz zum Aussteigen.");
+          const car = {
+            x: state.x,
+            z: state.z,
+            heading: state.heading,
+            model: state.carId,
+            damage: state.damage,
+            current: true,
+            mesh: trafficMesh(CARS[state.carId].color),
+          };
+          parkedCars.push(car);
+          state.lastVehicle = car;
+          [state.x, state.z] = side;
+          state.onFoot = true;
+          travelHint("Zu Fuß · Einsteigen, wenn du neben einem Auto stehst.");
+        } else {
+          const range = 3.9;
+          const car = [...parkedCars, ...trafficCars.filter((t) => t.speed < 2.2)]
+            .map((vehicle) => ({
+              vehicle,
+              distance: Math.hypot(vehicle.x - state.x, vehicle.z - state.z),
+            }))
+            .filter(({ distance }) => distance <= range)
+            .sort((a, b) => a.distance - b.distance)[0]?.vehicle;
+          if (!car) return travelHint("Geh näher an ein stehendes Fahrzeug.");
+          const fromTraffic = trafficCars.includes(car);
+          const list = fromTraffic ? trafficCars : parkedCars;
+          list.splice(list.indexOf(car), 1);
+          // Keep the original car in the world, not in the active vehicle slot.
+          state.x = car.x;
+          state.z = car.z;
+          state.heading = car.heading;
+          state.damage = car.damage || 0;
+          const model = car.model || "comet";
+          if (state.carId !== model) {
+            carSelect.value = model;
+            applyCar();
+          }
+          if (fromTraffic) {
+            const [fx, fz] = forwardVector(car.heading);
+            const exit = [-1, 1]
+              .map((sign) => [car.x + sign * fz * 1.8, car.z - sign * fx * 1.8, sign])
+              .find(([x, z]) => walkCanStand(x, z));
+            if (exit) {
+              const [x, z, sign] = exit;
+              dismountedNpcs.push({ x, z, heading: car.heading + (sign * Math.PI) / 2, life: 8 });
+            }
+          }
+          state.lastVehicle = null;
+          state.onFoot = false;
+          state.pulse = null;
+          travelHint(car.current ? "Wieder im Auto." : "Fahrzeug übernommen.");
+        }
+        state.vx =
+          state.vz =
+          state.speed =
+          state.steerSmooth =
+          state.reverseHold =
+          state.roll =
+          state.pitch =
+            0;
+        state.walkMoving = false;
+        clearInputs();
+        updateTravelMode();
+        canvas.focus({ preventScroll: true });
+      }
+      function recoverPlayer() {
+        if (state.onFoot && state.lastVehicle) {
+          state.x = state.lastVehicle.x;
+          state.z = state.lastVehicle.z;
+          toggleVehicle();
+          return;
+        }
+        resetCarOnRoad();
+      }
+      function flashPulse() {
+        if (!state.onFoot || state.phase !== "running" || state.pulseCooldown > 0) return;
+        state.pulseCooldown = 0.32;
+        state.pulse = { x: state.x, z: state.z, heading: state.heading, age: 0 };
+      }
+      function updateWalking(dt) {
+        state.pulseCooldown = Math.max(0, state.pulseCooldown - dt);
+        state.stats.playTime += dt;
+        state.timeOfDay = (state.timeOfDay + dt / DAY_CYCLE) % 1;
+        const turn = state.analogSteer ?? Number(state.input.left) - Number(state.input.right);
+        state.heading -= turn * 2.6 * dt;
+        const advance = Number(state.input.gas) - Number(state.input.brake);
+        const [fx, fz] = forwardVector(state.heading);
+        const dx = fx * advance * dt * 5.2,
+          dz = fz * advance * dt * 5.2;
+        const originalX = state.x,
+          originalZ = state.z;
+        if (walkCanStand(state.x + dx, state.z)) state.x += dx;
+        if (walkCanStand(state.x, state.z + dz)) state.z += dz;
+        state.walkMoving = state.x !== originalX || state.z !== originalZ;
+        if (state.walkMoving) state.walkPhase += dt * 10;
+        if (state.pulse) {
+          state.pulse.age += dt;
+          const [px, pz] = forwardVector(state.pulse.heading);
+          if (
+            state.pulse.age >= 0.35 ||
+            !walkCanStand(
+              state.pulse.x + px * state.pulse.age * 22,
+              state.pulse.z + pz * state.pulse.age * 22,
+            )
+          ) {
+            spawnParticles(
+              state.pulse.x + px * state.pulse.age * 22,
+              1.1,
+              state.pulse.z + pz * state.pulse.age * 22,
+              5,
+              "spark",
+            );
+            state.pulse = null;
+          }
+        }
+      }
+      vehicleButton.addEventListener("click", toggleVehicle);
+      pulseButton.addEventListener("click", flashPulse);
       function renderSize(width, height, dpr) {
         const w = Math.max(1, width * dpr);
         const h = Math.max(1, height * dpr);
@@ -3053,6 +3393,10 @@
       const hud = document.getElementById("driving-hud");
       function showOverlay(mode) {
         clearInputs();
+        overlay.scrollTop = 0;
+        overlay.querySelectorAll(".city-menu-section[open]").forEach((section) => {
+          section.open = false;
+        });
         overlay.classList.remove("hidden");
         hud.inert = true;
         overlayStats.hidden = mode !== "ended";
@@ -3062,7 +3406,8 @@
         recoverButton.hidden = mode !== "paused" || graphicsLost;
         overlayText.hidden = mode === "ended";
         if (mode === "paused") {
-          document.getElementById("overlay-title").textContent = "Pause";
+          document.getElementById("overlay-title").textContent = "Spiel pausiert";
+          resumeButton.textContent = state.onFoot ? "Weiter zu Fuß" : "Weiterfahren";
           resumeButton.focus?.({ preventScroll: true });
         } else if (mode === "ended") {
           finalScore.textContent = String(state.score);
@@ -3095,6 +3440,15 @@
         }
       }
       function restartGame() {
+        state.onFoot = false;
+        state.pulse = null;
+        state.walkPhase = 0;
+        state.walkMoving = false;
+        state.lastVehicle = null;
+        state.pulseCooldown = 0;
+        dismountedNpcs.length = 0;
+        initParkedCars();
+        updateTravelMode();
         state.x = roadCenters[3];
         state.z = roadCenters[3];
         state.heading = 0;
@@ -3138,8 +3492,8 @@
       restartButton.addEventListener("click", restartGame);
       recoverButton.addEventListener("click", () => {
         if (state.phase !== "paused" || graphicsLost) return;
-        resetCarOnRoad();
         startGame();
+        recoverPlayer();
       });
       pauseButton.addEventListener("click", togglePause);
       document.addEventListener("visibilitychange", () => {
@@ -3548,11 +3902,24 @@
         const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000 || 0));
         lastTime = now;
         if (state.phase === "running") {
-          updateCar(dt);
+          if (state.onFoot) updateWalking(dt);
+          else updateCar(dt);
           const [fx, fz] = forwardVector(state.heading);
           wheelAngle = rollWheel(wheelAngle, state.vx * fx + state.vz * fz, dt);
           updateTraffic(dt);
           updatePedestrians(dt);
+          for (let i = dismountedNpcs.length - 1; i >= 0; i -= 1) {
+            const npc = dismountedNpcs[i];
+            npc.life -= dt;
+            const [fx, fz] = forwardVector(npc.heading);
+            const x = npc.x + fx * dt * 1.65,
+              z = npc.z + fz * dt * 1.65;
+            if (walkCanStand(x, z)) {
+              npc.x = x;
+              npc.z = z;
+            }
+            if (npc.life <= 0) dismountedNpcs.splice(i, 1);
+          }
           updateParticles(dt);
           updateMissionRoute(dt);
           updateHud(dt);
@@ -3579,15 +3946,21 @@
         const shakeY = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
         const proj = mat4Perspective((fovDeg * Math.PI) / 180, aspect, 0.5, 420);
         const fwd = forwardVector(state.heading);
-        const camDist = 11.6 + Math.min(5.1, Math.abs(state.speed) * 0.12);
-        const cameraHeight = 5.5 + Math.min(1.8, Math.abs(state.speed) * 0.04);
+        const camDist = state.onFoot ? 5.2 : 11.6 + Math.min(5.1, Math.abs(state.speed) * 0.12);
+        const cameraHeight = state.onFoot
+          ? 2.85
+          : 5.5 + Math.min(1.8, Math.abs(state.speed) * 0.04);
         const desired = [state.x - fwd[0] * camDist, cameraHeight, state.z - fwd[1] * camDist];
         camera.pos[0] += (desired[0] - camera.pos[0]) * Math.min(1, dt * 4.5);
         camera.pos[1] += (desired[1] - camera.pos[1]) * Math.min(1, dt * 4.5);
         camera.pos[2] += (desired[2] - camera.pos[2]) * Math.min(1, dt * 4.5);
         const view = mat4LookAt(
           [camera.pos[0] + shakeX, camera.pos[1] + shakeY, camera.pos[2]],
-          [state.x + fwd[0] * 7.2, 1.45, state.z + fwd[1] * 7.2],
+          [
+            state.x + fwd[0] * (state.onFoot ? 3.8 : 7.2),
+            1.45,
+            state.z + fwd[1] * (state.onFoot ? 3.8 : 7.2),
+          ],
           [0, 1, 0],
         );
         gl.uniform3f(uniforms.uEye, camera.pos[0] + shakeX, camera.pos[1] + shakeY, camera.pos[2]);
@@ -3607,13 +3980,32 @@
         gl.depthMask(true);
         gl.disable(gl.BLEND);
         const vehicle = mat4Tilt(state.x, 0, state.z, state.heading, state.roll, state.pitch, 1);
-        drawMesh(carMesh, vehicle);
-        for (const { sign, mesh } of playerWheels) {
-          for (const axle of [-1.31, 1.31]) {
+        if (state.onFoot) {
+          const pose = state.walkMoving ? Math.round(Math.sin(state.walkPhase)) + 1 : 1;
+          drawMesh(pedestrianMeshes[3][pose], mat4Transform(state.x, 0, state.z, state.heading, 1));
+          if (state.pulse) {
+            const [px, pz] = forwardVector(state.pulse.heading);
+            const reach = 0.6 + state.pulse.age * 22;
             drawMesh(
-              mesh,
-              mat4Mul(vehicle, wheelLocalMatrix(sign, axle, state.steerSmooth, wheelAngle)),
+              pulseMesh,
+              mat4Transform(
+                state.pulse.x + px * reach,
+                1.1,
+                state.pulse.z + pz * reach,
+                state.pulse.heading,
+                1,
+              ),
             );
+          }
+        } else {
+          drawMesh(carMesh, vehicle);
+          for (const { sign, mesh } of playerWheels) {
+            for (const axle of [-1.31, 1.31]) {
+              drawMesh(
+                mesh,
+                mat4Mul(vehicle, wheelLocalMatrix(sign, axle, state.steerSmooth, wheelAngle)),
+              );
+            }
           }
         }
         for (const t of trafficCars) {
@@ -3631,14 +4023,22 @@
         for (const p of pedestrians) {
           const pos = pedestrianPos(p);
           drawMesh(
-            pedestrianMeshes[p.colorIdx],
-            mat4Transform(pos.x, 0, pos.z, p.edge * (Math.PI / 2), 1),
+            pedestrianMeshes[p.colorIdx][
+              p.moving ? Math.round(Math.sin((pos.x + pos.z) * 3.7)) + 1 : 1
+            ],
+            mat4Transform(pos.x, 0, pos.z, (1 - p.edge) * (Math.PI / 2), 1),
+          );
+        }
+        for (const npc of dismountedNpcs) {
+          drawMesh(
+            pedestrianMeshes[0][Math.round(Math.sin(npc.life * 11)) + 1],
+            mat4Transform(npc.x, 0, npc.z, npc.heading, 1),
           );
         }
         drawParticles();
         drawSkidMarks(); // Runde 18: Reifenspuren halbtransparent zeichnen
         // Runde 11: Scheinwerfer nachts (Lichtpunkte + Lichtkegel auf der Fahrbahn)
-        if (daynessFor(state.timeOfDay) < 0.45) {
+        if (!state.onFoot && daynessFor(state.timeOfDay) < 0.45) {
           gl.enable(gl.BLEND);
           gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
           gl.depthMask(false);
