@@ -2461,3 +2461,35 @@ test("Neonhain: detailed turf stays offline and grass geometry is bounded", () =
   assert.ok(grass.length / (g.VERTEX_FLOATS * 3) < 22000);
   assert.ok(grass.some((v, i) => i % g.VERTEX_FLOATS === 1 && v > 0.62));
 });
+
+test("Neonhain: grouped meadow blades respect the curb margin and keep deterministic colors", () => {
+  const g = runGameSandbox();
+  const grass = g.meadowDetailArrays();
+  const stride = g.VERTEX_FLOATS;
+  assert.ok(grass.length / (stride * 3) > 16000);
+  assert.deepEqual(grass, g.meadowDetailArrays());
+  for (let i = 0; i < grass.length; i += stride) {
+    assert.ok(Math.max(Math.abs(grass[i]), Math.abs(grass[i + 2])) < 16.19);
+    assert.equal(grass[i + stride - 1], 13);
+  }
+  assert.match(html, /float eroded = /);
+});
+
+test("Neonhain: Linden lamps keep distinct front and rear materials on the original mesh", () => {
+  const g = runGameSandbox();
+  const sedan = g.buildLindenSedan("#46868c", false);
+  assert.ok(sedan);
+  const lensVertices = { front: 0, rear: 0 };
+  for (let i = 0; i < sedan.length; i += g.VERTEX_FLOATS) {
+    const m = sedan[i + g.VERTEX_FLOATS - 1];
+    if (m === 21) {
+      assert.ok(sedan[i + 2] > 1.65);
+      lensVertices.front++;
+    } else if (m === 22) {
+      assert.ok(sedan[i + 2] < -1.65);
+      lensVertices.rear++;
+    }
+  }
+  assert.ok(lensVertices.front > 100 && lensVertices.rear > 100);
+  assert.match(html, /uRearSignal\.x\*\(0\.65\+0\.35\*band\)/);
+});
