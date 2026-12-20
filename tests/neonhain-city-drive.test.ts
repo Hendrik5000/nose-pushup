@@ -257,11 +257,17 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { CITY_PLACES, nearestCityPlace, fuelAfterDistance, useCityPlace, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    CITY_PLACES: Array<{ id: string; kind: string; x: number; z: number; radius: number }>;
+    nearestCityPlace: (x: number, z: number) => { id: string } | null;
+    fuelAfterDistance: (fuel: number, meters: number) => number;
+    useCityPlace: () => boolean;
+    garageMenu: { open: boolean };
+
     buildCity: () => {
       chunks: Array<{ x: number; z: number; arrays: number[] }>;
       parkPatches: Map<number, { cx: number; cz: number; half: number }>;
@@ -311,6 +317,7 @@ function runGameSandbox() {
       heading: number;
       speed: number;
       damage: number;
+      fuel: number;
       score: number;
       checkpoints: number;
       marker: { x: number; z: number };
@@ -1971,4 +1978,37 @@ test("Neonhain: road paint uses a nearby-only worn finish without glass shading"
   assert.match(htmlFlat, /materialHash\(floor\(road\*29\.0\)\)/);
   assert.match(htmlFlat, /vMaterial>13\.5 && vMaterial<14\.5/);
   assert.match(htmlFlat, /0\.61, 0\.018, 1\.73, white, roadPaintMaterial/);
+});
+
+test("Neonhain: two fuel stops and the home driveway are reachable and use the correct action", () => {
+  const game = runGameSandbox();
+  assert.equal(game.CITY_PLACES.filter((place) => place.kind === "fuel").length, 2);
+  assert.equal(game.CITY_PLACES.filter((place) => place.kind === "home").length, 1);
+  assert.equal(game.nearestCityPlace(0, 0), null);
+  for (const place of game.CITY_PLACES) {
+    assert.equal(game.nearestCityPlace(place.x, place.z)?.id, place.id);
+    // Straight northbound approach corridor from the street, including full car clearance.
+    const path = Array.from({ length: 16 }, (_, i) => place.z - i);
+    for (const z of path) {
+      const blocksCar = game.colliders.some(
+        (b) => place.x - 1.1 < b.x1 && place.x + 1.1 > b.x0 && z - 2.25 < b.z1 && z + 2.25 > b.z0,
+      );
+      assert.equal(blocksCar, false, `${place.id} driveway at ${z}`);
+    }
+  }
+  assert.equal(game.fuelAfterDistance(100, 42), 99);
+  assert.equal(game.fuelAfterDistance(5, 800), 0);
+  assert.equal(game.fuelAfterDistance(40, -5), 40);
+  const fuel = game.CITY_PLACES.find((place) => place.kind === "fuel")!;
+  Object.assign(game.state, { x: fuel.x, z: fuel.z, phase: "running", speed: 10, fuel: 20 });
+  assert.equal(game.useCityPlace(), false);
+  assert.equal(game.state.fuel, 20);
+  game.state.speed = 0;
+  assert.equal(game.useCityPlace(), true);
+  assert.equal(game.state.fuel, 100);
+  const home = game.CITY_PLACES.find((place) => place.kind === "home")!;
+  Object.assign(game.state, { x: home.x, z: home.z, phase: "running", speed: 0 });
+  assert.equal(game.useCityPlace(), true);
+  assert.equal(game.state.phase, "paused");
+  assert.equal(game.garageMenu.open, true);
 });
