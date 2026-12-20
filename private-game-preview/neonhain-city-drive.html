@@ -1281,7 +1281,7 @@
           width="264"
           height="264"
           role="img"
-          aria-label="Stadtkarte mit Route, Ziel, Haus und Tankstellen"
+          aria-label="Karte mit Route, Stadtzielen und Ostregion"
         ></canvas>
       </div>
       <div
@@ -1432,6 +1432,14 @@
               Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für
               diese Sitzung
             </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" id="east-region-guide" name="neonhain-menu">
+          <summary>Ostregion · A1, Flughafen und zwei Städte</summary>
+          <ul class="controls-list">
+            <li>Fahre auf der mittleren Ost-West-Straße ganz nach Osten und über die Seebrücke.</li>
+            <li>Abfahrt 1 führt nach Wellenstadt im Norden und Sonnenfeld im Süden.</li>
+            <li>Abfahrt 2 führt nach Süden zum Flughafen Ost. Das Vorfeld ist erkundbar.</li>
           </ul>
         </details>
         <details class="city-menu-section" id="story-guide" name="neonhain-menu">
@@ -3145,7 +3153,27 @@
       function blockOrigin(i) {
         return -WORLD_HALF + ROAD_W + i * CELL;
       }
+      const EAST_REGION = { coast: 510, edge: 1220, halfDepth: 174, bridgeHalf: 13 };
+      const EAST_TOWNS = [
+        { name: "Wellenstadt", z: -111, base: "#77918e", roof: "#49636a", height: 12 },
+        { name: "Sonnenfeld", z: 111, base: "#b89474", roof: "#886451", height: 5.2 },
+      ];
+      function eastWalkable(x, z, radius) {
+        const { coast, edge, halfDepth, bridgeHalf } = EAST_REGION;
+        return (
+          x >= WORLD_HALF - radius &&
+          x <= edge - radius &&
+          (Math.abs(z) <= bridgeHalf - radius ||
+            (x >= coast + radius && Math.abs(z) <= halfDepth - radius))
+        );
+      }
       function districtName(x, z) {
+        if (x > WORLD_HALF) {
+          if (x < EAST_REGION.coast) return "A1 · Seebrücke";
+          if (x > 820 && z >= 43) return "Flughafen Ost";
+          if (x < 790 && Math.abs(z) > 46) return z < 0 ? "Wellenstadt" : "Sonnenfeld";
+          return "A1 · Ostregion";
+        }
         if (x < 0 && z < 0) return "Funkwerk";
         if (x >= 0 && z < 0) return "Hafenkante";
         if (x < 0 && z >= 0) return "Lindenring";
@@ -4557,6 +4585,131 @@
           pushBox(a, x, 0.95, z, 0.46, 0.39, 0.45, "#516448");
         }
       }
+      function buildEastRegion(a, colliders) {
+        const { coast, edge, halfDepth, bridgeHalf } = EAST_REGION;
+        const asphalt = (x, z, w, d, y = 0.002) => pushBox(a, x, y, z, w, 0.016, d, "#555859", 1);
+        const paint = (x, z, w, d, color = "#d9d4bf") =>
+          pushBox(a, x, 0.025, z, w, 0.012, d, color, 15);
+        const barrier = (x, z, w, d) => solidCityBox(a, colliders, x, 0, z, w, 0.84, d, "#a9aa9d");
+        pushBox(
+          a,
+          (WORLD_HALF + coast) / 2,
+          -1.22,
+          0,
+          coast - WORLD_HALF + 0.2,
+          1.22,
+          26,
+          "#717873",
+        );
+        pushBox(a, (coast + edge) / 2, -2.35, 0, edge - coast, 2.35, halfDepth * 2, "#646e56", 17);
+        // North/south seawalls and square roadside railings deliberately match physical bounds.
+        barrier((coast + edge) / 2, -halfDepth, edge - coast, 0.56);
+        barrier((coast + edge) / 2, halfDepth, edge - coast, 0.56);
+        barrier(edge, 0, 0.56, halfDepth * 2);
+        for (const side of [-1, 1]) {
+          barrier(coast, (side * (halfDepth + bridgeHalf)) / 2, 0.56, halfDepth - bridgeHalf);
+          barrier((WORLD_HALF + coast) / 2, side * bridgeHalf, coast - WORLD_HALF, 0.36);
+          for (let x = WORLD_HALF + 40; x < coast; x += 53) {
+            pushBox(a, x, -4.4, side * 8, 2.7, 3.8, 2.3, "#707a74");
+            pushBox(a, x, 0.72, side * 12.62, 0.32, 4.55, 0.33, "#6a746b");
+            pushBox(a, x, 5.05, side * 11.9, 0.7, 0.25, 1.5, "#ede7c8", 7);
+          }
+        }
+        // Continuous, two lanes each way. Solid median at full width, gaps at local exits.
+        asphalt((220 + edge) / 2, 0, edge - 220, 24);
+        asphalt((WORLD_HALF + 220) / 2, 0, 220 - WORLD_HALF, 13);
+        for (const [from, to] of [
+          [264, 602],
+          [652, 969],
+          [1021, 1196],
+        ])
+          barrier((from + to) / 2, 0, to - from, 0.48);
+        for (const side of [-1, 1]) {
+          for (let x = 225; x < 1200; x += 13) {
+            if (Math.abs(x - 627) < 14 || Math.abs(x - 995) < 14) continue;
+            paint(x, side * 5.95, 6, 0.15);
+          }
+          for (const [from, to] of [
+            [221, 614],
+            [640, 982],
+            [1008, 1207],
+          ])
+            paint((from + to) / 2, side * 10.85, to - from, 0.14);
+        }
+        for (const x of [627, 995]) {
+          asphalt(x, x === 627 ? 0 : 42, 18, x === 627 ? 292 : 84, 0.006);
+          for (const side of [-1, 1]) {
+            solidCityBox(a, colliders, x + 17, 0, side * 13.5, 0.62, 6.8, 0.62, "#707c7c");
+            pushBox(a, x + 17, 5.48, side * 7.4, 0.35, 1.41, 5.25, "#246778");
+            pushBox(a, x + 16.8, 5.88, side * 7.4, 0.084, 0.15, 3.7, "#b9e2dd");
+          }
+        }
+        // Repeatable tree groves well away from slip roads and building footprints.
+        for (const side of [-1, 1]) {
+          for (let x = 533; x < 820; x += 16) {
+            if (Math.abs(x - 627) < 18) continue;
+            const z = side * (26 + (x % 5) * 2.2);
+            buildStreetTree(a, x, 0, z, 2.2 + (x % 3) * 0.33, "#4e6446");
+            colliders.push({ x0: x - 0.19, x1: x + 0.19, z0: z - 0.19, z1: z + 0.19 });
+          }
+        }
+        for (const town of EAST_TOWNS) {
+          const side = Math.sign(town.z);
+          asphalt(659, town.z, 211, 13, 0.008);
+          asphalt(744, side * 87, 11, 92, 0.008);
+          asphalt(582, side * 87, 11, 91, 0.008);
+          asphalt(663, side * 63, 173, 10, 0.008);
+          for (let i = 0; i < 7; i++) {
+            const x = 596 + i * 19;
+            if (Math.abs(x - 627) < 13 || Math.abs(x - 744) < 13) continue;
+            for (const band of [82, 98, 129, 149]) {
+              const z = side * band;
+              const h = town.height + ((i + band) % 4) * 1.75;
+              const width = 12 + (i % 3);
+              const depth = 11;
+              solidCityBox(a, colliders, x, 0, z, width, h, depth, town.base);
+              pushBox(a, x, h, z, width + 0.5, 0.42, depth + 0.5, town.roof);
+              const facade = z + (band === 129 ? -side : side) * (depth / 2 + 0.04);
+              for (let y = 1.6; y < h - 1; y += 2.55)
+                for (const dx of [-3.6, 0, 3.6]) {
+                  pushBox(a, x + dx, y, facade, 1.75, 1.35, 0.15, "#505a56");
+                  pushBox(a, x + dx, y + 0.12, facade, 1.49, 1.09, 0.18, "#658788", 5);
+                }
+            }
+          }
+        }
+        // Driveable terminal apron and full marked runway. Plane-shaped static scenery.
+        asphalt(1000, 77, 318, 66, 0.012);
+        asphalt(1016, 129, 386, 24, 0.012);
+        asphalt(1168, 104, 13, 47, 0.014);
+        asphalt(847, 105, 13, 48, 0.014);
+        for (let x = 866; x < 1191; x += 19) paint(x, 129, 10, 0.21);
+        for (const x of [836, 1195])
+          for (const dz of [-9, -6.5, -4, 4, 6.5, 9]) paint(x, 129 + dz, 13, 0.9);
+        for (const z of [118.3, 139.7]) {
+          paint(1016, z, 378, 0.17);
+          for (let x = 830; x < 1207; x += 16)
+            pushBox(a, x, 0.03, z, 0.34, 0.13, 0.34, "#e0f6ff", 7);
+        }
+        for (const x of [923, 1072]) {
+          solidCityBox(a, colliders, x, 0, 57, 78, 8.8, 17, "#879799");
+          pushBox(a, x, 8.8, 57, 80, 0.58, 18, "#c8cdc3");
+          for (let dx = -36; dx <= 36; dx += 4.5) {
+            pushBox(a, x + dx, 1.45, 48.43, 4.1, 5.8, 0.3, "#70a9b0", 5);
+            pushBox(a, x + dx + 2.1, 0, 48.38, 0.27, 8.25, 0.6, "#40595c");
+          }
+        }
+        solidCityBox(a, colliders, 1128, 0, 47, 6, 18, 6, "#929c92");
+        pushBox(a, 1128, 17.5, 47, 8.8, 4.4, 8.8, "#7ca2a7", 5);
+        pushBox(a, 1128, 21.9, 47, 9.2, 0.44, 9.1, "#485b64");
+        for (const x of [916, 1094]) {
+          solidCityBox(a, colliders, x, 1.3, 91, 4, 3.2, 20, "#dce1db");
+          pushBox(a, x, 1.3, 80.4, 3.15, 2.2, 2.6, "#6d9ba4");
+          pushBox(a, x, 1.8, 93, 26, 0.42, 4.2, "#bcc9c4");
+          pushBox(a, x, 2.9, 99.3, 0.46, 3.9, 2.4, "#216f86");
+          pushBox(a, x, 5.3, 99.64, 7.5, 0.46, 2.05, "#8faab0");
+        }
+      }
       function buildQuayWayfinding(a, paintMaterial) {
         const { x, z } = NORTH_QUAY;
         // A weathered crossing runs from the south approach straight to the sea-wall gap.
@@ -4980,7 +5133,19 @@
         });
         solidCityBox(a, colliders, 0, 0, WORLD_HALF, WORLD_HALF * 2, 2.4, 2, wall);
         solidCityBox(a, colliders, -WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
-        solidCityBox(a, colliders, WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
+        for (const side of [-1, 1])
+          solidCityBox(
+            a,
+            colliders,
+            WORLD_HALF,
+            0,
+            (side * (WORLD_HALF + 7)) / 2,
+            2,
+            2.4,
+            WORLD_HALF - 7,
+            wall,
+          );
+        buildEastRegion(a, colliders);
         return { arrays: a, colliders, chunks, parkPatches };
       }
 
@@ -7531,7 +7696,7 @@
       pushBox(dockBeamVertices, 0, 0.05, 0, 0.42, 14, 0.42, "#8ff2e6", 7);
       const dockBeamMesh = makeBuffer(dockBeamVertices);
       const oceanVertices = [];
-      const seaEdge = WORLD_HALF + 500;
+      const seaEdge = EAST_REGION.edge + 500;
       pushQuad(
         oceanVertices,
         [-seaEdge, WATER_LEVEL, seaEdge],
@@ -9233,6 +9398,23 @@
           missionRoute = [{ x: state.x, z: state.z }, destination];
           return;
         }
+        if (state.x > WORLD_HALF) {
+          const ramp = state.x >= 817 ? 995 : 627;
+          missionRoute =
+            Math.abs(state.z) > 13
+              ? [
+                  { x: state.x, z: state.z },
+                  { x: ramp, z: state.z },
+                  { x: ramp, z: 0 },
+                  { x: 200, z: 0 },
+                ]
+              : [
+                  { x: state.x, z: state.z },
+                  { x: state.x, z: 0 },
+                  { x: 200, z: 0 },
+                ];
+          return;
+        }
         const toI = nearestNodeIndex(destination.x);
         const toJ = nearestNodeIndex(destination.z);
         const headings = routeHeadings(fromI, fromJ, toI, toJ);
@@ -9862,9 +10044,11 @@
       function walkCanStand(x, z, skip = null) {
         const radius = 0.38;
         return (
-          northQuayWalkable(x, z, radius) &&
-          Math.abs(x) <= WORLD_HALF - radius &&
-          z <= WORLD_HALF - radius &&
+          ((northQuayWalkable(x, z, radius) &&
+            (eastWalkable(x, z, radius) ||
+              (Math.abs(x) <= WORLD_HALF - radius && z <= WORLD_HALF - radius))) ||
+            // Overlap the two land predicates at the continuous road seam.
+            (Math.abs(x - WORLD_HALF) <= radius && Math.abs(z) < 7 - radius)) &&
           !city.colliders.some(
             (box) =>
               !box.vehicleOnly &&
@@ -11506,6 +11690,10 @@
             1.6,
             length * scale,
           );
+        ctx.fillStyle = "#dec987";
+        ctx.fillRect(toMap(WORLD_HALF - 12), toMap(0) - 1, 17, 2);
+        ctx.font = "bold 9px sans-serif";
+        ctx.fillText("A1", toMap(WORLD_HALF - 5), toMap(0) - 4);
         for (const boat of HARBOR_BOATS) ctx.fillRect(toMap(boat.x) - 1, toMap(boat.z), 2, 3);
         for (let i = 0; i < BLOCKS; i += 1) {
           for (let j = 0; j < BLOCKS; j += 1) {
@@ -11542,13 +11730,13 @@
         }
       }
       prerenderMap();
-      function drawMapRoute(ctx, route, toMap) {
+      function drawMapRoute(ctx, route, toMap, toMapZ = toMap) {
         if (!route || route.length < 2) return;
         ctx.save();
         ctx.beginPath();
-        ctx.moveTo(toMap(route[0].x), toMap(route[0].z));
+        ctx.moveTo(toMap(route[0].x), toMapZ(route[0].z));
         for (let i = 1; i < route.length; i += 1) {
-          ctx.lineTo(toMap(route[i].x), toMap(route[i].z));
+          ctx.lineTo(toMap(route[i].x), toMapZ(route[i].z));
         }
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
@@ -11560,20 +11748,55 @@
         ctx.stroke();
         ctx.restore();
       }
+      const eastMapX = (v) => 12 + (v + WORLD_HALF) * (239 / (EAST_REGION.edge + WORLD_HALF));
+      const eastMapZ = (v) => 132 + v * 0.49;
+      function drawEastMap(ctx) {
+        ctx.fillStyle = "#153744";
+        ctx.fillRect(0, 0, 264, 264);
+        const rect = (x1, z1, x2, z2, color) => {
+          ctx.fillStyle = color;
+          ctx.fillRect(
+            eastMapX(x1),
+            eastMapZ(z1),
+            eastMapX(x2) - eastMapX(x1),
+            eastMapZ(z2) - eastMapZ(z1),
+          );
+        };
+        rect(-207, -207, 207, 207, "#314352");
+        rect(510, -174, 1220, 174, "#31464a");
+        rect(200, -11, 1214, 11, "#8b9b9f");
+        rect(618, -145, 636, 145, "#8b9b9f");
+        rect(554, -117, 765, -104, "#8b9b9f");
+        rect(554, 104, 765, 117, "#8b9b9f");
+        rect(986, 0, 1004, 84, "#8b9b9f");
+        rect(833, 44, 1171, 107, "#566972");
+        rect(823, 117, 1209, 141, "#a4adac");
+        ctx.fillStyle = "#eef0eb";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Neonhain", eastMapX(-15), eastMapZ(-28));
+        ctx.fillText("A1", eastMapX(358), eastMapZ(-24));
+        ctx.fillText("Wellenstadt", eastMapX(667), eastMapZ(-131));
+        ctx.fillText("Sonnenfeld", eastMapX(667), eastMapZ(146));
+        ctx.fillText("Flughafen Ost", eastMapX(1025), eastMapZ(95));
+      }
       function drawMinimap() {
-        const toMap = cityMapCoord;
+        const regional = state.x > WORLD_HALF - 5;
+        const toMap = regional ? eastMapX : cityMapCoord;
+        const toMapZ = regional ? eastMapZ : cityMapCoord;
         mapCtx.clearRect(0, 0, 264, 264);
-        mapCtx.drawImage(mapBase, 0, 0);
+        if (regional) drawEastMap(mapCtx);
+        else mapCtx.drawImage(mapBase, 0, 0);
         // Runde 15: Kompass als Orientierungshilfe (Norden ist -Z)
         mapCtx.fillStyle = "rgba(216, 222, 233, 0.85)";
         mapCtx.font = "bold 12px sans-serif";
         mapCtx.textAlign = "center";
         mapCtx.fillText("N", 250, 16);
         // A*-Route: a connected, outlined stroke stays legible on a small map.
-        drawMapRoute(mapCtx, missionRoute, toMap);
+        drawMapRoute(mapCtx, missionRoute, toMap, toMapZ);
         const destination = storyTarget() ?? quayTourTarget() ?? state.marker;
         const markerX = Math.max(9, Math.min(255, toMap(destination.x)));
-        const markerY = Math.max(9, Math.min(255, toMap(destination.z)));
+        const markerY = Math.max(9, Math.min(255, toMapZ(destination.z)));
         mapCtx.fillStyle = "#101e27";
         mapCtx.beginPath();
         mapCtx.arc(markerX, markerY, 8, 0, Math.PI * 2);
@@ -11584,7 +11807,7 @@
         mapCtx.fill();
         for (const place of CITY_PLACES) {
           const x = toMap(place.x),
-            y = toMap(place.z);
+            y = toMapZ(place.z);
           mapCtx.fillStyle = "#141a20";
           mapCtx.fillRect(x - 7, y - 7, 14, 14);
           mapCtx.fillStyle =
@@ -11596,27 +11819,27 @@
         mapCtx.fillStyle = "#7ce8a9";
         for (const kit of repairKits) {
           mapCtx.beginPath();
-          mapCtx.arc(toMap(kit.x), toMap(kit.z), 3, 0, Math.PI * 2);
+          mapCtx.arc(toMap(kit.x), toMapZ(kit.z), 3, 0, Math.PI * 2);
           mapCtx.fill();
         }
         // Runde 20: parkende Autos als helle Punkte am Rand
         for (const pc of parkedCars) {
           mapCtx.fillStyle = pc === state.lastVehicle ? "#8ff2e6" : "#c5ccd9";
           mapCtx.beginPath();
-          mapCtx.arc(toMap(pc.x), toMap(pc.z), pc === state.lastVehicle ? 4 : 2, 0, Math.PI * 2);
+          mapCtx.arc(toMap(pc.x), toMapZ(pc.z), pc === state.lastVehicle ? 4 : 2, 0, Math.PI * 2);
           mapCtx.fill();
         }
         // Verkehr als graue Punkte
         mapCtx.fillStyle = "#9aa4b5";
         for (const t of trafficCars) {
           mapCtx.beginPath();
-          mapCtx.arc(toMap(t.x), toMap(t.z), 3, 0, Math.PI * 2);
+          mapCtx.arc(toMap(t.x), toMapZ(t.z), 3, 0, Math.PI * 2);
           mapCtx.fill();
         }
         // X projects right, Z projects down. The unrotated arrow points up.
         mapCtx.save();
         const boat = state.cruise ? cruisePose(state.cruise.elapsed) : null;
-        mapCtx.translate(toMap(boat?.x ?? state.x), Math.max(7, toMap(boat?.z ?? state.z)));
+        mapCtx.translate(toMap(boat?.x ?? state.x), Math.max(7, toMapZ(boat?.z ?? state.z)));
         const [forwardX, forwardZ] = forwardVector(boat?.yaw ?? state.heading);
         mapCtx.rotate(Math.atan2(forwardX, -forwardZ));
         mapCtx.fillStyle = "#f3cf85";
@@ -11638,7 +11861,10 @@
       function updateDistrictLabel(reset = false) {
         districtSideX = stableDistrictSide(state.x, reset ? null : districtSideX);
         districtSideZ = stableDistrictSide(state.z, reset ? null : districtSideZ);
-        const label = districtName(districtSideX, districtSideZ);
+        const label =
+          state.x > WORLD_HALF
+            ? districtName(state.x, state.z)
+            : districtName(districtSideX, districtSideZ);
         if (currentDistrict.textContent !== label) currentDistrict.textContent = label;
       }
       let hudClock = 0;
