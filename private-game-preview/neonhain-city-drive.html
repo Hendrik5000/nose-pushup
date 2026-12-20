@@ -1314,6 +1314,12 @@
         color: #f7f7f9;
         font: 14px/1.35 system-ui, sans-serif;
       }
+      #minimap[data-map-style="mono"] { filter: grayscale(1); }
+      #minimap[data-map-style="contrast"] { filter: grayscale(1) contrast(1.38); }
+      #map-appearance { margin-top: 12px; }
+      #map-appearance select { color: #fff; background: #26242b; border: 1px solid #87818e; padding: 5px 8px; border-radius: 6px; min-height: 36px; }
+      .map-key-sample { display: inline-block; vertical-align: middle; inline-size: 15px; border-top: 2px solid currentColor; margin-inline-end: 4px; }
+      .map-key-sample.own { border-top-style: dashed; }
       #map-layers-dialog::backdrop { background: #08090bd1; }
       #map-layers-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       #map-layers-dialog h2 { font-size: 19px; margin: 0; }
@@ -1777,11 +1783,22 @@
         <label class="map-layer-row"><span class="map-layer-swatch" data-layer="activities" aria-hidden="true">★</span> Aktivitäten <input id="map-layer-activities" type="checkbox" checked /></label>
         <label class="map-layer-row"><span class="map-layer-swatch" data-layer="walkable" aria-hidden="true">D</span> Begehbare Orte <input id="map-layer-walkable" type="checkbox" checked /></label>
         <label class="map-layer-row"><span class="map-layer-swatch" data-layer="own" aria-hidden="true">◆</span> Eigene Punkte <input id="map-layer-own" type="checkbox" checked /></label>
+        <div id="map-appearance" class="map-layer-row">
+          <label for="map-style-select">Kartenstil</label>
+          <select id="map-style-select">
+            <option value="color">Farbig</option>
+            <option value="mono">Graustufen</option>
+            <option value="contrast">Hoher Kontrast</option>
+          </select>
+        </div>
+        <p id="map-style-key"><span class="map-key-sample" aria-hidden="true"></span>Durchgehend + Ring: Mission.<br />
+          <span class="map-key-sample own" aria-hidden="true"></span>Gestrichelt + Raute: eigene Route.<br />
+          Pfeil: du. A im Kasten: markiertes Auto.</p>
         <p>Ausblenden löscht keine eigenen Wegpunkte oder Automarkierungen.</p>
       </dialog>
       <dialog id="destination-dialog" aria-labelledby="destination-title">
         <header><h2 id="destination-title">Zielsuche</h2><button id="destination-close" type="button" aria-label="Zielsuche schließen">Schließen</button></header>
-        <p>Violett: dein Wegpunkt. Gold: deine Mission. Die Mission bleibt unverändert.</p>
+        <p>Gestrichelt mit Raute: dein Wegpunkt. Durchgehend mit Ring: deine Mission. Die Mission bleibt unverändert.</p>
         <section id="waypoint-queue" aria-labelledby="waypoint-title" hidden>
           <h3 id="waypoint-title">Eigene Route</h3>
           <p id="waypoint-count"></p>
@@ -12504,6 +12521,27 @@
       const mapLayersOpen = document.getElementById("map-layers-open");
       const mapLayersDialog = document.getElementById("map-layers-dialog");
       const mapLayersClose = document.getElementById("map-layers-close");
+      const mapStyleSelect = document.getElementById("map-style-select");
+      let mapStyle = "color";
+      function setMapStyle(style) {
+        if (style !== "color" && style !== "mono" && style !== "contrast") return false;
+        mapStyle = style;
+        minimap.dataset.mapStyle = style;
+        return true;
+      }
+      mapStyleSelect.addEventListener("change", () => {
+        if (setMapStyle(mapStyleSelect.value)) drawMinimap();
+      });
+      // Strengthen outlines before desaturation, without recoloring the rest of the HUD.
+      function mapRouteInk(personal, highContrast) {
+        return {
+          dashes: personal ? [6, 8] : [],
+          edge: highContrast ? "#060608" : "#141824",
+          edgeWidth: highContrast ? 10 : personal ? 6.5 : 9,
+          color: highContrast ? "#ffffff" : personal ? "#e4caff" : "#ffd891",
+          width: highContrast ? 5 : personal ? 4.5 : 4,
+        };
+      }
       for (const layer of Object.keys(mapLayerState)) {
         const input = document.getElementById("map-layer-" + layer);
         input.addEventListener("change", () => {
@@ -15478,12 +15516,13 @@
         }
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
-        ctx.strokeStyle = "#141824";
-        if (personal) ctx.setLineDash([6, 8]);
-        ctx.lineWidth = personal ? 6.5 : 9;
+        const ink = mapRouteInk(personal, mapStyle === "contrast");
+        ctx.strokeStyle = ink.edge;
+        ctx.setLineDash(ink.dashes);
+        ctx.lineWidth = ink.edgeWidth;
         ctx.stroke();
-        ctx.strokeStyle = personal ? "#e4caff" : "#ffd891";
-        ctx.lineWidth = personal ? 4.5 : 4;
+        ctx.strokeStyle = ink.color;
+        ctx.lineWidth = ink.width;
         ctx.stroke();
         ctx.restore();
       }
@@ -15638,14 +15677,16 @@
         const ratio = Math.min(1, 116 / Math.max(1, Math.abs(px), Math.abs(py)));
         const markerX = MAP_CENTER + px * ratio;
         const markerY = MAP_CENTER + py * ratio;
+        const markerRadius = ratio === 1 ? 10 : 8;
         mapCtx.fillStyle = "#101e27";
         mapCtx.beginPath();
-        mapCtx.arc(markerX, markerY, ratio === 1 ? 8 : 6, 0, Math.PI * 2);
+        mapCtx.arc(markerX, markerY, markerRadius + 2, 0, Math.PI * 2);
         mapCtx.fill();
-        mapCtx.fillStyle = "#8ff2e6";
+        mapCtx.strokeStyle = mapStyle === "contrast" ? "#ffffff" : "#8ff2e6";
+        mapCtx.lineWidth = 2.5;
         mapCtx.beginPath();
-        mapCtx.arc(markerX, markerY, ratio === 1 ? 5 : 3, 0, Math.PI * 2);
-        mapCtx.fill();
+        mapCtx.arc(markerX, markerY, markerRadius - 2, 0, Math.PI * 2);
+        mapCtx.stroke();
         for (const place of CITY_PLACES) {
           const x = toMap(place.x);
           const y = toMapZ(place.z);
