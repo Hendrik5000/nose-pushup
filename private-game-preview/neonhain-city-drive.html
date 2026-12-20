@@ -995,6 +995,10 @@
               helfen dem Auto, nicht der Fracht.
             </li>
             <li>
+              <b>Kamera:</b> Beim Rückwärtsfahren rückt das Auto ins Bildzentrum, ohne dass die
+              Kamera herumdreht.
+            </li>
+            <li>
               <b>Bezirkstour:</b> Drei Ziele in verschiedenen Bezirken, ohne Zeitlimit. Die
               Belohnung gibt es am letzten Ziel.
             </li>
@@ -4738,6 +4742,13 @@
         gl.viewport(0, 0, canvas.width, canvas.height);
       }
 
+      function cameraLookAhead(previous, forwardSpeed, onFoot, dt) {
+        const backing = Math.max(0, Math.min(1, (-forwardSpeed - 0.4) / 4.2));
+        const eased = backing * backing * (3 - 2 * backing);
+        const target = onFoot ? 3.8 : 7.2 - 6.4 * eased;
+        return previous + (target - previous) * (1 - Math.exp(-6 * dt));
+      }
+
       // ---------- Render-Schleife ----------
       function frame(now) {
         if (!gl || graphicsLost) return;
@@ -4798,13 +4809,11 @@
         camera.pos[0] += (desired[0] - camera.pos[0]) * Math.min(1, dt * 4.5);
         camera.pos[1] += (desired[1] - camera.pos[1]) * Math.min(1, dt * 4.5);
         camera.pos[2] += (desired[2] - camera.pos[2]) * Math.min(1, dt * 4.5);
+        const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
+        camera.lookAhead = cameraLookAhead(camera.lookAhead, forwardSpeed, state.onFoot, dt);
         const view = mat4LookAt(
           [camera.pos[0] + shakeX, camera.pos[1] + shakeY, camera.pos[2]],
-          [
-            state.x + fwd[0] * (state.onFoot ? 3.8 : 7.2),
-            1.45,
-            state.z + fwd[1] * (state.onFoot ? 3.8 : 7.2),
-          ],
+          [state.x + fwd[0] * camera.lookAhead, 1.45, state.z + fwd[1] * camera.lookAhead],
           [0, 1, 0],
         );
         gl.uniform3f(uniforms.uEye, camera.pos[0] + shakeX, camera.pos[1] + shakeY, camera.pos[2]);
@@ -4915,6 +4924,7 @@
         gl.disable(gl.BLEND);
       }
       const camera = {
+        lookAhead: 7.2,
         pos: [roadCenters[CENTRAL_ROAD], 5.5, roadCenters[CENTRAL_ROAD] - 11.6],
       };
 

@@ -257,7 +257,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -283,6 +283,12 @@ function runGameSandbox() {
     checkpointOpacity: (ms: number, reduced: boolean) => number;
     MARKER_RADIUS: number;
     missionHudLabel: () => string;
+    cameraLookAhead: (
+      previous: number,
+      forwardSpeed: number,
+      onFoot: boolean,
+      dt: number,
+    ) => number;
     missionStageCount: (kind: string) => number;
     missionKind: (number: number) => string;
     steeringFromTouch: (x: number, left: number, width: number) => number;
@@ -1826,4 +1832,18 @@ test("Neonhain: asphalt alone receives the layered puddle shader only during rai
   assert.ok(match);
   assert.match(match[1], /color = pavement;[\s\S]+if \(uWet > 0\.001\)/);
   assert.match(match[1], /waterEdge[\s\S]+puddle \* \(0\.25 \+ 0\.44 \* grazing\)/);
+});
+
+test("Neonhain: reversing recenters the camera smoothly without facing backward", () => {
+  const { cameraLookAhead } = runGameSandbox();
+  assert.equal(cameraLookAhead(7.2, -0.3, false, 1), 7.2);
+  assert.equal(cameraLookAhead(7.2, -6, false, 0), 7.2);
+  const firstFrame = cameraLookAhead(7.2, -6, false, 0.016);
+  assert.ok(firstFrame > 6 && firstFrame < 7.2);
+  const centered = cameraLookAhead(7.2, -6, false, 1);
+  assert.ok(centered > 0.8 && centered < 0.85);
+  assert.ok(cameraLookAhead(7.2, -2, false, 1) > centered);
+  assert.ok(cameraLookAhead(centered, 5, false, 1) > 7.1);
+  assert.ok(Math.abs(cameraLookAhead(7.2, -6, true, 1) - 3.8) < 0.02);
+  assert.match(htmlFlat, /Beim Rückwärtsfahren rückt das Auto ins Bildzentrum/);
 });
