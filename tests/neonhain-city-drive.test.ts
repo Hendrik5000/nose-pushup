@@ -99,7 +99,7 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "function chooseNextWaypoint",
     "function routeHeadings",
     "function updateMissionRoute",
-    "Fahre nach: ",
+    "Fahre nach",
     "NEONBAY-Port",
     "function nbSat",
     "const NB_MFy",
@@ -257,7 +257,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -285,7 +285,13 @@ function runGameSandbox() {
       score: number;
       checkpoints: number;
       marker: { x: number; z: number };
-      input: { gas: boolean; brake: boolean; left: boolean; right: boolean; handbrake: boolean };
+      input: {
+        gas: boolean;
+        brake: boolean;
+        left: boolean;
+        right: boolean;
+        handbrake: boolean;
+      };
       vx: number;
       vz: number;
       roll: number;
@@ -660,7 +666,13 @@ test("Neonhain City Drive: NEONBAY-Reifenmodell — Magic-Formula-Kurve ist echt
 
 test("Neonhain City Drive: NEONBAY-SAT — getrennte Boxen überlappen nicht, überlappende werden erkannt", () => {
   const { nbSat } = runGameSandbox();
-  const box = (x: number, z: number, h: number) => ({ x, z, h, hl: 2.1, hw: 1.0 });
+  const box = (x: number, z: number, h: number) => ({
+    x,
+    z,
+    h,
+    hl: 2.1,
+    hw: 1.0,
+  });
   // Weit auseinander: keine Kollision
   assert.equal(nbSat(box(0, 0, 0), box(0, 50, 0)), null, "getrennte Boxen ergeben null");
   // Kopf-Versatz entlang der Fahrtrichtung: Überlappung wird erkannt
@@ -1282,7 +1294,13 @@ test("Neonhain: the museum does not hit a car before its visible wall", () => {
   const center = (g.roadCenters.at(-2)! + g.roadCenters.at(-1)!) / 2;
   g.state.phase = "running";
   g.parkedCars.length = 0;
-  Object.assign(g.state, { x: center, z: center + 10.1, heading: Math.PI, vx: 0, vz: -16 });
+  Object.assign(g.state, {
+    x: center,
+    z: center + 10.1,
+    heading: Math.PI,
+    vx: 0,
+    vz: -16,
+  });
   g.updateCar(0.016);
   assert.equal(g.state.damage, 0, "the nose is still clear of the rendered z edge");
   assert.ok(g.state.z < center + 10.1 && g.state.vz < -10);
@@ -1297,7 +1315,13 @@ test("Neonhain: the park pavilion is open under the roof between columns", () =>
   const centerZ = (g.roadCenters.at(-2)! + g.roadCenters.at(-1)!) / 2;
   g.state.phase = "running";
   g.parkedCars.length = 0;
-  Object.assign(g.state, { x: centerX, z: centerZ - 9.15, heading: 0, vx: 0, vz: 12 });
+  Object.assign(g.state, {
+    x: centerX,
+    z: centerZ - 9.15,
+    heading: 0,
+    vx: 0,
+    vz: 12,
+  });
   for (let i = 0; i < 10; i += 1) g.updateCar(0.016);
   assert.equal(g.state.damage, 0);
   assert.ok(g.state.z > centerZ - 7.5, "a driver can pass between the two columns");
@@ -1424,4 +1448,53 @@ test("Neonhain: expanded city keeps a fully navigable nine-by-nine junction grid
   const route = g.routeHeadings(0, 0, 8, 8);
   assert.ok(route && route.length >= 16, "both new outer districts remain reachable");
   assert.match(html, /const cityBlocks = gl/);
+});
+
+test("Neonhain: missions rotate through drive, sprint, relay and precision", () => {
+  const { missionKind } = runGameSandbox();
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(missionKind), [
+    "drive",
+    "drive",
+    "sprint",
+    "relay",
+    "precision",
+    "sprint",
+  ]);
+});
+
+test("Neonhain: a relay awards points only at the second checkpoint", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  for (let i = 0; i < 3; i += 1) g.placeMarker();
+  assert.equal(g.state.missionKind, "relay");
+  g.state.x = g.state.marker.x;
+  g.state.z = g.state.marker.z;
+  g.updateCar(0.016);
+  assert.equal(g.state.missionKind, "relay");
+  assert.equal(g.state.missionLeg, 2);
+  assert.equal(g.state.score, 0);
+  g.state.x = g.state.marker.x;
+  g.state.z = g.state.marker.z;
+  g.updateCar(0.016);
+  assert.ok(g.state.score >= 100);
+  assert.equal(g.state.missionKind, "precision");
+});
+
+test("Neonhain: precision mission does not pay until the car slows within the target", () => {
+  const g = runGameSandbox();
+  g.state.phase = "running";
+  g.trafficCars.length = 0;
+  g.parkedCars.length = 0;
+  for (let i = 0; i < 4; i += 1) g.placeMarker();
+  assert.equal(g.state.missionKind, "precision");
+  g.state.x = g.state.marker.x;
+  g.state.z = g.state.marker.z;
+  g.state.vx = 0;
+  g.state.vz = 14;
+  g.state.speed = 14;
+  g.updateCar(0.016);
+  assert.equal(g.state.checkpoints, 0);
+  g.state.vx = g.state.vz = g.state.speed = 0;
+  g.updateCar(0.016);
+  assert.equal(g.state.checkpoints, 1);
 });
