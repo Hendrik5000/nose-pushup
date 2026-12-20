@@ -265,7 +265,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -282,6 +282,22 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
     }>;
     eastVenueAt: (x: number, z: number) => { id: string } | null;
     getEastOutfit: () => number;
+    eastTraffic: Array<{
+      x: number;
+      z: number;
+      heading: number;
+      speed: number;
+      progress: number;
+      loop: { length: number; cruise: number };
+    }>;
+    initEastTraffic: (level: number, player?: { x: number; z: number } | null) => void;
+    EAST_ROAD_LOOPS: Array<{ length: number; cruise: number; corner: number }>;
+    eastRoadPose: (
+      loop: { length: number },
+      at: number,
+    ) => { x: number; z: number; heading: number; limit: number };
+    motorwayBoost: (x: number, z: number, forwardX: number) => number;
+    activateVehicle: (model: string, color: string) => void;
     AIRPORT_HELIPAD: { x: number; z: number; heading: number };
     WELLEN_HELIPAD: { x: number; z: number; heading: number };
     getAirFlight: () => { speed: number; height: number; stage: string } | null;
@@ -2954,6 +2970,7 @@ test("Neonhain: A1 verbindet Altstadt, Seebrücke, zwei Orte und Flughafen Ost",
   const g = runGameSandbox(map);
   g.parkedCars.length = 0;
   g.trafficCars.length = 0;
+  g.eastTraffic.length = 0;
   g.state.phase = "running";
   const drive = (x: number, z: number, yaw: number, reached: () => boolean) => {
     Object.assign(g.state, { x, z, heading: yaw, vx: 0, vz: 0, fuel: 100, weather: "clear" });
@@ -3083,4 +3100,99 @@ test("Neonhain: Frachtbrief, Arcade-Flug, kontrollierte Landung und Belohnung in
   g.recoverPlayer();
   assert.equal(g.getAirFlight(), null);
   assert.equal(g.state.score, 180);
+});
+
+test("Neonhain: A1 und Oststädte haben begrenzten, gegenläufigen Verkehr ohne Gleis in Wänden", () => {
+  const g = runGameSandbox();
+  assert.equal(g.EAST_ROAD_LOOPS.length, 4);
+  for (const [density, expected] of [
+    [4, 15],
+    [8, 25],
+    [12, 33],
+  ]) {
+    g.initEastTraffic(density);
+    assert.equal(g.eastTraffic.length, expected);
+    assert.ok(g.eastTraffic.some((car) => car.x < 520 && car.z < 0 && Math.sin(car.heading) > 0.9));
+    assert.ok(
+      g.eastTraffic.some((car) => car.x < 520 && car.z > 0 && Math.sin(car.heading) < -0.9),
+    );
+    assert.ok(g.eastTraffic.some((car) => car.z < -62));
+    assert.ok(g.eastTraffic.some((car) => car.z > 62));
+  }
+  for (const loop of g.EAST_ROAD_LOOPS) {
+    for (let d = 0; d < loop.length; d += 2.73) {
+      const pose = g.eastRoadPose(loop, d);
+      assert.ok(
+        g.colliders.every(
+          (wall) =>
+            pose.x + 2.4 < wall.x0 ||
+            pose.x - 2.4 > wall.x1 ||
+            pose.z + 2.4 < wall.z0 ||
+            pose.z - 2.4 > wall.z1 ||
+            !g.nbSat(
+              { x: pose.x, z: pose.z, h: pose.heading, hl: 2.05, hw: 0.95 },
+              {
+                x: (wall.x0 + wall.x1) / 2,
+                z: (wall.z0 + wall.z1) / 2,
+                h: 0,
+                hl: (wall.z1 - wall.z0) / 2,
+                hw: (wall.x1 - wall.x0) / 2,
+              },
+            ),
+        ),
+        `unpassierbare Wegspur bei x ${pose.x.toFixed(1)} z ${pose.z.toFixed(1)}`,
+      );
+    }
+    assert.ok(g.eastRoadPose(loop, 1).limit < loop.cruise);
+    assert.equal(g.eastRoadPose(loop, loop.length + 1).x, g.eastRoadPose(loop, 1).x);
+  }
+  g.initEastTraffic(8);
+  const ahead = g.eastTraffic.find((x) => x.x > 300 && x.x < 950 && Math.sin(x.heading) > 0.95)!;
+  const before = ahead.speed;
+  Object.assign(g.state, {
+    x: ahead.x + 5.3,
+    z: ahead.z,
+    speed: 0,
+    onFoot: true,
+    phase: "running",
+  });
+  g.updateTraffic(1 / 30);
+  assert.ok(ahead.speed < before, "wartet vor einem Hindernis auf der eigenen Spur");
+  g.initEastTraffic(8, g.state);
+  assert.ok(g.eastTraffic.every((x) => Math.hypot(x.x - g.state.x, x.z - g.state.z) >= 13));
+});
+
+test("Neonhain: Supersportwagen erreicht A1-Tempo ohne Tempo-Bonus auf Stadtstraßen", () => {
+  const g = runGameSandbox();
+  g.trafficCars.length = g.parkedCars.length = g.eastTraffic.length = 0;
+  g.activateVehicle("chiron", "#bac5d2");
+  Object.assign(g.state, {
+    x: 275,
+    z: -4.1,
+    heading: Math.PI / 2,
+    phase: "running",
+    speed: 0,
+    vx: 0,
+    vz: 0,
+    onFoot: false,
+    fuel: 100,
+    weather: "clear",
+    missionLimit: null,
+  });
+  assert.equal(g.motorwayBoost(150, -4.1, 1), 0);
+  assert.equal(g.motorwayBoost(690, -42, 1), 0);
+  assert.equal(g.motorwayBoost(690, -4.1, 0), 0);
+  assert.equal(g.motorwayBoost(690, -4.1, 1), 1);
+  assert.ok(g.motorwayBoost(1176, -4.1, 1) < 0.3);
+  g.state.input.gas = true;
+  let peak = 0;
+  for (let i = 0; i < 1600 && g.state.x < 1080; i++) {
+    g.updateCar(1 / 30);
+    peak = Math.max(peak, g.state.speed * g.KMH_FACTOR);
+  }
+  assert.ok(peak >= 240 && peak < 295, `A1-Testtempo: ${peak.toFixed(1)} km/h`);
+  assert.equal(g.state.damage, 0);
+  assert.ok(g.state.x >= 1080);
+  g.resetCarOnRoad();
+  assert.ok(g.state.x > g.WORLD_HALF && Math.abs(g.state.z) < 11);
 });
