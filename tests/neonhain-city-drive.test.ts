@@ -257,11 +257,17 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game  = { NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game  = { CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    CRUISE_SECONDS: number;
+    CRUISE_DOCK: { x: number; z: number };
+    cruisePose: (elapsed: number) => { x: number; z: number; yaw: number };
+    canBoardCruise: () => boolean;
+    useHarborCruise: () => boolean;
+    updateHarborCruise: (dt: number) => boolean;
     NORTH_QUAY: { x: number; z: number };
     QUAY_WALK_ENTRY: { x: number; z: number };
     QUAY_WALK_STOPS: Array<{ x: number; z: number }>;
@@ -373,6 +379,7 @@ function runGameSandbox() {
       fuel: number;
       repairTime: number;
       garageLift: number;
+      cruise: { elapsed: number } | null;
       quayTour: { active: boolean; stop: number };
       relay: { stage: string; hold: number; harborRestored: boolean };
       story: {
@@ -2306,5 +2313,47 @@ test("Neonhain: optional quay circuit advances only on foot in order and leaves 
   assert.equal(g.state.quayTour.stop, 3);
   assert.equal(g.state.marker, marker);
   assert.equal(g.quayTourTarget(), null);
+  assert.equal(g.state.score, 0);
+});
+
+test("Neonhain: harbor ferry remains offshore and meets the same berth at both ends", () => {
+  const g = runGameSandbox();
+  assert.ok(Math.abs(g.cruisePose(0).x - g.cruisePose(g.CRUISE_SECONDS).x) < 1e-8);
+  assert.equal(g.cruisePose(0).z, g.cruisePose(g.CRUISE_SECONDS).z);
+  for (let t = 0; t <= g.CRUISE_SECONDS; t += 0.1) {
+    const p = g.cruisePose(t);
+    assert.ok(p.z < g.NORTH_QUAY.z - 34);
+    assert.ok(
+      Math.min(...g.HARBOR_BOATS.map((boat) => Math.hypot(p.x - boat.x, p.z - boat.z))) > 7,
+    );
+  }
+});
+
+test("Neonhain: ferry boards only on foot at dock, pauses and returns without changing objectives", () => {
+  const g = runGameSandbox();
+  Object.assign(g.state, { phase: "running" });
+  assert.equal(g.useHarborCruise(), false);
+  Object.assign(g.state, { x: g.CRUISE_DOCK.x, z: g.CRUISE_DOCK.z });
+  assert.equal(g.useHarborCruise(), false);
+  g.state.onFoot = true;
+  const marker = g.state.marker;
+  assert.equal(g.canBoardCruise(), true);
+  assert.equal(g.useHarborCruise(), true);
+  assert.equal(g.startHarborStory(), false);
+  assert.equal(g.updateHarborCruise(2), false);
+  assert.equal(g.state.cruise?.elapsed, 2);
+  g.state.phase = "paused";
+  assert.equal(g.updateHarborCruise(7), false);
+  assert.equal(g.state.cruise?.elapsed, 2);
+  g.state.phase = "running";
+  assert.equal(g.useHarborCruise(), true);
+  assert.equal(g.state.cruise, null);
+  assert.equal(g.useHarborCruise(), true);
+  assert.equal(g.updateHarborCruise(g.CRUISE_SECONDS), true);
+  assert.equal(g.state.cruise, null);
+  assert.equal(g.state.x, g.CRUISE_DOCK.x);
+  assert.equal(g.state.z, g.CRUISE_DOCK.z);
+  assert.equal(g.state.onFoot, true);
+  assert.equal(g.state.marker, marker);
   assert.equal(g.state.score, 0);
 });
