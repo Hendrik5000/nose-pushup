@@ -137,6 +137,8 @@ test("Neonhain City Drive: Inline-Skript ist gültiges JavaScript", () => {
  * Bewiesen wird echte Fahrphysik: Beschleunigung bewegt das Auto, Kollisionen
  * drücken es aus Gebäuden heraus, und Checkpoints erhöhen den Punktestand.
  */
+type DestinationPoint = { x: number; z: number };
+type Destination = DestinationPoint & { id: string; name: string; tags: string };
 type TrialPose = { x: number; z: number; height: number };
 type TrialRing = { x: number; z: number; y: number; nx: number; nz: number };
 
@@ -207,6 +209,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
     clearRect: () => {},
     beginPath: () => {},
     closePath: () => {},
+    setLineDash: () => {},
     arc: () => {},
     fill: () => {},
     moveTo: () => {},
@@ -268,7 +271,7 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
   const exposure =
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   vm.runInNewContext(inlineJs + exposure + graphics, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -348,6 +351,14 @@ function runGameSandbox(mapDraw: { position?: number[]; rotation?: number } = {}
       | null;
     getAirportDelivery: () => string;
     updateEastFlight: (dt: number) => void;
+    destinationCatalog: () => Destination[];
+    findDestinations: (query: string) => Destination[];
+    routeToPersonalDestination: (
+      from: DestinationPoint,
+      to: DestinationPoint,
+    ) => DestinationPoint[];
+    setPersonalDestination: (destination: Destination | null) => void;
+    getPersonalDestination: () => Destination | null;
     stepPlaneFlight: (
       flight: object,
       drive: number,
@@ -3574,4 +3585,46 @@ test("Neonhain: Arcade-Flughöhe reagiert begrenzt nur im Freiflug", () => {
     g.stepPlaneFlight(trial, 0, 0, 1 / 60, 1);
   for (let i = 0; i < 250; i++) g.stepPlaneFlight(trial, 0, 0, 0.05, i % 2 ? 1 : -1);
   assert.equal(trial.height, 53, "Eingaben ändern im Zeitflug keine Höhe");
+});
+
+test("Neonhain: Zielsuche findet vorhandene Orte beider Inseln mit Akzent oder Tippfehler", () => {
+  const g = runGameSandbox();
+  assert.ok(g.destinationCatalog().length >= 20);
+  assert.ok(g.findDestinations("").some((place) => place.id === "airport"));
+  assert.ok(g.findDestinations("").some((place) => place.id === "cafe"));
+  assert.ok(
+    g.destinationCatalog().every((place) => Number.isFinite(place.x) && Number.isFinite(place.z)),
+  );
+  assert.match(g.findDestinations("kupfercafe")[0].name, /Kupfercafé/);
+  assert.match(g.findDestinations("flugahfen")[0]?.name ?? "", /Flughafen/);
+  assert.match(
+    g.findDestinations("wellensatdt kleidung")[0]?.name ?? "",
+    /Klamottenladen.*Wellenstadt/,
+  );
+  assert.match(g.findDestinations("sonnenfeld essen")[0]?.name ?? "", /Restaurant.*Sonnenfeld/);
+  assert.equal(g.findDestinations("qqqxxx").length, 0);
+});
+
+test("Neonhain: persönlicher Wegpunkt nutzt Straße und Brücke ohne Missionswechsel", () => {
+  const g = runGameSandbox();
+  const marker = g.state.marker;
+  const from = { x: 0, z: 50 };
+  const cafe = g.findDestinations("kupfercafe")[0];
+  const airport = g.findDestinations("flughafen vorfeld")[0];
+  const cafeRoute = g.routeToPersonalDestination(from, cafe);
+  assert.equal(cafeRoute.at(-1), cafe);
+  assert.ok(cafeRoute.every(({ x }) => x <= 207));
+  const cross = g.routeToPersonalDestination(from, airport);
+  assert.equal(cross.at(-1), airport);
+  assert.ok(cross.some((point) => point.x === 245 && Math.abs(point.z) <= 4));
+  assert.ok(cross.some((point) => point.x === 995 && Math.abs(point.z) <= 4));
+  const reverse = g.routeToPersonalDestination(airport, cafe);
+  assert.equal(reverse.at(-1), cafe);
+  assert.ok(reverse.some((point) => point.x === 245 && Math.abs(point.z) <= 4));
+  g.setPersonalDestination(airport);
+  assert.equal(g.getPersonalDestination(), airport);
+  assert.equal(g.state.marker, marker);
+  g.setPersonalDestination(null);
+  assert.equal(g.getPersonalDestination(), null);
+  assert.equal(g.state.marker, marker);
 });
