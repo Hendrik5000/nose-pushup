@@ -1498,7 +1498,8 @@
           <ul class="controls-list">
             <li>
               <b>Checkpoints:</b> Folge der Minikarte und fahre in den leuchtenden Zielring. Über
-              der Minikarte siehst du deinen aktuellen Bezirk.
+              der Minikarte siehst du deinen aktuellen Bezirk. Norden ist oben; der goldene Pfeil
+              zeigt deine Blickrichtung.
             </li>
             <li><b>Sprint:</b> Erreiche das Ziel innerhalb von 45 Sekunden.</li>
             <li>
@@ -11290,12 +11291,12 @@
           mapCtx.arc(toMap(t.x), toMap(t.z), 3, 0, Math.PI * 2);
           mapCtx.fill();
         }
-        // Fahrzeug als Pfeil in Fahrtrichtung
+        // X projects right, Z projects down. The unrotated arrow points up.
         mapCtx.save();
         const boat = state.cruise ? cruisePose(state.cruise.elapsed) : null;
         mapCtx.translate(toMap(boat?.x ?? state.x), Math.max(7, toMap(boat?.z ?? state.z)));
-        const bearing = boat?.yaw ?? state.heading;
-        mapCtx.rotate(Math.atan2(Math.sin(bearing), Math.cos(bearing)));
+        const [forwardX, forwardZ] = forwardVector(boat?.yaw ?? state.heading);
+        mapCtx.rotate(Math.atan2(forwardX, -forwardZ));
         mapCtx.fillStyle = "#f3cf85";
         mapCtx.beginPath();
         mapCtx.moveTo(0, -8);
