@@ -2414,6 +2414,7 @@
         "uniform mat4 uModel;",
         "uniform bool uMirror;",
         "uniform vec3 uLightDir;",
+        "uniform vec3 uSunMap;",
         "uniform bool uBake;",
         "uniform float uWind;",
         "varying vec3 vColor;",
@@ -2426,7 +2427,7 @@
         "  vec4 world = uModel * vec4(aPos, 1.0);",
         "  gl_Position = uProj * uView * world;",
         "  if (uMirror) gl_Position = uProj * uView * vec4(world.x, -world.y, world.z, 1.0);",
-        "  if (uBake) gl_Position = vec4((world.xz - world.y * uLightDir.xz / uLightDir.y) / 256.0, 0.98 - world.y / 64.0, 1.0);",
+        "  if (uBake) gl_Position = vec4((world.xz - uSunMap.xy - world.y * uLightDir.xz / uLightDir.y) * uSunMap.z, 0.98 - world.y / 64.0, 1.0);",
         "  if (aMaterial > 12.5 && aMaterial < 13.5) {",
         "    float growth = 1.0-smoothstep(22.0,36.0,gl_Position.w);",
         "    float sway = sin(dot(world.xz,vec2(0.29,0.43))+uWind*1.83)*0.63+sin(world.z*0.71-uWind*2.7)*0.37;",
@@ -2446,7 +2447,7 @@
 
       // Keep the basic sky reflections on devices with a small fragment uniform budget.
       const reflectBlocks =
-        gl && gl.getParameter && gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) >= 36;
+        gl && gl.getParameter && gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) >= 40;
       const FRAG_SRC = [
         reflectBlocks ? "#define CITY_REFLECTIONS" : "",
         "#ifdef GL_FRAGMENT_PRECISION_HIGH",
@@ -2481,6 +2482,7 @@
         "varying vec3 vLocal;",
         "varying float vMaterial;",
         "uniform vec3 uLightDir;",
+        "uniform vec3 uSunMap;",
         "uniform vec3 uFogColor;",
         "uniform vec2 uFogRange;",
         "uniform float uAlpha;",
@@ -2519,21 +2521,21 @@
         "  vec3 glow = mix(vec3(1.0,0.84,0.62),vec3(1.0,0.39,0.12),uTwilight);",
         "  sky += glow * (1.0-uWet) * uDaylight * diskVisible * (0.32*pow(alignment,9.0)+0.76*pow(alignment,180.0)+smoothstep(0.9996,0.9999,alignment));",
         "  vec2 p = ray.xz / max(0.07,ray.y + 0.085);",
-        "  float cloud = materialNoise(p*1.35)*0.55 + materialNoise(p*3.3)*0.30 + materialNoise(p*8.6)*0.15;",
+        "  float cloud = materialNoise(p*1.35)*0.51 + materialNoise(p*3.3)*0.25 + materialNoise(p*8.6)*0.12 + materialNoise(p*22.3)*0.074 + materialNoise(p*54.2)*0.046;",
         "  float cover = smoothstep(0.45-uWet*0.22,0.75-uWet*0.12,cloud) * smoothstep(0.01,0.18,ray.y);",
         "  vec3 mist = mix(vec3(0.045,0.066,0.11),vec3(1.0,0.98,0.95),uDaylight);",
-        "  sky = mix(sky, mist * (1.12 - 0.28*cloud - 0.36*uWet) + glow*uTwilight*0.19, cover);",
+        "  sky = mix(sky, mist * (1.47 - 0.82*cloud - 0.31*uWet) + glow*uTwilight*0.19, cover);",
         "  float stars = step(0.997, materialHash(floor(p*96.0)))*(1.0-uWet);",
         "  sky += stars * (1.0-cover) * (1.0-smoothstep(0.15,0.34,uDaylight))*smoothstep(0.06,0.29,ray.y)*0.54;",
         "  sky += vec3(0.15,0.10,0.22)*(1.0-smoothstep(0.0,0.52,uDaylight))*(1.0-smoothstep(0.04,0.68,ray.y));",
-        "  float ridge = materialNoise(ray.xz*7.0)*0.087 + materialNoise(ray.xz*32.0)*0.023;",
-        "  sky = mix(uFogColor*vec3(0.76,0.82,0.92),sky,smoothstep(ridge,ridge+0.006,ray.y));",
+        "  float ridge = materialNoise(ray.xz*7.0)*0.087 + materialNoise(ray.xz*32.0)*0.023 + materialNoise(ray.xz*149.0)*0.009;",
+        "  sky = mix(uFogColor*vec3(0.86,0.89,0.97),sky,smoothstep(ridge,ridge+0.006,ray.y));",
         "  float foothills = materialNoise(ray.xz*15.0)*0.043 + materialNoise(ray.xz*54.0)*0.016;",
-        "  sky = mix(uFogColor*vec3(0.57,0.68,0.82),sky,smoothstep(foothills,foothills+0.006,ray.y));",
+        "  sky = mix(uFogColor*vec3(0.63,0.71,0.79),sky,smoothstep(foothills,foothills+0.006,ray.y));",
         "  return sky;",
         "}",
         "float occlusion(vec2 uv, float height) {",
-        "  return smoothstep(0.48,1.02, texture2D(uShadow,uv).r*96.0-height);",
+        "  return smoothstep(0.07,0.22, dot(texture2D(uShadow,uv).rg,vec2(127.5,0.5))-height);",
         "}",
         "// Slab intersections with the nearby buildings, using the same bays as the street shader.",
         "vec3 streetReflection(vec3 ray) {",
@@ -2569,13 +2571,16 @@
         "  return radiance;",
         "}",
         "float cityShadow(vec3 n) {",
-        "  if (uTexel == 0.0 || vDist > 175.0) return 0.0;",
-        "  vec3 pos = vWorld + n * 0.23;",
-        "  vec2 uv = (pos.xz - pos.y*uLightDir.xz/uLightDir.y)/512.0+0.5;",
+        "  if (uTexel == 0.0 || uSunMap.z == 0.0 || vDist > 104.0) return 0.0;",
+        "  vec3 pos = vWorld + n * 0.095;",
+        "  vec2 offset = (pos.xz - uSunMap.xy - pos.y*uLightDir.xz/uLightDir.y)*uSunMap.z;",
+        "  float edge = max(abs(offset.x),abs(offset.y));",
+        "  if(edge >= 1.0) return 0.0;",
+        "  vec2 uv = offset*0.5+0.5;",
         "  vec2 delta = vec2(uTexel*0.59, uTexel*0.27);",
         "  float shade = occlusion(uv+delta,pos.y)+occlusion(uv-delta,pos.y)",
         "              + occlusion(uv+vec2(-delta.y,delta.x),pos.y)+occlusion(uv+vec2(delta.y,-delta.x),pos.y);",
-        "  return shade*0.25*(1.0-smoothstep(110.0,175.0,vDist));",
+        "  return shade*0.25*(1.0-smoothstep(0.76,1.0,edge))*(1.0-smoothstep(74.0,104.0,vDist));",
         "}",
         "float seaBoxDistance(vec2 p,vec2 origin,vec2 halfSize){",
         "  vec2 q=abs(p-origin)-halfSize;",
@@ -2604,7 +2609,8 @@
         "    if(leafDensity < threshold) discard;",
         "  }",
         "  if (uBake) {",
-        "    gl_FragColor = vec4(vWorld.y/96.0,0.0,0.0,1.0);",
+        "    float h = clamp(2.0*vWorld.y,0.0,255.0);",
+        "    gl_FragColor = vec4(floor(h)/255.0,fract(h),0.0,1.0);",
         "    return;",
         "  }",
         "  if (vMaterial < -1.5) {",
@@ -2685,17 +2691,18 @@
         "    if (dot(axle, axle) < 0.375 * 0.375) discard;",
         "  }",
         "  vec3 n = normalize(vNormal);",
-        "  vec3 lightDir = normalize(mix(uLightDir,normalize(vec3(uSunDir.x,max(0.13,uSunDir.y),uSunDir.z)),smoothstep(0.24,0.68,uDaylight)));",
+        "  vec3 lightDir = normalize(uLightDir);",
         "  float sun = max(dot(n, lightDir), 0.0);",
-        "  float shadow = cityShadow(n) * mix(0.45,1.0,max(0.0,dot(normalize(uLightDir),lightDir)));",
-        "  float direct = sun*(1.0-shadow)*(1.0-0.76*uWet);",
-        "  float light = mix(0.31,0.65,uDaylight) + direct*(0.14+0.42*uDaylight);",
-        "  light *= 1.0 - shadow * 0.16 * uDaylight;",
+        "  float shadow = cityShadow(n);",
+        "  float direct = sun*(1.0-shadow)*(1.0-0.82*uWet);",
+        "  float light = mix(0.31,0.77,uDaylight) + direct*(0.14+0.65*uDaylight);",
+        "  light *= 1.0 - shadow * 0.14 * uDaylight;",
         "  float fog = smoothstep(uFogRange.x, uFogRange.y, vDist);",
+        "  fog += (1.0-fog)*uDaylight*(1.0-exp(-max(vDist-14.0,0.0)*0.0031));",
         "  float opacity = uAlpha;",
         "  vec3 color = vColor * light;",
-        "  vec3 ambient = mix(vec3(0.58,0.73,1.08),vec3(0.87,0.95,1.06),uDaylight);",
-        "  vec3 warm = mix(vec3(1.09,1.02,0.92),vec3(1.44,0.87,0.58),uTwilight);",
+        "  vec3 ambient = mix(vec3(0.58,0.73,1.08),vec3(0.87,0.956,1.10),uDaylight);",
+        "  vec3 warm = mix(vec3(1.14,1.03,0.89),vec3(1.44,0.87,0.58),uTwilight);",
         "  color *= mix(ambient,warm,direct);",
         "  vec3 eyeRay = normalize(vWorld-uEye);",
         "  vec3 bounce = reflect(eyeRay,n);",
@@ -2748,9 +2755,9 @@
         "      vec2 bumps = mix(road0.gb-0.5,vec2(road1.b-0.5,0.5-road1.g),useSecond);",
         "      surfaceN = normalize(vec3(bumps.x*1.04*photoFade,1.0,bumps.y*1.04*photoFade));",
         "      float lit = (dot(surfaceN,lightDir)-sun)*0.66*photoFade;",
-        "      vec3 detailRoad = max(vec3(0.0), color * (0.85 + wear*0.30) * albedo)",
+        "      vec3 detailRoad = max(vec3(0.0), color * (0.88 + wear*0.35) * albedo)",
         "        * clamp(1.0+lit,0.72,1.26) - repair*0.017;",
-        "      pavement = mix(pavement,detailRoad,0.91*photoFade);",
+        "      pavement = mix(pavement,detailRoad,0.95*photoFade);",
         "    }",
         "    color = pavement;",
 
@@ -3096,6 +3103,19 @@
         "    color += nightFill*vec3(0.052,0.062,0.11)*(0.22+0.78*max(0.0,n.y));",
         "    if(vMaterial>2.5 && vMaterial<4.5) color += nightFill*vColor*0.20;",
         "  }",
+        "#ifdef CITY_REFLECTIONS",
+        "  // Soft contact along the actual walls, including their corners and recessed alleys.",
+        "  if(uTexel > 0.0 && vWorld.y < 3.8 && vDist < 34.0 && vMaterial < 6.5){",
+        "    float nearest = 16.0;",
+        "    for(int i=0;i<8;i++){",
+        "      vec2 sep = max(max(uBounds[2*i].xz-vWorld.xz,vWorld.xz-uBounds[2*i+1].xz),0.0);",
+        "      nearest = min(nearest,dot(sep,sep));",
+        "    }",
+        "    float d = sqrt(nearest) + max(0.0,vWorld.y-0.30)*0.75;",
+        "    float ao = 0.34*exp(-d*3.9)+0.23*exp(-d*0.82);",
+        "    color *= 1.0-ao*(1.0-smoothstep(15.0,34.0,vDist));",
+        "  }",
+        "#endif",
         "  gl_FragColor = vec4(mix(color, uFogColor, fog), opacity);",
         "}",
       ].join("\n");
@@ -3127,6 +3147,7 @@
           "uView",
           "uModel",
           "uLightDir",
+          "uSunMap",
           "uFogColor",
           "uFogRange",
           "uAlpha",
@@ -4290,8 +4311,8 @@
       }
 
       const PARK_COLOR = "#3d5a40";
-      const SIDEWALK = "#66686b";
-      const ASPHALT = "#373b40";
+      const SIDEWALK = "#918d85";
+      const ASPHALT = "#48494b";
       const ROOF_ACCENTS = ["#58d8cb", "#f3cf85", "#8fb8e8"];
 
       // The visual geometry has its own detail, never a new collision or random layout.
@@ -9265,21 +9286,65 @@
             return a;
           })(),
         );
+      // Use the real mesh extents. Some airport and waterfront chunks reach
+      // well beyond their nominal centre, and the mirrored pass flips Y.
+      function blockBounds(vertices) {
+        const lo = [Infinity, Infinity, Infinity],
+          hi = [-Infinity, -Infinity, -Infinity];
+        for (let i = 0; i < vertices.length; i += VERTEX_FLOATS) {
+          for (let axis = 0; axis < 3; axis++) {
+            lo[axis] = Math.min(lo[axis], vertices[i + axis]);
+            hi[axis] = Math.max(hi[axis], vertices[i + axis]);
+          }
+        }
+        return { lo, hi };
+      }
+      function blockVisible({ lo, hi }, clip, mirror = false) {
+        // Reject only if every corner lies outside the same clip plane.
+        for (let row = 0; row < 3; row++) {
+          for (let sign = -1; sign <= 1; sign += 2) {
+            let limit = clip[15] + sign * clip[12 + row];
+            for (let axis = 0; axis < 3; axis++) {
+              const i = axis * 4;
+              const k = (clip[i + 3] + sign * clip[i + row]) * (mirror && axis === 1 ? -1 : 1);
+              limit += k * (k >= 0 ? hi[axis] : lo[axis]);
+            }
+            if (limit < -0.02) return false;
+          }
+        }
+        return true;
+      }
       const cityBlocks = gl
         ? city.chunks.map(({ x, z, arrays }) => ({
             x,
             z,
+            bounds: blockBounds(arrays),
             mesh: makeBuffer(arrays),
           }))
         : [];
       // Drop intermediate scene arrays after upload; the collision map remains in memory.
       city.arrays.length = 0;
       city.chunks.length = 0;
-      // Project the static city along the sun once. Store the tallest occluder per texel.
-      function bakeCityShadows() {
+      // Sun projection follows the player into the eastern towns. Snap the origin
+      // to whole texels so a recenter never makes a stationary shadow shimmer.
+      const SUN_RADIUS = 96;
+      function shadowView(previous, x, z, direction) {
+        const height = Math.max(0.38, direction[1]);
+        const dx = direction[0] / height,
+          dz = direction[2] / height;
+        if (
+          previous &&
+          Math.abs(x - previous.x) <= 24 &&
+          Math.abs(z - previous.z) <= 24 &&
+          Math.hypot(previous.dx - dx, previous.dz - dz) < 0.022
+        )
+          return previous;
+        return { x: 24 * Math.round(x / 24), z: 24 * Math.round(z / 24), dx, dz };
+      }
+      function createSunMap() {
         if (!gl || !gl.createFramebuffer) return 0;
         const size = Math.min(
-          canvas.clientWidth <= 700 ? 1024 : 2048,
+          canvas.clientWidth <= 700 ? 1024 : 1536,
           gl.getParameter(gl.MAX_TEXTURE_SIZE),
           gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
         );
@@ -9304,28 +9369,67 @@
         gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, size, size);
         gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
         const ready = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-        if (ready) {
-          gl.viewport(0, 0, size, size);
-          gl.clearColor(0, 0, 0, 1);
-          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-          gl.disable(gl.CULL_FACE);
-          gl.uniform1i(uniforms.uBake, 1);
-          const identity = mat4Identity();
-          drawMesh(cityMesh, identity);
-          for (const block of cityBlocks) drawMesh(block.mesh, identity);
-          gl.uniform1i(uniforms.uBake, 0);
-          gl.enable(gl.CULL_FACE);
-          gl.viewport(0, 0, canvas.width, canvas.height);
-        }
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.bindRenderbuffer(gl.RENDERBUFFER, null);
-        gl.deleteFramebuffer(target);
-        gl.deleteRenderbuffer(depth);
-        if (ready) gl.bindTexture(gl.TEXTURE_2D, texture);
-        else gl.deleteTexture(texture);
-        return ready ? 1 / size : 0;
+        if (!ready) {
+          gl.deleteFramebuffer(target);
+          gl.deleteRenderbuffer(depth);
+          gl.deleteTexture(texture);
+          return null;
+        }
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        return { texture, target, size, view: null };
       }
-      const cityTexel = bakeCityShadows();
+      const sunMap = createSunMap();
+      const cityTexel = sunMap ? 1 / sunMap.size : 0;
+      function updateSunMap(x, z, direction, wet) {
+        if (!sunMap || renderScale <= 0.6 || wet || direction[1] < -0.035) {
+          gl.uniform3f(uniforms.uSunMap, 0, 0, 0);
+          if (direction[1] < -0.035) gl.uniform3f(uniforms.uLightDir, 0.45, 0.8, 0.35);
+          else
+            gl.uniform3f(
+              uniforms.uLightDir,
+              direction[0],
+              Math.max(0.38, direction[1]),
+              direction[2],
+            );
+          return;
+        }
+        const { target, texture, size } = sunMap;
+        const view = shadowView(sunMap.view, x, z, direction);
+        gl.uniform3f(uniforms.uLightDir, view.dx, 1, view.dz);
+        gl.uniform3f(uniforms.uSunMap, view.x, view.z, 1 / SUN_RADIUS);
+        if (view === sunMap.view) return;
+        sunMap.view = view;
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+        gl.viewport(0, 0, size, size);
+        gl.clearColor(0, 0, 0, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.disable(gl.CULL_FACE);
+        gl.disable(gl.DITHER);
+        gl.uniform1i(uniforms.uBake, 1);
+        const identity = mat4Identity();
+        drawMesh(cityMesh, identity);
+        for (const block of cityBlocks) {
+          // A tall building outside the view may still cast a shadow across the street.
+          const { lo, hi } = block.bounds;
+          if (
+            hi[0] - Math.min(lo[1] * view.dx, hi[1] * view.dx) < view.x - SUN_RADIUS ||
+            lo[0] - Math.max(lo[1] * view.dx, hi[1] * view.dx) > view.x + SUN_RADIUS ||
+            hi[2] - Math.min(lo[1] * view.dz, hi[1] * view.dz) < view.z - SUN_RADIUS ||
+            lo[2] - Math.max(lo[1] * view.dz, hi[1] * view.dz) > view.z + SUN_RADIUS
+          )
+            continue;
+          drawMesh(block.mesh, identity);
+        }
+        gl.uniform1i(uniforms.uBake, 0);
+        gl.enable(gl.DITHER);
+        gl.enable(gl.CULL_FACE);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
       // Reuse a single meadow mesh. The visual seed is independent of city and traffic generation.
       function meadowDetailArrays() {
         const a = [];
@@ -14884,6 +14988,7 @@
         gl.uniform1f(uniforms.uTexel, 0);
         gl.uniform1f(uniforms.uTwilight, 0);
         gl.uniform3f(uniforms.uSunDir, 0.45, 0.8, 0.35);
+        gl.uniform3f(uniforms.uLightDir, 0.45, 0.8, 0.35);
         gl.uniform1f(uniforms.uDaylight, 1.0);
         gl.uniform1f(uniforms.uWet, 0);
         gl.uniform1f(uniforms.uAlpha, 1);
@@ -14917,6 +15022,18 @@
         gl.viewport(0, 0, canvas.width, canvas.height);
       }
 
+      // Frame the bodywork at city speeds and ease back to the wide road view at speed.
+      function chaseFraming(speed, aspect) {
+        const t = Math.min(1, Math.abs(speed) / 28);
+        const wide = t * t * (3 - 2 * t);
+        const portrait = Math.max(0, Math.min(1, (1.1 - aspect) * 1.8));
+        const camDist = 11.6 + Math.min(5.1, Math.abs(speed) * 0.12);
+        const cameraHeight = 4.35 + Math.min(1.8, Math.abs(speed) * 0.04);
+        return {
+          distance: camDist - (4.45 - 1.6 * portrait) * (1 - wide),
+          height: cameraHeight - (1.59 - 0.42 * portrait) * (1 - wide),
+        };
+      }
       function cameraLookAhead(previous, forwardSpeed, onFoot, dt) {
         const backing = Math.max(0, Math.min(1, (-forwardSpeed - 0.4) / 4.2));
         const eased = backing * backing * (3 - 2 * backing);
@@ -15177,9 +15294,11 @@
         renderGarage(now, dt);
         // Runde 11: Himmel und Nebel folgen ehrlich der Spielzeit
         const sky = hexToRgb(skyColorFor(state.timeOfDay));
-        gl.clearColor(sky[0], sky[1], sky[2], 1);
         const daylight = daynessFor(state.timeOfDay);
         const wet = state.weather === "rain" ? 1 : 0;
+        const sun = sunDirectionAt(state.timeOfDay);
+        updateSunMap(camera.pos[0], camera.pos[2], sun, wet);
+        gl.clearColor(sky[0], sky[1], sky[2], 1);
         gl.uniform3f(uniforms.uFogColor, sky[0] * 0.83, sky[1] * 0.86, sky[2] * 0.89);
         gl.uniform2f(uniforms.uFogRange, wet ? 39 : 100, wet ? 220 : 295);
         gl.uniform1f(uniforms.uDaylight, daylight);
@@ -15201,8 +15320,7 @@
             }
           : null;
         const modeCamera = airCamera ?? (state.cruise ? cruiseCameraGoal(boatPose) : walkCamera);
-        const camDist = 11.6 + Math.min(5.1, Math.abs(state.speed) * 0.12);
-        const cameraHeight = 4.35 + Math.min(1.8, Math.abs(state.speed) * 0.04);
+        const { distance: camDist, height: cameraHeight } = chaseFraming(state.speed, aspect);
         const desired = modeCamera?.position ?? [
           state.x - fwd[0] * camDist,
           cameraHeight,
@@ -15232,7 +15350,7 @@
         gl.uniform1f(uniforms.uStreetDetail, streetAtlasReady && renderScale > 0.6 ? 1 : 0);
         gl.uniform1f(uniforms.uWind, reducedMotion.matches ? 0 : state.stats.playTime % 1024);
         gl.uniform1f(uniforms.uTwilight, twilightAt(state.timeOfDay));
-        gl.uniform3f(uniforms.uSunDir, ...sunDirectionAt(state.timeOfDay));
+        gl.uniform3f(uniforms.uSunDir, ...sun);
         updateReflections(state.x, state.z);
         gl.uniform3f(uniforms.uCar, state.x, 0, state.z);
         gl.uniform2f(uniforms.uForward, state.onFoot ? 0 : fwd[0], state.onFoot ? 0 : fwd[1]);
@@ -15242,6 +15360,7 @@
         gl.depthMask(true);
         gl.enable(gl.CULL_FACE);
         const townMatrix = mat4Identity();
+        const clip = mat4Mul(proj, view);
         const terrain = terrainPose(state.x, state.z, state.heading);
         const vehicle = mat4Tilt(
           state.x,
@@ -15261,7 +15380,8 @@
           for (const block of cityBlocks) {
             const dx = block.x - camera.pos[0],
               dz = block.z - camera.pos[2];
-            if (dx * dx + dz * dz < 95 * 95) drawMesh(block.mesh, townMatrix);
+            if (dx * dx + dz * dz < 95 * 95 && blockVisible(block.bounds, clip, true))
+              drawMesh(block.mesh, townMatrix);
           }
           if (!state.onFoot && !state.cruise) drawDrivenCar(vehicle);
           for (const car of [...trafficCars, ...eastTraffic]) {
@@ -15394,7 +15514,8 @@
         for (const block of cityBlocks) {
           const dx = block.x - camera.pos[0],
             dz = block.z - camera.pos[2];
-          if (dx * dx + dz * dz <= districtViewDistance) drawMesh(block.mesh, townMatrix);
+          if (dx * dx + dz * dz <= districtViewDistance && blockVisible(block.bounds, clip))
+              drawMesh(block.mesh, townMatrix);
         }
         if (camera.pos[0] > 460 && camera.pos[0] < 842) {
           const motionOff = reducedMotion.matches;

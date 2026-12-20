@@ -278,10 +278,19 @@ function runGameSandbox(
     "\n;globalThis.__game  = { buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
     "\n;Object.assign(globalThis.__game, { worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
-  vm.runInNewContext(inlineJs + exposure + graphics, context, {
+  const lighting =
+    "\n;Object.assign(globalThis.__game, { shadowView, chaseFraming, blockVisible, blockBounds });";
+  vm.runInNewContext(inlineJs + exposure + graphics + lighting, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
+  type SunView = { x: number; z: number; dx: number; dz: number };
+  type Bounds = { lo: number[]; hi: number[] };
   return context.__game as {
+    chaseFraming: (speed: number, aspect: number) => { distance: number; height: number };
+    sunDirectionAt: (t: number) => number[];
+    shadowView: (previous: SunView | null, x: number, z: number, dir: number[]) => SunView;
+    blockVisible: (b: Bounds, m: number[], mirror?: boolean) => boolean;
+    blockBounds: (v: number[]) => Bounds;
     drawMinimap: (overview?: boolean) => void;
     eastMapX: (x: number) => number;
     eastMapZ: (z: number) => number;
@@ -3896,4 +3905,44 @@ test("Neonhain: eigene Kartenpunkte ausblenden löscht weder Wegpunkt noch Fahrz
   g.setMapLayerVisibility("own", true);
   g.drawMinimap(false);
   assert.ok(mapDraw.labels.includes("A"));
+});
+
+test("Neonhain: local sunlight follows the clock into the east and reuses a stable map", () => {
+  const { shadowView, sunDirectionAt } = runGameSandbox();
+  const morning = sunDirectionAt(0.35);
+  const a = shadowView(null, 0, 0, morning);
+  assert.ok(a.dx < 0 && a.dz > 0);
+  assert.equal(shadowView(a, 8, 7, sunDirectionAt(0.3501)), a);
+  const east = shadowView(a, 895, 61, morning);
+  assert.ok(Math.abs(east.x - 895) <= 12 && Math.abs(east.z - 61) <= 12);
+  assert.ok(shadowView(east, 895, 61, sunDirectionAt(0.68)).dx > 0);
+  assert.ok(Math.abs(shadowView(null, 0, 0, sunDirectionAt(0.25)).dx) < 3);
+});
+
+test("Neonhain: clipping retains partial blocks and handles the mirrored skyline independently", () => {
+  const { blockVisible, blockBounds, VERTEX_FLOATS } = runGameSandbox();
+  const point = (x: number, y: number, z: number) => [x, y, z, ...Array(VERTEX_FLOATS - 3).fill(0)];
+  const bounds = blockBounds([...point(-8, 1.2, -1), ...point(0, 8, 1)]);
+  const clip = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1];
+  assert.ok(blockVisible(bounds, clip));
+  assert.ok(!blockVisible(bounds, clip, true));
+  clip[13] = 1;
+  assert.ok(blockVisible(bounds, clip, true));
+  assert.ok(!blockVisible(bounds, clip));
+  clip[12] = -2;
+  assert.ok(!blockVisible(bounds, clip, true));
+});
+
+test("Neonhain: chase view leaves space in portrait and opens to the wide frame at speed", () => {
+  const { chaseFraming } = runGameSandbox();
+  const start = chaseFraming(0, 1.8);
+  assert.ok(start.distance > 6 && start.distance < chaseFraming(0, 0.5).distance);
+  let prev = start;
+  for (let i = 1; i <= 55; i++) {
+    const next = chaseFraming(i, 1.8);
+    assert.ok(next.distance >= prev.distance && next.height >= prev.height);
+    assert.equal(next.distance, chaseFraming(-i, 1.8).distance);
+    prev = next;
+  }
+  assert.equal(prev.distance, 11.6 + 5.1);
 });

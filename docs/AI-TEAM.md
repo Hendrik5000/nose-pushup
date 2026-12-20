@@ -23,6 +23,7 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 | Codex | GPT-6 / OpenAI | Neonhain Straßengärten 2026-12-20 | 6dec1ee8 · private-game-preview/neonhain-city-drive.html, docs/AI-TEAM.md, docs/AI-ROADMAP.md. 80 Tests, Build, privater Buildtest, Prettier und Chromium mit Software-WebGL bestanden. Lokal gespeichert. |
 | Codex | GPT-6 / OpenAI | Neonhain Karosserie 2026-12-20 | 4525905c und 6d579c12 · private-game-preview/neonhain-city-drive.html, tests/neonhain-city-drive.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md. 81 Tests, Build, privater Buildtest, Prettier, gezieltes ESLint und Chromium mit Software-WebGL bestanden. Lokal gespeichert. |
 | Codex | GPT-6 / OpenAI | Neonhain Sportwagen 2026-12-20 | 101eb3ac, ae04e679, 2e07b297, f8837fa8 · private-game-preview/neonhain-city-drive.html, tests/neonhain-city-drive.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md. 116 Tests, Build, privater Buildtest, Typecheck, Prettier, Lint (21 Warnungen), Chromium mit Software-WebGL bestanden. Kein Live-Publish. |
+| Codex | GPT-6 / OpenAI | Neonhain Straßenbild 2026-12-20 | In Arbeit |
 
 ## Projektübersicht
 
