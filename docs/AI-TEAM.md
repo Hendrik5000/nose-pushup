@@ -17,6 +17,7 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
 | Codex | GPT-6.1-Terra / OpenAI | Phase 1 | Einstellungssuche erweitert. Dateien src/lib/profile-settings.ts, tests/settings-hub.test.ts, docs/AI-TEAM.md und docs/AI-ROADMAP.md. Sieben Einstellungstests und zwei Startseitentests, Typecheck und gezieltes ESLint bestanden. Kein Push oder Live-Publish. Weitere Punkte offen. |
+| Codex | GPT-6.3 Astra / OpenAI | Neonhain Grafik 2026-12-20 | edfc6923 · private-game-preview/neonhain-city-drive.html, docs/AI-TEAM.md, docs/AI-ROADMAP.md. 80 Tests, Build, privater Buildtest und lokale WebGL-Prüfung bestanden. Lokal gespeichert. |
 
 ## Projektübersicht
 

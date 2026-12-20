@@ -2754,3 +2754,10 @@ tests/theme.test.ts
 
 - [x] Suchbegriffe Dunkelmodus, Hellmodus, Erscheinungsbild sowie englische Varianten finden die bestehende Darstellungskategorie. Sieben Einstellungstests, zwei Startseitentests, Typecheck und gezieltes ESLint bestanden.
 - [ ] Die übrigen Punkte 001–040 bleiben offen oder benötigen eine eigene Abnahme. PR #506 ist noch offen. Physische Geräte und geschützte Vorschau sind in dieser Etappe nicht geprüft.
+
+
+## 2026-12-20 · Neonhain · Codex GPT-6.3 Astra / OpenAI
+
+- [x] edfc6923 · Fahrzeugkonturen, Heckflügel für vier Modelle, Felgen, Diffusoren, Auspuffrohre, Geländeausrichtung, Gras, Stadtlicht, Schatten und Regenreflexionen. 80 Neonhain-Tests, Build und privater Buildtest bestanden.
+- [x] Lokales Chromium mit Software-WebGL. Fünf Modelle, Tag, Abend, Regennacht und Park gerendert. Kurze Fahrt bei niedriger Auflösung im simulierten Hochformat geprüft.
+- [ ] Bildrate und Speicherverbrauch auf realen Mobilgeräten prüfen. Lokaler Branch graphics/neonhain-city, kein Push oder Live-Publish.
