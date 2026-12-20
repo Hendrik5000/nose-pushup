@@ -304,3 +304,33 @@ html:root
   background-color: var(--health-panel) !important;
   box-shadow: none !important;
 }
+
+.alo-health-compact .alo-health-overview {
+  border-radius: 0.9rem;
+  background: var(--health-panel);
+}
+.alo-health-compact .alo-health-overview > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  padding-inline: 0.7rem;
+  color: var(--health-ink);
+  font-size: 0.85rem;
+  font-weight: 640;
+  cursor: pointer;
+}
+.alo-health-compact .alo-health-overview > summary::before {
+  content: none !important;
+}
+.alo-health-compact .alo-health-overview > summary::after {
+  content: "›";
+  margin-left: auto;
+}
+.alo-health-compact .alo-health-overview[open] > summary::after {
+  rotate: 90deg;
+}
+html:root body main.alo-health-compact .alo-health-vitals .alo-health-vital-row {
+  position: static;
+  inset: auto;
+  min-height: 48px;
+}
