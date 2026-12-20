@@ -257,7 +257,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -1892,4 +1892,31 @@ test("Neonhain: landscape lever routes forward and brake through the existing dr
   assert.match(htmlFlat, /Fahrhebel hoch: vorwärts\. Fahrhebel runter: bremsen, dann rückwärts/);
   assert.match(html, /touchActions\.set\(event\.pointerId, leverAmount > 0 \? "gas" : "brake"\)/);
   assert.match(html, /landscapeLever\.addEventListener\(event, releaseLever\)/);
+});
+
+test("Neonhain: standard controller resolves axes, analog triggers and menu actions", () => {
+  const { readStandardGamepad } = runGameSandbox() as unknown as {
+    readStandardGamepad: (pad: object) => {
+      x: number;
+      y: number;
+      gas: number;
+      brake: number;
+      drift: boolean;
+      vehicle: boolean;
+      pause: boolean;
+    };
+  };
+  const button = (value: number) => ({ value, pressed: value > 0.5 });
+  const buttons = Array.from({ length: 16 }, () => button(0));
+  buttons[2] = button(1);
+  buttons[3] = button(1);
+  buttons[6] = button(0.03);
+  buttons[7] = button(0.49);
+  buttons[9] = button(1);
+  const pad = readStandardGamepad({ mapping: "standard", axes: [-0.8, 0.04], buttons });
+  assert.ok(pad.x < -0.5);
+  assert.ok(pad.gas > 0.4 && pad.gas < 0.5);
+  assert.equal(pad.brake, 0);
+  assert.ok(pad.drift && pad.vehicle && pad.pause);
+  assert.equal(readStandardGamepad({ mapping: "", buttons }).gas, 0);
 });
