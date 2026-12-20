@@ -2767,3 +2767,9 @@ tests/theme.test.ts
 - [x] 5bc766bd · Sportwagenfronten mit Kühlergittern, Leuchten und Haubenkonturen, getönte Scheiben, feinere Garagenansicht, Balkone, Hauseingänge, Palmen und Asphalt. 80/80 Neonhain-Tests, Build und privater Buildtest bestanden.
 - [x] Lokale Aufnahmen aus Chromium mit Software-WebGL, festen Kameras und fünf Garagenmodellen. Kein Push oder Deployment.
 - [ ] Bildrate und Speicherbedarf der detaillierten Stadt auf echten Mobilgeräten messen.
+
+## 2026-12-20 · Neonhain Reflexionen · Codex
+
+- [x] PR #560 für dd7b3086 geöffnet. Lint & Build und Android Agent Build grün. Beide Vercel-Vorschauen durch Ratenlimit blockiert.
+- [x] Separat lokal auf graphics/neonhain-reflections · 1b27806f · vereinfachte Reflexionen der acht nächsten Fassadenblöcke, Asphaltkörnung, Verwitterung und Unterpflanzung. 80 Spieltests, Build, privater Buildtest und Chromium mit Software-WebGL bei Tageslicht, Abendlicht und simuliertem Uniform-Limit bestanden.
+- [ ] Bildrate, Speicher und Reflexionswechsel auf realen Mobilgeräten prüfen. Kein Live-Publish.
