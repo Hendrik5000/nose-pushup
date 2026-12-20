@@ -972,7 +972,10 @@ test("Neonhain City Drive: Reparatur-Pickups heilen 25 Schaden und wechseln den 
 test("Neonhain City Drive: Garage wählt Fahrzeuge mit echt unterschiedlichen Fahrwerten", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
-  assert.ok(Object.keys(g.CARS).length === 5, "alle fünf Fahrzeuge müssen verfügbar sein");
+  for (const id of ["kaito", "comet", "transit", "chiron", "porsche911", "lindenSedan"]) {
+    assert.ok(Object.keys(g.CARS).includes(id), id + " muss verfügbar bleiben");
+    assert.ok(html.includes('value="' + id + '"'));
+  }
   g.applyCar();
   const base = g.carAccel;
   assert.equal(g.state.carId, "kaito", "Standard ist der Kaito EV");
