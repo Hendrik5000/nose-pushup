@@ -257,7 +257,7 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game = { buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, steeringGain, selectedRenderScale, cameraShakeStrength, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -370,6 +370,7 @@ function runGameSandbox() {
     >;
     readonly carAccel: number;
     updateTraffic: (dt: number) => void;
+    trafficNeedsBrake: (ahead: number, lateral: number, closingSpeed: number) => boolean;
     updateParticles: (dt: number) => void;
     resetCarOnRoad: () => void;
     particles: Array<{ kind: string; life: number; maxLife: number }>;
@@ -1745,4 +1746,40 @@ test("Neonhain: pedestrians turn smoothly at sidewalk corners and stop stepping 
   assert.ok(Math.abs(p.t - 0.01) < 1e-10);
   assert.notEqual(p.stepPhase, Math.PI / 2);
   assert.equal(g.pedestrianPose({ moving: true, stepPhase: Math.PI / 2 }), 2);
+});
+
+test("Neonhain: traffic looks further ahead at speed and does not brake for an adjacent lane", () => {
+  const g = runGameSandbox();
+  assert.equal(g.trafficNeedsBrake(11, 0, 14), true);
+  assert.equal(g.trafficNeedsBrake(11, 0, 4), false);
+  assert.equal(g.trafficNeedsBrake(5, 7, 28), false);
+  assert.equal(g.trafficNeedsBrake(-5, 0, 14), false);
+  assert.equal(g.trafficNeedsBrake(6, 0, -4), false);
+  const a = g.trafficCars[0];
+  const b = g.trafficCars[1];
+  g.trafficCars.splice(2);
+  Object.assign(g.state, { x: 999, z: 999 });
+  Object.assign(a, {
+    x: 0,
+    z: 0,
+    heading: 0,
+    waypointHeading: 0,
+    waypoint: { x: 0, z: 80 },
+    speed: 14,
+    target: 14,
+    stopTimer: 0,
+  });
+  Object.assign(b, {
+    x: 7,
+    z: 4,
+    heading: Math.PI,
+    waypoint: { x: 7, z: -80 },
+    speed: 0,
+    stopTimer: 90,
+  });
+  g.updateTraffic(0.016);
+  assert.equal(a.speed, 14);
+  Object.assign(b, { x: 0, z: 11 });
+  g.updateTraffic(0.016);
+  assert.ok(a.speed < 14);
 });

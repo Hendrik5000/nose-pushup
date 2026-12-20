@@ -2738,6 +2738,14 @@
           parkedCars.push(pc);
         }
       }
+      // Vergleiche nur Hindernisse im eigenen Fahrkorridor. Mit höherer
+      // Annäherungsgeschwindigkeit beginnt das Bremsen weiter voraus.
+      function trafficNeedsBrake(ahead, lateral, closingSpeed) {
+        if (ahead <= 0.1 || Math.abs(lateral) > 2.45) return false;
+        const closing = Math.max(0, closingSpeed);
+        const gap = 5.2 + closing * 0.2 + (closing * closing) / 36;
+        return ahead <= gap;
+      }
       function updateTraffic(dt) {
         for (const t of trafficCars) {
           if (t.stopTimer > 0) {
@@ -2748,24 +2756,25 @@
             if (distWp < 3) chooseNextWaypoint(t);
             const turning = Math.abs(angleDiff(t.waypointHeading, t.heading)) > 0.1;
             const desiredSpeed = turning ? Math.min(t.target, 6) : t.target;
-            // Vorausschau: steht der Spieler vor dem Wagen, wird gebremst
-            const lookX = t.x + Math.sin(t.heading) * 6;
-            const lookZ = t.z + Math.cos(t.heading) * 6;
+            const forwardX = Math.sin(t.heading);
+            const forwardZ = Math.cos(t.heading);
+            const mustBrake = (other, projectedSpeed) => {
+              const relX = other.x - t.x;
+              const relZ = other.z - t.z;
+              const ahead = relX * forwardX + relZ * forwardZ;
+              const lateral = relX * forwardZ - relZ * forwardX;
+              return trafficNeedsBrake(ahead, lateral, t.speed - projectedSpeed);
+            };
             const playerAhead =
-              state.phase === "running" && Math.hypot(state.x - lookX, state.z - lookZ) < 9;
-            // Gegenseitig-Vermeidung: vorausfahrender Verkehr wird ebenfalls
-            // vorausschauend gebremst (Stau statt Durchfahren)
-            let npcAhead = false;
-            for (const o of trafficCars) {
-              if (o === t) continue;
-              const relX = o.x - t.x;
-              const relZ = o.z - t.z;
-              const fwd = relX * Math.sin(t.heading) + relZ * Math.cos(t.heading);
-              if (fwd > 0.5 && fwd < 7 && Math.hypot(relX, relZ) < 9) {
-                npcAhead = true;
-                break;
-              }
-            }
+              state.phase === "running" &&
+              mustBrake(state, state.onFoot ? 0 : state.vx * forwardX + state.vz * forwardZ);
+            const npcAhead =
+              !playerAhead &&
+              trafficCars.some(
+                (other) =>
+                  other !== t &&
+                  mustBrake(other, other.speed * Math.cos(other.heading - t.heading)),
+              );
             if (playerAhead || npcAhead) {
               t.speed = Math.max(0, t.speed - 22 * dt);
             } else if (t.speed < desiredSpeed) {
