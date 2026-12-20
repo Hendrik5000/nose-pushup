@@ -257,11 +257,13 @@ function runGameSandbox() {
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game  = { trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game  = { walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   vm.runInNewContext(inlineJs + exposure, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   return context.__game as {
+    walkFrame: (phase: number, moving: boolean) => number;
+    limbKick: (phase: number, moving: boolean) => { reach: number; lift: number };
     trafficProfile: (color: string) => string;
     TRAFFIC_COLORS: string[];
     CRUISE_SECONDS: number;
@@ -1852,7 +1854,7 @@ test("Neonhain: pedestrians turn smoothly at sidewalk corners and stop stepping 
   Object.assign(p, { edge: 3, t: 0.99, speed: 0.04, stepPhase: Math.PI / 2 });
   Object.assign(g.state, g.pedestrianPos(p));
   g.updatePedestrians(0.5);
-  assert.equal(g.pedestrianPose(p), 1);
+  assert.equal(g.pedestrianPose(p), 0);
   assert.equal(p.stepPhase, Math.PI / 2);
   assert.equal(p.t, 0.99);
   g.state.x = -9999;
@@ -1860,7 +1862,10 @@ test("Neonhain: pedestrians turn smoothly at sidewalk corners and stop stepping 
   assert.equal(p.edge, 0);
   assert.ok(Math.abs(p.t - 0.01) < 1e-10);
   assert.notEqual(p.stepPhase, Math.PI / 2);
-  assert.equal(g.pedestrianPose({ moving: true, stepPhase: Math.PI / 2 }), 2);
+  assert.equal(
+    g.pedestrianPose({ moving: true, stepPhase: Math.PI / 2 }),
+    g.walkFrame(Math.PI / 2, true),
+  );
 });
 
 test("Neonhain: traffic looks further ahead at speed and does not brake for an adjacent lane", () => {
@@ -2387,4 +2392,19 @@ test("Neonhain: traffic models vary in visible height without using player-model
     return Math.max(...mesh.filter((_, n) => n % g.VERTEX_FLOATS === 1));
   });
   assert.ok(heights[2] < heights[0] && heights[0] < heights[1]);
+});
+
+test("Neonhain: walk has ten cycle poses and lifts only the swinging foot", () => {
+  const g = runGameSandbox();
+  assert.equal(g.walkFrame(19, false), 0);
+  assert.equal(
+    new Set(Array.from({ length: 10 }, (_, n) => g.walkFrame((n * Math.PI) / 5, true))).size,
+    10,
+  );
+  assert.equal(g.walkFrame(0.01, true), g.walkFrame(Math.PI * 2 + 0.01, true));
+  assert.equal(g.walkFrame(-Math.PI / 2, true), g.walkFrame((3 * Math.PI) / 2, true));
+  assert.ok(g.limbKick(0, true).lift > 0.1);
+  assert.equal(g.limbKick(Math.PI, true).lift, 0);
+  assert.equal(g.limbKick(2, false).reach, 0);
+  assert.ok(Math.abs(g.limbKick(Math.PI / 2, true).reach - 0.26) < 1e-8);
 });
