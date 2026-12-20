@@ -2457,13 +2457,18 @@
         pushBox(a, x - 0.75, 2.02, z - 4.86, 0.16, 0.29, 0.18, "#efbe78", 7);
       }
       function stationSign(a, x, y, z) {
-        const glyphs = ["111010010010010", "010101111101101", "101111111111101", "101101110101101"];
-        const cell = 0.145;
+        const glyphs = [
+          "11111" + "00100" + "00100" + "00100" + "00100",
+          "01110" + "10001" + "11111" + "10001" + "10001",
+          "10001" + "11001" + "10101" + "10011" + "10001",
+          "10001" + "10010" + "11100" + "10010" + "10001",
+        ];
+        const cell = 0.12;
         for (let i = 0; i < glyphs.length; i += 1) {
           for (let j = 0; j < glyphs[i].length; j += 1) {
             if (glyphs[i][j] !== "1") continue;
-            const px = x + (i * 4 + (j % 3) - 7) * cell;
-            const py = y + (4 - Math.floor(j / 3)) * cell;
+            const px = x - (i * 6 + (j % 5) - 11) * cell;
+            const py = y + (4 - Math.floor(j / 5)) * cell;
             pushBox(a, px, py, z, cell * 0.94, cell * 0.94, 0.08, "#eaf8ea", 7);
           }
         }
