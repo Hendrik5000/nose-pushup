@@ -7122,7 +7122,7 @@
 
       // ---------- Checkpoint-Marker ----------
       const MARKER_RADIUS = 5.2;
-      function buildMarker() {
+      function buildMarker(radius = MARKER_RADIUS, includeBeam = true) {
         const a = [];
         // The soft landing ring matches the actual scoring radius.
         const ring = (radius, angle) => [radius * Math.cos(angle), 0.045, radius * Math.sin(angle)];
@@ -7131,18 +7131,22 @@
           const end = ((i + 1) / 32) * Math.PI * 2;
           pushQuad(
             a,
-            ring(MARKER_RADIUS - 0.4, start),
-            ring(MARKER_RADIUS - 0.4, end),
-            ring(MARKER_RADIUS, end),
-            ring(MARKER_RADIUS, start),
+            ring(radius - 0.4, start),
+            ring(radius - 0.4, end),
+            ring(radius, end),
+            ring(radius, start),
             [0, 1, 0],
             hexToRgb(i % 8 < 2 ? "#cbfff2" : "#62e2d0"),
             7,
           );
         }
         // Keep the distant beam legible without enclosing the car in a box.
-        pushBox(a, 0, 0.05, 0, 0.72, 24, 0.72, "#8ff2e6", 7);
+        if (includeBeam) pushBox(a, 0, 0.05, 0, 0.72, 24, 0.72, "#8ff2e6", 7);
         return a;
+      }
+      function dockBeaconVisibility(distance) {
+        const fade = Math.max(0, Math.min(1, (distance - 8) / 18));
+        return fade * fade * (3 - 2 * fade);
       }
       function checkpointOpacity(ms, reduceMotion) {
         return reduceMotion ? 0.49 : 0.49 + Math.sin(ms * ((Math.PI * 2) / 2200)) * 0.085;
@@ -7419,6 +7423,10 @@
       let wheelAngle = 0;
       let carMesh = makeBuffer(carArrays); // Runde 9: let, damit die Garage das Auto neu einfärben kann
       const markerMesh = makeBuffer(markerArrays);
+      const dockRingMesh = makeBuffer(buildMarker(1.65, false));
+      const dockBeamVertices = [];
+      pushBox(dockBeamVertices, 0, 0.05, 0, 0.42, 14, 0.42, "#8ff2e6", 7);
+      const dockBeamMesh = makeBuffer(dockBeamVertices);
       const oceanVertices = [];
       const seaEdge = WORLD_HALF + 500;
       pushQuad(
@@ -12289,7 +12297,16 @@
         gl.uniform1f(uniforms.uAlpha, checkpointOpacity(now, reducedMotion.matches));
         const quay = quayTourTarget();
         const objectiveMarker = storyTarget() ?? quay ?? state.marker;
-        if (state.story.stage !== "fight" && !state.cruise) {
+        if (isDockJobActive() && !state.cruise) {
+          const { x, z } = objectiveMarker;
+          const marker = mat4Transform(x, groundHeight(x, z), z, 0, 1);
+          drawMesh(dockRingMesh, marker);
+          const beam = dockBeaconVisibility(Math.hypot(state.x - x, state.z - z));
+          if (beam > 0) {
+            gl.uniform1f(uniforms.uAlpha, beam * 0.34);
+            drawMesh(dockBeamMesh, marker);
+          }
+        } else if (state.story.stage !== "fight" && !state.cruise) {
           drawMesh(
             markerMesh,
             mat4Transform(
