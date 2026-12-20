@@ -5063,6 +5063,64 @@
           heading: t <= 1 ? Math.PI / 2 : -Math.PI / 2,
         };
       }
+      const EAST_COURTYARD_X = [610.2, 726.1, 756.9];
+      const EAST_COURTYARD_Z = 132.4;
+      function buildEastCourtyard(a, colliders, x, side, index) {
+        const z = side * EAST_COURTYARD_Z;
+        const box = (dx, y, dz, w, h, d, color, mat = 0) =>
+          pushBox(a, x + dx, y, z + side * dz, w, h, d, color, mat);
+        const stone = side < 0 ? "#9d9a8b" : "#b2a280";
+        box(0, 0.008, -0.5, 8.6, 0.029, 20.8, side < 0 ? "#61774e" : "#7f8955", 10);
+        box(0, 0.042, -1.02, 1.53, 0.023, 23.8, stone, 6);
+        box(0, 0.046, 2.45, 7.7, 0.027, 1.33, stone, 6);
+        for (let i = 0; i < 10; i++)
+          box(0, 0.067, -12.1 + i * 2.45, 1.49, 0.004, 0.045, "#837a65");
+        for (const [dx, dz] of [[-2.85, 6.7], [2.91, -1.8]]) {
+          const px = x + dx;
+          const pz = z + side * dz;
+          buildStreetTree(a, px, 0.035, pz, 1.57 + (index % 2) * 0.3, side < 0 ? "#4c6a51" : "#6f7a43");
+          colliders.push({ x0: px - 0.19, x1: px + 0.19, z0: pz - 0.19, z1: pz + 0.19 });
+        }
+        // Blade quads are crossed and shaded differently for a believable edge around the path.
+        const greens = (side < 0
+          ? ["#587b52", "#81965f", "#496e50", "#a9a574"]
+          : ["#75864c", "#a6a55d", "#617842", "#c5ad70"]).map(hexToRgb);
+        for (let i = 0; i < 84; i++) {
+          const dx = (i % 2 ? -1 : 1) * (1.19 + ((i * 2.738) % 2.77));
+          const dz = ((i * 3.711 + index * 0.87) % 19.9) - 10.1;
+          if (Math.abs(dz - 2.45) < 0.92) continue;
+          const px = x + dx, pz = z + side * dz;
+          const angle = i * 2.39996 + x;
+          const d0 = Math.sin(angle), d1 = Math.cos(angle);
+          const height = 0.11 + 0.22 * (0.5 + 0.5 * Math.sin(i * 5 + index));
+          for (const turn of [-1, 1]) {
+            const w = 0.034 * turn;
+            const leaf = [
+              [px - d0 * w, 0.042, pz - d1 * w],
+              [px + d0 * w, 0.042, pz + d1 * w],
+              [px + d1 * height * 0.55 + d0 * w * 0.28, height + 0.046, pz - d0 * height * 0.55 + d1 * w * 0.28],
+              [px + d1 * height * 0.55 - d0 * w * 0.28, height + 0.046, pz - d0 * height * 0.55 - d1 * w * 0.28],
+            ];
+            pushQuad(a, ...leaf, [d1 * turn, 0.65, -d0 * turn], greens[(i + index) % greens.length], 12);
+          }
+          if (i % 9 === 0)
+            box(dx, height * 0.81 + 0.054, dz, 0.064, 0.064, 0.059, side < 0 ? "#cab1d4" : "#dabe71", 12);
+        }
+        for (const dx of [-2.32, 2.32]) {
+          if (index === 0) {
+            box(dx, 0.026, -7.88, 2.45, 0.084, 2.3, "#817361", 10);
+            for (const off of [-0.75, 0, 0.75]) fanPlant(a, x + dx + off, 0.11, z - side * 7.88, 0.52);
+          } else if (index === 1) {
+            const rockZ = z - side * 7.88;
+            solidCityBox(a, colliders, x + dx, 0.031, rockZ, 1.21, 0.31, 0.73, "#8c8d7b");
+            box(dx + 0.21, 0.34, -7.98, 0.67, 0.125, 0.53, "#ada393", 31);
+          } else {
+            box(dx, 0.02, -7.88, 1.73, 0.037, 2.62, "#918960", 10);
+            for (const offset of [-0.73, -0.24, 0.33, 0.81])
+              fanPlant(a, x + dx, 0.063, z + side * (-7.88 + offset), 0.47);
+          }
+        }
+      }
       const EAST_STREET_STOPS = [
         [605, -1, "bikes"], [648, -1, "flowers"], [680, -1, "bikes"], [708, -1, "flowers"],
         [605, 1, "flowers"], [648, 1, "bikes"], [680, 1, "flowers"], [708, 1, "bikes"],
@@ -5329,6 +5387,11 @@
           asphalt(659, town.z, 211, 13, 0.008);
           buildEastWalkway(a, colliders, side);
           for (const crossingX of EAST_CROSSING_X) buildEastCrossing(a, crossingX, side);
+          for (const [index, courtyardX] of EAST_COURTYARD_X.entries()) {
+            const garden = [];
+            buildEastCourtyard(garden, colliders, courtyardX, side, index);
+            chunks.push({ x: courtyardX, z: side * EAST_COURTYARD_Z, arrays: garden });
+          }
           for (const [stopX, stopSide, kind] of EAST_STREET_STOPS) {
             if (stopSide !== side) continue;
             const furniture = [];
