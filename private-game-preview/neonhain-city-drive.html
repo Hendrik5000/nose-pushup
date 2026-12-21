@@ -2145,10 +2145,12 @@
         <header><h2 id="destination-title">Zielsuche</h2><button id="destination-close" type="button" aria-label="Zielsuche schließen">Schließen</button></header>
         <p>Gestrichelt mit Raute: dein Wegpunkt. Durchgehend mit Ring: deine Mission. Die Mission bleibt unverändert.</p>
         <div id="route-options">
-          <label for="route-profile">Straßenroute</label>
+          <label for="route-profile">Route</label>
           <select id="route-profile" aria-describedby="route-profile-note">
             <option value="short">Kurz</option>
             <option value="fast">Schnell</option>
+            <option value="walk">Zu Fuß · Altstadt</option>
+            <option value="stepfree">Stufenfrei · Altstadt</option>
             <option value="scenic">Landschaftlich</option>
           </select>
         </div>
@@ -7654,17 +7656,103 @@
         }
       }
       const NEON_OLD_TOWN={
-        center:{x:779,z:-103},square:{x:779,z:-114},
+        center:{x:779,z:-103},square:{x:779,z:-114,address:"Ziegelmarkt 1"},
         alleys:[758,779,800], north:-114, south:-91,
         halls:[
           {id:"brick-reading",x:767.7,z:-103.5,width:10.4,depth:12,front:-97.5,
-            name:"Lesesaal am Ziegelmarkt",note:"Stadtchroniken und ein Fenster zur Marktgasse",wall:"#a48a74"},
+            name:"Lesesaal am Ziegelmarkt",address:"Marktgasse 2",note:"Stadtchroniken und ein Fenster zur Marktgasse",wall:"#a48a74"},
           {id:"brick-pottery",x:790.4,z:-103.5,width:10.4,depth:12,front:-97.5,
-            name:"Keramikhalle am Ziegelmarkt",note:"Gekerbte Vasen, glasierte Schalen und die alte Töpferscheibe",wall:"#87584d"},
+            name:"Keramikhalle am Ziegelmarkt",address:"Töpfergasse 4",note:"Gekerbte Vasen, glasierte Schalen und die alte Töpferscheibe",wall:"#87584d"},
         ],
       };
+      const NEON_ADDRESS_GLYPHS={
+        A:["010","101","111","101","101"], B:["110","101","110","101","110"],
+        E:["111","100","110","100","111"], F:["111","100","110","100","100"],
+        G:["111","100","101","101","111"], I:["111","010","010","010","111"],
+        K:["101","101","110","101","101"], L:["100","100","100","100","111"],
+        M:["101","111","111","101","101"], O:["111","101","101","101","111"],
+        Ö:["101","000","111","101","111"], P:["110","101","110","100","100"],
+        R:["110","101","110","101","101"], S:["111","100","111","001","111"],
+        T:["111","010","010","010","010"], Z:["111","001","010","100","111"],
+        1:["010","110","010","010","111"], 2:["111","001","111","100","111"],
+        4:["101","101","111","001","001"],
+      };
+      function renderAddressPlaque(vertices,label,x,y,z,cell=.04){
+        const chars=[...label.toLocaleUpperCase("de-DE")];
+        const width=chars.length*4*cell;
+        pushBox(vertices,x,y,z,width+.18,cell*5+.145,.11,"#345a59",19);
+        for(const [i,ch] of chars.entries()){
+          const rows=NEON_ADDRESS_GLYPHS[ch];
+          if(!rows)continue;
+          for(const [r,row] of rows.entries())for(let c=0;c<row.length;c++)
+            if(row[c]==="1")
+              pushBox(vertices,x-width/2+(i*4+c+1)*cell,y+.065+(4-r)*cell,z+.061,cell,cell,.014,"#eee1c1",7);
+        }
+      }
+      function oldTownAddresses(){
+        const q=NEON_OLD_TOWN;
+        return [
+          {id:"brick-market",name:"Ziegelmarkt · Altstadt · "+q.square.address,...q.square,
+            tags:"altstadt markt ziegelmarkt gasse wellenstadt adresse"},
+          ...q.halls.map(p=>({id:p.id,name:p.name+" · "+p.address,address:p.address,x:p.x,z:p.front+1.2,
+            tags:"altstadt innenraum museum lesen töpfern adresse"})),
+        ];
+      }
       function oldTownInteriorAt(x,z){
         return NEON_OLD_TOWN.halls.find(p=>Math.abs(p.x-x)<p.width/2-.21&&Math.abs(p.z-z)<p.depth/2-.12)??null;
+      }
+      const NEON_OLD_TOWN_PARKING={x:747.5,z:-91.3,name:"Ziegelmarkt · Vorplatz für Autos"};
+      const ALT_WALK_NODES={
+        car:NEON_OLD_TOWN_PARKING,
+        sW:{x:758,z:-91},sC:{x:779,z:-91},sE:{x:800,z:-91},
+        nW:{x:758,z:-114},nC:{x:779,z:-114},nE:{x:800,z:-114},
+        readingCross:{x:767.7,z:-91},potteryCross:{x:790.4,z:-91},
+        reading:{x:767.7,z:-96.3},pottery:{x:790.4,z:-96.3},
+      };
+      const ALT_WALK_LINKS=[
+        ["car","sW","path"],["sW","readingCross","path"],["readingCross","sC","path"],
+        ["sC","potteryCross","path"],["potteryCross","sE","path"],
+        ["nW","nC","path"],["nC","nE","path"],
+        ["sW","nW","ramp"],["sC","nC","steps"],["sE","nE","ramp"],
+        ["readingCross","reading","path"],["potteryCross","pottery","path"],
+      ];
+      function oldTownWalkHeight(x,z){
+        if(z< -108||z> -101||![758,779,800].some(cx=>Math.abs(x-cx)<.84))return 0;
+        const f=Math.max(0,Math.min(1,1-Math.abs(z+104.5)/3.5));
+        return Math.abs(x-779)<.84 ? Math.round(f*3)*.10 : f*.23;
+      }
+      function oldTownFootLeg(from,toId,stepFree){
+        if(!Object.hasOwn(ALT_WALK_NODES,toId))return null;
+        const hall=oldTownInteriorAt(from.x,from.z);
+        const inside=from.x>=747&&from.x<=802&&from.z>=-117&&from.z<=-87;
+        const near=hall?(hall.id==="brick-reading"?"reading":"pottery"):
+          inside?Object.keys(ALT_WALK_NODES).filter(k=>!["reading","pottery"].includes(k)).reduce((a,b)=>
+            Math.hypot(ALT_WALK_NODES[a].x-from.x,ALT_WALK_NODES[a].z-from.z)<=
+              Math.hypot(ALT_WALK_NODES[b].x-from.x,ALT_WALK_NODES[b].z-from.z)?a:b):"car";
+        const length=(a,b)=>Math.hypot(ALT_WALK_NODES[a].x-ALT_WALK_NODES[b].x,ALT_WALK_NODES[a].z-ALT_WALK_NODES[b].z);
+        const costs=new Map([[near,0]]), previous=new Map(), open=new Set(Object.keys(ALT_WALK_NODES));
+        while(open.size){
+          let here=null;
+          for(const k of open)if(here===null||(costs.get(k)??Infinity)<(costs.get(here)??Infinity))here=k;
+          if(here===null||!costs.has(here))return null;
+          if(here===toId)break;
+          open.delete(here);
+          for(const [a,b,type] of ALT_WALK_LINKS){
+            const next=a===here?b:b===here?a:null;
+            if(!next||!open.has(next)||(stepFree&&type==="steps"))continue;
+            const score=costs.get(here)+length(here,next);
+            if(score>=(costs.get(next)??Infinity))continue;
+            costs.set(next,score);previous.set(next,{key:here,type});
+          }
+        }
+        let cursor=toId;
+        const points=[ALT_WALK_NODES[cursor]],types=[];
+        while(cursor!==near){
+          const p=previous.get(cursor);
+          if(!p)return null;
+          cursor=p.key;points.unshift(ALT_WALK_NODES[cursor]);types.unshift(p.type);
+        }
+        return {points,types,inside};
       }
       function buildOldTown(a,colliders,chunks){
         const vertices=[];
@@ -7686,6 +7774,23 @@
             pushBox(vertices,lane-1.42,2.27,z,.31,.22,.29,"#ead1a2",7);
           }
         }
+        for(const lane of NEON_OLD_TOWN.alleys){
+          for(let offset=-3.25;offset<3.4;offset+=.5){
+            const z=-104.5+offset, h=oldTownWalkHeight(lane,z);
+            if(lane===779){
+              pushBox(vertices,lane,.047,z,1.66,Math.max(.019,h),.51,"#ae9b87",6);
+            }else{
+              const z0=z-.255,z1=z+.255;
+              const a=.06+oldTownWalkHeight(lane,z0),b=.06+oldTownWalkHeight(lane,z1);
+              pushQuad(vertices,[lane-.83,a,z0],[lane-.83,b,z1],[lane+.83,b,z1],[lane+.83,a,z0],
+                [0,1,0],hexToRgb("#ada195"),6);
+            }
+          }
+          for(const side of [-1,1])
+            solidCityBox(vertices,colliders,lane+side*1.14,.026,-101.14,.21,.73,.23,"#8a8067");
+          renderAddressPlaque(vertices,lane===779?"TREPPE":"RAMPE",lane+1.23,.74,-101.12,.035);
+          colliders.push({x0:lane-1.68,x1:lane+1.68,z0:-101.27,z1:-101.01,vehicleOnly:true});
+        }
         paving(779,-114.6,46.6,5.6);
         paving(779,-91.3,46.6,4.0);
         paving(747.9,-91.3,16.0,3.45);
@@ -7700,6 +7805,12 @@
             cafeRound(vertices,item,.88,z+.18,.17,.22,i%2?"#b9845f":"#668b8a");
           }
         }
+        for(const [i,label] of ["Ziegelmarkt","Marktgasse","Töpfergasse"].entries()){
+          const x=NEON_OLD_TOWN.alleys[i]+1.49,z=-92.4;
+          pushBox(vertices,x,.042,z,.095,1.67,.13,"#687975");
+          renderAddressPlaque(vertices,label,x,1.65,z+.056,.043);
+        }
+        renderAddressPlaque(vertices,NEON_OLD_TOWN.square.address,779,1.36,-117.9,.057);
         for(const [index,p] of NEON_OLD_TOWN.halls.entries()){
           const {x,z,width,depth,front,wall}=p;
           const make=(dx,y,dz,w,h,d,color,material=0)=>pushBox(vertices,x+dx,y,z+dz,w,h,d,color,material);
@@ -7717,6 +7828,7 @@
           solid(0,-depth/2,width,4.7,.25,wall);
           colliders.push({x0:x-1.1,x1:x+1.1,z0:front-.16,z1:front+.16,vehicleOnly:true});
           make(0,2.75,depth/2,width,.45,.30,wall);
+          renderAddressPlaque(vertices,p.address,x,2.44,front+.18,.062);
           make(0,3.12,depth/2+.24,3.6,.28,.09,index?"#cc8e76":"#dfc99e",7);
           make(0,4.42,0,width+.56,.22,depth+.57,"#6e514c",19);
           make(0,4.64,0,width*.71,.28,depth+.36,"#80544b",19);
@@ -14346,6 +14458,8 @@
         short: "Die kürzeste Strecke durchs Straßennetz.",
         fast: "Bevorzugt Hauptstraßen, auch wenn der Weg länger ist.",
         scenic: "Bevorzugt Promenade und Küstenstraße, wenn sie auf dem Weg liegen.",
+        walk: "Altstadt-Fußroute durch Durchgänge, Hof und Treppe. Außerhalb bis zum Vorplatz.",
+        stepfree: "Altstadt-Route über Rampen, ohne Treppen. Außerhalb bis zum Vorplatz.",
       };
       let personalRouteProfile = "short";
       function setPersonalRouteProfile(profile) {
@@ -14395,10 +14509,7 @@
             x:stop.x,z:stop.walkZ,tags:"bahn zug schiene bahnhof pendelzug"})),
           ...Object.entries(NEON_BUS_STOPS).map(([id,stop])=>({id:"city-bus-"+id,name:"Bus · "+stop.name,
             x:stop.x,z:stop.z,tags:"bus linien fahrplan haltestelle"})),
-          { id: "brick-market", name: "Ziegelmarkt · Altstadt", ...NEON_OLD_TOWN.square,
-            tags: "altstadt markt ziegelmarkt gasse wellenstadt" },
-          ...NEON_OLD_TOWN.halls.map(p=>({id:p.id,name:p.name,x:p.x,z:p.front+1.2,
-            tags:"altstadt innenraum museum lesen töpfern"})),
+          ...oldTownAddresses(),
           { id: "garden-cable", name: "Standseilbahn · Gartenstation", x:NEON_CABLE_STATIONS[0].exitX,
             z:NEON_CABLE_STATIONS[0].exitZ,tags:"seilbahn aussicht wellenstadt garten kabine" },
           { id: "heli-east", name: "Heliport · Flughafen Ost", x: AIRPORT_HELIPAD.x, z: AIRPORT_HELIPAD.z, tags: "hubschrauber helikopter airport" },
@@ -14477,6 +14588,15 @@
         return [point, { x, z: z < 0 ? -4 : 4 }];
       }
       function routeToPersonalDestination(from, destination, profile = "short") {
+        const localTargets={"brick-market":"nC","brick-reading":"reading","brick-pottery":"pottery"};
+        if(Object.hasOwn(localTargets,destination.id)){
+          if(profile==="walk"||profile==="stepfree"){
+            const leg=oldTownFootLeg(from,localTargets[destination.id],profile==="stepfree");
+            const approach=leg.inside?[from]:routeToPersonalDestination(from,NEON_OLD_TOWN_PARKING,"short");
+            return [...approach,...leg.points,destination];
+          }
+          return routeToPersonalDestination(from,NEON_OLD_TOWN_PARKING,profile);
+        }
         const westFrom = from.x <= WORLD_HALF, westTo = destination.x <= WORLD_HALF;
         if (westFrom && westTo) return personalCityLeg(from, destination, profile);
         const westExit = { x: 245, z: 0 };
@@ -14711,7 +14831,10 @@
       function updateRouteProfileNote() {
         routeProfileNote.textContent = airFlight || state.cruise
           ? "Im Flug oder auf der Fähre bleibt die direkte Ziellinie."
-          : ROUTE_PROFILE_NOTES[personalRouteProfile];
+          : personalDestination?.id?.startsWith("brick-")&&
+            !["walk","stepfree"].includes(personalRouteProfile)?
+              "Autofahrt endet am Vorplatz. Der Zielpunkt bleibt an der richtigen Tür." :
+              ROUTE_PROFILE_NOTES[personalRouteProfile];
       }
       routeProfileSelect.addEventListener("change", () => {
         if (!setPersonalRouteProfile(routeProfileSelect.value)) return;
@@ -17347,7 +17470,8 @@
         oldTownHud.hidden=!hall&&!market;
         if(!hall&&!market)return;
         const name=hall?.name??"Ziegelmarkt · Altstadt";
-        const detail=hall?.note??"Lesesaal und Keramikhalle sind über drei Marktgassen erreichbar.";
+        const detail=hall?hall.address+" · "+hall.note:
+          NEON_OLD_TOWN.square.address+" · Lesesaal und Keramikhalle liegen an den Marktgassen.";
         if(oldTownTitle.textContent!==name)oldTownTitle.textContent=name;
         if(oldTownDetail.textContent!==detail)oldTownDetail.textContent=detail;
       }
@@ -19816,7 +19940,7 @@
           : arcadeContains(x,z) ? SUN_ARCADE : sportHallContains(x,z) ? SPORT_HALL :
             oldTownInteriorAt(x,z) ?? eastVenueAt(x, z);
         const floorY = hotel ? HOTEL_LEVELS[hotelFloor].y :
-          arcadeAbove && arcadeContains(x,z) ? SUN_ARCADE.upper : 0;
+          arcadeAbove && arcadeContains(x,z) ? SUN_ARCADE.upper : oldTownWalkHeight(x,z);
         if (inside) {
           const inset = (v, center, size) =>
             Math.max(center - size / 2 + 0.52, Math.min(center + size / 2 - 0.52, v));
@@ -19830,8 +19954,8 @@
           };
         }
         return {
-          position: [x - fx * 3.55 + fz * 0.72, 2.53, z - fz * 3.55 - fx * 0.72],
-          look: [x + fx * 6.25, 1.43, z + fz * 6.25],
+          position: [x - fx * 3.55 + fz * 0.72, 2.53+floorY, z - fz * 3.55 - fx * 0.72],
+          look: [x + fx * 6.25, 1.43+floorY, z + fz * 6.25],
         };
       }
       function cruiseCameraGoal(pose) {
@@ -20569,7 +20693,7 @@
           const pose = walkFrame(state.walkPhase, state.walkMoving);
           const carrying = state.dockJob.stage === "drop";
           const y = cableDeck ? NEON_CABLE_STATIONS[1].y :
-            inHotel() ? HOTEL_LEVELS[hotelFloor].y : arcadeAbove && inSunArcade() ? SUN_ARCADE.upper : groundHeight(state.x, state.z);
+            inHotel() ? HOTEL_LEVELS[hotelFloor].y : arcadeAbove && inSunArcade() ? SUN_ARCADE.upper : groundHeight(state.x, state.z)+oldTownWalkHeight(state.x,state.z);
           drawMesh(
             pedestrianMeshes[carrying ? 4 : EAST_OUTFITS[eastOutfit].mesh][pose],
             mat4Transform(state.x, y, state.z, state.heading, 1),
