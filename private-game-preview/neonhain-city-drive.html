@@ -2859,6 +2859,7 @@
         "uniform vec3 uSunMap;",
         "uniform bool uBake;",
         "uniform float uWind;",
+        "uniform vec2 uWorldWind;",
         "varying vec3 vColor;",
         "varying vec3 vNormal;",
         "varying float vDist;",
@@ -2874,8 +2875,13 @@
         "    float growth = 1.0-smoothstep(22.0,36.0,gl_Position.w);",
         "    float sway = sin(dot(world.xz,vec2(0.29,0.43))+uWind*1.83)*0.63+sin(world.z*0.71-uWind*2.7)*0.37;",
         "    float windHeight = max(0.0,aPos.y-0.34);",
-        "    world.xz += vec2(0.18,0.11) * windHeight * growth * sway * min(1.0,uWind*3.0);",
+        "    world.xz += uWorldWind * 0.21 * windHeight * growth * (0.65+0.35*sway);",
         "    world.y = mix(0.33,world.y,growth);",
+        "    gl_Position = uProj*uView*world;",
+        "  }",
+        "  if (!uBake && !uMirror && aMaterial > 11.5 && aMaterial < 12.5) {",
+        "    float crown = 0.18 + 0.13*sin(world.y*1.1 + uWind*2.15 + dot(world.xz,vec2(0.013,0.016)));",
+        "    world.xz += uWorldWind * crown;",
         "    gl_Position = uProj*uView*world;",
         "  }",
         "  vNormal = (uModel * vec4(aNormal, 0.0)).xyz;",
@@ -3710,6 +3716,7 @@
           "uLettering",
           "uStreetDetail",
           "uWind",
+          "uWorldWind",
           "uWaterClock",
           "uChannelNorth",
           "uChannelSouth",
@@ -11261,6 +11268,28 @@
         }
         return model;
       }
+      const worldPennantPole = makeBuffer((() => {
+        const a = [];
+        pushBox(a, 0, 0, 0, 0.08, 3.38, 0.08, "#7a8084");
+        pushBox(a, 0, 0, 0, 0.24, 0.15, 0.24, "#4a565e");
+        return a;
+      })());
+      const worldPennantCloth = [0, 1, 2, 3, 4].map((frame) => makeBuffer((() => {
+        const a = [];
+        const point = (t, top) => [
+          t * 1.86,
+          2.98 + (top ? 0.37 * (1 - 0.66 * t) : 0) - 0.22 * t,
+          t * 0.18 * Math.sin(t * 5 + frame * Math.PI / 2),
+        ];
+        for (let i = 0; i < 6; i++) {
+          const left = i / 6, right = (i + 1) / 6;
+          const ribbon = [point(left, false), point(right, false), point(right, true), point(left, true)];
+          const color = hexToRgb(i < 4 ? "#e8a952" : "#fcdd9b");
+          pushQuad(a, ...ribbon, [0, 0, 1], color);
+          pushQuad(a, ...ribbon.reverse(), [0, 0, -1], color);
+        }
+        return a;
+      })()));
       const pulseMesh = makeBuffer(
         (() => {
           const a = [];
@@ -12094,12 +12123,17 @@
       // Effektkonzept inspiriert von Effekseer (MIT) — als eigenes
       // Mini-Partikelsystem, weil Effekseers WASM-Runtime und binäre
       // Effektdateien unter der Spiel-CSP nicht ladbar sind.
+      function worldWindAt(time, rain, still = false) {
+        const angle = still ? 0.72 : 0.72 + time * 0.032 + Math.sin(time * 0.09) * 0.73;
+        const strength = still ? 0 : (rain ? 1.15 : 0.64) + 0.19 * Math.sin(time * 0.81);
+        return { x: Math.cos(angle) * strength, z: Math.sin(angle) * strength, angle, strength };
+      }
       const MAX_PARTICLES = 120;
       const particles = [];
       function spawnParticles(x, y, z, count, kind) {
         for (let n = 0; n < count && particles.length < MAX_PARTICLES; n += 1) {
           const life =
-            kind === "smoke"
+            kind === "smoke" || kind === "dust"
               ? 0.7 + Math.random() * 0.4
               : kind === "rain"
                 ? 0.9 + Math.random() * 0.3
@@ -12108,14 +12142,16 @@
             x,
             y,
             z,
-            vx: (Math.random() - 0.5) * (kind === "smoke" ? 2 : kind === "rain" ? 1.5 : 9),
+            vx: (Math.random() - 0.5) * (kind === "dust" ? 0.3 : kind === "smoke" ? 2 : kind === "rain" ? 1.5 : 9),
             vy:
               kind === "smoke"
                 ? 1.2 + Math.random() * 1.2
                 : kind === "rain"
                   ? -9 - Math.random() * 3
-                  : 2 + Math.random() * 5,
-            vz: (Math.random() - 0.5) * (kind === "smoke" ? 2 : kind === "rain" ? 1.5 : 9),
+                  : kind === "dust"
+                    ? 0.25 + Math.random() * 0.33
+                    : 2 + Math.random() * 5,
+            vz: (Math.random() - 0.5) * (kind === "dust" ? 0.3 : kind === "smoke" ? 2 : kind === "rain" ? 1.5 : 9),
             life,
             maxLife: life,
             size:
@@ -12129,6 +12165,7 @@
         }
       }
       function updateParticles(dt) {
+        const wind = worldWindAt(state.stats.playTime, state.weather === "rain", reducedMotion.matches);
         for (let n = particles.length - 1; n >= 0; n -= 1) {
           const p = particles[n];
           p.life -= dt;
@@ -12136,7 +12173,11 @@
             particles.splice(n, 1);
             continue;
           }
-          p.vy += (p.kind === "smoke" ? 1.6 : p.kind === "rain" ? 0 : -22) * dt;
+          if (p.kind === "dust") {
+            p.vx += wind.x * dt * 5;
+            p.vz += wind.z * dt * 5;
+          }
+          p.vy += (p.kind === "smoke" ? 1.6 : p.kind === "dust" ? -1.5 : p.kind === "rain" ? 0 : -22) * dt;
           const drag = Math.max(0, 1 - (p.kind === "smoke" ? 1.2 : 0.8) * dt);
           p.vx *= drag;
           p.vz *= drag;
@@ -12169,7 +12210,7 @@
         for (const p of particles) {
           const fade = Math.max(0, p.life / p.maxLife);
           const hex = particleColor(
-            p.kind === "smoke" ? "#8b93a2" : p.kind === "rain" ? "#9fc4e8" : "#ffb347",
+            p.kind === "dust" ? "#b4a07c" : p.kind === "smoke" ? "#8b93a2" : p.kind === "rain" ? "#9fc4e8" : "#ffb347",
             fade,
           );
           const grow = p.kind === "smoke" ? 1 + (1 - fade) * 1.5 : 1;
@@ -16401,7 +16442,8 @@
           smokeClock += dt;
           if (state.speed > 12 && smokeClock > 0.06) {
             smokeClock = 0;
-            spawnParticles(state.x - fwd[0] * 2, 0.4, state.z - fwd[1] * 2, 2, "smoke");
+            const kind = grass > 0.4 && state.weather !== "rain" && !reducedMotion.matches ? "dust" : "smoke";
+            spawnParticles(state.x - fwd[0] * 2, 0.4, state.z - fwd[1] * 2, 2, kind);
             spawnSkidMark(state.x - fwd[0] * 2, state.z - fwd[1] * 2, state.heading); // Runde 18
           }
         }
@@ -17366,7 +17408,9 @@
         gl.uniform1f(uniforms.uRoadPhoto, roadAtlasReady && renderScale > 0.6 ? 1 : 0);
         gl.uniform1f(uniforms.uGrassPhoto, grassAtlasReady && renderScale > 0.6 ? 1 : 0);
         gl.uniform1f(uniforms.uStreetDetail, streetAtlasReady && renderScale > 0.6 ? 1 : 0);
+        const wind = worldWindAt(state.stats.playTime, !!wet, reducedMotion.matches);
         gl.uniform1f(uniforms.uWind, reducedMotion.matches ? 0 : state.stats.playTime % 1024);
+        gl.uniform2f(uniforms.uWorldWind, wind.x, wind.z);
         gl.uniform1f(uniforms.uTwilight, twilightAt(state.timeOfDay));
         gl.uniform3f(uniforms.uSunDir, ...sun);
         updateReflections(state.x, state.z);
@@ -17435,6 +17479,12 @@
         gl.uniform4f(uniforms.uChannelNorth, north.x, north.z, north.fx, north.fz);
         gl.uniform4f(uniforms.uChannelSouth, south.x, south.z, south.fx, south.fz);
         drawMesh(oceanMesh, townMatrix);
+        const pennantFrame = reducedMotion.matches ? 0 : 1 + Math.floor(state.stats.playTime * 5) % 4;
+        for (const [x, z] of [[NORTH_QUAY.x - 0.1, NORTH_QUAY.z - 10.2], [NORTH_QUAY.x + 4.1, NORTH_QUAY.z - 10.2]]) {
+          if (Math.hypot(x - camera.pos[0], z - camera.pos[2]) > 120) continue;
+          drawMesh(worldPennantPole, mat4Transform(x, 0, z, 0, 1));
+          drawMesh(worldPennantCloth[pennantFrame], mat4Transform(x, 0, z, -wind.angle, 1));
+        }
         if (wet && renderScale > 0.6 && cityTexel) gl.enable(gl.BLEND);
         drawMesh(cityMesh, townMatrix);
         gl.disable(gl.BLEND);
