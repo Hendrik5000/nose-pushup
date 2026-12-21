@@ -366,7 +366,11 @@ function runGameSandbox(
     buildEastCrossing: (arr: number[], x: number, side: number) => void;
     EAST_STREET_STOPS: Array<[number, number, string]>;
     EAST_STREET_WALKERS: number[][];
-    eastWalkerPose: (walker: number[], clock: number) => { x: number; z: number; heading: number };
+    eastWalkerPose: (
+      walker: number[],
+      day: number,
+      quiet?: boolean,
+    ) => { x: number; z: number; heading: number; activity: string; moving: boolean };
     getEastOutfit: () => number;
     getEastDesignSelection: () => number;
     eastTraffic: Array<{
@@ -4836,4 +4840,29 @@ test("Neonhain: Sonnenpassage verbindet zwei echte Läden und eine Galerie", () 
   assert.ok(g.useArcadeLift());
   assert.equal(g.walkingCameraGoal(a.x, a.z, 0).position[1], 2.27);
   assert.ok(g.walkCanStand(a.x, a.front - 1));
+});
+
+test("Neonhain: Passanten pendeln, kaufen ein und machen sichtbar Pause", () => {
+  const g = runGameSandbox();
+  g.parkedCars.length = g.trafficCars.length = g.eastTraffic.length = 0;
+  for (const walker of g.EAST_STREET_WALKERS) {
+    const morning = g.eastWalkerPose(walker, 7 / 24);
+    const shop = g.eastWalkerPose(walker, 13 / 24);
+    const pause = g.eastWalkerPose(walker, 16 / 24);
+    assert.deepEqual(
+      [morning.activity, shop.activity, pause.activity],
+      ["commute", "shop", "pause"],
+    );
+    assert.deepEqual([morning.moving, shop.moving, pause.moving], [true, false, false]);
+    assert.notEqual(shop.x, pause.x);
+    assert.notEqual(shop.heading, pause.heading);
+    assert.equal(g.eastWalkerPose(walker, 7 / 24, true).moving, false);
+    assert.deepEqual(g.eastWalkerPose(walker, 0), g.eastWalkerPose(walker, 1));
+    for (let tick = 0; tick < 240; tick++) {
+      const current = g.eastWalkerPose(walker, tick / 240);
+      const next = g.eastWalkerPose(walker, (tick + 1) / 240);
+      assert.ok(Math.abs(current.x - next.x) < 2, "keine Ortswechsel per Sprung");
+      assert.ok(g.walkCanStand(current.x, current.z), "bleibt auf freiem Gehweg");
+    }
+  }
 });

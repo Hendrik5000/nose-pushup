@@ -6879,15 +6879,37 @@
         [702, 729, 119.18, 4.3, 1],
         [650, 694, 103.95, 8.1, 2],
       ];
-      function eastWalkerPose(walker, clock) {
+      const EAST_WALKER_DAY = [
+        [0, 0.12, "home"],
+        [5.4, 0.12, "commute"],
+        [9.5, 0.86, "work"],
+        [11, 0.86, "walk"],
+        [12.5, 0.56, "shop"],
+        [14, 0.56, "walk"],
+        [15.4, 0.32, "pause"],
+        [17, 0.32, "walk"],
+        [18.5, 0.78, "commute"],
+        [22.8, 0.12, "home"],
+        [24, 0.12, "home"],
+      ];
+      function eastWalkerPose(walker, day, quiet = false) {
         const [start, end, z, offset] = walker;
         const span = end - start;
-        const t = ((clock * 1.24 + offset) % (2 * span)) / span;
-        return {
-          x: start + span * (t <= 1 ? t : 2 - t),
-          z,
-          heading: t <= 1 ? Math.PI / 2 : -Math.PI / 2,
-        };
+        // Individual hours are staggered, while midnight wraps at the same home end.
+        const hour = ((day * 24 + offset * 0.055) % 24 + 24) % 24;
+        const i = Math.max(0, EAST_WALKER_DAY.findIndex((point) => point[0] > hour) - 1);
+        const [fromHour, from, activity] = EAST_WALKER_DAY[i];
+        const [toHour, to] = EAST_WALKER_DAY[i+1];
+        const t = (hour-fromHour)/(toHour-fromHour);
+        const reverse = offset % 2 < 1;
+        const frac = from + (to-from)*t;
+        const along = reverse ? 1-frac : frac;
+        const moving = from !== to;
+        const direction = (to-from)*(reverse?-1:1);
+        const towardStreet = Math.abs(z)>111 ? -Math.sign(z) : Math.sign(z);
+        const lookZ = activity === "shop" ? -towardStreet : towardStreet;
+        const heading = moving ? Math.sign(direction)*Math.PI/2 : lookZ<0 ? Math.PI : 0;
+        return { x:start+span*along, z, heading, activity, moving: moving && !quiet };
       }
       const EAST_COURTYARD_X = [610.2, 726.1, 756.9];
       const EAST_COURTYARD_Z = 132.4;
@@ -11448,6 +11470,20 @@
         { mesh: 6, width: 1.09, height: 1.08, stride: 1.21, speed: 1.04 },
       ];
       const streetProfileByMesh = new Map(streetPedestrianProfiles.map((p) => [p.mesh, p]));
+      function eastRoutineProp(bag) {
+        const a=[];
+        if (bag) {
+          pushBox(a,0,0,0,0.24,0.34,0.15,"#a87d4e");
+          for (const x of [-0.061,0.061])
+            pushBox(a,x,0.32,0,0.029,0.15,0.022,"#c6af8a");
+          pushBox(a,0,0.455,0,0.15,0.022,0.02,"#c6af8a");
+        } else {
+          pushBox(a,0,0,0,0.08,0.13,0.025,"#273c42");
+          pushBox(a,0,0.012,0.016,0.061,0.111,0.007,"#95b9ac",7);
+        }
+        return makeBuffer(a);
+      }
+      const eastRoutineProps = {bag:eastRoutineProp(true),phone:eastRoutineProp(false)};
       const pedestrianMeshes = [
         "#c9b18a",
         "#8fa6c9",
@@ -18228,15 +18264,21 @@
         }
         if (camera.pos[0] > 460 && camera.pos[0] < 842) {
           const motionOff = reducedMotion.matches;
-          const time = motionOff ? 0 : state.stats.playTime;
           for (const [i, walker] of EAST_STREET_WALKERS.entries()) {
-            const person = eastWalkerPose(walker, time);
+            const person = eastWalkerPose(walker, state.timeOfDay, motionOff);
             if (Math.hypot(person.x - camera.pos[0], person.z - camera.pos[2]) > 104) continue;
-            const pose = walkFrame(time * 10.1 + i * 0.88, !motionOff);
-            drawMesh(
-              pedestrianMeshes[walker[4]][pose],
-              mat4Transform(person.x, 0.074, person.z, person.heading, 1),
-            );
+            const pose = walkFrame(state.stats.playTime * 10.1 + i * 0.88, person.moving);
+            drawMesh(pedestrianMeshes[walker[4]][pose],
+              mat4Transform(person.x,0.074,person.z,person.heading,1));
+            const prop = person.activity === "shop" ? eastRoutineProps.bag :
+              person.activity === "pause" ? eastRoutineProps.phone : null;
+            if (prop) {
+              const [fx,fz] = forwardVector(person.heading);
+              const bag = person.activity === "shop";
+              drawMesh(prop,mat4Transform(
+                person.x+fx*(bag?0.12:0.31)+fz*0.25,bag?0.54:1.04,
+                person.z+fz*(bag?0.12:0.31)-fx*0.25,person.heading,1));
+            }
           }
         }
         if (Math.hypot(PROMENADE_MARKET.x - camera.pos[0], PROMENADE_MARKET.z - camera.pos[2]) < 105) {
