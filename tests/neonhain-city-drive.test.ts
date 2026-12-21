@@ -7061,3 +7061,28 @@ test("Neonhain: Testgarage probiert Fahrzeuge und Räume ohne Änderungen am nor
   assert.ok(room.bumps > 0 && room.z > 0);
   assert.deepEqual([g.state.carId, g.state.x, g.state.z, g.state.score, g.state.fuel], original);
 });
+
+test("Neonhain: Silberwieks Fischstand und Fischersteg laden zum Gespräch ein, ohne den Weg zu sperren", () => {
+  const g = runGameSandbox();
+  const state = g.state;
+  const people = g as unknown as {
+    oldTownNeighborNear(x: number, z: number): { id: string } | null;
+    speakOldTownNeighbor(): boolean;
+  };
+  const stand = people.oldTownNeighborNear(1116.1, -147.15);
+  const pier = people.oldTownNeighborNear(1108, -181.25);
+  assert.equal(stand?.id, "silver-fish-stand");
+  assert.equal(pier?.id, "silver-pier");
+  assert.equal(people.oldTownNeighborNear(1096.18, -160.3)?.id, "silver-cafe");
+  assert.equal(people.oldTownNeighborNear(1108, -191.0), null);
+  assert.equal(people.oldTownNeighborNear(1108, -194.5), null);
+  for (const z of [-167.5, -174, -178, -182, -187, -191, -194.5]) {
+    assert.equal(g.walkCanStand(1108, z), true, `clear pier centre at ${z}`);
+  }
+  assert.equal(g.walkCanStand(1099.28, -155.17), true, "kitchen pickup remains reachable");
+  Object.assign(state, { phase: "running", onFoot: true, x: 1108, z: -181.25 });
+  assert.equal(people.speakOldTownNeighbor(), true);
+  assert.equal(people.speakOldTownNeighbor(), true);
+  state.onFoot = false;
+  assert.equal(people.speakOldTownNeighbor(), false);
+});
