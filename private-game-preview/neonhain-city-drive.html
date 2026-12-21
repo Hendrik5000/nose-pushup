@@ -7713,7 +7713,8 @@
           for(let z=z0;z<z1;z+=2.7){
             const x1a=Math.min(x+2.7,x1),z1a=Math.min(z+2.7,z1);
             const faces=[point(x,z),point(x,z1a),point(x1a,z1a),point(x1a,z)];
-            surface(a,...faces,earth[Math.abs(Math.round(x*11+z*13))%earth.length],10);
+            // The raised hillside is solid terrain, not a city meadow with off-road grip.
+            surface(a,...faces,earth[Math.abs(Math.round(x*11+z*13))%earth.length],0);
           }
         }
         let previous=null, seq=0, walked=0;
@@ -7929,7 +7930,7 @@
               const x=p.x+d*(p.w/2-.53);
               pushBox(a,x,p.y,p.z-1.6,.41,.42,1.63,"#916e58",6);
               for(let j=0;j<3;j++)
-                pushBox(a,x,p.y+.35,p.z-2.13+j*.46,.49,.25,.49,"#5b7859",10);
+                pushBox(a,x,p.y+.35,p.z-2.13+j*.46,.49,.25,.49,"#5b7859",0);
             }
           }
           pushBox(a,p.doorX-1.01,.04,p.doorZ-.46,.14,2.50,.19,"#617572",19);
@@ -8210,7 +8211,7 @@
           buildStreetTree(v,x,.055,z,r,"#526d4c");
           for(let i=0;i<5;i++){
             const angle=i*1.55;
-            pushBox(v,x+Math.cos(angle)*.83,.051,z+Math.sin(angle)*.75,.43,.105+(i%3)*.035,.41,"#6b7b56",10);
+            pushBox(v,x+Math.cos(angle)*.83,.051,z+Math.sin(angle)*.75,.43,.105+(i%3)*.035,.41,"#6b7b56",0);
           }
         }
         for(const [x,z] of [[1103.17,-170.38],[1112.75,-170.5]]){
