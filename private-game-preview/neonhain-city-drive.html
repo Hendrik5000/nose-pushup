@@ -717,6 +717,13 @@
       #activity-camera-frame i:nth-child(3) { inset:auto auto 0 0; border-right:0; border-top:0; }
       #activity-camera-frame i:nth-child(4) { inset:auto 0 0 auto; border-left:0; border-top:0; }
       #activity-camera-frame span { position:absolute; inset:auto 0 -19px; text-align:center; font-size:11px; }
+      #public-bus-panel {
+        position: fixed; inset: auto auto max(134px, 31vh) 50%; transform: translateX(-50%);
+        max-width: min(250px, 77vw); width: max-content; z-index: 4; padding: 8px 11px;
+      }
+      #public-bus-panel h2 { font-size: 13px; margin: 0 0 4px; }
+      #public-bus-panel p { margin: 3px 0; font-size: 11px; }
+      #public-bus-panel button { min-height: 36px; margin: 3px 2px 0 0; font-size: 11px; }
       #home-furnish-open { pointer-events: auto; min-height: 38px; margin-top: 5px; }
       #sport-panel button { pointer-events:auto; min-height:36px; font-size:12px; }
       #sport-meter { position:relative; margin:4px 0 7px; }
@@ -2060,6 +2067,12 @@
         <div id="sport-meter" hidden><progress id="sport-timing" aria-label="Rhythmusfortschritt" max="1" value="0"></progress></div>
         <button id="sport-action" type="button">Starten</button>
       </section>
+      <section id="public-bus-panel" class="panel" hidden aria-label="Fahrplan">
+        <h2 id="public-bus-stop"></h2>
+        <p id="public-bus-timing"></p>
+        <button id="public-bus-line1" type="button" class="secondary-button">Linie 1</button>
+        <button id="public-bus-line2" type="button" class="secondary-button">Linie 2</button>
+      </section>
       <aside id="city-detour" class="panel" role="status" hidden>
         <strong id="city-detour-title"></strong>
         <span id="city-detour-detail"></span>
@@ -2551,13 +2564,14 @@
           <button id="quay-tour-start" type="button">Rundgang starten</button>
         </details>
         <details class="city-menu-section" id="harbor-cruise-guide" name="neonhain-menu">
-          <summary>Nordkai · Hafenrundfahrt</summary>
+          <summary>Nordkai · Fähre und Boote</summary>
           <ul class="controls-list">
             <li>
               Geh zu Fuß bis ans Ende des mittleren Stegs. Dort legst du mit F, A oder dem
               angezeigten Knopf ab.
             </li>
             <li>Die Fähre fährt automatisch eine Runde und setzt dich wieder am Signalsteg ab.</li>
+            <li>Ein Stück vor den Stegenden warten Lütt, Hafenwerk und Gischt. Sie lenken und beschleunigen unterschiedlich. Mit der Fahrsteuerung fahren, beim freien Anleger abbremsen und mit F oder A festmachen.</li>
             <li>
               Mit demselben Knopf kannst du jederzeit zurück zum Steg. Dein Auto und deine Missionen
               bleiben, wie sie waren.
@@ -5108,6 +5122,177 @@
           z: CRUISE_DOCK.z - 6 - (1 - Math.cos(angle)) * 14,
           yaw: Math.atan2(Math.cos(angle) * 35, -Math.sin(angle) * 14),
         };
+      }
+      const NEON_AMPHIBIAN_PAD=Object.freeze({
+        x:QUAY_WALK_STOPS[1].x-10.7,z:QUAY_WALK_STOPS[1].z-8.8,
+        walkX:QUAY_WALK_STOPS[1].x,walkZ:QUAY_WALK_STOPS[1].z+8.1,
+      });
+      function amphibianPose(c){
+        return {x:c.x,z:c.z,yaw:c.yaw,altitude:WATER_LEVEL+.35+c.height};
+      }
+      function amphibianLandingReady(c){
+        if(c.stage!=="air"||Math.abs(c.speed)>12||c.height>16)return false;
+        const [fx,fz]=forwardVector(c.yaw);
+        return [0,4,8,12,16,20].every(d=>northLaunchWater(c.x+fx*d,c.z+fz*d,3.8));
+      }
+      function stepNeonAmphibian(c,power,steer,height,dt){
+        const d=Math.max(0,Math.min(.075,dt)), air=c.stage==="air", landing=c.stage==="landing";
+        const p=Math.max(-1,Math.min(1,power)), target=landing?4:p<0?p*2.7:p*(air?20:12.3);
+        const delta=Math.max(-5.3*d,Math.min(4.5*d,target-c.speed));
+        c.speed+=delta;
+        if(!landing)c.yaw+=Math.max(-1,Math.min(1,steer))*(air?.74:1.04)*d;
+        if(c.stage==="water"&&c.speed>=7.8){
+          const [fx,fz]=forwardVector(c.yaw);
+          if(northLaunchWater(c.x+fx*8,c.z+fz*8,3.7)){c.stage="air";c.height=.35;c.targetHeight=10;}
+        }
+        if(c.stage==="air"){
+          const manual=Math.max(-1,Math.min(1,height));
+          if(manual)c.targetHeight=Math.max(3,Math.min(26,(c.targetHeight??10)+manual*4.4*d));
+          c.height+=Math.max(-4.4*d,Math.min(4.4*d,(c.targetHeight??10)-c.height));
+        }else if(landing){
+          c.height=Math.max(0,c.height-4.3*d);
+          if(c.height===0){c.stage="water";c.speed=Math.min(c.speed,4);}
+        }
+        const [fx,fz]=forwardVector(c.yaw),x=c.x+fx*c.speed*d,z=c.z+fz*c.speed*d;
+        const inside=Math.abs(x-NORTH_QUAY.x)<109&&z>NORTH_QUAY.z-109&&z<NORTH_QUAY.z-10;
+        if(inside&&(c.stage==="air"||northLaunchWater(x,z,3.3))){
+          c.x=x;c.z=z;
+        }else{
+          c.speed=0;
+        }
+        return c.stage;
+      }
+      const NEON_CAR_FERRY_STOPS=Object.freeze([
+        {x:WORLD_HALF-7,z:31.5,boatX:WORLD_HALF+9,name:"Lindenpier · Westinsel"},
+        {x:EAST_REGION.coast+11,z:31.5,boatX:EAST_REGION.coast-9,name:"Brückenpier · Ostinsel"},
+      ]);
+      const NEON_CAR_FERRY_SECONDS=23;
+      let carFerryAt=0,carFerryReposition=null;
+      function carFerryPose(from,elapsed){
+        const a=NEON_CAR_FERRY_STOPS[from],b=NEON_CAR_FERRY_STOPS[1-from];
+        const p=Math.max(0,Math.min(1,elapsed/NEON_CAR_FERRY_SECONDS)),t=p*p*(3-2*p);
+        return {x:a.boatX+(b.boatX-a.boatX)*t,z:a.z,altitude:WATER_LEVEL+.78,yaw:from===0?Math.PI/2:-Math.PI/2};
+      }
+      const NEON_TRAIN_STOPS=Object.freeze([
+        {x:573,z:-48,walkZ:-45.65,name:"Wellenpark"},
+        {x:899,z:-48,walkZ:-45.65,name:"Ostfeld"},
+      ]);
+      const NEON_TRAIN_SECONDS=25;
+      let trainParkedAt=0,trainReposition=null;
+      function trainRidePose(from,elapsed){
+        const a=NEON_TRAIN_STOPS[from],b=NEON_TRAIN_STOPS[1-from];
+        const t=Math.max(0,Math.min(1,(elapsed-2)/NEON_TRAIN_SECONDS));
+        const e=t<.11?t*t/.22:t>.89?.89-(1-t)*(1-t)/.22:t-.055;
+        const x=a.x+(b.x-a.x)*Math.max(0,Math.min(1,e/.89));
+        const rise=Math.min(1,Math.max(0,(x-579)/46),Math.max(0,(891-x)/46));
+        return {x,z:a.z,altitude:.34+5.25*rise,yaw:from===0?Math.PI/2:-Math.PI/2};
+      }
+      const NEON_BUS_STOPS=Object.freeze({
+        north:{x:639,z:-103.9,name:"Wellenstadt · Umstieg"},
+        south:{x:635,z:119.4,name:"Sonnenfeld · Hauptstraße"},
+        airport:{x:986.2,z:75.5,name:"Flughafen Ost · Terminal"},
+      });
+      const NEON_BUS_LINES=Object.freeze([
+        {number:1,ends:["north","south"],seconds:19,paths:[
+          [[638,-107],[623.3,-107],[623.3,103],[628.5,114.6],[636,114.6]],
+          [[635,107.3],[630.5,107.3],[630.5,-105],[635,-114.3],[639,-114.3]],
+        ]},
+        {number:2,ends:["north","airport"],seconds:30,paths:[
+          [[638,-107],[623.3,-107],[623.3,-4.4],[635,3.8],[984,3.8],[991.4,11.8],[991.4,75.5]],
+          [[998.6,75.5],[998.6,8.5],[991,-3.6],[640,-3.6],[630.5,-12],[630.5,-103.3],[636,-114.4],[639,-114.4]],
+        ]},
+      ]);
+      function neonBusDirection(line,stop){return NEON_BUS_LINES[line]?.ends.indexOf(stop)??-1;}
+      function neonBusRidePose(ride){
+        const path=NEON_BUS_LINES[ride.line].paths[ride.direction];
+        const distances=path.slice(1).map(([x,z],i)=>Math.hypot(x-path[i][0],z-path[i][1]));
+        const length=distances.reduce((a,b)=>a+b,0);
+        const t=Math.max(0,Math.min(1,(ride.elapsed-2)/NEON_BUS_LINES[ride.line].seconds));
+        const eased=t<.08?t*t/.16:t>.92?.92-(1-t)*(1-t)/.16:t-.04;
+        let remaining=Math.min(length,Math.max(0,(t===1?1:t===0?0:eased/.92)*length));
+        for(let i=0;i<distances.length;i++){
+          const [sx,sz]=path[i],[ex,ez]=path[i+1];
+          if(remaining<=distances[i]||i===distances.length-1){
+            const f=Math.min(1,remaining/distances[i]);
+            return {x:sx+(ex-sx)*f,z:sz+(ez-sz)*f,yaw:Math.atan2(ex-sx,ez-sz),altitude:.32};
+          }
+          remaining-=distances[i];
+        }
+        return null;
+      }
+      const NEON_CABLE_STATIONS=Object.freeze([
+        {x:570,z:-73,y:.16,name:"Gartenstation",exitX:570,exitZ:-70.8},
+        {x:602,z:-46,y:7.7,name:"Höhenpark",exitX:602,exitZ:-43.8},
+      ]);
+      const NEON_CABLE_SECONDS=13.0;
+      let cableDeck=false;
+      function cableDeckContains(x,z){
+        const top=NEON_CABLE_STATIONS[1];
+        return Math.abs(x-top.x)<3.05&&Math.abs(z-top.z)<3.12&&
+          !(Math.abs(x-top.x)>2.02&&z-top.z>1.92);
+      }
+      function cablePose(from,elapsed){
+        const a=NEON_CABLE_STATIONS[from],b=NEON_CABLE_STATIONS[1-from];
+        const p=Math.max(0,Math.min(1,elapsed/NEON_CABLE_SECONDS)), e=p*p*(3-2*p);
+        return {x:a.x+(b.x-a.x)*e,z:a.z+(b.z-a.z)*e,
+          altitude:a.y+(b.y-a.y)*e,
+          yaw:Math.atan2(b.x-a.x,b.z-a.z)};
+      }
+      function cableCamera(pose){
+        return {position:[pose.x-6.2,pose.altitude+3.4,pose.z-7.5],
+          look:[pose.x+1.5,pose.altitude+.9,pose.z+2.7]};
+      }
+      const NEON_LAUNCH_DOCKS=Object.freeze([
+        ...QUAY_WALK_STOPS.map((stop,index)=>({
+          index,x:stop.x+4.7,z:stop.z-6.2,walkX:stop.x,walkZ:stop.z+3.8,name:stop.tag,
+        })),
+        {index:3,x:CRUISE_DOCK.x-5.3,z:CRUISE_DOCK.z-7.9,walkX:CRUISE_DOCK.x,
+          walkZ:CRUISE_DOCK.z+9,name:"Signalsteg · Westanleger"},
+      ]);
+      const NEON_LAUNCH_SPECS=Object.freeze([
+        {name:"Lütt", description:"Kleines Motorboot",shape:"fishing",size:0.60,top:9.5,accel:3.3,turn:1.75,radius:1.95},
+        {name:"Hafenwerk", description:"Arbeitsboot",shape:"tug",size:0.93,top:7.2,accel:2.2,turn:0.95,radius:3.0},
+        {name:"Gischt", description:"Sportboot",shape:"sport",size:0.78,top:17.2,accel:5.7,turn:1.32,radius:2.52},
+      ]);
+      const harborLaunchSlots=[0,1,2];
+      function northLaunchWater(x,z,radius){
+        if(Math.abs(x-NORTH_QUAY.x)>102-radius||z<NORTH_QUAY.z-102+radius||z>NORTH_QUAY.z-9-radius)return false;
+        return QUAY_PIERS.every(p=>Math.max(0,Math.abs(x-NORTH_QUAY.x-p.offset)-1.9)>radius ||
+          z < NORTH_QUAY.z-p.length-8.4-radius);
+      }
+      function stepNorthLaunch(craft,power,steer,dt){
+        const spec=NEON_LAUNCH_SPECS[craft.index];
+        const safeDt=Math.max(0,Math.min(.075,dt));
+        const forward=Math.max(-1,Math.min(1,power)), turn=Math.max(-1,Math.min(1,steer));
+        const goal=forward*(forward<0?spec.top*.27:spec.top);
+        const delta=Math.max(-spec.accel*1.7*safeDt,Math.min(spec.accel*safeDt,goal-craft.speed));
+        craft.speed+=delta;
+        const motion=Math.min(1,Math.abs(craft.speed)/4.5);
+        craft.yaw+=turn*spec.turn*(.32+.68*motion)*safeDt*(craft.speed<-.2?-1:1);
+        const x=craft.x+Math.sin(craft.yaw)*craft.speed*safeDt, z=craft.z+Math.cos(craft.yaw)*craft.speed*safeDt;
+        if(!northLaunchWater(x,z,spec.radius)){
+          craft.speed=0;
+          return false;
+        }
+        // Each other craft stays at the berth it last reached.
+        for(const [index,dockIndex] of harborLaunchSlots.entries()){
+          const berth=NEON_LAUNCH_DOCKS[dockIndex];
+          if(index!==craft.index&&berth&&Math.hypot(x-berth.x,z-berth.z)<spec.radius+NEON_LAUNCH_SPECS[index].radius){
+            craft.speed=0;
+            return false;
+          }
+        }
+        craft.x=x;craft.z=z;
+        return true;
+      }
+      function currentCruisePose(){
+        if(state.cruise?.mode==="amphi")return amphibianPose(state.cruise);
+        if(state.cruise?.mode==="car-ferry")return carFerryPose(state.cruise.from,state.cruise.elapsed);
+        if(state.cruise?.mode==="train")return trainRidePose(state.cruise.from,state.cruise.elapsed);
+        if(state.cruise?.mode==="bus")return neonBusRidePose(state.cruise);
+        if(state.cruise?.mode==="launch")return state.cruise;
+        if(state.cruise?.mode==="cable")return cablePose(state.cruise.from,state.cruise.elapsed);
+        return cruisePose(state.cruise?.elapsed??0);
       }
       const HARBOR_BOATS = [
         {
@@ -11580,7 +11765,7 @@
         pushBox(a, 0, 1.06, 0, 0.21, 0.11, 0.2, "#f7e6bf", 7);
         return makeBuffer(a);
       });
-      function buildHarborBoat(tug, ferry = false) {
+      function buildHarborBoat(tug, ferry = false, sport = false) {
         const a = [];
         const sections = [
           [-3.1, 0.79],
@@ -11594,7 +11779,7 @@
           [3.18, 0.22],
           [3.43, 0.024],
         ];
-        const col = hexToRgb(ferry ? "#3d7481" : tug ? "#556b6d" : "#526e81");
+        const col = hexToRgb(sport ? "#ab5041" : ferry ? "#3d7481" : tug ? "#556b6d" : "#526e81");
         const trim = hexToRgb(ferry ? "#b6a281" : tug ? "#9a735b" : "#b2ab9b");
         const stripe = hexToRgb(ferry ? "#e4d8b8" : "#a8b5b5");
         const lower = hexToRgb(ferry ? "#733f31" : "#603a32");
@@ -11649,6 +11834,13 @@
             19,
           );
         }
+        if(sport){
+          pushBox(a,0,0.74,-0.86,1.58,0.39,1.65,"#ceb88c");
+          pushBox(a,0,0.79,0.35,1.83,0.36,0.075,"#334d58",5);
+          for(const d of [-1,1])pushBox(a,d*0.81,0.72,-1.62,0.24,0.14,1.41,"#d4c398");
+          pushBox(a,0,0.51,-3.02,1.39,0.25,0.43,"#27353e");
+          return makeBuffer(a);
+        }
         pushBox(a, 0, 0.71, tug ? 0.43 : -0.92, tug ? 1.66 : 1.24, 1.0, 1.48, "#d6d3bf");
         pushBox(a, 0, 1.54, tug ? 0.43 : -0.92, tug ? 1.73 : 1.31, 0.31, 1.53, "#3b535a", 5);
         const cabinZ = tug ? 0.43 : -0.92;
@@ -11693,11 +11885,183 @@
         }
         return makeBuffer(a);
       }
+      function buildCableStations(){
+        const a=[],[lower,upper]=NEON_CABLE_STATIONS;
+        const yaw=Math.atan2(upper.x-lower.x,upper.z-lower.z);
+        const [fx,fz]=forwardVector(yaw);
+        for(const [index,b] of NEON_CABLE_STATIONS.entries()){
+          pushBox(a,b.x,b.y-.18,b.z+.38,6.65,.18,7.14,"#7e7970",6);
+          for(const d of [-1,1]){
+            pushBox(a,b.x+d*3.23,.02,b.z,0.24,b.y+2.75,.25,"#666c69");
+            pushBox(a,b.x+d*3.14,b.y+.96,b.z+.5,.11,.14,6.92,"#d1b672",7);
+          }
+          pushBox(a,b.x,b.y+2.63,b.z,6.55,.22,.52,"#666c69");
+          pushBox(a,b.x,b.y+.98,b.z+3.91,6.42,.12,.12,"#d1b672",7);
+          if(index===1){
+            for(const dx of [-2.4,2.4]){
+              pushBox(a,b.x+dx,.015,b.z+2.58,.44,b.y,.44,"#747b7a");
+              pushBox(a,b.x+dx,b.y+.04,b.z+2.52,1.52,.38,1.02,"#8d805e");
+              for(const d of [-.47,0,.47])
+                fanPlant(a,b.x+dx+d,b.y+.43,b.z+2.52,.50);
+            }
+          }
+        }
+        // The carriage follows a rail bed on a continuously rising trestle.
+        for(let i=0;i<32;i++){
+          const a0=cablePose(0,i/32*NEON_CABLE_SECONDS),a1=cablePose(0,(i+1)/32*NEON_CABLE_SECONDS);
+          const track=(p,d,y)=>[p.x+fz*d,p.altitude+y,p.z-fx*d];
+          pushQuad(a,track(a0,-1.02,-.10),track(a1,-1.02,-.10),
+            track(a1,1.02,-.10),track(a0,1.02,-.10),[0,1,0],hexToRgb("#6b6053"),6);
+          for(const d of [-0.59,0,0.59]){
+            const col=hexToRgb(d===0?"#8e7757":"#d4c6a9");
+            pushQuad(a,track(a0,d-.065,.005),track(a1,d-.065,.005),
+              track(a1,d+.065,.005),track(a0,d+.065,.005),[0,1,0],col,19);
+          }
+          if(i%5===2&&a0.altitude>1)
+            pushBox(a,a0.x,0.02,a0.z,.40,a0.altitude-.1,.40,"#777669");
+        }
+        return a;
+      }
+      const northAmphibianMesh=gl?makeBuffer((()=>{
+        const a=[], paint=hexToRgb("#d19d5f"),cream=hexToRgb("#e6d9bb");
+        const ring=(y,w,back,front)=>roundedProfile(y,w,back,front,.18,4);
+        loft(a,ring(.30,.38,-2.61,2.52),ring(.72,.72,-2.86,2.72),paint,true,3);
+        loft(a,ring(.72,.72,-2.86,2.72),ring(1.05,.48,-2.41,2.46),cream,true,3);
+        pushBox(a,0,.98,.48,1.04,.73,1.21,"#7598a4",5);
+        pushBox(a,0,1.69,.48,1.16,.13,1.25,"#bfa578",19);
+        for(const side of [-1,1]){
+          const x=side*1.28;
+          const part=(y,w,b,f)=>ring(y,w,b,f).map(([v,h,z])=>[v+x,h,z]);
+          loft(a,part(-.19,.18,-1.84,1.9),part(.13,.39,-2.18,2.12),paint,true,3);
+          loft(a,part(.13,.39,-2.18,2.12),part(.29,.29,-2.01,2.04),cream,true,3);
+          for(const z of [-1.23,.91])pushBox(a,side*.88,.12,z,.114,.76,.14,"#7f7770");
+          pushQuad(a,[0,1.78,-.59],[side*3.86,1.91,-.26],[side*4.16,1.93,.78],[0,1.78,1.04],
+            [0,1,0],cream,4);
+          pushQuad(a,[0,1.78,1.04],[side*4.16,1.93,.78],[side*3.86,1.91,-.26],[0,1.78,-.59],
+            [0,-1,0],paint,4);
+          pushBox(a,side*.83,.99,-2.22,1.63,.085,.52,"#ddd2b6",19);
+        }
+        pushBox(a,0,1.05,-2.48,.10,.65,.41,"#b58554",3);
+        pushBox(a,0,.67,2.56,.14,.12,.17,"#78644d");
+        pushBox(a,0,.70,2.69,.12,1.38,.053,"#4a4b47");
+        return a;
+      })()):null;
+      const sideFerryVehicleMesh=gl?makeBuffer((()=>{
+        const a=[];
+        pushBox(a,0,-.55,0,5.25,.78,11.7,"#604a47");
+        pushBox(a,0,.18,0,5.38,.29,11.8,"#788388",19);
+        pushBox(a,0,.47,0,4.14,.085,10.8,"#a3957e",6);
+        for(const side of [-1,1]){
+          pushBox(a,side*2.52,.40,0,.17,.81,11.12,"#e3cf9d");
+          pushBox(a,side*2.53,1.14,0,.10,.13,11.18,"#ddbd6d",7);
+        }
+        pushBox(a,-1.89,.52,-3.65,1.27,1.30,2.4,"#607570");
+        pushBox(a,-1.89,1.82,-3.65,1.29,.40,2.44,"#9ab5ad",5);
+        pushBox(a,-1.88,2.23,-3.65,1.43,.17,2.54,"#ded2ad",19);
+        return a;
+      })()):null;
+      const sideFerryLandMesh=gl?makeBuffer((()=>{
+        const a=[];
+        for(const p of NEON_CAR_FERRY_STOPS){
+          const y=groundHeight(p.x,p.z)+.037;
+          for(const d of [-1,1])pushBox(a,p.x+d*1.63,y,p.z,.10,.019,5.4,"#e9cc90",7);
+          pushBox(a,p.x-2.37,.11,p.z+2.8,.14,2.02,.16,"#777c78");
+          pushBox(a,p.x-2.37,1.75,p.z+2.8,.63,.36,.19,"#e2cb91",7);
+        }
+        return a;
+      })()):null;
+      function buildLocalRail(){
+        const a=[];
+        for(let x=572;x<900;x+=4){
+          const y=(v)=>trainRidePose(0,0).altitude+
+            5.25*Math.min(1,Math.max(0,(v-579)/46),Math.max(0,(891-v)/46));
+          const end=Math.min(900,x+4.03),h=y(x),b=y(end);
+          for(const [z,width,color] of [[-48,2.38,"#676662"],[-48.68,.12,"#c6bbbb"],[-47.32,.12,"#c6bbbb"]]){
+            const top=z===-48?-.035:.019;
+            pushQuad(a,[x,h+top,z+width/2],[end,b+top,z+width/2],
+              [end,b+top,z-width/2],[x,h+top,z-width/2],[0,1,0],hexToRgb(color),19);
+          }
+          if(x%24===4&&h>1)pushBox(a,x,.015,-48,.42,h-.05,.42,"#777773");
+        }
+        for(const stop of NEON_TRAIN_STOPS){
+          pushBox(a,stop.x,.025,-45.45,12.0,.38,3.8,"#a19885",6);
+          pushBox(a,stop.x,.421,-46.94,11.7,.046,.16,"#edcc8f",7);
+          for(const side of [-1,1])pushBox(a,stop.x+side*4.55,.37,-44,.17,2.84,.17,"#69747a");
+          pushBox(a,stop.x,3.18,-44.47,11,.16,2.56,"#718093",19);
+        }
+        return a;
+      }
+      function buildNeonTrain(){
+        const a=[];
+        pushBox(a,0,.03,0,2.05,.42,8.35,"#50545a");
+        pushBox(a,0,.42,0,1.94,.69,8.20,"#686f82",3);
+        pushBox(a,0,2.12,0,1.94,.26,8.18,"#bdb4a0",19);
+        for(const side of [-1,1]){
+          for(const dz of [-2.85,2.85]){
+            pushBox(a,side*.95,1.14,dz,.085,.93,2.35,"#77a4af",5);
+            pushBox(a,side*1.001,1.98,dz,.04,.18,2.37,"#c7c0a9");
+            pushBox(a,side*.85,.48,dz,.24,.46,1.44,"#9c8b80");
+          }
+          for(const dz of [-1.4,1.4])pushBox(a,side*.98,1.1,dz,.08,1.03,.22,"#71848a");
+          pushBox(a,0,1.15,side*4.1,1.49,.89,.09,"#8cb4b7",5);
+          for(const lamp of [-.54,.54])
+            pushBox(a,lamp,.89,side*4.12,.21,.15,.06,side>0?"#ffe09f":"#d37667",7);
+        }
+        return a;
+      }
+      const localRailMesh=gl?makeBuffer(buildLocalRail()):null;
+      const neonTrainMesh=gl?makeBuffer(buildNeonTrain()):null;
+      const neonTrainDoor=gl?makeBuffer((()=>{
+        const a=[];
+        pushBox(a,0,.45,0,.10,1.73,2.55,"#9c9b8c",3);
+        for(const side of [-1,1]){
+          pushBox(a,0,1.21,side*.58,.114,.62,.58,"#7da4ab",5);
+          pushBox(a,0,1.14,side*.08,.12,.19,.055,"#ead2a3");
+        }
+        return a;
+      })()):null;
+      const busStopSigns=gl?makeBuffer((()=>{
+        const a=[];
+        for(const stop of Object.values(NEON_BUS_STOPS)){
+          pushBox(a,stop.x+.87,.08,stop.z,.11,2.4,.11,"#777d78");
+          pushBox(a,stop.x+.87,2.03,stop.z,.52,.33,.15,"#d4c782",7);
+        }
+        return a;
+      })()):null;
+      const cableStationMesh=gl?makeBuffer(buildCableStations()):null;
+      const cableCabinMesh=gl?makeBuffer((()=>{
+        const a=[];
+        pushBox(a,0,.03,0,2.01,.26,2.17,"#9f6b49");
+        pushBox(a,0,1.58,0,2.03,.22,2.21,"#a76d49");
+        for(const sign of [-1,1])for(const end of [-1,1])
+          pushBox(a,sign*.59,-.07,end*.72,.16,.17,.22,"#474947");
+        for(const side of [-1,1]){
+          pushBox(a,side*.95,.28,0,.11,.37,2.14,"#c28d63");
+          pushBox(a,side*.94,.65,0,.078,.91,2.01,"#698d91",5);
+          pushBox(a,side*.92,.28,-1.01,.11,1.3,.12,"#d2ad89");
+          pushBox(a,side*.92,.28,1.01,.11,1.3,.12,"#d2ad89");
+        }
+        pushBox(a,0,.63,-.99,1.84,.93,.12,"#698d91",5);
+        pushBox(a,0,.64,1.01,1.83,.91,.11,"#709c9c",5);
+        return a;
+      })()):null;
+      const launchBerthMarks=gl?makeBuffer((()=>{
+        const a=[];
+        for(const b of NEON_LAUNCH_DOCKS){
+          const x=b.walkX+(b.index===3?-1.35:1.35),z=b.walkZ;
+          pushBox(a,x,.05,z,.12,1.15,.12,"#71716e");
+          pushBox(a,x,1.05,z,.60,.39,.16,"#efcc86",7);
+          for(let dot=0;dot<=b.index;dot++)
+            pushBox(a,x+(dot-b.index/2)*.105,1.19,z-.093,.055,.11,.025,"#564a3e");
+        }
+        return a;
+      })()):null;
       const harborBoatMeshes = gl
         ? {
             fishing: buildHarborBoat(false),
             tug: buildHarborBoat(true),
             ferry: buildHarborBoat(true, true),
+            sport: buildHarborBoat(false, false, true),
           }
         : null;
       function makeStoryProp(type) {
@@ -13727,7 +14091,16 @@
         const label =
           airCaption ??
           (cruise
-            ? "Hafenrundfahrt · Rückkehr in " + Math.ceil(CRUISE_SECONDS - cruise.elapsed) + " s"
+            ? cruise.mode==="amphi" ? "Flugboot · "+(cruise.stage==="water"?"Auf dem Wasser":
+                cruise.stage==="landing"?"Wasserlandung":Math.round(cruise.height)+" m über der Bucht") :
+              cruise.mode==="car-ferry" ? "Autofähre · "+NEON_CAR_FERRY_STOPS[1-cruise.from].name :
+              cruise.mode==="train" ? "Zug · "+NEON_TRAIN_STOPS[1-cruise.from].name :
+              cruise.mode==="bus" ? "Buslinie "+NEON_BUS_LINES[cruise.line].number+" · "+
+                NEON_BUS_STOPS[NEON_BUS_LINES[cruise.line].ends[1-cruise.direction]].name :
+              cruise.mode==="cable" ? "Standseilbahn · "+NEON_CABLE_STATIONS[1-cruise.from].name :
+              cruise.mode==="launch" ? NEON_LAUNCH_SPECS[cruise.index].description+
+              " · "+(northLaunchMooring(cruise)?"Anlegen möglich":"Freier Hafenbereich") :
+              "Hafenrundfahrt · Rückkehr in " + Math.ceil(CRUISE_SECONDS - cruise.elapsed) + " s"
             : activeStory
               ? storyObjective()
               : quay
@@ -13913,9 +14286,21 @@
             z:SPORT_HALL.front-1.1,tags:"sport turnhalle reaktion slalom außenplatz" },
           { id: "cafe", name: "Kupfercafé · Neonpromenade", x: RESTAURANT_X, z: RESTAURANT_FRONT + 1, tags: "restaurant essen kaffee neonhain" },
           { id: "quay", name: "Signalpier · Nordhafen", ...QUAY_WALK_ENTRY, tags: "hafen steg boote neonhain" },
+          ...NEON_LAUNCH_DOCKS.map(berth=>({id:"launch-berth-"+berth.index,name:berth.name+" · Bootsplatz",
+            x:berth.walkX,z:berth.walkZ,tags:"boot hafen anleger motorboot nordkai"})),
           { id: "airport", name: "Flughafen Ost · Vorfeld", x: 995, z: 79, tags: "airport flugzeug landebahn terminal" },
           ...REGIONAL_STRIPS.map((strip) => ({ id: strip.id, name: strip.name, ...strip.service,
             tags: "regionalflugplatz bahn flugzeug küste tankstelle" })),
+          { id:"north-amphibian",name:"Flugboot · Fischersteg",x:NEON_AMPHIBIAN_PAD.walkX,
+            z:NEON_AMPHIBIAN_PAD.walkZ,tags:"wasserflugzeug amphibienflugzeug nordkai wasserlandung" },
+          ...NEON_CAR_FERRY_STOPS.map((stop,i)=>({id:"car-ferry-"+i,
+            name:"Autofähre · "+stop.name,x:stop.x,z:stop.z,tags:"fähre autofähre inseln brücke lindenpier"})),
+          ...NEON_TRAIN_STOPS.map((stop,i)=>({id:"local-train-"+i,name:"Bahnhof · "+stop.name,
+            x:stop.x,z:stop.walkZ,tags:"bahn zug schiene bahnhof pendelzug"})),
+          ...Object.entries(NEON_BUS_STOPS).map(([id,stop])=>({id:"city-bus-"+id,name:"Bus · "+stop.name,
+            x:stop.x,z:stop.z,tags:"bus linien fahrplan haltestelle"})),
+          { id: "garden-cable", name: "Standseilbahn · Gartenstation", x:NEON_CABLE_STATIONS[0].exitX,
+            z:NEON_CABLE_STATIONS[0].exitZ,tags:"seilbahn aussicht wellenstadt garten kabine" },
           { id: "heli-east", name: "Heliport · Flughafen Ost", x: AIRPORT_HELIPAD.x, z: AIRPORT_HELIPAD.z, tags: "hubschrauber helikopter airport" },
           { id: "town-north", name: "Wellenstadt · Hauptstraße", x: 627, z: -111, tags: "stadt norden" },
           { id: "town-south", name: "Sonnenfeld · Hauptstraße", x: 627, z: 111, tags: "stadt süden" },
@@ -14436,7 +14821,8 @@
       const planeHeightKeys = new Set();
       const planeHeightPointers = new Map();
       function hasManualPlaneHeight() {
-        return state.phase === "running" && airFlight?.stage === "free" && !airFlight.trial;
+        return state.phase === "running" && ((airFlight?.stage === "free" && !airFlight.trial)||
+          (state.cruise?.mode==="amphi"&&state.cruise.stage==="air"));
       }
       function airportHeightInput() {
         if (!hasManualPlaneHeight()) return 0;
@@ -14608,7 +14994,7 @@
           (dockJobActionLabel() ||
             pierArcadeActionLabel() ||
             nearestCityPlace(state.x, state.z) ||
-            canBoardCruise() ||
+            canBoardCruise() || nearbyNorthLaunch()>=0 || nearbyCableStation()>=0 || nearestNeonBusStop() || nearbyNeonTrain()>=0 || nearbyCarFerry()>=0 || nearbyNeonAmphibian() ||
             state.cruise ||
             activeEastVenue() ||
             airPlaceLabel() ||
@@ -14788,7 +15174,7 @@
             dockJobActionLabel() ||
             pierArcadeActionLabel() ||
             nearestCityPlace(state.x, state.z) ||
-            canBoardCruise() ||
+            canBoardCruise() || nearbyNorthLaunch()>=0 || nearbyCableStation()>=0 || nearestNeonBusStop() || nearbyNeonTrain()>=0 || nearbyCarFerry()>=0 || nearbyNeonAmphibian() ||
             state.cruise ||
             activeEastVenue() ||
             airPlaceLabel() ||
@@ -15367,12 +15753,13 @@
       const vehiclePrompt = document.getElementById("vehicle-prompt");
       function updateTravelMode() {
         updateVehiclePrompt();
-        hud.dataset.onFoot = String(state.onFoot && !airFlight);
-        vehicleButton.hidden = !!airFlight;
-        document.getElementById("key-handbrake").hidden = !!airFlight;
+        const launch=state.cruise?.mode==="launch"||state.cruise?.mode==="amphi";
+        hud.dataset.onFoot = String(state.onFoot && !airFlight&&!launch);
+        vehicleButton.hidden = !!airFlight||launch;
+        document.getElementById("key-handbrake").hidden = !!airFlight||launch;
         vehicleButton.textContent = state.onFoot ? "Ein" : "Aus";
         vehicleButton.setAttribute("aria-label", state.onFoot ? "Einsteigen" : "Aussteigen");
-        pulseButton.hidden = !state.onFoot || !!airFlight;
+        pulseButton.hidden = !state.onFoot || !!airFlight||launch;
         document
           .getElementById("key-gas")
           .setAttribute(
@@ -15525,6 +15912,271 @@
         canvas.focus?.({ preventScroll: true });
         return hit;
       }
+      function nearbyNeonAmphibian(){
+        const p=NEON_AMPHIBIAN_PAD;
+        return state.phase==="running"&&state.onFoot&&!state.cruise&&!airFlight&&!isStoryActive()&&
+          !isDockJobActive()&&Math.hypot(p.walkX-state.x,p.walkZ-state.z)<1.72;
+      }
+      function useNeonAmphibian(){
+        const p=NEON_AMPHIBIAN_PAD,c=state.cruise;
+        if(c?.mode==="amphi"){
+          if(c.stage==="air"){
+            if(!amphibianLandingReady(c)){travelHint("Für die Wasserlandung über die freie Bucht fliegen und langsamer werden.");return false;}
+            c.stage="landing";
+            return true;
+          }
+          if(c.stage!=="water"||Math.abs(c.speed)>1.4||Math.hypot(c.x-p.x,c.z-p.z)>6.5||!walkCanStand(p.walkX,p.walkZ))
+            return false;
+          Object.assign(state,{x:p.walkX,z:p.walkZ,onFoot:true,heading:Math.PI,cruise:null,walkMoving:false});
+          delete hud.dataset.cruise;
+          clearInputs();updateTravelMode();
+          camera.pos=walkingCameraGoal(p.walkX,p.walkZ,state.heading).position;
+          updateCityPlaceHUD();
+          return true;
+        }
+        if(!nearbyNeonAmphibian())return false;
+        state.cruise={mode:"amphi",stage:"water",x:p.x,z:p.z,yaw:Math.PI,speed:0,height:0};
+        state.onFoot=false;state.walkMoving=false;state.pulse=null;
+        hud.dataset.cruise="launch";
+        clearInputs();updateTravelMode();
+        camera.pos=cableCamera(currentCruisePose()).position;
+        travelHint("Flugboot · Fahrt aufnehmen zum Start. F oder A startet die Landung in der freien Bucht.");
+        updateCityPlaceHUD();
+        return true;
+      }
+      function nearbyCarFerry(){
+        if(state.phase!=="running"||state.onFoot||state.cruise||airFlight||isStoryActive()||isDockJobActive()||
+          state.repairTime>0||state.fuelService)return -1;
+        return NEON_CAR_FERRY_STOPS.findIndex(p=>Math.hypot(p.x-state.x,p.z-state.z)<3.15);
+      }
+      function safeCarFerryExit(stop){
+        const shape={x:stop.x,z:stop.z,h:0,hw:CAR_HALF_WIDTH+.16,hl:CAR_HALF_LENGTH+.24};
+        return !city.colliders.some(b=>nbSat(shape,{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2,h:0,
+          hw:(b.x1-b.x0)/2,hl:(b.z1-b.z0)/2})) &&
+          ![...parkedCars,...trafficCars,...eastTraffic,...eastServiceTraffic].some(c=>
+            nbSat(shape,{x:c.x,z:c.z,h:c.heading,hl:c.hl??2.25,hw:c.hw??1.04}));
+      }
+      function canExitCarFerry(){
+        return state.cruise?.mode==="car-ferry"&&state.cruise.elapsed>=NEON_CAR_FERRY_SECONDS;
+      }
+      function useCarFerry(){
+        if(state.cruise?.mode==="car-ferry"){
+          if(!canExitCarFerry())return false;
+          const index=1-state.cruise.from,stop=NEON_CAR_FERRY_STOPS[index];
+          if(!safeCarFerryExit(stop)){travelHint("Die Rampe ist noch belegt.");return false;}
+          carFerryAt=index;
+          Object.assign(state,{x:stop.x,z:stop.z,heading:0,cruise:null,onFoot:false,
+            vx:0,vz:0,speed:0,steerSmooth:0,reverseHold:0});
+          delete hud.dataset.cruise;
+          clearInputs();updateTravelMode();
+          camera.pos=[stop.x,5.4,stop.z-11.7];
+          updateCityPlaceHUD();
+          return true;
+        }
+        const index=nearbyCarFerry();
+        if(index<0||Math.abs(state.speed)>.8||carFerryReposition)return false;
+        if(index!==carFerryAt){
+          carFerryReposition={from:carFerryAt,elapsed:0};
+          travelHint("Autofähre kommt zum Anleger.");
+          updateCityPlaceHUD();
+          return true;
+        }
+        state.cruise={mode:"car-ferry",from:index,elapsed:0};
+        state.vx=state.vz=state.speed=0;
+        hud.dataset.cruise="true";
+        clearInputs();updateTravelMode();
+        camera.pos=cableCamera(currentCruisePose()).position;
+        updateCityPlaceHUD();
+        return true;
+      }
+      function updateEmptyCarFerry(dt){
+        if(!carFerryReposition)return;
+        carFerryReposition.elapsed+=Math.max(0,dt);
+        if(carFerryReposition.elapsed>=NEON_CAR_FERRY_SECONDS){
+          carFerryAt=1-carFerryReposition.from;
+          carFerryReposition=null;
+        }
+      }
+      function nearbyNeonTrain(){
+        if(state.phase!=="running"||!state.onFoot||state.cruise||airFlight||cableDeck||
+          isStoryActive()||isDockJobActive())return -1;
+        return NEON_TRAIN_STOPS.findIndex(p=>Math.hypot(p.x-state.x,p.walkZ-state.z)<1.9);
+      }
+      function canExitNeonTrain(){
+        return state.cruise?.mode==="train"&&state.cruise.elapsed>=NEON_TRAIN_SECONDS+2;
+      }
+      function useNeonTrain(){
+        if(state.cruise?.mode==="train"){
+          if(!canExitNeonTrain())return false;
+          const index=1-state.cruise.from,p=NEON_TRAIN_STOPS[index];
+          if(!walkCanStand(p.x,p.walkZ))return false;
+          trainParkedAt=index;
+          Object.assign(state,{x:p.x,z:p.walkZ,onFoot:true,heading:Math.PI,cruise:null,walkMoving:false});
+          delete hud.dataset.cruise;clearInputs();updateTravelMode();
+          camera.pos=walkingCameraGoal(p.x,p.walkZ,state.heading).position;
+          updateCityPlaceHUD();
+          return true;
+        }
+        const index=nearbyNeonTrain();
+        if(index<0||trainReposition)return false;
+        if(index!==trainParkedAt){
+          trainReposition={from:trainParkedAt,elapsed:0};
+          travelHint("Der Zug kommt aus "+NEON_TRAIN_STOPS[trainParkedAt].name+".");
+          updateCityPlaceHUD();
+          return true;
+        }
+        state.cruise={mode:"train",from:index,elapsed:0};
+        state.onFoot=false;state.walkMoving=false;state.pulse=null;
+        hud.dataset.cruise="true";
+        clearInputs();updateTravelMode();
+        camera.pos=cableCamera(currentCruisePose()).position;
+        updateCityPlaceHUD();
+        return true;
+      }
+      function updateEmptyNeonTrain(dt){
+        if(!trainReposition||state.cruise?.mode==="train")return;
+        trainReposition.elapsed+=Math.max(0,dt);
+        if(trainReposition.elapsed>=NEON_TRAIN_SECONDS+2){
+          trainParkedAt=1-trainReposition.from;
+          trainReposition=null;
+        }
+      }
+      const neonBusPanel=document.getElementById("public-bus-panel");
+      const neonBusButtons=[document.getElementById("public-bus-line1"),document.getElementById("public-bus-line2")];
+      function nearestNeonBusStop(){
+        if(state.phase!=="running"||!state.onFoot||state.cruise||airFlight||cableDeck||
+          isStoryActive()||isDockJobActive())return null;
+        return Object.keys(NEON_BUS_STOPS).find(k=>{
+          const p=NEON_BUS_STOPS[k];
+          return Math.hypot(p.x-state.x,p.z-state.z)<1.9;
+        })??null;
+      }
+      function canExitNeonBus(){
+        const ride=state.cruise;
+        return ride?.mode==="bus"&&ride.elapsed>=NEON_BUS_LINES[ride.line].seconds+2;
+      }
+      function boardNeonBus(line){
+        const stop=nearestNeonBusStop(), direction=neonBusDirection(line,stop);
+        if(!stop||direction<0)return false;
+        state.cruise={mode:"bus",line,direction,elapsed:0};
+        state.onFoot=false;state.walkMoving=false;state.pulse=null;
+        hud.dataset.cruise="true";
+        clearInputs();updateTravelMode();
+        camera.pos=cableCamera(currentCruisePose()).position;
+        updateCityPlaceHUD();
+        return true;
+      }
+      function exitNeonBus(){
+        if(!canExitNeonBus())return false;
+        const {line,direction}=state.cruise;
+        const stop=NEON_BUS_STOPS[NEON_BUS_LINES[line].ends[1-direction]];
+        if(!walkCanStand(stop.x,stop.z))return false;
+        Object.assign(state,{x:stop.x,z:stop.z,heading:Math.PI,onFoot:true,cruise:null,walkMoving:false});
+        delete hud.dataset.cruise;clearInputs();updateTravelMode();
+        camera.pos=walkingCameraGoal(stop.x,stop.z,state.heading).position;
+        updateCityPlaceHUD();
+        return true;
+      }
+      function syncNeonBusHUD(){
+        const stop=nearestNeonBusStop(), bus=state.cruise?.mode==="bus";
+        neonBusPanel.hidden=!stop&&!bus;
+        if(!stop&&!bus)return false;
+        const title=document.getElementById("public-bus-stop"), timing=document.getElementById("public-bus-timing");
+        const put=(el,text)=>{if(el.textContent!==text)el.textContent=text;};
+        if(bus){
+          const ride=state.cruise,line=NEON_BUS_LINES[ride.line],ready=canExitNeonBus();
+          put(title,"Linie "+line.number+" · "+NEON_BUS_STOPS[line.ends[1-ride.direction]].name);
+          put(timing,ready?"Ankunft · Aussteigen":ride.elapsed<2?"Abfahrt gleich":"Noch "+Math.ceil(line.seconds+2-ride.elapsed)+" s");
+          neonBusButtons[0].hidden=!ready;
+          neonBusButtons[1].hidden=true;
+          if(ready)put(neonBusButtons[0],"Aussteigen");
+          return true;
+        }
+        put(title,NEON_BUS_STOPS[stop].name);
+        put(timing,stop==="north"?"Umstieg: 1 nach Sonnenfeld, 2 zum Flughafen.":"Fahrplan: Abfahrt kurz nach Einstieg; Anschluss in Wellenstadt.");
+        for(const [index,button] of neonBusButtons.entries()){
+          const d=neonBusDirection(index,stop),line=NEON_BUS_LINES[index];
+          button.hidden=d<0;
+          if(d>=0)put(button,"Linie "+line.number+" · "+line.seconds+" s");
+        }
+        return true;
+      }
+      for(const [index,button] of neonBusButtons.entries()){
+        button.addEventListener("click",()=>state.cruise?.mode==="bus"?exitNeonBus():boardNeonBus(index));
+      }
+      let cableCabinAt=0;
+      function nearbyCableStation(){
+        if(state.phase!=="running"||!state.onFoot||state.cruise||airFlight||isStoryActive()||isDockJobActive())return -1;
+        const index=cableDeck?1:0,s=NEON_CABLE_STATIONS[index];
+        return Math.hypot(s.exitX-state.x,s.exitZ-state.z)<1.9?index:-1;
+      }
+      function useNeonCable(){
+        if(state.cruise?.mode==="cable"){
+          const c=state.cruise;
+          if(c.elapsed<NEON_CABLE_SECONDS)return false;
+          const index=1-c.from,b=NEON_CABLE_STATIONS[index];
+          Object.assign(state,{x:b.exitX,z:b.exitZ,heading:Math.PI,onFoot:true,cruise:null,walkMoving:false});
+          cableDeck=index===1;cableCabinAt=index;
+          delete hud.dataset.cruise;
+          clearInputs();
+          updateTravelMode();
+          camera.pos=walkingCameraGoal(b.exitX,b.exitZ,state.heading).position;
+          updateCityPlaceHUD();
+          return true;
+        }
+        const index=nearbyCableStation();
+        if(index<0)return false;
+        // An empty cabin is brought to this station on demand before boarding.
+        cableCabinAt=index;
+        state.cruise={mode:"cable",from:index,elapsed:0};
+        state.onFoot=false;state.pulse=null;state.walkMoving=false;
+        hud.dataset.cruise="true";
+        clearInputs();updateTravelMode();
+        camera.pos=cableCamera(currentCruisePose()).position;
+        travelHint("Standseilbahn · "+NEON_CABLE_STATIONS[1-index].name);
+        updateCityPlaceHUD();
+        return true;
+      }
+      function nearbyNorthLaunch(){
+        if(state.phase!=="running"||!state.onFoot||state.cruise||airFlight||isStoryActive()||isDockJobActive())return -1;
+        return harborLaunchSlots.findIndex(i=>{
+          const berth=NEON_LAUNCH_DOCKS[i];
+          return berth&&Math.hypot(state.x-berth.walkX,state.z-berth.walkZ)<1.72;
+        });
+      }
+      function northLaunchMooring(craft){
+        if(Math.abs(craft.speed)>1.25)return null;
+        return NEON_LAUNCH_DOCKS.find(d=>Math.hypot(craft.x-d.x,craft.z-d.z)<4.4&&
+          harborLaunchSlots.every((i,k)=>k===craft.index||i!==d.index)&&walkCanStand(d.walkX,d.walkZ))??null;
+      }
+      function useNorthLaunch(){
+        if(state.cruise?.mode==="launch"){
+          const c=state.cruise, berth=northLaunchMooring(c);
+          if(!berth){travelHint("Langsam an einen freien Anleger fahren.");return false;}
+          harborLaunchSlots[c.index]=berth.index;
+          Object.assign(state,{x:berth.walkX,z:berth.walkZ,heading:0,walkMoving:false,cruise:null,onFoot:true});
+          delete hud.dataset.cruise;
+          clearInputs();
+          updateTravelMode();
+          camera.pos=walkingCameraGoal(state.x,state.z,0).position;
+          travelHint("Festgemacht · "+berth.name);
+          updateCityPlaceHUD();
+          return true;
+        }
+        const index=nearbyNorthLaunch();
+        if(index<0)return false;
+        const berth=NEON_LAUNCH_DOCKS[harborLaunchSlots[index]];
+        state.cruise={mode:"launch",index,x:berth.x,z:berth.z,yaw:Math.PI,speed:0};
+        state.onFoot=false;
+        state.pulse=null;state.walkMoving=false;
+        hud.dataset.cruise="launch";
+        clearInputs();
+        updateTravelMode();
+        camera.pos=cruiseCameraGoal(currentCruisePose()).position;
+        travelHint(NEON_LAUNCH_SPECS[index].name+" · Gas und Bremse zum Manövrieren");
+        updateCityPlaceHUD();
+        return true;
+      }
       function canBoardCruise() {
         return (
           state.onFoot &&
@@ -15566,6 +16218,46 @@
       }
       function updateHarborCruise(dt) {
         if (!state.cruise || state.phase !== "running") return false;
+        if(state.cruise.mode==="amphi"){
+          const oneHand=activeOneHandThrottle();
+          const power=(state.input.gas?powerFor("gas",Math.max(0,oneHand,leverAmount),gamepadInput.gas,"KeyW","ArrowUp"):0)-
+            (state.input.brake?powerFor("brake",Math.max(0,-oneHand,-leverAmount),gamepadInput.brake,"KeyS","ArrowDown"):0);
+          const steer=-(state.analogSteer??(Number(state.input.left)-Number(state.input.right)));
+          stepNeonAmphibian(state.cruise,power,steer,airportHeightInput(),dt);
+          updatePlaneHeightHUD();state.stats.playTime+=dt;advanceWorldClock(dt);
+          return false;
+        }
+        if(state.cruise.mode==="car-ferry"){
+          state.cruise.elapsed=Math.min(NEON_CAR_FERRY_SECONDS,state.cruise.elapsed+dt);
+          state.stats.playTime+=dt;advanceWorldClock(dt);
+          return false;
+        }
+        if(state.cruise.mode==="train"){
+          state.cruise.elapsed=Math.min(NEON_TRAIN_SECONDS+2,state.cruise.elapsed+dt);
+          state.stats.playTime+=dt;advanceWorldClock(dt);
+          return false;
+        }
+        if(state.cruise.mode==="bus"){
+          state.cruise.elapsed=Math.min(NEON_BUS_LINES[state.cruise.line].seconds+2,state.cruise.elapsed+dt);
+          state.stats.playTime+=dt;advanceWorldClock(dt);
+          return false;
+        }
+        if(state.cruise.mode==="cable"){
+          state.cruise.elapsed=Math.min(NEON_CABLE_SECONDS,state.cruise.elapsed+dt);
+          state.stats.playTime+=dt;
+          advanceWorldClock(dt);
+          return false;
+        }
+        if(state.cruise.mode==="launch"){
+          const oneHand=activeOneHandThrottle();
+          const power=(state.input.gas?powerFor("gas",Math.max(0,oneHand,leverAmount),gamepadInput.gas,"KeyW","ArrowUp"):0)-
+            (state.input.brake?powerFor("brake",Math.max(0,-oneHand,-leverAmount),gamepadInput.brake,"KeyS","ArrowDown"):0);
+          const steer=-(state.analogSteer??(Number(state.input.left)-Number(state.input.right)));
+          stepNorthLaunch(state.cruise,power,steer,dt);
+          state.stats.playTime+=dt;
+          advanceWorldClock(dt);
+          return false;
+        }
         state.cruise.elapsed = Math.min(CRUISE_SECONDS, state.cruise.elapsed + dt);
         state.stats.playTime += dt;
         advanceWorldClock(dt);
@@ -15645,7 +16337,7 @@
           event.preventDefault();
           button.setPointerCapture?.(event.pointerId);
           canvas.focus?.({ preventScroll: true });
-          changeArcadeHeight(airFlight, direction * 2);
+          changeManualFlightHeight(direction * 2);
           updatePlaneHeightHUD();
           planeHeightPointers.set(event.pointerId, direction);
         });
@@ -15655,12 +16347,28 @@
         // Native Enter/Space and assistive activation work without holding a pointer.
         button.addEventListener("click", (event) => {
           if (!event.detail && hasManualPlaneHeight()) {
-            changeArcadeHeight(airFlight, direction * 6);
+            changeManualFlightHeight(direction * 6);
             updatePlaneHeightHUD();
           }
         });
       }
+      function changeManualFlightHeight(amount){
+        if(state.cruise?.mode==="amphi"&&state.cruise.stage==="air"){
+          state.cruise.targetHeight=Math.max(3,Math.min(26,(state.cruise.targetHeight??10)+amount));
+        }else changeArcadeHeight(airFlight,amount);
+      }
       function updatePlaneHeightHUD() {
+        const amphi=state.cruise?.mode==="amphi"&&state.cruise.stage==="air"&&state.phase==="running";
+        if(amphi){
+          planeHeightControl.hidden=false;
+          planeHeightButtons.hidden=false;
+          planeDestinationButton.hidden=true;
+          document.getElementById("plane-height-up").setAttribute("aria-disabled",String(state.cruise.height>=26));
+          document.getElementById("plane-height-down").setAttribute("aria-disabled",String(state.cruise.height<=3));
+          const label=Math.round(state.cruise.height)+" m · Flugboot";
+          if(planeHeightValue.textContent!==label)planeHeightValue.textContent=label;
+          return;
+        }
         const visible = airFlight?.stage === "free" && state.phase === "running";
         planeHeightControl.hidden = !visible;
         if (!visible) return;
@@ -16270,6 +16978,14 @@
         travelHint(message + (cost ? " · −" + cost + " Spielmarken" : ""));
       }
       function useCityPlace() {
+        if(state.cruise?.mode==="amphi"||nearbyNeonAmphibian())return useNeonAmphibian();
+        if(state.cruise?.mode==="car-ferry"||nearbyCarFerry()>=0)return useCarFerry();
+        if(state.cruise?.mode==="train"||nearbyNeonTrain()>=0)return useNeonTrain();
+        if(state.cruise?.mode==="bus")return exitNeonBus();
+        const busStop=nearestNeonBusStop();
+        if(busStop)return boardNeonBus(busStop==="airport"?1:0);
+        if(state.cruise?.mode==="cable"||nearbyCableStation()>=0)return useNeonCable();
+        if(state.cruise?.mode==="launch"||nearbyNorthLaunch()>=0)return useNorthLaunch();
         if(state.onFoot&&sportArea(state.x,state.z)) return sportAct();
         if (nearArcadeLift()) return useArcadeLift();
         if (arcadeShopIndex() >= 0) return previewArcadeShop();
@@ -16616,6 +17332,72 @@
               ? "Frachtbrief abholen · F / A"
               : EAST_DECOR[eastVenue.kind].action + " · F / A";
           if (placeActionLabel.textContent !== label) placeActionLabel.textContent = label;
+          return;
+        }
+        const amphi=state.cruise?.mode==="amphi", nearAmphi=nearbyNeonAmphibian();
+        if(amphi||nearAmphi){
+          const boat=state.cruise, p=NEON_AMPHIBIAN_PAD;
+          const docked=amphi&&boat.stage==="water"&&Math.abs(boat.speed)<=1.4&&Math.hypot(boat.x-p.x,boat.z-p.z)<6.5;
+          placeAction.hidden=false;
+          placeAction.disabled=amphi&&boat.stage!=="air"&&!docked;
+          placeAction.dataset.service="false";placeAction.dataset.timing="";
+          placeTiming.hidden=true;
+          const label=nearAmphi?"Ins Flugboot einsteigen · F / A":boat.stage==="air"?"Wasserlandung · F / A":
+            boat.stage==="landing"?"Flugboot setzt auf":docked?"Am Steg aussteigen · F / A":"Flugboot · Fahrt aufnehmen";
+          if(placeActionLabel.textContent!==label)placeActionLabel.textContent=label;
+          return;
+        }
+        const ferry=state.cruise?.mode==="car-ferry", dock=nearbyCarFerry();
+        if(ferry||dock>=0){
+          const ready=ferry&&canExitCarFerry(), stopped=Math.abs(state.speed)<.8;
+          placeAction.hidden=ferry&&!ready;
+          placeAction.disabled=ferry&&!ready||!!carFerryReposition||!stopped;
+          placeAction.dataset.service="false";placeAction.dataset.timing="";
+          placeTiming.hidden=true;
+          const label=ready?"Mit dem Auto an Land · F / A":carFerryReposition?"Autofähre kommt":
+            !stopped?"Für die Autofähre anhalten":dock===carFerryAt?"Auto auf die Fähre bringen · F / A":"Autofähre rufen · F / A";
+          if(placeActionLabel.textContent!==label)placeActionLabel.textContent=label;
+          return;
+        }
+        const train=state.cruise?.mode==="train", station=nearbyNeonTrain();
+        if(train||station>=0){
+          const ready=train&&canExitNeonTrain();
+          placeAction.hidden=train&&!ready;
+          placeAction.disabled=train&&!ready||!!trainReposition;
+          placeAction.dataset.service="false";placeAction.dataset.timing="";
+          placeTiming.hidden=true;
+          const label=ready?"Aussteigen · F / A":trainReposition?"Zug wird erwartet":
+            station===trainParkedAt?"Zugtüren offen · Einsteigen · F / A":"Zug rufen · F / A";
+          if(placeActionLabel.textContent!==label)placeActionLabel.textContent=label;
+          return;
+        }
+        if(syncNeonBusHUD()){
+          placeAction.hidden=true;
+          placeAction.disabled=true;
+          return;
+        }
+        const cable=state.cruise?.mode==="cable", cableIndex=nearbyCableStation();
+        if(cable||cableIndex>=0){
+          const ready=cable&&state.cruise.elapsed>=NEON_CABLE_SECONDS;
+          placeAction.hidden=cable&&!ready;
+          placeAction.disabled=cable&&!ready;
+          placeAction.dataset.service="false";placeAction.dataset.timing="";
+          placeTiming.hidden=true;
+          const label=ready?"Aus der Gondel steigen · F / A":(cableIndex===0?"Standseilbahn zum Höhenpark":"Standseilbahn zur Gartenstation")+" · F / A";
+          if(placeActionLabel.textContent!==label)placeActionLabel.textContent=label;
+          return;
+        }
+        const launch=state.cruise?.mode==="launch", launchIndex=nearbyNorthLaunch();
+        if(launch||launchIndex>=0){
+          placeAction.hidden=false;
+          placeAction.disabled=false;
+          placeAction.dataset.service="false";
+          placeAction.dataset.timing="";
+          placeTiming.hidden=true;
+          const name=launch?NEON_LAUNCH_SPECS[state.cruise.index].name:NEON_LAUNCH_SPECS[launchIndex].name;
+          const label=launch?(northLaunchMooring(state.cruise)?"Festmachen und aussteigen · F / A":name+" · Zum freien Anleger"):
+            name+" übernehmen · F / A";
+          if(placeActionLabel.textContent!==label)placeActionLabel.textContent=label;
           return;
         }
         if (state.cruise || canBoardCruise()) {
@@ -17306,7 +18088,8 @@
           originalZ = state.z;
         if (hotelFloor && !inHotel()) hotelFloor = 0;
         if (arcadeAbove && !inSunArcade()) arcadeAbove = false;
-        const canStand = arcadeAbove ? arcadeUpperCanStand : hotelFloor ? hotelWalkCanStand : walkCanStand;
+        const canStand = cableDeck ? cableDeckContains :
+          arcadeAbove ? arcadeUpperCanStand : hotelFloor ? hotelWalkCanStand : walkCanStand;
         if (canStand(state.x + dx, state.z)) state.x += dx;
         if (canStand(state.x, state.z + dz)) state.z += dz;
         const covered = Math.hypot(state.x - originalX, state.z - originalZ);
@@ -17446,7 +18229,7 @@
         quayTourStart.disabled =
           mode === "ended" || !!state.cruise || !!airFlight || isStoryActive();
         syncFunkwerkButton();
-        recoverButton.hidden = mode !== "paused" || graphicsLost || !!state.cruise;
+        recoverButton.hidden = mode !== "paused" || graphicsLost || !!state.cruise || cableDeck;
         recoverButton.textContent = airFlight
           ? "Flug abbrechen und zurück"
           : "Zurück auf die Straße";
@@ -17459,7 +18242,7 @@
         if (mode === "paused") {
           document.getElementById("overlay-title").textContent = "Spiel pausiert";
           resumeButton.textContent = state.cruise
-            ? "Rundfahrt fortsetzen"
+            ? (state.cruise.mode==="amphi"?"Flugboot fortsetzen":state.cruise.mode==="car-ferry"?"Überfahrt fortsetzen":state.cruise.mode==="train"?"Zugfahrt fortsetzen":state.cruise.mode==="bus"?"Busfahrt fortsetzen":state.cruise.mode==="cable"?"Seilbahnfahrt fortsetzen":state.cruise.mode==="launch"?"Bootsfahrt fortsetzen":"Rundfahrt fortsetzen")
             : airFlight
               ? "Flug fortsetzen"
               : state.onFoot
@@ -18021,6 +18804,10 @@
         state.quayTour = { active: false, stop: 0, suspended: false };
         state.quayFerryComplete = false;
         state.cruise = null;
+        harborLaunchSlots.splice(0,3,0,1,2);
+        cableDeck=false;cableCabinAt=0;
+        trainParkedAt=0;trainReposition=null;
+        carFerryAt=0;carFerryReposition=null;
         delete hud.dataset.cruise;
         quayTourStart.textContent = "Rundgang starten";
         syncFunkwerkButton();
@@ -18664,7 +19451,7 @@
         ctx.fillText("A", x, y + 4);
       }
       function drawMinimap(overview = mapOverview) {
-        const boat = state.cruise ? cruisePose(state.cruise.elapsed) : null;
+        const boat = state.cruise ? currentCruisePose() : null;
         const pose = boat ?? airFlight ?? state;
         const heading = boat?.yaw ?? airFlight?.heading ?? state.heading;
         const trackingScale = airFlight ? 0.85 : state.onFoot && !boat ? 2.45 : 1.65;
@@ -18795,7 +19582,7 @@
         hudClock += dt;
         if (hudClock < 0.12) return;
         hudClock = 0;
-        speedValue.textContent = String(Math.round(Math.abs(state.speed) * KMH_FACTOR));
+        speedValue.textContent = String(Math.round(Math.abs(["launch","amphi"].includes(state.cruise?.mode)?state.cruise.speed:state.speed) * KMH_FACTOR));
         clockValue.textContent = Math.floor(state.missionClock) + " s";
         const gameClock = gameClockText(state.timeOfDay);
         if (worldClock.textContent !== gameClock) {
@@ -18903,6 +19690,10 @@
 
       // ---------- Render-Schleife ----------
       function walkingCameraGoal(x, z, heading) {
+        if(cableDeck){
+          const y=NEON_CABLE_STATIONS[1].y, [fx,fz]=forwardVector(heading);
+          return {position:[x-fx*3.3+fz*.68,y+2.46,z-fz*3.3-fx*.68],look:[x+fx*6.4,y+1.47,z+fz*6.4]};
+        }
         const [fx, fz] = forwardVector(heading);
         const hotel = hotelContains(x, z);
         const inside = hotel
@@ -19180,7 +19971,9 @@
           updateFunkwerkStory(dt);
           updateQuayTour();
           updateMissionRoute(dt);
-          updatePersonalRoute(dt, state.cruise ? cruisePose(state.cruise.elapsed) : airFlight ?? state);
+          updateEmptyCarFerry(dt);
+          updateEmptyNeonTrain(dt);
+          updatePersonalRoute(dt, state.cruise ? currentCruisePose() : airFlight ?? state);
           updateWorkshop(dt);
           updateFuelService(dt);
           updateGarageDoor(dt);
@@ -19220,7 +20013,7 @@
         const shakeY = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
         const proj = mat4Perspective((fovDeg * Math.PI) / 180, aspect, 0.5, 420);
         const fwd = forwardVector(state.heading);
-        const boatPose = cruisePose(state.cruise?.elapsed ?? 0);
+        const boatPose = currentCruisePose();
         const walkCamera = state.onFoot ? walkingCameraGoal(state.x, state.z, state.heading) : null;
         const airCamera = airFlight
           ? {
@@ -19228,7 +20021,8 @@
               look: [state.x + fwd[0] * 3, airFlight.height - 2.9, state.z + fwd[1] * 3],
             }
           : null;
-        const modeCamera = airCamera ?? (state.cruise ? cruiseCameraGoal(boatPose) : walkCamera);
+        const modeCamera = airCamera ?? (["cable","bus","train","car-ferry","amphi"].includes(state.cruise?.mode)?cableCamera(boatPose):
+          state.cruise ? cruiseCameraGoal(boatPose) : walkCamera);
         if (!benchmark && !modeCamera && aspect < 1 && document.body.classList.contains("touch")) {
           // Leave room for the minimap and pedals even on short portrait screens.
           const space = Math.max(0.1, Math.min(0.29, 0.47 - canvas.clientHeight * 0.00042));
@@ -19413,11 +20207,12 @@
         }
         if (Math.hypot(NORTH_QUAY.x - camera.pos[0], NORTH_QUAY.z - camera.pos[2]) < 164) {
           const ferryMotion = harborBob(state.stats.playTime, 3, reducedMotion.matches);
+          const ferryPose=state.cruise?.mode?cruisePose(0):boatPose;
           const boatMatrix = mat4Tilt(
-            boatPose.x,
+            ferryPose.x,
             WATER_LEVEL + ferryMotion.rise,
-            boatPose.z,
-            boatPose.yaw,
+            ferryPose.z,
+            ferryPose.yaw,
             ferryMotion.roll,
             ferryMotion.pitch,
             1.46,
@@ -19426,11 +20221,27 @@
           const serviceFerry=roleFerryPose(state.stats.playTime);
           drawMesh(harborBoatMeshes.ferry,mat4Transform(serviceFerry.x,
             WATER_LEVEL+(serviceFerry.waiting?0:ferryMotion.rise),serviceFerry.z,serviceFerry.yaw,1.22));
-          if (state.cruise) {
+          if (state.cruise&&!state.cruise.mode) {
             drawMesh(
               pedestrianMeshes[3][0],
               mat4Mul(boatMatrix, mat4Transform(0.35, 0.74, -1.45, 0, 0.68)),
             );
+          }
+          const amphibian=state.cruise?.mode==="amphi";
+          const a=amphibian?boatPose:{x:NEON_AMPHIBIAN_PAD.x,z:NEON_AMPHIBIAN_PAD.z,yaw:Math.PI,altitude:WATER_LEVEL+.35};
+          const am=mat4Transform(a.x,a.altitude,a.z,a.yaw,1);
+          drawMesh(northAmphibianMesh,am);
+          if(amphibian)drawMesh(pedestrianMeshes[3][0],mat4Mul(am,mat4Transform(.13,.92,.35,0,.46)));
+          drawMesh(launchBerthMarks,townMatrix);
+          for(const [i,spec] of NEON_LAUNCH_SPECS.entries()){
+            const occupied=state.cruise?.mode==="launch"&&state.cruise.index===i;
+            const parked=NEON_LAUNCH_DOCKS[harborLaunchSlots[i]];
+            const pose=occupied?state.cruise:{...parked,yaw:Math.PI};
+            const bob=harborBob(tideTime,10+i,reducedMotion.matches);
+            const matrix=mat4Tilt(pose.x,WATER_LEVEL+bob.rise,pose.z,pose.yaw,bob.roll,bob.pitch,spec.size);
+            drawMesh(harborBoatMeshes[spec.shape],matrix);
+            if(occupied)drawMesh(pedestrianMeshes[3][0],
+              mat4Mul(matrix,mat4Transform(0.33,.75,-.16,0,.62)));
           }
           HARBOR_BOATS.forEach((boat, i) => {
             const motion = harborBob(state.stats.playTime, i, reducedMotion.matches);
@@ -19478,6 +20289,45 @@
         if (sportRun?.area==="track") {
           const [x,z]=SPORT_RUN[sportRun.next];
           drawMesh(sportGateMesh,mat4Transform(x,0,z,0,1));
+        }
+        if(camera.pos[0]>125&&camera.pos[0]<605&&Math.abs(camera.pos[2]-31.5)<155){
+          drawMesh(sideFerryLandMesh,townMatrix);
+          const rider=state.cruise?.mode==="car-ferry";
+          const p=rider?boatPose:carFerryReposition?carFerryPose(carFerryReposition.from,carFerryReposition.elapsed):
+            carFerryPose(carFerryAt,0);
+          const bob=harborBob(tideTime,2,reducedMotion.matches);
+          const m=mat4Tilt(p.x,WATER_LEVEL+bob.rise,p.z,p.yaw,bob.roll,bob.pitch,1);
+          drawMesh(sideFerryVehicleMesh,m);
+          if(rider)drawDrivenCar(mat4Mul(m,mat4Transform(.38,.57,.99,0,1)));
+        }
+        if(camera.pos[0]>460&&camera.pos[0]<1030&&Math.abs(camera.pos[2]+48)<190){
+          drawMesh(localRailMesh,townMatrix);
+          const rider=state.cruise?.mode==="train";
+          const p=rider?boatPose:trainReposition?trainRidePose(trainReposition.from,trainReposition.elapsed):
+            trainRidePose(trainParkedAt,0);
+          const m=mat4Transform(p.x,p.altitude,p.z,p.yaw,1);
+          drawMesh(neonTrainMesh,m);
+          const doorsOpen=rider?(state.cruise.elapsed<2||canExitNeonTrain()):!trainReposition;
+          for(const side of [-1,1]){
+            if(!doorsOpen)
+              drawMesh(neonTrainDoor,mat4Mul(m,mat4Transform(side*.96,0,0,0,1)));
+            else for(const dz of [-1.10,1.10])
+              drawMesh(neonTrainDoor,mat4Mul(m,mat4Transform(side*.93,0,dz,0,.46)));
+          }
+          if(rider)drawMesh(pedestrianMeshes[3][0],mat4Mul(m,mat4Transform(.38,.47,-.82,0,.82)));
+        }
+        if(camera.pos[0]>510&&camera.pos[0]<1130)drawMesh(busStopSigns,townMatrix);
+        if(state.cruise?.mode==="bus"){
+          const p=currentCruisePose();
+          drawMesh(eastServiceMeshes.bus,mat4Transform(p.x,p.altitude-.26,p.z,p.yaw,1));
+        }
+        if(Math.hypot(585-camera.pos[0],-60-camera.pos[2])<170){
+          drawMesh(cableStationMesh,townMatrix);
+          const rider=state.cruise?.mode==="cable";
+          const p=rider?boatPose:cablePose(cableCabinAt,0);
+          const m=mat4Transform(p.x,p.altitude,p.z,p.yaw,1);
+          drawMesh(cableCabinMesh,m);
+          if(rider)drawMesh(pedestrianMeshes[3][0],mat4Mul(m,mat4Transform(.22,.25,.16,0,.73)));
         }
         if(Math.hypot(PARKING_BAY.x-camera.pos[0],PARKING_BAY.z-camera.pos[2])<85)
           drawMesh(homeBayMesh,townMatrix);
@@ -19602,7 +20452,8 @@
         if (state.onFoot && !state.cruise && !airFlight) {
           const pose = walkFrame(state.walkPhase, state.walkMoving);
           const carrying = state.dockJob.stage === "drop";
-          const y = inHotel() ? HOTEL_LEVELS[hotelFloor].y : arcadeAbove && inSunArcade() ? SUN_ARCADE.upper : groundHeight(state.x, state.z);
+          const y = cableDeck ? NEON_CABLE_STATIONS[1].y :
+            inHotel() ? HOTEL_LEVELS[hotelFloor].y : arcadeAbove && inSunArcade() ? SUN_ARCADE.upper : groundHeight(state.x, state.z);
           drawMesh(
             pedestrianMeshes[carrying ? 4 : EAST_OUTFITS[eastOutfit].mesh][pose],
             mat4Transform(state.x, y, state.z, state.heading, 1),
@@ -19779,7 +20630,7 @@
         if (profile.effects && !shouldReduceMotion("effects")) drawParticles();
         drawSkidMarks(); // Runde 18: Reifenspuren halbtransparent zeichnen
         // Runde 11: Scheinwerfer nachts (Lichtpunkte + Lichtkegel auf der Fahrbahn)
-        if (!state.onFoot && !modelHasLens(state.carId) && daynessFor(state.timeOfDay) < 0.45) {
+        if (!state.onFoot && !state.cruise && !modelHasLens(state.carId) && daynessFor(state.timeOfDay) < 0.45) {
           gl.enable(gl.BLEND);
           gl.blendFuncSeparate(
             gl.SRC_ALPHA,
