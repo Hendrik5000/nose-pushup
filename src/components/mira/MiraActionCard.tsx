@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { saveMiraActionEntry, validateMiraActionCard } from "@/lib/mira-action-cards";
 import { formatMiraActionAmount, formatMiraActionDate } from "@/lib/mira-action-display";
-import { confirmMiraAction } from "@/lib/mira-action-confirmation";
+import { confirmMiraAction, miraActionCardKey } from "@/lib/mira-action-confirmation";
 import { recordMiraActivity } from "@/lib/mira-activity-log";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import { getTutorial } from "@/lib/tutorials";
@@ -17,13 +17,23 @@ const KIND_LABELS: Record<string, string> = {
 /** Renders the fixed confirmation card; saving happens only on an explicit click. */
 export function MiraActionCard({ action, userId }: MiraActionCardProps) {
   const parsed = validateMiraActionCard(action);
+  if (!parsed) return null;
+  const key = miraActionCardKey(userId, parsed);
+  if (parsed.type === "startTour") {
+    return <MiraTourCard key={key} tutorialId={parsed.tutorialId} userId={userId} />;
+  }
+  return <MiraEntryCard key={key} parsed={parsed} userId={userId} />;
+}
+
+type MiraEntry = Exclude<
+  NonNullable<ReturnType<typeof validateMiraActionCard>>,
+  { type: "startTour" }
+>;
+
+function MiraEntryCard({ parsed, userId }: { parsed: MiraEntry; userId: string }) {
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
   const [message, setMessage] = useState("");
   const writeGate = useRef<"ready" | "saving" | "saved">("ready");
-  if (parsed && parsed.type === "startTour") {
-    return <MiraTourCard tutorialId={parsed.tutorialId} userId={userId} />;
-  }
-  if (!parsed) return null;
 
   const kindLabel = KIND_LABELS[parsed.kind] ?? "Eintrag";
   const activityLabel = (KIND_LABELS[parsed.kind] ?? "Eintrag") + ": " + parsed.title;
