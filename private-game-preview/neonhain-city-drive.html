@@ -2259,6 +2259,9 @@
             <li>Flieg in Reihenfolge durch fünf goldene Ringe. Du hast 90 Sekunden ab dem Abheben; beim Pausieren steht die Uhr.</li>
             <li>Nach Ring fünf zur Landebahn zurückfliegen und die Landehilfe wählen. Die Zeit zählt bis zur Landehilfe, der Versuch erst nach vollständiger Landung.</li>
             <li>Bestzeit in dieser Spielsitzung: <span id="airport-trial-best">noch keine</span></li>
+            <li><label><input id="airport-ghost-enabled" type="checkbox" checked /> Eigenen Bestzeit-Geist einblenden</label>
+              <p id="airport-ghost-status">Schließe alle fünf Ringe und die Landung ab, um einen Geist für dieses Flugzeug zu erhalten.</p>
+            </li>
           </ul>
         </details>
         <details class="city-menu-section" id="story-guide" name="neonhain-menu">
@@ -4405,6 +4408,8 @@
         next: 0,
         elapsed: 0,
         lockedFinish: null,
+        ghostSamples: [],
+        ghostNext: 0,
       });
       function stepAirportTrial(trial, previous, flight, dt) {
         if (flight.stage !== "free" || trial.lockedFinish !== null) return "inactive";
@@ -4415,6 +4420,41 @@
           return "continue";
         trial.next++;
         return trial.next === trial.course.length ? "return" : "gate";
+      }
+      const TRIAL_GHOST_INTERVAL = 0.125;
+      function rememberTrialGhost(trial, last, flight, fromTime) {
+        if (flight.stage !== "free" || trial.elapsed >= TRIAL_LIMIT || trial.lockedFinish !== null) return;
+        const toTime = trial.elapsed;
+        while (trial.ghostNext <= toTime) {
+          const mix = toTime === fromTime ? 1 : Math.max(0, Math.min(1, (trial.ghostNext - fromTime) / (toTime - fromTime)));
+          const deltaHeading = Math.atan2(Math.sin(flight.heading - last.heading), Math.cos(flight.heading - last.heading));
+          trial.ghostSamples.push({
+            x: last.x + (flight.x - last.x) * mix,
+            z: last.z + (flight.z - last.z) * mix,
+            height: last.height + (flight.height - last.height) * mix,
+            heading: last.heading + deltaHeading * mix,
+          });
+          trial.ghostNext += TRIAL_GHOST_INTERVAL;
+        }
+      }
+      function storeTrialGhost(bestByPlane, id, trial, arrived) {
+        if (!arrived || !trial || trial.next !== trial.course.length ||
+          !Number.isFinite(trial.lockedFinish) || trial.lockedFinish <= 0 ||
+          trial.lockedFinish >= TRIAL_LIMIT || trial.ghostSamples.length < 2) return false;
+        const best = bestByPlane.get(id);
+        if (best && best.time <= trial.lockedFinish) return false;
+        bestByPlane.set(id, { time: trial.lockedFinish, samples: trial.ghostSamples.slice() });
+        return true;
+      }
+      function readTrialGhost(record, time) {
+        if (!record || time < 0 || time >= record.time) return null;
+        const index = Math.min(record.samples.length - 1, Math.floor(time / TRIAL_GHOST_INTERVAL));
+        const a = record.samples[index], b = record.samples[index + 1];
+        if (!b) return a;
+        const t = time / TRIAL_GHOST_INTERVAL - index;
+        const deltaHeading = Math.atan2(Math.sin(b.heading - a.heading), Math.cos(b.heading - a.heading));
+        return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t,
+          height: a.height + (b.height - a.height) * t, heading: a.heading + deltaHeading * t };
       }
       function planeTaxiTrack(pad) {
         const taxiZ = pad.runwayZ === undefined ? 102 : pad.z;
@@ -9987,6 +10027,16 @@
         }
         return a;
       })());
+      const trialGhostMesh = gl ? (() => {
+        const a = [];
+        const color = "#7de8ff";
+        pushBox(a, 0, 0.23, 0, 0.58, 0.28, 8.9, color, 7);
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < 9; i++) pushBox(a, side * (0.55 + i * 0.66), 0.2, i * 0.29 - 1.35, 0.76, 0.25, 0.61, color, 7);
+          pushBox(a, side * 0.9, 0.26, 3.35, 1.6, 0.3, 0.62, color, 7);
+        }
+        return makeBuffer(a);
+      })() : null;
       const planeMeshes = new Map();
       function getPlaneMesh(id) {
         const livery = planeLiveries.get(id) ?? "original";
@@ -14061,6 +14111,16 @@
       let airRotorAngle = 0;
       let airportDelivery = "unstarted";
       let airportTrialBestTime = null;
+      const bestTrialGhosts = new Map();
+      const airportGhostEnabled = document.getElementById("airport-ghost-enabled");
+      const airportGhostStatus = document.getElementById("airport-ghost-status");
+      function updateAirportGhostStatus() {
+        const records = AIRPORT_PLANES.filter((plane) => bestTrialGhosts.has(plane.id))
+          .map((plane) => plane.name + ": " + trialTime(bestTrialGhosts.get(plane.id).time));
+        airportGhostStatus.textContent = records.length
+          ? "Bestzeit-Geister · " + records.join(" · ")
+          : "Schließe alle fünf Ringe und die Landung ab, um einen Geist für dieses Flugzeug zu erhalten.";
+      }
       const trialTime = (time) => time.toFixed(1).replace(".", ",") + " s";
       function airportTrialCaption(trial) {
         if (trial.lockedFinish !== null) return "Rundkurs · Landung läuft";
@@ -14229,7 +14289,9 @@
       function finishAirFlight(pad, arrived) {
         if (airFlight?.kind === "plane") {
           const plane = airFlight.from;
-          const finish = arrived ? airFlight.trial?.lockedFinish : null;
+          const trial = airFlight.trial;
+          const finish = arrived && trial?.next === trial?.course.length ? trial?.lockedFinish : null;
+          if (storeTrialGhost(bestTrialGhosts, plane.id, trial, arrived)) updateAirportGhostStatus();
           const destinationPad = arrived ? pad : airFlight.startPad;
           const regional = REGIONAL_STRIPS.find((strip) => strip.pad === destinationPad);
           if (regional) planePads.set(plane, destinationPad);
@@ -14328,12 +14390,14 @@
         const { gas, brake, left, right } = state.input;
         const turn = state.analogSteer ?? (left ? 1 : 0) - (right ? 1 : 0);
         const drive = (gas ? 1 : 0) - (brake ? 1 : 0);
-        const previous = f.trial ? { x: f.x, z: f.z, height: f.height, stage: f.stage } : null;
+        const previous = f.trial ? { x: f.x, z: f.z, height: f.height, heading: f.heading,
+          stage: f.stage, elapsed: f.trial.elapsed } : null;
         const stage = f.kind === "plane" ? stepPlaneFlight(f, drive, turn, dt, airportHeightInput()) :
           stepArcadeFlight(f, drive, turn, dt, airportHeightInput());
         updatePlaneHeightHUD();
         if (f.trial && previous) {
           const result = stepAirportTrial(f.trial, previous, f, dt);
+          if (result !== "timeout") rememberTrialGhost(f.trial, previous, f, previous.elapsed);
           if (result === "timeout") {
             f.trial = null;
             missionRouteClock = 0;
@@ -17231,6 +17295,14 @@
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
+        if (airportGhostEnabled.checked && activePlane?.trial && activePlane.stage === "free") {
+          const ghost = readTrialGhost(bestTrialGhosts.get(activePlane.from.id), activePlane.trial.elapsed);
+          if (ghost && Math.hypot(activePlane.x - ghost.x, activePlane.z - ghost.z,
+            activePlane.height - ghost.height) > 5) {
+            gl.uniform1f(uniforms.uAlpha, 0.42);
+            drawMesh(trialGhostMesh, mat4Transform(ghost.x, ghost.height + 2.5, ghost.z, ghost.heading + Math.PI, 1));
+          }
+        }
         gl.uniform1f(uniforms.uAlpha, checkpointOpacity(now, shouldReduceMotion("effects")));
         const quay = quayTourTarget();
         const objectiveMarker =
