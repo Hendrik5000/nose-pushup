@@ -1,12 +1,23 @@
 import { useState } from "react";
-import { saveMiraActionEntry, validateMiraActionCard } from "@/lib/mira-action-cards";
+import {
+  saveMiraActionEntry,
+  validateMiraActionCard,
+} from "@/lib/mira-action-cards";
+import {
+  formatMiraActionAmount,
+  formatMiraActionDate,
+} from "@/lib/mira-action-display";
 import { recordMiraActivity } from "@/lib/mira-activity-log";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import { getTutorial } from "@/lib/tutorials";
 
 type MiraActionCardProps = { action: unknown; userId: string };
 
-const KIND_LABELS: Record<string, string> = { task: "Aufgabe", note: "Notiz", document: "Beleg" };
+const KIND_LABELS: Record<string, string> = {
+  task: "Aufgabe",
+  note: "Notiz",
+  document: "Beleg",
+};
 
 /** Renders the fixed confirmation card; saving happens only on an explicit click. */
 export function MiraActionCard({ action, userId }: MiraActionCardProps) {
@@ -19,7 +30,8 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
   if (!parsed) return null;
 
   const kindLabel = KIND_LABELS[parsed.kind] ?? "Eintrag";
-  const activityLabel = (KIND_LABELS[parsed.kind] ?? "Eintrag") + ": " + parsed.title;
+  const activityLabel =
+    (KIND_LABELS[parsed.kind] ?? "Eintrag") + ": " + parsed.title;
   const save = () => {
     if (status === "saved") return;
     try {
@@ -29,7 +41,9 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
       setMessage("Im Alo-Workspace gespeichert.");
     } catch (error) {
       setStatus("error");
-      setMessage(error instanceof Error ? error.message : "Speichern fehlgeschlagen.");
+      setMessage(
+        error instanceof Error ? error.message : "Speichern fehlgeschlagen.",
+      );
     }
   };
 
@@ -38,22 +52,30 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
       className="mt-3 min-w-0 overflow-hidden rounded-2xl border border-primary/25 bg-card/80 p-3 text-foreground sm:p-4"
       aria-label={"Mira-Vorschlag: " + kindLabel + " erstellen"}
     >
-      <h3 className="text-sm font-semibold">{kindLabel + ": " + parsed.title}</h3>
+      <h3 className="text-sm font-semibold">
+        {kindLabel + ": " + parsed.title}
+      </h3>
       {parsed.kind === "document" && parsed.documentDate && (
-        <p className="mt-1 text-xs text-muted-foreground">Datum: {parsed.documentDate}</p>
-      )}
-      {parsed.kind === "document" && parsed.amount !== undefined && (
         <p className="mt-1 text-xs text-muted-foreground">
-          Betrag: {parsed.amount.toFixed(2)} {parsed.currency ?? ""}
+          Datum: {formatMiraActionDate(parsed.documentDate)}
         </p>
       )}
+      {parsed.kind === "document" &&
+        parsed.amount !== undefined &&
+        parsed.currency && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            Betrag: {formatMiraActionAmount(parsed.amount, parsed.currency)}
+          </p>
+        )}
       {parsed.kind === "document" && (
         <p className="mt-1 break-words text-xs text-muted-foreground">
           Dokument: {parsed.documentName}
         </p>
       )}
       {parsed.kind !== "document" && parsed.due && (
-        <p className="mt-1 text-[10px] text-muted-foreground">Faellig: {parsed.due}</p>
+        <p className="mt-1 text-[10px] text-muted-foreground">
+          Fällig: {formatMiraActionDate(parsed.due)}
+        </p>
       )}
       <p className="mt-1 whitespace-pre-wrap break-words text-xs text-muted-foreground">
         {parsed.text}
@@ -64,7 +86,9 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
           onClick={save}
           className="mt-3 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
         >
-          {parsed.kind === "document" ? "Beleg als Notiz speichern" : "In Alo speichern"}
+          {parsed.kind === "document"
+            ? "Beleg als Notiz speichern"
+            : "In Alo speichern"}
         </button>
       )}
       {message && (
@@ -80,7 +104,13 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
 }
 
 /** Tour-Karte: startet eine echte Alo-Tour nur nach ausdruecklichem Klick. */
-function MiraTourCard({ tutorialId, userId }: { tutorialId: string; userId: string }) {
+function MiraTourCard({
+  tutorialId,
+  userId,
+}: {
+  tutorialId: string;
+  userId: string;
+}) {
   const tutorial = getTutorial(tutorialId);
   const [started, setStarted] = useState(false);
   if (!tutorial) return null;
@@ -88,9 +118,15 @@ function MiraTourCard({ tutorialId, userId }: { tutorialId: string; userId: stri
     if (started) return;
     try {
       window.dispatchEvent(
-        new CustomEvent(MIRA_TUTORIAL_EVENT, { detail: { tutorialId: tutorial.id } }),
+        new CustomEvent(MIRA_TUTORIAL_EVENT, {
+          detail: { tutorialId: tutorial.id },
+        }),
       );
-      recordMiraActivity({ userId, kind: "tour", label: "Tour: " + tutorial.title });
+      recordMiraActivity({
+        userId,
+        kind: "tour",
+        label: "Tour: " + tutorial.title,
+      });
       setStarted(true);
     } catch {
       /* Overlay nicht erreichbar; Touren koennen auch im Profil gestartet werden. */
@@ -102,7 +138,9 @@ function MiraTourCard({ tutorialId, userId }: { tutorialId: string; userId: stri
       aria-label={"Mira-Vorschlag: Tour " + tutorial.title}
     >
       <h3 className="text-sm font-semibold">{"Tour: " + tutorial.title}</h3>
-      <p className="mt-1 text-xs text-muted-foreground">{tutorial.description}</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {tutorial.description}
+      </p>
       <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-muted-foreground">
         {tutorial.steps.slice(0, 3).map((step) => (
           <li key={step.id}>{step.title}</li>
