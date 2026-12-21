@@ -662,7 +662,8 @@
       }
       #cafe-menu,
       #east-venue-panel,
-      #hotel-panel {
+      #hotel-panel,
+      #sun-arcade-panel {
         position: fixed;
         inset: auto auto max(132px, 31vh) 50%;
         transform: translateX(-50%);
@@ -673,16 +674,19 @@
       }
       #cafe-menu h2,
       #east-venue-panel h2,
-      #hotel-panel h2 {
+      #hotel-panel h2,
+      #sun-arcade-panel h2 {
         font-size: 15px;
         margin: 0 0 6px;
       }
       #cafe-menu p,
       #east-venue-panel p,
-      #hotel-panel p {
+      #hotel-panel p,
+      #sun-arcade-panel p {
         font-size: 12px;
         margin: 3px 0;
       }
+      #sun-arcade-panel button { pointer-events: auto; min-height: 34px; font-size: 11px; }
       #hotel-panel { pointer-events: none; width: min(335px, 85vw); max-width: none; }
       #hotel-floors { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
       #hotel-floors button { pointer-events: auto; flex: 1 1 auto; font-size: 11px; min-height: 34px; padding: 3px 6px; }
@@ -1998,6 +2002,12 @@
           <button type="button" data-hotel-floor="1" aria-current="false">1 · Zimmer</button>
           <button type="button" data-hotel-floor="2" aria-current="false">Dachterrasse</button>
         </div>
+      </section>
+      <section id="sun-arcade-panel" class="panel" hidden aria-label="Sonnenpassage">
+        <h2 id="sun-arcade-title">Sonnenpassage</h2>
+        <p id="sun-arcade-detail"></p>
+        <button id="sun-arcade-lift" type="button" hidden>Aufzug zur Galerie</button>
+        <button id="sun-arcade-preview" type="button" hidden>Nächstes Muster</button>
       </section>
       <section id="parking-panel" hidden aria-label="Einparkprüfung">
         <p id="parking-hint" hidden></p>
@@ -7045,6 +7055,53 @@
         }
       }
       const EAST_MAP_SURFACES = [];
+      const SUN_ARCADE = { x: 691, z: 149, width: 14, depth: 11, front: 143.5, upper: 4.25 };
+      const SUN_ARCADE_SHOPS = [
+        { side: -1, name: "Rillenwerk", detail: "Schallplatten · Drei Musterhüllen",
+          options: ["Abendfahrt", "Signalpier", "Regen am Ring"], color: "#b16b78" },
+        { side: 1, name: "Rahmenbüro", detail: "Stadtbilder · Drei Rahmenmuster",
+          options: ["Birke", "Schiefer", "Messing"], color: "#729a91" },
+      ];
+      function buildSunArcade(a, colliders) {
+        const {x,z,width,depth,front,upper} = SUN_ARCADE;
+        const wall = "#82938b";
+        const box = (dx,y,dz,w,h,d,color,material=0) =>
+          pushBox(a,x+dx,y,z+dz,w,h,d,color,material);
+        const solid = (dx,dz,w,h,d,color) => solidCityBox(a,colliders,x+dx,0,z+dz,w,h,d,color);
+        box(0,0.008,0,width,0.031,depth,"#ada494",6);
+        box(0,upper-0.18,0,width,0.21,depth,"#7f8e90",6);
+        pushQuad(a,[x-width/2,upper-0.18,front],[x+width/2,upper-0.18,front],
+          [x+width/2,upper-0.18,z+depth/2],[x-width/2,upper-0.18,z+depth/2],
+          [0,-1,0],hexToRgb("#b2aea0"));
+        for (const side of [-1,1]) {
+          solid(side*(width/2-0.12),0,0.24,4.2,depth,wall);
+          solid(side*4.15,-depth/2,5.7,0.85,0.25,wall);
+          box(side*4.15,0.85,-depth/2,5.65,2.38,0.13,"#8ab2af",5);
+          for (const [from,to] of [[-5.5,-1.62],[0.92,5.5]])
+            solid(side*2.15,(from+to)/2,0.22,2.65,to-from,wall);
+          box(side*2.15,2.65,-0.27,0.28,0.27,2.65,SUN_ARCADE_SHOPS[(side+1)/2].color,7);
+          solid(side*5.55,0.55,1.03,0.87,3.8,side<0?"#695264":"#526761");
+          box(side*5.55,0.88,0.55,1.12,0.1,3.9,"#b19e88");
+          for (let i=0;i<5;i++) box(side*5.54,0.98,-0.86+i*0.68,0.39,0.47,0.075,
+            [SUN_ARCADE_SHOPS[(side+1)/2].color,"#c0a789","#7a898c"][i%3]);
+          box(side*(width/2-0.13),upper,0,0.26,1.14,depth,"#82938b");
+          box(side*5.05,upper+0.03,1.2,2.1,0.46,0.72,"#786954");
+        }
+        solid(0,depth/2,width,4.2,0.26,wall);
+        box(0,3.24,-depth/2,width,0.92,0.31,"#64867f");
+        box(0,3.16,-depth/2-0.71,7.3,0.22,1.55,"#64867f");
+        box(0,3.2,-depth/2-1.54,5.4,0.11,0.095,"#b7eadf",7);
+        box(0,3.88,0,0.13,0.09,7.25,"#f2ded0",7);
+        box(0,upper,depth/2,width,1.14,0.26,"#82938b");
+        box(0,upper,-depth/2,width,1.14,0.26,"#82938b");
+        for (const y of [0,upper]) {
+          box(0,y+0.035,3.55,2.35,0.055,1.46,"#5e757e",6);
+          if (y===0) solid(0,4.66,2.05,2.55,0.22,"#526673");
+          else box(0,y+0.06,4.66,2.05,2.55,0.22,"#526673");
+          box(0,y+2.67,4.53,1.35,0.11,0.095,"#afeee1",7);
+        }
+        colliders.push({x0:x-1.3,x1:x+1.3,z0:front-0.13,z1:front+0.13,vehicleOnly:true});
+      }
       function buildEastRegion(a, colliders, chunks) {
         EAST_VENUES.length = 0;
         EAST_MAP_SURFACES.length = 0;
@@ -7243,6 +7300,12 @@
               const seed = i * 11 + band * 7 + (side < 0 ? 2 : 5);
               const palette = EAST_STREET_PALETTES[side < 0 ? 0 : 1];
               const base = palette[(seed + i * 2) % palette.length];
+              if (x === SUN_ARCADE.x && z === SUN_ARCADE.z) {
+                buildSunArcade(facades, colliders);
+                chunks.push({ x, z: side * 139, arrays: facades });
+                facades = [];
+                continue;
+              }
               if (open) {
                 buildEastInterior(
                   a,
@@ -13172,6 +13235,8 @@
           { id: "promenade-market", name: "Wochenmarkt · Neonpromenade", x: 24, z: 90.5, tags: "markt blumen obst brot stände" },
           { id: "promenade-hotel", name: "Promenadenhotel · Neonpromenade", x: PROMENADE_HOTEL.x,
             z: PROMENADE_HOTEL.front - 1, tags: "hotel empfang zimmer dachterrasse aufzug" },
+          { id: "sun-arcade", name: "Sonnenpassage · Sonnenfeld", x: SUN_ARCADE.x,
+            z: SUN_ARCADE.front - 1.1, tags: "einkaufen aufzug platten rahmen läden" },
           { id: "cafe", name: "Kupfercafé · Neonpromenade", x: RESTAURANT_X, z: RESTAURANT_FRONT + 1, tags: "restaurant essen kaffee neonhain" },
           { id: "quay", name: "Signalpier · Nordhafen", ...QUAY_WALK_ENTRY, tags: "hafen steg boote neonhain" },
           { id: "airport", name: "Flughafen Ost · Vorfeld", x: 995, z: 79, tags: "airport flugzeug landebahn terminal" },
@@ -15074,6 +15139,68 @@
         const target = event.target.closest("button[data-hotel-floor]");
         if (target) selectHotelFloor(Number(target.dataset.hotelFloor));
       });
+      let arcadeAbove = false;
+      const arcadeSelection = [0,0];
+      const arcadePanel = document.getElementById("sun-arcade-panel");
+      const arcadeLift = document.getElementById("sun-arcade-lift");
+      const arcadePreview = document.getElementById("sun-arcade-preview");
+      function arcadeContains(x,z,margin=0) {
+        return Math.abs(x-SUN_ARCADE.x)<SUN_ARCADE.width/2-margin &&
+          Math.abs(z-SUN_ARCADE.z)<SUN_ARCADE.depth/2-margin;
+      }
+      function inSunArcade() {
+        return state.onFoot && !state.cruise && !airFlight && arcadeContains(state.x,state.z);
+      }
+      function arcadeShopIndex() {
+        if (!inSunArcade() || arcadeAbove) return -1;
+        const dx = state.x-SUN_ARCADE.x;
+        return dx<-2.62 ? 0 : dx>2.62 ? 1 : -1;
+      }
+      function nearArcadeLift() {
+        return inSunArcade() && Math.abs(state.x-SUN_ARCADE.x)<1.65 && Math.abs(state.z-SUN_ARCADE.z-3.55)<1.05;
+      }
+      function arcadeUpperCanStand(x,z) {
+        if (!arcadeContains(x,z,0.51)) return false;
+        const dx=Math.abs(x-SUN_ARCADE.x), dz=z-SUN_ARCADE.z;
+        return !(dx<1.42 && Math.abs(dz-4.66)<0.51) &&
+          !(Math.abs(dx-5.05)<1.43 && Math.abs(dz-1.2)<0.75);
+      }
+      function useArcadeLift() {
+        if (state.phase!=="running" || !nearArcadeLift()) return false;
+        arcadeAbove = !arcadeAbove;
+        state.x=SUN_ARCADE.x;
+        state.z=SUN_ARCADE.z+3.45;
+        state.heading=Math.PI;
+        camera.pos=walkingCameraGoal(state.x,state.z,state.heading).position;
+        updateArcadeHUD();
+        return true;
+      }
+      function previewArcadeShop() {
+        const index=arcadeShopIndex();
+        if (index<0 || state.phase!=="running") return false;
+        arcadeSelection[index]=(arcadeSelection[index]+1)%SUN_ARCADE_SHOPS[index].options.length;
+        updateArcadeHUD();
+        return true;
+      }
+      function updateArcadeHUD() {
+        const inside=state.phase==="running" && inSunArcade();
+        arcadePanel.hidden=!inside;
+        if(!inside) return;
+        const i=arcadeShopIndex(), shop=SUN_ARCADE_SHOPS[i], atLift=nearArcadeLift();
+        arcadeLift.hidden=!atLift;
+        arcadePreview.hidden=!shop;
+        const title=document.getElementById("sun-arcade-title");
+        const detail=document.getElementById("sun-arcade-detail");
+        const label=shop?.name ?? (arcadeAbove ? "Galerie der Sonnenpassage" : "Sonnenpassage");
+        const description=shop ? shop.detail+" · "+shop.options[arcadeSelection[i]] :
+          arcadeAbove ? "Aussicht · Aufzug zurück zum Erdgeschoss" : "Rillenwerk links · Rahmenbüro rechts · Aufzug hinten";
+        const liftLabel=arcadeAbove ? "Aufzug ins Erdgeschoss" : "Aufzug zur Galerie";
+        if(title.textContent!==label) title.textContent=label;
+        if(detail.textContent!==description) detail.textContent=description;
+        if(arcadeLift.textContent!==liftLabel) arcadeLift.textContent=liftLabel;
+      }
+      arcadeLift.addEventListener("click",useArcadeLift);
+      arcadePreview.addEventListener("click",previewArcadeShop);
       function activeEastVenue() {
         return state.phase === "running" && state.onFoot && !state.cruise && !airFlight
           ? eastVenueAt(state.x, state.z)
@@ -15137,6 +15264,8 @@
         travelHint(message + (cost ? " · −" + cost + " Spielmarken" : ""));
       }
       function useCityPlace() {
+        if (nearArcadeLift()) return useArcadeLift();
+        if (arcadeShopIndex() >= 0) return previewArcadeShop();
         if (airPlaceLabel()) return useEastAir();
         if (dockJobActionLabel()) return useDockJobAction();
         if (pierArcadeActionLabel()) {
@@ -15387,6 +15516,7 @@
       }
       function updateCityPlaceHUD() {
         updateHotelHUD();
+        updateArcadeHUD();
         updatePlaneHeightHUD();
         const plane = state.phase === "running" && !airFlight && !state.cruise ? nearbyPlane() : null;
         const trialAvailable = plane && parkedPlanePose(plane) === plane;
@@ -15531,7 +15661,7 @@
       }
       placeAction.addEventListener("click", useCityPlace);
       function toggleVehicle(target = null) {
-        if (hotelFloor && inHotel()) return;
+        if ((hotelFloor && inHotel()) || (arcadeAbove && inSunArcade())) return;
         if (state.phase !== "running" || state.cruise || airFlight) return;
         if (!state.onFoot) {
           if (Math.abs(state.speed) > VEHICLE_STOP_SPEED)
@@ -16105,7 +16235,7 @@
         return true;
       }
       function flashPulse() {
-        if (hotelFloor && inHotel()) return;
+        if ((hotelFloor && inHotel()) || (arcadeAbove && inSunArcade())) return;
         if (state.cruise || airFlight?.trial) return;
         if (!state.onFoot || state.phase !== "running" || state.pulseCooldown > 0) return;
         state.pulseCooldown = 0.32;
@@ -16135,7 +16265,8 @@
         const originalX = state.x,
           originalZ = state.z;
         if (hotelFloor && !inHotel()) hotelFloor = 0;
-        const canStand = hotelFloor ? hotelWalkCanStand : walkCanStand;
+        if (arcadeAbove && !inSunArcade()) arcadeAbove = false;
+        const canStand = arcadeAbove ? arcadeUpperCanStand : hotelFloor ? hotelWalkCanStand : walkCanStand;
         if (canStand(state.x + dx, state.z)) state.x += dx;
         if (canStand(state.x, state.z + dz)) state.z += dz;
         const covered = Math.hypot(state.x - originalX, state.z - originalZ);
@@ -16638,6 +16769,8 @@
       }
       function restartGame() {
         hotelFloor = 0;
+        arcadeAbove = false;
+        arcadeSelection.fill(0);
         state.onFoot = false;
         state.pulse = null;
         state.walkPhase = 0;
@@ -17553,8 +17686,9 @@
         const hotel = hotelContains(x, z);
         const inside = hotel
           ? { ...PROMENADE_HOTEL, width: PROMENADE_HOTEL.w, depth: PROMENADE_HOTEL.d }
-          : eastVenueAt(x, z);
-        const floorY = hotel ? HOTEL_LEVELS[hotelFloor].y : 0;
+          : arcadeContains(x,z) ? SUN_ARCADE : eastVenueAt(x, z);
+        const floorY = hotel ? HOTEL_LEVELS[hotelFloor].y :
+          arcadeAbove && arcadeContains(x,z) ? SUN_ARCADE.upper : 0;
         if (inside) {
           const inset = (v, center, size) =>
             Math.max(center - size / 2 + 0.52, Math.min(center + size / 2 - 0.52, v));
@@ -18216,7 +18350,7 @@
         if (state.onFoot && !state.cruise && !airFlight) {
           const pose = walkFrame(state.walkPhase, state.walkMoving);
           const carrying = state.dockJob.stage === "drop";
-          const y = inHotel() ? HOTEL_LEVELS[hotelFloor].y : groundHeight(state.x, state.z);
+          const y = inHotel() ? HOTEL_LEVELS[hotelFloor].y : arcadeAbove && inSunArcade() ? SUN_ARCADE.upper : groundHeight(state.x, state.z);
           drawMesh(
             pedestrianMeshes[carrying ? 4 : EAST_OUTFITS[eastOutfit].mesh][pose],
             mat4Transform(state.x, y, state.z, state.heading, 1),
