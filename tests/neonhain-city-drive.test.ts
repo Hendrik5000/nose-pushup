@@ -682,7 +682,11 @@ function runGameSandbox(
       { name: string; accel: number; turn: number; grip: number; color: string }
     >;
     readonly carAccel: number;
-    worldWindAt: (time: number, rain: boolean, still?: boolean) => { x: number; z: number; strength: number };
+    worldWindAt: (
+      time: number,
+      rain: boolean,
+      still?: boolean,
+    ) => { x: number; z: number; strength: number };
     updateTraffic: (dt: number) => void;
     trafficNeedsBrake: (ahead: number, lateral: number, closingSpeed: number) => boolean;
     updateParticles: (dt: number) => void;
@@ -4664,4 +4668,40 @@ test("Neonhain: Küste blendet bei weitem Blick in denselben Horizont aus", () =
   assert.match(html, /return offshoreLandmarks\(sky,ray\)/);
   assert.match(html, /skyRadiance\(-eyeSea\),smoothstep\(233\.0,384\.0,vDist\)/);
   assert.match(html, /float towerTop/);
+});
+
+test("Neonhain: Grafiktest vergleicht dieselbe Kamerafahrt und echte Bildintervalle", () => {
+  const functions = inlineJs.slice(
+    inlineJs.indexOf("      function graphicsProfile("),
+    inlineJs.indexOf("      function endGraphicsTrial("),
+  );
+  const { graphicsProfile, graphicsTrialCamera, graphicsFrameTimes } = vm.runInNewContext(
+    functions + "\n;({ graphicsProfile, graphicsTrialCamera, graphicsFrameTimes })",
+  );
+  for (const wet of [0, 1]) {
+    const light = graphicsProfile(0.6, wet);
+    const detail = graphicsProfile(1.25, wet);
+    assert.ok(light.fogFar < detail.fogFar && light.districtRange < detail.districtRange);
+    assert.equal(light.effects, false);
+    assert.equal(detail.effects, true);
+  }
+  assert.equal(
+    String(graphicsTrialCamera(-1, 125).position),
+    String(graphicsTrialCamera(0, 125).position),
+  );
+  assert.equal(
+    String(graphicsTrialCamera(2, 125).position),
+    String(graphicsTrialCamera(1, 125).position),
+  );
+  assert.notEqual(
+    String(graphicsTrialCamera(0, 125).position),
+    String(graphicsTrialCamera(1, 125).position),
+  );
+  assert.equal(graphicsFrameTimes([16, 20, 33]), null);
+  const measured = [40, 20, 16, 10, 25];
+  assert.equal(String(graphicsFrameTimes(measured)), "20,40");
+  assert.deepEqual(measured, [40, 20, 16, 10, 25]);
+  assert.match(html, /now - trial\.last/);
+  assert.match(html, /camera\.pos = originalCamera/);
+  assert.match(html, /renderScale = savedScale/);
 });

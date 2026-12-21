@@ -600,6 +600,14 @@
         font-size: 12px;
         color: var(--muted);
       }
+      .graphics-test-row {
+        flex-wrap: wrap;
+      }
+      .graphics-test-row output {
+        flex: 1 1 16rem;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+      }
       .quality-row select {
         min-height: 34px;
         padding: 0 8px;
@@ -2555,10 +2563,14 @@
               <label for="quality-select">Grafikqualität</label>
               <select id="quality-select" aria-label="Grafikqualität wählen">
                 <option value="auto">Auto (empfohlen)</option>
-                <option value="0.6">Niedrig (schwache Geräte)</option>
+                <option value="0.6">Leicht · kürzere Sicht, weniger Effekte</option>
                 <option value="0.85" selected>Mittel</option>
-                <option value="1.25">Hoch</option>
+                <option value="1.25">Detailreich · weite Sicht</option>
               </select>
+            </div>
+            <div class="quality-row graphics-test-row">
+              <button type="button" class="secondary-button" id="graphics-benchmark">Grafiktest starten</button>
+              <output id="graphics-benchmark-result" for="graphics-benchmark" aria-live="polite">Vergleicht Leicht und Detailreich auf derselben Kamerafahrt (ca. 10 Sekunden).</output>
             </div>
             <div class="quality-row">
               <label for="steering-select">Lenkung</label>
@@ -14104,7 +14116,95 @@
         );
         resize();
       }
-      qualitySelect.addEventListener("change", applyQuality);
+      const benchmarkButton = document.getElementById("graphics-benchmark");
+      const benchmarkResult = document.getElementById("graphics-benchmark-result");
+      const GRAPHICS_PASSES = [0.6, 1.25];
+      const GRAPHICS_WARMUP = 850;
+      const GRAPHICS_MEASURE = 4000;
+      let graphicsTrial = null;
+      function graphicsProfile(scale, wet) {
+        const light = scale <= 0.6;
+        return {
+          fogNear: wet ? (light ? 34 : 39) : (light ? 74 : 100),
+          fogFar: wet ? (light ? 164 : 220) : (light ? 207 : 295),
+          districtRange: wet ? (light ? 184 : 249) : (light ? 229 : 324),
+          prefabRange: light ? 109 : 159,
+          effects: !light,
+        };
+      }
+      function graphicsTrialCamera(progress, center) {
+        const t = Math.max(0, Math.min(1, progress));
+        return {
+          position: [center - 30 + 70 * t, 10 + 5 * Math.sin(Math.PI * t), center - 23 - 13 * t],
+          look: [center + 29, 2.8, center + 40 + 18 * t],
+        };
+      }
+      function graphicsFrameTimes(samples) {
+        if (samples.length < 5) return null;
+        const sorted = samples.slice().sort((a, b) => a - b);
+        return [0.5, 0.95].map((q) => sorted[Math.ceil(sorted.length * q) - 1]);
+      }
+      function endGraphicsTrial(message) {
+        if (!graphicsTrial) return;
+        graphicsTrial = null;
+        benchmarkButton.textContent = "Grafiktest starten";
+        benchmarkResult.textContent = message;
+      }
+      function stepGraphicsTrial(now) {
+        const trial = graphicsTrial;
+        if (!trial) return null;
+        if (state.phase !== trial.phase || document.hidden || !benchmarkButton.getClientRects().length ||
+            canvas.clientWidth !== trial.width || canvas.clientHeight !== trial.height ||
+            (window.devicePixelRatio || 1) !== trial.pixelRatio) {
+          endGraphicsTrial("Test abgebrochen, weil sich Ansicht oder Bildgröße geändert hat.");
+          return null;
+        }
+        trial.start ??= now;
+        const elapsed = now - trial.start;
+        if (trial.last >= trial.start + GRAPHICS_WARMUP) {
+          const interval = now - trial.last;
+          if (interval > 0) trial.samples.push(interval);
+        }
+        trial.last = now;
+        if (elapsed >= GRAPHICS_WARMUP + GRAPHICS_MEASURE) {
+          trial.results.push(graphicsFrameTimes(trial.samples));
+          trial.pass++;
+          if (trial.pass === GRAPHICS_PASSES.length) {
+            const values = trial.results;
+            const fmt = (n) => n.toFixed(1).replace(".", ",") + " ms";
+            endGraphicsTrial(values.every(Boolean)
+              ? `Typisch / langsame Frames: Leicht ${fmt(values[0][0])} / ${fmt(values[0][1])}; Detailreich ${fmt(values[1][0])} / ${fmt(values[1][1])}. Niedriger ist besser.`
+              : "Zu wenige Bilder für einen Bildzeitvergleich.");
+            return null;
+          }
+          trial.start = now;
+          trial.last = -Infinity;
+          trial.samples = [];
+          benchmarkResult.textContent = "Grafiktest 2/2 · Detailreich läuft …";
+        }
+        return {
+          scale: GRAPHICS_PASSES[trial.pass],
+          pose: graphicsTrialCamera(
+            (now - trial.start - GRAPHICS_WARMUP) / GRAPHICS_MEASURE,
+            roadCenters[CENTRAL_ROAD],
+          ),
+        };
+      }
+      benchmarkButton.addEventListener("click", () => {
+        if (graphicsTrial) return endGraphicsTrial("Grafiktest abgebrochen.");
+        if (!gl || graphicsLost || !["intro", "paused"].includes(state.phase)) return;
+        graphicsTrial = {
+          pass: 0, start: null, last: -Infinity, samples: [], results: [],
+          phase: state.phase, width: canvas.clientWidth, height: canvas.clientHeight,
+          pixelRatio: window.devicePixelRatio || 1,
+        };
+        benchmarkButton.textContent = "Grafiktest abbrechen";
+        benchmarkResult.textContent = "Grafiktest 1/2 · Leicht läuft …";
+      });
+      qualitySelect.addEventListener("change", () => {
+        endGraphicsTrial("Grafiktest abgebrochen. Die neue Einstellung wurde übernommen.");
+        applyQuality();
+      });
       // Runde 24: Verkehrsdichte im Intro und in der Pause wählbar
       const trafficSelect = document.getElementById("traffic-select");
       trafficSelect.addEventListener("change", () => initTraffic(state));
@@ -16374,6 +16474,7 @@
 
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) return;
+        endGraphicsTrial("Grafiktest abgebrochen. Öffne das Spiel für einen neuen Versuch.");
         clearInputs();
         if (state.phase === "running") togglePause();
       });
@@ -17394,23 +17495,28 @@
           drawMinimap();
         }
 
+        const benchmark = stepGraphicsTrial(now);
+        const savedScale = renderScale;
+        if (benchmark) renderScale = benchmark.scale;
         resize();
-        renderGarage(now, dt);
+        if (!benchmark) renderGarage(now, dt);
         // Runde 11: Himmel und Nebel folgen ehrlich der Spielzeit
         const sky = hexToRgb(skyColorFor(state.timeOfDay));
         const daylight = daynessFor(state.timeOfDay);
         const wet = state.weather === "rain" ? 1 : 0;
         const sun = sunDirectionAt(state.timeOfDay);
-        updateSunMap(camera.pos[0], camera.pos[2], sun, wet);
+        const profile = graphicsProfile(renderScale, wet);
+        const sunCamera = benchmark?.pose.position ?? camera.pos;
+        updateSunMap(sunCamera[0], sunCamera[2], sun, wet);
         gl.clearColor(sky[0], sky[1], sky[2], 1);
         gl.uniform3f(uniforms.uFogColor, sky[0] * 0.83, sky[1] * 0.86, sky[2] * 0.89);
-        gl.uniform2f(uniforms.uFogRange, wet ? 39 : 100, wet ? 220 : 295);
+        gl.uniform2f(uniforms.uFogRange, profile.fogNear, profile.fogFar);
         gl.uniform1f(uniforms.uDaylight, daylight);
         gl.uniform1f(uniforms.uWet, wet);
         const aspect = canvas.width / Math.max(1, canvas.height);
         // Runde 17: dynamisches FOV (höheres Tempo = weiteres Sichtfeld) + Shake
-        const fovDeg = state.onFoot ? 64 : 59 + Math.min(11, Math.abs(state.speed) * 0.22);
-        const shake = cameraShakeStrength(state.shake, shouldReduceMotion("shake"));
+        const fovDeg = benchmark ? 59 : state.onFoot ? 64 : 59 + Math.min(11, Math.abs(state.speed) * 0.22);
+        const shake = cameraShakeStrength(state.shake, !!benchmark || shouldReduceMotion("shake"));
         const shakeX = shake > 0 ? (Math.random() - 0.5) * shake * 0.8 : 0;
         const shakeY = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
         const proj = mat4Perspective((fovDeg * Math.PI) / 180, aspect, 0.5, 420);
@@ -17424,7 +17530,7 @@
             }
           : null;
         const modeCamera = airCamera ?? (state.cruise ? cruiseCameraGoal(boatPose) : walkCamera);
-        if (!modeCamera && aspect < 1 && document.body.classList.contains("touch")) {
+        if (!benchmark && !modeCamera && aspect < 1 && document.body.classList.contains("touch")) {
           // Leave room for the minimap and pedals even on short portrait screens.
           const space = Math.max(0.1, Math.min(0.29, 0.47 - canvas.clientHeight * 0.00042));
           proj[9] = -space * Math.min(1, (1 - aspect) * 3);
@@ -17437,14 +17543,19 @@
         ];
         const cameraMode = airFlight ? "air-" + airFlight.kind : state.cruise ? "ferry" : state.onFoot ? "walk" : "drive";
         const modeChanged = previousCameraMode !== null && previousCameraMode !== cameraMode;
-        previousCameraMode = cameraMode;
-        const pan = cameraPanAmount(dt, !!modeCamera, modeChanged, shouldReduceMotion("transition"));
-        for (let i = 0; i < 3; i += 1) camera.pos[i] += (desired[i] - camera.pos[i]) * pan;
-        const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
-        camera.lookAhead = cameraLookAhead(camera.lookAhead, forwardSpeed, state.onFoot, dt);
+        const originalCamera = camera.pos;
+        if (benchmark) {
+          camera.pos = benchmark.pose.position;
+        } else {
+          previousCameraMode = cameraMode;
+          const pan = cameraPanAmount(dt, !!modeCamera, modeChanged, shouldReduceMotion("transition"));
+          for (let i = 0; i < 3; i += 1) camera.pos[i] += (desired[i] - camera.pos[i]) * pan;
+          const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
+          camera.lookAhead = cameraLookAhead(camera.lookAhead, forwardSpeed, state.onFoot, dt);
+        }
         const view = mat4LookAt(
           [camera.pos[0] + shakeX, camera.pos[1] + shakeY, camera.pos[2]],
-          modeCamera?.look ?? [
+          benchmark?.pose.look ?? modeCamera?.look ?? [
             state.x + fwd[0] * camera.lookAhead,
             1.45,
             state.z + fwd[1] * camera.lookAhead,
@@ -17631,12 +17742,11 @@
             );
           });
         }
-        const visibleDistance = wet ? 249 : 324;
-        const districtViewDistance = visibleDistance * visibleDistance;
+        const districtViewDistance = profile.districtRange * profile.districtRange;
         for (const block of cityBlocks) {
           const dx = block.x - camera.pos[0],
             dz = block.z - camera.pos[2];
-          const range = block.model ? 159 * 159 : districtViewDistance;
+          const range = block.model ? profile.prefabRange * profile.prefabRange : districtViewDistance;
           if (dx * dx + dz * dz <= range && blockVisible(block.bounds, clip))
             drawMesh(block.mesh, block.model ?? townMatrix);
         }
@@ -17918,7 +18028,7 @@
             }
           }
         }
-        if (!shouldReduceMotion("effects")) drawParticles();
+        if (profile.effects && !shouldReduceMotion("effects")) drawParticles();
         drawSkidMarks(); // Runde 18: Reifenspuren halbtransparent zeichnen
         // Runde 11: Scheinwerfer nachts (Lichtpunkte + Lichtkegel auf der Fahrbahn)
         if (!state.onFoot && !modelHasLens(state.carId) && daynessFor(state.timeOfDay) < 0.45) {
@@ -17981,6 +18091,10 @@
         }
         gl.depthMask(true);
         gl.disable(gl.BLEND);
+        if (benchmark) {
+          camera.pos = originalCamera;
+          renderScale = savedScale;
+        }
       }
       const camera = {
         lookAhead: 7.2,
@@ -17992,6 +18106,7 @@
         event.preventDefault();
         if (graphicsLost) return;
         graphicsLost = true;
+        endGraphicsTrial("Grafiktest abgebrochen. Die Grafikverbindung wurde unterbrochen.");
         if (renderFrameRequest !== null) cancelAnimationFrame(renderFrameRequest);
         renderFrameRequest = null;
         clearInputs();
