@@ -4638,3 +4638,22 @@ test("Neonhain: Bäume, Fähnchen und Staub folgen demselben wechselnden Wind", 
   assert.match(html, /wind\.angle, 1\)\)/);
   assert.match(html, /p\.vx \+= wind\.x \* dt/);
 });
+
+test("Neonhain: spät sichtbar bleibende Markierungen ändern nicht das Tageslicht", () => {
+  assert.match(html, /duskGuide = \(1\.0-smoothstep\(0\.22,0\.64,uDaylight\)\)/);
+  assert.match(html, /mix\(color,max\(color,vColor\*vec3/);
+  assert.match(html, /orientationFill.*smoothstep\(42\.0,106\.0,vDist\)/);
+});
+
+test("Neonhain: Straßenflicken, Betonporen und metallene Leuchten sind getrennte Materialien", () => {
+  assert.match(html, /patchSeal = patch\*smoothstep/);
+  assert.match(html, /concretePores = materialNoise/);
+  assert.match(html, /brick = step\(0\.47,materialHash/);
+  assert.match(html, /"#606975", 19\)/);
+});
+
+test("Neonhain: nasse Reflexe bleiben in Pfützen und richten sich nach den Lampen", () => {
+  assert.match(html, /environment\*grazing\*puddle\*0\.15/);
+  assert.match(html, /abs\(lengthwise\)\)\);/);
+  assert.match(html, /longStreak\*0\.59\)\*water\*uWet/);
+});
