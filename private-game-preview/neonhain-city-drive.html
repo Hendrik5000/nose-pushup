@@ -723,8 +723,8 @@
         pointer-events:none; font-size:12px;
       }
       #altstadt-visit strong, #altstadt-visit span { display:block; }
-      #altstadt-talk { pointer-events:auto; margin-top:.4rem; min-height:36px; border-radius:.55rem; padding:.25rem .55rem; }
-      #altstadt-talk[hidden] { display:none; }
+      #altstadt-talk, #museum-read, #museum-hear, #guest-hear, #guest-next { pointer-events:auto; margin-top:.4rem; min-height:36px; border-radius:.55rem; padding:.25rem .55rem; }
+      #altstadt-talk[hidden], #museum-read[hidden], #museum-hear[hidden], #guest-hear[hidden], #guest-next[hidden] { display:none; }
       #public-bus-panel {
         position: fixed; inset: auto auto max(134px, 31vh) 50%; transform: translateX(-50%);
         max-width: min(250px, 77vw); width: max-content; z-index: 4; padding: 8px 11px;
@@ -1616,6 +1616,14 @@
         margin-top: 9px;
       }
       #mission-journal .journal-actions button { min-height: 44px; margin: 0; }
+      #mission-journal .journal-submission { margin:.25rem 0; border-radius:.6rem; padding:.17rem .55rem; background:rgba(255,255,255,.035); }
+      #mission-journal .journal-submission summary { min-height:38px; display:flex; align-items:center; justify-content:space-between; }
+      #mission-journal .journal-submission summary::after { content:"+"; opacity:.72; }
+      #mission-journal .journal-submission[open] summary::after { content:"−"; }
+      #mission-plan-selectors { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; }
+      #mission-plan-selectors label, #mission-plan-selectors select { display:block; min-width:0; max-width:100%; }
+      #mission-plan-selectors select { min-height:38px; width:100%; }
+
       #journal-resume:focus-visible, #journal-suspend:focus-visible {
         outline: 2px solid #fff;
         outline-offset: -3px;
@@ -2078,6 +2086,10 @@
       <aside id="altstadt-visit" class="panel" role="status" hidden>
         <strong id="altstadt-visit-title"></strong><span id="altstadt-visit-detail" aria-live="polite"></span>
         <button id="altstadt-talk" type="button" hidden>Ansprechen</button>
+        <button id="museum-read" type="button" hidden>Text öffnen</button>
+        <button id="museum-hear" type="button" hidden>Vorlesen</button>
+        <button id="guest-hear" type="button" hidden>Ansage</button>
+        <button id="guest-next" type="button" hidden>Weiterfahren</button>
       </aside>
       <section id="public-bus-panel" class="panel" hidden aria-label="Fahrplan">
         <h2 id="public-bus-stop"></h2>
@@ -2326,6 +2338,70 @@
         <details class="city-menu-section" id="mission-journal" name="neonhain-menu">
           <summary>Missionsjournal</summary>
           <p class="journal-subtle"><b>Aktuelles Spielziel:</b> <span id="journal-current"></span></p>
+          <details class="journal-submission" id="journal-kitchen-section" name="journal-activities">
+            <summary>Küchenkurier</summary>
+            <p id="kitchen-journal-status" role="status">Zwei kurze Lieferungen zu Fuß. Wähle eine Küche.</p>
+            <div class="journal-actions" id="kitchen-journal-choices">
+              <button type="button" class="secondary-button" data-kitchen-start="copper">Kupfercafé</button>
+              <button type="button" class="secondary-button" data-kitchen-start="silver">Silberwiek</button>
+            </div>
+          </details>
+          <details class="journal-submission" id="journal-freight-section" name="journal-activities">
+            <summary>Frachtauftrag · Güterhof und Häfen</summary>
+            <p id="harbor-freight-status" role="status">Zwei Frachten für den Transit. Das Ziel steht auf dem Lieferschein.</p>
+            <div class="journal-actions" id="harbor-freight-choices">
+              <button type="button" class="secondary-button" data-freight-start="fruit">Obstkisten</button>
+              <button type="button" class="secondary-button" data-freight-start="tools">Werkzeugkisten</button>
+            </div>
+          </details>
+          <details class="journal-submission" id="journal-museum-section" name="journal-activities">
+            <summary>Stadtmuseum · Drei Fundstücke</summary>
+            <p id="museum-journal-text" role="status">Ein kurzer Rundgang durch Lesesaal und Keramikhalle. Alle Texte sind auch ohne Ton verfügbar.</p>
+            <div class="journal-actions"><button type="button" class="secondary-button" id="museum-journal-track">Erste Station markieren</button></div>
+          </details>
+          <details class="journal-submission" id="journal-chapters-section" name="journal-activities">
+            <summary>Stadtgeschichte · Die leere Tafel</summary>
+            <p id="city-chapters-journal" role="status">Die handgemalte Tafel am Markt wird heute neu bestückt.</p>
+            <div class="journal-actions" id="city-chapters-choices">
+              <button type="button" class="secondary-button" id="city-chapters-start">Geschichte starten</button>
+              <button type="button" class="secondary-button" data-city-branch="market" hidden>Beim Markt helfen</button>
+              <button type="button" class="secondary-button" data-city-branch="coast" hidden>In Silberwiek helfen</button>
+            </div>
+          </details>
+          <details class="journal-submission" id="journal-storm-section" name="journal-activities">
+            <summary>Sturmfahrt · Eine Bitte aus Silberwiek</summary>
+            <p id="storm-ride-journal" role="status">Eine Passagierin wartet am Ufer. Bring sie über den trockenen Straßenkorridor zum Café.</p>
+            <div class="journal-actions"><button type="button" class="secondary-button" id="storm-ride-start">Sturmfahrt starten</button></div>
+          </details>
+          <details class="journal-submission" id="journal-plan-section" name="journal-activities">
+            <summary>Missionsplanung</summary>
+            <div class="journal-actions" id="mission-plan-selectors">
+              <label>Auftrag <select id="mission-plan-job" aria-label="Auftrag wählen"><option value="fruit">Obstfracht</option><option value="tools">Werkzeugfracht</option><option value="storm">Sturmfahrt</option></select></label>
+              <label>Fahrzeug <select id="mission-plan-car" aria-label="Fahrzeug wählen"><option value="transit">Transit 5</option><option value="kaito">Kaito EV</option><option value="lindenSedan">Linden Sedan</option></select></label>
+              <label>Route <select id="mission-plan-route" aria-label="Route wählen"><option value="short">Kürzeste</option><option value="fast">Hauptstraßen</option><option value="crossing">Lindenbrücke</option></select></label>
+              <label>Zeitfenster <select id="mission-plan-time" aria-label="Zeitfenster wählen"><option value="now">Jederzeit</option><option value="day">06:00 bis 18:59</option><option value="night">19:00 bis 05:59</option></select></label>
+            </div>
+            <p id="mission-plan-status" role="status">Die Planung ändert weder Uhrzeit noch Fahrzeug.</p>
+            <div class="journal-actions">
+              <button type="button" class="secondary-button" id="mission-plan-apply">Mit Plan starten</button>
+              <button type="button" class="secondary-button" id="mission-plan-reset">Plan zurücksetzen</button>
+            </div>
+          </details>
+          <details class="journal-submission" id="journal-tow-section" name="journal-activities">
+            <summary>Pannenhilfe · Güterhof</summary>
+            <p id="recovery-journal" role="status">Ein Auto steht an der Zufahrt. Zieh es im Spiel zur gekennzeichneten Werkstattbucht.</p>
+            <div class="journal-actions"><button type="button" class="secondary-button" id="recovery-start">Pannenhilfe starten</button></div>
+          </details>
+          <details class="journal-submission" id="journal-guest-section" name="journal-activities">
+            <summary>Gästerundfahrt · Drei Blicke</summary>
+            <p id="guest-journal-status" role="status">Aussicht, Stadt und Küste mit kurzen Ansagen und lesbaren Untertiteln.</p>
+            <div class="journal-actions"><button type="button" class="secondary-button" id="guest-start">Rundfahrt starten</button><button type="button" class="secondary-button" id="guest-skip" hidden>Stopp überspringen</button></div>
+          </details>
+          <details class="journal-submission" id="journal-flood-section" name="journal-activities">
+            <summary>Pegelwache · Güterhof</summary>
+            <p id="flood-journal-status" role="status">Die Zufahrt kann kurzzeitig überflutet sein. Prüfe den Pegel über den ausgeschilderten Umweg.</p>
+            <div class="journal-actions"><button type="button" class="secondary-button" id="flood-start">Pegelwache starten</button></div>
+          </details>
           <h2>Nordkai · Steg-Rundgang</h2>
           <p id="journal-quay-progress" role="status"></p>
           <ol aria-label="Etappen am Nordkai">
@@ -5995,6 +6071,58 @@
       }
       const RESTAURANT_X = 16;
       const RESTAURANT_FRONT = 62;
+      const NEON_KITCHEN_ROUTES=Object.freeze({
+        copper:{name:"Kupfercafé",dish:"Tagessuppe und Ofenbrot",
+          pickup:{id:"kitchen-copper-window",name:"Kupfercafé · Küchenfenster",x:19.2,z:61.08},
+          drop:{id:"kitchen-copper-hotel",name:"Eingang · Promenadenhotel",x:29.5,z:61.78}},
+        silver:{name:"Silberwieker Café",dish:"Apfelkuchen und Tee",
+          pickup:{id:"kitchen-silver-window",name:"Silberwiek · Küchenfenster",x:1099.28,z:-155.17},
+          drop:{id:"kitchen-silver-pier",name:"Fischersteg · Picknickplatz",x:1108,z:-174.8}},
+      });
+      let kitchenJob=null;
+      function kitchenJobTarget(){
+        if(!kitchenJob||kitchenJob.stage==="done")return null;
+        return NEON_KITCHEN_ROUTES[kitchenJob.id][kitchenJob.stage==="pickup"?"pickup":"drop"];
+      }
+      function paintKitchenJournal(){
+        const output=document.getElementById("kitchen-journal-status");
+        const result=kitchenJob?.stage==="done"?"Geliefert · +60 Punkte. Für eine neue Runde wähle eine Küche.":
+          kitchenJob?"Nächster Halt: "+kitchenJobTarget().name+" · "+NEON_KITCHEN_ROUTES[kitchenJob.id].dish:
+            "Zwei kurze Lieferungen zu Fuß. Wähle eine Küche.";
+        if(output.textContent!==result)output.textContent=result;
+      }
+      function startKitchenJob(id){
+        if(!Object.hasOwn(NEON_KITCHEN_ROUTES,id)||state.phase==="ended"||state.cruise||airFlight||
+          (kitchenJob&&kitchenJob.stage!=="done"))return false;
+        kitchenJob={id,stage:"pickup"};
+        setPersonalDestination(kitchenJobTarget());
+        paintKitchenJournal();
+        travelHint("Küchenkurier · Hol die Bestellung am Fenster ab.");
+        return true;
+      }
+      function kitchenAction(){
+        const target=kitchenJobTarget();
+        return target&&state.phase==="running"&&state.onFoot&&!state.cruise&&!airFlight&&!activeRoof&&!roofLift&&
+          Math.hypot(target.x-state.x,target.z-state.z)<=1.80?kitchenJob.stage:null;
+      }
+      function useKitchenAction(){
+        const action=kitchenAction();
+        if(!action)return false;
+        const old=kitchenJobTarget();
+        if(action==="pickup"){
+          kitchenJob.stage="drop";
+          // Do not overwrite a waypoint the player chose independently.
+          if(personalDestination===old)setPersonalDestination(kitchenJobTarget());
+          travelHint("Küchenkurier · "+NEON_KITCHEN_ROUTES[kitchenJob.id].dish+" abgeholt.");
+        }else{
+          kitchenJob.stage="done";
+          state.score+=60;
+          if(personalDestination===old)setPersonalDestination(null);
+          travelHint("Bestellung abgeliefert · +60 Punkte");
+        }
+        paintKitchenJournal();
+        return true;
+      }
       // Behind the promenade buildings, between their back walls and the next curb.
       const PROMENADE_MARKET = {
         x: 24,
@@ -6211,6 +6339,11 @@
         // Only the upper floors are a closed shell. Ground-floor seats are actual 3D geometry.
         pushBox(a, x, h + 0.19, center, w, 0.09, d, tone, 2);
         // Keep the four upper walls lit with the window shader instead of an opaque ground panel.
+        // Open collection hatch is distinct from the ordinary café door and furniture.
+        pushBox(a,x+3.2,1.04,front+.16,2.13,.14,.56,"#8d6a53",6);
+        for(const d of [-1,1])pushBox(a,x+3.2+d*.96,1.18,front+.22,.15,1.15,.22,"#bca385",19);
+        pushBox(a,x+3.2,2.29,front+.19,2.18,.15,.29,"#6e594b",19);
+        renderAddressPlaque(a,"ABHOLUNG",x+3.2,2.45,front+.15,.051,-1);
         const lower = roundedProfile(3.49, w / 2, -depth, depth, 0.16, 2).map(([xx, y, zz]) => [
           x + xx,
           y,
@@ -7760,6 +7893,137 @@
             name:"Keramikhalle am Ziegelmarkt",address:"Töpfergasse 4",note:"Gekerbte Vasen, glasierte Schalen und die alte Töpferscheibe",wall:"#87584d"},
         ],
       };
+      const NEON_CITY_CHAPTERS=Object.freeze({
+        briefing:{id:"chapter-brief",name:"Nele · Ziegelmarkt",x:762.5,z:-115.55},
+        market:{id:"chapter-tiles",name:"Yunus · Keramikstand",x:795.6,z:-115.45,
+          task:"Yunus gibt dir die Keramikbuchstaben für die Tafel am Markt.",
+          line:"Yunus: Die alten Buchstaben passen noch. Bring sie zu Nele.",
+          finish:"Nele: Die Tafel hängt wieder. Jetzt findet man den Markt auch von der Rampe aus."},
+        coast:{id:"chapter-pier",name:"Mara · Silberwieker Café",x:1096.18,z:-159.58,
+          task:"Mara hat einen Fahrplanaushang für den Anleger gestaltet.",
+          line:"Mara: Die Möwe war heute früh schon unterwegs. Bring Nele diesen neuen Aushang.",
+          finish:"Nele: Die Fahrzeiten hängen jetzt an der Tafel. Morgen fragen am Markt weniger Leute nach dem Steg."},
+      });
+      let cityChapter={stage:"idle",choice:null};
+      function cityChapterTarget(){
+        if(cityChapter.stage==="brief"||cityChapter.stage==="return")return NEON_CITY_CHAPTERS.briefing;
+        return cityChapter.stage==="help"?NEON_CITY_CHAPTERS[cityChapter.choice]:null;
+      }
+      function paintCityChapters(){
+        const label=document.getElementById("city-chapters-journal");
+        const branch=cityChapter.choice?NEON_CITY_CHAPTERS[cityChapter.choice]:null;
+        const text={idle:"Die handgemalte Tafel am Markt wird heute neu bestückt.",
+          brief:"Kapitel 1 von 3 · Sprich mit Nele am Marktkiosk.",
+          choose:"Kapitel 2 von 3 · Entscheide, wem du hilfst. Deine Wahl ändert Ziel und Aufgabe.",
+          help:"Kapitel 2 von 3 · "+(branch?.task??""),
+          return:"Kapitel 3 von 3 · Kehre zu Nele zurück.",
+          done:"Kapitel 3 von 3 · "+(branch?.finish??"Abgeschlossen.")}[cityChapter.stage];
+        if(label.textContent!==text)label.textContent=text;
+        document.getElementById("city-chapters-start").hidden=cityChapter.stage!=="idle";
+        for(const button of document.getElementById("city-chapters-choices").querySelectorAll("[data-city-branch]"))
+          button.hidden=cityChapter.stage!=="choose";
+      }
+      function startCityChapters(){
+        if(cityChapter.stage!=="idle"||state.phase==="ended"||airFlight||state.cruise)return false;
+        cityChapter={stage:"brief",choice:null};
+        setPersonalDestination(cityChapterTarget());paintCityChapters();
+        return true;
+      }
+      function chooseCityChapter(branch){
+        if(cityChapter.stage!=="choose"||!["market","coast"].includes(branch))return false;
+        cityChapter={stage:"help",choice:branch};
+        setPersonalDestination(cityChapterTarget());paintCityChapters();
+        travelHint(NEON_CITY_CHAPTERS[branch].task);
+        return true;
+      }
+      function cityChapterAction(){
+        const target=cityChapterTarget();
+        return target&&state.phase==="running"&&state.onFoot&&!state.cruise&&!airFlight&&!activeRoof&&!roofLift&&
+          Math.hypot(target.x-state.x,target.z-state.z)<1.9?cityChapter.stage:null;
+      }
+      function useCityChapterAction(){
+        const stage=cityChapterAction(),old=cityChapterTarget();
+        if(stage==="brief"){
+          cityChapter.stage="choose";
+          if(personalDestination===old)setPersonalDestination(null);
+          travelHint("Nele: Entscheide im Missionsjournal, ob wir zuerst dem Markt oder der Küste helfen.");
+        }else if(stage==="help"){
+          cityChapter.stage="return";
+          if(personalDestination===old)setPersonalDestination(cityChapterTarget());
+          travelHint(NEON_CITY_CHAPTERS[cityChapter.choice].line);
+        }else if(stage==="return"){
+          cityChapter.stage="done";state.score+=100;
+          if(personalDestination===old)setPersonalDestination(null);
+          travelHint(NEON_CITY_CHAPTERS[cityChapter.choice].finish);
+        }else return false;
+        paintCityChapters();return true;
+      }
+      const NEON_MUSEUM_OBJECTS=Object.freeze([
+        {id:"museum-ledger",name:"Das Zollbuch",sign:"ZOLLBUCH",hall:"brick-reading",x:767.7,z:-106.0,yaw:3.14,
+          text:"Im Zollbuch stehen die ersten Fährfahrten. Die Frachten waren klein: Salz, Ton und ein paar Kisten Äpfel."},
+        {id:"museum-bowls",name:"Die Hafenschale",sign:"HAFENSCHALE",hall:"brick-pottery",x:790.4,z:-101.8,yaw:0,
+          text:"Die Glasur erinnert an Wasser im Hafen. Auf der Rückseite sieht man noch die Spuren der Drehscheibe."},
+        {id:"museum-tiles",name:"Die Ziegelform",sign:"ZIEGELFORM",hall:"brick-pottery",x:790.4,z:-107.15,yaw:3.14,
+          text:"Mit dieser Form entstanden die Steine für den Ziegelmarkt. Der alte Abdruck am Rand gehört zur Werkstatt."},
+      ]);
+      const seenMuseumPieces=new Set();
+      let currentMuseumPiece=null,openMuseumPiece=null,speakingMuseum=false;
+      function nearbyMuseumPiece(x,z){
+        return NEON_MUSEUM_OBJECTS.find(n=>Math.hypot(n.x-x,n.z-z)<1.50)??null;
+      }
+      function paintMuseumJournal(){
+        const label=document.getElementById("museum-journal-text"),button=document.getElementById("museum-journal-track");
+        const text=seenMuseumPieces.size===3?"Alle drei Fundstücke gelesen oder angehört.":
+          seenMuseumPieces.size+" von 3 Fundstücken entdeckt. Alle Texte sind auch ohne Ton verfügbar.";
+        if(label.textContent!==text)label.textContent=text;
+        button.hidden=seenMuseumPieces.size===3;
+        const caption=seenMuseumPieces.size?"Nächste Station markieren":"Erste Station markieren";
+        if(button.textContent!==caption)button.textContent=caption;
+      }
+      function setNextMuseumTarget(){
+        const next=NEON_MUSEUM_OBJECTS.find(p=>!seenMuseumPieces.has(p.id));
+        if(!next)return false;
+        setPersonalRouteProfile("walk");
+        setPersonalDestination(next);
+        return true;
+      }
+      function readMuseumPiece(){
+        const target=currentMuseumPiece;
+        if(!target||nearbyMuseumPiece(state.x,state.z)!==target||!state.onFoot||activeRoof||roofLift)return false;
+        openMuseumPiece=target;
+        seenMuseumPieces.add(target.id);
+        paintMuseumJournal();updateOldTownHud();
+        return true;
+      }
+      function museumOfflineVoice(){
+        if(typeof speechSynthesis==="undefined"||typeof SpeechSynthesisUtterance!=="function")return null;
+        return speechSynthesis.getVoices().find(v=>v.localService&&/^de(?:[-_]|$)/i.test(v.lang))??null;
+      }
+      function stopMuseumVoice(){
+        if(!speakingMuseum)return;
+        speakingMuseum=false;speechSynthesis.cancel();
+      }
+      function hearMuseumPiece(){
+        const voice=museumOfflineVoice();
+        if(!voice||!readMuseumPiece())return false;
+        stopMuseumVoice();
+        const line=new SpeechSynthesisUtterance(openMuseumPiece.text);
+        line.voice=voice;line.lang=voice.lang;line.rate=.91;
+        line.onend=line.onerror=()=>{speakingMuseum=false;};
+        speakingMuseum=true;speechSynthesis.speak(line);
+        return true;
+      }
+      function buildMuseumLabels(v){
+        for(const [i,n] of NEON_MUSEUM_OBJECTS.entries()){
+          const wall=n.x+(i===1?2.54:-2.54),z=n.z+(i===1?.7:-.75);
+          pushBox(v,wall,.09,z,.13,.98,.15,"#5e675f",19);
+          renderAddressPlaque(v,n.sign,wall,1.21,z+.12,.045);
+          // Wooden plinths display unique shapes outside the marked walking lane.
+          pushBox(v,wall,.10,z-.17,.66,.72,.56,"#8d7560",6);
+          if(i===1)cafeRound(v,wall,.84,z-.16,.19,.088,"#64868c",31);
+          else pushBox(v,wall,.84,z-.17,.475,.13,i===0?.34:.24,i===0?"#876b55":"#a1735e",6);
+        }
+      }
       const NEON_OLD_TOWN_NEIGHBORS=[
         {id:"brick-news",name:"Nele · Marktkiosk",short:"Zeitungen und Apfelschorle",x:762.5,z:-116.5,model:0,heading:.33,
           replies:["Die Marktgasse ist die kürzeste Verbindung zum Vorplatz. Sie hat eine kleine Treppe.","Wenn du Räder dabeihast: Nimm die Rampe in der westlichen Gasse."]},
@@ -7790,7 +8054,7 @@
         1:["010","110","010","010","111"], 2:["111","001","111","100","111"], 3:["111","001","111","001","111"],
         4:["101","101","111","001","001"],
       };
-      function renderAddressPlaque(vertices,label,x,y,z,cell=.04){
+      function renderAddressPlaque(vertices,label,x,y,z,cell=.04,face=1){
         const chars=[...label.toLocaleUpperCase("de-DE")];
         const width=chars.length*4*cell;
         pushBox(vertices,x,y,z,width+.18,cell*5+.145,.11,"#345a59",19);
@@ -7799,7 +8063,7 @@
           if(!rows)continue;
           for(const [r,row] of rows.entries())for(let c=0;c<row.length;c++)
             if(row[c]==="1")
-              pushBox(vertices,x-width/2+(i*4+c+1)*cell,y+.065+(4-r)*cell,z+.061,cell,cell,.014,"#eee1c1",7);
+              pushBox(vertices,x+face*(-width/2+(i*4+c+1)*cell),y+.065+(4-r)*cell,z+face*.061,cell,cell,.014,"#eee1c1",7);
         }
       }
       function oldTownAddresses(){
@@ -8099,6 +8363,7 @@
             }
           }
         }
+        buildMuseumLabels(vertices);
         buildWalkTourSigns(vertices,NEON_SHORT_TOURS.slice(0,2));
         chunks.push({x:779,z:-104,arrays:vertices});
       }
@@ -8110,6 +8375,395 @@
           {id:"yard-parts",name:"Güterhof · Teilelager",label:"TEILELAGER",x:958,z:-122,note:"Lager C · Eingang rechts neben dem Rolltor."},
         ],
       });
+      const NEON_STORM_RIDE=Object.freeze({
+        pickup:{id:"storm-ride-pickup",name:"Silberwiek · Uferhaltestelle",x:1108,z:-167.5},
+        gates:[
+          {id:"storm-ride-gate-1",name:"Silberwiek · Dorfzufahrt",x:1108,z:-148.6},
+          {id:"storm-ride-gate-2",name:"Silberwiek · Westzufahrt",x:1101.3,z:-149.7},
+        ],
+        drop:{id:"storm-ride-shelter",name:"Silberwiek · Vor dem Café",x:1096.5,z:-149.7},
+      });
+      let stormRide={stage:"idle",gate:0};
+      function stormRideTarget(){
+        return stormRide.stage==="pickup"?NEON_STORM_RIDE.pickup:
+          stormRide.stage==="route"?(NEON_STORM_RIDE.gates[stormRide.gate]??NEON_STORM_RIDE.drop):null;
+      }
+      function paintStormRide(){
+        const label=document.getElementById("storm-ride-journal"),start=document.getElementById("storm-ride-start");
+        const phrase=stormRide.stage==="done"?"Am Café angekommen · Die Passagierin ist im Trockenen.":
+          stormRide.stage==="pickup"?"Nimm die Passagierin an der Uferhaltestelle im Auto mit.":
+          stormRide.stage==="route"?"Passagierin an Bord · Nächster Punkt: "+stormRideTarget().name:
+            "Eine Passagierin wartet am Ufer. Bring sie über den trockenen Straßenkorridor zum Café.";
+        if(label.textContent!==phrase)label.textContent=phrase;
+        start.hidden=stormRide.stage==="pickup"||stormRide.stage==="route";
+        if(start.textContent!=="Sturmfahrt starten")start.textContent="Sturmfahrt starten";
+      }
+      function startStormRide(){
+        if(state.phase==="ended"||state.cruise||airFlight||stormRide.stage==="pickup"||stormRide.stage==="route")return false;
+        stormRide={stage:"pickup",gate:0,previousWeather:state.weather};
+        state.weather="rain";state.weatherClock=0;
+        setPersonalDestination(stormRideTarget());paintStormRide();
+        travelHint("Sturmfahrt · An der Uferhaltestelle auf die Passagierin warten.");
+        return true;
+      }
+      function inStormRoadKorridor(x,z){
+        return x>=1103&&x<=1112.5&&z>=-171&&z<=-145 ||
+          x>=1091&&x<=1109&&z>=-153.2&&z<=-145;
+      }
+      function stormRideAction(){
+        if(state.phase!=="running"||state.onFoot||state.cruise||airFlight||Math.abs(state.speed)>1.4)return null;
+        const want=stormRideTarget();
+        if(!want)return null;
+        if(stormRide.stage==="pickup"&&Math.hypot(want.x-state.x,want.z-state.z)<2.7)return "board";
+        if(stormRide.stage==="route"&&Math.hypot(NEON_STORM_RIDE.drop.x-state.x,NEON_STORM_RIDE.drop.z-state.z)<2.8)
+          return stormRide.gate===NEON_STORM_RIDE.gates.length?"arrive":"return-to-route";
+        return null;
+      }
+      function stepStormRide(){
+        if(stormRide.stage!=="route"||state.onFoot||state.cruise||airFlight)return false;
+        const old=stormRideTarget();
+        if(!inStormRoadKorridor(state.x,state.z)){
+          if(stormRide.gate===0)return false;
+          stormRide.gate=0;
+          if(personalDestination===old)setPersonalDestination(stormRideTarget());
+          paintStormRide();
+          travelHint("Bitte zurück auf die Dorfzufahrt. Die Böschung ist aufgeweicht.");
+          return false;
+        }
+        const gate=NEON_STORM_RIDE.gates[stormRide.gate];
+        if(!gate||Math.hypot(gate.x-state.x,gate.z-state.z)>2.0)return false;
+        stormRide.gate++;
+        if(personalDestination===old)setPersonalDestination(stormRideTarget());
+        paintStormRide();return true;
+      }
+      function useStormRide(){
+        const action=stormRideAction(),old=stormRideTarget();
+        if(action==="board"){
+          stormRide.stage="route";stormRide.gate=0;
+          if(personalDestination===old)setPersonalDestination(stormRideTarget());
+          travelHint("Passagierin an Bord. Bleib bis zum Café auf der Dorfzufahrt.");
+        }else if(action==="return-to-route"){
+          travelHint("Die sichere Zufahrt und die Westzufahrt müssen zuerst passiert werden.");
+          return false;
+        }else if(action==="arrive"){
+          stormRide.stage="done";state.score+=90;
+          state.weather=stormRide.previousWeather??"clear";state.weatherClock=0;
+          if(personalDestination===old)setPersonalDestination(null);
+          travelHint("Am Café angekommen · +90 Punkte");
+        }else return false;
+        paintStormRide();return true;
+      }
+      function buildStormRoadMarkers(v){
+        const {pickup,gates,drop}=NEON_STORM_RIDE;
+        for(const [i,p] of [pickup,...gates,drop].entries()){
+          for(const d of [-1,1])pushBox(v,p.x+d*2.33,.069,p.z,.115,.014,2.4,i===0?"#dbbe86":"#a8c0b5",15);
+        }
+      }
+      const DEFAULT_MISSION_PLAN=Object.freeze({job:"fruit",car:"transit",route:"short",time:"now"});
+      let missionPlan={...DEFAULT_MISSION_PLAN};
+      let missionPlanSelectors={};
+      function normalizeMissionPlan(input){
+        if(!input||!["fruit","tools","storm"].includes(input.job)||
+          !["transit","kaito","lindenSedan"].includes(input.car)||
+          !["short","fast","crossing"].includes(input.route)||!["now","day","night"].includes(input.time))return null;
+        return {job:input.job,car:input.car,route:input.route,time:input.time};
+      }
+      function missionPlanHoldReason(plan,car,clock,onFoot){
+        const daytime=clock>=6/24&&clock<19/24;
+        if(!plan)return "Auftrag, Route und Zeitfenster auswählen.";
+        if(plan.job!=="storm"&&plan.car!=="transit")return "Die Fracht benötigt einen Transit.";
+        if(onFoot||car!==plan.car)return "Steig zuerst ins ausgewählte Fahrzeug.";
+        if(plan.time==="day"&&!daytime)return "Das gewählte Zeitfenster beginnt um 06:00 Uhr.";
+        if(plan.time==="night"&&daytime)return "Das gewählte Zeitfenster beginnt um 19:00 Uhr.";
+        return "";
+      }
+      function updateMissionPlan(input){
+        const next=normalizeMissionPlan(input);
+        if(!next)return false;
+        missionPlan=next;return true;
+      }
+      function resetMissionPlan(){
+        missionPlan={...DEFAULT_MISSION_PLAN};
+        for(const [key,el] of Object.entries(missionPlanSelectors))el.value=missionPlan[key];
+        document.getElementById("mission-plan-status").textContent="Plan zurückgesetzt. Laufende Aufgaben bleiben erhalten.";
+        return missionPlan;
+      }
+      function activateMissionPlan(){
+        const label=document.getElementById("mission-plan-status");
+        const held=missionPlanHoldReason(missionPlan,state.carId,state.timeOfDay,state.onFoot);
+        if(held){label.textContent=held;return false;}
+        if(kitchenJob?.stage==="pickup"||kitchenJob?.stage==="drop"||portFreight?.stage==="pickup"||
+          portFreight?.stage==="drop"||stormRide.stage==="pickup"||stormRide.stage==="route"||
+          isStoryActive()||isDockJobActive()){
+          label.textContent="Beende zunächst den laufenden Auftrag.";
+          return false;
+        }
+        const ok=missionPlan.job==="storm"?startStormRide():startPortFreight(missionPlan.job);
+        if(!ok){label.textContent="Der Auftrag kann aus diesem Spielzustand nicht starten.";return false;}
+        setPersonalRouteProfile(missionPlan.route);
+        label.textContent="Auftrag gestartet. Route und Fahrzeug bleiben beim gewählten Plan.";
+        return true;
+      }
+      const NEON_RECOVERY=Object.freeze({
+        pickup:{id:"recovery-car",name:"Güterhof · Pannenfahrzeug",x:934,z:-69.4},
+        drop:{id:"recovery-drop",name:"Güterhof · Reparaturbucht",x:934,z:-122.0},
+      });
+      let recoveryJob=null;
+      function recoveryTarget(){
+        return recoveryJob?.stage==="pickup"?NEON_RECOVERY.pickup:
+          recoveryJob?.stage==="tow"?NEON_RECOVERY.drop:null;
+      }
+      function paintRecoveryJournal(){
+        const label=document.getElementById("recovery-journal"),start=document.getElementById("recovery-start");
+        const line=recoveryJob?.stage==="tow"?"Pannenwagen am Haken. Bring ihn in die mittlere Reparaturbucht.":
+          recoveryJob?.stage==="pickup"?"Fahr zum Pannenwagen und halte davor an.":
+          recoveryJob?.stage==="done"?"Der Wagen steht in der markierten Werkstattbucht.":
+          "Ein Auto steht an der Zufahrt. Zieh es im Spiel zur gekennzeichneten Werkstattbucht.";
+        if(line!==label.textContent)label.textContent=line;
+        start.hidden=!!recoveryTarget();
+      }
+      function startRecoveryJob(){
+        if(recoveryTarget()||state.phase==="ended"||state.cruise||airFlight)return false;
+        recoveryJob={stage:"pickup",x:NEON_RECOVERY.pickup.x,z:NEON_RECOVERY.pickup.z,heading:Math.PI};
+        setPersonalDestination(recoveryTarget());
+        paintRecoveryJournal();travelHint("Pannenhilfe · Am orangefarbenen Wagen anhalten.");
+        return true;
+      }
+      function towFootprintClear(x,z){
+        return x>=901&&x<=966&&z>=-130&&z<=-50&&!city.colliders.some(b=>
+          x+1.23>b.x0&&x-1.23<b.x1&&z+2.10>b.z0&&z-2.10<b.z1);
+      }
+      function recoveryAction(){
+        if(!recoveryTarget()||state.phase!=="running"||state.onFoot||state.cruise||airFlight||Math.abs(state.speed)>1.3)return null;
+        if(recoveryJob.stage==="pickup"&&Math.hypot(recoveryJob.x-state.x,recoveryJob.z-state.z)<7.0)
+          return ["transit","kammSUV"].includes(state.carId)?"attach":"tow-vehicle";
+        if(recoveryJob.stage==="tow"&&Math.hypot(recoveryJob.x-NEON_RECOVERY.drop.x,recoveryJob.z-NEON_RECOVERY.drop.z)<3.15)
+          return "park";
+        return null;
+      }
+      function useRecoveryAction(){
+        const act=recoveryAction(),old=recoveryTarget();
+        if(act==="tow-vehicle"){
+          travelHint("Für die Pannenhilfe brauchst du den Transit oder den Kamm 4X.");
+          return false;
+        }
+        if(act==="attach"){
+          recoveryJob.stage="tow";
+          recoveryJob.car=activeVehicleIdentity;
+          if(personalDestination===old)setPersonalDestination(recoveryTarget());
+          travelHint("Pannenwagen angehängt · Langsam in die Werkstattbucht.");
+        }else if(act==="park"){
+          recoveryJob.stage="done";state.score+=85;
+          if(personalDestination===old)setPersonalDestination(null);
+          travelHint("Der Pannenwagen steht in der Reparaturbucht · +85 Punkte.");
+        }else return false;
+        paintRecoveryJournal();return true;
+      }
+      function stepRecoveryTow(dt){
+        if(recoveryJob?.stage!=="tow"||state.onFoot||state.cruise||airFlight||
+          state.phase!=="running"||recoveryJob.car!==activeVehicleIdentity)return false;
+        const [fx,fz]=forwardVector(state.heading);
+        const here=recoveryJob, tx=state.x-fx*5.25,tz=state.z-fz*5.25;
+        if(Math.hypot(tx-here.x,tz-here.z)>14)return false;
+        const factor=1-Math.exp(-4.2*Math.min(dt,.09));
+        const x=here.x+(tx-here.x)*factor,z=here.z+(tz-here.z)*factor;
+        if(!towFootprintClear(x,z))return false;
+        if(Math.hypot(x-here.x,z-here.z)>.02)here.heading=Math.atan2(x-here.x,z-here.z);
+        here.x=x;here.z=z;
+        return true;
+      }
+      function buildRecoveryBay(a){
+        const {x,z}=NEON_RECOVERY.drop;
+        for(const d of [-1,1])pushBox(a,x+d*2.9,.079,z,.14,.018,8.0,"#c0ad7b",15);
+      }
+      const NEON_GUEST_SCENES=Object.freeze([
+        {id:"guest-silber",name:"Bucht von Silberwiek",x:1108,z:-159,
+          text:"Am Ende der Straße liegt der Fischersteg. Links siehst du das Café; draußen in der Bucht fährt die Möwe."},
+        {id:"guest-hill",name:"Aussicht am Höhenring",x:853,z:-119,
+          text:"Unter dir liegt die Ostregion. Links ziehen die Serpentinen zur Straße zurück; am Horizont reicht das Wasser bis zur Westinsel."},
+        {id:"guest-old",name:"Vorplatz am Ziegelmarkt",x:747.5,z:-91.3,
+          text:"Vom Vorplatz führen drei Gassen zum Markt. Die mittlere hat Stufen, die äußeren führen über Rampen."},
+      ]);
+      let guestDrive=null;
+      function guestTarget(){
+        return guestDrive?NEON_GUEST_SCENES[guestDrive.index]??null:null;
+      }
+      function guestSceneNear(x,z){
+        const p=guestTarget();
+        return p&&Math.hypot(p.x-x,p.z-z)<4.8?p:null;
+      }
+      function paintGuestJournal(){
+        const label=document.getElementById("guest-journal-status"),skip=document.getElementById("guest-skip");
+        const start=document.getElementById("guest-start"),t=guestTarget();
+        const line=t?"Stopp "+(guestDrive.index+1)+" von 3 · "+t.name:
+          guestDrive?guestDrive.visited.length+" von 3 Stopps besucht, "+guestDrive.skipped.length+" übersprungen.":
+            "Aussicht, Stadt und Küste mit kurzen Ansagen und lesbaren Untertiteln.";
+        if(line!==label.textContent)label.textContent=line;
+        start.hidden=!!t;skip.hidden=!t;
+      }
+      function startGuestDrive(){
+        if(guestTarget()||state.phase==="ended"||state.cruise||airFlight)return false;
+        guestDrive={index:0,visited:[],skipped:[]};
+        setPersonalRouteProfile("scenic");setPersonalDestination(guestTarget());paintGuestJournal();return true;
+      }
+      function advanceGuestDrive(skip=false){
+        const t=guestTarget();
+        if(!t||(!skip&&(!guestSceneNear(state.x,state.z)||airFlight||state.cruise||state.phase!=="running")))return false;
+        (skip?guestDrive.skipped:guestDrive.visited).push(t.id);guestDrive.index++;
+        if(personalDestination===t)setPersonalDestination(guestTarget());
+        stopMuseumVoice();paintGuestJournal();updateOldTownHud();return true;
+      }
+      function hearGuestScene(){
+        const t=guestSceneNear(state.x,state.z),v=museumOfflineVoice();
+        if(!t||!v)return false;
+        stopMuseumVoice();
+        const line=new SpeechSynthesisUtterance(t.text);
+        line.voice=v;line.lang=v.lang;line.rate=.91;
+        line.onend=line.onerror=()=>{speakingMuseum=false;};
+        speakingMuseum=true;speechSynthesis.speak(line);return true;
+      }
+      const NEON_FLOOD_WATCH=Object.freeze({
+        crossing:{x0:929.55,x1:938.45,z0:-108.0,z1:-103.0},
+        entry:{x:934,z:-98.8},
+        bypass:[{x:954,z:-98.8},{x:958,z:-101.8},{x:958,z:-114.7},{x:954,z:-118},{x:939,z:-118}],
+        target:{id:"flood-gauge",name:"Güterhof · Pegel am Westtor",x:934,z:-122},
+        duration:48,
+      });
+      let floodWatch={stage:"idle",left:0};
+      function floodClosureAt(x,z){
+        const b=NEON_FLOOD_WATCH.crossing;
+        return floodWatch.stage==="active"&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1;
+      }
+      function paintFloodJournal(){
+        const label=document.getElementById("flood-journal-status"),start=document.getElementById("flood-start");
+        const line=floodWatch.stage==="active"?"Zufahrt gesperrt. Folge den orangefarbenen Schildern bis zum Pegel.":
+          floodWatch.stage==="done"?"Pegel gemeldet. Die Zufahrt ist wieder frei.":
+          floodWatch.stage==="ended"?"Das Wasser ist abgeflossen. Du kannst einen neuen Lauf starten.":
+            "Die Zufahrt kann kurzzeitig überflutet sein. Prüfe den Pegel über den ausgeschilderten Umweg.";
+        if(line!==label.textContent)label.textContent=line;
+        start.hidden=floodWatch.stage==="active";
+      }
+      function startFloodWatch(){
+        if(floodWatch.stage==="active"||state.cruise||airFlight||state.phase==="ended"||
+          floodClosureAt(state.x,state.z))return false;
+        const b=NEON_FLOOD_WATCH.crossing;
+        if(state.x>b.x0-2.2&&state.x<b.x1+2.2&&state.z>b.z0-2.2&&state.z<b.z1+2.2){
+          travelHint("Starte die Pegelwache von außerhalb der Senke.");return false;
+        }
+        floodWatch={stage:"active",left:NEON_FLOOD_WATCH.duration};
+        setPersonalDestination(NEON_FLOOD_WATCH.target);paintFloodJournal();
+        travelHint("Pegelwache · Die mittlere Zufahrt ist gesperrt.");
+        return true;
+      }
+      function floodApproach(from,target){
+        const u=NEON_FLOOD_WATCH;
+        if(floodWatch.stage!=="active")return null;
+        if(from.z<=-110&&from.x>925&&from.x<967)return [from,{x:from.x,z:-118},target];
+        const fromYard=from.x>=902&&from.x<=967&&from.z< -86;
+        const start=fromYard?[from,{x:from.x,z:u.entry.z},u.entry]:
+          routeToPersonalDestination(from,u.entry,"short");
+        return [...start,...u.bypass,target];
+      }
+      function stepFloodWatch(dt){
+        if(floodWatch.stage!=="active"||state.phase!=="running")return false;
+        floodWatch.left=Math.max(0,floodWatch.left-Math.max(0,dt));
+        if(floodWatch.left>0)return true;
+        floodWatch.stage="ended";
+        if(personalDestination===NEON_FLOOD_WATCH.target)setPersonalDestination(null);
+        paintFloodJournal();travelHint("Der Pegel ist gesunken. Die Zufahrt ist offen.");
+        return false;
+      }
+      function nearFloodGauge(){
+        const t=NEON_FLOOD_WATCH.target;
+        return floodWatch.stage==="active"&&state.phase==="running"&&!airFlight&&!state.cruise&&
+          Math.abs(state.speed)<1.9&&Math.hypot(state.x-t.x,state.z-t.z)<2.9;
+      }
+      function finishFloodWatch(){
+        if(!nearFloodGauge())return false;
+        floodWatch.stage="done";state.score+=70;
+        if(personalDestination===NEON_FLOOD_WATCH.target)setPersonalDestination(null);
+        paintFloodJournal();travelHint("Pegel gemeldet. Die Zufahrt öffnet wieder · +70 Punkte.");
+        return true;
+      }
+      function makeFloodScene(){
+        const a=[],b=NEON_FLOOD_WATCH.crossing,c=(b.x0+b.x1)*.5,z=(b.z0+b.z1)*.5;
+        pushBox(a,c,.086,z,b.x1-b.x0,.019,b.z1-b.z0,"#456d79",19);
+        for(const zEdge of [b.z0,b.z1]){
+          pushBox(a,c,.52,zEdge,b.x1-b.x0,.32,.15,"#925737",19);
+          for(let offset=-4.05;offset<4.2;offset+=.7)
+            pushBox(a,c+offset,.56,zEdge,.33,.23,.175,"#debf88",7);
+        }
+        for(const [x,z] of [[941,-98.8],[958,-107.6],[947,-118.4]]){
+          pushBox(a,x+.62,.035,z,.20,.82,.22,"#756355",19);
+          pushBox(a,x+.62,.84,z,.58,.21,.23,"#d18a52",7);
+        }
+        return a;
+      }
+      const NEON_PORT_FREIGHT=Object.freeze({
+        fruit:{name:"Obstkisten",start:0,port:"east"},
+        tools:{name:"Werkzeugkisten",start:2,port:"west"},
+      });
+      const NEON_FREIGHT_PORTS=Object.freeze({
+        west:{id:"freight-lindenpier",name:"Lindenpier · Frachtplatz West",x:193,z:31.5},
+        east:{id:"freight-brueckenpier",name:"Brückenpier · Frachtplatz Ost",x:527.4,z:31.5},
+      });
+      let portFreight=null;
+      function portFreightTarget(){
+        if(!portFreight||portFreight.stage==="done")return null;
+        const order=NEON_PORT_FREIGHT[portFreight.id];
+        return portFreight.stage==="pickup"?NEON_FREIGHT_YARD.stops[order.start]:NEON_FREIGHT_PORTS[order.port];
+      }
+      function paintPortFreight(){
+        const label=document.getElementById("harbor-freight-status");
+        const text=portFreight?.stage==="done"?"Vom richtigen Hafen quittiert · +80 Punkte.":
+          portFreight?NEON_PORT_FREIGHT[portFreight.id].name+" · Weiter zu "+portFreightTarget().name:
+            "Zwei Frachten für den Transit. Das Ziel steht auf dem Lieferschein.";
+        if(label.textContent!==text)label.textContent=text;
+      }
+      function startPortFreight(id){
+        if(!Object.hasOwn(NEON_PORT_FREIGHT,id)||state.phase==="ended"||state.cruise||airFlight||
+          (portFreight&&portFreight.stage!=="done"))return false;
+        portFreight={id,stage:"pickup"};
+        setPersonalDestination(portFreightTarget());paintPortFreight();
+        travelHint("Frachtauftrag · Beladen im Güterhof mit dem Transit.");
+        return true;
+      }
+      function freightAction(){
+        if(!portFreightTarget()||state.phase!=="running"||state.onFoot||state.cruise||airFlight||Math.abs(state.speed)>1.35)
+          return null;
+        const matches=p=>Math.hypot(p.x-state.x,p.z-state.z)<3.15;
+        if(portFreight.stage==="pickup")
+          return matches(portFreightTarget())?(state.carId==="transit"?"load":"van-required"):null;
+        const port=Object.values(NEON_FREIGHT_PORTS).find(matches);
+        if(!port)return null;
+        return port!==portFreightTarget()?"wrong-port":state.carId==="transit"?"unload":"van-required";
+      }
+      function usePortFreight(){
+        const action=freightAction();
+        if(!action)return false;
+        if(action==="wrong-port"){travelHint("Falscher Anleger · Auf dem Lieferschein steht "+portFreightTarget().name+".");return false;}
+        if(action==="van-required"){travelHint("Für diese Kisten brauchst du einen Transit.");return false;}
+        const old=portFreightTarget();
+        if(action==="load"){
+          portFreight.stage="drop";
+          travelHint("Fracht geladen · "+portFreightTarget().name);
+          if(personalDestination===old)setPersonalDestination(portFreightTarget());
+        }else{
+          portFreight.stage="done";state.score+=80;
+          travelHint("Fracht quittiert · +80 Punkte");
+          if(personalDestination===old)setPersonalDestination(null);
+        }
+        paintPortFreight();return true;
+      }
+      function buildFreightPortSigns(a){
+        for(const [key,p] of Object.entries(NEON_FREIGHT_PORTS)){
+          const d=key==="west"?-1:1;
+          pushBox(a,p.x,.066,p.z+2.35,6.6,.029,.16,"#d1b785",15);
+          pushBox(a,p.x,.066,p.z-2.35,6.6,.029,.16,"#d1b785",15);
+          pushBox(a,p.x+d*2.7,.06,p.z+2.86,.11,1.97,.16,"#627670",19);
+          renderAddressPlaque(a,key==="west"?"FRACHT WEST":"FRACHT OST",p.x+d*2.7,1.86,p.z+3.01,.050);
+        }
+      }
       function yardDriveLeg(stop){
         const {entry,cross}=NEON_FREIGHT_YARD;
         return [entry,cross,{x:stop.x,z:cross.z},stop];
@@ -8198,6 +8852,8 @@
         pushBox(v,p.x,3.35,p.z,p.width*.87,.17,p.depth+.16,"#705451",19);
         pushBox(v,p.x,2.37,p.front+.36,6.8,.12,.87,"#d2a475",19);
         renderAddressPlaque(v,"CAFÉ",p.x,2.71,p.front+.41,.066);
+        pushBox(v,p.x+2.8,1.09,p.front+.42,1.91,.121,.46,"#ac865e",6);
+        renderAddressPlaque(v,"ABHOLUNG",p.x+2.8,2.18,p.front+.39,.049);
         for(const [x,z] of [[1098,-152.4],[1094.5,-153.3]]){
           cafeRound(v,x,.64,z,.48,.082,"#876747");
           pushBox(v,x,.06,z,.13,.61,.13,"#52655f",19);
@@ -8230,6 +8886,7 @@
           pushBox(v,x,.42,z,.69,.07,.57,"#ad9b7d",6);
         }
         buildWalkTourSigns(v,NEON_SHORT_TOURS.slice(2));
+        buildStormRoadMarkers(v);
         chunks.push({x:f.x,z:f.z,arrays:v});
       }
       function buildSecondBridge(a,colliders,asphalt,paint){
@@ -8420,6 +9077,8 @@
         buildScenicHills(chunks);
         buildFishVillage(colliders,chunks);
         buildFreightYard(colliders,chunks);
+        buildFreightPortSigns(a);
+        buildRecoveryBay(a);
         buildOldTown(a,colliders,chunks);
         buildRoofDecks(chunks);
         buildWellenstadtGarden(a, colliders);
@@ -12718,6 +13377,18 @@
       const storyDroneMesh = gl && makeStoryProp("drone");
       const storyBeaconMesh = gl && makeStoryProp("beacon");
       const relayCellMesh = gl && makeStoryProp("relay");
+      const floodMesh=gl?makeBuffer(makeFloodScene()):null;
+      const recoveryLinkMesh=gl?makeBuffer((()=>{
+        const a=[];pushBox(a,0,-.013,0,.026,.026,1,"#d4ab72",19);return a;
+      })()):null;
+      const kitchenParcelMesh=gl?makeBuffer((()=>{
+        const a=[];
+        pushBox(a,0,-.16,0,.51,.28,.37,"#9f7d56",6);
+        pushBox(a,0,.11,0,.53,.067,.39,"#d4b68c",6);
+        pushBox(a,-.08,.177,0,.122,.009,.392,"#dacba5",6);
+        pushBox(a,.107,.177,-.06,.132,.011,.094,"#e1d7bc",6);
+        return a;
+      })()):null;
       const dockCrateMesh = gl && makeStoryProp("dock-crate");
       const storyLauncherMesh = gl && makeStoryProp("launcher");
       const harborLightMesh = gl && makeStoryProp("light");
@@ -14922,10 +15593,14 @@
           { id:"scenic-hills-view",name:"Höhenring · Aussicht",...NEON_SCENIC_HILLS.view,
             tags:"hügelland höhenring aussichtspunkt serpentinen berge" },
           ...oldTownAddresses(),
+          ...NEON_GUEST_SCENES.map(t=>({...t,tags:"gästerundfahrt tour panorama ansage"})),
+          ...NEON_MUSEUM_OBJECTS.map(n=>({...n,tags:"museum altstadt rundgang fundstück lesesaal keramikhalle"})),
+          ...Object.values(NEON_KITCHEN_ROUTES).map(v=>({...v.pickup,tags:"essen liefern köche abholen"})),
           {id:"lindenbruecke-west",name:"Lindenbrücke L2 · Westabfahrt",...NEON_SECOND_BRIDGE.west,tags:"insel brücke alternativer übergang"},
           {id:"lindenbruecke-east",name:"Lindenbrücke L2 · Ostabfahrt",...NEON_SECOND_BRIDGE.east,tags:"insel brücke alternativer übergang"},
           ...NEON_ROOF_DECKS.map(p=>({id:p.id,name:p.name,x:p.doorX,z:p.doorZ,tags:"dach terrasse aussicht fahrstuhl aufzug"})),
           ...NEON_FREIGHT_YARD.stops.map(p=>({...p,tags:"gewerbe fracht lkw transit lieferwagen industrie"})),
+          ...Object.values(NEON_FREIGHT_PORTS).map(p=>({...p,tags:"frachtauftrag fähre hafen laden quittung"})),
           ...NEON_SHORT_TOURS.map(t=>({id:t.id,name:t.name+" · "+tourLength(t)+" m",...tourPoints(t)[0],
             tags:"rundweg wandern radweg uferweg rundgang "+t.usage})),
           {id:"silver-square",name:"Silberwiek · Anlegerplatz",x:1108,z:-159,tags:"küste dorf fischer steg uferstraße"},
@@ -15011,6 +15686,20 @@
         return [point, { x, z: z < 0 ? -4 : 4 }];
       }
       function routeToPersonalDestination(from, destination, profile = "short") {
+        if(destination.id===NEON_FLOOD_WATCH.target.id){
+          const way=floodApproach(from,destination);
+          if(way)return way;
+        }
+        if(floodWatch.stage==="active"&&destination.id==="yard-workshop"){
+          const way=floodApproach(from,destination);
+          if(way)return way;
+        }
+        const exhibition=NEON_MUSEUM_OBJECTS.find(n=>n.id===destination.id);
+        if(exhibition){
+          const entrance=oldTownAddresses().find(p=>p.id===exhibition.hall);
+          const approach=routeToPersonalDestination(from,entrance,"walk");
+          return [...approach,{x:exhibition.x,z:entrance.z-.95},exhibition];
+        }
         const localTargets={"brick-market":"nC","brick-reading":"reading","brick-pottery":"pottery"};
         if(Object.hasOwn(localTargets,destination.id)){
           if(profile==="walk"||profile==="stepfree"){
@@ -15168,6 +15857,27 @@
       const quayTourStart = document.getElementById("quay-tour-start");
       const missionJournal = document.getElementById("mission-journal");
       const journalCurrent = document.getElementById("journal-current");
+      document.getElementById("flood-start").addEventListener("click",startFloodWatch);
+      document.getElementById("guest-start").addEventListener("click",startGuestDrive);
+      document.getElementById("guest-skip").addEventListener("click",()=>advanceGuestDrive(true));
+      document.getElementById("recovery-start").addEventListener("click",startRecoveryJob);
+      missionPlanSelectors=Object.fromEntries(["job","car","route","time"].map(key=>[key,document.getElementById("mission-plan-"+key)]));
+      for(const field of Object.values(missionPlanSelectors))field.addEventListener("change",()=>{
+        const input=Object.fromEntries(Object.entries(missionPlanSelectors).map(([key,el])=>[key,el.value]));
+        if(updateMissionPlan(input))document.getElementById("mission-plan-status").textContent=
+          "Plan vorbereitet. Route oder Fahrzeug ändert sich erst mit deinem Start.";
+      });
+      document.getElementById("mission-plan-apply").addEventListener("click",activateMissionPlan);
+      document.getElementById("mission-plan-reset").addEventListener("click",resetMissionPlan);
+      document.getElementById("storm-ride-start").addEventListener("click",startStormRide);
+      document.getElementById("city-chapters-start").addEventListener("click",startCityChapters);
+      for(const button of document.getElementById("city-chapters-choices").querySelectorAll("[data-city-branch]"))
+        button.addEventListener("click",()=>chooseCityChapter(button.dataset.cityBranch));
+      document.getElementById("museum-journal-track").addEventListener("click",setNextMuseumTarget);
+      for(const button of document.getElementById("kitchen-journal-choices").querySelectorAll("[data-kitchen-start]"))
+        button.addEventListener("click",()=>startKitchenJob(button.dataset.kitchenStart));
+      for(const button of document.getElementById("harbor-freight-choices").querySelectorAll("[data-freight-start]"))
+        button.addEventListener("click",()=>startPortFreight(button.dataset.freightStart));
       const journalQuayProgress = document.getElementById("journal-quay-progress");
       const journalQuayBonus = document.getElementById("journal-quay-bonus");
       const journalResume = document.getElementById("journal-resume");
@@ -16444,6 +17154,7 @@
       }
       function walkCanStand(x, z, skip = null) {
         if(activeRoof&&state.onFoot)return roofWalkable(activeRoof,x,z);
+        if(floodClosureAt(x,z))return false;
         const radius = 0.38;
         return (
           ((northQuayWalkable(x, z, radius) &&
@@ -17649,6 +18360,12 @@
         travelHint(message + (cost ? " · −" + cost + " Spielmarken" : ""));
       }
       function useCityPlace() {
+        if(nearFloodGauge())return finishFloodWatch();
+        if(recoveryAction())return useRecoveryAction();
+        if(stormRideAction())return useStormRide();
+        if(cityChapterAction())return useCityChapterAction();
+        if(freightAction())return usePortFreight();
+        if(kitchenAction())return useKitchenAction();
         if(nearbyRoofLift())return useRoofLift();
         if(state.cruise?.mode==="amphi"||nearbyNeonAmphibian())return useNeonAmphibian();
         if(state.cruise?.mode==="car-ferry"||nearbyCarFerry()>=0)return useCarFerry();
@@ -17913,6 +18630,13 @@
       const oldTownTitle=document.getElementById("altstadt-visit-title");
       const oldTownDetail=document.getElementById("altstadt-visit-detail");
       const oldTownTalk=document.getElementById("altstadt-talk");
+      const museumRead=document.getElementById("museum-read"),museumHear=document.getElementById("museum-hear");
+      const guestHear=document.getElementById("guest-hear"),guestNext=document.getElementById("guest-next");
+      let showingGuestScene=null;
+      guestHear.addEventListener("click",hearGuestScene);
+      guestNext.addEventListener("click",()=>advanceGuestDrive(false));
+      museumRead.addEventListener("click",readMuseumPiece);
+      museumHear.addEventListener("click",hearMuseumPiece);
       let oldTownTalker=null,oldTownReply=-1;
       function speakOldTownNeighbor(){
         const near=state.phase==="running"&&state.onFoot&&!state.cruise&&!airFlight?
@@ -17929,17 +18653,35 @@
         const hall=walk?oldTownInteriorAt(state.x,state.z):null;
         const market=walk&&Math.abs(state.x-779)<19&&Math.abs(state.z+114.6)<2.9;
         const near=walk?oldTownNeighborNear(state.x,state.z):null;
+        const guest=state.phase==="running"&&!state.cruise&&!airFlight&&!activeRoof&&!roofLift?
+          guestSceneNear(state.x,state.z):null;
+        if(showingGuestScene!==guest){
+          stopMuseumVoice();showingGuestScene=guest;
+          guestHear.disabled=!!guest&&!museumOfflineVoice();
+        }
+        guestNext.hidden=!guest;guestHear.hidden=!guest;
+        if(guest&&guestHear.disabled)guestHear.title="Keine deutsche Offline-Stimme; der Untertitel bleibt verfügbar.";
+        const exhibit=walk&&!guest&&!activeRoof&&!roofLift?nearbyMuseumPiece(state.x,state.z):null;
+        if(currentMuseumPiece!==exhibit){
+          stopMuseumVoice();currentMuseumPiece=exhibit;openMuseumPiece=null;
+          museumHear.disabled=!!exhibit&&!museumOfflineVoice();
+        }
+        museumRead.hidden=!exhibit||openMuseumPiece===exhibit;
+        museumHear.hidden=!exhibit;
+        if(exhibit&&museumHear.disabled)museumHear.title="Keine deutsche Offline-Stimme; der Text ist immer verfügbar.";
+        else museumHear.title="Nur auf diesem Gerät vorlesen.";
         const terrace=activeRoof&&!roofLift?activeRoof:null;
         const bay=state.phase==="running"&&!state.onFoot&&!state.cruise&&!airFlight&&Math.abs(state.speed)<1.9?
           nearFreightBay(state.x,state.z):null;
         if(oldTownTalker!==near){oldTownTalker=near;oldTownReply=-1;}
-        oldTownTalk.hidden=!near||!!terrace||!!roofLift;
+        oldTownTalk.hidden=!near||!!guest||!!exhibit||!!terrace||!!roofLift;
         const action=oldTownReply<0?"Ansprechen":"Weiterfragen";
         if(oldTownTalk.textContent!==action)oldTownTalk.textContent=action;
-        oldTownHud.hidden=!!roofLift||(!terrace&&!hall&&!market&&!near&&!bay);
-        if(roofLift||(!terrace&&!hall&&!market&&!near&&!bay))return;
-        const name=terrace?.name??bay?.name??near?.name??hall?.name??"Ziegelmarkt · Altstadt";
-        const detail=terrace?.detail??bay?.note??(near?(near.replies[oldTownReply]??near.short):hall?hall.address+" · "+hall.note:
+        oldTownHud.hidden=!!roofLift||(!guest&&!terrace&&!hall&&!market&&!near&&!bay);
+        if(roofLift||(!guest&&!terrace&&!hall&&!market&&!near&&!bay))return;
+        const name=guest?.name??terrace?.name??bay?.name??exhibit?.name??near?.name??hall?.name??"Ziegelmarkt · Altstadt";
+        const caption=exhibit?(openMuseumPiece===exhibit?exhibit.text:"Fundstück · Text lesen oder mit einer Offline-Stimme vorlesen.") : null;
+        const detail=guest?.text??terrace?.detail??bay?.note??caption??(near?(near.replies[oldTownReply]??near.short):hall?hall.address+" · "+hall.note:
           NEON_OLD_TOWN.square.address+" · Lesesaal und Keramikhalle liegen an den Marktgassen.");
         if(oldTownTitle.textContent!==name)oldTownTitle.textContent=name;
         if(oldTownDetail.textContent!==detail)oldTownDetail.textContent=detail;
@@ -18082,6 +18824,59 @@
         if(syncNeonBusHUD()){
           placeAction.hidden=true;
           placeAction.disabled=true;
+          return;
+        }
+        if(nearFloodGauge()){
+          placeAction.hidden=false;placeAction.disabled=false;
+          placeAction.dataset.service="false";placeAction.dataset.timing="";
+          placeTiming.hidden=true;
+          const label="Pegelstand melden · F / A";
+          if(placeActionLabel.textContent!==label)placeActionLabel.textContent=label;
+          return;
+        }
+        const tow=recoveryAction();
+        if(tow){
+          const label={attach:"Pannenwagen anhängen",park:"In der Reparaturbucht abstellen","tow-vehicle":"Transit oder Kamm 4X benötigt"}[tow]+" · F / A";
+          placeAction.hidden=false;placeAction.disabled=false;
+          placeAction.dataset.service="false";placeAction.dataset.timing="";
+          placeTiming.hidden=true;
+          if(placeActionLabel.textContent!==label)placeActionLabel.textContent=label;
+          return;
+        }
+        const storm=stormRideAction();
+        if(storm){
+          const label={board:"Passagierin einsteigen lassen",arrive:"Passagierin am Café aussteigen lassen","return-to-route":"Sicheren Weg anzeigen"}[storm]+" · F / A";
+          placeAction.hidden=false;placeAction.disabled=false;
+          placeAction.dataset.service="false";placeAction.dataset.timing="";
+          placeTiming.hidden=true;
+          if(placeActionLabel.textContent!==label)placeActionLabel.textContent=label;
+          return;
+        }
+        const chapter=cityChapterAction();
+        if(chapter){
+          const label={brief:"Mit Nele über die Tafel sprechen",help:"Für die Tafel abholen",return:"Nele die Arbeit übergeben"}[chapter]+" · F / A";
+          placeAction.hidden=false;placeAction.disabled=false;
+          placeAction.dataset.service="false";placeAction.dataset.timing="";
+          placeTiming.hidden=true;
+          if(placeActionLabel.textContent!==label)placeActionLabel.textContent=label;
+          return;
+        }
+        const cargo=freightAction();
+        if(cargo){
+          const label={load:"Fracht einladen",unload:"Am Anleger abliefern","wrong-port":"Lieferschein prüfen","van-required":"Transit benötigt"}[cargo]+" · F / A";
+          placeAction.hidden=false;placeAction.disabled=false;
+          placeAction.dataset.service="false";placeAction.dataset.timing="";
+          placeTiming.hidden=true;
+          if(placeActionLabel.textContent!==label)placeActionLabel.textContent=label;
+          return;
+        }
+        const kitchen=kitchenAction();
+        if(kitchen){
+          const label=kitchen==="pickup"?"Bestellung am Fenster abholen · F / A":"Essen übergeben · F / A";
+          placeAction.hidden=false;placeAction.disabled=false;
+          placeAction.dataset.service="false";placeAction.dataset.timing="";
+          placeTiming.hidden=true;
+          if(placeActionLabel.textContent!==label)placeActionLabel.textContent=label;
           return;
         }
         const roof=nearbyRoofLift();
@@ -18789,6 +19584,7 @@
         control.addEventListener("change",()=>setActivityGear(key,control.checked));
       }
       function updateWalking(dt) {
+        stepFloodWatch(dt);
         if(stepRoofLift(dt))return;
         if (state.cruise) return;
         state.pulseCooldown = Math.max(0, state.pulseCooldown - dt);
@@ -19475,6 +20271,14 @@
         }
       }
       function restartGame() {
+        kitchenJob=null;portFreight=null;
+        stopMuseumVoice();seenMuseumPieces.clear();currentMuseumPiece=openMuseumPiece=null;
+        cityChapter={stage:"idle",choice:null};stormRide={stage:"idle",gate:0};recoveryJob=null;
+        guestDrive=null;showingGuestScene=null;paintGuestJournal();
+        floodWatch={stage:"idle",left:0};paintFloodJournal();
+        paintRecoveryJournal();
+        paintStormRide();
+        paintKitchenJournal();paintPortFreight();paintMuseumJournal();paintCityChapters();
         sportRun=null;
         sportResult="";
         hotelFloor = 0;
@@ -19842,11 +20646,14 @@
           state.slipAlpha *= Math.max(0, 1 - dt * 4);
         }
 
-        state.x += state.vx * dt;
-        state.z += state.vz * dt;
+        const nextVehicleX=state.x+state.vx*dt,nextVehicleZ=state.z+state.vz*dt;
+        if(floodClosureAt(nextVehicleX,nextVehicleZ)){
+          state.vx=0;state.vz=0;
+        }else{state.x=nextVehicleX;state.z=nextVehicleZ;}
         state.speed = Math.hypot(state.vx, state.vz);
         // Runde 21/22: gefahrene Meter + Top-Tempo ehrlich aufzeichnen
         state.distance += state.speed * dt;
+        stepStormRide();stepRecoveryTow(dt);stepFloodWatch(dt);
         const beforeFuel = state.fuel;
         state.fuel = fuelAfterDistance(state.fuel, state.speed * dt);
         if (beforeFuel > 15 && state.fuel <= 15)
@@ -19900,7 +20707,8 @@
         }
 
         // Runde 20: parkende Autos sind echte Hindernisse (SAT-OBB)
-        for (const pc of parkedCars) {
+        const staticRecovery=recoveryJob&&recoveryJob.stage!=="tow"?recoveryJob:null;
+        for (const pc of staticRecovery?parkedCars.concat(staticRecovery):parkedCars) {
           const pcObb = { x: pc.x, z: pc.z, h: pc.heading, hl: 2.05, hw: 0.95 };
           const hit = nbSat(carObb, pcObb);
           if (!hit) continue;
@@ -21017,6 +21825,9 @@
           drawMesh(harborBoatMeshes[spec.shape],matrix);
           if(occupied)drawMesh(pedestrianMeshes[3][0],mat4Mul(matrix,mat4Transform(.33,.75,-.16,0,.62)));
           drawMesh(pedestrianMeshes[n.model][0],mat4Transform(n.x,.068,n.z,n.heading,1));
+          const stop=stormRide.stage==="pickup"?NEON_STORM_RIDE.pickup:
+            stormRide.stage==="done"?NEON_STORM_RIDE.drop:null;
+          if(stop)drawMesh(pedestrianMeshes[6][0],mat4Transform(stop.x-2.85,.068,stop.z+.24,1.31,1));
         }
         if (camera.pos[0] > 460 && camera.pos[0] < 842) {
           const motionOff = reducedMotion.matches;
@@ -21185,6 +21996,18 @@
               1,
             ),
           );
+        if(recoveryJob&&Math.hypot(recoveryJob.x-camera.pos[0],recoveryJob.z-camera.pos[2])<127){
+          const c=recoveryJob;
+          drawMesh(parkedPlayerMesh("lindenSedan","#c17f55"),mat4Transform(c.x,groundHeight(c.x,c.z),c.z,c.heading,1));
+          const vx=state.x-c.x,vz=state.z-c.z, span=Math.hypot(vx,vz);
+          if(c.stage==="tow"&&c.car===activeVehicleIdentity&&!state.onFoot&&span>3.9&&span<12){
+            const link=mat4Transform((state.x+c.x)/2,.62,(state.z+c.z)/2,Math.atan2(vx,vz),1);
+            for(const i of [8,9,10])link[i]*=span-3.85;
+            drawMesh(recoveryLinkMesh,link);
+          }
+        }
+        if(floodWatch.stage==="active"&&Math.hypot(camera.pos[0]-934,camera.pos[2]+105)<147)
+          drawMesh(floodMesh,townMatrix);
         const renderedTraffic = [...trafficCars, ...eastTraffic, ...eastServiceTraffic].filter(
           (car) => Math.hypot(car.x - camera.pos[0], car.z - camera.pos[2]) < 230,
         );
@@ -21202,7 +22025,8 @@
         gl.disable(gl.BLEND);
         if (state.onFoot && !state.cruise && !airFlight) {
           const pose = walkFrame(state.walkPhase, state.walkMoving);
-          const carrying = state.dockJob.stage === "drop";
+          const carryingFood=kitchenJob?.stage==="drop"&&state.dockJob.stage!=="drop";
+          const carrying=carryingFood||state.dockJob.stage==="drop";
           const y = activeRoof||roofLift?roofLiftHeight():cableDeck ? NEON_CABLE_STATIONS[1].y :
             inHotel() ? HOTEL_LEVELS[hotelFloor].y : arcadeAbove && inSunArcade() ? SUN_ARCADE.upper : groundHeight(state.x, state.z)+oldTownWalkHeight(state.x,state.z);
           drawMesh(
@@ -21231,13 +22055,13 @@
             const phase = ((pose - 1) / WALK_FRAMES) * Math.PI * 2;
             const bob = pose === 0 ? 0 : 0.033 * (0.5 + 0.5 * Math.cos(2 * phase));
             drawMesh(
-              dockCrateMesh,
+              carryingFood?kitchenParcelMesh:dockCrateMesh,
               mat4Transform(
                 state.x + dx * 0.36,
                 y + 0.98 + bob,
                 state.z + dz * 0.36,
                 state.heading,
-                0.5,
+                carryingFood?1:0.5,
               ),
             );
           }
