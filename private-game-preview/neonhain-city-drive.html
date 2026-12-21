@@ -4812,7 +4812,7 @@
       const EAST_DECOR = {
         restaurant: { label: "Restaurant", color: "#b76748", action: "Tagesgericht holen" },
         clothes: { label: "Klamottenladen", color: "#5e91af", action: "Outfit wechseln" },
-        home: { label: "Wohnhaus", color: "#658675", action: "Wohnzimmer ansehen" },
+        home: { label: "Wohnhaus", color: "#658675", action: "Innenraum ansehen" },
         arcade: { label: "Neonatelier", color: "#9b71ac", action: "Leuchtmuster wechseln" },
         lounge: { label: "Terminal-Café", color: "#aa854d", action: "Reiseproviant holen" },
       };
@@ -6479,6 +6479,53 @@
           pushBox(a, x, 0.95, z, 0.46, 0.39, 0.45, "#516448");
         }
       }
+      const EAST_HOME_LAYOUTS = {
+        loft: { name: "Offenes Loft", detail: "Wohninsel · Küche an der Rückwand", color: "#537972" },
+        studio: { name: "Atelierhaus", detail: "Werkbank · Durchgang zum Leseraum", color: "#957251" },
+        courtyard: { name: "Gartenwohnung", detail: "Grüne Mitte · Zwei seitliche Rundwege", color: "#78834e" },
+      };
+      function buildEastHome(a, colliders, place, box) {
+        const { x, z, facing, width, depth, layout } = place;
+        const solid = (dx, dz, w, h, d, color) =>
+          solidCityBox(a, colliders, x + dx, 0.04, z + facing * dz, w, h, d, color);
+        const tone = EAST_HOME_LAYOUTS[layout].color;
+        box(0, 0.038, -0.7, width - 2.4, 0.009, depth - 3.2, tone, 6);
+        if (layout === "loft") {
+          solid(-3.1, -0.85, 1.15, 0.43, 3.55, "#645148");
+          box(-3.58, 0.46, -0.85, 0.27, 0.55, 3.55, "#ad9175");
+          for (const dz of [-1.95, -0.85, 0.25])
+            box(-3.02, 0.47, dz, 0.93, 0.14, 1.04, "#c6aa87");
+          solid(-1.55, -0.85, 0.95, 0.44, 1.9, "#746052");
+          box(-1.55, 0.48, -0.85, 1.02, 0.08, 1.97, "#c1a17f");
+          solid(2.4, -4.18, 4.0, 0.88, 1.07, "#465e59");
+          box(2.4, 0.92, -4.18, 4.06, 0.09, 1.13, "#a9a19a");
+          box(2.95, 1.01, -4.18, 0.75, 0.025, 0.54, "#454f50");
+          box(2.95, 1.05, -4.55, 0.075, 0.22, 0.075, "#a9bbc0");
+        } else if (layout === "studio") {
+          solid(-3.7, -1.65, 3.35, 2.15, 0.19, "#a69a88");
+          solid(1.5, -1.65, 2.1, 2.15, 0.19, "#a69a88");
+          box(-3.7, 2.18, -1.65, 3.4, 0.09, 0.23, tone);
+          box(1.5, 2.18, -1.65, 2.15, 0.09, 0.23, tone);
+          solid(3.65, 0.9, 1.3, 0.94, 2.55, "#75563d");
+          box(3.65, 0.98, 0.9, 1.43, 0.084, 2.64, "#bf9a6d");
+          for (let i = 0; i < 4; i++)
+            box(3.5 + (i % 2) * 0.32, 1.07, i * 0.36, 0.23, 0.09, 0.23, "#54656c");
+          solid(-3.55, -3.58, 2.8, 0.62, 1.1, "#765642");
+          for (let i = 0; i < 8; i++)
+            box(-4.65 + i * 0.31, 0.67, -3.58, 0.19, 0.26 + (i % 3) * 0.09, 0.37,
+              ["#8b6156", "#617b78", "#bf9e6d"][i % 3]);
+        } else {
+          solid(0, -2.05, 2.5, 0.58, 2.45, "#9a8065");
+          box(0, 0.63, -2.05, 2.34, 0.04, 2.28, "#594e3c", 10);
+          for (let i = 0; i < 6; i++)
+            fanPlant(a, x + (i % 3 - 1) * 0.67, 0.67,
+              z + facing * (-2.05 + (i < 3 ? 0.62 : -0.62)), 0.44 + (i % 3) * 0.16);
+          for (const side of [-1, 1]) {
+            solid(side * 4.25, -2.2, 0.86, 0.47, 2.76, "#7f674e");
+            box(side * 4.25, 0.51, -2.2, 0.91, 0.095, 2.75, "#a49b64");
+          }
+        }
+      }
       function buildEastInterior(a, colliders, place, roofColor) {
         const { x, z, width, depth, facing, kind } = place;
         const decor = EAST_DECOR[kind];
@@ -6537,8 +6584,9 @@
           glBox(dx, 0.02, -depth / 2 + 1.1, 0.49, 0.55, 0.49, "#646b55");
           glBox(dx, 0.53, -depth / 2 + 1.1, 0.69, 0.49, 0.71, "#639267", 12);
         }
-        for (const dx of [-width * 0.28, width * 0.28]) {
-          const depthPos = kind === "home" ? -1.35 : -0.76;
+        if (kind === "home") buildEastHome(a, colliders, place, glBox);
+        else for (const dx of [-width * 0.28, width * 0.28]) {
+          const depthPos = -0.76;
           const furnZ = z + facing * depthPos;
           if (kind === "clothes" || kind === "arcade") {
             solidCityBox(a, colliders, x + dx, 0.04, furnZ, 1.4, 0.78, 3.32, "#5e5759");
@@ -6548,10 +6596,6 @@
                 kind === "clothes" ? ["#ba6559", "#767faf", "#ccac73", "#67918b"][i] : "#987ab6";
               glBox(dx, 0.9 + (i % 2) * 0.09, depthPos + (i - 1.5) * 0.64, 0.83, 0.14, 0.48, cloth);
             }
-          } else if (kind === "home") {
-            solidCityBox(a, colliders, x + dx, 0.04, furnZ, 1.51, 0.48, 2.26, "#755c55");
-            glBox(dx, 0.43, depthPos - 0.7, 1.46, 0.56, 0.48, "#a7856e");
-            glBox(dx, 0.49, depthPos + 0.3, 1.44, 0.14, 1.35, "#c8a07f");
           } else {
             solidCityBox(a, colliders, x + dx, 0.04, furnZ, 1.12, 0.64, 1.22, "#705247");
             glBox(dx, 0.65, depthPos, 1.66, 0.1, 1.55, "#a88566");
@@ -7096,6 +7140,9 @@
             let facades = [];
             const doorBand = EAST_SHOP_ROW_BANDS[buildingColumn];
             const kind = EAST_VENUE_TYPES[buildingColumn++];
+            const layout = kind === "home"
+              ? (buildingColumn === 3 ? (side < 0 ? "loft" : "studio") : "courtyard")
+              : null;
             for (const band of [82, 98, 129, 149]) {
               const z = side * band;
               const h = town.height + ((i + band) % 4) * 1.75;
@@ -7111,7 +7158,7 @@
                 buildEastInterior(
                   a,
                   colliders,
-                  { x, z, width, depth, facing, kind, id: town.name + "-" + x },
+                  { x, z, width, depth, facing, kind, layout, id: town.name + "-" + x },
                   town.roof,
                 );
                 pushBox(facades, x, 3.15, z, width, h - 3.15, depth, base, 31);
@@ -14902,7 +14949,7 @@
         } else if (venue.kind === "arcade") {
           eastDesignSelection = nextShopSelection(eastDesignSelection, EAST_DESIGN_SWATCHES.length);
           travelHint("Neonatelier · Vorschau: " + EAST_DESIGN_SWATCHES[eastDesignSelection].name);
-        } else travelHint("Wohnzimmer entdeckt · Die Tür bleibt offen.");
+        } else travelHint((EAST_HOME_LAYOUTS[venue.layout]?.name ?? "Wohnhaus") + " entdeckt · Die Tür bleibt offen.");
         updateCityPlaceHUD();
         canvas.focus?.({ preventScroll: true });
         return true;
@@ -15214,8 +15261,8 @@
             if (el.textContent !== value) el.textContent = value;
           };
           const shop = EAST_SHOP_CATALOG[eastVenue.kind];
-          put("east-venue-title", shop?.name ?? EAST_DECOR[eastVenue.kind].label);
-          put("east-venue-detail", shop?.items ?? {
+          put("east-venue-title", shop?.name ?? EAST_HOME_LAYOUTS[eastVenue.layout]?.name ?? EAST_DECOR[eastVenue.kind].label);
+          put("east-venue-detail", shop?.items ?? EAST_HOME_LAYOUTS[eastVenue.layout]?.detail ?? {
             lounge: "Kaffee, Apfelsaft und Proviant",
             home: "Wohnzimmer · Freie Besichtigung",
           }[eastVenue.kind] ?? "");

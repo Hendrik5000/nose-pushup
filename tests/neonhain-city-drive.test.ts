@@ -4743,3 +4743,40 @@ test("Neonhain: Einkaufsstraße bündelt drei Sortimente und getrennte Ladenakti
   assert.match(html, /eastDesignSelection = nextShopSelection/);
   assert.match(html, /id="east-venue-selection"/);
 });
+
+test("Neonhain: drei verschiedene Wohnräume mit durchgehendem Rückweg", () => {
+  const g = runGameSandbox();
+  g.parkedCars.length = 0;
+  g.trafficCars.length = 0;
+  const homes = g.EAST_VENUES.filter((p) => p.kind === "home");
+  assert.equal(homes.length, 4);
+  assert.deepEqual([...new Set(homes.map((p) => p.layout))].sort(), [
+    "courtyard",
+    "loft",
+    "studio",
+  ]);
+  for (const p of homes) {
+    const stand = (x: number, z: number) => g.walkCanStand(p.x + x, p.z + p.facing * z);
+    const interior = p.layout === "courtyard" ? 2.4 : 0;
+    const steps = [
+      [0, 6.7],
+      [0, 0.6],
+      [interior, 0.6],
+      [interior, -3.8],
+    ];
+    for (const path of [steps, [...steps].reverse()]) {
+      for (let i = 1; i < path.length; i++) {
+        const [ax, az] = path[i - 1];
+        const [bx, bz] = path[i];
+        for (let j = 0; j <= 20; j++) {
+          assert.ok(stand(ax + ((bx - ax) * j) / 20, az + ((bz - az) * j) / 20), p.id);
+        }
+      }
+    }
+    const obstruction =
+      p.layout === "courtyard" ? [0, -2.05] : p.layout === "loft" ? [-3.1, -0.85] : [1.5, -1.65];
+    assert.equal(stand(obstruction[0], obstruction[1]), false);
+    assert.equal(g.eastVenueAt(p.x + interior, p.z - p.facing * 3.8)?.id, p.id);
+    assert.equal(g.eastVenueAt(p.x, p.z + p.facing * 6.7), null);
+  }
+});
