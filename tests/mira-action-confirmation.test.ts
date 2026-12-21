@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { confirmMiraAction } from "../src/lib/mira-action-confirmation";
+import { confirmMiraAction, miraActionCardKey } from "../src/lib/mira-action-confirmation";
 
 const newGate = (): Parameters<typeof confirmMiraAction>[0] => ({ current: "ready" });
 
@@ -53,4 +53,12 @@ test("a failing activity log never turns a successful save into a retry", () => 
   assert.equal(confirmMiraAction(gate, write, log), "saved");
   assert.equal(confirmMiraAction(gate, write, log), "ignored");
   assert.equal(writes, 1);
+});
+
+test("confirmation scope changes with a replaced proposal or owner, not a rerender", () => {
+  const first = { type: "createAloEntry", kind: "task", title: "Plan", text: "Morgen" };
+  const key = miraActionCardKey("owner-a", first);
+  assert.equal(miraActionCardKey("owner-a", { ...first }), key);
+  assert.notEqual(miraActionCardKey("owner-a", { ...first, text: "Heute" }), key);
+  assert.notEqual(miraActionCardKey("owner-b", first), key);
 });
