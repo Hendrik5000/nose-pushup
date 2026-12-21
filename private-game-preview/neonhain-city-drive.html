@@ -11810,30 +11810,85 @@
       function eastTrafficMix(level) {
         return level <= 4 ? [5, 6, 2, 2] : level >= 12 ? [12, 13, 4, 4] : [9, 10, 3, 3];
       }
-      function initEastTraffic(level, player = null) {
-        eastTraffic.length = 0;
-        const distribution = eastTrafficMix(level);
-        for (let lane = 0; lane < EAST_ROAD_LOOPS.length; lane++) {
-          const loop = EAST_ROAD_LOOPS[lane];
-          const count = distribution[lane];
-          for (let i = 0; i < count; i++) {
-            const progress = (loop.length * (i + 0.18 + lane * 0.15)) / count;
-            const pose = eastRoadPose(loop, progress);
-            if (player && Math.hypot(player.x - pose.x, player.z - pose.z) < 13) continue;
-            const color = TRAFFIC_COLORS[(i * 3 + lane) % TRAFFIC_COLORS.length];
-            const pace = 0.87 + ((i + lane) % 4) * 0.035;
-            eastTraffic.push({
-              ...pose,
-              loop,
-              progress,
-              pace,
-              speed: pose.limit * pace,
-              stopTimer: 0,
-              color,
-              mesh: trafficMesh(color),
-            });
+      const EAST_TRAFFIC_DAY = {
+        night: { density:0.55, pace:0.84, models:["kammSUV","comet","kammSUV","lindenSedan"] },
+        day: { density:1, pace:1, models:["lindenSedan","comet","marinaSpyder","vortexEV","kammSUV"] },
+        rush: { density:1.26, pace:0.79, models:["lindenSedan","vortexEV","lindenSedan","vortexEV","kammSUV"] },
+      };
+      function eastTrafficPeriod(day) {
+        const hour=((day%1+1)%1)*24;
+        if(hour<5.5||hour>=22) return "night";
+        return (hour>=6.75&&hour<9.5)||(hour>=16&&hour<19) ? "rush" : "day";
+      }
+      function eastTrafficDayTargets(level, period) {
+        return eastTrafficMix(level).map((count,index) =>
+          Math.max(1,Math.min(Math.floor(EAST_ROAD_LOOPS[index].length/23),
+            Math.round(count*EAST_TRAFFIC_DAY[period].density))));
+      }
+      function eastDayTrafficMesh(model, color) {
+        if (!gl) return null;
+        const body = model === "kammSUV" ? "trafficEstate" :
+          ["comet","marinaSpyder"].includes(model) ? "trafficCompact" : "traffic";
+        const key = "east-day:" + body + ":" + color;
+        if(!trafficMeshes.has(key))trafficMeshes.set(key,makeBuffer(buildCar(color,body)));
+        return trafficMeshes.get(key);
+      }
+      function createEastDayCar(loop, progress, lane, index, period) {
+        const pose=eastRoadPose(loop,progress);
+        const plan=EAST_TRAFFIC_DAY[period];
+        const color=TRAFFIC_COLORS[(index*3+lane)%TRAFFIC_COLORS.length];
+        const pace=0.87+((index+lane)%4)*0.035;
+        const model=plan.models[(index+lane)%plan.models.length];
+        return {...pose,loop,progress,pace,speed:pose.limit*pace*plan.pace,stopTimer:0,
+          color,model,mesh:eastDayTrafficMesh(model,color)};
+      }
+      function initEastTraffic(level, player=null, period="day") {
+        eastTraffic.length=0;
+        const distribution=eastTrafficDayTargets(level,period);
+        for(let lane=0;lane<EAST_ROAD_LOOPS.length;lane++) {
+          const loop=EAST_ROAD_LOOPS[lane];
+          const count=distribution[lane];
+          for(let index=0;index<count;index++) {
+            const progress=loop.length*(index+0.18+lane*0.15)/count;
+            const pose=eastRoadPose(loop,progress);
+            if(player&&Math.hypot(player.x-pose.x,player.z-pose.z)<13) continue;
+            eastTraffic.push(createEastDayCar(loop,progress,lane,index,period));
           }
         }
+      }
+      let eastTrafficBlendTimer=0;
+      let eastTrafficSpawnSerial=0;
+      function adjustEastDayTraffic(period,level,player,view) {
+        const target=eastTrafficDayTargets(level,period);
+        const plan=EAST_TRAFFIC_DAY[period];
+        const unseen=(x,z) => Math.hypot(x-player.x,z-player.z)>170 &&
+          Math.hypot(x-view[0],z-view[2])>240;
+        for(let lane=0;lane<EAST_ROAD_LOOPS.length;lane++) {
+          const loop=EAST_ROAD_LOOPS[lane];
+          const cars=eastTraffic.filter(car=>car.loop===loop);
+          if(cars.length>target[lane]) {
+            const remote=cars.filter(car=>!car.boardWait&&!car.stopTimer&&unseen(car.x,car.z));
+            const chosen=remote.find(car=>!plan.models.includes(car.model))??remote[0];
+            if(chosen) {
+              eastTraffic.splice(eastTraffic.indexOf(chosen),1);
+              return true;
+            }
+          }
+          if(cars.length<target[lane]) {
+            for(let attempt=0;attempt<24;attempt++) {
+              const serial=eastTrafficSpawnSerial++;
+              const progress=((serial*0.38196601125+lane*0.173)%1)*loop.length;
+              const pose=eastRoadPose(loop,progress);
+              if(!unseen(pose.x,pose.z)||cars.some(car=>{
+                const delta=Math.abs(car.progress-progress);
+                return Math.min(delta,loop.length-delta)<24;
+              })) continue;
+              eastTraffic.push(createEastDayCar(loop,progress,lane,serial,period));
+              return true;
+            }
+          }
+        }
+        return false;
       }
       const trafficMeshes = new Map();
       function trafficMesh(color) {
@@ -12170,6 +12225,14 @@
         return ahead <= gap;
       }
       function updateTraffic(dt) {
+        const eastPeriod=eastTrafficPeriod(state.timeOfDay);
+        if(state.phase==="running"&&Number.isFinite(dt)&&dt>0) {
+          eastTrafficBlendTimer+=dt;
+          if(eastTrafficBlendTimer>=0.95) {
+            eastTrafficBlendTimer=0;
+            adjustEastDayTraffic(eastPeriod,trafficTargetCount(),state,camera.pos);
+          }
+        }
         const activeCars = state.x >= 142 ? [...trafficCars, ...eastTraffic] : trafficCars;
         for (const t of activeCars) {
           if (t.boardWait > 0) {
@@ -12180,7 +12243,7 @@
             t.speed = 0;
           } else {
             let desiredSpeed;
-            if (t.loop) desiredSpeed = eastRoadPose(t.loop, t.progress).limit * t.pace;
+            if (t.loop) desiredSpeed = eastRoadPose(t.loop, t.progress).limit * t.pace * EAST_TRAFFIC_DAY[eastPeriod].pace;
             else {
               const distWp = Math.hypot(t.waypoint.x - t.x, t.waypoint.z - t.z);
               if (distWp < 3) chooseNextWaypoint(t);
