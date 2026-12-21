@@ -2592,6 +2592,14 @@
             </fieldset>
           </div>
         </details>
+        <details class="city-menu-section" id="vehicle-collection" name="neonhain-menu">
+          <summary>Fahrzeugsammlung</summary>
+          <div class="city-menu-settings">
+            <p>Steig in der Stadt in ein Auto ein, um sein Modell einzutragen. Die Garagenauswahl zählt nicht. Jeder Fund bleibt bis zum Schließen oder Neuladen des Spiels erhalten.</p>
+            <p id="vehicle-collection-total" role="status">Noch keine Autos entdeckt.</p>
+            <ul id="vehicle-collection-list" class="controls-list"></ul>
+          </div>
+        </details>
         <details class="city-menu-section" id="garage-menu" name="neonhain-menu">
           <summary>Garage</summary>
           <div class="city-menu-settings">
@@ -13968,6 +13976,28 @@
       garageMenu.addEventListener("toggle", () => {
         garageNeedsDraw = true;
       });
+      const discoveredVehicles = new Map();
+      const vehicleCollectionPanel = document.getElementById("vehicle-collection");
+      function discoverVehicle(collection, model, x, z) {
+        if (!Object.hasOwn(CARS, model) || !Number.isFinite(x) || !Number.isFinite(z) ||
+          collection.has(model)) return false;
+        collection.set(model, districtName(x, z));
+        return true;
+      }
+      function paintVehicleCollection() {
+        const total = document.getElementById("vehicle-collection-total");
+        const list = document.getElementById("vehicle-collection-list");
+        total.textContent = discoveredVehicles.size + " von " + Object.keys(CARS).length + " Modellen entdeckt";
+        list.replaceChildren();
+        for (const [model, district] of discoveredVehicles) {
+          const line = document.createElement("li");
+          line.textContent = CARS[model].name + " · zuerst gefunden: " + district;
+          list.appendChild(line);
+        }
+      }
+      vehicleCollectionPanel.addEventListener("toggle", () => {
+        if (vehicleCollectionPanel.open) paintVehicleCollection();
+      });
       function applyCar() {
         activateVehicle(carSelect.value in CARS ? carSelect.value : "kaito");
       }
@@ -14964,6 +14994,7 @@
           const color = car.color || TRAFFIC_COLORS[0];
           const profile = car.profile || car.model || trafficProfile(color);
           const model = car.model || roadVehicleModel(profile);
+          const newDiscovery = discoverVehicle(discoveredVehicles, model, car.x, car.z);
           state.x = car.x;
           state.z = car.z;
           state.heading = car.heading;
@@ -14991,7 +15022,7 @@
           state.pulse = null;
           travelHint(
             vehicleLabel({ ...car, model, profile }) +
-              (car.leftByPlayer ? " · Wieder eingestiegen" : " · Eingestiegen"),
+              (newDiscovery ? " · Neu in der Sammlung" : car.leftByPlayer ? " · Wieder eingestiegen" : " · Eingestiegen"),
           );
         }
         state.slipAlpha = 0;
