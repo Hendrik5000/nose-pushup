@@ -704,6 +704,20 @@
       }
       #city-detour-title, #city-detour-detail { display: block; }
       #city-detour-detail { color: #e4d7bf; }
+      #activity-camera-frame {
+        position: fixed;
+        inset: 30% 22% 36%;
+        pointer-events: none;
+        z-index: 3;
+        color: #f7e8d1;
+      }
+      #activity-camera-frame i { position:absolute; width:15px; height:15px; border:solid 1px currentColor; }
+      #activity-camera-frame i:nth-child(1) { inset:0 auto auto 0; border-right:0; border-bottom:0; }
+      #activity-camera-frame i:nth-child(2) { inset:0 0 auto auto; border-left:0; border-bottom:0; }
+      #activity-camera-frame i:nth-child(3) { inset:auto auto 0 0; border-right:0; border-top:0; }
+      #activity-camera-frame i:nth-child(4) { inset:auto 0 0 auto; border-left:0; border-top:0; }
+      #activity-camera-frame span { position:absolute; inset:auto 0 -19px; text-align:center; font-size:11px; }
+      #home-furnish-open { pointer-events: auto; min-height: 38px; margin-top: 5px; }
       #sport-panel button { pointer-events:auto; min-height:36px; font-size:12px; }
       #sport-meter { position:relative; margin:4px 0 7px; }
       #sport-timing { appearance:none; width:100%; height:12px; display:block; }
@@ -1995,6 +2009,9 @@
           </details>
         </div>
       </div>
+      <div id="activity-camera-frame" aria-hidden="true" hidden>
+        <i></i><i></i><i></i><i></i><span>Kamera · Bildausschnitt</span>
+      </div>
       <div id="toast" role="status" hidden></div>
       <button id="vehicle-prompt" type="button" hidden>Einsteigen (E / Y)</button>
       <span id="story-sight" aria-hidden="true" hidden></span>
@@ -2019,6 +2036,7 @@
       <section id="east-venue-panel" class="panel" hidden aria-label="Innenraum">
         <h2 id="east-venue-title"></h2>
         <p id="east-venue-detail"></p>
+        <button id="home-furnish-open" type="button" class="secondary-button" hidden>Einrichten</button>
         <p id="east-venue-selection" hidden></p>
       </section>
       <section id="hotel-panel" class="panel" hidden aria-label="Promenadenhotel">
@@ -2232,6 +2250,51 @@
             Neu starten
           </button>
         </div>
+        <details class="city-menu-section" id="home-start-menu" name="neonhain-menu">
+          <summary>Unterkunft wählen</summary>
+          <div class="city-menu-settings">
+            <div class="quality-row">
+              <label for="home-start-choice">Unterkunft</label>
+              <select id="home-start-choice">
+                <option value="loft">Offenes Loft · Wellenstadt</option>
+                <option value="studio">Atelierhaus · Sonnenfeld</option>
+                <option value="courtyard">Gartenwohnung · Sonnenfeld</option>
+              </select>
+            </div>
+            <p id="home-start-detail"></p>
+            <label><input id="home-start-remember" type="checkbox" /> Bei Neustart in dieser Sitzung merken</label>
+            <div class="overlay-actions">
+              <button id="home-start-confirm" type="button" class="secondary-button">Zu Hause starten</button>
+            </div>
+            <p id="home-start-message" role="status" hidden></p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="home-furnish-menu" name="neonhain-menu" hidden>
+          <summary>Wohnung einrichten</summary>
+          <div class="city-menu-settings">
+            <p>Möbel passen nur an die zwei freien Plätze am Fenster. Tür und Laufwege bleiben frei.</p>
+            <div class="quality-row">
+              <label for="home-furnish-slot">Platz</label>
+              <select id="home-furnish-slot">
+                <option value="left">Fensterplatz West</option>
+                <option value="right">Fensterplatz Ost</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="home-furnish-item">Möbel</label>
+              <select id="home-furnish-item">
+                <option value="plant">Zimmerpflanze</option>
+                <option value="table">Beistelltisch</option>
+                <option value="stool">Lesesessel</option>
+              </select>
+            </div>
+            <div class="overlay-actions">
+              <button id="home-furnish-place" type="button" class="secondary-button">Platzieren</button>
+              <button id="home-furnish-clear" type="button" class="secondary-button">Entfernen</button>
+            </div>
+            <p id="home-furnish-status" role="status"></p>
+          </div>
+        </details>
         <details class="city-menu-section" id="mission-journal" name="neonhain-menu">
           <summary>Missionsjournal</summary>
           <p class="journal-subtle"><b>Aktuelles Spielziel:</b> <span id="journal-current"></span></p>
@@ -2676,6 +2739,24 @@
             <ol id="service-budget-log" class="controls-list" aria-label="Letzte Buchungen"></ol>
           </div>
         </details>
+        <details class="city-menu-section" id="activity-gear" name="neonhain-menu">
+          <summary>Aktivitätsausrüstung</summary>
+          <div class="city-menu-settings">
+            <ul class="controls-list">
+              <li><label><input id="activity-gear-camera" type="checkbox" /> Kamera · engerer Bildausschnitt mit Rahmen zu Fuß</label></li>
+              <li><label><input id="activity-gear-helmet" type="checkbox" /> Helm · Stirnlicht für dunkle Wege</label></li>
+              <li><label><input id="activity-gear-boots" type="checkbox" /> Wanderschuhe · mehr Tempo auf Gras</label></li>
+            </ul>
+            <p>Wirkt nur zu Fuß und nur in dieser Sitzung. Die Kamera speichert keine Fotos.</p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="district-standing" name="neonhain-menu">
+          <summary>Bezirkspass · Kleine Gefallen</summary>
+          <div class="city-menu-settings">
+            <p>Zwei unterschiedliche Aktivitäten pro Bezirk bringen einmalig Spielmarken. Wiederholungen und Neustarts zählen nicht erneut. Gilt für diese Spielsitzung.</p>
+            <ul id="district-standing-list" class="controls-list" aria-label="Ansehen und Aufgaben pro Bezirk"></ul>
+          </div>
+        </details>
         <details class="city-menu-section" id="vehicle-collection" name="neonhain-menu">
           <summary>Fahrzeugsammlung</summary>
           <div class="city-menu-settings">
@@ -2727,6 +2808,61 @@
                 <option value="vortexEV">Vortex E — Elektro-Coupé</option>
               </select>
             </div>
+            <details id="garage-home-bays">
+              <summary>Drei Stellplätze · Lindenring</summary>
+              <p>Parke seitlich neben deinem Haus in einer markierten Bucht und steige aus. Erst dann ist das Auto dort abgestellt. Wieder einsteigen macht den Platz frei.</p>
+              <ol id="garage-home-bay-list" class="controls-list" aria-label="Belegung der drei Stellplätze"></ol>
+            </details>
+            <details id="drive-tuning">
+              <summary>Abstimmungsprofile</summary>
+              <p>Vergleiche die Arcade-Fahrwerte. Die Wahl bleibt pro Modell bis zum Neuladen erhalten.</p>
+              <div class="quality-row">
+                <label for="drive-tuning-choice">Vorschau</label>
+                <select id="drive-tuning-choice">
+                  <option value="comfort">Komfort</option>
+                  <option value="allterrain">Gelände</option>
+                  <option value="track">Strecke</option>
+                </select>
+              </div>
+              <p id="drive-tuning-status" role="status"></p>
+              <ul id="drive-tuning-diff" class="controls-list" aria-label="Aktiv im Vergleich zur Vorschau"></ul>
+              <div class="overlay-actions">
+                <button id="drive-tuning-save" type="button" class="secondary-button">Profil übernehmen</button>
+                <button id="drive-tuning-reset" type="button" class="secondary-button">Nur dieses Auto zurücksetzen</button>
+              </div>
+            </details>
+            <details id="garage-visual-workshop">
+              <summary>Umbauwerkstatt</summary>
+              <p>Die Vorschau ändert noch nichts. Drehe das Modell oben oder zeige die Sitzprobe.</p>
+              <div class="quality-row"><label for="workshop-paint">Lack</label>
+                <select id="workshop-paint">
+                  <option value="stock">Serienlack</option><option value="petrol">Tiefpetrol</option>
+                  <option value="copper">Kupfer</option><option value="ice">Eisweiß</option>
+                </select>
+              </div>
+              <div class="quality-row"><label for="workshop-rim">Felgen</label>
+                <select id="workshop-rim">
+                  <option value="stock">Serie</option><option value="bronze">Bronze</option><option value="black">Graphit</option>
+                </select>
+              </div>
+              <div class="quality-row"><label for="workshop-seat">Sitze</label>
+                <select id="workshop-seat">
+                  <option value="stock">Serie</option><option value="sand">Sand</option><option value="berry">Weinrot</option>
+                </select>
+              </div>
+              <div class="quality-row"><label for="workshop-body">Karosserie</label>
+                <select id="workshop-body">
+                  <option value="stock">Serie</option><option value="sport">Sportleisten</option><option value="tour">Touring-Leisten</option>
+                </select>
+              </div>
+              <label><input id="workshop-seat-view" type="checkbox" /> Sitzprobe anzeigen</label>
+              <div class="overlay-actions">
+                <button id="workshop-view" type="button" class="secondary-button">Vorschau ansehen</button>
+                <button id="workshop-save" type="button" class="secondary-button">Umbau übernehmen</button>
+                <button id="workshop-cancel" type="button" class="secondary-button">Verwerfen</button>
+              </div>
+              <p id="workshop-status" role="status"></p>
+            </details>
             <p class="garage-asset-credit" id="tevy-credit" hidden>
               Tevy Sedan: Tevy Family Sedan (CC0), für Neonhain angepasst.
             </p>
@@ -6680,6 +6816,63 @@
         studio: { name: "Atelierhaus", detail: "Werkbank · Durchgang zum Leseraum", color: "#957251" },
         courtyard: { name: "Gartenwohnung", detail: "Grüne Mitte · Zwei seitliche Rundwege", color: "#78834e" },
       };
+      const NEON_HOME_STARTS = Object.freeze({
+        loft: {venue:"Wellenstadt-672",name:"Offenes Loft",view:"Offener Blick auf die Wohninsel",dx:0,dz:1.55,
+          angle:-0.32,bays:[[676.5,-90.1],[667.4,-90.1]]},
+        studio: {venue:"Sonnenfeld-672",name:"Atelierhaus",view:"Werkbank und Durchgang zum Leseraum",dx:0,dz:1.25,
+          angle:0.23,bays:[[667.4,90.1],[676.5,90.1]]},
+        courtyard: {venue:"Sonnenfeld-710",name:"Gartenwohnung",view:"Seitlicher Blick in den bepflanzten Innenhof",dx:2.55,dz:0.67,
+          angle:-0.58,bays:[[707.2,106.0],[709.4,106.0]]},
+      });
+      function homeStartPlan(key){
+        if(!Object.hasOwn(NEON_HOME_STARTS,key))return null;
+        const item=NEON_HOME_STARTS[key], venue=EAST_VENUES.find(v=>v.id===item.venue);
+        if(!venue)return null;
+        return { ...item,venue,x:venue.x+item.dx,z:venue.z+venue.facing*item.dz,
+          heading:(venue.facing>0?Math.PI:0)+item.angle };
+      }
+      function buildHomeParkingMarks() {
+        const a=[];
+        for(const home of Object.values(NEON_HOME_STARTS)){
+          const [x,z]=home.bays[0];
+          const y=groundHeight(x,z)+0.038;
+          for(const d of [-1,1]) {
+            pushBox(a,x,y,z+d*1.35,5.25,0.015,0.08,"#d1cab1");
+            pushBox(a,x+d*2.6,y,z,0.08,0.015,2.77,"#d1cab1");
+          }
+        }
+        return a;
+      }
+      const NEON_HOME_FURNITURE=Object.freeze({
+        plant:{name:"Zimmerpflanze",w:0.62,d:0.62},
+        table:{name:"Beistelltisch",w:0.94,d:0.78},
+        stool:{name:"Lesesessel",w:1.04,d:0.96},
+      });
+      const placedHomeFurniture=new Map();
+      function homeFurnitureAnchor(venue,slot){
+        if(!venue||venue.kind!=="home"||!["left","right"].includes(slot))return null;
+        return [venue.x+(slot==="left"?-3.85:3.85),venue.z+venue.facing*3.86];
+      }
+      function buildHomeFurniture(key){
+        const a=[];
+        if(key==="plant"){
+          cafeRound(a,0,0.01,0,0.28,0.37,"#a8765e");
+          cafeRound(a,0,0.38,0,0.249,0.035,"#524138");
+          fanPlant(a,0,0.42,0,0.56);
+        }else if(key==="table"){
+          for(const dx of [-0.38,0.38])for(const dz of [-0.28,0.28])
+            pushBox(a,dx,0,dz,0.079,0.58,0.081,"#637275");
+          pushBox(a,0,0.58,0,0.93,0.085,0.76,"#b78d66");
+          pushBox(a,0.10,0.666,0.07,0.25,0.045,0.34,"#546c89");
+        }else{
+          pushBox(a,0,0.02,0,0.9,0.49,0.80,"#615349");
+          pushBox(a,0,0.45,0.045,0.9,0.18,0.72,"#c79fa0");
+          pushBox(a,0,0.45,-0.36,0.91,0.63,0.21,"#a98484");
+          for(const dx of [-0.465,0.465])
+            pushBox(a,dx,0.34,0,0.112,0.38,0.85,"#a98484");
+        }
+        return a;
+      }
       function buildEastHome(a, colliders, place, box) {
         const { x, z, facing, width, depth, layout } = place;
         const solid = (dx, dz, w, h, d, color) =>
@@ -8155,6 +8348,32 @@
         z: garageGateZ + 3.42,
         heading: Math.PI,
       });
+      const NEON_HOME_BAYS = Object.freeze([-17.5,-12.0,-6.5].map((dx,index)=>({
+        index,x:PARKING_BAY.x+dx,z:PARKING_BAY.z-5.05,heading:Math.PI/2,
+      })));
+      function homeBayFor(car){
+        if(!car?.leftByPlayer)return null;
+        return NEON_HOME_BAYS.find(b=>Math.abs(b.x-car.x)<1.07&&Math.abs(b.z-car.z)<0.92&&
+          Math.abs(Math.cos(car.heading-b.heading))>0.94)??null;
+      }
+      function homeBayOccupant(index,cars){
+        const bay=NEON_HOME_BAYS[index];
+        if(!bay)return null;
+        return cars.find(car=>homeBayFor(car)?.index===index)??null;
+      }
+      function buildHomeBayMarks(){
+        const a=[];
+        for(const bay of NEON_HOME_BAYS){
+          const {x,z,index}=bay, y=groundHeight(x,z)+0.029;
+          for(const d of [-1,1]){
+            pushBox(a,x,y,z+d*1.35,5.21,0.014,0.065,"#ddd1ae");
+            pushBox(a,x+d*2.6,y,z,0.065,0.014,2.77,"#ddd1ae");
+          }
+          for(let i=0;i<=index;i++)
+            pushBox(a,x+(i-index/2)*0.29,y+0.003,z-1.10,0.105,0.014,0.22,"#ddd1ae");
+        }
+        return a;
+      }
       const PARKING_HOLD = 0.7;
       const garageGate = {
         x0: HOME_GARAGE.x - 3.42,
@@ -8419,11 +8638,48 @@
           5,
         );
       }
-      function wheel(a, sign, z, detailed, centered = false) {
+      const NEON_VISUAL_OPTIONS=Object.freeze({
+        paint: {stock:null,petrol:"#205962",copper:"#af6745",ice:"#dce5ed"},
+        rim: {stock:null,bronze:"#b89463",black:"#424746"},
+        seat: {stock:null,sand:"#c6a889",berry:"#8f4b60"},
+        body: {stock:null,sport:"#41494d",tour:"#a5a59e"},
+      });
+      const WORKSHOP_KEYS=Object.keys(NEON_VISUAL_OPTIONS);
+      function normalizeWorkshopStyle(source){
+        return Object.fromEntries(WORKSHOP_KEYS.map(k=>[k,
+          Object.hasOwn(NEON_VISUAL_OPTIONS[k],source?.[k])?source[k]:"stock"]));
+      }
+      function workshopColor(id,style,original){
+        return NEON_VISUAL_OPTIONS.paint[style?.paint] || original || CARS[id].color;
+      }
+      function appendWorkshopBody(a,style){
+        const trim=NEON_VISUAL_OPTIONS.body[style?.body];
+        if(!trim)return;
+        for(const side of [-1,1]){
+          pushBox(a,side*0.971,0.28,0,0.105,0.12,1.58,trim,3);
+          if(style.body==="sport")pushBox(a,side*0.57,0.215,1.93,0.31,0.095,0.26,trim,3);
+          else pushBox(a,side*0.938,0.46,-0.23,0.077,0.048,1.09,trim,3);
+        }
+      }
+      function buildSeatSample(key){
+        const a=[], tone=NEON_VISUAL_OPTIONS.seat[key]||"#5e5853";
+        for(const side of [-1,1]){
+          const x=side*0.56;
+          const ring=(y,w,back,front)=>roundedProfile(y,w,back,front,0.09,4)
+            .map(([px,h,pz])=>[x+px,h,pz]);
+          const color=hexToRgb(tone);
+          loft(a,ring(0.13,0.34,-0.34,0.51),ring(0.31,0.35,-0.31,0.48),color,true,3);
+          loft(a,ring(0.13,0.34,-0.49,-0.17),ring(1.03,0.27,-0.55,-0.32),color,true,3);
+          loft(a,ring(1.0,0.175,-0.51,-0.35),ring(1.21,0.18,-0.54,-0.33),color,true,3);
+          pushBox(a,x,0.04,0,0.48,0.12,0.67,"#383b3c");
+        }
+        return a;
+      }
+      function wheel(a, sign, z, detailed, centered = false, rimColor = null) {
         const count = detailed ? 40 : 12;
         const rubber = hexToRgb("#1b2025");
         const sidewall = hexToRgb("#151820");
-        const metal = hexToRgb("#a9b5bc");
+        const metal = hexToRgb(rimColor || "#a9b5bc");
         const brake = hexToRgb("#242934");
         const ring = (edge, radius, angle) => [
           sign * (edge - (centered ? 0.91 : 0)),
@@ -10235,9 +10491,9 @@
               appendSedanPart(a, source.wheel, paint, sign < 0, [0.91 * sign, 0.34, axle], tevy);
         return a;
       }
-      function openSpyderCabin(a, p, paint) {
+      function openSpyderCabin(a, p, paint, seatKey) {
         const dark = hexToRgb("#27202b"),
-          leather = hexToRgb("#a8785b");
+          leather = hexToRgb(NEON_VISUAL_OPTIONS.seat[seatKey] || "#a8785b");
         const floor = [
           [-0.73, p.hood + 0.055, 0.76],
           [0.73, p.hood + 0.055, 0.76],
@@ -10334,10 +10590,16 @@
           pushBox(a, 0, 0.612, -2.151, 0.31, 0.025, 0.026, "#a2e3e3");
         }
       }
-      function buildCar(bodyColor, id = "kaito", includeWheels = true) {
+      function buildCar(bodyColor, id = "kaito", includeWheels = true, visual = null) {
+        const rimColor=NEON_VISUAL_OPTIONS.rim[visual?.rim];
         if (modelHasLens(id)) {
-          const imported = buildLindenSedan(bodyColor, includeWheels, id);
-          if (imported) return imported;
+          const imported = buildLindenSedan(bodyColor, includeWheels&&!rimColor, id);
+          if (imported) {
+            appendWorkshopBody(imported,visual);
+            if(includeWheels&&rimColor)for(const sign of [-1,1])for(const axle of [-1.31,1.31])
+              wheel(imported,sign,axle,true,false,rimColor);
+            return imported;
+          }
           id = "kaito";
         }
         const a = [];
@@ -10427,7 +10689,7 @@
               pushBox(a, 0, 0.513 + i * 0.032, 2.164, 0.75, 0.01, 0.01, "#737d84");
           }
         }
-        if (id === "marinaSpyder") openSpyderCabin(a, p, paint);
+        if (id === "marinaSpyder") openSpyderCabin(a, p, paint, visual?.seat);
         else if (sports) sportCabin(a, p, paint);
         else {
           const cabin = ring(p.hood + 0.031, p.cabinWidth ?? 0.84, p.rear, p.far, 0.21);
@@ -10490,7 +10752,7 @@
         }
         for (const sign of [-1, 1]) {
           for (const axle of [-1.31, 1.31]) {
-            if (includeWheels) wheel(a, sign, axle, !p.short);
+            if (includeWheels) wheel(a, sign, axle, !p.short, false, rimColor);
             if (!p.short) fender(a, sign, axle, p.hood, shade);
           }
           if (!p.short) {
@@ -10601,6 +10863,7 @@
           pushBox(a, 0, 0.54, -2.144, 0.34, 0.09, 0.015, "#dce2dc");
         }
         decorateOriginalCar(a, id, p, paint);
+        appendWorkshopBody(a,visual);
         return a;
       }
       const carArrays = buildCar(undefined, "kaito", false);
@@ -10658,6 +10921,27 @@
         for(const side of [-1,1])pushBox(a,side*1.35,0.69,0,0.17,0.34,0.17,"#cceeb0",7);
         return a;
       })()):null;
+      const homeFurnitureMeshes=gl?Object.fromEntries(Object.keys(NEON_HOME_FURNITURE)
+        .map(key=>[key,makeBuffer(buildHomeFurniture(key))])):{};
+      const activityHelmetMesh=gl?makeBuffer((()=>{
+        const a=[];
+        cafeRound(a,0,1.68,0,0.158,0.044,"#e8c486");
+        cafeRound(a,0,1.72,0,0.137,0.083,"#ddb47d");
+        pushBox(a,0,1.708,0.134,0.137,0.075,0.077,"#dcbe88");
+        return a;
+      })()):null;
+      const activityLampMesh=gl?makeBuffer((()=>{
+        const a=[];
+        // Coordinates use segment distance normalized to one forward unit.
+        // Winding is reversed here so the plane faces the view from above.
+        for(const [near,far,width,hex] of [[.06,.40,.55,"#d4b17b"],[.40,.73,.68,"#c1a06f"],[.73,1,.80,"#aa8d64"]]){
+          const incoming=near===.06?.13:near===.40?.55:.68;
+          pushQuad(a,[-incoming/2,0,near],[-width/2,0,far],[width/2,0,far],[incoming/2,0,near],[0,1,0],hexToRgb(hex),7);
+        }
+        return a;
+      })()):null;
+      const homeBayMesh=gl?makeBuffer(buildHomeBayMarks()):null;
+      const homeParkingMarks=gl?makeBuffer(buildHomeParkingMarks()):null;
       const marketDetourMesh=gl?makeBuffer(buildDetourArrows(MARKET_CAFE_DETOUR)):null;
       const sunParkingMesh=gl?makeBuffer(buildSunParkingSigns()):null;
       const sunParkingDetourMesh=gl?makeBuffer(buildDetourArrows(SUN_PARKING.approach)):null;
@@ -11228,7 +11512,16 @@
         return { sign, mesh: makeBuffer(a) };
       });
       const importedWheels = new Map();
-      function wheelsFor(carId) {
+      const workshopRims=new Map();
+      function wheelsFor(carId, style = null) {
+        const rim=NEON_VISUAL_OPTIONS.rim[style?.rim];
+        if(rim){
+          if(!workshopRims.has(rim))workshopRims.set(rim,[-1,1].map(sign=>{
+            const a=[];wheel(a,sign,0,true,true,rim);
+            return {sign,mesh:makeBuffer(a)};
+          }));
+          return workshopRims.get(rim);
+        }
         const source = modelHasLens(carId) ? sedanSources(carId) : null;
         if (!source) return playerWheels;
         if (!importedWheels.has(carId))
@@ -12145,9 +12438,10 @@
         if (!trafficMeshes.has(color)) trafficMeshes.set(color, makeBuffer(buildTrafficCar(color)));
         return trafficMeshes.get(color);
       }
-      function parkedPlayerMesh(id, color) {
-        const key = "selected:" + id + ":" + color;
-        if (!trafficMeshes.has(key)) trafficMeshes.set(key, makeBuffer(buildCar(color, id)));
+      function parkedPlayerMesh(id, color, visual = null) {
+        const key = "selected:" + id + ":" + color +
+          (visual?":"+visual.rim+":"+visual.body+":"+visual.seat:"");
+        if (!trafficMeshes.has(key)) trafficMeshes.set(key, makeBuffer(buildCar(color, id, true, visual)));
         return trafficMeshes.get(key);
       }
       const LANE_OFFSET = 3.5; // Rechtsverkehr: Fahrbahnrand statt Straßenmitte
@@ -13122,6 +13416,19 @@
           color: "#46868c",
         },
       };
+      const NEON_DRIVE_TUNING = Object.freeze({
+        original: { name: "Serie", accel: 1, turn: 1, grip: 1, grass: 0.28 },
+        comfort: { name: "Komfort", accel: 0.93, turn: 0.90, grip: 1.12, grass: 0.30 },
+        allterrain: { name: "Gelände", accel: 0.94, turn: 0.96, grip: 1.04, grass: 0.12 },
+        track: { name: "Strecke", accel: 1.10, turn: 1.12, grip: 0.96, grass: 0.47 },
+      });
+      const savedDriveTuning=new Map();
+      function driveTuningSpec(id,key){
+        const spec=Object.hasOwn(CARS,id)?CARS[id]:CARS.kaito;
+        const t=Object.hasOwn(NEON_DRIVE_TUNING,key)?NEON_DRIVE_TUNING[key]:NEON_DRIVE_TUNING.original;
+        return {accel:spec.accel*t.accel,turn:spec.turn*t.turn,grip:spec.grip*t.grip,grass:t.grass};
+      }
+      let driveGrassLoss=0.28;
       let carAccel = ACCEL;
       let carTurnRate = TURN_RATE;
       let carGripRate = GRIP_RATE;
@@ -14908,26 +15215,149 @@
       vehicleCollectionPanel.addEventListener("toggle", () => {
         if (vehicleCollectionPanel.open) paintVehicleCollection();
       });
+      const driveTuningPanel=document.getElementById("drive-tuning");
+      const driveTuningChoice=document.getElementById("drive-tuning-choice");
+      function syncVehicleDriving(id){
+        const spec=driveTuningSpec(id,savedDriveTuning.get(id));
+        carAccel=spec.accel;
+        carTurnRate=spec.turn;
+        carGripRate=spec.grip;
+        driveGrassLoss=spec.grass;
+        const bars=garageBars(spec);
+        ["garage-accel","garage-turn-rate","garage-grip"].forEach((el,index)=>{
+          document.getElementById(el).textContent=String(bars[index]);
+        });
+      }
+      function paintDriveTuning(){
+        const model=state.carId, key=savedDriveTuning.get(model)||"original";
+        const selected=Object.hasOwn(NEON_DRIVE_TUNING,driveTuningChoice.value)?driveTuningChoice.value:"comfort";
+        const from=driveTuningSpec(model,key),to=driveTuningSpec(model,selected);
+        document.getElementById("drive-tuning-status").textContent=
+          CARS[model].name+" · Aktiv: "+NEON_DRIVE_TUNING[key].name+" · Vorschau: "+NEON_DRIVE_TUNING[selected].name;
+        const list=document.getElementById("drive-tuning-diff");
+        list.replaceChildren();
+        for(const [label,a,b] of [
+          ["Antritt",from.accel.toFixed(1),to.accel.toFixed(1)],
+          ["Lenkung",from.turn.toFixed(2),to.turn.toFixed(2)],
+          ["Grip",from.grip.toFixed(2),to.grip.toFixed(2)],
+          ["Antrittsverlust auf Gras",Math.round(from.grass*100)+" %",Math.round(to.grass*100)+" %"],
+        ]){
+          const row=document.createElement("li");
+          row.textContent=label+": "+a+" → "+b;
+          list.appendChild(row);
+        }
+        document.getElementById("drive-tuning-reset").disabled=key==="original";
+        document.getElementById("drive-tuning-save").disabled=key===selected;
+      }
+      function setDriveTuning(key){
+        if(!Object.hasOwn(NEON_DRIVE_TUNING,key)||state.phase==="running")return false;
+        const model=state.carId;
+        if(key==="original")savedDriveTuning.delete(model);
+        else savedDriveTuning.set(model,key);
+        syncVehicleDriving(model);
+        if(driveTuningPanel.open)paintDriveTuning();
+        return true;
+      }
+      driveTuningChoice.addEventListener("change",paintDriveTuning);
+      driveTuningPanel.addEventListener("toggle",()=>{ if(driveTuningPanel.open)paintDriveTuning(); });
+      document.getElementById("drive-tuning-save").addEventListener("click",()=>setDriveTuning(driveTuningChoice.value));
+      document.getElementById("drive-tuning-reset").addEventListener("click",()=>setDriveTuning("original"));
+      const homeBayMenu=document.getElementById("garage-home-bays");
+      function paintHomeBays(){
+        const list=document.getElementById("garage-home-bay-list");
+        list.replaceChildren();
+        for(const bay of NEON_HOME_BAYS){
+          const occupant=homeBayOccupant(bay.index,parkedCars);
+          const line=document.createElement("li");
+          line.textContent="Platz "+(bay.index+1)+" · "+(occupant?CARS[occupant.model].name:"frei");
+          if(occupant){
+            const button=document.createElement("button");
+            button.type="button";
+            button.textContent="Auf Karte markieren";
+            button.setAttribute("aria-label","Platz "+(bay.index+1)+" auf Karte markieren");
+            button.addEventListener("click",()=>{
+              setPersonalDestination({id:"home-bay-"+bay.index,name:"Garage Lindenring · Platz "+(bay.index+1),x:bay.x,z:bay.z});
+              line.textContent="Ziel gesetzt · Platz "+(bay.index+1)+" · "+CARS[occupant.model].name;
+            });
+            line.appendChild(button);
+          }
+          list.appendChild(line);
+        }
+      }
+      homeBayMenu.addEventListener("toggle",()=>{if(homeBayMenu.open)paintHomeBays();});
+      garageMenu.addEventListener("toggle",()=>{if(garageMenu.open&&homeBayMenu.open)paintHomeBays();});
+      const workshopMenu=document.getElementById("garage-visual-workshop");
+      const workshopSeatView=document.getElementById("workshop-seat-view");
+      const workshopStatus=document.getElementById("workshop-status");
+      const workshopChoices=Object.fromEntries(WORKSHOP_KEYS.map(k=>[k,document.getElementById("workshop-"+k)]));
+      let workshopDraft=null,workshopPreviewMesh=null;
+      function discardWorkshopBuffer(){
+        if(workshopPreviewMesh?.generation===graphicsGeneration&&!graphicsLost)gl.deleteBuffer(workshopPreviewMesh.buffer);
+        workshopPreviewMesh=null;
+        garageNeedsDraw=true;
+      }
+      function resetWorkshopDraft(){
+        workshopDraft=normalizeWorkshopStyle(state.vehicleVisual);
+        for(const k of WORKSHOP_KEYS)workshopChoices[k].value=workshopDraft[k];
+        workshopSeatView.checked=false;
+        workshopStatus.textContent="Vorschau für "+CARS[state.carId].name;
+        discardWorkshopBuffer();
+      }
+      function commitWorkshop(source){
+        if(state.phase==="running")return false;
+        const style=normalizeWorkshopStyle(source);
+        const original=state.vehicleOriginalColor||state.vehicleColor||CARS[state.carId].color;
+        activateVehicle(state.carId,workshopColor(state.carId,style,original),state.vehicleProfile,style,original);
+        return true;
+      }
+      function discardWorkshop(){
+        resetWorkshopDraft();
+        workshopMenu.open=false;
+      }
+      function ensureWorkshopMesh(){
+        if(!workshopMenu.open||!workshopDraft)return null;
+        if(!workshopPreviewMesh){
+          const color=workshopColor(state.carId,workshopDraft,state.vehicleOriginalColor||state.vehicleColor);
+          workshopPreviewMesh=makeBuffer(workshopSeatView.checked?buildSeatSample(workshopDraft.seat):
+            buildCar(color,state.vehicleProfile||state.carId,false,workshopDraft));
+        }
+        return workshopPreviewMesh;
+      }
+      workshopMenu.addEventListener("toggle",()=>{
+        if(workshopMenu.open)resetWorkshopDraft();
+        else discardWorkshopBuffer();
+      });
+      for(const field of Object.values(workshopChoices))field.addEventListener("change",()=>{
+        workshopDraft=normalizeWorkshopStyle(Object.fromEntries(WORKSHOP_KEYS.map(k=>[k,workshopChoices[k].value])));
+        workshopSeatView.checked=field===workshopChoices.seat;
+        workshopStatus.textContent="Vorschau – noch nicht übernommen";
+        discardWorkshopBuffer();
+      });
+      workshopSeatView.addEventListener("change",discardWorkshopBuffer);
+      document.getElementById("workshop-view").addEventListener("click",()=>{
+        garageModel.scrollIntoView({block:"start",behavior:reducedMotion.matches?"auto":"smooth"});
+      });
+      document.getElementById("workshop-save").addEventListener("click",()=>{
+        if(commitWorkshop(workshopDraft))workshopStatus.textContent="Umbau für dieses Fahrzeug übernommen.";
+      });
+      document.getElementById("workshop-cancel").addEventListener("click",discardWorkshop);
       function applyCar() {
         activateVehicle(carSelect.value in CARS ? carSelect.value : "kaito");
       }
-      function activateVehicle(id, color = CARS[id].color, profile = id) {
+      function activateVehicle(id, color = CARS[id].color, profile = id, visual = null, original = color) {
         state.carId = id;
         state.vehicleColor = color;
         state.vehicleProfile = profile;
+        state.vehicleVisual = visual;
+        state.vehicleOriginalColor = original;
+        if(workshopMenu.open)resetWorkshopDraft();
         document.getElementById("sedan-credit").hidden = id !== "lindenSedan";
         document.getElementById("tevy-credit").hidden = id !== "tevySedan";
-        const spec = CARS[id];
-        carAccel = spec.accel;
-        carTurnRate = spec.turn;
-        carGripRate = spec.grip;
+        syncVehicleDriving(id);
+        if(driveTuningPanel.open)paintDriveTuning();
         garageNeedsDraw = true;
-        const bars = garageBars(spec);
-        ["garage-accel", "garage-turn-rate", "garage-grip"].forEach((id, index) => {
-          document.getElementById(id).textContent = String(bars[index]);
-        });
         if (!gl || graphicsLost) return;
-        const nextMesh = makeBuffer(buildCar(color, profile, false));
+        const nextMesh = makeBuffer(buildCar(color, profile, false, visual));
         if (carMesh?.generation === graphicsGeneration) gl.deleteBuffer(carMesh.buffer);
         carMesh = nextMesh; // eigenes Auto in Fahrzeugfarbe
       }
@@ -15605,6 +16035,10 @@
           travelHint(good?"Treffer":"Knapp vorbei");
           if(sportRun.attempts>=5) {
             sportResult=sportRun.hits+"/5 Rhythmustreffern";
+            if(sportRun.hits>=3){
+              const bonus=earnDistrictGoal("sonne","rhythm");
+              if(bonus)travelHint("Rhythmuswand"+bonus);
+            }
             sportRun=null;
           }
         } else {
@@ -15633,6 +16067,8 @@
             sportRun.next++;
             if(sportRun.next===SPORT_RUN.length) {
               sportResult="Slalom geschafft · "+sportRun.elapsed.toFixed(1)+" s";
+              const bonus=earnDistrictGoal("sonne","slalom");
+              if(bonus)travelHint(sportResult+bonus);
               sportRun=null;
             }
           }
@@ -15660,6 +16096,62 @@
         if(hall&&active)sportTiming.value=sportPhase(sportRun.elapsed);
       }
       sportAction.addEventListener("click",sportAct);
+      const homeFurnishMenu=document.getElementById("home-furnish-menu");
+      const homeFurnishOpen=document.getElementById("home-furnish-open");
+      const homeFurnishSlot=document.getElementById("home-furnish-slot");
+      const homeFurnishItem=document.getElementById("home-furnish-item");
+      const homeFurnishStatus=document.getElementById("home-furnish-status");
+      function currentFurnitureHome(){
+        if(!state.onFoot||state.cruise||airFlight)return null;
+        const venue=eastVenueAt(state.x,state.z);
+        return venue?.kind==="home"?venue:null;
+      }
+      function setHomeFurniture(slot,key){
+        const home=currentFurnitureHome(), anchor=homeFurnitureAnchor(home,slot);
+        if(!anchor||state.phase!=="paused")return false;
+        const id=home.id+":"+slot, old=placedHomeFurniture.get(id);
+        const remove=()=>{
+          if(old){
+            const index=city.colliders.indexOf(old.box);
+            if(index>=0)city.colliders.splice(index,1);
+            placedHomeFurniture.delete(id);
+          }
+        };
+        if(key===null){remove();return !!old;}
+        if(!Object.hasOwn(NEON_HOME_FURNITURE,key))return false;
+        const {w,d}=NEON_HOME_FURNITURE[key], [x,z]=anchor;
+        const box={x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2};
+        const overlap=(b)=>b.x0<box.x1&&b.x1>box.x0&&b.z0<box.z1&&b.z1>box.z0;
+        if(city.colliders.some(b=>b!==old?.box&&overlap(b))||
+          overlap({x0:state.x-.44,x1:state.x+.44,z0:state.z-.44,z1:state.z+.44}))return false;
+        remove();
+        city.colliders.push(box);
+        placedHomeFurniture.set(id,{key,box,x,z,heading:home.facing>0?Math.PI:0});
+        return true;
+      }
+      function syncHomeFurnishMenu(message){
+        const home=state.phase==="paused"&&currentFurnitureHome();
+        homeFurnishMenu.hidden=!home;
+        if(!home)return;
+        const placed=placedHomeFurniture.get(home.id+":"+homeFurnishSlot.value);
+        document.getElementById("home-furnish-clear").disabled=!placed;
+        homeFurnishStatus.textContent=message||(placed?"Aufgestellt: "+NEON_HOME_FURNITURE[placed.key].name:"Dieser Platz ist frei.");
+      }
+      homeFurnishOpen.addEventListener("click",()=>{
+        if(state.phase!=="running"||!currentFurnitureHome())return;
+        togglePause();
+        homeFurnishMenu.open=true;
+        homeFurnishSlot.focus({preventScroll:true});
+      });
+      homeFurnishSlot.addEventListener("change",()=>syncHomeFurnishMenu());
+      document.getElementById("home-furnish-place").addEventListener("click",()=>{
+        const key=homeFurnishItem.value;
+        const placed=setHomeFurniture(homeFurnishSlot.value,key);
+        syncHomeFurnishMenu(placed?NEON_HOME_FURNITURE[key].name+" aufgestellt.":"Platz blockiert. Geh ein Stück zur Seite.");
+      });
+      document.getElementById("home-furnish-clear").addEventListener("click",()=>{
+        if(setHomeFurniture(homeFurnishSlot.value,null))syncHomeFurnishMenu("Platz wieder frei.");
+      });
       function activeEastVenue() {
         return state.phase === "running" && state.onFoot && !state.cruise && !airFlight
           ? eastVenueAt(state.x, state.z)
@@ -15672,13 +16164,15 @@
           travelHint("Mira · Wellenstadt braucht Ersatzteile. Geh zum östlichen Helipad.");
         } else if (venue.kind === "clothes") {
           eastOutfit = nextShopSelection(eastOutfit, EAST_OUTFITS.length);
-          travelHint("Neues Outfit · " + EAST_OUTFITS[eastOutfit].name);
+          travelHint("Neues Outfit · " + EAST_OUTFITS[eastOutfit].name +
+            (venue.id.startsWith("Wellenstadt-") ? earnDistrictGoal("wellen","outfit") : ""));
         } else if (venue.kind === "restaurant" || venue.kind === "lounge") {
           if (eastVenueRewards.has(venue.id)) travelHint("Für heute versorgt.");
           else {
             eastVenueRewards.add(venue.id);
             state.score += 35;
-            travelHint("Hausgericht abgeholt · +35 Spielpunkte");
+            travelHint("Hausgericht abgeholt · +35 Spielpunkte" +
+              (venue.kind==="restaurant"&&venue.id.startsWith("Wellenstadt-") ? earnDistrictGoal("wellen","meal") : ""));
           }
         } else if (venue.kind === "arcade") {
           eastDesignSelection = nextShopSelection(eastDesignSelection, EAST_DESIGN_SWATCHES.length);
@@ -15688,6 +16182,57 @@
         canvas.focus?.({ preventScroll: true });
         return true;
       }
+      const NEON_DISTRICT_GOALS = Object.freeze({
+        wellen: { name: "Wellenstadt", marks: 20,
+          goals: { meal: "Hausgericht in der Kleinen Kombüse holen", outfit: "Im Fadenwerk ein Outfit anprobieren" } },
+        sonne: { name: "Sonnenfeld", marks: 25,
+          goals: { rhythm: "Mindestens 3 von 5 Würfen an der Rhythmuswand treffen", slalom: "Den Hütchenslalom abschließen" } },
+      });
+      const districtStanding = new Map();
+      const districtStandingPanel=document.getElementById("district-standing");
+      function finishDistrictGoal(budget, standing, district, goal){
+        if(!Object.hasOwn(NEON_DISTRICT_GOALS,district))return 0;
+        const spec=NEON_DISTRICT_GOALS[district];
+        if(!Object.hasOwn(spec.goals,goal))return 0;
+        let done=standing.get(district);
+        if(!done){done=new Set();standing.set(district,done);}
+        if(done.has(goal))return 0;
+        done.add(goal);
+        if(done.size!==Object.keys(spec.goals).length)return 0;
+        budget.balance+=spec.marks;
+        budget.log.unshift({kind:"standing",label:spec.name,credit:spec.marks,balance:budget.balance});
+        if(budget.log.length>12)budget.log.pop();
+        return spec.marks;
+      }
+      function paintDistrictStanding(){
+        const list=document.getElementById("district-standing-list");
+        list.replaceChildren();
+        for(const [id,spec] of Object.entries(NEON_DISTRICT_GOALS)){
+          const item=document.createElement("li"), heading=document.createElement("strong");
+          const done=districtStanding.get(id);
+          const goals=Object.entries(spec.goals);
+          heading.textContent=spec.name+" · "+(done?.size??0)+"/"+goals.length+
+            " · "+(done?.size===goals.length?"Bonus erhalten":"Bonus: +"+spec.marks+" Spielmarken");
+          item.appendChild(heading);
+          const checks=document.createElement("ul");
+          for(const [key,label] of goals){
+            const row=document.createElement("li");
+            row.textContent=(done?.has(key)?"Erledigt: ":"Offen: ")+label;
+            checks.appendChild(row);
+          }
+          item.appendChild(checks);
+          list.appendChild(item);
+        }
+      }
+      function earnDistrictGoal(district,goal){
+        const paid=finishDistrictGoal(serviceBudget,districtStanding,district,goal);
+        if(districtStandingPanel.open)paintDistrictStanding();
+        if(paid&&serviceBudgetPanel.open)paintServiceBudget();
+        return paid?" · Bezirkspass +"+paid+" Spielmarken":"";
+      }
+      districtStandingPanel.addEventListener("toggle",()=>{
+        if(districtStandingPanel.open)paintDistrictStanding();
+      });
       function makeServiceBudget() {
         return { balance: 250, log: [], booked: new WeakSet() };
       }
@@ -15711,8 +16256,10 @@
         list.replaceChildren();
         for (const row of serviceBudget.log) {
           const line = document.createElement("li");
-          line.textContent = (row.kind === "fuel" ? "Getankt" : "Repariert") + " · " + row.label +
-            " · −" + row.cost + " · Rest " + row.balance;
+          line.textContent = row.kind==="standing" ?
+            "Bezirkspass · "+row.label+" · +"+row.credit+" · Rest "+row.balance :
+            (row.kind === "fuel" ? "Getankt" : "Repariert") + " · " + row.label +
+              " · −" + row.cost + " · Rest " + row.balance;
           list.appendChild(line);
         }
       }
@@ -15994,6 +16541,7 @@
         const cafeMenu = document.getElementById("cafe-menu");
         const eastVenue = activeEastVenue();
         const eastPanel = document.getElementById("east-venue-panel");
+        homeFurnishOpen.hidden = eastVenue?.kind !== "home";
         eastPanel.hidden = !eastVenue;
         if (eastVenue) {
           const put = (id, value) => {
@@ -16148,14 +16696,18 @@
             wheelAngle,
             leftByPlayer: true,
             vehicleIdentity: activeVehicleIdentity,
-            mesh: parkedPlayerMesh(profile, color),
+            visual: state.vehicleVisual,
+            original: state.vehicleOriginalColor,
+            mesh: parkedPlayerMesh(profile, color, state.vehicleVisual),
           };
           parkedCars.push(car);
           state.lastVehicle = car;
           lastParkedIdentity = car.vehicleIdentity;
           [state.x, state.z] = side;
           state.onFoot = true;
-          travelHint("Auto abgestellt · Geh zu einem anderen Fahrzeug.");
+          const bay=homeBayFor(car);
+          travelHint(bay?"Garage Lindenring · Platz "+(bay.index+1)+" belegt":
+            "Auto abgestellt · Geh zu einem anderen Fahrzeug.");
         } else {
           const car = parkedCars.includes(target) ? target : nearbyVehicle();
           if (!car) {
@@ -16182,9 +16734,10 @@
           if (
             state.carId !== model ||
             state.vehicleColor !== color ||
-            state.vehicleProfile !== profile
+            state.vehicleProfile !== profile ||
+            state.vehicleVisual !== (car.visual??null)
           ) {
-            activateVehicle(model, color, profile);
+            activateVehicle(model, color, profile, car.visual??null, car.original??color);
           }
           if (fromTraffic) {
             const exit = [-1, 1]
@@ -16707,6 +17260,31 @@
           age: 0,
         };
       }
+      const NEON_ACTIVITY_GEAR={camera:false,helmet:false,boots:false};
+      const activityCameraFrame=document.getElementById("activity-camera-frame");
+      function activityGearEnabled(key){return Object.hasOwn(NEON_ACTIVITY_GEAR,key)&&NEON_ACTIVITY_GEAR[key];}
+      function setActivityGear(key,value){
+        if(!Object.hasOwn(NEON_ACTIVITY_GEAR,key))return false;
+        NEON_ACTIVITY_GEAR[key]=value===true;
+        return true;
+      }
+      function activityCameraFov(walking,enabled){
+        return walking&&enabled?43:64;
+      }
+      function activityWalkingSpeed(onGrass,boots){
+        return 5.2*(1+(boots?0.16*Math.max(0,Math.min(1,onGrass)):0));
+      }
+      function activityLampRange(x,z,heading,enabled,time){
+        if(!enabled||daynessFor(time)>=0.38)return 0;
+        const [fx,fz]=forwardVector(heading);
+        for(let distance=0.75;distance<=4.75;distance+=0.5)
+          if(!walkCanStand(x+fx*distance,z+fz*distance))return Math.max(0,distance-0.65);
+        return 4.65;
+      }
+      for(const key of Object.keys(NEON_ACTIVITY_GEAR)){
+        const control=document.getElementById("activity-gear-"+key);
+        control.addEventListener("change",()=>setActivityGear(key,control.checked));
+      }
       function updateWalking(dt) {
         if (state.cruise) return;
         state.pulseCooldown = Math.max(0, state.pulseCooldown - dt);
@@ -16721,8 +17299,9 @@
           landscapeContact !== null ? -landscapeAxes.y : padWalking ? -gamepadInput.y : advance;
         const walkSide =
           landscapeContact !== null ? landscapeAxes.x : padWalking ? gamepadInput.x : 0;
-        const dx = (fx * walkForward + fz * walkSide) * dt * 5.2,
-          dz = (fz * walkForward - fx * walkSide) * dt * 5.2;
+        const walkSpeed=activityWalkingSpeed(grassBlendAt(state.x,state.z),activityGearEnabled("boots"));
+        const dx = (fx * walkForward + fz * walkSide) * dt * walkSpeed,
+          dz = (fz * walkForward - fx * walkSide) * dt * walkSpeed;
         const originalX = state.x,
           originalZ = state.z;
         if (hotelFloor && !inHotel()) hotelFloor = 0;
@@ -16846,6 +17425,8 @@
         hud.inert = true;
         overlayStats.hidden = mode !== "ended";
         startButton.hidden = mode !== "intro";
+        syncHomeFurnishMenu();
+        syncHomeStartMenu();
         promenadeStart.hidden = mode !== "intro";
         promenadeStart.disabled = !gl || graphicsLost || mode !== "intro";
         resumeButton.hidden = mode !== "paused";
@@ -17208,6 +17789,165 @@
           basketPlain(basketAim[1] + (Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp")) * step)];
         renderBasketball(performance.now());
       });
+      const homeStartMenu=document.getElementById("home-start-menu");
+      const homeStartChoice=document.getElementById("home-start-choice");
+      const homeStartRemember=document.getElementById("home-start-remember");
+      const homeStartButton=document.getElementById("home-start-confirm");
+      const homeStartDetail=document.getElementById("home-start-detail");
+      const homeStartMessage=document.getElementById("home-start-message");
+      let rememberedHomeStart=null;
+      function syncHomeStartMenu(){
+        const entry=homeStartPlan(homeStartChoice.value||"loft");
+        const intro=state.phase==="intro";
+        homeStartMenu.hidden=!(intro||rememberedHomeStart);
+        homeStartButton.hidden=!intro;
+        homeStartButton.disabled=!gl||graphicsLost;
+        homeStartChoice.disabled=!intro;
+        homeStartDetail.textContent=entry?entry.view+" · Dein Auto wartet am Haus.":"";
+        homeStartMessage.hidden=true;
+      }
+      function safeHomeParking(plan){
+        return plan.bays.find(([x,z])=>{
+          const shape={x,z,h:Math.PI/2,hl:CAR_HALF_LENGTH+0.12,hw:CAR_HALF_WIDTH+0.12};
+          return eastWalkable(x,z,0.4) &&
+            !city.colliders.some(b=>nbSat(shape,{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2,
+              h:0,hw:(b.x1-b.x0)/2,hl:(b.z1-b.z0)/2})) &&
+            ![...parkedCars,...trafficCars,...eastTraffic,...eastServiceTraffic].some(c=>
+              nbSat(shape,{x:c.x,z:c.z,h:c.heading,hl:c.hl??2.25,hw:c.hw??1.04})) &&
+            [-1,1].some(side=>walkCanStand(x,z+side*1.8));
+        }) ?? null;
+      }
+      function placeHomeStart(key){
+        const plan=homeStartPlan(key);
+        if(!plan||!walkCanStand(plan.x,plan.z))return false;
+        const spot=safeHomeParking(plan);
+        if(!spot)return false;
+        const [px,pz]=spot, model=state.carId, profile=state.vehicleProfile||model;
+        const color=state.vehicleColor||CARS[model].color;
+        const car={x:px,z:pz,heading:Math.PI/2,model,profile,color,
+          damage:state.damage,fuel:state.fuel,leftByPlayer:true,vehicleIdentity:activeVehicleIdentity,
+          visual:state.vehicleVisual,original:state.vehicleOriginalColor,
+          mesh:parkedPlayerMesh(profile,color,state.vehicleVisual)};
+        parkedCars.push(car);
+        state.lastVehicle=car;
+        lastParkedIdentity=car.vehicleIdentity;
+        Object.assign(state,{x:plan.x,z:plan.z,heading:plan.heading,onFoot:true,walkMoving:false});
+        camera.pos=walkingCameraGoal(plan.x,plan.z,plan.heading).position;
+        missionRouteClock=0;
+        updateTravelMode();
+        return true;
+      }
+      function startFromHome(){
+        if(!gl||graphicsLost||state.phase!=="intro")return false;
+        const key=homeStartChoice.value;
+        if(!placeHomeStart(key)){
+          homeStartMessage.textContent="Gerade kein freier Stellplatz. Wähle eine andere Unterkunft oder starte wie gewohnt.";
+          homeStartMessage.hidden=false;
+          return false;
+        }
+        rememberedHomeStart=homeStartRemember.checked?key:null;
+        startGame();
+        updateDistrictLabel(true);
+        updateHud(0.13);
+        return true;
+      }
+      homeStartChoice.addEventListener("change",syncHomeStartMenu);
+      homeStartRemember.addEventListener("change",()=>{
+        if(!homeStartRemember.checked)rememberedHomeStart=null;
+        if(state.phase!=="intro")syncHomeStartMenu();
+      });
+      homeStartButton.addEventListener("click",startFromHome);
+      function savedNeonhainCar(value){
+        const model=value.model??value.carId, fallback=CARS[model]?.color;
+        if(!fallback)return null;
+        const color=value.color??value.vehicleColor??fallback;
+        const original=value.original??value.vehicleOriginalColor??color;
+        return {model,color,original,fuel:Math.max(0,Math.min(100,value.fuel??100)),
+          damage:Math.max(0,Math.min(100,value.damage??0)),
+          visual:normalizeWorkshopStyle(value.visual??value.vehicleVisual)};
+      }
+      function captureNeonhainSave(){
+        return {version:1,score:Math.max(0,Math.round(state.score)),checkpoints:state.checkpoints,
+          balance:serviceBudget.balance,active:savedNeonhainCar(state),
+          activeBay:state.onFoot?(homeBayFor(state.lastVehicle)?.index??-1):-1,
+          garage:NEON_HOME_BAYS.map(b=>savedNeonhainCar(homeBayOccupant(b.index,parkedCars)??{})),
+          tuning:Array.from(savedDriveTuning),
+          receipts:Array.from(districtStanding,([district,goals])=>[...goals].map(goal=>district+":"+goal)).flat()};
+      }
+      function checkedNeonhainCar(c){
+        return c&&typeof c==="object"&&Object.hasOwn(CARS,c.model)&&
+          [c.color,c.original].every(x=>typeof x==="string"&&/^#[a-f0-9]{6}$/i.test(x))&&
+          [c.fuel,c.damage].every(x=>typeof x==="number"&&Number.isFinite(x)&&x>=0&&x<=100)&&
+          c.visual&&WORKSHOP_KEYS.every(k=>Object.hasOwn(NEON_VISUAL_OPTIONS[k],c.visual[k]));
+      }
+      function restoreNeonhainSave(s){
+        const number=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
+        if(state.phase!=="intro"||!s||s.version!==1||!number(s.score,0,10000000)||
+          !number(s.checkpoints,0,1000000)||!number(s.balance,-10000000,10000000)||!checkedNeonhainCar(s.active)||
+          !Array.isArray(s.garage)||s.garage.length!==3||!s.garage.every(c=>c===null||checkedNeonhainCar(c))||
+          ![-1,0,1,2].includes(s.activeBay)||(s.activeBay>=0&&!s.garage[s.activeBay])||
+          !Array.isArray(s.tuning)||s.tuning.length>Object.keys(CARS).length||
+          !s.tuning.every(pair=>Array.isArray(pair)&&pair.length===2&&Object.hasOwn(CARS,pair[0])&&
+            pair[1]!=="original"&&Object.hasOwn(NEON_DRIVE_TUNING,pair[1]))||
+          new Set(s.tuning.map(pair=>pair[0])).size!==s.tuning.length||
+          !Array.isArray(s.receipts)||s.receipts.length>4||
+          !s.receipts.every(r=>typeof r==="string"&&["wellen:meal","wellen:outfit","sonne:rhythm","sonne:slalom"].includes(r))||
+          new Set(s.receipts).size!==s.receipts.length)return false;
+        const other=parkedCars.filter(c=>!c.fromNeonSave);
+        const openDoor=s.activeBay<0?null:[-1,1].map(side=>vehicleDoor(NEON_HOME_BAYS[s.activeBay],side))
+          .find(([x,z])=>walkCanStand(x,z,homeBayOccupant(s.activeBay,parkedCars)));
+        if(s.activeBay>=0&&!openDoor)return false;
+        for(const [index,saved] of s.garage.entries()){
+          if(!saved)continue;
+          const b=NEON_HOME_BAYS[index], shape={x:b.x,z:b.z,h:b.heading,hl:CAR_HALF_LENGTH,hw:CAR_HALF_WIDTH};
+          if([...other,...trafficCars,...eastTraffic,...eastServiceTraffic].some(c=>
+            nbSat(shape,{x:c.x,z:c.z,h:c.heading,hl:c.hl??2.25,hw:c.hw??1.04})))return false;
+        }
+        // Every check is complete before changing a single gameplay value.
+        for(let i=parkedCars.length-1;i>=0;i--)if(parkedCars[i].fromNeonSave)parkedCars.splice(i,1);
+        for(const [index,saved] of s.garage.entries()){
+          if(!saved)continue;
+          const b=NEON_HOME_BAYS[index], visual=normalizeWorkshopStyle(saved.visual);
+          parkedCars.push({x:b.x,z:b.z,heading:b.heading,model:saved.model,profile:saved.model,
+            color:saved.color,original:saved.original,visual,damage:saved.damage,fuel:saved.fuel,
+            fromNeonSave:true,leftByPlayer:true,vehicleIdentity:nextVehicleIdentity++,
+            mesh:parkedPlayerMesh(saved.model,saved.color,visual)});
+        }
+        savedDriveTuning.clear();
+        for(const [model,tune] of s.tuning)savedDriveTuning.set(model,tune);
+        const car=s.activeBay>=0?s.garage[s.activeBay]:s.active;
+        activateVehicle(car.model,car.color,car.model,normalizeWorkshopStyle(car.visual),car.original);
+        carSelect.value=car.model;
+        Object.assign(state,{fuel:car.fuel,damage:car.damage,score:s.score,checkpoints:s.checkpoints,
+          onFoot:!!openDoor,heading:openDoor?NEON_HOME_BAYS[s.activeBay].heading:0,
+          x:openDoor?openDoor[0]:roadCenters[CENTRAL_ROAD],z:openDoor?openDoor[1]:roadCenters[CENTRAL_ROAD]});
+        state.lastVehicle=openDoor?homeBayOccupant(s.activeBay,parkedCars):null;
+        lastParkedIdentity=state.lastVehicle?.vehicleIdentity??null;
+        if(lastParkedIdentity!==null)activeVehicleIdentity=lastParkedIdentity;
+        updateTravelMode();
+        districtStanding.clear();
+        for(const key of s.receipts){
+          const [district,goal]=key.split(":");
+          if(!districtStanding.has(district))districtStanding.set(district,new Set());
+          districtStanding.get(district).add(goal);
+        }
+        serviceBudget.balance=s.balance;
+        serviceBudget.log.length=0;
+        if(homeBayMenu.open)paintHomeBays();
+        return true;
+      }
+      if(window.parent!==window)window.addEventListener("message",event=>{
+        const cmd=event.data;
+        if(event.source!==window.parent||cmd?.type!=="alo:neonhain:save-command:v1"||
+          typeof cmd.token!=="string"||!/^[-a-f0-9]{36}$/.test(cmd.token))return;
+        if(cmd.action==="capture"){
+          window.parent.postMessage({type:"alo:neonhain:save-reply:v1",token:cmd.token,
+            action:cmd.action,ok:true,game:captureNeonhainSave()},"*");
+        }else if(cmd.action==="restore"){
+          window.parent.postMessage({type:"alo:neonhain:save-reply:v1",token:cmd.token,
+            action:cmd.action,ok:restoreNeonhainSave(cmd.game)},"*");
+        }
+      });
       function startGame() {
         if (!gl || graphicsLost) return;
         clearInputs();
@@ -17322,6 +18062,7 @@
         placeRepairKits();
         state.marker = { x: 0, z: 0 };
         placeMarker();
+        if(rememberedHomeStart)placeHomeStart(rememberedHomeStart);
         updateHud(0.13);
         startGame();
       }
@@ -17431,7 +18172,7 @@
         let fwd = forwardVector(state.heading);
         const grass = grassBlendAt(state.x, state.z);
         const lane = motorwayBoost(state.x, state.z, fwd[0]);
-        const driveAccel = carAccel * (1 - 0.28 * grass) * (state.fuel > 0 ? 1 : 0.36);
+        const driveAccel = carAccel * (1 - driveGrassLoss * grass) * (state.fuel > 0 ? 1 : 0.36);
         const traction = rainGripFactor(state.weather) * (1 - 0.33 * grass);
         const limit =
           (MAX_SPEED +
@@ -18093,7 +18834,10 @@
         garageLastFrame = now;
         garageNeedsDraw = false;
         if (!reduced) garageYaw = (garageYaw + Math.min(dt, 0.05) * 0.45) % (2 * Math.PI);
-        const eye = [Math.sin(garageYaw) * 5.8, 1.82, Math.cos(garageYaw) * 5.8];
+        const preview=ensureWorkshopMesh();
+        const seats=Boolean(preview&&workshopSeatView.checked);
+        const radius=seats?3.05:5.8;
+        const eye = [Math.sin(garageYaw) * radius, seats?1.54:1.82, Math.cos(garageYaw) * radius];
         const target = [0, 0.71, 0];
         gl.viewport(0, 0, width, height);
         gl.clearColor(0.09, 0.092, 0.13, 1);
@@ -18119,8 +18863,8 @@
           false,
           new Float32Array(mat4LookAt(eye, target, [0, 1, 0])),
         );
-        drawMesh(carMesh, mat4Identity());
-        for (const { sign, mesh } of wheelsFor(state.carId)) {
+        drawMesh(preview||carMesh, mat4Identity());
+        if(!seats)for (const { sign, mesh } of wheelsFor(state.carId,preview?workshopDraft:state.vehicleVisual)) {
           for (const axle of [-1.31, 1.31]) drawMesh(mesh, wheelLocalMatrix(sign, axle, 0, 0));
         }
         garageContext.drawImage(
@@ -18351,7 +19095,7 @@
         gl.uniform2f(uniforms.uRearSignal, braking, reverse);
         drawMesh(carMesh, vehicle);
         gl.uniform2f(uniforms.uRearSignal, 0, 0);
-        for (const { sign, mesh } of wheelsFor(state.carId)) {
+        for (const { sign, mesh } of wheelsFor(state.carId,state.vehicleVisual)) {
           for (const axle of [-1.31, 1.31]) {
             drawMesh(
               mesh,
@@ -18468,7 +19212,9 @@
         gl.uniform1f(uniforms.uWet, wet);
         const aspect = canvas.width / Math.max(1, canvas.height);
         // Runde 17: dynamisches FOV (höheres Tempo = weiteres Sichtfeld) + Shake
-        const fovDeg = benchmark ? 59 : state.onFoot ? 64 : 59 + Math.min(11, Math.abs(state.speed) * 0.22);
+        const cameraActive=state.phase==="running"&&state.onFoot&&!state.cruise&&!airFlight&&activityGearEnabled("camera");
+        activityCameraFrame.hidden=!cameraActive||!!benchmark;
+        const fovDeg = benchmark ? 59 : state.onFoot ? activityCameraFov(true,cameraActive) : 59 + Math.min(11, Math.abs(state.speed) * 0.22);
         const shake = cameraShakeStrength(state.shake, !!benchmark || shouldReduceMotion("shake"));
         const shakeX = shake > 0 ? (Math.random() - 0.5) * shake * 0.8 : 0;
         const shakeY = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
@@ -18603,6 +19349,10 @@
         }
         if (wet && renderScale > 0.6 && cityTexel) gl.enable(gl.BLEND);
         drawMesh(cityMesh, townMatrix);
+        for(const piece of placedHomeFurniture.values()){
+          if(Math.hypot(piece.x-camera.pos[0],piece.z-camera.pos[2])<110)
+            drawMesh(homeFurnitureMeshes[piece.key],mat4Transform(piece.x,0.045,piece.z,piece.heading,1));
+        }
         gl.disable(gl.BLEND);
         const activePlane = airFlight?.kind === "plane" ? airFlight : null;
         const heliFlight = activePlane ? null : airFlight;
@@ -18729,6 +19479,10 @@
           const [x,z]=SPORT_RUN[sportRun.next];
           drawMesh(sportGateMesh,mat4Transform(x,0,z,0,1));
         }
+        if(Math.hypot(PARKING_BAY.x-camera.pos[0],PARKING_BAY.z-camera.pos[2])<85)
+          drawMesh(homeBayMesh,townMatrix);
+        if(Math.hypot(686-camera.pos[0],Math.abs(camera.pos[2])-95)<105)
+          drawMesh(homeParkingMarks,townMatrix);
         if(!promenadeMarketOpen(state.timeOfDay) &&
           Math.hypot(16-camera.pos[0],76-camera.pos[2])<85)
           drawMesh(marketDetourMesh,townMatrix);
@@ -18853,6 +19607,23 @@
             pedestrianMeshes[carrying ? 4 : EAST_OUTFITS[eastOutfit].mesh][pose],
             mat4Transform(state.x, y, state.z, state.heading, 1),
           );
+          if(activityGearEnabled("helmet")){
+            drawMesh(activityHelmetMesh,mat4Transform(state.x,y,state.z,state.heading,1));
+            const range=activityLampRange(state.x,state.z,state.heading,
+              !eastVenueAt(state.x,state.z)&&!inHotel()&&!inSunArcade(),state.timeOfDay);
+            if(range>0.15){
+              const transform=mat4Transform(state.x,y+0.048,state.z,state.heading,1);
+              for(const i of [8,9,10])transform[i]*=range;
+              gl.enable(gl.BLEND);
+              gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+              gl.depthMask(false);
+              gl.uniform1f(uniforms.uAlpha,0.24);
+              drawMesh(activityLampMesh,transform);
+              gl.uniform1f(uniforms.uAlpha,1);
+              gl.depthMask(true);
+              gl.disable(gl.BLEND);
+            }
+          }
           if (carrying) {
             const [dx, dz] = forwardVector(state.heading);
             const phase = ((pose - 1) / WALK_FRAMES) * Math.PI * 2;
