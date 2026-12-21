@@ -2232,6 +2232,25 @@
             Neu starten
           </button>
         </div>
+        <details class="city-menu-section" id="home-start-menu" name="neonhain-menu">
+          <summary>Unterkunft wählen</summary>
+          <div class="city-menu-settings">
+            <div class="quality-row">
+              <label for="home-start-choice">Unterkunft</label>
+              <select id="home-start-choice">
+                <option value="loft">Offenes Loft · Wellenstadt</option>
+                <option value="studio">Atelierhaus · Sonnenfeld</option>
+                <option value="courtyard">Gartenwohnung · Sonnenfeld</option>
+              </select>
+            </div>
+            <p id="home-start-detail"></p>
+            <label><input id="home-start-remember" type="checkbox" /> Bei Neustart in dieser Sitzung merken</label>
+            <div class="overlay-actions">
+              <button id="home-start-confirm" type="button" class="secondary-button">Zu Hause starten</button>
+            </div>
+            <p id="home-start-message" role="status" hidden></p>
+          </div>
+        </details>
         <details class="city-menu-section" id="mission-journal" name="neonhain-menu">
           <summary>Missionsjournal</summary>
           <p class="journal-subtle"><b>Aktuelles Spielziel:</b> <span id="journal-current"></span></p>
@@ -6680,6 +6699,33 @@
         studio: { name: "Atelierhaus", detail: "Werkbank · Durchgang zum Leseraum", color: "#957251" },
         courtyard: { name: "Gartenwohnung", detail: "Grüne Mitte · Zwei seitliche Rundwege", color: "#78834e" },
       };
+      const NEON_HOME_STARTS = Object.freeze({
+        loft: {venue:"Wellenstadt-672",name:"Offenes Loft",view:"Offener Blick auf die Wohninsel",dx:0,dz:1.55,
+          angle:-0.32,bays:[[676.5,-90.1],[667.4,-90.1]]},
+        studio: {venue:"Sonnenfeld-672",name:"Atelierhaus",view:"Werkbank und Durchgang zum Leseraum",dx:0,dz:1.25,
+          angle:0.23,bays:[[667.4,90.1],[676.5,90.1]]},
+        courtyard: {venue:"Sonnenfeld-710",name:"Gartenwohnung",view:"Seitlicher Blick in den bepflanzten Innenhof",dx:2.55,dz:0.67,
+          angle:-0.58,bays:[[707.2,106.0],[709.4,106.0]]},
+      });
+      function homeStartPlan(key){
+        if(!Object.hasOwn(NEON_HOME_STARTS,key))return null;
+        const item=NEON_HOME_STARTS[key], venue=EAST_VENUES.find(v=>v.id===item.venue);
+        if(!venue)return null;
+        return { ...item,venue,x:venue.x+item.dx,z:venue.z+venue.facing*item.dz,
+          heading:(venue.facing>0?Math.PI:0)+item.angle };
+      }
+      function buildHomeParkingMarks() {
+        const a=[];
+        for(const home of Object.values(NEON_HOME_STARTS)){
+          const [x,z]=home.bays[0];
+          const y=groundHeight(x,z)+0.038;
+          for(const d of [-1,1]) {
+            pushBox(a,x,y,z+d*1.35,5.25,0.015,0.08,"#d1cab1");
+            pushBox(a,x+d*2.6,y,z,0.08,0.015,2.77,"#d1cab1");
+          }
+        }
+        return a;
+      }
       function buildEastHome(a, colliders, place, box) {
         const { x, z, facing, width, depth, layout } = place;
         const solid = (dx, dz, w, h, d, color) =>
@@ -10658,6 +10704,7 @@
         for(const side of [-1,1])pushBox(a,side*1.35,0.69,0,0.17,0.34,0.17,"#cceeb0",7);
         return a;
       })()):null;
+      const homeParkingMarks=gl?makeBuffer(buildHomeParkingMarks()):null;
       const marketDetourMesh=gl?makeBuffer(buildDetourArrows(MARKET_CAFE_DETOUR)):null;
       const sunParkingMesh=gl?makeBuffer(buildSunParkingSigns()):null;
       const sunParkingDetourMesh=gl?makeBuffer(buildDetourArrows(SUN_PARKING.approach)):null;
@@ -16846,6 +16893,7 @@
         hud.inert = true;
         overlayStats.hidden = mode !== "ended";
         startButton.hidden = mode !== "intro";
+        syncHomeStartMenu();
         promenadeStart.hidden = mode !== "intro";
         promenadeStart.disabled = !gl || graphicsLost || mode !== "intro";
         resumeButton.hidden = mode !== "paused";
@@ -17208,6 +17256,73 @@
           basketPlain(basketAim[1] + (Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp")) * step)];
         renderBasketball(performance.now());
       });
+      const homeStartMenu=document.getElementById("home-start-menu");
+      const homeStartChoice=document.getElementById("home-start-choice");
+      const homeStartRemember=document.getElementById("home-start-remember");
+      const homeStartButton=document.getElementById("home-start-confirm");
+      const homeStartDetail=document.getElementById("home-start-detail");
+      const homeStartMessage=document.getElementById("home-start-message");
+      let rememberedHomeStart=null;
+      function syncHomeStartMenu(){
+        const entry=homeStartPlan(homeStartChoice.value||"loft");
+        const intro=state.phase==="intro";
+        homeStartMenu.hidden=!(intro||rememberedHomeStart);
+        homeStartButton.hidden=!intro;
+        homeStartButton.disabled=!gl||graphicsLost;
+        homeStartChoice.disabled=!intro;
+        homeStartDetail.textContent=entry?entry.view+" · Dein Auto wartet am Haus.":"";
+        homeStartMessage.hidden=true;
+      }
+      function safeHomeParking(plan){
+        return plan.bays.find(([x,z])=>{
+          const shape={x,z,h:Math.PI/2,hl:CAR_HALF_LENGTH+0.12,hw:CAR_HALF_WIDTH+0.12};
+          return eastWalkable(x,z,0.4) &&
+            !city.colliders.some(b=>nbSat(shape,{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2,
+              h:0,hw:(b.x1-b.x0)/2,hl:(b.z1-b.z0)/2})) &&
+            ![...parkedCars,...trafficCars,...eastTraffic,...eastServiceTraffic].some(c=>
+              nbSat(shape,{x:c.x,z:c.z,h:c.heading,hl:c.hl??2.25,hw:c.hw??1.04})) &&
+            [-1,1].some(side=>walkCanStand(x,z+side*1.8));
+        }) ?? null;
+      }
+      function placeHomeStart(key){
+        const plan=homeStartPlan(key);
+        if(!plan||!walkCanStand(plan.x,plan.z))return false;
+        const spot=safeHomeParking(plan);
+        if(!spot)return false;
+        const [px,pz]=spot, model=state.carId, profile=state.vehicleProfile||model;
+        const color=state.vehicleColor||CARS[model].color;
+        const car={x:px,z:pz,heading:Math.PI/2,model,profile,color,
+          damage:state.damage,fuel:state.fuel,leftByPlayer:true,vehicleIdentity:activeVehicleIdentity,
+          mesh:parkedPlayerMesh(profile,color)};
+        parkedCars.push(car);
+        state.lastVehicle=car;
+        lastParkedIdentity=car.vehicleIdentity;
+        Object.assign(state,{x:plan.x,z:plan.z,heading:plan.heading,onFoot:true,walkMoving:false});
+        camera.pos=walkingCameraGoal(plan.x,plan.z,plan.heading).position;
+        missionRouteClock=0;
+        updateTravelMode();
+        return true;
+      }
+      function startFromHome(){
+        if(!gl||graphicsLost||state.phase!=="intro")return false;
+        const key=homeStartChoice.value;
+        if(!placeHomeStart(key)){
+          homeStartMessage.textContent="Gerade kein freier Stellplatz. Wähle eine andere Unterkunft oder starte wie gewohnt.";
+          homeStartMessage.hidden=false;
+          return false;
+        }
+        rememberedHomeStart=homeStartRemember.checked?key:null;
+        startGame();
+        updateDistrictLabel(true);
+        updateHud(0.13);
+        return true;
+      }
+      homeStartChoice.addEventListener("change",syncHomeStartMenu);
+      homeStartRemember.addEventListener("change",()=>{
+        if(!homeStartRemember.checked)rememberedHomeStart=null;
+        if(state.phase!=="intro")syncHomeStartMenu();
+      });
+      homeStartButton.addEventListener("click",startFromHome);
       function startGame() {
         if (!gl || graphicsLost) return;
         clearInputs();
@@ -17322,6 +17437,7 @@
         placeRepairKits();
         state.marker = { x: 0, z: 0 };
         placeMarker();
+        if(rememberedHomeStart)placeHomeStart(rememberedHomeStart);
         updateHud(0.13);
         startGame();
       }
@@ -18729,6 +18845,8 @@
           const [x,z]=SPORT_RUN[sportRun.next];
           drawMesh(sportGateMesh,mat4Transform(x,0,z,0,1));
         }
+        if(Math.hypot(686-camera.pos[0],Math.abs(camera.pos[2])-95)<105)
+          drawMesh(homeParkingMarks,townMatrix);
         if(!promenadeMarketOpen(state.timeOfDay) &&
           Math.hypot(16-camera.pos[0],76-camera.pos[2])<85)
           drawMesh(marketDetourMesh,townMatrix);
