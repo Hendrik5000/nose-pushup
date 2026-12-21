@@ -204,6 +204,9 @@
         font: 700 12px/1.2 system-ui, sans-serif;
       }
       #plane-destination[hidden] { display: none; }
+      #pier-arcade-pads:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      #pier-arcade-pads button { min-height: 44px; }
+      #pier-arcade-sequence { font-size: 1.15rem; letter-spacing: .03em; overflow-wrap: anywhere; }
       #mini-golf-green { position: relative; overflow: hidden; }
       #mini-golf-green::before { content: ""; position: absolute; inset: 5%; border: 1px solid #aad0a7; background: #32684e; }
       #mini-golf-green > span { position: absolute; pointer-events: none; }
@@ -2271,6 +2274,29 @@
               Bedarf zurück.
             </li>
           </ul>
+        </details>
+        <details class="city-menu-section" id="pier-arcade" name="neonhain-menu">
+          <summary>Pier-Arcade · Drei Minispiele</summary>
+          <div class="city-menu-settings">
+            <p>Am Signalpier oder direkt im Neonhain-Menü spielen. Jedes Spiel wertet seine eigene Runde.</p>
+            <div class="basket-modes">
+              <button type="button" class="secondary-button" id="pier-open-golf">Minigolf</button>
+              <button type="button" class="secondary-button" id="pier-open-basket">Straßenbasketball</button>
+            </div>
+            <h3>Signalfolge</h3>
+            <p>Merk dir die Folge und tippe sie nach. Drei Runden mit jeweils einem Signal mehr.</p>
+            <p id="pier-arcade-sequence" role="status"></p>
+            <div id="pier-arcade-pads" role="group" aria-label="Signalschalter" hidden>
+              <button type="button" class="secondary-button" data-arcade-signal="0">Kreis</button>
+              <button type="button" class="secondary-button" data-arcade-signal="1">Dreieck</button>
+              <button type="button" class="secondary-button" data-arcade-signal="2">Stern</button>
+              <button type="button" class="secondary-button" data-arcade-signal="3">Raute</button>
+            </div>
+            <div class="basket-modes">
+              <button type="button" class="secondary-button" id="pier-arcade-confirm">Folge eingeben</button>
+              <button type="button" class="secondary-button" id="pier-arcade-restart">Neu starten</button>
+            </div>
+          </div>
         </details>
         <details class="city-menu-section" id="mini-golf" name="neonhain-menu">
           <summary>Minigolf · Drei Bahnen</summary>
@@ -13452,6 +13478,7 @@
           !previous.resume &&
           state.phase === "running" &&
           (dockJobActionLabel() ||
+            pierArcadeActionLabel() ||
             nearestCityPlace(state.x, state.z) ||
             canBoardCruise() ||
             state.cruise ||
@@ -13631,6 +13658,7 @@
         ) {
           if (
             dockJobActionLabel() ||
+            pierArcadeActionLabel() ||
             nearestCityPlace(state.x, state.z) ||
             canBoardCruise() ||
             state.cruise ||
@@ -14512,6 +14540,10 @@
       function useCityPlace() {
         if (airPlaceLabel()) return useEastAir();
         if (dockJobActionLabel()) return useDockJobAction();
+        if (pierArcadeActionLabel()) {
+          togglePause();
+          return openPierGame("pier-arcade");
+        }
         const eastVenue = activeEastVenue();
         if (eastVenue) return useEastVenue(eastVenue);
         if (
@@ -14786,7 +14818,7 @@
         }
         if (!inside) state.cafeMenuOpen = false;
         cafeMenu.hidden = !inside || !state.cafeMenuOpen;
-        const dockLabel = dockJobActionLabel();
+        const dockLabel = dockJobActionLabel() || pierArcadeActionLabel();
         if (dockLabel) {
           placeAction.disabled = false;
           placeAction.hidden = false;
@@ -15651,6 +15683,71 @@
           document.getElementById("overlay-title").textContent = "Neonhain City Drive";
         }
       }
+      function pierArcadeActionLabel() {
+        return state.phase === "running" && state.onFoot && !state.cruise && !state.parkingRun &&
+          Math.hypot(state.x - QUAY_WALK_ENTRY.x, state.z - QUAY_WALK_ENTRY.z) <= 3.2
+          ? "Pier-Arcade öffnen · F / A" : null;
+      }
+      function makePierSignals(random = Math.random) {
+        return { sequence: Array.from({ length: 5 }, () => Math.min(3, Math.floor(random() * 4))),
+          level: 1, index: 0, cleared: 0, mode: "learn" };
+      }
+      function enterPierSignal(round, key) {
+        if (round.mode !== "pick" || !Number.isInteger(key) || key < 0 || key > 3) return;
+        if (key !== round.sequence[round.index++]) { round.mode = "lost"; return; }
+        if (round.index < round.level + 2) return;
+        round.cleared++;
+        if (round.level === 3) round.mode = "won";
+        else { round.level++; round.index = 0; round.mode = "learn"; }
+      }
+      function openPierGame(id) {
+        const panel = document.getElementById(id);
+        panel.open = true;
+        panel.querySelector("summary")?.focus({ preventScroll: true });
+        panel.scrollIntoView?.({ block: "nearest", behavior: "instant" });
+        return true;
+      }
+      const pierNames = ["Kreis", "Dreieck", "Stern", "Raute"];
+      const pierReadout = document.getElementById("pier-arcade-sequence");
+      const pierConfirm = document.getElementById("pier-arcade-confirm");
+      const pierPads = document.getElementById("pier-arcade-pads");
+      const pierRestart = document.getElementById("pier-arcade-restart");
+      let pierRound = makePierSignals();
+      function renderPierArcade() {
+        const { mode, level, sequence, index, cleared } = pierRound;
+        pierPads.hidden = mode !== "pick";
+        pierConfirm.hidden = mode !== "learn";
+        if (mode === "won" || mode === "lost") {
+          pierReadout.textContent = (mode === "won" ? "Alle Signale richtig!" : "Falsches Signal.") +
+            " Ergebnis: " + cleared + "/3 Runden.";
+        } else {
+          const content = mode === "learn" ? "Merken: " + sequence.slice(0, level + 2).map(i => pierNames[i]).join(" · ") :
+            "Eingabe " + (index + 1) + "/" + (level + 2);
+          pierReadout.textContent = "Runde " + level + "/3 · " + content;
+        }
+      }
+      document.getElementById("pier-open-golf").addEventListener("click", () => openPierGame("mini-golf"));
+      document.getElementById("pier-open-basket").addEventListener("click", () => openPierGame("street-basket"));
+      pierConfirm.addEventListener("click", () => {
+        if (pierRound.mode !== "learn") return;
+        pierRound.mode = "pick";
+        renderPierArcade();
+        pierPads.querySelector("button")?.focus();
+      });
+      pierPads.addEventListener("click", e => {
+        const button = e.target.closest("button[data-arcade-signal]");
+        if (!button) return;
+        enterPierSignal(pierRound, Number(button.dataset.arcadeSignal));
+        renderPierArcade();
+        if (pierRound.mode === "learn") pierConfirm.focus();
+        else if (pierRound.mode === "won" || pierRound.mode === "lost") pierRestart.focus();
+      });
+      pierRestart.addEventListener("click", () => {
+        pierRound = makePierSignals();
+        renderPierArcade();
+        pierConfirm.focus();
+      });
+      renderPierArcade();
       const GOLF_HOLES = [
         { name: "Promenade", start: [20, 50], cup: [79, 50], wall: [0, 0, 0, 0] },
         { name: "Hafenkurve", start: [18, 30], cup: [82, 30], wall: [46, 8, 54, 60] },
