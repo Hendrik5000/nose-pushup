@@ -6124,7 +6124,8 @@
           furniture: [[-3.4, -1.7, 2.9, 0.55, 1.52, "#7b6959"], [3.5, 2.55, 1.58, 0.55, 3.3, "#6e7667"]] },
       ];
       function buildPromenadeHotel(a, colliders) {
-        const { x, z, w, d } = PROMENADE_HOTEL;
+        const { x, z, w, d, h, front } = PROMENADE_HOTEL;
+        facadeBounds.push({ x, z, bounds: [x - w / 2, 0, front, x + w / 2, h + 1.16, front + d] });
         const wall = "#879191";
         const box = (dx, y, dz, w, h, d, color, mat = 0) =>
           pushBox(a, x + dx, y, z + dz, w, h, d, color, mat);
@@ -6218,6 +6219,15 @@
           if (x === PROMENADE_HOTEL.x) {
             buildPromenadeHotel(a, colliders);
             boxHotelSign(a, x, front);
+            for (const side of [-1, 1]) {
+              const displayX = x + side * w * 0.16;
+              const width = w * 0.145;
+              buildPromenadeDisplay(a, displayX, front, width, side < 0 ? "flowers" : "bakery");
+              colliders.push({
+                x0: displayX - width / 2 - 0.07, x1: displayX + width / 2 + 0.07,
+                z0: front - 0.845, z1: front,
+              });
+            }
             continue;
           }
           if (cafe) buildRestaurant(a, x, front, w, h, d, tone, colliders);
@@ -12347,9 +12357,9 @@
         [657, -106.7, "porsche911"],
         [684, -115.1, "comet"],
         [718, -105.8, "transit"],
-        [601, 114.8, "transit"],
+        [...SUN_PARKING.main[0], "transit", 0],
         [658, 106.7, "tevySedan"],
-        [684, 115.1, "kaito"],
+        [...SUN_PARKING.main[1], "kaito", 0],
         [716, 105.8, "porsche911"],
         [901, 72.5, "transit"],
         [931, 72.5, "kaito"],
@@ -12455,9 +12465,7 @@
           pc.mesh = trafficMesh(pc.color);
           parkedCars.push(pc);
         }
-        for(const [i,[x,z]] of SUN_PARKING.main.entries())
-          addShowroomCar(x,z,i===0?"kaito":"kammSUV",0);
-        for (const [x, z, model] of EAST_PARKING) addShowroomCar(x, z, model);
+        for (const [x, z, model, heading] of EAST_PARKING) addShowroomCar(x, z, model, heading);
       }
       // Vergleiche nur Hindernisse im eigenen Fahrkorridor. Mit höherer
       // Annäherungsgeschwindigkeit beginnt das Bremsen weiter voraus.
@@ -13607,8 +13615,10 @@
         );
         for (const venue of EAST_VENUES) {
           const district = venue.kind === "lounge" ? "Flughafen Ost" : venue.z < 0 ? "Wellenstadt" : "Sonnenfeld";
+          const kind = EAST_DECOR[venue.kind].label;
+          const shop = EAST_SHOP_CATALOG[venue.kind];
           result.push({
-            id: venue.id, name: (EAST_SHOP_CATALOG[venue.kind]?.name ?? EAST_DECOR[venue.kind].label) + " · " + district,
+            id: venue.id, name: (shop ? shop.name + ", " + kind : kind) + " · " + district,
             x: venue.x, z: venue.z + venue.facing * (venue.depth / 2 + 1.15),
             tags: { restaurant: "essen café imbiss", clothes: "mode kleidung shop outfit",
               home: "haus wohnung", arcade: "laden shop", lounge: "kaffee restaurant airport terminal" }[venue.kind],

@@ -3250,14 +3250,23 @@ test("Neonhain: achtzehn Ostregion-Autos mit zehn Modellen, echter Einstieg und 
   assert.equal(cars.length, 18);
   assert.equal(new Set(cars.map((p) => p.model)).size, 10);
   for (const pc of cars) {
+    const rx = 2.25 * Math.abs(Math.sin(pc.heading)) + 1.05 * Math.abs(Math.cos(pc.heading));
+    const rz = 2.25 * Math.abs(Math.cos(pc.heading)) + 1.05 * Math.abs(Math.sin(pc.heading));
     assert.ok(
       g.colliders.every(
-        (b) =>
-          pc.x + 2.25 <= b.x0 || pc.x - 2.25 >= b.x1 || pc.z + 1.05 <= b.z0 || pc.z - 1.05 >= b.z1,
+        (b) => pc.x + rx <= b.x0 || pc.x - rx >= b.x1 || pc.z + rz <= b.z0 || pc.z - rz >= b.z1,
       ),
       pc.model,
     );
-    assert.ok(g.walkCanStand(pc.x, pc.z + 1.8) || g.walkCanStand(pc.x, pc.z - 1.8), pc.model);
+    assert.ok(
+      [-1, 1].some((side) =>
+        g.walkCanStand(
+          pc.x + Math.cos(pc.heading) * 1.8 * side,
+          pc.z - Math.sin(pc.heading) * 1.8 * side,
+        ),
+      ),
+      pc.model,
+    );
   }
   const car = cars.find((p) => p.model === "chiron")!;
   Object.assign(g.state, {
@@ -5001,4 +5010,10 @@ test("Neonhain: Marktumleitung und Ausweichparkplatz reagieren auf reale Zustän
   const full = [...g.parkedCars, ...g.SUN_PARKING.overflow.map(([x, z]) => ({ x, z, heading: 0 }))];
   assert.match(g.cityDetourNotice(625, 124, false, 0.5, full)[1], /ebenfalls belegt/);
   assert.equal(g.cityDetourNotice(600, 110, false, 0.5, full), null);
+  const bayVehicle = g.parkedCars.find((c) => c.x === 623 && c.z === 130)!;
+  Object.assign(g.state, { x: 621.2, z: 130, onFoot: true, phase: "running" });
+  g.toggleVehicle();
+  assert.equal(g.state.onFoot, false);
+  assert.equal(g.state.carId, bayVehicle.model);
+  assert.equal(g.sunParkingStatus(g.parkedCars).main.length, 1);
 });
