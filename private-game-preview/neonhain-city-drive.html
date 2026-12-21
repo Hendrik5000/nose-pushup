@@ -663,7 +663,8 @@
       #cafe-menu,
       #east-venue-panel,
       #hotel-panel,
-      #sun-arcade-panel {
+      #sun-arcade-panel,
+      #sport-panel {
         position: fixed;
         inset: auto auto max(132px, 31vh) 50%;
         transform: translateX(-50%);
@@ -675,16 +676,27 @@
       #cafe-menu h2,
       #east-venue-panel h2,
       #hotel-panel h2,
-      #sun-arcade-panel h2 {
+      #sun-arcade-panel h2,
+      #sport-panel h2 {
         font-size: 15px;
         margin: 0 0 6px;
       }
       #cafe-menu p,
       #east-venue-panel p,
       #hotel-panel p,
-      #sun-arcade-panel p {
+      #sun-arcade-panel p,
+      #sport-panel p {
         font-size: 12px;
         margin: 3px 0;
+      }
+      #sport-panel button { pointer-events:auto; min-height:36px; font-size:12px; }
+      #sport-meter { position:relative; margin:4px 0 7px; }
+      #sport-timing { appearance:none; width:100%; height:12px; display:block; }
+      #sport-timing::-webkit-progress-bar { background:#394944; border-radius:3px; }
+      #sport-timing::-webkit-progress-value { background:#b9dfa8; border-radius:3px; }
+      #sport-meter::after {
+        content:""; position:absolute; pointer-events:none; inset:0 27% 0 43%;
+        border-left:1px solid white; border-right:1px solid white;
       }
       #sun-arcade-panel button { pointer-events: auto; min-height: 34px; font-size: 11px; }
       #hotel-panel { pointer-events: none; width: min(335px, 85vw); max-width: none; }
@@ -2008,6 +2020,12 @@
         <p id="sun-arcade-detail"></p>
         <button id="sun-arcade-lift" type="button" hidden>Aufzug zur Galerie</button>
         <button id="sun-arcade-preview" type="button" hidden>Nächstes Muster</button>
+      </section>
+      <section id="sport-panel" class="panel" hidden aria-label="Übung im Sportpark">
+        <h2 id="sport-title"></h2>
+        <p id="sport-detail"></p>
+        <div id="sport-meter" hidden><progress id="sport-timing" aria-label="Rhythmusfortschritt" max="1" value="0"></progress></div>
+        <button id="sport-action" type="button">Starten</button>
       </section>
       <section id="parking-panel" hidden aria-label="Einparkprüfung">
         <p id="parking-hint" hidden></p>
@@ -7128,6 +7146,47 @@
         { lane:2, x:653, z:-109.3, wait:5.8, pull:0, role:"bus", name:"Linie 2 · Wellenstadt" },
         { lane:3, x:656, z:109.2, wait:9.5, pull:3.0, role:"delivery", name:"Lieferzone · Sonnenfeld" },
       ];
+      const SPORT_HALL = {x:672,z:149,width:13,depth:11,front:143.5};
+      const SPORT_RUN = [[672,159],[677,162],[667,165],[677,168],[672,172]];
+      function buildPublicSport(a,colliders) {
+        const {x,z,width,depth,front}=SPORT_HALL;
+        const wall="#778983";
+        const box=(dx,y,dz,w,h,d,color,mat=0)=>pushBox(a,x+dx,y,z+dz,w,h,d,color,mat);
+        const solid=(dx,dz,w,h,d,color)=>solidCityBox(a,colliders,x+dx,0,z+dz,w,h,d,color);
+        box(0,0.008,0,width-0.1,0.024,depth,"#b19b7d",6);
+        box(0,3.98,0,width,0.22,depth,"#71847d");
+        pushQuad(a,[x-width/2,3.98,front],[x+width/2,3.98,front],
+          [x+width/2,3.98,z+depth/2],[x-width/2,3.98,z+depth/2],
+          [0,-1,0],hexToRgb("#b0b7ad"));
+        solid(0,depth/2,width,4.0,0.24,wall);
+        for(const side of [-1,1]) {
+          solid(side*(width/2-0.12),0,0.24,4,depth,wall);
+          solid(side*3.92,-depth/2,5.1,0.81,0.24,wall);
+          box(side*3.92,0.81,-depth/2,5.1,2.1,0.14,"#7da4a2",5);
+          box(side*3.5,3.83,0,0.12,0.08,6.6,"#d4ebde",7);
+          box(side*2.85,0.035,0,0.072,0.006,9.82,"#ddd9be");
+        }
+        box(0,3,-depth/2,width,1,0.29,wall);
+        box(0,2.86,-depth/2-0.59,6.0,0.17,1.3,"#557a6d");
+        box(0,0.036,0,5.7,0.006,0.076,"#ddd9be");
+        for(let i=0;i<3;i++) {
+          const dx=(i-1)*2.65;
+          box(dx,1.28,5.1,1.24,1.15,0.1,"#4b6962");
+          box(dx,1.44,5.034,0.84,0.83,0.036,"#94bba8");
+          box(dx,1.62,5.005,0.44,0.45,0.028,"#d1e6bf",7);
+        }
+        colliders.push({x0:x-1.42,x1:x+1.42,z0:front-0.15,z1:front+0.15,vehicleOnly:true});
+        box(0,0.012,16.9,14.4,0.032,17.4,"#526e64",6);
+        for(const side of [-1,1]) box(side*6.8,0.05,16.9,0.075,0.008,16.6,"#bbccac");
+        for(const [i,[px,pz]] of SPORT_RUN.entries()) {
+          pushBox(a,px,0.055,pz,2.02,0.018,2.02,i===0?"#b3cfa3":"#7faaa0");
+          for(const side of [-1,1]) {
+            pushBox(a,px+side*1.35,0.048,pz,0.43,0.12,0.43,"#7b7169");
+            pushBox(a,px+side*1.35,0.168,pz,0.21,0.52,0.21,"#d08c51");
+            pushBox(a,px+side*1.35,0.44,pz,0.22,0.09,0.22,"#f0d7b3",7);
+          }
+        }
+      }
       function buildEastRegion(a, colliders, chunks) {
         EAST_VENUES.length = 0;
         EAST_MAP_SURFACES.length = 0;
@@ -7336,6 +7395,12 @@
               const seed = i * 11 + band * 7 + (side < 0 ? 2 : 5);
               const palette = EAST_STREET_PALETTES[side < 0 ? 0 : 1];
               const base = palette[(seed + i * 2) % palette.length];
+              if (x === SPORT_HALL.x && z === SPORT_HALL.z) {
+                buildPublicSport(facades,colliders);
+                chunks.push({ x, z:side*139, arrays:facades });
+                facades=[];
+                continue;
+              }
               if (x === SUN_ARCADE.x && z === SUN_ARCADE.z) {
                 buildSunArcade(facades, colliders);
                 chunks.push({ x, z: side * 139, arrays: facades });
@@ -10508,6 +10573,12 @@
           vertices, generation: graphicsGeneration };
       }
       const cityMesh = gl ? makeBuffer(city.arrays) : null;
+      const sportGateMesh=gl?makeBuffer((()=>{
+        const a=[];
+        pushBox(a,0,0.086,0,2.02,0.032,2.02,"#cbeeba",7);
+        for(const side of [-1,1])pushBox(a,side*1.35,0.69,0,0.17,0.34,0.17,"#cceeb0",7);
+        return a;
+      })()):null;
       const marketMeshes = gl ? [makeBuffer(buildMarketStalls(false)), makeBuffer(buildMarketStalls(true))] : [];
       const eastAirBody = gl
         ? makeBuffer(
@@ -13447,6 +13518,8 @@
             z: PROMENADE_HOTEL.front - 1, tags: "hotel empfang zimmer dachterrasse aufzug" },
           { id: "sun-arcade", name: "Sonnenpassage · Sonnenfeld", x: SUN_ARCADE.x,
             z: SUN_ARCADE.front - 1.1, tags: "einkaufen aufzug platten rahmen läden" },
+          { id: "sun-sport", name: "Sportpark · Sonnenfeld", x: SPORT_HALL.x,
+            z:SPORT_HALL.front-1.1,tags:"sport turnhalle reaktion slalom außenplatz" },
           { id: "cafe", name: "Kupfercafé · Neonpromenade", x: RESTAURANT_X, z: RESTAURANT_FRONT + 1, tags: "restaurant essen kaffee neonhain" },
           { id: "quay", name: "Signalpier · Nordhafen", ...QUAY_WALK_ENTRY, tags: "hafen steg boote neonhain" },
           { id: "airport", name: "Flughafen Ost · Vorfeld", x: 995, z: 79, tags: "airport flugzeug landebahn terminal" },
@@ -15411,6 +15484,96 @@
       }
       arcadeLift.addEventListener("click",useArcadeLift);
       arcadePreview.addEventListener("click",previewArcadeShop);
+      let sportRun=null;
+      let sportResult="",sportResultArea="";
+      const sportPanel=document.getElementById("sport-panel");
+      const sportAction=document.getElementById("sport-action");
+      const sportTiming=document.getElementById("sport-timing");
+      function sportHallContains(x,z) {
+        return Math.abs(x-SPORT_HALL.x)<SPORT_HALL.width/2-0.26 &&
+          Math.abs(z-SPORT_HALL.z)<SPORT_HALL.depth/2-0.26;
+      }
+      function sportArea(x,z) {
+        if(sportHallContains(x,z))return "hall";
+        if(Math.abs(x-SPORT_HALL.x)<7.4 && z>157 && z<175)return "track";
+        return null;
+      }
+      function sportPhase(clock) {
+        return ((clock%1.35)+1.35)%1.35/1.35;
+      }
+      function sportAct() {
+        if(state.phase!=="running"||!state.onFoot||state.cruise||airFlight)return false;
+        const area=sportArea(state.x,state.z);
+        if(!area)return false;
+        if(!sportRun) {
+          if(area==="track"&&Math.hypot(state.x-SPORT_RUN[0][0],state.z-SPORT_RUN[0][1])>2.6)return false;
+          sportResult="";
+          sportResultArea=area;
+          sportRun={area,elapsed:0,next:area==="track"?1:0,attempts:0,hits:0,lastAttempt:-2};
+        } else if(sportRun.area==="hall"&&area==="hall") {
+          if(sportRun.elapsed-sportRun.lastAttempt<0.7)return false;
+          const good=Math.abs(sportPhase(sportRun.elapsed)-0.58)<=0.15;
+          sportRun.lastAttempt=sportRun.elapsed;
+          sportRun.attempts++;
+          sportRun.hits+=Number(good);
+          travelHint(good?"Treffer":"Knapp vorbei");
+          if(sportRun.attempts>=5) {
+            sportResult=sportRun.hits+"/5 Rhythmustreffern";
+            sportRun=null;
+          }
+        } else {
+          sportRun=null;
+          sportResult="Runde beendet";
+        }
+        updateSportHUD();
+        return true;
+      }
+      function updateSportRun(dt) {
+        if(!sportRun)return;
+        if(sportArea(state.x,state.z)!==sportRun.area||!state.onFoot) {
+          sportRun=null;
+          sportResult="";
+          return;
+        }
+        sportRun.elapsed+=dt;
+        if(sportRun.area==="track") {
+          if(sportRun.elapsed>24) {
+            sportRun=null;
+            sportResult="Zeit abgelaufen. Neuer Versuch am Start.";
+            return;
+          }
+          const [x,z]=SPORT_RUN[sportRun.next];
+          if(Math.hypot(state.x-x,state.z-z)<1.17) {
+            sportRun.next++;
+            if(sportRun.next===SPORT_RUN.length) {
+              sportResult="Slalom geschafft · "+sportRun.elapsed.toFixed(1)+" s";
+              sportRun=null;
+            }
+          }
+        }
+      }
+      function updateSportHUD() {
+        const area=state.phase==="running"&&state.onFoot&&!state.cruise&&!airFlight&&sportArea(state.x,state.z);
+        sportPanel.hidden=!area;
+        if(!area)return;
+        const hall=area==="hall";
+        const active=sportRun?.area===area;
+        const nearStart=hall||Math.hypot(state.x-SPORT_RUN[0][0],state.z-SPORT_RUN[0][1])<=2.6;
+        const title=document.getElementById("sport-title");
+        const detail=document.getElementById("sport-detail");
+        const name=hall?"Rhythmuswand":"Hütchenslalom";
+        const label=active?(hall?"Jetzt werfen":"Abbrechen"):"Starten";
+        const status=active?(hall?sportRun.attempts+"/5 Würfen · "+sportRun.hits+" Treffer":
+          "Tor "+sportRun.next+"/"+(SPORT_RUN.length-1)+" · "+Math.max(0,Math.ceil(24-sportRun.elapsed))+" s"):
+          (sportResultArea===area&&sportResult) || (hall?"Triff den hellen Bereich im richtigen Moment.":"Starte am ersten Hütchenpaar.");
+        if(title.textContent!==name)title.textContent=name;
+        if(detail.textContent!==status)detail.textContent=status;
+        if(sportAction.textContent!==label)sportAction.textContent=label;
+        sportAction.hidden=!active&&!nearStart;
+        document.getElementById("sport-meter").hidden=!(hall&&active);
+        if(hall&&active)sportTiming.value=sportPhase(sportRun.elapsed);
+      }
+      sportAction.addEventListener("click",sportAct);
       function activeEastVenue() {
         return state.phase === "running" && state.onFoot && !state.cruise && !airFlight
           ? eastVenueAt(state.x, state.z)
@@ -15474,6 +15637,7 @@
         travelHint(message + (cost ? " · −" + cost + " Spielmarken" : ""));
       }
       function useCityPlace() {
+        if(state.onFoot&&sportArea(state.x,state.z)) return sportAct();
         if (nearArcadeLift()) return useArcadeLift();
         if (arcadeShopIndex() >= 0) return previewArcadeShop();
         if (airPlaceLabel()) return useEastAir();
@@ -15725,6 +15889,7 @@
         return true;
       }
       function updateCityPlaceHUD() {
+        updateSportHUD();
         updateHotelHUD();
         updateArcadeHUD();
         updatePlaneHeightHUD();
@@ -16480,6 +16645,7 @@
         if (canStand(state.x + dx, state.z)) state.x += dx;
         if (canStand(state.x, state.z + dz)) state.z += dz;
         const covered = Math.hypot(state.x - originalX, state.z - originalZ);
+        updateSportRun(dt);
         state.walkMoving = covered > 0.0001;
         if (state.walkMoving) state.walkPhase = (state.walkPhase + covered * 2.04) % (2 * Math.PI);
         if (state.pulse) {
@@ -16978,6 +17144,8 @@
         }
       }
       function restartGame() {
+        sportRun=null;
+        sportResult="";
         hotelFloor = 0;
         arcadeAbove = false;
         arcadeSelection.fill(0);
@@ -17897,7 +18065,7 @@
         const hotel = hotelContains(x, z);
         const inside = hotel
           ? { ...PROMENADE_HOTEL, width: PROMENADE_HOTEL.w, depth: PROMENADE_HOTEL.d }
-          : arcadeContains(x,z) ? SUN_ARCADE : eastVenueAt(x, z);
+          : arcadeContains(x,z) ? SUN_ARCADE : sportHallContains(x,z) ? SPORT_HALL : eastVenueAt(x, z);
         const floorY = hotel ? HOTEL_LEVELS[hotelFloor].y :
           arcadeAbove && arcadeContains(x,z) ? SUN_ARCADE.upper : 0;
         if (inside) {
@@ -18458,6 +18626,10 @@
                 person.z+fz*(bag?0.12:0.31)-fx*0.25,person.heading,1));
             }
           }
+        }
+        if (sportRun?.area==="track") {
+          const [x,z]=SPORT_RUN[sportRun.next];
+          drawMesh(sportGateMesh,mat4Transform(x,0,z,0,1));
         }
         if (Math.hypot(PROMENADE_MARKET.x - camera.pos[0], PROMENADE_MARKET.z - camera.pos[2]) < 105) {
           drawMesh(marketMeshes[Number(promenadeMarketOpen(state.timeOfDay))], townMatrix);
