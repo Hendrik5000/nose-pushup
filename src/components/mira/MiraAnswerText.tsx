@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { parseMiraAnswer } from "@/lib/mira-answer-markdown";
+import { miraCodeLanguageLabel, parseMiraAnswer } from "@/lib/mira-answer-markdown";
 
 function renderInline(text: string): ReactNode[] {
   const parts: ReactNode[] = [];
@@ -74,6 +74,7 @@ export function MiraAnswerText({ text }: { text: string }) {
           return (
             <List
               key={index}
+              {...(block.ordered && block.start !== undefined ? { start: block.start } : {})}
               className={`space-y-1 pl-5 ${block.ordered ? "list-decimal" : "list-disc"}`}
             >
               {block.items.map((item, itemIndex) => (
@@ -95,13 +96,18 @@ export function MiraAnswerText({ text }: { text: string }) {
           );
         }
         if (block.type === "code") {
-          return (
-            <pre
-              key={index}
-              className="max-w-full overflow-x-auto rounded-xl bg-secondary/70 p-3 text-xs"
-            >
+          const label = miraCodeLanguageLabel(block.language);
+          const code = (
+            <pre className="max-w-full overflow-x-auto rounded-xl bg-secondary/70 p-3 text-xs">
               <code>{block.text}</code>
             </pre>
+          );
+          if (!label) return <div key={index}>{code}</div>;
+          return (
+            <figure key={index} className="min-w-0">
+              <figcaption className="px-3 pb-1 text-xs text-muted-foreground">{label}</figcaption>
+              {code}
+            </figure>
           );
         }
         if (block.type === "table") {
