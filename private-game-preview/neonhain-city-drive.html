@@ -689,6 +689,21 @@
         font-size: 12px;
         margin: 3px 0;
       }
+      #city-detour {
+        position: fixed;
+        inset: auto auto max(132px, 31vh) 50%;
+        transform: translateX(-50%);
+        max-width: min(250px, 77vw);
+        width: max-content;
+        padding: 8px 12px;
+        z-index: 4;
+        pointer-events: none;
+        color: #fff3da;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      #city-detour-title, #city-detour-detail { display: block; }
+      #city-detour-detail { color: #e4d7bf; }
       #sport-panel button { pointer-events:auto; min-height:36px; font-size:12px; }
       #sport-meter { position:relative; margin:4px 0 7px; }
       #sport-timing { appearance:none; width:100%; height:12px; display:block; }
@@ -2027,6 +2042,10 @@
         <div id="sport-meter" hidden><progress id="sport-timing" aria-label="Rhythmusfortschritt" max="1" value="0"></progress></div>
         <button id="sport-action" type="button">Starten</button>
       </section>
+      <aside id="city-detour" class="panel" role="status" hidden>
+        <strong id="city-detour-title"></strong>
+        <span id="city-detour-detail"></span>
+      </aside>
       <section id="parking-panel" hidden aria-label="Einparkprüfung">
         <p id="parking-hint" hidden></p>
         <button id="parking-control" type="button">Einparkprüfung · G / B</button>
@@ -5623,6 +5642,56 @@
           { x: 32, kind: "bakery", canopy: "#bf894c" },
         ],
       };
+      const MARKET_CAFE_DETOUR = [[24,90.5],[7,90.5],[7,58],[16,58],[16,61.1]];
+      const SUN_PARKING = {
+        main: [[623,130],[627,130]],
+        overflow: [[640,130],[644,130]],
+        approach: [[625,125],[625,121],[642,121],[642,126]],
+      };
+      function sunParkingStatus(cars) {
+        const clear=([x,z])=>!cars.some(car=>nbSat(
+          {x,z,h:0,hw:1.55,hl:2.73},
+          {x:car.x,z:car.z,h:car.heading,hw:car.hw??1.04,hl:car.hl??2.25},
+        ));
+        return {main:SUN_PARKING.main.filter(clear),overflow:SUN_PARKING.overflow.filter(clear)};
+      }
+      function cityDetourNotice(x,z,onFoot,time,cars) {
+        if(onFoot && !promenadeMarketOpen(time) && Math.hypot(x-24,z-90.5)<8)
+          return ["Wochenmarkt geschlossen","Gelben Pfeilen zum Kupfercafé folgen."];
+        if(Math.hypot(x-625,z-124)>=11.5 || Math.abs(z-130)>15)return null;
+        const {main,overflow}=sunParkingStatus(cars);
+        if(main.length)return ["Parkplatz Sonnenfeld",main.length+" von 2 Plätzen frei"];
+        return ["Parkplatz voll",overflow.length?
+          "Gelben Pfeilen zu den Ausweichplätzen folgen.":
+          "Ausweichplätze ebenfalls belegt."];
+      }
+      function buildDetourArrows(points) {
+        const a=[];
+        for(let i=1;i<points.length;i++){
+          const [sx,sz]=points[i-1],[ex,ez]=points[i];
+          const length=Math.hypot(ex-sx,ez-sz), fx=(ex-sx)/length, fz=(ez-sz)/length;
+          for(let offset=0.85;offset<length-0.44;offset+=2.45){
+            const x=sx+offset*fx,z=sz+offset*fz;
+            const y=groundHeight(x,z)+0.051;
+            const pt=(f,r)=>[x+fx*f+fz*r,y,z+fz*f-fx*r];
+            const color=hexToRgb("#f5d485");
+            pushQuad(a,pt(-0.49,-0.09),pt(0.15,-0.09),pt(0.15,0.09),pt(-0.49,0.09),[0,1,0],color,7);
+            const left=pt(0.09,-0.29),tip=pt(0.51,0),right=pt(0.09,0.29);
+            pushQuad(a,left,tip,right,right,[0,1,0],color,7);
+          }
+        }
+        return a;
+      }
+      function buildSunParkingSigns(){
+        const a=[];
+        for(const [x,z] of [...SUN_PARKING.main,...SUN_PARKING.overflow]){
+          const y=groundHeight(x,z)+0.017;
+          pushBox(a,x,y,z,3.55,0.02,6.2,"#403e40");
+          for(const d of [-1,1])pushBox(a,x+d*1.72,y+0.026,z,0.075,0.016,6.16,"#d4ccb1");
+          pushBox(a,x,y+0.026,z+3.03,3.4,0.016,0.075,"#d4ccb1");
+        }
+        return a;
+      }
       function promenadeMarketOpen(time) {
         return time >= 0.29 && time < 0.79;
       }
@@ -10579,6 +10648,9 @@
         for(const side of [-1,1])pushBox(a,side*1.35,0.69,0,0.17,0.34,0.17,"#cceeb0",7);
         return a;
       })()):null;
+      const marketDetourMesh=gl?makeBuffer(buildDetourArrows(MARKET_CAFE_DETOUR)):null;
+      const sunParkingMesh=gl?makeBuffer(buildSunParkingSigns()):null;
+      const sunParkingDetourMesh=gl?makeBuffer(buildDetourArrows(SUN_PARKING.approach)):null;
       const marketMeshes = gl ? [makeBuffer(buildMarketStalls(false)), makeBuffer(buildMarketStalls(true))] : [];
       const eastAirBody = gl
         ? makeBuffer(
@@ -12383,6 +12455,8 @@
           pc.mesh = trafficMesh(pc.color);
           parkedCars.push(pc);
         }
+        for(const [i,[x,z]] of SUN_PARKING.main.entries())
+          addShowroomCar(x,z,i===0?"kaito":"kammSUV",0);
         for (const [x, z, model] of EAST_PARKING) addShowroomCar(x, z, model);
       }
       // Vergleiche nur Hindernisse im eigenen Fahrkorridor. Mit höherer
@@ -13518,6 +13592,8 @@
             z: PROMENADE_HOTEL.front - 1, tags: "hotel empfang zimmer dachterrasse aufzug" },
           { id: "sun-arcade", name: "Sonnenpassage · Sonnenfeld", x: SUN_ARCADE.x,
             z: SUN_ARCADE.front - 1.1, tags: "einkaufen aufzug platten rahmen läden" },
+          { id: "sun-overflow", name: "Ausweichparkplatz · Sonnenfeld", x: 642, z: 124,
+            tags: "parken parkplatz ausweichplatz sonnenfeld" },
           { id: "sun-sport", name: "Sportpark · Sonnenfeld", x: SPORT_HALL.x,
             z:SPORT_HALL.front-1.1,tags:"sport turnhalle reaktion slalom außenplatz" },
           { id: "cafe", name: "Kupfercafé · Neonpromenade", x: RESTAURANT_X, z: RESTAURANT_FRONT + 1, tags: "restaurant essen kaffee neonhain" },
@@ -17949,6 +18025,17 @@
         if (currentDistrict.textContent !== label) currentDistrict.textContent = label;
       }
       let hudClock = 0;
+      const cityDetourPanel=document.getElementById("city-detour");
+      const cityDetourTitle=document.getElementById("city-detour-title");
+      const cityDetourDetail=document.getElementById("city-detour-detail");
+      function updateCityDetourHUD(){
+        const notice=state.phase==="running"&&!airFlight&&!state.cruise&&
+          cityDetourNotice(state.x,state.z,state.onFoot,state.timeOfDay,parkedCars);
+        cityDetourPanel.hidden=!notice;
+        if(!notice)return;
+        if(cityDetourTitle.textContent!==notice[0])cityDetourTitle.textContent=notice[0];
+        if(cityDetourDetail.textContent!==notice[1])cityDetourDetail.textContent=notice[1];
+      }
       function updateHud(dt) {
         if (state.toastTimer > 0) {
           state.toastTimer = Math.max(0, state.toastTimer - dt);
@@ -17974,6 +18061,7 @@
         updateDistrictLabel();
         destinationOpen.hidden = mapLayersOpen.hidden = state.phase !== "running";
         updateCityPlaceHUD();
+        updateCityDetourHUD();
         updateParkingHUD();
         updateVehiclePrompt();
       }
@@ -18630,6 +18718,14 @@
         if (sportRun?.area==="track") {
           const [x,z]=SPORT_RUN[sportRun.next];
           drawMesh(sportGateMesh,mat4Transform(x,0,z,0,1));
+        }
+        if(!promenadeMarketOpen(state.timeOfDay) &&
+          Math.hypot(16-camera.pos[0],76-camera.pos[2])<85)
+          drawMesh(marketDetourMesh,townMatrix);
+        if(Math.hypot(633-camera.pos[0],125-camera.pos[2])<90){
+          drawMesh(sunParkingMesh,townMatrix);
+          const slots=sunParkingStatus(parkedCars);
+          if(!slots.main.length&&slots.overflow.length)drawMesh(sunParkingDetourMesh,townMatrix);
         }
         if (Math.hypot(PROMENADE_MARKET.x - camera.pos[0], PROMENADE_MARKET.z - camera.pos[2]) < 105) {
           drawMesh(marketMeshes[Number(promenadeMarketOpen(state.timeOfDay))], townMatrix);
