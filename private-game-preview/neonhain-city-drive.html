@@ -5069,6 +5069,7 @@
       }
       function districtName(x, z) {
         if (x > WORLD_HALF) {
+          if(x>=1078&&x<=1135&&z>=-210&&z<=-143)return "Silberwiek";
           if (x < EAST_REGION.coast) return "A1 · Seebrücke";
           if (x > 820 && z >= 43) return "Flughafen Ost";
           if (x < 790 && Math.abs(z) > 46) return z < 0 ? "Wellenstadt" : "Sonnenfeld";
@@ -5256,19 +5257,35 @@
         return {position:[pose.x-6.2,pose.altitude+3.4,pose.z-7.5],
           look:[pose.x+1.5,pose.altitude+.9,pose.z+2.7]};
       }
+      const NEON_FISH_VILLAGE=Object.freeze({
+        x:1108,z:-159,roadX:1108,shore:-174,pierX:1108,pierTip:-198,
+        cafe:{x:1096.5,z:-160,width:9.6,depth:7.6,front:-156.2},
+      });
+      function fishVillagePierContains(x,z,radius=0){
+        const f=NEON_FISH_VILLAGE;
+        return Math.abs(x-f.pierX)<=2.23-radius&&z>=f.pierTip+radius&&z<=f.shore+1;
+      }
+      function fishVillageWater(x,z,radius){
+        const f=NEON_FISH_VILLAGE;
+        return Math.abs(x-f.pierX)<=64-radius&&z<=f.shore-radius&&z>=f.pierTip-47+radius&&
+          (Math.abs(x-f.pierX)>2.35+radius||z<f.pierTip-radius);
+      }
       const NEON_LAUNCH_DOCKS=Object.freeze([
         ...QUAY_WALK_STOPS.map((stop,index)=>({
           index,x:stop.x+4.7,z:stop.z-6.2,walkX:stop.x,walkZ:stop.z+3.8,name:stop.tag,
         })),
         {index:3,x:CRUISE_DOCK.x-5.3,z:CRUISE_DOCK.z-7.9,walkX:CRUISE_DOCK.x,
           walkZ:CRUISE_DOCK.z+9,name:"Signalsteg · Westanleger"},
+        {index:4,x:1113.2,z:-195.9,walkX:1108,walkZ:-194.5,name:"Silberwiek · Fischersteg"},
+        {index:5,x:1102.7,z:-192.8,walkX:1108,walkZ:-191,name:"Silberwiek · Westseite"},
       ]);
       const NEON_LAUNCH_SPECS=Object.freeze([
         {name:"Lütt", description:"Kleines Motorboot",shape:"fishing",size:0.60,top:9.5,accel:3.3,turn:1.75,radius:1.95},
         {name:"Hafenwerk", description:"Arbeitsboot",shape:"tug",size:0.93,top:7.2,accel:2.2,turn:0.95,radius:3.0},
         {name:"Gischt", description:"Sportboot",shape:"sport",size:0.78,top:17.2,accel:5.7,turn:1.32,radius:2.52},
+        {name:"Möwe", description:"Motorboot in Silberwiek",shape:"fishing",size:0.63,top:9.3,accel:3.1,turn:1.74,radius:1.90},
       ]);
-      const harborLaunchSlots=[0,1,2];
+      const harborLaunchSlots=[0,1,2,4];
       function northLaunchWater(x,z,radius){
         if(Math.abs(x-NORTH_QUAY.x)>102-radius||z<NORTH_QUAY.z-102+radius||z>NORTH_QUAY.z-9-radius)return false;
         return QUAY_PIERS.every(p=>Math.max(0,Math.abs(x-NORTH_QUAY.x-p.offset)-1.9)>radius ||
@@ -5284,7 +5301,7 @@
         const motion=Math.min(1,Math.abs(craft.speed)/4.5);
         craft.yaw+=turn*spec.turn*(.32+.68*motion)*safeDt*(craft.speed<-.2?-1:1);
         const x=craft.x+Math.sin(craft.yaw)*craft.speed*safeDt, z=craft.z+Math.cos(craft.yaw)*craft.speed*safeDt;
-        if(!northLaunchWater(x,z,spec.radius)){
+        if(!(craft.index===3?fishVillageWater(x,z,spec.radius):northLaunchWater(x,z,spec.radius))){
           craft.speed=0;
           return false;
         }
@@ -7745,20 +7762,26 @@
         {id:"brick-chronicles",name:"Helene · Lesesaal",short:"Stadtchroniken und Wegbeschreibungen",x:765.1,z:-100.9,model:5,heading:.54,
           replies:["Hier im Lesesaal liegen die alten Stadtchroniken. Du kannst dich in Ruhe umsehen.","Für einen Blick über den Bezirk such auf der Karte nach Höhenring."]},
       ];
+      const FISH_VILLAGE_HOST={id:"silver-cafe",name:"Mara · Silberwieker Café",short:"Apfelkuchen und Tee",x:1096.18,z:-160.3,
+        model:3,heading:1.42,replies:["Zum Fischersteg gehst du über den Platz geradeaus ans Wasser.",
+          "Wenn die Möwe am Steg liegt, kannst du eine Runde in der Bucht fahren."]};
       function oldTownNeighborNear(x,z){
-        return NEON_OLD_TOWN_NEIGHBORS.find(n=>Math.hypot(n.x-x,n.z-z)<2.05)??null;
+        return NEON_OLD_TOWN_NEIGHBORS.find(n=>Math.hypot(n.x-x,n.z-z)<2.05)??
+          (Math.hypot(FISH_VILLAGE_HOST.x-x,FISH_VILLAGE_HOST.z-z)<2.05?FISH_VILLAGE_HOST:null);
       }
       const NEON_ADDRESS_GLYPHS={
         H:["101","101","111","101","101"], N:["101","111","111","111","101"],
         A:["010","101","111","101","101"], B:["110","101","110","101","110"],
-        E:["111","100","110","100","111"], F:["111","100","110","100","100"],
+        E:["111","100","110","100","111"], É:["001","111","110","100","111"], F:["111","100","110","100","100"],
         G:["111","100","101","101","111"], I:["111","010","010","010","111"],
+        C:["111","100","100","100","111"],
         K:["101","101","110","101","101"], L:["100","100","100","100","111"],
         M:["101","111","111","101","101"], O:["111","101","101","101","111"],
         Ö:["101","000","111","101","111"], P:["110","101","110","100","100"],
         R:["110","101","110","101","101"], S:["111","100","111","001","111"],
         T:["111","010","010","010","010"], Z:["111","001","010","100","111"],
-        1:["010","110","010","010","111"], 2:["111","001","111","100","111"],
+        D:["110","101","101","101","110"], U:["101","101","101","101","111"],
+        1:["010","110","010","010","111"], 2:["111","001","111","100","111"], 3:["111","001","111","001","111"],
         4:["101","101","111","001","001"],
       };
       function renderAddressPlaque(vertices,label,x,y,z,cell=.04){
@@ -7837,6 +7860,51 @@
           cursor=p.key;points.unshift(ALT_WALK_NODES[cursor]);types.unshift(p.type);
         }
         return {points,types,inside};
+      }
+      const NEON_SHORT_TOURS=Object.freeze([
+        {id:"tour-brick",name:"Runde 1 · Ziegelmarkt zu Fuß",flag:"RUNDE 1",usage:"Zu Fuß · mit Treppe",
+          path:[[779,-91],[779,-114],[758,-114],[758,-91],[779,-91]]},
+        {id:"tour-ramps",name:"Runde 2 · Altstadt-Rampenradweg",flag:"RUNDE 2",usage:"Radroute · stufenfrei",
+          path:[[800,-91],[800,-114],[758,-114],[758,-91],[800,-91]]},
+        {id:"tour-coast",name:"Runde 3 · Uferweg Silberwiek",flag:"RUNDE 3",usage:"Zu Fuß oder per Rad · stufenfrei",
+          path:[[1108,-159],[1108,-169],[1102,-169],[1102,-159],[1108,-159]]},
+      ]);
+      function tourLength(tour){
+        return Math.round(tour.path.slice(1).reduce((s,[x,z],i)=>{
+          const [a,b]=tour.path[i], dy=oldTownWalkHeight(x,z)-oldTownWalkHeight(a,b);
+          return s+Math.hypot(x-a,z-b,dy);
+        },0));
+      }
+      function distanceToLine(from,circuit){
+        let near=Infinity;
+        for(let i=1;i<circuit.length;i++){
+          const a=circuit[i-1],b=circuit[i],dx=b.x-a.x,dz=b.z-a.z;
+          const t=Math.max(0,Math.min(1,((from.x-a.x)*dx+(from.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+          near=Math.min(near,Math.hypot(from.x-a.x-t*dx,from.z-a.z-t*dz));
+        }
+        return near;
+      }
+      function tourPoints(tour){
+        return tour.path.map(([x,z])=>({x,z}));
+      }
+      function buildWalkTourSigns(vertices,tours){
+        for(const tour of tours){
+          for(let i=0;i<tour.path.length-1;i++){
+            const [x,z]=tour.path[i], [nx,nz]=tour.path[i+1];
+            const base=.055+oldTownWalkHeight(x,z);
+            const signX=x+(tour.id==="tour-ramps"?-.98:.87);
+            pushBox(vertices,signX,base,z+.74,.083,1.37,.11,"#626d58",19);
+            renderAddressPlaque(vertices,tour.flag,signX,base+1.35,z+.80,.042);
+            const angle=Math.atan2(nx-x,nz-z);
+            for(const sign of [-1,1]){
+              const ax=x+.88+Math.sin(angle+sign*2.7)*.29,
+                az=z+.68+Math.cos(angle+sign*2.7)*.29;
+              const y=base+.025;
+              if(oldTownWalkHeight(ax,az)===oldTownWalkHeight(x,z))
+                pushBox(vertices,ax,y,az,.13,.024,.13,"#c0aa74",6);
+            }
+          }
+        }
       }
       function buildOldTown(a,colliders,chunks){
         const vertices=[];
@@ -7952,7 +8020,138 @@
             }
           }
         }
+        buildWalkTourSigns(vertices,NEON_SHORT_TOURS.slice(0,2));
         chunks.push({x:779,z:-104,arrays:vertices});
+      }
+      const NEON_FREIGHT_YARD=Object.freeze({
+        entry:{x:934,z:-17},cross:{x:934,z:-99},
+        stops:[
+          {id:"yard-loading",name:"Güterhof · Laderampe",label:"RAMPE",x:910,z:-122,note:"Frachtplatz A · Die Rampe ist frei."},
+          {id:"yard-workshop",name:"Güterhof · Werkstatt",label:"WERKSTATT",x:934,z:-122,note:"Servicegasse B · Prüfplatz und Werkzeugausgabe."},
+          {id:"yard-parts",name:"Güterhof · Teilelager",label:"TEILELAGER",x:958,z:-122,note:"Lager C · Eingang rechts neben dem Rolltor."},
+        ],
+      });
+      function yardDriveLeg(stop){
+        const {entry,cross}=NEON_FREIGHT_YARD;
+        return [entry,cross,{x:stop.x,z:cross.z},stop];
+      }
+      function nearFreightBay(x,z){
+        return NEON_FREIGHT_YARD.stops.find(p=>Math.abs(p.x-x)<3.05&&Math.abs(p.z-z)<4.4)??null;
+      }
+      function buildFreightYard(colliders,chunks){
+        const a=[],{entry,cross,stops}=NEON_FREIGHT_YARD;
+        for(const [x,z,w,d] of [[entry.x,-57.7,8.5,83.5],[934,cross.z,58,8.4],
+          ...stops.map(p=>[p.x,-117.8,9.3,36.3])]){
+          pushBox(a,x,.018,z,w,.049,d,"#656965",6);
+          EAST_MAP_SURFACES.push([x,z,w,d,"#849191"]);
+        }
+        for(const [i,p] of stops.entries()){
+          const wall=["#88796c","#6b8586","#908b77"][i];
+          solidCityBox(a,colliders,p.x,.03,-141,17.4,6.65,14.4,wall);
+          pushBox(a,p.x,6.18,-141,17.9,.26,14.7,"#777f7c",19);
+          pushBox(a,p.x,6.53,-141,16.9,.46,13.8,"#606966",19);
+          pushBox(a,p.x,.08,-133.63,5.86,3.98,.126,"#454a4a",19);
+          for(let y=.32;y<3.96;y+=.18)pushBox(a,p.x,y,-133.544,5.81,.024,.047,"#93938a",19);
+          renderAddressPlaque(a,p.label,p.x,4.59,-133.48,.083);
+          for(const d of [-1,1]){
+            pushBox(a,p.x+d*3.48,.05,-133.34,.22,.89,.23,"#bd9361",19);
+            pushBox(a,p.x+d*3.05,.07,p.z,.12,.021,7.8,"#d1b783",15);
+            pushBox(a,p.x+d*6.05,3.14,-133.682,2.4,1.08,.12,"#d3c2a8");
+            pushBox(a,p.x+d*6.05,3.25,-133.604,2.19,.88,.054,"#59747c",5);
+            pushBox(a,p.x+d*6.05,3.25,-133.57,.055,.88,.049,"#929687");
+          }
+          for(let row=0;row<3;row++){
+            const cx=p.x+(i===1?-6.65:6.25);
+            solidCityBox(a,colliders,cx,.051,-126.7+row*2.7,1.95,1.11+(row%2)*.57,1.74,row===1?"#577574":"#86745f");
+            for(let c=0;c<3;c++)
+              pushBox(a,cx-.69+c*.68,.12,-125.807+row*2.7,.11,.73,.081,"#b2a281",19);
+          }
+          pushBox(a,p.x-4.87,.045,-120.4,.74,.72,.72,"#65645a",19);
+          pushBox(a,p.x-4.87,.76,-120.4,.81,.081,.79,"#51544c",19);
+          for(const k of [-1,1])
+            pushBox(a,p.x-4.92+k*.51,.056,-120.95-k*.41,.16,.022,.079,"#b5a285",6);
+        }
+        chunks.push({x:934,z:-117,arrays:a});
+      }
+      function buildFishVillage(colliders,chunks){
+        const f=NEON_FISH_VILLAGE,p=f.cafe,v=[];
+        const slab=(x,z,w,d,c)=>pushBox(v,x,.027,z,w,.051,d,c,6);
+        for(const [x,z,w,d] of [[1108,-88,7.7,145],[1108,-159,28,12],[1108,-168.7,19,7.5]]){
+          slab(x,z,w,d,"#807b72");
+          EAST_MAP_SURFACES.push([x,z,w,d,"#818d89"]);
+        }
+        for(let i=0;i<42;i++){
+          const z=f.pierTip+.28+i*.577;
+          pushBox(v,f.pierX,-.11,z,4.45,.17,.549,i%3?"#8b725a":"#9d876f",6);
+        }
+        for(const side of [-1,1]){
+          for(let z=-173;z>=-196;z-=3.5){
+            pushBox(v,f.pierX+side*2.15,-2,z,.24,2.86,.24,"#645646",6);
+            if(z>-190)pushBox(v,f.pierX+side*2.15,.84,z,.134,.18,3.54,"#ab9881",6);
+          }
+        }
+        for(const [x,z] of [[1088,-148],[1117,-151],[1120,-165]]){
+          const c=x<1110?"#a09c81":"#839d94";
+          solidCityBox(v,colliders,x,.04,z,6.6,3.2,5.15,c);
+          pushBox(v,x,3.1,z,7.24,.15,5.59,"#64595b",19);
+          pushBox(v,x,3.23,z,6.22,.19,4.73,"#776667",19);
+          pushBox(v,x+1.37,.91,z+2.59,1.56,1.23,.12,"#d1c1a8");
+          pushBox(v,x+1.37,1.02,z+2.667,1.36,1.03,.044,"#456171",5);
+          pushBox(v,x+1.37,1.01,z+2.70,.049,1.04,.046,"#e1d4b8");
+          pushBox(v,x-1.42,.09,z+2.64,.92,2.17,.07,"#4f6560");
+          for(const d of [-1,1]){
+            pushBox(v,x+d*1.52,1.12,z-2.60,1.08,1.03,.095,"#b5b69d");
+            pushBox(v,x+d*1.52,1.21,z-2.658,.86,.84,.042,"#5b756f",5);
+            pushBox(v,x+d*1.52,1.196,z-2.684,.057,.873,.035,"#d1c7a9");
+            pushBox(v,x+d*1.52,1.106,z-2.684,1.15,.095,.15,"#c0aa8c");
+          }
+        }
+        slab(p.x,p.z,p.width,p.depth,"#a38e74");
+        for(const side of [-1,1]){
+          solidCityBox(v,colliders,p.x+side*(p.width/2-.12),.04,p.z,.24,3.22,p.depth,"#a6a793");
+          solidCityBox(v,colliders,p.x+side*2.85,.04,p.front,3.8,2.93,.27,"#81a198");
+          pushBox(v,p.x+side*2.8,.93,p.front+.16,2.53,1.18,.16,"#d2c4ac");
+          pushBox(v,p.x+side*2.8,1.03,p.front+.25,2.32,.99,.048,"#405e69",5);
+          pushBox(v,p.x+side*2.8,1.02,p.front+.29,.063,1.06,.049,"#d5c9b2");
+        }
+        solidCityBox(v,colliders,p.x,.03,p.z-p.depth/2,p.width,3.17,.24,"#96a692");
+        pushBox(v,p.x,3.12,p.z,p.width+.47,.24,p.depth+.40,"#77554c",19);
+        pushBox(v,p.x,3.35,p.z,p.width*.87,.17,p.depth+.16,"#705451",19);
+        pushBox(v,p.x,2.37,p.front+.36,6.8,.12,.87,"#d2a475",19);
+        renderAddressPlaque(v,"CAFÉ",p.x,2.71,p.front+.41,.066);
+        for(const [x,z] of [[1098,-152.4],[1094.5,-153.3]]){
+          cafeRound(v,x,.64,z,.48,.082,"#876747");
+          pushBox(v,x,.06,z,.13,.61,.13,"#52655f",19);
+          cafeRound(v,x-.15,.72,z,.075,.16,"#cfccc1");
+          cafeRound(v,x+.19,.72,z+.09,.07,.13,"#e0cba3");
+        }
+        solidCityBox(v,colliders,p.x+1.5,.055,p.z-2.19,3.4,.91,.72,"#886d57");
+        for(let i=0;i<6;i++)pushBox(v,p.x-1.9+i*.65,1.57,p.z-3.59,.23,.26,.23,"#d7cdb5",19);
+        for(const [x,z,r] of [[1088.3,-158.3,1.7],[1085.8,-166.5,2.3],[1124.7,-154.9,1.9],
+          [1119,-172.2,1.55],[1099.7,-171.1,1.42],[1122.9,-146.5,2.15]]){
+          buildStreetTree(v,x,.055,z,r,"#526d4c");
+          for(let i=0;i<5;i++){
+            const angle=i*1.55;
+            pushBox(v,x+Math.cos(angle)*.83,.051,z+Math.sin(angle)*.75,.43,.105+(i%3)*.035,.41,"#6b7b56",10);
+          }
+        }
+        for(const [x,z] of [[1103.17,-170.38],[1112.75,-170.5]]){
+          pushBox(v,x,.51,z,1.54,.088,.44,"#9f8765",6);
+          pushBox(v,x,.71,z-.18,1.54,.31,.069,"#8a7256",6);
+          for(const d of [-1,1])pushBox(v,x+d*.53,.05,z-.035,.095,.49,.21,"#576863",19);
+        }
+        for(const [x,z] of [[1106.14,-183.6],[1109.83,-187.7],[1118.2,-166.42]]){
+          for(let i=0;i<3;i++) cafeRound(v,x+.15*(i%2),.12+i*.11,z,.13+i*.016,.093,"#ac8055");
+          pushBox(v,x-.114,.06,z+.31,.35,.21,.56,"#8d7c68",6);
+        }
+        renderAddressPlaque(v,"SILBERWIEK",1110.1,1.44,-153.9,.062);
+        pushBox(v,1110.1,.05,-154.01,.12,1.45,.15,"#5e716b");
+        for(const [x,z] of [[1105.15,-172],[1110.92,-173.8],[1116.2,-159.9]]){
+          pushBox(v,x,.05,z,.66,.42,.55,"#89735b",6);
+          pushBox(v,x,.42,z,.69,.07,.57,"#ad9b7d",6);
+        }
+        buildWalkTourSigns(v,NEON_SHORT_TOURS.slice(2));
+        chunks.push({x:f.x,z:f.z,arrays:v});
       }
       function buildEastRegion(a, colliders, chunks) {
         EAST_VENUES.length = 0;
@@ -8009,7 +8208,9 @@
           }
         }
         // North/south seawalls and square roadside railings deliberately match physical bounds.
-        barrier((coast + edge) / 2, -halfDepth, edge - coast, 0.56);
+        const fishGate=NEON_FISH_VILLAGE.pierX;
+        barrier((coast+fishGate-2.55)/2,-halfDepth,fishGate-2.55-coast,.56);
+        barrier((fishGate+2.55+edge)/2,-halfDepth,edge-(fishGate+2.55),.56);
         barrier((coast + edge) / 2, halfDepth, edge - coast, 0.56);
         barrier(edge, 0, 0.56, halfDepth * 2);
         for (const side of [-1, 1]) {
@@ -8112,6 +8313,8 @@
           }
         }
         buildScenicHills(chunks);
+        buildFishVillage(colliders,chunks);
+        buildFreightYard(colliders,chunks);
         buildOldTown(a,colliders,chunks);
         buildWellenstadtGarden(a, colliders);
         for (const stop of EAST_SERVICE_STOPS) {
@@ -12359,9 +12562,10 @@
         pushBox(a,0,.64,1.01,1.83,.91,.11,"#709c9c",5);
         return a;
       })()):null;
-      const launchBerthMarks=gl?makeBuffer((()=>{
+      function buildLaunchBerthMarks(village){
         const a=[];
         for(const b of NEON_LAUNCH_DOCKS){
+          if((b.index>=4)!==village)continue;
           const x=b.walkX+(b.index===3?-1.35:1.35),z=b.walkZ;
           pushBox(a,x,.05,z,.12,1.15,.12,"#71716e");
           pushBox(a,x,1.05,z,.60,.39,.16,"#efcc86",7);
@@ -12369,7 +12573,9 @@
             pushBox(a,x+(dot-b.index/2)*.105,1.19,z-.093,.055,.11,.025,"#564a3e");
         }
         return a;
-      })()):null;
+      }
+      const launchBerthMarks=gl?makeBuffer(buildLaunchBerthMarks(false)):null;
+      const fishVillageBerthMarks=gl?makeBuffer(buildLaunchBerthMarks(true)):null;
       const harborBoatMeshes = gl
         ? {
             fishing: buildHarborBoat(false),
@@ -14618,6 +14824,11 @@
           { id:"scenic-hills-view",name:"Höhenring · Aussicht",...NEON_SCENIC_HILLS.view,
             tags:"hügelland höhenring aussichtspunkt serpentinen berge" },
           ...oldTownAddresses(),
+          ...NEON_FREIGHT_YARD.stops.map(p=>({...p,tags:"gewerbe fracht lkw transit lieferwagen industrie"})),
+          ...NEON_SHORT_TOURS.map(t=>({id:t.id,name:t.name+" · "+tourLength(t)+" m",...tourPoints(t)[0],
+            tags:"rundweg wandern radweg uferweg rundgang "+t.usage})),
+          {id:"silver-square",name:"Silberwiek · Anlegerplatz",x:1108,z:-159,tags:"küste dorf fischer steg uferstraße"},
+          {id:"silver-cafe",name:"Silberwieker Café",x:1096.5,z:-155.3,tags:"silberwiek kaffee restaurant essen küstendorf"},
           ...NEON_OLD_TOWN_NEIGHBORS.filter(n=>n.id!=="brick-chronicles").map(n=>({
             id:n.id,name:n.name,x:n.x,z:n.z+.95,tags:"altstadt markt laden kiosk stand ladenöffnung",
           })),
@@ -14707,6 +14918,19 @@
             return [...approach,...leg.points,destination];
           }
           return routeToPersonalDestination(from,NEON_OLD_TOWN_PARKING,profile);
+        }
+        const tour=NEON_SHORT_TOURS.find(t=>t.id===destination.id);
+        if(tour){
+          const circuit=tourPoints(tour),gate=circuit[0];
+          const near=distanceToLine(from,circuit);
+          return near<=10?circuit:[...routeToPersonalDestination(from,gate,"short"),...circuit.slice(1)];
+        }
+        const bay=NEON_FREIGHT_YARD.stops.find(p=>p.id===destination.id);
+        if(bay){
+          const leg=yardDriveLeg(bay);
+          if(from.x>899&&from.x<968&&from.z< -90&&from.z> -132)
+            return [from,{x:from.x,z:NEON_FREIGHT_YARD.cross.z},...leg.slice(2)];
+          return [...routeToPersonalDestination(from,NEON_FREIGHT_YARD.entry,profile),...leg.slice(1)];
         }
         const westFrom = from.x <= WORLD_HALF, westTo = destination.x <= WORLD_HALF;
         if (westFrom && westTo) return personalCityLeg(from, destination, profile);
@@ -16112,7 +16336,8 @@
         return (
           ((northQuayWalkable(x, z, radius) &&
             (eastWalkable(x, z, radius) ||
-              (Math.abs(x) <= WORLD_HALF - radius && z <= WORLD_HALF - radius))) ||
+              (Math.abs(x) <= WORLD_HALF - radius && z <= WORLD_HALF - radius) ||
+              fishVillagePierContains(x,z,radius))) ||
             // Overlap the two land predicates at the continuous road seam.
             (Math.abs(x - WORLD_HALF) <= radius && Math.abs(z) < 7 - radius)) &&
           !city.colliders.some(
@@ -17591,15 +17816,17 @@
         const hall=walk?oldTownInteriorAt(state.x,state.z):null;
         const market=walk&&Math.abs(state.x-779)<19&&Math.abs(state.z+114.6)<2.9;
         const near=walk?oldTownNeighborNear(state.x,state.z):null;
+        const bay=state.phase==="running"&&!state.onFoot&&!state.cruise&&!airFlight&&Math.abs(state.speed)<1.9?
+          nearFreightBay(state.x,state.z):null;
         if(oldTownTalker!==near){oldTownTalker=near;oldTownReply=-1;}
         oldTownTalk.hidden=!near;
         const action=oldTownReply<0?"Ansprechen":"Weiterfragen";
         if(oldTownTalk.textContent!==action)oldTownTalk.textContent=action;
-        oldTownHud.hidden=!hall&&!market&&!near;
-        if(!hall&&!market&&!near)return;
-        const name=near?.name??hall?.name??"Ziegelmarkt · Altstadt";
-        const detail=near?(near.replies[oldTownReply]??near.short):hall?hall.address+" · "+hall.note:
-          NEON_OLD_TOWN.square.address+" · Lesesaal und Keramikhalle liegen an den Marktgassen.";
+        oldTownHud.hidden=!hall&&!market&&!near&&!bay;
+        if(!hall&&!market&&!near&&!bay)return;
+        const name=bay?.name??near?.name??hall?.name??"Ziegelmarkt · Altstadt";
+        const detail=bay?.note??(near?(near.replies[oldTownReply]??near.short):hall?hall.address+" · "+hall.note:
+          NEON_OLD_TOWN.square.address+" · Lesesaal und Keramikhalle liegen an den Marktgassen.");
         if(oldTownTitle.textContent!==name)oldTownTitle.textContent=name;
         if(oldTownDetail.textContent!==detail)oldTownDetail.textContent=detail;
       }
@@ -19171,7 +19398,7 @@
         state.quayTour = { active: false, stop: 0, suspended: false };
         state.quayFerryComplete = false;
         state.cruise = null;
-        harborLaunchSlots.splice(0,3,0,1,2);
+        harborLaunchSlots.splice(0,harborLaunchSlots.length,0,1,2,4);
         cableDeck=false;cableCabinAt=0;
         trainParkedAt=0;trainReposition=null;
         carFerryAt=0;carFerryReposition=null;
@@ -20605,6 +20832,7 @@
           if(amphibian)drawMesh(pedestrianMeshes[3][0],mat4Mul(am,mat4Transform(.13,.92,.35,0,.46)));
           drawMesh(launchBerthMarks,townMatrix);
           for(const [i,spec] of NEON_LAUNCH_SPECS.entries()){
+            if(i===3)continue;
             const occupied=state.cruise?.mode==="launch"&&state.cruise.index===i;
             const parked=NEON_LAUNCH_DOCKS[harborLaunchSlots[i]];
             const pose=occupied?state.cruise:{...parked,yaw:Math.PI};
@@ -20644,6 +20872,17 @@
             const y=.065+(reducedMotion.matches?0:Math.sin(phase)*.017);
             drawMesh(pedestrianMeshes[n.model][0],mat4Transform(n.x,y,n.z,n.heading,1));
           }
+        }
+        if(Math.hypot(camera.pos[0]-1108,camera.pos[2]+182)<155){
+          drawMesh(fishVillageBerthMarks,townMatrix);
+          const n=FISH_VILLAGE_HOST, occupied=state.cruise?.mode==="launch"&&state.cruise.index===3;
+          const spec=NEON_LAUNCH_SPECS[3];
+          const pose=occupied?state.cruise:{...NEON_LAUNCH_DOCKS[harborLaunchSlots[3]],yaw:Math.PI};
+          const bob=harborBob(tideTime,13,reducedMotion.matches);
+          const matrix=mat4Tilt(pose.x,WATER_LEVEL+bob.rise,pose.z,pose.yaw,bob.roll,bob.pitch,spec.size);
+          drawMesh(harborBoatMeshes[spec.shape],matrix);
+          if(occupied)drawMesh(pedestrianMeshes[3][0],mat4Mul(matrix,mat4Transform(.33,.75,-.16,0,.62)));
+          drawMesh(pedestrianMeshes[n.model][0],mat4Transform(n.x,.068,n.z,n.heading,1));
         }
         if (camera.pos[0] > 460 && camera.pos[0] < 842) {
           const motionOff = reducedMotion.matches;
