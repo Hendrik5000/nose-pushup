@@ -4657,3 +4657,11 @@ test("Neonhain: nasse Reflexe bleiben in Pfützen und richten sich nach den Lamp
   assert.match(html, /abs\(lengthwise\)\)\);/);
   assert.match(html, /longStreak\*0\.59\)\*water\*uWet/);
 });
+
+test("Neonhain: Küste blendet bei weitem Blick in denselben Horizont aus", () => {
+  assert.match(html, /vec3 offshoreLandmarks\(vec3 sky,vec3 ray\)/);
+  assert.match(html, /offset=position-uEye\.xz/);
+  assert.match(html, /return offshoreLandmarks\(sky,ray\)/);
+  assert.match(html, /skyRadiance\(-eyeSea\),smoothstep\(233\.0,384\.0,vDist\)/);
+  assert.match(html, /float towerTop/);
+});
