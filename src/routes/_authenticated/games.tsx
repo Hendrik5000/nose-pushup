@@ -5,6 +5,7 @@ import { isCurrentPrivateGameDocument } from "@/lib/private-game-access-policy";
 import { usePrivateGameAccess } from "@/lib/use-private-game-access";
 import { PRIVATE_GAME_IDS, type PrivateGameId } from "@/lib/private-game-policy";
 import { toggleGameFullscreen } from "@/lib/game-fullscreen";
+import { createNeonhainAudio, readNeonhainAudio } from "@/lib/neonhain-audio";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -152,6 +153,77 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
     isCurrentPrivateGameDocument(currentLoad, user.id, selectedGame, accessState)
       ? currentLoad.document
       : null;
+
+  const audio = useRef<ReturnType<typeof createNeonhainAudio> | null>(null);
+  const audioVolume = useRef(0.55);
+  const audioLastCue = useRef(-Infinity);
+  const [soundOn, setSoundOn] = useState(false);
+  const [soundVolume, setSoundVolume] = useState(55);
+  const [soundError, setSoundError] = useState(false);
+
+  function publishSoundState(enabled: boolean) {
+    gameFrameRef.current?.contentWindow?.postMessage(
+      { type: "alo:neonhain:audio-config:v1", enabled },
+      "*", // The sandboxed srcdoc has an opaque origin; this carries only a boolean.
+    );
+  }
+
+  useEffect(() => {
+    if (!edgeToEdge || !currentDocument) return;
+    function receive(event: MessageEvent) {
+      if (!audio.current || document.hidden) return;
+      const cue = readNeonhainAudio(event, gameFrameRef.current?.contentWindow ?? null);
+      const now = performance.now();
+      if (!cue || now - audioLastCue.current < 50) return;
+      audioLastCue.current = now;
+      audio.current.update(cue, audioVolume.current);
+    }
+    const hide = () => {
+      if (document.hidden) audio.current?.mute();
+    };
+    window.addEventListener("message", receive);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("message", receive);
+      document.removeEventListener("visibilitychange", hide);
+      const sound = audio.current;
+      audio.current = null;
+      if (sound) void sound.context.close().catch(() => {});
+      setSoundOn(false);
+    };
+  }, [edgeToEdge, currentDocument]);
+
+  async function toggleSound() {
+    if (audio.current) {
+      const current = audio.current;
+      audio.current = null;
+      current.mute();
+      publishSoundState(false);
+      setSoundOn(false);
+      void current.context.close().catch(() => {});
+      return;
+    }
+    let ctx: AudioContext | undefined;
+    try {
+      setSoundError(false);
+      ctx = new AudioContext();
+      const sound = createNeonhainAudio(ctx);
+      audio.current = sound;
+      await ctx.resume();
+      if (audio.current !== sound) return;
+      if (ctx.state !== "running") throw new Error("Audio is not available");
+      audioLastCue.current = -Infinity;
+      publishSoundState(true);
+      setSoundOn(true);
+    } catch {
+      if (!ctx || audio.current?.context === ctx) {
+        audio.current = null;
+        setSoundOn(false);
+        setSoundError(true);
+      }
+      if (ctx && ctx.state !== "closed") void ctx.close().catch(() => {});
+    }
+  }
 
   // Alo 1.222 + 1.223: Zuletzt gespielt + Session-Zähler (gerätelokal,
   // gezählt nur beim echten Ladeerfolg des Spiels).
@@ -313,6 +385,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
           ref={gameFrameRef}
           title={title}
           srcDoc={currentDocument}
+          onLoad={edgeToEdge ? () => publishSoundState(soundOn) : undefined}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
           className="alo-game-frame block h-full min-h-0 w-full border-0"
@@ -392,6 +465,36 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
                   >
                     Pause &amp; Garage
                   </button>
+                )}
+                {currentDocument && (
+                  <div className="grid gap-2">
+                    <button
+                      className="neonhain-pause-action"
+                      type="button"
+                      aria-pressed={soundOn}
+                      onClick={() => void toggleSound()}
+                    >
+                      Spielton {soundOn ? "ausschalten" : "einschalten"}
+                    </button>
+                    {soundOn && (
+                      <label className="grid gap-1 text-xs text-slate-300">
+                        Lautstärke: {soundVolume} %
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={soundVolume}
+                          onChange={(event) => {
+                            const value = Number(event.currentTarget.value);
+                            audioVolume.current = value / 100;
+                            if (!value) audio.current?.mute();
+                            setSoundVolume(value);
+                          }}
+                        />
+                      </label>
+                    )}
+                    {soundError && <p role="status">Spielton konnte nicht gestartet werden.</p>}
+                  </div>
                 )}
                 {navigationActions}
               </div>

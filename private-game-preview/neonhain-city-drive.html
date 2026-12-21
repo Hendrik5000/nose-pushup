@@ -17445,6 +17445,42 @@
         }
       }
 
+      let soundRequested = false;
+      let soundLastAt = -Infinity;
+      function neonhainSoundZone(x, z, altitude) {
+        const workshop = CITY_PLACES.find((place) => place.id === "harbor-workshop");
+        if (x > 860 && x < 1215 && z > 37 && z < 169 && altitude < 52) return "airport";
+        if (altitude > 5) return "city";
+        if (workshop && Math.hypot(x - workshop.x, z - workshop.z) < 23) return "workshop";
+        if (Math.hypot(x - RESTAURANT_X, z - RESTAURANT_FRONT) < 28) return "market";
+        if (Math.abs(Math.abs(z) - WORLD_HALF) < 32 && Math.abs(x) < WORLD_HALF) return "beach";
+        if (x > EAST_REGION.coast && Math.abs(Math.abs(z) - EAST_REGION.halfDepth) < 26) return "beach";
+        return "city";
+      }
+
+      if (window.parent !== window) {
+        window.addEventListener("message", (event) => {
+          if (event.source !== window.parent || event.data?.type !== "alo:neonhain:audio-config:v1") return;
+          soundRequested = event.data.enabled === true;
+          soundLastAt = -Infinity;
+        });
+      }
+      function dispatchNeonhainSound(now, blocked) {
+        if (!soundRequested || now - soundLastAt < 120) return;
+        soundLastAt = now;
+        const active = !blocked && !document.hidden && state.phase === "running";
+        const driving = active && !airFlight && !state.cruise && !state.onFoot;
+        const drive = driving
+          ? Math.min(1, (state.input.gas ? 0.27 : 0) + Math.abs(state.speed) / 42)
+          : 0;
+        window.parent.postMessage({
+          type: "alo:neonhain:audio:v1",
+          zone: active ? neonhainSoundZone(state.x, state.z, airFlight?.height ?? 0) : "silent",
+          motor: driving ? (state.carId === "vortexEV" ? "electric" : "combustion") : "off",
+          drive,
+        }, "*");
+      }
+
       function frame(now) {
         if (!gl || graphicsLost) return;
         renderFrameRequest = requestAnimationFrame(frame);
@@ -17495,6 +17531,7 @@
           drawMinimap();
         }
 
+        dispatchNeonhainSound(now, mapModalOpen);
         const benchmark = stepGraphicsTrial(now);
         const savedScale = renderScale;
         if (benchmark) renderScale = benchmark.scale;
