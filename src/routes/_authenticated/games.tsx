@@ -1,4 +1,5 @@
 import { NeonhainSaveControls } from "@/components/NeonhainSaveControls";
+import { NeonhainPhotoExport } from "@/components/NeonhainPhotoExport";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { ALO_GAMES } from "@/lib/games-catalog";
 import { getPrivateGameDocument } from "@/lib/private-game.functions";
@@ -398,6 +399,9 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
         >
           Spielinhalt wird geladen …
         </p>
+      )}
+      {edgeToEdge && currentDocument && hasAccess && (
+        <NeonhainPhotoExport key={user.id} frame={gameFrameRef} />
       )}
       <div className="store-game-tools pointer-events-none absolute inset-x-0 top-0 z-[60] flex items-start justify-between p-3">
         <button
