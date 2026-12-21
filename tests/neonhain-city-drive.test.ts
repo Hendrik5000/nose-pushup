@@ -276,7 +276,7 @@ function runGameSandbox(
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game  = { oldTownFootLeg,oldTownWalkHeight,NEON_OLD_TOWN_PARKING, oldTownAddresses,renderAddressPlaque, NEON_OLD_TOWN,oldTownInteriorAt, NEON_AMPHIBIAN_PAD,stepNeonAmphibian,amphibianLandingReady,useNeonAmphibian, NEON_CAR_FERRY_STOPS, carFerryPose, useCarFerry, safeCarFerryExit, updateEmptyCarFerry, NEON_TRAIN_STOPS,useNeonTrain,canExitNeonTrain,trainRidePose,updateEmptyNeonTrain, NEON_BUS_STOPS,NEON_BUS_LINES,boardNeonBus,exitNeonBus,neonBusRidePose, NEON_CABLE_STATIONS,NEON_CABLE_SECONDS,cablePose,cableDeckContains,useNeonCable,getCableDeck:()=>cableDeck, NEON_LAUNCH_SPECS,NEON_LAUNCH_DOCKS,stepNorthLaunch,useNorthLaunch,northLaunchMooring, northLaunchWater,currentCruisePose, captureNeonhainSave,restoreNeonhainSave, NEON_HOME_BAYS,homeBayOccupant,homeBayFor, activityCameraFov,activityWalkingSpeed,activityLampRange,setActivityGear, normalizeWorkshopStyle,buildSeatSample,commitWorkshop,discardWorkshop,setHomeFurniture, homeFurnitureAnchor, placedHomeFurniture, activateVehicle, driveTuningSpec, setDriveTuning, getDriveGrassLoss:()=>driveGrassLoss, finishDistrictGoal, serviceBudget, districtStanding, useEastVenue, homeStartPlan, safeHomeParking, placeHomeStart, startFromHome, getRememberedHome: ()=>rememberedHomeStart, MARKET_CAFE_DETOUR, SUN_PARKING, sunParkingStatus, cityDetourNotice, SPORT_HALL, SPORT_RUN, sportAct, updateSportRun, getSportRun: ()=>sportRun, getSportResult: ()=>sportResult, eastServiceTraffic, initEastServices, eastServiceDistance, roleFerryPose, eastTrafficPeriod, eastTrafficDayTargets, adjustEastDayTraffic, initEastTraffic, EAST_TRAFFIC_DAY, SUN_ARCADE, arcadeShopIndex, nearArcadeLift, arcadeUpperCanStand, useArcadeLift, previewArcadeShop, selectHotelFloor, nearHotelLift, hotelWalkCanStand, PROMENADE_HOTEL, HOTEL_LEVELS, worldWindAt, graphicsResumePhase, makeServiceBudget, bookService, discoverVehicle, makePierSignals, enterPierSignal, pierArcadeActionLabel, QUAY_WALK_ENTRY, makeGolfRound, golfStroke, nextGolfHole, makeBasketRound, basketAimPoint, basketRoundEnded, basketThrow, makeAirportTrial, rememberTrialGhost, storeTrialGhost, readTrialGhost, planePaint, planeLiveries, getPlaneMesh, buildApronPlane, buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, oneHandThrottle, remapGamepadButton, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, keyboardMenuAction, setMotionPreference, shouldReduceMotion, cameraPanAmount, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, lanePoint, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game  = { NEON_OLD_TOWN_NEIGHBORS,oldTownNeighborNear,speakOldTownNeighbor, NEON_SCENIC_HILLS,scenicRoadPoint,scenicHillsHeight,oldTownFootLeg,oldTownWalkHeight,NEON_OLD_TOWN_PARKING, oldTownAddresses,renderAddressPlaque, NEON_OLD_TOWN,oldTownInteriorAt, NEON_AMPHIBIAN_PAD,stepNeonAmphibian,amphibianLandingReady,useNeonAmphibian, NEON_CAR_FERRY_STOPS, carFerryPose, useCarFerry, safeCarFerryExit, updateEmptyCarFerry, NEON_TRAIN_STOPS,useNeonTrain,canExitNeonTrain,trainRidePose,updateEmptyNeonTrain, NEON_BUS_STOPS,NEON_BUS_LINES,boardNeonBus,exitNeonBus,neonBusRidePose, NEON_CABLE_STATIONS,NEON_CABLE_SECONDS,cablePose,cableDeckContains,useNeonCable,getCableDeck:()=>cableDeck, NEON_LAUNCH_SPECS,NEON_LAUNCH_DOCKS,stepNorthLaunch,useNorthLaunch,northLaunchMooring, northLaunchWater,currentCruisePose, captureNeonhainSave,restoreNeonhainSave, NEON_HOME_BAYS,homeBayOccupant,homeBayFor, activityCameraFov,activityWalkingSpeed,activityLampRange,setActivityGear, normalizeWorkshopStyle,buildSeatSample,commitWorkshop,discardWorkshop,setHomeFurniture, homeFurnitureAnchor, placedHomeFurniture, activateVehicle, driveTuningSpec, setDriveTuning, getDriveGrassLoss:()=>driveGrassLoss, finishDistrictGoal, serviceBudget, districtStanding, useEastVenue, homeStartPlan, safeHomeParking, placeHomeStart, startFromHome, getRememberedHome: ()=>rememberedHomeStart, MARKET_CAFE_DETOUR, SUN_PARKING, sunParkingStatus, cityDetourNotice, SPORT_HALL, SPORT_RUN, sportAct, updateSportRun, getSportRun: ()=>sportRun, getSportResult: ()=>sportResult, eastServiceTraffic, initEastServices, eastServiceDistance, roleFerryPose, eastTrafficPeriod, eastTrafficDayTargets, adjustEastDayTraffic, initEastTraffic, EAST_TRAFFIC_DAY, SUN_ARCADE, arcadeShopIndex, nearArcadeLift, arcadeUpperCanStand, useArcadeLift, previewArcadeShop, selectHotelFloor, nearHotelLift, hotelWalkCanStand, PROMENADE_HOTEL, HOTEL_LEVELS, worldWindAt, graphicsResumePhase, makeServiceBudget, bookService, discoverVehicle, makePierSignals, enterPierSignal, pierArcadeActionLabel, QUAY_WALK_ENTRY, makeGolfRound, golfStroke, nextGolfHole, makeBasketRound, basketAimPoint, basketRoundEnded, basketThrow, makeAirportTrial, rememberTrialGhost, storeTrialGhost, readTrialGhost, planePaint, planeLiveries, getPlaneMesh, buildApronPlane, buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, oneHandThrottle, remapGamepadButton, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, keyboardMenuAction, setMotionPreference, shouldReduceMotion, cameraPanAmount, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, lanePoint, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
     "\n;Object.assign(globalThis.__game, { stepArcadeFlight, setMapStyle, mapRouteInk, setPersonalRouteProfile, personalStops, addPersonalWaypoint, renamePersonalWaypoint, movePersonalWaypoint, removePersonalWaypoint, worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, setFinderFollow, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, getEastDesignSelection: () => eastDesignSelection, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   const lighting =
@@ -551,7 +551,7 @@ function runGameSandbox(
     garageMenu: { open: boolean };
 
     buildCity: () => {
-      chunks: Array<{ x: number; z: number; arrays: number[] }>;
+      chunks: Array<{ x: number; z: number; arrays: number[]; scope?: string }>;
       parkPatches: Map<number, { cx: number; cz: number; half: number }>;
     };
     drawMapRoute: (
@@ -3433,12 +3433,7 @@ test("Neonhain: zwei Kanalboote bleiben zwischen den Inseln außerhalb der Brüc
 
 test("Neonhain: zwanzig Ost-Fassadenabschnitte halten Fenster, Innenräume und Fußwege begrenzt", () => {
   const g = runGameSandbox();
-  const grouped = g
-    .buildCity()
-    .chunks.filter(
-      (chunk) =>
-        chunk.x >= 510 && Math.abs(chunk.z) !== 122.16 && Math.abs(chunk.z) !== g.EAST_COURTYARD_Z,
-    );
+  const grouped = g.buildCity().chunks.filter((chunk) => chunk.scope === "east-facade");
   assert.equal(grouped.filter((chunk) => chunk.z < 0).length, 10);
   assert.equal(grouped.filter((chunk) => chunk.z > 0).length, 10);
   const materials = new Set<number>();
@@ -5605,4 +5600,109 @@ test("Neonhain: Fußweg nutzt echte Marktpassage, stufenfreie Route folgt stattd
   assert.equal(shortest.at(-1), market);
   assert.equal(ramp.at(-1), market);
   assert.equal(car.at(-1), g.NEON_OLD_TOWN_PARKING);
+});
+
+test("Neonhain: Zwei Serienautos schaffen den Höhenring ohne Karosserieschaden", () => {
+  const g = runGameSandbox();
+  const terrain = g as unknown as {
+    NEON_SCENIC_HILLS: { path: [number, number][]; view: { x: number; z: number } };
+    scenicRoadPoint(segment: number, t: number): [number, number];
+    scenicHillsHeight(x: number, z: number): number;
+  };
+  const course = terrain.NEON_SCENIC_HILLS;
+  const samples = course.path
+    .slice(1)
+    .flatMap((_, i) => Array.from({ length: 16 }, (_, j) => terrain.scenicRoadPoint(i, j / 16)));
+  samples.push(course.path.at(-1)!);
+  assert.ok(terrain.scenicHillsHeight(course.view.x, course.view.z) > 9);
+  assert.equal(terrain.scenicHillsHeight(808, -111), 0);
+  for (let i = 1; i < samples.length; i++) {
+    const [x, z] = samples[i],
+      [a, b] = samples[i - 1];
+    assert.ok(
+      Math.abs(terrain.scenicHillsHeight(x, z) - terrain.scenicHillsHeight(a, b)) /
+        Math.hypot(x - a, z - b) <
+        0.42,
+    );
+    const solid = g.colliders.find(
+      (p) => x >= p.x0 - 1.42 && x <= p.x1 + 1.42 && z >= p.z0 - 1.42 && z <= p.z1 + 1.42,
+    );
+    assert.ok(
+      !solid,
+      `Fahrspur blockiert bei ${x.toFixed(1)}, ${z.toFixed(1)}: ${JSON.stringify(solid)}`,
+    );
+  }
+  g.trafficCars.length = g.parkedCars.length = g.eastTraffic.length = 0;
+  let index = 1;
+  for (const id of ["kaito", "lindenSedan"]) {
+    g.state.phase = "paused";
+    g.activateVehicle(id);
+    const [x, z] = samples[0],
+      [a, b] = samples[1];
+    Object.assign(g.state, {
+      x,
+      z,
+      vx: 0,
+      vz: 0,
+      speed: 0,
+      heading: Math.atan2(a - x, b - z),
+      damage: 0,
+      phase: "running",
+      onFoot: false,
+      fuel: 100,
+      steerSmooth: 0,
+      missionLimit: null,
+      weather: "clear",
+    });
+    index = 1;
+    for (let frame = 0; frame < 11000 && index < samples.length; frame++) {
+      const s = g.state,
+        now = samples[index],
+        next = samples[Math.min(samples.length - 1, index + 2)];
+      if (Math.hypot(s.x - now[0], s.z - now[1]) < 2.1) {
+        index++;
+        if (index === samples.length) break;
+      }
+      const turn = Math.atan2(next[0] - s.x, next[1] - s.z) - s.heading;
+      const angular = Math.atan2(Math.sin(turn), Math.cos(turn));
+      Object.assign(s, { analogSteer: Math.max(-1, Math.min(1, angular * 1.65)) });
+      s.input.gas = s.speed < 7.7;
+      g.updateCar(0.03);
+    }
+    assert.equal(
+      index,
+      samples.length,
+      `${id} bleibt an Messpunkt ${index}, bei ${g.state.x.toFixed(1)}, ${g.state.z.toFixed(1)}`,
+    );
+    assert.equal(g.state.damage, 0, `${id} beendet die Strecke ohne Schaden`);
+  }
+});
+
+test("Neonhain: Marktleute antworten nur in Reichweite; Kiosk und Keramikstand sind auffindbar", () => {
+  const g = runGameSandbox();
+  const people = g as unknown as {
+    NEON_OLD_TOWN_NEIGHBORS: Array<{
+      id: string;
+      name: string;
+      x: number;
+      z: number;
+      replies: string[];
+    }>;
+    oldTownNeighborNear(x: number, z: number): { id: string } | null;
+    speakOldTownNeighbor(): boolean;
+  };
+  Object.assign(g.state, { phase: "running", onFoot: true, x: 779, z: -91 });
+  assert.equal(people.speakOldTownNeighbor(), false);
+  for (const n of people.NEON_OLD_TOWN_NEIGHBORS) {
+    assert.ok(g.walkCanStand(n.x, n.z + 0.95), n.name);
+    assert.equal(people.oldTownNeighborNear(n.x, n.z + 0.95)?.id, n.id);
+    Object.assign(g.state, { x: n.x, z: n.z + 0.95 });
+    assert.equal(people.speakOldTownNeighbor(), true);
+    assert.equal(people.speakOldTownNeighbor(), true);
+    assert.equal(new Set(n.replies).size, 2);
+  }
+  g.state.onFoot = false;
+  assert.equal(people.speakOldTownNeighbor(), false);
+  assert.equal(g.findDestinations("Marktkiosk")[0]?.id, "brick-news");
+  assert.equal(g.findDestinations("Keramikstand")[0]?.id, "brick-ceramic-stand");
 });
