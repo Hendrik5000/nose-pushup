@@ -1773,6 +1773,88 @@
         body.touch .hud[data-hud-map="small"] #map-panel { grid-template-columns: 56px 44px; }
         body.touch .hud[data-hud-map="large"] #map-panel { grid-template-columns: 88px 44px; }
       }
+      /* Mirror positions, not icons or steering directions. */
+      body.touch .hud[data-touch-side="southpaw"] :is(#steer-pad, #map-panel) {
+        left: auto;
+        right: var(--touch-right);
+      }
+      body.touch .hud[data-touch-side="southpaw"] :is(#drive-pad, #interaction-pad) {
+        right: auto;
+        left: var(--touch-left);
+      }
+      @media (orientation: landscape) {
+        body.touch .hud[data-touch-side="southpaw"] :is(#landscape-stick, #map-panel) {
+          left: auto;
+          right: max(18px, calc(env(safe-area-inset-right) + 10px));
+        }
+      }
+      @media (orientation: landscape) and (max-height: 285px) {
+        body.touch .hud[data-touch-side="southpaw"] #map-panel {
+          right: calc(max(18px, calc(env(safe-area-inset-right) + 10px)) + var(--landscape-stick) + 8px);
+        }
+      }
+      body.touch .hud[data-touch-side="onehand"] {
+        --single-stick: clamp(80px, 24svh, 112px);
+        --single-bottom: max(10px, env(safe-area-inset-bottom));
+      }
+      body.touch .hud[data-touch-side="onehand"] #landscape-stick {
+        display: grid;
+        place-items: center;
+        position: absolute;
+        z-index: 3;
+        left: auto;
+        right: var(--touch-right);
+        bottom: var(--single-bottom);
+        width: var(--single-stick);
+        aspect-ratio: 1;
+        touch-action: none;
+        user-select: none;
+        border: 2px solid #8cc9ed99;
+        border-radius: 50%;
+        color: #e9f8ff;
+        background: #102b44d9;
+      }
+      body.touch .hud[data-touch-side="onehand"] #landscape-stick span {
+        display: grid;
+        place-items: center;
+        width: 49%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #4a9dcad9;
+        color: #071b29;
+        transform: translate(var(--stick-x, 0px), var(--stick-y, 0px));
+        pointer-events: none;
+      }
+      body.touch .hud[data-touch-side="onehand"] :is(#steer-pad, #landscape-drive-lever, #key-gas, #key-brake) {
+        display: none;
+      }
+      body.touch .hud[data-touch-side="onehand"] #drive-pad {
+        bottom: calc(var(--single-bottom) + var(--single-stick) + 8px);
+        right: var(--touch-right);
+      }
+      body.touch .hud[data-touch-side="onehand"] #interaction-pad {
+        bottom: calc(var(--single-bottom) + var(--single-stick) + max(var(--touch-key-size), 44px) + 16px);
+        right: var(--touch-right);
+      }
+      body.touch .hud[data-touch-side="onehand"][data-on-foot="true"] #interaction-pad {
+        bottom: calc(var(--single-bottom) + var(--single-stick) + 8px);
+      }
+      @media (orientation: landscape) {
+        html body.touch .hud[data-touch-side="onehand"] #plane-height-control,
+        html[data-alo-embedded] body.touch .hud[data-touch-side="onehand"] #plane-height-control {
+          right: calc(var(--touch-right) + var(--single-stick) + 10px);
+          bottom: var(--single-bottom);
+        }
+      }
+      @media (orientation: landscape) and (max-height: 360px) {
+        body.touch .hud[data-touch-side="onehand"] #drive-pad {
+          bottom: var(--single-bottom);
+          right: calc(var(--touch-right) + var(--single-stick) + 8px);
+        }
+        body.touch .hud[data-touch-side="onehand"] #interaction-pad {
+          bottom: calc(var(--single-bottom) + var(--single-stick) + 8px);
+        }
+      }
     </style>
   </head>
   <body>
@@ -2382,6 +2464,21 @@
                 <option value="buttons">Pfeiltasten</option>
               </select>
             </div>
+            <div class="quality-row">
+              <label for="touch-side-select">Touch-Anordnung</label>
+              <select id="touch-side-select">
+                <option value="standard" selected>Standard · Lenkung links</option>
+                <option value="southpaw">Linkshändig · Lenkung rechts</option>
+                <option value="onehand">Einhändig · Fahren mit einem Stick</option>
+              </select>
+            </div>
+            <fieldset id="gamepad-bindings">
+              <legend>Controller-Tasten</legend>
+              <p>Bei einer bereits belegten Taste tauschen die beiden Aktionen ihre Plätze. Achsen und Trigger bleiben unverändert.</p>
+              <div id="gamepad-binding-rows"></div>
+              <button id="gamepad-binding-reset" type="button">Standard wiederherstellen</button>
+              <p id="gamepad-binding-status" role="status"></p>
+            </fieldset>
           </div>
         </details>
         <details class="city-menu-section" id="garage-menu" name="neonhain-menu">
@@ -13022,6 +13119,64 @@
       let priorGamepad = IDLE_GAMEPAD;
       let gamepadIndex = null;
       let gamepadArmed = false;
+      const DEFAULT_GAMEPAD_BUTTONS = Object.freeze({ resume: 0, park: 1, drift: 2, vehicle: 3, pause: 9 });
+      const GAMEPAD_BUTTON_LABELS = Object.freeze({ 0: "Unten (A / Kreuz)", 1: "Rechts (B / Kreis)", 2: "Links (X / Quadrat)", 3: "Oben (Y / Dreieck)", 9: "Menü / Options" });
+      const GAMEPAD_ACTION_LABELS = Object.freeze({ resume: "Interagieren / Fortsetzen", park: "Einparkprüfung", drift: "Handbremse", vehicle: "Ein- und aussteigen", pause: "Pausieren" });
+      let gamepadButtons = { ...DEFAULT_GAMEPAD_BUTTONS };
+      function remapGamepadButton(action, index) {
+        if (!Object.hasOwn(DEFAULT_GAMEPAD_BUTTONS, action) || !Number.isInteger(index) || !Object.hasOwn(GAMEPAD_BUTTON_LABELS, index)) return false;
+        const previous = gamepadButtons[action];
+        if (previous === index) return true;
+        const other = Object.keys(gamepadButtons).find((key) => gamepadButtons[key] === index);
+        if (other) gamepadButtons[other] = previous;
+        gamepadButtons[action] = index;
+        // A held old button must not trigger its new action after a key swap.
+        gamepadArmed = false;
+        priorGamepad = IDLE_GAMEPAD;
+        gamepadInput = IDLE_GAMEPAD;
+        return true;
+      }
+      function mountGamepadBindings() {
+        const rows = document.getElementById("gamepad-binding-rows");
+        const reset = document.getElementById("gamepad-binding-reset");
+        const status = document.getElementById("gamepad-binding-status");
+        const fields = {};
+        const paint = () => {
+          for (const [action, field] of Object.entries(fields)) field.value = String(gamepadButtons[action]);
+        };
+        for (const [action, caption] of Object.entries(GAMEPAD_ACTION_LABELS)) {
+          const row = document.createElement("div");
+          const label = document.createElement("label");
+          const select = document.createElement("select");
+          row.className = "quality-row";
+          select.id = "gamepad-bind-" + action;
+          label.htmlFor = select.id;
+          label.textContent = caption;
+          for (const [value, name] of Object.entries(GAMEPAD_BUTTON_LABELS)) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = name;
+            select.append(option);
+          }
+          select.addEventListener("change", () => {
+            if (remapGamepadButton(action, Number(select.value))) {
+              syncInput();
+              status.textContent = caption + ": " + GAMEPAD_BUTTON_LABELS[gamepadButtons[action]];
+            }
+            paint();
+          });
+          row.append(label, select);
+          rows.append(row);
+          fields[action] = select;
+        }
+        reset.addEventListener("click", () => {
+          for (const [action, index] of Object.entries(DEFAULT_GAMEPAD_BUTTONS)) remapGamepadButton(action, index);
+          status.textContent = "Standardbelegung wiederhergestellt.";
+          syncInput();
+          paint();
+        });
+        paint();
+      }
       function readStandardGamepad(pad) {
         if (!pad || pad.mapping !== "standard" || pad.connected === false) return IDLE_GAMEPAD;
         const axis = (i) =>
@@ -13042,12 +13197,12 @@
           y: stick.y || Number(button(13)) - Number(button(12)),
           gas: trigger(7),
           brake: trigger(6),
-          drift: button(2),
-          vehicle: button(3),
-          resume: button(0),
-          park: button(1),
+          drift: button(gamepadButtons.drift),
+          vehicle: button(gamepadButtons.vehicle),
+          resume: button(gamepadButtons.resume),
+          park: button(gamepadButtons.park),
           look: joystickAxes(axis(2), 0, 1).x,
-          pause: button(9),
+          pause: button(gamepadButtons.pause),
         };
       }
       function pollGamepad() {
@@ -13116,6 +13271,13 @@
           useCityPlace();
         else if (next.vehicle && !previous.vehicle && state.phase === "running") toggleVehicle();
       }
+      function oneHandThrottle(layout, active, onFoot, axisY) {
+        if (layout !== "onehand" || !active || onFoot || !Number.isFinite(axisY)) return 0;
+        return -Math.max(-1, Math.min(1, axisY));
+      }
+      function activeOneHandThrottle() {
+        return oneHandThrottle(hud.dataset.touchSide, landscapeContact !== null, state.onFoot && !airFlight, landscapeAxes.y);
+      }
       function powerFor(action, lever, gamepad, key, arrow) {
         if (heldKeys.has(key) || heldKeys.has(arrow)) return 1;
         for (const [pointer, value] of touchActions) {
@@ -13145,8 +13307,8 @@
               );
         for (const action of heldTouchActions) state.input[action] = true;
         if (!state.onFoot || airFlight) {
-          if (gamepadInput.gas > 0) state.input.gas = true;
-          if (gamepadInput.brake > 0) state.input.brake = true;
+          if (gamepadInput.gas > 0 || activeOneHandThrottle() > 0) state.input.gas = true;
+          if (gamepadInput.brake > 0 || activeOneHandThrottle() < 0) state.input.brake = true;
           if (gamepadInput.drift) state.input.handbrake = true;
         }
         for (const [action, el] of touchButtons)
@@ -13405,7 +13567,7 @@
       }
       landscapeStick.addEventListener("pointerdown", (event) => {
         if (
-          !landscapeMedia.matches ||
+          (!landscapeMedia.matches && hud.dataset.touchSide !== "onehand") ||
           state.phase !== "running" ||
           event.button > 0 ||
           landscapeContact !== null
@@ -13483,6 +13645,13 @@
         if (!landscapeLever.hasPointerCapture?.(event.pointerId)) releaseLever(event);
       });
       landscapeMedia.addEventListener?.("change", clearInputs);
+      mountGamepadBindings();
+      const touchSideSelect = document.getElementById("touch-side-select");
+      touchSideSelect.addEventListener("change", () => {
+        if (!["standard", "southpaw", "onehand"].includes(touchSideSelect.value)) return;
+        clearInputs();
+        hud.dataset.touchSide = touchSideSelect.value;
+      });
       steeringLayout.addEventListener("change", () => {
         clearInputs();
         steerPad.setAttribute(
@@ -15506,14 +15675,14 @@
 
         const gasPower = powerFor(
           "gas",
-          Math.max(0, leverAmount),
+          Math.max(0, leverAmount, activeOneHandThrottle()),
           gamepadInput.gas,
           "KeyW",
           "ArrowUp",
         );
         const brakePower = powerFor(
           "brake",
-          Math.max(0, -leverAmount),
+          Math.max(0, -leverAmount, -activeOneHandThrottle()),
           gamepadInput.brake,
           "KeyS",
           "ArrowDown",
