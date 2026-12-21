@@ -279,7 +279,7 @@ function runGameSandbox(
   const graphics =
     "\n;Object.assign(globalThis.__game, { stepArcadeFlight, setMapStyle, mapRouteInk, setPersonalRouteProfile, personalStops, addPersonalWaypoint, renamePersonalWaypoint, movePersonalWaypoint, removePersonalWaypoint, worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, setFinderFollow, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   const lighting =
-    "\n;Object.assign(globalThis.__game, { shadowView, chaseFraming, blockVisible, blockBounds, crossingKit, crossingBlocks, shopFront, rowHouse });";
+    "\n;Object.assign(globalThis.__game, { applyHudSize, hud, shadowView, chaseFraming, blockVisible, blockBounds, crossingKit, crossingBlocks, shopFront, rowHouse });";
   vm.runInNewContext(inlineJs + exposure + graphics + lighting, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
@@ -382,6 +382,8 @@ function runGameSandbox(
       loop: { length: number },
       at: number,
     ) => { x: number; z: number; heading: number; limit: number };
+    applyHudSize: (part: string, size: string) => boolean;
+    hud: { dataset: Record<string, string> };
     lanePoint: (nodeX: number, nodeZ: number, heading: number) => { x: number; z: number };
     motorwayBoost: (x: number, z: number, forwardX: number) => number;
     activateVehicle: (model: string, color: string) => void;
@@ -4311,4 +4313,21 @@ test("Neonhain: Tasten für Karte, Zielsuche und Optionen sind auf die Spielflä
   assert.equal(keyboardMenuAction("z", false), null);
   assert.equal(keyboardMenuAction("b", false), null);
   assert.equal(keyboardMenuAction("ArrowUp", true), null);
+});
+
+test("Neonhain: Tempo, Karte und Missionsanzeige lassen sich getrennt skalieren", () => {
+  const g = runGameSandbox();
+  assert.equal(g.applyHudSize("speed", "large"), true);
+  assert.equal(g.hud.dataset.hudSpeed, "large");
+  assert.equal(g.hud.dataset.hudMap, undefined);
+  assert.equal(g.applyHudSize("map", "small"), true);
+  assert.equal(g.applyHudSize("mission", "large"), true);
+  assert.equal(g.hud.dataset.hudMap, "small");
+  assert.equal(g.hud.dataset.hudMission, "large");
+  assert.equal(g.applyHudSize("speed", "standard"), true);
+  assert.equal(g.hud.dataset.hudSpeed, "standard");
+  assert.equal(g.hud.dataset.hudMap, "small");
+  assert.equal(g.applyHudSize("unknown", "large"), false);
+  assert.equal(g.applyHudSize("map", "huge"), false);
+  assert.equal(g.hud.dataset.hudMap, "small");
 });
