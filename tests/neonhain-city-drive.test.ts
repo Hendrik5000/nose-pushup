@@ -276,7 +276,7 @@ function runGameSandbox(
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game  = { planePaint, planeLiveries, getPlaneMesh, buildApronPlane, buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, oneHandThrottle, remapGamepadButton, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, keyboardMenuAction, setMotionPreference, shouldReduceMotion, cameraPanAmount, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, lanePoint, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game  = { makeAirportTrial, rememberTrialGhost, storeTrialGhost, readTrialGhost, planePaint, planeLiveries, getPlaneMesh, buildApronPlane, buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, oneHandThrottle, remapGamepadButton, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, keyboardMenuAction, setMotionPreference, shouldReduceMotion, cameraPanAmount, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, lanePoint, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
     "\n;Object.assign(globalThis.__game, { stepArcadeFlight, setMapStyle, mapRouteInk, setPersonalRouteProfile, personalStops, addPersonalWaypoint, renamePersonalWaypoint, movePersonalWaypoint, removePersonalWaypoint, worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, setFinderFollow, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   const lighting =
@@ -4365,13 +4365,21 @@ test("Neonhain: Einhand-Stick dosiert vor und zurück ohne Eingabe im Normalmodu
 });
 
 test("Neonhain: Hangar-Lackierung ändert nur Material und bleibt pro Flugzeug getrennt", () => {
-  const { planePaint, planeLiveries, getPlaneMesh, buildApronPlane } =
-    runGameSandbox() as unknown as {
-      planePaint: (id: string, key?: string) => { body: string; trim: string };
-      planeLiveries: Map<string, string>;
-      getPlaneMesh: (id: string) => object;
-      buildApronPlane: (data: number[], x: number, z: number, id: string, livery?: string) => void;
-    };
+  const {
+    makeAirportTrial,
+    rememberTrialGhost,
+    storeTrialGhost,
+    readTrialGhost,
+    planePaint,
+    planeLiveries,
+    getPlaneMesh,
+    buildApronPlane,
+  } = runGameSandbox() as unknown as {
+    planePaint: (id: string, key?: string) => { body: string; trim: string };
+    planeLiveries: Map<string, string>;
+    getPlaneMesh: (id: string) => object;
+    buildApronPlane: (data: number[], x: number, z: number, id: string, livery?: string) => void;
+  };
   assert.notEqual(planePaint("east").trim, planePaint("west").trim);
   assert.equal(planePaint("east", "__proto__").trim, planePaint("east").trim);
   const a: number[] = [];
@@ -4392,4 +4400,46 @@ test("Neonhain: Hangar-Lackierung ändert nur Material und bleibt pro Flugzeug g
   assert.equal(getPlaneMesh("west"), west);
   planeLiveries.set("east", "original");
   assert.equal(getPlaneMesh("east"), east);
+});
+
+test("Neonhain: Bestzeit-Geist verlangt alle Ringe und eine erfolgreiche Landung", () => {
+  type Pose = { x: number; z: number; height: number; heading: number; stage: string };
+  type Trial = { course: unknown[]; next: number; elapsed: number; lockedFinish: number | null };
+  type Replay = { time: number };
+  const { makeAirportTrial, rememberTrialGhost, storeTrialGhost, readTrialGhost } =
+    runGameSandbox() as unknown as {
+      makeAirportTrial: (pad: { x: number }) => Trial;
+      rememberTrialGhost: (t: Trial, a: Pose, b: Pose, time: number) => void;
+      storeTrialGhost: (
+        records: Map<string, Replay>,
+        id: string,
+        t: Trial,
+        landed: boolean,
+      ) => boolean;
+      readTrialGhost: (record: Replay, time: number) => Pose | null;
+    };
+  const a = { x: 20, z: 8, height: 66, heading: 3.13, stage: "free" };
+  const b = { ...a, x: 40, heading: -3.13 };
+  const trial = makeAirportTrial({ x: 916 });
+  trial.elapsed = 0.25;
+  rememberTrialGhost(trial, a, b, 0);
+  trial.lockedFinish = 22;
+  const records = new Map<string, Replay>();
+  assert.equal(storeTrialGhost(records, "west", trial, true), false);
+  trial.next = trial.course.length;
+  assert.equal(storeTrialGhost(records, "west", trial, false), false);
+  assert.equal(storeTrialGhost(records, "west", trial, true), true);
+  const original = records.get("west")!;
+  assert.equal(original.time, 22);
+  assert.equal(records.has("east"), false);
+  const midpoint = readTrialGhost(original, 0.0625)!;
+  assert.equal(midpoint.x, 25);
+  assert.ok(Math.abs(midpoint.heading) > 3);
+  assert.equal(readTrialGhost(original, 22), null);
+  trial.lockedFinish = 23;
+  assert.equal(storeTrialGhost(records, "west", trial, true), false);
+  assert.equal(records.get("west"), original);
+  trial.lockedFinish = 21;
+  assert.equal(storeTrialGhost(records, "west", trial, true), true);
+  assert.equal(records.get("west")?.time, 21);
 });
