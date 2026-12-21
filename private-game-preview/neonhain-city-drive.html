@@ -2913,6 +2913,7 @@
         "uniform vec4 uChannelNorth;",
         "uniform vec4 uChannelSouth;",
         "uniform vec4 uEastShore;",
+        "uniform vec2 uShelteredQuay;",
         "uniform float uTexel;",
         "uniform vec3 uCar;",
         "uniform vec2 uForward;",
@@ -3095,12 +3096,18 @@
         "    if(coast < -0.8) discard;",
         "    float detail = 1.0-smoothstep(38.0,159.0,vDist);",
         "    float broad = materialNoise(p*0.095 + vec2(uWaterClock*0.032,-uWaterClock*0.024));",
+        // Spatial fades leave the sheltered piers calm without a visible seam offshore.
+        "    float harbor = 1.0-smoothstep(29.0,94.0,length((p-uShelteredQuay)*vec2(0.82,1.0)));",
+        "    float channel = smoothstep(vColor.r+6.0,vColor.r+57.0,p.x)*(1.0-smoothstep(uEastShore.x-uEastShore.y-57.0,uEastShore.x-uEastShore.y-6.0,p.x))*(1.0-smoothstep(22.0,152.0,abs(p.y)));",
+        "    float shelter = max(harbor,channel*0.75);",
+        "    float chop = mix(1.0+0.25*uWet,0.33,shelter);",
         "    float drift = (broad-0.5)*3.1;",
         "    float a = dot(p,vec2(0.52,0.68))-uWaterClock*1.41+drift;",
         "    float b = dot(p,vec2(-1.12,0.47))+uWaterClock*1.08+drift*0.81;",
         "    float c = dot(p,vec2(1.47,-1.23))-uWaterClock*1.86-drift;",
         "    vec2 wave = vec2(cos(a)*0.065-cos(b)*0.039, sin(a)*0.072+cos(c)*0.039);",
         "    wave += vec2(sin(c+b)*0.014,-cos(c-a)*0.021);",
+        "    wave *= chop;",
         "    vec3 nSea = normalize(vec3(wave.x*detail,1.0,wave.y*detail));",
         "    vec3 eyeSea = normalize(uEye-vWorld);",
         "    vec3 reflected = reflect(-eyeSea,nSea);",
@@ -3123,7 +3130,7 @@
         "      float run=coast-1.42+sin(a)*0.57+(broad-0.5)*0.84;",
         "      float nearWave=1.0-smoothstep(0.08,0.97,abs(run));",
         "      float followWave=1.0-smoothstep(0.09,0.8,abs(run-2.8+0.43*sin(b)));",
-        "      wash=max(nearWave,followWave*0.43)*smoothstep(0.28,0.75,flecks)*detail;",
+        "      wash=max(nearWave,followWave*0.43)*smoothstep(0.28,0.75,flecks)*detail*mix(1.0,0.26,shelter);",
         "    }",
         "    if(p.x>239.0 && p.x<471.0 && abs(p.y)<20.0 && detail>0.0){",
         "      float pier=mod(p.x-247.0+26.5,53.0)-26.5;",
@@ -3135,7 +3142,7 @@
         "      water*=1.0-0.22*detail*(1.0-smoothstep(10.3,16.0,abs(p.y)));",
         "    }",
         "    float wake=max(channelWake(p,uChannelNorth,detail,broad),channelWake(p,uChannelSouth,detail,broad));",
-        "    float whitecap=smoothstep(0.77,0.9,broad)*smoothstep(0.82,0.99,sin(a-b))*0.15*uWet*detail;",
+        "    float whitecap=smoothstep(0.77,0.9,broad)*smoothstep(0.82,0.99,sin(a-b))*0.15*uWet*detail*(1.0-shelter);",
         "    wash=max(wash,max(wake*0.88,whitecap));",
         "    water=mix(water,vec3(0.65,0.75,0.72)*settle,0.88*wash);",
         "    gl_FragColor = vec4(mix(water,uFogColor,smoothstep(110.0,335.0,vDist)),1.0);",
@@ -3707,6 +3714,7 @@
           "uChannelNorth",
           "uChannelSouth",
           "uEastShore",
+          "uShelteredQuay",
           "uTwilight",
           "uSunDir",
           "uCar",
@@ -17385,6 +17393,7 @@
         const tideTime = reducedMotion.matches ? 0 : state.stats.playTime;
         const channelBoats = CHANNEL_VESSELS.map((vessel) => channelVesselPose(vessel, tideTime));
         gl.uniform1f(uniforms.uWaterClock, tideTime % 1024);
+        gl.uniform2f(uniforms.uShelteredQuay, NORTH_QUAY.x, NORTH_QUAY.z);
         gl.uniform4f(
           uniforms.uEastShore,
           (EAST_REGION.coast + EAST_REGION.edge) / 2,
