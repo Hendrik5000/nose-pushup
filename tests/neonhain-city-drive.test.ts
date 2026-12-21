@@ -276,7 +276,7 @@ function runGameSandbox(
   };
   context.globalThis = context;
   const exposure =
-    "\n;globalThis.__game  = { makeAirportTrial, rememberTrialGhost, storeTrialGhost, readTrialGhost, planePaint, planeLiveries, getPlaneMesh, buildApronPlane, buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, oneHandThrottle, remapGamepadButton, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, keyboardMenuAction, setMotionPreference, shouldReduceMotion, cameraPanAmount, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, lanePoint, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
+    "\n;globalThis.__game  = { makeBasketRound, basketAimPoint, basketRoundEnded, basketThrow, makeAirportTrial, rememberTrialGhost, storeTrialGhost, readTrialGhost, planePaint, planeLiveries, getPlaneMesh, buildApronPlane, buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, oneHandThrottle, remapGamepadButton, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, keyboardMenuAction, setMotionPreference, shouldReduceMotion, cameraPanAmount, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, lanePoint, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
     "\n;Object.assign(globalThis.__game, { stepArcadeFlight, setMapStyle, mapRouteInk, setPersonalRouteProfile, personalStops, addPersonalWaypoint, renamePersonalWaypoint, movePersonalWaypoint, removePersonalWaypoint, worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, setFinderFollow, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   const lighting =
@@ -4406,18 +4406,26 @@ test("Neonhain: Bestzeit-Geist verlangt alle Ringe und eine erfolgreiche Landung
   type Pose = { x: number; z: number; height: number; heading: number; stage: string };
   type Trial = { course: unknown[]; next: number; elapsed: number; lockedFinish: number | null };
   type Replay = { time: number };
-  const { makeAirportTrial, rememberTrialGhost, storeTrialGhost, readTrialGhost } =
-    runGameSandbox() as unknown as {
-      makeAirportTrial: (pad: { x: number }) => Trial;
-      rememberTrialGhost: (t: Trial, a: Pose, b: Pose, time: number) => void;
-      storeTrialGhost: (
-        records: Map<string, Replay>,
-        id: string,
-        t: Trial,
-        landed: boolean,
-      ) => boolean;
-      readTrialGhost: (record: Replay, time: number) => Pose | null;
-    };
+  const {
+    makeBasketRound,
+    basketAimPoint,
+    basketRoundEnded,
+    basketThrow,
+    makeAirportTrial,
+    rememberTrialGhost,
+    storeTrialGhost,
+    readTrialGhost,
+  } = runGameSandbox() as unknown as {
+    makeAirportTrial: (pad: { x: number }) => Trial;
+    rememberTrialGhost: (t: Trial, a: Pose, b: Pose, time: number) => void;
+    storeTrialGhost: (
+      records: Map<string, Replay>,
+      id: string,
+      t: Trial,
+      landed: boolean,
+    ) => boolean;
+    readTrialGhost: (record: Replay, time: number) => Pose | null;
+  };
   const a = { x: 20, z: 8, height: 66, heading: 3.13, stage: "free" };
   const b = { ...a, x: 40, heading: -3.13 };
   const trial = makeAirportTrial({ x: 916 });
@@ -4442,4 +4450,29 @@ test("Neonhain: Bestzeit-Geist verlangt alle Ringe und eine erfolgreiche Landung
   trial.lockedFinish = 21;
   assert.equal(storeTrialGhost(records, "west", trial, true), true);
   assert.equal(records.get("west")?.time, 21);
+});
+
+test("Neonhain: Straßenbasketball wertet fünf Würfe und einen getrennten Zeitsprint", () => {
+  type R = { shots: number; hits: number };
+  const { makeBasketRound, basketAimPoint, basketRoundEnded, basketThrow } =
+    runGameSandbox() as unknown as {
+      makeBasketRound: (mode: string, tick: number) => R;
+      basketAimPoint: (round: R, tick: number) => number[];
+      basketRoundEnded: (round: R, tick: number) => boolean;
+      basketThrow: (round: R, aim: number[], tick: number) => boolean | null;
+    };
+  const a = makeBasketRound("five", 0);
+  assert.equal(basketThrow(a, basketAimPoint(a, 0), 0), true);
+  assert.equal(basketThrow(a, basketAimPoint(a, 0), 50), null);
+  assert.equal(basketThrow(a, [99, 99], 500), false);
+  for (const t of [1000, 1500, 2000]) assert.equal(basketThrow(a, basketAimPoint(a, t), t), true);
+  assert.equal(basketRoundEnded(a, 2000), true);
+  assert.equal(basketThrow(a, basketAimPoint(a, 3000), 3000), null);
+  assert.equal(a.hits, 4);
+  const sprint = makeBasketRound("time", 500);
+  assert.notDeepEqual(basketAimPoint(sprint, 500), basketAimPoint(sprint, 1900));
+  assert.equal(basketThrow(sprint, basketAimPoint(sprint, 20499), 20499), true);
+  assert.equal(basketRoundEnded(sprint, 20500), true);
+  assert.equal(basketThrow(sprint, basketAimPoint(sprint, 20500), 20500), null);
+  assert.equal(sprint.hits, 1);
 });

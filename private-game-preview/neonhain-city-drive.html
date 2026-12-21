@@ -204,6 +204,23 @@
         font: 700 12px/1.2 system-ui, sans-serif;
       }
       #plane-destination[hidden] { display: none; }
+      #street-basket-court {
+        position: relative; width: 100%; height: clamp(138px, 30svh, 225px); overflow: hidden;
+        border: 1px solid #7d6966; border-radius: 12px; touch-action: manipulation;
+        background: repeating-linear-gradient(90deg, #432623 0 16px, #4a2d29 16px 31px, #543530 31px 32px);
+      }
+      #street-basket-court::before {
+        content: ""; position: absolute; inset: 12% 9% -28%; border: 2px solid #e3c9b3;
+        border-radius: 45% 45% 0 0; pointer-events: none;
+      }
+      #street-basket-court > span { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+      #street-basket-target { width: 13%; height: 15%; border: 3px solid #ffc669; border-radius: 50%; }
+      #street-basket-aim { width: 14px; height: 14px; border: 2px solid white; box-shadow: 0 0 0 1px #171815; border-radius: 50%; }
+      #street-basket-ball { left: 50%; top: 96%; width: 14px; height: 14px; border-radius: 50%; background: #fa9b51; box-shadow: inset 0 0 0 1px #59372a; opacity: 0; }
+      .basket-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+      .basket-modes > button { min-height: 44px; }
+      #street-basket-court:focus-visible { outline: 2px solid white; outline-offset: -5px; }
+      #street-basket-score { font-variant-numeric: tabular-nums; }
       #hangar-aircraft { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; }
       .hangar-craft { min-width: 0; margin: 0; padding: 8px; border: 1px solid #48505c; border-radius: 12px; }
       .hangar-craft legend { padding: 0 4px; font-weight: 750; }
@@ -2241,6 +2258,24 @@
               Bedarf zurück.
             </li>
           </ul>
+        </details>
+        <details class="city-menu-section" id="street-basket" name="neonhain-menu">
+          <summary>Straßenbasketball</summary>
+          <div class="city-menu-settings">
+            <div class="basket-modes">
+              <button type="button" class="secondary-button" id="street-basket-five">Fünf Würfe</button>
+              <button type="button" class="secondary-button" id="street-basket-time">20-Sekunden-Sprint</button>
+              <button type="button" class="secondary-button" id="street-basket-throw" disabled>Werfen</button>
+            </div>
+            <p id="street-basket-help">Tippe oder klicke zum Zielen ins Feld. Mit Tastatur: Pfeile zum Zielen, Enter zum Werfen. Triff den goldenen Ring.</p>
+            <div id="street-basket-court" role="group" tabindex="0" aria-label="Basketball-Spielfeld" aria-describedby="street-basket-help">
+              <span id="street-basket-target" aria-hidden="true"></span>
+              <span id="street-basket-aim" aria-hidden="true"></span>
+              <span id="street-basket-ball" aria-hidden="true"></span>
+            </div>
+            <p id="street-basket-score">Wähle einen Modus.</p>
+            <p id="street-basket-feedback" role="status"></p>
+          </div>
         </details>
         <details class="city-menu-section" id="airport-hangar" name="neonhain-menu">
           <summary>Flugzeug-Hangar · Vorfeld Ost</summary>
@@ -15584,9 +15619,124 @@
           document.getElementById("overlay-title").textContent = "Neonhain City Drive";
         }
       }
+      const BASKET_MARKS = [[34, 30], [65, 36], [45, 54], [72, 57], [29, 46]];
+      function makeBasketRound(mode, now) {
+        return { mode, start: now, last: -Infinity, shots: 0, hits: 0, done: false };
+      }
+      function basketAimPoint(round, now) {
+        const step = round.mode === "five" ? round.shots : Math.floor(Math.max(0, now - round.start) / 1400);
+        return BASKET_MARKS[step % BASKET_MARKS.length];
+      }
+      function basketRoundEnded(round, now) {
+        return round.mode === "five" ? round.shots >= 5 : now - round.start >= 20000;
+      }
+      function basketThrow(round, aim, now) {
+        if (round.done || basketRoundEnded(round, now) || now - round.last < 440) return null;
+        const [x, y] = basketAimPoint(round, now);
+        const hit = Math.hypot((aim[0] - x) / 6.5, (aim[1] - y) / 7.5) <= 1;
+        round.last = now;
+        round.shots++;
+        if (hit) round.hits++;
+        return hit;
+      }
+      const basketMenu = document.getElementById("street-basket");
+      const basketCourt = document.getElementById("street-basket-court");
+      const basketTarget = document.getElementById("street-basket-target");
+      const basketCursor = document.getElementById("street-basket-aim");
+      const basketBall = document.getElementById("street-basket-ball");
+      const basketScore = document.getElementById("street-basket-score");
+      const basketFeedback = document.getElementById("street-basket-feedback");
+      const basketButton = document.getElementById("street-basket-throw");
+      let basketRound = null, basketTimer = null, basketShot = null, basketAim = [50, 75];
+      const basketPlain = (v, min = 5, max = 95) => Math.min(max, Math.max(min, v));
+      function basketballPlace(el, [x, y]) {
+        el.style.left = x + "%";
+        el.style.top = y + "%";
+      }
+      function stopBasketball() {
+        if (basketTimer !== null) clearInterval(basketTimer);
+        basketTimer = null;
+        basketShot?.cancel();
+        basketShot = null;
+        if (basketRound && !basketRound.done) {
+          basketRound.done = true;
+          basketFeedback.textContent = "Runde beendet. Wähle einen Modus für einen Neustart.";
+        }
+        basketButton.disabled = true;
+      }
+      function renderBasketball(now) {
+        if (!basketRound) return;
+        const r = basketRound;
+        basketballPlace(basketTarget, basketAimPoint(r, r.done ? r.last : now));
+        basketballPlace(basketCursor, basketAim);
+        if (!r.done && basketRoundEnded(r, now)) {
+          r.done = true;
+          basketFeedback.textContent = "Runde fertig: " + r.hits + " von " + r.shots + " getroffen.";
+          if (basketTimer !== null) clearInterval(basketTimer);
+          basketTimer = null;
+        }
+        basketButton.disabled = r.done;
+        const remaining = r.mode === "five" ? (5 - r.shots) + " Würfe übrig"
+          : Math.max(0, Math.ceil((20000 - (now - r.start)) / 1000)) + " s übrig";
+        const line = r.hits + " Treffer · " + r.shots + " Würfe · " + (r.done ? "Runde beendet" : remaining);
+        if (basketScore.textContent !== line) basketScore.textContent = line;
+      }
+      function startBasketball(mode) {
+        stopBasketball();
+        basketAim = [50, 75];
+        basketRound = makeBasketRound(mode, performance.now());
+        basketFeedback.textContent = mode === "five"
+          ? "Bei jedem Wurf wechselt der Korb." : "Der Korb wechselt selbstständig. Du hast 20 Sekunden.";
+        renderBasketball(basketRound.start);
+        basketCourt.focus?.({ preventScroll: true });
+        if (mode === "time") basketTimer = setInterval(() => renderBasketball(performance.now()), 75);
+      }
+      function shootBasketball() {
+        if (!basketRound) return;
+        const now = performance.now(), landed = basketThrow(basketRound, basketAim, now);
+        if (landed === null) return renderBasketball(now);
+        basketFeedback.textContent = landed ? "Treffer!" : "Daneben.";
+        if (!shouldReduceMotion("effects") && typeof basketBall.animate === "function") {
+          basketShot?.cancel();
+          basketShot = basketBall.animate([
+            { left: "50%", top: "96%", opacity: 1 }, { left: (50 + basketAim[0]) / 2 + "%", top: Math.max(4, basketAim[1] - 14) + "%", opacity: 1 },
+            { left: basketAim[0] + "%", top: basketAim[1] + "%", opacity: 0 },
+          ], { duration: 420, easing: "ease-out" });
+        }
+        renderBasketball(now);
+      }
+      basketballPlace(basketTarget, BASKET_MARKS[0]);
+      basketballPlace(basketCursor, basketAim);
+      document.getElementById("street-basket-five").addEventListener("click", () => startBasketball("five"));
+      document.getElementById("street-basket-time").addEventListener("click", () => startBasketball("time"));
+      basketButton.addEventListener("click", shootBasketball);
+      basketMenu.addEventListener("toggle", () => { if (!basketMenu.open) stopBasketball(); });
+      basketCourt.addEventListener("click", (e) => {
+        if (!basketRound || basketRound.done) return;
+        const b = basketCourt.getBoundingClientRect();
+        basketAim = [basketPlain(100 * (e.clientX - b.left) / b.width), basketPlain(100 * (e.clientY - b.top) / b.height)];
+        renderBasketball(performance.now());
+      });
+      basketCourt.addEventListener("keydown", (e) => {
+        if (!basketRound || basketRound.done) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!e.repeat) shootBasketball();
+          return;
+        }
+        if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const step = e.shiftKey ? 1 : 4;
+        basketAim = [basketPlain(basketAim[0] + (Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft")) * step),
+          basketPlain(basketAim[1] + (Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp")) * step)];
+        renderBasketball(performance.now());
+      });
       function startGame() {
         if (!gl || graphicsLost) return;
         clearInputs();
+        stopBasketball();
         hud.inert = false;
         overlay.classList.add("hidden");
         canvas.focus?.({ preventScroll: true });
