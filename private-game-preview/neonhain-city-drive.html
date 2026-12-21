@@ -204,6 +204,14 @@
         font: 700 12px/1.2 system-ui, sans-serif;
       }
       #plane-destination[hidden] { display: none; }
+      #mini-golf-green { position: relative; overflow: hidden; }
+      #mini-golf-green::before { content: ""; position: absolute; inset: 5%; border: 1px solid #aad0a7; background: #32684e; }
+      #mini-golf-green > span { position: absolute; pointer-events: none; }
+      #mini-golf-cup, #mini-golf-ball { transform: translate(-50%, -50%); border-radius: 50%; }
+      #mini-golf-cup { width: 15px; height: 15px; background: #152723; border: 2px solid #f7cf80; }
+      #mini-golf-ball { width: 9px; height: 9px; background: #fffbed; border: 1px solid #13231c; }
+      #mini-golf-wall { background: #ca935f; border-radius: 3px; }
+      #mini-golf-line { height: 1px; border-top: 1px dashed #eacb8c; transform-origin: left center; }
       #mini-golf-green { display: block; width: 100%; height: clamp(150px, 30vh, 220px); background: #193c34; border: 1px solid #6f9c84; border-radius: 12px; }
       #mini-golf-green:focus-visible { outline: 2px solid white; outline-offset: 3px; }
       #mini-golf-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -2268,15 +2276,12 @@
           <summary>Minigolf · Drei Bahnen</summary>
           <div class="city-menu-settings">
             <p id="mini-golf-help">Tippe oder klicke zum Zielen. Am Feld: Pfeile zum Zielen, Enter zum Schlagen. Stell die Stärke am Regler ein. Außerhalb der Bahn zählt ein Strafschlag und der Ball kommt zurück.</p>
-            <svg id="mini-golf-green" viewBox="0 0 100 100" preserveAspectRatio="none" role="group" tabindex="0" aria-label="Minigolf-Spielfeld" aria-describedby="mini-golf-help">
-              <g aria-hidden="true">
-                <path d="M5 5H95V95H5Z" fill="#32684e" stroke="#aad0a7" stroke-width=".8" />
-                <rect id="mini-golf-wall" fill="#ca935f" rx="1" />
-                <circle id="mini-golf-cup" r="3" fill="#152723" stroke="#f7cf80" stroke-width="1" />
-                <line id="mini-golf-line" stroke="#eacb8c" stroke-dasharray="2 2" stroke-width=".8" />
-                <circle id="mini-golf-ball" r="1.8" fill="#fffbed" stroke="#13231c" stroke-width=".5" />
-              </g>
-            </svg>
+            <div id="mini-golf-green" role="group" tabindex="0" aria-label="Minigolf-Spielfeld" aria-describedby="mini-golf-help">
+              <span id="mini-golf-wall" aria-hidden="true"></span>
+              <span id="mini-golf-cup" aria-hidden="true"></span>
+              <span id="mini-golf-line" aria-hidden="true"></span>
+              <span id="mini-golf-ball" aria-hidden="true"></span>
+            </div>
             <div id="mini-golf-controls">
               <button type="button" class="secondary-button" id="mini-golf-putt">Schlagen</button>
               <label>Stärke <input type="range" min="10" max="90" value="60" step="1" id="mini-golf-power" /></label>
@@ -15703,17 +15708,25 @@
       const golfPower = document.getElementById("mini-golf-power");
       const golfScore = document.getElementById("mini-golf-score");
       let golfRound = makeGolfRound(), golfAim = [72, 50];
-      const golfAttrs = (id, attrs) => {
+      function golfStyle(id, styles) {
         const el = document.getElementById("mini-golf-" + id);
-        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-      };
+        Object.assign(el.style, styles);
+      }
+      function drawGolfAim() {
+        const [x, y] = golfRound.ball;
+        const dx = (golfAim[0] - x) * golfGreen.clientWidth / 100;
+        const dy = (golfAim[1] - y) * golfGreen.clientHeight / 100;
+        golfStyle("line", { left: x + "%", top: y + "%", width: (golfRound.end ? 0 : Math.hypot(dx, dy)) + "px",
+          transform: "rotate(" + Math.atan2(dy, dx) + "rad)" });
+      }
+      if (typeof ResizeObserver !== "undefined") new ResizeObserver(drawGolfAim).observe(golfGreen);
       function renderGolf(note = "") {
         const hole = GOLF_HOLES[golfRound.index];
         const [x, y] = golfRound.ball, [l, t, r, b] = hole.wall;
-        golfAttrs("ball", { cx: x, cy: y });
-        golfAttrs("cup", { cx: hole.cup[0], cy: hole.cup[1] });
-        golfAttrs("wall", { x: l, y: t, width: r - l, height: b - t });
-        golfAttrs("line", { x1: x, y1: y, x2: golfRound.end ? x : golfAim[0], y2: golfRound.end ? y : golfAim[1] });
+        golfStyle("ball", { left: x + "%", top: y + "%" });
+        golfStyle("cup", { left: hole.cup[0] + "%", top: hole.cup[1] + "%" });
+        golfStyle("wall", { left: l + "%", top: t + "%", width: r - l + "%", height: b - t + "%" });
+        drawGolfAim();
         golfPutt.disabled = golfRound.end;
         golfNext.hidden = !golfRound.end || golfRound.index === GOLF_HOLES.length - 1;
         const previous = golfRound.cards.length ? " · Wertung " + golfRound.cards.join(" + ") + " = " +
