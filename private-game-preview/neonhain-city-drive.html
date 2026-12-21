@@ -2695,6 +2695,13 @@
             <ol id="service-budget-log" class="controls-list" aria-label="Letzte Buchungen"></ol>
           </div>
         </details>
+        <details class="city-menu-section" id="district-standing" name="neonhain-menu">
+          <summary>Bezirkspass · Kleine Gefallen</summary>
+          <div class="city-menu-settings">
+            <p>Zwei unterschiedliche Aktivitäten pro Bezirk bringen einmalig Spielmarken. Wiederholungen und Neustarts zählen nicht erneut. Gilt für diese Spielsitzung.</p>
+            <ul id="district-standing-list" class="controls-list" aria-label="Ansehen und Aufgaben pro Bezirk"></ul>
+          </div>
+        </details>
         <details class="city-menu-section" id="vehicle-collection" name="neonhain-menu">
           <summary>Fahrzeugsammlung</summary>
           <div class="city-menu-settings">
@@ -2746,6 +2753,24 @@
                 <option value="vortexEV">Vortex E — Elektro-Coupé</option>
               </select>
             </div>
+            <details id="drive-tuning">
+              <summary>Abstimmungsprofile</summary>
+              <p>Vergleiche die Arcade-Fahrwerte. Die Wahl bleibt pro Modell bis zum Neuladen erhalten.</p>
+              <div class="quality-row">
+                <label for="drive-tuning-choice">Vorschau</label>
+                <select id="drive-tuning-choice">
+                  <option value="comfort">Komfort</option>
+                  <option value="allterrain">Gelände</option>
+                  <option value="track">Strecke</option>
+                </select>
+              </div>
+              <p id="drive-tuning-status" role="status"></p>
+              <ul id="drive-tuning-diff" class="controls-list" aria-label="Aktiv im Vergleich zur Vorschau"></ul>
+              <div class="overlay-actions">
+                <button id="drive-tuning-save" type="button" class="secondary-button">Profil übernehmen</button>
+                <button id="drive-tuning-reset" type="button" class="secondary-button">Nur dieses Auto zurücksetzen</button>
+              </div>
+            </details>
             <p class="garage-asset-credit" id="tevy-credit" hidden>
               Tevy Sedan: Tevy Family Sedan (CC0), für Neonhain angepasst.
             </p>
@@ -13169,6 +13194,19 @@
           color: "#46868c",
         },
       };
+      const NEON_DRIVE_TUNING = Object.freeze({
+        original: { name: "Serie", accel: 1, turn: 1, grip: 1, grass: 0.28 },
+        comfort: { name: "Komfort", accel: 0.93, turn: 0.90, grip: 1.12, grass: 0.30 },
+        allterrain: { name: "Gelände", accel: 0.94, turn: 0.96, grip: 1.04, grass: 0.12 },
+        track: { name: "Strecke", accel: 1.10, turn: 1.12, grip: 0.96, grass: 0.47 },
+      });
+      const savedDriveTuning=new Map();
+      function driveTuningSpec(id,key){
+        const spec=Object.hasOwn(CARS,id)?CARS[id]:CARS.kaito;
+        const t=Object.hasOwn(NEON_DRIVE_TUNING,key)?NEON_DRIVE_TUNING[key]:NEON_DRIVE_TUNING.original;
+        return {accel:spec.accel*t.accel,turn:spec.turn*t.turn,grip:spec.grip*t.grip,grass:t.grass};
+      }
+      let driveGrassLoss=0.28;
       let carAccel = ACCEL;
       let carTurnRate = TURN_RATE;
       let carGripRate = GRIP_RATE;
@@ -14955,6 +14993,53 @@
       vehicleCollectionPanel.addEventListener("toggle", () => {
         if (vehicleCollectionPanel.open) paintVehicleCollection();
       });
+      const driveTuningPanel=document.getElementById("drive-tuning");
+      const driveTuningChoice=document.getElementById("drive-tuning-choice");
+      function syncVehicleDriving(id){
+        const spec=driveTuningSpec(id,savedDriveTuning.get(id));
+        carAccel=spec.accel;
+        carTurnRate=spec.turn;
+        carGripRate=spec.grip;
+        driveGrassLoss=spec.grass;
+        const bars=garageBars(spec);
+        ["garage-accel","garage-turn-rate","garage-grip"].forEach((el,index)=>{
+          document.getElementById(el).textContent=String(bars[index]);
+        });
+      }
+      function paintDriveTuning(){
+        const model=state.carId, key=savedDriveTuning.get(model)||"original";
+        const selected=Object.hasOwn(NEON_DRIVE_TUNING,driveTuningChoice.value)?driveTuningChoice.value:"comfort";
+        const from=driveTuningSpec(model,key),to=driveTuningSpec(model,selected);
+        document.getElementById("drive-tuning-status").textContent=
+          CARS[model].name+" · Aktiv: "+NEON_DRIVE_TUNING[key].name+" · Vorschau: "+NEON_DRIVE_TUNING[selected].name;
+        const list=document.getElementById("drive-tuning-diff");
+        list.replaceChildren();
+        for(const [label,a,b] of [
+          ["Antritt",from.accel.toFixed(1),to.accel.toFixed(1)],
+          ["Lenkung",from.turn.toFixed(2),to.turn.toFixed(2)],
+          ["Grip",from.grip.toFixed(2),to.grip.toFixed(2)],
+          ["Antrittsverlust auf Gras",Math.round(from.grass*100)+" %",Math.round(to.grass*100)+" %"],
+        ]){
+          const row=document.createElement("li");
+          row.textContent=label+": "+a+" → "+b;
+          list.appendChild(row);
+        }
+        document.getElementById("drive-tuning-reset").disabled=key==="original";
+        document.getElementById("drive-tuning-save").disabled=key===selected;
+      }
+      function setDriveTuning(key){
+        if(!Object.hasOwn(NEON_DRIVE_TUNING,key)||state.phase==="running")return false;
+        const model=state.carId;
+        if(key==="original")savedDriveTuning.delete(model);
+        else savedDriveTuning.set(model,key);
+        syncVehicleDriving(model);
+        if(driveTuningPanel.open)paintDriveTuning();
+        return true;
+      }
+      driveTuningChoice.addEventListener("change",paintDriveTuning);
+      driveTuningPanel.addEventListener("toggle",()=>{ if(driveTuningPanel.open)paintDriveTuning(); });
+      document.getElementById("drive-tuning-save").addEventListener("click",()=>setDriveTuning(driveTuningChoice.value));
+      document.getElementById("drive-tuning-reset").addEventListener("click",()=>setDriveTuning("original"));
       function applyCar() {
         activateVehicle(carSelect.value in CARS ? carSelect.value : "kaito");
       }
@@ -14964,15 +15049,9 @@
         state.vehicleProfile = profile;
         document.getElementById("sedan-credit").hidden = id !== "lindenSedan";
         document.getElementById("tevy-credit").hidden = id !== "tevySedan";
-        const spec = CARS[id];
-        carAccel = spec.accel;
-        carTurnRate = spec.turn;
-        carGripRate = spec.grip;
+        syncVehicleDriving(id);
+        if(driveTuningPanel.open)paintDriveTuning();
         garageNeedsDraw = true;
-        const bars = garageBars(spec);
-        ["garage-accel", "garage-turn-rate", "garage-grip"].forEach((id, index) => {
-          document.getElementById(id).textContent = String(bars[index]);
-        });
         if (!gl || graphicsLost) return;
         const nextMesh = makeBuffer(buildCar(color, profile, false));
         if (carMesh?.generation === graphicsGeneration) gl.deleteBuffer(carMesh.buffer);
@@ -15652,6 +15731,10 @@
           travelHint(good?"Treffer":"Knapp vorbei");
           if(sportRun.attempts>=5) {
             sportResult=sportRun.hits+"/5 Rhythmustreffern";
+            if(sportRun.hits>=3){
+              const bonus=earnDistrictGoal("sonne","rhythm");
+              if(bonus)travelHint("Rhythmuswand"+bonus);
+            }
             sportRun=null;
           }
         } else {
@@ -15680,6 +15763,8 @@
             sportRun.next++;
             if(sportRun.next===SPORT_RUN.length) {
               sportResult="Slalom geschafft · "+sportRun.elapsed.toFixed(1)+" s";
+              const bonus=earnDistrictGoal("sonne","slalom");
+              if(bonus)travelHint(sportResult+bonus);
               sportRun=null;
             }
           }
@@ -15719,13 +15804,15 @@
           travelHint("Mira · Wellenstadt braucht Ersatzteile. Geh zum östlichen Helipad.");
         } else if (venue.kind === "clothes") {
           eastOutfit = nextShopSelection(eastOutfit, EAST_OUTFITS.length);
-          travelHint("Neues Outfit · " + EAST_OUTFITS[eastOutfit].name);
+          travelHint("Neues Outfit · " + EAST_OUTFITS[eastOutfit].name +
+            (venue.id.startsWith("Wellenstadt-") ? earnDistrictGoal("wellen","outfit") : ""));
         } else if (venue.kind === "restaurant" || venue.kind === "lounge") {
           if (eastVenueRewards.has(venue.id)) travelHint("Für heute versorgt.");
           else {
             eastVenueRewards.add(venue.id);
             state.score += 35;
-            travelHint("Hausgericht abgeholt · +35 Spielpunkte");
+            travelHint("Hausgericht abgeholt · +35 Spielpunkte" +
+              (venue.kind==="restaurant"&&venue.id.startsWith("Wellenstadt-") ? earnDistrictGoal("wellen","meal") : ""));
           }
         } else if (venue.kind === "arcade") {
           eastDesignSelection = nextShopSelection(eastDesignSelection, EAST_DESIGN_SWATCHES.length);
@@ -15735,6 +15822,57 @@
         canvas.focus?.({ preventScroll: true });
         return true;
       }
+      const NEON_DISTRICT_GOALS = Object.freeze({
+        wellen: { name: "Wellenstadt", marks: 20,
+          goals: { meal: "Hausgericht in der Kleinen Kombüse holen", outfit: "Im Fadenwerk ein Outfit anprobieren" } },
+        sonne: { name: "Sonnenfeld", marks: 25,
+          goals: { rhythm: "Mindestens 3 von 5 Würfen an der Rhythmuswand treffen", slalom: "Den Hütchenslalom abschließen" } },
+      });
+      const districtStanding = new Map();
+      const districtStandingPanel=document.getElementById("district-standing");
+      function finishDistrictGoal(budget, standing, district, goal){
+        if(!Object.hasOwn(NEON_DISTRICT_GOALS,district))return 0;
+        const spec=NEON_DISTRICT_GOALS[district];
+        if(!Object.hasOwn(spec.goals,goal))return 0;
+        let done=standing.get(district);
+        if(!done){done=new Set();standing.set(district,done);}
+        if(done.has(goal))return 0;
+        done.add(goal);
+        if(done.size!==Object.keys(spec.goals).length)return 0;
+        budget.balance+=spec.marks;
+        budget.log.unshift({kind:"standing",label:spec.name,credit:spec.marks,balance:budget.balance});
+        if(budget.log.length>12)budget.log.pop();
+        return spec.marks;
+      }
+      function paintDistrictStanding(){
+        const list=document.getElementById("district-standing-list");
+        list.replaceChildren();
+        for(const [id,spec] of Object.entries(NEON_DISTRICT_GOALS)){
+          const item=document.createElement("li"), heading=document.createElement("strong");
+          const done=districtStanding.get(id);
+          const goals=Object.entries(spec.goals);
+          heading.textContent=spec.name+" · "+(done?.size??0)+"/"+goals.length+
+            " · "+(done?.size===goals.length?"Bonus erhalten":"Bonus: +"+spec.marks+" Spielmarken");
+          item.appendChild(heading);
+          const checks=document.createElement("ul");
+          for(const [key,label] of goals){
+            const row=document.createElement("li");
+            row.textContent=(done?.has(key)?"Erledigt: ":"Offen: ")+label;
+            checks.appendChild(row);
+          }
+          item.appendChild(checks);
+          list.appendChild(item);
+        }
+      }
+      function earnDistrictGoal(district,goal){
+        const paid=finishDistrictGoal(serviceBudget,districtStanding,district,goal);
+        if(districtStandingPanel.open)paintDistrictStanding();
+        if(paid&&serviceBudgetPanel.open)paintServiceBudget();
+        return paid?" · Bezirkspass +"+paid+" Spielmarken":"";
+      }
+      districtStandingPanel.addEventListener("toggle",()=>{
+        if(districtStandingPanel.open)paintDistrictStanding();
+      });
       function makeServiceBudget() {
         return { balance: 250, log: [], booked: new WeakSet() };
       }
@@ -15758,8 +15896,10 @@
         list.replaceChildren();
         for (const row of serviceBudget.log) {
           const line = document.createElement("li");
-          line.textContent = (row.kind === "fuel" ? "Getankt" : "Repariert") + " · " + row.label +
-            " · −" + row.cost + " · Rest " + row.balance;
+          line.textContent = row.kind==="standing" ?
+            "Bezirkspass · "+row.label+" · +"+row.credit+" · Rest "+row.balance :
+            (row.kind === "fuel" ? "Getankt" : "Repariert") + " · " + row.label +
+              " · −" + row.cost + " · Rest " + row.balance;
           list.appendChild(line);
         }
       }
@@ -17547,7 +17687,7 @@
         let fwd = forwardVector(state.heading);
         const grass = grassBlendAt(state.x, state.z);
         const lane = motorwayBoost(state.x, state.z, fwd[0]);
-        const driveAccel = carAccel * (1 - 0.28 * grass) * (state.fuel > 0 ? 1 : 0.36);
+        const driveAccel = carAccel * (1 - driveGrassLoss * grass) * (state.fuel > 0 ? 1 : 0.36);
         const traction = rainGripFactor(state.weather) * (1 - 0.33 * grass);
         const limit =
           (MAX_SPEED +
