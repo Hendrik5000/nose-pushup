@@ -14121,6 +14121,7 @@
       const GRAPHICS_PASSES = [0.6, 1.25];
       const GRAPHICS_WARMUP = 850;
       const GRAPHICS_MEASURE = 4000;
+      const GRAPHICS_RETRY_MEASURE = 12000;
       let graphicsTrial = null;
       function graphicsProfile(scale, wet) {
         const light = scale <= 0.6;
@@ -14166,9 +14167,15 @@
           if (interval > 0) trial.samples.push(interval);
         }
         trial.last = now;
-        if (elapsed >= GRAPHICS_WARMUP + GRAPHICS_MEASURE) {
+        if (elapsed >= GRAPHICS_WARMUP + trial.measure) {
           trial.results.push(graphicsFrameTimes(trial.samples));
           trial.pass++;
+          if (trial.results.at(-1) === null && trial.measure === GRAPHICS_MEASURE) {
+            // Repeat both passes so the same longer camera track is used for both profiles.
+            trial.measure = GRAPHICS_RETRY_MEASURE;
+            trial.pass = 0;
+            trial.results = [];
+          }
           if (trial.pass === GRAPHICS_PASSES.length) {
             const values = trial.results;
             const fmt = (n) => n.toFixed(1).replace(".", ",") + " ms";
@@ -14180,12 +14187,14 @@
           trial.start = now;
           trial.last = -Infinity;
           trial.samples = [];
-          benchmarkResult.textContent = "Grafiktest 2/2 · Detailreich läuft …";
+          benchmarkResult.textContent = trial.pass
+            ? "Grafiktest 2/2 · Detailreich läuft …"
+            : "Langsamere Vergleichsfahrt für beide Stufen · 1/2 · Leicht läuft …";
         }
         return {
           scale: GRAPHICS_PASSES[trial.pass],
           pose: graphicsTrialCamera(
-            (now - trial.start - GRAPHICS_WARMUP) / GRAPHICS_MEASURE,
+            (now - trial.start - GRAPHICS_WARMUP) / trial.measure,
             roadCenters[CENTRAL_ROAD],
           ),
         };
@@ -14194,7 +14203,7 @@
         if (graphicsTrial) return endGraphicsTrial("Grafiktest abgebrochen.");
         if (!gl || graphicsLost || !["intro", "paused"].includes(state.phase)) return;
         graphicsTrial = {
-          pass: 0, start: null, last: -Infinity, samples: [], results: [],
+          pass: 0, measure: GRAPHICS_MEASURE, start: null, last: -Infinity, samples: [], results: [],
           phase: state.phase, width: canvas.clientWidth, height: canvas.clientHeight,
           pixelRatio: window.devicePixelRatio || 1,
         };

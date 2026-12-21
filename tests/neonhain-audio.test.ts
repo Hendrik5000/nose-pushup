@@ -28,7 +28,7 @@ test("Neonhain audio only accepts bounded cues from the current opaque frame", (
 test("Neonhain audio has four distinct places and separate motor curves", () => {
   const source = readFileSync("private-game-preview/neonhain-city-drive.html", "utf8");
   const zone = vm.runInNewContext(
-    source.match(/function neonhainSoundZone\(x, z, altitude\) \{[\s\S]*?\n      \}/)?.[0] +
+    source.match(/function neonhainSoundZone\(x, z, altitude\) \{[\s\S]*?\n {6}\}/)?.[0] +
       ";neonhainSoundZone;",
     {
       CITY_PLACES: [{ id: "harbor-workshop", x: 101, z: 15 }],
