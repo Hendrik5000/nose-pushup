@@ -2801,3 +2801,8 @@ tests/theme.test.ts
 - [x] Lokaler Vergleich mit 136fa702. Alle 646 Kollisionsbereiche, neun Straßenachsen und zwölf Parkflächen stimmen überein. In der Testansicht Stadtmitte werden bei gleicher Kamera 480.756 statt 695.112 Eckpunkte der Stadtblöcke im regulären Bilddurchlauf eingereicht. Das ist keine Messung der Bildrate. Die aufwendigste Kreuzung bleibt mit 20.448 Eckpunkten unter dem Testlimit von 22.000.
 - [x] Chromium mit Software-WebGL. Neun Straßenaufnahmen am Tag und bei Nacht, vier Garagenmodelle von vorn und hinten. Touch bei 320 × 568, 390 × 764 und 844 × 390 simuliert, Desktopansicht bei 1180 × 670. Lokale Vergleichsgalerie außerhalb des Repos. 155/155 Neonhain-Tests, Build, privater Spiele-Buildtest, Typecheck und Lint bestanden, 21 bestehende Warnungen. Prettier für die Testdatei grün, bestehende Formatabweichungen außerhalb der geänderten HTML-Zeilen bleiben offen.
 - [ ] Bildrate, Speicherverbrauch und mögliche Ruckler beim Aktualisieren der Schatten auf physischen Mobilgeräten prüfen. Lokaler Branch graphics/neonhain-street-life, kein Push oder Live-Publish.
+
+### 2026-12-20 · Neonhain N095 · Kosmetische Mod-Pakete
+
+- [x] 460ccc35 · [JSON-Format v1](neonhain-mod-package.md) und isolierter Parser für Bezirkspalette, Schildtext und vorhandene Steuerlayouts. Lokal 6/6 Parser-Tests, Typecheck, Lint (21 Warnungen), Build und privater Spiele-Buildtest bestanden.
+- [ ] UI, Import und Anwendung im Spiel bleiben einem späteren Schritt vorbehalten.
