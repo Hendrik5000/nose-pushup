@@ -2592,6 +2592,14 @@
             </fieldset>
           </div>
         </details>
+        <details class="city-menu-section" id="service-budget" name="neonhain-menu">
+          <summary>Spielbudget · Tanken und Reparatur</summary>
+          <div class="city-menu-settings">
+            <p>Nur Spielmarken. Tanken kostet eine Marke pro angefangenem Prozentpunkt, Reparieren 25 Marken je Abschluss. Überziehung ist im Spiel erlaubt. Gilt nur für diese Sitzung.</p>
+            <p id="service-budget-total" role="status">250 Spielmarken</p>
+            <ol id="service-budget-log" class="controls-list" aria-label="Letzte Buchungen"></ol>
+          </div>
+        </details>
         <details class="city-menu-section" id="vehicle-collection" name="neonhain-menu">
           <summary>Fahrzeugsammlung</summary>
           <div class="city-menu-settings">
@@ -14567,6 +14575,40 @@
         canvas.focus?.({ preventScroll: true });
         return true;
       }
+      function makeServiceBudget() {
+        return { balance: 250, log: [], booked: new WeakSet() };
+      }
+      function bookService(budget, ticket, units) {
+        if (!ticket || budget.booked.has(ticket) || !Number.isFinite(units) || units <= 0 ||
+          !["fuel", "repair"].includes(ticket.kind)) return 0;
+        const cost = ticket.kind === "fuel" ? Math.min(100, Math.ceil(units - 0.00001)) : 25;
+        if (cost < 1) return 0;
+        budget.booked.add(ticket);
+        budget.balance -= cost;
+        budget.log.unshift({ cost, label: ticket.label, kind: ticket.kind, balance: budget.balance });
+        if (budget.log.length > 12) budget.log.pop();
+        return cost;
+      }
+      const serviceBudget = makeServiceBudget();
+      const serviceBudgetPanel = document.getElementById("service-budget");
+      let activeRepairTicket = null;
+      function paintServiceBudget() {
+        document.getElementById("service-budget-total").textContent = serviceBudget.balance + " Spielmarken";
+        const list = document.getElementById("service-budget-log");
+        list.replaceChildren();
+        for (const row of serviceBudget.log) {
+          const line = document.createElement("li");
+          line.textContent = (row.kind === "fuel" ? "Getankt" : "Repariert") + " · " + row.label +
+            " · −" + row.cost + " · Rest " + row.balance;
+          list.appendChild(line);
+        }
+      }
+      serviceBudgetPanel.addEventListener("toggle", () => { if (serviceBudgetPanel.open) paintServiceBudget(); });
+      function serviceBillHint(message, ticket, units) {
+        const cost = bookService(serviceBudget, ticket, units);
+        if (cost && serviceBudgetPanel.open) paintServiceBudget();
+        travelHint(message + (cost ? " · −" + cost + " Spielmarken" : ""));
+      }
       function useCityPlace() {
         if (airPlaceLabel()) return useEastAir();
         if (dockJobActionLabel()) return useDockJobAction();
@@ -14614,6 +14656,8 @@
           }
           state.fuelService = {
             id: place.id,
+            kind: "fuel",
+            label: place.name,
             from: state.fuel,
             time: FUEL_SECONDS,
             attempted: false,
@@ -14630,6 +14674,7 @@
             return false;
           }
           if (state.repairTime > 0) return tryServiceTiming("workshop");
+          activeRepairTicket = { kind: "repair", label: place.name };
           state.repairTime = WORKSHOP_SECONDS;
           state.repairAttempted = false;
           state.serviceSparkClock = 0;
@@ -14648,14 +14693,14 @@
         const place = nearestCityPlace(state.x, state.z);
         if (state.onFoot || Math.abs(state.speed) > 1.1 || place?.id !== fuel.id) {
           state.fuelService = null;
-          travelHint("Tanken abgebrochen.");
+          serviceBillHint("Tanken abgebrochen", fuel, state.fuel - fuel.from);
           return false;
         }
         fuel.time = Math.max(0, fuel.time - dt);
         state.fuel = fuel.from + (100 - fuel.from) * serviceProgress(fuel.time, FUEL_SECONDS);
         if (fuel.time > 0) return false;
         state.fuelService = null;
-        travelHint(place.name + " · Tank voll.");
+        serviceBillHint(place.name + " · Tank voll", fuel, state.fuel - fuel.from);
         return true;
       }
       function syncGarageGate() {
@@ -14795,6 +14840,7 @@
           nearestCityPlace(state.x, state.z)?.kind !== "workshop"
         ) {
           state.repairTime = 0;
+          activeRepairTicket = null;
           travelHint("Reparatur abgebrochen.");
           return false;
         }
@@ -14808,7 +14854,8 @@
           return false;
         }
         state.damage = 0;
-        travelHint("Werkstatt · Fahrzeug repariert.");
+        serviceBillHint("Werkstatt · Fahrzeug repariert", activeRepairTicket, 1);
+        activeRepairTicket = null;
         return true;
       }
       function updateCityPlaceHUD() {
@@ -16072,6 +16119,7 @@
         state.damage = 0;
         state.fuel = 100;
         state.repairTime = 0;
+        activeRepairTicket = null;
         state.repairAttempted = false;
         state.serviceSparkClock = 0;
         state.fuelService = null;
