@@ -1,7 +1,7 @@
 export type MiraAnswerBlock =
   | { type: "heading"; level: number; text: string }
   | { type: "paragraph"; text: string }
-  | { type: "list"; ordered: boolean; items: string[] }
+  | { type: "list"; ordered: boolean; items: string[]; start?: number }
   | { type: "quote"; text: string }
   | { type: "code"; language: string; text: string }
   | { type: "table"; headers: string[]; rows: string[][] }
@@ -38,10 +38,15 @@ function isTableStart(lines: string[], index: number): boolean {
   );
 }
 
-function listItem(line: string): { ordered: boolean; text: string } | null {
+function listItem(line: string): { ordered: boolean; text: string; number?: number } | null {
   const match = /^\s*(?:([-*+])\s+|(\d+)[.)]\s+)(.+)$/.exec(line);
   if (!match) return null;
-  return { ordered: Boolean(match[2]), text: match[3]!.trim() };
+  const number = Number(match[2]);
+  return {
+    ordered: Boolean(match[2]),
+    text: match[3]!.trim(),
+    number: Number.isSafeInteger(number) && number <= 2_147_483_647 ? number : undefined,
+  };
 }
 
 function startsBlock(lines: string[], index: number): boolean {
@@ -125,7 +130,12 @@ export function parseMiraAnswer(text: string): MiraAnswerBlock[] {
         items.push(next.text);
         index += 1;
       }
-      blocks.push({ type: "list", ordered, items });
+      const start = ordered && item.number !== 1 ? item.number : undefined;
+      blocks.push(
+        start === undefined
+          ? { type: "list", ordered, items }
+          : { type: "list", ordered, items, start },
+      );
       continue;
     }
 
@@ -145,4 +155,38 @@ export function parseMiraAnswer(text: string): MiraAnswerBlock[] {
   }
 
   return blocks;
+}
+
+const MIRA_CODE_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  bash: "Bash",
+  sh: "Shell",
+  shell: "Shell",
+  javascript: "JavaScript",
+  js: "JavaScript",
+  jsx: "JSX",
+  typescript: "TypeScript",
+  ts: "TypeScript",
+  tsx: "TSX",
+  python: "Python",
+  py: "Python",
+  json: "JSON",
+  sql: "SQL",
+  css: "CSS",
+  html: "HTML",
+  xml: "XML",
+  yaml: "YAML",
+  yml: "YAML",
+  markdown: "Markdown",
+  md: "Markdown",
+  go: "Go",
+  rust: "Rust",
+  rs: "Rust",
+  java: "Java",
+  swift: "Swift",
+  kotlin: "Kotlin",
+});
+
+export function miraCodeLanguageLabel(language: string): string | undefined {
+  const key = language.trim().toLowerCase();
+  return Object.hasOwn(MIRA_CODE_LABELS, key) ? MIRA_CODE_LABELS[key] : undefined;
 }
