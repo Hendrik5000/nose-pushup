@@ -704,6 +704,7 @@
       }
       #city-detour-title, #city-detour-detail { display: block; }
       #city-detour-detail { color: #e4d7bf; }
+      #home-furnish-open { pointer-events: auto; min-height: 38px; margin-top: 5px; }
       #sport-panel button { pointer-events:auto; min-height:36px; font-size:12px; }
       #sport-meter { position:relative; margin:4px 0 7px; }
       #sport-timing { appearance:none; width:100%; height:12px; display:block; }
@@ -2019,6 +2020,7 @@
       <section id="east-venue-panel" class="panel" hidden aria-label="Innenraum">
         <h2 id="east-venue-title"></h2>
         <p id="east-venue-detail"></p>
+        <button id="home-furnish-open" type="button" class="secondary-button" hidden>Einrichten</button>
         <p id="east-venue-selection" hidden></p>
       </section>
       <section id="hotel-panel" class="panel" hidden aria-label="Promenadenhotel">
@@ -2249,6 +2251,32 @@
               <button id="home-start-confirm" type="button" class="secondary-button">Zu Hause starten</button>
             </div>
             <p id="home-start-message" role="status" hidden></p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="home-furnish-menu" name="neonhain-menu" hidden>
+          <summary>Wohnung einrichten</summary>
+          <div class="city-menu-settings">
+            <p>Möbel passen nur an die zwei freien Plätze am Fenster. Tür und Laufwege bleiben frei.</p>
+            <div class="quality-row">
+              <label for="home-furnish-slot">Platz</label>
+              <select id="home-furnish-slot">
+                <option value="left">Fensterplatz West</option>
+                <option value="right">Fensterplatz Ost</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="home-furnish-item">Möbel</label>
+              <select id="home-furnish-item">
+                <option value="plant">Zimmerpflanze</option>
+                <option value="table">Beistelltisch</option>
+                <option value="stool">Lesesessel</option>
+              </select>
+            </div>
+            <div class="overlay-actions">
+              <button id="home-furnish-place" type="button" class="secondary-button">Platzieren</button>
+              <button id="home-furnish-clear" type="button" class="secondary-button">Entfernen</button>
+            </div>
+            <p id="home-furnish-status" role="status"></p>
           </div>
         </details>
         <details class="city-menu-section" id="mission-journal" name="neonhain-menu">
@@ -6751,6 +6779,36 @@
         }
         return a;
       }
+      const NEON_HOME_FURNITURE=Object.freeze({
+        plant:{name:"Zimmerpflanze",w:0.62,d:0.62},
+        table:{name:"Beistelltisch",w:0.94,d:0.78},
+        stool:{name:"Lesesessel",w:1.04,d:0.96},
+      });
+      const placedHomeFurniture=new Map();
+      function homeFurnitureAnchor(venue,slot){
+        if(!venue||venue.kind!=="home"||!["left","right"].includes(slot))return null;
+        return [venue.x+(slot==="left"?-3.85:3.85),venue.z+venue.facing*3.86];
+      }
+      function buildHomeFurniture(key){
+        const a=[];
+        if(key==="plant"){
+          cafeRound(a,0,0.01,0,0.28,0.37,"#a8765e");
+          cafeRound(a,0,0.38,0,0.249,0.035,"#524138");
+          fanPlant(a,0,0.42,0,0.56);
+        }else if(key==="table"){
+          for(const dx of [-0.38,0.38])for(const dz of [-0.28,0.28])
+            pushBox(a,dx,0,dz,0.079,0.58,0.081,"#637275");
+          pushBox(a,0,0.58,0,0.93,0.085,0.76,"#b78d66");
+          pushBox(a,0.10,0.666,0.07,0.25,0.045,0.34,"#546c89");
+        }else{
+          pushBox(a,0,0.02,0,0.9,0.49,0.80,"#615349");
+          pushBox(a,0,0.45,0.045,0.9,0.18,0.72,"#c79fa0");
+          pushBox(a,0,0.45,-0.36,0.91,0.63,0.21,"#a98484");
+          for(const dx of [-0.465,0.465])
+            pushBox(a,dx,0.34,0,0.112,0.38,0.85,"#a98484");
+        }
+        return a;
+      }
       function buildEastHome(a, colliders, place, box) {
         const { x, z, facing, width, depth, layout } = place;
         const solid = (dx, dz, w, h, d, color) =>
@@ -10729,6 +10787,8 @@
         for(const side of [-1,1])pushBox(a,side*1.35,0.69,0,0.17,0.34,0.17,"#cceeb0",7);
         return a;
       })()):null;
+      const homeFurnitureMeshes=gl?Object.fromEntries(Object.keys(NEON_HOME_FURNITURE)
+        .map(key=>[key,makeBuffer(buildHomeFurniture(key))])):{};
       const homeParkingMarks=gl?makeBuffer(buildHomeParkingMarks()):null;
       const marketDetourMesh=gl?makeBuffer(buildDetourArrows(MARKET_CAFE_DETOUR)):null;
       const sunParkingMesh=gl?makeBuffer(buildSunParkingSigns()):null;
@@ -15792,6 +15852,62 @@
         if(hall&&active)sportTiming.value=sportPhase(sportRun.elapsed);
       }
       sportAction.addEventListener("click",sportAct);
+      const homeFurnishMenu=document.getElementById("home-furnish-menu");
+      const homeFurnishOpen=document.getElementById("home-furnish-open");
+      const homeFurnishSlot=document.getElementById("home-furnish-slot");
+      const homeFurnishItem=document.getElementById("home-furnish-item");
+      const homeFurnishStatus=document.getElementById("home-furnish-status");
+      function currentFurnitureHome(){
+        if(!state.onFoot||state.cruise||airFlight)return null;
+        const venue=eastVenueAt(state.x,state.z);
+        return venue?.kind==="home"?venue:null;
+      }
+      function setHomeFurniture(slot,key){
+        const home=currentFurnitureHome(), anchor=homeFurnitureAnchor(home,slot);
+        if(!anchor||state.phase!=="paused")return false;
+        const id=home.id+":"+slot, old=placedHomeFurniture.get(id);
+        const remove=()=>{
+          if(old){
+            const index=city.colliders.indexOf(old.box);
+            if(index>=0)city.colliders.splice(index,1);
+            placedHomeFurniture.delete(id);
+          }
+        };
+        if(key===null){remove();return !!old;}
+        if(!Object.hasOwn(NEON_HOME_FURNITURE,key))return false;
+        const {w,d}=NEON_HOME_FURNITURE[key], [x,z]=anchor;
+        const box={x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2};
+        const overlap=(b)=>b.x0<box.x1&&b.x1>box.x0&&b.z0<box.z1&&b.z1>box.z0;
+        if(city.colliders.some(b=>b!==old?.box&&overlap(b))||
+          overlap({x0:state.x-.44,x1:state.x+.44,z0:state.z-.44,z1:state.z+.44}))return false;
+        remove();
+        city.colliders.push(box);
+        placedHomeFurniture.set(id,{key,box,x,z,heading:home.facing>0?Math.PI:0});
+        return true;
+      }
+      function syncHomeFurnishMenu(message){
+        const home=state.phase==="paused"&&currentFurnitureHome();
+        homeFurnishMenu.hidden=!home;
+        if(!home)return;
+        const placed=placedHomeFurniture.get(home.id+":"+homeFurnishSlot.value);
+        document.getElementById("home-furnish-clear").disabled=!placed;
+        homeFurnishStatus.textContent=message||(placed?"Aufgestellt: "+NEON_HOME_FURNITURE[placed.key].name:"Dieser Platz ist frei.");
+      }
+      homeFurnishOpen.addEventListener("click",()=>{
+        if(state.phase!=="running"||!currentFurnitureHome())return;
+        togglePause();
+        homeFurnishMenu.open=true;
+        homeFurnishSlot.focus({preventScroll:true});
+      });
+      homeFurnishSlot.addEventListener("change",()=>syncHomeFurnishMenu());
+      document.getElementById("home-furnish-place").addEventListener("click",()=>{
+        const key=homeFurnishItem.value;
+        const placed=setHomeFurniture(homeFurnishSlot.value,key);
+        syncHomeFurnishMenu(placed?NEON_HOME_FURNITURE[key].name+" aufgestellt.":"Platz blockiert. Geh ein Stück zur Seite.");
+      });
+      document.getElementById("home-furnish-clear").addEventListener("click",()=>{
+        if(setHomeFurniture(homeFurnishSlot.value,null))syncHomeFurnishMenu("Platz wieder frei.");
+      });
       function activeEastVenue() {
         return state.phase === "running" && state.onFoot && !state.cruise && !airFlight
           ? eastVenueAt(state.x, state.z)
@@ -16181,6 +16297,7 @@
         const cafeMenu = document.getElementById("cafe-menu");
         const eastVenue = activeEastVenue();
         const eastPanel = document.getElementById("east-venue-panel");
+        homeFurnishOpen.hidden = eastVenue?.kind !== "home";
         eastPanel.hidden = !eastVenue;
         if (eastVenue) {
           const put = (id, value) => {
@@ -17033,6 +17150,7 @@
         hud.inert = true;
         overlayStats.hidden = mode !== "ended";
         startButton.hidden = mode !== "intro";
+        syncHomeFurnishMenu();
         syncHomeStartMenu();
         promenadeStart.hidden = mode !== "intro";
         promenadeStart.disabled = !gl || graphicsLost || mode !== "intro";
@@ -18859,6 +18977,10 @@
         }
         if (wet && renderScale > 0.6 && cityTexel) gl.enable(gl.BLEND);
         drawMesh(cityMesh, townMatrix);
+        for(const piece of placedHomeFurniture.values()){
+          if(Math.hypot(piece.x-camera.pos[0],piece.z-camera.pos[2])<110)
+            drawMesh(homeFurnitureMeshes[piece.key],mat4Transform(piece.x,0.045,piece.z,piece.heading,1));
+        }
         gl.disable(gl.BLEND);
         const activePlane = airFlight?.kind === "plane" ? airFlight : null;
         const heliFlight = activePlane ? null : airFlight;
