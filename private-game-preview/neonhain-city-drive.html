@@ -717,6 +717,12 @@
       #activity-camera-frame i:nth-child(3) { inset:auto auto 0 0; border-right:0; border-top:0; }
       #activity-camera-frame i:nth-child(4) { inset:auto 0 0 auto; border-left:0; border-top:0; }
       #activity-camera-frame span { position:absolute; inset:auto 0 -19px; text-align:center; font-size:11px; }
+      #altstadt-visit {
+        position:fixed; inset:auto auto max(136px,31vh) 50%; transform:translateX(-50%);
+        max-width:min(238px,77vw); width:max-content; z-index:4; padding:9px 12px;
+        pointer-events:none; font-size:12px;
+      }
+      #altstadt-visit strong, #altstadt-visit span { display:block; }
       #public-bus-panel {
         position: fixed; inset: auto auto max(134px, 31vh) 50%; transform: translateX(-50%);
         max-width: min(250px, 77vw); width: max-content; z-index: 4; padding: 8px 11px;
@@ -2067,6 +2073,9 @@
         <div id="sport-meter" hidden><progress id="sport-timing" aria-label="Rhythmusfortschritt" max="1" value="0"></progress></div>
         <button id="sport-action" type="button">Starten</button>
       </section>
+      <aside id="altstadt-visit" class="panel" role="status" hidden>
+        <strong id="altstadt-visit-title"></strong><span id="altstadt-visit-detail"></span>
+      </aside>
       <section id="public-bus-panel" class="panel" hidden aria-label="Fahrplan">
         <h2 id="public-bus-stop"></h2>
         <p id="public-bus-timing"></p>
@@ -7644,6 +7653,92 @@
           }
         }
       }
+      const NEON_OLD_TOWN={
+        center:{x:779,z:-103},square:{x:779,z:-114},
+        alleys:[758,779,800], north:-114, south:-91,
+        halls:[
+          {id:"brick-reading",x:767.7,z:-103.5,width:10.4,depth:12,front:-97.5,
+            name:"Lesesaal am Ziegelmarkt",note:"Stadtchroniken und ein Fenster zur Marktgasse",wall:"#a48a74"},
+          {id:"brick-pottery",x:790.4,z:-103.5,width:10.4,depth:12,front:-97.5,
+            name:"Keramikhalle am Ziegelmarkt",note:"Gekerbte Vasen, glasierte Schalen und die alte Töpferscheibe",wall:"#87584d"},
+        ],
+      };
+      function oldTownInteriorAt(x,z){
+        return NEON_OLD_TOWN.halls.find(p=>Math.abs(p.x-x)<p.width/2-.21&&Math.abs(p.z-z)<p.depth/2-.12)??null;
+      }
+      function buildOldTown(a,colliders,chunks){
+        const vertices=[];
+        const paving=(x,z,w,d)=>{
+          pushBox(vertices,x,.006,z,w,.040,d,"#8c7d71",6);
+          for(let offset=-d/2+.24;offset<d/2-.19;offset+=.79){
+            for(let col=-w/2+.30;col<w/2-.24;col+=.83){
+              const index=Math.round((offset+d/2)*10+col*13);
+              const px=x+col+(Math.abs(index)%2)*.11;
+              pushBox(vertices,px,.046,z+offset,.63,.008,.53,
+                ["#9b8c81","#a99b8c","#a09285","#8e807a"][Math.abs(index)%4],6);
+            }
+          }
+        };
+        for(const lane of NEON_OLD_TOWN.alleys){
+          paving(lane,-102.3,3.54,24.3);
+          for(const z of [-108.1,-94.5]){
+            pushBox(vertices,lane-1.42,.01,z,.12,2.52,.12,"#5b5c53");
+            pushBox(vertices,lane-1.42,2.27,z,.31,.22,.29,"#ead1a2",7);
+          }
+        }
+        paving(779,-114.6,46.6,5.6);
+        paving(779,-91.3,46.6,4.0);
+        paving(747.9,-91.3,16.0,3.45);
+        for(const [x,roof] of [[767,"#963d52"],[779,"#aa8555"],[791,"#587c6d"]]){
+          const z=-118.8;
+          solidCityBox(vertices,colliders,x,.04,z,3.6,.82,1.08,"#7d6354");
+          for(const d of [-1,1])for(const k of [-1,1])
+            pushBox(vertices,x+d*1.65,.04,z+k*.60,.085,2.4,.085,"#775b46");
+          pushBox(vertices,x,2.36,z,3.66,.08,1.45,roof);
+          for(let i=0;i<5;i++){
+            const item=x+(i-2)*.54;
+            cafeRound(vertices,item,.88,z+.18,.17,.22,i%2?"#b9845f":"#668b8a");
+          }
+        }
+        for(const [index,p] of NEON_OLD_TOWN.halls.entries()){
+          const {x,z,width,depth,front,wall}=p;
+          const make=(dx,y,dz,w,h,d,color,material=0)=>pushBox(vertices,x+dx,y,z+dz,w,h,d,color,material);
+          const solid=(dx,dz,w,h,d,color)=>solidCityBox(vertices,colliders,x+dx,.025,z+dz,w,h,d,color);
+          make(0,.026,0,width-.05,.05,depth-.08,index?"#b07b63":"#ad987d",6);
+          for(const side of [-1,1]){
+            solid(side*(width/2-.13),0,.26,4.7,depth,wall);
+            solid(side*(width/4+.55),depth/2,width/2-1.10,3.14,.28,wall);
+            for(const row of [1.32,2.46,3.64]){
+              make(side*3.07,row,depth/2+.16,2.41,.63,.17,index?"#a47b61":"#b3a28c",31);
+              make(side*3.07,row+.08,depth/2+.257,2.18,.45,.055,"#4f6970",5);
+              make(side*3.07,row+.075,depth/2+.31,.064,.47,.045,"#c4b8a2");
+            }
+          }
+          solid(0,-depth/2,width,4.7,.25,wall);
+          colliders.push({x0:x-1.1,x1:x+1.1,z0:front-.16,z1:front+.16,vehicleOnly:true});
+          make(0,2.75,depth/2,width,.45,.30,wall);
+          make(0,3.12,depth/2+.24,3.6,.28,.09,index?"#cc8e76":"#dfc99e",7);
+          make(0,4.42,0,width+.56,.22,depth+.57,"#6e514c",19);
+          make(0,4.64,0,width*.71,.28,depth+.36,"#80544b",19);
+          make(0,4.92,0,width*.41,.24,depth+.20,"#8b5b4e",19);
+          for(const dx of [-3.6,3.6]){
+            if(index===0){
+              solid(dx,-2.62,1.06,1.98,3.06,"#6c5347");
+              for(let i=0;i<3;i++){
+                make(dx,.31+i*.51,-2.62,1.18,.095,2.88,"#9f8061");
+                for(let j=0;j<7;j++)
+                  make(dx,.41+i*.51,-3.78+j*.35,.27,.25+(j%3)*.07,.21,
+                    ["#b58371","#55757a","#a5a174"][j%3]);
+              }
+            }else{
+              solid(dx,-2.74,1.04,.69,3.16,"#7e6152");
+              for(let i=0;i<6;i++)cafeRound(vertices,x+dx,.74,z-3.98+i*.49,.16+(i%3)*.045,.22+(i%3)*.093,
+                ["#8aa9a2","#b38563","#aa835d"][i%3]);
+            }
+          }
+        }
+        chunks.push({x:779,z:-104,arrays:vertices});
+      }
       function buildEastRegion(a, colliders, chunks) {
         EAST_VENUES.length = 0;
         EAST_MAP_SURFACES.length = 0;
@@ -7801,6 +7896,7 @@
             colliders.push({ x0: x - 0.19, x1: x + 0.19, z0: z - 0.19, z1: z + 0.19 });
           }
         }
+        buildOldTown(a,colliders,chunks);
         buildWellenstadtGarden(a, colliders);
         for (const stop of EAST_SERVICE_STOPS) {
           const rim=stop.role==="bus"?-104.7:104.4;
@@ -14299,6 +14395,10 @@
             x:stop.x,z:stop.walkZ,tags:"bahn zug schiene bahnhof pendelzug"})),
           ...Object.entries(NEON_BUS_STOPS).map(([id,stop])=>({id:"city-bus-"+id,name:"Bus · "+stop.name,
             x:stop.x,z:stop.z,tags:"bus linien fahrplan haltestelle"})),
+          { id: "brick-market", name: "Ziegelmarkt · Altstadt", ...NEON_OLD_TOWN.square,
+            tags: "altstadt markt ziegelmarkt gasse wellenstadt" },
+          ...NEON_OLD_TOWN.halls.map(p=>({id:p.id,name:p.name,x:p.x,z:p.front+1.2,
+            tags:"altstadt innenraum museum lesen töpfern"})),
           { id: "garden-cable", name: "Standseilbahn · Gartenstation", x:NEON_CABLE_STATIONS[0].exitX,
             z:NEON_CABLE_STATIONS[0].exitZ,tags:"seilbahn aussicht wellenstadt garten kabine" },
           { id: "heli-east", name: "Heliport · Flughafen Ost", x: AIRPORT_HELIPAD.x, z: AIRPORT_HELIPAD.z, tags: "hubschrauber helikopter airport" },
@@ -17237,7 +17337,22 @@
         activeRepairTicket = null;
         return true;
       }
+      const oldTownHud=document.getElementById("altstadt-visit");
+      const oldTownTitle=document.getElementById("altstadt-visit-title");
+      const oldTownDetail=document.getElementById("altstadt-visit-detail");
+      function updateOldTownHud(){
+        const walk=state.phase==="running"&&state.onFoot&&!state.cruise&&!airFlight;
+        const hall=walk?oldTownInteriorAt(state.x,state.z):null;
+        const market=walk&&Math.abs(state.x-779)<19&&Math.abs(state.z+114.6)<2.9;
+        oldTownHud.hidden=!hall&&!market;
+        if(!hall&&!market)return;
+        const name=hall?.name??"Ziegelmarkt · Altstadt";
+        const detail=hall?.note??"Lesesaal und Keramikhalle sind über drei Marktgassen erreichbar.";
+        if(oldTownTitle.textContent!==name)oldTownTitle.textContent=name;
+        if(oldTownDetail.textContent!==detail)oldTownDetail.textContent=detail;
+      }
       function updateCityPlaceHUD() {
+        updateOldTownHud();
         updateSportHUD();
         updateHotelHUD();
         updateArcadeHUD();
@@ -19698,7 +19813,8 @@
         const hotel = hotelContains(x, z);
         const inside = hotel
           ? { ...PROMENADE_HOTEL, width: PROMENADE_HOTEL.w, depth: PROMENADE_HOTEL.d }
-          : arcadeContains(x,z) ? SUN_ARCADE : sportHallContains(x,z) ? SPORT_HALL : eastVenueAt(x, z);
+          : arcadeContains(x,z) ? SUN_ARCADE : sportHallContains(x,z) ? SPORT_HALL :
+            oldTownInteriorAt(x,z) ?? eastVenueAt(x, z);
         const floorY = hotel ? HOTEL_LEVELS[hotelFloor].y :
           arcadeAbove && arcadeContains(x,z) ? SUN_ARCADE.upper : 0;
         if (inside) {
