@@ -2402,6 +2402,24 @@
             <p id="flood-journal-status" role="status">Die Zufahrt kann kurzzeitig überflutet sein. Prüfe den Pegel über den ausgeschilderten Umweg.</p>
             <div class="journal-actions"><button type="button" class="secondary-button" id="flood-start">Pegelwache starten</button></div>
           </details>
+          <details class="journal-submission" id="journal-driving-school" name="journal-activities">
+            <summary>Fahrschule · Güterhof</summary>
+            <p id="drive-school-status" role="status">Übe Slalom, Bremsen und Engpass ohne Zeitdruck.</p>
+            <div class="journal-actions">
+              <button type="button" class="secondary-button" data-school-course="slalom">Slalom</button>
+              <button type="button" class="secondary-button" data-school-course="brake">Zielbremsung</button>
+              <button type="button" class="secondary-button" data-school-course="narrow">Engpass</button>
+            </div>
+          </details>
+          <details class="journal-submission" id="journal-autocross" name="journal-activities">
+            <summary>Autocross · Drei Strecken</summary>
+            <p id="autocross-status" role="status">Die Zeit startet am ersten Tor. Zwei Geister folgen der markierten Strecke.</p>
+            <div class="journal-actions">
+              <button type="button" class="secondary-button" data-cross-course="yard">Güterhof-Kurve</button>
+              <button type="button" class="secondary-button" data-cross-course="switch">Ost-Schikane</button>
+              <button type="button" class="secondary-button" data-cross-course="coast">Küstenbogen</button>
+            </div>
+          </details>
           <h2>Nordkai · Steg-Rundgang</h2>
           <p id="journal-quay-progress" role="status"></p>
           <ol aria-label="Etappen am Nordkai">
@@ -2805,6 +2823,19 @@
               <output id="graphics-benchmark-result" for="graphics-benchmark" aria-live="polite">Vergleicht Leicht und Detailreich auf derselben Kamerafahrt (ca. 10 Sekunden).</output>
             </div>
             <div class="quality-row">
+              <label for="cockpit-view-select">Kameraposition</label>
+              <select id="cockpit-view-select" aria-label="Kameraposition wählen">
+                <option value="chase">Hinter dem Fahrzeug</option>
+                <option value="seat">Fahrersitz</option>
+              </select>
+              <small>Sportwagen, Transporter und Bus haben unterschiedliche Cockpits. Auf dem Rad bleibt die Außenansicht.</small>
+              <label for="driving-assist-select">Traktions- und Stabilitätshilfe</label>
+              <select id="driving-assist-select" aria-label="Traktions- und Stabilitätshilfe einstellen">
+                <option value="standard">Standard</option>
+                <option value="stable">Stabiler</option>
+                <option value="off">Aus</option>
+              </select>
+              <small id="driving-assist-summary">Ausgewogene Unterstützung.</small>
               <label for="steering-select">Lenkung</label>
               <select id="steering-select" aria-label="Lenkung einstellen">
                 <option value="precise">Präzise</option>
@@ -2911,12 +2942,27 @@
                 <option value="marinaSpyder">Marina Spyder — offener Roadster</option>
                 <option value="kammSUV">Kamm 4X — Geländewagen</option>
                 <option value="vortexEV">Vortex E — Elektro-Coupé</option>
+                <option value="cityBike">Stadtrad — schmal</option>
+                <option value="shoreEBike">Ufer-E-Bike — mit gleichmäßigem Antritt</option>
+                <option value="lindenBus">Lindenbus — lang und hoch</option>
+                <option value="coastCamper">Küsten-Camper — breit und träge</option>
               </select>
             </div>
             <details id="garage-home-bays">
               <summary>Drei Stellplätze · Lindenring</summary>
               <p>Parke seitlich neben deinem Haus in einer markierten Bucht und steige aus. Erst dann ist das Auto dort abgestellt. Wieder einsteigen macht den Platz frei.</p>
               <ol id="garage-home-bay-list" class="controls-list" aria-label="Belegung der drei Stellplätze"></ol>
+            </details>
+            <details id="garage-tires">
+              <summary>Reifen</summary>
+              <p>Vergleiche das Profil in der 3D-Vorschau. Die Wahl bleibt für dieses Modell in der Spielsitzung.</p>
+              <label for="tire-profile-select">Reifensatz</label>
+              <select id="tire-profile-select" aria-label="Reifensatz wählen">
+                <option value="road">Straße · feines Profil</option>
+                <option value="trail">Gelände · grobe Blöcke</option>
+                <option value="rain">Regen · tiefe Rillen</option>
+              </select>
+              <p id="tire-profile-status" role="status"></p>
             </details>
             <details id="drive-tuning">
               <summary>Abstimmungsprofile</summary>
@@ -3171,6 +3217,7 @@
         "uniform mat4 uProj;",
         "uniform mat4 uView;",
         "uniform mat4 uModel;",
+        "uniform vec2 uBodyWear;",
         "uniform bool uMirror;",
         "uniform vec3 uLightDir;",
         "uniform vec3 uSunMap;",
@@ -3184,7 +3231,15 @@
         "varying vec3 vLocal;",
         "varying float vMaterial;",
         "void main() {",
-        "  vec4 world = uModel * vec4(aPos, 1.0);",
+        "  vec3 dented=aPos;",
+        "  if(uBodyWear.x+uBodyWear.y>0.001){",
+        "    float sideWear=aPos.x<0.0?uBodyWear.x:uBodyWear.y;",
+        "    float panel=smoothstep(0.52,0.93,abs(aPos.x)) * (1.0-smoothstep(0.74,1.08,aPos.y));",
+        "    float zone=exp(-0.88*(aPos.z-0.18)*(aPos.z-0.18));",
+        "    dented.x -= sign(aPos.x)*sideWear*panel*zone*0.115;",
+        "    dented.y -= sideWear*panel*zone*0.022;",
+        "  }",
+        "  vec4 world = uModel * vec4(dented, 1.0);",
         "  gl_Position = uProj * uView * world;",
         "  if (uMirror) gl_Position = uProj * uView * vec4(world.x, -world.y, world.z, 1.0);",
         "  if (uBake) gl_Position = vec4((world.xz - uSunMap.xy - world.y * uLightDir.xz / uLightDir.y) * uSunMap.z, 0.98 - world.y / 64.0, 1.0);",
@@ -3254,6 +3309,7 @@
         "uniform vec2 uFogRange;",
         "uniform float uAlpha;",
         "uniform vec2 uRearSignal;",
+        "uniform vec2 uBodyWear;",
         "uniform vec3 uEye;",
         "uniform float uDaylight;",
         "uniform float uWet;",
@@ -3881,6 +3937,7 @@
         "    color = mix(color * 0.6, vec3(0.94, 0.97, 1.0), uRearSignal.y);",
         "  } else if (vMaterial > 7.5) {",
         "    color = mix(vColor * (1.65-0.97*uDaylight), vec3(1.0, 0.13, 0.09), uRearSignal.x);",
+        "    color *= 1.0-0.58*(vLocal.x<0.0?uBodyWear.x:uBodyWear.y);",
         "  } else if (vMaterial > 6.5) {",
         "    color = mix(color, vColor, 0.8 - uDaylight * 0.33);",
         "    color += vColor*(1.0-uDaylight)*0.58;",
@@ -4070,6 +4127,7 @@
           "uFogRange",
           "uAlpha",
           "uRearSignal",
+          "uBodyWear",
           "uEye",
           "uDaylight",
           "uWet",
@@ -8078,6 +8136,10 @@
       function oldTownInteriorAt(x,z){
         return NEON_OLD_TOWN.halls.find(p=>Math.abs(p.x-x)<p.width/2-.21&&Math.abs(p.z-z)<p.depth/2-.12)??null;
       }
+      const NEON_BIKE_RACKS=Object.freeze([
+        {id:"bike-rack-old",name:"Fahrradständer · Ziegelmarkt",x:753.1,z:-90.9},
+        {id:"bike-rack-silver",name:"Fahrradständer · Silberwiek",x:1103.15,z:-156.95},
+      ]);
       const NEON_OLD_TOWN_PARKING={x:747.5,z:-91.3,name:"Ziegelmarkt · Vorplatz für Autos"};
       const ALT_WALK_NODES={
         car:NEON_OLD_TOWN_PARKING,
@@ -8284,7 +8346,7 @@
           for(const side of [-1,1])
             solidCityBox(vertices,colliders,lane+side*1.14,.026,-101.14,.21,.73,.23,"#8a8067");
           renderAddressPlaque(vertices,lane===779?"TREPPE":"RAMPE",lane+1.23,.74,-101.12,.035);
-          colliders.push({x0:lane-1.68,x1:lane+1.68,z0:-101.27,z1:-101.01,vehicleOnly:true});
+          colliders.push({x0:lane-1.68,x1:lane+1.68,z0:-101.27,z1:-101.01,vehicleOnly:true,bikeLaneBypass:lane!==779});
         }
         paving(779,-114.6,46.6,5.6);
         paving(779,-91.3,46.6,4.0);
@@ -8364,6 +8426,7 @@
           }
         }
         buildMuseumLabels(vertices);
+        buildBikeRacks(vertices,[NEON_BIKE_RACKS[0]]);
         buildWalkTourSigns(vertices,NEON_SHORT_TOURS.slice(0,2));
         chunks.push({x:779,z:-104,arrays:vertices});
       }
@@ -8699,6 +8762,156 @@
         }
         return a;
       }
+      const NEON_DRIVE_SCHOOL=Object.freeze({
+        slalom:{name:"Slalom",gates:[[934,-43,3.8],[931.75,-51.5,1.9],[936.2,-59.5,1.9],[931.75,-67.5,1.9],[936.2,-75.5,1.9],[934,-85.6,2.4]]},
+        brake:{name:"Zielbremsung",gates:[[934,-45,3.5],[934,-63,3.0],[934,-83,2.7]],requireSpeed:10},
+        narrow:{name:"Engpass",gates:[[934,-45,3.1],[934,-56,1.22],[934,-62.2,1.22],[934,-69,1.22],[934,-80,2.2]]},
+      });
+      let driveSchool=null;
+      function schoolGate(){
+        if(driveSchool?.stage!=="active")return null;
+        const c=NEON_DRIVE_SCHOOL[driveSchool.id],g=c.gates[driveSchool.index];
+        return g?{id:"school-"+driveSchool.index,name:c.name+" · Tor "+(driveSchool.index+1),x:g[0],z:g[1],radius:g[2]}:null;
+      }
+      function paintDriveSchool(){
+        const label=document.getElementById("drive-school-status"),c=driveSchool&&NEON_DRIVE_SCHOOL[driveSchool.id];
+        const text=driveSchool?.stage==="done"?c.name+" bestanden. Wähle eine Übung, um sie neu zu starten.":
+          driveSchool?.stage==="active"?c.name+" · Tor "+(driveSchool.index+1)+"/"+c.gates.length+" · "+driveSchool.note:
+            "Übe Slalom, Bremsen und Engpass ohne Zeitdruck.";
+        if(label.textContent!==text)label.textContent=text;
+      }
+      function startDriveSchool(id){
+        if(!Object.hasOwn(NEON_DRIVE_SCHOOL,id)||state.cruise||airFlight||state.phase==="ended")return false;
+        driveSchool={id,index:0,stage:"active",peak:0,note:"Fahr zum ersten Tor."};
+        setPersonalDestination(schoolGate());paintDriveSchool();return true;
+      }
+      function stepDriveSchool(){
+        if(driveSchool?.stage!=="active"||state.onFoot||state.phase!=="running"||state.cruise||airFlight)return false;
+        const g=schoolGate(),c=NEON_DRIVE_SCHOOL[driveSchool.id];
+        if(!g)return false;
+        driveSchool.peak=Math.max(driveSchool.peak,Math.abs(state.speed));
+        if(Math.hypot(g.x-state.x,g.z-state.z)>g.radius){
+          if(state.z<g.z-5&&Math.abs(state.x-934)<9&&state.z> -91){
+            driveSchool.note="Tor verpasst. Wende und fahre dieses Tor noch einmal an.";
+            paintDriveSchool();
+          }
+          return false;
+        }
+        const last=driveSchool.index===c.gates.length-1;
+        if(last&&c.requireSpeed&&(Math.abs(state.speed)>1.15||driveSchool.peak<c.requireSpeed)){
+          driveSchool.note=driveSchool.peak<c.requireSpeed?"Vor dem letzten Feld auf mindestens 36 km/h beschleunigen.":
+            "Im markierten Feld vollständig anhalten.";
+          paintDriveSchool();return false;
+        }
+        const same=personalDestination?.id===g.id;
+        driveSchool.index++;
+        if(last){
+          driveSchool.stage="done";
+          if(same)setPersonalDestination(null);
+          travelHint(c.name+" bestanden.");
+        }else{
+          driveSchool.note="Tor getroffen. Weiter zum nächsten.";
+          if(same)setPersonalDestination(schoolGate());
+        }
+        paintDriveSchool();return true;
+      }
+      function makeSchoolSigns(id){
+        const c=NEON_DRIVE_SCHOOL[id],a=[];
+        for(const [x,z,r] of c.gates){
+          for(const d of [-1,1]){
+            pushBox(a,x+d*r,.042,z,.22,.21,.23,"#d18a58",19);
+            pushBox(a,x+d*r,.25,z,.15,.13,.15,"#ecd5a6",7);
+            pushBox(a,x+d*r,.38,z,.10,.10,.10,"#d18a58",19);
+          }
+          pushBox(a,x,.07,z,Math.min(r*1.6,5.7),.018,.12,"#d7c499",15);
+        }
+        return a;
+      }
+      const NEON_AUTOCROSS=Object.freeze({
+        yard:{name:"Güterhof-Kurve",base:10.4,path:[[916,-54],[949,-53],[960,-66],[946,-79],[914,-77],[908,-64],[916,-54]]},
+        switch:{name:"Ost-Schikane",base:9.6,path:[[1014,-86],[1054,-80],[1074,-89],[1067,-104],[1038,-103],[1040,-117],[1009,-116],[1001,-104],[1014,-86]]},
+        coast:{name:"Küstenbogen",base:11.2,path:[[1123,-90],[1186,-90],[1199,-105],[1181,-124],[1134,-125],[1119,-112],[1123,-90]]},
+      });
+      const autocrossBests=new Map();
+      let autocross=null;
+      function autocrossGate(){
+        if(!autocross||!["armed","racing"].includes(autocross.stage))return null;
+        const c=NEON_AUTOCROSS[autocross.id],g=c.path[autocross.index];
+        return g?{id:"cross-gate-"+autocross.index,name:c.name+" · Tor "+(autocross.index+1),x:g[0],z:g[1]}:null;
+      }
+      function paintAutocross(){
+        const label=document.getElementById("autocross-status"),f=autocross,c=f&&NEON_AUTOCROSS[f.id];
+        const text=f?.stage==="done"?c.name+" · "+f.elapsed.toFixed(1)+" s · Platz "+f.place+" · Bestmarke "+autocrossBests.get(f.id).toFixed(1)+" s":
+          f?.stage==="void"?"Strecke verlassen. Wähle die Strecke erneut, um neu zu starten.":
+          f?.stage==="racing"?c.name+" · nächstes Tor "+(f.index+1)+"/"+c.path.length+" · "+Math.floor(f.elapsed)+" s":
+          f?.stage==="armed"?c.name+" · Zum Starttor fahren.":
+            "Die Zeit startet am ersten Tor. Zwei Geister folgen der markierten Strecke.";
+        if(label.textContent!==text)label.textContent=text;
+      }
+      function startAutocross(id){
+        if(!Object.hasOwn(NEON_AUTOCROSS,id)||airFlight||state.cruise||state.phase==="ended")return false;
+        autocross={id,index:0,stage:"armed",elapsed:0,miss:0,place:null};
+        setPersonalDestination(autocrossGate());paintAutocross();return true;
+      }
+      function autocrossLength(course){
+        return course.path.slice(1).reduce((s,p,i)=>s+Math.hypot(p[0]-course.path[i][0],p[1]-course.path[i][1]),0);
+      }
+      function autocrossOpponent(course,elapsed,rival){
+        const full=autocrossLength(course),speed=course.base*(rival===0?.89:1.04);
+        let remain=Math.max(0,Math.min(full,elapsed*speed));
+        for(let i=1;i<course.path.length;i++){
+          const [x,z]=course.path[i-1],[a,b]=course.path[i],d=Math.hypot(a-x,b-z);
+          if(remain<=d||i===course.path.length-1)
+            return {x:x+(a-x)*remain/d,z:z+(b-z)*remain/d,heading:Math.atan2(a-x,b-z),finish:full/speed};
+          remain-=d;
+        }
+      }
+      function stepAutocross(dt){
+        if(!autocross||!["armed","racing"].includes(autocross.stage)||state.phase!=="running"||
+          state.onFoot||state.cruise||airFlight)return false;
+        const f=autocross,c=NEON_AUTOCROSS[f.id],gate=autocrossGate();
+        if(f.stage==="racing"){
+          f.elapsed+=dt;
+          const path=c.path.map(([x,z])=>({x,z}));
+          f.miss=distanceToLine(state,path)>9.8?f.miss+dt:0;
+          if(f.miss>1.5){
+            f.stage="void";
+            if(personalDestination?.id===gate.id)setPersonalDestination(null);
+            paintAutocross();travelHint("Autocross · Strecke verlassen. Runde zählt nicht.");
+            return false;
+          }
+        }
+        if(Math.hypot(state.x-gate.x,state.z-gate.z)>4.4){paintAutocross();return false;}
+        if(f.stage==="armed")f.stage="racing";
+        const same=personalDestination?.id===gate.id;
+        f.index++;
+        if(f.index===c.path.length){
+          f.stage="done";
+          f.place=1+[0,1].filter(i=>autocrossOpponent(c,f.elapsed,i).finish<f.elapsed).length;
+          autocrossBests.set(f.id,Math.min(f.elapsed,autocrossBests.get(f.id)??Infinity));
+          if(same)setPersonalDestination(null);
+          travelHint(c.name+" · Platz "+f.place+" von 3.");
+        }else if(same)setPersonalDestination(autocrossGate());
+        paintAutocross();return true;
+      }
+      function buildAutocrossSigns(course){
+        const a=[];
+        for(let i=1;i<course.path.length;i++){
+          const [x,z]=course.path[i-1],[b,d]=course.path[i],dx=b-x,dz=d-z,len=Math.hypot(dx,dz);
+          const sx=-dz/len,sz=dx/len;
+          for(const d0 of [-1,1]){
+            const w=d0*3.42;
+            for(let at=0;at<len-1;at+=3.8){
+              const ta=at/len,tb=Math.min(1,(at+1.6)/len),u=x+dx*ta,v=z+dz*ta,k=x+dx*tb,l=z+dz*tb;
+              const y0=groundHeight(u,v)+.055,y1=groundHeight(k,l)+.055;
+              surface(a,[u+sx*w,y0,v+sz*w],[k+sx*w,y1,l+sz*w],
+                [k+sx*(w+.13),y1,l+sz*(w+.13)],[u+sx*(w+.13),y0,v+sz*(w+.13)],hexToRgb("#b89b72"),19);
+            }
+            pushBox(a,b+sx*w,groundHeight(b,d)+.04,d+sz*w,.18,.61,.18,i===course.path.length-1?"#c4c6bc":"#b58a62",7);
+          }
+        }
+        return a;
+      }
       const NEON_PORT_FREIGHT=Object.freeze({
         fruit:{name:"Obstkisten",start:0,port:"east"},
         tools:{name:"Werkzeugkisten",start:2,port:"west"},
@@ -8887,6 +9100,7 @@
         }
         buildWalkTourSigns(v,NEON_SHORT_TOURS.slice(2));
         buildStormRoadMarkers(v);
+        buildBikeRacks(v,[NEON_BIKE_RACKS[1]]);
         chunks.push({x:f.x,z:f.z,arrays:v});
       }
       function buildSecondBridge(a,colliders,asphalt,paint){
@@ -9890,11 +10104,109 @@
           rr = sample(0.91, -1.31);
         return {
           height: (fl + fr + rl + rr) / 4,
+          contacts:[fl,fr,rl,rr],
           roll: Math.atan((fr + rr - fl - rl) / 3.64),
           pitch: Math.atan((rl + rr - fl - fr) / 5.24),
         };
       }
 
+      const NEON_TIRES=Object.freeze({
+        road:{label:"Straße",dry:1,wet:1,grass:1,cost:1,color:"#777b80",gap:.56,count:26,depth:.010},
+        trail:{label:"Gelände",dry:.89,wet:.94,grass:1.28,cost:.96,color:"#9c8b73",gap:.43,count:14,depth:.027},
+        rain:{label:"Regen",dry:.96,wet:1.21,grass:.93,cost:.985,color:"#79969f",gap:.64,count:22,depth:.013},
+      });
+      const tiresByVehicle=new Map();
+      function activeTireProfile(id){return tiresByVehicle.get(id)??"road";}
+      function chooseTireProfile(id,key){
+        if(!Object.hasOwn(CARS,id)||!Object.hasOwn(NEON_TIRES,key))return false;
+        if(key==="road")tiresByVehicle.delete(id);else tiresByVehicle.set(id,key);
+        return true;
+      }
+      function tireSurfaceResponse(key,wet,grass){
+        const p=NEON_TIRES[key]??NEON_TIRES.road, g=Math.max(0,Math.min(1,grass));
+        const grip=(wet?p.wet:p.dry)*(1-g)+p.grass*g;
+        return {grip,drive:p.cost*(.71+.29*grip)};
+      }
+      const NEON_DRIVE_ASSIST=Object.freeze({
+        off:{label:"Aus",throttle:-.12,yaw:.21,grip:-.09},
+        standard:{label:"Standard",throttle:0,yaw:0,grip:0},
+        stable:{label:"Stabiler",throttle:.21,yaw:-.15,grip:.12},
+      });
+      let activeDriveAssist="standard";
+      function changeDriveAssist(mode){
+        if(!Object.hasOwn(NEON_DRIVE_ASSIST,mode))return false;
+        activeDriveAssist=mode;
+        return true;
+      }
+      function assistResponse(mode,speed,wet,sideSlip,turn,gas){
+        const p=NEON_DRIVE_ASSIST[mode]??NEON_DRIVE_ASSIST.standard;
+        const t=Math.max(0,Math.min(1,Math.abs(turn)));
+        const slip=Math.min(1,Math.abs(sideSlip)/Math.max(3,Math.abs(speed)));
+        const active=Math.min(1,t*(.27+(wet?.45:.09))+slip*.73);
+        return {power:1-(gas?p.throttle*active:0),yaw:1+p.yaw*active,grip:1+p.grip*active};
+      }
+      const NEON_DRIVETRAIN=Object.freeze({
+        front:{label:"Frontantrieb",launchDry:.96,launchWet:.765,turnLoss:.28,rearYaw:0},
+        rear:{label:"Heckantrieb",launchDry:1.04,launchWet:.72,turnLoss:.11,rearYaw:.24},
+        all:{label:"Allrad",launchDry:1.08,launchWet:.94,turnLoss:.065,rearYaw:.045},
+        balanced:{label:"Serienabstimmung",launchDry:1,launchWet:1,turnLoss:0,rearYaw:0},
+      });
+      function drivetrainClass(id){
+        if(["lindenSedan","tevySedan"].includes(id))return "front";
+        if(["comet","marinaSpyder","porsche911"].includes(id))return "rear";
+        if(["kammSUV","chiron","vortexEV"].includes(id))return "all";
+        return "balanced";
+      }
+      function drivetrainResponse(id,wet,throttle,steer,speed){
+        const model=NEON_DRIVETRAIN[drivetrainClass(id)];
+        const w=Math.min(1,Math.max(0,wet)), driving=Math.max(0,Math.min(1,throttle));
+        const turn=Math.min(1,Math.abs(steer)), normalized=Math.min(1,Math.max(0,speed/26));
+        const coupling=driving*(.35+.65*turn);
+        const drive=1+((model.launchDry+(model.launchWet-model.launchDry)*w)-1)*driving*(1-.53*normalized);
+        const turnGrip=1-turn*coupling*model.turnLoss*(.29+w*.71);
+        const yaw=1+model.rearYaw*coupling*(.4+w*.6)-turn*coupling*model.turnLoss*.65*w;
+        return {drive,turnGrip,yaw,label:model.label};
+      }
+      const NEON_WHEEL_TRAVEL=Object.freeze({
+        sport:{spring:85,damping:13,travel:.095},
+        comfort:{spring:56,damping:10,travel:.155},
+        utility:{spring:48,damping:9.6,travel:.195},
+      });
+      function suspensionClass(id){
+        return ["transit","kammSUV","lindenBus","coastCamper"].includes(id)?"utility":
+          ["chiron","porsche911","marinaSpyder","comet"].includes(id)?"sport":"comfort";
+      }
+      function makeWheelTravel(){
+        return {offset:[0,0,0,0],rate:[0,0,0,0],body:0,velocity:0,shock:0};
+      }
+      let wheelTravel=makeWheelTravel();
+      function integrateWheelTravel(frame,terrain,id,dt){
+        const {contacts,height}=terrain;
+        const spec=NEON_WHEEL_TRAVEL[suspensionClass(id)];
+        const h=Math.min(Math.max(dt,0),.09);
+        const steps=Math.max(1,Math.ceil(h/.015)),sub=h/steps;
+        let shock=0;
+        for(let step=0;step<steps;step++){
+          for(let i=0;i<4;i++){
+            // Only independent residual movement beyond the body's pitch and roll.
+            const side=i%2?1:-1,end=i<2?1:-1;
+            const plane=height+Math.tan(terrain.roll)*side*.91-Math.tan(terrain.pitch)*end*1.31;
+            const goal=Math.max(-spec.travel,Math.min(spec.travel,contacts[i]-plane));
+            frame.rate[i]+=(spec.spring*(goal-frame.offset[i])-spec.damping*frame.rate[i])*sub;
+            frame.offset[i]=Math.max(-spec.travel,Math.min(spec.travel,frame.offset[i]+frame.rate[i]*sub));
+            shock=Math.max(shock,Math.abs(frame.rate[i]));
+          }
+          const target=-Math.min(.051,shock*.026);
+          frame.velocity+=(44*(target-frame.body)-9*frame.velocity)*sub;
+          frame.body=Math.max(-.058,Math.min(.045,frame.body+frame.velocity*sub));
+        }
+        frame.shock=shock;
+        return frame;
+      }
+      function wheelHeightTravel(sign,axle){
+        const index=(axle>0?0:2)+(sign>0?1:0);
+        return wheelTravel.offset[index]-wheelTravel.body;
+      }
       // ---------- Auto-Modell (eigene Form,Front zeigt +Z) ----------
       // The collision hull stays unchanged. These profiles are for the rendered mesh only.
       const VEHICLE_PROFILES = {
@@ -10218,10 +10530,10 @@
         const turn = Math.PI * 2;
         return (((angle + (velocity * dt) / 0.335) % turn) + turn) % turn;
       }
-      function wheelLocalMatrix(sign, axle, steer, angle) {
+      function wheelLocalMatrix(sign, axle, steer, angle, travel=0) {
         const c = Math.cos(angle);
         const s = Math.sin(angle);
-        return mat4Mul(mat4Transform(sign * 0.91, 0.34, axle, axle > 0 ? steer * 0.33 : 0, 1), [
+        return mat4Mul(mat4Transform(sign * 0.91, 0.34+travel, axle, axle > 0 ? steer * 0.33 : 0, 1), [
           1,
           0,
           0,
@@ -12048,7 +12360,168 @@
           pushBox(a, 0, 0.612, -2.151, 0.31, 0.025, 0.026, "#a2e3e3");
         }
       }
+      const NEON_COCKPITS=Object.freeze({
+        sport:{x:-.32,y:1.16,z:.19,dash: .99,glass:1.55,width:.86,fov:1.02,trim:"#403536",accent:"#aa7563",label:"SPORT"},
+        van:{x:-.45,y:1.57,z:.34,dash:1.15,glass:1.69,width:1.01,fov:1.10,trim:"#464c4c",accent:"#91a9a2",label:"TRANSIT"},
+        bus:{x:-.52,y:1.94,z:1.88,dash:2.68,glass:3.09,width:1.12,fov:1.17,trim:"#3b4949",accent:"#8bad9a",label:"LINIE"},
+        camper:{x:-.47,y:1.76,z:.83,dash:1.60,glass:2.28,width:1.15,fov:1.10,trim:"#56514a",accent:"#c6a783",label:"KÜSTE"},
+      });
+      let selectedCockpit="chase";
+      function cockpitProfile(id){
+        return id==="transit"?"van":id==="lindenBus"?"bus":id==="coastCamper"?"camper":"sport";
+      }
+      function changeCockpit(mode){
+        if(!["seat","chase"].includes(mode))return false;
+        selectedCockpit=mode;return true;
+      }
+      function cockpitViewAllowed(){
+        return selectedCockpit==="seat"&&state.phase!=="intro"&&!state.onFoot&&!state.cruise&&!airFlight&&!isNeonBike(state.carId);
+      }
+      function cockpitCameraGoal(x,z,heading,id){
+        const p=NEON_COCKPITS[cockpitProfile(id)], [fx,fz]=forwardVector(heading),gx=fz,gz=-fx;
+        const ground=groundHeight(x,z)+wheelTravel.body;
+        return {position:[x+fx*p.z+gx*p.x,ground+p.y,z+fz*p.z+gz*p.x],
+          look:[x+fx*(p.z+9)+gx*p.x,ground+p.y-.15,z+fz*(p.z+9)+gz*p.x],fov:p.fov};
+      }
+      function cockpitInteriorArrays(kind){
+        const p=NEON_COCKPITS[kind],a=[],ink=hexToRgb("#303637");
+        pushBox(a,0,p.y-.49,p.dash,2*p.width,.31,.38,p.trim,19);
+        pushBox(a,0,p.y-.20,p.dash,2*p.width,.054,.4,p.accent,19);
+        for(const d of [-1,1]){
+          pushBox(a,d*p.width,p.y-.20,p.glass,.091,.97,.156,p.trim,19);
+          pushBox(a,d*(p.width-.035),p.y-.27,p.dash-.35,.055,.14,.67,p.accent,19);
+        }
+        pushBox(a,p.x,p.y-.16,p.dash-.15,.37,.11,.14,"#161d20",19);
+        for(let i=0;i<5;i++)
+          pushBox(a,p.x+(i-2)*.066,p.y-.125,p.dash-.23,.026,.032+(i%3)*.008,.023,i===4?"#caa772":"#93a9a0",7);
+        renderAddressPlaque(a,p.label,.23,p.y-.17,p.dash-.23,.036,-1);
+        for(let i=0;i<24;i++){
+          const a0=i*2*Math.PI/24,a1=(i+1)*2*Math.PI/24;
+          const ring=(r,k)=>[p.x+Math.cos(k)*r,p.y-.27+Math.sin(k)*r,p.dash-.49];
+          surface(a,ring(.205,a0),ring(.205,a1),ring(.16,a1),ring(.16,a0),ink,19);
+        }
+        pushBox(a,p.x,p.y-.38,p.dash-.483,.289,.047,.058,"#424b48",19);
+        if(kind==="bus"){
+          pushBox(a,.54,p.y-.35,p.dash-.16,.39,.17,.22,"#52675f",19);
+          for(let n=0;n<4;n++)
+            pushBox(a,.41+n*.087,p.y-.18,p.dash-.165,.042,.062,.025,"#a3b788",7);
+        }else if(kind==="camper"){
+          pushBox(a,.48,p.y-.39,p.dash-.04,.46,.085,.29,"#8a775f",19);
+        }
+        return a;
+      }
+      const NEON_UTILITY=Object.freeze({
+        transit:{hl:2.33,hw:1.05,axle:1.36,wheel:.94,cameraLift:.32,cameraBack:.52,seat:1.67},
+        lindenBus:{hl:3.18,hw:1.165,axle:2.10,wheel:1.035,cameraLift:.77,cameraBack:1.24,seat:2.08},
+        coastCamper:{hl:2.86,hw:1.24,axle:1.74,wheel:1.095,cameraLift:.63,cameraBack:.91,seat:1.87},
+      });
+      function utilityDriveShape(id){
+        const p=NEON_UTILITY[id];
+        return p??{hl:CAR_HALF_LENGTH,hw:CAR_HALF_WIDTH,axle:1.31,wheel:.91,cameraLift:0,cameraBack:0,seat:1.36};
+      }
+      function buildLongUtility(id,color,includeWheels){
+        const a=[],p=NEON_UTILITY[id],bus=id==="lindenBus",tone=hexToRgb(color),w=p.hw,l=p.hl;
+        const roof=bus?2.54:2.31;
+        const ring=(y,s)=>roundedProfile(y,w*s,-l*s,l*s,.24,5);
+        loft(a,ring(.30,.96),ring(.63,1.00),tone.map(v=>v*.64));
+        loft(a,ring(.63,1.00),ring(roof-.31,1.00),tone);
+        loft(a,ring(roof-.31,1.00),ring(roof,.93),tone.map(v=>Math.min(1,v*1.14)));
+        for(const side of [-1,1]){
+          for(let i=0;i<(bus?5:3);i++){
+            const z=-l+.66+i*(bus?1.12:1.41),len=bus?.96:1.08;
+            pushBox(a,side*(w+.025),1.39,z,.048,.73,len,"#335660",5);
+            pushBox(a,side*(w+.059),1.34,z,.026,.067,len+.12,"#647476",19);
+            if(i%2===0)pushBox(a,side*(w+.062),1.41,z,.026,.714,.055,"#9ba198",19);
+          }
+          if(bus){
+            for(const z of [-1.6,1.83]){
+              pushBox(a,side*(w+.039),.53,z,.061,.10,.9,"#d4b68b",19);
+              pushBox(a,side*(w+.055),.65,z+.42,.052,1.39,.06,"#57635e",19);
+            }
+          }else{
+            pushBox(a,side*(w+.045),1.01,-.89,.038,.12,3.52,"#e1c096",19);
+            pushBox(a,side*(w+.049),.68,-1.7,.043,.43,.84,"#8c8d77",19);
+          }
+        }
+        pushBox(a,0,1.53,l-.02,2*w-.33,.68,.083,"#385361",5);
+        pushBox(a,0,1.53,l+.037,.069,.67,.06,"#a1a48e",19);
+        for(const side of [-1,1]){
+          pushBox(a,side*(w-.24),.61,l+.017,.26,.159,.058,"#d5c7aa",7);
+          pushBox(a,side*(w-.22),.57,-l-.03,.22,.21,.057,"#ae4f42",7);
+          pushBox(a,side*(w+.17),1.62,l-.26,.35,.16,.14,"#48544f",19);
+        }
+        if(!bus){
+          pushBox(a,0,roof,-.58,1.38,.22,1.75,"#bdc1af",19);
+          pushBox(a,.38,roof+.04,-1.39,.55,.14,.51,"#667579",19);
+        }else pushBox(a,0,2.25,l-.01,1.35,.17,.052,"#bdc997",7);
+        if(includeWheels)for(const d of [-1,1])for(const z of [-p.axle,p.axle]){
+          const start=a.length;wheel(a,d,z,true);
+          for(let i=start;i<a.length;i+=VERTEX_FLOATS)a[i]+=d*(p.wheel-.91);
+        }
+        return a;
+      }
+      function isNeonBike(id){return id==="cityBike"||id==="shoreEBike";}
+      function buildBikeModel(id,color,includeWheels){
+        const a=[],metal=hexToRgb(color),steel=hexToRgb("#727b75");
+        const front=.70,rear=-.69,axes=.34;
+        const frame=[[rear,axes],[-.17,.82],[.02,.37],[.36,.74],[front,axes],[-.17,.82]];
+        const tube=([za,ya],[zb,yb],r,ink)=>{
+          const diag=Math.hypot(zb-za,yb-ya)||1,py=(za-zb)*r/diag,pz=(yb-ya)*r/diag;
+          for(const d of [-1,1]){
+            const p=d*r*1.1;
+            surface(a,[p,ya+py,za+pz],[p,yb+py,zb+pz],[p,yb-py,zb-pz],[p,ya-py,za-pz],ink,19);
+          }
+          surface(a,[-r,ya+py,za+pz],[-r,yb+py,zb+pz],[r,yb+py,zb+pz],[r,ya+py,za+pz],ink,19);
+          surface(a,[r,ya-py,za-pz],[r,yb-py,zb-pz],[-r,yb-py,zb-pz],[-r,ya-py,za-pz],ink,19);
+        };
+        for(let i=1;i<frame.length;i++)tube(frame[i-1],frame[i],.023,metal);
+        tube([rear,axes],[.02,.37],.023,metal);
+        tube([.02,.37],[.36,.74],.024,metal);
+        tube([.36,.74],[.31,1.03],.020,steel);
+        tube([-.17,.82],[-.24,.95],.02,steel);
+        pushBox(a,0,.94,-.24,.205,.065,.285,"#303537",19);
+        pushBox(a,0,1.025,.32,.55,.033,.068,"#3e4c49",19);
+        pushBox(a,0,.38,.03,.24,.046,.078,"#4c5654",19);
+        if(id==="shoreEBike"){
+          pushBox(a,0,.44,.03,.137,.20,.267,"#475e61",19);
+          pushBox(a,0,.80,.42,.118,.10,.08,"#dfd2ae",7);
+        }
+        if(includeWheels)for(const z of [front,rear])neonBikeWheelArrays(a,axes,z);
+        return a;
+      }
+      function neonBikeWheelArrays(a,y,z){
+        const ink=hexToRgb("#22272c"),rim=hexToRgb("#969b91");
+        const ring=(x,r,t)=>[x,y+Math.sin(t)*r,z+Math.cos(t)*r];
+        for(let i=0;i<32;i++){
+          const a0=i*2*Math.PI/32,a1=(i+1)*2*Math.PI/32;
+          surface(a,ring(-.036,.337,a0),ring(-.036,.337,a1),ring(.036,.337,a1),ring(.036,.337,a0),ink,19);
+          for(const s of [-1,1]){
+            const side=s*.037;
+            const face=[ring(side,.336,a0),ring(side,.336,a1),ring(side,.278,a1),ring(side,.278,a0)];
+            if(s<0)face.reverse();
+            surface(a,...face,ink,19);
+            if(i%4===0){
+              const sp=[ring(side,.04,a0),ring(side,.278,a0),ring(side,.278,a0+.023),ring(side,.04,a0+.10)];
+              if(s<0)sp.reverse();surface(a,...sp,rim,19);
+            }
+          }
+        }
+        return a;
+      }
+      function buildBikeRacks(a,points){
+        for(const p of points){
+          for(let i=0;i<3;i++){
+            const x=p.x+(i-1)*.52;
+            for(const sign of [-1,1])pushBox(a,x,.05,p.z+sign*.36,.083,.74,.074,"#797f73",19);
+            pushBox(a,x,.755,p.z,.082,.077,.79,"#848a7b",19);
+          }
+          renderAddressPlaque(a,"RAD",p.x,1.16,p.z+.22,.054);
+          pushBox(a,p.x,.03,p.z+.18,.092,1.17,.09,"#747b6a",19);
+        }
+      }
       function buildCar(bodyColor, id = "kaito", includeWheels = true, visual = null) {
+        if(isNeonBike(id))return buildBikeModel(id,bodyColor,includeWheels);
+        if(id==="lindenBus"||id==="coastCamper")return buildLongUtility(id,bodyColor,includeWheels);
         const rimColor=NEON_VISUAL_OPTIONS.rim[visual?.rim];
         if (modelHasLens(id)) {
           const imported = buildLindenSedan(bodyColor, includeWheels&&!rimColor, id);
@@ -13001,6 +13474,27 @@
           );
         return importedWheels.get(carId);
       }
+      function tireMarkArrays(key,sign){
+        const p=NEON_TIRES[key]??NEON_TIRES.road,a=[],ink=hexToRgb(p.color);
+        const ring=(x,r,v)=>[sign*x,Math.sin(v)*r,Math.cos(v)*r];
+        for(let i=0;i<p.count;i++){
+          const s=i*2*Math.PI/p.count,t=(i+p.gap)*2*Math.PI/p.count;
+          const face=[ring(.160,.292,s),ring(.160,.292,t),
+            ring(.181,.312+p.depth,t+(key==="rain"?.046:0)),ring(.181,.312+p.depth,s+(key==="rain"?.046:0))];
+          if(sign<0)face.reverse();
+          surface(a,...face,ink,19);
+        }
+        return a;
+      }
+      const tireMarks=new Map();
+      function paintTireMarks(sign,matrix){
+        const key=activeTireProfile(state.carId),cache=key+":"+sign;
+        let mesh=tireMarks.get(cache);
+        if(!mesh||mesh.generation!==graphicsGeneration){
+          mesh=makeBuffer(tireMarkArrays(key,sign));tireMarks.set(cache,mesh);
+        }
+        drawMesh(mesh,matrix);
+      }
       let wheelAngle = 0;
       let carMesh = makeBuffer(carArrays); // Runde 9: let, damit die Garage das Auto neu einfärben kann
       const markerMesh = makeBuffer(markerArrays);
@@ -13377,7 +13871,19 @@
       const storyDroneMesh = gl && makeStoryProp("drone");
       const storyBeaconMesh = gl && makeStoryProp("beacon");
       const relayCellMesh = gl && makeStoryProp("relay");
+      const autocrossMeshes=gl?Object.fromEntries(Object.keys(NEON_AUTOCROSS).map(k=>[k,makeBuffer(buildAutocrossSigns(NEON_AUTOCROSS[k]))])):{};
+      const schoolMeshes=gl?Object.fromEntries(Object.keys(NEON_DRIVE_SCHOOL).map(k=>[k,makeBuffer(makeSchoolSigns(k))])):{};
       const floodMesh=gl?makeBuffer(makeFloodScene()):null;
+      const cockpitMeshes=new Map();
+      function activeCockpitMesh(){
+        const key=cockpitProfile(state.carId);
+        let mesh=cockpitMeshes.get(key);
+        if(!mesh||mesh.generation!==graphicsGeneration){
+          mesh=makeBuffer(cockpitInteriorArrays(key));cockpitMeshes.set(key,mesh);
+        }
+        return mesh;
+      }
+      const bikeDynamicWheel=gl?makeBuffer(neonBikeWheelArrays([],0,0)):null;
       const recoveryLinkMesh=gl?makeBuffer((()=>{
         const a=[];pushBox(a,0,-.013,0,.026,.026,1,"#d4ab72",19);return a;
       })()):null;
@@ -15009,6 +15515,10 @@
       // Garage: Modelle mit eigenen Arcade-Fahrwerten.
       // Fahrwerten; die Basiskonstanten bleiben, aktiv ist die Fahrzeugwahl.
       const CARS = {
+        lindenBus:{name:"Lindenbus",accel:19,turn:1.04,grip:7.6,color:"#568d88"},
+        coastCamper:{name:"Küsten-Camper",accel:22,turn:1.27,grip:6.9,color:"#b28b6e"},
+        cityBike:{name:"Stadtrad",accel:8.7,turn:2.61,grip:7.8,color:"#999f76"},
+        shoreEBike:{name:"Ufer-E-Bike",accel:12.3,turn:2.22,grip:7.96,color:"#588f8f"},
         marinaSpyder: {
           name: "Marina Spyder",
           accel: 39,
@@ -15267,6 +15777,19 @@
       }
       const CARGO_DAMAGE_LIMIT = 12;
       const CARGO_BONUS = 80;
+      let wearBias=0;
+      function vehicleWear(damage,bias){
+        const d=Math.min(1,Math.max(0,Number(damage)||0)/70),w=Math.max(-1,Math.min(1,bias||0));
+        return [d*(.66-.34*w),d*(.66+.34*w)];
+      }
+      function registerWearSide(hitNX,hitNZ,heading,amount){
+        const lateral=hitNX*Math.cos(heading)-hitNZ*Math.sin(heading);
+        if(Math.abs(lateral)>.2){
+          const desired=lateral>0?-1:1;
+          wearBias=Math.max(-1,Math.min(1,wearBias+(desired-wearBias)*Math.min(.8,amount*.065)));
+        }
+        return wearBias;
+      }
       function applyImpactDamage(amount) {
         state.damage = Math.min(100, state.damage + amount);
         if (state.missionKind === "delivery") state.cargoDamage += amount;
@@ -15593,6 +16116,7 @@
           { id:"scenic-hills-view",name:"Höhenring · Aussicht",...NEON_SCENIC_HILLS.view,
             tags:"hügelland höhenring aussichtspunkt serpentinen berge" },
           ...oldTownAddresses(),
+          ...NEON_BIKE_RACKS.map(b=>({...b,tags:"rad fahrrad ebike radweg abstellen"})),
           ...NEON_GUEST_SCENES.map(t=>({...t,tags:"gästerundfahrt tour panorama ansage"})),
           ...NEON_MUSEUM_OBJECTS.map(n=>({...n,tags:"museum altstadt rundgang fundstück lesesaal keramikhalle"})),
           ...Object.values(NEON_KITCHEN_ROUTES).map(v=>({...v.pickup,tags:"essen liefern köche abholen"})),
@@ -15810,6 +16334,17 @@
       const pauseButton = document.getElementById("pause-button");
       const qualitySelect = document.getElementById("quality-select");
       const steeringSelect = document.getElementById("steering-select");
+      const driveAssistControl=document.getElementById("driving-assist-select");
+      const cockpitChoice=document.getElementById("cockpit-view-select");
+      cockpitChoice.addEventListener("change",()=>changeCockpit(cockpitChoice.value));
+      driveAssistControl.addEventListener("change",()=>{
+        if(changeDriveAssist(driveAssistControl.value)){
+          document.getElementById("driving-assist-summary").textContent={
+            standard:"Ausgewogene Unterstützung.",stable:"Regelt auf rutschigem Boden früher und dämpft das Eindrehen.",
+            off:"Keine zusätzliche Eingriffshilfe; kann stärker übersteuern.",
+          }[activeDriveAssist];
+        }
+      });
       const steerPad = document.getElementById("steer-pad");
       const steerTrack = document.getElementById("steer-track");
       const landscapeStick = document.getElementById("landscape-stick");
@@ -15857,6 +16392,10 @@
       const quayTourStart = document.getElementById("quay-tour-start");
       const missionJournal = document.getElementById("mission-journal");
       const journalCurrent = document.getElementById("journal-current");
+      for(const button of document.getElementById("journal-autocross").querySelectorAll("[data-cross-course]"))
+        button.addEventListener("click",()=>startAutocross(button.dataset.crossCourse));
+      for(const button of document.getElementById("journal-driving-school").querySelectorAll("[data-school-course]"))
+        button.addEventListener("click",()=>startDriveSchool(button.dataset.schoolCourse));
       document.getElementById("flood-start").addEventListener("click",startFloodWatch);
       document.getElementById("guest-start").addEventListener("click",startGuestDrive);
       document.getElementById("guest-skip").addEventListener("click",()=>advanceGuestDrive(true));
@@ -16945,6 +17484,17 @@
       const garageModel = document.getElementById("garage-model");
       const garageCanvas = document.getElementById("garage-canvas");
       const garageContext = garageCanvas.getContext("2d");
+      const tireControl=document.getElementById("tire-profile-select"),tireStatus=document.getElementById("tire-profile-status");
+      const syncTireSelector=()=>{
+        const key=activeTireProfile(state.carId),p=NEON_TIRES[key];
+        tireControl.value=key;
+        tireStatus.textContent=p.label+" · trocken ×"+p.dry.toFixed(2)+" · nass ×"+p.wet.toFixed(2)+" · loser Boden ×"+p.grass.toFixed(2);
+      };
+      tireControl.addEventListener("change",()=>{
+        if(chooseTireProfile(state.carId,tireControl.value)){garageNeedsDraw=true;syncTireSelector();}
+      });
+      document.getElementById("car-select").addEventListener("change",()=>queueMicrotask(syncTireSelector));
+      document.getElementById("garage-tires").addEventListener("toggle",syncTireSelector);
       let garageYaw = 0.62;
       let garageLastFrame = -Infinity;
       let garageNeedsDraw = true;
@@ -16998,7 +17548,7 @@
         const selected=Object.hasOwn(NEON_DRIVE_TUNING,driveTuningChoice.value)?driveTuningChoice.value:"comfort";
         const from=driveTuningSpec(model,key),to=driveTuningSpec(model,selected);
         document.getElementById("drive-tuning-status").textContent=
-          CARS[model].name+" · Aktiv: "+NEON_DRIVE_TUNING[key].name+" · Vorschau: "+NEON_DRIVE_TUNING[selected].name;
+          CARS[model].name+" · "+NEON_DRIVETRAIN[drivetrainClass(model)].label+" · Aktiv: "+NEON_DRIVE_TUNING[key].name+" · Vorschau: "+NEON_DRIVE_TUNING[selected].name;
         const list=document.getElementById("drive-tuning-diff");
         list.replaceChildren();
         for(const [label,a,b] of [
@@ -18621,7 +19171,7 @@
           }
           return false;
         }
-        state.damage = 0;
+        state.damage = 0;wearBias=0;
         serviceBillHint("Werkstatt · Fahrzeug repariert", activeRepairTicket, 1);
         activeRepairTicket = null;
         return true;
@@ -20274,8 +20824,11 @@
         kitchenJob=null;portFreight=null;
         stopMuseumVoice();seenMuseumPieces.clear();currentMuseumPiece=openMuseumPiece=null;
         cityChapter={stage:"idle",choice:null};stormRide={stage:"idle",gate:0};recoveryJob=null;
+        wheelTravel=makeWheelTravel();wearBias=0;
         guestDrive=null;showingGuestScene=null;paintGuestJournal();
         floodWatch={stage:"idle",left:0};paintFloodJournal();
+        driveSchool=null;paintDriveSchool();
+        autocross=null;paintAutocross();
         paintRecoveryJournal();
         paintStormRide();
         paintKitchenJournal();paintPortFreight();paintMuseumJournal();paintCityChapters();
@@ -20487,10 +21040,16 @@
         const lane = motorwayBoost(state.x, state.z, fwd[0]);
         const uphill=Math.max(0,scenicHillsHeight(state.x+fwd[0],state.z+fwd[1])-
           scenicHillsHeight(state.x-fwd[0],state.z-fwd[1]))/2;
-        const driveAccel = carAccel * (1 - driveGrassLoss * grass) *
+        const layout=drivetrainResponse(state.carId,state.weather==="rain"?1:0,
+          input.gas?1:0,state.analogSteer??((input.left?1:0)-(input.right?1:0)),state.speed);
+        const assist=assistResponse(activeDriveAssist,state.speed,state.weather==="rain",
+          state.vx*fwd[1]-state.vz*fwd[0],state.analogSteer??((input.left?1:0)-(input.right?1:0)),input.gas);
+        const tire=tireSurfaceResponse(activeTireProfile(state.carId),state.weather==="rain",grass);
+        const driveAccel = carAccel * layout.drive * assist.power * tire.drive * (1 - driveGrassLoss * grass) *
           (1-.26*Math.min(.55,uphill)) * (state.fuel > 0 ? 1 : 0.36);
-        const traction = rainGripFactor(state.weather) * (1 - 0.33 * grass);
-        const limit =
+        integrateWheelTravel(wheelTravel,terrainPose(state.x,state.z,state.heading),state.carId,dt);
+        const traction = rainGripFactor(state.weather) * layout.turnGrip * assist.grip * tire.grip * (1 - 0.33 * grass) * (1-Math.min(.095,wheelTravel.shock*.077));
+        const limit = isNeonBike(state.carId)?(state.carId==="shoreEBike"?15:11):
           (MAX_SPEED +
             lane *
               (state.carId === "chiron"
@@ -20585,7 +21144,7 @@
           const hbBoost = input.handbrake ? 1.5 : 1;
           state.heading +=
             steer *
-            carTurnRate *
+            carTurnRate * layout.yaw * assist.yaw *
             steeringGain(steeringSelect?.value) *
             speedGrip *
             highSpeedDamp *
@@ -20653,7 +21212,7 @@
         state.speed = Math.hypot(state.vx, state.vz);
         // Runde 21/22: gefahrene Meter + Top-Tempo ehrlich aufzeichnen
         state.distance += state.speed * dt;
-        stepStormRide();stepRecoveryTow(dt);stepFloodWatch(dt);
+        stepStormRide();stepRecoveryTow(dt);stepFloodWatch(dt);stepDriveSchool();stepAutocross(dt);
         const beforeFuel = state.fuel;
         state.fuel = fuelAfterDistance(state.fuel, state.speed * dt);
         if (beforeFuel > 15 && state.fuel <= 15)
@@ -20672,10 +21231,11 @@
           x: state.x,
           z: state.z,
           h: state.heading,
-          hl: CAR_HALF_LENGTH,
-          hw: CAR_HALF_WIDTH,
+          hl: isNeonBike(state.carId)?.89:utilityDriveShape(state.carId).hl,
+          hw: isNeonBike(state.carId)?.36:utilityDriveShape(state.carId).hw,
         };
         for (const box of city.colliders) {
+          if(isNeonBike(state.carId)&&box.bikeLaneBypass)continue;
           const boxObb = {
             // h = 0 points along Z, so the length follows Z and the width X.
             x: (box.x0 + box.x1) / 2,
@@ -20697,7 +21257,8 @@
             state.vz -= vn * nz * 1.35;
             const impact = Math.abs(vn);
             if (impact > 8) {
-              applyImpactDamage((impact - 8) * 0.9);
+              const wear=(impact-8)*.9;
+              registerWearSide(nx,nz,state.heading,wear);applyImpactDamage(wear);
               state.shake = Math.min(1, state.shake + impact / 25); // Runde 17
               state.stats.crashes += 1; // Runde 22
               const cp = nbContactPoint(carObb, boxObb, hit.n);
@@ -20723,7 +21284,8 @@
             state.vz -= vn * nz * 1.3;
             const impact = Math.abs(vn);
             if (impact > 8) {
-              applyImpactDamage((impact - 8) * 0.6);
+              const wear=(impact-8)*.6;
+              registerWearSide(nx,nz,state.heading,wear);applyImpactDamage(wear);
               state.shake = Math.min(1, state.shake + impact / 25);
               state.stats.crashes += 1; // Runde 22
               spawnParticles(state.x, 0.6, state.z, 4, "spark");
@@ -21185,8 +21747,15 @@
           new Float32Array(mat4LookAt(eye, target, [0, 1, 0])),
         );
         drawMesh(preview||carMesh, mat4Identity());
-        if(!seats)for (const { sign, mesh } of wheelsFor(state.carId,preview?workshopDraft:state.vehicleVisual)) {
-          for (const axle of [-1.31, 1.31]) drawMesh(mesh, wheelLocalMatrix(sign, axle, 0, 0));
+        if(!seats&&isNeonBike(state.carId))for(const z of [-.69,.70])
+          drawMesh(bikeDynamicWheel,mat4Transform(0,.34,z,0,1));
+        if(!seats&&!isNeonBike(state.carId))for (const { sign, mesh } of wheelsFor(state.carId,preview?workshopDraft:state.vehicleVisual)) {
+          const utility=utilityDriveShape(state.carId);
+          for (const axle of [-utility.axle,utility.axle]){
+            const matrix=wheelLocalMatrix(sign,axle,0,0);
+            matrix[12]+=sign*(utility.wheel-.91);
+            drawMesh(mesh,matrix);paintTireMarks(sign,matrix);
+          }
         }
         garageContext.drawImage(
           canvas,
@@ -21420,18 +21989,31 @@
       }
 
       function drawDrivenCar(vehicle) {
+        if(cockpitViewAllowed()){drawMesh(activeCockpitMesh(),vehicle);return;}
+        if(isNeonBike(state.carId)){
+          drawMesh(carMesh,vehicle);
+          const c=Math.cos(wheelAngle),s=Math.sin(wheelAngle);
+          const spin=[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1];
+          for(const z of [-.69,.70])
+            drawMesh(bikeDynamicWheel,mat4Mul(vehicle,mat4Mul(mat4Transform(0,.34,z,z>0?state.steerSmooth*.25:0,1),spin)));
+          drawMesh(pedestrianMeshes[3][0],mat4Mul(vehicle,mat4Transform(0,.64,-.20,0,.66)));
+          return;
+        }
         const forward = forwardVector(state.heading);
         const along = state.vx * forward[0] + state.vz * forward[1];
         const [braking, reverse] = rearSignals(along, state.reverseHold, state.input);
         gl.uniform2f(uniforms.uRearSignal, braking, reverse);
+        gl.uniform2f(uniforms.uBodyWear,...vehicleWear(state.damage,wearBias));
         drawMesh(carMesh, vehicle);
+        gl.uniform2f(uniforms.uBodyWear,0,0);
         gl.uniform2f(uniforms.uRearSignal, 0, 0);
+        const utility=utilityDriveShape(state.carId);
         for (const { sign, mesh } of wheelsFor(state.carId,state.vehicleVisual)) {
-          for (const axle of [-1.31, 1.31]) {
-            drawMesh(
-              mesh,
-              mat4Mul(vehicle, wheelLocalMatrix(sign, axle, state.steerSmooth, wheelAngle)),
-            );
+          for (const axle of [-utility.axle,utility.axle]) {
+            const offset=wheelLocalMatrix(sign,axle,state.steerSmooth,wheelAngle,wheelHeightTravel(sign,axle));
+            offset[12]+=sign*(utility.wheel-.91);
+            const transform=mat4Mul(vehicle,offset);
+            drawMesh(mesh,transform);paintTireMarks(sign,transform);
           }
         }
       }
@@ -21561,20 +22143,26 @@
               look: [state.x + fwd[0] * 3, airFlight.height - 2.9, state.z + fwd[1] * 3],
             }
           : null;
-        const modeCamera = airCamera ?? (["cable","bus","train","car-ferry","amphi"].includes(state.cruise?.mode)?cableCamera(boatPose):
+        const cockpit=cockpitViewAllowed()?cockpitCameraGoal(state.x,state.z,state.heading,state.carId):null;
+        if(cockpit&&!benchmark){
+          const zoom=1/Math.tan(cockpit.fov/2);
+          proj[0]=zoom/aspect;proj[5]=zoom;
+        }
+        const modeCamera = cockpit ?? airCamera ?? (["cable","bus","train","car-ferry","amphi"].includes(state.cruise?.mode)?cableCamera(boatPose):
           state.cruise ? cruiseCameraGoal(boatPose) : walkCamera);
         if (!benchmark && !modeCamera && aspect < 1 && document.body.classList.contains("touch")) {
           // Leave room for the minimap and pedals even on short portrait screens.
           const space = Math.max(0.1, Math.min(0.29, 0.47 - canvas.clientHeight * 0.00042));
           proj[9] = -space * Math.min(1, (1 - aspect) * 3);
         }
-        const { distance: camDist, height: cameraHeight } = chaseFraming(state.speed, aspect);
+        const framing=chaseFraming(state.speed,aspect),utility=utilityDriveShape(state.carId);
+        const camDist=framing.distance+utility.cameraBack, cameraHeight=framing.height+utility.cameraLift;
         const desired = modeCamera?.position ?? [
           state.x - fwd[0] * camDist,
           cameraHeight,
           state.z - fwd[1] * camDist,
         ];
-        const cameraMode = airFlight ? "air-" + airFlight.kind : state.cruise ? "ferry" : state.onFoot ? "walk" : "drive";
+        const cameraMode = airFlight ? "air-" + airFlight.kind : state.cruise ? "ferry" : state.onFoot ? "walk" : cockpit ? "cockpit" : "drive";
         const modeChanged = previousCameraMode !== null && previousCameraMode !== cameraMode;
         const originalCamera = camera.pos;
         if (benchmark) {
@@ -21623,7 +22211,7 @@
         const terrain = terrainPose(state.x, state.z, state.heading);
         const vehicle = mat4Tilt(
           state.x,
-          terrain.height,
+          terrain.height+wheelTravel.body+(isNeonBike(state.carId)?oldTownWalkHeight(state.x,state.z):0),
           state.z,
           state.heading,
           terrain.roll + state.roll,
@@ -22008,6 +22596,20 @@
         }
         if(floodWatch.stage==="active"&&Math.hypot(camera.pos[0]-934,camera.pos[2]+105)<147)
           drawMesh(floodMesh,townMatrix);
+        if(driveSchool?.stage==="active"&&Math.hypot(camera.pos[0]-934,camera.pos[2]+65)<120)
+          drawMesh(schoolMeshes[driveSchool.id],townMatrix);
+        if(autocross&&["armed","racing"].includes(autocross.stage)){
+          const course=NEON_AUTOCROSS[autocross.id];
+          if(Math.hypot(camera.pos[0]-course.path[0][0],camera.pos[2]-course.path[0][1])<145){
+            drawMesh(autocrossMeshes[autocross.id],townMatrix);
+            if(autocross.stage==="racing"){
+              for(const i of [0,1]){
+                const o=autocrossOpponent(course,autocross.elapsed,i);
+                drawMesh(parkedPlayerMesh(i?"comet":"kaito",i?"#b984a1":"#7db19d"),mat4Transform(o.x,groundHeight(o.x,o.z),o.z,o.heading,.91));
+              }
+            }
+          }
+        }
         const renderedTraffic = [...trafficCars, ...eastTraffic, ...eastServiceTraffic].filter(
           (car) => Math.hypot(car.x - camera.pos[0], car.z - camera.pos[2]) < 230,
         );
