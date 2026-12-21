@@ -661,7 +661,8 @@
         font-variant-numeric: tabular-nums;
       }
       #cafe-menu,
-      #east-venue-panel {
+      #east-venue-panel,
+      #hotel-panel {
         position: fixed;
         inset: auto auto max(132px, 31vh) 50%;
         transform: translateX(-50%);
@@ -671,15 +672,21 @@
         pointer-events: none;
       }
       #cafe-menu h2,
-      #east-venue-panel h2 {
+      #east-venue-panel h2,
+      #hotel-panel h2 {
         font-size: 15px;
         margin: 0 0 6px;
       }
       #cafe-menu p,
-      #east-venue-panel p {
+      #east-venue-panel p,
+      #hotel-panel p {
         font-size: 12px;
         margin: 3px 0;
       }
+      #hotel-panel { pointer-events: none; width: min(335px, 85vw); max-width: none; }
+      #hotel-floors { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+      #hotel-floors button { pointer-events: auto; flex: 1 1 auto; font-size: 11px; min-height: 34px; padding: 3px 6px; }
+      #hotel-floors button[aria-current="true"] { border-color: #9de0dc; color: #b7eeea; }
       #toast {
         position: fixed;
         top: 14px;
@@ -1982,6 +1989,15 @@
         <h2 id="east-venue-title"></h2>
         <p id="east-venue-detail"></p>
         <p id="east-venue-selection" hidden></p>
+      </section>
+      <section id="hotel-panel" class="panel" hidden aria-label="Promenadenhotel">
+        <h2 id="hotel-title">Promenadenhotel</h2>
+        <p id="hotel-detail"></p>
+        <div id="hotel-floors" hidden aria-label="Etage wählen">
+          <button type="button" data-hotel-floor="0" aria-current="true">EG · Empfang</button>
+          <button type="button" data-hotel-floor="1" aria-current="false">1 · Zimmer</button>
+          <button type="button" data-hotel-floor="2" aria-current="false">Dachterrasse</button>
+        </div>
       </section>
       <section id="parking-panel" hidden aria-label="Einparkprüfung">
         <p id="parking-hint" hidden></p>
@@ -5847,7 +5863,7 @@
         colliders.push({ x0: bx - 0.22, x1: bx + 0.22, z0: bz - 0.22, z1: bz + 0.22 });
       }
       // A vertical, stroke-built LUMA sign. Each luminous strip is one outward-facing quad.
-      function hotelLetters(a, x, z) {
+      function hotelLetters(a, x, z, lift = 0) {
         const glyphs = [
           [
             [0, 0, 0, 1],
@@ -5871,7 +5887,7 @@
           ],
         ];
         for (const [i, strokes] of glyphs.entries()) {
-          const y = 10.72 - i * 1.21;
+          const y = 10.72 + lift - i * 1.21;
           for (const [x0, y0, x1, y1] of strokes) {
             const dx = (x1 - x0) * 0.55,
               dy = (y1 - y0) * 0.81;
@@ -6001,6 +6017,80 @@
         pushBox(a, x, 2.17, glass - 0.035, w * 0.88, 0.045, 0.04, trim);
       }
 
+      const PROMENADE_HOTEL = { x: 29.5, z: 72.5, front: 63, w: 12.3, d: 19, h: 18.4 };
+      const HOTEL_LEVELS = [
+        { y: 0, name: "Empfang", desc: "Rezeption und Sitzecke",
+          furniture: [[-3.5, -2.6, 2.9, 1.06, 1.1, "#57485d"], [3.7, -0.5, 1.45, 0.62, 3.1, "#786971"]] },
+        { y: 5.2, name: "Gästezimmer", desc: "Bett, Schreibtisch und Blick zur Promenade",
+          furniture: [[-3.4, 1.5, 2.6, 0.55, 3.3, "#aa887d"], [3.65, -3.2, 1.9, 0.82, 1.24, "#84664e"]] },
+        { y: 18.4, name: "Dachterrasse", desc: "Lounge mit Blick über Neonhain",
+          furniture: [[-3.4, -1.7, 2.9, 0.55, 1.52, "#7b6959"], [3.5, 2.55, 1.58, 0.55, 3.3, "#6e7667"]] },
+      ];
+      function buildPromenadeHotel(a, colliders) {
+        const { x, z, w, d } = PROMENADE_HOTEL;
+        const wall = "#879191";
+        const box = (dx, y, dz, w, h, d, color, mat = 0) =>
+          pushBox(a, x + dx, y, z + dz, w, h, d, color, mat);
+        for (const [level, floor] of HOTEL_LEVELS.entries()) {
+          const y = floor.y;
+          const roof = level === 2;
+          const half = w / 2;
+          box(0, y - 0.09, 0, w, 0.12, d, roof ? "#6f7978" : "#b5a68e", 6);
+          for (const side of [-1, 1]) {
+            if (level === 0)
+              solidCityBox(a, colliders, x + side * (half - 0.13), y, z, 0.26, 4.8, d, wall);
+            else box(side * (half - 0.13), y, 0, 0.26, roof ? 1.16 : 4.5, d, wall);
+          }
+          if (level === 0) {
+            for (const side of [-1, 1]) {
+              const span = half - 1.1;
+              solidCityBox(a, colliders, x + side * (1.1 + span / 2), 0, z - d / 2,
+                span, 0.82, 0.25, wall);
+              box(side * (1.1 + span / 2), 0.82, -d / 2, span, 2.22, 0.13, "#91adaf", 5);
+            }
+            box(0, 3.05, -d / 2, w, 1.96, 0.28, wall);
+            solidCityBox(a, colliders, x, 0, z + d / 2, w, 4.8, 0.26, wall);
+            colliders.push({ x0: x - 1.1, x1: x + 1.1, z0: z - d / 2 - 0.16,
+              z1: z - d / 2 + 0.16, vehicleOnly: true });
+          } else {
+            for (const dz of [-d / 2, d / 2]) {
+              box(0, y, dz, w, roof ? 1.16 : 0.9, 0.24, wall);
+              if (!roof) box(0, y + 0.9, dz, w, 2.35, 0.12, "#8faaa9", 5);
+            }
+          }
+          if (!roof) {
+            const ceiling = y + 4.27;
+            pushQuad(a, [x-w/2, ceiling, z-d/2], [x+w/2, ceiling, z-d/2],
+              [x+w/2, ceiling, z+d/2], [x-w/2, ceiling, z+d/2], [0,-1,0], hexToRgb("#bcbab2"));
+            box(0, ceiling - 0.14, 0, 5.6, 0.09, 0.14, "#f5e1c0", 7);
+          }
+          box(0, y + 0.02, 6, 2.5, 0.04, 2.25, "#5d706f", 6);
+          box(0, y + 0.06, 7.18, 2.1, 2.55, 0.24, "#56636b");
+          box(0, y + 2.69, 7.02, 1.5, 0.11, 0.07, "#e5d6b2", 7);
+          for (const [dx, dz, fw, fh, fd, color] of floor.furniture) {
+            if (level === 0) solidCityBox(a, colliders, x+dx, y+0.03, z+dz, fw, fh, fd, color);
+            else box(dx, y + 0.03, dz, fw, fh, fd, color);
+            box(dx, y + fh + 0.03, dz, fw + 0.035, 0.09, fd + 0.035, "#b2a288");
+          }
+          if (roof) for (const side of [-1, 1]) {
+            box(side * 4.7, y + 0.05, -5.8, 0.75, 0.54, 0.75, "#7f745f");
+            fanPlant(a, x + side * 4.7, y + 0.59, z - 5.8, 0.67);
+          }
+        }
+        // Upper exterior band stays above the guest floor; the old solid façade cannot occlude rooms.
+        box(0, 9.5, 0, w, 8.86, d, "#798b93", 31);
+        for (const side of [-1, 1])
+          for (let i = 0; i < 6; i++)
+            for (const y of [10.5, 12.8, 15.1])
+              box(-4.65+i*1.86, y, side*(d/2+0.015), 1.21, 1.45, 0.07, "#47596b", 26);
+      }
+      function boxHotelSign(a, x, front) {
+        pushBox(a, x + 4.55, 9.8, front - 0.31, 1.07, 6.1, 0.88, "#243642");
+        pushBox(a, x + 5.04, 10.02, front - 0.78, 0.075, 5.63, 0.12, "#43deff", 26);
+        hotelLetters(a, x + 4.55, front - 0.83, 3.4);
+        pushBox(a, x, 3.8, front - 0.87, 5.9, 0.21, 1.85, "#5e7b80");
+        pushBox(a, x, 3.78, front - 1.8, 5.88, 0.1, 0.09, "#8fdfdd", 26);
+      }
       function buildNeonPromenade(a, colliders) {
         const buildings = [
           { x: 16, front: 62, w: 12, d: 17, h: 12.6, tone: "#b69eb0", neon: "#ff55d1", band: 3.8 },
@@ -6028,6 +6118,11 @@
         for (const { x, front, w, d, h, tone, neon, band } of buildings) {
           const z = front + d / 2;
           const cafe = x === RESTAURANT_X;
+          if (x === PROMENADE_HOTEL.x) {
+            buildPromenadeHotel(a, colliders);
+            boxHotelSign(a, x, front);
+            continue;
+          }
           if (cafe) buildRestaurant(a, x, front, w, h, d, tone, colliders);
           else buildFacade(a, x, z, w, h, d, tone, false);
           colliders.push({
@@ -6058,12 +6153,6 @@
             [1.46, 0.11],
           ]) {
             pushBox(a, x, band + rise, front - 0.18, w * span, 0.09, 0.13, neon, 26);
-          }
-          if (h > 15) {
-            pushBox(a, x + w * 0.39, 6.35, front - 0.43, 1.06, 5.67, 0.7, "#263644");
-            pushBox(a, x + w * 0.39 - 0.44, 6.43, front - 0.83, 0.075, 5.48, 0.1, neon, 26);
-            pushBox(a, x + w * 0.39 + 0.44, 6.43, front - 0.83, 0.075, 5.48, 0.1, neon, 26);
-            hotelLetters(a, x + w * 0.39, front - 0.872);
           }
           promenadeTerraces(a, x, front, w, h, band, tone, neon);
           if (cafe) continue;
@@ -13081,6 +13170,8 @@
         const result = CITY_PLACES.map((place) => ({ ...place, tags: "Neonhain " + place.kind }));
         result.push(
           { id: "promenade-market", name: "Wochenmarkt · Neonpromenade", x: 24, z: 90.5, tags: "markt blumen obst brot stände" },
+          { id: "promenade-hotel", name: "Promenadenhotel · Neonpromenade", x: PROMENADE_HOTEL.x,
+            z: PROMENADE_HOTEL.front - 1, tags: "hotel empfang zimmer dachterrasse aufzug" },
           { id: "cafe", name: "Kupfercafé · Neonpromenade", x: RESTAURANT_X, z: RESTAURANT_FRONT + 1, tags: "restaurant essen kaffee neonhain" },
           { id: "quay", name: "Signalpier · Nordhafen", ...QUAY_WALK_ENTRY, tags: "hafen steg boote neonhain" },
           { id: "airport", name: "Flughafen Ost · Vorfeld", x: 995, z: 79, tags: "airport flugzeug landebahn terminal" },
@@ -14926,6 +15017,63 @@
       let eastOutfit = 0;
       const eastVenueRewards = new Set();
       let eastDesignSelection = 0;
+      let hotelFloor = 0;
+      const hotelPanel = document.getElementById("hotel-panel");
+      const hotelFloors = document.getElementById("hotel-floors");
+      function hotelContains(x, z, margin = 0) {
+        const h = PROMENADE_HOTEL;
+        return Math.abs(x-h.x) < h.w/2 - margin && Math.abs(z-h.z) < h.d/2 - margin;
+      }
+      function hotelWalkCanStand(x, z) {
+        const h = PROMENADE_HOTEL;
+        const radius = 0.38;
+        return hotelContains(x, z, radius + 0.13) &&
+          !(Math.abs(x-h.x) < 1.05+radius && Math.abs(z-h.z-7.18) < 0.12+radius) &&
+          !HOTEL_LEVELS[hotelFloor].furniture.some(([dx,dz,w,,d]) =>
+            Math.abs(x-h.x-dx) < w/2+radius && Math.abs(z-h.z-dz) < d/2+radius);
+      }
+      function inHotel() {
+        return state.onFoot && !state.cruise && !airFlight &&
+          hotelContains(state.x, state.z);
+      }
+      function nearHotelLift() {
+        return inHotel() && Math.abs(state.x-PROMENADE_HOTEL.x) < 1.7 &&
+          Math.abs(state.z-PROMENADE_HOTEL.z-6) < 1.55;
+      }
+      function selectHotelFloor(level) {
+        if (state.phase !== "running" || !nearHotelLift() ||
+          !Number.isInteger(level) || !HOTEL_LEVELS[level]) return false;
+        if (hotelFloor !== level) {
+          hotelFloor = level;
+          state.x = PROMENADE_HOTEL.x;
+          state.z = PROMENADE_HOTEL.z + 5.85;
+          state.heading = Math.PI;
+          camera.pos = walkingCameraGoal(state.x, state.z, state.heading).position;
+        }
+        updateHotelHUD();
+        return true;
+      }
+      function updateHotelHUD() {
+        const inside = state.phase === "running" && inHotel();
+        hotelPanel.hidden = !inside;
+        if (!inside) return;
+        const floor = HOTEL_LEVELS[hotelFloor];
+        const atLift = nearHotelLift();
+        hotelFloors.hidden = !atLift;
+        const title = document.getElementById("hotel-title");
+        const detail = document.getElementById("hotel-detail");
+        const text = floor.desc + (atLift ? "" : " · Aufzug am Ende des Flurs");
+        if (title.textContent !== floor.name) title.textContent = floor.name;
+        if (detail.textContent !== text) detail.textContent = text;
+        if (atLift) for (const button of hotelFloors.querySelectorAll("button")) {
+          const value = String(Number(button.dataset.hotelFloor) === hotelFloor);
+          if (button.getAttribute("aria-current") !== value) button.setAttribute("aria-current", value);
+        }
+      }
+      hotelFloors.addEventListener("click", (event) => {
+        const target = event.target.closest("button[data-hotel-floor]");
+        if (target) selectHotelFloor(Number(target.dataset.hotelFloor));
+      });
       function activeEastVenue() {
         return state.phase === "running" && state.onFoot && !state.cruise && !airFlight
           ? eastVenueAt(state.x, state.z)
@@ -15238,6 +15386,7 @@
         return true;
       }
       function updateCityPlaceHUD() {
+        updateHotelHUD();
         updatePlaneHeightHUD();
         const plane = state.phase === "running" && !airFlight && !state.cruise ? nearbyPlane() : null;
         const trialAvailable = plane && parkedPlanePose(plane) === plane;
@@ -15382,6 +15531,7 @@
       }
       placeAction.addEventListener("click", useCityPlace);
       function toggleVehicle(target = null) {
+        if (hotelFloor && inHotel()) return;
         if (state.phase !== "running" || state.cruise || airFlight) return;
         if (!state.onFoot) {
           if (Math.abs(state.speed) > VEHICLE_STOP_SPEED)
@@ -15955,6 +16105,7 @@
         return true;
       }
       function flashPulse() {
+        if (hotelFloor && inHotel()) return;
         if (state.cruise || airFlight?.trial) return;
         if (!state.onFoot || state.phase !== "running" || state.pulseCooldown > 0) return;
         state.pulseCooldown = 0.32;
@@ -15983,8 +16134,10 @@
           dz = (fz * walkForward - fx * walkSide) * dt * 5.2;
         const originalX = state.x,
           originalZ = state.z;
-        if (walkCanStand(state.x + dx, state.z)) state.x += dx;
-        if (walkCanStand(state.x, state.z + dz)) state.z += dz;
+        if (hotelFloor && !inHotel()) hotelFloor = 0;
+        const canStand = hotelFloor ? hotelWalkCanStand : walkCanStand;
+        if (canStand(state.x + dx, state.z)) state.x += dx;
+        if (canStand(state.x, state.z + dz)) state.z += dz;
         const covered = Math.hypot(state.x - originalX, state.z - originalZ);
         state.walkMoving = covered > 0.0001;
         if (state.walkMoving) state.walkPhase = (state.walkPhase + covered * 2.04) % (2 * Math.PI);
@@ -16484,6 +16637,7 @@
         }
       }
       function restartGame() {
+        hotelFloor = 0;
         state.onFoot = false;
         state.pulse = null;
         state.walkPhase = 0;
@@ -17396,17 +17550,21 @@
       // ---------- Render-Schleife ----------
       function walkingCameraGoal(x, z, heading) {
         const [fx, fz] = forwardVector(heading);
-        const inside = eastVenueAt(x, z);
+        const hotel = hotelContains(x, z);
+        const inside = hotel
+          ? { ...PROMENADE_HOTEL, width: PROMENADE_HOTEL.w, depth: PROMENADE_HOTEL.d }
+          : eastVenueAt(x, z);
+        const floorY = hotel ? HOTEL_LEVELS[hotelFloor].y : 0;
         if (inside) {
           const inset = (v, center, size) =>
             Math.max(center - size / 2 + 0.52, Math.min(center + size / 2 - 0.52, v));
           return {
             position: [
               inset(x - fx * 1.86 + fz * 0.48, inside.x, inside.width),
-              2.27,
+              floorY + 2.27,
               inset(z - fz * 1.86 - fx * 0.48, inside.z, inside.depth),
             ],
-            look: [x + fx * 3.2, 1.32, z + fz * 3.2],
+            look: [x + fx * 3.2, floorY + 1.32, z + fz * 3.2],
           };
         }
         return {
@@ -18058,7 +18216,7 @@
         if (state.onFoot && !state.cruise && !airFlight) {
           const pose = walkFrame(state.walkPhase, state.walkMoving);
           const carrying = state.dockJob.stage === "drop";
-          const y = groundHeight(state.x, state.z);
+          const y = inHotel() ? HOTEL_LEVELS[hotelFloor].y : groundHeight(state.x, state.z);
           drawMesh(
             pedestrianMeshes[carrying ? 4 : EAST_OUTFITS[eastOutfit].mesh][pose],
             mat4Transform(state.x, y, state.z, state.heading, 1),
@@ -18083,7 +18241,7 @@
               storyLauncherMesh,
               mat4Transform(
                 state.x,
-                1.02 + groundHeight(state.x, state.z),
+                1.02 + y,
                 state.z,
                 state.heading,
                 1,
