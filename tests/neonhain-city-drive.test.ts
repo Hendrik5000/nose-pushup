@@ -4598,3 +4598,13 @@ test("Neonhain: Grafikverlust pausiert die Fahrt, startet sie aber nicht neu", (
   assert.match(html, /canvas.addEventListener\("webglcontextrestored"/);
   assert.match(html, /mesh\.generation !== graphicsGeneration/);
 });
+
+test("Neonhain: Küstenwellen werden im Hafen sanft und lassen Kielwasser sichtbar", () => {
+  assert.match(html, /uniform vec2 uShelteredQuay/);
+  assert.match(inlineJs, /uniforms\.uShelteredQuay, NORTH_QUAY\.x, NORTH_QUAY\.z/);
+  assert.match(html, /harbor = 1\.0-smoothstep\(29\.0,94\.0,length/);
+  assert.match(html, /shelter = max\(harbor,channel\*0\.75\)/);
+  assert.match(html, /chop = mix\(1\.0\+0\.25\*uWet,0\.33,shelter\)/);
+  assert.match(html, /wave \*= chop/);
+  assert.match(html, /wash=max\(wash,max\(wake\*0\.88,whitecap\)\)/);
+});
