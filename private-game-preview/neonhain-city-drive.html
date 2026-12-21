@@ -3669,7 +3669,8 @@
       let program = null;
       let uniforms = {};
       let attribs = {};
-      if (gl) {
+      function rebuildMainProgram() {
+        if (!gl) return;
         program = gl.createProgram();
         gl.attachShader(program, compileShader(gl.VERTEX_SHADER, VERT_SRC));
         gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, FRAG_SRC));
@@ -3725,6 +3726,8 @@
         gl.uniform2f(uniforms.uFogRange, 120, 320);
         gl.uniform1f(uniforms.uAlpha, 1);
       }
+
+      rebuildMainProgram();
 
       // Asphalt 02 by Rob Tuytel / Poly Haven, CC0; local luma + XY normal atlas.
       // Source and changes are listed in docs/neonhain-art-sources.md.
@@ -3895,7 +3898,7 @@
           gl.activeTexture(gl.TEXTURE0);
         }
       }
-      const roadAtlasReady = initRoadAtlas();
+      let roadAtlasReady = initRoadAtlas();
       // ambientCG Grass 001, CC0. Embedded cropped-resolution colour data.
       const GRASS_ATLAS_EDGE = 128;
       const GRASS_ATLAS_DATA =
@@ -4064,7 +4067,7 @@
           gl.activeTexture(gl.TEXTURE0);
         }
       }
-      const grassAtlasReady = initGrassAtlas();
+      let grassAtlasReady = initGrassAtlas();
       // Poly Haven: Cobblestone Pavement and Painted Plaster Wall, CC0; 128×128 RGB.
       // R paving diffuse, G paving height, B plaster diffuse; normalized for existing local colors.
       // Source SHA-256: 23836906f541944eac09108d94d232a4f80d0c22f52aa5b2f849c22f1dda3a25
@@ -4238,7 +4241,7 @@
           gl.activeTexture(gl.TEXTURE0);
         }
       }
-      const streetAtlasReady = initStreetAtlas();
+      let streetAtlasReady = initStreetAtlas();
 
       // ---------- Geometrie-Builder: Achsen-ausgerichtete Boxen ----------
       // Vertex: position, normal, color, material (0 solid, 1 asphalt, 2 facade, 3 paint, 4 wheel arches, 5 glass, 6 paving, 7 lamps, 8 rear brake, 9 reverse, 10 meadow, 11 sky, 12 foliage, 13 grass blades, 14 windscreen UV, 15 road paint, negative vehicle contact shadow).
@@ -4333,7 +4336,7 @@
         gl.activeTexture(gl.TEXTURE0);
         return true;
       }
-      const letteringReady = initLettering();
+      let letteringReady = initLettering();
 
       // These planar materials use the colour slot for UV and finish, keeping the
       // vertex stride unchanged for all other meshes and for the shadow pass.
@@ -7628,7 +7631,7 @@
       let gateCollides = true;
       city.colliders.push(garageGate);
       const boundsData = new Float32Array(8 * 6);
-      const boundsLocation = reflectBlocks && gl.getUniformLocation(program, "uBounds[0]");
+      let boundsLocation = reflectBlocks && gl.getUniformLocation(program, "uBounds[0]");
       let probeX = Infinity,
         probeZ = Infinity;
       function updateReflections(x, z) {
@@ -10101,12 +10104,18 @@
       }
       const markerArrays = buildMarker();
 
-      function makeBuffer(arrays) {
-        if (!gl) return null;
+      let graphicsGeneration = 0;
+      function uploadMeshVertices(vertices) {
         const buffer = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays), gl.STATIC_DRAW);
-        return { buffer, count: arrays.length / VERTEX_FLOATS };
+        gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+        return buffer;
+      }
+      function makeBuffer(arrays) {
+        if (!gl) return null;
+        const vertices = new Float32Array(arrays);
+        return { buffer: uploadMeshVertices(vertices), count: vertices.length / VERTEX_FLOATS,
+          vertices, generation: graphicsGeneration };
       }
       const cityMesh = gl ? makeBuffer(city.arrays) : null;
       const eastAirBody = gl
@@ -10501,8 +10510,8 @@
         gl.bindTexture(gl.TEXTURE_2D, texture);
         return { texture, target, size, view: null };
       }
-      const sunMap = createSunMap();
-      const cityTexel = sunMap ? 1 / sunMap.size : 0;
+      let sunMap = createSunMap();
+      let cityTexel = sunMap ? 1 / sunMap.size : 0;
       function updateSunMap(x, z, direction, wet) {
         if (!sunMap || renderScale <= 0.6 || wet || direction[1] < -0.035) {
           gl.uniform3f(uniforms.uSunMap, 0, 0, 0);
@@ -12175,6 +12184,10 @@
       }
 
       function bindMesh(mesh) {
+        if (mesh.generation !== graphicsGeneration) {
+          mesh.buffer = uploadMeshVertices(mesh.vertices);
+          mesh.generation = graphicsGeneration;
+        }
         gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
         const stride = VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT;
         gl.enableVertexAttribArray(attribs.aPos);
@@ -14026,7 +14039,7 @@
         });
         if (!gl || graphicsLost) return;
         const nextMesh = makeBuffer(buildCar(color, profile, false));
-        if (carMesh) gl.deleteBuffer(carMesh.buffer);
+        if (carMesh?.generation === graphicsGeneration) gl.deleteBuffer(carMesh.buffer);
         carMesh = nextMesh; // eigenes Auto in Fahrzeugfarbe
       }
       carSelect.addEventListener("change", applyCar);
@@ -15652,6 +15665,8 @@
       // ---------- Start / Pause / Neustart ----------
       let lastTime = 0;
       let graphicsLost = false;
+      let renderFrameRequest = null;
+      const graphicsResumePhase = phase => phase === "running" ? "paused" : phase;
       const hud = document.getElementById("driving-hud");
       const hudSizing = {
         speed: "hudSpeed",
@@ -17200,7 +17215,7 @@
 
       function frame(now) {
         if (!gl || graphicsLost) return;
-        requestAnimationFrame(frame);
+        renderFrameRequest = requestAnimationFrame(frame);
         const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000 || 0));
         lastTime = now;
         const mapModalOpen = destinationDialog.open || mapLayersDialog.open;
@@ -17826,17 +17841,54 @@
         pos: [roadCenters[CENTRAL_ROAD], 5.5, roadCenters[CENTRAL_ROAD] - 11.6],
       };
 
-      // WebGL-Kontextverlust ehrlich melden (kein stiller schwarzer Bildschirm)
+      // Never restart the run on a GPU reset. CPU-side meshes and gameplay state stay intact.
       canvas.addEventListener("webglcontextlost", (event) => {
         event.preventDefault();
-        warning.textContent =
-          "Grafikkontext verloren. Bitte die Seite neu laden, um weiterzufahren.";
-        warning.classList.remove("sr-only");
+        if (graphicsLost) return;
         graphicsLost = true;
+        if (renderFrameRequest !== null) cancelAnimationFrame(renderFrameRequest);
+        renderFrameRequest = null;
+        clearInputs();
+        stopBasketball();
+        if (destinationDialog.open) destinationDialog.close();
+        if (mapLayersDialog.open) mapLayersDialog.close();
+        state.phase = graphicsResumePhase(state.phase);
+        showOverlay(state.phase);
         startButton.disabled = resumeButton.disabled = restartButton.disabled = true;
-        state.phase = "paused";
-        showOverlay("paused");
+        warning.textContent = "Grafikverbindung verloren. Das Spiel bleibt angehalten.";
+        warning.classList.remove("sr-only");
         document.getElementById("overlay-title").textContent = "Grafikverbindung verloren";
+      });
+      canvas.addEventListener("webglcontextrestored", () => {
+        if (!graphicsLost || !gl) return;
+        try {
+          graphicsGeneration++;
+          rebuildMainProgram();
+          boundsLocation = reflectBlocks && gl.getUniformLocation(program, "uBounds[0]");
+          probeX = probeZ = Infinity;
+          roadAtlasReady = initRoadAtlas();
+          grassAtlasReady = initGrassAtlas();
+          streetAtlasReady = initStreetAtlas();
+          letteringReady = initLettering();
+          sunMap = createSunMap();
+          cityTexel = sunMap ? 1 / sunMap.size : 0;
+          nightGlow = undefined;
+          skidBuffer = particleBuffer = null;
+          graphicsLost = false;
+          resize();
+          drawMinimap();
+          startButton.disabled = resumeButton.disabled = restartButton.disabled = false;
+          showOverlay(state.phase);
+          warning.textContent = "Grafik wiederhergestellt. Dein Spielstand bleibt erhalten.";
+          lastTime = performance.now();
+          renderFrameRequest = requestAnimationFrame(frame);
+        } catch (error) {
+          graphicsLost = true;
+          startButton.disabled = resumeButton.disabled = restartButton.disabled = true;
+          warning.textContent = "Grafik konnte nicht wiederhergestellt werden. Bitte lade die Seite neu.";
+          warning.classList.remove("sr-only");
+          console.warn("WebGL-Ressourcen konnten nicht wiederhergestellt werden:", error);
+        }
       });
 
       if (gl) {
@@ -17848,7 +17900,7 @@
         placeMarker();
         showOverlay("intro");
         drawMinimap();
-        requestAnimationFrame(frame);
+        renderFrameRequest = requestAnimationFrame(frame);
       } else {
         startButton.disabled = true;
         hud.inert = true;
