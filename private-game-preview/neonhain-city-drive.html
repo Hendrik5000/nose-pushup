@@ -1620,6 +1620,11 @@
       #mission-journal .journal-submission summary { min-height:38px; display:flex; align-items:center; justify-content:space-between; }
       #mission-journal .journal-submission summary::after { content:"+"; opacity:.72; }
       #mission-journal .journal-submission[open] summary::after { content:"−"; }
+      #weekend-list { list-style:none; margin:.2rem 0; padding:0; }
+      #weekend-list li { padding:.5rem .3rem; }
+      #weekend-list li > div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.3rem; }
+      #weekend-list li > small { display:block; margin:.2rem 0; }
+      #weekend-list button { min-height:38px; }
       #mission-plan-selectors { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; }
       #mission-plan-selectors label, #mission-plan-selectors select { display:block; min-width:0; max-width:100%; }
       #mission-plan-selectors select { min-height:38px; width:100%; }
@@ -2420,6 +2425,59 @@
               <button type="button" class="secondary-button" data-cross-course="coast">Küstenbogen</button>
             </div>
           </details>
+          <details class="journal-submission" id="journal-weekend-calendar" name="journal-activities">
+            <summary>Wochenende in Neonhain</summary>
+            <p id="weekend-clock">Spielzeit · Freitag</p>
+            <ul id="weekend-list" aria-label="Wochenendveranstaltungen"></ul>
+          </details>
+          <details class="journal-submission" id="journal-district-tours" name="journal-activities">
+            <summary>Vier Bezirkstouren</summary>
+            <p id="district-tour-progress" role="status">0 von 4 Rundfahrten abgeschlossen.</p>
+            <div class="journal-actions">
+              <button type="button" class="secondary-button" data-neighborhood-tour="funk">Funkwerk</button>
+              <button type="button" class="secondary-button" data-neighborhood-tour="hafen">Hafenkante</button>
+              <button type="button" class="secondary-button" data-neighborhood-tour="linden">Lindenring</button>
+              <button type="button" class="secondary-button" data-neighborhood-tour="kupfer">Kupferviertel</button>
+            </div>
+          </details>
+          <details class="journal-submission" id="journal-route-editor" name="journal-activities">
+            <summary>Eigene Strecke bauen</summary>
+            <p id="route-editor-summary" role="status">Halte an und setze eigene Punkte für diese Spielsitzung.</p>
+            <ol id="route-editor-list" aria-label="Eigene Streckenpunkte"></ol>
+            <div class="journal-actions">
+              <button type="button" class="secondary-button" id="route-editor-add">Aktuellen Ort einsetzen</button>
+              <button type="button" class="secondary-button" id="route-editor-drop">Letzten Punkt entfernen</button>
+              <button type="button" class="secondary-button" id="route-editor-run">Strecke fahren</button>
+              <button type="button" class="secondary-button" id="route-editor-stop">Fahrt beenden</button>
+            </div>
+          </details>
+          <details class="journal-submission" id="journal-beginner-guides" name="journal-activities">
+            <summary>Kurzer Einstieg</summary>
+            <label for="neon-guide-choose">Thema</label>
+            <select id="neon-guide-choose">
+              <option value="drive">Fahren</option><option value="walk">Zu Fuß</option>
+              <option value="map">Karte</option><option value="fly">Fliegen</option>
+              <option value="save">Spielstand</option>
+            </select>
+            <p id="neon-guide-progress"></p>
+            <p id="neon-guide-step" role="status"></p>
+            <div class="journal-actions">
+              <button type="button" class="secondary-button" id="neon-guide-prev">Zurück</button>
+              <button type="button" class="secondary-button" id="neon-guide-next">Weiter</button>
+              <button type="button" class="secondary-button" id="neon-guide-mark" hidden>Übungsort markieren</button>
+            </div>
+          </details>
+          <details class="journal-submission" id="journal-local-album" name="journal-activities">
+            <summary>Foto- und Ortealbum</summary>
+            <p id="local-album-status" role="status">Die Bilder bleiben in dieser Spielsitzung. Exportiere, was du behalten willst.</p>
+            <div class="journal-actions"><button type="button" class="secondary-button" id="local-album-shoot">Aktuelle Ansicht fotografieren</button></div>
+            <ul id="local-album-list" aria-label="Lokale Fotos"></ul>
+          </details>
+          <details class="journal-submission" id="journal-collision-audit" name="journal-activities">
+            <summary>Kollisionsprüfung</summary>
+            <p id="collision-audit-summary" role="status">Die Prüfung kontrolliert die Brückenspur und den Altstadt-Fußweg, ohne dich zu versetzen.</p>
+            <div class="journal-actions"><button type="button" class="secondary-button" id="collision-audit-run">Korridore prüfen</button></div>
+          </details>
           <h2>Nordkai · Steg-Rundgang</h2>
           <p id="journal-quay-progress" role="status"></p>
           <ol aria-label="Etappen am Nordkai">
@@ -2823,6 +2881,7 @@
               <output id="graphics-benchmark-result" for="graphics-benchmark" aria-live="polite">Vergleicht Leicht und Detailreich auf derselben Kamerafahrt (ca. 10 Sekunden).</output>
             </div>
             <div class="quality-row">
+              <p id="district-stream-stat">Puffer für sichtbare Stadtblöcke werden nach Bedarf geladen.</p>
               <label for="cockpit-view-select">Kameraposition</label>
               <select id="cockpit-view-select" aria-label="Kameraposition wählen">
                 <option value="chase">Hinter dem Fahrzeug</option>
@@ -2981,6 +3040,38 @@
                 <button id="drive-tuning-save" type="button" class="secondary-button">Profil übernehmen</button>
                 <button id="drive-tuning-reset" type="button" class="secondary-button">Nur dieses Auto zurücksetzen</button>
               </div>
+            </details>
+            <details id="safe-test-garage">
+              <summary>Abgetrennte Testgarage</summary>
+              <p>Teste Lenkung, Platzbedarf oder einen Raumgrundriss. Der normale Spielstand bleibt unverändert.</p>
+              <label for="safe-garage-car">Fahrzeug zum Testen</label>
+              <select id="safe-garage-car">
+                <option value="kaito">Kaito EV</option><option value="lindenBus">Lindenbus</option>
+                <option value="coastCamper">Küsten-Camper</option><option value="cityBike">Stadtrad</option>
+              </select>
+              <label for="safe-garage-plan">Bereich</label>
+              <select id="safe-garage-plan">
+                <option value="track">Fahrfläche</option><option value="loft">Loft</option>
+                <option value="atelier">Atelier</option><option value="garden">Gartenwohnung</option>
+              </select>
+              <canvas id="safe-garage-preview" width="300" height="180" tabindex="0" aria-label="Testgarage von oben; Pfeile bewegen Probe-Fahrzeug oder Figur" style="max-width:100%;height:auto"></canvas>
+              <div id="safe-garage-controls" class="journal-actions">
+                <button type="button" class="secondary-button" data-test-garage="left" aria-label="Links">←</button>
+                <button type="button" class="secondary-button" data-test-garage="forward" aria-label="Vorwärts">↑</button>
+                <button type="button" class="secondary-button" data-test-garage="back" aria-label="Rückwärts">↓</button>
+                <button type="button" class="secondary-button" data-test-garage="right" aria-label="Rechts">→</button>
+                <button type="button" class="secondary-button" id="safe-garage-reset">Test neu starten</button>
+              </div>
+              <p id="safe-garage-result" role="status"></p>
+            </details>
+            <details id="cosmetic-package">
+              <summary>Eigenes Designpaket</summary>
+              <p>Nur Lack, Felgen, Sitze und Karosserieleisten. Vorschau und Übernehmen sind getrennt. Keine Skripte oder Links.</p>
+              <label for="cosmetic-payload">Designpaket als JSON</label>
+              <textarea id="cosmetic-payload" rows="3" maxlength="460" spellcheck="false"
+                placeholder='{"version":1,"name":"Abendfahrt","paint":"petrol","rim":"bronze","seat":"sand","body":"tour"}'></textarea>
+              <div class="journal-actions"><button type="button" class="secondary-button" id="cosmetic-preview">Paket prüfen und ansehen</button></div>
+              <p id="cosmetic-status" role="status">Die Vorschau ändert dein Fahrzeug nicht.</p>
             </details>
             <details id="garage-visual-workshop">
               <summary>Umbauwerkstatt</summary>
@@ -8912,6 +9003,314 @@
         }
         return a;
       }
+      const NEON_DISTRICT_TOURS=Object.freeze({
+        funk:{name:"Funkwerk",path:[[-175,-150],[-150,-150],[-150,-100],[-200,-100],[-200,-150],[-175,-150]]},
+        hafen:{name:"Hafenkante",path:[[150,-150],[200,-150],[200,-100],[150,-100],[150,-150]]},
+        linden:{name:"Lindenring",path:[[-150,100],[-100,100],[-100,150],[-150,150],[-150,100]]},
+        kupfer:{name:"Kupferviertel",path:[[50,100],[100,100],[100,150],[50,150],[50,100]]},
+      });
+      const districtToursFinished=new Set();
+      let activeDistrictTour=null;
+      function districtTourTarget(){
+        if(!activeDistrictTour)return null;
+        const {id,index}=activeDistrictTour,c=NEON_DISTRICT_TOURS[id],p=c.path[index];
+        return p?{id:"district-stop-"+id+"-"+index,name:c.name+" · Runde "+(index+1)+"/"+c.path.length,x:p[0],z:p[1]}:null;
+      }
+      function paintDistrictTour(){
+        const label=document.getElementById("district-tour-progress"),t=districtTourTarget();
+        const text=districtToursFinished.size+" von 4 Rundfahrten abgeschlossen."+(t?" Nächster Halt: "+t.name+".":"");
+        if(label.textContent!==text)label.textContent=text;
+        for(const b of document.getElementById("journal-district-tours").querySelectorAll("[data-neighborhood-tour]")){
+          const id=b.dataset.neighborhoodTour,name=NEON_DISTRICT_TOURS[id].name;
+          const value=name+(districtToursFinished.has(id)?" · Fertig":"");
+          if(b.textContent!==value)b.textContent=value;
+        }
+      }
+      function startDistrictTour(id){
+        if(!Object.hasOwn(NEON_DISTRICT_TOURS,id)||state.phase==="ended"||state.cruise||airFlight)return false;
+        activeDistrictTour={id,index:0};
+        setPersonalDestination(districtTourTarget());paintDistrictTour();return true;
+      }
+      function stepDistrictTour(){
+        if(state.phase!=="running"||state.onFoot||state.cruise||airFlight||!activeDistrictTour)return false;
+        const t=districtTourTarget();
+        if(Math.hypot(state.x-t.x,state.z-t.z)>5.1)return false;
+        const keep=personalDestination?.id===t.id,f=activeDistrictTour;
+        f.index++;
+        if(!districtTourTarget()){
+          districtToursFinished.add(f.id);
+          activeDistrictTour=null;
+          travelHint(NEON_DISTRICT_TOURS[f.id].name+" abgeschlossen · "+districtToursFinished.size+"/4 Bezirke");
+        }
+        if(keep)setPersonalDestination(districtTourTarget());
+        paintDistrictTour();return true;
+      }
+      const routeEditorPoints=[];
+      let customRoute=null;
+      function validCustomCheckpoint(x,z,points){
+        if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(z)>WORLD_HALF+26||
+          x< -WORLD_HALF+1||x>EAST_REGION.edge-1||points.length>=6)return false;
+        if(!walkCanStand(x,z)||floodClosureAt(x,z))return false;
+        if(points.some(p=>Math.hypot(p.x-x,p.z-z)<9.5))return false;
+        return !city.colliders.some(b=>x+1.12>b.x0&&x-1.12<b.x1&&z+1.95>b.z0&&z-1.95<b.z1);
+      }
+      function paintRouteEditor(text=""){
+        const list=document.getElementById("route-editor-list"),label=document.getElementById("route-editor-summary");
+        label.textContent=text||(customRoute?"Punkt "+(customRoute.index+1)+"/"+customRoute.points.length+" anfahren.":
+          routeEditorPoints.length+" von 6 Punkten gesetzt. Zum Fahren werden mindestens zwei Punkte benötigt.");
+        list.replaceChildren();
+        for(const [i,p] of routeEditorPoints.entries()){
+          const li=document.createElement("li"),name=document.createElement("span"),tag=document.createElement("span");
+          name.textContent="Punkt "+(i+1)+" · "+districtName(p.x,p.z);
+          tag.textContent=Math.round(p.x)+" / "+Math.round(p.z);
+          li.append(name,tag);list.appendChild(li);
+        }
+        document.getElementById("route-editor-add").disabled=!!customRoute||routeEditorPoints.length>=6;
+        document.getElementById("route-editor-drop").disabled=!!customRoute||routeEditorPoints.length===0;
+        document.getElementById("route-editor-run").disabled=!!customRoute||routeEditorPoints.length<2;
+        document.getElementById("route-editor-stop").disabled=!customRoute;
+      }
+      function appendCustomCheckpoint(x,z){
+        if(customRoute||airFlight||state.cruise||activeRoof||roofLift||cableDeck||
+          !validCustomCheckpoint(x,z,routeEditorPoints)){
+          paintRouteEditor("Hier ist kein gültiger Punkt. Wähle einen freien Ort mit Abstand zum letzten Punkt.");
+          return false;
+        }
+        const index=routeEditorPoints.length;
+        routeEditorPoints.push({id:"custom-stop-"+index,name:"Eigene Strecke · Punkt "+(index+1),x,z});
+        paintRouteEditor();return true;
+      }
+      function removeCustomCheckpoint(){
+        if(customRoute||!routeEditorPoints.length)return false;
+        routeEditorPoints.pop();paintRouteEditor();return true;
+      }
+      function customRouteTarget(){return customRoute?.points[customRoute.index]??null;}
+      function startCustomRoute(){
+        if(customRoute||routeEditorPoints.length<2||state.phase==="ended"||airFlight||state.cruise)return false;
+        customRoute={index:0,points:routeEditorPoints.slice()};
+        setPersonalDestination(customRouteTarget());paintRouteEditor();return true;
+      }
+      function stopCustomRoute(text="Eigene Fahrt beendet. Die Punkte bleiben gespeichert."){
+        if(!customRoute)return false;
+        if(personalDestination===customRouteTarget())setPersonalDestination(null);
+        customRoute=null;paintRouteEditor(text);return true;
+      }
+      function stepCustomRoute(){
+        if(!customRoute||state.phase!=="running"||state.cruise||airFlight||activeRoof||roofLift)return false;
+        const t=customRouteTarget();
+        if(Math.hypot(t.x-state.x,t.z-state.z)>4.1)return false;
+        const keep=personalDestination===t;
+        if(customRoute.index===customRoute.points.length-1)
+          return stopCustomRoute("Strecke abgeschlossen. Die Punkte bleiben für einen weiteren Versuch.");
+        customRoute.index++;
+        if(keep)setPersonalDestination(customRouteTarget());
+        paintRouteEditor();return true;
+      }
+      const NEON_BEGINNER_GUIDES=Object.freeze({
+        drive:{title:"Fahren",topic:"Yard",steps:[
+          "Gib erst wenig Gas. Der linke Stick lenkt; der rechte Hebel beschleunigt oder bremst. Auf der Tastatur funktionieren W und S.",
+          "Bremse vor der Kurve. Auf nasser Straße greift die Option Stabiler in Spiel und Anzeige früher ein.",
+          "Übe auf dem Güterhof. Im Missionsjournal findest du Slalom, Zielbremsung und Engpass.",
+        ],destination:"yard-workshop"},
+        walk:{title:"Zu Fuß",steps:[
+          "Halte an und tippe Aussteigen oder drücke E. Bleib beim Umsteigen neben der Tür.",
+          "Der linke Stick bewegt deine Figur. Bewege die Kamera mit dem rechten Daumen, ohne die Autolenkung weiter zu benutzen.",
+          "Der Lesesaal ist begehbar. Im Altstadt-Routenprofil findest du entweder Treppen oder die stufenfreie Rampe.",
+        ],destination:"brick-reading"},
+        map:{title:"Karte",steps:[
+          "Tippe auf die Lupe oder drücke Z. Suche nach einem Ort oder einer Adresse.",
+          "Setze einen Wegpunkt. Über die Routenauswahl kannst du für die Inselquerung auch die Lindenbrücke wählen.",
+          "Mit K öffnest du die Karte. Über B oder die Ebenen-Taste blendest du Kategorien ein oder aus.",
+        ],destination:"lindenbruecke-west"},
+        fly:{title:"Fliegen",steps:[
+          "Geh zum geparkten Flieger und nutze die Einsteigen-Aktion. Starte in Richtung der markierten Bahn.",
+          "In der Luft geben die Pfeile nach oben und unten die Höhe vor; auf der Tastatur gehen U und J.",
+          "Wähle die Ziellandebahn. Wenn du eingeblendet siehst, dass die Landehilfe verfügbar ist, nutze F beziehungsweise A.",
+        ],destination:"airport"},
+        save:{title:"Spielstand",steps:[
+          "Öffne in der Garage die Spielstände. Die drei Plätze sind lokal für dieses Alo-Konto gespeichert.",
+          "Wähle beim Speichern den richtigen Platz. Beim Import wird nur der ausgewählte Platz ersetzt.",
+          "Für einen Gerätewechsel exportiere deinen Spielstand selbst. Die Dateien werden nicht automatisch synchronisiert.",
+        ]},
+      });
+      let neonGuideKey="drive",neonGuideIndex=0;
+      function chooseBeginnerGuide(id){
+        if(!Object.hasOwn(NEON_BEGINNER_GUIDES,id))return false;
+        neonGuideKey=id;neonGuideIndex=0;
+        paintBeginnerGuide();return true;
+      }
+      function shiftBeginnerGuide(by){
+        if(by!==1&&by!==-1)return false;
+        const max=NEON_BEGINNER_GUIDES[neonGuideKey].steps.length-1, next=neonGuideIndex+by;
+        if(next<0||next>max)return false;
+        neonGuideIndex=next;paintBeginnerGuide();return true;
+      }
+      function markGuideDestination(){
+        const info=NEON_BEGINNER_GUIDES[neonGuideKey];
+        const pin=info.destination&&destinationCatalog().find(p=>p.id===info.destination);
+        if(!pin)return false;
+        setPersonalDestination(pin);return true;
+      }
+      function paintBeginnerGuide(){
+        const guide=NEON_BEGINNER_GUIDES[neonGuideKey];
+        document.getElementById("neon-guide-progress").textContent=guide.title+" · Schritt "+(neonGuideIndex+1)+"/"+guide.steps.length;
+        document.getElementById("neon-guide-step").textContent=guide.steps[neonGuideIndex];
+        document.getElementById("neon-guide-prev").disabled=neonGuideIndex===0;
+        document.getElementById("neon-guide-next").disabled=neonGuideIndex===guide.steps.length-1;
+        document.getElementById("neon-guide-mark").hidden=!guide.destination;
+      }
+      const LOCAL_ALBUM_CAP=12;
+      const neonPhotoAlbum=[];
+      let photoPending=false,albumNextId=1;
+      function requestAlbumPhoto(){
+        if(!gl||graphicsLost||photoPending||neonPhotoAlbum.length>=LOCAL_ALBUM_CAP)return false;
+        photoPending=true;document.getElementById("local-album-status").textContent="Das nächste Bild wird aufgenommen.";
+        return true;
+      }
+      function albumPhotoDimensions(w,h){
+        if(!Number.isFinite(w)||!Number.isFinite(h)||w<1||h<1)return null;
+        const scale=Math.min(1,420/Math.max(w,h));
+        return [Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))];
+      }
+      function storeAlbumFrame(){
+        if(!photoPending)return false;
+        photoPending=false;
+        if(neonPhotoAlbum.length>=LOCAL_ALBUM_CAP)return false;
+        const size=albumPhotoDimensions(canvas.width,canvas.height);
+        if(!size)return false;
+        const shot=document.createElement("canvas");[shot.width,shot.height]=size;
+        const ctx=shot.getContext("2d");
+        if(!ctx)return false;
+        try{ctx.drawImage(canvas,0,0,...size);}catch{
+          document.getElementById("local-album-status").textContent="Dieses Bild konnte nicht übernommen werden.";
+          return false;
+        }
+        neonPhotoAlbum.push({id:albumNextId++,shot,
+          name:districtName(state.x,state.z),x:Math.round(state.x),z:Math.round(state.z),clock:gameClockText(state.timeOfDay)});
+        paintLocalAlbum();return true;
+      }
+      function removeAlbumPhoto(id){
+        const index=neonPhotoAlbum.findIndex(p=>p.id===id);
+        if(index<0)return false;
+        neonPhotoAlbum.splice(index,1);paintLocalAlbum();return true;
+      }
+      function exportAlbumPhoto(id){
+        const p=neonPhotoAlbum.find(x=>x.id===id);
+        if(!p||window.parent===window)return false;
+        let png;
+        try{png=p.shot.toDataURL();}catch{return false;}
+        if(typeof png!=="string"||png.length<50||png.length>820_000)return false;
+        window.parent.postMessage({type:"alo:neonhain:photo-export:v1",png},"*");
+        document.getElementById("local-album-status").textContent="Bestätige den PNG-Download im Alo-Fenster.";
+        return true;
+      }
+      function paintLocalAlbum(){
+        const list=document.getElementById("local-album-list"),label=document.getElementById("local-album-status");
+        list.replaceChildren();
+        label.textContent=neonPhotoAlbum.length+" von "+LOCAL_ALBUM_CAP+" Fotos in dieser Spielsitzung.";
+        document.getElementById("local-album-shoot").disabled=neonPhotoAlbum.length>=LOCAL_ALBUM_CAP;
+        for(const p of neonPhotoAlbum.slice().reverse()){
+          const li=document.createElement("li"),name=document.createElement("strong"),buttons=document.createElement("div");
+          const save=document.createElement("button"),remove=document.createElement("button");
+          p.shot.style.maxWidth="100%";p.shot.style.height="auto";
+          p.shot.setAttribute("role","img");p.shot.setAttribute("aria-label","Neonhain, "+p.name+" um "+p.clock);
+          name.textContent=p.name+" · "+p.clock+" · "+p.x+" / "+p.z;
+          save.type=remove.type="button";save.textContent="PNG exportieren";remove.textContent="Löschen";
+          save.addEventListener("click",()=>exportAlbumPhoto(p.id));
+          remove.addEventListener("click",()=>removeAlbumPhoto(p.id));
+          buttons.append(save,remove);li.append(name,p.shot,buttons);list.appendChild(li);
+        }
+      }
+      const NEON_COLLISION_LANES=Object.freeze([
+        {id:"bridge",from:{x:201,z:53.15},to:{x:528,z:53.15},size:1.04,crosses:"Fahrspur Lindenbrücke"},
+        {id:"market-ramp",from:{x:758,z:-91},to:{x:758,z:-114},size:.38,crosses:"Westliche Altstadtrampe"},
+      ]);
+      function staticCorridorHit(x,z,path,colliders){
+        const vehicle=path.id==="bridge",heading=vehicle?Math.PI/2:Math.PI;
+        if(!vehicle&&floodClosureAt(x,z))return true;
+        return colliders.some(b=>{
+          if(!vehicle&&b.vehicleOnly)return false;
+          const cx=(b.x0+b.x1)*.5,cz=(b.z0+b.z1)*.5;
+          if(Math.abs(x-cx)>(b.x1-b.x0)*.5+2.25||Math.abs(z-cz)>(b.z1-b.z0)*.5+2.25)
+            return false;
+          return !!nbSat({x,z,h:heading,hl:vehicle?2.12:path.size,hw:path.size},
+            {x:cx,z:cz,h:0,hl:(b.z1-b.z0)*.5,hw:(b.x1-b.x0)*.5});
+        });
+      }
+      function runCollisionCorridor(path,colliders=city.colliders){
+        const length=Math.hypot(path.from.x-path.to.x,path.from.z-path.to.z);
+        const n=Math.max(2,Math.ceil(length/.75));
+        let blocked=null;
+        for(let i=0;i<=n;i++){
+          const t=i/n,x=path.from.x+(path.to.x-path.from.x)*t,z=path.from.z+(path.to.z-path.from.z)*t;
+          const ground=path.id==="bridge"?eastWalkable(Math.max(x,WORLD_HALF),z,path.size):eastWalkable(x,z,path.size);
+          if(!ground||staticCorridorHit(x,z,path,colliders)){blocked={x,z};break;}
+        }
+        return {ok:blocked===null,blocked,samples:n+1};
+      }
+      function paintCollisionAudit(){
+        const label=document.getElementById("collision-audit-summary");
+        label.textContent=NEON_COLLISION_LANES.map(l=>{
+          const rec=runCollisionCorridor(l);
+          return l.crosses+": "+(rec.ok?rec.samples+" freie Prüfpunkte":"blockiert bei "+Math.round(rec.blocked.x)+
+            " / "+Math.round(rec.blocked.z))+".";
+        }).join(" ");
+      }
+      const SAFE_TEST_ROOMS=Object.freeze({
+        track:[{x:7.7,z:3.3,hw:.48,hl:.48},{x:11.2,z:5.7,hw:.55,hl:.55},{x:15.1,z:7.4,hw:.49,hl:.49}],
+        loft:[{x:7.5,z:3.6,hw:2,hl:1.04},{x:14,z:7.4,hw:2.9,hl:.8}],
+        atelier:[{x:6.7,z:5.1,hw:2.1,hl:.8},{x:13.9,z:6.8,hw:2.6,hl:1.28},{x:16.5,z:3.1,hw:.7,hl:1.48}],
+        garden:[{x:6.7,z:3.3,hw:2.5,hl:.86},{x:13.3,z:6.5,hw:2,hl:1.7}],
+      });
+      function freshSafeGarage(id,mode){
+        if(!Object.hasOwn(CARS,id)||!Object.hasOwn(SAFE_TEST_ROOMS,mode))return null;
+        return {id,mode,x:3.3,z:5.4,heading:Math.PI/2,travel:0,bumps:0};
+      }
+      function safeGarageShape(p){
+        const body=utilityDriveShape(p.id);
+        const car=p.mode==="track";
+        return {hw:car?(isNeonBike(p.id)?.34:body.hw*.64):.25,
+          hl:car?(isNeonBike(p.id)?.65:body.hl*.64):.25};
+      }
+      function stepSafeGarage(p,kind){
+        if(!p||!["forward","back","left","right"].includes(kind))return false;
+        const car=p.mode==="track", shape=safeGarageShape(p);
+        if(!car&&kind!=="forward"&&kind!=="back"){
+          const x=p.x+(kind==="left"?-.52:.52);
+          return moveSafeGarage(p,x,p.z,shape);
+        }
+        if(car&&(kind==="left"||kind==="right")){
+          const yaw=p.heading+(kind==="left"?.28:-.28)*(CARS[p.id].turn/1.82);
+          if(!safeGarageBlocked(p,p.x,p.z,{...shape,heading:yaw})){p.heading=yaw;return true;}
+          p.bumps++;return false;
+        }
+        const dist=(kind==="back"?-1:1)*(car?Math.min(1.13,.37+CARS[p.id].accel*.016):.52);
+        return moveSafeGarage(p,p.x+(car?Math.sin(p.heading)*dist:0),p.z+(car?Math.cos(p.heading)*dist:-dist),shape);
+      }
+      function safeGarageBlocked(p,x,z,shape){
+        return x<.45||x>19.5||z<.45||z>10.9||SAFE_TEST_ROOMS[p.mode].some(b=>nbSat(
+          {x,z,h:shape.heading??p.heading,...shape},{...b,h:0}));
+      }
+      function moveSafeGarage(p,x,z,shape){
+        if(safeGarageBlocked(p,x,z,shape)){p.bumps++;return false;}
+        p.travel+=Math.hypot(x-p.x,z-p.z);p.x=x;p.z=z;return true;
+      }
+      let safeGarageProbe=null;
+      function paintSafeGarage(){
+        const p=safeGarageProbe,board=document.getElementById("safe-garage-preview");
+        const cv=board.getContext("2d");if(!cv||!p)return;
+        const m=board.width/20,n=board.height/12;
+        cv.clearRect(0,0,board.width,board.height);
+        cv.fillStyle="#151919";cv.fillRect(0,0,board.width,board.height);
+        cv.fillStyle=p.mode==="track"?"#af8e64":"#65766b";
+        for(const box of SAFE_TEST_ROOMS[p.mode])cv.fillRect((box.x-box.hw)*m,(box.z-box.hl)*n,2*box.hw*m,2*box.hl*n);
+        const box=safeGarageShape(p);
+        cv.save();cv.translate(p.x*m,p.z*n);cv.rotate(-p.heading);
+        cv.fillStyle=p.mode==="track"?CARS[p.id].color:"#b9c9b2";
+        cv.fillRect(-box.hw*m,-box.hl*n,2*box.hw*m,2*box.hl*n);cv.restore();
+        document.getElementById("safe-garage-result").textContent=
+          (p.mode==="track"?CARS[p.id].name:"Laufprobe")+" · "+p.travel.toFixed(1)+" m · "+p.bumps+" Kontakte · Spielstand unverändert.";
+      }
       const NEON_PORT_FREIGHT=Object.freeze({
         fruit:{name:"Obstkisten",start:0,port:"east"},
         tools:{name:"Werkzeugkisten",start:2,port:"west"},
@@ -10415,6 +10814,16 @@
         body: {stock:null,sport:"#41494d",tour:"#a5a59e"},
       });
       const WORKSHOP_KEYS=Object.keys(NEON_VISUAL_OPTIONS);
+      function parseCosmeticPackage(raw){
+        if(typeof raw!=="string"||raw.length<2||raw.length>460)return null;
+        let v;
+        try{v=JSON.parse(raw);}catch{return null;}
+        if(!v||Object.getPrototypeOf(v)!==Object.prototype||v.version!==1||
+          Object.keys(v).length!==6||Object.keys(v).some(k=>!["version","name",...WORKSHOP_KEYS].includes(k))||
+          typeof v.name!=="string"||!/^[A-Za-zÄÖÜäöüß0-9][A-Za-zÄÖÜäöüß0-9 ._()-]{0,35}$/.test(v.name)||
+          WORKSHOP_KEYS.some(key=>typeof v[key]!=="string"||!Object.hasOwn(NEON_VISUAL_OPTIONS[key],v[key])))return null;
+        return {name:v.name,style:normalizeWorkshopStyle(v)};
+      }
       function normalizeWorkshopStyle(source){
         return Object.fromEntries(WORKSHOP_KEYS.map(k=>[k,
           Object.hasOwn(NEON_VISUAL_OPTIONS[k],source?.[k])?source[k]:"stock"]));
@@ -13203,17 +13612,59 @@
         }
         return blocks;
       }
+      const DISTRICT_KEEP_FRAMES=36;
       const cityBlocks = gl
         ? city.chunks.map(({ x, z, arrays }) => {
-            const block = { x, z, bounds: blockBounds(arrays), mesh: makeBuffer(arrays) };
-            arrays.length = 0;
+            const block = { x,z,bounds:blockBounds(arrays),vertices:new Float32Array(arrays),mesh:null,lastFrame:-1 };
+            arrays.length=0;
             return block;
           })
         : [];
       if (gl) cityBlocks.push(...crossingBlocks());
-      // Drop intermediate scene arrays after upload; the collision map remains in memory.
-      city.arrays.length = 0;
-      city.chunks.length = 0;
+      // Keep compact CPU geometry for streamed districts; GPU buffers only exist for recently drawn blocks.
+      // Shared crossings and the continuous road/sea scaffold are intentionally permanent.
+      city.arrays.length=0;
+      city.chunks.length=0;
+      let districtFrame=0;
+      function districtMeshFor(block){
+        if(!block.vertices)return block.mesh;
+        block.lastFrame=districtFrame;
+        if(!block.mesh){
+          const vertices=block.vertices;
+          block.mesh={buffer:uploadMeshVertices(vertices),vertices,count:vertices.length/VERTEX_FLOATS,generation:graphicsGeneration};
+        }
+        return block.mesh;
+      }
+      function districtStreamReport(blocks=cityBlocks){
+        let total=0,resident=0,count=0;
+        for(const b of blocks){
+          if(!b.vertices)continue;
+          total+=b.vertices.byteLength;
+          if(b.mesh&&b.mesh.generation===graphicsGeneration){
+            resident+=b.vertices.byteLength;count++;
+          }
+        }
+        return {total,resident,count};
+      }
+      function districtShouldEvict(lastFrame,frame){
+        return lastFrame>=0&&frame-lastFrame>DISTRICT_KEEP_FRAMES;
+      }
+      function ageDistrictStream(){
+        districtFrame++;
+        if(districtFrame%12!==0)return;
+        for(const b of cityBlocks){
+          if(!b.vertices||!b.mesh||!districtShouldEvict(b.lastFrame,districtFrame))continue;
+          if(b.mesh.generation===graphicsGeneration&&!graphicsLost)gl.deleteBuffer(b.mesh.buffer);
+          b.mesh=null;
+        }
+        if(districtFrame%60===0){
+          const node=document.getElementById("district-stream-stat");
+          if(!node||!node.closest("details")?.open)return;
+          const {total,resident,count}=districtStreamReport();
+          const mib=n=>(n/(1024*1024)).toFixed(2);
+          node.textContent=count+" aktive Stadtblöcke · "+mib(resident)+" MiB Grafikspeicher-Puffer von "+mib(total)+" MiB Geometrie.";
+        }
+      }
       // Sun projection follows the player into the eastern towns. Snap the origin
       // to whole texels so a recenter never makes a stationary shadow shimmer.
       const SUN_RADIUS = 96;
@@ -13310,7 +13761,7 @@
             lo[2] - Math.max(lo[1] * view.dz, hi[1] * view.dz) > view.z + SUN_RADIUS
           )
             continue;
-          drawMesh(block.mesh, block.model ?? identity);
+          drawMesh(districtMeshFor(block), block.model ?? identity);
         }
         gl.uniform1i(uniforms.uBake, 0);
         gl.enable(gl.DITHER);
@@ -15603,9 +16054,54 @@
         const seconds = Number(value);
         return DAY_CYCLE_OPTIONS.includes(seconds) ? seconds : DAY_CYCLE;
       }
+      const NEON_WEEKEND_EVENTS=Object.freeze([
+        {id:"week-market",name:"Früher Markt an der Promenade",day:5,opens:8,closes:14,
+          note:"Brot, Blumen und Obst am Platz.",destination:"promenade-market"},
+        {id:"week-sport",name:"Offene Halle im Sportpark",day:5,opens:15,closes:21,
+          note:"Rhythmuswand und Hütchenslalom in Sonnenfeld.",destination:"sun-sport"},
+        {id:"week-coast",name:"Sonntag am Fischersteg",day:6,opens:9,closes:18,
+          note:"Spaziergang und Café in Silberwiek.",destination:"silver-square"},
+      ]);
+      const NEON_WEEKDAYS=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
+      let neonWeekday=4,weekendKey="";
+      function weekendEventState(e,day,clock){
+        if(!e||!Number.isInteger(day)||day<0||day>6||!Number.isFinite(clock))return "Geplant";
+        const hour=clock*24;
+        if(day===e.day)return hour<e.opens?"Heute später":hour<e.closes?"Jetzt offen":"Für heute vorbei";
+        return "Geplant";
+      }
+      function paintWeekendCalendar(){
+        const list=document.getElementById("weekend-list"),label=document.getElementById("weekend-clock");
+        const line="Spielzeit · "+NEON_WEEKDAYS[neonWeekday]+" · "+gameClockText(state.timeOfDay);
+        if(label.textContent!==line)label.textContent=line;
+        const key=NEON_WEEKEND_EVENTS.map(e=>weekendEventState(e,neonWeekday,state.timeOfDay)).join("/");
+        if(key===weekendKey)return;
+        weekendKey=key;list.replaceChildren();
+        for(const e of NEON_WEEKEND_EVENTS){
+          const li=document.createElement("li"),name=document.createElement("strong"),status=document.createElement("span"),
+            hours=document.createElement("span"),note=document.createElement("small"),button=document.createElement("button");
+          name.textContent=e.name;
+          status.textContent=weekendEventState(e,neonWeekday,state.timeOfDay);
+          hours.textContent=NEON_WEEKDAYS[e.day]+" · "+String(e.opens).padStart(2,"0")+":00–"+e.closes+":00";
+          note.textContent=e.note;button.type="button";button.textContent="Ort markieren";
+          button.setAttribute("aria-label",e.name+" auf der Karte markieren");
+          button.addEventListener("click",()=>markWeekendEvent(e.id));
+          const title=document.createElement("div");title.append(name,status);
+          const controls=document.createElement("div");controls.append(hours,button);
+          li.append(title,note,controls);list.appendChild(li);
+        }
+      }
+      function markWeekendEvent(id){
+        const e=NEON_WEEKEND_EVENTS.find(x=>x.id===id);
+        const destination=e&&destinationCatalog().find(t=>t.id===e.destination);
+        if(!destination)return false;
+        setPersonalDestination(destination);return true;
+      }
       function advanceWorldClock(dt) {
         if (state.phase !== "running" || !Number.isFinite(dt) || dt <= 0) return;
-        state.timeOfDay = (state.timeOfDay + dt / selectedDayCycle(dayCycleSelect.value)) % 1;
+        const days=state.timeOfDay+dt/selectedDayCycle(dayCycleSelect.value);
+        neonWeekday=(neonWeekday+Math.floor(days))%7;
+        state.timeOfDay=days%1;
       }
       function gameClockText(t) {
         const minutes = Math.floor((((t % 1) + 1) % 1) * 1440 + 1e-8) % 1440;
@@ -16392,6 +16888,24 @@
       const quayTourStart = document.getElementById("quay-tour-start");
       const missionJournal = document.getElementById("mission-journal");
       const journalCurrent = document.getElementById("journal-current");
+      document.getElementById("collision-audit-run").addEventListener("click",paintCollisionAudit);
+      document.getElementById("journal-local-album").addEventListener("toggle",e=>{if(e.currentTarget.open)paintLocalAlbum();});
+      document.getElementById("local-album-shoot").addEventListener("click",requestAlbumPhoto);
+      document.getElementById("journal-beginner-guides").addEventListener("toggle",e=>{if(e.currentTarget.open)paintBeginnerGuide();});
+      document.getElementById("neon-guide-choose").addEventListener("change",e=>chooseBeginnerGuide(e.currentTarget.value));
+      document.getElementById("neon-guide-prev").addEventListener("click",()=>shiftBeginnerGuide(-1));
+      document.getElementById("neon-guide-next").addEventListener("click",()=>shiftBeginnerGuide(1));
+      document.getElementById("neon-guide-mark").addEventListener("click",markGuideDestination);
+      document.getElementById("journal-route-editor").addEventListener("toggle",e=>{if(e.currentTarget.open)paintRouteEditor();});
+      document.getElementById("route-editor-add").addEventListener("click",()=>appendCustomCheckpoint(state.x,state.z));
+      document.getElementById("route-editor-drop").addEventListener("click",removeCustomCheckpoint);
+      document.getElementById("route-editor-run").addEventListener("click",startCustomRoute);
+      document.getElementById("route-editor-stop").addEventListener("click",()=>stopCustomRoute());
+      for(const b of document.getElementById("journal-district-tours").querySelectorAll("[data-neighborhood-tour]"))
+        b.addEventListener("click",()=>startDistrictTour(b.dataset.neighborhoodTour));
+      document.getElementById("journal-weekend-calendar").addEventListener("toggle",e=>{
+        if(e.currentTarget.open)paintWeekendCalendar();
+      });
       for(const button of document.getElementById("journal-autocross").querySelectorAll("[data-cross-course]"))
         button.addEventListener("click",()=>startAutocross(button.dataset.crossCourse));
       for(const button of document.getElementById("journal-driving-school").querySelectorAll("[data-school-course]"))
@@ -17602,6 +18116,38 @@
       homeBayMenu.addEventListener("toggle",()=>{if(homeBayMenu.open)paintHomeBays();});
       garageMenu.addEventListener("toggle",()=>{if(garageMenu.open&&homeBayMenu.open)paintHomeBays();});
       const workshopMenu=document.getElementById("garage-visual-workshop");
+      const safeGaragePanel=document.getElementById("safe-test-garage");
+      const restartSafeGarage=()=>{
+        safeGarageProbe=freshSafeGarage(document.getElementById("safe-garage-car").value,document.getElementById("safe-garage-plan").value);
+        paintSafeGarage();
+      };
+      safeGaragePanel.addEventListener("toggle",()=>{if(safeGaragePanel.open)restartSafeGarage();});
+      for(const id of ["safe-garage-car","safe-garage-plan"])
+        document.getElementById(id).addEventListener("change",restartSafeGarage);
+      document.getElementById("safe-garage-reset").addEventListener("click",restartSafeGarage);
+      const nudgeSafeGarage=(kind)=>{stepSafeGarage(safeGarageProbe,kind);paintSafeGarage();};
+      for(const b of document.getElementById("safe-garage-controls").querySelectorAll("[data-test-garage]"))
+        b.addEventListener("click",()=>nudgeSafeGarage(b.dataset.testGarage));
+      document.getElementById("safe-garage-preview").addEventListener("keydown",event=>{
+        const dir={ArrowUp:"forward",ArrowDown:"back",ArrowLeft:"left",ArrowRight:"right"}[event.key];
+        if(dir){event.preventDefault();event.stopPropagation();nudgeSafeGarage(dir);}
+      });
+      const cosmeticInput=document.getElementById("cosmetic-payload"),cosmeticStatus=document.getElementById("cosmetic-status");
+      let pendingCosmeticPreview=null;
+      document.getElementById("cosmetic-preview").addEventListener("click",()=>{
+        const parsed=parseCosmeticPackage(cosmeticInput.value);
+        if(!parsed){
+          cosmeticStatus.textContent="Paket abgelehnt. Nur Version 1 und die vorhandenen Designwerte sind zulässig.";
+          return;
+        }
+        pendingCosmeticPreview=workshopMenu.open?null:parsed;
+        workshopMenu.open=true;
+        workshopDraft=parsed.style;
+        for(const k of WORKSHOP_KEYS)workshopChoices[k].value=workshopDraft[k];
+        workshopSeatView.checked=false;discardWorkshopBuffer();
+        workshopStatus.textContent="Designpaket „"+parsed.name+"“ · Vorschau. Erst Übernehmen ändert das Fahrzeug.";
+        cosmeticStatus.textContent="Vorschau geöffnet: "+parsed.name+". Das Fahrzeug ist unverändert.";
+      });
       const workshopSeatView=document.getElementById("workshop-seat-view");
       const workshopStatus=document.getElementById("workshop-status");
       const workshopChoices=Object.fromEntries(WORKSHOP_KEYS.map(k=>[k,document.getElementById("workshop-"+k)]));
@@ -17612,10 +18158,13 @@
         garageNeedsDraw=true;
       }
       function resetWorkshopDraft(){
-        workshopDraft=normalizeWorkshopStyle(state.vehicleVisual);
+        const fromPackage=workshopMenu.open?pendingCosmeticPreview:null;
+        pendingCosmeticPreview=null;
+        workshopDraft=fromPackage?.style??normalizeWorkshopStyle(state.vehicleVisual);
         for(const k of WORKSHOP_KEYS)workshopChoices[k].value=workshopDraft[k];
         workshopSeatView.checked=false;
-        workshopStatus.textContent="Vorschau für "+CARS[state.carId].name;
+        workshopStatus.textContent=fromPackage?"Designpaket „"+fromPackage.name+"“ · Vorschau. Erst Übernehmen ändert das Fahrzeug.":
+          "Vorschau für "+CARS[state.carId].name;
         discardWorkshopBuffer();
       }
       function commitWorkshop(source){
@@ -20134,7 +20683,7 @@
         control.addEventListener("change",()=>setActivityGear(key,control.checked));
       }
       function updateWalking(dt) {
-        stepFloodWatch(dt);
+        stepFloodWatch(dt);stepCustomRoute();
         if(stepRoofLift(dt))return;
         if (state.cruise) return;
         state.pulseCooldown = Math.max(0, state.pulseCooldown - dt);
@@ -20829,6 +21378,9 @@
         floodWatch={stage:"idle",left:0};paintFloodJournal();
         driveSchool=null;paintDriveSchool();
         autocross=null;paintAutocross();
+        neonWeekday=4;weekendKey="";
+        activeDistrictTour=null;paintDistrictTour();
+        customRoute=null;paintRouteEditor();
         paintRecoveryJournal();
         paintStormRide();
         paintKitchenJournal();paintPortFreight();paintMuseumJournal();paintCityChapters();
@@ -21212,7 +21764,7 @@
         state.speed = Math.hypot(state.vx, state.vz);
         // Runde 21/22: gefahrene Meter + Top-Tempo ehrlich aufzeichnen
         state.distance += state.speed * dt;
-        stepStormRide();stepRecoveryTow(dt);stepFloodWatch(dt);stepDriveSchool();stepAutocross(dt);
+        stepStormRide();stepRecoveryTow(dt);stepFloodWatch(dt);stepDriveSchool();stepAutocross(dt);stepDistrictTour();stepCustomRoute();
         const beforeFuel = state.fuel;
         state.fuel = fuelAfterDistance(state.fuel, state.speed * dt);
         if (beforeFuel > 15 && state.fuel <= 15)
@@ -22197,6 +22749,7 @@
         gl.uniform2f(uniforms.uWorldWind, wind.x, wind.z);
         gl.uniform1f(uniforms.uTwilight, twilightAt(state.timeOfDay));
         gl.uniform3f(uniforms.uSunDir, ...sun);
+        ageDistrictStream();
         updateReflections(state.x, state.z);
         gl.uniform3f(uniforms.uCar, state.x, 0, state.z);
         const driving = !state.onFoot && !state.cruise && !airFlight;
@@ -22228,7 +22781,7 @@
             const dx = block.x - camera.pos[0],
               dz = block.z - camera.pos[2];
             if (dx * dx + dz * dz < 95 * 95 && blockVisible(block.bounds, clip, true))
-              drawMesh(block.mesh, block.model ?? townMatrix);
+              drawMesh(districtMeshFor(block), block.model ?? townMatrix);
           }
           if (!state.onFoot && !state.cruise) drawDrivenCar(vehicle);
           for (const car of [...trafficCars, ...eastTraffic]) {
@@ -22394,7 +22947,7 @@
             dz = block.z - camera.pos[2];
           const range = block.model ? profile.prefabRange * profile.prefabRange : districtViewDistance;
           if (dx * dx + dz * dz <= range && blockVisible(block.bounds, clip))
-            drawMesh(block.mesh, block.model ?? townMatrix);
+            drawMesh(districtMeshFor(block), block.model ?? townMatrix);
         }
         if(Math.hypot(camera.pos[0]-779,camera.pos[2]+106)<92){
           for(const [i,n] of NEON_OLD_TOWN_NEIGHBORS.entries()){
@@ -22867,6 +23420,7 @@
         }
         gl.depthMask(true);
         gl.disable(gl.BLEND);
+        if(photoPending&&!benchmark)storeAlbumFrame();
         if (benchmark) {
           camera.pos = originalCamera;
           renderScale = savedScale;
