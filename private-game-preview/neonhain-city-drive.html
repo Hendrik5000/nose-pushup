@@ -5554,6 +5554,63 @@
       }
       const RESTAURANT_X = 16;
       const RESTAURANT_FRONT = 62;
+      // Behind the promenade buildings, between their back walls and the next curb.
+      const PROMENADE_MARKET = {
+        x: 24,
+        z: 87.4,
+        stands: [
+          { x: 16, kind: "produce", canopy: "#759959" },
+          { x: 24, kind: "flowers", canopy: "#ba759f" },
+          { x: 32, kind: "bakery", canopy: "#bf894c" },
+        ],
+      };
+      function promenadeMarketOpen(time) {
+        return time >= 0.29 && time < 0.79;
+      }
+      function buildMarketStalls(open) {
+        const a = [];
+        const { z, stands } = PROMENADE_MARKET;
+        for (const { x, kind, canopy } of stands) {
+          const wood = "#71554a";
+          pushBox(a, x, 0.28, z, 3.8, 0.12, 2.45, "#535358");
+          for (const dx of [-1.62, 1.62]) {
+            for (const dz of [-1.02, 0.95])
+              pushBox(a, x + dx, 0.38, z + dz, 0.095, 2.28, 0.095, wood);
+          }
+          pushBox(a, x, 0.42, z + 0.57, 3.12, 0.61, 0.72, wood);
+          pushBox(a, x, 1.03, z + 0.57, 3.23, 0.1, 0.98, "#c2a181");
+          pushBox(a, x, 2.60, z, 3.84, 0.075, 2.56, open ? canopy : "#514d53");
+          for (let stripe = -3; stripe <= 3; stripe++)
+            pushBox(a, x + stripe * 0.52, 2.66, z, 0.24, 0.023, 2.52, "#dcceb8");
+          if (!open) {
+            pushBox(a, x, 1.14, z + 0.95, 3.2, 1.4, 0.08, "#5a534f", 6);
+            for (let row = 0; row < 7; row++)
+              pushBox(a, x, 1.18 + row * 0.19, z + 1, 3.17, 0.03, 0.04, "#605950");
+            pushBox(a, x, 2.46, z + 1.04, 0.37, 0.075, 0.13, "#dfac75", 26);
+            continue;
+          }
+          for (let box = -1; box <= 1; box++) {
+            const bx = x + box * 0.89;
+            if (kind === "flowers") {
+              cafeRound(a, bx, 1.13, z + 0.51, 0.14, 0.24, "#a77461");
+              for (let stem = -2; stem <= 2; stem++) {
+                const px = bx + stem * 0.07;
+                pushBox(a, px, 1.32, z + 0.53, 0.018, 0.22, 0.016, "#4c6a48");
+                cafeRound(a, px, 1.52, z + 0.53, 0.07, 0.07, ["#efa9ae","#ffe3ae","#d4b8dc"][box + 1]);
+              }
+            } else {
+              pushBox(a, bx, 1.13, z + 0.52, 0.75, 0.06, 0.58, "#a5815f");
+              for (let row = 0; row < 2; row++)
+                for (let item = -1; item <= 1; item++)
+                  cafeRound(a, bx + item * 0.187, 1.19, z + 0.37 + row * 0.22,
+                    kind === "bakery" ? 0.091 : 0.080,
+                    kind === "bakery" ? 0.10 : 0.134,
+                    kind === "bakery" ? "#bd7f41" : ["#d77b4e", "#86a953", "#dfb650"][box + 1]);
+            }
+          }
+        }
+        return a;
+      }
       const CAFE_DOOR = { left: 15.03, right: 16.97 };
       function isCafeInterior(x, z) {
         return x > 10.37 && x < 21.63 && z > 62.12 && z < 68.46;
@@ -7693,6 +7750,10 @@
       }
 
       const city = buildCity();
+      for (const stand of PROMENADE_MARKET.stands) {
+        city.colliders.push({ x0: stand.x - 1.77, x1: stand.x + 1.77,
+          z0: PROMENADE_MARKET.z - 1.18, z1: PROMENADE_MARKET.z + 1.20 });
+      }
       const HOME_GARAGE = CITY_PLACES.find((place) => place.kind === "home");
       const garageGateZ = HOME_GARAGE.z + 5.48;
       const PARKING_BAY = Object.freeze({
@@ -10197,6 +10258,7 @@
           vertices, generation: graphicsGeneration };
       }
       const cityMesh = gl ? makeBuffer(city.arrays) : null;
+      const marketMeshes = gl ? [makeBuffer(buildMarketStalls(false)), makeBuffer(buildMarketStalls(true))] : [];
       const eastAirBody = gl
         ? makeBuffer(
             (() => {
@@ -12956,6 +13018,7 @@
       function destinationCatalog() {
         const result = CITY_PLACES.map((place) => ({ ...place, tags: "Neonhain " + place.kind }));
         result.push(
+          { id: "promenade-market", name: "Wochenmarkt · Neonpromenade", x: 24, z: 90.5, tags: "markt blumen obst brot stände" },
           { id: "cafe", name: "Kupfercafé · Neonpromenade", x: RESTAURANT_X, z: RESTAURANT_FRONT + 1, tags: "restaurant essen kaffee neonhain" },
           { id: "quay", name: "Signalpier · Nordhafen", ...QUAY_WALK_ENTRY, tags: "hafen steg boote neonhain" },
           { id: "airport", name: "Flughafen Ost · Vorfeld", x: 995, z: 79, tags: "airport flugzeug landebahn terminal" },
@@ -17808,6 +17871,9 @@
               mat4Transform(person.x, 0.074, person.z, person.heading, 1),
             );
           }
+        }
+        if (Math.hypot(PROMENADE_MARKET.x - camera.pos[0], PROMENADE_MARKET.z - camera.pos[2]) < 105) {
+          drawMesh(marketMeshes[Number(promenadeMarketOpen(state.timeOfDay))], townMatrix);
         }
         if (Math.hypot(RESTAURANT_X - camera.pos[0], RESTAURANT_FRONT - camera.pos[2]) < 51) {
           const idle = reducedMotion.matches ? 0 : state.stats.playTime;

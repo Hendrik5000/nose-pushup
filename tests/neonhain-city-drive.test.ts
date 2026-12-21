@@ -4705,3 +4705,17 @@ test("Neonhain: Grafiktest vergleicht dieselbe Kamerafahrt und echte Bildinterva
   assert.match(html, /camera\.pos = originalCamera/);
   assert.match(html, /renderScale = savedScale/);
 });
+
+test("Neonhain: Wochenmarkt wechselt als derselbe Ort zwischen Verkauf und Feierabend", () => {
+  const match = /function promenadeMarketOpen\(time\) \{[^}]+\}/.exec(inlineJs);
+  assert.ok(match);
+  const isOpen: (time: number) => boolean = vm.runInNewContext(`(${match[0]})`);
+  assert.equal(isOpen(0.12), false);
+  assert.equal(isOpen(0.29), true);
+  assert.equal(isOpen(0.6), true);
+  assert.equal(isOpen(0.79), false);
+  for (const kind of ["produce", "flowers", "bakery"])
+    assert.ok(html.includes(`kind: "${kind}", canopy:`));
+  assert.match(html, /marketMeshes\[Number\(promenadeMarketOpen\(state\.timeOfDay\)\)\]/);
+  assert.match(html, /id: "promenade-market"/);
+});
