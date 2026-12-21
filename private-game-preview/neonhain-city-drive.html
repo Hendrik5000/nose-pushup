@@ -7124,6 +7124,10 @@
         }
         colliders.push({x0:x-1.3,x1:x+1.3,z0:front-0.13,z1:front+0.13,vehicleOnly:true});
       }
+      const EAST_SERVICE_STOPS = [
+        { lane:2, x:653, z:-109.3, wait:5.8, pull:0, role:"bus", name:"Linie 2 · Wellenstadt" },
+        { lane:3, x:656, z:109.2, wait:9.5, pull:3.0, role:"delivery", name:"Lieferzone · Sonnenfeld" },
+      ];
       function buildEastRegion(a, colliders, chunks) {
         EAST_VENUES.length = 0;
         EAST_MAP_SURFACES.length = 0;
@@ -7282,6 +7286,16 @@
           }
         }
         buildWellenstadtGarden(a, colliders);
+        for (const stop of EAST_SERVICE_STOPS) {
+          const rim=stop.role==="bus"?-104.7:104.4;
+          pushBox(a,stop.x,0.05,rim,0.12,2.55,0.12,"#bac4ba");
+          pushBox(a,stop.x,2.04,rim,0.63,0.42,0.22,stop.role==="bus"?"#d1dca5":"#e7c789",7);
+          if(stop.role==="delivery") {
+            for(const dx of [-5.1,5.1])
+              pushBox(a,stop.x+dx,0.035,106.24,0.1,0.012,2.48,"#d1b975");
+            pushBox(a,stop.x,0.035,105.0,10.2,0.012,0.11,"#d1b975");
+          }
+        }
         for (const town of EAST_TOWNS) {
           const side = Math.sign(town.z);
           asphalt(659, town.z, 211, 13, 0.008);
@@ -11807,6 +11821,89 @@
           limit: Math.min(loop.cruise, Math.sqrt(loop.corner ** 2 + 2 * 8.25 * untilTurn)),
         };
       }
+      const eastServiceTraffic = [];
+      function eastServiceStopProgress(loop, stop) {
+        const part=loop.path.find(({a,b,curved})=>!curved &&
+          Math.abs(a[1]-stop.z)<0.001 && Math.abs(b[1]-stop.z)<0.001 &&
+          stop.x>=Math.min(a[0],b[0])&&stop.x<=Math.max(a[0],b[0]));
+        return part ? part.start+Math.abs(stop.x-part.a[0]) : null;
+      }
+      function buildServiceRoadMesh(role) {
+        const a=[], bus=role==="bus", length=bus?6.6:4.7;
+        const tint=bus?"#56847d":"#b9a489", trim=bus?"#c5c6a6":"#797c79";
+        pushBox(a,0,0.42,0,2.1,bus?2.36:1.75,length,tint);
+        pushBox(a,0,bus?2.72:2.08,0,2.06,0.16,length-0.18,trim);
+        pushBox(a,0,1.58,length/2+0.013,1.8,bus?0.83:0.66,0.04,"#476169",5);
+        for(const side of [-1,1]) {
+          for(const z of [-length*0.34,length*0.34])
+            pushBox(a,side*0.93,0.11,z,0.4,0.78,0.83,"#303537");
+          for(const z of bus?[-2.2,-1.13,0,1.12,2.18]:[1.35])
+            pushBox(a,side*1.065,1.61,z,0.035,0.63,0.84,"#557174",5);
+          pushBox(a,side*0.72,0.84,length/2+0.02,0.33,0.21,0.04,"#fff0c1",7);
+          pushBox(a,side*0.72,0.83,-length/2-0.02,0.21,0.26,0.04,"#cb6861",7);
+        }
+        if(bus) {
+          pushBox(a,0,2.47,length/2+0.02,1.32,0.21,0.09,"#b3dcb3",7);
+          pushBox(a,1.075,0.56,1.61,0.018,1.03,0.045,"#485658");
+        } else {
+          pushBox(a,0,0.54,-length/2-0.03,0.063,1.36,0.055,"#615f54");
+          pushBox(a,1.076,1.12,-0.65,0.048,0.38,1.52,"#596f70");
+        }
+        return makeBuffer(a);
+      }
+      const eastServiceMeshes=gl ? {bus:buildServiceRoadMesh("bus"),delivery:buildServiceRoadMesh("delivery")} : {};
+      function initEastServices() {
+        eastServiceTraffic.length=0;
+        for(const stop of EAST_SERVICE_STOPS) {
+          const loop=EAST_ROAD_LOOPS[stop.lane];
+          const target=eastServiceStopProgress(loop,stop);
+          if(target===null) continue;
+          const progress=target-(stop.role==="bus"?45:62);
+          eastServiceTraffic.push({...eastRoadPose(loop,progress),loop,progress,speed:5.2,pace:0.72,
+            stopTimer:0,serviceRole:stop.role,serviceStop:target,serviceWait:stop.wait,
+            servicePull:stop.pull,pullCommitted:false,atService:0,serviceSkipUntil:null,
+            hl:stop.role==="bus"?3.3:2.35,hw:1.05,mesh:eastServiceMeshes[stop.role]});
+        }
+      }
+      function eastServiceDistance(car) {
+        return ((car.serviceStop-car.progress)%car.loop.length+car.loop.length)%car.loop.length;
+      }
+      function eastServiceArrival(car, step, dt) {
+        if(!car.serviceRole) return {step,pull:0};
+        const gap=eastServiceDistance(car);
+        const permitted=car.serviceSkipUntil===null || car.progress>=car.serviceSkipUntil;
+        if(car.atService>0) {
+          car.atService=Math.max(0,car.atService-dt);
+          car.speed=0;
+          return {step:0,pull:car.pullCommitted?car.servicePull:0};
+        }
+        if(permitted && gap<=step+0.015) {
+          car.atService=car.serviceWait;
+          car.serviceSkipUntil=car.progress+gap+24;
+          car.speed=0;
+          return {step:gap,pull:car.pullCommitted?car.servicePull:0};
+        }
+        let pull=0;
+        if(car.pullCommitted) {
+          if(permitted) {
+            pull=car.servicePull*Math.max(0,Math.min(1,(14-gap+step)/14));
+          } else {
+            const remaining=Math.max(0,car.serviceSkipUntil-car.progress-step);
+            pull=car.servicePull*Math.min(1,remaining/17);
+            if(remaining===0) car.pullCommitted=false;
+          }
+        }
+        return {step,pull};
+      }
+      function roleFerryPose(time) {
+        const lap=CRUISE_SECONDS+24;
+        const q=((time%lap)+lap)%lap;
+        // A scheduled harbour circuit with a visible berth dwell; the playable ferry remains separate.
+        const dock=QUAY_WALK_STOPS[1];
+        const angle=Math.PI*2*Math.max(0,(q-24)/CRUISE_SECONDS);
+        return {x:dock.x-(1-Math.cos(angle))*13,z:dock.z-8-Math.sin(angle)*4,
+          yaw:Math.atan2(-13*Math.sin(angle),-4*Math.cos(angle)),waiting:q<24};
+      }
       function eastTrafficMix(level) {
         return level <= 4 ? [5, 6, 2, 2] : level >= 12 ? [12, 13, 4, 4] : [9, 10, 3, 3];
       }
@@ -12093,6 +12190,7 @@
         }
       }
       initTraffic();
+      initEastServices();
       // ---------- Runde 20: Parkende Autos am Fahrbahnrand ----------
       const PARKED_COUNT = 20;
       const EAST_PARKING = [
@@ -12233,7 +12331,7 @@
             adjustEastDayTraffic(eastPeriod,trafficTargetCount(),state,camera.pos);
           }
         }
-        const activeCars = state.x >= 142 ? [...trafficCars, ...eastTraffic] : trafficCars;
+        const activeCars = state.x >= 142 ? [...trafficCars, ...eastTraffic, ...eastServiceTraffic] : trafficCars;
         for (const t of activeCars) {
           if (t.boardWait > 0) {
             t.boardWait = Math.max(0, t.boardWait - dt);
@@ -12249,6 +12347,16 @@
               if (distWp < 3) chooseNextWaypoint(t);
               const turning = Math.abs(angleDiff(t.waypointHeading, t.heading)) > 0.1;
               desiredSpeed = turning ? Math.min(t.target, 6) : t.target;
+            }
+            if(t.serviceRole && (t.serviceSkipUntil===null||t.progress>=t.serviceSkipUntil)) {
+              const gap=eastServiceDistance(t);
+              desiredSpeed=Math.min(desiredSpeed,Math.max(1.05,Math.sqrt(Math.max(0,gap)*7)));
+              if(t.servicePull && gap<16 && gap>10 && !t.pullCommitted) {
+                const pose=eastRoadPose(t.loop,t.progress+gap);
+                const x=pose.x-Math.cos(pose.heading)*t.servicePull;
+                const z=pose.z+Math.sin(pose.heading)*t.servicePull;
+                t.pullCommitted=![state,...parkedCars,...activeCars.filter(c=>c!==t)].some(c=>Math.hypot(c.x-x,c.z-z)<4.4);
+              }
             }
             const forwardX = Math.sin(t.heading);
             const forwardZ = Math.cos(t.heading);
@@ -12267,7 +12375,7 @@
               !playerAhead &&
               activeCars.some((other) => {
                 if (other === t) return false;
-                if (t.loop && t.loop === other.loop) {
+                if (t.loop && t.loop === other.loop && !other.pullCommitted && !t.pullCommitted) {
                   const gap =
                     (((other.progress - t.progress) % t.loop.length) + t.loop.length) %
                     t.loop.length;
@@ -12287,8 +12395,11 @@
           }
           // Zum Wegpunkt lenken (begrenzte Lenkrate) und fahren
           if (t.loop) {
-            t.progress += t.speed * dt;
-            Object.assign(t, eastRoadPose(t.loop, t.progress));
+            const move=eastServiceArrival(t,t.speed*dt,dt);
+            t.progress+=move.step;
+            Object.assign(t,eastRoadPose(t.loop,t.progress));
+            t.x-=Math.cos(t.heading)*move.pull;
+            t.z+=Math.sin(t.heading)*move.pull;
           } else {
             const toWp = Math.atan2(t.waypoint.x - t.x, t.waypoint.z - t.z);
             const turn = angleDiff(toWp, t.heading);
@@ -12306,7 +12417,7 @@
             hl: CAR_HALF_LENGTH,
             hw: CAR_HALF_WIDTH,
           };
-          const npcObb = { x: t.x, z: t.z, h: t.heading, hl: 2.05, hw: 0.95 };
+          const npcObb = { x: t.x, z: t.z, h: t.heading, hl: t.hl??2.05, hw: t.hw??0.95 };
           const hit = !state.onFoot && nbSat(playerObb, npcObb);
           if (hit) {
             const [nx, nz] = hit.n;
@@ -12339,8 +12450,8 @@
             const b = activeCars[j];
             if (Math.abs(a.x - b.x) > 5.6 || Math.abs(a.z - b.z) > 5.6) continue;
             const hit = nbSat(
-              { x: a.x, z: a.z, h: a.heading, hl: 2.05, hw: 0.95 },
-              { x: b.x, z: b.z, h: b.heading, hl: 2.05, hw: 0.95 },
+              { x: a.x, z: a.z, h: a.heading, hl: a.hl??2.05, hw: a.hw??0.95 },
+              { x: b.x, z: b.z, h: b.heading, hl: b.hl??2.05, hw: b.hw??0.95 },
             );
             if (!hit) continue;
             const [nx, nz] = hit.n;
@@ -14702,12 +14813,12 @@
               z + radius > box.z0 &&
               z - radius < box.z1,
           ) &&
-          ![...parkedCars, ...trafficCars, ...eastTraffic].some(
+          ![...parkedCars, ...trafficCars, ...eastTraffic, ...eastServiceTraffic].some(
             (car) =>
               car !== skip &&
               nbSat(
                 { x, z, h: 0, hl: radius, hw: radius },
-                { x: car.x, z: car.z, h: car.heading, hl: 2.25, hw: 1.04 },
+                { x: car.x, z: car.z, h: car.heading, hl: car.hl??2.25, hw: car.hw??1.04 },
               ),
           )
         );
@@ -16953,6 +17064,7 @@
         skidMarks.length = 0;
         missionNumber = 0;
         initTraffic();
+        initEastServices();
         placeRepairKits();
         state.marker = { x: 0, z: 0 };
         placeMarker();
@@ -18295,6 +18407,9 @@
             1.46,
           );
           drawMesh(harborBoatMeshes.ferry, boatMatrix);
+          const serviceFerry=roleFerryPose(state.stats.playTime);
+          drawMesh(harborBoatMeshes.ferry,mat4Transform(serviceFerry.x,
+            WATER_LEVEL+(serviceFerry.waiting?0:ferryMotion.rise),serviceFerry.z,serviceFerry.yaw,1.22));
           if (state.cruise) {
             drawMesh(
               pedestrianMeshes[3][0],
@@ -18437,7 +18552,7 @@
               1,
             ),
           );
-        const renderedTraffic = [...trafficCars, ...eastTraffic].filter(
+        const renderedTraffic = [...trafficCars, ...eastTraffic, ...eastServiceTraffic].filter(
           (car) => Math.hypot(car.x - camera.pos[0], car.z - camera.pos[2]) < 230,
         );
         for (const t of renderedTraffic)
