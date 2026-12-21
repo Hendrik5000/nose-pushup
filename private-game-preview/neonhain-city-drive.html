@@ -600,6 +600,14 @@
         font-size: 12px;
         color: var(--muted);
       }
+      .graphics-test-row {
+        flex-wrap: wrap;
+      }
+      .graphics-test-row output {
+        flex: 1 1 16rem;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+      }
       .quality-row select {
         min-height: 34px;
         padding: 0 8px;
@@ -2555,10 +2563,14 @@
               <label for="quality-select">Grafikqualität</label>
               <select id="quality-select" aria-label="Grafikqualität wählen">
                 <option value="auto">Auto (empfohlen)</option>
-                <option value="0.6">Niedrig (schwache Geräte)</option>
+                <option value="0.6">Leicht · kürzere Sicht, weniger Effekte</option>
                 <option value="0.85" selected>Mittel</option>
-                <option value="1.25">Hoch</option>
+                <option value="1.25">Detailreich · weite Sicht</option>
               </select>
+            </div>
+            <div class="quality-row graphics-test-row">
+              <button type="button" class="secondary-button" id="graphics-benchmark">Grafiktest starten</button>
+              <output id="graphics-benchmark-result" for="graphics-benchmark" aria-live="polite">Vergleicht Leicht und Detailreich auf derselben Kamerafahrt (ca. 10 Sekunden).</output>
             </div>
             <div class="quality-row">
               <label for="steering-select">Lenkung</label>
@@ -2859,6 +2871,7 @@
         "uniform vec3 uSunMap;",
         "uniform bool uBake;",
         "uniform float uWind;",
+        "uniform vec2 uWorldWind;",
         "varying vec3 vColor;",
         "varying vec3 vNormal;",
         "varying float vDist;",
@@ -2874,8 +2887,13 @@
         "    float growth = 1.0-smoothstep(22.0,36.0,gl_Position.w);",
         "    float sway = sin(dot(world.xz,vec2(0.29,0.43))+uWind*1.83)*0.63+sin(world.z*0.71-uWind*2.7)*0.37;",
         "    float windHeight = max(0.0,aPos.y-0.34);",
-        "    world.xz += vec2(0.18,0.11) * windHeight * growth * sway * min(1.0,uWind*3.0);",
+        "    world.xz += uWorldWind * 0.21 * windHeight * growth * (0.65+0.35*sway);",
         "    world.y = mix(0.33,world.y,growth);",
+        "    gl_Position = uProj*uView*world;",
+        "  }",
+        "  if (!uBake && !uMirror && aMaterial > 11.5 && aMaterial < 12.5) {",
+        "    float crown = 0.18 + 0.13*sin(world.y*1.1 + uWind*2.15 + dot(world.xz,vec2(0.013,0.016)));",
+        "    world.xz += uWorldWind * crown;",
         "    gl_Position = uProj*uView*world;",
         "  }",
         "  vNormal = (uModel * vec4(aNormal, 0.0)).xyz;",
@@ -2957,6 +2975,34 @@
         "  vec3 zenith = uFogColor * mix(vec3(0.38,0.61,0.96),vec3(0.59,0.66,0.73),uWet);",
         "  return mix(horizon, zenith, smoothstep(0.0,0.45,altitude));",
         "}",
+        // These off-map silhouettes are background only, anchored to the same eye in both sky and sea.
+        "vec3 offshoreLandmarks(vec3 sky,vec3 ray){",
+        "  if(ray.y>0.21 || ray.y< -0.22) return sky;",
+        "  vec2 direction=normalize(ray.xz+vec2(0.00001));",
+        "  for(int i=0;i<3;i++){",
+        "    vec2 position=i==0 ? vec2(165.0,-960.0) : (i==1 ? vec2(-1080.0,142.0) : vec2(860.0,1030.0));",
+        "    vec2 offset=position-uEye.xz;",
+        "    float dist=length(offset);",
+        "    vec2 bearing=offset/max(1.0,dist);",
+        "    if(dot(direction,bearing)>0.88){",
+        "      float span=dot(direction,vec2(bearing.y,-bearing.x))*dist;",
+        "      float base=(-1.65-uEye.y)/dist;",
+        "      float profile=max(0.0,1.0-pow(abs(span)/(i==0 ? 168.0 : 210.0),1.45));",
+        "      float peak=profile*(28.0+25.0*materialNoise(vec2(span*0.024,float(i)+1.4)));",
+        "      float island=(1.0-smoothstep(base+peak/dist,base+peak/dist+0.0028,ray.y))*smoothstep(base-0.007,base+0.002,ray.y)*smoothstep(0.0,0.12,profile);",
+        "      vec3 cliff=uFogColor*mix(vec3(0.42,0.60,0.61),vec3(0.52,0.65,0.71),uWet);",
+        "      sky=mix(sky,cliff,island*(0.78-0.34*uWet));",
+        "      if(i==0){",
+        "        float towerTop=base+54.0/dist;",
+        "        float mast=(1.0-smoothstep(2.7,4.1,abs(span-60.0)))*smoothstep(base+19.0/dist,base+23.0/dist,ray.y)*(1.0-smoothstep(towerTop,towerTop+0.0025,ray.y));",
+        "        sky=mix(sky,cliff*0.71,mast*(0.82-0.39*uWet));",
+        "        float lamp=(1.0-smoothstep(1.2,5.3,abs(span-60.0)))*(1.0-smoothstep(0.0015,0.005,abs(ray.y-towerTop)));",
+        "        sky=mix(sky,vec3(0.96,0.66,0.28),lamp*(1.0-smoothstep(0.26,0.78,uDaylight))*(0.81-0.52*uWet));",
+        "      }",
+        "    }",
+        "  }",
+        "  return sky;",
+        "}",
         "vec3 skyRadiance(vec3 ray) {",
         "  vec3 sky = atmosphere(ray);",
         "  vec3 sunDirection = normalize(uSunDir);",
@@ -2976,7 +3022,7 @@
         "  sky = mix(uFogColor*vec3(0.86,0.89,0.97),sky,smoothstep(ridge,ridge+0.006,ray.y));",
         "  float foothills = materialNoise(ray.xz*15.0)*0.043 + materialNoise(ray.xz*54.0)*0.016;",
         "  sky = mix(uFogColor*vec3(0.63,0.71,0.79),sky,smoothstep(foothills,foothills+0.006,ray.y));",
-        "  return sky;",
+        "  return offshoreLandmarks(sky,ray);",
         "}",
         "float occlusion(vec2 uv, float height) {",
         "  return smoothstep(0.07,0.22, dot(texture2D(uShadow,uv).rg,vec2(127.5,0.5))-height);",
@@ -3145,7 +3191,9 @@
         "    float whitecap=smoothstep(0.77,0.9,broad)*smoothstep(0.82,0.99,sin(a-b))*0.15*uWet*detail*(1.0-shelter);",
         "    wash=max(wash,max(wake*0.88,whitecap));",
         "    water=mix(water,vec3(0.65,0.75,0.72)*settle,0.88*wash);",
-        "    gl_FragColor = vec4(mix(water,uFogColor,smoothstep(110.0,335.0,vDist)),1.0);",
+        "    vec3 distantSea = mix(water,uFogColor,smoothstep(110.0,335.0,vDist));",
+        "    if(vDist>233.0) distantSea=mix(distantSea,skyRadiance(-eyeSea),smoothstep(233.0,384.0,vDist));",
+        "    gl_FragColor = vec4(distantSea,1.0);",
         "    return;",
         "  }",
         "  if (vMaterial > 3.5 && vMaterial < 4.5 && abs(vLocal.x) > 0.72) {",
@@ -3288,6 +3336,15 @@
         "      float rim=min(length(max(body,0.0)),length(max(roof,0.0)));",
         "      pavement*=1.0-0.52*(1.0-smoothstep(0.115,0.28,rim))*direct*uDaylight;",
         "    }",
+        // Sealed roadwork patches stay apparent at normal driving distance.
+        "    vec2 patchGrid = vWorld.xz / vec2(5.4,8.6);",
+        "    float patchSeed = materialHash(floor(patchGrid)+vec2(4.0,12.0));",
+        "    vec2 patchLocal = abs(fract(patchGrid)-vec2(0.47,0.61));",
+        "    float patchContour = max(patchLocal.x*2.9,patchLocal.y*3.1)+(fineWear-0.5)*0.12;",
+        "    float patch = (1.0-smoothstep(0.78,1.08,patchContour))*step(0.66,patchSeed)*textureFade;",
+        "    float patchSeal = patch*smoothstep(0.75,0.93,patchContour);",
+        "    pavement *= 1.0-0.23*patch-0.19*patchSeal;",
+        "    pavement += vec3(0.027,0.018,0.009)*patch*textureFade;",
         "    color = pavement;",
 
         "    if (uWet > 0.001) {",
@@ -3295,15 +3352,17 @@
         "      vec3 halfVector = normalize(lightDir + eye);",
         "      float sheen = pow(max(dot(surfaceN, halfVector), 0.0), 22.0);",
         "      float waterDepth = 0.82 * broadWear + 0.18 * fineWear;",
-        "      float puddle = smoothstep(0.58, 0.67, waterDepth) * abs(n.y);",
+        "      float puddle = smoothstep(0.59, 0.70, waterDepth) * abs(n.y);",
+        "      float pocket = smoothstep(0.46,0.74,materialNoise(vWorld.xz*vec2(0.45,0.24)));",
+        "      puddle *= mix(0.23,1.0,pocket);",
         "      float waterEdge = (smoothstep(0.535, 0.58, waterDepth) - smoothstep(0.58, 0.63, waterDepth)) * abs(n.y);",
         "      float grazing = pow(1.0 - clamp(abs(dot(n, eye)), 0.0, 1.0), 3.0);",
         "      vec3 wetSky = uFogColor * (0.32 + 0.62 * grazing) * (0.53 + uDaylight * 0.47);",
         "      vec3 wetRoad = mix(pavement * 0.70, wetSky, puddle * (0.25 + 0.44 * grazing));",
         "      wetRoad *= 1.0 - waterEdge * (0.10 + textureFade * 0.12);",
         "      wetRoad += uFogColor * sheen * (0.06 + puddle * 0.27);",
-        "      wetRoad += environment*grazing*0.12;",
-        "      opacity *= 1.0 - (0.13+0.38*puddle+0.27*grazing+0.06*(fineWear-0.5))*smoothstep(0.6,6.0,vDist);",
+        "      wetRoad += environment*grazing*puddle*0.15;",
+        "      opacity *= 1.0 - (0.034+0.65*puddle*(0.62+0.38*grazing))*smoothstep(0.6,6.0,vDist);",
         "      color = mix(pavement, wetRoad, uWet);",
         "    }",
         "  } else if (vMaterial > 1.5 && vMaterial < 2.5) {",
@@ -3459,6 +3518,9 @@
         "      color *= mix(1.0, 0.94 - 0.51*exposed - 0.10*scuff, detail);",
         "    }",
         "    color *= 1.0 - 0.13*uWet;",
+        // Road paint keeps its hue and contrast in blue hour, without raising the whole scene.
+        "    float duskGuide = (1.0-smoothstep(0.22,0.64,uDaylight))*(1.0-smoothstep(38.0,92.0,vDist));",
+        "    color = mix(color,max(color,vColor*vec3(0.53,0.60,0.68)),duskGuide);",
         "  } else if (vMaterial > 13.5) {",
         "    vec2 uv = vColor.xy;",
         "    float shift = 0.12*dot(eyeRay,normalize(vec3(n.z,0.0,-n.x)));",
@@ -3523,7 +3585,9 @@
         "    float joint = (1.0 - smoothstep(0.009, 0.024, min(seam.x, seam.y))) * abs(n.y);",
         "    float slabTone = fract(dot(mod(floor(vWorld.xz / 2.25), 27.0), vec2(0.72, 0.31)));",
         "    float nearDetail = 1.0 - smoothstep(25.0, 62.0, vDist);",
-        "    color *= (0.95 + slabTone * 0.1) - joint * nearDetail * 0.2;",
+        "    float concretePores = materialNoise(vWorld.xz*8.3)-0.5;",
+        "    color *= (0.91 + slabTone * 0.15) - joint * nearDetail * 0.2;",
+        "    color *= 1.0+concretePores*nearDetail*0.26;",
         "    if (uStreetDetail > 0.5 && vDist < 45.0 && n.y > 0.82 && vWorld.y > 0.12 && vWorld.y < 0.30) {",
         "      vec2 stoneUV = vWorld.xz*0.55;",
         "      vec2 photo = texture2D(uStreetAtlas,stoneUV).rg;",
@@ -3610,7 +3674,7 @@
         "      float litHere = max(0.0,dot(n,ray))*falloff;",
         "      float wetGleam = 0.0;",
         "      if (uWet > 0.0 && n.y > 0.72 && uStreetDetail > 0.5) {",
-        "        float water = smoothstep(0.35,0.72,materialNoise(vWorld.xz*0.31));",
+        "        float water = smoothstep(0.45,0.75,materialNoise(vWorld.xz*vec2(0.37,0.24)));",
         "        float pebbles = materialNoise(vWorld.xz*15.0);",
         "        vec3 reflection = normalize(bounce+vec3((pebbles-0.5)*0.042,0.0,(water-0.5)*0.078));",
         "        float reflected = pow(max(dot(reflection,ray),0.0),mix(27.0,120.0,water));",
@@ -3622,9 +3686,9 @@
         "        float ripple = materialNoise(vWorld.xz*vec2(8.0,13.0));",
         "        float across = dot(dPool,vec2(-away.y,away.x))+(ripple-0.5)*0.43;",
         "        float lengthwise = dot(dPool,away);",
-        "        float thin = (1.0-smoothstep(0.10,0.48,abs(across)))*(1.0-smoothstep(0.7,5.6,abs(lengthwise)));",
+        "        float thin = (1.0-smoothstep(0.08,0.42,abs(across)))*(1.0-smoothstep(0.5,3.8,abs(lengthwise)));",
         "        float longStreak = thin*smoothstep(0.32,0.72,water*0.63+ripple*0.37);",
-        "        wetGleam = (reflected*(0.39+water*0.61)*falloff*2.7 + longStreak*0.51)*uWet;",
+        "        wetGleam = (reflected*water*falloff*2.4 + longStreak*0.59)*water*uWet;",
         "      }",
         "      float wash = 0.0;",
         "      if (vWorld.y>0.28 && vMaterial<6.0) {",
@@ -3659,6 +3723,11 @@
         "    color *= 1.0-ao*(1.0-smoothstep(15.0,34.0,vDist));",
         "  }",
         "#endif",
+        "  if(uTwilight>0.02 && vMaterial<25.5) {",
+        "    float orientationFill = uTwilight*(1.0-smoothstep(0.31,0.76,uDaylight))*(1.0-smoothstep(42.0,106.0,vDist));",
+        "    float shadowDetail = 1.0-smoothstep(0.05,0.31,dot(color,vec3(0.2126,0.7152,0.0722)));",
+        "    color += vColor*vec3(0.10,0.14,0.19)*orientationFill*shadowDetail*(0.43+0.57*max(0.0,n.y));",
+        "  }",
         "  gl_FragColor = vec4(mix(color, uFogColor, fog), opacity);",
         "}",
       ].join("\n");
@@ -3710,6 +3779,7 @@
           "uLettering",
           "uStreetDetail",
           "uWind",
+          "uWorldWind",
           "uWaterClock",
           "uChannelNorth",
           "uChannelSouth",
@@ -6324,7 +6394,8 @@
       function buildStreetFurniture(a, colliders, x, z, kind) {
         if (kind === 0) {
           solidCityBox(a, colliders, x, 0.28, z, 0.18, 4.7, 0.18, "#606975");
-          pushBox(a, x, 0.28 + 4.55, z + 0.44, 0.16, 0.15, 0.98, "#606975");
+          pushBox(a, x, 0.28 + 4.55, z + 0.44, 0.16, 0.15, 0.98, "#606975", 19);
+          pushBox(a, x, 0.29, z, 0.193, 0.76, 0.193, "#7b8691", 19);
           pushBox(a, x, 4.76, z + 0.9, 0.47, 0.12, 0.43, "#f3d9ae", 7);
         } else if (kind === 1) {
           solidCityBox(a, colliders, x, 0.28, z, 1.95, 0.36, 0.63, "#44413c");
@@ -11261,6 +11332,28 @@
         }
         return model;
       }
+      const worldPennantPole = makeBuffer((() => {
+        const a = [];
+        pushBox(a, 0, 0, 0, 0.08, 3.38, 0.08, "#7a8084");
+        pushBox(a, 0, 0, 0, 0.24, 0.15, 0.24, "#4a565e");
+        return a;
+      })());
+      const worldPennantCloth = [0, 1, 2, 3, 4].map((frame) => makeBuffer((() => {
+        const a = [];
+        const point = (t, top) => [
+          t * 1.86,
+          2.98 + (top ? 0.37 * (1 - 0.66 * t) : 0) - 0.22 * t,
+          t * 0.18 * Math.sin(t * 5 + frame * Math.PI / 2),
+        ];
+        for (let i = 0; i < 6; i++) {
+          const left = i / 6, right = (i + 1) / 6;
+          const ribbon = [point(left, false), point(right, false), point(right, true), point(left, true)];
+          const color = hexToRgb(i < 4 ? "#e8a952" : "#fcdd9b");
+          pushQuad(a, ...ribbon, [0, 0, 1], color);
+          pushQuad(a, ...ribbon.reverse(), [0, 0, -1], color);
+        }
+        return a;
+      })()));
       const pulseMesh = makeBuffer(
         (() => {
           const a = [];
@@ -12094,12 +12187,17 @@
       // Effektkonzept inspiriert von Effekseer (MIT) — als eigenes
       // Mini-Partikelsystem, weil Effekseers WASM-Runtime und binäre
       // Effektdateien unter der Spiel-CSP nicht ladbar sind.
+      function worldWindAt(time, rain, still = false) {
+        const angle = still ? 0.72 : 0.72 + time * 0.032 + Math.sin(time * 0.09) * 0.73;
+        const strength = still ? 0 : (rain ? 1.15 : 0.64) + 0.19 * Math.sin(time * 0.81);
+        return { x: Math.cos(angle) * strength, z: Math.sin(angle) * strength, angle, strength };
+      }
       const MAX_PARTICLES = 120;
       const particles = [];
       function spawnParticles(x, y, z, count, kind) {
         for (let n = 0; n < count && particles.length < MAX_PARTICLES; n += 1) {
           const life =
-            kind === "smoke"
+            kind === "smoke" || kind === "dust"
               ? 0.7 + Math.random() * 0.4
               : kind === "rain"
                 ? 0.9 + Math.random() * 0.3
@@ -12108,14 +12206,16 @@
             x,
             y,
             z,
-            vx: (Math.random() - 0.5) * (kind === "smoke" ? 2 : kind === "rain" ? 1.5 : 9),
+            vx: (Math.random() - 0.5) * (kind === "dust" ? 0.3 : kind === "smoke" ? 2 : kind === "rain" ? 1.5 : 9),
             vy:
               kind === "smoke"
                 ? 1.2 + Math.random() * 1.2
                 : kind === "rain"
                   ? -9 - Math.random() * 3
-                  : 2 + Math.random() * 5,
-            vz: (Math.random() - 0.5) * (kind === "smoke" ? 2 : kind === "rain" ? 1.5 : 9),
+                  : kind === "dust"
+                    ? 0.25 + Math.random() * 0.33
+                    : 2 + Math.random() * 5,
+            vz: (Math.random() - 0.5) * (kind === "dust" ? 0.3 : kind === "smoke" ? 2 : kind === "rain" ? 1.5 : 9),
             life,
             maxLife: life,
             size:
@@ -12129,6 +12229,7 @@
         }
       }
       function updateParticles(dt) {
+        const wind = worldWindAt(state.stats.playTime, state.weather === "rain", reducedMotion.matches);
         for (let n = particles.length - 1; n >= 0; n -= 1) {
           const p = particles[n];
           p.life -= dt;
@@ -12136,7 +12237,11 @@
             particles.splice(n, 1);
             continue;
           }
-          p.vy += (p.kind === "smoke" ? 1.6 : p.kind === "rain" ? 0 : -22) * dt;
+          if (p.kind === "dust") {
+            p.vx += wind.x * dt * 5;
+            p.vz += wind.z * dt * 5;
+          }
+          p.vy += (p.kind === "smoke" ? 1.6 : p.kind === "dust" ? -1.5 : p.kind === "rain" ? 0 : -22) * dt;
           const drag = Math.max(0, 1 - (p.kind === "smoke" ? 1.2 : 0.8) * dt);
           p.vx *= drag;
           p.vz *= drag;
@@ -12169,7 +12274,7 @@
         for (const p of particles) {
           const fade = Math.max(0, p.life / p.maxLife);
           const hex = particleColor(
-            p.kind === "smoke" ? "#8b93a2" : p.kind === "rain" ? "#9fc4e8" : "#ffb347",
+            p.kind === "dust" ? "#b4a07c" : p.kind === "smoke" ? "#8b93a2" : p.kind === "rain" ? "#9fc4e8" : "#ffb347",
             fade,
           );
           const grow = p.kind === "smoke" ? 1 + (1 - fade) * 1.5 : 1;
@@ -14011,7 +14116,104 @@
         );
         resize();
       }
-      qualitySelect.addEventListener("change", applyQuality);
+      const benchmarkButton = document.getElementById("graphics-benchmark");
+      const benchmarkResult = document.getElementById("graphics-benchmark-result");
+      const GRAPHICS_PASSES = [0.6, 1.25];
+      const GRAPHICS_WARMUP = 850;
+      const GRAPHICS_MEASURE = 4000;
+      const GRAPHICS_RETRY_MEASURE = 12000;
+      let graphicsTrial = null;
+      function graphicsProfile(scale, wet) {
+        const light = scale <= 0.6;
+        return {
+          fogNear: wet ? (light ? 34 : 39) : (light ? 74 : 100),
+          fogFar: wet ? (light ? 164 : 220) : (light ? 207 : 295),
+          districtRange: wet ? (light ? 184 : 249) : (light ? 229 : 324),
+          prefabRange: light ? 109 : 159,
+          effects: !light,
+        };
+      }
+      function graphicsTrialCamera(progress, center) {
+        const t = Math.max(0, Math.min(1, progress));
+        return {
+          position: [center - 30 + 70 * t, 10 + 5 * Math.sin(Math.PI * t), center - 23 - 13 * t],
+          look: [center + 29, 2.8, center + 40 + 18 * t],
+        };
+      }
+      function graphicsFrameTimes(samples) {
+        if (samples.length < 5) return null;
+        const sorted = samples.slice().sort((a, b) => a - b);
+        return [0.5, 0.95].map((q) => sorted[Math.ceil(sorted.length * q) - 1]);
+      }
+      function endGraphicsTrial(message) {
+        if (!graphicsTrial) return;
+        graphicsTrial = null;
+        benchmarkButton.textContent = "Grafiktest starten";
+        benchmarkResult.textContent = message;
+      }
+      function stepGraphicsTrial(now) {
+        const trial = graphicsTrial;
+        if (!trial) return null;
+        if (state.phase !== trial.phase || document.hidden || !benchmarkButton.getClientRects().length ||
+            canvas.clientWidth !== trial.width || canvas.clientHeight !== trial.height ||
+            (window.devicePixelRatio || 1) !== trial.pixelRatio) {
+          endGraphicsTrial("Test abgebrochen, weil sich Ansicht oder Bildgröße geändert hat.");
+          return null;
+        }
+        trial.start ??= now;
+        const elapsed = now - trial.start;
+        if (trial.last >= trial.start + GRAPHICS_WARMUP) {
+          const interval = now - trial.last;
+          if (interval > 0) trial.samples.push(interval);
+        }
+        trial.last = now;
+        if (elapsed >= GRAPHICS_WARMUP + trial.measure) {
+          trial.results.push(graphicsFrameTimes(trial.samples));
+          trial.pass++;
+          if (trial.results.at(-1) === null && trial.measure === GRAPHICS_MEASURE) {
+            // Repeat both passes so the same longer camera track is used for both profiles.
+            trial.measure = GRAPHICS_RETRY_MEASURE;
+            trial.pass = 0;
+            trial.results = [];
+          }
+          if (trial.pass === GRAPHICS_PASSES.length) {
+            const values = trial.results;
+            const fmt = (n) => n.toFixed(1).replace(".", ",") + " ms";
+            endGraphicsTrial(values.every(Boolean)
+              ? `Typisch / langsame Frames: Leicht ${fmt(values[0][0])} / ${fmt(values[0][1])}; Detailreich ${fmt(values[1][0])} / ${fmt(values[1][1])}. Niedriger ist besser.`
+              : "Zu wenige Bilder für einen Bildzeitvergleich.");
+            return null;
+          }
+          trial.start = now;
+          trial.last = -Infinity;
+          trial.samples = [];
+          benchmarkResult.textContent = trial.pass
+            ? "Grafiktest 2/2 · Detailreich läuft …"
+            : "Langsamere Vergleichsfahrt für beide Stufen · 1/2 · Leicht läuft …";
+        }
+        return {
+          scale: GRAPHICS_PASSES[trial.pass],
+          pose: graphicsTrialCamera(
+            (now - trial.start - GRAPHICS_WARMUP) / trial.measure,
+            roadCenters[CENTRAL_ROAD],
+          ),
+        };
+      }
+      benchmarkButton.addEventListener("click", () => {
+        if (graphicsTrial) return endGraphicsTrial("Grafiktest abgebrochen.");
+        if (!gl || graphicsLost || !["intro", "paused"].includes(state.phase)) return;
+        graphicsTrial = {
+          pass: 0, measure: GRAPHICS_MEASURE, start: null, last: -Infinity, samples: [], results: [],
+          phase: state.phase, width: canvas.clientWidth, height: canvas.clientHeight,
+          pixelRatio: window.devicePixelRatio || 1,
+        };
+        benchmarkButton.textContent = "Grafiktest abbrechen";
+        benchmarkResult.textContent = "Grafiktest 1/2 · Leicht läuft …";
+      });
+      qualitySelect.addEventListener("change", () => {
+        endGraphicsTrial("Grafiktest abgebrochen. Die neue Einstellung wurde übernommen.");
+        applyQuality();
+      });
       // Runde 24: Verkehrsdichte im Intro und in der Pause wählbar
       const trafficSelect = document.getElementById("traffic-select");
       trafficSelect.addEventListener("change", () => initTraffic(state));
@@ -16281,6 +16483,7 @@
 
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) return;
+        endGraphicsTrial("Grafiktest abgebrochen. Öffne das Spiel für einen neuen Versuch.");
         clearInputs();
         if (state.phase === "running") togglePause();
       });
@@ -16401,7 +16604,8 @@
           smokeClock += dt;
           if (state.speed > 12 && smokeClock > 0.06) {
             smokeClock = 0;
-            spawnParticles(state.x - fwd[0] * 2, 0.4, state.z - fwd[1] * 2, 2, "smoke");
+            const kind = grass > 0.4 && state.weather !== "rain" && !reducedMotion.matches ? "dust" : "smoke";
+            spawnParticles(state.x - fwd[0] * 2, 0.4, state.z - fwd[1] * 2, 2, kind);
             spawnSkidMark(state.x - fwd[0] * 2, state.z - fwd[1] * 2, state.heading); // Runde 18
           }
         }
@@ -17250,6 +17454,42 @@
         }
       }
 
+      let soundRequested = false;
+      let soundLastAt = -Infinity;
+      function neonhainSoundZone(x, z, altitude) {
+        const workshop = CITY_PLACES.find((place) => place.id === "harbor-workshop");
+        if (x > 860 && x < 1215 && z > 37 && z < 169 && altitude < 52) return "airport";
+        if (altitude > 5) return "city";
+        if (workshop && Math.hypot(x - workshop.x, z - workshop.z) < 23) return "workshop";
+        if (Math.hypot(x - RESTAURANT_X, z - RESTAURANT_FRONT) < 28) return "market";
+        if (Math.abs(Math.abs(z) - WORLD_HALF) < 32 && Math.abs(x) < WORLD_HALF) return "beach";
+        if (x > EAST_REGION.coast && Math.abs(Math.abs(z) - EAST_REGION.halfDepth) < 26) return "beach";
+        return "city";
+      }
+
+      if (window.parent !== window) {
+        window.addEventListener("message", (event) => {
+          if (event.source !== window.parent || event.data?.type !== "alo:neonhain:audio-config:v1") return;
+          soundRequested = event.data.enabled === true;
+          soundLastAt = -Infinity;
+        });
+      }
+      function dispatchNeonhainSound(now, blocked) {
+        if (!soundRequested || now - soundLastAt < 120) return;
+        soundLastAt = now;
+        const active = !blocked && !document.hidden && state.phase === "running";
+        const driving = active && !airFlight && !state.cruise && !state.onFoot;
+        const drive = driving
+          ? Math.min(1, (state.input.gas ? 0.27 : 0) + Math.abs(state.speed) / 42)
+          : 0;
+        window.parent.postMessage({
+          type: "alo:neonhain:audio:v1",
+          zone: active ? neonhainSoundZone(state.x, state.z, airFlight?.height ?? 0) : "silent",
+          motor: driving ? (state.carId === "vortexEV" ? "electric" : "combustion") : "off",
+          drive,
+        }, "*");
+      }
+
       function frame(now) {
         if (!gl || graphicsLost) return;
         renderFrameRequest = requestAnimationFrame(frame);
@@ -17300,23 +17540,29 @@
           drawMinimap();
         }
 
+        dispatchNeonhainSound(now, mapModalOpen);
+        const benchmark = stepGraphicsTrial(now);
+        const savedScale = renderScale;
+        if (benchmark) renderScale = benchmark.scale;
         resize();
-        renderGarage(now, dt);
+        if (!benchmark) renderGarage(now, dt);
         // Runde 11: Himmel und Nebel folgen ehrlich der Spielzeit
         const sky = hexToRgb(skyColorFor(state.timeOfDay));
         const daylight = daynessFor(state.timeOfDay);
         const wet = state.weather === "rain" ? 1 : 0;
         const sun = sunDirectionAt(state.timeOfDay);
-        updateSunMap(camera.pos[0], camera.pos[2], sun, wet);
+        const profile = graphicsProfile(renderScale, wet);
+        const sunCamera = benchmark?.pose.position ?? camera.pos;
+        updateSunMap(sunCamera[0], sunCamera[2], sun, wet);
         gl.clearColor(sky[0], sky[1], sky[2], 1);
         gl.uniform3f(uniforms.uFogColor, sky[0] * 0.83, sky[1] * 0.86, sky[2] * 0.89);
-        gl.uniform2f(uniforms.uFogRange, wet ? 39 : 100, wet ? 220 : 295);
+        gl.uniform2f(uniforms.uFogRange, profile.fogNear, profile.fogFar);
         gl.uniform1f(uniforms.uDaylight, daylight);
         gl.uniform1f(uniforms.uWet, wet);
         const aspect = canvas.width / Math.max(1, canvas.height);
         // Runde 17: dynamisches FOV (höheres Tempo = weiteres Sichtfeld) + Shake
-        const fovDeg = state.onFoot ? 64 : 59 + Math.min(11, Math.abs(state.speed) * 0.22);
-        const shake = cameraShakeStrength(state.shake, shouldReduceMotion("shake"));
+        const fovDeg = benchmark ? 59 : state.onFoot ? 64 : 59 + Math.min(11, Math.abs(state.speed) * 0.22);
+        const shake = cameraShakeStrength(state.shake, !!benchmark || shouldReduceMotion("shake"));
         const shakeX = shake > 0 ? (Math.random() - 0.5) * shake * 0.8 : 0;
         const shakeY = shake > 0 ? (Math.random() - 0.5) * shake * 0.5 : 0;
         const proj = mat4Perspective((fovDeg * Math.PI) / 180, aspect, 0.5, 420);
@@ -17330,7 +17576,7 @@
             }
           : null;
         const modeCamera = airCamera ?? (state.cruise ? cruiseCameraGoal(boatPose) : walkCamera);
-        if (!modeCamera && aspect < 1 && document.body.classList.contains("touch")) {
+        if (!benchmark && !modeCamera && aspect < 1 && document.body.classList.contains("touch")) {
           // Leave room for the minimap and pedals even on short portrait screens.
           const space = Math.max(0.1, Math.min(0.29, 0.47 - canvas.clientHeight * 0.00042));
           proj[9] = -space * Math.min(1, (1 - aspect) * 3);
@@ -17343,14 +17589,19 @@
         ];
         const cameraMode = airFlight ? "air-" + airFlight.kind : state.cruise ? "ferry" : state.onFoot ? "walk" : "drive";
         const modeChanged = previousCameraMode !== null && previousCameraMode !== cameraMode;
-        previousCameraMode = cameraMode;
-        const pan = cameraPanAmount(dt, !!modeCamera, modeChanged, shouldReduceMotion("transition"));
-        for (let i = 0; i < 3; i += 1) camera.pos[i] += (desired[i] - camera.pos[i]) * pan;
-        const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
-        camera.lookAhead = cameraLookAhead(camera.lookAhead, forwardSpeed, state.onFoot, dt);
+        const originalCamera = camera.pos;
+        if (benchmark) {
+          camera.pos = benchmark.pose.position;
+        } else {
+          previousCameraMode = cameraMode;
+          const pan = cameraPanAmount(dt, !!modeCamera, modeChanged, shouldReduceMotion("transition"));
+          for (let i = 0; i < 3; i += 1) camera.pos[i] += (desired[i] - camera.pos[i]) * pan;
+          const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
+          camera.lookAhead = cameraLookAhead(camera.lookAhead, forwardSpeed, state.onFoot, dt);
+        }
         const view = mat4LookAt(
           [camera.pos[0] + shakeX, camera.pos[1] + shakeY, camera.pos[2]],
-          modeCamera?.look ?? [
+          benchmark?.pose.look ?? modeCamera?.look ?? [
             state.x + fwd[0] * camera.lookAhead,
             1.45,
             state.z + fwd[1] * camera.lookAhead,
@@ -17366,7 +17617,9 @@
         gl.uniform1f(uniforms.uRoadPhoto, roadAtlasReady && renderScale > 0.6 ? 1 : 0);
         gl.uniform1f(uniforms.uGrassPhoto, grassAtlasReady && renderScale > 0.6 ? 1 : 0);
         gl.uniform1f(uniforms.uStreetDetail, streetAtlasReady && renderScale > 0.6 ? 1 : 0);
+        const wind = worldWindAt(state.stats.playTime, !!wet, reducedMotion.matches);
         gl.uniform1f(uniforms.uWind, reducedMotion.matches ? 0 : state.stats.playTime % 1024);
+        gl.uniform2f(uniforms.uWorldWind, wind.x, wind.z);
         gl.uniform1f(uniforms.uTwilight, twilightAt(state.timeOfDay));
         gl.uniform3f(uniforms.uSunDir, ...sun);
         updateReflections(state.x, state.z);
@@ -17435,6 +17688,12 @@
         gl.uniform4f(uniforms.uChannelNorth, north.x, north.z, north.fx, north.fz);
         gl.uniform4f(uniforms.uChannelSouth, south.x, south.z, south.fx, south.fz);
         drawMesh(oceanMesh, townMatrix);
+        const pennantFrame = reducedMotion.matches ? 0 : 1 + Math.floor(state.stats.playTime * 5) % 4;
+        for (const [x, z] of [[NORTH_QUAY.x - 0.1, NORTH_QUAY.z - 10.2], [NORTH_QUAY.x + 4.1, NORTH_QUAY.z - 10.2]]) {
+          if (Math.hypot(x - camera.pos[0], z - camera.pos[2]) > 120) continue;
+          drawMesh(worldPennantPole, mat4Transform(x, 0, z, 0, 1));
+          drawMesh(worldPennantCloth[pennantFrame], mat4Transform(x, 0, z, -wind.angle, 1));
+        }
         if (wet && renderScale > 0.6 && cityTexel) gl.enable(gl.BLEND);
         drawMesh(cityMesh, townMatrix);
         gl.disable(gl.BLEND);
@@ -17529,12 +17788,11 @@
             );
           });
         }
-        const visibleDistance = wet ? 249 : 324;
-        const districtViewDistance = visibleDistance * visibleDistance;
+        const districtViewDistance = profile.districtRange * profile.districtRange;
         for (const block of cityBlocks) {
           const dx = block.x - camera.pos[0],
             dz = block.z - camera.pos[2];
-          const range = block.model ? 159 * 159 : districtViewDistance;
+          const range = block.model ? profile.prefabRange * profile.prefabRange : districtViewDistance;
           if (dx * dx + dz * dz <= range && blockVisible(block.bounds, clip))
             drawMesh(block.mesh, block.model ?? townMatrix);
         }
@@ -17816,7 +18074,7 @@
             }
           }
         }
-        if (!shouldReduceMotion("effects")) drawParticles();
+        if (profile.effects && !shouldReduceMotion("effects")) drawParticles();
         drawSkidMarks(); // Runde 18: Reifenspuren halbtransparent zeichnen
         // Runde 11: Scheinwerfer nachts (Lichtpunkte + Lichtkegel auf der Fahrbahn)
         if (!state.onFoot && !modelHasLens(state.carId) && daynessFor(state.timeOfDay) < 0.45) {
@@ -17879,6 +18137,10 @@
         }
         gl.depthMask(true);
         gl.disable(gl.BLEND);
+        if (benchmark) {
+          camera.pos = originalCamera;
+          renderScale = savedScale;
+        }
       }
       const camera = {
         lookAhead: 7.2,
@@ -17890,6 +18152,7 @@
         event.preventDefault();
         if (graphicsLost) return;
         graphicsLost = true;
+        endGraphicsTrial("Grafiktest abgebrochen. Die Grafikverbindung wurde unterbrochen.");
         if (renderFrameRequest !== null) cancelAnimationFrame(renderFrameRequest);
         renderFrameRequest = null;
         clearInputs();
