@@ -204,6 +204,11 @@
         font: 700 12px/1.2 system-ui, sans-serif;
       }
       #plane-destination[hidden] { display: none; }
+      #mini-golf-green { display: block; width: 100%; height: clamp(150px, 30vh, 220px); background: #193c34; border: 1px solid #6f9c84; border-radius: 12px; }
+      #mini-golf-green:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+      #mini-golf-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      #mini-golf-controls label { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      #mini-golf-power { accent-color: #e6ca82; max-width: 35vw; }
       #street-basket-court {
         position: relative; width: 100%; height: clamp(138px, 30svh, 225px); overflow: hidden;
         border: 1px solid #7d6966; border-radius: 12px; touch-action: manipulation;
@@ -2258,6 +2263,28 @@
               Bedarf zurück.
             </li>
           </ul>
+        </details>
+        <details class="city-menu-section" id="mini-golf" name="neonhain-menu">
+          <summary>Minigolf · Drei Bahnen</summary>
+          <div class="city-menu-settings">
+            <p id="mini-golf-help">Tippe oder klicke zum Zielen. Am Feld: Pfeile zum Zielen, Enter zum Schlagen. Stell die Stärke am Regler ein. Außerhalb der Bahn zählt ein Strafschlag und der Ball kommt zurück.</p>
+            <svg id="mini-golf-green" viewBox="0 0 100 100" preserveAspectRatio="none" role="group" tabindex="0" aria-label="Minigolf-Spielfeld" aria-describedby="mini-golf-help">
+              <g aria-hidden="true">
+                <path d="M5 5H95V95H5Z" fill="#32684e" stroke="#aad0a7" stroke-width=".8" />
+                <rect id="mini-golf-wall" fill="#ca935f" rx="1" />
+                <circle id="mini-golf-cup" r="3" fill="#152723" stroke="#f7cf80" stroke-width="1" />
+                <line id="mini-golf-line" stroke="#eacb8c" stroke-dasharray="2 2" stroke-width=".8" />
+                <circle id="mini-golf-ball" r="1.8" fill="#fffbed" stroke="#13231c" stroke-width=".5" />
+              </g>
+            </svg>
+            <div id="mini-golf-controls">
+              <button type="button" class="secondary-button" id="mini-golf-putt">Schlagen</button>
+              <label>Stärke <input type="range" min="10" max="90" value="60" step="1" id="mini-golf-power" /></label>
+              <button type="button" class="secondary-button" id="mini-golf-next" hidden>Nächste Bahn</button>
+              <button type="button" class="secondary-button" id="mini-golf-restart">Neu starten</button>
+            </div>
+            <p id="mini-golf-score" role="status"></p>
+          </div>
         </details>
         <details class="city-menu-section" id="street-basket" name="neonhain-menu">
           <summary>Straßenbasketball</summary>
@@ -15619,6 +15646,128 @@
           document.getElementById("overlay-title").textContent = "Neonhain City Drive";
         }
       }
+      const GOLF_HOLES = [
+        { name: "Promenade", start: [20, 50], cup: [79, 50], wall: [0, 0, 0, 0] },
+        { name: "Hafenkurve", start: [18, 30], cup: [82, 30], wall: [46, 8, 54, 60] },
+        { name: "Dünen", start: [18, 72], cup: [82, 72], wall: [42, 42, 61, 93] },
+      ];
+      function makeGolfRound() {
+        return { index: 0, ball: GOLF_HOLES[0].start, shots: 0, cards: [], end: false };
+      }
+      function golfStroke(round, aim, power) {
+        if (round.end || !Number.isFinite(power)) return null;
+        const { ball, index } = round, hole = GOLF_HOLES[index];
+        const [x, y] = ball, [a, b] = aim, len = Math.hypot(a - x, b - y);
+        if (!Number.isFinite(len) || len < .1) return null;
+        const travel = Math.max(10, Math.min(90, power));
+        const [l, t, r, d] = hole.wall;
+        let result = "stay";
+        round.shots++;
+        for (let i = 1; i <= Math.ceil(travel * 2); i++) {
+          const distance = Math.min(travel, i * .5);
+          const px = x + (a - x) / len * distance, py = y + (b - y) / len * distance;
+          if (px < 5 || px > 95 || py < 5 || py > 95) {
+            round.ball = ball;
+            round.shots++;
+            result = "out";
+            break;
+          }
+          if (l < r && px >= l - 1 && px <= r + 1 && py >= t - 1 && py <= d + 1) {
+            result = "wall";
+            break;
+          }
+          round.ball = [px, py];
+          if (Math.hypot(px - hole.cup[0], py - hole.cup[1]) <= 2.5) {
+            round.ball = hole.cup;
+            result = "cup";
+            break;
+          }
+        }
+        if (result === "cup" || round.shots >= 8) {
+          round.end = true;
+          round.cards.push(Math.min(8, round.shots));
+        }
+        return result;
+      }
+      function nextGolfHole(round) {
+        if (!round.end || round.index >= GOLF_HOLES.length - 1) return false;
+        round.index++;
+        round.ball = GOLF_HOLES[round.index].start;
+        round.shots = 0;
+        round.end = false;
+        return true;
+      }
+      const golfGreen = document.getElementById("mini-golf-green");
+      const golfPutt = document.getElementById("mini-golf-putt");
+      const golfNext = document.getElementById("mini-golf-next");
+      const golfPower = document.getElementById("mini-golf-power");
+      const golfScore = document.getElementById("mini-golf-score");
+      let golfRound = makeGolfRound(), golfAim = [72, 50];
+      const golfAttrs = (id, attrs) => {
+        const el = document.getElementById("mini-golf-" + id);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      };
+      function renderGolf(note = "") {
+        const hole = GOLF_HOLES[golfRound.index];
+        const [x, y] = golfRound.ball, [l, t, r, b] = hole.wall;
+        golfAttrs("ball", { cx: x, cy: y });
+        golfAttrs("cup", { cx: hole.cup[0], cy: hole.cup[1] });
+        golfAttrs("wall", { x: l, y: t, width: r - l, height: b - t });
+        golfAttrs("line", { x1: x, y1: y, x2: golfRound.end ? x : golfAim[0], y2: golfRound.end ? y : golfAim[1] });
+        golfPutt.disabled = golfRound.end;
+        golfNext.hidden = !golfRound.end || golfRound.index === GOLF_HOLES.length - 1;
+        const previous = golfRound.cards.length ? " · Wertung " + golfRound.cards.join(" + ") + " = " +
+          golfRound.cards.reduce((total, shots) => total + shots, 0) : "";
+        golfScore.textContent = "Bahn " + (golfRound.index + 1) + "/3 · " + hole.name + " · " +
+          Math.min(golfRound.shots, 8) + " Schläge" + previous + (note ? " · " + note : "");
+      }
+      function puttGolf() {
+        const result = golfStroke(golfRound, golfAim, Number(golfPower.value));
+        if (result === null) return;
+        const note = result === "cup" ? "Eingelocht!" : result === "out" ? "Aus. Ein Strafschlag." :
+          result === "wall" ? "An der Bande gestoppt." : "";
+        const end = golfRound.end ? (result === "cup" ? "" : " Schlaglimit.") +
+          (golfRound.index === GOLF_HOLES.length - 1 ? " Runde beendet." : "") : "";
+        renderGolf((note + end).trim());
+        if (golfRound.end) {
+          const button = golfNext.hidden ? document.getElementById("mini-golf-restart") : golfNext;
+          button.focus?.({ preventScroll: true });
+        }
+      }
+      golfPutt.addEventListener("click", puttGolf);
+      golfNext.addEventListener("click", () => {
+        if (!nextGolfHole(golfRound)) return;
+        const [x, y] = golfRound.ball;
+        golfAim = [x + 30, y];
+        renderGolf();
+        golfGreen.focus?.({ preventScroll: true });
+      });
+      document.getElementById("mini-golf-restart").addEventListener("click", () => {
+        golfRound = makeGolfRound();
+        golfAim = [72, 50];
+        golfPower.value = "60";
+        renderGolf();
+        golfGreen.focus?.({ preventScroll: true });
+      });
+      golfGreen.addEventListener("click", (e) => {
+        if (golfRound.end) return;
+        const box = golfGreen.getBoundingClientRect();
+        golfAim = [100 * (e.clientX - box.left) / box.width, 100 * (e.clientY - box.top) / box.height];
+        renderGolf();
+      });
+      golfGreen.addEventListener("keydown", (e) => {
+        if (golfRound.end) return;
+        const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        const v = directions[e.key];
+        if (!v && ![" ", "Enter"].includes(e.key)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!v) { if (!e.repeat) puttGolf(); return; }
+        const step = e.shiftKey ? 1 : 4;
+        golfAim = golfAim.map((value, i) => Math.max(0, Math.min(100, value + v[i] * step)));
+        renderGolf();
+      });
+      renderGolf();
       const BASKET_MARKS = [[34, 30], [65, 36], [45, 54], [72, 57], [29, 46]];
       function makeBasketRound(mode, now) {
         return { mode, start: now, last: -Infinity, shots: 0, hits: 0, done: false };
