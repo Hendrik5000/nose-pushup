@@ -23,3 +23,8 @@ export function confirmMiraAction(
   }
   return "saved";
 }
+
+/** A validated payload and its owner scope the transient state of this visible card. */
+export function miraActionCardKey(userId: string, validatedAction: object): string {
+  return JSON.stringify([userId, validatedAction]);
+}
