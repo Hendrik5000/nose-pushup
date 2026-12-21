@@ -278,7 +278,7 @@ function runGameSandbox(
   const exposure =
     "\n;globalThis.__game  = { worldWindAt, graphicsResumePhase, makeServiceBudget, bookService, discoverVehicle, makePierSignals, enterPierSignal, pierArcadeActionLabel, QUAY_WALK_ENTRY, makeGolfRound, golfStroke, nextGolfHole, makeBasketRound, basketAimPoint, basketRoundEnded, basketThrow, makeAirportTrial, rememberTrialGhost, storeTrialGhost, readTrialGhost, planePaint, planeLiveries, getPlaneMesh, buildApronPlane, buildPromenadeDisplay, isCafeInterior, groundHeight, reportArcadeIncident, updateArcadeAlert, testPedestrianContact, chooseNextWaypoint, buildRestaurant, RESTAURANT_TABLES, advanceWorldClock, selectedDayCycle, gameClockText, sunDirectionAt, twilightAt, dayCycleSelect, meadowDetailArrays, buildLindenSedan, walkFrame, limbKick, trafficProfile, TRAFFIC_COLORS, CRUISE_SECONDS, CRUISE_DOCK, cruisePose, canBoardCruise, useHarborCruise, updateHarborCruise, NORTH_QUAY, QUAY_WALK_ENTRY, QUAY_WALK_STOPS, northQuayWalkable, startQuayTour, quayTourTarget, updateQuayTour, WORLD_HALF, WATER_LEVEL, HARBOR_BOATS, harborBob, cityMapCoord, RELAY_PICKUP, RELAY_DELIVERY, startFunkwerkStory, updateFunkwerkStory, storyTarget, STORY_PARK, STORY_DESK, startHarborStory, updateHarborStory, storyDronePoint, hitStoryDrone, walkingCameraGoal, walkingYawFromDrag, CITY_PLACES, PARKING_BAY, parkingAlignment, toggleParkingChallenge, updateParkingChallenge, nearestCityPlace, fuelAfterDistance, useCityPlace, updateWorkshop, updateFuelService, updateGarageDoor, serviceTiming, garageGate, garageMenu, buildCity, drawMapRoute, applyImpactDamage, grassBlendAt, parkPatches: city.parkPatches, rearSignals, markerArrays, checkpointOpacity, dockBeaconVisibility, buildMarker, MARKER_RADIUS, missionHudLabel, missionStageCount, stableDistrictSide, updateHud, missionKind, toggleVehicle, updateWalking, flashPulse, walkCanStand, dismountedNpcs, steeringFromTouch, joystickAxes, oneHandThrottle, remapGamepadButton, readStandardGamepad, steeringGain, selectedRenderScale, cameraShakeStrength, keyboardMenuAction, setMotionPreference, shouldReduceMotion, cameraPanAmount, cameraLookAhead, resetRun: restartGame, renderSize, trafficMeshes, rollWheel, wheelLocalMatrix, buildCar, buildTrafficCar, VERTEX_FLOATS, updateCar, updateTraffic, trafficNeedsBrake, updateParticles, resetCarOnRoad, state, colliders: city.colliders, roadCenters, trafficCars, particles, routeHeadings, lanePoint, nbSat, NB_MFy, districtName, placeMarker, updateMissionRoute, placeRepairKits, collectRepairKits, repairKits, applyCar, CARS, get carAccel() { return carAccel; }, skyColorFor, daynessFor, rainGripFactor, initPedestrians, updatePedestrians, pedestrianPos, pedestrianHeading, pedestrianPose, pedestrians, KMH_FACTOR, spawnSkidMark, updateSkidMarks, skidMarks, skidAlpha, initParkedCars, parkedCars, LANDMARK_BLOCKS, ACHIEVEMENTS, checkAchievements, unlockedAchievements, initTraffic, trafficTargetCount, pickAutoScale, rainSpawnCount, get missionRoute() { return missionRoute; } };";
   const graphics =
-    "\n;Object.assign(globalThis.__game, { stepArcadeFlight, setMapStyle, mapRouteInk, setPersonalRouteProfile, personalStops, addPersonalWaypoint, renamePersonalWaypoint, movePersonalWaypoint, removePersonalWaypoint, worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, setFinderFollow, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
+    "\n;Object.assign(globalThis.__game, { stepArcadeFlight, setMapStyle, mapRouteInk, setPersonalRouteProfile, personalStops, addPersonalWaypoint, renamePersonalWaypoint, movePersonalWaypoint, removePersonalWaypoint, worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, setFinderFollow, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, getEastDesignSelection: () => eastDesignSelection, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   const lighting =
     "\n;Object.assign(globalThis.__game, { applyHudSize, hud, shadowView, chaseFraming, blockVisible, blockBounds, crossingKit, crossingBlocks, shopFront, rowHouse });";
   vm.runInNewContext(inlineJs + exposure + graphics + lighting, context, {
@@ -368,6 +368,7 @@ function runGameSandbox(
     EAST_STREET_WALKERS: number[][];
     eastWalkerPose: (walker: number[], clock: number) => { x: number; z: number; heading: number };
     getEastOutfit: () => number;
+    getEastDesignSelection: () => number;
     eastTraffic: Array<{
       x: number;
       z: number;
@@ -3224,6 +3225,17 @@ test("Neonhain: zehn Häuser und Terminal haben echte Türen und Innenraum-Aktio
   assert.equal(g.useCityPlace(), true);
   assert.equal(g.useCityPlace(), true);
   assert.equal(g.state.score, 35, "nur eine Belohnung pro Restaurant und Lauf");
+  const atelier = g.EAST_VENUES.find((p) => p.kind === "arcade")!;
+  assert.equal(atelier.z, shop.z);
+  assert.equal(restaurant.z, shop.z);
+  assert.equal(atelier.facing, shop.facing);
+  assert.equal(restaurant.facing, shop.facing);
+  Object.assign(g.state, { x: atelier.x, z: atelier.z });
+  assert.equal(g.getEastDesignSelection(), 0);
+  assert.equal(g.useCityPlace(), true);
+  assert.equal(g.getEastDesignSelection(), 1);
+  assert.equal(g.state.score, 35);
+  assert.equal(g.getEastOutfit(), 2);
 });
 
 test("Neonhain: achtzehn Ostregion-Autos mit zehn Modellen, echter Einstieg und Wechsel", () => {
@@ -4718,4 +4730,16 @@ test("Neonhain: Wochenmarkt wechselt als derselbe Ort zwischen Verkauf und Feier
     assert.ok(html.includes(`kind: "${kind}", canopy:`));
   assert.match(html, /marketMeshes\[Number\(promenadeMarketOpen\(state\.timeOfDay\)\)\]/);
   assert.match(html, /id: "promenade-market"/);
+});
+
+test("Neonhain: Einkaufsstraße bündelt drei Sortimente und getrennte Ladenaktionen", () => {
+  const match = /const EAST_SHOP_ROW_BANDS = (\[[^\]]+\]);/.exec(inlineJs);
+  assert.ok(match);
+  const bands: number[] = JSON.parse(match[1]);
+  assert.equal(new Set([bands[0], bands[1], bands[3]]).size, 1);
+  for (const name of ["Kleine Kombüse", "Fadenwerk", "Neonatelier"]) assert.ok(html.includes(name));
+  assert.match(html, /state\.score \+= 35/);
+  assert.match(html, /eastOutfit = nextShopSelection/);
+  assert.match(html, /eastDesignSelection = nextShopSelection/);
+  assert.match(html, /id="east-venue-selection"/);
 });

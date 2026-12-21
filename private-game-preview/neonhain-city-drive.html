@@ -1981,6 +1981,7 @@
       <section id="east-venue-panel" class="panel" hidden aria-label="Innenraum">
         <h2 id="east-venue-title"></h2>
         <p id="east-venue-detail"></p>
+        <p id="east-venue-selection" hidden></p>
       </section>
       <section id="parking-panel" hidden aria-label="Einparkprüfung">
         <p id="parking-hint" hidden></p>
@@ -4793,12 +4794,26 @@
       }
       const AIR_PARKED_HULL = { x0: 1165.5, x1: 1168.5, z0: 63.8, z1: 69.13 };
       const EAST_VENUES = [];
+      const EAST_SHOP_ROW_BANDS = [129, 129, 82, 129, 98];
+      const EAST_SHOP_CATALOG = Object.freeze({
+        restaurant: { name: "Kleine Kombüse", items: "Tagessuppe · Ofenbrot · Kräuterlimonade" },
+        clothes: { name: "Fadenwerk", items: "Petrol · Korallrot · Abendblau" },
+        arcade: { name: "Neonatelier", items: "Leuchtmuster: Cyan · Violett · Gold" },
+      });
+      const EAST_DESIGN_SWATCHES = [
+        { name: "Cyan", color: "#63d8df" },
+        { name: "Violett", color: "#bd90ec" },
+        { name: "Gold", color: "#f7ca78" },
+      ];
+      function nextShopSelection(current, length) {
+        return (current + 1) % length;
+      }
       const EAST_VENUE_TYPES = ["restaurant", "clothes", "home", "arcade", "home"];
       const EAST_DECOR = {
         restaurant: { label: "Restaurant", color: "#b76748", action: "Tagesgericht holen" },
         clothes: { label: "Klamottenladen", color: "#5e91af", action: "Outfit wechseln" },
         home: { label: "Wohnhaus", color: "#658675", action: "Wohnzimmer ansehen" },
-        arcade: { label: "Impuls-Shop", color: "#9b71ac", action: "Impulsfarben ansehen" },
+        arcade: { label: "Neonatelier", color: "#9b71ac", action: "Leuchtmuster wechseln" },
         lounge: { label: "Terminal-Café", color: "#aa854d", action: "Reiseproviant holen" },
       };
       const EAST_OUTFITS = [
@@ -7079,7 +7094,7 @@
             const x = 596 + i * 19;
             if (Math.abs(x - 627) < 13 || Math.abs(x - 744) < 13) continue;
             let facades = [];
-            const doorBand = [98, 129, 82, 149, 98][buildingColumn];
+            const doorBand = EAST_SHOP_ROW_BANDS[buildingColumn];
             const kind = EAST_VENUE_TYPES[buildingColumn++];
             for (const band of [82, 98, 129, 149]) {
               const z = side * band;
@@ -13031,7 +13046,7 @@
         for (const venue of EAST_VENUES) {
           const district = venue.kind === "lounge" ? "Flughafen Ost" : venue.z < 0 ? "Wellenstadt" : "Sonnenfeld";
           result.push({
-            id: venue.id, name: EAST_DECOR[venue.kind].label + " · " + district,
+            id: venue.id, name: (EAST_SHOP_CATALOG[venue.kind]?.name ?? EAST_DECOR[venue.kind].label) + " · " + district,
             x: venue.x, z: venue.z + venue.facing * (venue.depth / 2 + 1.15),
             tags: { restaurant: "essen café imbiss", clothes: "mode kleidung shop outfit",
               home: "haus wohnung", arcade: "laden shop", lounge: "kaffee restaurant airport terminal" }[venue.kind],
@@ -14863,6 +14878,7 @@
       }
       let eastOutfit = 0;
       const eastVenueRewards = new Set();
+      let eastDesignSelection = 0;
       function activeEastVenue() {
         return state.phase === "running" && state.onFoot && !state.cruise && !airFlight
           ? eastVenueAt(state.x, state.z)
@@ -14874,7 +14890,7 @@
           missionRouteClock = 0;
           travelHint("Mira · Wellenstadt braucht Ersatzteile. Geh zum östlichen Helipad.");
         } else if (venue.kind === "clothes") {
-          eastOutfit = (eastOutfit + 1) % EAST_OUTFITS.length;
+          eastOutfit = nextShopSelection(eastOutfit, EAST_OUTFITS.length);
           travelHint("Neues Outfit · " + EAST_OUTFITS[eastOutfit].name);
         } else if (venue.kind === "restaurant" || venue.kind === "lounge") {
           if (eastVenueRewards.has(venue.id)) travelHint("Für heute versorgt.");
@@ -14884,7 +14900,8 @@
             travelHint("Hausgericht abgeholt · +35 Spielpunkte");
           }
         } else if (venue.kind === "arcade") {
-          travelHint("Arcade-Ausstellung · Cyan, Violett und Gold");
+          eastDesignSelection = nextShopSelection(eastDesignSelection, EAST_DESIGN_SWATCHES.length);
+          travelHint("Neonatelier · Vorschau: " + EAST_DESIGN_SWATCHES[eastDesignSelection].name);
         } else travelHint("Wohnzimmer entdeckt · Die Tür bleibt offen.");
         updateCityPlaceHUD();
         canvas.focus?.({ preventScroll: true });
@@ -15196,17 +15213,28 @@
             const el = document.getElementById(id);
             if (el.textContent !== value) el.textContent = value;
           };
-          put("east-venue-title", EAST_DECOR[eastVenue.kind].label);
-          put(
-            "east-venue-detail",
-            {
-              restaurant: "Tagessuppe und Ofenbrot",
-              lounge: "Kaffee, Apfelsaft und Proviant",
-              clothes: "Aktuelles Outfit: " + EAST_OUTFITS[eastOutfit].name,
-              arcade: "Fiktive Impulsfarben · Testausstellung",
-              home: "Wohnzimmer · Freie Besichtigung",
-            }[eastVenue.kind],
-          );
+          const shop = EAST_SHOP_CATALOG[eastVenue.kind];
+          put("east-venue-title", shop?.name ?? EAST_DECOR[eastVenue.kind].label);
+          put("east-venue-detail", shop?.items ?? {
+            lounge: "Kaffee, Apfelsaft und Proviant",
+            home: "Wohnzimmer · Freie Besichtigung",
+          }[eastVenue.kind] ?? "");
+          const selection = document.getElementById("east-venue-selection");
+          const swatch = EAST_DESIGN_SWATCHES[eastDesignSelection];
+          const selectionText = eastVenue.kind === "clothes"
+            ? "Anprobiert: " + EAST_OUTFITS[eastOutfit].name
+            : eastVenue.kind === "arcade"
+              ? "Vorschau: " + swatch.name
+              : eastVenue.kind === "restaurant" && eastVenueRewards.has(eastVenue.id)
+                ? "Tagesgericht abgeholt"
+                : "";
+          selection.hidden = !selectionText;
+          put("east-venue-selection", selectionText);
+          const accent = eastVenue.kind === "arcade" ? swatch.color : "";
+          if (selection.dataset.accent !== accent) {
+            selection.style.color = accent;
+            selection.dataset.accent = accent;
+          }
         }
         if (!inside) state.cafeMenuOpen = false;
         cafeMenu.hidden = !inside || !state.cafeMenuOpen;
