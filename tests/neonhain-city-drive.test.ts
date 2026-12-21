@@ -690,6 +690,7 @@ function runGameSandbox(
     initPedestrians: () => void;
     updatePedestrians: (dt: number) => void;
     pedestrians: Array<{
+      colorIdx: number;
       i: number;
       j: number;
       edge: number;
@@ -4607,4 +4608,19 @@ test("Neonhain: Küstenwellen werden im Hafen sanft und lassen Kielwasser sichtb
   assert.match(html, /chop = mix\(1\.0\+0\.25\*uWet,0\.33,shelter\)/);
   assert.match(html, /wave \*= chop/);
   assert.match(html, /wash=max\(wash,max\(wake\*0\.88,whitecap\)\)/);
+});
+
+test("Neonhain: sechs Straßenprofile werden genutzt und das Tragemodell bleibt dem Spieler", () => {
+  const g = runGameSandbox();
+  g.initPedestrians();
+  assert.deepEqual([...new Set(Array.from(g.pedestrians, (p) => p.colorIdx))], [0, 1, 2, 3, 5, 6]);
+  const [steady, shortStep] = g.pedestrians;
+  Object.assign(steady, { t: 0.1, speed: 0.03, stepPhase: 0 });
+  Object.assign(shortStep, { t: 0.1, speed: 0.03, stepPhase: 0 });
+  g.state.x = -9999;
+  g.updatePedestrians(0.5);
+  assert.equal(steady.t, shortStep.t);
+  assert.ok(shortStep.stepPhase > steady.stepPhase);
+  assert.match(html, /model\[i\] \*= profile\.width/);
+  assert.match(html, /model\[4 \+ i\] \*= profile\.height/);
 });

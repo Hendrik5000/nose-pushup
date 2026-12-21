@@ -11091,6 +11091,16 @@
             ),
           )
         : [];
+      // Original procedural styles. Slot 4 remains reserved for the player's cargo pose.
+      const streetPedestrianProfiles = [
+        { mesh: 0, width: 0.96, height: 1.03, stride: 0.91, speed: 0.86 },
+        { mesh: 1, width: 1.03, height: 0.92, stride: 0.78, speed: 0.77 },
+        { mesh: 2, width: 0.89, height: 1.07, stride: 1.16, speed: 1.11 },
+        { mesh: 3, width: 1.15, height: 0.99, stride: 0.83, speed: 0.93 },
+        { mesh: 5, width: 0.94, height: 0.95, stride: 1.08, speed: 1.23 },
+        { mesh: 6, width: 1.09, height: 1.08, stride: 1.21, speed: 1.04 },
+      ];
+      const streetProfileByMesh = new Map(streetPedestrianProfiles.map((p) => [p.mesh, p]));
       const pedestrianMeshes = [
         "#c9b18a",
         "#8fa6c9",
@@ -11102,6 +11112,7 @@
       ].map((shirt, variant) =>
         Array.from({ length: WALK_FRAMES + 1 }, (_, step) => {
           const carrying = variant === 4;
+          const profile = streetProfileByMesh.get(variant);
           const index = Math.min(3, variant);
           const phase = ((step - 1) / WALK_FRAMES) * Math.PI * 2;
           const a = [];
@@ -11137,7 +11148,16 @@
           const footwear = ["#2b3032", "#2c323b", "#393035", "#252728"][index];
           const trousers = ["#51554d", "#303a4b", "#55555c", "#334357"][index];
           // Distinct silhouettes: zip jacket, hoodie, crossbody bag and utility overshirt.
-          if (index === 0 || index === 3) {
+          if (variant === 5) {
+            // Café worker: waist apron and front pocket.
+            pushBox(a, 0, 0.77, 0.155, 0.36, 0.34, 0.07, "#302d37");
+            pushBox(a, 0.075, 0.76, 0.198, 0.13, 0.115, 0.024, "#494450");
+          } else if (variant === 6) {
+            // Commuter: backpack body and visible shoulder straps.
+            pushBox(a, 0, 1.16, -0.216, 0.33, 0.41, 0.19, "#a97846");
+            for (const side of [-1, 1])
+              pushBox(a, side * 0.14, 1.13, 0.151, 0.048, 0.31, 0.034, "#7c512f");
+          } else if (index === 0 || index === 3) {
             pushBox(a, 0, 0.96, 0.149, 0.022, 0.46, 0.014, clothDetail);
             for (const side of [-1, 1])
               pushBox(a, side * 0.098, 1.17, 0.147, 0.105, 0.101, 0.024, clothDetail);
@@ -11157,8 +11177,8 @@
           for (const sign of [-1, 1]) {
             personForm(a, sign * 0.105, 1.608, 0.011, 0.047, 0.075, 0.053, skin, tapered);
             const travel = limbKick(phase + (sign < 0 ? Math.PI : 0), step > 0);
-            const reach = travel.reach;
-            const lift = travel.lift;
+            const reach = travel.reach * (profile?.stride ?? 1);
+            const lift = travel.lift * (profile?.stride ?? 1);
             personForm(
               a,
               sign * 0.121,
@@ -11233,6 +11253,14 @@
           return makeBuffer(a);
         }),
       );
+      function streetPedestrianMatrix(profile, x, y, z, yaw, scale = 1) {
+        const model = mat4Transform(x, y, z, yaw, scale);
+        for (let i = 0; i < 3; i++) {
+          model[i] *= profile.width;
+          model[4 + i] *= profile.height;
+        }
+        return model;
+      }
       const pulseMesh = makeBuffer(
         (() => {
           const a = [];
@@ -11960,7 +11988,6 @@
         }
         return false;
       }
-      const PEDESTRIAN_COLORS = ["#c9b18a", "#8fa6c9", "#c98f8f"];
       function pedestrianPos(p) {
         const ox = blockOrigin(p.i);
         const oz = blockOrigin(p.j);
@@ -11982,14 +12009,15 @@
       function initPedestrians() {
         pedestrians.length = 0;
         for (let n = 0; n < PEDESTRIAN_COUNT; n += 1) {
+          const profile = streetPedestrianProfiles[n % streetPedestrianProfiles.length];
           pedestrians.push({
             i: Math.floor(cityRandom() * BLOCKS),
             j: Math.floor(cityRandom() * BLOCKS),
             edge: Math.floor(cityRandom() * 4),
             t: cityRandom(),
-            speed: 0.02 + cityRandom() * 0.02, // Streckenanteil pro Sekunde
+            speed: (0.02 + cityRandom() * 0.02) * profile.speed, // Streckenanteil pro Sekunde
             stepPhase: n * 2.4,
-            colorIdx: n % PEDESTRIAN_COLORS.length,
+            colorIdx: profile.mesh,
             moving: true,
           });
         }
@@ -12009,7 +12037,8 @@
             const progress = p.t + delta;
             p.edge = (p.edge + Math.floor(progress)) % 4;
             p.t = progress % 1;
-            p.stepPhase = (p.stepPhase + delta * (BLOCK_W - 3) * 7) % (2 * Math.PI);
+            const stride = streetProfileByMesh.get(p.colorIdx)?.stride ?? 1;
+            p.stepPhase = (p.stepPhase + (delta * (BLOCK_W - 3) * 7) / stride) % (2 * Math.PI);
           }
         }
       }
@@ -17697,7 +17726,13 @@
           const pos = pedestrianPos(p);
           drawMesh(
             pedestrianMeshes[p.colorIdx][pedestrianPose(p)],
-            mat4Transform(pos.x, groundHeight(pos.x, pos.z), pos.z, pedestrianHeading(p), 1),
+            streetPedestrianMatrix(
+              streetProfileByMesh.get(p.colorIdx),
+              pos.x,
+              groundHeight(pos.x, pos.z),
+              pos.z,
+              pedestrianHeading(p),
+            ),
           );
         }
         for (const npc of dismountedNpcs) {
