@@ -8184,9 +8184,18 @@
       const FISH_VILLAGE_HOST={id:"silver-cafe",name:"Mara · Silberwieker Café",short:"Apfelkuchen und Tee",x:1096.18,z:-160.3,
         model:3,heading:1.42,replies:["Zum Fischersteg gehst du über den Platz geradeaus ans Wasser.",
           "Wenn die Möwe am Steg liegt, kannst du eine Runde in der Bucht fahren."]};
+      const SILVER_HARBOR_NEIGHBORS=[
+        {id:"silver-fish-stand",name:"Jona · Fischstand",short:"Räucherfisch und hausgemachte Brötchen",x:1116.1,z:-147.15,model:4,heading:-.36,
+          replies:["Die Möwe liegt meist ganz vorne am Fischersteg. Folge den Holzplanken bis zur Treppe.",
+            "Für den Rückweg zur Straße bleib einfach auf der breiten Mitte des Uferwegs."]},
+        {id:"silver-pier",name:"Lina · Fischersteg",short:"Schaut nach den Booten",x:1106.77,z:-181.25,model:5,heading:1.04,
+          replies:["Zum Boot geht es noch ein Stück geradeaus. Hier in der Mitte kannst du gut vorbeigehen.",
+            "Ins Café kommst du über den Anlegerplatz. Am Küchenfenster kannst du den Lieferauftrag abholen."]},
+      ];
       function oldTownNeighborNear(x,z){
         return NEON_OLD_TOWN_NEIGHBORS.find(n=>Math.hypot(n.x-x,n.z-z)<2.05)??
-          (Math.hypot(FISH_VILLAGE_HOST.x-x,FISH_VILLAGE_HOST.z-z)<2.05?FISH_VILLAGE_HOST:null);
+          (Math.hypot(FISH_VILLAGE_HOST.x-x,FISH_VILLAGE_HOST.z-z)<2.05?FISH_VILLAGE_HOST:null)??
+          SILVER_HARBOR_NEIGHBORS.find(n=>Math.hypot(n.x-x,n.z-z)<2.05)??null;
       }
       const NEON_ADDRESS_GLYPHS={
         H:["101","101","111","101","101"], N:["101","111","111","111","101"],
@@ -9490,6 +9499,27 @@
         for(const [x,z] of [[1106.14,-183.6],[1109.83,-187.7],[1118.2,-166.42]]){
           for(let i=0;i<3;i++) cafeRound(v,x+.15*(i%2),.12+i*.11,z,.13+i*.016,.093,"#ac8055");
           pushBox(v,x-.114,.06,z+.31,.35,.21,.56,"#8d7c68",6);
+        }
+        // Fish counter faces the side street; the main road, ramp and pier stay clear.
+        pushBox(v,1117.05,.05,-147.78,2.18,.83,.62,"#596e67",19);
+        pushBox(v,1117.05,.87,-147.78,2.31,.10,.71,"#af987b",6);
+        for(let i=0;i<5;i++){
+          pushBox(v,1116.42+i*.31,.97,-147.71,.23,.09,.16,i%2?"#79837e":"#a68a72",0);
+        }
+        for(const x of [1115.7,1118.4]) pushBox(v,x,.045,-147.85,.074,2.07,.08,"#5e675f",19);
+        for(let i=0;i<8;i++){
+          pushBox(v,1115.62+i*.41,2.13,-147.84,.40,.10,.94,i%2?"#dbcfac":"#527e80",19);
+        }
+        renderAddressPlaque(v,"FISCHSTAND",1117.05,2.45,-148.18,.051);
+        // Keep bins and lost packaging on the café's service side, not at the pickup window.
+        for(const x of [1090.8,1091.37]){
+          pushBox(v,x,.045,-157.7,.43,.65,.45,"#5b7465");
+          pushBox(v,x,.68,-157.7,.49,.078,.49,"#829080",19);
+        }
+        pushBox(v,1091.09,.046,-157.16,.19,.021,.12,"#caba91",6);
+        pushBox(v,1094.50,.36,-154.24,.42,.074,.39,"#846c50",6);
+        for(const side of [-1,1]) for(const back of [-1,1]){
+          pushBox(v,1094.50+side*.159,.043,-154.24+back*.145,.047,.32,.052,"#596b63",19);
         }
         renderAddressPlaque(v,"SILBERWIEK",1110.1,1.44,-153.9,.062);
         pushBox(v,1110.1,.05,-154.01,.12,1.45,.15,"#5e716b");
@@ -22966,6 +22996,16 @@
           drawMesh(harborBoatMeshes[spec.shape],matrix);
           if(occupied)drawMesh(pedestrianMeshes[3][0],mat4Mul(matrix,mat4Transform(.33,.75,-.16,0,.62)));
           drawMesh(pedestrianMeshes[n.model][0],mat4Transform(n.x,.068,n.z,n.heading,1));
+          for(const [i,neighbor] of SILVER_HARBOR_NEIGHBORS.entries()){
+            const y=.068+(reducedMotion.matches?0:Math.sin(state.stats.playTime*.65+i)*.013);
+            drawMesh(pedestrianMeshes[neighbor.model][0],mat4Transform(neighbor.x,y,neighbor.z,neighbor.heading,1));
+          }
+          if(Math.hypot(camera.pos[0]-1094.5,camera.pos[2]+154.24)<51){
+            const idle=reducedMotion.matches?0:state.stats.playTime;
+            const seat=mat4Tilt(1094.5,.30,-154.24,0,0,.013+Math.sin(idle*1.35)*.019,1);
+            drawMesh(cafeGuests[1],seat);
+            drawMesh(dinerArms[1][reducedMotion.matches?0:Math.round(2+2*Math.sin(idle*1.1))],seat);
+          }
           const stop=stormRide.stage==="pickup"?NEON_STORM_RIDE.pickup:
             stormRide.stage==="done"?NEON_STORM_RIDE.drop:null;
           if(stop)drawMesh(pedestrianMeshes[6][0],mat4Transform(stop.x-2.85,.068,stop.z+.24,1.31,1));
