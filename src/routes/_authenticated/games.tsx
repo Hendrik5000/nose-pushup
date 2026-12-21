@@ -1,3 +1,4 @@
+import { NeonhainSaveControls } from "@/components/NeonhainSaveControls";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { ALO_GAMES } from "@/lib/games-catalog";
 import { getPrivateGameDocument } from "@/lib/private-game.functions";
@@ -451,6 +452,9 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
             </div>
             {edgeToEdge && (
               <div className="neonhain-shell-actions">
+                {currentDocument && hasAccess && (
+                  <NeonhainSaveControls key={user.id} userId={user.id} frame={gameFrameRef} />
+                )}
                 {currentDocument && (
                   <button
                     className="neonhain-pause-action"

@@ -2808,6 +2808,11 @@
                 <option value="vortexEV">Vortex E — Elektro-Coupé</option>
               </select>
             </div>
+            <details id="garage-home-bays">
+              <summary>Drei Stellplätze · Lindenring</summary>
+              <p>Parke seitlich neben deinem Haus in einer markierten Bucht und steige aus. Erst dann ist das Auto dort abgestellt. Wieder einsteigen macht den Platz frei.</p>
+              <ol id="garage-home-bay-list" class="controls-list" aria-label="Belegung der drei Stellplätze"></ol>
+            </details>
             <details id="drive-tuning">
               <summary>Abstimmungsprofile</summary>
               <p>Vergleiche die Arcade-Fahrwerte. Die Wahl bleibt pro Modell bis zum Neuladen erhalten.</p>
@@ -8343,6 +8348,32 @@
         z: garageGateZ + 3.42,
         heading: Math.PI,
       });
+      const NEON_HOME_BAYS = Object.freeze([-17.5,-12.0,-6.5].map((dx,index)=>({
+        index,x:PARKING_BAY.x+dx,z:PARKING_BAY.z-5.05,heading:Math.PI/2,
+      })));
+      function homeBayFor(car){
+        if(!car?.leftByPlayer)return null;
+        return NEON_HOME_BAYS.find(b=>Math.abs(b.x-car.x)<1.07&&Math.abs(b.z-car.z)<0.92&&
+          Math.abs(Math.cos(car.heading-b.heading))>0.94)??null;
+      }
+      function homeBayOccupant(index,cars){
+        const bay=NEON_HOME_BAYS[index];
+        if(!bay)return null;
+        return cars.find(car=>homeBayFor(car)?.index===index)??null;
+      }
+      function buildHomeBayMarks(){
+        const a=[];
+        for(const bay of NEON_HOME_BAYS){
+          const {x,z,index}=bay, y=groundHeight(x,z)+0.029;
+          for(const d of [-1,1]){
+            pushBox(a,x,y,z+d*1.35,5.21,0.014,0.065,"#ddd1ae");
+            pushBox(a,x+d*2.6,y,z,0.065,0.014,2.77,"#ddd1ae");
+          }
+          for(let i=0;i<=index;i++)
+            pushBox(a,x+(i-index/2)*0.29,y+0.003,z-1.10,0.105,0.014,0.22,"#ddd1ae");
+        }
+        return a;
+      }
       const PARKING_HOLD = 0.7;
       const garageGate = {
         x0: HOME_GARAGE.x - 3.42,
@@ -10909,6 +10940,7 @@
         }
         return a;
       })()):null;
+      const homeBayMesh=gl?makeBuffer(buildHomeBayMarks()):null;
       const homeParkingMarks=gl?makeBuffer(buildHomeParkingMarks()):null;
       const marketDetourMesh=gl?makeBuffer(buildDetourArrows(MARKET_CAFE_DETOUR)):null;
       const sunParkingMesh=gl?makeBuffer(buildSunParkingSigns()):null;
@@ -15230,6 +15262,30 @@
       driveTuningPanel.addEventListener("toggle",()=>{ if(driveTuningPanel.open)paintDriveTuning(); });
       document.getElementById("drive-tuning-save").addEventListener("click",()=>setDriveTuning(driveTuningChoice.value));
       document.getElementById("drive-tuning-reset").addEventListener("click",()=>setDriveTuning("original"));
+      const homeBayMenu=document.getElementById("garage-home-bays");
+      function paintHomeBays(){
+        const list=document.getElementById("garage-home-bay-list");
+        list.replaceChildren();
+        for(const bay of NEON_HOME_BAYS){
+          const occupant=homeBayOccupant(bay.index,parkedCars);
+          const line=document.createElement("li");
+          line.textContent="Platz "+(bay.index+1)+" · "+(occupant?CARS[occupant.model].name:"frei");
+          if(occupant){
+            const button=document.createElement("button");
+            button.type="button";
+            button.textContent="Auf Karte markieren";
+            button.setAttribute("aria-label","Platz "+(bay.index+1)+" auf Karte markieren");
+            button.addEventListener("click",()=>{
+              setPersonalDestination({id:"home-bay-"+bay.index,name:"Garage Lindenring · Platz "+(bay.index+1),x:bay.x,z:bay.z});
+              line.textContent="Ziel gesetzt · Platz "+(bay.index+1)+" · "+CARS[occupant.model].name;
+            });
+            line.appendChild(button);
+          }
+          list.appendChild(line);
+        }
+      }
+      homeBayMenu.addEventListener("toggle",()=>{if(homeBayMenu.open)paintHomeBays();});
+      garageMenu.addEventListener("toggle",()=>{if(garageMenu.open&&homeBayMenu.open)paintHomeBays();});
       const workshopMenu=document.getElementById("garage-visual-workshop");
       const workshopSeatView=document.getElementById("workshop-seat-view");
       const workshopStatus=document.getElementById("workshop-status");
@@ -16649,7 +16705,9 @@
           lastParkedIdentity = car.vehicleIdentity;
           [state.x, state.z] = side;
           state.onFoot = true;
-          travelHint("Auto abgestellt · Geh zu einem anderen Fahrzeug.");
+          const bay=homeBayFor(car);
+          travelHint(bay?"Garage Lindenring · Platz "+(bay.index+1)+" belegt":
+            "Auto abgestellt · Geh zu einem anderen Fahrzeug.");
         } else {
           const car = parkedCars.includes(target) ? target : nearbyVehicle();
           if (!car) {
@@ -17799,6 +17857,97 @@
         if(state.phase!=="intro")syncHomeStartMenu();
       });
       homeStartButton.addEventListener("click",startFromHome);
+      function savedNeonhainCar(value){
+        const model=value.model??value.carId, fallback=CARS[model]?.color;
+        if(!fallback)return null;
+        const color=value.color??value.vehicleColor??fallback;
+        const original=value.original??value.vehicleOriginalColor??color;
+        return {model,color,original,fuel:Math.max(0,Math.min(100,value.fuel??100)),
+          damage:Math.max(0,Math.min(100,value.damage??0)),
+          visual:normalizeWorkshopStyle(value.visual??value.vehicleVisual)};
+      }
+      function captureNeonhainSave(){
+        return {version:1,score:Math.max(0,Math.round(state.score)),checkpoints:state.checkpoints,
+          balance:serviceBudget.balance,active:savedNeonhainCar(state),
+          activeBay:state.onFoot?(homeBayFor(state.lastVehicle)?.index??-1):-1,
+          garage:NEON_HOME_BAYS.map(b=>savedNeonhainCar(homeBayOccupant(b.index,parkedCars)??{})),
+          tuning:Array.from(savedDriveTuning),
+          receipts:Array.from(districtStanding,([district,goals])=>[...goals].map(goal=>district+":"+goal)).flat()};
+      }
+      function checkedNeonhainCar(c){
+        return c&&typeof c==="object"&&Object.hasOwn(CARS,c.model)&&
+          [c.color,c.original].every(x=>typeof x==="string"&&/^#[a-f0-9]{6}$/i.test(x))&&
+          [c.fuel,c.damage].every(x=>typeof x==="number"&&Number.isFinite(x)&&x>=0&&x<=100)&&
+          c.visual&&WORKSHOP_KEYS.every(k=>Object.hasOwn(NEON_VISUAL_OPTIONS[k],c.visual[k]));
+      }
+      function restoreNeonhainSave(s){
+        const number=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
+        if(state.phase!=="intro"||!s||s.version!==1||!number(s.score,0,10000000)||
+          !number(s.checkpoints,0,1000000)||!number(s.balance,-10000000,10000000)||!checkedNeonhainCar(s.active)||
+          !Array.isArray(s.garage)||s.garage.length!==3||!s.garage.every(c=>c===null||checkedNeonhainCar(c))||
+          ![-1,0,1,2].includes(s.activeBay)||(s.activeBay>=0&&!s.garage[s.activeBay])||
+          !Array.isArray(s.tuning)||s.tuning.length>Object.keys(CARS).length||
+          !s.tuning.every(pair=>Array.isArray(pair)&&pair.length===2&&Object.hasOwn(CARS,pair[0])&&
+            pair[1]!=="original"&&Object.hasOwn(NEON_DRIVE_TUNING,pair[1]))||
+          new Set(s.tuning.map(pair=>pair[0])).size!==s.tuning.length||
+          !Array.isArray(s.receipts)||s.receipts.length>4||
+          !s.receipts.every(r=>typeof r==="string"&&["wellen:meal","wellen:outfit","sonne:rhythm","sonne:slalom"].includes(r))||
+          new Set(s.receipts).size!==s.receipts.length)return false;
+        const other=parkedCars.filter(c=>!c.fromNeonSave);
+        const openDoor=s.activeBay<0?null:[-1,1].map(side=>vehicleDoor(NEON_HOME_BAYS[s.activeBay],side))
+          .find(([x,z])=>walkCanStand(x,z,homeBayOccupant(s.activeBay,parkedCars)));
+        if(s.activeBay>=0&&!openDoor)return false;
+        for(const [index,saved] of s.garage.entries()){
+          if(!saved)continue;
+          const b=NEON_HOME_BAYS[index], shape={x:b.x,z:b.z,h:b.heading,hl:CAR_HALF_LENGTH,hw:CAR_HALF_WIDTH};
+          if([...other,...trafficCars,...eastTraffic,...eastServiceTraffic].some(c=>
+            nbSat(shape,{x:c.x,z:c.z,h:c.heading,hl:c.hl??2.25,hw:c.hw??1.04})))return false;
+        }
+        // Every check is complete before changing a single gameplay value.
+        for(let i=parkedCars.length-1;i>=0;i--)if(parkedCars[i].fromNeonSave)parkedCars.splice(i,1);
+        for(const [index,saved] of s.garage.entries()){
+          if(!saved)continue;
+          const b=NEON_HOME_BAYS[index], visual=normalizeWorkshopStyle(saved.visual);
+          parkedCars.push({x:b.x,z:b.z,heading:b.heading,model:saved.model,profile:saved.model,
+            color:saved.color,original:saved.original,visual,damage:saved.damage,fuel:saved.fuel,
+            fromNeonSave:true,leftByPlayer:true,vehicleIdentity:nextVehicleIdentity++,
+            mesh:parkedPlayerMesh(saved.model,saved.color,visual)});
+        }
+        savedDriveTuning.clear();
+        for(const [model,tune] of s.tuning)savedDriveTuning.set(model,tune);
+        const car=s.activeBay>=0?s.garage[s.activeBay]:s.active;
+        activateVehicle(car.model,car.color,car.model,normalizeWorkshopStyle(car.visual),car.original);
+        carSelect.value=car.model;
+        Object.assign(state,{fuel:car.fuel,damage:car.damage,score:s.score,checkpoints:s.checkpoints,
+          onFoot:!!openDoor,heading:openDoor?NEON_HOME_BAYS[s.activeBay].heading:0,
+          x:openDoor?openDoor[0]:roadCenters[CENTRAL_ROAD],z:openDoor?openDoor[1]:roadCenters[CENTRAL_ROAD]});
+        state.lastVehicle=openDoor?homeBayOccupant(s.activeBay,parkedCars):null;
+        lastParkedIdentity=state.lastVehicle?.vehicleIdentity??null;
+        if(lastParkedIdentity!==null)activeVehicleIdentity=lastParkedIdentity;
+        updateTravelMode();
+        districtStanding.clear();
+        for(const key of s.receipts){
+          const [district,goal]=key.split(":");
+          if(!districtStanding.has(district))districtStanding.set(district,new Set());
+          districtStanding.get(district).add(goal);
+        }
+        serviceBudget.balance=s.balance;
+        serviceBudget.log.length=0;
+        if(homeBayMenu.open)paintHomeBays();
+        return true;
+      }
+      if(window.parent!==window)window.addEventListener("message",event=>{
+        const cmd=event.data;
+        if(event.source!==window.parent||cmd?.type!=="alo:neonhain:save-command:v1"||
+          typeof cmd.token!=="string"||!/^[-a-f0-9]{36}$/.test(cmd.token))return;
+        if(cmd.action==="capture"){
+          window.parent.postMessage({type:"alo:neonhain:save-reply:v1",token:cmd.token,
+            action:cmd.action,ok:true,game:captureNeonhainSave()},"*");
+        }else if(cmd.action==="restore"){
+          window.parent.postMessage({type:"alo:neonhain:save-reply:v1",token:cmd.token,
+            action:cmd.action,ok:restoreNeonhainSave(cmd.game)},"*");
+        }
+      });
       function startGame() {
         if (!gl || graphicsLost) return;
         clearInputs();
@@ -19330,6 +19479,8 @@
           const [x,z]=SPORT_RUN[sportRun.next];
           drawMesh(sportGateMesh,mat4Transform(x,0,z,0,1));
         }
+        if(Math.hypot(PARKING_BAY.x-camera.pos[0],PARKING_BAY.z-camera.pos[2])<85)
+          drawMesh(homeBayMesh,townMatrix);
         if(Math.hypot(686-camera.pos[0],Math.abs(camera.pos[2])-95)<105)
           drawMesh(homeParkingMarks,townMatrix);
         if(!promenadeMarketOpen(state.timeOfDay) &&
