@@ -204,6 +204,13 @@
         font: 700 12px/1.2 system-ui, sans-serif;
       }
       #plane-destination[hidden] { display: none; }
+      #hangar-aircraft { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; }
+      .hangar-craft { min-width: 0; margin: 0; padding: 8px; border: 1px solid #48505c; border-radius: 12px; }
+      .hangar-craft legend { padding: 0 4px; font-weight: 750; }
+      .hangar-craft p { margin: 0 0 8px; font-size: 12px; }
+      .hangar-craft label { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 13px; }
+      .hangar-craft select { width: 100%; min-height: 44px; }
+      .hangar-swatch { display: inline-block; flex: 0 0 28px; height: 16px; border: 1px solid #aeb8bf; border-radius: 6px; }
       #plane-destination:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
       @media (orientation: landscape) and (min-width: 680px) and (max-height: 480px) {
         #plane-destination {
@@ -2234,6 +2241,14 @@
               Bedarf zurück.
             </li>
           </ul>
+        </details>
+        <details class="city-menu-section" id="airport-hangar" name="neonhain-menu">
+          <summary>Flugzeug-Hangar · Vorfeld Ost</summary>
+          <div class="city-menu-settings">
+            <p>Vergleiche die beiden Vorfeldflugzeuge. Beide fliegen sich gleich; die Lackierung ist nur optisch und gilt für diese Sitzung.</p>
+            <div id="hangar-aircraft"></div>
+            <p id="hangar-status" role="status"></p>
+          </div>
         </details>
         <details class="city-menu-section" id="airport-trial-guide" name="neonhain-menu">
           <summary>Flughafen-Rundkurs · Zeitflug</summary>
@@ -4325,6 +4340,19 @@
         },
         service: { x: 531, z: side * 123 },
       }));
+      const HANGAR_LIVERIES = Object.freeze({
+        original: Object.freeze({ name: "Original" }),
+        coast: Object.freeze({ name: "Küstenblau", body: "#cfdce8", trim: "#2b6fa9" }),
+        sunset: Object.freeze({ name: "Abendrot", body: "#f0d7b6", trim: "#a84238" }),
+        graphite: Object.freeze({ name: "Graphit", body: "#596271", trim: "#e5ba74" }),
+      });
+      const planeLiveries = new Map();
+      function planePaint(planeId, key = "original") {
+        const baseline = planeId === "east"
+          ? { name: "Original", body: "#e5ded2", trim: "#a26543" }
+          : { name: "Original", body: "#d3dfdc", trim: "#517986" };
+        return Object.hasOwn(HANGAR_LIVERIES, key) && key !== "original" ? HANGAR_LIVERIES[key] : baseline;
+      }
       const planePads = new Map();
       const parkedPlanePose = (plane) => planePads.get(plane) ?? plane;
       function regionalStripAvailable(strip, plane) {
@@ -6940,9 +6968,9 @@
         pushBox(a, x, 1.35, z + 6.37, 0.12, 1.65, 0.82, "#567f80");
         pushBox(a, x + 0.23, 2.01, z + 6.59, 0.06, 1.47, 0.15, "#3e5052");
       }
-      function buildApronPlane(a, x, z, livery) {
-        const surface = hexToRgb(livery === "east" ? "#e5ded2" : "#d3dfdc"),
-          trim = hexToRgb(livery === "east" ? "#a26543" : "#517986");
+      function buildApronPlane(a, x, z, id, livery) {
+        const paint = planePaint(id, livery);
+        const surface = hexToRgb(paint.body), trim = hexToRgb(paint.trim);
         const p = (dx, y, dz) => [x + dx, y, z + dz];
         const rings = [
           [-11.2, 0.12, 0.18, 2.67],
@@ -9959,13 +9987,59 @@
         }
         return a;
       })());
-      const planeMeshes = Object.fromEntries(
-        AIRPORT_PLANES.map(({ id }) => {
-          const a = [];
-          buildApronPlane(a, 0, 0, id);
-          return [id, makeBuffer(a)];
-        }),
-      );
+      const planeMeshes = new Map();
+      function getPlaneMesh(id) {
+        const livery = planeLiveries.get(id) ?? "original";
+        const key = id + ":" + livery;
+        if (!planeMeshes.has(key)) {
+          const vertices = [];
+          buildApronPlane(vertices, 0, 0, id, livery);
+          planeMeshes.set(key, makeBuffer(vertices));
+        }
+        return planeMeshes.get(key);
+      }
+      function initPlaneHangar() {
+        const gallery = document.getElementById("hangar-aircraft");
+        const status = document.getElementById("hangar-status");
+        for (const plane of AIRPORT_PLANES) {
+          const card = document.createElement("fieldset");
+          card.className = "hangar-craft";
+          const title = document.createElement("legend");
+          title.textContent = plane.name;
+          const spot = document.createElement("p");
+          const swatch = document.createElement("span");
+          swatch.className = "hangar-swatch";
+          swatch.setAttribute("aria-hidden", "true");
+          const picker = document.createElement("select");
+          picker.id = "hangar-paint-" + plane.id;
+          const label = document.createElement("label");
+          label.htmlFor = picker.id;
+          label.append(swatch, "Lackierung");
+          for (const [id, paint] of Object.entries(HANGAR_LIVERIES)) {
+            const option = document.createElement("option");
+            option.value = id;
+            option.textContent = paint.name;
+            picker.append(option);
+          }
+          function refresh() {
+            const paint = planePaint(plane.id, picker.value);
+            swatch.style.background = "linear-gradient(110deg, " + paint.body + " 55%, " + paint.trim + " 55%)";
+            const strip = REGIONAL_STRIPS.find(({ pad }) => pad === parkedPlanePose(plane));
+            spot.textContent = airFlight?.from === plane
+              ? "Standort: unterwegs"
+              : "Standort: " + (strip?.name ?? (plane.id === "west" ? "Vorfeld · West" : "Vorfeld · Ost"));
+          }
+          picker.addEventListener("change", () => {
+            if (!Object.hasOwn(HANGAR_LIVERIES, picker.value)) return;
+            planeLiveries.set(plane.id, picker.value);
+            refresh();
+            status.textContent = plane.name + " · " + planePaint(plane.id, picker.value).name + " übernommen.";
+          });
+          document.getElementById("airport-hangar").addEventListener("toggle", refresh);
+          card.append(title, spot, label, picker);
+          gallery.append(card);
+        }
+      }
       const eastAirRotor = gl
         ? makeBuffer(
             (() => {
@@ -14019,6 +14093,7 @@
         return true;
       }
       airportTrialStart.addEventListener("click", startAirportTrial);
+      initPlaneHangar();
       const planeHeightControl = document.getElementById("plane-height-control");
       const planeHeightButtons = document.getElementById("plane-height-buttons");
       const planeHeightValue = document.getElementById("plane-height-value");
@@ -16773,7 +16848,7 @@
         for (const parked of AIRPORT_PLANES) {
           const pose = activePlane?.from === parked ? activePlane : parkedPlanePose(parked);
           if (Math.hypot(pose.x - camera.pos[0], pose.z - camera.pos[2]) < 295)
-            drawMesh(planeMeshes[parked.id], mat4Tilt(pose.x, pose.height ?? 0, pose.z, pose.heading + Math.PI,
+            drawMesh(getPlaneMesh(parked.id), mat4Tilt(pose.x, pose.height ?? 0, pose.z, pose.heading + Math.PI,
               reducedMotion.matches ? 0 : (pose.bank ?? 0), 0, 1));
         }
         const trialRing = activePlane?.trial?.course[activePlane.trial.next];
