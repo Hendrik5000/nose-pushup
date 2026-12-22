@@ -33,6 +33,7 @@ import { BackendNotReadyError } from "@/lib/friends/rpc";
 import { BattleInvitationPopup } from "./BattleInvitationPopup";
 
 type PostfachContextValue = {
+  userId: string | null;
   isGuest: boolean;
   items: PostfachItem[];
   unreadCount: number;
@@ -51,6 +52,7 @@ type PostfachContextValue = {
 const PostfachContext = createContext<PostfachContextValue | null>(null);
 
 const EMPTY: PostfachContextValue = {
+  userId: null,
   isGuest: false,
   items: [],
   unreadCount: 0,
@@ -275,6 +277,12 @@ export function PostfachProvider({
       try {
         await postfachClient.markRead(ids);
       } catch {
+        setItems((current) =>
+          current.map((item) =>
+            ids.includes(item.id) && item.readAt === now ? { ...item, readAt: null } : item,
+          ),
+        );
+        toast("Meldungen konnten nicht als gelesen gespeichert werden.");
         await refresh();
       }
     },
@@ -344,6 +352,7 @@ export function PostfachProvider({
 
   const value = useMemo<PostfachContextValue>(
     () => ({
+      userId,
       isGuest,
       items,
       unreadCount: countUnread(items),
@@ -359,6 +368,7 @@ export function PostfachProvider({
     }),
     [
       available,
+      userId,
       isGuest,
       items,
       loading,

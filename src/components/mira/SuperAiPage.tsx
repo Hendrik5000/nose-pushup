@@ -1312,7 +1312,9 @@ export function SuperAiPage({
           setMarketplacePublishConfirmationOpen(false);
           const assistantText =
             (localTemplate
-              ? "Ich habe die von dir angegebenen Inhalte ohne KI-Anbieter aus einer lokalen Vorlage erstellt.\n\n"
+              ? localTemplate.game
+                ? "Ich habe dir ein spielbares Wissensquiz als kostenlose Startvorlage erstellt. Sag mir, wenn du ein anderes Thema möchtest.\n\n"
+                : "Ich habe die von dir angegebenen Inhalte ohne KI-Anbieter aus einer lokalen Vorlage erstellt.\n\n"
               : "") + buildMiraMarketplaceAppCreationReply(manifest, attachments.length > 0);
           const assistantMessage: Msg = {
             role: "assistant",

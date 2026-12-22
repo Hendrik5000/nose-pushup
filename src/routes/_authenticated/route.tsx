@@ -70,7 +70,7 @@ function AuthenticatedLayout() {
   }, [user.id, isGuest]);
 
   return (
-    <PostfachProvider userId={user.id} isGuest={isGuest}>
+    <PostfachProvider key={user.id} userId={user.id} isGuest={isGuest}>
       <CallProvider userId={user.id} isGuest={isGuest}>
         <div className="authenticated-shell alo-no-global-header min-h-[100dvh]">
           {useAloDock ? (
