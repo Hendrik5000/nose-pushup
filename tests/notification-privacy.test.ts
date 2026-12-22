@@ -7,7 +7,7 @@ import { safeNext } from "../src/lib/safe-next.ts";
 const source = readFileSync("public/sw.js", "utf8");
 const origin = "https://alo.example";
 function fixture() {
-  const handlers = new Map<string, (event: any) => void>();
+  const handlers = new Map<string, (event: Record<string, unknown>) => void>();
   const shown: [string, { data: { url: string }; body: string; actions: unknown[] }][] = [];
   const opens: string[] = [];
   let focused = 0;
@@ -16,7 +16,7 @@ function fixture() {
     URL,
     self: {
       location: { origin },
-      addEventListener: (name: string, handler: (event: any) => void) =>
+      addEventListener: (name: string, handler: (event: Record<string, unknown>) => void) =>
         handlers.set(name, handler),
       registration: {
         showNotification: async (title: string, opts: unknown) =>
