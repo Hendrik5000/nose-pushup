@@ -117,7 +117,10 @@ test("the browser agent does not follow redirects", async () => {
     return new Response(null, { status: 302, headers: { Location: "https://example.org/" } });
   }) as typeof fetch);
   try {
-    await assert.rejects(() => fetchBrowserAgentPage("https://de.wikipedia.org/"), /Weiterleitungen/);
+    await assert.rejects(
+      () => fetchBrowserAgentPage("https://de.wikipedia.org/"),
+      /Weiterleitungen/,
+    );
     assert.deepEqual(calls, ["manual"]);
   } finally {
     setBrowserAgentFetchForTests();
