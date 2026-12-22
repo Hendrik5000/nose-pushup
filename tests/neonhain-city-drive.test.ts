@@ -497,12 +497,22 @@ function runGameSandbox(
     suspendQuayTour: () => boolean;
     quayTourTarget: () => { x: number; z: number } | null;
     updateQuayTour: () => boolean;
-    NATURAL_COAST:Array<{id:string;axis:"x"|"z";edge:number;sign:number;from:number;to:number;peak:number}>;
-    coastWidth:(side:unknown,t:number)=>number;
-    coastHeight:(side:unknown,t:number,d:number)=>number;
-    coastPoint:(side:unknown,t:number,u:number)=>number[];
-    naturalCoastAt:(x:number,z:number,margin?:number)=>{height:number}|null;
-    coastRailEntries:(side:unknown)=>number[];
+    NATURAL_COAST: Array<{
+      id: string;
+      axis: "x" | "z";
+      edge: number;
+      sign: number;
+      from: number;
+      to: number;
+      peak: number;
+      ridge: number;
+      guard: boolean;
+    }>;
+    coastWidth: (side: unknown, t: number) => number;
+    coastHeight: (side: unknown, t: number, d: number) => number;
+    coastPoint: (side: unknown, t: number, u: number) => number[];
+    naturalCoastAt: (x: number, z: number, margin?: number) => { height: number } | null;
+    coastRailEntries: (side: unknown) => number[];
     WORLD_HALF: number;
     WATER_LEVEL: number;
     HARBOR_BOATS: Array<{ x: number; z: number; type: string }>;
