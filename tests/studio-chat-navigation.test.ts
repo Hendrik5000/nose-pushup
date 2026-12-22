@@ -26,7 +26,8 @@ test("both Mira composers insert tools into the draft without submitting", () =>
     mira.indexOf("function IconBtn"),
   );
   assert.match(picker, /aria-label="Mira-Werkzeug einfügen"/);
-  assert.match(picker, /onChoose\(tool.prompt\)/);
+  assert.match(picker, /const prompt = template \?\? tool\?\.prompt/);
+  assert.match(picker, /if \(!prompt\) return;\s*onChoose\(prompt\)/);
   assert.match(picker, /const composer = [^;]*querySelector\("textarea"\)/);
   assert.match(picker, /onComplete\?\.\(\);\s*composer\?\.focus\(\)/);
   assert.doesNotMatch(picker, /submit\(/);

@@ -70,10 +70,10 @@ export function MiraMarketplaceDraftPreview({
   return (
     <section
       aria-label={`Persönlicher App-Entwurf: ${manifest.name}`}
-      className="w-full max-w-xl rounded-[1.75rem] border border-primary/20 bg-gradient-to-br from-card/95 via-card/85 to-primary/5 p-4 shadow-lg shadow-primary/5 backdrop-blur-xl sm:p-6"
+      className="w-full min-w-0 max-w-xl rounded-3xl bg-card p-4 sm:p-6"
     >
       <header className="flex items-start gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary shadow-sm ring-1 ring-primary/10">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-secondary text-foreground">
           <MarketplaceIcon icon={manifest.icon} className="h-6 w-6" />
         </span>
         <div className="min-w-0 flex-1">
@@ -113,17 +113,14 @@ export function MiraMarketplaceDraftPreview({
         </button>
       </header>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{manifest.description}</p>
-      <aside
-        className="mt-3 rounded-xl border border-border/60 bg-muted/20 p-3"
-        aria-label="Tatsächlicher Funktionsumfang"
-      >
-        <h4 className="text-sm font-semibold">
-          {describeMarketplaceFunctionality(manifest).label}
-        </h4>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          {describeMarketplaceFunctionality(manifest).detail}
+      <section className="mt-4 min-w-0" aria-label="Interaktive Vorschau im Chat">
+        <h4 className="text-sm font-semibold">Interaktive Vorschau</h4>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Direkt hier ausprobieren. Eingaben aus der Vorschau werden nicht in die installierte App
+          übernommen.
         </p>
-      </aside>
+        <MarketplaceManifestView key={JSON.stringify(manifest)} manifest={manifest} preview />
+      </section>
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogTrigger asChild>
           <button
@@ -134,11 +131,11 @@ export function MiraMarketplaceDraftPreview({
           </button>
         </DialogTrigger>
         <DialogContent className="!fixed !inset-0 !z-[70] !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none [&>button]:!right-[calc(env(safe-area-inset-right)+1rem)] [&>button]:!top-[calc(env(safe-area-inset-top)+1rem)] [&>button]:!flex [&>button]:!min-h-11 [&>button]:!min-w-11 [&>button]:!items-center [&>button]:!justify-center">
-          <div className="min-h-[100dvh] bg-gradient-to-b from-background via-background to-primary/5">
+          <div className="min-h-[100dvh] bg-background">
             <main className="mx-auto min-h-[100dvh] w-full max-w-3xl px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(4.5rem,env(safe-area-inset-top))] sm:px-8 sm:pt-8">
               <DialogHeader className="pr-14 text-left">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary shadow-sm ring-1 ring-primary/10">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-secondary text-foreground">
                     <MarketplaceIcon icon={manifest.icon} className="h-6 w-6" />
                   </span>
                   <div className="min-w-0">
@@ -180,7 +177,7 @@ export function MiraMarketplaceDraftPreview({
                   </ul>
                 ) : (
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    Dieses Quiz läuft lokal und benötigt keine zusätzlichen Alo-Berechtigungen.
+                    Diese persönliche App benötigt keine zusätzlichen Alo-Berechtigungen.
                   </p>
                 )}
               </section>
@@ -188,24 +185,33 @@ export function MiraMarketplaceDraftPreview({
           </div>
         </DialogContent>
       </Dialog>
-      <MarketplaceManifestView manifest={manifest} preview />
-      <section
-        className="mt-3 rounded-xl border border-border/60 bg-background/50 p-3"
-        aria-label={`Berechtigungen für ${manifest.name}`}
-      >
-        <h4 className="text-xs font-bold uppercase tracking-wide">Feste Aktionen</h4>
-        {permissions.length > 0 ? (
-          <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
-            {permissions.map((permission, index) => (
-              <li key={`${index}-${permission}`}>{permission}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            Dieses Quiz läuft lokal und benötigt keine zusätzlichen Alo-Berechtigungen.
-          </p>
-        )}
-      </section>
+      <details className="mt-3 rounded-2xl bg-background px-3 py-2">
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">
+          Funktionsumfang und Berechtigungen
+        </summary>
+        <div className="space-y-3 pb-2 text-sm">
+          <div>
+            <h4 className="font-semibold">{describeMarketplaceFunctionality(manifest).label}</h4>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {describeMarketplaceFunctionality(manifest).detail}
+            </p>
+          </div>
+          <div aria-label={`Berechtigungen für ${manifest.name}`}>
+            <h4 className="text-xs font-semibold">Feste Aktionen</h4>
+            {permissions.length > 0 ? (
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
+                {permissions.map((permission, index) => (
+                  <li key={`${index}-${permission}`}>{permission}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Diese persönliche App benötigt keine zusätzlichen Alo-Berechtigungen.
+              </p>
+            )}
+          </div>
+        </div>
+      </details>
       {!installConfirming ? (
         <button
           type="button"
@@ -227,6 +233,17 @@ export function MiraMarketplaceDraftPreview({
             deine anderen eigenen Geräte übertragen werden. Die oben aufgeführten, fest
             registrierten Alo-Aktionen sind nach der Installation in dieser App freigegeben.
           </p>
+          {permissions.length > 0 ? (
+            <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-muted-foreground">
+              {permissions.map((permission, index) => (
+                <li key={`install-${index}-${permission}`}>{permission}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Keine zusätzlichen Alo-Berechtigungen.
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"

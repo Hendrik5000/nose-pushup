@@ -3,7 +3,7 @@ import { SuperAiPage } from "@/components/mira/SuperAiPage";
 import { DesignView } from "@/components/DesignView";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { coachChat } from "@/lib/coach-chat.functions";
@@ -12,11 +12,11 @@ import { AloHomeLink } from "@/components/AloHomeLink";
 export const Route = createFileRoute("/_authenticated/coach")({
   head: () => ({
     meta: [
-      { title: "Smart Coach — Alo" },
+      { title: "Mira Health Coach — Alo" },
       {
         name: "description",
         content:
-          "Chatte mit deinem persönlichen KI-Fitness-Coach. Er kennt deine Werte und loggt Trainings für dich.",
+          "Mira begleitet dich bei Training, Schlaf und Erholung. Der bisherige Coach-Chat bleibt verfügbar.",
       },
     ],
   }),
@@ -117,7 +117,7 @@ function CoachChatPage() {
           <header className="flex items-center justify-between lg:col-span-2">
             <AloHomeLink className="px-2 text-xs" />
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium">🧠 Smart Coach</span>
+              <span className="text-sm font-medium">Mira · Health Coach</span>
             </div>
             <button
               onClick={clearChat}
@@ -135,6 +135,12 @@ function CoachChatPage() {
             <TrainingActionsSidebar activePage="coach" />
           </HomeAppMenuSidebar>
           <section className="mt-4 flex min-h-[65dvh] min-w-0 flex-col lg:col-start-2 lg:row-start-2 lg:mt-0 lg:min-h-0">
+            <Link
+              to="/ai"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-muted px-3 text-sm font-medium"
+            >
+              Health Coach direkt in Mira öffnen
+            </Link>
             <div
               ref={scrollRef}
               data-coach-thread=""
