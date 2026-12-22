@@ -1,0 +1,37 @@
+/* One compact picture per row; no extra cards or decorative layout. */
+.alo-artwork {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 36px;
+  min-inline-size: 0;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  color: var(--alo-shell-ink, var(--foreground));
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.alo-artwork > svg {
+  display: block;
+  width: 90%;
+  height: 90%;
+}
+.alo-artwork[data-artwork="icon"] > svg {
+  width: 19px;
+  height: 19px;
+}
+@media (forced-colors: active) {
+  .alo-artwork {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+html:root body .settings-category-row > .alo-artwork.settings-category-icon {
+  inline-size: 40px;
+  block-size: 36px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--foreground);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}

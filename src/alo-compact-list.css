@@ -151,3 +151,36 @@ html:root body main.alo-compact-list .alo-compact-list-search input {
   border-radius: 8px;
   text-decoration: underline;
 }
+
+/* Only illustrated rows get a larger first column; existing list layouts stay compact. */
+html:root body main.alo-compact-list .alo-compact-list-row:has(> .alo-artwork) {
+  grid-template-columns: 44px minmax(0, 1fr) 18px;
+}
+html:root body main.alo-compact-list .alo-compact-list-row > .alo-artwork {
+  inline-size: 42px;
+  block-size: 36px;
+}
+html:root body main.alo-compact-list .alo-compact-list-row > .alo-artwork > svg {
+  width: 90%;
+  height: 90%;
+}
+
+/* Games have slightly richer thumbnail scenes while the rest of Alo stays monochrome. */
+html:root body main.alo-games-catalog .alo-compact-list-row:has(> .alo-artwork) {
+  grid-template-columns: 64px minmax(0, 1fr) 18px;
+  min-height: 64px;
+}
+html:root body main.alo-games-catalog .alo-compact-list-row > .alo-artwork {
+  inline-size: 62px;
+  block-size: 48px;
+  border-radius: 12px;
+}
+html:root body main.alo-games-catalog .alo-artwork[data-artwork="neonhain-city-drive"] {
+  color: light-dark(#294c4e, #c0d5d2);
+}
+html:root body main.alo-games-catalog .alo-artwork[data-artwork="kupferkern"] {
+  color: light-dark(#795939, #d6bd9c);
+}
+html:root body main.alo-games-catalog .alo-artwork[data-artwork="neon-starfighter"] {
+  color: light-dark(#54466c, #c6bbd9);
+}
