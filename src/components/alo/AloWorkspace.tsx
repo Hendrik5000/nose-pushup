@@ -42,6 +42,7 @@ import { aggregateUnread, loadChatPrefs } from "@/lib/chat-extras";
 import { GlobalSearch } from "./GlobalSearch";
 import { AloTaskChecklist, AloTaskChecklistProgress } from "./AloTaskChecklist";
 import { patchTaskChecklist } from "@/lib/alo-task-checklist";
+import { isTaskNotificationLocation } from "@/lib/task-notifications";
 import { notePreview, sortNoteRecords } from "@/lib/alo-note-list";
 import "./alo-note-list.css";
 import { QuickCapture } from "./QuickCapture";
@@ -98,6 +99,19 @@ export function AloWorkspace({ userId }: { userId: string }) {
     return () => window.removeEventListener("alo-open-task", showTask);
   }, [userId]);
   const [tab, setTab] = useState<Tab>("menu");
+  // Notification links open the existing task area without carrying private task data.
+  useEffect(() => {
+    const openTasksFromNotification = () => {
+      if (!isTaskNotificationLocation(window.location.pathname, window.location.hash)) return;
+      launcher.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setTab("today");
+      setOpen(true);
+    };
+    openTasksFromNotification();
+    window.addEventListener("hashchange", openTasksFromNotification);
+    return () => window.removeEventListener("hashchange", openTasksFromNotification);
+  }, []);
   const [, refresh] = useState(0);
   const [error, setError] = useState("");
   useEffect(() => {

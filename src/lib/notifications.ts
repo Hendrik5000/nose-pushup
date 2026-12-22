@@ -81,7 +81,7 @@ export async function subscribeToPush() {
 }
 
 export async function showNotification(title: string, body: string, tag?: string, url?: string) {
-  if (!notificationsSupported() || Notification.permission !== "granted") return;
+  if (!notificationsSupported() || Notification.permission !== "granted") return false;
   const options: NotificationOptions = {
     body,
     icon: "/favicon.png",
@@ -95,28 +95,39 @@ export async function showNotification(title: string, body: string, tag?: string
       const reg = await navigator.serviceWorker.getRegistration();
       if (reg) {
         await reg.showNotification(title, options);
-        return;
+        return true;
       }
     }
-    new Notification(title, options);
+    const notification = new Notification(title, options);
+    notification.onclick = () => {
+      try {
+        const target = new URL(url || "/", window.location.origin);
+        if (target.origin !== window.location.origin) return;
+        window.focus();
+        window.location.assign(target.href);
+      } finally {
+        notification.close();
+      }
+    };
+    return true;
   } catch {
-    /* ignore */
+    return false;
   }
 }
 
-function todayKey() {
-  return new Date().toISOString().slice(0, 10);
+export function todayKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 /** true, wenn heute schon eine Erinnerung raus ist. */
-export function reminderSentToday() {
-  if (typeof window === "undefined") return true;
-  return window.localStorage.getItem(LAST_KEY) === todayKey();
+export function reminderSentToday(userId: string) {
+  if (typeof window === "undefined" || !userId) return true;
+  return window.localStorage.getItem(`${LAST_KEY}:${userId}`) === todayKey();
 }
 
-export function markReminderSent() {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(LAST_KEY, todayKey());
+export function markReminderSent(userId: string) {
+  if (typeof window === "undefined" || !userId) return;
+  window.localStorage.setItem(`${LAST_KEY}:${userId}`, todayKey());
 }
 
 /** true, wenn die eingestellte Uhrzeit heute bereits erreicht ist. */
