@@ -3210,8 +3210,13 @@ test("Neonhain: A1 verbindet Altstadt, Seebrücke, zwei Orte und Flughafen Ost",
   assert.ok(g.walkCanStand(207, -3.4));
   assert.ok(g.walkCanStand(510, -3.4));
   assert.ok(!g.walkCanStand(350, -15));
-  assert.ok(!g.walkCanStand(220, 100));
-  assert.ok(!g.walkCanStand(1221, 129));
+  // The new beaches deliberately extend the playable land beyond the old road-grid border.
+  assert.ok(g.naturalCoastAt(220, 100));
+  assert.ok(g.walkCanStand(220, 100));
+  assert.ok(g.naturalCoastAt(1230, 129));
+  // Real sea remains non-walkable outside both expanded coasts, and bridge lanes still work.
+  assert.ok(!g.walkCanStand(320, 100));
+  assert.ok(!g.walkCanStand(1350, 129));
 });
 
 test("Neonhain: zehn Häuser und Terminal haben echte Türen und Innenraum-Aktionen", () => {
