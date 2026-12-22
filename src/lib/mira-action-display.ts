@@ -3,10 +3,7 @@ export function formatMiraActionDate(date: string): string {
   return match ? match[3] + "." + match[2] + "." + match[1] : date;
 }
 
-export function formatMiraActionAmount(
-  amount: number,
-  currency: string,
-): string {
+export function formatMiraActionAmount(amount: number, currency: string): string {
   return new Intl.NumberFormat("de-DE", {
     style: "currency",
     currency,
