@@ -41,5 +41,6 @@ test("selection opens only existing integration controls; no fetch or direct mut
   assert.match(ui, /selected === "github"[\s\S]*?<MiraGithubRepository/);
   assert.match(ui, /isContext && userId[\s\S]*?<MiraContextControls userId=/);
   assert.match(ui, /to="\/mira-devices"/);
+  assert.match(ui, /to="\/settings\/apps\/\$appId"[\s\S]*?search=\{\{ from: "\/ai" \}\}/);
   assert.doesNotMatch(ui, /fetch\(|useEffect|saveMiraGrants\(|supabase|localStorage/);
 });

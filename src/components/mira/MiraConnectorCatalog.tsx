@@ -132,6 +132,7 @@ function MiraConnectorList({
                       <Link
                         to="/settings/apps/$appId"
                         params={{ appId: "mira" }}
+                        search={{ from: "/ai" }}
                         className="inline-flex min-h-11 items-center text-sm font-medium underline"
                       >
                         Mira-Einstellungen öffnen
