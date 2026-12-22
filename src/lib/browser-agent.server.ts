@@ -36,32 +36,62 @@ export function setBrowserAgentFetchForTests(impl?: typeof fetch) {
   injected.fetchImpl = impl;
 }
 
-const BLOCKED_HOST_PATTERNS = [
-  /^localhost$/i,
-  /^127\./,
-  /^10\./,
-  /^192\.168\./,
-  /^169\.254\./,
-  /^172\.(1[6-9]|2\d|3[01])\./,
-  /^0\./,
-  /^\[?::1\]?$/,
-  /\.local$/i,
-  /\.internal$/i,
-];
+// The Cloudflare production target has no portable way to pin a DNS-validated IP
+// to fetch(). Restrict backend reads to exact, operator-reviewed established public
+// sites already present in Alo's navigation (not user-provided domains or suffixes).
+// Other websites remain reachable by direct client navigation; no server reader fallback
+// may bypass this allowlist. Redirects are rejected regardless of destination.
+const TRUSTED_PUBLIC_HOSTS = new Set([
+  "de.wikipedia.org",
+  "de.m.wikipedia.org",
+  "en.wikipedia.org",
+  "en.m.wikipedia.org",
+  "www.tagesschau.de",
+  "www.spiegel.de",
+  "www.zeit.de",
+  "www.heise.de",
+  "github.com",
+  "www.reddit.com",
+  "news.ycombinator.com",
+  "www.youtube.com",
+  "google.com",
+  "www.google.com",
+]);
 
 export function assertPublicHttpUrl(rawUrl: string): URL {
+  // Reject ambiguity and credentials even when URL would normalize a host.
+  if (
+    typeof rawUrl !== "string" ||
+    rawUrl.length > 2048 ||
+    [...rawUrl].some(
+      (char) => char === "\\" || char.charCodeAt(0) <= 32 || char.charCodeAt(0) === 127,
+    )
+  ) {
+    throw new Error("Ungültige Adresse.");
+  }
   let url: URL;
   try {
     url = new URL(rawUrl);
   } catch {
     throw new Error("Ungültige Adresse.");
   }
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new Error("Nur http- und https-Adressen sind erlaubt.");
+  const authority = /^https:\/\/([^/?#]+)(?:[/?#]|$)/i.exec(rawUrl)?.[1]?.toLowerCase();
+  if (
+    !authority ||
+    (authority !== url.hostname && authority !== url.hostname + ":443") ||
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.port
+  ) {
+    throw new Error("Serverabruf nur über öffentliche HTTPS-Adressen ohne Zugangsdaten.");
   }
-  if (BLOCKED_HOST_PATTERNS.some((pattern) => pattern.test(url.hostname))) {
-    throw new Error("Diese Adresse ist nicht erlaubt.");
+  if (!TRUSTED_PUBLIC_HOSTS.has(url.hostname)) {
+    throw new Error(
+      "Serverabruf für diese Adresse nicht freigegeben. Öffne die Seite direkt im Browser.",
+    );
   }
+  url.hash = "";
   return url;
 }
 
@@ -171,10 +201,39 @@ export async function fetchBrowserAgentPage(rawUrl: string): Promise<BrowserAgen
       await res.body?.cancel().catch(() => undefined);
       throw new Error("Weiterleitungen werden beim Serverabruf nicht automatisch geöffnet.");
     }
-    if (!res.ok) throw new Error(`Die Seite antwortete mit HTTP ${res.status}.`);
-    const buffer = await res.arrayBuffer();
-    if (buffer.byteLength > MAX_BYTES) throw new Error("Die Seite ist zu groß für den Abruf.");
-    const html = new TextDecoder("utf-8").decode(buffer);
+    if (res.redirected || (res.url && assertPublicHttpUrl(res.url).href !== url.href)) {
+      await res.body?.cancel().catch(() => undefined);
+      throw new Error("Nicht bestätigte Serveradresse.");
+    }
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => undefined);
+      throw new Error(`Die Seite antwortete mit HTTP ${res.status}.`);
+    }
+    const contentLength = res.headers.get("content-length");
+    if (contentLength && Number(contentLength) > MAX_BYTES) {
+      await res.body?.cancel().catch(() => undefined);
+      throw new Error("Die Seite ist zu groß für den Abruf.");
+    }
+    const reader = res.body?.getReader();
+    if (!reader) throw new Error("Leere Serverantwort.");
+    const decoder = new TextDecoder("utf-8");
+    let bytes = 0;
+    let html = "";
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > MAX_BYTES) {
+          await reader.cancel().catch(() => undefined);
+          throw new Error("Die Seite ist zu groß für den Abruf.");
+        }
+        html += decoder.decode(value, { stream: true });
+      }
+      html += decoder.decode();
+    } finally {
+      reader.releaseLock();
+    }
     return {
       ...extractBrowserAgentPage(html, res.url || url.toString()),
       frameBlocked: responseBlocksFraming(res.headers),

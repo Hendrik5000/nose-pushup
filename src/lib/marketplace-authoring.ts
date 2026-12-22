@@ -32,6 +32,7 @@ export type MarketplaceAuthoredBlock =
   | { type: "stats"; items: readonly { label: string; value: string }[] }
   | { type: "checklist"; title: string; items: readonly string[] }
   | MarketplaceEntryLogBlock
+  | { type: "timer"; title: string; seconds: number }
   | { type: "divider" }
   | { type: "action"; label: string; actionId: string };
 
@@ -423,6 +424,24 @@ export function validateMarketplaceAuthoredManifest(value: unknown): Marketplace
       });
       continue;
     }
+    if (candidate.type === "timer") {
+      if (
+        (schemaVersion !== MARKETPLACE_FLEX_MANIFEST_SCHEMA_VERSION &&
+          schemaVersion !== MARKETPLACE_PERSONAL_DATA_MANIFEST_SCHEMA_VERSION) ||
+        !hasExactKeys(candidate, ["type", "title", "seconds"]) ||
+        typeof candidate.seconds !== "number" ||
+        !Number.isInteger(candidate.seconds) ||
+        candidate.seconds < 5 ||
+        candidate.seconds > 7200
+      )
+        throw new Error("Ein persönlicher Timer braucht 5 bis 7200 Sekunden.");
+      blocks.push({
+        type: "timer",
+        title: safeText(candidate.title, 72, "Timer-Titel"),
+        seconds: candidate.seconds,
+      });
+      continue;
+    }
     if (candidate.type === "entry-log") {
       if (schemaVersion !== MARKETPLACE_PERSONAL_DATA_MANIFEST_SCHEMA_VERSION) {
         throw new Error("Eingabeprotokolle sind nur in persönlichen Apps erlaubt.");
@@ -579,6 +598,7 @@ export function buildMarketplaceMiraSystemInstructions() {
     "Für einfache Schnellzugriff-Apps gilt schemaVersion 1 mit den festen Blöcken heading, paragraph, list und action; erforderlich sind 1–12 Blöcke und 1–4 unterschiedliche registrierte Aktionen.",
     "Das v1-Manifest hat exakt schemaVersion, name (höchstens 48 Zeichen), description (180), icon und blocks. Kein alo_app-Wrapper, metadata, screens, components oder data_source. heading/paragraph haben exakt type und text (höchstens 72/500 Zeichen); list hat exakt type und items (1–8 Klartexte mit je höchstens 160 Zeichen); action hat exakt type, label (40 Zeichen) und actionId.",
     `Das gesamte Manifest darf höchstens ${MARKETPLACE_MAX_MANIFEST_BYTES} UTF-8-Bytes haben. Prüfe vor der Ausgabe Feldformen, Längen und die innere Konsistenz des fertigen Entwurfs.`,
+    "Designvorlagen: Wähle eine passende Struktur statt einer Reihe gleichartiger Textkarten. Checkliste: Titel, kurze Aufgabe und checklist. Protokoll: Titel und entry-log mit nur den gewünschten Feldern. Fokus-Timer: ein timer mit zentraler Zeit, Start/Pause/Reset. Quiz: kurze Anleitung und game. Schnellzugriff: höchstens wenige klar benannte registrierte Aktionen. Verwende präzise kurze Schaltflächen, keine dekorativen Trennblöcke, keine zusätzlichen Überschriften, keine Platzhalterwerte als echte Daten. Alo rendert die Vorlagen mit ruhigen tiefschwarzen Flächen, klarer Hierarchie, ausreichend Touchfläche und responsiver Breite; die App definiert niemals eigenes HTML, CSS oder Skripte.",
     "Gestalte einen zusammenhängenden, auf das konkrete Ziel zugeschnittenen Entwurf mit sinnvollen Überschriften, brauchbaren Inhalten und wenigen passenden Aktionen statt allgemeiner Werbetexte oder einer Sammlung unpassender Alo-Verknüpfungen. Komplexe Ziele dürfen mehrere klar abgegrenzte Inhaltsabschnitte haben; erfinde dafür keine Screen- oder Tab-Komponenten.",
     "Wähle Aktionen nur nach ihrer tatsächlich registrierten Funktion, nicht wegen ähnlicher Namen. Alo-Ranglisten, Battles und Clubs sind Trainings-/Social-Ziele, keine Fußball-Ergebnisse oder Sportligen. Ohne passende Aktion darfst du keine andere Funktion versprechen; benenne Grenzen im Inhalt ehrlich.",
     "Wenn das Ziel eine Fußball-App oder aktuelle Fußballergebnisse verlangt, füge die registrierte route:/football-Aktion als klar benannte Hauptaktion ein und richte Name, Beschreibung und feste Inhalte am konkreten Wunsch aus. Diese Aktion öffnet die bestehende Alo-Fußballseite; das Manifest selbst ruft keine Live-Daten ab und enthält keine aktuellen Ergebnisse.",
@@ -588,7 +608,8 @@ export function buildMarketplaceMiraSystemInstructions() {
     "Das v2-Feld game hat genau type='quiz', title, instructions, questions und completionMessage. questions enthält 3–12 feste Fragen mit prompt, 2–4 choices, einem 0-basierten correctIndex und optional explanation.",
     "Bei Quiz-Spielen darf blocks 0–12 feste Text-/Listen-/Aktionsblöcke enthalten und action ist optional (höchstens 4 registrierte Alo-Aktionen). Für schemaVersion 1 bleibt mindestens eine Aktion erforderlich.",
     "Für alle anderen promptgesteuerten Apps verwende schemaVersion 3; das Manifest hat dann die Schlüssel schemaVersion, name, description, icon, blocks und optional game.",
-    "schemaVersion 3 erlaubt zusätzlich die festen Blöcke stats (exakt type und items mit 1–8 Objekten aus label mit höchstens 48 und value mit höchstens 40 Zeichen), checklist (exakt type, title mit höchstens 72 Zeichen und items mit 1–8 Klartexten à höchstens 160 Zeichen) und divider (nur type). Alle übrigen Blockregeln entsprechen v1/v2.",
+    "schemaVersion 3 erlaubt zusätzlich die festen Blöcke stats (exakt type und items mit 1–8 Objekten aus label mit höchstens 48 und value mit höchstens 40 Zeichen), checklist (exakt type, title mit höchstens 72 Zeichen und items mit 1–8 Klartexten à höchstens 160 Zeichen) und divider (nur type). timer ist in persönlichen v3/v4-Apps erlaubt (exakt type, title mit höchstens 72 Zeichen, seconds als ganze Zahl 5–7200). Alle übrigen Blockregeln entsprechen v1/v2.",
+    "Wenn das Ziel einen einfachen Fokus- oder Countdown-Timer verlangt, verwende einen timer-Block (exakt type, title, seconds), keine statische Statistik. Dieser Countdown läuft ausschließlich in der offenen Ansicht und sendet keine Benachrichtigung oder Hintergrundaktion.",
     "Wenn das Ziel ausdrücklich eine interaktive To-do-, Aufgaben-, Pack-, Haushalts- oder andere Checkliste verlangt, verwende schemaVersion 3 mit checklist-Blöcken statt einer statischen list; nutze nur die gewünschten Punkte und erkläre ehrlich, dass der Abhakstand lokal auf diesem Gerät bleibt.",
     "Für schemaVersion 3 sind registrierte Aktionen optional (0–4); blocks darf 0–12 Einträge enthalten. Auch diese Apps enthalten keinen Code, keine eigenen Live-Datenquellen oder frei definierbaren Datenspeicher; stats zeigt nur statische Werte, checklist speichert ausschließlich den Abhakstand lokal auf diesem Gerät, ohne Synchronisierung mit dem Alo-Konto.",
     "Wenn das konkrete Ziel verlangt, dass Nutzer persönliche Einträge oder eigene Feldwerte erfassen und nachhalten, verwende schemaVersion 4 statt v3. Das bloße Abhaken vorgegebener Punkte eines v3-checklist-Blocks zählt nicht als persönlicher Eintrag und bleibt ausschließlich lokal auf diesem Gerät. Das v4-Manifest hat die Schlüssel schemaVersion, name, description, icon, blocks und optional game; v3-Blöcke bleiben erlaubt, und registrierte Aktionen sind optional (0–4).",

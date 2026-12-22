@@ -102,6 +102,13 @@ export function describeMarketplaceFunctionality(manifest: {
   const hasLocalInteractiveBlocks = manifest.blocks.some(
     (block) => block.type === "stats" || block.type === "checklist",
   );
+  const timers = manifest.blocks.filter((block) => block.type === "timer").length;
+  if (timers > 0 && entryLogs === 0 && !manifest.game) {
+    return {
+      label: "Persönlicher Timer",
+      detail: `${timers} Countdown-Anzeige(n) mit Start, Pause und Zurücksetzen. Läuft nur in der geöffneten Ansicht, ohne Benachrichtigung oder Hintergrundaktion. ${actions} verknüpfte Alo-Ziele.`,
+    };
+  }
   if (entryLogs > 0) {
     return {
       label: "Persönliches Eingabeprotokoll",
