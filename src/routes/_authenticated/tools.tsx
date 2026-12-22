@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import "@/alo-compact-list.css";
+import { AloArtwork } from "@/components/alo/AloArtwork";
 import { ALO_WORKSPACE_MENU_ORDER, ALO_WORKSPACE_TOOLS } from "@/lib/home-app-menus";
 
 export const Route = createFileRoute("/_authenticated/tools")({
@@ -84,7 +85,7 @@ function AloToolsPage() {
                   className="alo-compact-list-row"
                   aria-label={`${label} öffnen`}
                 >
-                  <Icon aria-hidden="true" />
+                  <AloArtwork id={id} fallback={<Icon aria-hidden="true" />} />
                   <span>
                     <strong>{label}</strong>
                     <small>{description}</small>

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-test("the marketplace detail page shows a stylized preview strip", () => {
+test("the marketplace detail page shows one explicitly stylized artwork preview", () => {
   const root = process.cwd();
   const catalog = readFileSync(
     resolve(root, "src/components/marketplace/MarketplaceAppCatalog.tsx"),
@@ -11,7 +11,12 @@ test("the marketplace detail page shows a stylized preview strip", () => {
   );
   assert.match(catalog, /Stilisierte Vorschau von \$\{selected\.name\}/);
   assert.match(catalog, /Vorschau</);
-  assert.match(catalog, /bg-gradient-to-br from-primary\/25/);
+  assert.match(catalog, /<AppIcon plugin=\{selected\} size="cover" \/>/);
+  const preview = catalog.slice(
+    catalog.indexOf('className="alo-marketplace-preview'),
+    catalog.indexOf("{similarApps.length"),
+  );
+  assert.doesNotMatch(preview, /bg-gradient|describeMarketplacePermissions/);
   assert.match(catalog, /describeMarketplacePermissions\(selected\)/);
   assert.match(catalog, /Stilisierte Darstellung — Alo-Apps nutzen keine externen Screenshots\./);
 });

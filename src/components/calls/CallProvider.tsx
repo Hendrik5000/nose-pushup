@@ -20,6 +20,12 @@ import {
   getCallMedia,
 } from "@/lib/calls/supabase-calls";
 import { BackendNotReadyError } from "@/lib/friends/rpc";
+import { startCallWithPush } from "@/lib/call-start.functions";
+import {
+  closeIncomingCallNotification,
+  parseCallNotificationAction,
+  showIncomingCallNotification,
+} from "@/lib/calls/call-notifications";
 import { ActiveCallOverlay } from "./ActiveCallOverlay";
 import { IncomingCallDialog } from "./IncomingCallDialog";
 
@@ -61,16 +67,54 @@ export function CallProvider({
   isGuest: boolean;
   children: ReactNode;
 }) {
+  return (
+    <AccountCallProvider key={`${userId}:${isGuest}`} userId={userId} isGuest={isGuest}>
+      {children}
+    </AccountCallProvider>
+  );
+}
+
+function AccountCallProvider({
+  userId,
+  isGuest,
+  children,
+}: {
+  userId: string;
+  isGuest: boolean;
+  children: ReactNode;
+}) {
   const supported = callsSupported() && !isGuest;
   const [active, setActive] = useState<ActiveCall | null>(null);
   const [state, setState] = useState<CallState | null>(null);
   const [incoming, setIncoming] = useState<IncomingCall[]>([]);
   const activeRef = useRef<ActiveCall | null>(null);
-  activeRef.current = active;
+  const mounted = useRef(false);
+  const transitionPending = useRef(false);
+  const [pending, setPending] = useState(false);
+  const incomingRequest = useRef(0);
+  const removeSessionListener = useRef<(() => void) | null>(null);
+  const endTimer = useRef<number | null>(null);
   const dismissed = useRef<Set<string>>(new Set());
+  const notified = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      incomingRequest.current++;
+      removeSessionListener.current?.();
+      removeSessionListener.current = null;
+      if (endTimer.current !== null) window.clearTimeout(endTimer.current);
+      activeRef.current?.session.dispose();
+      activeRef.current = null;
+      for (const id of notified.current) void closeIncomingCallNotification(id);
+      notified.current.clear();
+    };
+  }, []);
 
   const begin = useCallback(
     async (call: Omit<ActiveCall, "session">) => {
+      if (!mounted.current || activeRef.current) return;
       const session = new CallSession({
         callId: call.callId,
         role: call.role,
@@ -84,16 +128,22 @@ export function CallProvider({
       activeRef.current = next;
       setActive(next);
       setState(session.getState());
-      session.onChange((s) => {
+      removeSessionListener.current = session.onChange((s) => {
+        if (!mounted.current || activeRef.current?.session !== session) return;
         setState(s);
         if (s.phase === "ended" || s.phase === "failed") {
           if (s.message) toast(s.message);
-          window.setTimeout(() => {
-            setActive((current) => (current?.callId === call.callId ? null : current));
+          endTimer.current = window.setTimeout(() => {
+            if (!mounted.current || activeRef.current?.session !== session) return;
+            removeSessionListener.current?.();
+            removeSessionListener.current = null;
+            activeRef.current = null;
+            setActive(null);
+            endTimer.current = null;
           }, 1200);
         }
       });
-      await session.start();
+      void session.start().catch(() => session.dispose());
     },
     [userId],
   );
@@ -104,37 +154,75 @@ export function CallProvider({
         toast("Anrufe werden von diesem Gerät oder Browser nicht unterstützt.");
         return;
       }
-      if (activeRef.current) {
-        toast("Du bist bereits in einem Anruf.");
+      if (activeRef.current || transitionPending.current || !mounted.current) {
+        toast("Du bist bereits in einem Anruf oder stellst eine Verbindung her.");
         return;
       }
+      transitionPending.current = true;
+      setPending(true);
       try {
-        const result = await callsClient.start(peer.id, kind, conversationId);
+        const result = await startCallWithPush({
+          data: { calleeId: peer.id, kind, conversationId: conversationId ?? null },
+        });
+        if (!mounted.current) return;
         if (!result.ok) {
           toast(result.message);
           return;
         }
         await begin({ callId: result.callId, role: "caller", kind, peer });
       } catch (error) {
-        toast(
-          error instanceof BackendNotReadyError
-            ? "Anrufe sind auf dem Server noch nicht eingerichtet."
-            : "Der Anruf konnte nicht gestartet werden.",
-        );
+        if (mounted.current)
+          toast(
+            error instanceof BackendNotReadyError
+              ? "Anrufe sind auf dem Server noch nicht eingerichtet."
+              : "Der Anruf konnte nicht gestartet werden.",
+          );
+      } finally {
+        transitionPending.current = false;
+        if (mounted.current) setPending(false);
       }
     },
     [begin, supported],
   );
 
   const refreshIncoming = useCallback(async () => {
-    if (!supported) return;
+    if (!supported || !mounted.current) return;
+    const token = ++incomingRequest.current;
     try {
       const list = await callsClient.listIncoming();
-      setIncoming(list.filter((call) => !dismissed.current.has(call.callId)));
+      if (!mounted.current || token !== incomingRequest.current) return;
+      const current = list.filter((call) => !dismissed.current.has(call.callId));
+      setIncoming(current);
+      for (const id of notified.current) {
+        if (!current.some((entry) => entry.callId === id)) {
+          notified.current.delete(id);
+          void closeIncomingCallNotification(id);
+        }
+      }
+      if (
+        !activeRef.current &&
+        !transitionPending.current &&
+        document.visibilityState === "hidden"
+      ) {
+        for (const call of current) {
+          if (notified.current.has(call.callId)) continue;
+          notified.current.add(call.callId);
+          void showIncomingCallNotification(call, userId).then((shown) => {
+            if (!shown) notified.current.delete(call.callId);
+            if (
+              !mounted.current ||
+              dismissed.current.has(call.callId) ||
+              !notified.current.has(call.callId)
+            ) {
+              void closeIncomingCallNotification(call.callId);
+            }
+          });
+        }
+      }
     } catch {
       // Calls are optional; keep quiet when the backend is unavailable.
     }
-  }, [supported]);
+  }, [supported, userId]);
 
   useEffect(() => {
     if (!supported) return;
@@ -161,11 +249,16 @@ export function CallProvider({
 
   const answer = useCallback(
     async (call: IncomingCall, accept: boolean) => {
+      if (!mounted.current || transitionPending.current || activeRef.current) return;
+      transitionPending.current = true;
+      setPending(true);
       dismissed.current.add(call.callId);
+      notified.current.delete(call.callId);
+      void closeIncomingCallNotification(call.callId);
       setIncoming((list) => list.filter((entry) => entry.callId !== call.callId));
       try {
         const result = await callsClient.respond(call.callId, accept);
-        if (!accept) return;
+        if (!mounted.current || !accept) return;
         if (result !== "accepted") {
           toast("Der Anruf wurde bereits beendet.");
           return;
@@ -177,18 +270,65 @@ export function CallProvider({
           peer: { id: call.callerId, name: call.callerName, avatarUrl: call.callerAvatarUrl },
         });
       } catch {
-        toast("Die Antwort auf den Anruf konnte nicht gesendet werden.");
+        if (mounted.current) {
+          dismissed.current.delete(call.callId);
+          toast("Die Antwort auf den Anruf konnte nicht gesendet werden.");
+          void refreshIncoming();
+        }
+      } finally {
+        transitionPending.current = false;
+        if (mounted.current) setPending(false);
       }
     },
-    [begin],
+    [begin, refreshIncoming],
   );
+
+  useEffect(() => {
+    if (!supported || !("serviceWorker" in navigator)) return;
+    const onNotificationAction = (event: MessageEvent) => {
+      if (event.source !== navigator.serviceWorker.controller || !event.source) return;
+      const action = parseCallNotificationAction(event.data);
+      if (
+        !action ||
+        action.ownerId !== userId ||
+        !mounted.current ||
+        activeRef.current ||
+        transitionPending.current
+      )
+        return;
+      void callsClient
+        .listIncoming()
+        .then((fresh) => {
+          if (!mounted.current || activeRef.current || transitionPending.current) return;
+          const call = fresh.find((entry) => entry.callId === action.callId);
+          if (call) void answer(call, action.action === "accept");
+        })
+        .catch(() => undefined);
+    };
+    const announceReady = () =>
+      navigator.serviceWorker.controller?.postMessage({
+        type: "alo-call-action-ready",
+        ownerId: userId,
+      });
+    navigator.serviceWorker.addEventListener("message", onNotificationAction);
+    navigator.serviceWorker.addEventListener("controllerchange", announceReady);
+    announceReady();
+    const retryReady = window.setTimeout(announceReady, 750);
+    const lastReady = window.setTimeout(announceReady, 1800);
+    return () => {
+      window.clearTimeout(retryReady);
+      window.clearTimeout(lastReady);
+      navigator.serviceWorker.removeEventListener("message", onNotificationAction);
+      navigator.serviceWorker.removeEventListener("controllerchange", announceReady);
+    };
+  }, [answer, supported, userId]);
 
   const value = useMemo<CallsContextValue>(
-    () => ({ supported, inCall: active !== null, startCall }),
-    [active, startCall, supported],
+    () => ({ supported, inCall: active !== null || pending, startCall }),
+    [active, pending, startCall, supported],
   );
 
-  const ringing = active ? null : (incoming[0] ?? null);
+  const ringing = active || pending ? null : (incoming[0] ?? null);
 
   return (
     <CallsContext.Provider value={value}>
