@@ -163,8 +163,8 @@ Antworte AUSSCHLIESSLICH mit JSON: { "advice": "...", "plan": { "sets": 4, "reps
       try {
         const { sendPushNotification } = await import("./push-notifications.server");
         await sendPushNotification(userId, {
-          title: "Neuer Tipp vom Coach! 💡",
-          body: advice.length > 100 ? advice.substring(0, 97) + "..." : advice,
+          title: "Neuer Tipp vom Coach",
+          body: "Öffne Alo, um deine Empfehlung zu lesen.",
           url: "/coach",
         });
       } catch (pushErr) {

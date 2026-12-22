@@ -12,6 +12,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { showNotification } from "@/lib/notifications";
+import { getAloOwner } from "@/lib/alo-store";
 import { detectChatMode } from "@/lib/chat-backend";
 import { loadChatPrefs } from "@/lib/chat-extras";
 import {
@@ -90,7 +91,19 @@ export function PostfachProvider({
   const known = useRef<Set<string> | null>(null);
   const popupSeen = useRef<Set<string>>(new Set());
   const itemsRef = useRef<PostfachItem[]>([]);
-  const inFlight = useRef(false);
+  const inFlight = useRef<object | null>(null);
+  const mounted = useRef(false);
+  const epoch = useRef(0);
+  const currentAccount = useCallback(() => mounted.current && getAloOwner() === userId, [userId]);
+  useEffect(() => {
+    mounted.current = true;
+    epoch.current++;
+    return () => {
+      mounted.current = false;
+      epoch.current++;
+      inFlight.current = null;
+    };
+  }, [userId]);
 
   const openBattleById = useCallback(
     async (battleId: string, otherUserId: string): Promise<string> => {
@@ -108,7 +121,7 @@ export function PostfachProvider({
 
   const announce = useCallback(
     (item: PostfachItem, first: boolean) => {
-      if (!shouldAnnouncePostfachItem(item)) return;
+      if (!currentAccount() || !shouldAnnouncePostfachItem(item)) return;
       const { title, body } = describePostfachItem(item);
       if (item.kind === "battle_invitation") {
         if (!popupSeen.current.has(item.id) && isActionable(item) && !item.readAt) {
@@ -132,17 +145,34 @@ export function PostfachProvider({
         }
       }
       if (!first && typeof document !== "undefined" && document.visibilityState === "hidden") {
-        void showNotification(title, body, `np-postfach-${item.kind}`, "/postfach");
+        void showNotification(
+          "Alo-Postfach",
+          "Du hast eine neue Meldung.",
+          "np-postfach",
+          "/postfach",
+        );
       }
     },
-    [openBattleById],
+    [currentAccount, openBattleById],
   );
 
   const refresh = useCallback(async () => {
-    if (isGuest || inFlight.current) return;
-    inFlight.current = true;
+    if (isGuest || !currentAccount() || inFlight.current) return;
+    const run = {};
+    const started = epoch.current;
+    inFlight.current = run;
+    const valid = () => currentAccount() && epoch.current === started && inFlight.current === run;
+    const matchesSession = async () => {
+      if (!valid()) return false;
+      const { data, error } = await supabase.auth.getSession();
+      return (
+        valid() && !error && data.session?.user.id === userId && !data.session.user.is_anonymous
+      );
+    };
     try {
+      if (!(await matchesSession())) return;
       const next = await postfachClient.list();
+      if (!(await matchesSession())) return;
       itemsRef.current = next;
       setItems(next);
       setAvailable(true);
@@ -155,12 +185,14 @@ export function PostfachProvider({
       }
       known.current = new Set(next.map((item) => item.id));
     } catch (error) {
-      if (error instanceof BackendNotReadyError) setAvailable(false);
+      if (valid() && error instanceof BackendNotReadyError) setAvailable(false);
     } finally {
-      inFlight.current = false;
-      setLoading(false);
+      if (inFlight.current === run) {
+        if (valid()) setLoading(false);
+        inFlight.current = null;
+      }
     }
-  }, [announce, isGuest]);
+  }, [announce, currentAccount, isGuest, userId]);
 
   useEffect(() => {
     if (isGuest) return;
@@ -202,13 +234,14 @@ export function PostfachProvider({
     const seenMessageIds = new Set<string>();
 
     void detectChatMode().then((mode) => {
-      if (cancelled || mode !== "supabase") return;
+      if (cancelled || !currentAccount() || mode !== "supabase") return;
       const channel = supabase
         .channel(`nexus-message-notifications-${userId}`)
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "messages" },
           (event) => {
+            if (cancelled || !currentAccount()) return;
             const message = event.new as unknown as NexusNotificationMessage;
             if (!message.id || seenMessageIds.has(message.id)) return;
             seenMessageIds.add(message.id);
@@ -263,7 +296,7 @@ export function PostfachProvider({
       cancelled = true;
       closeChannel?.();
     };
-  }, [isGuest, navigate, userId]);
+  }, [currentAccount, isGuest, navigate, userId]);
 
   const markRead = useCallback(
     async (ids: string[]) => {

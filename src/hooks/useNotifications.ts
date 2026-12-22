@@ -43,7 +43,7 @@ export function useNotifications(userId: string) {
           cachedRead(`alo-home-profile:${userId}`, HOME_DATA_CACHE_TTL_MS, async () => {
             const { data, error } = await supabase
               .from("profiles")
-              .select("current_streak, daily_goal")
+              .select("daily_goal")
               .eq("id", userId)
               .maybeSingle();
             return { data, error };
@@ -64,12 +64,10 @@ export function useNotifications(userId: string) {
         const done = (statsRead.data as { total_reps: number | null } | null)?.total_reps ?? 0;
         if (done >= goal) return;
 
-        const streak =
-          (profileRead.data as { current_streak: number | null } | null)?.current_streak ?? 0;
-        const missing = Math.max(1, goal - done);
+        // The lock screen may be visible to somebody other than the account owner.
         const shown = await showNotification(
-          streak > 0 ? `Streak retten: ${streak} Tage 🔥` : "Zeit für Push-Ups 💪",
-          `Noch ${missing} Wiederholungen bis zu deinem Tagesziel.`,
+          "Alo-Training",
+          "Deine tägliche Erinnerung ist fällig.",
           "np-daily-reminder",
         );
         if (shown && currentAccount()) markReminderSent(userId);
