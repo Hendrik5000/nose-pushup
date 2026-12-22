@@ -104,7 +104,8 @@ export function describeMarketplaceFunctionality(manifest: {
   );
   const timers = manifest.blocks.filter((block) => block.type === "timer").length;
   const games = manifest.blocks.filter(
-    (block) => block.type === "memory-game" || block.type === "reflex-game",
+    (block) =>
+      block.type === "memory-game" || block.type === "reflex-game" || block.type === "maze-game",
   );
   if (games.length > 0)
     return {

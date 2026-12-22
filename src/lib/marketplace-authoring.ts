@@ -1,3 +1,4 @@
+import { inspectMazeRows, type MazeLevel } from "./marketplace-maze";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { toPayload, type ProviderConfig } from "@/lib/ai-providers";
 import {
@@ -34,6 +35,7 @@ export type MarketplaceAuthoredBlock =
   | MarketplaceEntryLogBlock
   | MarketplaceMemoryBlock
   | MarketplaceReflexBlock
+  | MarketplaceMazeBlock
   | { type: "timer"; title: string; seconds: number }
   | { type: "divider" }
   | { type: "action"; label: string; actionId: string };
@@ -68,6 +70,15 @@ export type MarketplaceReflexBlock = Readonly<{
   target: string;
   seconds: number;
   size: 3 | 4;
+}>;
+
+export type MarketplaceMazeBlock = Readonly<{
+  type: "maze-game";
+  title: string;
+  instructions: string;
+  theme: MarketplaceGameTheme;
+  collectible: string;
+  levels: readonly MazeLevel[];
 }>;
 
 export type MarketplaceQuizGame = Readonly<{
@@ -297,6 +308,10 @@ function freezeManifest(manifest: {
   const blocks = manifest.blocks.map((block) => {
     if (block.type === "list" || block.type === "checklist") Object.freeze(block.items);
     if (block.type === "memory-game") Object.freeze(block.pairs);
+    if (block.type === "maze-game") {
+      block.levels.forEach(Object.freeze);
+      Object.freeze(block.levels);
+    }
     if (block.type === "entry-log") {
       block.fields.forEach(Object.freeze);
       Object.freeze(block.fields);
@@ -447,7 +462,11 @@ export function validateMarketplaceAuthoredManifest(value: unknown): Marketplace
       });
       continue;
     }
-    if (candidate.type === "memory-game" || candidate.type === "reflex-game") {
+    if (
+      candidate.type === "memory-game" ||
+      candidate.type === "reflex-game" ||
+      candidate.type === "maze-game"
+    ) {
       if (
         schemaVersion !== MARKETPLACE_FLEX_MANIFEST_SCHEMA_VERSION &&
         schemaVersion !== MARKETPLACE_PERSONAL_DATA_MANIFEST_SCHEMA_VERSION
@@ -476,6 +495,36 @@ export function validateMarketplaceAuthoredManifest(value: unknown): Marketplace
         if (new Set(pairs.map((item) => item.toLocaleLowerCase("de-DE"))).size !== pairs.length)
           throw new Error("Memory-Kartenmotive müssen eindeutig sein.");
         blocks.push({ type: "memory-game", ...common, pairs });
+      } else if (candidate.type === "maze-game") {
+        if (
+          !hasExactKeys(candidate, [
+            "type",
+            "title",
+            "instructions",
+            "theme",
+            "collectible",
+            "levels",
+          ]) ||
+          !Array.isArray(candidate.levels) ||
+          candidate.levels.length < 1 ||
+          candidate.levels.length > 3
+        )
+          throw new Error("Labyrinth braucht 1 bis 3 Level.");
+        const levels = candidate.levels.map((level) => {
+          if (!isRecord(level) || !hasExactKeys(level, ["name", "rows"]))
+            throw new Error("Ungültiges Labyrinth-Level.");
+          const inspected = inspectMazeRows(level.rows);
+          return Object.freeze({
+            name: safeText(level.name, 40, "Levelname"),
+            rows: inspected.rows,
+          });
+        });
+        blocks.push({
+          type: "maze-game",
+          ...common,
+          collectible: safeText(candidate.collectible, 20, "Sammelobjekt"),
+          levels,
+        });
       } else {
         if (
           !hasExactKeys(candidate, [
@@ -686,6 +735,7 @@ export function buildMarketplaceMiraSystemInstructions() {
     "Eine v1-App ist ausschließlich ein Alo-Schnellzugriff mit festem Inhalt, keine frei programmierte Anwendung. Benenne diesen Umfang in der description ausdrücklich. Für einfache persönliche Einträge oder selbst ausgefüllte Werte verwende v4; das Abhaken vorgegebener Checklist-Punkte ist die v3-Ausnahme. Anforderungen darüber hinaus benenne ehrlich als nicht enthalten. Behaupte niemals, eine Verknüpfung sei bereits der angeforderte eigene Workflow.",
     "Es gibt keine Live-Datenquelle, beliebigen Formulare, frei programmierbaren Abläufe, Filter oder frei definierbaren Bildschirmwechsel. Erfinde keine Spielstände, Tabellen, aktuellen Preise, Aktualisierungszeiten oder angebundenen Datenquellen. Fehlende Daten bleiben ausdrücklich nicht verfügbar; statischer Inhalt ist nicht live. Orientierung an einem Produkt heißt eigener Alo-Entwurf nach dessen Zweck, keine Übernahme fremder Marken, Logos, Assets oder Oberflächen.",
     "Individuelle Spielentwicklung: Verstehe Genre, Thema und gewünschte Spielmechanik. Erstelle nicht automatisch ein Quiz. Für Memory, Kartenpaare und Merkspiele verwende schemaVersion 3 mit einem memory-game-Block: exakt type='memory-game', title (72), instructions (240), theme (ocean, space, forest, sunset oder mono), pairs (3–8 unterschiedliche Motive als kurze Texte bis 24 Zeichen, jedes nur einmal). Alo mischt die Paare und wertet Treffer und Züge aus. Für Reaktions-, Fang- und Geschicklichkeitsspiele verwende einen reflex-game-Block: exakt type='reflex-game', title (72), instructions (240), theme (dieselbe Auswahl), target (20 Zeichen), seconds (ganze Zahl 10–60), size (3 oder 4). Alo bewegt das Ziel im Raster und zählt Treffer, Fehlversuche und Zeit. Wähle individuelle Titel, Motive, Ziel und Design passend zur Nutzeridee. Die Spiele sind vollständig lokal und brauchen keine zusätzlichen Aktionen. Erfinde keine anderen Engines, Physik, 3D oder Multiplayer. Falls eine komplexe Spielidee nicht vollständig abbildbar ist, nenne ehrlich, was die spielbare Mini-Version kann.",
+    "Für Labyrinth-, Sammel-, Reise- oder Entdeckerspiele in 2D darfst du in schemaVersion 3 einen maze-game-Block erzeugen: exakt type='maze-game', title (72), instructions (240), theme (ocean,space,forest,sunset,mono), collectible (20 Zeichen, z. B. Kristalle), levels (1–3). Jedes Level hat exakt name (40) und rows (4–11 gleich lange Zeichenreihen, jede 4–11 Zeichen). Verwende ausschließlich # Wand, . Boden, S genau ein Start, G genau ein Ziel, C 0–12 Sammelobjekte. Ziel und alle C müssen vom Start erreichbar sein, ohne durch das Ziel hindurch zu laufen. Spieler steuert mit Pfeiltasten oder Touch, sammelt C, dann öffnet sich G; Folgelevel und Neustart sind eingebaut. Erfinde kein 3D, keine Gegner oder Physik, sondern benutze eigene Themen, Levelnamen und Karten.",
     "Nur wenn das Ziel ausdrücklich ein spielbares Quiz-Spiel verlangt, verwende schemaVersion 2; das Manifest hat dann genau die Schlüssel schemaVersion, name, description, icon, blocks und game.",
     "Das v2-Feld game hat genau type='quiz', title, instructions, questions und completionMessage. questions enthält 3–12 feste Fragen mit prompt, 2–4 choices, einem 0-basierten correctIndex und optional explanation.",
     "Bei Quiz-Spielen darf blocks 0–12 feste Text-/Listen-/Aktionsblöcke enthalten und action ist optional (höchstens 4 registrierte Alo-Aktionen). Für schemaVersion 1 bleibt mindestens eine Aktion erforderlich.",

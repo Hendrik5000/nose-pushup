@@ -1,4 +1,5 @@
 import { MarketplaceMemoryGame, MarketplaceReflexGame } from "./MarketplaceArcadeGames";
+import { MarketplaceMazeGame } from "./MarketplaceMazeGame";
 import { MarketplaceTimerView } from "./MarketplaceTimerView";
 import { type FormEvent, useEffect, useState } from "react";
 import {
@@ -122,6 +123,8 @@ export function MarketplaceManifestView({
           return <MarketplaceMemoryGame key={JSON.stringify(block)} block={block} />;
         if (block.type === "reflex-game")
           return <MarketplaceReflexGame key={JSON.stringify(block)} block={block} />;
+        if (block.type === "maze-game")
+          return <MarketplaceMazeGame key={JSON.stringify(block)} block={block} />;
         if (block.type === "timer") {
           return (
             <MarketplaceTimerView

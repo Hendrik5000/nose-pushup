@@ -6,7 +6,9 @@ const normalized = (text: string) => text.trim().replace(/\s+/g, " ").toLocaleLo
 export function reviewMarketplaceDraft(manifest: MarketplaceAuthoredManifest) {
   const localInteractions =
     manifest.blocks.filter((block) =>
-      ["checklist", "timer", "entry-log", "memory-game", "reflex-game"].includes(block.type),
+      ["checklist", "timer", "entry-log", "memory-game", "reflex-game", "maze-game"].includes(
+        block.type,
+      ),
     ).length + (manifest.game ? 1 : 0);
   const links = manifest.blocks.filter((block) => block.type === "action").length;
   const warnings: string[] = [];
