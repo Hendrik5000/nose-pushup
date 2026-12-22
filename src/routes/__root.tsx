@@ -270,12 +270,14 @@ function RootComponent() {
     window.addEventListener("orientationchange", updateViewportHeight);
     window.visualViewport?.addEventListener("resize", updateViewportHeight);
 
+    const registerWorker = () => {
+      void navigator.serviceWorker
+        .register("/sw.js")
+        .catch((err) => console.error("SW reg fail:", err));
+    };
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker
-          .register("/sw.js")
-          .catch((err) => console.error("SW reg fail:", err));
-      });
+      if (document.readyState === "complete") registerWorker();
+      else window.addEventListener("load", registerWorker, { once: true });
     }
 
     applyDesignStyle(getStoredDesignStyle());
@@ -298,6 +300,13 @@ function RootComponent() {
         // Theme loading is optional
       }
     })();
+    return () => {
+      window.removeEventListener("load", registerWorker);
+      window.removeEventListener("resize", updateViewportHeight);
+      window.removeEventListener("pageshow", updateViewportHeight);
+      window.removeEventListener("orientationchange", updateViewportHeight);
+      window.visualViewport?.removeEventListener("resize", updateViewportHeight);
+    };
   }, []);
 
   useEffect(() => {

@@ -43,3 +43,63 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(clients.claim());
 });
+
+const offlineDocument = `<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Offline · Alo</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid;
+      place-items: center; padding: 1.5rem; background: #000; color: #fff;
+      font: 1rem/1.5 system-ui, sans-serif }
+    main { width: min(100%, 28rem) }
+    h1 { font-size: clamp(1.75rem, 8vw, 2.5rem); line-height: 1.2; margin: .25rem 0 1rem }
+    p { color: #c3c3c3; margin: 0 0 1.5rem }
+    a { display: inline-flex; min-height: 44px; align-items: center; border-radius: 2rem;
+      padding: .5rem 1rem; text-decoration: none; background: #fff; color: #000; font-weight: 600 }
+    a:focus-visible { outline: 2px solid #fff; outline-offset: 4px }
+  </style>
+</head>
+<body>
+  <main>
+    <p>Alo</p>
+    <h1>Keine Verbindung</h1>
+    <p>Diese Seite ist gerade nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.</p>
+    <a href="">Erneut versuchen</a>
+  </main>
+</body>
+</html>`;
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET" || request.mode !== "navigate") return;
+
+  const url = new URL(request.url);
+  if (
+    url.origin !== self.location.origin ||
+    !request.headers.get("Accept")?.includes("text/html")
+  ) {
+    return;
+  }
+
+  // Never cache any user-facing or authenticated response. Only replace a failed navigation,
+  // not a real 401/403/404/500 server response or an API request.
+  event.respondWith(
+    fetch(request).catch(
+      () =>
+        new Response(offlineDocument, {
+          status: 503,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Content-Security-Policy":
+              "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+          },
+        }),
+    ),
+  );
+});
