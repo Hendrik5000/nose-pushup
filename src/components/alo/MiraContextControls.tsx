@@ -3,12 +3,17 @@ import {
   ALO_EVENT,
   ALO_REMOTE_EVENT,
   getMiraGrants,
+  getAloOwner,
   saveMiraGrants,
   type MiraGrants,
 } from "@/lib/alo-store";
 import { loadRoomsForUser, type LocalRoom } from "@/lib/chat-backend";
 export function MiraContextControls({ userId }: { userId: string }) {
-  const [grants, setGrants] = useState(getMiraGrants);
+  return <MiraContextControlsForAccount key={userId} userId={userId} />;
+}
+
+function MiraContextControlsForAccount({ userId }: { userId: string }) {
+  const [grants, setGrants] = useState(() => getMiraGrants(userId));
   const [rooms, setRooms] = useState<LocalRoom[]>([]);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -17,19 +22,31 @@ export function MiraContextControls({ userId }: { userId: string }) {
     ? rooms.filter((room) => room.name.toLowerCase().includes(query.trim().toLowerCase()))
     : rooms;
   useEffect(() => {
-    const refresh = () => setGrants(getMiraGrants(userId));
+    let active = true;
+    const refresh = () => {
+      if (active && getAloOwner() === userId) setGrants(getMiraGrants(userId));
+    };
     refresh();
     window.addEventListener(ALO_EVENT, refresh);
     window.addEventListener(ALO_REMOTE_EVENT, refresh);
     void loadRoomsForUser(userId)
-      .then(setRooms)
-      .catch(() => setError("Raumliste nicht verfügbar."));
+      .then((next) => {
+        if (active && getAloOwner() === userId) setRooms(next);
+      })
+      .catch(() => {
+        if (active) setError("Raumliste nicht verfügbar.");
+      });
     return () => {
+      active = false;
       window.removeEventListener(ALO_EVENT, refresh);
       window.removeEventListener(ALO_REMOTE_EVENT, refresh);
     };
   }, [userId]);
   const update = (next: MiraGrants, source: string, enabling: boolean) => {
+    if (!userId || getAloOwner() !== userId) {
+      setError("Konto geändert. Bitte öffne die Freigaben erneut.");
+      return;
+    }
     if (
       enabling &&
       !window.confirm(
@@ -38,6 +55,7 @@ export function MiraContextControls({ userId }: { userId: string }) {
     )
       return;
     try {
+      if (getAloOwner() !== userId) throw Error("Konto geändert.");
       saveMiraGrants(next, userId);
       setError("");
     } catch {
