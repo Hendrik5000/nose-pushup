@@ -1,4 +1,5 @@
 import { MarketplaceMemoryGame, MarketplaceReflexGame } from "./MarketplaceArcadeGames";
+import { MarketplaceConnectGame } from "./MarketplaceConnectGame";
 import { MarketplaceMazeGame } from "./MarketplaceMazeGame";
 import { MarketplaceTimerView } from "./MarketplaceTimerView";
 import { type FormEvent, useEffect, useState } from "react";
@@ -123,6 +124,8 @@ export function MarketplaceManifestView({
           return <MarketplaceMemoryGame key={JSON.stringify(block)} block={block} />;
         if (block.type === "reflex-game")
           return <MarketplaceReflexGame key={JSON.stringify(block)} block={block} />;
+        if (block.type === "connect-game")
+          return <MarketplaceConnectGame key={JSON.stringify(block)} block={block} />;
         if (block.type === "maze-game")
           return <MarketplaceMazeGame key={JSON.stringify(block)} block={block} />;
         if (block.type === "timer") {
@@ -633,7 +636,9 @@ function MarketplaceQuizGameView({
           >
             <div
               className="h-full rounded-full bg-foreground transition-[width] motion-reduce:transition-none"
-              style={{ width: `${(100 * answeredCount) / game.questions.length}%` }}
+              style={{
+                width: `${(100 * answeredCount) / game.questions.length}%`,
+              }}
             />
           </div>
         </div>
