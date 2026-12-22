@@ -1,11 +1,5 @@
 export type MiraConnectorId =
-  | "github"
-  | "notion"
-  | "health"
-  | "nexus"
-  | "devices"
-  | "providers"
-  | "files";
+  "github" | "notion" | "health" | "nexus" | "devices" | "providers" | "files";
 
 type Availability = "not-implemented" | "unknown" | "granted" | "not-granted" | "available";
 export type MiraConnectorEntry = Readonly<{

@@ -19,20 +19,7 @@ export type MiraVisualBarChart = {
 };
 
 export type MiraVisualUnit =
-  | "%"
-  | "€"
-  | "km"
-  | "m"
-  | "cm"
-  | "kg"
-  | "g"
-  | "kcal"
-  | "h"
-  | "min"
-  | "s"
-  | "W"
-  | "°C"
-  | "Punkte";
+  "%" | "€" | "km" | "m" | "cm" | "kg" | "g" | "kcal" | "h" | "min" | "s" | "W" | "°C" | "Punkte";
 
 export type MiraVisualTranslatePair = {
   type: "translatePair";
