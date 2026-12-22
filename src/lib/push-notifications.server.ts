@@ -17,7 +17,16 @@ if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
 
 export async function sendPushNotification(
   userId: string,
-  payload: { title: string; body: string; url?: string; tag?: string },
+  payload: {
+    title: string;
+    body: string;
+    url?: string;
+    tag?: string;
+    kind?: "alo-incoming-call";
+    ownerId?: string;
+    callId?: string;
+  },
+  delivery?: { ttl: number; timeoutMs: number },
 ) {
   if (!vapidConfigured) return;
 
@@ -40,7 +49,11 @@ export async function sendPushNotification(
     };
 
     try {
-      await webpush.sendNotification(pushSubscription, JSON.stringify(payload));
+      await webpush.sendNotification(
+        pushSubscription,
+        JSON.stringify(payload),
+        delivery ? { TTL: delivery.ttl, timeout: delivery.timeoutMs } : undefined,
+      );
     } catch (err: unknown) {
       const status = err && typeof err === "object" && "statusCode" in err ? err.statusCode : null;
       if (status === 404 || status === 410) {

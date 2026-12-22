@@ -26,11 +26,11 @@ describe("alo-empty-state", () => {
     assert.match(src, /import \{ AloEmptyState \} from "@\/components\/alo\/AloEmptyState";/);
     assert.match(
       src,
-      /<AloEmptyState\s*\n\s*icon=\{Bookmark\}\s*\n\s*title="Noch keine Lesezeichen\."/,
+      /<AloEmptyState\s*\n\s*illustration="bookmarks"\s*\n\s*title="Noch keine Lesezeichen\."/,
     );
     assert.match(
       src,
-      /<AloEmptyState\s*\n\s*icon=\{BookOpen\}\s*\n\s*title="Die Leseliste ist leer\."/,
+      /<AloEmptyState\s*\n\s*illustration="reading-list"\s*\n\s*title="Die Leseliste ist leer\."/,
     );
     assert.doesNotMatch(src, /Noch keine Lesezeichen gespeichert\.<\/p>/);
     assert.doesNotMatch(src, /Noch keine Seiten in der Leseliste\.<\/p>/);

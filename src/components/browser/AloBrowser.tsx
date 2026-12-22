@@ -1236,7 +1236,7 @@ export default function AloBrowser() {
               </p>
               {browserExtras.bookmarks.length === 0 ? (
                 <AloEmptyState
-                  icon={Bookmark}
+                  illustration="bookmarks"
                   title="Noch keine Lesezeichen."
                   hint="Öffne eine Seite und speichere sie mit dem Lesezeichen-Button."
                 />
@@ -1275,7 +1275,7 @@ export default function AloBrowser() {
               </p>
               {browserExtras.readingList.length === 0 ? (
                 <AloEmptyState
-                  icon={BookOpen}
+                  illustration="reading-list"
                   title="Die Leseliste ist leer."
                   hint="Seiten, die du zum späteren Lesen ablegst, erscheinen hier."
                 />
