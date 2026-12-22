@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { isAnonymousCoachIdentity } from "./coach-safety";
+import { isAnonymousCoachIdentity, isVerifiedCoachAccount } from "./coach-safety";
 import type { WeekPlan } from "./coach-plan.server";
 
 const MODEL = "google/gemini-3-flash-preview";
@@ -14,6 +14,9 @@ export const getWeekPlan = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     if (isAnonymousCoachIdentity(context.claims)) {
       throw new Error("Wochenpläne sind für Gastkonten nicht verfügbar.");
+    }
+    if (!isVerifiedCoachAccount(context.claims, userId)) {
+      throw new Error("Coach-Empfehlungen erfordern ein verifiziertes Konto.");
     }
     const { mondayOf, fallbackPlan, sanitizeDays } = await import("./coach-plan.server");
     const weekStart = mondayOf();
