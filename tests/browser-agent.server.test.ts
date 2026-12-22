@@ -18,7 +18,7 @@ import {
   setMiraBrowserAgentForTests,
 } from "../src/lib/mira-browser-agent.ts";
 
-test("assertPublicHttpUrl blocks private hosts and non-http protocols", () => {
+test("assertPublicHttpUrl allows only reviewed HTTPS server destinations", () => {
   for (const blocked of [
     "http://localhost:3000/x",
     "http://127.0.0.1/x",
@@ -33,12 +33,15 @@ test("assertPublicHttpUrl blocks private hosts and non-http protocols", () => {
     "https://myserver.local/x",
     "https://service.internal/x",
     "keine-url",
+    "http://de.wikipedia.org",
+    "https://example.com/seite",
+    "https://172.15.0.1/x",
+    "https://de.wikipedia.org.evil.example/x",
   ]) {
     assert.throws(() => assertPublicHttpUrl(blocked));
   }
-  assert.equal(assertPublicHttpUrl("https://example.com/seite").hostname, "example.com");
-  assert.equal(assertPublicHttpUrl("http://example.com").protocol, "http:");
-  assert.equal(assertPublicHttpUrl("https://172.15.0.1/x").hostname, "172.15.0.1");
+  assert.equal(assertPublicHttpUrl("https://de.wikipedia.org/seite").hostname, "de.wikipedia.org");
+  assert.equal(assertPublicHttpUrl("https://de.wikipedia.org:443").protocol, "https:");
 });
 
 test("stripHtmlToText removes tags, scripts and decodes entities", () => {
@@ -98,10 +101,10 @@ test("fetchBrowserAgentPage fetches and extracts a page via injected fetch", asy
     });
   }) as typeof fetch);
   try {
-    const page = await fetchBrowserAgentPage("https://example.com/a");
+    const page = await fetchBrowserAgentPage("https://de.wikipedia.org/a");
     assert.equal(calls.length, 1);
     assert.equal(page.title, "Testseite");
-    assert.equal(page.links[0]?.href, "https://example.com/x");
+    assert.equal(page.links[0]?.href, "https://de.wikipedia.org/x");
   } finally {
     setBrowserAgentFetchForTests();
   }
@@ -114,7 +117,7 @@ test("the browser agent does not follow redirects", async () => {
     return new Response(null, { status: 302, headers: { Location: "https://example.org/" } });
   }) as typeof fetch);
   try {
-    await assert.rejects(() => fetchBrowserAgentPage("https://example.com/"), /Weiterleitungen/);
+    await assert.rejects(() => fetchBrowserAgentPage("https://de.wikipedia.org/"), /Weiterleitungen/);
     assert.deepEqual(calls, ["manual"]);
   } finally {
     setBrowserAgentFetchForTests();
@@ -124,7 +127,7 @@ test("the browser agent does not follow redirects", async () => {
 test("fetchBrowserAgentPage rejects http errors and oversized bodies", async () => {
   setBrowserAgentFetchForTests((async () => new Response("nein", { status: 403 })) as typeof fetch);
   try {
-    await assert.rejects(() => fetchBrowserAgentPage("https://example.com"), /HTTP 403/);
+    await assert.rejects(() => fetchBrowserAgentPage("https://de.wikipedia.org"), /HTTP 403/);
   } finally {
     setBrowserAgentFetchForTests();
   }
@@ -132,7 +135,7 @@ test("fetchBrowserAgentPage rejects http errors and oversized bodies", async () 
     (async () => new Response("x".repeat(3_000_001), { status: 200 })) as typeof fetch,
   );
   try {
-    await assert.rejects(() => fetchBrowserAgentPage("https://example.com"), /zu gro/);
+    await assert.rejects(() => fetchBrowserAgentPage("https://de.wikipedia.org"), /zu gro/);
   } finally {
     setBrowserAgentFetchForTests();
   }
@@ -239,7 +242,7 @@ test("fetchBrowserAgentPage reports frameBlocked from response headers (Alo 1.17
       })) as typeof fetch,
   );
   try {
-    const page = await fetchBrowserAgentPage("https://example.com");
+    const page = await fetchBrowserAgentPage("https://de.wikipedia.org");
     assert.equal(page.frameBlocked, true);
   } finally {
     setBrowserAgentFetchForTests();
@@ -251,7 +254,7 @@ test("fetchBrowserAgentPage reports frameBlocked from response headers (Alo 1.17
       })) as typeof fetch,
   );
   try {
-    const page = await fetchBrowserAgentPage("https://example.com");
+    const page = await fetchBrowserAgentPage("https://de.wikipedia.org");
     assert.equal(page.frameBlocked, false);
   } finally {
     setBrowserAgentFetchForTests();
