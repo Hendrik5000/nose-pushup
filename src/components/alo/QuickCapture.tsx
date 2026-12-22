@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { fileToData, listAlo, putAlo, safeLink } from "@/lib/alo-store";
+import { fileToData, getAloOwner, listAlo, putAlo, safeLink } from "@/lib/alo-store";
 import { serializeQuickCaptureText } from "@/lib/quick-capture-export";
-export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: () => void }) {
+export function QuickCapture(props: { userId: string; onSaved?: () => void }) {
+  // A different account must never inherit the previous account's unsaved capture.
+  return <AccountQuickCapture key={props.userId} {...props} />;
+}
+
+function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: () => void }) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
@@ -15,48 +20,72 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
   const [recording, setRecording] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
-  const mounted = useRef(true);
+  const mounted = useRef(false);
+  const generation = useRef(0);
+  const pending = useRef(false);
+  const saving = useRef(false);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const collections = listAlo("collection", userId);
+  const isCurrent = (token: number) =>
+    mounted.current && token === generation.current && getAloOwner() === userId;
+
   const cleanup = () => {
     stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
     if (timeout.current) clearTimeout(timeout.current);
+    timeout.current = null;
   };
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      generation.current += 1;
+      pending.current = false;
       if (recorder.current?.state === "recording") recorder.current.stop();
+      recorder.current = null;
       cleanup();
     };
   }, []);
   const attach = async (file?: File) => {
-    if (!file) return;
+    const token = generation.current;
+    if (!file || pending.current || !isCurrent(token)) return;
+    pending.current = true;
     setBusy(true);
     try {
       const data = await fileToData(file);
-      if (mounted.current) {
+      if (isCurrent(token)) {
         setAttachment({ name: file.name, type: file.type, data });
         setStatus("");
       }
     } catch (e) {
-      if (mounted.current) setStatus(e instanceof Error ? e.message : "Datei nicht lesbar.");
+      if (isCurrent(token)) setStatus(e instanceof Error ? e.message : "Datei nicht lesbar.");
     } finally {
-      if (mounted.current) setBusy(false);
+      if (isCurrent(token)) {
+        pending.current = false;
+        setBusy(false);
+      }
     }
   };
   const voice = async () => {
-    if (recording) {
-      recorder.current?.stop();
+    const token = generation.current;
+    if (!isCurrent(token)) return;
+    if (recorder.current?.state === "recording") {
+      recorder.current.stop();
       return;
     }
+    if (pending.current) return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setStatus("Audioaufnahme wird hier nicht unterstützt. Du kannst eine Audiodatei auswählen.");
       return;
     }
+    pending.current = true;
+    setBusy(true);
+    setStatus("Mikrofonfreigabe wird angefragt …");
+    let requestedStream: MediaStream | null = null;
     try {
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!mounted.current) {
+      requestedStream = media;
+      if (!isCurrent(token)) {
         media.getTracks().forEach((t) => t.stop());
         return;
       }
@@ -65,44 +94,69 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
       recorder.current = rec;
       const parts: Blob[] = [];
       let size = 0;
-      rec.ondataavailable = (e) => {
-        parts.push(e.data);
-        size += e.data.size;
+      let failed = false;
+      const finish = () => {
+        // Old callbacks may only release their own stream, never a newer request.
+        media.getTracks().forEach((t) => t.stop());
+        if (recorder.current !== rec) return false;
+        cleanup();
+        recorder.current = null;
+        return true;
+      };
+      rec.ondataavailable = (event) => {
+        if (!isCurrent(token) || failed) return;
+        parts.push(event.data);
+        size += event.data.size;
         if (size > 900000 && rec.state === "recording") rec.stop();
       };
       rec.onstop = () => {
-        cleanup();
-        if (mounted.current) {
-          setRecording(false);
+        if (!finish() || !isCurrent(token)) return;
+        pending.current = false;
+        setBusy(false);
+        setRecording(false);
+        if (!failed) {
           const blob = new Blob(parts, { type: rec.mimeType });
           void attach(new File([blob], `Sprachnotiz-${Date.now()}.webm`, { type: rec.mimeType }));
         }
       };
       rec.onerror = () => {
-        cleanup();
-        if (mounted.current) {
-          setRecording(false);
-          setStatus("Aufnahme fehlgeschlagen.");
-        }
+        failed = true;
+        if (!finish() || !isCurrent(token)) return;
+        pending.current = false;
+        setBusy(false);
+        setRecording(false);
+        setStatus("Aufnahme fehlgeschlagen.");
       };
       rec.start(500);
       setRecording(true);
+      setBusy(false);
       setStatus("Aufnahme läuft, maximal 60 Sekunden. Stoppen zum Anhören.");
       timeout.current = setTimeout(() => {
         if (rec.state === "recording") rec.stop();
       }, 60000);
     } catch {
+      requestedStream?.getTracks().forEach((t) => t.stop());
+      if (!isCurrent(token)) return;
       cleanup();
+      pending.current = false;
+      setBusy(false);
+      setRecording(false);
       setStatus("Kein Mikrofonzugriff. Bitte Browserberechtigung prüfen.");
     }
   };
   const save = () => {
+    if (!isCurrent(generation.current) || pending.current || saving.current) return;
     if (!title.trim() && !text.trim() && !url.trim() && !attachment) return;
     if (url.trim() && !safeLink(url)) {
       setStatus("Bitte einen vollständigen http-/https-Link eingeben.");
       return;
     }
     try {
+      saving.current = true;
+      if (collection && !listAlo("collection", userId).some((item) => item.id === collection)) {
+        setStatus("Diese Sammlung ist nicht mehr verfügbar. Wähle eine andere Sammlung.");
+        return;
+      }
       putAlo(
         "capture",
         {
@@ -125,9 +179,12 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
       onSaved?.();
     } catch {
       setStatus("Nicht gespeichert: Gerätespeicher voll oder gesperrt. Inhalt bleibt im Formular.");
+    } finally {
+      saving.current = false;
     }
   };
   const exportText = () => {
+    if (!isCurrent(generation.current) || pending.current) return;
     const content = serializeQuickCaptureText({ title, text, url });
     if (!content) return;
     const urlObject = URL.createObjectURL(
@@ -253,7 +310,12 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
               alt={attachment.name}
             />
           )}
-          <button className="alo-btn" onClick={() => setAttachment(null)}>
+          <button
+            type="button"
+            className="alo-btn"
+            disabled={busy || recording}
+            onClick={() => setAttachment(null)}
+          >
             Anhang entfernen
           </button>
         </div>
