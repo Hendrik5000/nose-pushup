@@ -93,7 +93,7 @@ function AccountCallProvider({
   const [pending, setPending] = useState(false);
   const incomingRequest = useRef(0);
   const removeSessionListener = useRef<(() => void) | null>(null);
-  const endTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const endTimer = useRef<number | null>(null);
   const dismissed = useRef<Set<string>>(new Set());
   const notified = useRef<Set<string>>(new Set());
 
