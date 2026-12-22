@@ -28,6 +28,7 @@ import {
   Zap,
 } from "lucide-react";
 import "@/alo-compact-list.css";
+import { AloArtwork } from "@/components/alo/AloArtwork";
 import { z } from "zod";
 import {
   emptyGameExtras,
@@ -95,7 +96,7 @@ function GamesCatalog() {
         <section aria-labelledby="alo-games-hubs-title">
           <h2 id="alo-games-hubs-title">Hubs</h2>
           <Link className="alo-compact-list-row" to="/gta6">
-            <CarFront aria-hidden="true" />
+            <AloArtwork id="gta6" fallback={<CarFront aria-hidden="true" />} />
             <span>
               <strong>GTA VI Hub</strong>
               <small>Garage, Karte und Sammlung</small>
@@ -111,7 +112,7 @@ function GamesCatalog() {
               return (
                 <li key={entry.game}>
                   <Link className="alo-compact-list-row" to="/games" search={{ game: entry.game }}>
-                    <Icon aria-hidden="true" />
+                    <AloArtwork id={entry.game} fallback={<Icon aria-hidden="true" />} />
                     <span>
                       <strong>{entry.title}</strong>
                       <small>{entry.description}</small>
