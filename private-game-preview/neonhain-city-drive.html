@@ -3673,7 +3673,15 @@
         "  if(vDist<24.0 && ((vMaterial>2.5 && vMaterial<5.5) || (vMaterial>13.5 && vMaterial<14.5))){",
         "    environment = mix(streetReflection(bounce),environment,smoothstep(13.0,24.0,vDist));",
         "  }",
-        "  if (vMaterial > 35.5 && vMaterial < 36.5) {",
+        "  if (vMaterial > 36.5 && vMaterial < 37.5) {",
+        "    float speckles=materialNoise(vWorld.xz*15.0), dunes=materialNoise(vWorld.xz*.62);",
+        "    float dry=smoothstep(-1.38,-.54,vWorld.y);",
+        "    color*=mix(.72,1.08,dry)*(1.0+(dunes-.5)*.24+(speckles-.5)*.16*(1.0-smoothstep(14.0,65.0,vDist)));",
+        "    color+=environment*(1.0-dry)*.085;",
+        "    float vegetation=smoothstep(-.04,.07,vColor.g-vColor.r);",
+        "    float grassDetail=materialNoise(vWorld.xz*vec2(12.0,18.0));",
+        "    color*=1.0+vegetation*(grassDetail-.5)*.22*(1.0-smoothstep(18.0,65.0,vDist));",
+        "  } else if (vMaterial > 35.5 && vMaterial < 36.5) {",
         "    // UVs wrap with the wheel. Fade fine sipes before they alias at distance.",
         "    float axial=abs(vColor.x-0.5);",
         "    float slot=abs(fract(vColor.x*4.0+0.5)-0.5);",
@@ -5332,6 +5340,136 @@
       const HARBOR_ORIGIN = { x: blockOrigin(7), z: blockOrigin(0) };
       const WATER_LEVEL = -1.65;
       const NORTH_QUAY = { x: HARBOR_ORIGIN.x + 17, z: -WORLD_HALF };
+      // Natural coastline beyond the rectangular road grid. Every strip has the
+      // same surface formula for visible terrain, pedestrian height and map.
+      const NATURAL_COAST = [
+        { id:"west",axis:"x",edge:-WORLD_HALF,sign:-1,from:-WORLD_HALF,to:WORLD_HALF,ridge:-148,peak:22,guard:true },
+        { id:"south",axis:"z",edge: WORLD_HALF,sign:1,from:-WORLD_HALF,to:WORLD_HALF,ridge:-74,peak:9,guard:true },
+        { id:"north-west",axis:"z",edge:-WORLD_HALF,sign:-1,from:-WORLD_HALF,to:NORTH_QUAY.x-34,ridge:-130,peak:12,guard:true },
+        { id:"north-east",axis:"z",edge:-WORLD_HALF,sign:-1,from:NORTH_QUAY.x+34,to:WORLD_HALF,ridge:193,peak:0,guard:true },
+        { id:"east-north",axis:"x",edge:WORLD_HALF,sign:1,from:-WORLD_HALF,to:-15,ridge:-119,peak:8,guard:false },
+        { id:"east-centre",axis:"x",edge:WORLD_HALF,sign:1,from:15,to:NEON_SECOND_BRIDGE.z-12,ridge:25,peak:0,guard:false },
+        { id:"east-south",axis:"x",edge:WORLD_HALF,sign:1,from:NEON_SECOND_BRIDGE.z+12,to:WORLD_HALF,ridge:137,peak:6,guard:false },
+        { id:"sun-coast",axis:"z",edge:EAST_REGION.halfDepth,sign:1,from:EAST_REGION.coast,to:EAST_REGION.edge,ridge:748,peak:19,guard:true },
+        { id:"wellen-coast",axis:"z",edge:-EAST_REGION.halfDepth,sign:-1,from:EAST_REGION.coast,to:1067,ridge:908,peak:15,guard:false },
+        { id:"east-tip",axis:"x",edge:EAST_REGION.edge,sign:1,from:-EAST_REGION.halfDepth,to:EAST_REGION.halfDepth,ridge:-102,peak:7,guard:true },
+      ].filter(s=>s.to-s.from>2);
+      function coastTaper(side,t){
+        return Math.max(0,Math.min(1,(t-side.from)/16,(side.to-t)/16));
+      }
+      function coastWidth(side,t){
+        const ridge=Math.exp(-(((t-side.ridge)/44)**2));
+        return (26+5*Math.sin(t*.056)+3*Math.sin(t*.121)+side.peak*2.7*ridge)*coastTaper(side,t);
+      }
+      function coastHeight(side,t,distance){
+        const width=coastWidth(side,t);
+        if(width<.05)return WATER_LEVEL-.15;
+        const u=Math.max(0,Math.min(1,distance/width));
+        const ridge=Math.exp(-(((t-side.ridge)/46)**2))*coastTaper(side,t);
+        // Leave a gently sloped approach and let the hillside rise further inland
+        // from the beach, never as a sudden vertical surface at the city edge.
+        const dune=side.peak*ridge*Math.sin(Math.PI*Math.min(1,u/.82))**2;
+        const beach=-(WATER_LEVEL*-1+.22)*Math.max(0,(u-.72)/.28);
+        return .018+dune+beach;
+      }
+      function coastPoint(side,t,u){
+        const d=coastWidth(side,t)*u;
+        const v=side.edge+side.sign*d, y=coastHeight(side,t,d);
+        return side.axis==="x"?[v,y,t]:[t,y,v];
+      }
+      function coastVertex(side,t,u){
+        const p=coastPoint(side,t,u);
+        const t0=Math.max(side.from,t-.3),t1=Math.min(side.to,t+.3);
+        const u0=Math.max(0,u-.008),u1=Math.min(1,u+.008);
+        const a=coastPoint(side,t0,u),b=coastPoint(side,t1,u);
+        const c=coastPoint(side,t,u0),d=coastPoint(side,t,u1);
+        const dt=b.map((v,i)=>v-a[i]),du=d.map((v,i)=>v-c[i]);
+        let n=faceNormal([0,0,0],dt,du);
+        if(n[1]<0)n=n.map(v=>-v);
+        if(n[1]===0)n=[0,1,0];
+        const smooth=(x)=>{const a=Math.max(0,Math.min(1,x));return a*a*(3-2*a);};
+        const sand=hexToRgb("#d4bd90"),wet=hexToRgb("#aa9676"),grass=hexToRgb("#718553"),rock=hexToRgb("#928779");
+        const beachMix=smooth((u-.56)/.24),wetMix=smooth((u-.86)/.14);
+        const rocky=smooth((.90-n[1])/.35)*smooth(p[1]/8);
+        const hue=grass.map((v,i)=>v*(1-rocky)+rock[i]*rocky);
+        const sandTone=sand.map((v,i)=>v*(1-wetMix)+wet[i]*wetMix);
+        const drift=1+Math.sin(t*.51+u*5)*.045;
+        const color=hue.map((v,i)=>(v*(1-beachMix)+sandTone[i]*beachMix)*drift);
+        return {p,n,color};
+      }
+      function naturalCoastAt(x,z,margin=0){
+        for(const side of NATURAL_COAST){
+          const t=side.axis==="x"?z:x, v=side.axis==="x"?x:z, d=(v-side.edge)*side.sign;
+          if(t<side.from+margin||t>side.to-margin||d< -margin-.025)continue;
+          const width=coastWidth(side,t);
+          if(width>.1&&d<=width-margin&&coastHeight(side,t,Math.max(0,d))>=WATER_LEVEL+.26)
+            return {side,t,d,height:coastHeight(side,t,Math.max(0,d))};
+        }
+        return null;
+      }
+      function coastRailEntries(side,from=side.from,to=side.to){
+        const entries=[];
+        for(let t=from+13;t<to-7;t+=26)entries.push(t);
+        return entries;
+      }
+      function coastRail(a,colliders,side,from=side.from,to=side.to,allowWalk=true){
+        const entries=allowWalk?coastRailEntries(side,from,to):[];
+        const post=(t)=>{
+          const x=side.axis==="x"?side.edge:t,z=side.axis==="x"?t:side.edge;
+          pushBox(a,x,.018,z,.19,.85,.19,"#716c5e",19);
+        };
+        const rail=(lo,hi)=>{
+          if(hi-lo<.08)return;
+          const t=(lo+hi)/2,x=side.axis==="x"?side.edge:t,z=side.axis==="x"?t:side.edge;
+          for(const y of [.37,.72])pushBox(a,x,y,z,side.axis==="x"?.12:hi-lo,.10,side.axis==="x"?hi-lo:.12,"#9f9880",18);
+          colliders.push(side.axis==="x"?{x0:x-.17,x1:x+.17,z0:lo,z1:hi}:{x0:lo,x1:hi,z0:z-.17,z1:z+.17});
+          for(let t=lo;t<hi;t+=3.8)post(t);
+          post(hi);
+        };
+        // Full visible fence line limits cars/bicycles; marked pedestrian gaps
+        // are narrow enough for a person and do not bypass road-end protection.
+        colliders.push(side.axis==="x"?{x0:side.edge-.48,x1:side.edge+.48,z0:from,z1:to,vehicleOnly:true}:{x0:from,x1:to,z0:side.edge-.48,z1:side.edge+.48,vehicleOnly:true});
+        let cursor=from;
+        for(const t of entries){
+          rail(cursor,t-.87);
+          post(t-.87);post(t+.87);
+          // Boardwalk entry: a light wooden strip on the inland and beach side.
+          const x=side.axis==="x"?side.edge:t,z=side.axis==="x"?t:side.edge;
+          pushBox(a,x,.029,z,side.axis==="x"?2.8:1.55,.045,side.axis==="x"?1.55:2.8,"#a58c6c",18);
+          cursor=t+.87;
+        }
+        rail(cursor,to);
+      }
+      function buildNaturalCoast(a,colliders){
+        for(const side of NATURAL_COAST){
+          const steps=Math.max(1,Math.ceil((side.to-side.from)/4));
+          for(let i=0;i<steps;i++){
+            const t0=side.from+(side.to-side.from)*i/steps,t1=side.from+(side.to-side.from)*(i+1)/steps;
+            for(let j=0;j<20;j++){
+              const u=j/20,v=(j+1)/20;
+              let points=[coastVertex(side,t0,u),coastVertex(side,t1,u),coastVertex(side,t1,v),coastVertex(side,t0,v)];
+              if(faceNormal(...points.slice(0,3).map(v=>v.p))[1]<0)points.reverse();
+              // Shared vertex normals/colours keep beach, dune and rock transitions smooth.
+              for(const index of [0,1,2,0,2,3]){
+                const {p,n,color}=points[index];
+                a.push(...p,...n,...color,37);
+              }
+            }
+          }
+          // Palm groves and dune shrubs on dry terrain, planted deterministically.
+          for(let t=side.from+19;t<side.to-12;t+=17){
+            const width=coastWidth(side,t);
+            if(width<14)continue;
+            const p=coastPoint(side,t,.43);
+            const choice=(Math.sin(t*7.319)+1)*.5;
+            if(side.peak>10&&choice<.38)buildStreetTree(a,p[0],p[1],p[2],2.7+choice);
+            else palm(a,p[0],p[1],p[2],3.7+choice*2.1,5);
+            // Tree trunks collide only with walkers outside the street.
+            colliders.push({x0:p[0]-.20,x1:p[0]+.20,z0:p[2]-.20,z1:p[2]+.20});
+          }
+          if(side.guard)coastRail(a,colliders,side);
+        }
+      }
       const QUAY_PIERS = [
         { offset: -25, length: 16, tag: "Fischersteg" },
         { offset: 2, length: 24, tag: "Signalsteg" },
@@ -9612,8 +9750,7 @@
         const fishGate=NEON_FISH_VILLAGE.pierX;
         barrier((coast+fishGate-2.55)/2,-halfDepth,fishGate-2.55-coast,.56);
         barrier((fishGate+2.55+edge)/2,-halfDepth,edge-(fishGate+2.55),.56);
-        barrier((coast + edge) / 2, halfDepth, edge - coast, 0.56);
-        barrier(edge, 0, 0.56, halfDepth * 2);
+        // South and far tip railings are built with the natural shoreline; the north fishing gate remains.
         for (const side of [-1, 1]) {
           const cut=NEON_SECOND_BRIDGE;
           const segments=side<0?[[-halfDepth,-bridgeHalf]]:
@@ -10255,7 +10392,8 @@
             finishBlock();
           }
         }
-        // The coastal road and its vehicle collision bounds are intentionally unchanged.
+        // Terrain continues past the old concrete city edge and curves down into the sea.
+        buildNaturalCoast(a,colliders);
         for (const sign of [-1, 1]) {
           pushBox(a, 0, -3.1, sign * WORLD_HALF, WORLD_HALF * 2 + 1.4, 3.15, 2.24, "#71807c", 17);
           pushBox(a, sign * WORLD_HALF, -3.1, 0, 2.24, 3.15, WORLD_HALF * 2 + 1.4, "#71807c", 17);
@@ -10380,26 +10518,7 @@
           pushBox(a, x, -0.08, NORTH_QUAY.z - 7.4, 0.21, 0.87, 0.21, "#515b59");
           pushBox(a, x, 0.73, NORTH_QUAY.z - 7.4, 0.3, 0.12, 0.29, "#d5b081");
         }
-        // Stadtgrenze: niedrige Mauern rundherum
-        const wall = "#3a4250";
-        const quayStart = NORTH_QUAY.x - 34;
-        const quayEnd = NORTH_QUAY.x + 34;
-        for (const [left, right] of [
-          [-WORLD_HALF, quayStart],
-          [quayEnd, WORLD_HALF],
-        ]) {
-          solidCityBox(
-            a,
-            colliders,
-            (left + right) / 2,
-            0,
-            -WORLD_HALF,
-            right - left,
-            2.4,
-            2,
-            wall,
-          );
-        }
+        // Harbor keeps its quay railing and narrow pedestrian gate.
         for (const side of [-1, 1]) {
           const center = NORTH_QUAY.x + side * 17.42;
           solidCityBox(a, colliders, center, 0, -WORLD_HALF, 33.16, 0.57, 2, "#777f7b");
@@ -10426,11 +10545,9 @@
           z1: NORTH_QUAY.z + 1,
           vehicleOnly: true,
         });
-        solidCityBox(a, colliders, 0, 0, WORLD_HALF, WORLD_HALF * 2, 2.4, 2, wall);
-        solidCityBox(a, colliders, -WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
         const span=NEON_SECOND_BRIDGE;
         for(const [lo,hi] of [[-WORLD_HALF,-7],[7,span.z-span.half],[span.z+span.half,WORLD_HALF]])
-          solidCityBox(a,colliders,WORLD_HALF,0,(lo+hi)/2,2,2.4,hi-lo,wall);
+          coastRail(a,colliders,{axis:"x",edge:WORLD_HALF,from:lo,to:hi},lo,hi,false);
         buildEastRegion(a, colliders, chunks);
         return { arrays: a, colliders, chunks, parkPatches };
       }
@@ -10510,6 +10627,8 @@
       // Match the visible 28 cm pavement and the extra six centimetres of turf.
       // Blend at the kerb so that a wheel does not pop vertically in one frame.
       function groundHeight(x, z) {
+        const coast=naturalCoastAt(x,z);
+        if(coast&&coast.d>=0)return coast.height;
         const hill=scenicHillsHeight(x,z);
         if(hill>0||x>=809&&x<=891&&z>=-154&&z<=-73)return hill+.018;
         if (isCafeInterior(x, z)) return 0.348;
@@ -18286,10 +18405,10 @@
         if(floodClosureAt(x,z))return false;
         const radius = 0.38;
         return (
-          ((northQuayWalkable(x, z, radius) &&
+          ((naturalCoastAt(x,z,radius) || (northQuayWalkable(x, z, radius) &&
             (eastWalkable(x, z, radius) ||
               (Math.abs(x) <= WORLD_HALF - radius && z <= WORLD_HALF - radius) ||
-              fishVillagePierContains(x,z,radius))) ||
+              fishVillagePierContains(x,z,radius)))) ||
             // Overlap the two land predicates at the continuous road seam.
             (Math.abs(x - WORLD_HALF) <= radius && (Math.abs(z) < 7 - radius||secondBridgeLane(z,radius)))) &&
           !city.colliders.some(
@@ -22033,6 +22152,20 @@
         if (cityLeft < 264 && cityTop < 264 && cityRight > 0 && cityBottom > 0) {
           ctx.drawImage(mapBase, cityLeft, cityTop, cityRight - cityLeft, cityBottom - cityTop);
         }
+        for(const side of NATURAL_COAST){
+          const segments=Math.max(1,Math.ceil((side.to-side.from)/12));
+          ctx.fillStyle=side.peak>9?"#72835b":"#b9a585";
+          ctx.beginPath();
+          const start=coastPoint(side,side.from,0);
+          ctx.moveTo(toMap(start[0]),toMapZ(start[2]));
+          for(let i=0;i<=segments;i++){
+            const p=coastPoint(side,side.from+(side.to-side.from)*i/segments,.94);
+            ctx.lineTo(toMap(p[0]),toMapZ(p[2]));
+          }
+          const end=coastPoint(side,side.to,0);
+          ctx.lineTo(toMap(end[0]),toMapZ(end[2]));
+          ctx.closePath();ctx.fill();
+        }
         const { coast, edge, halfDepth, bridgeHalf } = EAST_REGION;
         box((coast + edge) / 2, 0, edge - coast, 2 * halfDepth, "#31464a");
         box((WORLD_HALF + coast) / 2, 0, coast - WORLD_HALF, 2 * bridgeHalf, "#52676c");
@@ -22391,7 +22524,7 @@
           : arcadeContains(x,z) ? SUN_ARCADE : sportHallContains(x,z) ? SPORT_HALL :
             oldTownInteriorAt(x,z) ?? eastVenueAt(x, z);
         const floorY = hotel ? HOTEL_LEVELS[hotelFloor].y :
-          arcadeAbove && arcadeContains(x,z) ? SUN_ARCADE.upper : oldTownWalkHeight(x,z)+scenicHillsHeight(x,z);
+          arcadeAbove && arcadeContains(x,z) ? SUN_ARCADE.upper : (naturalCoastAt(x,z)?.height ?? oldTownWalkHeight(x,z)+scenicHillsHeight(x,z));
         if (inside) {
           const inset = (v, center, size) =>
             Math.max(center - size / 2 + 0.52, Math.min(center + size / 2 - 0.52, v));
