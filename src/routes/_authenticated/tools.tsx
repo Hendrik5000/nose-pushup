@@ -15,8 +15,8 @@ export const Route = createFileRoute("/_authenticated/tools")({
   component: AloToolsPage,
 });
 
-const orderedTools = ALO_WORKSPACE_MENU_ORDER.map(
-  (id) => ALO_WORKSPACE_TOOLS.find((tool) => tool.id === id)!,
+const orderedTools = ALO_WORKSPACE_MENU_ORDER.map((id) =>
+  ALO_WORKSPACE_TOOLS.find((tool) => tool.id === id)!,
 );
 
 function AloToolsPage() {
