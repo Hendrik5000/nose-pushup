@@ -1503,6 +1503,17 @@
       .map-layer-swatch[data-layer="walkable"] { background: #b6e8ac; }
       .map-layer-swatch[data-layer="own"] { background: #dec3ff; }
       #map-layers-dialog :focus-visible, #map-layers-open:focus-visible { outline: 2px solid #e4caff; outline-offset: -3px; }
+      #route-guidance {
+        display: block;
+        margin-block-start: 4px;
+        color: #dec3ff;
+        font: 600 11px/1.35 system-ui, sans-serif;
+        overflow-wrap: anywhere;
+      }
+      #route-guidance[hidden] { display: none; }
+      @media (orientation: landscape) and (max-height: 420px) {
+        #route-guidance { font-size: 10px; margin-block-start: 2px; }
+      }
       #destination-feedback {
         position: absolute;
         width: 1px;
@@ -2040,6 +2051,9 @@
           <div id="mission-panel" class="panel">
             <span class="metric-label">Missionsziel</span>
             <span id="mission-value">—</span>
+            <div id="route-guidance" aria-label="Hinweis zur eigenen Route" hidden>
+              <span id="route-guidance-text"></span>
+            </div>
             <div class="mission-segments" id="mission-segments" aria-hidden="true" hidden>
               <span></span><span></span><span></span>
             </div>
@@ -2193,6 +2207,7 @@
         <label class="map-layer-row"><span class="map-layer-swatch" data-layer="activities" aria-hidden="true">★</span> Aktivitäten <input id="map-layer-activities" type="checkbox" checked /></label>
         <label class="map-layer-row"><span class="map-layer-swatch" data-layer="walkable" aria-hidden="true">D</span> Begehbare Orte <input id="map-layer-walkable" type="checkbox" checked /></label>
         <label class="map-layer-row"><span class="map-layer-swatch" data-layer="own" aria-hidden="true">◆</span> Eigene Punkte <input id="map-layer-own" type="checkbox" checked /></label>
+        <label class="map-layer-row">Routenhinweise beim Missionsziel <input id="route-guidance-enabled" type="checkbox" checked /></label>
         <div id="map-appearance" class="map-layer-row">
           <label for="map-style-select">Kartenstil</label>
           <select id="map-style-select">
@@ -16998,6 +17013,57 @@
         if (a.x === b.x && a.z === 0 && b.z === 0) return [...left, ...right];
         return [...left, ...connect(a), ...connect(b).reverse(), ...right];
       }
+      // Guidance is derived only from the actual route polyline and current position.
+      // No road-network, road-name, ETA or instruction is invented.
+      function routeGuidanceFor(pose, route, destination, direct = false) {
+        const valid = p => p && Number.isFinite(p.x) && Number.isFinite(p.z);
+        const metres = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+        if (!valid(pose) || !valid(destination)) return null;
+        const range = metres(pose, destination);
+        if (range <= 8) return { kind: "near", remaining: range, turnDistance: null };
+        if (direct) return { kind: "direct", remaining: range, turnDistance: null };
+        if (!Array.isArray(route) || route.length < 2 || !route.every(valid)) return null;
+        const points = [];
+        for (const point of route) {
+          if (!points.length || metres(points.at(-1), point) >= 1) points.push(point);
+        }
+        if (points.length < 2) return null;
+        let closest = null;
+        for (let i = 0; i < points.length - 1; i += 1) {
+          const a = points[i], b = points[i + 1], dx = b.x - a.x, dz = b.z - a.z;
+          const len = Math.hypot(dx, dz);
+          const t = Math.max(0, Math.min(1, ((pose.x - a.x) * dx + (pose.z - a.z) * dz) / (len * len)));
+          const gap = metres(pose, {x: a.x + dx * t, z: a.z + dz * t});
+          if (!closest || gap < closest.gap - 0.001) closest = { i, t, gap, len };
+        }
+        // Route recomputes periodically. Don't generate a maneuver from a stale/off-route line.
+        if (!closest || closest.gap > 24) return null;
+        let remaining = closest.len * (1 - closest.t);
+        for (let i = closest.i + 1; i < points.length - 1; i += 1)
+          remaining += metres(points[i], points[i + 1]);
+        if (remaining <= 6) return { kind: "route-end", remaining: range, turnDistance: null };
+        let turnDistance = closest.len * (1 - closest.t);
+        for (let i = closest.i + 1; i < points.length - 1; i += 1) {
+          const a = points[i - 1], b = points[i], c = points[i + 1];
+          const ux = b.x - a.x, uz = b.z - a.z, vx = c.x - b.x, vz = c.z - b.z;
+          const angle = Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz);
+          if (Math.abs(angle) >= Math.PI / 5 && turnDistance <= 150)
+            return { kind: Math.abs(angle) > Math.PI * 0.79 ? "turnaround" : angle > 0 ? "right" : "left",
+              remaining, turnDistance };
+          turnDistance += metres(b, c);
+        }
+        return { kind: "continue", remaining, turnDistance: null };
+      }
+      function routeGuidanceText(hint) {
+        if (!hint) return "Eigene Route · Wird berechnet";
+        const length = metres => metres >= 1000 ? (metres / 1000).toFixed(1).replace(".", ",") + " km"
+          : Math.max(0, Math.round(metres / 5) * 5) + " m";
+        if (hint.kind === "near") return "Eigene Route · Ziel in der Nähe";
+        if (hint.kind === "direct") return "Eigene Route · " + length(hint.remaining) + " Direktdistanz";
+        if (hint.kind === "route-end") return "Routenende · Ziel: " + length(hint.remaining) + " Luftlinie";
+        const label = { left:"Links", right:"Rechts", turnaround:"Wende", continue:null }[hint.kind];
+        return "Eigene Route: " + length(hint.remaining) + (label ? " · " + label + " in " + length(hint.turnDistance) : " · Strecke folgen");
+      }
       function updatePersonalRoute(dt, from) {
         if (!personalDestination) return;
         personalRouteClock -= dt;
@@ -17182,6 +17248,22 @@
       const finalPlaytime = document.getElementById("final-playtime");
       const missionValue = document.getElementById("mission-value");
       const missionSegments = document.getElementById("mission-segments");
+      const routeGuidancePanel = document.getElementById("route-guidance");
+      const routeGuidanceLabel = document.getElementById("route-guidance-text");
+      const routeGuidanceToggle = document.getElementById("route-guidance-enabled");
+      let guidanceEnabled = true;
+      function updateRouteGuidance() {
+        const visible = guidanceEnabled && mapLayerState.own && !!personalDestination && state.phase === "running";
+        routeGuidancePanel.hidden = !visible;
+        if (!visible) return;
+        const pose = state.cruise ? currentCruisePose() : airFlight ?? state;
+        const text = routeGuidanceText(routeGuidanceFor(pose, personalRoute, personalDestination, !!(airFlight || state.cruise)));
+        if (routeGuidanceLabel.textContent !== text) routeGuidanceLabel.textContent = text;
+      }
+      routeGuidanceToggle.addEventListener("change", () => {
+        guidanceEnabled = routeGuidanceToggle.checked;
+        updateRouteGuidance();
+      });
       const finalScore = document.getElementById("final-score");
       const finalCheckpoints = document.getElementById("final-checkpoints");
       const currentDistrict = document.getElementById("current-district");
@@ -17230,6 +17312,7 @@
         const input = document.getElementById("map-layer-" + layer);
         input.addEventListener("change", () => {
           setMapLayerVisibility(layer, input.checked);
+          updateRouteGuidance();
           mapLayersOpen.dataset.custom = String(Object.values(mapLayerState).some((visible) => !visible));
           drawMinimap();
         });
@@ -22509,6 +22592,7 @@
         streakValue.textContent = String(state.streak);
         weatherValue.textContent = state.weather === "rain" ? "Regen" : "Klar";
         updateMissionDisplay();
+        updateRouteGuidance();
         updateDistrictLabel();
         destinationOpen.hidden = mapLayersOpen.hidden = state.phase !== "running";
         updateCityPlaceHUD();
