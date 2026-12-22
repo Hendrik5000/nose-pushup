@@ -172,6 +172,8 @@ import {
 } from "@/lib/mira-local-app-template";
 import {
   getMiraMarketplaceDraft,
+  buildMiraDraftRevisionHistory,
+  restoreMiraMarketplaceDraftVersion,
   listMiraMarketplaceDrafts,
   miraMarketplaceDraftRecordId,
   removeMiraMarketplaceDraft,
@@ -527,6 +529,7 @@ export function SuperAiPage({
         manifest: storedDraft.manifest,
         target,
         providerLabel: storedDraft.providerLabel,
+        versions: storedDraft.versions,
         sessionId: storedDraft.sessionId,
       });
       setMarketplacePublishConfirmationOpen(false);
@@ -1271,15 +1274,20 @@ export function SuperAiPage({
           if (authoringGeneration !== generationRef.current) return null;
 
           setLastTask("general");
+          const versions = buildMiraDraftRevisionHistory(
+            userId,
+            submissionDraftId,
+            manifest,
+            marketplaceIntent === "edit-draft" ? activeMarketplaceDraft?.manifest : undefined,
+          );
           const nextMarketplaceDraft: LocalMarketplaceMiraDraft = {
             draftId: submissionDraftId,
             manifest,
             target,
             providerLabel,
             sessionId: submissionSessionId,
+            versions,
           };
-          selectMarketplaceDraft(submissionDraftId);
-          setMarketplaceDraft(nextMarketplaceDraft);
           try {
             putAlo(
               "draft",
@@ -1290,13 +1298,17 @@ export function SuperAiPage({
                 targetApp: target,
                 manifest,
                 providerLabel,
+                versions,
               },
               miraMarketplaceDraftRecordId(submissionDraftId),
               userId,
             );
-          } catch {
+          } catch (error) {
+            if (marketplaceIntent === "edit-draft") throw error;
             setError("Entwurf erstellt, aber nicht dauerhaft gespeichert. Gerätespeicher prüfen.");
           }
+          selectMarketplaceDraft(submissionDraftId);
+          setMarketplaceDraft(nextMarketplaceDraft);
           setMarketplacePublishConfirmationOpen(false);
           const assistantText =
             (localTemplate
@@ -2033,13 +2045,46 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             setMarketplacePublishConfirmationOpen(false);
             setMarketplaceInstallConfirmOpen(false);
           }}
+          editing={loading}
+          onRestoreVersion={(versionId) => {
+            if (loading || isPublishingMarketplaceApp || isInstallingPersonalApp) return;
+            try {
+              if (!isActiveMarketplaceDraft(activeMarketplaceDraft)) return;
+              const restored = restoreMiraMarketplaceDraftVersion(
+                userId,
+                activeMarketplaceDraft.draftId,
+                versionId,
+                activeMarketplaceDraft.manifest,
+              );
+              setMarketplaceDraft({
+                ...activeMarketplaceDraft,
+                manifest: restored.manifest,
+                versions: restored.versions,
+              });
+              setMarketplacePublishConfirmationOpen(false);
+              setMarketplaceInstallConfirmOpen(false);
+              setError(null);
+            } catch (error) {
+              setError(
+                error instanceof Error
+                  ? error.message
+                  : "Version konnte nicht wiederhergestellt werden.",
+              );
+            }
+          }}
           onRename={(name) => {
             try {
               const manifest = validateMarketplaceAuthoredManifest({
                 ...activeMarketplaceDraft.manifest,
                 name,
               });
-              const nextDraft = { ...activeMarketplaceDraft, manifest };
+              const versions = buildMiraDraftRevisionHistory(
+                userId,
+                activeMarketplaceDraft.draftId,
+                manifest,
+                activeMarketplaceDraft.manifest,
+              );
+              const nextDraft = { ...activeMarketplaceDraft, manifest, versions };
               putAlo(
                 "draft",
                 {
@@ -2049,6 +2094,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   targetApp: nextDraft.target,
                   manifest,
                   providerLabel: nextDraft.providerLabel,
+                  versions,
                 },
                 miraMarketplaceDraftRecordId(activeMarketplaceDraft.draftId),
                 userId,
