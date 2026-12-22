@@ -4,7 +4,7 @@ import {
   type MarketplaceAuthoredManifest,
 } from "./marketplace-authoring";
 
-export const MIRA_LOCAL_GAME_STARTER_PROMPT = "Erstelle ein Quizspiel";
+export const MIRA_LOCAL_GAME_STARTER_PROMPT = "Erstelle ein kostenloses Offline-Quizspiel";
 
 /** A deliberately requested generic game gets a real offline starter, not guessed game code.
  * Specific game requests and negations remain in the regular authoring flow.
@@ -12,6 +12,7 @@ export const MIRA_LOCAL_GAME_STARTER_PROMPT = "Erstelle ein Quizspiel";
 export function buildLocalMiraGameStarter(text: string): MarketplaceAuthoredManifest | null {
   const request = text.normalize("NFC").trim();
   if (
+    request !== MIRA_LOCAL_GAME_STARTER_PROMPT &&
     !/^(?:mira[,:]\s*)?(?:bitte\s+)?(?:erstelle|baue|mach(?:e)?|entwickle)(?:\s+mir)?\s+ein\s+(?:neues\s+)?(?:spiel|quiz(?:spiel)?)[.!]?$/iu.test(
       request,
     )

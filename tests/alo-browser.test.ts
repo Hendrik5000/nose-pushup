@@ -58,17 +58,29 @@ test("Alo-Browser: Route /browser ist im authentifizierten Layout registriert", 
   assert.match(routeTree, /'\/_authenticated\/browser'/);
 });
 
-test("Alo-Browser: nutzt Alo-Theme-Tokens statt fester Dunkelfarben (Apple-HIG-f\u00e4hig)", () => {
-  assert.match(component, /alo-browser[^\n]*bg-background/);
-  assert.match(component, /text-foreground/);
-  assert.match(component, /text-muted-foreground/);
-  assert.match(component, /border-border/);
-  assert.match(component, /bg-primary text-primary-foreground/);
-  assert.doesNotMatch(component, /bg-zinc-950/);
-  assert.doesNotMatch(component, /text-zinc-400/);
-  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
-  assert.match(css, /html\[data-design-style="hig"\] \.alo-browser-tabbar/);
-  assert.match(css, /html\[data-design-style="hig"\] \.alo-browser-toolbar/);
+const browserCss = readFileSync(
+  new URL("../src/components/browser/alo-browser.css", import.meta.url),
+  "utf8",
+);
+
+test("Alo-Browser: tiefschwarze Oberfläche bleibt auf den Browser beschränkt und passt sich schmalen Breiten an", () => {
+  assert.match(component, /import "\.\/alo-browser\.css"/);
+  assert.match(browserCss, /\.alo-browser-shell\s*\{\s*--background:\s*#000;/);
+  assert.match(browserCss, /\.alo-browser-tab-strip\s*\{[\s\S]*?overflow-x: auto/);
+  assert.match(browserCss, /\.alo-browser-icon\s*\{[\s\S]*?min-height: 44px/);
+  assert.match(browserCss, /@media \(max-width: 700px\)/);
+  assert.match(browserCss, /@media \(prefers-reduced-motion: reduce\)/);
+});
+
+test("Alo-Browser: Adresssuche, Tabwechsel und Werkzeugmenü bleiben per Tastatur zugänglich", () => {
+  assert.match(component, /role="search"\s*aria-label="Adressleiste"/);
+  assert.match(component, /role="group" aria-label="Offene Tabs"/);
+  assert.match(component, /aria-pressed=\{tab\.id === activeId\}/);
+  assert.match(component, /aria-label="Neuen Tab öffnen"/);
+  assert.match(component, /<details className="alo-browser-tools"/);
+  assert.match(component, /event\.key !== "Escape"/);
+  assert.match(component, /toolsButtonRef\.current\?\.focus\(\)/);
+  assert.match(component, /<BrowserAppNavigation onNavigate=\{closeTools\}/);
 });
 
 test("Alo-Browser: l\u00e4dt \u00fcber die parallele Proxy-Race-Schicht mit Cache", () => {
@@ -98,6 +110,7 @@ test("Alo-Browser: zeigt HTML und Reader-Text bereits bei ihrem jeweiligen Eintr
 
 test("Alo-Browser: blockierte Seiten bleiben \u00fcber externen Tab erreichbar", () => {
   assert.match(component, /Im neuen Tab \u00f6ffnen/);
+  assert.match(component, /href=\{activeTab.url\}\s*target="_blank"\s*rel="noopener noreferrer"/);
 });
 
 test("Alo-Browser: Mira-Aktionen sind sichtbar und \u00fcbernahmen von Mira m\u00f6glich", () => {

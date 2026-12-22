@@ -15,7 +15,13 @@ import { SettingsFlow } from "./SettingsFlow";
  * Ehrlich: Geräte-/Sitzungsverwaltung am Konto und Account-Löschung sind
  * Datenbank-/Auth-Phase-Punkte und werden hier bewusst nicht angeboten.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ALO_EVENT, ALO_REMOTE_EVENT, getAloOwner } from "@/lib/alo-store";
+import {
+  readAloSecuritySummary,
+  revokeAloMiraContext,
+  type AloSecuritySummary,
+} from "@/lib/alo-security-summary";
 import { Link } from "@tanstack/react-router";
 import { Download, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,6 +46,44 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export function SecurityCenterPanel({ userId }: { userId: string | null }) {
+  return <AccountSecurityCenter key={userId ?? "none"} userId={userId} />;
+}
+
+function AccountSecurityCenter({ userId }: { userId: string | null }) {
+  const [summary, setSummary] = useState<AloSecuritySummary | null>(null);
+  const [summaryError, setSummaryError] = useState("");
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    const refresh = () => {
+      try {
+        setSummary(userId ? readAloSecuritySummary(userId) : null);
+        setSummaryError("");
+      } catch {
+        setSummary(null);
+        setSummaryError("Freigaben auf diesem Gerät konnten nicht gelesen werden.");
+      }
+    };
+    refresh();
+    window.addEventListener(ALO_EVENT, refresh);
+    window.addEventListener(ALO_REMOTE_EVENT, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(ALO_EVENT, refresh);
+      window.removeEventListener(ALO_REMOTE_EVENT, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, [userId]);
+  const revoke = () => {
+    if (!userId) return;
+    try {
+      setSummary(revokeAloMiraContext(userId));
+      setNotice("Mira-Datenfreigaben auf diesem Gerät widerrufen.");
+      setConfirmRevoke(false);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Widerruf nicht bestätigt.");
+    }
+  };
   const [exportState, setExportState] = useState<
     | { status: "idle" }
     | { status: "loading" }
@@ -48,10 +92,12 @@ export function SecurityCenterPanel({ userId }: { userId: string | null }) {
   >({ status: "idle" });
 
   const handleExport = async () => {
-    if (!userId || exportState.status === "loading") return;
+    if (!userId || getAloOwner() !== userId || exportState.status === "loading") return;
     setExportState({ status: "loading" });
     try {
       const data = await collectAccountData(supabase as unknown as AccountExportClient, userId);
+      if (getAloOwner() !== userId)
+        throw Error("Konto geändert. Export wurde nicht heruntergeladen.");
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -80,6 +126,71 @@ export function SecurityCenterPanel({ userId }: { userId: string | null }) {
 
   return (
     <SettingsFlow>
+      <Section title="Sicherheitsstatus auf diesem Gerät">
+        {summary && summary.userId === userId ? (
+          <dl className="divide-y divide-border/40 text-sm">
+            <div className="flex items-center justify-between gap-3 py-3">
+              <dt>Mira · Training und Gesundheit</dt>
+              <dd className="font-medium">{summary.training ? "Freigegeben" : "Aus"}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-3">
+              <dt>Mira · Nexus-Räume</dt>
+              <dd className="font-medium">{summary.nexusRoomCount} ausgewählt</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-3">
+              <dt>Workspace-Synchronisierung</dt>
+              <dd className="font-medium">{summary.workspaceSync ? "Aktiviert" : "Aus"}</dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="text-sm text-muted-foreground" role="status">
+            {summaryError || "Kein aktueller Kontostatus verfügbar."}
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          Diese Angaben zeigen die wirksamen lokalen Einstellungen. Sie sind keine Liste aller
+          Sitzungen oder bereits an KI-Anbieter übertragenen Inhalte.
+        </p>
+        {summary &&
+          (summary.training || summary.nexusRoomCount > 0) &&
+          (confirmRevoke ? (
+            <div className="space-y-2 rounded-xl bg-secondary/60 p-3">
+              <p className="text-sm">
+                Training/Gesundheit und ausgewählte Nexus-Räume für künftige Mira-Anfragen auf
+                diesem Gerät sperren? Bereits übertragene Daten werden dadurch nicht gelöscht.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="min-h-11 rounded-xl bg-foreground px-3 text-background"
+                  onClick={revoke}
+                >
+                  Ja, Freigaben widerrufen
+                </button>
+                <button
+                  type="button"
+                  className="min-h-11 px-3"
+                  onClick={() => setConfirmRevoke(false)}
+                >
+                  Abbrechen
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="min-h-11 rounded-xl border border-border px-3 text-sm font-medium"
+              onClick={() => setConfirmRevoke(true)}
+            >
+              Mira-Freigaben widerrufen
+            </button>
+          ))}
+        {notice && (
+          <p role="status" className="text-sm">
+            {notice}
+          </p>
+        )}
+      </Section>
       <Section title="Konto & sensible Aktionen">
         <p className="text-sm text-muted-foreground">
           Kritische Aktionen (Löschen, Abmelden, Zurücksetzen, Bezahlen, Freigaben entziehen und

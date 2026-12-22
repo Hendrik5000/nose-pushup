@@ -170,6 +170,7 @@ import {
   MIRA_LOCAL_APP_TEMPLATE_EXAMPLE,
   MIRA_LOCAL_APP_TEMPLATE_LABEL,
 } from "@/lib/mira-local-app-template";
+import { MIRA_LOCAL_GAME_STARTER_PROMPT } from "@/lib/mira-local-game-starter";
 import {
   getMiraMarketplaceDraft,
   buildMiraDraftRevisionHistory,
@@ -1260,15 +1261,40 @@ export function SuperAiPage({
             responseMeta.current = response;
             return response;
           };
-          const manifest =
-            localTemplate ??
-            (await generateMarketplaceManifestDraft(
-              text,
-              marketplaceProvider!,
-              sendMarketplaceRequest,
-              previousManifest,
-            ));
-          const providerLabel = localTemplate
+          // A generic game request should use the selected AI whenever available.
+          // Keep the free quiz only as a transparent offline fallback; never replace a specific game.
+          let usedLocalTemplate = Boolean(
+            localTemplate &&
+            (!localTemplate.game ||
+              !marketplaceProvider ||
+              text.trim() === MIRA_LOCAL_GAME_STARTER_PROMPT),
+          );
+          let usedGameFallback = false;
+          let manifest: MarketplaceAuthoredManifest;
+          if (usedLocalTemplate && localTemplate) {
+            manifest = localTemplate;
+          } else {
+            try {
+              manifest = await generateMarketplaceManifestDraft(
+                text,
+                marketplaceProvider!,
+                sendMarketplaceRequest,
+                previousManifest,
+              );
+            } catch (error) {
+              if (
+                !localTemplate?.game ||
+                previousManifest ||
+                authoringGeneration !== generationRef.current
+              )
+                throw error;
+              manifest = localTemplate;
+              usedLocalTemplate = true;
+              usedGameFallback = true;
+              responseMeta.current = null;
+            }
+          }
+          const providerLabel = usedLocalTemplate
             ? MIRA_LOCAL_APP_TEMPLATE_LABEL
             : marketplaceProvider!.label;
           if (authoringGeneration !== generationRef.current) return null;
@@ -1311,9 +1337,12 @@ export function SuperAiPage({
           setMarketplaceDraft(nextMarketplaceDraft);
           setMarketplacePublishConfirmationOpen(false);
           const assistantText =
-            (localTemplate
-              ? localTemplate.game
-                ? "Ich habe dir ein spielbares Wissensquiz als kostenlose Startvorlage erstellt. Sag mir, wenn du ein anderes Thema möchtest.\n\n"
+            (usedLocalTemplate
+              ? localTemplate?.game
+                ? (usedGameFallback
+                    ? "Die individuelle KI-Erstellung ist momentan fehlgeschlagen. "
+                    : "") +
+                  "Als kostenlose Alternative habe ich dir ein spielbares Wissensquiz erstellt. Sag mir, welches Thema oder Genre du möchtest.\n\n"
                 : "Ich habe die von dir angegebenen Inhalte ohne KI-Anbieter aus einer lokalen Vorlage erstellt.\n\n"
               : "") + buildMiraMarketplaceAppCreationReply(manifest, attachments.length > 0);
           const assistantMessage: Msg = {
