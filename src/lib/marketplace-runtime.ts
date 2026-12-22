@@ -105,7 +105,10 @@ export function describeMarketplaceFunctionality(manifest: {
   const timers = manifest.blocks.filter((block) => block.type === "timer").length;
   const games = manifest.blocks.filter(
     (block) =>
-      block.type === "memory-game" || block.type === "reflex-game" || block.type === "maze-game",
+      block.type === "memory-game" ||
+      block.type === "reflex-game" ||
+      block.type === "maze-game" ||
+      block.type === "connect-game",
   );
   if (games.length > 0)
     return {
@@ -327,7 +330,10 @@ function normalizeMarketplaceEntryLogRecords(
     const values = record.values.map((value, index) =>
       normalizeMarketplaceEntryLogValue(value, fields[index]),
     );
-    return Object.freeze({ createdAt: record.createdAt, values: Object.freeze(values) });
+    return Object.freeze({
+      createdAt: record.createdAt,
+      values: Object.freeze(values),
+    });
   });
   return Object.freeze(records);
 }
