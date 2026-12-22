@@ -891,7 +891,7 @@
         content: "+";
         color: #e7b9d8;
       }
-      .city-menu-section[open] summary::after {
+      .city-menu-section[open] > summary::after {
         content: "−";
       }
       .city-menu-section .controls-list,
@@ -899,6 +899,51 @@
         margin: 0;
         padding: 3px 14px 14px;
         background: transparent;
+      }
+
+      /* Compact pause menu: main groups first, existing detail panels inside. */
+      .city-menu-main {
+        margin-top: 8px;
+        background: #17171b;
+      }
+      .city-menu-main > summary {
+        min-height: 58px;
+        gap: 12px;
+      }
+      .city-menu-main > summary small {
+        display: block;
+        margin-top: 3px;
+        font-size: 11px;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .city-menu-group-content {
+        padding: 0 10px 10px;
+      }
+      .city-menu-group-content > .city-menu-section {
+        margin-top: 4px;
+        background: #202025;
+      }
+      .city-menu-section > summary::after { content: "+"; color: var(--muted); }
+      .city-menu-section[open] > summary::after { content: "−"; color: var(--muted); }
+      .settings-priority h3 { margin: 0 0 4px; font-size: 13px; }
+      .settings-description { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 4px 0 10px; }
+      .settings-priority .quality-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+      .settings-priority select { width: 100%; }
+      .settings-subgroup { background: #202025; border-radius: 12px; margin-top: 8px; }
+      .settings-subgroup > summary { min-height: 48px; font-size: 13px; gap: 10px; }
+      .settings-subgroup > summary::after { content: "+"; color: var(--muted); }
+      .settings-subgroup[open] > summary::after { content: "−"; color: var(--muted); }
+      .settings-fields { padding: 0 10px 10px; min-width: 0; }
+      .settings-fields fieldset { min-width: 0; }
+      .city-menu-main summary:focus-visible { outline: 2px solid var(--text); outline-offset: -3px; border-radius: 12px; }
+      @media (pointer: coarse) and (max-width: 900px) {
+        #keyboard-menu-hint { display: none; }
+      }
+      @media (max-width: 420px) {
+        .city-menu-main > summary { padding-inline: 12px; }
+        .city-menu-group-content { padding-inline: 6px; }
+        .settings-priority { padding-inline: 10px; }
       }
       .garage-model {
         position: relative;
@@ -2295,51 +2340,138 @@
             Neu starten
           </button>
         </div>
-        <details class="city-menu-section" id="home-start-menu" name="neonhain-menu">
-          <summary>Unterkunft wählen</summary>
-          <div class="city-menu-settings">
+        <details id="display-options" class="city-menu-section city-menu-main" name="neonhain-main-menu">
+          <summary aria-keyshortcuts="O"><span>Einstellungen <small id="settings-summary">Grafik · Steuerung</small></span></summary>
+          <div class="city-menu-settings settings-priority">
+            <h3>Schnelleinstellungen</h3>
+            <p class="settings-description">Die wichtigsten Einstellungen zuerst. Weitere Optionen findest du in den drei Bereichen darunter.</p>
             <div class="quality-row">
-              <label for="home-start-choice">Unterkunft</label>
-              <select id="home-start-choice">
-                <option value="loft">Offenes Loft · Wellenstadt</option>
-                <option value="studio">Atelierhaus · Sonnenfeld</option>
-                <option value="courtyard">Gartenwohnung · Sonnenfeld</option>
+              <label for="quality-select">Grafikqualität</label>
+              <select id="quality-select" aria-label="Grafikqualität wählen">
+                <option value="auto">Auto (empfohlen)</option>
+                <option value="0.6">Leicht · kürzere Sicht, weniger Effekte</option>
+                <option value="0.85" selected>Mittel</option>
+                <option value="1.25">Detailreich · weite Sicht</option>
               </select>
             </div>
-            <p id="home-start-detail"></p>
-            <label><input id="home-start-remember" type="checkbox" /> Bei Neustart in dieser Sitzung merken</label>
-            <div class="overlay-actions">
-              <button id="home-start-confirm" type="button" class="secondary-button">Zu Hause starten</button>
+            <div class="quality-row">
+              <label for="steering-select">Lenkung</label>
+              <select id="steering-select" aria-label="Lenkung einstellen">
+                <option value="precise">Präzise</option>
+                <option value="balanced" selected>Ausgeglichen</option>
+                <option value="direct">Direkt</option>
+              </select>
             </div>
-            <p id="home-start-message" role="status" hidden></p>
+            <details class="settings-subgroup" id="settings-driving" name="neonhain-settings-groups">
+              <summary>Steuerung &amp; Kamera</summary>
+              <div class="settings-fields">
+            <div class="quality-row">
+              <label for="cockpit-view-select">Kameraposition</label>
+              <select id="cockpit-view-select" aria-label="Kameraposition wählen">
+                <option value="chase">Hinter dem Fahrzeug</option>
+                <option value="seat">Fahrersitz</option>
+              </select>
+              <small>Sportwagen, Transporter und Bus haben unterschiedliche Cockpits. Auf dem Rad bleibt die Außenansicht.</small>
+              <label for="driving-assist-select">Traktions- und Stabilitätshilfe</label>
+              <select id="driving-assist-select" aria-label="Traktions- und Stabilitätshilfe einstellen">
+                <option value="standard">Standard</option>
+                <option value="stable">Stabiler</option>
+                <option value="off">Aus</option>
+              </select>
+              <small id="driving-assist-summary">Ausgewogene Unterstützung.</small>
+            </div>
+            <div class="quality-row">
+              <label for="steer-layout-select">Touch-Lenkung</label>
+              <select id="steer-layout-select" aria-label="Touch-Lenkung auswählen">
+                <option value="track" selected>Lenkfeld</option>
+                <option value="buttons">Pfeiltasten</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="touch-side-select">Touch-Anordnung</label>
+              <select id="touch-side-select">
+                <option value="standard" selected>Standard · Lenkung links</option>
+                <option value="southpaw">Linkshändig · Lenkung rechts</option>
+                <option value="onehand">Einhändig · Fahren mit einem Stick</option>
+              </select>
+            </div>
+            <fieldset id="gamepad-bindings">
+              <legend>Controller-Tasten</legend>
+              <p>Bei einer bereits belegten Taste tauschen die beiden Aktionen ihre Plätze. Achsen und Trigger bleiben unverändert.</p>
+              <div id="gamepad-binding-rows"></div>
+              <button id="gamepad-binding-reset" type="button">Standard wiederherstellen</button>
+              <p id="gamepad-binding-status" role="status"></p>
+            </fieldset>
+              </div>
+            </details>
+            <details class="settings-subgroup" id="settings-graphics" name="neonhain-settings-groups">
+              <summary>Anzeige &amp; Leistung</summary>
+              <div class="settings-fields">
+            <div class="quality-row">
+              <label for="hud-speed-size">Tempoanzeige</label>
+              <select id="hud-speed-size">
+                <option value="small">Klein</option>
+                <option value="standard" selected>Standard</option>
+                <option value="large">Groß</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="hud-map-size">Minimap</label>
+              <select id="hud-map-size">
+                <option value="small">Klein</option>
+                <option value="standard" selected>Standard</option>
+                <option value="large">Groß</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="hud-mission-size">Missionsanzeige</label>
+              <select id="hud-mission-size">
+                <option value="small">Klein</option>
+                <option value="standard" selected>Standard</option>
+                <option value="large">Groß</option>
+              </select>
+            </div>
+            <div class="quality-row graphics-test-row">
+              <button type="button" class="secondary-button" id="graphics-benchmark">Grafiktest starten</button>
+              <output id="graphics-benchmark-result" for="graphics-benchmark" aria-live="polite">Vergleicht Leicht und Detailreich auf derselben Kamerafahrt (ca. 10 Sekunden).</output>
+            </div>
+            <p id="district-stream-stat">Puffer für sichtbare Stadtblöcke werden nach Bedarf geladen.</p>
+              </div>
+            </details>
+            <details class="settings-subgroup" id="settings-world" name="neonhain-settings-groups">
+              <summary>Spielwelt &amp; Komfort</summary>
+              <div class="settings-fields">
+            <div class="quality-row">
+              <label for="day-cycle-select">Tag-Nacht-Zyklus</label>
+              <select id="day-cycle-select" aria-label="Dauer eines Spieltags">
+                <option value="180">Schnell · 3 Min.</option>
+                <option value="720" selected>Normal · 12 Min.</option>
+                <option value="1440">Lang · 24 Min.</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="traffic-select">Verkehr</label>
+              <select id="traffic-select" aria-label="Verkehrsdichte wählen">
+                <option value="4">Wenig</option>
+                <option value="8" selected>Normal</option>
+                <option value="12">Viel</option>
+              </select>
+            </div>
+            <fieldset id="motion-options" aria-describedby="motion-system-note">
+              <legend>Weniger Bewegung</legend>
+              <p id="motion-system-note">Die Systemeinstellung für weniger Bewegung bleibt wirksam.</p>
+              <label class="quality-row" for="motion-shake"><span>Kamerawackeln aus</span><input id="motion-shake" type="checkbox" /></label>
+              <label class="quality-row" for="motion-transition"><span>Ansicht ohne Kameraschwenk wechseln</span><input id="motion-transition" type="checkbox" /></label>
+              <label class="quality-row" for="motion-effects"><span>Funken, Regenpartikel und Pulsieren reduzieren</span><input id="motion-effects" type="checkbox" /></label>
+            </fieldset>
+              </div>
+            </details>
+            <p class="settings-description">Änderungen gelten direkt in dieser Spielsitzung.</p>
           </div>
         </details>
-        <details class="city-menu-section" id="home-furnish-menu" name="neonhain-menu" hidden>
-          <summary>Wohnung einrichten</summary>
-          <div class="city-menu-settings">
-            <p>Möbel passen nur an die zwei freien Plätze am Fenster. Tür und Laufwege bleiben frei.</p>
-            <div class="quality-row">
-              <label for="home-furnish-slot">Platz</label>
-              <select id="home-furnish-slot">
-                <option value="left">Fensterplatz West</option>
-                <option value="right">Fensterplatz Ost</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="home-furnish-item">Möbel</label>
-              <select id="home-furnish-item">
-                <option value="plant">Zimmerpflanze</option>
-                <option value="table">Beistelltisch</option>
-                <option value="stool">Lesesessel</option>
-              </select>
-            </div>
-            <div class="overlay-actions">
-              <button id="home-furnish-place" type="button" class="secondary-button">Platzieren</button>
-              <button id="home-furnish-clear" type="button" class="secondary-button">Entfernen</button>
-            </div>
-            <p id="home-furnish-status" role="status"></p>
-          </div>
-        </details>
+        <details class="city-menu-section city-menu-main" id="pause-missions" name="neonhain-main-menu">
+          <summary><span>Missionen &amp; Story<small>Journal · Aufträge · Touren</small></span></summary>
+          <div class="city-menu-group-content">
         <details class="city-menu-section" id="mission-journal" name="neonhain-menu">
           <summary>Missionsjournal</summary>
           <p class="journal-subtle"><b>Aktuelles Spielziel:</b> <span id="journal-current"></span></p>
@@ -2495,183 +2627,6 @@
             <button type="button" class="secondary-button" id="journal-suspend">Unterbrechen</button>
           </div>
         </details>
-        <details class="city-menu-section" name="neonhain-menu">
-          <summary>Steuerung &amp; Spielregeln</summary>
-          <ul class="controls-list">
-            <li>
-              <b>Tastatur:</b> W/↑ Gas · S/↓ Bremse &amp; Rückwärts · A/D oder ←/→ Lenken ·
-              Leertaste Handbremse (Drift) · E Ein-/Aussteigen · F Arcade-Impuls · R zurück · P/Esc
-              Pause
-            </li>
-            <li>
-              <b>Touch:</b> Wische im Lenkfeld nach links oder rechts. ▲ Gas · ▼ Bremse · HB
-              Handbremse. Ein/Aus wechselt zwischen Fahren und Gehen. ◎ löst zu Fuß einen
-              Arcade-Impuls aus.
-            </li>
-            <li>
-              <b>Querformat:</b> Dreh dein Handy. Links lenkst du mit dem Daumenstick oder gehst in
-              alle Richtungen. Fahrhebel hoch: vorwärts. Fahrhebel runter: bremsen, dann rückwärts.
-            </li>
-            <li>
-              <b>Controller:</b> Linker Stick lenkt oder bewegt dich. RT/R2/ZR gibt Gas, LT/L2/ZL
-              bremst und setzt zurück. Die linke Aktionstaste (Xbox X / PlayStation Quadrat) zieht
-              die Handbremse. Die obere (Y / Dreieck) steigt ein oder aus. Menü/Options pausiert,
-              die untere Aktionstaste (A / Kreuz) startet oder fährt weiter.
-            </li>
-            <li>
-              <b>Fahrbahn:</b> Auf Parkwiesen beschleunigst du langsamer und hast weniger Grip. Der
-              leuchtende Bodenring zeigt die Zielzone.
-            </li>
-            <li>
-              <b>Zu Fuß:</b> Beim Gehen setzt die Figur abwechselnd auf und schwingt mit den Armen.
-            </li>
-            <li>
-              <b>Straßendetails:</b> Asphalt mit Fototextur von Poly Haven, wenn die Grafikstufe es
-              erlaubt.
-            </li>
-            <li>
-              <b>Grafikdetails:</b> Parkwiesen mit ambientCG-Bodenmaterial und gebogenen Halmen;
-              unregelmäßige Wiesenränder und Linden Sedan mit detaillierten Scheinwerfern und
-              Rückleuchten. Die Gehwege und Hauswände verwenden kompakte Texturen aus Poly Haven:
-              Cobblestone Pavement und Painted Plaster Wall (CC0).
-            </li>
-            <li>
-              <b>Fahrzeugwechsel:</b> Auto abstellen, zur Tür eines anderen Autos gehen und
-              einsteigen. Abgestellte Autos behalten Farbe, Tankstand und Zustand. Dein zuletzt
-              abgestelltes Auto ist türkis auf der Karte markiert.
-            </li>
-            <li>
-              <b>Spieluhr:</b> Die Uhr an der Karte läuft beim Fahren, Gehen und auf der Fähre. Ein
-              Spieltag dauert standardmäßig zwölf Minuten; in der Pause steht die Zeit still.
-            </li>
-            <li>
-              <b>Kamera:</b> Beim Rückwärtsfahren rückt das Auto ins Bildzentrum, ohne dass die
-              Kamera herumdreht.
-            </li>
-            <li>
-              Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für
-              diese Sitzung
-            </li>
-          </ul>
-        </details>
-        <details class="city-menu-section" id="east-region-guide" name="neonhain-menu">
-          <summary>Ostregion · A1, Flughafen und zwei Städte</summary>
-          <ul class="controls-list">
-            <li>
-              Fahre auf der mittleren Ost-West-Straße ganz nach Osten und über die Seebrücke. Auf
-              der A1 sind höhere Geschwindigkeiten möglich; an den Enden nimmt das Tempo sanft ab.
-            </li>
-            <li>Abfahrt 1 führt nach Wellenstadt im Norden und Sonnenfeld im Süden.</li>
-            <li>
-              Abfahrt 2 führt nach Süden zum Flughafen Ost. Vorfeld und Terminal-Café sind
-              erkundbar.
-            </li>
-            <li>
-              Farbige Eingänge führen in Läden und Wohnhäuser. Steig aus, geh durch die Tür und
-              nutze F / A oder die Aktionstaste.
-            </li>
-          </ul>
-        </details>
-        <details class="city-menu-section" id="airport-flight-guide" name="neonhain-menu">
-          <summary>Flughafenstory · Ersatzteile für Wellenstadt</summary>
-          <ul class="controls-list">
-            <li>
-              Hol den Frachtbrief zu Fuß im Terminal-Café ab. Der Hubschrauber steht östlich davon.
-            </li>
-            <li>
-              Am Helipad F / A wählen. Der Heli steigt von selbst. Lenken und Vor/Zurück steuern den
-              Flug.
-            </li>
-            <li>
-              Beide Flugzeuge am Vorfeld lassen sich am Rumpf mit F / A starten. Danach kannst du
-              lenken, beschleunigen und bremsen. Für die Landehilfe nahe der Landebahn erneut F / A wählen.
-              Über dem gelben Heli-Zielplatz kurz schweben und F / A zum Landen nutzen. R bringt dich bei
-              Bedarf zurück.
-            </li>
-          </ul>
-        </details>
-        <details class="city-menu-section" id="pier-arcade" name="neonhain-menu">
-          <summary>Pier-Arcade · Drei Minispiele</summary>
-          <div class="city-menu-settings">
-            <p>Am Signalpier oder direkt im Neonhain-Menü spielen. Jedes Spiel wertet seine eigene Runde.</p>
-            <div class="basket-modes">
-              <button type="button" class="secondary-button" id="pier-open-golf">Minigolf</button>
-              <button type="button" class="secondary-button" id="pier-open-basket">Straßenbasketball</button>
-            </div>
-            <h3>Signalfolge</h3>
-            <p>Merk dir die Folge und tippe sie nach. Drei Runden mit jeweils einem Signal mehr.</p>
-            <p id="pier-arcade-sequence" role="status"></p>
-            <div id="pier-arcade-pads" role="group" aria-label="Signalschalter" hidden>
-              <button type="button" class="secondary-button" data-arcade-signal="0">Kreis</button>
-              <button type="button" class="secondary-button" data-arcade-signal="1">Dreieck</button>
-              <button type="button" class="secondary-button" data-arcade-signal="2">Stern</button>
-              <button type="button" class="secondary-button" data-arcade-signal="3">Raute</button>
-            </div>
-            <div class="basket-modes">
-              <button type="button" class="secondary-button" id="pier-arcade-confirm">Folge eingeben</button>
-              <button type="button" class="secondary-button" id="pier-arcade-restart">Neu starten</button>
-            </div>
-          </div>
-        </details>
-        <details class="city-menu-section" id="mini-golf" name="neonhain-menu">
-          <summary>Minigolf · Drei Bahnen</summary>
-          <div class="city-menu-settings">
-            <p id="mini-golf-help">Tippe oder klicke zum Zielen. Am Feld: Pfeile zum Zielen, Enter zum Schlagen. Stell die Stärke am Regler ein. Außerhalb der Bahn zählt ein Strafschlag und der Ball kommt zurück.</p>
-            <div id="mini-golf-green" role="group" tabindex="0" aria-label="Minigolf-Spielfeld" aria-describedby="mini-golf-help">
-              <span id="mini-golf-wall" aria-hidden="true"></span>
-              <span id="mini-golf-cup" aria-hidden="true"></span>
-              <span id="mini-golf-line" aria-hidden="true"></span>
-              <span id="mini-golf-ball" aria-hidden="true"></span>
-            </div>
-            <div id="mini-golf-controls">
-              <button type="button" class="secondary-button" id="mini-golf-putt">Schlagen</button>
-              <label>Stärke <input type="range" min="10" max="90" value="60" step="1" id="mini-golf-power" /></label>
-              <button type="button" class="secondary-button" id="mini-golf-next" hidden>Nächste Bahn</button>
-              <button type="button" class="secondary-button" id="mini-golf-restart">Neu starten</button>
-            </div>
-            <p id="mini-golf-score" role="status"></p>
-          </div>
-        </details>
-        <details class="city-menu-section" id="street-basket" name="neonhain-menu">
-          <summary>Straßenbasketball</summary>
-          <div class="city-menu-settings">
-            <div class="basket-modes">
-              <button type="button" class="secondary-button" id="street-basket-five">Fünf Würfe</button>
-              <button type="button" class="secondary-button" id="street-basket-time">20-Sekunden-Sprint</button>
-              <button type="button" class="secondary-button" id="street-basket-throw" disabled>Werfen</button>
-            </div>
-            <p id="street-basket-help">Tippe oder klicke zum Zielen ins Feld. Mit Tastatur: Pfeile zum Zielen, Enter zum Werfen. Triff den goldenen Ring.</p>
-            <div id="street-basket-court" role="group" tabindex="0" aria-label="Basketball-Spielfeld" aria-describedby="street-basket-help">
-              <span id="street-basket-target" aria-hidden="true"></span>
-              <span id="street-basket-aim" aria-hidden="true"></span>
-              <span id="street-basket-ball" aria-hidden="true"></span>
-            </div>
-            <p id="street-basket-score">Wähle einen Modus.</p>
-            <p id="street-basket-feedback" role="status"></p>
-          </div>
-        </details>
-        <details class="city-menu-section" id="airport-hangar" name="neonhain-menu">
-          <summary>Flugzeug-Hangar · Vorfeld Ost</summary>
-          <div class="city-menu-settings">
-            <p>Vergleiche die beiden Vorfeldflugzeuge. Beide fliegen sich gleich; die Lackierung ist nur optisch und gilt für diese Sitzung.</p>
-            <div id="hangar-aircraft"></div>
-            <p id="hangar-status" role="status"></p>
-          </div>
-        </details>
-        <details class="city-menu-section" id="airport-trial-guide" name="neonhain-menu">
-          <summary>Flughafen-Rundkurs · Zeitflug</summary>
-          <ul class="controls-list">
-            <li>Neben einem Flugzeug „Rundkurs starten“ antippen oder T drücken. Der normale Freiflug bleibt separat.</li>
-            <li>Im Freiflug: U für höher, J für tiefer oder die Pfeile neben der Höhenanzeige halten. Im Zeitflug bleibt die Höhe automatisch.</li>
-            <li>Flugziel mit L oder am Höhenfeld wechseln. Wellenstadt und Sonnenfeld haben markierte Pisten und eine Tankstelle. F / A aktiviert über der gewählten Piste die Landehilfe.</li>
-            <li>Flieg in Reihenfolge durch fünf goldene Ringe. Du hast 90 Sekunden ab dem Abheben; beim Pausieren steht die Uhr.</li>
-            <li>Nach Ring fünf zur Landebahn zurückfliegen und die Landehilfe wählen. Die Zeit zählt bis zur Landehilfe, der Versuch erst nach vollständiger Landung.</li>
-            <li>Bestzeit in dieser Spielsitzung: <span id="airport-trial-best">noch keine</span></li>
-            <li><label><input id="airport-ghost-enabled" type="checkbox" checked /> Eigenen Bestzeit-Geist einblenden</label>
-              <p id="airport-ghost-status">Schließe alle fünf Ringe und die Landung ab, um einen Geist für dieses Flugzeug zu erhalten.</p>
-            </li>
-          </ul>
-        </details>
         <details class="city-menu-section" id="story-guide" name="neonhain-menu">
           <summary>Story · Hafen ohne Licht</summary>
           <ul class="controls-list">
@@ -2768,6 +2723,131 @@
             </li>
           </ul>
         </details>
+          </div>
+        </details>
+        <details class="city-menu-section city-menu-main" id="pause-city" name="neonhain-main-menu">
+          <summary><span>Stadt &amp; Aktivitäten<small>Flughafen · Minispiele · Orte</small></span></summary>
+          <div class="city-menu-group-content">
+        <details class="city-menu-section" id="east-region-guide" name="neonhain-menu">
+          <summary>Ostregion · A1, Flughafen und zwei Städte</summary>
+          <ul class="controls-list">
+            <li>
+              Fahre auf der mittleren Ost-West-Straße ganz nach Osten und über die Seebrücke. Auf
+              der A1 sind höhere Geschwindigkeiten möglich; an den Enden nimmt das Tempo sanft ab.
+            </li>
+            <li>Abfahrt 1 führt nach Wellenstadt im Norden und Sonnenfeld im Süden.</li>
+            <li>
+              Abfahrt 2 führt nach Süden zum Flughafen Ost. Vorfeld und Terminal-Café sind
+              erkundbar.
+            </li>
+            <li>
+              Farbige Eingänge führen in Läden und Wohnhäuser. Steig aus, geh durch die Tür und
+              nutze F / A oder die Aktionstaste.
+            </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" id="airport-flight-guide" name="neonhain-menu">
+          <summary>Flughafenstory · Ersatzteile für Wellenstadt</summary>
+          <ul class="controls-list">
+            <li>
+              Hol den Frachtbrief zu Fuß im Terminal-Café ab. Der Hubschrauber steht östlich davon.
+            </li>
+            <li>
+              Am Helipad F / A wählen. Der Heli steigt von selbst. Lenken und Vor/Zurück steuern den
+              Flug.
+            </li>
+            <li>
+              Beide Flugzeuge am Vorfeld lassen sich am Rumpf mit F / A starten. Danach kannst du
+              lenken, beschleunigen und bremsen. Für die Landehilfe nahe der Landebahn erneut F / A wählen.
+              Über dem gelben Heli-Zielplatz kurz schweben und F / A zum Landen nutzen. R bringt dich bei
+              Bedarf zurück.
+            </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" id="airport-trial-guide" name="neonhain-menu">
+          <summary>Flughafen-Rundkurs · Zeitflug</summary>
+          <ul class="controls-list">
+            <li>Neben einem Flugzeug „Rundkurs starten“ antippen oder T drücken. Der normale Freiflug bleibt separat.</li>
+            <li>Im Freiflug: U für höher, J für tiefer oder die Pfeile neben der Höhenanzeige halten. Im Zeitflug bleibt die Höhe automatisch.</li>
+            <li>Flugziel mit L oder am Höhenfeld wechseln. Wellenstadt und Sonnenfeld haben markierte Pisten und eine Tankstelle. F / A aktiviert über der gewählten Piste die Landehilfe.</li>
+            <li>Flieg in Reihenfolge durch fünf goldene Ringe. Du hast 90 Sekunden ab dem Abheben; beim Pausieren steht die Uhr.</li>
+            <li>Nach Ring fünf zur Landebahn zurückfliegen und die Landehilfe wählen. Die Zeit zählt bis zur Landehilfe, der Versuch erst nach vollständiger Landung.</li>
+            <li>Bestzeit in dieser Spielsitzung: <span id="airport-trial-best">noch keine</span></li>
+            <li><label><input id="airport-ghost-enabled" type="checkbox" checked /> Eigenen Bestzeit-Geist einblenden</label>
+              <p id="airport-ghost-status">Schließe alle fünf Ringe und die Landung ab, um einen Geist für dieses Flugzeug zu erhalten.</p>
+            </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" id="pier-arcade" name="neonhain-menu">
+          <summary>Pier-Arcade · Drei Minispiele</summary>
+          <div class="city-menu-settings">
+            <p>Am Signalpier oder direkt im Neonhain-Menü spielen. Jedes Spiel wertet seine eigene Runde.</p>
+            <div class="basket-modes">
+              <button type="button" class="secondary-button" id="pier-open-golf">Minigolf</button>
+              <button type="button" class="secondary-button" id="pier-open-basket">Straßenbasketball</button>
+            </div>
+            <h3>Signalfolge</h3>
+            <p>Merk dir die Folge und tippe sie nach. Drei Runden mit jeweils einem Signal mehr.</p>
+            <p id="pier-arcade-sequence" role="status"></p>
+            <div id="pier-arcade-pads" role="group" aria-label="Signalschalter" hidden>
+              <button type="button" class="secondary-button" data-arcade-signal="0">Kreis</button>
+              <button type="button" class="secondary-button" data-arcade-signal="1">Dreieck</button>
+              <button type="button" class="secondary-button" data-arcade-signal="2">Stern</button>
+              <button type="button" class="secondary-button" data-arcade-signal="3">Raute</button>
+            </div>
+            <div class="basket-modes">
+              <button type="button" class="secondary-button" id="pier-arcade-confirm">Folge eingeben</button>
+              <button type="button" class="secondary-button" id="pier-arcade-restart">Neu starten</button>
+            </div>
+          </div>
+        </details>
+        <details class="city-menu-section" id="mini-golf" name="neonhain-menu">
+          <summary>Minigolf · Drei Bahnen</summary>
+          <div class="city-menu-settings">
+            <p id="mini-golf-help">Tippe oder klicke zum Zielen. Am Feld: Pfeile zum Zielen, Enter zum Schlagen. Stell die Stärke am Regler ein. Außerhalb der Bahn zählt ein Strafschlag und der Ball kommt zurück.</p>
+            <div id="mini-golf-green" role="group" tabindex="0" aria-label="Minigolf-Spielfeld" aria-describedby="mini-golf-help">
+              <span id="mini-golf-wall" aria-hidden="true"></span>
+              <span id="mini-golf-cup" aria-hidden="true"></span>
+              <span id="mini-golf-line" aria-hidden="true"></span>
+              <span id="mini-golf-ball" aria-hidden="true"></span>
+            </div>
+            <div id="mini-golf-controls">
+              <button type="button" class="secondary-button" id="mini-golf-putt">Schlagen</button>
+              <label>Stärke <input type="range" min="10" max="90" value="60" step="1" id="mini-golf-power" /></label>
+              <button type="button" class="secondary-button" id="mini-golf-next" hidden>Nächste Bahn</button>
+              <button type="button" class="secondary-button" id="mini-golf-restart">Neu starten</button>
+            </div>
+            <p id="mini-golf-score" role="status"></p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="street-basket" name="neonhain-menu">
+          <summary>Straßenbasketball</summary>
+          <div class="city-menu-settings">
+            <div class="basket-modes">
+              <button type="button" class="secondary-button" id="street-basket-five">Fünf Würfe</button>
+              <button type="button" class="secondary-button" id="street-basket-time">20-Sekunden-Sprint</button>
+              <button type="button" class="secondary-button" id="street-basket-throw" disabled>Werfen</button>
+            </div>
+            <p id="street-basket-help">Tippe oder klicke zum Zielen ins Feld. Mit Tastatur: Pfeile zum Zielen, Enter zum Werfen. Triff den goldenen Ring.</p>
+            <div id="street-basket-court" role="group" tabindex="0" aria-label="Basketball-Spielfeld" aria-describedby="street-basket-help">
+              <span id="street-basket-target" aria-hidden="true"></span>
+              <span id="street-basket-aim" aria-hidden="true"></span>
+              <span id="street-basket-ball" aria-hidden="true"></span>
+            </div>
+            <p id="street-basket-score">Wähle einen Modus.</p>
+            <p id="street-basket-feedback" role="status"></p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="promenade-guide" name="neonhain-menu">
+          <summary>Neonpromenade</summary>
+          <p>
+            Art-déco-Häuser, Palmen und ein Restaurant im Kupferviertel. Vor und hinter den
+            Fensterrahmen stehen gedeckte Tische. Die mittlere Tür führt ins Kupfercafé. Bei Regen
+            spiegeln sich die Leuchten auf der Straße. Nebenan zeigen die beleuchteten Schaufenster
+            Blumen und Gebäck.
+          </p>
+          <button id="promenade-start" type="button" disabled>Bei Nacht hier starten</button>
+        </details>
         <details class="city-menu-section" id="places-guide" name="neonhain-menu">
           <summary>Haus, Tankstellen &amp; Werkstatt</summary>
           <ul class="controls-list">
@@ -2790,176 +2870,80 @@
             </li>
           </ul>
         </details>
-        <details class="city-menu-section" id="parking-guide" name="neonhain-menu">
-          <summary>Einparkprüfung</summary>
+        <details class="city-menu-section" name="neonhain-menu">
+          <summary>Steuerung &amp; Spielregeln</summary>
           <ul class="controls-list">
             <li>
-              Am eigenen Haus am Lindenring mit G, B am Gamepad oder per Knopf starten. Das Tor
-              öffnet automatisch.
+              <b>Tastatur:</b> K Karte · Z Zielsuche · B Kartenebenen · O Optionen · W/↑ Gas · S/↓ Bremse &amp; Rückwärts · A/D oder ←/→ Lenken ·
+              Leertaste Handbremse (Drift) · E Ein-/Aussteigen · F Arcade-Impuls · R zurück · P/Esc
+              Pause
             </li>
             <li>
-              Rückwärts in die markierte Garage fahren. Gerade stehen bleiben, bis die Markierung
-              grün bleibt.
+              <b>Touch:</b> Wische im Lenkfeld nach links oder rechts. ▲ Gas · ▼ Bremse · HB
+              Handbremse. Ein/Aus wechselt zwischen Fahren und Gehen. ◎ löst zu Fuß einen
+              Arcade-Impuls aus.
             </li>
             <li>
-              Deine Bestzeit gilt nur für diese Spielsitzung. Kein Zeitlimit und keine Auswirkungen
-              auf Mission oder Punkte.
+              <b>Querformat:</b> Dreh dein Handy. Links lenkst du mit dem Daumenstick oder gehst in
+              alle Richtungen. Fahrhebel hoch: vorwärts. Fahrhebel runter: bremsen, dann rückwärts.
+            </li>
+            <li>
+              <b>Controller:</b> Linker Stick lenkt oder bewegt dich. RT/R2/ZR gibt Gas, LT/L2/ZL
+              bremst und setzt zurück. Die linke Aktionstaste (Xbox X / PlayStation Quadrat) zieht
+              die Handbremse. Die obere (Y / Dreieck) steigt ein oder aus. Menü/Options pausiert,
+              die untere Aktionstaste (A / Kreuz) startet oder fährt weiter.
+            </li>
+            <li>
+              <b>Fahrbahn:</b> Auf Parkwiesen beschleunigst du langsamer und hast weniger Grip. Der
+              leuchtende Bodenring zeigt die Zielzone.
+            </li>
+            <li>
+              <b>Zu Fuß:</b> Beim Gehen setzt die Figur abwechselnd auf und schwingt mit den Armen.
+            </li>
+            <li>
+              <b>Straßendetails:</b> Asphalt mit Fototextur von Poly Haven, wenn die Grafikstufe es
+              erlaubt.
+            </li>
+            <li>
+              <b>Grafikdetails:</b> Parkwiesen mit ambientCG-Bodenmaterial und gebogenen Halmen;
+              unregelmäßige Wiesenränder und Linden Sedan mit detaillierten Scheinwerfern und
+              Rückleuchten. Die Gehwege und Hauswände verwenden kompakte Texturen aus Poly Haven:
+              Cobblestone Pavement und Painted Plaster Wall (CC0).
+            </li>
+            <li>
+              <b>Fahrzeugwechsel:</b> Auto abstellen, zur Tür eines anderen Autos gehen und
+              einsteigen. Abgestellte Autos behalten Farbe, Tankstand und Zustand. Dein zuletzt
+              abgestelltes Auto ist türkis auf der Karte markiert.
+            </li>
+            <li>
+              <b>Spieluhr:</b> Die Uhr an der Karte läuft beim Fahren, Gehen und auf der Fähre. Ein
+              Spieltag dauert standardmäßig zwölf Minuten; in der Pause steht die Zeit still.
+            </li>
+            <li>
+              <b>Kamera:</b> Beim Rückwärtsfahren rückt das Auto ins Bildzentrum, ohne dass die
+              Kamera herumdreht.
+            </li>
+            <li>
+              Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für
+              diese Sitzung
             </li>
           </ul>
+        <p class="version-banner" id="version-banner">
+          Ausbau-Stand: Runde 27 · Dezember 2026 · Neonhain City Drive
+        </p>
+        <ul class="controls-list">
+          <li>
+            Ehrliche Grenzen: keine Musik (CSP schließt Audio aus), Spielstand nur für diese
+            Sitzung, Fahrphysik als Arcade-Hybrid mit echtem NEONBAY-Reifenmodell — keine
+            realistische Federung.
+          </li>
+        </ul>
         </details>
-        <details class="city-menu-section" id="promenade-guide" name="neonhain-menu">
-          <summary>Neonpromenade</summary>
-          <p>
-            Art-déco-Häuser, Palmen und ein Restaurant im Kupferviertel. Vor und hinter den
-            Fensterrahmen stehen gedeckte Tische. Die mittlere Tür führt ins Kupfercafé. Bei Regen
-            spiegeln sich die Leuchten auf der Straße. Nebenan zeigen die beleuchteten Schaufenster
-            Blumen und Gebäck.
-          </p>
-          <button id="promenade-start" type="button" disabled>Bei Nacht hier starten</button>
-        </details>
-        <details id="display-options" class="city-menu-section" name="neonhain-menu">
-          <summary aria-keyshortcuts="O">Spiel &amp; Anzeige</summary>
-          <div class="city-menu-settings">
-            <fieldset id="motion-options" aria-describedby="motion-system-note">
-              <legend>Weniger Bewegung</legend>
-              <p id="motion-system-note">Die Systemeinstellung für weniger Bewegung bleibt wirksam.</p>
-              <label class="quality-row" for="motion-shake"><span>Kamerawackeln aus</span><input id="motion-shake" type="checkbox" /></label>
-              <label class="quality-row" for="motion-transition"><span>Ansicht ohne Kameraschwenk wechseln</span><input id="motion-transition" type="checkbox" /></label>
-              <label class="quality-row" for="motion-effects"><span>Funken, Regenpartikel und Pulsieren reduzieren</span><input id="motion-effects" type="checkbox" /></label>
-            </fieldset>
-            <div class="quality-row">
-              <label for="hud-speed-size">Tempoanzeige</label>
-              <select id="hud-speed-size">
-                <option value="small">Klein</option>
-                <option value="standard" selected>Standard</option>
-                <option value="large">Groß</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="hud-map-size">Minimap</label>
-              <select id="hud-map-size">
-                <option value="small">Klein</option>
-                <option value="standard" selected>Standard</option>
-                <option value="large">Groß</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="hud-mission-size">Missionsanzeige</label>
-              <select id="hud-mission-size">
-                <option value="small">Klein</option>
-                <option value="standard" selected>Standard</option>
-                <option value="large">Groß</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="day-cycle-select">Tag-Nacht-Zyklus</label>
-              <select id="day-cycle-select" aria-label="Dauer eines Spieltags">
-                <option value="180">Schnell · 3 Min.</option>
-                <option value="720" selected>Normal · 12 Min.</option>
-                <option value="1440">Lang · 24 Min.</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="traffic-select">Verkehr</label>
-              <select id="traffic-select" aria-label="Verkehrsdichte wählen">
-                <option value="4">Wenig</option>
-                <option value="8" selected>Normal</option>
-                <option value="12">Viel</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="quality-select">Grafikqualität</label>
-              <select id="quality-select" aria-label="Grafikqualität wählen">
-                <option value="auto">Auto (empfohlen)</option>
-                <option value="0.6">Leicht · kürzere Sicht, weniger Effekte</option>
-                <option value="0.85" selected>Mittel</option>
-                <option value="1.25">Detailreich · weite Sicht</option>
-              </select>
-            </div>
-            <div class="quality-row graphics-test-row">
-              <button type="button" class="secondary-button" id="graphics-benchmark">Grafiktest starten</button>
-              <output id="graphics-benchmark-result" for="graphics-benchmark" aria-live="polite">Vergleicht Leicht und Detailreich auf derselben Kamerafahrt (ca. 10 Sekunden).</output>
-            </div>
-            <div class="quality-row">
-              <p id="district-stream-stat">Puffer für sichtbare Stadtblöcke werden nach Bedarf geladen.</p>
-              <label for="cockpit-view-select">Kameraposition</label>
-              <select id="cockpit-view-select" aria-label="Kameraposition wählen">
-                <option value="chase">Hinter dem Fahrzeug</option>
-                <option value="seat">Fahrersitz</option>
-              </select>
-              <small>Sportwagen, Transporter und Bus haben unterschiedliche Cockpits. Auf dem Rad bleibt die Außenansicht.</small>
-              <label for="driving-assist-select">Traktions- und Stabilitätshilfe</label>
-              <select id="driving-assist-select" aria-label="Traktions- und Stabilitätshilfe einstellen">
-                <option value="standard">Standard</option>
-                <option value="stable">Stabiler</option>
-                <option value="off">Aus</option>
-              </select>
-              <small id="driving-assist-summary">Ausgewogene Unterstützung.</small>
-              <label for="steering-select">Lenkung</label>
-              <select id="steering-select" aria-label="Lenkung einstellen">
-                <option value="precise">Präzise</option>
-                <option value="balanced" selected>Ausgeglichen</option>
-                <option value="direct">Direkt</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="steer-layout-select">Touch-Lenkung</label>
-              <select id="steer-layout-select" aria-label="Touch-Lenkung auswählen">
-                <option value="track" selected>Lenkfeld</option>
-                <option value="buttons">Pfeiltasten</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="touch-side-select">Touch-Anordnung</label>
-              <select id="touch-side-select">
-                <option value="standard" selected>Standard · Lenkung links</option>
-                <option value="southpaw">Linkshändig · Lenkung rechts</option>
-                <option value="onehand">Einhändig · Fahren mit einem Stick</option>
-              </select>
-            </div>
-            <fieldset id="gamepad-bindings">
-              <legend>Controller-Tasten</legend>
-              <p>Bei einer bereits belegten Taste tauschen die beiden Aktionen ihre Plätze. Achsen und Trigger bleiben unverändert.</p>
-              <div id="gamepad-binding-rows"></div>
-              <button id="gamepad-binding-reset" type="button">Standard wiederherstellen</button>
-              <p id="gamepad-binding-status" role="status"></p>
-            </fieldset>
           </div>
         </details>
-        <details class="city-menu-section" id="service-budget" name="neonhain-menu">
-          <summary>Spielbudget · Tanken und Reparatur</summary>
-          <div class="city-menu-settings">
-            <p>Nur Spielmarken. Tanken kostet eine Marke pro angefangenem Prozentpunkt, Reparieren 25 Marken je Abschluss. Überziehung ist im Spiel erlaubt. Gilt nur für diese Sitzung.</p>
-            <p id="service-budget-total" role="status">250 Spielmarken</p>
-            <ol id="service-budget-log" class="controls-list" aria-label="Letzte Buchungen"></ol>
-          </div>
-        </details>
-        <details class="city-menu-section" id="activity-gear" name="neonhain-menu">
-          <summary>Aktivitätsausrüstung</summary>
-          <div class="city-menu-settings">
-            <ul class="controls-list">
-              <li><label><input id="activity-gear-camera" type="checkbox" /> Kamera · engerer Bildausschnitt mit Rahmen zu Fuß</label></li>
-              <li><label><input id="activity-gear-helmet" type="checkbox" /> Helm · Stirnlicht für dunkle Wege</label></li>
-              <li><label><input id="activity-gear-boots" type="checkbox" /> Wanderschuhe · mehr Tempo auf Gras</label></li>
-            </ul>
-            <p>Wirkt nur zu Fuß und nur in dieser Sitzung. Die Kamera speichert keine Fotos.</p>
-          </div>
-        </details>
-        <details class="city-menu-section" id="district-standing" name="neonhain-menu">
-          <summary>Bezirkspass · Kleine Gefallen</summary>
-          <div class="city-menu-settings">
-            <p>Zwei unterschiedliche Aktivitäten pro Bezirk bringen einmalig Spielmarken. Wiederholungen und Neustarts zählen nicht erneut. Gilt für diese Spielsitzung.</p>
-            <ul id="district-standing-list" class="controls-list" aria-label="Ansehen und Aufgaben pro Bezirk"></ul>
-          </div>
-        </details>
-        <details class="city-menu-section" id="vehicle-collection" name="neonhain-menu">
-          <summary>Fahrzeugsammlung</summary>
-          <div class="city-menu-settings">
-            <p>Steig in der Stadt in ein Auto ein, um sein Modell einzutragen. Die Garagenauswahl zählt nicht. Jeder Fund bleibt bis zum Schließen oder Neuladen des Spiels erhalten.</p>
-            <p id="vehicle-collection-total" role="status">Noch keine Autos entdeckt.</p>
-            <ul id="vehicle-collection-list" class="controls-list"></ul>
-          </div>
-        </details>
+        <details class="city-menu-section city-menu-main" id="pause-garage" name="neonhain-main-menu">
+          <summary><span>Garage &amp; Fortschritt<small>Fahrzeuge · Zuhause · Sammlung</small></span></summary>
+          <div class="city-menu-group-content">
         <details class="city-menu-section" id="garage-menu" name="neonhain-menu">
           <summary>Garage</summary>
           <div class="city-menu-settings">
@@ -3114,16 +3098,112 @@
             </p>
           </div>
         </details>
-        <p class="version-banner" id="version-banner">
-          Ausbau-Stand: Runde 27 · Dezember 2026 · Neonhain City Drive
-        </p>
-        <ul class="controls-list">
-          <li>
-            Ehrliche Grenzen: keine Musik (CSP schließt Audio aus), Spielstand nur für diese
-            Sitzung, Fahrphysik als Arcade-Hybrid mit echtem NEONBAY-Reifenmodell — keine
-            realistische Federung.
-          </li>
-        </ul>
+        <details class="city-menu-section" id="home-start-menu" name="neonhain-menu">
+          <summary>Unterkunft wählen</summary>
+          <div class="city-menu-settings">
+            <div class="quality-row">
+              <label for="home-start-choice">Unterkunft</label>
+              <select id="home-start-choice">
+                <option value="loft">Offenes Loft · Wellenstadt</option>
+                <option value="studio">Atelierhaus · Sonnenfeld</option>
+                <option value="courtyard">Gartenwohnung · Sonnenfeld</option>
+              </select>
+            </div>
+            <p id="home-start-detail"></p>
+            <label><input id="home-start-remember" type="checkbox" /> Bei Neustart in dieser Sitzung merken</label>
+            <div class="overlay-actions">
+              <button id="home-start-confirm" type="button" class="secondary-button">Zu Hause starten</button>
+            </div>
+            <p id="home-start-message" role="status" hidden></p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="home-furnish-menu" name="neonhain-menu" hidden>
+          <summary>Wohnung einrichten</summary>
+          <div class="city-menu-settings">
+            <p>Möbel passen nur an die zwei freien Plätze am Fenster. Tür und Laufwege bleiben frei.</p>
+            <div class="quality-row">
+              <label for="home-furnish-slot">Platz</label>
+              <select id="home-furnish-slot">
+                <option value="left">Fensterplatz West</option>
+                <option value="right">Fensterplatz Ost</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="home-furnish-item">Möbel</label>
+              <select id="home-furnish-item">
+                <option value="plant">Zimmerpflanze</option>
+                <option value="table">Beistelltisch</option>
+                <option value="stool">Lesesessel</option>
+              </select>
+            </div>
+            <div class="overlay-actions">
+              <button id="home-furnish-place" type="button" class="secondary-button">Platzieren</button>
+              <button id="home-furnish-clear" type="button" class="secondary-button">Entfernen</button>
+            </div>
+            <p id="home-furnish-status" role="status"></p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="airport-hangar" name="neonhain-menu">
+          <summary>Flugzeug-Hangar · Vorfeld Ost</summary>
+          <div class="city-menu-settings">
+            <p>Vergleiche die beiden Vorfeldflugzeuge. Beide fliegen sich gleich; die Lackierung ist nur optisch und gilt für diese Sitzung.</p>
+            <div id="hangar-aircraft"></div>
+            <p id="hangar-status" role="status"></p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="parking-guide" name="neonhain-menu">
+          <summary>Einparkprüfung</summary>
+          <ul class="controls-list">
+            <li>
+              Am eigenen Haus am Lindenring mit G, B am Gamepad oder per Knopf starten. Das Tor
+              öffnet automatisch.
+            </li>
+            <li>
+              Rückwärts in die markierte Garage fahren. Gerade stehen bleiben, bis die Markierung
+              grün bleibt.
+            </li>
+            <li>
+              Deine Bestzeit gilt nur für diese Spielsitzung. Kein Zeitlimit und keine Auswirkungen
+              auf Mission oder Punkte.
+            </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" id="vehicle-collection" name="neonhain-menu">
+          <summary>Fahrzeugsammlung</summary>
+          <div class="city-menu-settings">
+            <p>Steig in der Stadt in ein Auto ein, um sein Modell einzutragen. Die Garagenauswahl zählt nicht. Jeder Fund bleibt bis zum Schließen oder Neuladen des Spiels erhalten.</p>
+            <p id="vehicle-collection-total" role="status">Noch keine Autos entdeckt.</p>
+            <ul id="vehicle-collection-list" class="controls-list"></ul>
+          </div>
+        </details>
+        <details class="city-menu-section" id="service-budget" name="neonhain-menu">
+          <summary>Spielbudget · Tanken und Reparatur</summary>
+          <div class="city-menu-settings">
+            <p>Nur Spielmarken. Tanken kostet eine Marke pro angefangenem Prozentpunkt, Reparieren 25 Marken je Abschluss. Überziehung ist im Spiel erlaubt. Gilt nur für diese Sitzung.</p>
+            <p id="service-budget-total" role="status">250 Spielmarken</p>
+            <ol id="service-budget-log" class="controls-list" aria-label="Letzte Buchungen"></ol>
+          </div>
+        </details>
+        <details class="city-menu-section" id="activity-gear" name="neonhain-menu">
+          <summary>Aktivitätsausrüstung</summary>
+          <div class="city-menu-settings">
+            <ul class="controls-list">
+              <li><label><input id="activity-gear-camera" type="checkbox" /> Kamera · engerer Bildausschnitt mit Rahmen zu Fuß</label></li>
+              <li><label><input id="activity-gear-helmet" type="checkbox" /> Helm · Stirnlicht für dunkle Wege</label></li>
+              <li><label><input id="activity-gear-boots" type="checkbox" /> Wanderschuhe · mehr Tempo auf Gras</label></li>
+            </ul>
+            <p>Wirkt nur zu Fuß und nur in dieser Sitzung. Die Kamera speichert keine Fotos.</p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="district-standing" name="neonhain-menu">
+          <summary>Bezirkspass · Kleine Gefallen</summary>
+          <div class="city-menu-settings">
+            <p>Zwei unterschiedliche Aktivitäten pro Bezirk bringen einmalig Spielmarken. Wiederholungen und Neustarts zählen nicht erneut. Gilt für diese Spielsitzung.</p>
+            <ul id="district-standing-list" class="controls-list" aria-label="Ansehen und Aufgaben pro Bezirk"></ul>
+          </div>
+        </details>
+          </div>
+        </details>
         <p id="webgl-warning" class="sr-only" role="alert"></p>
       </div>
     </div>
@@ -17712,7 +17792,7 @@
             } else {
               togglePause();
               const options = document.getElementById("display-options");
-              options.open = true;
+              openPausePanel(options);
               options.querySelector("summary")?.focus();
             }
             event.preventDefault();
@@ -18290,7 +18370,7 @@
           return;
         }
         pendingCosmeticPreview=workshopMenu.open?null:parsed;
-        workshopMenu.open=true;
+        openPausePanel(workshopMenu);
         workshopDraft=parsed.style;
         for(const k of WORKSHOP_KEYS)workshopChoices[k].value=workshopDraft[k];
         workshopSeatView.checked=false;discardWorkshopBuffer();
@@ -19478,7 +19558,7 @@
       homeFurnishOpen.addEventListener("click",()=>{
         if(state.phase!=="running"||!currentFurnitureHome())return;
         togglePause();
-        homeFurnishMenu.open=true;
+        openPausePanel(homeFurnishMenu);
         homeFurnishSlot.focus({preventScroll:true});
       });
       homeFurnishSlot.addEventListener("change",()=>syncHomeFurnishMenu());
@@ -19841,7 +19921,7 @@
             state.garageRequested = false;
             state.phase = "paused";
             showOverlay("paused");
-            garageMenu.open = true;
+            openPausePanel(garageMenu);
           }
         } else if (close && state.garageLift > 0) {
           state.garageLift = Math.max(0, state.garageLift - dt / 0.88);
@@ -20963,9 +21043,31 @@
           if (event.pointerId === footLookPointer) footLookPointer = null;
         });
       }
+      function openPausePanel(panel) {
+        if (!panel) return;
+        const ancestors = [];
+        for (let parent = panel.parentElement; parent && parent !== overlay; parent = parent.parentElement) {
+          if (parent.tagName === "DETAILS") ancestors.push(parent);
+        }
+        for (const parent of ancestors.reverse()) parent.open = true;
+        panel.open = true;
+      }
+      function paintSettingsSummary() {
+        const quality = document.getElementById("quality-select");
+        const steering = document.getElementById("steering-select");
+        const qualityNames = { auto: "Auto", "0.6": "Leicht", "0.85": "Mittel", "1.25": "Detailreich" };
+        const steeringNames = { precise: "Präzise", balanced: "Ausgeglichen", direct: "Direkt" };
+        document.getElementById("settings-summary").textContent =
+          "Grafik: " + (qualityNames[quality.value] || "Unbekannt") + " · Lenkung: " +
+          (steeringNames[steering.value] || "Unbekannt");
+      }
+      for (const id of ["quality-select", "steering-select"])
+        document.getElementById(id).addEventListener("change", paintSettingsSummary);
+      paintSettingsSummary();
       function showOverlay(mode) {
         clearInputs();
         overlay.scrollTop = 0;
+        paintSettingsSummary();
         overlay.querySelectorAll(".city-menu-section[open]").forEach((section) => {
           section.open = false;
         });
@@ -21048,7 +21150,7 @@
       }
       function openPierGame(id) {
         const panel = document.getElementById(id);
-        panel.open = true;
+        openPausePanel(panel);
         panel.querySelector("summary")?.focus({ preventScroll: true });
         panel.scrollIntoView?.({ block: "nearest", behavior: "instant" });
         return true;
