@@ -133,7 +133,11 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const [dmName, setDmName] = useState("");
   const [names, setNames] = useState<Record<string, string>>({});
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
-  const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null);
+  const [lightbox, setLightbox] = useState<{
+    url: string;
+    name: string;
+    path: string;
+  } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [prefs, setPrefs] = useState<ChatPrefs | null>(null);
   const [search, setSearch] = useState("");
@@ -154,6 +158,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const newRoomDialogRef = useRef<HTMLDivElement>(null);
   const newRoomInputRef = useRef<HTMLInputElement>(null);
   const newRoomTriggerRef = useRef<HTMLButtonElement>(null);
+  const refreshGeneration = useRef(0);
   const activeRef = useRef<Target | null>(null);
   activeRef.current = active;
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
@@ -163,30 +168,42 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     window.setTimeout(() => setToast(null), 2200);
   }, []);
 
-  const resolveCloudExtras = useCallback(async (uid: string, msgs: LocalMessage[]) => {
-    const unknownAuthors = Array.from(
-      new Set(
-        msgs
-          .map((m) => m.user_id)
-          .filter((id) => id !== uid && id !== "system" && /^[0-9a-f-]{36}$/i.test(id)),
-      ),
-    );
-    if (unknownAuthors.length > 0) {
-      const resolved = await loadDisplayNames(unknownAuthors);
-      if (resolved.size > 0)
-        setNames((previous) => ({ ...previous, ...Object.fromEntries(resolved) }));
-    }
-    const paths = msgs.flatMap((m) => (m.attachment_url ? [m.attachment_url] : []));
-    if (paths.length > 0) {
-      const signed = await signChatImages(paths);
-      if (signed.size > 0)
-        setImageUrls((previous) => ({ ...previous, ...Object.fromEntries(signed) }));
-    }
-  }, []);
+  const resolveCloudExtras = useCallback(
+    async (uid: string, msgs: LocalMessage[], generation: number) => {
+      const unknownAuthors = Array.from(
+        new Set(
+          msgs
+            .map((m) => m.user_id)
+            .filter((id) => id !== uid && id !== "system" && /^[0-9a-f-]{36}$/i.test(id)),
+        ),
+      );
+      if (unknownAuthors.length > 0) {
+        const resolved = await loadDisplayNames(unknownAuthors);
+        if (refreshGeneration.current !== generation) return;
+        if (resolved.size > 0)
+          setNames((previous) => ({
+            ...previous,
+            ...Object.fromEntries(resolved),
+          }));
+      }
+      const paths = msgs.flatMap((m) => (m.attachment_url ? [m.attachment_url] : []));
+      const signed = paths.length ? await signChatImages(paths) : new Map<string, string>();
+      if (refreshGeneration.current !== generation) return;
+      setImageUrls(Object.fromEntries(signed));
+      setLightbox((previous) => {
+        if (!previous) return null;
+        const url = signed.get(previous.path);
+        return url ? { ...previous, url } : null;
+      });
+    },
+    [],
+  );
 
   const refresh = useCallback(
     async (uid: string, target: Target | null) => {
+      const generation = ++refreshGeneration.current;
       const roomList = await loadRoomsForUser(uid);
+      if (refreshGeneration.current !== generation) return;
       setRooms(roomList);
       setRoomsReady(true);
       setPrefs(loadChatPrefs(uid));
@@ -205,20 +222,37 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       const t = target ?? (roomList[0] ? ({ kind: "room", id: roomList[0].id } as Target) : null);
       if (!target && t) setActive(t);
       if (!t) {
+        setImageUrls({});
+        setLightbox(null);
         setMessages([]);
         setReactions([]);
         return;
       }
       const { messages: msgs, reactions: reacts, available } = await loadMessages(uid, t);
+      if (refreshGeneration.current !== generation) return;
       if (!available) {
+        setImageUrls({});
+        setLightbox(null);
         setMessages([]);
         setReactions([]);
         setToast("Nachrichten nicht verfügbar. Der Ungelesen-Status bleibt unverändert.");
         return;
       }
+      const allowedImages = new Set(
+        msgs.flatMap((message) => (message.attachment_url ? [message.attachment_url] : [])),
+      );
+      setImageUrls((previous) =>
+        Object.fromEntries(Object.entries(previous).filter(([path]) => allowedImages.has(path))),
+      );
+      setLightbox((previous) => (previous && allowedImages.has(previous.path) ? previous : null));
       setMessages(msgs);
       setReactions(reacts);
-      void resolveCloudExtras(uid, msgs);
+      void resolveCloudExtras(uid, msgs, generation).catch(() => {
+        if (refreshGeneration.current === generation) {
+          setImageUrls({});
+          setLightbox(null);
+        }
+      });
       const viewingConversation =
         window.matchMedia("(min-width: 768px)").matches || !mobileListOpenRef.current;
       if (viewingConversation)
@@ -273,6 +307,10 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
 
   useEffect(() => {
     if (!userId || !active) return;
+    setImageUrls({});
+    setLightbox(null);
+    setMessages([]);
+    setReactions([]);
     void refresh(userId, active);
     setReplyTo(null);
     const savedDraft = getDraft(userId, active.kind, active.id);
@@ -357,6 +395,30 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [newRoomOpen]);
+
+  useEffect(() => {
+    if (mode !== "supabase" || !userId) return;
+    const revalidatePrivateChat = () => {
+      const target = activeRef.current;
+      if (document.visibilityState === "visible" && target?.kind === "dm") {
+        const pending = refresh(userId, target);
+        const generation = refreshGeneration.current;
+        void pending.catch(() => {
+          if (refreshGeneration.current !== generation) return;
+          setMessages([]);
+          setReactions([]);
+          setImageUrls({});
+          setLightbox(null);
+        });
+      }
+    };
+    const interval = window.setInterval(revalidatePrivateChat, 60_000);
+    document.addEventListener("visibilitychange", revalidatePrivateChat);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", revalidatePrivateChat);
+    };
+  }, [mode, userId, refresh]);
 
   useEffect(() => {
     if (mode !== "supabase" || !userId) return;
@@ -674,7 +736,12 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           systemExtra: MIRA_REPLY_DRAFT_SYSTEM,
         },
       });
-      recordMiraUsage({ userId, provider: res.provider, model: res.model, ok: true });
+      recordMiraUsage({
+        userId,
+        provider: res.provider,
+        model: res.model,
+        ok: true,
+      });
       const text = cleanReplyDraftText(res.reply);
       if (!text) {
         flash("Mira hat keinen verwertbaren Entwurf geliefert.");
@@ -1269,9 +1336,10 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                           type="button"
                           className="w-full rounded-lg px-2 py-1.5 text-left text-xs hover:bg-secondary/50"
                           onClick={() => {
-                            document
-                              .getElementById(`msg-${h.id}`)
-                              ?.scrollIntoView({ behavior: chatScrollBehavior(), block: "center" });
+                            document.getElementById(`msg-${h.id}`)?.scrollIntoView({
+                              behavior: chatScrollBehavior(),
+                              block: "center",
+                            });
                           }}
                         >
                           <span className="line-clamp-2">{h.content}</span>
@@ -1290,9 +1358,10 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                     key={p.id}
                     type="button"
                     onClick={() =>
-                      document
-                        .getElementById(`msg-${p.id}`)
-                        ?.scrollIntoView({ behavior: chatScrollBehavior(), block: "center" })
+                      document.getElementById(`msg-${p.id}`)?.scrollIntoView({
+                        behavior: chatScrollBehavior(),
+                        block: "center",
+                      })
                     }
                     className="max-w-[200px] shrink-0 rounded-xl border border-primary/30 bg-background/60 px-2 py-1.5 text-left text-[11px]"
                   >
@@ -1371,7 +1440,14 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                         <MessageImage
                           url={imageUrls[m.attachment_url]}
                           name={m.attachment_name}
-                          onOpen={(url, name) => setLightbox({ url, name })}
+                          onOpen={(url, name) => {
+                            if (m.attachment_url)
+                              setLightbox({
+                                url,
+                                name,
+                                path: m.attachment_url,
+                              });
+                          }}
                         />
                       )}
                       {m.content && (
