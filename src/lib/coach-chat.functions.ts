@@ -1,5 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { createCoachChatGate, isVerifiedCoachAccount } from "./coach-safety";
+
+const paidChatGate = createCoachChatGate();
 
 const MODEL = "google/gemini-3-flash-preview";
 const MAX_TOOL_ROUNDS = 5;
@@ -76,11 +79,21 @@ async function callGateway(key: string, messages: ChatMessage[]) {
   const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", "Lovable-API-Key": key },
-    body: JSON.stringify({ model: MODEL, messages, tools: TOOLS, tool_choice: "auto" }),
+    body: JSON.stringify({
+      model: MODEL,
+      messages,
+      tools: TOOLS,
+      tool_choice: "auto",
+      max_tokens: 1200,
+    }),
+    redirect: "error",
+    signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) {
-    const t = await res.text().catch(() => "");
-    throw new Error(`Coach-Gateway ${res.status}: ${t.slice(0, 200)}`);
+    await res.body?.cancel().catch(() => undefined);
+    throw new Error(
+      res.status === 402 ? "Coach-Kontingent erschöpft." : "Coach-Gateway nicht verfügbar.",
+    );
   }
   return (await res.json()) as {
     choices?: {
@@ -104,7 +117,7 @@ export const coachChat = createServerFn({ method: "POST" })
     const messages = Array.isArray(raw.messages) ? raw.messages : [];
     // Security: never accept assistant/system roles from the client (prompt injection).
     const cleaned: InMsg[] = messages
-      .filter((m) => m.role === "user" && typeof m.content === "string")
+      .filter((m) => m && m.role === "user" && typeof m.content === "string")
       .slice(-12)
       .map((m) => ({ role: "user" as const, content: m.content.slice(0, 4000) }));
     if (cleaned.length === 0) throw new Error("Keine Nachricht");
@@ -112,65 +125,70 @@ export const coachChat = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }): Promise<{ reply: string; actions: string[] }> => {
     const { supabase, userId } = context;
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("AI ist gerade nicht verfügbar (Konfiguration fehlt).");
+    if (!isVerifiedCoachAccount(context.claims, userId)) {
+      throw new Error("Coach-Chat ist nur mit einem angemeldeten Konto verfügbar.");
+    }
+    const release = paidChatGate.acquire(userId);
+    try {
+      const key = process.env.LOVABLE_API_KEY;
+      if (!key) throw new Error("AI ist gerade nicht verfügbar (Konfiguration fehlt).");
 
-    const cutoff = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
-    const [{ data: profile }, { data: recentStats }, { data: runs }, { data: health }] =
-      await Promise.all([
-        supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
-        supabase
-          .from("daily_stats")
-          .select("day, total_reps, sessions")
-          .eq("user_id", userId)
-          .gte("day", cutoff)
-          .order("day", { ascending: false })
-          .limit(14),
-        supabase
-          .from("runs")
-          .select("distance_m, duration_ms, created_at")
-          .eq("user_id", userId)
-          .order("created_at", { ascending: false })
-          .limit(5),
-        supabase
-          .from("health_entries")
-          .select("day, steps, sleep_min, active_kcal")
-          .eq("user_id", userId)
-          .order("day", { ascending: false })
-          .limit(7),
-      ]);
+      const cutoff = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+      const [{ data: profile }, { data: recentStats }, { data: runs }, { data: health }] =
+        await Promise.all([
+          supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
+          supabase
+            .from("daily_stats")
+            .select("day, total_reps, sessions")
+            .eq("user_id", userId)
+            .gte("day", cutoff)
+            .order("day", { ascending: false })
+            .limit(14),
+          supabase
+            .from("runs")
+            .select("distance_m, duration_ms, created_at")
+            .eq("user_id", userId)
+            .order("created_at", { ascending: false })
+            .limit(5),
+          supabase
+            .from("health_entries")
+            .select("day, steps, sleep_min, active_kcal")
+            .eq("user_id", userId)
+            .order("day", { ascending: false })
+            .limit(7),
+        ]);
 
-    const name = (profile as { display_name?: string } | null)?.display_name ?? "Sportler";
-    const age = (profile as { birth_year?: number } | null)?.birth_year
-      ? new Date().getFullYear() - Number((profile as { birth_year: number }).birth_year)
-      : null;
-    const h = (profile as { height_cm?: number } | null)?.height_cm;
-    const w = (profile as { weight_kg?: number } | null)?.weight_kg;
-    const bmi = h && w ? (Number(w) / (Number(h) / 100) ** 2).toFixed(1) : null;
-    const weekReps = (recentStats ?? []).reduce(
-      (n: number, r: { total_reps?: number }) => n + (r.total_reps ?? 0),
-      0,
-    );
-    const runEntries = runs ?? [];
-    const runSummary = runEntries.length
-      ? runEntries
-          .map(
-            (r) =>
-              `${(r.distance_m / 1000).toFixed(1)} km in ${Math.round(r.duration_ms / 60000)} min`,
-          )
-          .join("; ")
-      : "keine Läufe";
-    const healthEntries = health ?? [];
-    const healthSummary = healthEntries.length
-      ? healthEntries
-          .map(
-            (e) =>
-              `${e.day}: ${e.steps ?? "?"} Schritte, ${e.sleep_min != null ? (e.sleep_min / 60).toFixed(1) : "?"} h Schlaf, ${e.active_kcal ?? "?"} kcal`,
-          )
-          .join("; ")
-      : "keine Health-Daten";
+      const name = (profile as { display_name?: string } | null)?.display_name ?? "Sportler";
+      const age = (profile as { birth_year?: number } | null)?.birth_year
+        ? new Date().getFullYear() - Number((profile as { birth_year: number }).birth_year)
+        : null;
+      const h = (profile as { height_cm?: number } | null)?.height_cm;
+      const w = (profile as { weight_kg?: number } | null)?.weight_kg;
+      const bmi = h && w ? (Number(w) / (Number(h) / 100) ** 2).toFixed(1) : null;
+      const weekReps = (recentStats ?? []).reduce(
+        (n: number, r: { total_reps?: number }) => n + (r.total_reps ?? 0),
+        0,
+      );
+      const runEntries = runs ?? [];
+      const runSummary = runEntries.length
+        ? runEntries
+            .map(
+              (r) =>
+                `${(r.distance_m / 1000).toFixed(1)} km in ${Math.round(r.duration_ms / 60000)} min`,
+            )
+            .join("; ")
+        : "keine Läufe";
+      const healthEntries = health ?? [];
+      const healthSummary = healthEntries.length
+        ? healthEntries
+            .map(
+              (e) =>
+                `${e.day}: ${e.steps ?? "?"} Schritte, ${e.sleep_min != null ? (e.sleep_min / 60).toFixed(1) : "?"} h Schlaf, ${e.active_kcal ?? "?"} kcal`,
+            )
+            .join("; ")
+        : "keine Health-Daten";
 
-    const system = `Du bist "Smart Coach", ein autonomer, motivierender deutschsprachiger Fitness-Coach in der Nose-Push-Up App. Du kennst Trainingslehre, Kraftaufbau, Muskelgruppen, Ernährung und Regeneration.
+      const system = `Du bist "Smart Coach", ein autonomer, motivierender deutschsprachiger Fitness-Coach in der Nose-Push-Up App. Du kennst Trainingslehre, Kraftaufbau, Muskelgruppen, Ernährung und Regeneration.
 
 STIL: Knapp, direkt, motivierend. Antworten meist 2–5 Sätze. Kein Fachchinesisch außer der Nutzer fragt.
 
@@ -190,50 +208,53 @@ TOOL-NUTZUNG:
 - Fragt nach Fortschritt → get_recent_stats / get_workouts.
 - Sonst normal antworten.`;
 
-    const gwMessages: ChatMessage[] = [
-      { role: "system", content: system },
-      ...data.messages.map((m) => ({ role: m.role as "user", content: m.content })),
-    ];
+      const gwMessages: ChatMessage[] = [
+        { role: "system", content: system },
+        ...data.messages.map((m) => ({ role: m.role as "user", content: m.content })),
+      ];
 
-    const actions: string[] = [];
+      const actions: string[] = [];
 
-    for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-      const json = await callGateway(key, gwMessages);
-      const msg = json.choices?.[0]?.message;
-      if (!msg) throw new Error("Leere Antwort vom Modell");
+      for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+        const json = await callGateway(key, gwMessages);
+        const msg = json.choices?.[0]?.message;
+        if (!msg) throw new Error("Leere Antwort vom Modell");
 
-      if (!msg.tool_calls?.length) {
-        return { reply: (msg.content ?? "").trim() || "Alles klar.", actions };
-      }
-
-      gwMessages.push({
-        role: "assistant",
-        content: msg.content ?? "",
-        tool_calls: msg.tool_calls,
-      });
-
-      for (const tc of msg.tool_calls) {
-        let args: Record<string, unknown> = {};
-        try {
-          args = JSON.parse(tc.function.arguments || "{}") as Record<string, unknown>;
-        } catch {
-          args = {};
+        if (!msg.tool_calls?.length) {
+          return { reply: (msg.content ?? "").trim() || "Alles klar.", actions };
         }
-        const result = await runTool(tc.function.name, args, { supabase, userId });
-        if (result.action) actions.push(result.action);
-        gwMessages.push({
-          role: "tool",
-          tool_call_id: tc.id,
-          content: JSON.stringify(result.data),
-        });
-      }
-    }
 
-    return {
-      reply:
-        "Ich habe zu viele Aktionen hintereinander gebraucht — versuch die Frage nochmal etwas kürzer.",
-      actions,
-    };
+        gwMessages.push({
+          role: "assistant",
+          content: msg.content ?? "",
+          tool_calls: msg.tool_calls,
+        });
+
+        for (const tc of msg.tool_calls) {
+          let args: Record<string, unknown> = {};
+          try {
+            args = JSON.parse(tc.function.arguments || "{}") as Record<string, unknown>;
+          } catch {
+            args = {};
+          }
+          const result = await runTool(tc.function.name, args, { supabase, userId });
+          if (result.action) actions.push(result.action);
+          gwMessages.push({
+            role: "tool",
+            tool_call_id: tc.id,
+            content: JSON.stringify(result.data),
+          });
+        }
+      }
+
+      return {
+        reply:
+          "Ich habe zu viele Aktionen hintereinander gebraucht — versuch die Frage nochmal etwas kürzer.",
+        actions,
+      };
+    } finally {
+      release();
+    }
   });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
