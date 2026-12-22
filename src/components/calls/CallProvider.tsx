@@ -20,6 +20,7 @@ import {
   getCallMedia,
 } from "@/lib/calls/supabase-calls";
 import { BackendNotReadyError } from "@/lib/friends/rpc";
+import { startCallWithPush } from "@/lib/call-start.functions";
 import {
   closeIncomingCallNotification,
   parseCallNotificationAction,
@@ -160,7 +161,9 @@ function AccountCallProvider({
       transitionPending.current = true;
       setPending(true);
       try {
-        const result = await callsClient.start(peer.id, kind, conversationId);
+        const result = await startCallWithPush({
+          data: { calleeId: peer.id, kind, conversationId: conversationId ?? null },
+        });
         if (!mounted.current) return;
         if (!result.ok) {
           toast(result.message);
@@ -302,8 +305,22 @@ function AccountCallProvider({
         })
         .catch(() => undefined);
     };
+    const announceReady = () =>
+      navigator.serviceWorker.controller?.postMessage({
+        type: "alo-call-action-ready",
+        ownerId: userId,
+      });
     navigator.serviceWorker.addEventListener("message", onNotificationAction);
-    return () => navigator.serviceWorker.removeEventListener("message", onNotificationAction);
+    navigator.serviceWorker.addEventListener("controllerchange", announceReady);
+    announceReady();
+    const retryReady = window.setTimeout(announceReady, 750);
+    const lastReady = window.setTimeout(announceReady, 1800);
+    return () => {
+      window.clearTimeout(retryReady);
+      window.clearTimeout(lastReady);
+      navigator.serviceWorker.removeEventListener("message", onNotificationAction);
+      navigator.serviceWorker.removeEventListener("controllerchange", announceReady);
+    };
   }, [answer, supported, userId]);
 
   const value = useMemo<CallsContextValue>(
