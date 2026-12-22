@@ -24,9 +24,6 @@
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
-.alo-match-statistics[open] summary span {
-  transform: rotate(180deg);
-}
 .alo-match-stats-panel {
   padding: 0.25rem 0.625rem 0.75rem;
 }

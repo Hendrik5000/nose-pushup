@@ -123,19 +123,6 @@ html:root body .studio-hub .alo-gta-home-width main[data-section="home"] {
 .gta-home-fold > summary::-webkit-details-marker {
   display: none;
 }
-.gta-home-fold > summary > span {
-  margin-inline-start: auto;
-  color: var(--gta-muted);
-}
-.gta-home-fold > summary > svg:last-child {
-  margin-inline-start: auto;
-}
-.gta-home-fold > summary > span + svg {
-  margin-inline-start: 0;
-}
-.gta-home-fold[open] > summary svg {
-  rotate: 90deg;
-}
 .gta-home-fold-panel {
   padding: 0.3rem 0.15rem 0.65rem;
 }
