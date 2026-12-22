@@ -3,9 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { forgetRecentSearches, loadRecentSearches, rememberSearch } from "@/lib/search-recent";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { detectChatMode, loadChatStore, loadRoomsForUser } from "@/lib/chat-backend";
-import { listAlo, searchAlo } from "@/lib/alo-store";
-import { loadSessions } from "@/lib/super-ai-tools";
+import { detectChatMode, loadRoomsForUser } from "@/lib/chat-backend";
+import { getAloOwner, listAlo } from "@/lib/alo-store";
+import { readChatStoreForSearch } from "@/lib/local-chat";
+import type { AiSession } from "@/lib/super-ai-tools";
+import { normalizeSearch, rankAloSearch, searchExcerptParts } from "@/lib/alo-search-ranking";
+import { APP_SETTINGS_ENTRIES } from "@/lib/app-settings";
 import { FOOTBALL_LEAGUES } from "@/lib/football";
 import { EXERCISE_CONFIG } from "@/lib/exercises";
 import { PROFILE_SETTINGS_CATEGORIES } from "@/lib/profile-settings";
@@ -23,8 +26,10 @@ type Hit = {
   title: string;
   text: string;
   source: string;
+  searchText?: string;
   path: "/" | "/ai" | "/chat" | "/games" | "/programs" | "/profile" | MarketplaceRouteTarget;
   aloTab?: "today" | "collections";
+  taskId?: string;
   sessionId?: string;
   roomId?: string;
   messageId?: string;
@@ -32,58 +37,32 @@ type Hit = {
   toolId?: AloWorkspaceToolId;
   exerciseId?: string;
   settingsCategory?: string;
+  appSettingsId?: "mira" | "health";
 };
-const SETTINGS: Hit[] = [
-  {
-    id: "settings-design",
-    title: "Design & Navigation",
-    text: "Einstellungen Farbwelt Theme Stil vier Navigationslayouts sechs Stile dreizehn Farben Widgets Swipe",
-    source: "Einstellungen",
-    path: "/profile",
-  },
-  {
-    id: "settings-ai",
-    title: "Mira-Anbieter und Zugangsdaten",
-    text: "KI Einstellungen API Schlüssel Modell",
-    source: "Einstellungen",
-    path: "/ai",
-  },
-  {
-    id: "settings-privacy",
-    title: "Daten & Datenschutz",
-    text: "Mira-Datenfreigabe Speicherort Synchronisierung Löschen",
-    source: "Einstellungen",
-    path: "/profile",
-  },
-  {
-    id: "settings-notifications",
-    title: "Benachrichtigungen",
-    text: "Erinnerungen Mitteilungen Training Einstellungen",
-    source: "Einstellungen",
-    path: "/profile",
-  },
-];
-/** Alo 1.234: alle Einstellungs-Kategorien in der Suche (KI-Suche über alle Bereiche). */
-const SEARCHED_SETTINGS_CATEGORY_IDS = new Set([
-  "profile",
-  "apps",
-  "training",
-  "community",
-  "controls",
-  "history",
-  "support",
-  "security",
-  "alo-lokal",
-]);
-const SETTINGS_CATEGORY_HITS: Hit[] = PROFILE_SETTINGS_CATEGORIES.filter((category) =>
-  SEARCHED_SETTINGS_CATEGORY_IDS.has(category.id),
-).map((category) => ({
+const SETTINGS_ALIASES: Record<string, string> = {
+  appearance: "Design Navigation Farbwelt Theme Stil Dunkelmodus Dark Mode Widget",
+  privacy: "Daten Datenschutz Datenfreigabe Speicherort Synchronisierung Löschen",
+  notifications: "Meldungen Erinnerungen Mitteilungen Push",
+  security: "Passwort Konto Login Anmeldung",
+  controls: "Haptik Vibration Sound",
+};
+const SETTINGS_CATEGORY_HITS: Hit[] = PROFILE_SETTINGS_CATEGORIES.map((category) => ({
   id: `settings-category-${category.id}`,
   title: category.title,
-  text: `${category.subtitle} · Einstellungen Kategorien Übersicht`,
+  text: category.subtitle,
+  searchText: `Einstellungen Kategorien Übersicht ${SETTINGS_ALIASES[category.id] ?? ""} ${"keywords" in category ? category.keywords.join(" ") : ""}`,
   source: "Einstellungen",
   path: "/profile",
   settingsCategory: category.id,
+}));
+const APP_SETTINGS_HITS: Hit[] = APP_SETTINGS_ENTRIES.map((entry) => ({
+  id: `app-settings-${entry.id}`,
+  title: `${entry.title}-Einstellungen`,
+  text: entry.description,
+  searchText: entry.id === "mira" ? "KI API Schlüssel Modell" : "",
+  source: "Einstellungen · App",
+  path: entry.id === "mira" ? "/ai" : entry.id === "health" ? "/health" : "/alarm",
+  ...(entry.id === "alarm" ? {} : { appSettingsId: entry.id }),
 }));
 const APP_CATEGORY_LABELS = {
   app: "Alo-App",
@@ -156,87 +135,150 @@ const EXERCISE_HITS: Hit[] = Object.entries(EXERCISE_CONFIG)
     path: "/exercises",
     exerciseId: id,
   }));
-export function GlobalSearch({
-  userId,
-  onNavigate,
-  onPrivacy,
-  onOpenAlo,
-}: {
+const PUBLIC_HITS: Hit[] = [
+  ...SETTINGS_CATEGORY_HITS,
+  ...APP_SETTINGS_HITS,
+  ...APP_HITS,
+  ...FOOTBALL_LEAGUE_HITS,
+  ...SPORT_AREA_HITS,
+  ...EXERCISE_HITS,
+];
+type GlobalSearchProps = {
   userId: string;
   onNavigate: () => void;
   onPrivacy: () => void;
   onOpenAlo: (tab: AloWorkspaceToolId) => void;
-}) {
+};
+export function GlobalSearch(props: GlobalSearchProps) {
+  return <AccountGlobalSearch key={props.userId} {...props} />;
+}
+function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProps) {
   const [area, setArea] = useState<SearchArea>("all");
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
+  const [submitted, setSubmitted] = useState(false);
   const [status, setStatus] = useState(
-    "Sucht lokal in Mira, Alo, Apps, Spielen und Einstellungen sowie in Fußball-Ligen, Sports-Bereiche und Health-Übungen; App-Entwürfe, Nexus und Trainingspläne werden bei einer Suche über ihre bestehende Datenanbindung geladen. Kein KI-Anbieter erhält die Suche.",
+    "Soforttreffer aus dem Alo-Katalog. Persönliche Mira-, Notiz-, Aufgaben- und Nexus-Inhalte werden erst nach ausdrücklichem Suchen geladen. Kein KI-Anbieter erhält die Suche.",
   );
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const request = useRef(0);
   useEffect(() => {
-    setRecent(loadRecentSearches(window.localStorage, userId));
+    if (userId) setRecent(loadRecentSearches(window.localStorage, userId));
+    return () => {
+      request.current += 1;
+    };
   }, [userId]);
   const run = async (searchValue?: string) => {
     const q = (searchValue ?? query).trim();
     const token = ++request.current;
-    if (!q) {
-      setHits([]);
+    setHits([]);
+    setSubmitted(Boolean(normalizeSearch(q)));
+    if (!normalizeSearch(q)) {
+      setBusy(false);
+      return;
+    }
+    if (!userId || getAloOwner() !== userId) {
+      setHits(rankAloSearch(PUBLIC_HITS, q));
+      setBusy(false);
+      setStatus("Öffentlicher Alo-Katalog · persönliche Suche erst nach Anmeldung.");
       return;
     }
     setBusy(true);
-    const all: Hit[] = [
-      ...SETTINGS,
-      ...SETTINGS_CATEGORY_HITS,
-      ...APP_HITS,
-      ...FOOTBALL_LEAGUE_HITS,
-      ...SPORT_AREA_HITS,
-      ...EXERCISE_HITS,
-    ];
+    const all: Hit[] = [...PUBLIC_HITS];
     const warnings: string[] = [];
-    for (const session of loadSessions()) {
-      for (const [i, m] of session.messages.entries())
-        all.push({
-          id: `${session.id}:${i}`,
-          title: session.title,
-          text: `${m.content}${m.plan ? `\nPlan: ${m.plan.title} · ${m.plan.sets} × ${m.plan.reps}` : ""}`,
-          source: m.plan ? "Mira · Trainingsvorschlag" : "Mira",
-          path: "/ai",
-          sessionId: session.id,
-        });
-    }
-    for (const row of listAlo(undefined, userId).filter((r) =>
-      ["capture", "note", "task", "collection"].includes(r.kind),
-    ))
-      all.push({
-        id: row.id,
-        title: String(
-          (row.body.title ?? row.kind === "note") ? (row.body.title ?? "Trainingsnotiz") : "Alo",
-        ),
-        text: String(row.body.text ?? row.body.title ?? ""),
-        source:
-          row.kind === "note"
-            ? "Training · Notiz"
-            : `Alo · ${String(row.body.source ?? ({ capture: "Ablage", task: "Aufgabe", collection: "Sammlung" } as Record<string, string>)[row.kind] ?? "Alo")}`,
-        path: row.kind === "note" ? "/" : "/ai",
-        aloTab: row.kind === "note" ? undefined : row.kind === "task" ? "today" : "collections",
-      });
-    for (const draft of listMiraMarketplaceDrafts(userId))
-      all.push({
-        id: draft.sessionId,
-        title: draft.name,
-        text: `Persönliche Marketplace-App (Entwurf von Mira) · ${draft.providerLabel}`,
-        source: "Mira · App-Entwurf",
-        path: "/ai",
-        sessionId: draft.sessionId,
-      });
     try {
+      // Only this account's records. Never fall back to unscoped legacy Mira history.
+      for (const row of listAlo("mira", userId)) {
+        const session = row.body as unknown as AiSession;
+        if (
+          !Array.isArray(session.messages) ||
+          typeof session.title !== "string" ||
+          typeof session.id !== "string"
+        )
+          continue;
+        for (const [i, m] of session.messages.entries()) {
+          if (!m || typeof m.content !== "string") continue;
+          all.push({
+            id: `${session.id}:${i}`,
+            title: session.title,
+            text: `${m.content}${m.plan ? `\nPlan: ${m.plan.title} · ${m.plan.sets} × ${m.plan.reps}` : ""}`,
+            source: m.plan ? "Mira · Trainingsvorschlag" : "Mira",
+            path: "/ai",
+            sessionId: session.id,
+          });
+        }
+      }
+      for (const row of listAlo(undefined, userId).filter((r) =>
+        ["capture", "note", "task", "collection"].includes(r.kind),
+      ))
+        all.push({
+          id: row.id,
+          title: String(
+            row.body.title ??
+              (row.kind === "note"
+                ? "Trainingsnotiz"
+                : row.kind === "task"
+                  ? "Aufgabe"
+                  : row.kind === "collection"
+                    ? "Sammlung"
+                    : "Ablage"),
+          ),
+          text: String(row.body.text ?? row.body.title ?? ""),
+          source:
+            row.kind === "note"
+              ? "Training · Notiz"
+              : `Alo · ${String(row.body.source ?? ({ capture: "Ablage", task: "Aufgabe", collection: "Sammlung" } as Record<string, string>)[row.kind] ?? "Alo")}`,
+          path: row.kind === "note" ? "/" : "/ai",
+          aloTab: row.kind === "note" ? undefined : row.kind === "task" ? "today" : "collections",
+          ...(row.kind === "task" ? { taskId: row.id } : {}),
+        });
+      for (const draft of listMiraMarketplaceDrafts(userId))
+        all.push({
+          id: draft.sessionId,
+          title: draft.name,
+          text: `Persönliche Marketplace-App (Entwurf von Mira) · ${draft.providerLabel}`,
+          source: "Mira · App-Entwurf",
+          path: "/ai",
+          sessionId: draft.sessionId,
+        });
+      const store = readChatStoreForSearch(userId);
+      for (const m of store?.messages ?? []) {
+        if (!m || typeof m.content !== "string" || typeof m.id !== "string") continue;
+        all.push({
+          id: m.id,
+          title:
+            store?.rooms.find((r) => r.id === m.room_id)?.name ??
+            store?.dms.find((d) => d.id === m.conversation_id)?.other_name ??
+            "Nexus",
+          text: m.content,
+          source: "Nexus · nur auf diesem Gerät",
+          path: "/chat",
+          roomId: m.room_id ?? undefined,
+          messageId: m.id,
+        });
+      }
+    } catch {
+      warnings.push("Lokale persönliche Quellen nicht vollständig geladen");
+    }
+    const localCount = all.length;
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (token !== request.current) return;
+      if (session?.user.id && session.user.id !== userId) {
+        setHits([]);
+        setBusy(false);
+        setStatus("Konto gewechselt. Suche zum Schutz deiner Daten zurückgesetzt.");
+        return;
+      }
+      if (!session) throw new Error("Nicht angemeldet");
       const { data, error } = await supabase
         .from("programs")
         .select("id,title,description")
         .limit(200);
+      if (token !== request.current) return;
       if (error) warnings.push("Trainingsprogramme nicht erreichbar");
       for (const p of data ?? [])
         all.push({
@@ -252,6 +294,7 @@ export function GlobalSearch({
         .eq("user_id", userId)
         .order("week_start", { ascending: false })
         .limit(100);
+      if (token !== request.current) return;
       if (plans.error) warnings.push("Gespeicherte Wochenpläne nicht erreichbar");
       for (const p of plans.data ?? [])
         all.push({
@@ -262,23 +305,10 @@ export function GlobalSearch({
           path: "/ai",
         });
       const mode = await detectChatMode();
-      const rooms = await loadRoomsForUser(userId);
-      if (mode === "local") {
-        const store = loadChatStore(userId);
-        for (const m of store.messages)
-          all.push({
-            id: m.id,
-            title:
-              rooms.find((r) => r.id === m.room_id)?.name ??
-              store.dms.find((d) => d.id === m.conversation_id)?.other_name ??
-              "Nexus",
-            text: m.content,
-            source: "Nexus · nur auf diesem Gerät",
-            path: "/chat",
-            roomId: m.room_id ?? undefined,
-            messageId: m.id,
-          });
-      } else {
+      if (token !== request.current) return;
+      if (mode !== "local") {
+        const rooms = await loadRoomsForUser(userId);
+        if (token !== request.current) return;
         // Query via ordinary authenticated REST and existing RLS, never a definer search bypass.
         const term = q.split(/\s+/)[0].replace(/[\\%_]/g, "\\$&");
         const msgs = await supabase
@@ -287,12 +317,14 @@ export function GlobalSearch({
           .ilike("content", `%${term}%`)
           .order("created_at", { ascending: false })
           .limit(100);
+        if (token !== request.current) return;
         if (msgs.error) warnings.push("Nexus Cloud-Suche fehlgeschlagen");
         for (const m of (msgs.data ?? []) as unknown as Array<{
           id: string;
           content: string;
           room_id: string | null;
-        }>)
+        }>) {
+          if (!m || typeof m.content !== "string" || typeof m.id !== "string") continue;
           all.push({
             id: m.id,
             title: rooms.find((r) => r.id === m.room_id)?.name ?? "Zugängliche Unterhaltung",
@@ -302,19 +334,44 @@ export function GlobalSearch({
             roomId: m.room_id ?? undefined,
             messageId: m.id,
           });
+        }
+      }
+      const { data: finalAuth } = await supabase.auth.getSession();
+      if (token !== request.current) return;
+      if (finalAuth.session?.user.id !== userId) {
+        all.splice(localCount);
+        warnings.push("Kontositzung nicht mehr bestätigt; Cloud-Ergebnisse entfernt");
       }
     } catch {
+      all.splice(localCount);
       warnings.push("Netzwerkdaten nicht vollständig geladen");
     }
     if (token !== request.current) return;
-    const results = searchAlo(all, q);
-    if (results.length > 0) setRecent(rememberSearch(window.localStorage, userId, q));
+    if (getAloOwner() !== userId) {
+      setHits([]);
+      setBusy(false);
+      setStatus("Konto gewechselt. Suche zum Schutz deiner Daten zurückgesetzt.");
+      return;
+    }
+    const results = rankAloSearch(all, q);
+    if (results.length > 0) {
+      try {
+        setRecent(rememberSearch(window.localStorage, userId, q));
+      } catch {
+        /* search still works */
+      }
+    }
     setHits(results.slice(0, 100));
     setBusy(false);
     setStatus(
-      `${results.length} Treffer. ${warnings.length ? warnings.join("; ") + ". Lokale Suche bleibt verfügbar." : "Quellen geladen."} Apps, Spiele und Werkzeuge werden lokal im Alo-Katalog durchsucht. Cloud-Suche: bis zu 100 Nexus-Treffer, 100 Wochenpläne und 200 Programme; kein vollständiges Archiv oder Anhang-OCR.`,
+      `${results.length} Treffer. ${warnings.length ? warnings.join("; ") + ". Lokale Suche bleibt verfügbar." : "Quellen geladen."}`,
     );
   };
+  const visibleHits = (
+    submitted && getAloOwner() === userId ? hits : rankAloSearch(PUBLIC_HITS, query)
+  )
+    .filter((h) => area === "all" || searchArea(h.source) === area)
+    .slice(0, submitted ? 100 : 6);
   return (
     <div className="space-y-3">
       <h2 className="sr-only">Überall suchen</h2>
@@ -329,7 +386,14 @@ export function GlobalSearch({
           type="search"
           aria-label="Überall suchen"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            request.current += 1;
+            setQuery(e.target.value);
+            setHits([]);
+            setBusy(false);
+            setSubmitted(false);
+            setStatus("Soforttreffer aus dem Alo-Katalog. Persönliche Inhalte erst nach Suchen.");
+          }}
           placeholder="Training, Mira, Nexus, Apps, Spiele …"
         />
         <button type="submit" className="alo-btn-primary" disabled={busy || !query.trim()}>
@@ -380,87 +444,129 @@ export function GlobalSearch({
           <option value="alo">Alo & Einstellungen</option>
         </select>
       </label>
-      {query.trim() &&
-        !busy &&
-        hits.filter((h) => area === "all" || searchArea(h.source) === area).length === 0 && (
-          <p className="alo-empty-state">
-            Noch kein passender Treffer. Nutze einen kürzeren Suchbegriff oder wähle „Alle
-            Bereiche“.
-          </p>
-        )}
+      {query.trim() && submitted && !busy && visibleHits.length === 0 && (
+        <p className="alo-empty-state">
+          Noch kein passender Treffer. Nutze einen kürzeren Suchbegriff oder wähle „Alle Bereiche“.
+        </p>
+      )}
       <p role="status" className="text-xs text-muted-foreground">
         {status}
       </p>
-      {!busy && hits.length > 0 && (
-        <p className="ws-count">
-          {hits.filter((h) => area === "all" || searchArea(h.source) === area).length} Treffer im
-          gewählten Bereich
+      <details className="text-xs text-muted-foreground">
+        <summary className="cursor-pointer">Suchumfang und Datenschutz</summary>
+        <p className="mt-2">
+          Apps, Spiele und Werkzeuge werden lokal im Alo-Katalog durchsucht. Cloud-Suche: bis zu 100
+          Nexus-Treffer, 100 Wochenpläne und 200 Programme; kein vollständiges Archiv oder
+          Anhang-OCR.
         </p>
+      </details>
+      {!submitted && query.trim() && visibleHits.length > 0 && (
+        <p className="ws-count">Soforttreffer aus dem Alo-Katalog</p>
       )}
-      {hits
-        .filter((h) => area === "all" || searchArea(h.source) === area)
-        .map((h) => (
-          <article className="alo-card" key={`${h.source}:${h.id}`}>
-            <p className="text-xs font-semibold text-primary">{h.source}</p>
-            <h3 className="font-semibold">{h.title}</h3>
-            <p className="line-clamp-4 whitespace-pre-wrap text-sm">{h.text}</p>
-            <div className="mt-2 flex flex-wrap gap-3">
-              {h.aloTab ? (
-                <button className="alo-btn" onClick={() => onOpenAlo(h.aloTab!)}>
-                  Quelle öffnen
-                </button>
-              ) : h.toolId ? (
-                <button className="alo-btn" onClick={() => onOpenAlo(h.toolId!)}>
-                  Werkzeug öffnen
-                </button>
-              ) : h.settingsCategory ? (
-                <Link
-                  to="/settings/$category"
-                  params={{ category: h.settingsCategory }}
-                  className="text-sm font-semibold text-primary"
-                  onClick={onNavigate}
+      {submitted && !busy && visibleHits.length > 0 && (
+        <p className="ws-count">{visibleHits.length} Treffer im gewählten Bereich</p>
+      )}
+      {visibleHits.map((h) => (
+        <article className="alo-card" key={`${h.source}:${h.id}`}>
+          <p className="text-xs font-semibold text-primary">{h.source}</p>
+          <h3 className="font-semibold">{h.title}</h3>
+          <p className="line-clamp-4 whitespace-pre-wrap text-sm">
+            {searchExcerptParts(h.text, query).map((part, index) =>
+              part.match ? (
+                <mark
+                  key={index}
+                  className="rounded-sm bg-foreground/15 px-0.5 font-semibold text-foreground"
                 >
-                  Einstellung öffnen
-                </Link>
-              ) : h.id === "settings-privacy" ? (
-                <button className="alo-btn" onClick={onPrivacy}>
-                  Öffnen
-                </button>
-              ) : h.exerciseId ? (
-                <Link
-                  to="/workout/$exerciseId"
-                  params={{ exerciseId: h.exerciseId }}
-                  className="text-sm font-semibold text-primary"
-                  onClick={onNavigate}
-                >
-                  Übung öffnen
-                </Link>
-              ) : h.gameId ? (
-                <Link
-                  to="/games"
-                  search={{ game: h.gameId }}
-                  className="text-sm font-semibold text-primary"
-                  onClick={onNavigate}
-                >
-                  Spiel öffnen
-                </Link>
+                  {part.text}
+                </mark>
               ) : (
-                <Link
-                  to={h.path}
-                  className="text-sm font-semibold text-primary"
-                  onClick={() => {
-                    if (h.sessionId) window.sessionStorage.setItem("alo-open-mira", h.sessionId);
-                    if (h.roomId)
-                      window.sessionStorage.setItem(
-                        "alo-open-nexus",
-                        JSON.stringify({ kind: "room", id: h.roomId, messageId: h.messageId }),
-                      );
-                    onNavigate();
-                  }}
-                >
-                  Quelle öffnen
-                </Link>
-              )}
+                part.text
+              ),
+            )}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-3">
+            {h.taskId ? (
+              <button
+                className="alo-btn"
+                onClick={() => {
+                  if (getAloOwner() !== userId) return;
+                  const event = new CustomEvent("alo-open-task", {
+                    cancelable: true,
+                    detail: { userId, id: h.taskId },
+                  });
+                  if (window.dispatchEvent(event)) onOpenAlo("today");
+                }}
+              >
+                Aufgabe öffnen
+              </button>
+            ) : h.aloTab ? (
+              <button className="alo-btn" onClick={() => onOpenAlo(h.aloTab!)}>
+                Quelle öffnen
+              </button>
+            ) : h.toolId ? (
+              <button className="alo-btn" onClick={() => onOpenAlo(h.toolId!)}>
+                Werkzeug öffnen
+              </button>
+            ) : h.appSettingsId ? (
+              <Link
+                to="/settings/apps/$appId"
+                params={{ appId: h.appSettingsId }}
+                search={{ from: "" }}
+                className="text-sm font-semibold text-primary"
+                onClick={onNavigate}
+              >
+                App-Einstellungen öffnen
+              </Link>
+            ) : h.settingsCategory ? (
+              <Link
+                to="/settings/$category"
+                params={{ category: h.settingsCategory }}
+                className="text-sm font-semibold text-primary"
+                onClick={onNavigate}
+              >
+                Einstellung öffnen
+              </Link>
+            ) : h.exerciseId ? (
+              <Link
+                to="/workout/$exerciseId"
+                params={{ exerciseId: h.exerciseId }}
+                className="text-sm font-semibold text-primary"
+                onClick={onNavigate}
+              >
+                Übung öffnen
+              </Link>
+            ) : h.gameId ? (
+              <Link
+                to="/games"
+                search={{ game: h.gameId }}
+                className="text-sm font-semibold text-primary"
+                onClick={onNavigate}
+              >
+                Spiel öffnen
+              </Link>
+            ) : (
+              <Link
+                to={h.path}
+                className="text-sm font-semibold text-primary"
+                onClick={() => {
+                  if (h.sessionId) window.sessionStorage.setItem("alo-open-mira", h.sessionId);
+                  if (h.roomId)
+                    window.sessionStorage.setItem(
+                      "alo-open-nexus",
+                      JSON.stringify({
+                        kind: "room",
+                        id: h.roomId,
+                        userId,
+                        messageId: h.messageId,
+                      }),
+                    );
+                  onNavigate();
+                }}
+              >
+                {h.path === "/chat" && !h.roomId ? "Nexus öffnen" : "Quelle öffnen"}
+              </Link>
+            )}
+            {submitted && getAloOwner() === userId && (
               <ContentActions
                 userId={userId}
                 title={h.title}
@@ -468,9 +574,10 @@ export function GlobalSearch({
                 source={h.source}
                 onMiraNavigate={onNavigate}
               />
-            </div>
-          </article>
-        ))}
+            )}
+          </div>
+        </article>
+      ))}
     </div>
   );
 }

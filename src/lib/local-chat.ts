@@ -77,6 +77,23 @@ function defaultStore(): Store {
   };
 }
 
+/** Search must not seed or migrate storage merely by reading a user's messages. */
+export function readChatStoreForSearch(userId: string): Store | null {
+  if (!userId || typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(key(userId));
+    if (!raw) return null;
+    const store = JSON.parse(raw) as Store;
+    return Array.isArray(store?.rooms) &&
+      Array.isArray(store?.messages) &&
+      Array.isArray(store?.dms)
+      ? store
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function loadChatStore(userId: string): Store {
   if (typeof window === "undefined") return defaultStore();
   try {
