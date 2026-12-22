@@ -11,6 +11,9 @@ const APP_DESCRIPTION =
   /\b(?:ist|sind|hat|haben|nutze|nutzt|gefällt|gefaellt|funktioniert|vergleiche|vergleich)\b/i;
 const GAME_WORD =
   /\b(?:spiel(?:e|en)?|(?:rate|wort|denk|karten|memory|wissens|logik|brett|lern|mathe|zahlen|quiz)spiel(?:e|en)?|games?|quiz|puzzles?|rätsel|raetsel)\b/i;
+// A direct request for a specific supported digital product, not an ordinary calculation or a PC purchase.
+const DIRECT_CUSTOM_PRODUCT =
+  /^(?:mira[,:\s]+)?(?:bitte\s+)?(?:erstelle|baue|entwickle|programmiere|entwirf)\s+(?:(?:mir|für mich)\s+)?(?:bitte\s+)?(?:ein(?:e[nr]?)?|mein(?:e[nr]?)?|neue[nr]?)\s+(?:(?:neue[nr]?|eigen(?:e[nr]?)?|kleine[nr]?)\s+)?(?:[\p{L}]+(?:rechner|umrechner)|umrechner|memory|labyrinth(?:spiel)?|strategiespiel|reaktionsspiel|geschicklichkeitsspiel|sammelspiel)\b/iu;
 const CREATE_REQUEST =
   /\b(?:bau(?:e|en)?|erstell(?:e|en)?|entwerf(?:e|en)?|entwickl(?:e|en)?|gestalt(?:e|en)?|mach(?:e|en)?|programmier(?:e|en)?|create|build|design|make)\b/i;
 const EDIT_REQUEST =
@@ -419,6 +422,10 @@ export function classifyMarketplaceChatIntent(
     return null;
   }
 
+  if (DIRECT_CUSTOM_PRODUCT.test(message))
+    return NEGATED_EDIT_COMMAND_SUFFIX.test(message) || isNegatedEditRequest(message)
+      ? null
+      : "create";
   if (wantsInteractiveShoppingList || wantsInteractiveChecklist) return "create";
   if (hasExplicitToolPurposeRequest(message)) return "create";
   if (hasPersonalValueRecordRequest) return "create";

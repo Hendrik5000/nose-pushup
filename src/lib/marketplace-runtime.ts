@@ -116,6 +116,12 @@ export function describeMarketplaceFunctionality(manifest: {
       detail:
         "Spielrunde, Punkte, Fortschritt und Neustart funktionieren lokal. Keine Netzwerk- oder Hintergrundaktionen.",
     };
+  if (manifest.blocks.some((block) => block.type === "calculator"))
+    return {
+      label: "Interaktiver Rechner",
+      detail:
+        "Eingaben und Ergebnisse werden direkt lokal berechnet. Keine Speicherung, Netzwerk- oder Hintergrundaktionen.",
+    };
   if (timers > 0 && entryLogs === 0 && !manifest.game) {
     return {
       label: "Persönlicher Timer",

@@ -1,3 +1,8 @@
+import {
+  parseCalculatorExpression,
+  type CalculatorInput,
+  type CalculatorResult,
+} from "./marketplace-calculator";
 import { inspectMazeRows, type MazeLevel } from "./marketplace-maze";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { toPayload, type ProviderConfig } from "@/lib/ai-providers";
@@ -37,6 +42,7 @@ export type MarketplaceAuthoredBlock =
   | MarketplaceReflexBlock
   | MarketplaceMazeBlock
   | MarketplaceConnectBlock
+  | MarketplaceCalculatorBlock
   | { type: "timer"; title: string; seconds: number }
   | { type: "divider" }
   | { type: "action"; label: string; actionId: string };
@@ -91,6 +97,14 @@ export type MarketplaceConnectBlock = Readonly<{
   rows: number;
   columns: number;
   target: number;
+}>;
+
+export type MarketplaceCalculatorBlock = Readonly<{
+  type: "calculator";
+  title: string;
+  instructions: string;
+  inputs: readonly CalculatorInput[];
+  results: readonly CalculatorResult[];
 }>;
 
 export type MarketplaceQuizGame = Readonly<{
@@ -321,6 +335,10 @@ function freezeManifest(manifest: {
     if (block.type === "list" || block.type === "checklist") Object.freeze(block.items);
     if (block.type === "memory-game") Object.freeze(block.pairs);
     if (block.type === "connect-game") Object.freeze(block.players);
+    if (block.type === "calculator") {
+      Object.freeze(block.inputs);
+      Object.freeze(block.results);
+    }
     if (block.type === "maze-game") {
       block.levels.forEach(Object.freeze);
       Object.freeze(block.levels);
@@ -611,6 +629,64 @@ export function validateMarketplaceAuthoredManifest(value: unknown): Marketplace
       }
       continue;
     }
+    if (candidate.type === "calculator") {
+      if (
+        (schemaVersion !== MARKETPLACE_FLEX_MANIFEST_SCHEMA_VERSION &&
+          schemaVersion !== MARKETPLACE_PERSONAL_DATA_MANIFEST_SCHEMA_VERSION) ||
+        !hasExactKeys(candidate, ["type", "title", "instructions", "inputs", "results"]) ||
+        !Array.isArray(candidate.inputs) ||
+        candidate.inputs.length < 1 ||
+        candidate.inputs.length > 4 ||
+        !Array.isArray(candidate.results) ||
+        candidate.results.length < 1 ||
+        candidate.results.length > 3
+      )
+        throw new Error("Ein persönlicher Rechner braucht 1–4 Eingaben und 1–3 Ergebnisse.");
+      const inputs = candidate.inputs.map((item) => {
+        if (
+          !isRecord(item) ||
+          !hasExactKeys(item, ["id", "label", "unit"]) ||
+          typeof item.id !== "string" ||
+          !/^[a-z][a-z0-9_]{0,15}$/.test(item.id) ||
+          ["constructor", "prototype", "__proto__"].includes(item.id)
+        )
+          throw new Error("Ungültiges Rechner-Eingabefeld.");
+        return Object.freeze({
+          id: item.id,
+          label: safeText(item.label, 48, "Eingabe"),
+          unit: item.unit === "" ? "" : safeText(item.unit, 12, "Einheit"),
+        });
+      });
+      const ids = inputs.map((item) => item.id);
+      if (new Set(ids).size !== ids.length)
+        throw new Error("Rechner-Eingaben müssen eindeutig sein.");
+      const results = candidate.results.map((item) => {
+        if (!isRecord(item) || !hasOnlyKeys(item, ["label", "unit", "expression"], ["decimals"]))
+          throw new Error("Ungültiges Rechner-Ergebnis.");
+        const decimals = item.decimals === undefined ? 2 : item.decimals;
+        if (
+          typeof decimals !== "number" ||
+          !Number.isInteger(decimals) ||
+          decimals < 0 ||
+          decimals > 6
+        )
+          throw new Error("Rechner-Ergebnis braucht 0–6 Nachkommastellen.");
+        return Object.freeze({
+          decimals,
+          label: safeText(item.label, 48, "Ergebnis"),
+          unit: item.unit === "" ? "" : safeText(item.unit, 12, "Einheit"),
+          expression: parseCalculatorExpression(item.expression, ids),
+        });
+      });
+      blocks.push({
+        type: "calculator",
+        title: safeText(candidate.title, 72, "Rechner-Titel"),
+        instructions: safeText(candidate.instructions, 240, "Rechner-Anleitung"),
+        inputs,
+        results,
+      });
+      continue;
+    }
     if (candidate.type === "timer") {
       if (
         (schemaVersion !== MARKETPLACE_FLEX_MANIFEST_SCHEMA_VERSION &&
@@ -802,6 +878,7 @@ export function buildMarketplaceMiraSystemInstructions() {
     "Bei Quiz-Spielen darf blocks 0–12 feste Text-/Listen-/Aktionsblöcke enthalten und action ist optional (höchstens 4 registrierte Alo-Aktionen). Für schemaVersion 1 bleibt mindestens eine Aktion erforderlich.",
     "Für alle anderen promptgesteuerten Apps verwende schemaVersion 3; das Manifest hat dann die Schlüssel schemaVersion, name, description, icon, blocks und optional game.",
     "schemaVersion 3 erlaubt zusätzlich die festen Blöcke stats (exakt type und items mit 1–8 Objekten aus label mit höchstens 48 und value mit höchstens 40 Zeichen), checklist (exakt type, title mit höchstens 72 Zeichen und items mit 1–8 Klartexten à höchstens 160 Zeichen) und divider (nur type). timer ist in persönlichen v3/v4-Apps erlaubt (exakt type, title mit höchstens 72 Zeichen, seconds als ganze Zahl 5–7200). Alle übrigen Blockregeln entsprechen v1/v2.",
+    "Für interaktive Umrechner, Mengenrechner, Spielpunkte, einfache Zeit- und Streckenrechner verwende schemaVersion 3 mit calculator: exakt type='calculator', title (72), instructions (240), inputs (1–4 Objekte exakt id, label bis 48, unit bis 12 oder leer), results (1–3 Objekte mit exakt label, unit, expression und optional decimals als 0–6 Nachkommastellen; Standard 2). id ist eindeutig und entspricht [a-z][a-z0-9_]{0,15}. expression ist entweder {input:'id'}, {value: Zahl zwischen -1000000000 und 1000000000} oder {op:'add'|'subtract'|'multiply'|'divide'|'min'|'max',args:[expression,expression]}. Maximal 4 verschachtelte Ebenen und 20 Knoten pro Ergebnis. Alo berechnet bei Eingabe lokal, unterstützt Dezimalkomma, meldet Division durch null und speichert nichts. Keine unbekannten Variablen, zusätzlichen Regeln, Online-Daten oder Skripte. Beschrifte nachvollziehbar und verwende sinnvolle Einheiten.",
     "Wenn das Ziel einen einfachen Fokus- oder Countdown-Timer verlangt, verwende einen timer-Block (exakt type, title, seconds), keine statische Statistik. Dieser Countdown läuft ausschließlich in der offenen Ansicht und sendet keine Benachrichtigung oder Hintergrundaktion.",
     "Wenn das Ziel ausdrücklich eine interaktive To-do-, Aufgaben-, Pack-, Haushalts- oder andere Checkliste verlangt, verwende schemaVersion 3 mit checklist-Blöcken statt einer statischen list; nutze nur die gewünschten Punkte und erkläre ehrlich, dass der Abhakstand lokal auf diesem Gerät bleibt.",
     "Für schemaVersion 3 sind registrierte Aktionen optional (0–4); blocks darf 0–12 Einträge enthalten. Auch diese Apps enthalten keinen Code, keine eigenen Live-Datenquellen oder frei definierbaren Datenspeicher; stats zeigt nur statische Werte, checklist speichert ausschließlich den Abhakstand lokal auf diesem Gerät, ohne Synchronisierung mit dem Alo-Konto.",

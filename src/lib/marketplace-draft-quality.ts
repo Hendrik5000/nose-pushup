@@ -14,6 +14,7 @@ export function reviewMarketplaceDraft(manifest: MarketplaceAuthoredManifest) {
         "reflex-game",
         "maze-game",
         "connect-game",
+        "calculator",
       ].includes(block.type),
     ).length + (manifest.game ? 1 : 0);
   const links = manifest.blocks.filter((block) => block.type === "action").length;
