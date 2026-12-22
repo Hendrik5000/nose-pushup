@@ -1,3 +1,4 @@
+import { MarketplaceCalculator } from "./MarketplaceCalculator";
 import { MarketplaceMemoryGame, MarketplaceReflexGame } from "./MarketplaceArcadeGames";
 import { MarketplaceConnectGame } from "./MarketplaceConnectGame";
 import { MarketplaceMazeGame } from "./MarketplaceMazeGame";
@@ -128,6 +129,8 @@ export function MarketplaceManifestView({
           return <MarketplaceConnectGame key={JSON.stringify(block)} block={block} />;
         if (block.type === "maze-game")
           return <MarketplaceMazeGame key={JSON.stringify(block)} block={block} />;
+        if (block.type === "calculator")
+          return <MarketplaceCalculator key={JSON.stringify(block)} block={block} />;
         if (block.type === "timer") {
           return (
             <MarketplaceTimerView
