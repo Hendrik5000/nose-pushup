@@ -3,6 +3,7 @@ import { getMood, getWaterMl, getWorkoutNotes } from "@/lib/extra-features";
 import { readLocal, writeLocal, removeLocal } from "@/lib/local-store";
 import {
   buildWeeklyReview,
+  clearSleepQuality,
   dateKeyOffset,
   formatSleepEntryLine,
   formatWeeklyReviewLines,
@@ -29,6 +30,7 @@ import {
   type RepTest,
   type WeightGoal,
 } from "@/lib/personal-tests";
+import { SleepWeekChart } from "./SleepWeekChart";
 import { buildMarkdownExport } from "@/lib/alo-markdown-export";
 
 const SLEEP_KEY = "sleep-log";
@@ -121,14 +123,11 @@ export function PersonalExtrasPanel() {
     persistSleep(setSleepLogEntry(sleepLog, today, hours, todayEntry?.quality ?? null));
   };
   const onSetQuality = (quality: 1 | 2 | 3 | 4 | 5) => {
-    persistSleep(
-      setSleepLogEntry(
-        sleepLog,
-        today,
-        todayEntry?.hours ?? null,
-        quality === todayEntry?.quality ? null : quality,
-      ),
-    );
+    if (quality === todayEntry?.quality) {
+      persistSleep(clearSleepQuality(sleepLog, today));
+      return;
+    }
+    persistSleep(setSleepLogEntry(sleepLog, today, todayEntry?.hours ?? null, quality));
   };
 
   const onAddHabit = () => {
@@ -261,6 +260,7 @@ export function PersonalExtrasPanel() {
             <li key={line}>{line}</li>
           ))}
         </ul>
+        <SleepWeekChart sleepLog={sleepLog} />
       </div>
 
       {/* Alo 1.214 + 1.230 — Gewohnheiten */}

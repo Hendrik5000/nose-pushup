@@ -1,0 +1,81 @@
+.sleep-week-chart {
+  margin: 12px 0 0;
+  padding: 12px 0 4px;
+  min-width: 0;
+  color: var(--foreground);
+}
+.sleep-week-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.sleep-week-caption span:last-child,
+.sleep-week-note,
+.sleep-week-empty {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.sleep-week-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0;
+  margin: 10px 0 0;
+  list-style: none;
+}
+.sleep-week-bars > li {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 72px auto;
+  justify-items: center;
+  align-items: end;
+  gap: 5px;
+}
+.sleep-week-value,
+.sleep-week-day {
+  font-size: clamp(9px, 2.7vw, 12px);
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sleep-week-day {
+  color: var(--muted-foreground);
+}
+.sleep-week-track {
+  position: relative;
+  display: flex;
+  align-items: end;
+  width: min(100%, 28px);
+  height: 72px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.sleep-week-bar {
+  display: block;
+  width: 100%;
+  background: currentColor;
+  opacity: 0.8;
+  border-radius: 5px 5px 0 0;
+}
+.sleep-week-bar[data-zero="true"] {
+  min-height: 2px;
+}
+.sleep-week-missing {
+  display: block;
+  width: 70%;
+  margin: 0 auto 5px;
+  border-bottom: 1px dashed currentColor;
+  opacity: 0.45;
+}
+.sleep-week-note {
+  margin: 8px 0 0;
+}
+.sleep-week-empty {
+  margin: 8px 0 0;
+}
