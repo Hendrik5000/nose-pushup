@@ -5,8 +5,9 @@ const normalized = (text: string) => text.trim().replace(/\s+/g, " ").toLocaleLo
 /** Deterministic structural review, not a claim that the resulting app was browser-tested. */
 export function reviewMarketplaceDraft(manifest: MarketplaceAuthoredManifest) {
   const localInteractions =
-    manifest.blocks.filter((block) => ["checklist", "timer", "entry-log"].includes(block.type))
-      .length + (manifest.game ? 1 : 0);
+    manifest.blocks.filter((block) =>
+      ["checklist", "timer", "entry-log", "memory-game", "reflex-game"].includes(block.type),
+    ).length + (manifest.game ? 1 : 0);
   const links = manifest.blocks.filter((block) => block.type === "action").length;
   const warnings: string[] = [];
   if (localInteractions === 0 && links === 0)

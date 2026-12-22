@@ -115,11 +115,10 @@ test("Mira authoring shows only a validated structured manifest as the local cha
     localTemplateSource.match(/return validateMarketplaceAuthoredManifest\(/g)?.length,
     3,
   );
-  assert.match(
-    miraPage,
-    /const manifest =\s*localTemplate \?\?\s*\(await generateMarketplaceManifestDraft\(/,
-  );
-  const manifestIndex = miraPage.indexOf("const manifest =");
+  assert.match(miraPage, /manifest = await generateMarketplaceManifestDraft\(/);
+  assert.match(miraPage, /text\.trim\(\) === MIRA_LOCAL_GAME_STARTER_PROMPT/);
+  assert.match(miraPage, /!localTemplate\?\.game/);
+  const manifestIndex = miraPage.indexOf("manifest = await generateMarketplaceManifestDraft(");
   const previewStateIndex = miraPage.indexOf(
     "setMarketplaceDraft(nextMarketplaceDraft)",
     manifestIndex,
