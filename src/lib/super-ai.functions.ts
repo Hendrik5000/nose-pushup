@@ -6,7 +6,7 @@ import {
   miraInputCharacterCount,
   type MiraAttachment,
 } from "@/lib/mira-attachments";
-import { buildMiraSystemPrompt } from "@/lib/mira-response-policy";
+import { buildMiraSystemPrompt, prepareMiraProviderMessages } from "@/lib/mira-response-policy";
 import { buildMarketplaceMiraSystemInstructions } from "@/lib/marketplace-authoring";
 import { runGeminiChat } from "@/lib/gemini.server";
 import { isGeminiModelMode } from "@/lib/gemini-models";
@@ -88,7 +88,7 @@ async function callOpenAICompat(
       max_tokens: 1200,
       messages: [
         { role: "system", content: system },
-        ...messages.map((message) => ({ role: message.role, content: message.content })),
+        ...messages.map((message) => ({ role: "user", content: message.content })),
       ],
     }),
   });
@@ -114,6 +114,7 @@ export const superAiChat = createServerFn({ method: "POST" })
     const cleaned = messages
       .filter(
         (message) =>
+          message &&
           (message.role === "user" || message.role === "assistant") &&
           typeof message.content === "string",
       )
@@ -144,6 +145,8 @@ export const superAiChat = createServerFn({ method: "POST" })
     if (cleaned.length === 0) throw new Error("Keine Nachricht");
     const attachments = validateMiraAttachments(raw.attachments);
     const last = cleaned[cleaned.length - 1];
+    if (last.role !== "user")
+      throw new Error("Die letzte Nachricht muss eine Nutzernachricht sein.");
     if (attachments.length) {
       if (last.role !== "user" || last.attachments?.length)
         throw new Error("Anhänge nur an der letzten Nutzernachricht erlaubt.");
@@ -180,10 +183,12 @@ export const superAiChat = createServerFn({ method: "POST" })
 
     const attachments = data.messages.flatMap((message) => message.attachments ?? []);
     assertMiraAttachmentProvider(provider.id, attachments);
-    const providerMessages = includeMiraTextAttachments(data.messages);
     const marketplaceAuthoring = data.generationMode === "marketplace-authoring";
-    const system = buildMiraSystemPrompt(
+    const providerMessages = prepareMiraProviderMessages(
+      includeMiraTextAttachments(data.messages),
       marketplaceAuthoring ? "" : (data.systemExtra ?? ""),
+    );
+    const system = buildMiraSystemPrompt(
       new Date(),
       marketplaceAuthoring ? buildMarketplaceMiraSystemInstructions() : "",
     );
