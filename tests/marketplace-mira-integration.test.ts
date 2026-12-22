@@ -100,9 +100,17 @@ test("Mira authoring shows only a validated structured manifest as the local cha
   assert.match(authoring, /extractTrailingMarketplaceJson/);
   assert.match(authoring, /applySafeMiraIconFallback\(parsed, fallbackIcon\)/);
   assert.match(authoring, /return validateMarketplaceAuthoredManifest\(applySafeMiraIconFallback/);
-  const manifestIndex = miraPage.indexOf(
-    "const manifest = await generateMarketplaceManifestDraft(",
+  const localTemplateSource = read("lib/mira-local-app-template.ts");
+  assert.match(miraPage, /buildLocalMiraAppTemplate\(text\)/);
+  assert.equal(
+    localTemplateSource.match(/return validateMarketplaceAuthoredManifest\(/g)?.length,
+    3,
   );
+  assert.match(
+    miraPage,
+    /const manifest =\s*localTemplate \?\?\s*\(await generateMarketplaceManifestDraft\(/,
+  );
+  const manifestIndex = miraPage.indexOf("const manifest =");
   const previewStateIndex = miraPage.indexOf(
     "setMarketplaceDraft(nextMarketplaceDraft)",
     manifestIndex,

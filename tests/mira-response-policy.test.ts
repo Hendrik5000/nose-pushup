@@ -122,9 +122,9 @@ test("Alo architecture knowledge is added only for relevant questions and contai
   assert.ok(knowledge);
   assert.match(knowledge, /React und TypeScript/);
   assert.match(knowledge, /src\/components\/mira\/SuperAiPage\.tsx/);
-  assert.match(knowledge, /automatisch generierten App-Namen/);
-  assert.match(knowledge, /erneut geprüft oder widerrufen/);
-  assert.match(knowledge, /oberhalb des Symbols angezeigt/);
+  assert.match(knowledge, /App-Bibliothek/);
+  assert.match(knowledge, /Marketplace/);
+  assert.match(knowledge, /keine Berechtigung und löst keine Aktion aus/);
   assert.match(knowledge, /kein Live-Zugriff auf Repository/);
   assert.doesNotMatch(knowledge, /api[_ -]?key|secret\s*[:=]|E-Mail|Telefonnummer/i);
   assert.doesNotMatch(knowledge, /private Nutzerdaten.*(?:hier|beispiel)/i);
