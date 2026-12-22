@@ -1,3 +1,4 @@
+import { MarketplaceTimerView } from "./MarketplaceTimerView";
 import { type FormEvent, useEffect, useState } from "react";
 import {
   marketplaceChecklistContentSignature,
@@ -43,14 +44,14 @@ export function MarketplaceManifestView({
   return (
     <section
       aria-label={preview ? `Vorschau: ${manifest.name}` : `App-Inhalt: ${manifest.name}`}
-      className="mt-5 space-y-4 rounded-[1.5rem] border border-border/60 bg-gradient-to-br from-card/75 via-background/65 to-primary/5 p-4 shadow-sm backdrop-blur-xl sm:p-5"
+      className="mt-5 w-full min-w-0 space-y-4 bg-background py-2"
     >
       {manifest.blocks.map((block, index) => {
         if (block.type === "heading") {
           return (
             <h3
               key={`heading-${index}`}
-              className="rounded-2xl border border-primary/15 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent px-4 py-3 text-base font-bold leading-snug sm:text-lg"
+              className="px-1 text-base font-semibold leading-snug sm:text-lg"
             >
               {block.text}
             </h3>
@@ -60,7 +61,7 @@ export function MarketplaceManifestView({
           return (
             <p
               key={`paragraph-${index}`}
-              className="whitespace-pre-wrap rounded-2xl border border-border/50 bg-background/45 px-4 py-3 text-sm leading-relaxed"
+              className="whitespace-pre-wrap break-words px-1 text-sm leading-relaxed text-muted-foreground"
             >
               {block.text}
             </p>
@@ -75,7 +76,7 @@ export function MarketplaceManifestView({
               {block.items.map((item, itemIndex) => (
                 <li
                   key={`list-${index}-item-${itemIndex}`}
-                  className="relative rounded-xl border border-border/60 bg-background/45 px-3 py-2.5 pl-8 shadow-sm before:absolute before:left-3 before:top-[1.1rem] before:h-1.5 before:w-1.5 before:rounded-full before:bg-primary"
+                  className="relative min-w-0 break-words rounded-xl bg-card px-3 py-2.5 pl-8 before:absolute before:left-3 before:top-[1.1rem] before:h-1.5 before:w-1.5 before:rounded-full before:bg-primary"
                 >
                   {item}
                 </li>
@@ -89,7 +90,7 @@ export function MarketplaceManifestView({
               {block.items.map((item, itemIndex) => (
                 <div
                   key={`stats-${index}-item-${itemIndex}`}
-                  className="rounded-2xl border border-border/60 bg-background/55 px-4 py-3 shadow-sm backdrop-blur-sm"
+                  className="min-w-0 rounded-2xl bg-card px-4 py-3"
                 >
                   <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">
                     {item.label}
@@ -108,6 +109,15 @@ export function MarketplaceManifestView({
               items={block.items}
               storageScope={storageScope}
               blockIndex={index}
+            />
+          );
+        }
+        if (block.type === "timer") {
+          return (
+            <MarketplaceTimerView
+              key={`timer-${index}-${block.title}-${block.seconds}`}
+              title={block.title}
+              seconds={block.seconds}
             />
           );
         }
@@ -257,10 +267,7 @@ function MarketplaceChecklistView({
   );
 
   return (
-    <section
-      aria-label={title}
-      className="rounded-2xl border border-primary/15 bg-gradient-to-br from-card/80 to-primary/5 p-4 shadow-sm backdrop-blur-sm"
-    >
+    <section aria-label={title} className="w-full min-w-0 rounded-2xl bg-card p-4">
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-sm font-bold">{title}</h4>
         <span className="text-[10px] text-muted-foreground" role="status" aria-live="polite">
@@ -282,7 +289,15 @@ function MarketplaceChecklistView({
                   }))
                 }
               />
-              <span className={checked[itemIndex] ? "line-through opacity-60" : ""}>{item}</span>
+              <span
+                className={
+                  checked[itemIndex]
+                    ? "min-w-0 break-words line-through opacity-60"
+                    : "min-w-0 break-words"
+                }
+              >
+                {item}
+              </span>
             </label>
           </li>
         ))}
@@ -409,7 +424,7 @@ function MarketplaceEntryLogView({
   return (
     <section
       aria-label={block.title}
-      className="space-y-4 rounded-2xl border border-primary/15 bg-gradient-to-br from-card/85 via-background/65 to-primary/5 p-4 shadow-sm backdrop-blur-xl sm:p-5"
+      className="w-full min-w-0 space-y-4 rounded-2xl bg-card p-4 sm:p-5"
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
