@@ -66,7 +66,7 @@ test("pause menu prioritizes four groups and keeps the original panels and contr
 });
 
 test("programmatic opening opens parent groups in outer-to-inner order", () => {
-  const code = /function openPausePanel\(panel\) \{[\s\S]*?\n      \}/.exec(html)?.[0];
+  const code = /function openPausePanel\(panel\) \{[\s\S]*?\n {6}\}/.exec(html)?.[0];
   assert.ok(code);
   const opened: string[] = [];
   const overlay = {};
