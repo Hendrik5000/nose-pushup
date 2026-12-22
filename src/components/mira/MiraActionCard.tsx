@@ -1,6 +1,11 @@
 import { useRef, useState } from "react";
 import { saveMiraActionEntry, validateMiraActionCard } from "@/lib/mira-action-cards";
-import { formatMiraActionAmount, formatMiraActionDate } from "@/lib/mira-action-display";
+import {
+  formatMiraActionAmount,
+  formatMiraActionDate,
+  miraEntryDestination,
+  miraTourStepCountLabel,
+} from "@/lib/mira-action-display";
 import { confirmMiraAction, miraActionCardKey } from "@/lib/mira-action-confirmation";
 import { recordMiraActivity } from "@/lib/mira-activity-log";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
@@ -36,7 +41,8 @@ function MiraEntryCard({ parsed, userId }: { parsed: MiraEntry; userId: string }
   const writeGate = useRef<"ready" | "saving" | "saved">("ready");
 
   const kindLabel = KIND_LABELS[parsed.kind] ?? "Eintrag";
-  const activityLabel = (KIND_LABELS[parsed.kind] ?? "Eintrag") + ": " + parsed.title;
+  const destination = miraEntryDestination(parsed.kind);
+  const activityLabel = kindLabel + ": " + parsed.title;
   const save = () => {
     const result = confirmMiraAction(
       writeGate,
@@ -50,7 +56,7 @@ function MiraEntryCard({ parsed, userId }: { parsed: MiraEntry; userId: string }
       return;
     }
     setStatus("saved");
-    setMessage("Im Alo-Workspace gespeichert.");
+    setMessage("Gespeichert in: " + destination + ".");
   };
 
   return (
@@ -58,7 +64,10 @@ function MiraEntryCard({ parsed, userId }: { parsed: MiraEntry; userId: string }
       className="mt-3 min-w-0 overflow-hidden rounded-2xl border border-primary/25 bg-card/80 p-3 text-foreground sm:p-4"
       aria-label={"Mira-Vorschlag: " + kindLabel + " erstellen"}
     >
-      <h3 className="text-sm font-semibold">{kindLabel + ": " + parsed.title}</h3>
+      <h3 className="text-sm font-semibold [overflow-wrap:anywhere]">
+        {kindLabel + ": " + parsed.title}
+      </h3>
+      <p className="mt-1 text-xs text-muted-foreground">Speicherort: {destination}</p>
       {parsed.kind === "document" && parsed.documentDate && (
         <p className="mt-1 text-xs text-muted-foreground">
           Datum: {formatMiraActionDate(parsed.documentDate)}
@@ -70,7 +79,7 @@ function MiraEntryCard({ parsed, userId }: { parsed: MiraEntry; userId: string }
         </p>
       )}
       {parsed.kind === "document" && (
-        <p className="mt-1 break-words text-xs text-muted-foreground">
+        <p className="mt-1 [overflow-wrap:anywhere] text-xs text-muted-foreground">
           Dokument: {parsed.documentName}
         </p>
       )}
@@ -79,7 +88,7 @@ function MiraEntryCard({ parsed, userId }: { parsed: MiraEntry; userId: string }
           Fällig: {formatMiraActionDate(parsed.due)}
         </p>
       )}
-      <p className="mt-1 whitespace-pre-wrap break-words text-xs text-muted-foreground">
+      <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs text-muted-foreground">
         {parsed.text}
       </p>
       {status !== "saved" && (
@@ -88,7 +97,7 @@ function MiraEntryCard({ parsed, userId }: { parsed: MiraEntry; userId: string }
           onClick={save}
           className="mt-3 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
         >
-          {parsed.kind === "document" ? "Beleg als Notiz speichern" : "In Alo speichern"}
+          {parsed.kind === "document" ? "Beleg als Notiz speichern" : kindLabel + " speichern"}
         </button>
       )}
       {message && (
@@ -136,7 +145,8 @@ function MiraTourCard({ tutorialId, userId }: { tutorialId: string; userId: stri
     >
       <h3 className="text-sm font-semibold">{"Tour: " + tutorial.title}</h3>
       <p className="mt-1 text-xs text-muted-foreground">{tutorial.description}</p>
-      <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-muted-foreground">
+      <p className="mt-2 text-xs font-medium">{miraTourStepCountLabel(tutorial.steps.length)}</p>
+      <ol className="mt-1 list-decimal space-y-1 pl-5 text-xs text-muted-foreground">
         {tutorial.steps.slice(0, 3).map((step) => (
           <li key={step.id}>{step.title}</li>
         ))}
