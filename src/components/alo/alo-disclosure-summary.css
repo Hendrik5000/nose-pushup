@@ -1,0 +1,68 @@
+details > summary.alo-disclosure-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.7rem;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 140ms ease;
+}
+details > summary.alo-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+details > summary.alo-disclosure-summary::marker {
+  content: "";
+}
+details > summary.alo-disclosure-summary > .alo-disclosure-label {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  color: inherit;
+  font-weight: 600;
+  margin: 0;
+}
+details > summary.alo-disclosure-summary > .alo-disclosure-meta {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 35%;
+  margin: 0;
+  font-size: 0.75rem;
+  opacity: 0.72;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+details > summary.alo-disclosure-summary > .alo-disclosure-chevron {
+  flex: 0 0 1.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  opacity: 0.78;
+  margin: 0;
+  transform: rotate(0);
+  transition: transform 160ms ease;
+}
+details[open] > summary.alo-disclosure-summary > .alo-disclosure-chevron {
+  transform: rotate(90deg);
+}
+details > summary.alo-disclosure-summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+details > summary.alo-disclosure-summary:active {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+@media (hover: hover) {
+  details > summary.alo-disclosure-summary:hover {
+    background: color-mix(in srgb, currentColor 7%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  details > summary.alo-disclosure-summary,
+  details > summary.alo-disclosure-summary > .alo-disclosure-chevron {
+    transition: none;
+  }
+}

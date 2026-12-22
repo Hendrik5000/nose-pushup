@@ -1,3 +1,4 @@
+import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
 import { useEffect, useMemo, useState } from "react";
 import {
   buildTrainingStudioInsights,
@@ -110,9 +111,7 @@ export function TrainingStudio({
 
   return (
     <details className="s3-analysis fit-insights rounded-2xl border border-border/70 bg-background/40 p-3">
-      <summary className="flex min-h-11 cursor-pointer select-none items-center text-sm font-semibold">
-        Trainingsstudio · 50 Auswertungen
-      </summary>
+      <AloDisclosureSummary title="Trainingsstudio" meta="50 Auswertungen" className="text-sm" />
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
         Die Auswertungen basieren auf deinem geladenen Verlauf. Deine Ziele bleiben auf diesem
         Gerät.
@@ -123,10 +122,11 @@ export function TrainingStudio({
             key={group.id}
             className="rounded-xl border border-border/60 bg-card/50 px-3 py-2"
           >
-            <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold">
-              {group.label}{" "}
-              <span className="font-normal text-muted-foreground">· {group.insights.length}</span>
-            </summary>
+            <AloDisclosureSummary
+              title={group.label}
+              meta={group.insights.length}
+              className="text-xs"
+            />
             <dl className="mt-2 divide-y divide-border/50">
               {group.insights.map((item) => (
                 <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-2">
