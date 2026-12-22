@@ -309,6 +309,9 @@ test("GTA home shows actual ratios without fabricating a zero for missing totals
     /progress\.collectibles\.length \? found \/ progress\.collectibles\.length : null/,
   );
   assert.match(view, /data-ratio=\{progress \?\? "unavailable"\}/);
-  assert.match(view, /<summary>\s*Geld buchen/);
+  assert.match(view, /<details[^>]*>\s*<AloDisclosureSummary title="Geld buchen"\s*\/>/);
+  const disclosure = read("src/components/alo/AloDisclosureSummary.tsx");
+  assert.match(disclosure, /<summary\b/);
+  assert.match(disclosure, /\{title\}/);
   assert.match(styles, /prefers-reduced-motion: no-preference[\s\S]*?gta-overview-fill/);
 });
