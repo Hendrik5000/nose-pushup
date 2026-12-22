@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { readAttachment } from "@/lib/alo-attachments";
+import { saveAloSharedCopy } from "@/lib/alo-share-copy";
 import { LayoutGrid } from "lucide-react";
 import { ContentActionButton } from "./ContentActionButton";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { listAlo, putAlo, type AloBody } from "@/lib/alo-store";
+import { listAlo, type AloBody } from "@/lib/alo-store";
 import { loadRoomsForUser, detectChatMode, postMessage, type LocalRoom } from "@/lib/chat-backend";
 import { addWorkoutNote } from "@/lib/extra-features";
 import { useRef } from "react";
@@ -38,6 +40,9 @@ export function ContentActions({
 }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [includeAttachment, setIncludeAttachment] = useState(false);
+  const attachment = readAttachment(extra.attachment);
+  const requestIds = useRef(new Map<string, string>());
   const [rooms, setRooms] = useState<LocalRoom[]>([]);
   const [room, setRoom] = useState("");
   const [collection, setCollection] = useState("");
@@ -54,6 +59,9 @@ export function ContentActions({
     setOpen(true);
     setStatus("");
     setRoom("");
+    setRooms([]);
+    setIncludeAttachment(false);
+    requestIds.current.clear();
     setRoomDraftSnapshot("");
     setDraftChoice(null);
     setCollection("");
@@ -77,42 +85,66 @@ export function ContentActions({
   };
   const saveNote = () => {
     try {
+      if (getAloOwner() !== userId) throw new Error("Konto geändert.");
       addWorkoutNote(`${source}: ${text}`);
       setStatus("Als Trainingsnotiz gespeichert.");
     } catch {
       setStatus("Speichern fehlgeschlagen. Gerätespeicher prüfen.");
     }
   };
+  const savePrivateCopy = (collectionId = "") => {
+    try {
+      const key = JSON.stringify([collectionId, includeAttachment, title, text]);
+      let requestId = requestIds.current.get(key);
+      if (!requestId) {
+        requestId = crypto.randomUUID();
+        requestIds.current.set(key, requestId);
+      }
+      saveAloSharedCopy({
+        userId,
+        title,
+        text,
+        source,
+        collectionId,
+        attachment,
+        includeAttachment,
+        requestId,
+        plan: extra.plan,
+      });
+      setStatus(
+        collectionId
+          ? "Kopie in der Sammlung gespeichert."
+          : "Notiz in deiner Alo-Schnellablage gespeichert.",
+      );
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : "Nicht gespeichert. Gerätespeicher prüfen.",
+      );
+    }
+  };
   const saveCollection = () => {
     if (!collection) return;
-    try {
-      putAlo(
-        "capture",
-        {
-          title,
-          text,
-          source,
-          area:
-            source === "Training" || source === "Nose-Pushup"
-              ? "nose"
-              : source === "Mira"
-                ? "mira"
-                : "nexus",
-          collectionId: collection,
-          ...extra,
-        },
-        undefined,
-        userId,
-      );
-      setStatus("Kopie in der Sammlung gespeichert.");
-    } catch {
-      setStatus("Nicht gespeichert. Gerätespeicher prüfen.");
-    }
+    savePrivateCopy(collection);
   };
   const share = async () => {
     if (!room || busy) return;
     setBusy(true);
     try {
+      if (getAloOwner() !== userId) throw Error("Konto geändert");
+      const currentRooms = await loadRoomsForUser(userId);
+      if (cancelDraftHandoff.current) return;
+      if (getAloOwner() !== userId || !currentRooms.some((candidate) => candidate.id === room))
+        throw Error("Raum nicht verfügbar");
+      const currentMode =
+        (await detectChatMode()) === "supabase"
+          ? "Cloud · für alle angemeldeten Raumteilnehmer sichtbar"
+          : "nur lokal auf diesem Gerät · kein Versand an andere Personen";
+      if (currentMode !== mode || getAloOwner() !== userId) {
+        setMode(currentMode);
+        setStatus("Nexus-Ziel oder Verbindung geändert. Bitte erneut prüfen.");
+        return;
+      }
+      if (cancelDraftHandoff.current) return;
       const posted = await postMessage(userId, { roomId: room, content: `${title}\n\n${text}` });
       setStatus(
         posted ? "Nachricht gespeichert. " + mode : "Nicht gesendet. Bitte erneut versuchen.",
@@ -207,6 +239,30 @@ export function ContentActions({
           <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-secondary/50 p-3 text-xs">
             {text}
           </pre>
+          {attachment && (
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={includeAttachment}
+                onChange={(event) => setIncludeAttachment(event.target.checked)}
+              />
+              <span className="min-w-0 break-words">
+                Datei mit der privaten Kopie speichern: {attachment.name}
+              </span>
+            </label>
+          )}
+          <button
+            type="button"
+            className="alo-btn-primary min-h-11"
+            disabled={!text.trim() && !includeAttachment}
+            onClick={() => savePrivateCopy()}
+          >
+            In Alo-Schnellablage speichern
+          </button>
+          <p className="text-xs text-muted-foreground">
+            Private Notiz für dein Konto, Cloud nur mit deiner Workspace-Synchronisierung. Kein
+            automatischer Versand an Mira oder Nexus.
+          </p>
           <button type="button" className="alo-btn" onClick={saveNote}>
             Als Trainingsnotiz speichern
           </button>
@@ -238,7 +294,7 @@ export function ContentActions({
             <select
               aria-label="Nexus-Empfänger"
               value={room}
-              disabled={draftBusy}
+              disabled={draftBusy || busy}
               onChange={(e) => selectRoom(e.target.value)}
             >
               <option value="">Raum wählen</option>
