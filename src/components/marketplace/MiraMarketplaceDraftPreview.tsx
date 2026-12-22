@@ -15,6 +15,7 @@ import {
   type MarketplaceAuthoredManifest,
 } from "@/lib/marketplace-authoring";
 import { useEffect, useState } from "react";
+import type { MiraDraftVersion } from "@/lib/mira-marketplace-drafts";
 
 export type MarketplaceMiraDraftTarget = Readonly<{
   appId: string;
@@ -26,6 +27,7 @@ export type MarketplaceMiraDraft = Readonly<{
   manifest: MarketplaceAuthoredManifest;
   target: MarketplaceMiraDraftTarget | null;
   providerLabel: string;
+  versions?: readonly MiraDraftVersion[];
 }>;
 
 type MiraMarketplaceDraftPreviewProps = {
@@ -37,6 +39,8 @@ type MiraMarketplaceDraftPreviewProps = {
   onCancelPublish: () => void;
   onDiscard: () => void;
   onRename: (name: string) => void;
+  onRestoreVersion?: (versionId: string) => void;
+  editing?: boolean;
   installConfirming?: boolean;
   installing?: boolean;
   onAskInstall?: () => void;
@@ -53,6 +57,8 @@ export function MiraMarketplaceDraftPreview({
   onCancelPublish,
   onDiscard,
   onRename,
+  onRestoreVersion,
+  editing = false,
   installConfirming = false,
   installing = false,
   onAskInstall,
@@ -62,10 +68,14 @@ export function MiraMarketplaceDraftPreview({
   const { manifest, target } = draft;
   const [name, setName] = useState(manifest.name);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [restoreId, setRestoreId] = useState<string | null>(null);
+  const restoreBusy = editing || publishing || installing || confirming || installConfirming;
+  const versions = draft.versions ?? [];
   const nextVersion = target ? target.expectedVersion + 1 : 1;
   const permissions = describeMarketplaceAuthoredPermissions(manifest);
 
   useEffect(() => setName(manifest.name), [manifest.name]);
+  useEffect(() => setRestoreId(null), [manifest]);
 
   return (
     <section
@@ -88,14 +98,14 @@ export function MiraMarketplaceDraftPreview({
               id="mira-draft-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              disabled={publishing}
+              disabled={publishing || editing}
               maxLength={48}
               className="min-h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm"
             />
             <button
               type="button"
               onClick={() => onRename(name)}
-              disabled={publishing || name.trim() === manifest.name}
+              disabled={publishing || editing || name.trim() === manifest.name}
               className="min-h-10 rounded-lg border border-border px-3 text-xs font-semibold disabled:opacity-50"
             >
               Umbenennen
@@ -106,13 +116,74 @@ export function MiraMarketplaceDraftPreview({
         <button
           type="button"
           onClick={onDiscard}
-          disabled={publishing}
+          disabled={publishing || editing}
           className="min-h-10 rounded-lg px-2 text-xs font-semibold underline underline-offset-4 disabled:opacity-50"
         >
           Verwerfen
         </button>
       </header>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{manifest.description}</p>
+      {onRestoreVersion && (
+        <details className="mt-4 rounded-2xl bg-background/70 px-3 py-2">
+          <summary className="cursor-pointer py-2 text-sm font-medium">
+            Frühere Entwürfe · {versions.length}
+          </summary>
+          <p className="pb-2 text-xs text-muted-foreground">
+            Bis zu drei frühere Versionen, abhängig von der Größe. Wiederherstellen ändert nur
+            diesen Entwurf, nicht die installierte oder veröffentlichte App.
+          </p>
+          {!versions.length && (
+            <p className="py-2 text-sm text-muted-foreground">
+              Noch keine frühere Version gespeichert.
+            </p>
+          )}
+          {versions.map((version) => (
+            <div
+              key={version.id}
+              className="flex flex-col gap-2 rounded-xl py-2 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-sm font-medium">{version.manifest.name}</p>
+                <time dateTime={version.savedAt} className="text-xs text-muted-foreground">
+                  {new Date(version.savedAt).toLocaleString("de-DE")}
+                </time>
+              </div>
+              {restoreId === version.id ? (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-xl bg-foreground px-3 text-xs font-medium text-background"
+                    disabled={restoreBusy}
+                    onClick={() => {
+                      onRestoreVersion(version.id);
+                      setRestoreId(null);
+                    }}
+                  >
+                    Ja, wiederherstellen
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-11 px-2 text-xs"
+                    onClick={() => setRestoreId(null)}
+                  >
+                    Abbrechen
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={restoreBusy}
+                  className="min-h-11 rounded-xl bg-secondary px-3 text-xs font-medium disabled:opacity-50"
+                  onClick={() => setRestoreId(version.id)}
+                >
+                  Wiederherstellen
+                </button>
+              )}
+            </div>
+          ))}
+        </details>
+      )}
+
       <section className="mt-4 min-w-0" aria-label="Interaktive Vorschau im Chat">
         <h4 className="text-sm font-semibold">Interaktive Vorschau</h4>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -274,7 +345,7 @@ export function MiraMarketplaceDraftPreview({
             <button
               type="button"
               onClick={onAskPublish}
-              disabled={publishing}
+              disabled={publishing || editing}
               className="mt-4 min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               {target
@@ -299,7 +370,7 @@ export function MiraMarketplaceDraftPreview({
                 <button
                   type="button"
                   onClick={onConfirmPublish}
-                  disabled={publishing}
+                  disabled={publishing || editing}
                   className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                   {publishing ? "Veröffentliche …" : "Ja, veröffentlichen"}
@@ -307,7 +378,7 @@ export function MiraMarketplaceDraftPreview({
                 <button
                   type="button"
                   onClick={onCancelPublish}
-                  disabled={publishing}
+                  disabled={publishing || editing}
                   className="min-h-11 rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50"
                 >
                   Abbrechen
