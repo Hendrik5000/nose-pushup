@@ -1,5 +1,6 @@
 import { ArrowUpRight, ClipboardList, Clock3, LayoutGrid, ListChecks, Puzzle } from "lucide-react";
 import { useState } from "react";
+import { MIRA_LOCAL_GAME_STARTER_PROMPT } from "@/lib/mira-local-game-starter";
 import { MIRA_LOCAL_APP_TEMPLATE_EXAMPLE } from "@/lib/mira-local-app-template";
 
 const TEMPLATES = [
@@ -31,8 +32,16 @@ const TEMPLATES = [
   {
     id: "quiz",
     icon: Puzzle,
-    title: "Quiz",
-    description: "Interaktive Fragen und Auswertung",
+    title: "Quiz-Start",
+    description: "Sofort spielbares Wissensquiz",
+    free: true,
+    prompt: MIRA_LOCAL_GAME_STARTER_PROMPT,
+  },
+  {
+    id: "custom-quiz",
+    icon: Puzzle,
+    title: "Eigenes Quiz",
+    description: "Interaktive Fragen zu deinem Thema",
     free: false,
     prompt:
       "Erstelle eine persönliche Alo-Quiz-App mit 3 bis 5 Fragen zum Thema Allgemeinwissen, vier Antwortmöglichkeiten, kurzer Erklärung und Ergebnis. Nutze das spielbare Quiz-Manifest, keine erfundenen Aktionen.",
