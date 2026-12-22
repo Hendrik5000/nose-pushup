@@ -16,7 +16,11 @@ import {
   type MarketplaceCollectionId,
 } from "@/lib/marketplace-collections";
 import "./marketplace-compact.css";
-import { isBuiltInMarketplaceApp, marketplaceDisplayApps } from "@/lib/marketplace-availability";
+import {
+  isBuiltInMarketplaceApp,
+  marketplaceDisplayApps,
+  marketplaceInstalledApps,
+} from "@/lib/marketplace-availability";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AloArtwork } from "@/components/alo/AloArtwork";
 import { MARKETPLACE_ICON_COMPONENTS } from "@/components/marketplace/MarketplaceIcon";
@@ -164,9 +168,15 @@ export function MarketplaceAppCatalog({
   };
   const installedIds = new Set(installState.installedPluginIds);
   const isInstalled = (pluginId: string) => installedIds.has(pluginId);
-  const availablePlugins = marketplaceDisplayApps(plugins, installedIds, showInstalled);
-  const hiddenCount = plugins.length - marketplaceDisplayApps(plugins, installedIds, false).length;
-  const visiblePlugins = getMarketplaceCollectionPlugins(availablePlugins, activeCollection);
+  const manageInstalled = showInstalled && activeCollection !== "friends";
+  const discoveryPlugins = marketplaceDisplayApps(plugins, installedIds, false);
+  const hiddenCount = plugins.length - discoveryPlugins.length;
+  const availablePlugins = manageInstalled
+    ? marketplaceInstalledApps(plugins, installedIds)
+    : discoveryPlugins;
+  const visiblePlugins = manageInstalled
+    ? availablePlugins
+    : getMarketplaceCollectionPlugins(availablePlugins, activeCollection);
   const suggestions = availablePlugins.filter((plugin) =>
     ["alo-sports", "alo-health-app", "alo-training"].includes(plugin.id),
   );
@@ -266,6 +276,15 @@ export function MarketplaceAppCatalog({
     </div>
   );
 
+  // Do not briefly offer already installed apps while the personal install state is unknown.
+  if (userId && !ready) {
+    return (
+      <p role="status" className="px-2 py-4 text-sm text-muted-foreground">
+        Installationsstatus wird geladen oder ist derzeit nicht verfügbar.
+      </p>
+    );
+  }
+
   return (
     <>
       <form
@@ -309,6 +328,7 @@ export function MarketplaceAppCatalog({
             type="button"
             aria-pressed={activeCollection === collection.id}
             onClick={() => {
+              setShowInstalled(false);
               onCollectionChange(collection.id);
               setQuery("");
             }}
@@ -323,10 +343,13 @@ export function MarketplaceAppCatalog({
         <div className="alo-marketplace-install-filter">
           <button
             type="button"
-            aria-pressed={showInstalled}
-            onClick={() => setShowInstalled(!showInstalled)}
+            aria-pressed={manageInstalled}
+            onClick={() => {
+              setShowInstalled(!manageInstalled);
+              setQuery("");
+            }}
           >
-            {showInstalled ? "Installierte ausblenden" : "Installierte anzeigen"}
+            {manageInstalled ? "Apps entdecken" : "Installierte verwalten"}
           </button>
         </div>
       )}
@@ -335,7 +358,7 @@ export function MarketplaceAppCatalog({
           {mpMessage}
         </p>
       )}
-      {searchResults === null && watchlistPlugins.length > 0 && (
+      {searchResults === null && !manageInstalled && watchlistPlugins.length > 0 && (
         <section className="space-y-1" aria-label="Merkliste">
           <h2 className="px-1 pb-1 text-lg font-bold">Merkliste</h2>
           {watchlistPlugins.map((plugin) => (
@@ -359,49 +382,57 @@ export function MarketplaceAppCatalog({
         </section>
       ) : (
         <>
-          <section className="alo-marketplace-browse" aria-label="Marketplace-Startseite">
-            <div className="alo-marketplace-intro">
-              <div>
-                <h2>Apps und Spiele entdecken</h2>
-                <p>Installieren und Aktivieren bleiben getrennt.</p>
+          {!manageInstalled && (
+            <section className="alo-marketplace-browse" aria-label="Marketplace-Startseite">
+              <div className="alo-marketplace-intro">
+                <div>
+                  <h2>Apps und Spiele entdecken</h2>
+                  <p>Installieren und Aktivieren bleiben getrennt.</p>
+                </div>
+                {activeCollection !== "new" && (
+                  <button type="button" onClick={() => onCollectionChange("new")}>
+                    Neu <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                )}
               </div>
-              {activeCollection !== "new" && (
-                <button type="button" onClick={() => onCollectionChange("new")}>
-                  Neu <ArrowRight size={16} aria-hidden="true" />
-                </button>
+              {activeCollection === "official" && suggestions.length > 0 && (
+                <details className="alo-marketplace-group">
+                  <summary>
+                    Vorschläge für dich <span>{suggestions.length}</span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </summary>
+                  {suggestions.map((plugin) => (
+                    <ListRow key={plugin.id} plugin={plugin} />
+                  ))}
+                </details>
               )}
-            </div>
-            {activeCollection === "official" && suggestions.length > 0 && (
-              <details className="alo-marketplace-group">
-                <summary>
-                  Vorschläge für dich <span>{suggestions.length}</span>
-                  <ChevronRight size={16} aria-hidden="true" />
-                </summary>
-                {suggestions.map((plugin) => (
-                  <ListRow key={plugin.id} plugin={plugin} />
-                ))}
-              </details>
-            )}
-            {activeCollection === "official" && popular.length > 0 && (
-              <details className="alo-marketplace-group">
-                <summary>
-                  Beliebte Apps <span>{popular.length}</span>
-                  <ChevronRight size={16} aria-hidden="true" />
-                </summary>
-                {popular.map((plugin) => (
-                  <ListRow key={plugin.id} plugin={plugin} />
-                ))}
-              </details>
-            )}
-          </section>
+              {activeCollection === "official" && popular.length > 0 && (
+                <details className="alo-marketplace-group">
+                  <summary>
+                    Beliebte Apps <span>{popular.length}</span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </summary>
+                  {popular.map((plugin) => (
+                    <ListRow key={plugin.id} plugin={plugin} />
+                  ))}
+                </details>
+              )}
+            </section>
+          )}
 
           {visiblePlugins.length > 0 ? (
             <section className="space-y-1" aria-label="Kuratierte Alo-Apps, Bereiche und Werkzeuge">
               <h2 className="px-1 pb-1 text-lg font-bold">
-                {activeCollection === "official" && "Alle offiziellen Alo-Apps"}
-                {activeCollection === "recommended" && "Empfohlene Apps"}
-                {activeCollection === "new" && "Neu im Marketplace"}
-                {activeCollection === "friends" && "Von Freunden"}
+                {manageInstalled ? (
+                  "Installierte und enthaltene Apps"
+                ) : (
+                  <>
+                    {activeCollection === "official" && "Alle offiziellen Alo-Apps"}
+                    {activeCollection === "recommended" && "Empfohlene Apps"}
+                    {activeCollection === "new" && "Neu im Marketplace"}
+                    {activeCollection === "friends" && "Von Freunden"}
+                  </>
+                )}
               </h2>
               {visiblePlugins.map((plugin) => (
                 <ListRow key={plugin.id} plugin={plugin} />

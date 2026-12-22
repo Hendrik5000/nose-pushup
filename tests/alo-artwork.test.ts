@@ -48,5 +48,5 @@ test("settings and marketplace use illustrations without changing official actio
   assert.match(market, /Object.hasOwn\(officialArtwork, plugin.id\)/);
   assert.match(market, /fallback=\{<Icon aria-hidden="true" \/>\}/);
   assert.match(market, /onInstall\(plugin.id, plugin.name\)/);
-  assert.match(market, /marketplaceDisplayApps\(plugins, installedIds, showInstalled\)/);
+  assert.match(market, /marketplaceDisplayApps\(plugins, installedIds, false\)/);
 });
