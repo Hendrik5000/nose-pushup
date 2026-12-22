@@ -1,0 +1,7 @@
+# Derived training counters (draft only)
+
+Repository review: daily_stats is intended as a server-derived aggregate yet the June migration grants direct INSERT/UPDATE/DELETE. The August achievement guard uses SECURITY DEFINER with a current_user check; table-wide UPDATE persists even though the app only marks `seen`. The September challenge migration already removes INSERT/UPDATE but retains DELETE, which can permit resetting server-owned progress. The client call sites found read these counters and only update `user_achievements.seen`.
+
+Candidate SQL removes direct client writes from derived tables and permits only own achievement `seen` updates under existing RLS. Synthetic PGlite test confirms direct mutations rejected, ordinary workout aggregation and own seen acknowledgement preserved, second user's notice unchanged. Source training values remain self-reported: this change does not prevent fabrication by logging false workouts. Do not equate aggregate integrity with verified competitive evidence.
+
+Before enabling: inspect deployed grants (including any column grants), exact RLS/trigger implementations and reset/export/deletion flows; run two real isolated accounts including guest/registered and ordinary workout/achievement/challenge flows. Preserve historical records and cascade account deletion. No production changes, no live database data in fixtures. Use existing isolated Lovable test with separate permission, then propose migration and separate approval. Current file resides only in docs/security, not migrations.
