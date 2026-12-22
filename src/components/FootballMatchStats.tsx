@@ -1,3 +1,4 @@
+import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
 import "@/alo-football-stats.css";
 import { useState } from "react";
 import type { FootballMatch } from "@/lib/football";
@@ -79,9 +80,7 @@ export function FootballMatchStats({ match }: { match: FootballMatch }) {
         if (event.currentTarget.open && canLoad && state === "idle") void fetchStats();
       }}
     >
-      <summary>
-        Spielstatistiken <span aria-hidden="true">⌄</span>
-      </summary>
+      <AloDisclosureSummary title="Spielstatistiken" />
       <div className="alo-match-stats-panel">
         {stats.length > 0 && (
           <ul aria-label="Heim und Auswärts im Vergleich">
