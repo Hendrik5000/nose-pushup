@@ -1,0 +1,510 @@
+.alo-browser-shell {
+  --background: #000;
+  --foreground: #f5f5f5;
+  --card: #121212;
+  --card-foreground: #f5f5f5;
+  --border: #2b2b2b;
+  --muted: #202020;
+  --muted-foreground: #aaa;
+  --primary: #efefef;
+  --primary-foreground: #111;
+  --accent: #262626;
+  --accent-foreground: #f5f5f5;
+  --ring: #ccc;
+  color-scheme: dark;
+  color: var(--foreground);
+  background: var(--background);
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  width: 100%;
+  height: var(--app-viewport-height, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+  font-family: system-ui, sans-serif;
+}
+
+.alo-browser-shell :is(button, summary, a):focus-visible {
+  outline: 2px solid #e8e8e8;
+  outline-offset: -2px;
+}
+
+.alo-browser-chrome {
+  position: relative;
+  z-index: 20;
+  flex: none;
+  padding: 4px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--border);
+  background: #080808;
+}
+
+.alo-browser-tabs,
+.alo-browser-address-row,
+.alo-browser-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.alo-browser-wordmark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  margin-right: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.alo-browser-wordmark svg,
+.alo-browser-tool-item svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.alo-browser-tab-strip {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #444 transparent;
+}
+
+.alo-browser-tab {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  max-width: min(185px, 62vw);
+  border-radius: 12px;
+  color: var(--muted-foreground);
+}
+
+.alo-browser-tab[data-active="true"] {
+  color: var(--foreground);
+  background: #202020;
+}
+
+.alo-browser-tab-select {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 3px 0 12px;
+  border-radius: 11px;
+  font-size: 13px;
+  text-align: left;
+}
+
+.alo-browser-tab-select svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.alo-browser-tab-select span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.alo-browser-shell :is(button, summary) {
+  cursor: pointer;
+}
+
+.alo-browser-shell button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.alo-browser-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  color: inherit;
+  background: transparent;
+}
+
+.alo-browser-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.alo-browser-tab-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.alo-browser-icon:not(:disabled):hover,
+.alo-browser-icon[aria-pressed="true"],
+.alo-browser-tools[open] > summary {
+  background: #272727;
+}
+
+.alo-browser-nav-controls {
+  display: flex;
+  flex: none;
+}
+
+.alo-browser-address-row {
+  margin-top: 5px;
+}
+
+.alo-browser-omni {
+  flex: 1 1 auto;
+  display: flex;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 3px 0 13px;
+  border: 1px solid #353535;
+  border-radius: 24px;
+  gap: 9px;
+  align-items: center;
+  background: #171717;
+}
+
+.alo-browser-omni:focus-within {
+  border-color: #8c8c8c;
+}
+
+.alo-browser-omni-icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: #bfbfbf;
+}
+
+.alo-browser-omni input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  outline: none;
+  color: var(--foreground);
+  background: transparent;
+  font-size: 16px;
+}
+
+.alo-browser-omni input::placeholder {
+  color: #a7a7a7;
+}
+
+.alo-browser-mira-toggle {
+  width: auto;
+  gap: 6px;
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.alo-browser-tools {
+  position: relative;
+  flex: none;
+}
+
+.alo-browser-tools summary {
+  list-style: none;
+}
+
+.alo-browser-tools summary::-webkit-details-marker {
+  display: none;
+}
+
+.alo-browser-tools-sheet {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(260px, calc(100vw - 24px));
+  max-height: min(520px, calc(100dvh - 118px));
+  overflow-y: auto;
+  padding: 7px;
+  border: 1px solid #383838;
+  border-radius: 17px;
+  color: var(--foreground);
+  background: #151515;
+  box-shadow: 0 16px 38px #000b;
+}
+
+.alo-browser-tools-sheet p {
+  margin: 8px 10px 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.alo-browser-tool-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 0 10px;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  font-size: 14px;
+}
+
+.alo-browser-tool-item:not(:disabled):hover {
+  background: #252525;
+}
+
+.alo-browser-small-action {
+  display: none;
+}
+
+.alo-browser-page-actions {
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 0 12px;
+  border-bottom: 1px solid #202020;
+  background: #080808;
+}
+
+.alo-browser-page-actions :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.alo-browser-library {
+  flex: 0 1 auto;
+  max-height: min(36dvh, 360px);
+  min-height: 70px;
+  overflow: auto;
+  padding: 4px 16px 14px;
+  border-bottom: 1px solid #2b2b2b;
+  background: #111;
+  font-size: 13px;
+}
+
+.alo-browser-library :is(button, input) {
+  min-height: 44px;
+}
+
+.alo-browser-library-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.alo-browser-library-heading h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.alo-browser-body {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.alo-browser-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  background: #000;
+}
+
+.alo-browser-home {
+  box-sizing: border-box;
+  width: min(100%, 660px);
+  margin: 0 auto;
+  padding: clamp(42px, 13vh, 144px) 20px 36px;
+  text-align: center;
+}
+
+.alo-browser-home-symbol {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 15px;
+  border-radius: 17px;
+  background: #171717;
+  color: #efefef;
+}
+
+.alo-browser-home-symbol svg {
+  width: 25px;
+  height: 25px;
+}
+
+.alo-browser-home h1 {
+  margin: 0;
+  font-size: clamp(29px, 5vw, 46px);
+  font-weight: 675;
+  letter-spacing: -0.037em;
+  line-height: 1.15;
+}
+
+.alo-browser-home p {
+  margin: 9px 0 21px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+}
+
+.alo-browser-home-search {
+  width: 100%;
+  min-height: 54px;
+  padding-left: 17px;
+  text-align: left;
+}
+
+.alo-browser-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.alo-browser-quick-links button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border-radius: 22px;
+  border: 1px solid #292929;
+  background: #101010;
+  color: #e8e8e8;
+  font-size: 13px;
+}
+
+.alo-browser-quick-links button:hover {
+  background: #1b1b1b;
+}
+
+.alo-browser-quick-links svg {
+  width: 15px;
+  height: 15px;
+}
+
+.alo-browser-results h2,
+.alo-browser-content :is(.ws-reader) h2 {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.alo-browser-result {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 13px 15px;
+  border: 1px solid #222;
+  border-radius: 13px;
+  background: #101010;
+  text-align: left;
+}
+
+.alo-browser-result:hover {
+  background: #181818;
+}
+
+.alo-browser-agent {
+  z-index: 5;
+  display: flex;
+  flex: 0 0 min(38%, 376px);
+  flex-direction: column;
+  min-width: 0;
+  background: #101010;
+  border-left: 1px solid #262626;
+}
+
+.alo-browser-agent :is(button, input) {
+  min-height: 44px;
+}
+
+.alo-browser-agent input {
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .alo-browser-wide-action,
+  .alo-browser-wordmark,
+  .alo-browser-mira-toggle span {
+    display: none;
+  }
+
+  .alo-browser-small-action {
+    display: flex;
+  }
+
+  .alo-browser-chrome {
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+
+  .alo-browser-address-row {
+    gap: 3px;
+  }
+
+  .alo-browser-omni > .alo-browser-omni-icon {
+    display: none;
+  }
+
+  .alo-browser-home-search > .alo-browser-omni-icon {
+    display: block;
+  }
+
+  .alo-browser-mira-toggle {
+    padding: 0;
+  }
+
+  .alo-browser-agent {
+    position: absolute;
+    inset: 0;
+    border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alo-browser-shell .animate-spin {
+    animation: none;
+  }
+}
+
+/* The shared app shell retains its dock space, not the previous browser chrome. */
+html[data-design-style] .alo-browser.alo-browser-shell {
+  min-height: 0;
+  background: #000;
+}
+
+html[data-design-style]
+  .alo-browser.alo-browser-shell
+  :is(.alo-browser-icon, .alo-browser-tab-select, .alo-browser-tool-item, .alo-browser-omni input) {
+  min-height: 44px;
+}
+
+html[data-design-style] .alo-browser.alo-browser-shell .alo-browser-quick-links button {
+  min-height: 44px;
+  border-radius: 22px;
+}
+
+@media (min-width: 701px) {
+  html[data-context-app="browser"] .alo-browser.alo-browser-shell .alo-browser-wide-action {
+    display: inline-flex;
+  }
+}
