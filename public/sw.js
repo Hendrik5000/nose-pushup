@@ -19,7 +19,46 @@ self.addEventListener("push", function (event) {
 
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
-  const urlToOpen = event.notification.data.url || "/";
+  const data = event.notification.data || {};
+  if (data.kind === "alo-incoming-call") {
+    const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+    const valid =
+      typeof data.ownerId === "string" &&
+      uuid.test(data.ownerId) &&
+      typeof data.callId === "string" &&
+      uuid.test(data.callId) &&
+      event.notification.tag === `alo-call-${data.callId}`;
+    const action = event.action;
+    event.waitUntil(
+      (async () => {
+        if (valid && (action === "accept" || action === "decline")) {
+          // A running authenticated Alo tab re-reads the incoming list and checks the owner.
+          // Never put an auto-answer command in a URL or start capture in this worker.
+          const windows = await clients.matchAll({ type: "window", includeUncontrolled: false });
+          for (const client of windows) {
+            if (new URL(client.url).origin !== self.location.origin || !("focus" in client))
+              continue;
+            try {
+              await client.focus();
+              client.postMessage({
+                type: "alo-call-notification-action",
+                ownerId: data.ownerId,
+                callId: data.callId,
+                action,
+              });
+              return;
+            } catch {
+              // Try a different controlled app window, or reopen the inbox below.
+            }
+          }
+        }
+        // If no authenticated app window is running, the user confirms in Alo itself.
+        if (clients.openWindow) await clients.openWindow("/postfach");
+      })(),
+    );
+    return;
+  }
+  const urlToOpen = data.url || "/";
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (clientList) {
