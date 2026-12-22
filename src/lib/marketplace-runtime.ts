@@ -103,6 +103,15 @@ export function describeMarketplaceFunctionality(manifest: {
     (block) => block.type === "stats" || block.type === "checklist",
   );
   const timers = manifest.blocks.filter((block) => block.type === "timer").length;
+  const games = manifest.blocks.filter(
+    (block) => block.type === "memory-game" || block.type === "reflex-game",
+  );
+  if (games.length > 0)
+    return {
+      label: "Individuelles Mini-Spiel",
+      detail:
+        "Spielrunde, Punkte, Fortschritt und Neustart funktionieren lokal. Keine Netzwerk- oder Hintergrundaktionen.",
+    };
   if (timers > 0 && entryLogs === 0 && !manifest.game) {
     return {
       label: "Persönlicher Timer",

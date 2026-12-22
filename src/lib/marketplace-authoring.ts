@@ -32,6 +32,8 @@ export type MarketplaceAuthoredBlock =
   | { type: "stats"; items: readonly { label: string; value: string }[] }
   | { type: "checklist"; title: string; items: readonly string[] }
   | MarketplaceEntryLogBlock
+  | MarketplaceMemoryBlock
+  | MarketplaceReflexBlock
   | { type: "timer"; title: string; seconds: number }
   | { type: "divider" }
   | { type: "action"; label: string; actionId: string };
@@ -46,6 +48,26 @@ export type MarketplaceEntryLogBlock = Readonly<{
   title: string;
   submitLabel: string;
   fields: readonly MarketplaceEntryLogField[];
+}>;
+
+export const MARKETPLACE_GAME_THEMES = ["ocean", "space", "forest", "sunset", "mono"] as const;
+export type MarketplaceGameTheme = (typeof MARKETPLACE_GAME_THEMES)[number];
+
+export type MarketplaceMemoryBlock = Readonly<{
+  type: "memory-game";
+  title: string;
+  instructions: string;
+  theme: MarketplaceGameTheme;
+  pairs: readonly string[];
+}>;
+export type MarketplaceReflexBlock = Readonly<{
+  type: "reflex-game";
+  title: string;
+  instructions: string;
+  theme: MarketplaceGameTheme;
+  target: string;
+  seconds: number;
+  size: 3 | 4;
 }>;
 
 export type MarketplaceQuizGame = Readonly<{
@@ -274,6 +296,7 @@ function freezeManifest(manifest: {
 }): MarketplaceAuthoredManifest {
   const blocks = manifest.blocks.map((block) => {
     if (block.type === "list" || block.type === "checklist") Object.freeze(block.items);
+    if (block.type === "memory-game") Object.freeze(block.pairs);
     if (block.type === "entry-log") {
       block.fields.forEach(Object.freeze);
       Object.freeze(block.fields);
@@ -422,6 +445,63 @@ export function validateMarketplaceAuthoredManifest(value: unknown): Marketplace
         title: safeText(candidate.title, 72, "Checklisten-Titel"),
         items: candidate.items.map((item) => safeText(item, 160, "Checklisten-Eintrag")),
       });
+      continue;
+    }
+    if (candidate.type === "memory-game" || candidate.type === "reflex-game") {
+      if (
+        schemaVersion !== MARKETPLACE_FLEX_MANIFEST_SCHEMA_VERSION &&
+        schemaVersion !== MARKETPLACE_PERSONAL_DATA_MANIFEST_SCHEMA_VERSION
+      )
+        throw new Error("Eigene Spielmechaniken sind nur in persönlichen Apps erlaubt.");
+      const theme = candidate.theme;
+      if (
+        typeof theme !== "string" ||
+        !(MARKETPLACE_GAME_THEMES as readonly string[]).includes(theme)
+      )
+        throw new Error("Ungültiges Spiel-Design.");
+      const common = {
+        title: safeText(candidate.title, 72, "Spielname"),
+        instructions: safeText(candidate.instructions, 240, "Spielanleitung"),
+        theme: theme as MarketplaceGameTheme,
+      };
+      if (candidate.type === "memory-game") {
+        if (
+          !hasExactKeys(candidate, ["type", "title", "instructions", "theme", "pairs"]) ||
+          !Array.isArray(candidate.pairs) ||
+          candidate.pairs.length < 3 ||
+          candidate.pairs.length > 8
+        )
+          throw new Error("Memory braucht 3 bis 8 individuelle Kartenpaare.");
+        const pairs = candidate.pairs.map((item) => safeText(item, 24, "Kartenmotiv"));
+        if (new Set(pairs.map((item) => item.toLocaleLowerCase("de-DE"))).size !== pairs.length)
+          throw new Error("Memory-Kartenmotive müssen eindeutig sein.");
+        blocks.push({ type: "memory-game", ...common, pairs });
+      } else {
+        if (
+          !hasExactKeys(candidate, [
+            "type",
+            "title",
+            "instructions",
+            "theme",
+            "target",
+            "seconds",
+            "size",
+          ]) ||
+          typeof candidate.seconds !== "number" ||
+          !Number.isInteger(candidate.seconds) ||
+          candidate.seconds < 10 ||
+          candidate.seconds > 60 ||
+          (candidate.size !== 3 && candidate.size !== 4)
+        )
+          throw new Error("Reaktionsspiel braucht 10 bis 60 Sekunden und ein 3x3- oder 4x4-Feld.");
+        blocks.push({
+          type: "reflex-game",
+          ...common,
+          target: safeText(candidate.target, 20, "Spielziel"),
+          seconds: candidate.seconds,
+          size: candidate.size,
+        });
+      }
       continue;
     }
     if (candidate.type === "timer") {
@@ -605,6 +685,7 @@ export function buildMarketplaceMiraSystemInstructions() {
     "Wenn das Ziel eine Fußball-App oder aktuelle Fußballergebnisse verlangt, füge die registrierte route:/football-Aktion als klar benannte Hauptaktion ein und richte Name, Beschreibung und feste Inhalte am konkreten Wunsch aus. Diese Aktion öffnet die bestehende Alo-Fußballseite; das Manifest selbst ruft keine Live-Daten ab und enthält keine aktuellen Ergebnisse.",
     "Eine v1-App ist ausschließlich ein Alo-Schnellzugriff mit festem Inhalt, keine frei programmierte Anwendung. Benenne diesen Umfang in der description ausdrücklich. Für einfache persönliche Einträge oder selbst ausgefüllte Werte verwende v4; das Abhaken vorgegebener Checklist-Punkte ist die v3-Ausnahme. Anforderungen darüber hinaus benenne ehrlich als nicht enthalten. Behaupte niemals, eine Verknüpfung sei bereits der angeforderte eigene Workflow.",
     "Es gibt keine Live-Datenquelle, beliebigen Formulare, frei programmierbaren Abläufe, Filter oder frei definierbaren Bildschirmwechsel. Erfinde keine Spielstände, Tabellen, aktuellen Preise, Aktualisierungszeiten oder angebundenen Datenquellen. Fehlende Daten bleiben ausdrücklich nicht verfügbar; statischer Inhalt ist nicht live. Orientierung an einem Produkt heißt eigener Alo-Entwurf nach dessen Zweck, keine Übernahme fremder Marken, Logos, Assets oder Oberflächen.",
+    "Individuelle Spielentwicklung: Verstehe Genre, Thema und gewünschte Spielmechanik. Erstelle nicht automatisch ein Quiz. Für Memory, Kartenpaare und Merkspiele verwende schemaVersion 3 mit einem memory-game-Block: exakt type='memory-game', title (72), instructions (240), theme (ocean, space, forest, sunset oder mono), pairs (3–8 unterschiedliche Motive als kurze Texte bis 24 Zeichen, jedes nur einmal). Alo mischt die Paare und wertet Treffer und Züge aus. Für Reaktions-, Fang- und Geschicklichkeitsspiele verwende einen reflex-game-Block: exakt type='reflex-game', title (72), instructions (240), theme (dieselbe Auswahl), target (20 Zeichen), seconds (ganze Zahl 10–60), size (3 oder 4). Alo bewegt das Ziel im Raster und zählt Treffer, Fehlversuche und Zeit. Wähle individuelle Titel, Motive, Ziel und Design passend zur Nutzeridee. Die Spiele sind vollständig lokal und brauchen keine zusätzlichen Aktionen. Erfinde keine anderen Engines, Physik, 3D oder Multiplayer. Falls eine komplexe Spielidee nicht vollständig abbildbar ist, nenne ehrlich, was die spielbare Mini-Version kann.",
     "Nur wenn das Ziel ausdrücklich ein spielbares Quiz-Spiel verlangt, verwende schemaVersion 2; das Manifest hat dann genau die Schlüssel schemaVersion, name, description, icon, blocks und game.",
     "Das v2-Feld game hat genau type='quiz', title, instructions, questions und completionMessage. questions enthält 3–12 feste Fragen mit prompt, 2–4 choices, einem 0-basierten correctIndex und optional explanation.",
     "Bei Quiz-Spielen darf blocks 0–12 feste Text-/Listen-/Aktionsblöcke enthalten und action ist optional (höchstens 4 registrierte Alo-Aktionen). Für schemaVersion 1 bleibt mindestens eine Aktion erforderlich.",
