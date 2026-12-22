@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  formatMiraActionAmount,
-  formatMiraActionDate,
-} from "../src/lib/mira-action-display";
+import { formatMiraActionAmount, formatMiraActionDate } from "../src/lib/mira-action-display";
 
 test("a calendar date renders with no timezone conversion", () => {
   assert.equal(formatMiraActionDate("2027-01-03"), "03.01.2027");
