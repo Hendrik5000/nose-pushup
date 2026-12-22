@@ -21,6 +21,7 @@ import {
   type MarketplaceRouteTarget,
 } from "@/lib/marketplace";
 import { ContentActions } from "./ContentActions";
+import { AloEmptyState } from "./AloEmptyState";
 type Hit = {
   id: string;
   title: string;
@@ -445,9 +446,11 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
         </select>
       </label>
       {query.trim() && submitted && !busy && visibleHits.length === 0 && (
-        <p className="alo-empty-state">
-          Noch kein passender Treffer. Nutze einen kürzeren Suchbegriff oder wähle „Alle Bereiche“.
-        </p>
+        <AloEmptyState
+          illustration="search"
+          title="Noch kein passender Treffer."
+          hint="Nutze einen kürzeren Suchbegriff oder wähle „Alle Bereiche“."
+        />
       )}
       <p role="status" className="text-xs text-muted-foreground">
         {status}

@@ -814,3 +814,46 @@ html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell[data-alo-library]
 .alo-mobile-shell[data-alo-library]:not([data-alo-library-editing]) .alo-shell-tile button {
   touch-action: pan-y;
 }
+
+/* Editorial pictures replace the former small library icon, not the dock icons. */
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a > .alo-artwork {
+  inline-size: 32px;
+  block-size: 30px;
+}
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a > .alo-artwork > svg {
+  width: 90%;
+  height: 90%;
+  color: inherit;
+}
+html:root
+  body
+  .alo-mobile-shell[data-alo-library]
+  .alo-shell-tile
+  a
+  > .alo-artwork[data-artwork="icon"]
+  > svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 359px) {
+  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile {
+    min-height: 56px;
+  }
+  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a {
+    min-height: 56px;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 430px) {
+  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a > .alo-artwork {
+    inline-size: 28px;
+    block-size: 28px;
+  }
+  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a {
+    gap: 5px;
+    font-size: 0.79rem;
+  }
+}

@@ -60,6 +60,7 @@ export type CallSessionOptions = {
   pollMs?: number;
   ringTimeoutMs?: number;
   disconnectGraceMs?: number;
+  connectTimeoutMs?: number;
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
@@ -73,6 +74,11 @@ export class CallSession {
   private pollHandle: unknown = null;
   private ringHandle: unknown = null;
   private disconnectHandle: unknown = null;
+  private connectionHandle: unknown = null;
+  private localDescriptionSent = false;
+  private localCandidates: unknown[] = [];
+  private sendingCandidates = false;
+  private started = false;
   private lastSignalId = 0;
   private pendingCandidates: unknown[] = [];
   private offerSent = false;
@@ -84,6 +90,7 @@ export class CallSession {
   private readonly pollMs: number;
   private readonly ringTimeoutMs: number;
   private readonly disconnectGraceMs: number;
+  private readonly connectTimeoutMs: number;
   private readonly now: () => number;
   private readonly setTimer: (fn: () => void, ms: number) => unknown;
   private readonly clearTimer: (handle: unknown) => void;
@@ -92,6 +99,7 @@ export class CallSession {
     this.pollMs = opts.pollMs ?? 2000;
     this.ringTimeoutMs = opts.ringTimeoutMs ?? 60_000;
     this.disconnectGraceMs = opts.disconnectGraceMs ?? 10_000;
+    this.connectTimeoutMs = opts.connectTimeoutMs ?? 30_000;
     this.now = opts.now ?? (() => Date.now());
     this.setTimer = opts.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     this.clearTimer =
@@ -122,6 +130,13 @@ export class CallSession {
   }
 
   async start(): Promise<void> {
+    if (this.finished || this.started) return;
+    this.started = true;
+    if (this.opts.role === "caller") {
+      this.ringHandle = this.setTimer(() => void this.hangup(), this.ringTimeoutMs);
+    } else {
+      this.startConnectionTimeout();
+    }
     let media: MediaLike;
     try {
       media = await this.opts.getMedia(this.opts.kind);
@@ -139,32 +154,33 @@ export class CallSession {
       for (const track of media.getTracks()) track.stop();
       return;
     }
+    for (const track of media.getTracks()) {
+      if (track.kind === "audio") track.enabled = !this.state.muted;
+      if (track.kind === "video") track.enabled = !this.state.cameraOff;
+    }
     this.update({ localStream: media });
 
-    const peer = this.opts.createPeer();
-    this.peer = peer;
-    for (const track of media.getTracks()) peer.addTrack(track, media);
-    peer.onicecandidate = (event) => {
-      if (event.candidate) {
-        void this.opts.transport.sendSignal(
-          this.opts.callId,
-          "candidate",
-          event.candidate.toJSON(),
-        );
-      }
-    };
-    peer.ontrack = (event) => {
-      const stream = event.streams[0];
-      if (stream) this.update({ remoteStream: stream });
-    };
-    peer.onconnectionstatechange = () => this.onConnectionState(peer.connectionState);
-
-    this.unsubscribe = this.opts.transport.subscribe(this.opts.callId, () => void this.pull());
-    this.schedulePoll();
-    if (this.opts.role === "caller") {
-      this.ringHandle = this.setTimer(() => void this.hangup(), this.ringTimeoutMs);
+    try {
+      const peer = this.opts.createPeer();
+      this.peer = peer;
+      for (const track of media.getTracks()) peer.addTrack(track, media);
+      peer.onicecandidate = (event) => {
+        if (event.candidate && !this.finished) {
+          this.localCandidates.push(event.candidate.toJSON());
+          void this.drainLocalCandidates();
+        }
+      };
+      peer.ontrack = (event) => {
+        const stream = event.streams[0];
+        if (stream && !this.finished) this.update({ remoteStream: stream });
+      };
+      peer.onconnectionstatechange = () => this.onConnectionState(peer.connectionState);
+      this.unsubscribe = this.opts.transport.subscribe(this.opts.callId, () => void this.pull());
+      this.schedulePoll();
+      await this.pull();
+    } catch {
+      await this.finish("failed", "Die Anrufverbindung konnte nicht vorbereitet werden.", true);
     }
-    await this.pull();
   }
 
   private schedulePoll(): void {
@@ -198,6 +214,7 @@ export class CallSession {
           return;
         }
         if (status === "accepted" && this.opts.role === "caller") await this.sendOfferOnce();
+        if (this.finished) return;
         const signals = await this.opts.transport
           .fetchSignals(this.opts.callId, this.lastSignalId)
           .catch(() => [] as CallSignal[]);
@@ -216,18 +233,17 @@ export class CallSession {
 
   private async sendOfferOnce(): Promise<void> {
     const peer = this.peer;
-    if (!peer || this.offerSent) return;
+    if (!peer || this.offerSent || this.finished) return;
     this.offerSent = true;
     this.clearRing();
+    this.startConnectionTimeout();
     this.update({ phase: "connecting" });
     try {
       const offer = await peer.createOffer();
+      if (this.finished) return;
       await peer.setLocalDescription(offer);
-      const ok = await this.opts.transport.sendSignal(this.opts.callId, "offer", {
-        type: offer.type,
-        sdp: offer.sdp,
-      });
-      if (!ok) await this.finish("failed", "Die Verbindung konnte nicht aufgebaut werden.", true);
+      if (this.finished) return;
+      await this.sendDescription("offer", peer.localDescription ?? offer);
     } catch {
       await this.finish("failed", "Die Verbindung konnte nicht aufgebaut werden.", true);
     }
@@ -235,19 +251,19 @@ export class CallSession {
 
   private async applySignal(signal: CallSignal): Promise<void> {
     const peer = this.peer;
-    if (!peer) return;
+    if (!peer || this.finished || signal.callId !== this.opts.callId) return;
     try {
       if (signal.type === "offer" && this.opts.role === "callee" && !this.answerSent) {
         this.answerSent = true;
         await peer.setRemoteDescription(signal.payload);
+        if (this.finished) return;
         await this.flushCandidates();
+        if (this.finished) return;
         const answer = await peer.createAnswer();
+        if (this.finished) return;
         await peer.setLocalDescription(answer);
-        const ok = await this.opts.transport.sendSignal(this.opts.callId, "answer", {
-          type: answer.type,
-          sdp: answer.sdp,
-        });
-        if (!ok) await this.finish("failed", "Die Verbindung konnte nicht aufgebaut werden.", true);
+        if (this.finished) return;
+        await this.sendDescription("answer", peer.localDescription ?? answer);
       } else if (
         signal.type === "answer" &&
         this.opts.role === "caller" &&
@@ -256,7 +272,8 @@ export class CallSession {
         await peer.setRemoteDescription(signal.payload);
         await this.flushCandidates();
       } else if (signal.type === "candidate") {
-        if (peer.remoteDescription) await peer.addIceCandidate(signal.payload);
+        if (peer.remoteDescription)
+          await peer.addIceCandidate(signal.payload).catch(() => undefined);
         else this.pendingCandidates.push(signal.payload);
       }
     } catch {
@@ -269,7 +286,59 @@ export class CallSession {
     if (!peer) return;
     const queued = this.pendingCandidates;
     this.pendingCandidates = [];
-    for (const candidate of queued) await peer.addIceCandidate(candidate).catch(() => undefined);
+    for (const candidate of queued) {
+      if (this.finished) return;
+      await peer.addIceCandidate(candidate).catch(() => undefined);
+    }
+  }
+
+  /** Send SDP first, then serialize candidates. Concurrent inserts may otherwise commit out of order. */
+  private async sendDescription(
+    kind: "offer" | "answer",
+    description: { type: string; sdp?: string },
+  ): Promise<void> {
+    const ok = await this.opts.transport.sendSignal(this.opts.callId, kind, {
+      type: description.type,
+      sdp: description.sdp,
+    });
+    if (this.finished) return;
+    if (!ok) {
+      await this.finish("failed", "Die Verbindung konnte nicht aufgebaut werden.", true);
+      return;
+    }
+    this.localDescriptionSent = true;
+    void this.drainLocalCandidates();
+  }
+
+  private async drainLocalCandidates(): Promise<void> {
+    if (this.finished || !this.localDescriptionSent || this.sendingCandidates) return;
+    this.sendingCandidates = true;
+    try {
+      while (!this.finished && this.localCandidates.length > 0) {
+        const candidate = this.localCandidates.shift();
+        try {
+          await this.opts.transport.sendSignal(this.opts.callId, "candidate", candidate);
+        } catch {
+          // A single unavailable candidate should not discard every other viable ICE path.
+        }
+      }
+    } finally {
+      this.sendingCandidates = false;
+    }
+  }
+
+  private startConnectionTimeout(): void {
+    if (this.finished || this.connectionHandle !== null) return;
+    this.connectionHandle = this.setTimer(() => {
+      this.connectionHandle = null;
+      if (this.state.phase !== "connected") {
+        void this.finish(
+          "failed",
+          "Die Verbindung konnte nicht aufgebaut werden. Prüfe das Netzwerk und versuche es erneut.",
+          true,
+        );
+      }
+    }, this.connectTimeoutMs);
   }
 
   private onConnectionState(connection: string): void {
@@ -278,6 +347,8 @@ export class CallSession {
       if (this.disconnectHandle) this.clearTimer(this.disconnectHandle);
       this.disconnectHandle = null;
       this.clearRing();
+      if (this.connectionHandle !== null) this.clearTimer(this.connectionHandle);
+      this.connectionHandle = null;
       if (this.state.phase !== "connected")
         this.update({ phase: "connected", startedAt: this.now() });
     } else if (connection === "failed") {
@@ -318,12 +389,18 @@ export class CallSession {
   /** User ends the call (or the ring timeout fires). */
   async hangup(): Promise<void> {
     if (this.finished) return;
-    const status = await this.opts.transport.end(this.opts.callId, false).catch(() => "stale");
-    await this.finish(
-      "ended",
-      describeEndReason(status === "cancelled" ? "cancelled" : "ended", this.opts.role),
-      false,
-    );
+    const message =
+      this.state.phase === "ringing"
+        ? "Der Anruf wurde abgebrochen."
+        : "Anruf auf diesem Gerät beendet.";
+    // Stop microphone and camera immediately, even when the network is stalled.
+    await this.finish("ended", message, false);
+    await this.opts.transport.end(this.opts.callId, false).catch(() => undefined);
+  }
+
+  /** Local-only cleanup when the owning account or provider disappears. */
+  dispose(): void {
+    void this.finish("ended", "Anruf auf diesem Gerät beendet.", false);
   }
 
   private async finish(
@@ -335,8 +412,11 @@ export class CallSession {
     this.finished = true;
     if (this.pollHandle) this.clearTimer(this.pollHandle);
     if (this.disconnectHandle) this.clearTimer(this.disconnectHandle);
+    if (this.connectionHandle !== null) this.clearTimer(this.connectionHandle);
     this.clearRing();
-    this.pollHandle = this.disconnectHandle = null;
+    this.pollHandle = this.disconnectHandle = this.connectionHandle = null;
+    this.localCandidates = [];
+    this.pendingCandidates = [];
     this.unsubscribe?.();
     this.unsubscribe = null;
     for (const track of this.state.localStream?.getTracks() ?? []) track.stop();

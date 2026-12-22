@@ -7,7 +7,7 @@
 import type { HabitStore } from "./habits";
 import type { LogStore } from "./sleep-log";
 import type { RepTest } from "./personal-tests";
-import { QUALITY_LABELS } from "./sleep-log";
+import { QUALITY_LABELS, recordedSleepHours } from "./sleep-log";
 
 export type MarkdownExportInput = {
   notes: { date: string; text: string; exerciseId?: string }[];
@@ -52,7 +52,10 @@ export function buildMarkdownExport(input: MarkdownExportInput): string {
   } else {
     for (const e of sleepEntries) {
       const quality = e.quality ? ` (${QUALITY_LABELS[e.quality]})` : "";
-      lines.push(`- **${e.date}**: ${e.hours} h${quality}`);
+      const hours = recordedSleepHours(e);
+      lines.push(
+        `- **${e.date}**: ${hours === null ? "Keine Dauer eingetragen" : `${hours} h`}${quality}`,
+      );
     }
   }
 

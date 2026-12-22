@@ -40,6 +40,7 @@ import {
   type AloDockLayout,
 } from "@/lib/alo-dock-folders";
 import { AloDockFolderEditor } from "./AloDockFolderEditor";
+import { AloArtwork } from "./AloArtwork";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import "@/alo-mobile-shell.css";
 import "@/alo-dock-folders.css";
@@ -292,7 +293,7 @@ export function AloMobileShell({
                           </small>
                         )}
                       </span>
-                      <app.Icon aria-hidden="true" />
+                      <AloArtwork id={app.id} fallback={<app.Icon aria-hidden="true" />} />
                     </a>
                     <button
                       type="button"

@@ -1,6 +1,56 @@
+const incomingCallActions = new Map();
+const callUuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+function validCallNotification(data, tag) {
+  return (
+    data &&
+    data.kind === "alo-incoming-call" &&
+    typeof data.ownerId === "string" &&
+    callUuid.test(data.ownerId) &&
+    typeof data.callId === "string" &&
+    callUuid.test(data.callId) &&
+    tag === `alo-call-${data.callId}`
+  );
+}
+function sendCallAction(client, data, action) {
+  client.postMessage({
+    type: "alo-call-notification-action",
+    ownerId: data.ownerId,
+    callId: data.callId,
+    action,
+  });
+}
+
 self.addEventListener("push", function (event) {
   if (event.data) {
-    const data = event.data.json();
+    let data;
+    try {
+      data = event.data.json();
+    } catch {
+      return;
+    }
+    if (!data || typeof data !== "object") return;
+    if (validCallNotification(data, data.tag)) {
+      event.waitUntil(
+        self.registration.showNotification(data.title || "Eingehender Alo-Anruf", {
+          body: "Öffne Alo, um den Anruf anzunehmen.",
+          icon: "/alo-icon-192.png",
+          badge: "/alo-icon-192.png",
+          tag: data.tag,
+          data: {
+            kind: "alo-incoming-call",
+            ownerId: data.ownerId,
+            callId: data.callId,
+            url: "/postfach",
+          },
+          actions: [
+            { action: "accept", title: "Annehmen" },
+            { action: "decline", title: "Ablehnen" },
+          ],
+        }),
+      );
+      return;
+    }
+    if (data.kind === "alo-incoming-call") return;
     const options = {
       body: data.body,
       icon: "/alo-icon-192.png",
@@ -19,7 +69,46 @@ self.addEventListener("push", function (event) {
 
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
-  const urlToOpen = event.notification.data.url || "/";
+  const data = event.notification.data || {};
+  if (data.kind === "alo-incoming-call") {
+    const valid = validCallNotification(data, event.notification.tag);
+    const action = event.action;
+    event.waitUntil(
+      (async () => {
+        if (valid && (action === "accept" || action === "decline")) {
+          // A running authenticated Alo tab re-reads the incoming list and checks the owner.
+          // Never put an auto-answer command in a URL or start capture in this worker.
+          const windows = await clients.matchAll({ type: "window", includeUncontrolled: false });
+          for (const client of windows) {
+            if (new URL(client.url).origin !== self.location.origin || !("focus" in client))
+              continue;
+            try {
+              await client.focus();
+              sendCallAction(client, data, action);
+              return;
+            } catch {
+              // Try a different controlled app window, or reopen the inbox below.
+            }
+          }
+        }
+        // A newly opened page may not have mounted its call listener yet. Store only a short-lived
+        // in-memory action for that exact window; the new authenticated tab asks for it on mount.
+        if (clients.openWindow) {
+          const opened = await clients.openWindow("/postfach");
+          if (valid && (action === "accept" || action === "decline") && opened) {
+            for (const [id, pending] of incomingCallActions) {
+              if (pending.expires < Date.now()) incomingCallActions.delete(id);
+            }
+            if (incomingCallActions.size >= 20)
+              incomingCallActions.delete(incomingCallActions.keys().next().value);
+            incomingCallActions.set(opened.id, { data, action, expires: Date.now() + 20000 });
+          }
+        }
+      })(),
+    );
+    return;
+  }
+  const urlToOpen = data.url || "/";
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (clientList) {
@@ -34,6 +123,31 @@ self.addEventListener("notificationclick", function (event) {
       }
     }),
   );
+});
+
+self.addEventListener("message", (event) => {
+  const request = event.data;
+  const source = event.source;
+  if (
+    !request ||
+    request.type !== "alo-call-action-ready" ||
+    !source ||
+    !source.id ||
+    typeof source.url !== "string" ||
+    typeof request.ownerId !== "string" ||
+    !callUuid.test(request.ownerId)
+  )
+    return;
+  const pending = incomingCallActions.get(source.id);
+  if (!pending) return;
+  incomingCallActions.delete(source.id);
+  if (
+    pending.expires < Date.now() ||
+    pending.data.ownerId !== request.ownerId ||
+    new URL(source.url).origin !== self.location.origin
+  )
+    return;
+  sendCallAction(source, pending.data, pending.action);
 });
 
 self.addEventListener("install", (event) => {
