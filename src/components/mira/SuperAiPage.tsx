@@ -592,7 +592,7 @@ export function SuperAiPage({
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    void getMiraAccountKeyStatus()
+    void getMiraAccountKeyStatus({ data: { expectedUserId: userId } })
       .then(({ available, providers }) => {
         if (!active || !available) return;
         reconcileMiraAccountKeys(
@@ -1493,7 +1493,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             data: {
               messages: nextMsgs.map(({ role, content }) => ({ role, content })),
               attachments: preparedAttachments,
-              provider: toPayload(provider),
+              provider: toPayload(provider, userId),
               task,
               systemExtra,
             },

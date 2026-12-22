@@ -358,11 +358,13 @@ export function reconcileMiraAccountKeys(
   return local;
 }
 
-export function toPayload(provider: ProviderConfig) {
+export function toPayload(provider: ProviderConfig, expectedUserId?: string | null) {
   return {
     id: provider.id,
     apiKey: provider.apiKey,
-    ...(provider.accountKey && !provider.apiKey.trim() ? { useSavedKey: true } : {}),
+    ...(provider.accountKey && !provider.apiKey.trim()
+      ? { useSavedKey: true, expectedUserId: expectedUserId ?? undefined }
+      : {}),
     baseUrl: provider.baseUrl,
     accountId: provider.id === "cloudflare" ? provider.accountId : undefined,
     model: provider.model,

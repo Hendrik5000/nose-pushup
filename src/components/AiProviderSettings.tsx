@@ -56,9 +56,9 @@ export function AiProviderSettings({
     setVaultBusy(false);
     if (!currentUserId) return;
     let active = true;
-    void getMiraAccountKeyStatus()
+    void getMiraAccountKeyStatus({ data: { expectedUserId: currentUserId } })
       .then(({ available, providers }) => {
-        if (!active || !available) return;
+        if (!active || accountRef.current !== currentUserId || !available) return;
         setVaultAvailable(true);
         setList(
           reconcileMiraAccountKeys(
@@ -98,7 +98,9 @@ export function AiProviderSettings({
         await saveMyMiraAccountKey({
           data: { provider: provider.id, key: provider.apiKey, expectedUserId: owner },
         });
-      const { available, providers } = await getMiraAccountKeyStatus();
+      const { available, providers } = await getMiraAccountKeyStatus({
+        data: { expectedUserId: owner },
+      });
       if (accountRef.current !== owner || !available) return;
       setList(
         reconcileMiraAccountKeys(
@@ -107,6 +109,11 @@ export function AiProviderSettings({
           provider.id,
         ),
       );
+      const present = providers.some(({ provider: saved }) => saved === provider.id);
+      if (present === remove) {
+        setVaultMessage("Änderung konnte nicht bestätigt werden. Bitte erneut prüfen.");
+        return;
+      }
       setVaultMessage(
         remove
           ? "Schlüssel aus dem Konto gelöscht."

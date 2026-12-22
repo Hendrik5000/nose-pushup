@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { assertMiraAccountIdentity } from "../src/lib/mira-account-identity.ts";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
@@ -23,7 +24,9 @@ test("saved availability enables the selected account without bringing a secret 
     const [google] = reconcileMiraAccountKeys("account-a", ["google"]);
     assert.equal(isProviderReady(google), true);
     assert.equal(google.apiKey, "");
-    assert.equal(toPayload(google).useSavedKey, true);
+    assert.equal(toPayload(google, "account-a").useSavedKey, true);
+    assert.equal(toPayload(google, "account-a").expectedUserId, "account-a");
+    assert.equal(toPayload(google).expectedUserId, undefined);
     assert.equal(isProviderReady(loadProviders("account-b")[0]), false);
     assert.equal(toPayload(loadProviders("account-b")[0]).useSavedKey, undefined);
     saveProviders(
@@ -76,13 +79,36 @@ test("browser RPCs cannot select a different owner or return a plaintext secret"
   const dispatcher = read("src/lib/super-ai.functions.ts");
   assert.equal((actions.match(/\.middleware\(\[requireSupabaseAuth\]\)/g) ?? []).length, 3);
   assert.equal(
-    (actions.match(/assertSameAccount\(data\.expectedUserId, context\.userId\)/g) ?? []).length,
-    2,
+    (
+      actions.match(
+        /assertMiraAccountIdentity\(data\.expectedUserId, context\.userId, context\.claims\)/g,
+      ) ?? []
+    ).length,
+    3,
   );
   assert.doesNotMatch(actions, /readMiraAccountKeyForRequest|mira_account_key_use/);
   assert.match(dispatcher, /await readMiraAccountKeyForRequest\(userId, provider\.id\)/);
   assert.match(
     read("src/lib/mira-account-keys.server.ts"),
     /MIRA_ACCOUNT_KEYRING_ENABLED === "true"/,
+  );
+});
+
+test("saved-key requests require matching expected and verified registered account", () => {
+  const a = "160070f0-bfb3-47b6-9a15-4d8a85e03fa5";
+  const b = "c376e58e-d48a-43cf-b28e-2c358d604eef";
+  assert.doesNotThrow(() => assertMiraAccountIdentity(a, a, { sub: a, is_anonymous: false }));
+  for (const [expected, user, claims] of [
+    [a, b, { sub: b, is_anonymous: false }],
+    [a, a, { sub: b, is_anonymous: false }],
+    [a, a, { sub: a, is_anonymous: true }],
+    [a, a, { sub: a }],
+    [undefined, a, { sub: a, is_anonymous: false }],
+  ] as const) {
+    assert.throws(() => assertMiraAccountIdentity(expected, user, claims));
+  }
+  assert.match(
+    read("src/lib/super-ai.functions.ts"),
+    /assertMiraAccountIdentity\(provider.expectedUserId, userId, context.claims\)/,
   );
 });

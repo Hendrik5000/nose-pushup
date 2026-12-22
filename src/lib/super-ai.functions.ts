@@ -13,6 +13,7 @@ import { isGeminiModelMode } from "@/lib/gemini-models";
 import { normalizeProviderApiKey, safeOpenRouterErrorMessage } from "@/lib/ai-provider-errors";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertMiraAccountIdentity, expectedMiraAccount } from "@/lib/mira-account-identity";
 
 type ProviderId =
   | "openai"
@@ -28,6 +29,7 @@ type ProviderPayload = {
   id: ProviderId;
   apiKey: string;
   useSavedKey?: boolean;
+  expectedUserId?: string;
   model: string;
 };
 
@@ -161,6 +163,10 @@ export const superAiChat = createServerFn({ method: "POST" })
       id: raw.provider.id,
       apiKey,
       useSavedKey: raw.provider.useSavedKey === true,
+      expectedUserId:
+        raw.provider.useSavedKey === true && !apiKey
+          ? expectedMiraAccount(raw.provider.expectedUserId)
+          : undefined,
       model: String(raw.provider.model ?? "").slice(0, 80),
     };
     return {
@@ -192,6 +198,7 @@ export const superAiChat = createServerFn({ method: "POST" })
 
     let apiKey = provider.apiKey;
     if (!apiKey && provider.useSavedKey) {
+      assertMiraAccountIdentity(provider.expectedUserId, userId, context.claims);
       const { readMiraAccountKeyForRequest } = await import("@/lib/mira-account-keys.server");
       apiKey = await readMiraAccountKeyForRequest(userId, provider.id);
     }

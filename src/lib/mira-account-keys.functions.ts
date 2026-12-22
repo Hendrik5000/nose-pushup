@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeProviderApiKey } from "@/lib/ai-provider-errors";
+import { assertMiraAccountIdentity, expectedMiraAccount } from "@/lib/mira-account-identity";
 
 function validateProvider(value: unknown): "google" | "openrouter" {
   if (value !== "google" && value !== "openrouter") {
@@ -9,21 +10,15 @@ function validateProvider(value: unknown): "google" | "openrouter" {
   return value;
 }
 
-function expectedAccount(input: unknown): string {
-  if (typeof input !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(input)) {
-    throw new Error("Dein Alo-Konto konnte nicht bestätigt werden.");
-  }
-  return input;
-}
-
-function assertSameAccount(expected: string, authenticated: string) {
-  if (expected !== authenticated)
-    throw new Error("Das Alo-Konto hat sich geändert. Bitte versuche es erneut.");
-}
-
-export const getMiraAccountKeyStatus = createServerFn({ method: "GET" })
+export const getMiraAccountKeyStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((input: unknown) => ({
+    expectedUserId: expectedMiraAccount(
+      (input as { expectedUserId?: unknown } | null)?.expectedUserId,
+    ),
+  }))
+  .handler(async ({ context, data }) => {
+    assertMiraAccountIdentity(data.expectedUserId, context.userId, context.claims);
     const { listMiraAccountKeys } = await import("@/lib/mira-account-keys.server");
     return listMiraAccountKeys(context.userId);
   });
@@ -37,11 +32,11 @@ export const saveMyMiraAccountKey = createServerFn({ method: "POST" })
     return {
       provider: validateProvider(data.provider),
       key,
-      expectedUserId: expectedAccount(data.expectedUserId),
+      expectedUserId: expectedMiraAccount(data.expectedUserId),
     };
   })
   .handler(async ({ context, data }) => {
-    assertSameAccount(data.expectedUserId, context.userId);
+    assertMiraAccountIdentity(data.expectedUserId, context.userId, context.claims);
     const { saveMiraAccountKey } = await import("@/lib/mira-account-keys.server");
     return saveMiraAccountKey(context.userId, data.provider, data.key);
   });
@@ -52,11 +47,11 @@ export const deleteMyMiraAccountKey = createServerFn({ method: "POST" })
     const data = (input ?? {}) as { provider?: unknown; expectedUserId?: unknown };
     return {
       provider: validateProvider(data.provider),
-      expectedUserId: expectedAccount(data.expectedUserId),
+      expectedUserId: expectedMiraAccount(data.expectedUserId),
     };
   })
   .handler(async ({ context, data }) => {
-    assertSameAccount(data.expectedUserId, context.userId);
+    assertMiraAccountIdentity(data.expectedUserId, context.userId, context.claims);
     const { deleteMiraAccountKey } = await import("@/lib/mira-account-keys.server");
     return deleteMiraAccountKey(context.userId, data.provider);
   });
