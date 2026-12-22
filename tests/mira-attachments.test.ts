@@ -21,6 +21,7 @@ import {
   MIRA_GEMINI_FILE_ACCEPT,
 } from "../src/lib/mira-attachments.ts";
 import { fetchAiProvider } from "../src/lib/ai-provider-fetch.ts";
+import { prepareMiraProviderMessages } from "../src/lib/mira-response-policy.ts";
 const read = (file: string) => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
 const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0]);
 const image = () => new File([png], "Foto.png", { type: "image/png" });
@@ -185,6 +186,11 @@ test("provider payloads transmit images/PDF as binary parts, text as labelled un
   assert.equal(providerMessages[1].content, history[1].content);
   assert.equal(providerMessages[2].attachments, items);
   assert.match(providerMessages[2].content, /Summarize these[\s\S]*Notes.txt[\s\S]*hello/);
+  const safeMessages = prepareMiraProviderMessages(providerMessages, "Extra context");
+  assert.equal(safeMessages.length, 1);
+  assert.equal(safeMessages[0].role, "user");
+  assert.equal(safeMessages[0].attachments, items);
+  assert.equal(JSON.parse(safeMessages[0].content).aktuelleAnfrage, providerMessages[2].content);
   assert.equal(
     miraInputCharacterCount(history, items),
     history.reduce((total, message) => total + message.content.length, 0) +
@@ -204,7 +210,8 @@ test("provider payloads transmit images/PDF as binary parts, text as labelled un
 });
 test("the server includes text attachments and enforces the same 12k budget for both providers", () => {
   const server = read("lib/super-ai.functions.ts");
-  assert.match(server, /const providerMessages = includeMiraTextAttachments\(data\.messages\)/);
+  assert.match(server, /const providerMessages = prepareMiraProviderMessages\(/);
+  assert.match(server, /includeMiraTextAttachments\(data\.messages\)/);
   assert.match(server, /miraInputCharacterCount\(cleaned, attachments\)/);
   assert.match(server, /const MAX_INPUT_CHARS = 12_000/);
   assert.match(server, /assertMiraAttachmentProvider\(provider\.id, attachments\)/);
