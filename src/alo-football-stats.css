@@ -67,7 +67,7 @@
 .alo-stat-ring-empty {
   stroke: var(--border);
 }
-.alo-stat-ring dl {
+.alo-match-stats-panel .alo-stat-ring dl {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.3rem;
@@ -75,6 +75,7 @@
 }
 .alo-stat-ring :is(dt, dd) {
   text-align: center;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 .alo-stat-ring dt {
