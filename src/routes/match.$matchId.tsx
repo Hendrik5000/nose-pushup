@@ -11,6 +11,8 @@ import {
   footballApiUrl,
   footballCompetitionMatchPath,
   footballMatchProgress,
+  footballScoreSummary,
+  footballTeamInitials,
   formatFootballScorer,
   formatFootballScorerTime,
   formatKickOff,
@@ -54,35 +56,78 @@ const PROGRESS_LABEL: Record<string, { label: string; className: string }> = {
 function TeamHeader({
   name,
   icon,
-  goals,
-  align,
+  side,
 }: {
   name: string;
   icon: string | null;
-  goals: number | null;
-  align: "left" | "right";
+  side: "Heim" | "Auswärts";
 }) {
-  const iconElement = icon ? (
-    <img
-      src={icon}
-      alt=""
-      width={40}
-      height={40}
-      loading="lazy"
-      decoding="async"
-      className="h-10 w-10 shrink-0 rounded-full bg-muted/40 object-contain p-1"
-    />
-  ) : null;
-  const scoreElement = (
-    <span className="shrink-0 text-4xl font-black tabular-nums sm:text-5xl">{goals ?? "–"}</span>
-  );
+  const [failed, setFailed] = useState(false);
   return (
-    <div
-      className={`flex min-w-0 flex-1 items-center gap-3 ${align === "right" ? "flex-row" : "flex-row-reverse"}`}
-    >
-      {iconElement}
-      <p className="min-w-0 flex-1 text-sm font-semibold sm:text-base">{name}</p>
-      {scoreElement}
+    <div className="flex min-w-0 flex-col items-center gap-2 text-center">
+      {icon && !failed ? (
+        <img
+          src={icon}
+          alt=""
+          width={48}
+          height={48}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="h-12 w-12 shrink-0 rounded-full bg-muted/40 object-contain p-1"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted/60 text-xs font-semibold"
+        >
+          {footballTeamInitials(name)}
+        </span>
+      )}
+      <p className="text-xs text-muted-foreground">{side}</p>
+      <p className="min-w-0 max-w-full break-words text-sm font-semibold leading-tight sm:text-base">
+        {name}
+      </p>
+    </div>
+  );
+}
+
+function MatchScoreboard({ match }: { match: FootballMatch }) {
+  const score = footballScoreSummary(match);
+  return (
+    <div className="mt-4">
+      <div className="text-center">
+        <p className="text-xs font-medium text-muted-foreground">{score.label}</p>
+        <p className="mt-1 break-words text-4xl font-bold tabular-nums sm:text-5xl">
+          {score.score}
+        </p>
+      </div>
+      <div className="mt-4 grid grid-cols-2 items-start gap-3">
+        <TeamHeader
+          key={`home:${match.home}:${match.homeIcon ?? ""}`}
+          name={match.home}
+          icon={match.homeIcon ?? null}
+          side="Heim"
+        />
+        <TeamHeader
+          key={`away:${match.away}:${match.awayIcon ?? ""}`}
+          name={match.away}
+          icon={match.awayIcon ?? null}
+          side="Auswärts"
+        />
+      </div>
+      {score.missing && (
+        <p className="mt-3 text-center text-xs text-muted-foreground">Spielstand nicht gemeldet</p>
+      )}
+      {score.outcome && (
+        <p className="mt-3 break-words text-center text-sm font-medium">{score.outcome}</p>
+      )}
+      {match.halfTime && (
+        <p className="mt-3 text-center text-xs text-muted-foreground alo-tabular">
+          Halbzeit: {match.halfTime.home} : {match.halfTime.away}
+        </p>
+      )}
     </div>
   );
 }
@@ -237,26 +282,7 @@ function MatchDetailPage() {
               <h2 id="match-detail-title" className="sr-only">
                 {match.home} gegen {match.away}
               </h2>
-              <div className="studio-scoreboard mt-4 flex items-center gap-3">
-                <TeamHeader
-                  name={match.home}
-                  icon={match.homeIcon ?? null}
-                  goals={match.homeGoals}
-                  align="right"
-                />
-                <span className="shrink-0 text-lg font-bold text-muted-foreground">:</span>
-                <TeamHeader
-                  name={match.away}
-                  icon={match.awayIcon ?? null}
-                  goals={match.awayGoals}
-                  align="left"
-                />
-              </div>
-              {match.halfTime && match.finished && (
-                <p className="mt-3 text-center text-xs text-muted-foreground alo-tabular">
-                  Halbzeit: {match.halfTime.home} : {match.halfTime.away}
-                </p>
-              )}
+              <MatchScoreboard match={match} />
               {match.venue && (
                 <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />

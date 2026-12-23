@@ -382,7 +382,7 @@ function goalsOf(entry: Record<string, unknown>): { home: number; away: number }
   if (results.length === 0) return null;
   const chosen =
     results.find((candidate) => asRecord(candidate).resultTypeID === 2) ??
-    results[results.length - 1];
+    results.filter((candidate) => asRecord(candidate).resultTypeID !== 1).at(-1);
   const result = asRecord(chosen);
   const home = reportedNonnegativeInteger(result.pointsTeam1);
   const away = reportedNonnegativeInteger(result.pointsTeam2);
@@ -505,15 +505,6 @@ export function parseFootballMatches(value: unknown): FootballMatch[] {
     });
 }
 
-function scoreOf(value: unknown): number | null {
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  if (typeof value === "string" && value.trim().length > 0) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
-}
-
 export function parseNationalEvents(value: unknown): FootballMatch[] {
   const container = asRecord(value);
   const events = Array.isArray(container.events) ? container.events : [];
@@ -543,8 +534,8 @@ export function parseNationalEvents(value: unknown): FootballMatch[] {
         away,
         kickOffUtc: normalizeFootballKickoff(timestamp, true),
         finished: FINISHED_STATUSES.has(status),
-        homeGoals: scoreOf(entry.intHomeScore),
-        awayGoals: scoreOf(entry.intAwayScore),
+        homeGoals: reportedNonnegativeInteger(entry.intHomeScore),
+        awayGoals: reportedNonnegativeInteger(entry.intAwayScore),
         groupName: typeof entry.strLeague === "string" ? entry.strLeague : "",
         groupOrder: 0,
         status: status || null,
@@ -655,6 +646,45 @@ export function footballMatchProgress(
   const kickoff = normalizeFootballKickoff(match.kickOffUtc);
   if (!kickoff) return "scheduled";
   return new Date(kickoff).getTime() <= now ? "open" : "scheduled";
+}
+
+/** Display only a confirmed final score or explicit live score, never the scheduled or half-time score. */
+export function footballScoreSummary(match: FootballMatch) {
+  const progress = footballMatchProgress(match);
+  const home = reportedNonnegativeInteger(match.homeGoals);
+  const away = reportedNonnegativeInteger(match.awayGoals);
+  const known = home !== null && away !== null;
+  const showScore = known && (progress === "finished" || progress === "running");
+  const score = showScore ? `${home} : ${away}` : "– : –";
+  const label =
+    progress === "finished" ? "Endstand" : progress === "running" ? "Spielstand" : "Ergebnis offen";
+  const outcome =
+    progress === "finished" && home !== null && away !== null
+      ? home === away
+        ? "Unentschieden"
+        : home > away
+          ? `Sieg: ${match.home}`
+          : `Sieg: ${match.away}`
+      : null;
+  return {
+    score,
+    label,
+    outcome,
+    missing: !known && (progress === "finished" || progress === "running"),
+  };
+}
+
+export function footballTeamInitials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 3)
+      .map((part) => Array.from(part)[0] ?? "")
+      .join("")
+      .toLocaleUpperCase("de-DE") || "–"
+  );
 }
 
 /** Date-only and ambiguous non-UTC source values must not turn into midnight or local guesses. */
