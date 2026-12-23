@@ -265,21 +265,15 @@ function AccountMarketplaceAppCatalog({
       </button>
       <button
         type="button"
-        disabled={!ready && !isBuiltInMarketplaceApp(plugin) && !isInstalled(plugin.id)}
-        onClick={() => {
-          if (isInstalled(plugin.id) || isBuiltInMarketplaceApp(plugin)) {
-            setSelectedId(plugin.id);
-            return;
-          }
-          if (onInstall(plugin.id, plugin.name)) setSelectedId(plugin.id);
-        }}
+        onClick={() => setSelectedId(plugin.id)}
+        aria-label={`Details zu ${plugin.name} ansehen`}
         className="min-h-11 shrink-0 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isBuiltInMarketplaceApp(plugin)
           ? "Enthalten"
           : isInstalled(plugin.id)
             ? "Installiert"
-            : "Installieren"}
+            : "Ansehen"}
       </button>
     </div>
   );
@@ -522,6 +516,28 @@ function AccountMarketplaceAppCatalog({
                       {mpMessage}
                     </p>
                   )}
+                  <DialogDescription className="mt-5 text-base leading-relaxed text-foreground">
+                    {selected.description}
+                  </DialogDescription>
+                  <section
+                    className="mt-5 rounded-2xl border border-border/70 bg-card/60 p-4"
+                    aria-label={`Berechtigungen für ${selected.name}`}
+                  >
+                    <h3 className="flex items-center gap-2 text-sm font-bold">
+                      <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" /> Was diese
+                      App verwendet
+                    </h3>
+                    <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+                      {describeMarketplacePermissions(selected).map((permission) => (
+                        <li key={permission}>{permission}</li>
+                      ))}
+                    </ul>
+                  </section>
+                  <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                    Alo-Apps sind fest registrierte Funktionen. Installieren speichert deine Auswahl
+                    lokal für dein Konto in diesem Browser; es wird kein ausführbarer Plugin-Code
+                    geladen.
+                  </p>
                   <div className="store-actions mt-6 flex flex-wrap gap-2 justify-center">
                     {builtIn && selected.action.type === "navigate" ? (
                       <a
@@ -601,9 +617,6 @@ function AccountMarketplaceAppCatalog({
                       </button>
                     )}
                   </div>
-                  <DialogDescription className="mt-8 text-base leading-relaxed text-foreground">
-                    {selected.description}
-                  </DialogDescription>
                   <section
                     className="alo-marketplace-preview mt-7"
                     aria-label={`Stilisierte Vorschau von ${selected.name} — keine echten Screenshots`}
@@ -626,24 +639,6 @@ function AccountMarketplaceAppCatalog({
                       </div>
                     </section>
                   )}
-                  <section
-                    className="mt-7 rounded-2xl border border-border/70 bg-card/60 p-4"
-                    aria-label={`Berechtigungen für ${selected.name}`}
-                  >
-                    <h3 className="flex items-center gap-2 text-sm font-bold">
-                      <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" /> Was diese
-                      App verwendet
-                    </h3>
-                    <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
-                      {describeMarketplacePermissions(selected).map((permission) => (
-                        <li key={permission}>{permission}</li>
-                      ))}
-                    </ul>
-                  </section>
-                  <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                    Alo-Apps sind fest registrierte Funktionen. Installieren speichert deine Auswahl
-                    lokal auf diesem Gerät; es wird kein ausführbarer Plugin-Code geladen.
-                  </p>
                 </section>
               );
             })()}
