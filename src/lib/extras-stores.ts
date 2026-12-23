@@ -124,11 +124,19 @@ export function formatOpenCount(store: MarketplaceExtrasStore, appId: string): s
 export type GameExtrasStore = {
   lastPlayed: Record<string, string>; // gameId -> ISO
   sessionCounts: Record<string, number>;
+  favorites?: string[]; // Absent in older account-owned backups.
 };
 
 export function isValidGameExtras(raw: unknown): boolean {
   return (
-    isRecord(raw) && validMap(raw.lastPlayed, validDate) && validMap(raw.sessionCounts, validCount)
+    isRecord(raw) &&
+    validMap(raw.lastPlayed, validDate) &&
+    validMap(raw.sessionCounts, validCount) &&
+    (raw.favorites === undefined ||
+      (Array.isArray(raw.favorites) &&
+        raw.favorites.length <= MAX_WATCHLIST &&
+        raw.favorites.every((id) => typeof id === "string" && validId(id)) &&
+        new Set(raw.favorites).size === raw.favorites.length))
   );
 }
 export function emptyGameExtras(): GameExtrasStore {
@@ -139,6 +147,12 @@ export function normalizeGameExtras(raw: unknown): GameExtrasStore {
   const store = emptyGameExtras();
   if (typeof raw !== "object" || raw === null) return store;
   const candidate = raw as Partial<GameExtrasStore>;
+  if (Array.isArray(candidate.favorites))
+    store.favorites = [
+      ...new Set(
+        candidate.favorites.filter((id): id is string => typeof id === "string" && validId(id)),
+      ),
+    ].slice(0, MAX_WATCHLIST);
   if (isRecord(candidate.lastPlayed)) {
     for (const [id, iso] of Object.entries(candidate.lastPlayed).slice(0, MAX_IDS)) {
       if (validId(id) && typeof iso === "string" && validDate(iso)) {
@@ -171,6 +185,7 @@ export function startGameSession(
   )
     return store;
   return {
+    ...store,
     lastPlayed: { ...store.lastPlayed, [gameId]: now.toISOString() },
     sessionCounts: {
       ...store.sessionCounts,
@@ -183,6 +198,8 @@ const GAME_LABELS: Record<string, string> = {
   chess: "Schach",
   "grid-defense": "Grid Defense",
   "neon-starfighter": "Neon Starfighter",
+  "neonhain-city-drive": "Neonhain City Drive",
+  kupferkern: "Kupferkern",
 };
 
 export function formatLastPlayed(
@@ -205,4 +222,37 @@ export function formatSessionCount(store: GameExtrasStore, gameId: string): stri
   const n = store.sessionCounts[gameId] ?? 0;
   if (n === 0) return null;
   return n === 1 ? "1 Session" : `${n} Sessions`;
+}
+
+/** Only reopen an available game with a real, recorded successful open. */
+export function lastAvailableGame<T extends string>(
+  store: GameExtrasStore,
+  available: readonly T[],
+  now = Date.now(),
+): T | null {
+  let latest: T | null = null;
+  let latestAt = -Infinity;
+  for (const id of available) {
+    if (!Object.hasOwn(store.lastPlayed, id) || !(store.sessionCounts[id] > 0)) continue;
+    const at = Date.parse(store.lastPlayed[id]);
+    if (Number.isFinite(at) && at <= now && at > latestAt) {
+      latest = id;
+      latestAt = at;
+    }
+  }
+  return latest;
+}
+
+export function toggleGameFavorite<T extends string>(
+  store: GameExtrasStore,
+  id: T,
+  available: readonly T[],
+): GameExtrasStore | null {
+  if (!available.includes(id) || !validId(id)) return null;
+  const favorites = normalizeGameExtras(store).favorites ?? [];
+  const next = favorites.includes(id)
+    ? favorites.filter((entry) => entry !== id)
+    : [...favorites, id];
+  if (next.length > MAX_WATCHLIST) return null;
+  return { ...store, favorites: next };
 }
