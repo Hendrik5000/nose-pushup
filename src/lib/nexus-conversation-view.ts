@@ -48,3 +48,25 @@ export function canApplyNexusConversation(
     sameNexusConversation(requestedTarget, currentTarget)
   );
 }
+
+/** Use the same device calendar as the displayed message time; explicit zone supports deterministic tests. */
+export function nexusDayKey(value: string, timeZone?: string): string | null {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  if (!timeZone)
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone,
+  }).formatToParts(date);
+  const fields = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${fields.year}-${fields.month}-${fields.day}`;
+}
+
+export function nexusDayLabel(value: string, timeZone?: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "Datum unbekannt";
+  return new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone }).format(date);
+}
