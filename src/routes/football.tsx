@@ -61,17 +61,32 @@ const PROGRESS_PILL: Record<string, { label: string; className: string; title: s
   running: {
     label: "Läuft",
     className: "bg-amber-500/15 text-amber-300",
-    title: "Aus Ansetzungszeit abgeleitet — OpenLigaDB meldet kein Live-Tracking.",
+    title: "Von der Quelle als laufend gemeldet.",
   },
   open: {
     label: "Offen",
     className: "bg-muted text-muted-foreground",
-    title: "Noch nicht als beendet gemeldet, Ansetzungszeit liegt über 2 Stunden zurück.",
+    title: "Anstoßzeit verstrichen; Status nicht bestätigt. OpenLigaDB meldet kein Live-Tracking.",
+  },
+  postponed: {
+    label: "Verschoben",
+    className: "bg-muted text-muted-foreground",
+    title: "Von der Quelle als verschoben gemeldet.",
+  },
+  cancelled: {
+    label: "Abgesagt",
+    className: "bg-muted text-muted-foreground",
+    title: "Von der Quelle als abgesagt gemeldet.",
+  },
+  suspended: {
+    label: "Unterbrochen",
+    className: "bg-muted text-muted-foreground",
+    title: "Von der Quelle als unterbrochen gemeldet.",
   },
   scheduled: {
     label: "Angesetzt",
     className: "bg-primary/10 text-primary",
-    title: "Spiel ist noch nicht gestartet.",
+    title: "Termin geplant oder noch offen.",
   },
 };
 
@@ -194,7 +209,9 @@ function MatchCard({
         </div>
       </div>
       <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-        <span className="alo-tabular">{formatKickOff(match.kickOffUtc)}</span>
+        <span className="alo-tabular" title={formatKickOff(match.kickOffUtc, undefined, true)}>
+          {formatKickOff(match.kickOffUtc)}
+        </span>
         <span className="flex items-center gap-2">
           {match.groupName && <span>{match.groupName}</span>}
           <span

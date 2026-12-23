@@ -436,11 +436,8 @@ export function parseFootballMatches(value: unknown): FootballMatch[] {
           }) as FootballMatchScorer[])
         : [];
       const kickOffUtc =
-        typeof entry.matchDateTimeUTC === "string"
-          ? entry.matchDateTimeUTC
-          : typeof entry.matchDateTime === "string"
-            ? entry.matchDateTime
-            : null;
+        normalizeFootballKickoff(entry.matchDateTimeUTC, true) ??
+        normalizeFootballKickoff(entry.matchDateTime);
       return [
         {
           id: typeof entry.matchID === "number" ? entry.matchID : `${homeName}-${awayName}`,
@@ -487,7 +484,7 @@ export function parseNationalEvents(value: unknown): FootballMatch[] {
       const home = typeof entry.strHomeTeam === "string" ? entry.strHomeTeam : "";
       const away = typeof entry.strAwayTeam === "string" ? entry.strAwayTeam : "";
       if (!home || !away) return null;
-      const status = typeof entry.strStatus === "string" ? entry.strStatus : "";
+      const status = typeof entry.strStatus === "string" ? entry.strStatus.trim() : "";
       const timestamp =
         typeof entry.strTimestamp === "string" && entry.strTimestamp.trim().length > 0
           ? entry.strTimestamp
@@ -505,8 +502,8 @@ export function parseNationalEvents(value: unknown): FootballMatch[] {
         sportsDbEventId,
         home,
         away,
-        kickOffUtc: timestamp ? `${timestamp}Z` : null,
-        finished: status === "FT" || status === "Match Finished",
+        kickOffUtc: normalizeFootballKickoff(timestamp, true),
+        finished: FINISHED_STATUSES.has(status),
         homeGoals: scoreOf(entry.intHomeScore),
         awayGoals: scoreOf(entry.intAwayScore),
         groupName: typeof entry.strLeague === "string" ? entry.strLeague : "",
@@ -554,24 +551,26 @@ export function parseSportsDbTable(value: unknown): FootballTableRow[] {
 }
 
 const FINISHED_STATUSES = new Set(["FT", "AET", "PEN", "Match Finished"]);
-const SCHEDULED_STATUSES = new Set([
-  "NS",
-  "",
-  "Postponed",
-  "Cancelled",
-  "Canceled",
-  "Time To Be Defined",
-]);
-
+const LIVE_STATUSES = new Set(["1H", "HT", "2H", "ET", "P"]);
 export function isLiveStatus(status: string | null | undefined): boolean {
-  if (!status) return false;
-  return !FINISHED_STATUSES.has(status) && !SCHEDULED_STATUSES.has(status);
+  return typeof status === "string" && LIVE_STATUSES.has(status.trim());
+}
+
+export function isUnavailableMatchStatus(status: string | null | undefined): boolean {
+  return (
+    status === "Postponed" ||
+    status === "Cancelled" ||
+    status === "Canceled" ||
+    status === "Suspended"
+  );
 }
 
 export function matchStatusLabel(status: string | null | undefined): string {
   switch (status) {
     case "NS":
       return "Angesetzt";
+    case "Time To Be Defined":
+      return "Anstoßzeit offen";
     case "1H":
       return "1. Halbzeit";
     case "HT":
@@ -597,43 +596,74 @@ export function matchStatusLabel(status: string | null | undefined): string {
     case "Suspended":
       return "Unterbrochen";
     default:
-      return status || "Angesetzt";
+      return status ? "Status nicht bestätigt" : "Status nicht verfügbar";
   }
 }
 
-/**
- * Ehrlicher Laufend-Status: OpenLigaDB meldet kein Live-Tracking (nur Ansetzungszeit
- * und "beendet"-Flag). "Läuft" wird deshalb PURE aus der Ansetzungszeit abgeleitet:
- * Spiel gestartet laut Plan, aber noch nicht als beendet gemeldet — innerhalb eines
- * großzügigen 2-Stunden-Fensters (inkl. Halbzeit/Verlängerung/Puffer). Danach gilt ein
- * nicht-beendetes Spiel ehrlich als "Offen" statt als Live-Claim.
- */
-export const FOOTBALL_RUNNING_WINDOW_MS = 2 * 60 * 60 * 1000;
-
-export type FootballMatchProgress = "finished" | "running" | "open" | "scheduled";
+/** OpenLigaDB meldet kein Live-Tracking. Eine vergangene Ansetzungszeit ist kein Live-Beleg. */
+export type FootballMatchProgress =
+  "finished" | "running" | "open" | "scheduled" | "postponed" | "cancelled" | "suspended";
 
 export function footballMatchProgress(
-  match: Pick<FootballMatch, "finished" | "kickOffUtc">,
+  match: Pick<FootballMatch, "finished" | "kickOffUtc" | "status">,
   now = Date.now(),
 ): FootballMatchProgress {
-  if (match.finished) return "finished";
-  if (!match.kickOffUtc) return "scheduled";
-  const kickOff = new Date(match.kickOffUtc).getTime();
-  if (Number.isNaN(kickOff)) return "scheduled";
-  if (now < kickOff) return "scheduled";
-  if (now - kickOff <= FOOTBALL_RUNNING_WINDOW_MS) return "running";
-  return "open";
+  if (match.finished || (match.status && FINISHED_STATUSES.has(match.status))) return "finished";
+  if (match.status === "Postponed") return "postponed";
+  if (match.status === "Cancelled" || match.status === "Canceled") return "cancelled";
+  if (match.status === "Suspended") return "suspended";
+  if (isLiveStatus(match.status)) return "running";
+  const kickoff = normalizeFootballKickoff(match.kickOffUtc);
+  if (!kickoff) return "scheduled";
+  return new Date(kickoff).getTime() <= now ? "open" : "scheduled";
 }
 
-export function formatKickOff(kickOffUtc: string | null): string {
-  if (!kickOffUtc) return "Termin offen";
-  const date = new Date(kickOffUtc);
-  if (Number.isNaN(date.getTime())) return "Termin offen";
+/** Date-only and ambiguous non-UTC source values must not turn into midnight or local guesses. */
+export function normalizeFootballKickoff(value: unknown, assumeUtc = false): string | null {
+  if (typeof value !== "string") return null;
+  const raw = value.trim();
+  const parts =
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/i.exec(
+      raw,
+    );
+  if (!parts) return null;
+  const year = Number(parts[1]);
+  const month = Number(parts[2]);
+  const day = Number(parts[3]);
+  const hour = Number(parts[4]);
+  const minute = Number(parts[5]);
+  const second = Number(parts[6]);
+  if (
+    year < 1900 ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > new Date(Date.UTC(year, month, 0)).getUTCDate() ||
+    hour > 23 ||
+    minute > 59 ||
+    (Number.isFinite(second) && second > 59)
+  )
+    return null;
+  const explicit = /(?:Z|[+-]\d{2}:\d{2})$/i.test(raw);
+  if (!explicit && !assumeUtc) return null;
+  const timestamp = explicit ? raw : `${raw}Z`;
+  return Number.isFinite(new Date(timestamp).getTime()) ? timestamp : null;
+}
+
+export function formatKickOff(
+  kickOffUtc: string | null,
+  timeZone?: string,
+  includeZone = false,
+): string {
+  const value = normalizeFootballKickoff(kickOffUtc);
+  if (!value) return "Termin offen";
   return new Intl.DateTimeFormat("de-DE", {
     weekday: "short",
     day: "2-digit",
     month: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(date);
+    timeZone,
+    ...(includeZone ? { timeZoneName: "short" } : {}),
+  }).format(new Date(value));
 }
