@@ -44,6 +44,9 @@ const PROGRESS_LABEL: Record<string, { label: string; className: string }> = {
   finished: { label: "Beendet", className: "bg-emerald-500/15 text-emerald-300" },
   running: { label: "Läuft", className: "bg-amber-500/15 text-amber-300" },
   open: { label: "Offen", className: "bg-muted text-muted-foreground" },
+  postponed: { label: "Verschoben", className: "bg-muted text-muted-foreground" },
+  cancelled: { label: "Abgesagt", className: "bg-muted text-muted-foreground" },
+  suspended: { label: "Unterbrochen", className: "bg-muted text-muted-foreground" },
   scheduled: { label: "Angesetzt", className: "bg-primary/10 text-primary" },
 };
 
@@ -210,7 +213,7 @@ function MatchDetailPage() {
               <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                  {formatKickOff(match.kickOffUtc)}
+                  {formatKickOff(match.kickOffUtc, undefined, true)}
                 </span>
                 <span className="flex items-center gap-2">
                   {match.groupName && <span>{match.groupName}</span>}
@@ -218,8 +221,8 @@ function MatchDetailPage() {
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${progressInfo.className}`}
                       title={
-                        progress === "running"
-                          ? "Aus Ansetzungszeit abgeleitet — OpenLigaDB meldet kein Live-Tracking."
+                        progress === "open"
+                          ? "Anstoßzeit verstrichen; Status nicht bestätigt. OpenLigaDB meldet kein Live-Tracking."
                           : undefined
                       }
                     >

@@ -29,6 +29,7 @@ import {
   formatFootballScorer,
   isClickableFootballMatch,
   isLiveStatus,
+  isUnavailableMatchStatus,
   matchStatusLabel,
   nationalApiUrl,
   parseFootballMatches,
@@ -95,8 +96,14 @@ function latestMatchday(matches: FootballMatch[]): number {
 
 function nextMatches(matches: FootballMatch[], matchday: number, limit = 3): FootballMatch[] {
   const now = Date.now();
-  const upcoming = matches.filter((match) => match.groupOrder === matchday && !match.finished);
-  const pool = upcoming.length > 0 ? upcoming : matches.filter((match) => !match.finished);
+  const upcoming = matches.filter(
+    (match) =>
+      match.groupOrder === matchday && !match.finished && !isUnavailableMatchStatus(match.status),
+  );
+  const pool =
+    upcoming.length > 0
+      ? upcoming
+      : matches.filter((match) => !match.finished && !isUnavailableMatchStatus(match.status));
   return pool
     .filter((match) => !match.kickOffUtc || new Date(match.kickOffUtc).getTime() >= now)
     .slice(0, limit);
@@ -208,7 +215,7 @@ function MatchDetails({
           </div>
           <div>
             <dt>Anstoß</dt>
-            <dd>{formatKickOff(match.kickOffUtc)}</dd>
+            <dd>{formatKickOff(match.kickOffUtc, undefined, true)}</dd>
           </div>
           {(match.round || match.groupName) && (
             <div>
@@ -301,20 +308,22 @@ function MatchRow({
             favorites={favorites}
             onToggleFavorite={onToggleFavorite}
           />
-          <p className="min-w-0 break-words text-right text-sm font-semibold leading-tight">
-            {match.home}
-          </p>
+          <div className="min-w-0 text-right">
+            <p className="text-[10px] text-muted-foreground">Heim</p>
+            <p className="break-words text-sm font-semibold leading-tight">{match.home}</p>
+          </div>
         </div>
         <p
           data-score={live ? "live" : showScore ? "final" : "scheduled"}
           className="shrink-0 rounded-md bg-muted/60 px-2 py-0.5 text-sm font-bold tabular-nums"
         >
-          {showScore
-            ? `${match.homeGoals ?? "–"} : ${match.awayGoals ?? "–"}`
-            : formatKickOff(match.kickOffUtc)}
+          {showScore ? `${match.homeGoals ?? "–"} : ${match.awayGoals ?? "–"}` : "–"}
         </p>
         <div className="flex min-w-0 items-center gap-1">
-          <p className="min-w-0 break-words text-sm font-semibold leading-tight">{match.away}</p>
+          <div className="min-w-0">
+            <p className="text-[10px] text-muted-foreground">Auswärts</p>
+            <p className="break-words text-sm font-semibold leading-tight">{match.away}</p>
+          </div>
           <TeamStarButton
             team={match.away}
             favorites={favorites}
@@ -327,6 +336,12 @@ function MatchRow({
   return (
     <div className={cardClass}>
       {content}
+      {!showScore && (
+        <p className="mt-2 text-center text-xs text-muted-foreground">
+          {match.status ? `${matchStatusLabel(match.status)} · ` : ""}
+          {formatKickOff(match.kickOffUtc, undefined, true)}
+        </p>
+      )}
       <MatchDetails match={match} detailHref={detailHref} askMira={askMira} />
     </div>
   );
@@ -1010,6 +1025,26 @@ function SportsAccountPage() {
                         askMira={askMiraAboutMatch}
                       />
                     ))}
+                    {favoriteMatches.length > 5 && (
+                      <details className="alo-sports-match-details">
+                        <summary>
+                          Weitere Spiele deiner Lieblingsteams ({favoriteMatches.length - 5}){" "}
+                          <ChevronDown size={16} aria-hidden="true" />
+                        </summary>
+                        <div className="space-y-2">
+                          {favoriteMatches.slice(5).map((match) => (
+                            <MatchRow
+                              key={`favorite-more-${league.id}-${match.id}`}
+                              match={match}
+                              favorites={favorites}
+                              onToggleFavorite={toggleFavorite}
+                              detailHref={detailHrefFor(match)}
+                              askMira={askMiraAboutMatch}
+                            />
+                          ))}
+                        </div>
+                      </details>
+                    )}
                   </div>
                 </>
               )}
