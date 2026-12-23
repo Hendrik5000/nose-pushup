@@ -4,6 +4,7 @@ type TaskRow = {
   id: string;
   kind: string;
   deleted?: boolean;
+  conflict?: unknown;
   body: Record<string, unknown>;
 };
 export type DueNotification = { key: string; due: number };
@@ -40,7 +41,7 @@ export function dueTaskNotifications(
   if (!Number.isFinite(now)) return [];
   return rows
     .flatMap((row) => {
-      if (row.kind !== "task" || row.deleted || row.body.done || !row.id) return [];
+      if (row.kind !== "task" || row.deleted || row.conflict || row.body.done || !row.id) return [];
       const due = taskReminderTime(row.body);
       if (due === null || due > now || due < now - DAY_MS) return [];
       const key = `${row.id}:${due}`;

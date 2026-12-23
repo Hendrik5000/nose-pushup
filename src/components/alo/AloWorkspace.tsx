@@ -33,6 +33,8 @@ import {
   putAlo,
   readRecords,
   removeAlo,
+  resolveConflict,
+  signalAlo,
   safeLink,
   type AloRecord,
 } from "@/lib/alo-store";
@@ -64,6 +66,8 @@ import { AloTaskReminder } from "./AloTaskReminder";
 import { AloTaskSummary } from "./AloTaskSummary";
 import { AloTaskPriority } from "./AloTaskPriority";
 import { AloTaskHistoryFilter } from "./AloTaskHistoryFilter";
+import { AloTaskConflict } from "./AloTaskConflict";
+import { unchangedTaskConflict } from "@/lib/alo-task-conflict";
 import {
   matchesCompletionFilter,
   patchTaskCompletion,
@@ -284,8 +288,11 @@ export function AloWorkspace({ userId }: { userId: string }) {
     };
   }, [userId]);
   let rows: AloRecord[] = [];
+  let taskConflicts: AloRecord[] = [];
   try {
-    rows = readRecords(userId).filter((r) => !r.deleted);
+    const records = readRecords(userId);
+    rows = records.filter((r) => !r.deleted);
+    taskConflicts = records.filter((r) => r.kind === "task" && r.conflict);
   } catch (e) {
     if (!error)
       queueMicrotask(() => setError(e instanceof Error ? e.message : "Alo-Speicher nicht lesbar."));
@@ -365,6 +372,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
                     key={userId + ":" + getAloOwnerEpoch()}
                     userId={userId}
                     rows={rows}
+                    taskConflicts={taskConflicts}
                     onCapture={() => setTab("capture")}
                     onNavigate={() => setOpen(false)}
                   />
@@ -406,11 +414,13 @@ export function AloWorkspace({ userId }: { userId: string }) {
 function Today({
   userId,
   rows,
+  taskConflicts = rows.filter((row) => row.kind === "task" && row.conflict),
   onCapture,
   onNavigate,
 }: {
   userId: string;
   rows: AloRecord[];
+  taskConflicts?: AloRecord[];
   onCapture: () => void;
   onNavigate: () => void;
 }) {
@@ -454,7 +464,7 @@ function Today({
     }
   }, [dependencyTarget, userId, taskOwnerEpoch]);
   const [now, setNow] = useState(Date.now());
-  const tasks = rows.filter((r) => r.kind === "task");
+  const tasks = rows.filter((r) => r.kind === "task" && !r.conflict);
   const today = localDay(new Date(now));
   let reminderDeviceState: DeviceReminderState = "unavailable";
   try {
@@ -557,7 +567,7 @@ function Today({
     };
   }, [userId]);
   const nextTask = priorityTasks(
-    rows.filter((row) => row.kind !== "task" || !isTaskWaiting(row.body, today)),
+    rows.filter((row) => row.kind !== "task" || (!row.conflict && !isTaskWaiting(row.body, today))),
     1,
   )[0];
   const add = () => {
@@ -699,6 +709,35 @@ function Today({
         Etwas festhalten
       </button>
       <FocusModeCard />
+      {taskConflicts.length > 0 && (
+        <section className="space-y-2 min-w-0" aria-label="Aufgabenkonflikte">
+          <h3 className="font-semibold">
+            {taskConflicts.length} Aufgaben{taskConflicts.length === 1 ? "konflikt" : "konflikte"}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Diese Aufgaben werden erst nach deiner Entscheidung wieder in den normalen Ansichten
+            geführt.
+          </p>
+          {taskConflicts.map((record) => (
+            <AloTaskConflict
+              key={record.id}
+              record={record}
+              onResolve={(expected, choice) => {
+                if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch) return false;
+                try {
+                  const exact = unchangedTaskConflict(readRecords(userId), record.id, expected);
+                  if (!exact) return false;
+                  resolveConflict(exact.id, choice, userId);
+                  if (choice === "remote") signalAlo(true);
+                  return true;
+                } catch {
+                  return false;
+                }
+              }}
+            />
+          ))}
+        </section>
+      )}
       <details ref={taskDetails} className="alo-secondary-details">
         <summary>Aufgaben & Erinnerungen verwalten</summary>
         <section className="alo-card space-y-3">
