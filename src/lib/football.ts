@@ -33,9 +33,11 @@ export type FootballMatch = {
 export type FootballMatchScorer = {
   name: string;
   minute: number | null;
-  own: boolean;
+  /** Explicit stoppage time, never inferred from a plain minute. */
+  addedMinute?: number;
+  own: boolean | null;
   overtime: boolean;
-  team: "home" | "away";
+  team: "home" | "away" | "unknown";
   /** Laufender Spielstand NACH diesem Tor (aus goal.scoreTeam1/scoreTeam2). */
   scoreHome: number | null;
   scoreAway: number | null;
@@ -62,12 +64,51 @@ export function isClickableFootballMatch(match: FootballMatch | null | undefined
  */
 export const FOOTBALL_FETCH_TIMEOUT_MS = 12_000;
 
-export function formatFootballScorer(scorer: FootballMatchScorer): string {
-  const minute = scorer.minute !== null ? ` ${scorer.minute}'.` : ".";
-  const tags = [scorer.own ? "Eigentor" : null, scorer.overtime ? "n. V." : null]
+export function formatFootballScorerTime(scorer: FootballMatchScorer): string {
+  if (scorer.minute === null) return "Zeit nicht verfügbar";
+  return scorer.addedMinute !== undefined
+    ? `${scorer.minute}+${scorer.addedMinute}'`
+    : `${scorer.minute}'`;
+}
+
+export function formatFootballScorer(scorer: FootballMatchScorer, includeTime = true): string {
+  const minute = includeTime ? ` ${formatFootballScorerTime(scorer)}.` : "";
+  const tags = [
+    scorer.own === true ? "Eigentor" : scorer.own === null ? "Torart nicht gemeldet" : null,
+    scorer.overtime ? "n. V." : null,
+    scorer.team === "unknown" ? "Team nicht gemeldet" : null,
+  ]
     .filter((tag): tag is string => tag !== null)
     .join(", ");
   return `${scorer.name}${minute}${tags ? ` (${tags})` : ""}`;
+}
+
+function reportedNonnegativeInteger(value: unknown): number | null {
+  const number =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && /^\d+$/.test(value.trim())
+        ? Number(value)
+        : NaN;
+  return Number.isSafeInteger(number) && number >= 0 ? number : null;
+}
+
+function reportedGoalMinute(value: unknown): Pick<FootballMatchScorer, "minute" | "addedMinute"> {
+  if (typeof value === "string") {
+    const added = /^(\d+)\+(\d+)$/.exec(value.trim());
+    if (added) {
+      const minute = reportedNonnegativeInteger(added[1]);
+      const addedMinute = reportedNonnegativeInteger(added[2]);
+      if (minute !== null && addedMinute !== null) return { minute, addedMinute };
+    }
+  }
+  return { minute: reportedNonnegativeInteger(value) };
+}
+
+function compareScorers(a: FootballMatchScorer, b: FootballMatchScorer): number {
+  if (a.minute === null) return b.minute === null ? 0 : 1;
+  if (b.minute === null) return -1;
+  return a.minute - b.minute || (a.addedMinute ?? 0) - (b.addedMinute ?? 0);
 }
 
 export type FootballCompetition = {
@@ -343,9 +384,9 @@ function goalsOf(entry: Record<string, unknown>): { home: number; away: number }
     results.find((candidate) => asRecord(candidate).resultTypeID === 2) ??
     results[results.length - 1];
   const result = asRecord(chosen);
-  const home = numberOf(result.pointsTeam1);
-  const away = numberOf(result.pointsTeam2);
-  if (!Number.isFinite(home) || !Number.isFinite(away)) return null;
+  const home = reportedNonnegativeInteger(result.pointsTeam1);
+  const away = reportedNonnegativeInteger(result.pointsTeam2);
+  if (home === null || away === null) return null;
   return { home, away };
 }
 
@@ -393,47 +434,45 @@ export function parseFootballMatches(value: unknown): FootballMatch[] {
       const halfTimeEntry = asRecord(
         results.find((candidate) => asRecord(candidate).resultTypeID === 1),
       );
+      const halfHome = reportedNonnegativeInteger(halfTimeEntry.pointsTeam1);
+      const halfAway = reportedNonnegativeInteger(halfTimeEntry.pointsTeam2);
       const halfTime =
-        results.length > 0 &&
-        typeof halfTimeEntry.pointsTeam1 === "number" &&
-        typeof halfTimeEntry.pointsTeam2 === "number"
-          ? { home: halfTimeEntry.pointsTeam1, away: halfTimeEntry.pointsTeam2 }
-          : null;
+        halfHome !== null && halfAway !== null ? { home: halfHome, away: halfAway } : null;
       const iconOf = (team: Record<string, unknown>): string | null => {
         const url = team.teamIconUrl;
         return typeof url === "string" && url.startsWith("https://") ? url : null;
       };
       const scorers = Array.isArray(entry.goals)
-        ? (entry.goals.flatMap((rawGoal): FootballMatchScorer[] => {
-            const goal = asRecord(rawGoal);
-            const name = typeof goal.goalGetterName === "string" ? goal.goalGetterName : "";
-            if (!name) return [];
-            const scoringTeamId = numberOf(goal.scoringTeamId);
-            const homeId = numberOf(asRecord(home).teamId);
-            const awayId = numberOf(asRecord(away).teamId);
-            return [
-              {
-                name,
-                minute: typeof goal.matchMinute === "number" ? goal.matchMinute : null,
-                own: goal.isOwnGoal === true,
-                overtime: goal.isOvertime === true,
-                team:
-                  scoringTeamId && scoringTeamId === awayId && awayId !== homeId ? "away" : "home",
-                scoreHome:
-                  typeof goal.scoreTeam1 === "number"
-                    ? goal.scoreTeam1
-                    : Number.isFinite(Number(goal.scoreTeam1))
-                      ? Number(goal.scoreTeam1)
-                      : null,
-                scoreAway:
-                  typeof goal.scoreTeam2 === "number"
-                    ? goal.scoreTeam2
-                    : Number.isFinite(Number(goal.scoreTeam2))
-                      ? Number(goal.scoreTeam2)
-                      : null,
-              },
-            ];
-          }) as FootballMatchScorer[])
+        ? entry.goals
+            .flatMap((rawGoal): FootballMatchScorer[] => {
+              const goal = asRecord(rawGoal);
+              const name =
+                typeof goal.goalGetterName === "string" ? goal.goalGetterName.trim() : "";
+              if (!name) return [];
+              const scoringTeamId = reportedNonnegativeInteger(goal.scoringTeamId);
+              const homeId = reportedNonnegativeInteger(home.teamId);
+              const awayId = reportedNonnegativeInteger(away.teamId);
+              const team =
+                scoringTeamId !== null && scoringTeamId > 0 && homeId !== awayId
+                  ? scoringTeamId === homeId
+                    ? "home"
+                    : scoringTeamId === awayId
+                      ? "away"
+                      : "unknown"
+                  : "unknown";
+              return [
+                {
+                  name,
+                  ...reportedGoalMinute(goal.matchMinute),
+                  own: typeof goal.isOwnGoal === "boolean" ? goal.isOwnGoal : null,
+                  overtime: goal.isOvertime === true,
+                  team,
+                  scoreHome: reportedNonnegativeInteger(goal.scoreTeam1),
+                  scoreAway: reportedNonnegativeInteger(goal.scoreTeam2),
+                },
+              ];
+            })
+            .sort(compareScorers)
         : [];
       const kickOffUtc =
         normalizeFootballKickoff(entry.matchDateTimeUTC, true) ??

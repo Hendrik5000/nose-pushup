@@ -242,10 +242,24 @@ function MatchDetails({
           <div>
             <h3>Torschützen</h3>
             <ul>
-              {match.scorers?.map((scorer, index) => (
-                <li key={index}>{formatFootballScorer(scorer)}</li>
-              ))}
+              {match.scorers
+                ?.filter((scorer) => scorer.minute !== null)
+                .map((scorer, index) => (
+                  <li key={index}>{formatFootballScorer(scorer)}</li>
+                ))}
             </ul>
+            {match.scorers?.some((scorer) => scorer.minute === null) && (
+              <>
+                <p>Zeit nicht verfügbar</p>
+                <ul>
+                  {match.scorers
+                    .filter((scorer) => scorer.minute === null)
+                    .map((scorer, index) => (
+                      <li key={index}>{formatFootballScorer(scorer, false)}</li>
+                    ))}
+                </ul>
+              </>
+            )}
           </div>
         )}
         {match.finished && !match.halfTime && !match.scorers?.length && (

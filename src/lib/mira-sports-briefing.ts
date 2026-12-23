@@ -103,9 +103,9 @@ function matchLine(match: SportsBriefingMatch): string {
       " - " +
       away +
       " " +
-      num(match.homeGoals) +
-      ":" +
-      num(match.awayGoals) +
+      (match.homeGoals !== null && match.awayGoals !== null
+        ? `${match.homeGoals}:${match.awayGoals}`
+        : "Spielstand nicht gemeldet") +
       " (" +
       when +
       ")"
@@ -222,7 +222,13 @@ export function buildMatchBriefingPrompt(
     halbzeit: match.halfTime ? [match.halfTime.home, match.halfTime.away] : null,
     tore: (match.scorers ?? []).slice(0, 12).map((scorer) => ({
       name: clean(scorer.name),
-      minute: scorer.minute,
+      minute:
+        scorer.minute === null
+          ? null
+          : scorer.addedMinute === undefined
+            ? String(scorer.minute)
+            : `${scorer.minute}+${scorer.addedMinute}`,
+      team: scorer.team === "unknown" ? null : scorer.team,
       eigentor: scorer.own,
     })),
   };

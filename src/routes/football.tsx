@@ -111,14 +111,16 @@ function matchDetailHref(
 function MatchScorers({ match }: { match: FootballMatch }) {
   const scorers = match.scorers ?? [];
   if (!match.finished || scorers.length === 0) return null;
-  const homeScorers = scorers.filter((scorer) => scorer.team === "home");
-  const awayScorers = scorers.filter((scorer) => scorer.team === "away");
-  if (homeScorers.length === 0 && awayScorers.length === 0) return null;
-  const column = (entries: FootballMatchScorer[], align: "right" | "left") => (
+  const timed = scorers.filter((scorer) => scorer.minute !== null);
+  const homeScorers = timed.filter((scorer) => scorer.team === "home");
+  const awayScorers = timed.filter((scorer) => scorer.team === "away");
+  const unknownTeam = timed.filter((scorer) => scorer.team === "unknown");
+  const unknownTime = scorers.filter((scorer) => scorer.minute === null);
+  const column = (entries: FootballMatchScorer[], align: "right" | "left", includeTime = true) => (
     <div className={align === "right" ? "text-right" : "text-left"}>
       {entries.map((scorer, index) => (
         <p key={`${scorer.name}-${scorer.minute ?? "x"}-${index}`} className="break-words">
-          {formatFootballScorer(scorer)}
+          {formatFootballScorer(scorer, includeTime)}
         </p>
       ))}
     </div>
@@ -130,9 +132,27 @@ function MatchScorers({ match }: { match: FootballMatch }) {
         Torschützen ({scorers.length})
       </summary>
       <div className="mt-1.5 grid grid-cols-2 gap-2 text-xs leading-4 text-muted-foreground">
-        {column(homeScorers, "right")}
-        {column(awayScorers, "left")}
+        <div className="min-w-0">
+          <p className="text-right font-medium">Heim</p>
+          {column(homeScorers, "right")}
+        </div>
+        <div className="min-w-0">
+          <p className="font-medium">Auswärts</p>
+          {column(awayScorers, "left")}
+        </div>
       </div>
+      {unknownTeam.length > 0 && (
+        <div className="mt-2 text-xs">
+          <p>Weitere Tore</p>
+          {column(unknownTeam, "left")}
+        </div>
+      )}
+      {unknownTime.length > 0 && (
+        <div className="mt-2 text-xs">
+          <p>Zeit nicht verfügbar</p>
+          {column(unknownTime, "left", false)}
+        </div>
+      )}
     </details>
   );
 }

@@ -141,8 +141,8 @@ test("parseFootballMatches extracts scorers with own-goal and overtime honesty",
     germanyHome.scorers?.map((scorer) => [scorer.name, scorer.team]),
     [
       ["D. Scherhant", "home"],
-      ["F. Wirtz", "home"],
       ["Cody Gakpo", "away"],
+      ["F. Wirtz", "home"],
     ],
   );
   const gakpo = matches[1].scorers?.[0];
