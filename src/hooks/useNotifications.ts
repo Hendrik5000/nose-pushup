@@ -10,7 +10,13 @@ import {
   todayKey,
 } from "@/lib/notifications";
 import { cachedRead, HOME_DATA_CACHE_TTL_MS } from "@/lib/cached-read";
-import { ALO_EVENT, ALO_REMOTE_EVENT, getAloOwner, listAlo } from "@/lib/alo-store";
+import {
+  ALO_EVENT,
+  ALO_REMOTE_EVENT,
+  getAloOwner,
+  getAloOwnerEpoch,
+  listAlo,
+} from "@/lib/alo-store";
 import {
   dueTaskNotifications,
   readDeliveredTaskNotifications,
@@ -81,6 +87,7 @@ export function useNotifications(userId: string) {
     const checkTasks = async () => {
       if (!currentAccount() || tasksPending) return;
       tasksPending = true;
+      const taskEpoch = getAloOwnerEpoch();
       try {
         if (!taskNotificationsEnabled(window.localStorage, userId)) return;
         const now = Date.now();
@@ -89,11 +96,13 @@ export function useNotifications(userId: string) {
         if (!due.length || !currentAccount()) return;
         const shown = await showNotification(
           "Alo-Aufgaben",
-          due.length === 1 ? "Eine Aufgabe ist fällig." : `${due.length} Aufgaben sind fällig.`,
+          due.length === 1
+            ? "Eine Aufgabenerinnerung ist fällig."
+            : `${due.length} Aufgabenerinnerungen sind fällig.`,
           "alo-task-due",
           TASK_NOTIFICATION_URL,
         );
-        if (shown && currentAccount())
+        if (shown && currentAccount() && getAloOwnerEpoch() === taskEpoch)
           rememberDeliveredTaskNotifications(window.localStorage, userId, now, due);
       } catch {
         // No real notification was confirmed; the next check can retry.

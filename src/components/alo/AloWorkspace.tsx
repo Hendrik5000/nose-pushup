@@ -60,7 +60,9 @@ import {
   taskDependency,
 } from "@/lib/alo-task-dependency";
 import { isTaskWaiting, patchTaskWait } from "@/lib/alo-task-wait";
-import { isTaskNotificationLocation } from "@/lib/task-notifications";
+import { AloTaskReminder } from "./AloTaskReminder";
+import { patchTaskReminder, type DeviceReminderState } from "@/lib/alo-task-reminder";
+import { taskNotificationsEnabled, isTaskNotificationLocation } from "@/lib/task-notifications";
 import {
   collectNoteTags,
   findNoteTextMatches,
@@ -438,6 +440,18 @@ function Today({
   const [now, setNow] = useState(Date.now());
   const tasks = rows.filter((r) => r.kind === "task");
   const today = localDay(new Date(now));
+  let reminderDeviceState: DeviceReminderState = "unavailable";
+  try {
+    reminderDeviceState = !taskNotificationsEnabled(window.localStorage, userId)
+      ? "disabled"
+      : !("Notification" in window)
+        ? "unsupported"
+        : Notification.permission === "granted"
+          ? "enabled"
+          : Notification.permission;
+  } catch {
+    // Preferences may not be readable. Do not promise delivery.
+  }
   const waitingTasks = tasks.filter((task) => isTaskWaiting(task.body, today));
   const activeTasks = tasks.filter((task) => !isTaskWaiting(task.body, today));
   const visibleTasks = activeTasks.filter((task) => matchesTaskTime(task, timeBudget));
@@ -667,8 +681,8 @@ function Today({
             Aufgabe speichern
           </button>
           <p className="text-xs text-muted-foreground">
-            Zeitangaben in deiner Gerätezeitzone. Hinweise in der App, keine zugesicherte
-            Push-Benachrichtigung bei geschlossener App.
+            Zeitangaben in deiner Gerätezeitzone. Fälligkeit ist der Standard für Gerätehinweise;
+            pro Aufgabe änderbar. Keine zugesicherte Push-Benachrichtigung bei geschlossener App.
           </p>
         </section>
         <section className="space-y-2">
@@ -815,6 +829,25 @@ function Today({
                       putAlo("task", updated, current.id, userId);
                       if (!matchesTaskTime({ ...current, body: updated }, timeBudget))
                         setTimeBudget(null);
+                      return true;
+                    } catch {
+                      return false;
+                    }
+                  }}
+                />
+                <AloTaskReminder
+                  body={t.body}
+                  now={now}
+                  deviceState={reminderDeviceState}
+                  onSave={(expected, next) => {
+                    if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                      return false;
+                    try {
+                      const current = listAlo("task", userId).find((row) => row.id === t.id);
+                      if (!current || current.conflict) return false;
+                      const updated = patchTaskReminder(current.body, expected, next, Date.now());
+                      if (!updated) return false;
+                      putAlo("task", updated, current.id, userId);
                       return true;
                     } catch {
                       return false;
