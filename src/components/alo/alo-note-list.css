@@ -149,3 +149,54 @@
   outline-offset: 3px;
   border-radius: 8px;
 }
+.alo-notes-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.alo-notes-tags button {
+  max-width: 100%;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.alo-notes-tags button[aria-pressed="true"] {
+  outline: 1px solid currentColor;
+  font-weight: 650;
+}
+.alo-notes-tags-editor > summary {
+  font-size: 0.82rem;
+}
+.alo-notes-tags-editor > .alo-notes-create {
+  min-width: 0;
+}
+.alo-notes-tags-editor > .alo-notes-create > input {
+  flex: 1;
+}
+.alo-notes-reader {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.alo-notes-reader-tools > summary {
+  font-size: 0.82rem;
+}
+.alo-notes-reader-tools input,
+.alo-notes-reader-tools select {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+}
+.alo-notes-reader-tools input {
+  width: 100%;
+}
+.alo-note-match,
+.alo-note-match-current {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  color: inherit;
+  border-radius: 2px;
+}
+.alo-note-match-current {
+  outline: 1px solid currentColor;
+  font-weight: 650;
+}

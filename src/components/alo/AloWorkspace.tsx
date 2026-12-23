@@ -17,6 +17,8 @@ import {
   ChevronDown,
   Paperclip,
   NotebookPen,
+  Star,
+  X,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FocusModeCard } from "@/components/alo/FocusModeCard";
@@ -48,7 +50,18 @@ import { GlobalSearch } from "./GlobalSearch";
 import { AloTaskChecklist, AloTaskChecklistProgress } from "./AloTaskChecklist";
 import { patchTaskChecklist } from "@/lib/alo-task-checklist";
 import { isTaskNotificationLocation } from "@/lib/task-notifications";
-import { notePreview, sortNoteRecords } from "@/lib/alo-note-list";
+import {
+  collectNoteTags,
+  findNoteTextMatches,
+  noteParagraphs,
+  matchesNoteFilters,
+  MAX_NOTE_TAGS,
+  normalizeNoteTag,
+  notePreview,
+  noteTagKey,
+  readNoteTags,
+  sortNoteRecords,
+} from "@/lib/alo-note-list";
 import "./alo-note-list.css";
 import { QuickCapture } from "./QuickCapture";
 import { AloPrivacy } from "./AloPrivacy";
@@ -763,6 +776,212 @@ function AttachmentTextDetails({
   );
 }
 
+function NoteTextReader({ text }: { text: string }) {
+  const [query, setQuery] = useState("");
+  const [matchIndex, setMatchIndex] = useState(0);
+  const [paragraphIndex, setParagraphIndex] = useState(0);
+  const [copyState, setCopyState] = useState<{
+    paragraph: string;
+    state: "pending" | "success" | "error";
+  } | null>(null);
+  const request = useRef(0);
+  const active = useRef<HTMLElement>(null);
+  const searchResults = findNoteTextMatches(text, query, 501);
+  const matches = searchResults.slice(0, 500);
+  const current = Math.min(matchIndex, Math.max(0, matches.length - 1));
+  const paragraphs = noteParagraphs(text);
+  const paragraph = paragraphs[Math.min(paragraphIndex, Math.max(0, paragraphs.length - 1))] ?? "";
+  const status = copyState?.paragraph === paragraph ? copyState.state : undefined;
+  const validQuery = query.trim().length > 0 && Array.from(query.trim()).length <= 100;
+  const move = (offset: number) => {
+    if (!matches.length) return;
+    const next = (current + offset + matches.length) % matches.length;
+    setMatchIndex(next);
+    requestAnimationFrame(() => active.current?.scrollIntoView({ block: "nearest" }));
+  };
+  async function copyParagraph() {
+    const token = ++request.current;
+    setCopyState({ paragraph, state: "pending" });
+    try {
+      if (!navigator.clipboard?.writeText) throw Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(paragraph);
+      if (request.current === token) setCopyState({ paragraph, state: "success" });
+    } catch {
+      if (request.current === token) setCopyState({ paragraph, state: "error" });
+    }
+  }
+  let cursor = 0;
+  return (
+    <div className="alo-notes-reader">
+      {text.trim() && (
+        <details
+          className="alo-notes-reader-tools"
+          onToggle={(event) => {
+            if (!event.currentTarget.open) {
+              setQuery("");
+              setMatchIndex(0);
+            }
+          }}
+        >
+          <summary>In dieser Notiz suchen</summary>
+          <input
+            type="search"
+            aria-label="Text in dieser Notiz suchen"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setMatchIndex(0);
+            }}
+            placeholder="Suchbegriff"
+          />
+          {query.trim() && (
+            <div className="alo-notes-tags">
+              <button
+                type="button"
+                className="alo-btn text-xs"
+                disabled={!matches.length}
+                onClick={() => move(-1)}
+              >
+                Vorheriger
+              </button>
+              <button
+                type="button"
+                className="alo-btn text-xs"
+                disabled={!matches.length}
+                onClick={() => move(1)}
+              >
+                Nächster
+              </button>
+              {matches.length > 0 && (
+                <button
+                  type="button"
+                  className="alo-btn text-xs"
+                  onClick={() => {
+                    active.current?.focus();
+                    active.current?.scrollIntoView({ block: "nearest" });
+                  }}
+                >
+                  Treffer zeigen
+                </button>
+              )}
+            </div>
+          )}
+          <p role="status" className="text-xs text-muted-foreground">
+            {!query.trim()
+              ? ""
+              : !validQuery
+                ? "Suchbegriff darf höchstens 100 Zeichen lang sein."
+                : matches.length
+                  ? `${current + 1} von ${matches.length}${searchResults.length > 500 ? "+" : ""} Treffern`
+                  : "Keine Treffer in dieser Notiz."}
+          </p>
+        </details>
+      )}
+      <p className="whitespace-pre-wrap break-words text-sm text-foreground/90">
+        {matches.map((match, index) => {
+          const prefix = text.slice(cursor, match.start);
+          cursor = match.end;
+          return (
+            <span key={match.start}>
+              {prefix}
+              <mark
+                tabIndex={index === current ? -1 : undefined}
+                ref={index === current ? active : undefined}
+                aria-current={index === current ? "true" : undefined}
+                className={index === current ? "alo-note-match-current" : "alo-note-match"}
+              >
+                {text.slice(match.start, match.end)}
+              </mark>
+            </span>
+          );
+        })}
+        {text.slice(cursor)}
+      </p>
+      {paragraphs.length > 0 && (
+        <details className="alo-notes-reader-tools">
+          <summary>Absatz kopieren</summary>
+          <div className="alo-notes-tags">
+            <select
+              aria-label="Absatz auswählen"
+              value={Math.min(paragraphIndex, paragraphs.length - 1)}
+              onChange={(event) => setParagraphIndex(Number(event.target.value))}
+            >
+              {paragraphs.map((_, index) => (
+                <option value={index} key={index}>
+                  Absatz {index + 1}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="alo-btn text-xs"
+              disabled={status === "pending"}
+              onClick={() => void copyParagraph()}
+            >
+              Kopieren
+            </button>
+          </div>
+          <p role="status" className="text-xs text-muted-foreground">
+            {status === "success"
+              ? "Absatz kopiert."
+              : status === "error"
+                ? "Kopieren fehlgeschlagen. Markiere den Absatz manuell."
+                : ""}
+          </p>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function NoteTagEditor({
+  tags,
+  onAdd,
+  onRemove,
+}: {
+  tags: string[];
+  onAdd: (tag: string) => boolean;
+  onRemove: (tag: string) => void;
+}) {
+  const [draft, setDraft] = useState("");
+  return (
+    <details className="alo-notes-tags-editor">
+      <summary>Schlagworte ({tags.length})</summary>
+      <div className="alo-notes-tags">
+        {tags.map((tag) => (
+          <button
+            type="button"
+            className="alo-btn text-xs"
+            key={noteTagKey(tag)}
+            aria-label={`Schlagwort ${tag} entfernen`}
+            onClick={() => onRemove(tag)}
+          >
+            {tag} <X size={14} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      <form
+        className="alo-notes-create"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (onAdd(draft)) setDraft("");
+        }}
+      >
+        <input
+          aria-label="Neues Schlagwort"
+          placeholder="z. B. Schule"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <button className="alo-btn text-xs" disabled={!draft.trim()}>
+          Hinzufügen
+        </button>
+      </form>
+      <p className="text-xs text-muted-foreground">Bis zu 12 Schlagworte, je 40 Zeichen.</p>
+    </details>
+  );
+}
+
 function Collections({
   userId,
   rows,
@@ -775,18 +994,38 @@ function Collections({
   const [name, setName] = useState("");
   const [selected, setSelected] = useState("");
   const [status, setStatus] = useState("");
+  const [statusNoteId, setStatusNoteId] = useState<string | null>(null);
   const collections = rows.filter((r) => r.kind === "collection");
   const captures = rows.filter((r) => r.kind === "capture");
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState<"recent" | "title">("recent");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [untaggedOnly, setUntaggedOnly] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const resetFilters = () => {
+    setFilter("");
+    setFavoritesOnly(false);
+    setUntaggedOnly(false);
+    setSelectedTags([]);
+  };
   const activeCollection = collections.find((r) => r.id === selected);
   const items = activeCollection
     ? captures.filter((r) => r.body.collectionId === activeCollection.id)
     : captures;
   const query = filter.trim().toLocaleLowerCase("de");
+  const availableTags = collectNoteTags(items);
+  const filterTags = [
+    ...availableTags,
+    ...selectedTags.filter(
+      (tag) => !availableTags.some((known) => noteTagKey(known) === noteTagKey(tag)),
+    ),
+  ];
+  const filteredItems = items.filter((r) =>
+    matchesNoteFilters(r.body, favoritesOnly, untaggedOnly, selectedTags),
+  );
   const visibleItems = sortNoteRecords(
     query
-      ? items.filter((r) =>
+      ? filteredItems.filter((r) =>
           [r.body.title, r.body.text, r.body.url, readAttachment(r.body.attachment)?.name].some(
             (value) =>
               String(value ?? "")
@@ -794,11 +1033,39 @@ function Collections({
                 .includes(query),
           ),
         )
-      : items,
+      : filteredItems,
     sort,
   );
+  const updateNote = (
+    id: string,
+    update: (body: AloRecord["body"]) => AloRecord["body"] | string,
+  ) => {
+    if (getAloOwner() !== userId) return false;
+    setStatusNoteId(id);
+    try {
+      const current = readRecords(userId).find(
+        (row) => row.id === id && row.kind === "capture" && !row.deleted,
+      );
+      if (!current) {
+        setStatus("Notiz nicht mehr vorhanden.");
+        return false;
+      }
+      const next = update(current.body);
+      if (typeof next === "string") {
+        setStatus(next);
+        return false;
+      }
+      putAlo("capture", next, current.id, userId);
+      setStatus("Notiz gespeichert.");
+      return true;
+    } catch {
+      setStatus("Notiz konnte nicht gespeichert werden.");
+      return false;
+    }
+  };
   const remove = (r: AloRecord) => {
     if (getAloOwner() !== userId) return;
+    setStatusNoteId(null);
     if (
       !window.confirm(
         r.kind === "collection"
@@ -831,7 +1098,7 @@ function Collections({
             value={activeCollection?.id ?? ""}
             onChange={(e) => {
               setSelected(e.target.value);
-              setFilter("");
+              resetFilters();
             }}
           >
             <option value="">Alle Notizen ({captures.length})</option>
@@ -864,10 +1131,11 @@ function Collections({
           onSubmit={(e) => {
             e.preventDefault();
             if (!name.trim() || getAloOwner() !== userId) return;
+            setStatusNoteId(null);
             try {
               const r = putAlo("collection", { title: name.trim() }, undefined, userId);
               setSelected(r.id);
-              setFilter("");
+              resetFilters();
               setName("");
             } catch {
               setStatus("Sammlung konnte nicht gespeichert werden.");
@@ -908,8 +1176,64 @@ function Collections({
             onChange={(e) => setFilter(e.target.value)}
           />
         )}
+        {items.length > 0 && (
+          <details className="alo-notes-manage">
+            <summary>
+              Filter & Schlagworte{" "}
+              {favoritesOnly || untaggedOnly || selectedTags.length > 0 ? "· aktiv" : ""}
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div className="alo-notes-tags">
+              <button
+                type="button"
+                className="alo-btn text-xs"
+                aria-pressed={favoritesOnly}
+                onClick={() => setFavoritesOnly(!favoritesOnly)}
+              >
+                Favoriten
+              </button>
+              <button
+                type="button"
+                className="alo-btn text-xs"
+                aria-pressed={untaggedOnly}
+                onClick={() => {
+                  setUntaggedOnly(!untaggedOnly);
+                  setSelectedTags([]);
+                }}
+              >
+                Ohne Schlagworte
+              </button>
+              {filterTags.map((tag) => {
+                const pressed = selectedTags.some(
+                  (selected) => noteTagKey(selected) === noteTagKey(tag),
+                );
+                return (
+                  <button
+                    type="button"
+                    className="alo-btn text-xs"
+                    aria-pressed={pressed}
+                    key={noteTagKey(tag)}
+                    onClick={() => {
+                      setUntaggedOnly(false);
+                      setSelectedTags((old) =>
+                        pressed
+                          ? old.filter((selected) => noteTagKey(selected) !== noteTagKey(tag))
+                          : [...old, tag],
+                      );
+                    }}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+              <button type="button" className="alo-btn text-xs" onClick={resetFilters}>
+                Alle Filter löschen
+              </button>
+            </div>
+          </details>
+        )}
         {items.length > 0 && !visibleItems.length && (
-          <button className="ws-reset" onClick={() => setFilter("")}>
+          <button className="ws-reset" onClick={resetFilters}>
             Keine Treffer · Filter löschen
           </button>
         )}
@@ -931,6 +1255,8 @@ function Collections({
           const source = String(r.body.source ?? "Schnellablage");
           const area = AREA_LABELS[String(r.body.area)] ?? "Alo";
           const preview = notePreview(r.body.text);
+          const tags = readNoteTags(r.body.tags);
+          const favorite = r.body.favorite === true;
           return (
             <details className="alo-note-row" key={r.id}>
               <summary>
@@ -938,6 +1264,11 @@ function Collections({
                   <span className="alo-note-title">{String(r.body.title)}</span>
                   <span className="alo-note-meta">
                     {source === area ? source : `${source} · ${area}`}
+                    {favorite && (
+                      <span className="alo-note-attachment">
+                        <Star size={13} aria-hidden="true" /> Favorit
+                      </span>
+                    )}
                     {hasAttachment && (
                       <span className="alo-note-attachment">
                         <Paperclip size={13} aria-hidden="true" />{" "}
@@ -946,6 +1277,12 @@ function Collections({
                     )}
                   </span>
                   {preview && <span className="alo-note-preview">{preview}</span>}
+                  {tags.length > 0 && (
+                    <span className="alo-note-meta">
+                      {tags.slice(0, 2).join(" · ")}
+                      {tags.length > 2 ? ` · +${tags.length - 2}` : ""}
+                    </span>
+                  )}
                 </span>
                 <ChevronDown size={18} aria-hidden="true" />
               </summary>
@@ -957,9 +1294,7 @@ function Collections({
                       ? "Lokal / Abgleich offen"
                       : "Cloud + lokal"}
                 </p>
-                <p className="whitespace-pre-wrap break-words text-sm text-foreground/90">
-                  {String(r.body.text ?? "")}
-                </p>
+                <NoteTextReader text={String(r.body.text ?? "")} />
                 {url && (
                   <a
                     className="mt-2 inline-block text-sm text-primary underline"
@@ -1004,6 +1339,45 @@ function Collections({
                     </a>
                   </>
                 )}
+                <button
+                  type="button"
+                  className="alo-btn text-xs"
+                  aria-pressed={favorite}
+                  onClick={() =>
+                    updateNote(r.id, (body) => ({ ...body, favorite: body.favorite !== true }))
+                  }
+                >
+                  <Star size={16} aria-hidden="true" />{" "}
+                  {favorite ? "Favorit entfernen" : "Als Favorit markieren"}
+                </button>
+                <NoteTagEditor
+                  tags={tags}
+                  onAdd={(raw) =>
+                    updateNote(r.id, (body) => {
+                      const tag = normalizeNoteTag(raw);
+                      if (!tag) return "Schlagwort darf höchstens 40 Zeichen lang sein.";
+                      const current = readNoteTags(body.tags);
+                      if (current.some((value) => noteTagKey(value) === noteTagKey(tag)))
+                        return "Schlagwort bereits vorhanden.";
+                      if (current.length >= MAX_NOTE_TAGS)
+                        return "Maximal 12 Schlagworte je Notiz.";
+                      return { ...body, tags: [...current, tag] };
+                    })
+                  }
+                  onRemove={(tag) =>
+                    void updateNote(r.id, (body) => ({
+                      ...body,
+                      tags: readNoteTags(body.tags).filter(
+                        (value) => noteTagKey(value) !== noteTagKey(tag),
+                      ),
+                    }))
+                  }
+                />
+                {statusNoteId === r.id && status && (
+                  <p role="status" className="text-xs text-muted-foreground">
+                    {status}
+                  </p>
+                )}
                 <div className="alo-note-actions">
                   <label className="text-xs text-muted-foreground">
                     Zuordnung
@@ -1016,6 +1390,8 @@ function Collections({
                       }
                       onChange={(e) => {
                         if (getAloOwner() !== userId) return;
+                        setStatusNoteId(r.id);
+                        setStatus("");
                         try {
                           const target = e.target.value;
                           const currentRows = readRecords(userId).filter((entry) => !entry.deleted);
@@ -1070,9 +1446,11 @@ function Collections({
             </details>
           );
         })}
-        <p role="status" className="text-xs">
-          {status}
-        </p>
+        {(!statusNoteId || !visibleItems.some((row) => row.id === statusNoteId)) && (
+          <p role="status" className="text-xs">
+            {status}
+          </p>
+        )}
       </div>
     </div>
   );
