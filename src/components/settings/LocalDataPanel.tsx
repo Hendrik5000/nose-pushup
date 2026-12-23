@@ -189,8 +189,7 @@ export function LocalDataPanel() {
           Export und Import betreffen lokale Alo-Daten. Persönliche Gesundheitsprotokolle und
           gespeicherte Browserseiten, Fokus-Timer sowie Nutzungszahlen sind auf dieses Konto und
           seine Umgebung begrenzt; alte nicht zugeordnete und fremde Einträge bleiben unverändert.
-          Andere Einstellungen bleiben gerätebezogen. Konto-Daten in der Datenbank sind nicht
-          enthalten.
+          Andere Einstellungen bleiben gerätebezogen. Cloud-Daten sind nicht enthalten.
         </p>
         <div className="flex flex-wrap gap-2">
           <button
