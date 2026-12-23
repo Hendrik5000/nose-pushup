@@ -92,10 +92,14 @@ test("Alo 1.226 + 1.227: A11y-Präferenzen werden angewendet, persistiert und pe
   assert.match(css, /html\[data-alo-motion="reduced"\]/);
 });
 
-test("Alo 1.228: Öffnungs-Zähler läuft über echte Routenwechsel im Root und kennt nur getrackte Apps", () => {
+test("Alo 1.228: Öffnungs-Zähler läuft nur in der authentifizierten Route und kennt getrackte Apps", () => {
   const root = read("src/routes/__root.tsx");
-  assert.match(root, /trackedAppForPath\(pathname\)/);
-  assert.match(root, /writeLocal\("usage", trackAppOpen\(current, app\)\)/);
+  assert.doesNotMatch(root, /writeLocal\("usage"/);
+  const authRoute = read("src/routes/_authenticated/route.tsx");
+  assert.match(authRoute, /recordAccountAppVisit\(lastUsageVisit.current, user.id, pathname\)/);
+  const tracker = read("src/lib/account-app-usage.ts");
+  assert.match(tracker, /getAloOwner\(\) !== expectedOwner/);
+  assert.match(tracker, /writeLocal\("usage", trackAppOpen\(current, app\)/);
   const lib = read("src/lib/alo-preferences.ts");
   assert.match(lib, /export function trackedAppForPath/);
   assert.match(lib, /export function topApps/);

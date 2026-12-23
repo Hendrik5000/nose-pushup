@@ -1,8 +1,9 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNotifications } from "@/hooks/useNotifications";
 import { setAloOwner } from "@/lib/alo-store";
+import { recordAccountAppVisit } from "@/lib/account-app-usage";
 import { getAloStartRedirect } from "@/lib/alo-start-page";
 import { authRedirectHref } from "@/lib/safe-next";
 import { AloWorkspace } from "@/components/alo/AloWorkspace";
@@ -44,6 +45,10 @@ function AuthenticatedLayout() {
   useNotifications(user.id);
   const isGuest = user.is_anonymous === true;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const lastUsageVisit = useRef<string | null>(null);
+  useEffect(() => {
+    lastUsageVisit.current = recordAccountAppVisit(lastUsageVisit.current, user.id, pathname);
+  }, [user.id, pathname]);
   const library = pathname === "/areas";
   const useAloDock =
     pathname === "/ai" ||

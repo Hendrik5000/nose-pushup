@@ -34,11 +34,8 @@ import {
   applyA11yPrefsToDocument,
   DEFAULT_A11Y_PREFS,
   normalizeA11yPrefs,
-  normalizeUsageStore,
-  trackAppOpen,
-  trackedAppForPath,
 } from "@/lib/alo-preferences";
-import { readLocal, writeLocal } from "@/lib/local-store";
+import { readLocal } from "@/lib/local-store";
 import { applyMenuAccent, getStoredMenuAccent, MENU_ACCENT_STORAGE_KEY } from "@/lib/menu-accent";
 import { applyDesignStyle, getStoredDesignStyle } from "@/lib/design-style";
 import { applyNavigationLayout, getStoredNavigationLayout } from "@/lib/navigation-layout";
@@ -215,13 +212,6 @@ function RootComponent() {
     applyA11yPrefsToDocument(prefs, document);
   }, []);
 
-  // Alo 1.228: ehrliche Öffnungs-Zähler je tracked App (gerätelokal).
-  useEffect(() => {
-    const app = trackedAppForPath(pathname);
-    if (!app) return;
-    const current = normalizeUsageStore(readLocal("usage", { opens: {}, firstOpenedAt: {} }));
-    writeLocal("usage", trackAppOpen(current, app));
-  }, [pathname]);
   const [installable, setInstallable] = useState(false);
   const [standalone, setStandalone] = useState(false);
   const routeKey = swipeScreenFromPath(pathname) ? "alo-swipe-screens" : pathname;
