@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { fileToData, getAloOwner, listAlo, putAlo, safeLink } from "@/lib/alo-store";
 import { serializeQuickCaptureText } from "@/lib/quick-capture-export";
+const CAPTURE_TEXT_LIMIT = 20_000;
+const CAPTURE_TITLE_LIMIT = 200;
+
 export function QuickCapture(props: { userId: string; onSaved?: () => void }) {
   // A different account must never inherit the previous account's unsaved capture.
   return <AccountQuickCapture key={props.userId} {...props} />;
@@ -10,6 +13,8 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
+  const overTextLimit = text.length > CAPTURE_TEXT_LIMIT;
+  const overTitleLimit = title.length > CAPTURE_TITLE_LIMIT;
   const [area, setArea] = useState("all");
   const [collection, setCollection] = useState("");
   const [attachment, setAttachment] = useState<{ name: string; type: string; data: string } | null>(
@@ -147,6 +152,10 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
   const save = () => {
     if (!isCurrent(generation.current) || pending.current || saving.current) return;
     if (!title.trim() && !text.trim() && !url.trim() && !attachment) return;
+    if (overTextLimit || overTitleLimit) {
+      setStatus("Titel oder Text ist zu lang. Kürze ihn oder exportiere den Entwurf als TXT.");
+      return;
+    }
     if (url.trim() && !safeLink(url)) {
       setStatus("Bitte einen vollständigen http-/https-Link eingeben.");
       return;
@@ -160,8 +169,8 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
       putAlo(
         "capture",
         {
-          title: title.trim() || attachment?.name || "Schnellablage",
-          text: text.trim(),
+          title: title.trim() || attachment?.name || "Unbenannt",
+          text,
           url: url.trim(),
           area,
           collectionId: collection,
@@ -185,7 +194,7 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
   };
   const exportText = () => {
     if (!isCurrent(generation.current) || pending.current) return;
-    const content = serializeQuickCaptureText({ title, text, url });
+    const content = serializeQuickCaptureText({ title, text, url }, true);
     if (!content) return;
     const urlObject = URL.createObjectURL(
       new Blob([content], { type: "text/plain;charset=utf-8" }),
@@ -203,8 +212,10 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
     <div className="space-y-3">
       <div className="ws-sheet rounded-2xl border border-border/50 bg-card/40 p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          <span className="float-right normal-case tracking-normal tabular-nums">
-            {text.length.toLocaleString("de-DE")} / 20.000
+          <span
+            className={`float-right normal-case tracking-normal tabular-nums ${overTextLimit ? "text-destructive" : ""}`}
+          >
+            {text.length.toLocaleString("de-DE")} / {CAPTURE_TEXT_LIMIT.toLocaleString("de-DE")}
           </span>
           Neue Notiz
         </p>
@@ -212,19 +223,33 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
           aria-label="Ablage Titel"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          maxLength={200}
+          aria-invalid={overTitleLimit || undefined}
+          aria-describedby={overTitleLimit ? "capture-title-limit" : undefined}
           placeholder="Unbenannt"
           className="mt-3 w-full border-0 bg-transparent px-0 text-2xl font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/40 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
         />
+        {overTitleLimit && (
+          <p id="capture-title-limit" className="mt-2 text-sm text-destructive">
+            Titel: {(title.length - CAPTURE_TITLE_LIMIT).toLocaleString("de-DE")} über dem Limit.
+            Kürze ihn oder exportiere den Entwurf als TXT.
+          </p>
+        )}
         <textarea
           aria-label="Ablage Text"
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={6}
-          maxLength={20000}
+          aria-invalid={overTextLimit || undefined}
+          aria-describedby={overTextLimit ? "capture-text-limit" : undefined}
           placeholder="Notiz schreiben …"
           className="mt-2 w-full resize-y border-0 bg-transparent px-0 text-sm leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground/40 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
         />
+        {overTextLimit && (
+          <p id="capture-text-limit" className="mt-2 text-sm text-destructive">
+            {(text.length - CAPTURE_TEXT_LIMIT).toLocaleString("de-DE")} über dem Limit. Der
+            vollständige Entwurf bleibt erhalten. Kürze ihn oder lade ihn als TXT herunter.
+          </p>
+        )}
         <p className="mt-3 border-t border-border/40 pt-3 text-xs text-muted-foreground">
           Privat für dein Konto. Keine automatische Übergabe an Mira oder Nexus.
         </p>
@@ -289,7 +314,7 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
         <button
           type="button"
           className="alo-btn"
-          disabled={busy || recording || !serializeQuickCaptureText({ title, text, url })}
+          disabled={busy || recording || !serializeQuickCaptureText({ title, text, url }, true)}
           onClick={exportText}
         >
           Entwurf als TXT herunterladen
@@ -324,7 +349,11 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
         type="button"
         className="alo-btn-primary"
         disabled={
-          busy || recording || (!title.trim() && !text.trim() && !url.trim() && !attachment)
+          busy ||
+          recording ||
+          overTextLimit ||
+          overTitleLimit ||
+          (!title.trim() && !text.trim() && !url.trim() && !attachment)
         }
         onClick={save}
       >
