@@ -12,6 +12,7 @@ import {
   footballCompetitionMatchPath,
   footballMatchProgress,
   formatFootballScorer,
+  formatFootballScorerTime,
   formatKickOff,
   parseFootballMatches,
   type FootballMatch,
@@ -153,6 +154,8 @@ function MatchDetailPage() {
   const progressInfo = progress ? PROGRESS_LABEL[progress] : null;
   const scorers = match?.scorers ?? [];
   const hasTimeline = match !== null && match.finished && scorers.length > 0;
+  const timedScorers = scorers.filter((scorer) => scorer.minute !== null);
+  const untimedScorers = scorers.filter((scorer) => scorer.minute === null);
 
   return (
     <StandaloneAppShell>
@@ -267,23 +270,35 @@ function MatchDetailPage() {
                 Torschützen
               </h2>
               {hasTimeline ? (
-                <ol className="mt-3 space-y-2">
-                  {scorers.map((scorer, index) => (
-                    <li
-                      key={`${scorer.name}-${scorer.minute ?? "x"}-${index}`}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-card/60 px-3 py-2 text-sm"
-                    >
-                      <span
-                        className={`min-w-0 flex-1 truncate ${scorer.team === "home" ? "text-right" : "text-left order-last"}`}
+                <>
+                  <ol className="mt-3 space-y-2">
+                    {timedScorers.map((scorer, index) => (
+                      <li
+                        key={`${scorer.name}-${scorer.minute ?? "x"}-${index}`}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-card/60 px-3 py-2 text-sm"
                       >
-                        {formatFootballScorer(scorer)}
-                      </span>
-                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                        {scorer.minute !== null ? `${scorer.minute}'` : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                        <span
+                          className={`min-w-0 flex-1 break-words ${scorer.team === "home" ? "text-right" : scorer.team === "away" ? "text-left order-last" : "text-center"}`}
+                        >
+                          {formatFootballScorer(scorer, false)}
+                        </span>
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                          {formatFootballScorerTime(scorer)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                  {untimedScorers.length > 0 && (
+                    <section className="mt-4">
+                      <h3 className="text-sm font-semibold">Zeit nicht verfügbar</h3>
+                      <ul className="mt-2 space-y-2 text-sm">
+                        {untimedScorers.map((scorer, index) => (
+                          <li key={index}>{formatFootballScorer(scorer, false)}</li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                </>
               ) : (
                 <p className="mt-3 text-sm text-muted-foreground">
                   {match.finished
