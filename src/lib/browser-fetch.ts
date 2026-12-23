@@ -1,4 +1,5 @@
 import { getAloOwnerEpoch } from "./alo-store";
+import { browserLinkPolicy } from "./browser-link-privacy";
 
 /**
  * Gemeinsame Netzwerkschicht des Alo-Browsers: alle Proxy-/Reader-Quellen werden
@@ -189,6 +190,7 @@ export async function fetchFirstUsable(
 export async function fetchBrowserPage(
   targetUrl: string,
 ): Promise<{ html: string; reader: string }> {
+  if (browserLinkPolicy(targetUrl).kind !== "preview") return { html: "", reader: "" };
   const requestEpoch = getAloOwnerEpoch();
   const cached = readCachedBrowserPage(targetUrl, requestEpoch);
   if (cached) return cached;

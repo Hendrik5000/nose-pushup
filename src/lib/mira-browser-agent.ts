@@ -8,6 +8,7 @@
 import type { BrowserAgentPage, BrowserAgentLink } from "./browser-agent.server";
 import { buildFormSearchUrl } from "./browser-agent.server";
 import { miraReadPage } from "./mira-browser";
+import { browserLinkPolicy } from "./browser-link-privacy";
 
 const injected: { serve?: (url: string) => Promise<BrowserAgentPage> } = {};
 
@@ -22,6 +23,7 @@ async function servePage(url: string): Promise<BrowserAgentPage> {
 }
 
 export async function miraServePage(url: string): Promise<BrowserAgentPage | null> {
+  if (browserLinkPolicy(url).kind !== "preview") return null;
   try {
     return await servePage(url);
   } catch {
@@ -71,6 +73,8 @@ export async function runMiraSiteAction(
   instruction: string,
   pageUrl: string,
 ): Promise<MiraSiteActionResult> {
+  if (browserLinkPolicy(pageUrl).kind !== "preview")
+    return { kind: "failed", detail: "Privaten Link direkt im Browser öffnen." };
   const page = await miraServePage(pageUrl);
   if (!page) {
     return { kind: "failed", detail: `Seite konnte nicht geladen werden: ${pageUrl}` };

@@ -151,3 +151,20 @@ test("looksLikeJsShell detects single-page-app shells (Alo 1.172)", () => {
   const staticPage = `<html><body><div id="app"><p>Kurzer Text</p></div></body></html>`;
   assert.equal(looksLikeJsShell(staticPage), false);
 });
+
+test("browser page fetch does not contact preview services for a private link", async () => {
+  let calls = 0;
+  setBrowserFetchForTests(async () => {
+    calls++;
+    throw new Error("unexpected network");
+  });
+  try {
+    assert.deepEqual(await fetchBrowserPage("https://example.com/doc?token=synthetic"), {
+      html: "",
+      reader: "",
+    });
+    assert.equal(calls, 0);
+  } finally {
+    setBrowserFetchForTests(undefined);
+  }
+});

@@ -20,6 +20,12 @@ import {
   looksLikeJsShell,
   readCachedBrowserPage,
 } from "@/lib/browser-fetch";
+import {
+  browserLinkPolicy,
+  containsPrivateBrowserAddress,
+  looksLikeBrowserAddress,
+  normalizeBrowserAddress,
+} from "@/lib/browser-link-privacy";
 import { loadBrowserPageInParallel } from "@/lib/browser-page-loading";
 import {
   createBrowserNavigationGuard,
@@ -65,7 +71,7 @@ import {
   Trash2,
 } from "lucide-react";
 
-type ViewMode = "home" | "google" | "search" | "web" | "reader" | "visual";
+type ViewMode = "home" | "google" | "search" | "web" | "reader" | "visual" | "private-link";
 
 interface SearchResult {
   title: string;
@@ -451,16 +457,8 @@ export default function AloBrowser() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const isLikelyUrl = (val: string) => {
-    const trimmed = val.trim();
-    if (trimmed.includes(" ")) return false;
-    return /^https?:\/\//i.test(trimmed) || /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(trimmed);
-  };
-
-  const normalizeUrl = (val: string) => {
-    const trimmed = val.trim();
-    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  };
+  const isLikelyUrl = looksLikeBrowserAddress;
+  const normalizeUrl = normalizeBrowserAddress;
 
   const buildSafeSrcDoc = (rawHtml: string, baseUrl: string, frameToken: string) => {
     const cleaned = rawHtml
@@ -505,7 +503,44 @@ export default function AloBrowser() {
     pushHistory = true,
     historyIndex?: number,
   ) => {
-    const targetUrl = normalizeUrl(rawTarget);
+    const policy = browserLinkPolicy(normalizeUrl(rawTarget));
+    if (policy.kind !== "preview") {
+      const { isCurrent } = beginBrowserNavigation(tabId);
+      const directUrl = policy.kind === "direct" ? policy.url : "";
+      setTabs((prev) =>
+        prev.map((tab) =>
+          tab.id !== tabId || !isCurrent()
+            ? tab
+            : {
+                ...tab,
+                title: "Link direkt öffnen",
+                url: directUrl,
+                input: directUrl,
+                mode: "private-link",
+                htmlDoc: "",
+                frameToken: "",
+                readerText: "",
+                aiOverview: "",
+                results: [],
+                loading: false,
+                notice: directUrl
+                  ? "Dieser Link kann private Informationen enthalten. Alo sendet ihn nicht an Vorschau- oder Mira-Dienste."
+                  : "Diese Adresse ist ungültig oder enthält Zugangsdaten.",
+                ...(directUrl
+                  ? nextBrowserHistory(
+                      tab.history,
+                      tab.historyIndex,
+                      { kind: "url", value: directUrl },
+                      pushHistory,
+                      historyIndex,
+                    )
+                  : {}),
+              },
+        ),
+      );
+      return;
+    }
+    const targetUrl = policy.url;
 
     if (SEARCH_DOMAINS.test(targetUrl)) {
       openGoogleMode(tabId);
@@ -677,6 +712,27 @@ export default function AloBrowser() {
   ) => {
     const q = query.trim();
     if (!q) return;
+    if (containsPrivateBrowserAddress(q)) {
+      const { isCurrent } = beginBrowserNavigation(tabId);
+      updateTab(
+        tabId,
+        {
+          title: "Link direkt öffnen",
+          url: "",
+          mode: "private-link",
+          htmlDoc: "",
+          frameToken: "",
+          readerText: "",
+          aiOverview: "",
+          results: [],
+          loading: false,
+          notice:
+            "Die Suche enthält möglicherweise einen privaten Link. Öffne ihn direkt statt über die Websuche.",
+        },
+        isCurrent,
+      );
+      return;
+    }
     const { isCurrent } = beginBrowserNavigation(tabId);
 
     setTabs((prev) =>
@@ -864,6 +920,18 @@ export default function AloBrowser() {
     const q = (promptText ?? aiInput).trim();
     // A ref locks synchronously, including the first asynchronous command check.
     if (!q || miraBrowserRequest.current) return;
+    if (activeTab.mode === "private-link") {
+      setAiInput("");
+      setAiOpen(true);
+      setAiMessages((m) => [
+        ...m,
+        {
+          role: "ai",
+          text: "Für diesen Link bleiben externe Mira-Abfragen deaktiviert. Öffne die Originalseite oder wechsle zu einer öffentlichen Seite.",
+        },
+      ]);
+      return;
+    }
     const token = {};
     miraBrowserRequest.current = token;
     const requestEpoch = getAloOwnerEpoch();
@@ -1224,7 +1292,7 @@ export default function AloBrowser() {
       </header>
 
       {/* Sub-Bar nur wenn eine Webseite aktiv ist */}
-      {activeTab.url && (
+      {activeTab.url && activeTab.mode !== "private-link" && (
         <div className="alo-browser-page-actions">
           <div className="flex items-center gap-1">
             <button
@@ -1445,11 +1513,29 @@ export default function AloBrowser() {
       {/* Hauptbereich */}
       <div className="alo-browser-body">
         <section className="alo-browser-content" aria-label="Browser-Inhalt">
-          {activeTab.loading &&
-          !(
-            (activeTab.mode === "web" && activeTab.htmlDoc) ||
-            (activeTab.mode === "reader" && activeTab.readerText)
-          ) ? (
+          {activeTab.mode === "private-link" ? (
+            <div className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-4 px-5 py-8">
+              <Globe className="h-9 w-9 text-muted-foreground" aria-hidden="true" />
+              <h2 className="text-xl font-semibold">Link direkt öffnen</h2>
+              <p role="status" className="text-sm leading-relaxed text-muted-foreground">
+                {activeTab.notice}
+              </p>
+              {activeTab.url && (
+                <a
+                  href={activeTab.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-3 text-sm font-medium text-background"
+                >
+                  Originalseite öffnen <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          ) : activeTab.loading &&
+            !(
+              (activeTab.mode === "web" && activeTab.htmlDoc) ||
+              (activeTab.mode === "reader" && activeTab.readerText)
+            ) ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
               <Loader2 className="h-7 w-7 animate-spin text-primary" />
               <p className="text-sm">Wird im Alo-Browser geladen …</p>
@@ -1459,7 +1545,7 @@ export default function AloBrowser() {
             <div className="ws-google flex min-h-full flex-col items-center justify-center px-5 pb-16">
               <h1 className="mb-2 text-4xl font-semibold tracking-tight">Websuche</h1>
               <p className="mb-6 text-sm text-muted-foreground">
-                Suche und Ergebnisse direkt in Alo.
+                Suchanfragen werden an externe Suchdienste gesendet.
               </p>
               <form
                 onSubmit={(e) => {
@@ -1510,6 +1596,9 @@ export default function AloBrowser() {
               </span>
               <h1 id="alo-browser-home-title">Wohin geht’s?</h1>
               <p>Suche im Web oder öffne eine Adresse.</p>
+              <p className="text-xs text-muted-foreground">
+                Öffentliche Vorschauen nutzen externe Dienste. Private Links bitte direkt öffnen.
+              </p>
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
