@@ -8,6 +8,13 @@ export type FootballMatchStatistic = {
   unit: "" | "%";
 };
 
+export type MatchStatisticsSnapshot = {
+  source: "TheSportsDB";
+  eventId: string;
+  confirmedAt: number;
+  stats: readonly FootballMatchStatistic[];
+};
+
 const supported = new Map([
   ["ball possession", ["possession", "Ballbesitz"]],
   ["total shots", ["shots", "Schüsse"]],

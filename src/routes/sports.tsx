@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { FootballMatchStats } from "@/components/FootballMatchStats";
+import type { MatchStatisticsSnapshot } from "@/lib/football-match-statistics";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
@@ -67,6 +68,7 @@ import {
   buildMatchBriefingPrompt,
   matchBriefingSnapshotKey,
   matchBriefingSourceLabel,
+  matchBriefingStatisticsLabel,
   type MatchBriefingSource,
   buildSportsBriefingPrompt,
   cleanSportsBriefingText,
@@ -159,7 +161,10 @@ const ZONE_TEXT_STYLES: Record<string, string> = {
   down: "text-red-400",
 };
 
-type AskMiraAboutMatch = (match: FootballMatch) => Promise<string>;
+type AskMiraAboutMatch = (
+  match: FootballMatch,
+  statistics?: MatchStatisticsSnapshot,
+) => Promise<string>;
 
 function MiraThinking() {
   return (
@@ -179,12 +184,15 @@ function MiraMatchPanel({
   askMira,
   detailHref,
   briefingSource,
+  statistics,
 }: {
   match: FootballMatch;
   askMira: AskMiraAboutMatch;
   detailHref?: string;
   briefingSource?: MatchBriefingSource;
+  statistics?: MatchStatisticsSnapshot;
 }) {
+  const statisticsLabel = matchBriefingStatisticsLabel(match, statistics);
   const [detail, setDetail] = useState<{ busy: boolean; text: string }>({
     busy: false,
     text: "",
@@ -195,7 +203,7 @@ function MiraMatchPanel({
     pending.current = true;
     setDetail({ busy: true, text: "" });
     try {
-      setDetail({ busy: false, text: await askMira(match) });
+      setDetail({ busy: false, text: await askMira(match, statistics) });
     } catch {
       setDetail({
         busy: false,
@@ -226,6 +234,11 @@ function MiraMatchPanel({
           </Link>
         )}
       </div>
+      {statisticsLabel && (
+        <p className="mt-1 break-words text-xs text-muted-foreground">
+          {statisticsLabel} · Mira erhält diese Werte nur beim Fragen.
+        </p>
+      )}
       {detail.busy && <MiraThinking />}
       {detail.text && (
         <div>
@@ -239,6 +252,35 @@ function MiraMatchPanel({
           )}
         </div>
       )}
+    </>
+  );
+}
+
+function MatchStatsAndMira({
+  match,
+  detailHref,
+  askMira,
+  briefingScope,
+  briefingSource,
+}: {
+  match: FootballMatch;
+  detailHref?: string;
+  askMira: AskMiraAboutMatch;
+  briefingScope: string;
+  briefingSource?: MatchBriefingSource;
+}) {
+  const [statistics, setStatistics] = useState<MatchStatisticsSnapshot>();
+  return (
+    <>
+      <FootballMatchStats match={match} onLoaded={setStatistics} />
+      <MiraMatchPanel
+        key={matchBriefingSnapshotKey(briefingScope, match, briefingSource, statistics)}
+        match={match}
+        askMira={askMira}
+        detailHref={detailHref}
+        briefingSource={briefingSource}
+        statistics={statistics}
+      />
     </>
   );
 }
@@ -325,9 +367,9 @@ function MatchDetails({
         {match.finished && !match.halfTime && !match.scorers?.length && (
           <p>Die Quelle meldet für dieses Spiel keine weiteren Ergebnisdetails.</p>
         )}
-        <FootballMatchStats key={`${match.sportsDbEventId ?? match.id}`} match={match} />
-        <MiraMatchPanel
+        <MatchStatsAndMira
           key={matchBriefingSnapshotKey(briefingScope, match, briefingSource)}
+          briefingScope={briefingScope}
           match={match}
           askMira={askMira}
           detailHref={detailHref}
@@ -633,7 +675,7 @@ function SportsAccountPage() {
     partial,
   };
 
-  const askMiraAboutMatch: AskMiraAboutMatch = async (match) => {
+  const askMiraAboutMatch: AskMiraAboutMatch = async (match, statistics) => {
     if (!userId || !isSportsAccountCurrent(userId, epoch))
       return "Melde dich an und richte einen KI-Anbieter in Mira ein.";
     const task = classifyTask("Ein Fußballspiel aus vorliegenden Daten zusammenfassen");
@@ -645,7 +687,7 @@ function SportsAccountPage() {
           messages: [
             {
               role: "user",
-              content: buildMatchBriefingPrompt(league.name, match, briefingSource),
+              content: buildMatchBriefingPrompt(league.name, match, briefingSource, statistics),
             },
           ],
           provider: toPayload(provider),

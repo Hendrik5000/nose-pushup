@@ -8,6 +8,7 @@ import {
   groupFootballMatchStatistics,
   statisticHomeShare,
   type FootballMatchStatistic,
+  type MatchStatisticsSnapshot,
 } from "@/lib/football-match-statistics";
 
 const decimal = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 });
@@ -51,7 +52,7 @@ function StatisticRing({
           <dd>{value(stat.home, stat.unit)}</dd>
         </div>
         <div>
-          <dt aria-label={away}>Auswärts</dt>
+          <dt aria-label={away}>Gast</dt>
           <dd>{value(stat.away, stat.unit)}</dd>
         </div>
       </dl>
@@ -96,7 +97,13 @@ function ExtraStats({
   );
 }
 
-export function FootballMatchStats({ match }: { match: FootballMatch }) {
+export function FootballMatchStats({
+  match,
+  onLoaded,
+}: {
+  match: FootballMatch;
+  onLoaded?: (snapshot: MatchStatisticsSnapshot) => void;
+}) {
   // A new event must never inherit additional statistics or pending requests.
   const key = JSON.stringify([
     match.id,
@@ -105,10 +112,16 @@ export function FootballMatchStats({ match }: { match: FootballMatch }) {
     match.away,
     match.finished,
   ]);
-  return <MatchStatsPanel key={key} match={match} />;
+  return <MatchStatsPanel key={key} match={match} onLoaded={onLoaded} />;
 }
 
-function MatchStatsPanel({ match }: { match: FootballMatch }) {
+function MatchStatsPanel({
+  match,
+  onLoaded,
+}: {
+  match: FootballMatch;
+  onLoaded?: (snapshot: MatchStatisticsSnapshot) => void;
+}) {
   const [results, setResults] = useState<FootballMatchStatistic[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [confirmedAt, setConfirmedAt] = useState<number | null>(null);
@@ -123,7 +136,14 @@ function MatchStatsPanel({ match }: { match: FootballMatch }) {
       const loaded = await loadSportsDbMatchStats(match.sportsDbEventId, controller.signal);
       if (controller.signal.aborted) return;
       setResults(loaded);
-      setConfirmedAt(Date.now());
+      const timestamp = Date.now();
+      setConfirmedAt(timestamp);
+      onLoaded?.({
+        source: "TheSportsDB",
+        eventId: match.sportsDbEventId,
+        confirmedAt: timestamp,
+        stats: loaded,
+      });
       setState("ready");
     } catch {
       if (!controller.signal.aborted) setState("error");
