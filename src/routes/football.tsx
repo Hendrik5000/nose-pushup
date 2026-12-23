@@ -26,12 +26,8 @@ import {
   type FootballTableZone,
   type FootballTableRow,
 } from "@/lib/football";
-import {
-  isFavoriteTeam,
-  readFootballFavorites,
-  toggleFootballFavorite,
-  writeFootballFavorites,
-} from "@/lib/football-favorites";
+import { isFavoriteTeam } from "@/lib/football-favorites";
+import { useAccountFootballFavorites } from "@/hooks/useAccountFootballFavorites";
 
 export const Route = createFileRoute("/football")({
   ssr: false,
@@ -336,12 +332,8 @@ function FootballPage() {
   const [datasetMatches, setDatasetMatches] = useState<CompetitionDatasetMatches[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const { favorites, toggleFavorite, favoriteMessage } = useAccountFootballFavorites();
   const [refreshNonce, setRefreshNonce] = useState(0);
-
-  useEffect(() => {
-    setFavorites(readFootballFavorites(window.localStorage));
-  }, []);
 
   // Auto-Refresh alle 60 s — aber NUR wenn der Tab sichtbar ist (kein Hintergrund-Polling).
   useEffect(() => {
@@ -350,14 +342,6 @@ function FootballPage() {
     }, FOOTBALL_REFRESH_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, []);
-
-  const toggleFavorite = (team: string) => {
-    setFavorites((current) => {
-      const next = toggleFootballFavorite(current, team);
-      writeFootballFavorites(window.localStorage, next);
-      return next;
-    });
-  };
 
   const renderCard = (dataset?: CompetitionDatasetMatches) => (match: FootballMatch) => (
     <MatchCard
@@ -490,6 +474,11 @@ function FootballPage() {
         data-studio-football=""
         className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6 lg:max-w-5xl"
       >
+        {favoriteMessage && (
+          <p role="status" className="px-3 py-2 text-sm text-muted-foreground">
+            {favoriteMessage}
+          </p>
+        )}
         <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
@@ -546,8 +535,8 @@ function FootballPage() {
               Lieblingsteams
             </h2>
             <p className="text-xs text-muted-foreground">
-              Spiele deiner gemerkten Teams im aktuellen Wettbewerb — nur auf diesem Gerät
-              gespeichert.
+              Spiele deiner gemerkten Teams im aktuellen Wettbewerb — gemeinsam mit Sports, in
+              deinem Konto auf diesem Gerät gespeichert.
             </p>
             {favoriteMatches.length > 0 ? (
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
