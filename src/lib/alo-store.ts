@@ -18,9 +18,18 @@ export const ALO_EVENT = "alo-data-changed";
 export const ALO_REMOTE_EVENT = "alo-remote-applied";
 let owner: string | null = null;
 let ownerEpoch = 0;
-export function setAloOwner(id: string | null) {
-  if (owner !== id) ownerEpoch += 1;
+const ownerListeners = new Set<() => void>();
+export function subscribeAloOwner(listener: () => void) {
+  ownerListeners.add(listener);
+  return () => {
+    ownerListeners.delete(listener);
+  };
+}
+export function setAloOwner(id: string | null, invalidate = false) {
+  if (owner === id && !invalidate) return;
   owner = id;
+  ownerEpoch += 1;
+  for (const listener of ownerListeners) listener();
 }
 /** Changes on every account switch, including A → B → A. */
 export function getAloOwnerEpoch() {

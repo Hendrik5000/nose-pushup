@@ -42,6 +42,8 @@ import { applyNavigationLayout, getStoredNavigationLayout } from "@/lib/navigati
 import { swipeScreenFromPath } from "@/lib/module-navigation";
 import { clearProviderStorage, clearSensitiveClientStorage } from "@/lib/sensitive-storage";
 import { clearProviderMemory } from "@/lib/ai-provider-memory";
+import { observeAloAuthSession } from "@/lib/alo-auth-session";
+import { getAloOwner } from "@/lib/alo-store";
 import { isDynamicImportFetchError } from "@/lib/module-load-error";
 function NotFoundComponent() {
   return (
@@ -381,34 +383,39 @@ function RootComponent() {
 
   useEffect(() => {
     let unsub: { unsubscribe: () => void } | undefined;
-    let currentUserId: string | null = null;
+    let active = true;
+    let currentUserId: string | null = getAloOwner();
     (async () => {
       const { supabase } = await import("@/integrations/supabase/client");
+      if (!active) return;
       const { data } = supabase.auth.onAuthStateChange((event, session) => {
-        if (event === "INITIAL_SESSION") {
-          currentUserId = session?.user.id ?? null;
-          return;
-        }
-        if (event === "SIGNED_IN") {
-          const nextUserId = session?.user.id ?? null;
-          if (currentUserId && nextUserId && currentUserId !== nextUserId) {
-            clearSensitiveClientStorage();
-            clearProviderMemory();
-          }
-          currentUserId = nextUserId;
-        }
-        if (event === "SIGNED_OUT") {
+        if (!active) return;
+        const nextUserId = session?.user.id ?? null;
+        const accountChanged = currentUserId !== nextUserId;
+        // Update the owner before invalidating routes or permitting any
+        // pending private work to write under its previous identity.
+        observeAloAuthSession(event, nextUserId);
+        if ((currentUserId && accountChanged) || event === "SIGNED_OUT") {
           clearSensitiveClientStorage();
           clearProviderMemory();
-          currentUserId = null;
         }
-        if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+        currentUserId = nextUserId;
+        if (
+          !accountChanged &&
+          event !== "SIGNED_IN" &&
+          event !== "SIGNED_OUT" &&
+          event !== "USER_UPDATED"
+        )
+          return;
         router.invalidate();
         if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
       });
       unsub = data.subscription;
     })();
-    return () => unsub?.unsubscribe();
+    return () => {
+      active = false;
+      unsub?.unsubscribe();
+    };
   }, [router, queryClient]);
 
   return (
