@@ -63,6 +63,14 @@ import { isTaskWaiting, patchTaskWait } from "@/lib/alo-task-wait";
 import { AloTaskReminder } from "./AloTaskReminder";
 import { AloTaskSummary } from "./AloTaskSummary";
 import { AloTaskPriority } from "./AloTaskPriority";
+import { AloTaskHistoryFilter } from "./AloTaskHistoryFilter";
+import {
+  matchesCompletionFilter,
+  patchTaskCompletion,
+  taskCompletionAt,
+  taskCompletionLabel,
+  type CompletionFilter,
+} from "@/lib/alo-task-completion";
 import {
   compareTaskPriorities,
   patchTaskPriority,
@@ -409,6 +417,7 @@ function Today({
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
   const [timeBudget, setTimeBudget] = useState<number | null>(null);
+  const [completionFilter, setCompletionFilter] = useState<CompletionFilter>("all");
   const [taskOwnerEpoch] = useState(getAloOwnerEpoch);
   const [status, setStatus] = useState("");
   const [chatState, setChatState] = useState<"loading" | "ready" | "error">("loading");
@@ -464,19 +473,35 @@ function Today({
     .sort(compareTaskPriorities);
   const activeTasks = tasks.filter((task) => !isTaskWaiting(task.body, today));
   const visibleTasks = activeTasks.filter((task) => matchesTaskTime(task, timeBudget));
-  const displayTasks = [
+  const baseDisplayTasks = [
     ...visibleTasks.sort(
       (a, b) => Number(!!a.body.done) - Number(!!b.body.done) || compareTaskPriorities(a, b),
     ),
     ...(timeBudget === null ? waitingTasks : []),
   ];
+  const displayTasks =
+    completionFilter === "all"
+      ? baseDisplayTasks
+      : tasks
+          .filter((task) => matchesCompletionFilter(task, completionFilter, now))
+          .sort((a, b) =>
+            (taskCompletionAt(b.body) ?? "").localeCompare(taskCompletionAt(a.body) ?? ""),
+          );
+  const unknownCompletionCount = tasks.filter((task) =>
+    matchesCompletionFilter(task, "unknown", now),
+  ).length;
   useEffect(() => {
     const resetForTask = (event: Event) => {
-      if ((event as CustomEvent).detail?.userId === userId) setTimeBudget(null);
+      if ((event as CustomEvent).detail?.userId === userId) {
+        setTimeBudget(null);
+        setCompletionFilter("all");
+      }
     };
     const resetForNotification = () => {
-      if (isTaskNotificationLocation(window.location.pathname, window.location.hash))
+      if (isTaskNotificationLocation(window.location.pathname, window.location.hash)) {
         setTimeBudget(null);
+        setCompletionFilter("all");
+      }
     };
     window.addEventListener("alo-open-task", resetForTask);
     window.addEventListener("hashchange", resetForNotification);
@@ -557,6 +582,7 @@ function Today({
       setTitle("");
       setDue("");
       setTimeBudget(null);
+      setCompletionFilter("all");
       setStatus(
         "Aufgabe gespeichert. Erinnerungen erscheinen in Alo, solange die App geöffnet ist.",
       );
@@ -703,13 +729,24 @@ function Today({
         </section>
         <section className="space-y-2">
           <h3 className="font-semibold">Aufgaben</h3>
-          {tasks.length > 0 && (
+          {tasks.length > 0 && completionFilter === "all" && (
             <p className="text-xs text-muted-foreground">
               Hohe Priorität zuerst, Normal vor Niedrig. Wartende und erledigte Aufgaben bleiben
               davon getrennt.
             </p>
           )}
           {tasks.length > 0 && (
+            <AloTaskHistoryFilter
+              filter={completionFilter}
+              count={displayTasks.length}
+              unknownCount={unknownCompletionCount}
+              onChange={(value) => {
+                setCompletionFilter(value);
+                setTimeBudget(null);
+              }}
+            />
+          )}
+          {tasks.length > 0 && completionFilter === "all" && (
             <AloTaskTimeFilter
               budget={timeBudget}
               count={visibleTasks.length}
@@ -734,11 +771,14 @@ function Today({
               Noch keine Aufgaben. Du kannst oben eine hinzufügen.
             </p>
           )}
-          {timeBudget === null && activeTasks.length === 0 && waitingTasks.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              Keine aktiven Aufgaben. Wartende Aufgaben findest du unten.
-            </p>
-          )}
+          {completionFilter === "all" &&
+            timeBudget === null &&
+            activeTasks.length === 0 &&
+            waitingTasks.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Keine aktiven Aufgaben. Wartende Aufgaben findest du unten.
+              </p>
+            )}
           {displayTasks.map((t) => (
             <div key={t.id} className="space-y-2">
               {t.id === waitingTasks[0]?.id && (
@@ -748,6 +788,7 @@ function Today({
                 <div className="flex items-start gap-3">
                   <input
                     type="checkbox"
+                    className="accent-primary"
                     aria-label={`${String(t.body.title)} erledigt`}
                     id={`alo-task-${t.id}`}
                     checked={!!t.body.done}
@@ -758,9 +799,16 @@ function Today({
                         const current = listAlo("task", userId).find((row) => row.id === t.id);
                         if (!current || current.conflict || !!current.body.done !== !!t.body.done)
                           throw Error("Aufgabe hat sich geändert.");
-                        const body: AloRecord["body"] = { ...current.body, done: e.target.checked };
-                        if (e.target.checked) delete body.waitUntil;
+                        const stamp = Date.now();
+                        const body = patchTaskCompletion(
+                          current.body,
+                          !!t.body.done,
+                          e.target.checked,
+                          stamp,
+                        );
+                        if (!body) throw Error("Aufgabe hat sich geändert.");
                         putAlo("task", body, current.id, userId);
+                        setNow(stamp);
                       } catch {
                         setStatus("Änderung nicht gespeichert.");
                       }
@@ -776,6 +824,9 @@ function Today({
                     <p className="text-xs text-muted-foreground">
                       Priorität: {taskPriorityLabel(t.body)}
                     </p>
+                    {!!t.body.done && (
+                      <p className="text-xs text-muted-foreground">{taskCompletionLabel(t.body)}</p>
+                    )}
                     {typeof t.body.roomId === "string" && (
                       <Link
                         className="alo-text-action block"
@@ -800,7 +851,7 @@ function Today({
                         }
                         className="text-xs text-muted-foreground"
                       >
-                        {new Date(String(t.body.due)).toLocaleString("de-DE")}{" "}
+                        Fällig: {new Date(String(t.body.due)).toLocaleString("de-DE")}{" "}
                         {new Date(String(t.body.due)).getTime() <= now && !t.body.done
                           ? "· Jetzt fällig"
                           : ""}
@@ -914,6 +965,7 @@ function Today({
                           )
                             return false;
                           setTimeBudget(null);
+                          setCompletionFilter("all");
                           setDependencyTarget(id);
                           return true;
                         } catch {
