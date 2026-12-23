@@ -230,7 +230,7 @@ test("curated Marketplace catalog uses a Play-Store-style search, rows and full-
   assert.match(marketplaceRoute, /<MarketplaceAppCatalog/);
   assert.match(appCatalog, /Apps und Spiele suchen/);
   assert.match(appCatalog, /MARKETPLACE_ICON_COMPONENTS\[plugin\.icon\]/);
-  assert.match(appCatalog, /onClick=\{\(\) => setSelectedId\(plugin\.id\)\}/);
+  assert.match(appCatalog, /onClick=\{\(\) => showDetails\(plugin\.id\)\}/);
   assert.match(appCatalog, /!h-\[100dvh\] !w-screen !max-w-none/);
   assert.match(appCatalog, /describeMarketplacePermissions\(selected\)/);
   assert.match(appCatalog, /Installieren/);

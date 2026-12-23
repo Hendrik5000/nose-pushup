@@ -14,7 +14,8 @@ test("the marketplace detail page shows one explicitly stylized artwork preview"
   assert.match(catalog, /<AppIcon plugin=\{selected\} size="cover" \/>/);
   const preview = catalog.slice(
     catalog.indexOf('className="alo-marketplace-preview'),
-    catalog.indexOf("{similarApps.length"),
+    catalog.indexOf("</section>", catalog.indexOf('className="alo-marketplace-preview')) +
+      "</section>".length,
   );
   assert.doesNotMatch(preview, /bg-gradient|describeMarketplacePermissions/);
   assert.match(catalog, /describeMarketplacePermissions\(selected\)/);
@@ -76,7 +77,7 @@ test("the list opens details without installing and shows permissions before con
   );
   assert.match(
     catalog.slice(listRowStart, listRowEnd),
-    /onClick=\{\(\) => setSelectedId\(plugin\.id\)\}/,
+    /onClick=\{\(\) => showDetails\(plugin\.id\)\}/,
   );
   const permissions = catalog.indexOf("describeMarketplacePermissions(selected)");
   const action = catalog.indexOf("onClick={() => onInstall(selected.id, selected.name)}");
@@ -105,4 +106,27 @@ test("the marketplace catalog displays correctly encoded German copy", () => {
     assert.ok(catalog.includes(copy), `missing expected German copy: ${copy}`);
   }
   assert.doesNotMatch(catalog, /Ã|Â|\u00e2[\u0080-\u009f]/u);
+});
+
+test("catalog version is not a stored installed app version and preview precedes installation", () => {
+  const catalog = readFileSync("src/components/marketplace/MarketplaceAppCatalog.tsx", "utf8");
+  const route = readFileSync("src/routes/marketplace.tsx", "utf8");
+  assert.match(catalog, /Katalogfassung \{selected.version\}/);
+  assert.match(catalog, /Installierte App-Fassung wird nicht separat gespeichert/);
+  assert.doesNotMatch(route, /Versions-Pins/);
+  assert.ok(
+    catalog.indexOf('className="alo-marketplace-preview') <
+      catalog.indexOf("onClick={() => onInstall(selected.id, selected.name)}"),
+  );
+});
+
+test("removal requires current selected app confirmation and actual storage success", () => {
+  const catalog = readFileSync("src/components/marketplace/MarketplaceAppCatalog.tsx", "utf8");
+  const route = readFileSync("src/routes/marketplace.tsx", "utf8");
+  assert.match(catalog, /installed && !builtIn && removalTarget === selected.id/);
+  assert.match(catalog, /setRemovalTarget\(null\);[\s\S]*?setSelectedId\(id\)/);
+  assert.match(catalog, /if \(onRemove\(selected.id, selected.name\)\)/);
+  assert.match(catalog, /gespeicherte Spielstände und persönliche/);
+  assert.match(route, /return persist\(\s*removeMarketplacePlugin/);
+  assert.match(route, /onRemove=\{\(\) => false\}/);
 });
