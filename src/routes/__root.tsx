@@ -88,7 +88,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {moduleLoadError
-            ? "Möglicherweise ist eine ältere App-Version geöffnet oder die Verbindung wurde unterbrochen. Prüfe deine Verbindung und aktualisiere die App."
+            ? "Die Verbindung oder App-Version ist möglicherweise veraltet. Prüfe die Verbindung und lade Alo bei Bedarf neu. Nicht gespeicherte Eingaben können dabei verloren gehen."
             : "Es ist ein Fehler aufgetreten. Lade die Seite neu oder gehe zurück zur Startseite."}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
