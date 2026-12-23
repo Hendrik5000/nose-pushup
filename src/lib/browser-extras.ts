@@ -27,7 +27,11 @@ export function emptyBrowserExtras(): BrowserExtrasStore {
 }
 
 function isValidHttpUrl(raw: string): boolean {
-  if (!raw || raw.length > MAX_BROWSER_ITEM_URL || /[\u0000-\u001f\u007f]/.test(raw)) return false;
+  if (!raw || raw.length > MAX_BROWSER_ITEM_URL) return false;
+  for (let i = 0; i < raw.length; i += 1) {
+    const code = raw.charCodeAt(i);
+    if (code < 32 || code === 127) return false;
+  }
   try {
     const u = new URL(raw);
     return (u.protocol === "http:" || u.protocol === "https:") && !u.username && !u.password;
