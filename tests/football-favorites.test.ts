@@ -59,11 +59,16 @@ test("the football route wires favorites locally with honest labels and storage"
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/football.tsx"), "utf8");
   assert.match(route, /Lieblingsteams/);
-  assert.match(route, /readFootballFavorites\(window\.localStorage\)/);
-  assert.match(route, /writeFootballFavorites\(window\.localStorage, next\)/);
+  assert.match(route, /useAccountFootballFavorites\(\)/);
+  assert.doesNotMatch(
+    route,
+    /readFootballFavorites\(window\.localStorage\)|writeFootballFavorites\(/,
+  );
+  const hook = readFileSync(resolve(root, "src/hooks/useAccountFootballFavorites.ts"), "utf8");
+  assert.match(hook, /toggleAccountFootballFavorite\(current.owner, epoch, team, storage\(\)\)/);
   assert.match(route, /aus Lieblingsteams entfernen/);
   assert.match(route, /als Lieblingsteam merken/);
-  assert.match(route, /nur auf diesem Ger/);
+  assert.match(route, /deinem Konto auf diesem Ger/);
   assert.match(route, /gespeichert/);
   assert.match(route, /aria-pressed=\{active\}/);
   const lib = readFileSync(resolve(root, "src/lib/football-favorites.ts"), "utf8");
