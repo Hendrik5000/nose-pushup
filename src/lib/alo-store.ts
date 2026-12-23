@@ -17,8 +17,14 @@ export type MiraGrants = { training: boolean; rooms: string[] };
 export const ALO_EVENT = "alo-data-changed";
 export const ALO_REMOTE_EVENT = "alo-remote-applied";
 let owner: string | null = null;
+let ownerEpoch = 0;
 export function setAloOwner(id: string | null) {
+  if (owner !== id) ownerEpoch += 1;
   owner = id;
+}
+/** Changes on every account switch, including A → B → A. */
+export function getAloOwnerEpoch() {
+  return ownerEpoch;
 }
 export function getAloOwner() {
   return owner;

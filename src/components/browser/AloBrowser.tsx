@@ -39,7 +39,7 @@ import {
 } from "@/lib/browser-extras";
 import { AloEmptyState } from "@/components/alo/AloEmptyState";
 import { hasLegacyBrowserExtras, readLocal, writeLocal } from "@/lib/local-store";
-import { getAloOwner } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { parseJinaSearchResults, takeBrowserOpenUrl } from "@/lib/mira-browser";
 import { miraServePage, miraServePageText, runMiraSiteAction } from "@/lib/mira-browser-agent";
 import { emitMiraPointer } from "@/lib/mira-computer-use";
@@ -353,6 +353,24 @@ export default function AloBrowser() {
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
   const navigationGuard = useRef(createBrowserNavigationGuard()).current;
+  const browserMount = useRef({ active: true });
+  useEffect(() => {
+    const mount = browserMount.current;
+    mount.active = true;
+    return () => {
+      mount.active = false;
+      browserMount.current = { active: false };
+    };
+  }, []);
+  const beginBrowserNavigation = (tabId: string) => {
+    const requestEpoch = getAloOwnerEpoch();
+    const mount = browserMount.current;
+    const currentNavigation = navigationGuard.begin(tabId);
+    return {
+      requestEpoch,
+      isCurrent: () => mount.active && getAloOwnerEpoch() === requestEpoch && currentNavigation(),
+    };
+  };
   const browserFrameRef = useRef<HTMLIFrameElement | null>(null);
   const addressInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -492,7 +510,7 @@ export default function AloBrowser() {
     } catch (_) {
       /* normale URL-Behandlung */
     }
-    const isCurrent = navigationGuard.begin(tabId);
+    const { requestEpoch, isCurrent } = beginBrowserNavigation(tabId);
 
     let domain = targetUrl;
     try {
@@ -540,7 +558,7 @@ export default function AloBrowser() {
       return;
     }
 
-    const cachedPage = readCachedBrowserPage(targetUrl);
+    const cachedPage = readCachedBrowserPage(targetUrl, requestEpoch);
     let hasUsableHtml = Boolean(cachedPage?.html && !looksLikeJsShell(cachedPage.html));
     const pagePromise = loadBrowserPageInParallel(
       async () => {
@@ -582,7 +600,7 @@ export default function AloBrowser() {
       },
     ).then((page) => {
       if (isCurrent() && (page.html || page.reader)) {
-        cacheBrowserPage(targetUrl, page.html, page.reader);
+        cacheBrowserPage(targetUrl, page.html, page.reader, requestEpoch);
       }
       return page;
     });
@@ -648,7 +666,7 @@ export default function AloBrowser() {
   ) => {
     const q = query.trim();
     if (!q) return;
-    const isCurrent = navigationGuard.begin(tabId);
+    const { isCurrent } = beginBrowserNavigation(tabId);
 
     setTabs((prev) =>
       prev.map((tab) => {

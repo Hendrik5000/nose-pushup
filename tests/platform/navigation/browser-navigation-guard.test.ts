@@ -195,7 +195,13 @@ test("component guards deferred page and search updates and invalidates non-load
     "utf8",
   );
   assert.match(source, /t\.id === id && \(!isCurrent \|\| isCurrent\(\)\)/);
-  assert.equal((source.match(/navigationGuard\.begin\(tabId\)/g) || []).length, 2);
+  assert.equal((source.match(/beginBrowserNavigation\(tabId\)/g) || []).length, 2);
+  assert.match(source, /const currentNavigation = navigationGuard\.begin\(tabId\)/);
+  assert.match(source, /const requestEpoch = getAloOwnerEpoch\(\)/);
+  assert.match(
+    source,
+    /isCurrent: \(\) => mount\.active && getAloOwnerEpoch\(\) === requestEpoch && currentNavigation\(\)/,
+  );
   assert.match(source, /if \(!isCurrent\(\)\) return;/);
   assert.match(
     source,
