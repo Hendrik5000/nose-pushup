@@ -62,6 +62,12 @@ import {
 import { isTaskWaiting, patchTaskWait } from "@/lib/alo-task-wait";
 import { AloTaskReminder } from "./AloTaskReminder";
 import { AloTaskSummary } from "./AloTaskSummary";
+import { AloTaskPriority } from "./AloTaskPriority";
+import {
+  compareTaskPriorities,
+  patchTaskPriority,
+  taskPriorityLabel,
+} from "@/lib/alo-task-priority";
 import { patchTaskReminder, type DeviceReminderState } from "@/lib/alo-task-reminder";
 import { taskNotificationsEnabled, isTaskNotificationLocation } from "@/lib/task-notifications";
 import {
@@ -453,11 +459,15 @@ function Today({
   } catch {
     // Preferences may not be readable. Do not promise delivery.
   }
-  const waitingTasks = tasks.filter((task) => isTaskWaiting(task.body, today));
+  const waitingTasks = tasks
+    .filter((task) => isTaskWaiting(task.body, today))
+    .sort(compareTaskPriorities);
   const activeTasks = tasks.filter((task) => !isTaskWaiting(task.body, today));
   const visibleTasks = activeTasks.filter((task) => matchesTaskTime(task, timeBudget));
   const displayTasks = [
-    ...visibleTasks.sort((a, b) => Number(!!a.body.done) - Number(!!b.body.done)),
+    ...visibleTasks.sort(
+      (a, b) => Number(!!a.body.done) - Number(!!b.body.done) || compareTaskPriorities(a, b),
+    ),
     ...(timeBudget === null ? waitingTasks : []),
   ];
   useEffect(() => {
@@ -579,6 +589,11 @@ function Today({
           <h3 className="font-semibold">
             {String(nextTask?.body.title ?? "Platz für deinen nächsten Schritt")}
           </h3>
+          {nextTask && (
+            <p className="text-xs text-muted-foreground">
+              Priorität: {taskPriorityLabel(nextTask.body)}
+            </p>
+          )}
           {typeof nextTask?.body.roomId === "string" ? (
             <Link
               className="alo-text-action"
@@ -689,6 +704,12 @@ function Today({
         <section className="space-y-2">
           <h3 className="font-semibold">Aufgaben</h3>
           {tasks.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Hohe Priorität zuerst, Normal vor Niedrig. Wartende und erledigte Aufgaben bleiben
+              davon getrennt.
+            </p>
+          )}
+          {tasks.length > 0 && (
             <AloTaskTimeFilter
               budget={timeBudget}
               count={visibleTasks.length}
@@ -752,6 +773,9 @@ function Today({
                       </p>
                       <AloTaskChecklistProgress body={t.body} />
                     </div>
+                    <p className="text-xs text-muted-foreground">
+                      Priorität: {taskPriorityLabel(t.body)}
+                    </p>
                     {typeof t.body.roomId === "string" && (
                       <Link
                         className="alo-text-action block"
@@ -795,6 +819,23 @@ function Today({
                     Details & Einstellungen
                   </summary>
                   <div className="space-y-2 min-w-0">
+                    <AloTaskPriority
+                      body={t.body}
+                      onSave={(expected, value) => {
+                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                          return false;
+                        try {
+                          const current = listAlo("task", userId).find((row) => row.id === t.id);
+                          if (!current || current.conflict) return false;
+                          const updated = patchTaskPriority(current.body, expected, value);
+                          if (!updated) return false;
+                          putAlo("task", updated, current.id, userId);
+                          return true;
+                        } catch {
+                          return false;
+                        }
+                      }}
+                    />
                     <AloTaskWaiting
                       body={t.body}
                       today={today}
