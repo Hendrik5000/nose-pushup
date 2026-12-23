@@ -1,6 +1,7 @@
 // Lokale Benachrichtigungen (Web Notifications API). Keine Server-Pushes nötig:
 // solange die App (auch als installierte Web-App) läuft, erinnert sie ans Training.
 
+import { safeNext } from "./safe-next";
 import { decodeVapidPublicKey, isVapidPublicKeyConfigured, validateVapidPublicKey } from "./vapid";
 export { VAPID_KEY_CONFIGURATION_ERROR } from "./vapid";
 
@@ -82,12 +83,13 @@ export async function subscribeToPush() {
 
 export async function showNotification(title: string, body: string, tag?: string, url?: string) {
   if (!notificationsSupported() || Notification.permission !== "granted") return false;
+  const path = safeNext(url);
   const options: NotificationOptions = {
     body,
     icon: "/favicon.png",
     badge: "/favicon.png",
     ...({ vibrate: [100, 50, 100] } as NotificationOptions),
-    data: { url: url || "/" },
+    data: { url: path },
     ...(tag ? { tag } : {}),
   };
   try {
@@ -101,7 +103,7 @@ export async function showNotification(title: string, body: string, tag?: string
     const notification = new Notification(title, options);
     notification.onclick = () => {
       try {
-        const target = new URL(url || "/", window.location.origin);
+        const target = new URL(path, window.location.origin);
         if (target.origin !== window.location.origin) return;
         window.focus();
         window.location.assign(target.href);

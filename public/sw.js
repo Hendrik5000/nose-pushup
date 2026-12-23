@@ -1,5 +1,28 @@
 const incomingCallActions = new Map();
 const callUuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+// Keep this classic worker rule aligned with src/lib/safe-next.ts.
+function safeNotificationPath(raw) {
+  if (
+    typeof raw !== "string" ||
+    !raw.startsWith("/") ||
+    raw.startsWith("//") ||
+    raw.includes("\\") ||
+    [...raw].some(
+      (character) => character.charCodeAt(0) <= 0x1f || character.charCodeAt(0) === 0x7f,
+    )
+  )
+    return "/";
+  try {
+    const target = new URL(raw, self.location.origin);
+    if (target.origin !== self.location.origin || target.pathname.startsWith("//")) return "/";
+    return target.pathname + target.search + target.hash;
+  } catch {
+    return "/";
+  }
+}
+function notificationText(value, fallback, limit) {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, limit) : fallback;
+}
 function validCallNotification(data, tag) {
   return (
     data &&
@@ -31,39 +54,47 @@ self.addEventListener("push", function (event) {
     if (!data || typeof data !== "object") return;
     if (validCallNotification(data, data.tag)) {
       event.waitUntil(
-        self.registration.showNotification(data.title || "Eingehender Alo-Anruf", {
-          body: "Öffne Alo, um den Anruf anzunehmen.",
-          icon: "/alo-icon-192.png",
-          badge: "/alo-icon-192.png",
-          tag: data.tag,
-          data: {
-            kind: "alo-incoming-call",
-            ownerId: data.ownerId,
-            callId: data.callId,
-            url: "/postfach",
+        self.registration.showNotification(
+          data.title === "Eingehender Sprachanruf" || data.title === "Eingehender Videoanruf"
+            ? data.title
+            : "Eingehender Alo-Anruf",
+          {
+            body: "Öffne Alo, um den Anruf anzunehmen.",
+            icon: "/alo-icon-192.png",
+            badge: "/alo-icon-192.png",
+            tag: data.tag,
+            data: {
+              kind: "alo-incoming-call",
+              ownerId: data.ownerId,
+              callId: data.callId,
+              url: "/postfach",
+            },
+            actions: [
+              { action: "accept", title: "Annehmen" },
+              { action: "decline", title: "Ablehnen" },
+            ],
           },
-          actions: [
-            { action: "accept", title: "Annehmen" },
-            { action: "decline", title: "Ablehnen" },
-          ],
-        }),
+        ),
       );
       return;
     }
     if (data.kind === "alo-incoming-call") return;
     const options = {
-      body: data.body,
+      body: notificationText(data.body, "Öffne Alo für weitere Informationen.", 180),
       icon: "/alo-icon-192.png",
       badge: "/alo-icon-192.png",
-      tag: data.tag || undefined,
+      tag: typeof data.tag === "string" ? data.tag.slice(0, 128) || undefined : undefined,
       vibrate: [100, 50, 100],
       data: {
-        url: data.url || "/",
+        url: safeNotificationPath(data.url),
       },
-      actions: data.actions || [],
+      // Only a validated incoming call may offer privileged actions.
+      actions: [],
     };
 
-    event.waitUntil(self.registration.showNotification(data.title, options));
+    event.waitUntil(
+      self.registration.showNotification(notificationText(data.title, "Alo", 80), options),
+    );
   }
 });
 
@@ -108,13 +139,14 @@ self.addEventListener("notificationclick", function (event) {
     );
     return;
   }
-  const urlToOpen = data.url || "/";
+  const urlToOpen = safeNotificationPath(data.url);
+  const targetHref = new URL(urlToOpen, self.location.origin).href;
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (clientList) {
       for (let i = 0; i < clientList.length; i++) {
         const client = clientList[i];
-        if (client.url === urlToOpen && "focus" in client) {
+        if (client.url === targetHref && "focus" in client) {
           return client.focus();
         }
       }

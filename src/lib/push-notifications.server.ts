@@ -1,4 +1,5 @@
 import webpush from "web-push";
+import { safeNext } from "./safe-next";
 import { supabaseAdmin as supabase } from "@/integrations/supabase/client.server";
 
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY?.trim() ?? "";
@@ -51,7 +52,7 @@ export async function sendPushNotification(
     try {
       await webpush.sendNotification(
         pushSubscription,
-        JSON.stringify(payload),
+        JSON.stringify({ ...payload, url: safeNext(payload.url) }),
         delivery ? { TTL: delivery.ttl, timeout: delivery.timeoutMs } : undefined,
       );
     } catch (err: unknown) {
