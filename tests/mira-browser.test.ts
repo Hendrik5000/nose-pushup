@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setAloOwner } from "../src/lib/alo-store.ts";
+import {
+  miraServePage,
+  miraServePageText,
+  runMiraSiteAction,
+  setMiraBrowserAgentForTests,
+} from "../src/lib/mira-browser-agent.ts";
 
 import {
   browserStepsToSystemBlock,
   extractWebTarget,
   hasWebIntent,
   miraWebSearch,
+  miraReadPage,
   parseJinaSearchResults,
   setMiraBrowserFetchForTests,
   takeBrowserOpenUrl,
@@ -133,5 +140,46 @@ test("browser handoff is one-time, expires and belongs to the current account se
     Date.now = now;
     setAloOwner(null);
     takeBrowserOpenUrl();
+  }
+});
+
+test("private web links are not forwarded by Mira's automatic reader or search", async () => {
+  let calls = 0;
+  setMiraBrowserFetchForTests(async () => {
+    calls++;
+    throw new Error("unexpected network");
+  });
+  try {
+    assert.deepEqual(extractWebTarget("öffne example.com?token=synthetic"), {
+      kind: "url",
+      value: "https://example.com?token=synthetic",
+    });
+    assert.equal(await miraReadPage("https://example.com?token=synthetic"), "");
+    assert.deepEqual(await miraWebSearch("finde example.com?token=synthetic"), []);
+    assert.equal(calls, 0);
+  } finally {
+    setMiraBrowserFetchForTests(undefined);
+  }
+});
+
+test("Mira site actions and server-reader adapter decline private addresses before a fetch", async () => {
+  let calls = 0;
+  setMiraBrowserAgentForTests(async () => {
+    calls++;
+    throw new Error("unexpected server request");
+  });
+  setMiraBrowserFetchForTests(async () => {
+    calls++;
+    throw new Error("unexpected reader request");
+  });
+  try {
+    const url = "https://example.com/invite?token=synthetic";
+    assert.equal(await miraServePage(url), null);
+    assert.equal(await miraServePageText(url), "");
+    assert.equal((await runMiraSiteAction("klicke auf Test", url)).kind, "failed");
+    assert.equal(calls, 0);
+  } finally {
+    setMiraBrowserAgentForTests(undefined);
+    setMiraBrowserFetchForTests(undefined);
   }
 });

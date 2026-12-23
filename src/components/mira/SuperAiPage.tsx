@@ -36,6 +36,7 @@ import {
   rememberBrowserOpenUrl,
   type MiraWebStep,
 } from "@/lib/mira-browser";
+import { containsPrivateBrowserAddress } from "@/lib/browser-link-privacy";
 import { MiraWebActivityCard, type MiraWebActivity } from "@/components/mira/MiraWebActivityCard";
 import {
   planMiraPointerSteps,
@@ -1076,6 +1077,12 @@ export function SuperAiPage({
     const text = (textOverride ?? input).trim();
     const submittedAttachments = options.includeAttachments === false ? [] : attachments;
     if ((!text && !submittedAttachments.length) || loading || sendingRef.current) return null;
+    if (hasWebIntent(text) && containsPrivateBrowserAddress(text)) {
+      setError(
+        "Dieser Link kann private Informationen enthalten. Öffne ihn direkt im Browser. Deine Nachricht wurde nicht übertragen.",
+      );
+      return null;
+    }
     const productAnswer =
       !options.skipMarketplaceAuthoring && submittedAttachments.length === 0
         ? answerMiraProductQuestion(text)

@@ -6,6 +6,12 @@
  */
 
 import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
+import {
+  browserLinkPolicy,
+  containsPrivateBrowserAddress,
+  looksLikeBrowserAddress,
+  normalizeBrowserAddress,
+} from "./browser-link-privacy";
 
 export type BrowserFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -81,19 +87,19 @@ const WEB_INTENT_PATTERNS = [
 ];
 
 export function hasWebIntent(text: string): boolean {
-  return WEB_INTENT_PATTERNS.some((pattern) => pattern.test(text));
+  return looksLikeBrowserAddress(text) || WEB_INTENT_PATTERNS.some((pattern) => pattern.test(text));
 }
 
 export type MiraWebTarget = { kind: "url"; value: string } | { kind: "query"; value: string };
 
 export function extractWebTarget(text: string): MiraWebTarget | null {
+  if (looksLikeBrowserAddress(text)) return { kind: "url", value: normalizeBrowserAddress(text) };
   const urlMatch = text.match(/https?:\/\/\S+/i);
   if (urlMatch) return { kind: "url", value: urlMatch[0].replace(/[),.;!?"]+$/, "") };
 
-  const openMatch = text.match(
-    /(?:öffne|oeffne|open|geh\s+auf|gehe\s+auf|lade)\s+([a-z0-9-]+\.[a-z]{2,}(?:\/\S*)?)/i,
-  );
-  if (openMatch) return { kind: "url", value: `https://${openMatch[1]}` };
+  const openMatch = text.match(/(?:öffne|oeffne|open|geh\s+auf|gehe\s+auf|lade)\s+(\S+)/i);
+  if (openMatch && looksLikeBrowserAddress(openMatch[1]))
+    return { kind: "url", value: normalizeBrowserAddress(openMatch[1]) };
 
   const searchMatch = text.match(
     /(?:suche|such|finde|recherchiere|google)(?:\s+(?:im\s+(?:web|internet|netz)|danach|nach|mir))?\s+(?:nach\s+)?(.+?)(?:\s+(?:im\s+(?:web|internet|netz)))?[.!?]*$/i,
@@ -117,6 +123,7 @@ async function fetchWithTimeout(url: string, init: RequestInit | undefined, time
 export const MIRA_WEB_TIMEOUT_MS = 10_000;
 
 export async function miraWebSearch(query: string): Promise<MiraWebResult[]> {
+  if (containsPrivateBrowserAddress(query)) return [];
   try {
     const res = await fetchWithTimeout(
       `https://s.jina.ai/${encodeURIComponent(query)}`,
@@ -167,6 +174,7 @@ export function parseJinaSearchResults(raw: string): MiraWebResult[] {
 }
 
 export async function miraReadPage(url: string): Promise<string> {
+  if (browserLinkPolicy(url).kind !== "preview") return "";
   try {
     const { fetchMiraBrowserPage } = await import("./browser-agent.functions");
     const page = await fetchMiraBrowserPage({ data: { url } });
