@@ -65,6 +65,9 @@ import {
   MIRA_MATCH_BRIEFING_SYSTEM,
   buildSportsBriefingContext,
   buildMatchBriefingPrompt,
+  matchBriefingSnapshotKey,
+  matchBriefingSourceLabel,
+  type MatchBriefingSource,
   buildSportsBriefingPrompt,
   cleanSportsBriefingText,
 } from "@/lib/mira-sports-briefing";
@@ -171,21 +174,25 @@ function MiraThinking() {
   );
 }
 
-function MatchDetails({
+function MiraMatchPanel({
   match,
-  detailHref,
   askMira,
+  detailHref,
+  briefingSource,
 }: {
   match: FootballMatch;
-  detailHref?: string;
   askMira: AskMiraAboutMatch;
+  detailHref?: string;
+  briefingSource?: MatchBriefingSource;
 }) {
   const [detail, setDetail] = useState<{ busy: boolean; text: string }>({
     busy: false,
     text: "",
   });
+  const pending = useRef(false);
   const ask = async () => {
-    if (detail.busy) return;
+    if (pending.current) return;
+    pending.current = true;
     setDetail({ busy: true, text: "" });
     try {
       setDetail({ busy: false, text: await askMira(match) });
@@ -194,9 +201,61 @@ function MatchDetails({
         busy: false,
         text: "Mira konnte das Spiel gerade nicht zusammenfassen. Versuch es noch einmal.",
       });
+    } finally {
+      pending.current = false;
     }
   };
 
+  return (
+    <>
+      <div className="alo-sports-match-actions">
+        <button
+          type="button"
+          onClick={ask}
+          disabled={detail.busy}
+          className="alo-sports-mira-action"
+        >
+          <Sparkles size={16} aria-hidden="true" /> Mira zum Spiel fragen
+        </button>
+        {detailHref && (
+          <Link
+            to={detailHref as never}
+            aria-label={`Spieldetails: ${match.home} gegen ${match.away}`}
+          >
+            Spieldetailseite <ArrowUpRight size={14} aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+      {detail.busy && <MiraThinking />}
+      {detail.text && (
+        <div>
+          <p role="status" className="alo-sports-mira-reply">
+            {detail.text}
+          </p>
+          {briefingSource && (
+            <p className="mt-1 break-words text-xs text-muted-foreground">
+              {matchBriefingSourceLabel(briefingSource)}
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function MatchDetails({
+  match,
+  detailHref,
+  askMira,
+  briefingScope = "",
+  briefingSource,
+}: {
+  match: FootballMatch;
+  detailHref?: string;
+  askMira: AskMiraAboutMatch;
+  briefingScope?: string;
+  briefingSource?: MatchBriefingSource;
+}) {
   return (
     <details className="alo-sports-match-details">
       <summary aria-label={`Mehr zum Spiel: ${match.home} gegen ${match.away}`}>
@@ -267,30 +326,13 @@ function MatchDetails({
           <p>Die Quelle meldet für dieses Spiel keine weiteren Ergebnisdetails.</p>
         )}
         <FootballMatchStats key={`${match.sportsDbEventId ?? match.id}`} match={match} />
-        <div className="alo-sports-match-actions">
-          <button
-            type="button"
-            onClick={ask}
-            disabled={detail.busy}
-            className="alo-sports-mira-action"
-          >
-            <Sparkles size={16} aria-hidden="true" /> Mira zum Spiel fragen
-          </button>
-          {detailHref && (
-            <Link
-              to={detailHref as never}
-              aria-label={`Spieldetails: ${match.home} gegen ${match.away}`}
-            >
-              Spieldetailseite <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-          )}
-        </div>
-        {detail.busy && <MiraThinking />}
-        {detail.text && (
-          <p role="status" className="alo-sports-mira-reply">
-            {detail.text}
-          </p>
-        )}
+        <MiraMatchPanel
+          key={matchBriefingSnapshotKey(briefingScope, match, briefingSource)}
+          match={match}
+          askMira={askMira}
+          detailHref={detailHref}
+          briefingSource={briefingSource}
+        />
       </div>
     </details>
   );
@@ -302,12 +344,16 @@ function MatchRow({
   onToggleFavorite,
   detailHref,
   askMira,
+  briefingScope,
+  briefingSource,
 }: {
   match: FootballMatch;
   favorites: string[];
   onToggleFavorite: (team: string) => void;
   detailHref?: string;
   askMira: AskMiraAboutMatch;
+  briefingScope?: string;
+  briefingSource?: MatchBriefingSource;
 }) {
   const live = isLiveMatch(match);
   const showScore = match.finished || live;
@@ -365,7 +411,13 @@ function MatchRow({
           {formatKickOff(match.kickOffUtc, undefined, true)}
         </p>
       )}
-      <MatchDetails match={match} detailHref={detailHref} askMira={askMira} />
+      <MatchDetails
+        match={match}
+        detailHref={detailHref}
+        askMira={askMira}
+        briefingScope={briefingScope}
+        briefingSource={briefingSource}
+      />
     </div>
   );
 }
@@ -575,6 +627,12 @@ function SportsAccountPage() {
     ),
   ];
 
+  const briefingSource: MatchBriefingSource = {
+    source: league.source === "openligadb" ? "OpenLigaDB" : "TheSportsDB",
+    confirmedAt: refreshStamps[currentLeagueKey]?.confirmedAt ?? null,
+    partial,
+  };
+
   const askMiraAboutMatch: AskMiraAboutMatch = async (match) => {
     if (!userId || !isSportsAccountCurrent(userId, epoch))
       return "Melde dich an und richte einen KI-Anbieter in Mira ein.";
@@ -587,7 +645,7 @@ function SportsAccountPage() {
           messages: [
             {
               role: "user",
-              content: buildMatchBriefingPrompt(league.name, match),
+              content: buildMatchBriefingPrompt(league.name, match, briefingSource),
             },
           ],
           provider: toPayload(provider),
@@ -799,6 +857,8 @@ function SportsAccountPage() {
                     key={`${league.id}-${highlight.id}`}
                     match={highlight}
                     askMira={askMiraAboutMatch}
+                    briefingScope={requestKey}
+                    briefingSource={briefingSource}
                   />
                 </>
               ) : (
@@ -855,6 +915,8 @@ function SportsAccountPage() {
                       onToggleFavorite={toggleFavorite}
                       detailHref={detailHrefFor(match)}
                       askMira={askMiraAboutMatch}
+                      briefingScope={requestKey}
+                      briefingSource={briefingSource}
                     />
                   ))}
                 </div>
@@ -882,6 +944,8 @@ function SportsAccountPage() {
                       onToggleFavorite={toggleFavorite}
                       detailHref={detailHrefFor(match)}
                       askMira={askMiraAboutMatch}
+                      briefingScope={requestKey}
+                      briefingSource={briefingSource}
                     />
                   ))}
                 </div>
@@ -903,6 +967,8 @@ function SportsAccountPage() {
                       onToggleFavorite={toggleFavorite}
                       detailHref={detailHrefFor(match)}
                       askMira={askMiraAboutMatch}
+                      briefingScope={requestKey}
+                      briefingSource={briefingSource}
                     />
                   ))}
                 </div>
@@ -1046,6 +1112,8 @@ function SportsAccountPage() {
                         onToggleFavorite={toggleFavorite}
                         detailHref={detailHrefFor(match)}
                         askMira={askMiraAboutMatch}
+                        briefingScope={requestKey}
+                        briefingSource={briefingSource}
                       />
                     ))}
                     {favoriteMatches.length > 5 && (
@@ -1063,6 +1131,8 @@ function SportsAccountPage() {
                               onToggleFavorite={toggleFavorite}
                               detailHref={detailHrefFor(match)}
                               askMira={askMiraAboutMatch}
+                              briefingScope={requestKey}
+                              briefingSource={briefingSource}
                             />
                           ))}
                         </div>
