@@ -62,7 +62,6 @@ import {
   type ChatMode,
   type LocalDm,
   type LocalMessage,
-  type LocalReaction,
   type LocalRoom,
   getOrCreateLocalDm,
   loadChatStore,
@@ -96,6 +95,13 @@ import {
 import { recordMiraUsage } from "@/lib/mira-usage";
 
 import { MessageLinkEmbeds } from "@/components/chat/MessageLinkEmbeds";
+import { NexusReplyPreview } from "@/components/chat/NexusReplyPreview";
+import {
+  canApplyNexusConversation,
+  sameNexusConversation,
+  visibleNexusConversation,
+  type NexusConversationBatch,
+} from "@/lib/nexus-conversation-view";
 
 type Target = { kind: "room" | "dm"; id: string };
 
@@ -114,9 +120,13 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const [retry, setRetry] = useState(0);
   const [dms, setDms] = useState<LocalDm[]>([]);
   const [active, setActive] = useState<Target | null>(null);
-  const [messages, setMessages] = useState<LocalMessage[]>([]);
-  const [reactions, setReactions] = useState<LocalReaction[]>([]);
-  const [replyTo, setReplyTo] = useState<LocalMessage | null>(null);
+  const [conversationBatch, setConversationBatch] = useState<NexusConversationBatch | null>(null);
+  const { messages, reactions } = useMemo(
+    () => visibleNexusConversation(conversationBatch, userId, active),
+    [conversationBatch, userId, active],
+  );
+  const [replySelection, setReplyTo] = useState<LocalMessage | null>(null);
+  const replyTo = messages.find((message) => message.id === replySelection?.id) ?? null;
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [mobileListOpen, setMobileListOpen] = useState(true);
@@ -154,6 +164,9 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const newRoomDialogRef = useRef<HTMLDivElement>(null);
   const newRoomInputRef = useRef<HTMLInputElement>(null);
   const newRoomTriggerRef = useRef<HTMLButtonElement>(null);
+  const ownerRef = useRef<string | null>(null);
+  ownerRef.current = userId;
+  const messageRequest = useRef(0);
   const activeRef = useRef<Target | null>(null);
   activeRef.current = active;
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
@@ -202,27 +215,47 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         }
       }
 
-      const t = target ?? (roomList[0] ? ({ kind: "room", id: roomList[0].id } as Target) : null);
-      if (!target && t) setActive(t);
+      const t =
+        target ??
+        activeRef.current ??
+        (roomList[0] ? ({ kind: "room", id: roomList[0].id } as Target) : null);
+      if (!target && t && !activeRef.current) {
+        setActive(t);
+        return; // the active-conversation effect loads this target
+      }
       if (!t) {
-        setMessages([]);
-        setReactions([]);
+        if (!activeRef.current) setConversationBatch(null);
         return;
       }
+      if (!sameNexusConversation(t, activeRef.current) || ownerRef.current !== uid) return;
+      const request = ++messageRequest.current;
       const { messages: msgs, reactions: reacts, available } = await loadMessages(uid, t);
+      if (
+        !canApplyNexusConversation(
+          request,
+          messageRequest.current,
+          uid,
+          ownerRef.current,
+          t,
+          activeRef.current,
+        )
+      )
+        return;
       if (!available) {
-        setMessages([]);
-        setReactions([]);
+        setConversationBatch(null);
         setToast("Nachrichten nicht verfügbar. Der Ungelesen-Status bleibt unverändert.");
         return;
       }
-      setMessages(msgs);
-      setReactions(reacts);
-      void resolveCloudExtras(uid, msgs);
+      const batch = { owner: uid, target: t, messages: msgs, reactions: reacts };
+      const current = visibleNexusConversation(batch, uid, t);
+      setConversationBatch({ ...batch, ...current });
+      void resolveCloudExtras(uid, current.messages);
       const viewingConversation =
         window.matchMedia("(min-width: 768px)").matches || !mobileListOpenRef.current;
       if (viewingConversation)
-        setPrefs(markRead(uid, t.kind, t.id, msgs[msgs.length - 1]?.created_at));
+        setPrefs(
+          markRead(uid, t.kind, t.id, current.messages[current.messages.length - 1]?.created_at),
+        );
     },
     [mode, resolveCloudExtras],
   );
@@ -1258,6 +1291,9 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                   aria-label="Nachrichten durchsuchen"
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                 />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Suche in den geladenen Nachrichten dieses Gesprächs.
+                </p>
                 {search.trim() && (
                   <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto">
                     {hits.length === 0 && (
@@ -1269,11 +1305,18 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                           type="button"
                           className="w-full rounded-lg px-2 py-1.5 text-left text-xs hover:bg-secondary/50"
                           onClick={() => {
-                            document
-                              .getElementById(`msg-${h.id}`)
-                              ?.scrollIntoView({ behavior: chatScrollBehavior(), block: "center" });
+                            const result = document.getElementById(`msg-${h.id}`);
+                            result?.focus({ preventScroll: true });
+                            result?.scrollIntoView({
+                              behavior: chatScrollBehavior(),
+                              block: "center",
+                            });
                           }}
                         >
+                          <span className="block text-muted-foreground">
+                            {new Date(h.created_at).toLocaleDateString("de-DE")} ·{" "}
+                            {formatTime(h.created_at)}
+                          </span>
                           <span className="line-clamp-2">{h.content}</span>
                         </button>
                       </li>
@@ -1343,6 +1386,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                   <div
                     key={m.id}
                     id={`msg-${m.id}`}
+                    tabIndex={-1}
                     className={`alo-nexus-message flex flex-col gap-1 ${own ? "items-end" : "items-start"} ${showAuthor ? "alo-message-start" : "alo-message-continuation"}`}
                   >
                     {showAuthor && (
@@ -1361,11 +1405,19 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                             : "rounded-bl-sm border border-border/50 bg-secondary/90 text-secondary-foreground"
                       } ${isPinned ? "ring-1 ring-primary/40" : ""}`}
                     >
-                      {reply && (
-                        <div className="mb-1.5 rounded-lg border-l-2 border-primary/60 bg-background/20 px-2 py-1 text-xs opacity-80">
-                          <div className="font-medium">Antwort</div>
-                          <div className="truncate">{reply.content}</div>
-                        </div>
+                      {m.reply_to_id && (
+                        <NexusReplyPreview
+                          original={reply}
+                          answerCreatedAt={m.created_at}
+                          onOpen={(id) => {
+                            const original = document.getElementById(`msg-${id}`);
+                            original?.focus({ preventScroll: true });
+                            original?.scrollIntoView({
+                              behavior: chatScrollBehavior(),
+                              block: "center",
+                            });
+                          }}
+                        />
                       )}
                       {m.attachment_url && (
                         <MessageImage
@@ -1503,8 +1555,9 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
 
             {replyTo && (
               <div className="flex items-center gap-2 border-t border-border bg-secondary/30 px-3 py-2 text-xs">
-                <span className="min-w-0 flex-1 truncate">
-                  Antwort auf: <strong>{replyTo.content}</strong>
+                <span className="min-w-0 flex-1 line-clamp-2 [overflow-wrap:anywhere]">
+                  Antwort auf:{" "}
+                  <strong>{replyTo.content || replyTo.attachment_name || "Anhang"}</strong>
                 </span>
                 <button
                   type="button"
