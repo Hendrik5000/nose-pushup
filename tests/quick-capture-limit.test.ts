@@ -23,6 +23,6 @@ test("capture marks oversized input without truncation and guards before writing
     source.indexOf("if (overTextLimit || overTitleLimit)") <
       source.indexOf('putAlo(\n        "capture"'),
   );
-  assert.match(source, /text,\n          url:/);
+  assert.ok(source.includes("text,\n          url:"));
   assert.match(source, /title: title.trim\(\) \|\| attachment\?\.name \|\| "Unbenannt"/);
 });
