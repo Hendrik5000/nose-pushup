@@ -52,6 +52,8 @@ import { AloTaskChecklist, AloTaskChecklistProgress } from "./AloTaskChecklist";
 import { patchTaskChecklist } from "@/lib/alo-task-checklist";
 import { AloTaskEstimate, AloTaskTimeFilter } from "./AloTaskEstimate";
 import { matchesTaskTime, patchTaskEstimate } from "@/lib/alo-task-estimate";
+import { AloTaskWaiting } from "./AloTaskWaiting";
+import { isTaskWaiting, patchTaskWait } from "@/lib/alo-task-wait";
 import { isTaskNotificationLocation } from "@/lib/task-notifications";
 import {
   collectNoteTags,
@@ -408,7 +410,14 @@ function Today({
   const taskDetails = useRef<HTMLDetailsElement>(null);
   const [now, setNow] = useState(Date.now());
   const tasks = rows.filter((r) => r.kind === "task");
-  const visibleTasks = tasks.filter((task) => matchesTaskTime(task, timeBudget));
+  const today = localDay(new Date(now));
+  const waitingTasks = tasks.filter((task) => isTaskWaiting(task.body, today));
+  const activeTasks = tasks.filter((task) => !isTaskWaiting(task.body, today));
+  const visibleTasks = activeTasks.filter((task) => matchesTaskTime(task, timeBudget));
+  const displayTasks = [
+    ...visibleTasks.sort((a, b) => Number(!!a.body.done) - Number(!!b.body.done)),
+    ...(timeBudget === null ? waitingTasks : []),
+  ];
   useEffect(() => {
     const resetForTask = (event: Event) => {
       if ((event as CustomEvent).detail?.userId === userId) setTimeBudget(null);
@@ -470,7 +479,10 @@ function Today({
       active = false;
     };
   }, [userId]);
-  const nextTask = priorityTasks(rows, 1)[0];
+  const nextTask = priorityTasks(
+    rows.filter((row) => row.kind !== "task" || !isTaskWaiting(row.body, today)),
+    1,
+  )[0];
   const add = () => {
     if (!title.trim()) return;
     const parsed = due ? new Date(due) : null;
@@ -520,7 +532,7 @@ function Today({
         <article className="alo-card">
           <p className="text-xs text-primary">
             {upcoming.filter((t) => new Date(String(t.body.due)).getTime() <= now).length} fällig ·{" "}
-            {tasks.filter((t) => !t.body.done).length} offen
+            {activeTasks.filter((t) => !t.body.done).length} aktiv · {waitingTasks.length} wartend
           </p>
           <h3 className="font-semibold">
             {String(nextTask?.body.title ?? "Platz für deinen nächsten Schritt")}
@@ -633,13 +645,21 @@ function Today({
           </p>
         </section>
         <section className="space-y-2">
-          <h3 className="font-semibold">Heute & offen</h3>
+          <h3 className="font-semibold">Aufgaben</h3>
           {tasks.length > 0 && (
             <AloTaskTimeFilter
               budget={timeBudget}
               count={visibleTasks.length}
               onChange={setTimeBudget}
             />
+          )}
+          {timeBudget !== null && waitingTasks.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {waitingTasks.length === 1
+                ? "Eine wartende Aufgabe ist"
+                : `${waitingTasks.length} wartende Aufgaben sind`}{" "}
+              ausgeblendet.
+            </p>
           )}
           {timeBudget !== null && visibleTasks.length === 0 && tasks.length > 0 && (
             <p className="text-sm text-muted-foreground">
@@ -651,9 +671,16 @@ function Today({
               Noch keine Aufgaben. Du kannst oben eine hinzufügen.
             </p>
           )}
-          {visibleTasks
-            .sort((a, b) => Number(!!a.body.done) - Number(!!b.body.done))
-            .map((t) => (
+          {timeBudget === null && activeTasks.length === 0 && waitingTasks.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              Keine aktiven Aufgaben. Wartende Aufgaben findest du unten.
+            </p>
+          )}
+          {displayTasks.map((t) => (
+            <div key={t.id} className="space-y-2">
+              {t.id === waitingTasks[0]?.id && (
+                <h3 className="font-semibold">Wartend · {waitingTasks.length}</h3>
+              )}
               <article className="alo-card space-y-2" key={t.id}>
                 <div className="flex items-start gap-3">
                   <input
@@ -663,15 +690,14 @@ function Today({
                     checked={!!t.body.done}
                     onChange={(e) => {
                       try {
-                        if (getAloOwner() !== userId) throw Error("Konto gewechselt.");
+                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                          throw Error("Konto gewechselt.");
                         const current = listAlo("task", userId).find((row) => row.id === t.id);
-                        if (!current || current.conflict) throw Error("Aufgabe hat sich geändert.");
-                        putAlo(
-                          "task",
-                          { ...current.body, done: e.target.checked },
-                          current.id,
-                          userId,
-                        );
+                        if (!current || current.conflict || !!current.body.done !== !!t.body.done)
+                          throw Error("Aufgabe hat sich geändert.");
+                        const body: AloRecord["body"] = { ...current.body, done: e.target.checked };
+                        if (e.target.checked) delete body.waitUntil;
+                        putAlo("task", body, current.id, userId);
                       } catch {
                         setStatus("Änderung nicht gespeichert.");
                       }
@@ -730,6 +756,25 @@ function Today({
                     Löschen
                   </button>
                 </div>
+                <AloTaskWaiting
+                  body={t.body}
+                  today={today}
+                  onSave={(expected, next) => {
+                    if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                      return false;
+                    try {
+                      const current = listAlo("task", userId).find((row) => row.id === t.id);
+                      if (!current || current.conflict) return false;
+                      const updated = patchTaskWait(current.body, expected, next, localDay());
+                      if (!updated) return false;
+                      putAlo("task", updated, current.id, userId);
+                      setTimeBudget(null);
+                      return true;
+                    } catch {
+                      return false;
+                    }
+                  }}
+                />
                 <AloTaskEstimate
                   body={t.body}
                   onSave={(expected, estimate) => {
@@ -766,7 +811,8 @@ function Today({
                   }}
                 />
               </article>
-            ))}
+            </div>
+          ))}
         </section>
       </details>
       <details className="alo-secondary-details">
