@@ -8,10 +8,13 @@
  */
 
 import { getAloOwner } from "./alo-store";
+import { normalizeBrowserExtras } from "./browser-extras";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 
 const PREFIX = "alo-local:";
 const PRIVATE_HEALTH_PREFIX = PREFIX + "private-health";
+const PRIVATE_BROWSER_PREFIX = PREFIX + "private-browser";
+const BROWSER_KEY = "browser-extras";
 const HEALTH_KEYS = ["sleep-log", "habits", "weight-goal", "rep-tests"];
 
 function ownerHealthKeys(owner: string): string[] {
@@ -20,6 +23,7 @@ function ownerHealthKeys(owner: string): string[] {
 
 function localKey(key: string): string {
   const owner = getAloOwner();
+  if (owner && key === BROWSER_KEY) return scopedStorageKey(PRIVATE_BROWSER_PREFIX, owner);
   return owner && HEALTH_KEYS.includes(key)
     ? scopedStorageKey(PRIVATE_HEALTH_PREFIX, owner) + ":" + key
     : PREFIX + key;
@@ -82,6 +86,9 @@ function validPrivateHealthValue(fullKey: string, value: unknown): boolean {
 function allowedBackupKey(fullKey: string): boolean {
   if (!fullKey.startsWith(PREFIX)) return false;
   const owner = getAloOwner();
+  if (fullKey.startsWith(PRIVATE_BROWSER_PREFIX + ":"))
+    return !!owner && fullKey === scopedStorageKey(PRIVATE_BROWSER_PREFIX, owner);
+  if (owner && fullKey === PREFIX + BROWSER_KEY) return false;
   if (fullKey.startsWith(PRIVATE_HEALTH_PREFIX + ":"))
     return !!owner && ownerHealthKeys(owner).includes(fullKey);
   // A known historical health log has no established owner.
@@ -96,6 +103,27 @@ export function hasLegacyPrivateHealthData(storage: StorageLike | null = safeSto
   } catch {
     return false;
   }
+}
+
+/** Old browser data has no established owner and is not automatically adopted. */
+export function hasLegacyBrowserExtras(storage: StorageLike | null = safeStorage()): boolean {
+  if (!getAloOwner() || !storage) return false;
+  try {
+    return storage.getItem(PREFIX + BROWSER_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function validPrivateBrowserBackup(value: unknown): boolean {
+  if (!record(value) || !Array.isArray(value.bookmarks) || !Array.isArray(value.readingList))
+    return false;
+  const normalized = normalizeBrowserExtras(value);
+  return (
+    normalized.bookmarks.length === value.bookmarks.length &&
+    normalized.readingList.length === value.readingList.length &&
+    normalized.startUrl === value.startUrl
+  );
 }
 
 /** Minimaler Storage-Vertrag (DOM Storage oder Test-Double). */
@@ -165,7 +193,7 @@ export function removeLocal(key: string, storage: StorageLike | null = safeStora
   }
 }
 
-/** Export device settings and only the active account’s private health keys. */
+/** Export device settings and only the active account’s private health and browser keys. */
 export function exportLocalData(storage: StorageLike | null = safeStorage()): {
   exportedAt: string;
   entries: Record<string, unknown>;
@@ -184,7 +212,7 @@ export function exportLocalData(storage: StorageLike | null = safeStorage()): {
 /**
  * Import (Alo 1.225): retains existing device settings behavior, but private
  * records only restore into their original account and backend. Old unassigned
- * health records are never implicitly adopted.
+ * health and browser records are never implicitly adopted.
  */
 export function importLocalData(
   payload: unknown,
@@ -216,8 +244,17 @@ export function importLocalData(
       skipped += 1;
       continue;
     }
+    if (fullKey.startsWith(PRIVATE_BROWSER_PREFIX + ":") && !validPrivateBrowserBackup(value)) {
+      skipped += 1;
+      continue;
+    }
     try {
-      storage.setItem(fullKey, JSON.stringify(value));
+      storage.setItem(
+        fullKey,
+        JSON.stringify(
+          fullKey.startsWith(PRIVATE_BROWSER_PREFIX + ":") ? normalizeBrowserExtras(value) : value,
+        ),
+      );
       imported += 1;
     } catch {
       skipped += 1;

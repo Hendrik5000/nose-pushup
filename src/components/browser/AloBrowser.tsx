@@ -38,7 +38,8 @@ import {
   type BrowserExtrasStore,
 } from "@/lib/browser-extras";
 import { AloEmptyState } from "@/components/alo/AloEmptyState";
-import { readLocal, writeLocal } from "@/lib/local-store";
+import { hasLegacyBrowserExtras, readLocal, writeLocal } from "@/lib/local-store";
+import { getAloOwner } from "@/lib/alo-store";
 import { parseJinaSearchResults, takeBrowserOpenUrl } from "@/lib/mira-browser";
 import { miraServePage, miraServePageText, runMiraSiteAction } from "@/lib/mira-browser-agent";
 import { emitMiraPointer } from "@/lib/mira-computer-use";
@@ -271,7 +272,8 @@ export default function AloBrowser() {
   ]);
 
   const activeTab = tabs.find((t) => t.id === activeId) || tabs[0];
-  // Alo 1.218 + 1.219: Lesezeichen und Leseliste (gerätelokal, ehrlich).
+  // Alo 1.218 + 1.219: lokal, nach Konto und Backend getrennt.
+  const extrasOwner = useRef(getAloOwner()).current;
   const [browserExtras, setBrowserExtras] = useState<BrowserExtrasStore>(() =>
     normalizeBrowserExtras(readLocal("browser-extras", emptyBrowserExtras())),
   );
@@ -308,8 +310,13 @@ export default function AloBrowser() {
   const [startUrlDraft, setStartUrlDraft] = useState<string>(browserExtras.startUrl ?? "");
 
   const persistBrowserExtras = (next: BrowserExtrasStore) => {
+    if (getAloOwner() !== extrasOwner || !writeLocal("browser-extras", next)) {
+      setExtrasMessage("Änderung konnte nicht gespeichert werden.");
+      return false;
+    }
     setBrowserExtras(next);
-    writeLocal("browser-extras", next);
+    setExtrasMessage(null);
+    return true;
   };
 
   // Alo 1.238: Startseite speichern oder löschen (ehrliche Validierung in der Lib).
@@ -319,7 +326,7 @@ export default function AloBrowser() {
       setExtrasMessage(result);
       return;
     }
-    persistBrowserExtras(result);
+    if (!persistBrowserExtras(result)) return;
     setExtrasMessage(
       result.startUrl
         ? "Startseite gespeichert."
@@ -338,7 +345,7 @@ export default function AloBrowser() {
       setExtrasMessage(result);
       return;
     }
-    persistBrowserExtras(result);
+    if (!persistBrowserExtras(result)) return;
     setExtrasMessage(
       kind === "bookmark" ? "Lesezeichen gespeichert." : "Zur Leseliste hinzugefügt.",
     );
@@ -1204,6 +1211,12 @@ export default function AloBrowser() {
         </div>
       )}
 
+      {!extrasOpen && extrasMessage && (
+        <p role="status" className="px-3 py-1 text-xs text-muted-foreground">
+          {extrasMessage}
+        </p>
+      )}
+
       {/* Alo 1.218 + 1.219: Lesezeichen und Leseliste (gerätelokal) */}
       {extrasOpen && (
         <div
@@ -1227,8 +1240,15 @@ export default function AloBrowser() {
             </button>
           </div>
           <p role="status" className="mb-2 text-muted-foreground">
-            {extrasMessage ?? "Gespeicherte Seiten bleiben auf diesem Gerät."}
+            {extrasMessage ??
+              "Gespeicherte Seiten bleiben auf diesem Gerät und gehören zu deinem Konto."}
           </p>
+          {hasLegacyBrowserExtras() && (
+            <p className="mb-2 text-muted-foreground">
+              Ältere geräteweite Lesezeichen bleiben unverändert und werden diesem Konto nicht
+              automatisch zugeordnet.
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <p className="mb-1 font-semibold">
