@@ -63,3 +63,49 @@ test("notification opens only the generic Mira task area, with no private IDs in
   assert.equal(isTaskNotificationLocation("/postfach", target.hash), false);
   assert.equal(isTaskNotificationLocation("/ai", "#alo-aufgaben-123"), false);
 });
+
+test("custom reminder replaces the due notification; off and malformed settings never fall back", () => {
+  const due = row("custom", 0);
+  const reminder = new Date(now + 60000).toISOString();
+  const custom = { ...due, body: { ...due.body, notificationReminder: reminder } };
+  assert.deepEqual(dueTaskNotifications([custom], now, new Set()), []);
+  assert.deepEqual(dueTaskNotifications([custom], now + 60000, new Set()), [
+    { key: "custom:" + (now + 60000), due: now + 60000 },
+  ]);
+  assert.deepEqual(
+    dueTaskNotifications([custom], now + 60000, new Set(["custom:" + (now + 60000)])),
+    [],
+  );
+  for (const invalid of ["off", "", null, {}, "2026-02-31T12:00:00Z"])
+    assert.deepEqual(
+      dueTaskNotifications(
+        [{ ...due, body: { ...due.body, notificationReminder: invalid } }],
+        now,
+        new Set(),
+      ),
+      [],
+    );
+  const noDue = { ...custom, body: { done: false, notificationReminder: reminder } };
+  assert.equal(dueTaskNotifications([noDue], now + 60000, new Set()).length, 1);
+});
+
+test("rescheduled reminders preserve previous delivery deduplication and don't alert at old due date", () => {
+  const first = row("x", 0);
+  const delivered = new Set(dueTaskNotifications([first], now, new Set()).map((x) => x.key));
+  const later = {
+    ...first,
+    body: { ...first.body, notificationReminder: new Date(now + 120000).toISOString() },
+  };
+  assert.deepEqual(dueTaskNotifications([later], now + 60000, delivered), []);
+  assert.equal(dueTaskNotifications([later], now + 120000, delivered).length, 1);
+  const same = { ...first, body: { ...first.body, notificationReminder: first.body.due } };
+  assert.deepEqual(dueTaskNotifications([same], now, delivered), []);
+  assert.deepEqual(
+    dueTaskNotifications(
+      [{ ...later, body: { ...later.body, done: true } }],
+      now + 120000,
+      delivered,
+    ),
+    [],
+  );
+});

@@ -1,3 +1,5 @@
+import { taskReminderTime } from "./alo-task-reminder";
+
 type TaskRow = {
   id: string;
   kind: string;
@@ -38,16 +40,9 @@ export function dueTaskNotifications(
   if (!Number.isFinite(now)) return [];
   return rows
     .flatMap((row) => {
-      if (
-        row.kind !== "task" ||
-        row.deleted ||
-        row.body.done ||
-        typeof row.body.due !== "string" ||
-        !row.id
-      )
-        return [];
-      const due = Date.parse(row.body.due);
-      if (!Number.isFinite(due) || due > now || due < now - DAY_MS) return [];
+      if (row.kind !== "task" || row.deleted || row.body.done || !row.id) return [];
+      const due = taskReminderTime(row.body);
+      if (due === null || due > now || due < now - DAY_MS) return [];
       const key = `${row.id}:${due}`;
       return delivered.has(key) ? [] : [{ key, due }];
     })
