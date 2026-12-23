@@ -72,11 +72,23 @@ test("iframe messages require the active frame source, opaque origin and current
   const activeFrame = {};
   const currentToken = "current-document";
   assert.equal(
-    isCurrentBrowserFrameMessage(activeFrame, "null", currentToken, activeFrame, currentToken),
+    isCurrentBrowserFrameMessage(
+      activeFrame,
+      "null",
+      currentToken,
+      activeFrame,
+      currentToken,
+    ),
     true,
   );
   assert.equal(
-    isCurrentBrowserFrameMessage({}, "null", currentToken, activeFrame, currentToken),
+    isCurrentBrowserFrameMessage(
+      {},
+      "null",
+      currentToken,
+      activeFrame,
+      currentToken,
+    ),
     false,
   );
   assert.equal(
@@ -90,18 +102,35 @@ test("iframe messages require the active frame source, opaque origin and current
     false,
   );
   assert.equal(
-    isCurrentBrowserFrameMessage(activeFrame, "null", "old-document", activeFrame, currentToken),
+    isCurrentBrowserFrameMessage(
+      activeFrame,
+      "null",
+      "old-document",
+      activeFrame,
+      currentToken,
+    ),
     false,
   );
   assert.equal(
-    isCurrentBrowserFrameMessage(activeFrame, "null", currentToken, activeFrame, ""),
+    isCurrentBrowserFrameMessage(
+      activeFrame,
+      "null",
+      currentToken,
+      activeFrame,
+      "",
+    ),
     false,
   );
 });
 
 test("history uses the latest state, supports back and forward, and drops stale forward entries", () => {
   const a = nextBrowserHistory([], -1, { kind: "url", value: "A" }, true);
-  const b = nextBrowserHistory(a.history, a.historyIndex, { kind: "url", value: "B" }, true);
+  const b = nextBrowserHistory(
+    a.history,
+    a.historyIndex,
+    { kind: "url", value: "B" },
+    true,
+  );
   assert.deepEqual(b, {
     history: [
       { kind: "url", value: "A" },
@@ -109,7 +138,13 @@ test("history uses the latest state, supports back and forward, and drops stale 
     ],
     historyIndex: 1,
   });
-  const back = nextBrowserHistory(b.history, b.historyIndex, { kind: "url", value: "A" }, false, 0);
+  const back = nextBrowserHistory(
+    b.history,
+    b.historyIndex,
+    { kind: "url", value: "A" },
+    false,
+    0,
+  );
   assert.deepEqual(back, {
     history: [
       { kind: "url", value: "A" },
@@ -138,8 +173,16 @@ test("history uses the latest state, supports back and forward, and drops stale 
     ],
     historyIndex: 1,
   });
-  const afterHome = nextBrowserHistory(b.history, -1, { kind: "url", value: "D" }, true);
-  assert.deepEqual(afterHome, { history: [{ kind: "url", value: "D" }], historyIndex: 0 });
+  const afterHome = nextBrowserHistory(
+    b.history,
+    -1,
+    { kind: "url", value: "D" },
+    true,
+  );
+  assert.deepEqual(afterHome, {
+    history: [{ kind: "url", value: "D" }],
+    historyIndex: 0,
+  });
 });
 
 test("search entries participate in history and retain the right branch after back", () => {
@@ -164,7 +207,10 @@ test("search entries participate in history and retain the right branch after ba
     1,
   );
   assert.equal(backToSearch.history[backToSearch.historyIndex]?.kind, "search");
-  assert.equal(backToSearch.history[backToSearch.historyIndex]?.value, "push ups");
+  assert.equal(
+    backToSearch.history[backToSearch.historyIndex]?.value,
+    "push ups",
+  );
   const reloadedSearch = nextBrowserHistory(
     backToSearch.history,
     backToSearch.historyIndex,
@@ -195,8 +241,23 @@ test("component guards deferred page and search updates and invalidates non-load
     "utf8",
   );
   assert.match(source, /t\.id === id && \(!isCurrent \|\| isCurrent\(\)\)/);
-  assert.equal((source.match(/beginBrowserNavigation\(tabId\)/g) || []).length, 2);
-  assert.match(source, /const currentNavigation = navigationGuard\.begin\(tabId\)/);
+  // Both private early-return branches also invalidate older requests.
+  assert.equal(
+    (source.match(/beginBrowserNavigation\(tabId\)/g) || []).length,
+    4,
+  );
+  assert.match(
+    source,
+    /if \(policy.kind !== "preview"\) \{\s*const \{ isCurrent \} = beginBrowserNavigation\(tabId\)/,
+  );
+  assert.match(
+    source,
+    /if \(containsPrivateBrowserAddress\(q\)\) \{\s*const \{ isCurrent \} = beginBrowserNavigation\(tabId\)/,
+  );
+  assert.match(
+    source,
+    /const currentNavigation = navigationGuard\.begin\(tabId\)/,
+  );
   assert.match(source, /const requestEpoch = getAloOwnerEpoch\(\)/);
   assert.match(
     source,
@@ -215,14 +276,23 @@ test("component guards deferred page and search updates and invalidates non-load
     source,
     /navigationGuard\.invalidate\(activeTab\.id\);\s*updateTab\(activeTab\.id, \{\s*mode: "home"/,
   );
-  assert.match(source, /navigationGuard\.invalidate\(id\);\s*if \(tabs\.length === 1\)/);
+  assert.match(
+    source,
+    /navigationGuard\.invalidate\(id\);\s*if \(tabs\.length === 1\)/,
+  );
   assert.match(
     source,
     /nextBrowserHistory\(\s*tab\.history,\s*tab\.historyIndex,\s*\{ kind: "url", value: targetUrl \},\s*pushHistory,\s*historyIndex,?\s*\)/,
   );
   assert.match(source, /history: \[\],\s*historyIndex: -1,\s*notice: ""/);
-  assert.match(source, /runSearch\(activeTab\.id, target\.value, false, targetIndex\)/);
-  assert.match(source, /openUrl\(activeTab\.id, target\.value, false, targetIndex\)/);
+  assert.match(
+    source,
+    /runSearch\(activeTab\.id, target\.value, false, targetIndex\)/,
+  );
+  assert.match(
+    source,
+    /openUrl\(activeTab\.id, target\.value, false, targetIndex\)/,
+  );
   assert.match(
     source,
     /const reloadActiveTab = \(\) => \{\s*if \(activeTab\.mode === "search"\) \{\s*const currentEntry = activeTab\.history\[activeTab\.historyIndex\];\s*const query = currentEntry\?\.kind === "search" \? currentEntry\.value : activeTab\.input;\s*runSearch\(activeTab\.id, query, false, activeTab\.historyIndex\);/,

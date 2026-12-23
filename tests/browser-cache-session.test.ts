@@ -20,7 +20,10 @@ test("browser cache rejects stale session writes, expires, and bounds memory", (
   try {
     const a = getAloOwnerEpoch();
     cacheBrowserPage(url, "private A", "A", a);
-    assert.deepEqual(readCachedBrowserPage(url), { html: "private A", reader: "A" });
+    assert.deepEqual(readCachedBrowserPage(url), {
+      html: "private A",
+      reader: "A",
+    });
     setAloOwner("a");
     assert.equal(getAloOwnerEpoch(), a);
     setAloOwner("b");
@@ -31,7 +34,8 @@ test("browser cache rejects stale session writes, expires, and bounds memory", (
     assert.notEqual(getAloOwnerEpoch(), a);
     cacheBrowserPage(url, "obsolete", "obsolete", a);
     assert.equal(readCachedBrowserPage(url), undefined);
-    for (let i = 0; i < MAX_BROWSER_CACHE_ENTRIES; i++) cacheBrowserPage("url" + i, "x", "y");
+    for (let i = 0; i < MAX_BROWSER_CACHE_ENTRIES; i++)
+      cacheBrowserPage("url" + i, "x", "y");
     assert.ok(readCachedBrowserPage("url0"));
     cacheBrowserPage("new", "x", "y");
     assert.ok(readCachedBrowserPage("url0"));
@@ -78,9 +82,15 @@ test("race forwards headers and aborts losers; hanging bodies time out", async (
     const hungSignals: AbortSignal[] = [];
     setBrowserFetchForTests((_url, init) => {
       if (init?.signal) hungSignals.push(init.signal);
-      return Promise.resolve({ ok: true, text: () => new Promise<string>(() => {}) } as Response);
+      return Promise.resolve({
+        ok: true,
+        text: () => new Promise<string>(() => {}),
+      } as Response);
     });
-    await assert.rejects(fetchFirstUsable(["hung"], { timeoutMs: 20 }), /Zeitlimit/);
+    await assert.rejects(
+      fetchFirstUsable(["hung"], { timeoutMs: 20 }),
+      /Zeitlimit/,
+    );
     assert.equal(hungSignals[0]?.aborted, true);
   } finally {
     setBrowserFetchForTests();
@@ -92,15 +102,43 @@ test("late full-page fetch cannot populate a new account session", async () => {
   clearBrowserPageCacheForTests();
   const pending: Array<(response: Response) => void> = [];
   try {
-    setBrowserFetchForTests(() => new Promise<Response>((resolve) => pending.push(resolve)));
-    const task = fetchBrowserPage("https://example.test/page");
+    setBrowserFetchForTests(
+      () => new Promise<Response>((resolve) => pending.push(resolve)),
+    );
+    const task = fetchBrowserPage("https://example.com/page");
     await Promise.resolve();
     assert.equal(pending.length, 4);
     setAloOwner("b");
     setAloOwner("a");
-    pending.forEach((resolve) => resolve(new Response("synthetic private page ".repeat(20))));
+    pending.forEach((resolve) =>
+      resolve(new Response("synthetic private page ".repeat(20))),
+    );
     assert.deepEqual(await task, { html: "", reader: "" });
-    assert.equal(readCachedBrowserPage("https://example.test/page"), undefined);
+    assert.equal(readCachedBrowserPage("https://example.com/page"), undefined);
+  } finally {
+    setBrowserFetchForTests();
+    clearBrowserPageCacheForTests();
+    setAloOwner(null);
+  }
+});
+
+test("private destinations cannot start background fetches or populate the page cache", async () => {
+  setAloOwner("a");
+  clearBrowserPageCacheForTests();
+  let requests = 0;
+  try {
+    setBrowserFetchForTests(() => {
+      requests++;
+      return Promise.resolve(new Response("synthetic response"));
+    });
+    for (const url of [
+      "https://example.test/page",
+      "https://example.com/page?token=synthetic",
+    ]) {
+      assert.deepEqual(await fetchBrowserPage(url), { html: "", reader: "" });
+      assert.equal(readCachedBrowserPage(url), undefined);
+    }
+    assert.equal(requests, 0);
   } finally {
     setBrowserFetchForTests();
     clearBrowserPageCacheForTests();
