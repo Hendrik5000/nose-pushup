@@ -86,7 +86,7 @@ test("code blocks have independent labeled copy and wrap controls without changi
   assert.match(html, /Codeblock 1 kopieren/);
   assert.match(html, /Codeblock 2 kopieren/);
   assert.match(html, /Zeilenumbruch für Codeblock 2/);
-  assert.match(html, /<code>  const x = \t1;\n    console.log\(x\);<\/code>/);
+  assert.ok(html.includes(`<code>${second}</code>`));
   assert.match(html, /white-space:pre/);
   assert.match(html, /overflow-wrap:anywhere/);
 });
