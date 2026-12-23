@@ -1,0 +1,157 @@
+--- a/src/lib/battle.functions.ts
++++ b/src/lib/battle.functions.ts
+@@ -121,13 +121,18 @@
+       .maybeSingle();
+     if (waiting) {
+       const row = waiting as { id: string; code: string; host_id: string };
+-      const { error } = await supabase
++      const { data: joined, error } = await supabase
+         .from("battles")
+         .update({ guest_id: userId })
+         .eq("id", row.id)
+         .eq("status", "waiting")
+-        .is("guest_id", null);
+-      if (!error) return { id: row.id, code: row.code, matched: true };
++        .is("guest_id", null)
++        .select("id, code, guest_id")
++        .maybeSingle();
++      if (error) throw new Error("Beitritt konnte nicht bestätigt werden");
++      if (joined?.id === row.id && joined.guest_id === userId)
++        return { id: joined.id, code: joined.code, matched: true };
++      // Zero updated rows means another client won the race. Never report a match.
+     }
+     for (let attempt = 0; attempt < 5; attempt++) {
+       const code = makeCode();
+@@ -196,24 +201,30 @@
+     if ((battle as { status: string }).status !== "waiting") {
+       throw new Error("Battle nicht mehr verfügbar");
+     }
+-    const { error: upErr } = await supabaseAdmin
++    if (battle.guest_id === userId) return { id: battle.id };
++    if (battle.guest_id !== null) throw new Error("Battle bereits besetzt");
++    const { data: joined, error: upErr } = await supabaseAdmin
+       .from("battles")
+       .update({ guest_id: userId })
+       .eq("id", (battle as { id: string }).id)
+       .eq("status", "waiting")
+-      .is("guest_id", null);
+-    if (upErr) throw new Error(upErr.message);
++      .is("guest_id", null)
++      .select("id, host_id, guest_id")
++      .maybeSingle();
++    if (upErr) throw new Error("Beitritt konnte nicht bestätigt werden");
++    if (joined?.id !== battle.id || joined.guest_id !== userId || joined.host_id !== battle.host_id)
++      throw new Error("Battle bereits besetzt oder nicht mehr verfügbar");
+     try {
+       const { sendPushNotification } = await import("./push-notifications.server");
+-      await sendPushNotification((battle as { host_id: string }).host_id, {
++      await sendPushNotification(joined.host_id, {
+         title: "Gegner gefunden! ⚔️",
+         body: "Jemand ist deinem Battle beigetreten. Starte jetzt!",
+-        url: `/battle/${(battle as { id: string }).id}`,
++        url: `/battle/${joined.id}`,
+       });
+     } catch (pushErr) {
+       console.error("Push fail:", pushErr);
+     }
+-    return { id: (battle as { id: string }).id };
++    return { id: joined.id };
+   });
+ 
+ export const startBattle = createServerFn({ method: "POST" })
+@@ -240,12 +251,15 @@
+     if (row.host_id !== userId) throw new Error("Nur der Host kann starten");
+     if (row.status !== "waiting") throw new Error("Battle nicht im Wartezustand");
+     if (!row.guest_id && !row.is_bot) throw new Error("Noch kein Gegner");
+-    const { error: upErr } = await supabase
++    const { data: started, error: upErr } = await supabase
+       .from("battles")
+       .update({ status: "active", started_at: new Date().toISOString() })
+       .eq("id", data.id)
+-      .eq("status", "waiting");
+-    if (upErr) throw new Error(upErr.message);
++      .eq("status", "waiting")
++      .select("id, status")
++      .maybeSingle();
++    if (upErr || started?.id !== data.id || started.status !== "active")
++      throw new Error("Battle-Start konnte nicht bestätigt werden");
+     return { ok: true };
+   });
+ 
+@@ -269,7 +283,7 @@
+     const { supabase, userId } = context;
+     const { data: b, error } = await supabase
+       .from("battles")
+-      .select("id, host_id, guest_id, status, is_bot")
++      .select("id, host_id, guest_id, status, is_bot, winner_id, host_count, guest_count")
+       .eq("id", data.id)
+       .maybeSingle();
+     if (error || !b) throw new Error("Battle nicht gefunden");
+@@ -278,22 +292,26 @@
+       guest_id: string | null;
+       status: string;
+       is_bot: boolean;
++      winner_id: string | null;
++      host_count: number;
++      guest_count: number;
+     };
+     if (row.host_id !== userId && row.guest_id !== userId) {
+       throw new Error("Kein Teilnehmer");
+     }
+     if (row.status === "finished") {
+       return {
+-        winner_id: null as string | null,
+-        host_count: data.host_count,
+-        guest_count: data.guest_count,
++        winner_id: row.winner_id,
++        host_count: row.host_count,
++        guest_count: row.guest_count,
+       };
+     }
+     if (row.status !== "active") throw new Error("Battle nicht aktiv");
+     let winner_id: string | null = null;
+     if (data.host_count > data.guest_count) winner_id = row.host_id;
+     else if (data.guest_count > data.host_count) winner_id = row.guest_id;
+-    const { error: upErr } = await supabase
++    // These are still self-reported counts and do not establish verified competition evidence.
++    const { data: finished, error: upErr } = await supabase
+       .from("battles")
+       .update({
+         status: "finished",
+@@ -301,7 +319,33 @@
+         guest_count: data.guest_count,
+         winner_id,
+       })
+-      .eq("id", data.id);
+-    if (upErr) throw new Error(upErr.message);
+-    return { winner_id, host_count: data.host_count, guest_count: data.guest_count };
++      .eq("id", data.id)
++      .eq("status", "active")
++      .select("id, status, winner_id, host_count, guest_count")
++      .maybeSingle();
++    if (upErr) throw new Error("Battle-Ergebnis konnte nicht bestätigt werden");
++    if (finished?.id === data.id && finished.status === "finished") {
++      return {
++        winner_id: finished.winner_id,
++        host_count: finished.host_count,
++        guest_count: finished.guest_count,
++      };
++    }
++    // A competing legitimate finish may already have won. Only return the stored result.
++    const { data: recorded, error: readError } = await supabase
++      .from("battles")
++      .select("id, status, host_id, guest_id, winner_id, host_count, guest_count")
++      .eq("id", data.id)
++      .maybeSingle();
++    if (
++      readError ||
++      recorded?.status !== "finished" ||
++      (recorded.host_id !== userId && recorded.guest_id !== userId)
++    )
++      throw new Error("Battle-Ergebnis konnte nicht bestätigt werden");
++    return {
++      winner_id: recorded.winner_id,
++      host_count: recorded.host_count,
++      guest_count: recorded.guest_count,
++    };
+   });
