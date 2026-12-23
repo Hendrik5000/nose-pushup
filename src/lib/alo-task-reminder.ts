@@ -1,6 +1,7 @@
 import type { AloBody } from "./alo-store";
 
-export type TaskReminder = { mode: "due" | "off" | "invalid" } | { mode: "custom"; at: string };
+export type TaskReminder =
+  { mode: "due" } | { mode: "off" } | { mode: "invalid" } | { mode: "custom"; at: string };
 
 export function readTaskReminder(body: AloBody): TaskReminder {
   const value = body.notificationReminder;
