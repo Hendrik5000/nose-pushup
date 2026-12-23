@@ -2,14 +2,12 @@ import { useRef, useState } from "react";
 import { ArrowRight, Bookmark, ChevronRight, Search, ShieldCheck, X } from "lucide-react";
 import {
   countAppOpen,
-  emptyMarketplaceExtras,
   formatOpenCount,
   isOnWatchlist,
-  normalizeMarketplaceExtras,
   toggleWatchlist,
   type MarketplaceExtrasStore,
 } from "@/lib/extras-stores";
-import { readLocal, writeLocal } from "@/lib/local-store";
+import { readEngagement, writeEngagement, hasLegacyEngagement } from "@/lib/private-engagement";
 import {
   getMarketplaceCollectionPlugins,
   MARKETPLACE_COLLECTIONS,
@@ -132,7 +130,10 @@ export function MarketplaceCollectionSidebar({
   );
 }
 
-export function MarketplaceAppCatalog({
+export function MarketplaceAppCatalog(props: Props) {
+  return <AccountMarketplaceAppCatalog key={props.userId ?? "guest"} {...props} />;
+}
+function AccountMarketplaceAppCatalog({
   plugins,
   installState,
   ready,
@@ -150,21 +151,28 @@ export function MarketplaceAppCatalog({
   const searchInput = useRef<HTMLInputElement>(null);
   // Alo 1.220 + 1.221: Merkliste und ehrlicher Öffnungs-Zähler (gerätelokal).
   const [mpExtras, setMpExtras] = useState<MarketplaceExtrasStore>(() =>
-    normalizeMarketplaceExtras(readLocal("marketplace-extras", emptyMarketplaceExtras())),
+    readEngagement("marketplace-extras", userId),
   );
   const [mpMessage, setMpMessage] = useState<string | null>(null);
   const persistMpExtras = (next: MarketplaceExtrasStore) => {
+    if (!userId || !writeEngagement("marketplace-extras", userId, next)) {
+      setMpMessage(
+        userId
+          ? "Merkliste oder Aufrufzahl konnte nicht gespeichert werden."
+          : "Bitte anmelden, um Apps zu merken.",
+      );
+      return false;
+    }
     setMpExtras(next);
-    writeLocal("marketplace-extras", next);
+    return true;
   };
   const toggleMerken = (appId: string) => {
-    const result = toggleWatchlist(mpExtras, appId);
+    const result = toggleWatchlist(readEngagement("marketplace-extras", userId), appId);
     if (typeof result === "string") {
       setMpMessage(result);
       return;
     }
-    persistMpExtras(result);
-    setMpMessage(null);
+    if (persistMpExtras(result)) setMpMessage(null);
   };
   const installedIds = new Set(installState.installedPluginIds);
   const isInstalled = (pluginId: string) => installedIds.has(pluginId);
@@ -353,7 +361,12 @@ export function MarketplaceAppCatalog({
           </button>
         </div>
       )}
-      {mpMessage && (
+      {userId && hasLegacyEngagement("marketplace-extras") && (
+        <p className="px-1 text-xs text-muted-foreground">
+          Eine alte geräteweite Merkliste wird nicht automatisch übernommen.
+        </p>
+      )}
+      {!selected && mpMessage && (
         <p role="status" className="px-1 text-xs text-muted-foreground">
           {mpMessage}
         </p>
@@ -504,6 +517,11 @@ export function MarketplaceAppCatalog({
                       </p>
                     )}
                   </div>
+                  {mpMessage && (
+                    <p role="status" className="mt-3 text-center text-sm text-muted-foreground">
+                      {mpMessage}
+                    </p>
+                  )}
                   <div className="store-actions mt-6 flex flex-wrap gap-2 justify-center">
                     {builtIn && selected.action.type === "navigate" ? (
                       <a
@@ -536,7 +554,15 @@ export function MarketplaceAppCatalog({
                           <button
                             type="button"
                             onClick={() => {
-                              persistMpExtras(countAppOpen(mpExtras, selected.id));
+                              if (
+                                persistMpExtras(
+                                  countAppOpen(
+                                    readEngagement("marketplace-extras", userId),
+                                    selected.id,
+                                  ),
+                                )
+                              )
+                                setMpMessage(null);
                               onOpen(selected.id);
                             }}
                             className="min-h-12 rounded-full border border-primary/40 px-6 text-sm font-bold text-primary"

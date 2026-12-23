@@ -50,7 +50,10 @@ test("Alo 1.218 + 1.219: AloBrowser nutzt die Browser-Extras-Bibliothek gerätel
 
 test("Alo 1.220 + 1.221: Marketplace zählt echte Öffnungen und führt eine Merkliste", () => {
   const src = read("src/components/marketplace/MarketplaceAppCatalog.tsx");
-  assert.match(src, /countAppOpen\(mpExtras, selected\.id\)/);
+  assert.match(
+    src,
+    /countAppOpen\(\s*readEngagement\("marketplace-extras", userId\),\s*selected\.id,?\s*\)/,
+  );
   assert.match(src, /aria-pressed=\{isOnWatchlist\(mpExtras, selected\.id\)\}/);
   assert.match(src, /aria-label="Merkliste"/);
   assert.match(src, /formatOpenCount\(mpExtras, selected\.id\)/);
@@ -61,7 +64,7 @@ test("Alo 1.222 + 1.223: Games zählt Sessions nur beim echten Ladeerfolg und ze
   assert.match(src, /startGameSession/);
   assert.match(src, /formatLastPlayed\(gameExtras, entry\.game\)/);
   assert.match(src, /formatSessionCount\(gameExtras, entry\.game\)/);
-  assert.match(src, /if \(!selectedGame \|\| !currentDocument\) return;/);
+  assert.match(src, /if \(!selectedGame \|\| !currentDocument \|\| !currentLoad\)/);
 });
 
 test("Alo 1.224 + 1.225: Backup-Export/Import in den Einstellungen, nur alo-local-Daten", () => {
