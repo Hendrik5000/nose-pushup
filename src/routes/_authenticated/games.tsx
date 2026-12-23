@@ -24,6 +24,7 @@ import {
   Minimize2,
   Rocket,
   Shield,
+  Star,
   X,
   Zap,
 } from "lucide-react";
@@ -31,11 +32,15 @@ import "@/alo-compact-list.css";
 import { AloArtwork } from "@/components/alo/AloArtwork";
 import { z } from "zod";
 import {
+  emptyGameExtras,
+  lastAvailableGame,
+  toggleGameFavorite,
   formatLastPlayed,
   formatSessionCount,
   startGameSession,
   type GameExtrasStore,
 } from "@/lib/extras-stores";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { readEngagement, writeEngagement, hasLegacyEngagement } from "@/lib/private-engagement";
 
 const searchSchema = z.object({ game: z.enum(PRIVATE_GAME_IDS).optional() });
@@ -84,7 +89,32 @@ const catalogIcons = {
 
 function GamesCatalog() {
   const { user } = Route.useRouteContext();
-  const gameExtras = readEngagement("game-extras", user.id);
+  const ownerEpoch = getAloOwnerEpoch();
+  const accountId = user.is_anonymous ? null : user.id;
+  const available = GAMES.map((entry) => entry.game);
+  const [gameExtras, setGameExtras] = useState(() => readEngagement("game-extras", accountId));
+  const [favoriteMessage, setFavoriteMessage] = useState("");
+  const latest = lastAvailableGame(gameExtras, available);
+  const latestEntry = GAMES.find((entry) => entry.game === latest);
+  const ordered = [...GAMES].sort(
+    (a, b) =>
+      Number((gameExtras.favorites ?? []).includes(b.game)) -
+      Number((gameExtras.favorites ?? []).includes(a.game)),
+  );
+  const toggleFavorite = (game: PrivateGameId) => {
+    if (!accountId) {
+      setFavoriteMessage("Melde dich an, um Spielfavoriten zu speichern.");
+      return;
+    }
+    if (getAloOwner() !== accountId || getAloOwnerEpoch() !== ownerEpoch) return;
+    const next = toggleGameFavorite(readEngagement("game-extras", accountId), game, available);
+    if (!next || !writeEngagement("game-extras", accountId, next)) {
+      setFavoriteMessage("Favoriten konnten nicht gespeichert werden.");
+      return;
+    }
+    setGameExtras(next);
+    setFavoriteMessage("");
+  };
   return (
     <main className="alo-games-catalog alo-compact-list" aria-labelledby="alo-games-catalog-title">
       <header className="alo-compact-list-header">
@@ -105,10 +135,28 @@ function GamesCatalog() {
             <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
           </Link>
         </section>
+        {latestEntry && (
+          <section aria-labelledby="alo-games-last-title">
+            <h2 id="alo-games-last-title">Zuletzt geöffnet</h2>
+            <Link className="alo-compact-list-row" to="/games" search={{ game: latestEntry.game }}>
+              <AloArtwork id={latestEntry.game} fallback={<Gamepad2 aria-hidden="true" />} />
+              <span>
+                <strong>{latestEntry.title} öffnen</strong>
+                <small>Zum Spiel zurückkehren</small>
+              </span>
+              <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+            </Link>
+          </section>
+        )}
         <section aria-labelledby="alo-games-library-title">
           <h2 id="alo-games-library-title">Alo-Spiele</h2>
+          {favoriteMessage && (
+            <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
+              {favoriteMessage}
+            </p>
+          )}
           <ul>
-            {GAMES.map((entry) => {
+            {ordered.map((entry) => {
               const Icon = catalogIcons[entry.game] ?? Gamepad2;
               const history = [
                 formatLastPlayed(gameExtras, entry.game),
@@ -117,8 +165,12 @@ function GamesCatalog() {
                 .filter(Boolean)
                 .join(" · ");
               return (
-                <li key={entry.game}>
-                  <Link className="alo-compact-list-row" to="/games" search={{ game: entry.game }}>
+                <li key={entry.game} className="flex items-center gap-1">
+                  <Link
+                    className="alo-compact-list-row min-w-0 flex-1"
+                    to="/games"
+                    search={{ game: entry.game }}
+                  >
                     <AloArtwork id={entry.game} fallback={<Icon aria-hidden="true" />} />
                     <span>
                       <strong>{entry.title}</strong>
@@ -127,6 +179,26 @@ function GamesCatalog() {
                     </span>
                     <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
                   </Link>
+                  <button
+                    type="button"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2"
+                    aria-label={
+                      (gameExtras.favorites ?? []).includes(entry.game)
+                        ? `${entry.title} aus Spielfavoriten entfernen`
+                        : `${entry.title} als Spielfavorit merken`
+                    }
+                    aria-pressed={(gameExtras.favorites ?? []).includes(entry.game)}
+                    onClick={() => toggleFavorite(entry.game)}
+                  >
+                    <Star
+                      className={
+                        (gameExtras.favorites ?? []).includes(entry.game)
+                          ? "h-5 w-5 fill-current text-foreground"
+                          : "h-5 w-5"
+                      }
+                      aria-hidden="true"
+                    />
+                  </button>
                 </li>
               );
             })}
@@ -238,8 +310,10 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
 
   // Alo 1.222 + 1.223: Zuletzt gespielt + Session-Zähler (gerätelokal,
   // gezählt nur beim echten Ladeerfolg des Spiels).
+  const accountId = user.is_anonymous ? null : user.id;
+  const ownerEpoch = getAloOwnerEpoch();
   const [gameExtras, setGameExtras] = useState<GameExtrasStore>(() =>
-    readEngagement("game-extras", user.id),
+    accountId ? readEngagement("game-extras", accountId) : emptyGameExtras(),
   );
   const lastCountedLoad = useRef<GameLoadState | null>(null);
   const [gameStatsError, setGameStatsError] = useState(false);
@@ -250,12 +324,13 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
     }
     if (lastCountedLoad.current === currentLoad) return;
     lastCountedLoad.current = currentLoad;
-    const current = readEngagement("game-extras", user.id);
+    if (!accountId || getAloOwner() !== accountId || getAloOwnerEpoch() !== ownerEpoch) return;
+    const current = readEngagement("game-extras", accountId);
     const next = startGameSession(current, selectedGame);
-    const saved = writeEngagement("game-extras", user.id, next);
+    const saved = writeEngagement("game-extras", accountId, next);
     setGameStatsError(!saved);
     if (saved) setGameExtras(next);
-  }, [selectedGame, currentDocument, currentLoad, user.id]);
+  }, [selectedGame, currentDocument, currentLoad, accountId, ownerEpoch]);
   const loadFailed = currentLoad?.status === "failed";
   useEffect(() => {
     const syncFullscreen = () => {
