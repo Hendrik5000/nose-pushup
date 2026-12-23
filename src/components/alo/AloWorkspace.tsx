@@ -27,6 +27,7 @@ import {
   ALO_REMOTE_EVENT,
   cloudEnabled,
   getAloOwner,
+  getAloOwnerEpoch,
   listAlo,
   localDay,
   putAlo,
@@ -49,6 +50,8 @@ import { aggregateUnread, loadChatPrefs } from "@/lib/chat-extras";
 import { GlobalSearch } from "./GlobalSearch";
 import { AloTaskChecklist, AloTaskChecklistProgress } from "./AloTaskChecklist";
 import { patchTaskChecklist } from "@/lib/alo-task-checklist";
+import { AloTaskEstimate, AloTaskTimeFilter } from "./AloTaskEstimate";
+import { matchesTaskTime, patchTaskEstimate } from "@/lib/alo-task-estimate";
 import { isTaskNotificationLocation } from "@/lib/task-notifications";
 import {
   collectNoteTags,
@@ -334,6 +337,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
                 )}
                 {tab === "today" && (
                   <Today
+                    key={userId + ":" + getAloOwnerEpoch()}
                     userId={userId}
                     rows={rows}
                     onCapture={() => setTab("capture")}
@@ -387,6 +391,8 @@ function Today({
 }) {
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
+  const [timeBudget, setTimeBudget] = useState<number | null>(null);
+  const [taskOwnerEpoch] = useState(getAloOwnerEpoch);
   const [status, setStatus] = useState("");
   const [chatState, setChatState] = useState<"loading" | "ready" | "error">("loading");
   const [important, setImportant] = useState<
@@ -402,6 +408,22 @@ function Today({
   const taskDetails = useRef<HTMLDetailsElement>(null);
   const [now, setNow] = useState(Date.now());
   const tasks = rows.filter((r) => r.kind === "task");
+  const visibleTasks = tasks.filter((task) => matchesTaskTime(task, timeBudget));
+  useEffect(() => {
+    const resetForTask = (event: Event) => {
+      if ((event as CustomEvent).detail?.userId === userId) setTimeBudget(null);
+    };
+    const resetForNotification = () => {
+      if (isTaskNotificationLocation(window.location.pathname, window.location.hash))
+        setTimeBudget(null);
+    };
+    window.addEventListener("alo-open-task", resetForTask);
+    window.addEventListener("hashchange", resetForNotification);
+    return () => {
+      window.removeEventListener("alo-open-task", resetForTask);
+      window.removeEventListener("hashchange", resetForNotification);
+    };
+  }, [userId]);
   const upcoming = tasks
     .filter((r) => !r.body.done && typeof r.body.due === "string")
     .sort((a, b) => String(a.body.due).localeCompare(String(b.body.due)));
@@ -470,6 +492,7 @@ function Today({
       );
       setTitle("");
       setDue("");
+      setTimeBudget(null);
       setStatus(
         "Aufgabe gespeichert. Erinnerungen erscheinen in Alo, solange die App geöffnet ist.",
       );
@@ -611,12 +634,24 @@ function Today({
         </section>
         <section className="space-y-2">
           <h3 className="font-semibold">Heute & offen</h3>
+          {tasks.length > 0 && (
+            <AloTaskTimeFilter
+              budget={timeBudget}
+              count={visibleTasks.length}
+              onChange={setTimeBudget}
+            />
+          )}
+          {timeBudget !== null && visibleTasks.length === 0 && tasks.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              Keine passende Aufgabe. Wähle mehr Zeit oder alle Aufgaben.
+            </p>
+          )}
           {tasks.length === 0 && (
             <p className="text-sm text-muted-foreground">
               Noch keine Aufgaben. Du kannst oben eine hinzufügen.
             </p>
           )}
-          {tasks
+          {visibleTasks
             .sort((a, b) => Number(!!a.body.done) - Number(!!b.body.done))
             .map((t) => (
               <article className="alo-card space-y-2" key={t.id}>
@@ -695,6 +730,25 @@ function Today({
                     Löschen
                   </button>
                 </div>
+                <AloTaskEstimate
+                  body={t.body}
+                  onSave={(expected, estimate) => {
+                    if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                      return false;
+                    try {
+                      const current = listAlo("task", userId).find((row) => row.id === t.id);
+                      if (!current || current.conflict) return false;
+                      const updated = patchTaskEstimate(current.body, expected, estimate);
+                      if (!updated) return false;
+                      putAlo("task", updated, current.id, userId);
+                      if (!matchesTaskTime({ ...current, body: updated }, timeBudget))
+                        setTimeBudget(null);
+                      return true;
+                    } catch {
+                      return false;
+                    }
+                  }}
+                />
                 <AloTaskChecklist
                   body={t.body}
                   onChange={(expected, action) => {
