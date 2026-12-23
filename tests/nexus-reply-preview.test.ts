@@ -7,7 +7,7 @@ const preview = readFileSync("src/components/chat/NexusReplyPreview.tsx", "utf8"
 
 test("visible reply references have a keyboard-focusable original", () => {
   assert.match(chat, /<NexusReplyPreview[\s\S]*?original\?\.focus\(\{ preventScroll: true \}\)/);
-  assert.match(chat, /id=\{\`msg-\$\{m\.id\}\`\}\s+tabIndex=\{-1\}/);
+  assert.match(chat, /id=\{`msg-\$\{m\.id\}`\}\s+tabIndex=\{-1\}/);
   assert.match(preview, /type="button"[\s\S]*?aria-label="Originalnachricht öffnen"/);
 });
 
