@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { readAttachment } from "@/lib/alo-attachments";
 import { saveAloSharedCopy } from "@/lib/alo-share-copy";
 import { LayoutGrid } from "lucide-react";
@@ -7,7 +7,6 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { listAlo, type AloBody } from "@/lib/alo-store";
 import { loadRoomsForUser, detectChatMode, postMessage, type LocalRoom } from "@/lib/chat-backend";
 import { addWorkoutNote } from "@/lib/extra-features";
-import { useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { getAloOwner } from "@/lib/alo-store";
 import { getDraft } from "@/lib/chat-extras";
@@ -46,17 +45,38 @@ export function ContentActions({
   const [rooms, setRooms] = useState<LocalRoom[]>([]);
   const [room, setRoom] = useState("");
   const [collection, setCollection] = useState("");
-  const [collections, setCollections] = useState(() => listAlo("collection", userId));
+  const [collections, setCollections] = useState<ReturnType<typeof listAlo>>([]);
   const [status, setStatus] = useState("");
   const [mode, setMode] = useState("lokal");
   const [busy, setBusy] = useState(false);
   const [roomDraftSnapshot, setRoomDraftSnapshot] = useState("");
   const [draftChoice, setDraftChoice] = useState<MiraNexusDraftChoice | null>(null);
   const [draftBusy, setDraftBusy] = useState(false);
-  const cancelDraftHandoff = useRef(false);
+  // A closed dialog or changed preview must never revive an older async share.
+  const epoch = useRef(0);
+  const operation = useRef<number | null>(null);
+  const current = (generation: number) => epoch.current === generation && getAloOwner() === userId;
+  const invalidate = useCallback(() => {
+    epoch.current += 1;
+    operation.current = null;
+  }, []);
+  useLayoutEffect(() => {
+    invalidate();
+    setOpen(false);
+    setBusy(false);
+    setDraftBusy(false);
+    setRooms([]);
+    setCollections([]);
+    return invalidate;
+  }, [invalidate, userId, title, text, source, attachment?.data]);
   const begin = async () => {
-    cancelDraftHandoff.current = false;
+    if (getAloOwner() !== userId) return;
+    invalidate();
+    const generation = epoch.current;
     setOpen(true);
+    setBusy(false);
+    setDraftBusy(false);
+    setMode("Nexus-Verbindung wird geprüft");
     setStatus("");
     setRoom("");
     setRooms([]);
@@ -65,19 +85,27 @@ export function ContentActions({
     setRoomDraftSnapshot("");
     setDraftChoice(null);
     setCollection("");
-    setCollections(listAlo("collection", userId));
     try {
+      setCollections(listAlo("collection", userId));
+      const detectedMode = await detectChatMode();
+      if (!current(generation)) return;
+      const availableRooms = await loadRoomsForUser(userId);
+      if (!current(generation)) return;
       setMode(
-        (await detectChatMode()) === "supabase"
+        detectedMode === "supabase"
           ? "Cloud · für alle angemeldeten Raumteilnehmer sichtbar"
           : "nur lokal auf diesem Gerät · kein Versand an andere Personen",
       );
-      setRooms(await loadRoomsForUser(userId));
+      setRooms(availableRooms);
     } catch {
-      setStatus("Nexus-Räume nicht verfügbar.");
+      if (current(generation)) {
+        setMode("Nexus nicht verfügbar");
+        setStatus("Nexus-Räume nicht verfügbar.");
+      }
     }
   };
   const selectRoom = (nextRoom: string) => {
+    if (getAloOwner() !== userId || operation.current !== null) return;
     setRoom(nextRoom);
     setRoomDraftSnapshot(nextRoom ? getDraft(userId, "room", nextRoom) : "");
     setDraftChoice(null);
@@ -127,46 +155,59 @@ export function ContentActions({
     savePrivateCopy(collection);
   };
   const share = async () => {
-    if (!room || busy) return;
+    if (!room || operation.current !== null || getAloOwner() !== userId) return;
+    const generation = epoch.current;
+    operation.current = generation;
     setBusy(true);
     try {
       if (getAloOwner() !== userId) throw Error("Konto geändert");
       const currentRooms = await loadRoomsForUser(userId);
-      if (cancelDraftHandoff.current) return;
+      if (!current(generation)) return;
       if (getAloOwner() !== userId || !currentRooms.some((candidate) => candidate.id === room))
         throw Error("Raum nicht verfügbar");
       const currentMode =
         (await detectChatMode()) === "supabase"
           ? "Cloud · für alle angemeldeten Raumteilnehmer sichtbar"
           : "nur lokal auf diesem Gerät · kein Versand an andere Personen";
-      if (currentMode !== mode || getAloOwner() !== userId) {
+      if (!current(generation)) return;
+      if (currentMode !== mode) {
         setMode(currentMode);
         setStatus("Nexus-Ziel oder Verbindung geändert. Bitte erneut prüfen.");
         return;
       }
-      if (cancelDraftHandoff.current) return;
       const posted = await postMessage(userId, { roomId: room, content: `${title}\n\n${text}` });
+      if (!current(generation)) return;
       setStatus(
         posted ? "Nachricht gespeichert. " + mode : "Nicht gesendet. Bitte erneut versuchen.",
       );
       if (posted) setRoom("");
     } catch {
-      setStatus("Nicht gesendet. Deine Vorschau bleibt erhalten.");
+      if (current(generation)) setStatus("Nicht gesendet. Deine Vorschau bleibt erhalten.");
     } finally {
-      setBusy(false);
+      if (current(generation)) {
+        operation.current = null;
+        setBusy(false);
+      }
     }
   };
   const openNexusDraft = async () => {
     const selectedRoom = room;
     const expectedDraft = roomDraftSnapshot;
-    if (!enableNexusDraft || !selectedRoom || draftBusy) return;
-    cancelDraftHandoff.current = false;
+    if (
+      !enableNexusDraft ||
+      !selectedRoom ||
+      operation.current !== null ||
+      getAloOwner() !== userId
+    )
+      return;
+    const generation = epoch.current;
+    operation.current = generation;
     setDraftBusy(true);
     try {
       if (getAloOwner() !== userId)
         throw new Error("Konto geändert. Bitte die Aktion erneut öffnen.");
       const currentRooms = await loadRoomsForUser(userId);
-      if (cancelDraftHandoff.current) return;
+      if (!current(generation)) return;
       if (!currentRooms.some((candidate) => candidate.id === selectedRoom)) {
         setRooms(currentRooms);
         setRoom("");
@@ -196,14 +237,17 @@ export function ContentActions({
       setOpen(false);
       await navigate({ to: "/chat" });
     } catch (error) {
-      if (!cancelDraftHandoff.current)
+      if (current(generation))
         setStatus(
           error instanceof Error
             ? error.message
             : "Der Nexus-Entwurf konnte nicht geöffnet werden.",
         );
     } finally {
-      setDraftBusy(false);
+      if (current(generation)) {
+        operation.current = null;
+        setDraftBusy(false);
+      }
     }
   };
   const hasExistingDraft = Boolean(roomDraftSnapshot.trim());
@@ -227,7 +271,11 @@ export function ContentActions({
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (!next) cancelDraftHandoff.current = true;
+          if (!next) {
+            invalidate();
+            setBusy(false);
+            setDraftBusy(false);
+          }
         }}
       >
         <DialogContent className="alo-dialog">
@@ -312,7 +360,7 @@ export function ContentActions({
           <button
             type="button"
             className="alo-btn-primary"
-            disabled={!room || busy}
+            disabled={!room || busy || draftBusy}
             onClick={() => void share()}
           >
             {busy
@@ -383,7 +431,7 @@ export function ContentActions({
                   <button
                     type="button"
                     className="alo-btn-primary"
-                    disabled={draftBusy || (hasExistingDraft && !draftChoice)}
+                    disabled={busy || draftBusy || (hasExistingDraft && !draftChoice)}
                     onClick={() => void openNexusDraft()}
                   >
                     {draftBusy ? "Entwurf wird geprüft …" : "Entwurf im Nexus-Composer öffnen"}
