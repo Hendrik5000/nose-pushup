@@ -936,6 +936,12 @@
       .settings-subgroup[open] > summary::after { content: "−"; color: var(--muted); }
       .settings-fields { padding: 0 10px 10px; min-width: 0; }
       .settings-fields fieldset { min-width: 0; }
+      #gamepad-input-check { min-width: 0; margin-top: 12px; }
+      #gamepad-input-check > summary { min-height: 44px; }
+      #gamepad-check-results { padding-inline-start: 20px; margin-block: 8px; line-height: 1.65; }
+      #gamepad-check-reset { display: block; width: 100%; min-height: 44px; margin: 8px 0; border-radius: 12px; background: #2a2a2e; color: #fff; border: 0; font: inherit; }
+      #gamepad-input-check > small { display: block; color: var(--muted); line-height: 1.45; }
+
       .city-menu-main summary:focus-visible { outline: 2px solid var(--text); outline-offset: -3px; border-radius: 12px; }
       @media (pointer: coarse) and (max-width: 900px) {
         #keyboard-menu-hint { display: none; }
@@ -2416,6 +2422,14 @@
               <div id="gamepad-binding-rows"></div>
               <button id="gamepad-binding-reset" type="button">Standard wiederherstellen</button>
               <p id="gamepad-binding-status" role="status"></p>
+              <details id="gamepad-input-check">
+                <summary>Controller-Verbindung testen</summary>
+                <p>Drücke nacheinander Stick, Gas (ZR / R2 / RT), Bremse (ZL / L2 / LT) und die vier Tasten. Während der Prüfung steuert der Controller das Spiel nicht. Schließe die Prüfung zum Spielen.</p>
+                <p id="gamepad-check-status" role="status">Prüfung geschlossen.</p>
+                <ul id="gamepad-check-results" aria-label="Erkannte Eingaben"></ul>
+                <button id="gamepad-check-reset" type="button">Prüfung zurücksetzen</button>
+                <small>Unbekannte Belegungen werden nicht geraten. Touch und Tastatur bleiben verfügbar.</small>
+              </details>
             </fieldset>
               </div>
             </details>
@@ -17595,7 +17609,7 @@
       let gamepadIndex = null;
       let gamepadArmed = false;
       const DEFAULT_GAMEPAD_BUTTONS = Object.freeze({ resume: 0, park: 1, drift: 2, vehicle: 3, pause: 9 });
-      const GAMEPAD_BUTTON_LABELS = Object.freeze({ 0: "Unten (A / Kreuz)", 1: "Rechts (B / Kreis)", 2: "Links (X / Quadrat)", 3: "Oben (Y / Dreieck)", 9: "Menü / Options" });
+      const GAMEPAD_BUTTON_LABELS = Object.freeze({ 0: "Unten (Xbox A / PS Kreuz / Switch B)", 1: "Rechts (Xbox B / PS Kreis / Switch A)", 2: "Links (Xbox X / PS Quadrat / Switch Y)", 3: "Oben (Xbox Y / PS Dreieck / Switch X)", 9: "Menü / Options / +" });
       const GAMEPAD_ACTION_LABELS = Object.freeze({ resume: "Interagieren / Fortsetzen", park: "Einparkprüfung", drift: "Handbremse", vehicle: "Ein- und aussteigen", pause: "Pausieren" });
       let gamepadButtons = { ...DEFAULT_GAMEPAD_BUTTONS };
       function remapGamepadButton(action, index) {
@@ -17680,7 +17694,94 @@
           pause: button(gamepadButtons.pause),
         };
       }
+      // Local diagnostic only: no controller IDs are displayed, saved, or sent.
+      const GAMEPAD_CHECK_KEYS = Object.freeze(["stick", "gas", "brake", "bottom", "right", "left", "top"]);
+      const GAMEPAD_CHECK_CAPTIONS = Object.freeze({
+        stick: "Linker Stick", gas: "Gas · ZR / R2 / RT", brake: "Bremse · ZL / L2 / LT",
+        bottom: "Taste unten · Switch B", right: "Taste rechts · Switch A",
+        left: "Taste links · Switch Y", top: "Taste oben · Switch X"
+      });
+      function standardGamepadCheck(pads) {
+        const connected = Array.from(pads ?? []).filter((p) => p?.connected);
+        const pad = connected.find((p) => p.mapping === "standard");
+        if (!pad) return { state: connected.length ? "unmapped" : "missing" };
+        const pressed = (i) => Boolean(pad.buttons?.[i]?.pressed);
+        const axis = (i) => Number.isFinite(pad.axes?.[i]) ? pad.axes[i] : 0;
+        const stick = joystickAxes(axis(0), axis(1), 1);
+        const input = readStandardGamepad(pad);
+        return { state: "standard", index: pad.index, inputs: {
+          stick: Boolean(stick.x || stick.y), gas: input.gas > 0, brake: input.brake > 0,
+          bottom: pressed(0), right: pressed(1), left: pressed(2), top: pressed(3)
+        }};
+      }
+      const gamepadCheck = document.getElementById("gamepad-input-check");
+      const gamepadCheckStatus = document.getElementById("gamepad-check-status");
+      const gamepadCheckResults = document.getElementById("gamepad-check-results");
+      const gamepadCheckReset = document.getElementById("gamepad-check-reset");
+      let gamepadCheckSeen = new Set(), gamepadCheckIndex = null, gamepadCheckTimer = null;
+      let gamepadCheckRows = {};
+      function gamepadCheckVisible() {
+        if (!gamepadCheck?.open || !gamepadCheck.getClientRects().length) return false;
+        for (let parent = gamepadCheck.parentElement; parent; parent = parent.parentElement) {
+          if (parent.tagName === "DETAILS" && !parent.open) return false;
+          if (parent.hidden || getComputedStyle(parent).display === "none") return false;
+        }
+        return true;
+      }
+      function paintGamepadCheck() {
+        if (!gamepadCheckVisible()) return;
+        let result;
+        if (document.hidden || document.hasFocus?.() === false) result = {state:"unfocused"};
+        else if (typeof navigator.getGamepads !== "function") result = {state:"unavailable"};
+        else try { result = standardGamepadCheck(navigator.getGamepads()); }
+        catch { result = { state:"unavailable" }; }
+        const labels = {
+          standard: "Controller erkannt · Standardbelegung",
+          unmapped: "Controller erkannt · keine Standardbelegung. Touch oder Tastatur verwenden.",
+          missing: "Kein Controller erkannt. Drücke eine Taste am verbundenen Controller.",
+          unfocused: "Spielfenster nicht aktiv. Öffne es erneut.",
+          unavailable: "Controller-Abfrage in diesem Browser nicht verfügbar."
+        };
+        if (result.state !== "standard" || result.index !== gamepadCheckIndex) gamepadCheckSeen.clear();
+        gamepadCheckIndex = result.state === "standard" ? result.index : null;
+        if (result.inputs) for (const key of GAMEPAD_CHECK_KEYS) if (result.inputs[key]) gamepadCheckSeen.add(key);
+        const label = labels[result.state];
+        if (gamepadCheckStatus.textContent !== label) gamepadCheckStatus.textContent = label;
+        for (const key of GAMEPAD_CHECK_KEYS) {
+          const text = GAMEPAD_CHECK_CAPTIONS[key] + ": " + (result.inputs?.[key] ? "Aktiv" : gamepadCheckSeen.has(key) ? "Erkannt" : "Noch nicht erkannt");
+          if (gamepadCheckRows[key].textContent !== text) gamepadCheckRows[key].textContent = text;
+        }
+      }
+      function resetGamepadCheck() {
+        gamepadCheckSeen.clear(); gamepadCheckIndex = null;
+        paintGamepadCheck();
+      }
+      function mountGamepadCheck() {
+        for (const key of GAMEPAD_CHECK_KEYS) {
+          const row = document.createElement("li"); gamepadCheckRows[key] = row; gamepadCheckResults.append(row);
+        }
+        gamepadCheckReset.addEventListener("click", resetGamepadCheck);
+        gamepadCheck.addEventListener("toggle", () => {
+          if (gamepadCheckTimer !== null) clearInterval(gamepadCheckTimer);
+          gamepadCheckTimer = null;
+          gamepadCheckSeen.clear(); gamepadCheckIndex = null;
+          if (gamepadCheck.open) {
+            paintGamepadCheck();
+            gamepadCheckTimer = setInterval(paintGamepadCheck, 120);
+          } else gamepadCheckStatus.textContent = "Prüfung geschlossen.";
+        });
+      }
       function pollGamepad() {
+        if (gamepadCheckVisible()) {
+          gamepadIndex = null;
+          gamepadArmed = false;
+          priorGamepad = IDLE_GAMEPAD;
+          if (gamepadInput !== IDLE_GAMEPAD) {
+            gamepadInput = IDLE_GAMEPAD;
+            syncInput();
+          }
+          return;
+        }
         let pad = null;
         if (!document.hidden && document.hasFocus?.() !== false) {
           try {
@@ -18123,6 +18224,7 @@
       });
       landscapeMedia.addEventListener?.("change", clearInputs);
       mountGamepadBindings();
+      mountGamepadCheck();
       const touchSideSelect = document.getElementById("touch-side-select");
       touchSideSelect.addEventListener("change", () => {
         if (!["standard", "southpaw", "onehand"].includes(touchSideSelect.value)) return;
