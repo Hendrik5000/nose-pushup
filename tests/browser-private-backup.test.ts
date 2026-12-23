@@ -78,6 +78,23 @@ test("saved browser pages and their backups stay with the same account and backe
       Object.keys(exportLocalData(storage).entries).some((k) => k.includes("private-browser")),
       false,
     );
+    assert.equal(
+      Object.hasOwn(exportLocalData(storage).entries, "alo-local:browser-extras"),
+      false,
+    );
+    assert.deepEqual(
+      readLocal("browser-extras", emptyBrowserExtras(), storage),
+      emptyBrowserExtras(),
+    );
+    assert.equal(writeLocal("browser-extras", make("b"), storage), false);
+    assert.equal(
+      importLocalData({ entries: { "alo-local:browser-extras": make("b") } }, storage).skipped,
+      1,
+    );
+    assert.equal(values.get("alo-local:browser-extras"), historical);
+    setAloOwner("a");
+    values.set(key, "broken JSON");
+    assert.equal(Object.hasOwn(exportLocalData(storage).entries, key), false);
   } finally {
     setAloOwner(null);
   }

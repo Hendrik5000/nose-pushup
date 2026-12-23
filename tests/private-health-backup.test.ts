@@ -81,6 +81,18 @@ test("private health backups never read or write another account or historical u
       Object.keys(exportLocalData(storage).entries).some((key) => key.includes("private-health")),
       false,
     );
+    assert.equal(Object.hasOwn(exportLocalData(storage).entries, "alo-local:sleep-log"), false);
+    assert.deepEqual(readLocal("sleep-log", {}, storage), {});
+    assert.equal(writeLocal("sleep-log", sleepB, storage), false);
+    assert.equal(removeLocal("sleep-log", storage), false);
+    assert.equal(
+      importLocalData({ entries: { "alo-local:sleep-log": sleepB } }, storage).skipped,
+      1,
+    );
+    assert.equal(values.get("alo-local:sleep-log"), '{"historical":true}');
+    setAloOwner("a");
+    values.set(ownKey, "broken JSON");
+    assert.equal(Object.hasOwn(exportLocalData(storage).entries, ownKey), false);
   } finally {
     setAloOwner(null);
   }

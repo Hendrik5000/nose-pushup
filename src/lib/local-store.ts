@@ -13,6 +13,18 @@ import { isTrackedApp, normalizeUsageStore } from "./alo-preferences";
 import { isValidFocusState, normalizeFocusState } from "./focus-mode";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 
+import {
+  engagementKey,
+  engagementKinds,
+  PRIVATE_ENGAGEMENT_PREFIX,
+  validEngagement,
+  normalizeEngagement,
+  type EngagementKind,
+} from "./private-engagement";
+
+function engagementKind(key: string): EngagementKind | undefined {
+  return engagementKinds.find((kind) => key.endsWith(":" + kind));
+}
 const PREFIX = "alo-local:";
 const PRIVATE_HEALTH_PREFIX = PREFIX + "private-health";
 const PRIVATE_BROWSER_PREFIX = PREFIX + "private-browser";
@@ -29,12 +41,14 @@ function ownerHealthKeys(owner: string): string[] {
 
 function localKey(key: string): string | null {
   const owner = getAloOwner();
+  if (engagementKinds.some((kind) => kind === key))
+    return owner ? engagementKey(key as EngagementKind, owner) : null;
   if (key === USAGE_KEY) return owner ? scopedStorageKey(PRIVATE_USAGE_PREFIX, owner) : null;
   if (key === FOCUS_KEY) return owner ? scopedStorageKey(PRIVATE_FOCUS_PREFIX, owner) : null;
-  if (owner && key === BROWSER_KEY) return scopedStorageKey(PRIVATE_BROWSER_PREFIX, owner);
-  return owner && HEALTH_KEYS.includes(key)
-    ? scopedStorageKey(PRIVATE_HEALTH_PREFIX, owner) + ":" + key
-    : PREFIX + key;
+  if (key === BROWSER_KEY) return owner ? scopedStorageKey(PRIVATE_BROWSER_PREFIX, owner) : null;
+  if (HEALTH_KEYS.includes(key))
+    return owner ? scopedStorageKey(PRIVATE_HEALTH_PREFIX, owner) + ":" + key : null;
+  return PREFIX + key;
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -94,6 +108,11 @@ function validPrivateHealthValue(fullKey: string, value: unknown): boolean {
 function allowedBackupKey(fullKey: string): boolean {
   if (!fullKey.startsWith(PREFIX)) return false;
   const owner = getAloOwner();
+  if (engagementKinds.some((kind) => fullKey === PREFIX + kind)) return false;
+  if (fullKey.startsWith(PRIVATE_ENGAGEMENT_PREFIX + ":")) {
+    const kind = engagementKind(fullKey);
+    return !!owner && !!kind && fullKey === engagementKey(kind, owner);
+  }
   if (fullKey === PREFIX + USAGE_KEY || fullKey === PREFIX + FOCUS_KEY) return false;
   if (fullKey.startsWith(PRIVATE_FOCUS_PREFIX + ":"))
     return !!owner && fullKey === scopedStorageKey(PRIVATE_FOCUS_PREFIX, owner);
@@ -101,11 +120,11 @@ function allowedBackupKey(fullKey: string): boolean {
     return !!owner && fullKey === scopedStorageKey(PRIVATE_USAGE_PREFIX, owner);
   if (fullKey.startsWith(PRIVATE_BROWSER_PREFIX + ":"))
     return !!owner && fullKey === scopedStorageKey(PRIVATE_BROWSER_PREFIX, owner);
-  if (owner && fullKey === PREFIX + BROWSER_KEY) return false;
+  if (fullKey === PREFIX + BROWSER_KEY) return false;
   if (fullKey.startsWith(PRIVATE_HEALTH_PREFIX + ":"))
     return !!owner && ownerHealthKeys(owner).includes(fullKey);
   // A known historical health log has no established owner.
-  if (owner && HEALTH_KEYS.includes(fullKey.slice(PREFIX.length))) return false;
+  if (HEALTH_KEYS.includes(fullKey.slice(PREFIX.length))) return false;
   return true;
 }
 
@@ -260,7 +279,15 @@ export function exportLocalData(storage: StorageLike | null = safeStorage()): {
   for (const fullKey of listLocalKeys(storage)) {
     try {
       const value = JSON.parse(storage?.getItem(fullKey) ?? "null");
-      if (fullKey.startsWith(PRIVATE_FOCUS_PREFIX + ":")) {
+      if (fullKey.startsWith(PRIVATE_ENGAGEMENT_PREFIX + ":")) {
+        const kind = engagementKind(fullKey);
+        if (kind && validEngagement(kind, value))
+          entries[fullKey] = normalizeEngagement(kind, value);
+      } else if (fullKey.startsWith(PRIVATE_HEALTH_PREFIX + ":")) {
+        if (validPrivateHealthValue(fullKey, value)) entries[fullKey] = value;
+      } else if (fullKey.startsWith(PRIVATE_BROWSER_PREFIX + ":")) {
+        if (validPrivateBrowserBackup(value)) entries[fullKey] = normalizeBrowserExtras(value);
+      } else if (fullKey.startsWith(PRIVATE_FOCUS_PREFIX + ":")) {
         if (isValidFocusState(value)) entries[fullKey] = normalizeFocusState(value);
       } else if (fullKey.startsWith(PRIVATE_USAGE_PREFIX + ":")) {
         if (validPrivateUsage(value)) entries[fullKey] = normalizeUsageStore(value);
@@ -269,6 +296,9 @@ export function exportLocalData(storage: StorageLike | null = safeStorage()): {
       }
     } catch {
       if (
+        !fullKey.startsWith(PRIVATE_HEALTH_PREFIX + ":") &&
+        !fullKey.startsWith(PRIVATE_BROWSER_PREFIX + ":") &&
+        !fullKey.startsWith(PRIVATE_ENGAGEMENT_PREFIX + ":") &&
         !fullKey.startsWith(PRIVATE_USAGE_PREFIX + ":") &&
         !fullKey.startsWith(PRIVATE_FOCUS_PREFIX + ":")
       )
@@ -325,17 +355,26 @@ export function importLocalData(
       skipped += 1;
       continue;
     }
+    const kind = fullKey.startsWith(PRIVATE_ENGAGEMENT_PREFIX + ":")
+      ? engagementKind(fullKey)
+      : undefined;
+    if (kind && !validEngagement(kind, value)) {
+      skipped += 1;
+      continue;
+    }
     try {
       storage.setItem(
         fullKey,
         JSON.stringify(
-          fullKey.startsWith(PRIVATE_BROWSER_PREFIX + ":")
-            ? normalizeBrowserExtras(value)
-            : fullKey.startsWith(PRIVATE_USAGE_PREFIX + ":")
-              ? normalizeUsageStore(value)
-              : fullKey.startsWith(PRIVATE_FOCUS_PREFIX + ":")
-                ? normalizeFocusState(value)
-                : value,
+          kind
+            ? normalizeEngagement(kind, value)
+            : fullKey.startsWith(PRIVATE_BROWSER_PREFIX + ":")
+              ? normalizeBrowserExtras(value)
+              : fullKey.startsWith(PRIVATE_USAGE_PREFIX + ":")
+                ? normalizeUsageStore(value)
+                : fullKey.startsWith(PRIVATE_FOCUS_PREFIX + ":")
+                  ? normalizeFocusState(value)
+                  : value,
         ),
       );
       imported += 1;

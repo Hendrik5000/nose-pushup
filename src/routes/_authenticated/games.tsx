@@ -31,14 +31,12 @@ import "@/alo-compact-list.css";
 import { AloArtwork } from "@/components/alo/AloArtwork";
 import { z } from "zod";
 import {
-  emptyGameExtras,
   formatLastPlayed,
   formatSessionCount,
-  normalizeGameExtras,
   startGameSession,
   type GameExtrasStore,
 } from "@/lib/extras-stores";
-import { readLocal, writeLocal } from "@/lib/local-store";
+import { readEngagement, writeEngagement, hasLegacyEngagement } from "@/lib/private-engagement";
 
 const searchSchema = z.object({ game: z.enum(PRIVATE_GAME_IDS).optional() });
 type GameLoadState =
@@ -71,8 +69,9 @@ export const Route = createFileRoute("/_authenticated/games")({
 });
 function GamesHub() {
   const { game: selectedGame } = Route.useSearch();
+  const { user } = Route.useRouteContext();
   if (!selectedGame) return <GamesCatalog />;
-  return <GamesPlayer selectedGame={selectedGame} />;
+  return <GamesPlayer key={user.id} selectedGame={selectedGame} />;
 }
 
 const catalogIcons = {
@@ -84,6 +83,8 @@ const catalogIcons = {
 };
 
 function GamesCatalog() {
+  const { user } = Route.useRouteContext();
+  const gameExtras = readEngagement("game-extras", user.id);
   return (
     <main className="alo-games-catalog alo-compact-list" aria-labelledby="alo-games-catalog-title">
       <header className="alo-compact-list-header">
@@ -109,6 +110,12 @@ function GamesCatalog() {
           <ul>
             {GAMES.map((entry) => {
               const Icon = catalogIcons[entry.game] ?? Gamepad2;
+              const history = [
+                formatLastPlayed(gameExtras, entry.game),
+                formatSessionCount(gameExtras, entry.game),
+              ]
+                .filter(Boolean)
+                .join(" · ");
               return (
                 <li key={entry.game}>
                   <Link className="alo-compact-list-row" to="/games" search={{ game: entry.game }}>
@@ -116,6 +123,7 @@ function GamesCatalog() {
                     <span>
                       <strong>{entry.title}</strong>
                       <small>{entry.description}</small>
+                      {history && <small>{history}</small>}
                     </span>
                     <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
                   </Link>
@@ -231,15 +239,23 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
   // Alo 1.222 + 1.223: Zuletzt gespielt + Session-Zähler (gerätelokal,
   // gezählt nur beim echten Ladeerfolg des Spiels).
   const [gameExtras, setGameExtras] = useState<GameExtrasStore>(() =>
-    normalizeGameExtras(readLocal("game-extras", emptyGameExtras())),
+    readEngagement("game-extras", user.id),
   );
+  const lastCountedLoad = useRef<GameLoadState | null>(null);
+  const [gameStatsError, setGameStatsError] = useState(false);
   useEffect(() => {
-    if (!selectedGame || !currentDocument) return;
-    const current = normalizeGameExtras(readLocal("game-extras", emptyGameExtras()));
+    if (!selectedGame || !currentDocument || !currentLoad) {
+      lastCountedLoad.current = null;
+      return;
+    }
+    if (lastCountedLoad.current === currentLoad) return;
+    lastCountedLoad.current = currentLoad;
+    const current = readEngagement("game-extras", user.id);
     const next = startGameSession(current, selectedGame);
-    writeLocal("game-extras", next);
-    setGameExtras(next);
-  }, [selectedGame, currentDocument]);
+    const saved = writeEngagement("game-extras", user.id, next);
+    setGameStatsError(!saved);
+    if (saved) setGameExtras(next);
+  }, [selectedGame, currentDocument, currentLoad, user.id]);
   const loadFailed = currentLoad?.status === "failed";
   useEffect(() => {
     const syncFullscreen = () => {
@@ -507,6 +523,12 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
                 )}
                 {navigationActions}
               </div>
+            )}
+            {gameStatsError && <p role="status">Spielstatistik konnte nicht gespeichert werden.</p>}
+            {hasLegacyEngagement("game-extras") && (
+              <p className="text-xs text-muted-foreground">
+                Alte geräteweite Spielstatistiken werden nicht übernommen.
+              </p>
             )}
             <nav className="flex flex-col gap-2">
               {GAMES.map((entry) => (
