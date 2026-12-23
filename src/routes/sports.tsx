@@ -27,6 +27,7 @@ import {
   footballTableZoneLabel,
   formatKickOff,
   formatFootballScorer,
+  footballScoreSummary,
   isClickableFootballMatch,
   isLiveStatus,
   isUnavailableMatchStatus,
@@ -310,6 +311,7 @@ function MatchRow({
 }) {
   const live = isLiveMatch(match);
   const showScore = match.finished || live;
+  const score = footballScoreSummary(match);
   const cardClass = `s3-match rounded-xl border px-3 py-2 ${
     live ? "border-emerald-400/50 bg-emerald-400/10" : "border-border/70 bg-card/70"
   }`;
@@ -327,12 +329,15 @@ function MatchRow({
             <p className="break-words text-sm font-semibold leading-tight">{match.home}</p>
           </div>
         </div>
-        <p
-          data-score={live ? "live" : showScore ? "final" : "scheduled"}
-          className="shrink-0 rounded-md bg-muted/60 px-2 py-0.5 text-sm font-bold tabular-nums"
-        >
-          {showScore ? `${match.homeGoals ?? "–"} : ${match.awayGoals ?? "–"}` : "–"}
-        </p>
+        <div className="shrink-0 text-center">
+          <p className="text-[10px] text-muted-foreground">{score.label}</p>
+          <p
+            data-score={live ? "live" : showScore ? "final" : "scheduled"}
+            className="rounded-md bg-muted/60 px-2 py-0.5 text-sm font-bold tabular-nums"
+          >
+            {showScore ? score.score : "–"}
+          </p>
+        </div>
         <div className="flex min-w-0 items-center gap-1">
           <div className="min-w-0">
             <p className="text-[10px] text-muted-foreground">Auswärts</p>
@@ -350,6 +355,10 @@ function MatchRow({
   return (
     <div className={cardClass}>
       {content}
+      {score.missing && (
+        <p className="mt-2 text-center text-xs text-muted-foreground">Spielstand nicht gemeldet</p>
+      )}
+      {score.outcome && <p className="mt-2 text-center text-xs font-medium">{score.outcome}</p>}
       {!showScore && (
         <p className="mt-2 text-center text-xs text-muted-foreground">
           {match.status ? `${matchStatusLabel(match.status)} · ` : ""}

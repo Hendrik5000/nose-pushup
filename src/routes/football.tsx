@@ -13,6 +13,7 @@ import {
   footballCompetitionTablePath,
   FOOTBALL_FETCH_TIMEOUT_MS,
   footballMatchProgress,
+  footballScoreSummary,
   footballTableZone,
   footballTableZoneLabel,
   formatFootballScorer,
@@ -196,10 +197,7 @@ function MatchCard({
   onToggleFavorite: (team: string) => void;
   detailHref?: string;
 }) {
-  const score =
-    match.finished && match.homeGoals !== null && match.awayGoals !== null
-      ? `${match.homeGoals} : ${match.awayGoals}`
-      : "– : –";
+  const score = footballScoreSummary(match);
   const cardBody = (
     <article className="rounded-2xl border border-border/70 bg-card/70 px-4 py-3">
       {/* Teams und Spielstand zuerst — Meta-Angaben ruhig darunter. */}
@@ -214,9 +212,12 @@ function MatchCard({
             onToggleFavorite={onToggleFavorite}
           />
         </div>
-        <p className="shrink-0 rounded-lg bg-muted/60 px-2.5 py-1 text-lg font-bold tabular-nums">
-          {score}
-        </p>
+        <div className="shrink-0 text-center">
+          <p className="text-[10px] text-muted-foreground">{score.label}</p>
+          <p className="rounded-lg bg-muted/60 px-2.5 py-1 text-lg font-bold tabular-nums">
+            {score.score}
+          </p>
+        </div>
         <div className="flex min-w-0 items-center gap-1">
           <FavoriteTeamButton
             team={match.away}
@@ -245,6 +246,15 @@ function MatchCard({
           </span>
         </span>
       </div>
+      {score.missing && (
+        <p className="mt-2 text-center text-xs text-muted-foreground">Spielstand nicht gemeldet</p>
+      )}
+      {score.outcome && <p className="mt-2 text-center text-xs font-medium">{score.outcome}</p>}
+      {match.halfTime && (
+        <p className="mt-1 text-center text-xs text-muted-foreground">
+          Halbzeit: {match.halfTime.home} : {match.halfTime.away}
+        </p>
+      )}
       <MatchScorers match={match} />
     </article>
   );
