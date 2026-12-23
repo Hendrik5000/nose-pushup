@@ -9,6 +9,12 @@ export function createBrowserNavigationGuard() {
       current.set(tabId, token);
       return () => current.get(tabId) === token;
     },
+    /** Observe the current navigation without replacing an in-progress request. */
+    observe(tabId: string): () => boolean {
+      const token = current.get(tabId) ?? {};
+      current.set(tabId, token);
+      return () => current.get(tabId) === token;
+    },
     invalidate(tabId: string): void {
       current.delete(tabId);
     },

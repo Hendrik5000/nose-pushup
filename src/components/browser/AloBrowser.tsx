@@ -263,6 +263,7 @@ export default function AloBrowser() {
   const [aiOpen, setAiOpen] = useState<boolean>(false);
   const [aiInput, setAiInput] = useState<string>("");
   const [aiLoading, setAiLoading] = useState<boolean>(false);
+  const miraBrowserRequest = useRef<object | null>(null);
   const [miraActivity, setMiraActivity] = useState<MiraActivityEntry[]>([]);
   const [aiMessages, setAiMessages] = useState<{ role: "user" | "ai"; text: string }[]>([
     {
@@ -743,7 +744,11 @@ export default function AloBrowser() {
   };
 
   // Prüft, ob der Nutzer Mira einen direkten Browser-Befehl gibt ("Öffne Google", "Suche nach X" ...)
-  const tryExecuteBrowserCommand = async (rawText: string): Promise<string | null> => {
+  const tryExecuteBrowserCommand = async (
+    rawText: string,
+    isPageCurrent: () => boolean,
+  ): Promise<string | null> => {
+    if (!isPageCurrent()) return null;
     const clean = rawText.trim();
     const lower = clean.toLowerCase();
 
@@ -771,6 +776,7 @@ export default function AloBrowser() {
         /^öffne\s+.+\s+auf\s+(?:dieser\s+)?(?:seite|website)\b/i.test(clean));
     if (operatesSite && activeTab.url) {
       const siteAction = await runMiraSiteAction(clean, activeTab.url);
+      if (!isPageCurrent()) return null;
       if (siteAction.kind === "navigated" || siteAction.kind === "search") {
         pointMiraPointerAtAddressBar(siteAction.label);
         logMiraActivity(`${siteAction.label} · ${activeTab.title}`);
@@ -834,40 +840,80 @@ export default function AloBrowser() {
     return null;
   };
 
+  const cancelMiraBrowserRequest = () => {
+    if (!miraBrowserRequest.current) return;
+    miraBrowserRequest.current = null;
+    setAiLoading(false);
+    setAiMessages((m) => [
+      ...m,
+      { role: "ai", text: "Anfrage gestoppt. Eine verspätete Antwort wird verworfen." },
+    ]);
+  };
+
   const askMira = async (promptText?: string) => {
     const q = (promptText ?? aiInput).trim();
-    if (!q || aiLoading) return;
+    // A ref locks synchronously, including the first asynchronous command check.
+    if (!q || miraBrowserRequest.current) return;
+    const token = {};
+    miraBrowserRequest.current = token;
+    const requestEpoch = getAloOwnerEpoch();
+    const mount = browserMount.current;
+    const sameNavigation = navigationGuard.observe(activeTab.id);
+    const isRequestCurrent = () =>
+      miraBrowserRequest.current === token && mount.active && getAloOwnerEpoch() === requestEpoch;
+    const isPageCurrent = () =>
+      isRequestCurrent() && activeTabRef.current.id === activeTab.id && sameNavigation();
+    const reply = (text: string) => {
+      if (isRequestCurrent()) setAiMessages((m) => [...m, { role: "ai", text }]);
+    };
+    const stopIfPageChanged = () => {
+      if (isPageCurrent()) return false;
+      reply("Die Seite hat sich geändert. Die alte Anfrage wurde verworfen.");
+      return true;
+    };
     setAiInput("");
     setAiOpen(true);
+    setAiLoading(true);
     setAiMessages((m) => [...m, { role: "user", text: q }]);
 
-    // Erst prüfen, ob es ein Browser-Steuerbefehl ist!
-    const commandReply = await tryExecuteBrowserCommand(q);
-    if (commandReply) {
-      setAiMessages((m) => [...m, { role: "ai", text: commandReply }]);
-      return;
+    try {
+      // A command may intentionally initiate new navigation. It must still be
+      // current before executing, but its success reply belongs to this request.
+      const commandReply = await tryExecuteBrowserCommand(q, isPageCurrent);
+      if (commandReply) {
+        reply(commandReply);
+        return;
+      }
+      if (stopIfPageChanged()) return;
+
+      let servedText: string | null = null;
+      if (!activeTab.readerText && activeTab.url) {
+        servedText = await miraServePageText(activeTab.url);
+      }
+      // Never send a fetched page from a closed tab or previous account to Mira.
+      if (stopIfPageChanged()) return;
+      const context = activeTab.readerText
+        ? activeTab.readerText.slice(0, 4500)
+        : servedText
+          ? servedText.slice(0, 4500)
+          : `Aktueller Modus: ${activeTab.mode}, URL: ${activeTab.url || "Startseite"}`;
+      if (activeTab.url) logMiraActivity(`Seiteninhalt gelesen: ${activeTab.title}`);
+
+      const answer = await fetchSmartAI(
+        "Du bist Mira, der hilfreiche KI-Browser-Agent in der App Alo. Antworte immer auf Deutsch, freundlich, direkt und gut lesbar.",
+        `Seiteninhalt:\n${context}\n\nNutzer-Nachricht: ${q}`,
+        activeTab.readerText,
+      );
+      if (!stopIfPageChanged()) reply(answer);
+    } catch {
+      if (!stopIfPageChanged())
+        reply("Mira konnte die Anfrage nicht abschließen. Versuche es erneut.");
+    } finally {
+      if (miraBrowserRequest.current === token) {
+        miraBrowserRequest.current = null;
+        if (mount.active && getAloOwnerEpoch() === requestEpoch) setAiLoading(false);
+      }
     }
-
-    setAiLoading(true);
-    let servedText: string | null = null;
-    if (!activeTab.readerText && activeTab.url) {
-      servedText = await miraServePageText(activeTab.url);
-    }
-    const context = activeTab.readerText
-      ? activeTab.readerText.slice(0, 4500)
-      : servedText
-        ? servedText.slice(0, 4500)
-        : `Aktueller Modus: ${activeTab.mode}, URL: ${activeTab.url || "Startseite"}`;
-    if (activeTab.url) logMiraActivity(`Seiteninhalt gelesen: ${activeTab.title}`);
-
-    const answer = await fetchSmartAI(
-      "Du bist Mira, der hilfreiche KI-Browser-Agent in der App Alo. Antworte immer auf Deutsch, freundlich, direkt und gut lesbar.",
-      `Seiteninhalt:\n${context}\n\nNutzer-Nachricht: ${q}`,
-      activeTab.readerText,
-    );
-
-    setAiMessages((m) => [...m, { role: "ai", text: answer }]);
-    setAiLoading(false);
   };
 
   const handleBarSubmit = (e: FormEvent) => {
@@ -1672,8 +1718,21 @@ export default function AloBrowser() {
                 </div>
               ))}
               {aiLoading && (
-                <div className="flex items-center gap-2 p-2 text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin text-primary" /> Mira arbeitet …
+                <div className="flex flex-wrap items-center gap-2 p-2 text-muted-foreground">
+                  <span role="status" className="flex flex-1 items-center gap-2">
+                    <Loader2
+                      aria-hidden="true"
+                      className="h-4 w-4 motion-safe:animate-spin text-primary"
+                    />{" "}
+                    Mira arbeitet …
+                  </span>
+                  <button
+                    type="button"
+                    onClick={cancelMiraBrowserRequest}
+                    className="min-h-11 rounded-xl bg-muted px-3 text-xs text-foreground"
+                  >
+                    Stoppen
+                  </button>
                 </div>
               )}
             </div>
