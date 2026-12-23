@@ -181,13 +181,39 @@ export function sendMessage(
   return msg;
 }
 
-export function editMessage(userId: string, messageId: string, content: string) {
-  const store = loadChatStore(userId);
-  const m = store.messages.find((x) => x.id === messageId);
-  if (!m || m.user_id !== userId) return;
-  m.content = content.trim();
-  m.edited_at = new Date().toISOString();
+export function editMessage(
+  userId: string,
+  original: Pick<
+    LocalMessage,
+    "id" | "user_id" | "content" | "edited_at" | "room_id" | "conversation_id"
+  >,
+  content: string,
+): LocalMessage | null {
+  const text = content.trim();
+  if (
+    !text ||
+    text === original.content ||
+    original.user_id !== userId ||
+    !!original.room_id === !!original.conversation_id
+  )
+    return null;
+  const store = readChatStoreForSearch(userId);
+  if (!store) return null;
+  const row = store.messages.find(
+    (message) => message.id === original.id && message.user_id === userId,
+  );
+  if (
+    !row ||
+    row.room_id !== original.room_id ||
+    row.conversation_id !== original.conversation_id ||
+    row.content !== original.content ||
+    row.edited_at !== original.edited_at
+  )
+    return null;
+  row.content = text;
+  row.edited_at = new Date().toISOString();
   saveChatStore(userId, store);
+  return row;
 }
 
 export function deleteMessage(userId: string, messageId: string) {
