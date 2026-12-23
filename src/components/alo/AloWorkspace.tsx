@@ -1,5 +1,10 @@
 import { priorityTasks } from "@/lib/alo-ui";
-import { readAttachment } from "@/lib/alo-attachments";
+import {
+  attachmentByteLength,
+  attachmentTextPreview,
+  formatAttachmentSize,
+  readAttachment,
+} from "@/lib/alo-attachments";
 import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -729,6 +734,35 @@ function Today({
     </div>
   );
 }
+function AttachmentTextDetails({
+  attachment,
+}: {
+  attachment: NonNullable<ReturnType<typeof readAttachment>>;
+}) {
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const preview = previewOpen ? attachmentTextPreview(attachment) : null;
+  return (
+    <details className="mt-2" onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer text-xs text-muted-foreground">Textvorschau</summary>
+      {previewOpen &&
+        (preview ? (
+          <>
+            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted/40 p-3 text-xs">
+              {preview.text || "Leere Datei"}
+            </pre>
+            {preview.truncated && (
+              <p className="text-xs text-muted-foreground">
+                Ausschnitt · vollständige Datei über Download.
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">Textvorschau nicht verfügbar.</p>
+        ))}
+    </details>
+  );
+}
+
 function Collections({
   userId,
   rows,
@@ -749,14 +783,18 @@ function Collections({
   const items = activeCollection
     ? captures.filter((r) => r.body.collectionId === activeCollection.id)
     : captures;
+  const query = filter.trim().toLocaleLowerCase("de");
   const visibleItems = sortNoteRecords(
-    items.filter((r) =>
-      [r.body.title, r.body.text, r.body.url].some((value) =>
-        String(value ?? "")
-          .toLocaleLowerCase("de")
-          .includes(filter.trim().toLocaleLowerCase("de")),
-      ),
-    ),
+    query
+      ? items.filter((r) =>
+          [r.body.title, r.body.text, r.body.url, readAttachment(r.body.attachment)?.name].some(
+            (value) =>
+              String(value ?? "")
+                .toLocaleLowerCase("de")
+                .includes(query),
+          ),
+        )
+      : items,
     sort,
   );
   const remove = (r: AloRecord) => {
@@ -887,6 +925,8 @@ function Collections({
         )}
         {visibleItems.map((r) => {
           const a = readAttachment(r.body.attachment);
+          const hasAttachment = r.body.attachment != null;
+          const attachmentSize = a ? formatAttachmentSize(attachmentByteLength(a)) : "";
           const url = safeLink(r.body.url);
           const source = String(r.body.source ?? "Schnellablage");
           const area = AREA_LABELS[String(r.body.area)] ?? "Alo";
@@ -898,9 +938,10 @@ function Collections({
                   <span className="alo-note-title">{String(r.body.title)}</span>
                   <span className="alo-note-meta">
                     {source === area ? source : `${source} · ${area}`}
-                    {a && (
+                    {hasAttachment && (
                       <span className="alo-note-attachment">
-                        <Paperclip size={13} aria-hidden="true" /> Anhang
+                        <Paperclip size={13} aria-hidden="true" />{" "}
+                        {a ? attachmentSize : "Anhang nicht verfügbar"}
                       </span>
                     )}
                   </span>
@@ -929,9 +970,19 @@ function Collections({
                     Link öffnen
                   </a>
                 )}
+                {hasAttachment && !a && (
+                  <p className="mt-2 text-xs text-muted-foreground" role="status">
+                    Der Anhang fehlt oder hat ein nicht unterstütztes Format. Kein Download
+                    verfügbar.
+                  </p>
+                )}
                 {a && (
                   <>
-                    <p className="mt-2 text-xs">Datei: {a.name}</p>
+                    <p className="mt-2 break-all text-sm font-medium">{a.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {attachmentSize} · {a.type.split(";")[0]} · Gespeicherte Kopie
+                    </p>
+                    {a.type === "text/plain" && <AttachmentTextDetails attachment={a} />}
                     {a.type.startsWith("image/") && (
                       <img
                         loading="lazy"
