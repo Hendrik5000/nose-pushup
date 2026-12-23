@@ -7,7 +7,96 @@
  * und der Import (Alo 1.225) ausschließlich Alo-Eigenheiten erfassen.
  */
 
+import { getAloOwner } from "./alo-store";
+import { scopedStorageKey } from "../integrations/supabase/backendScope";
+
 const PREFIX = "alo-local:";
+const PRIVATE_HEALTH_PREFIX = PREFIX + "private-health";
+const HEALTH_KEYS = ["sleep-log", "habits", "weight-goal", "rep-tests"];
+
+function ownerHealthKeys(owner: string): string[] {
+  return HEALTH_KEYS.map((key) => scopedStorageKey(PRIVATE_HEALTH_PREFIX, owner) + ":" + key);
+}
+
+function localKey(key: string): string {
+  const owner = getAloOwner();
+  return owner && HEALTH_KEYS.includes(key)
+    ? scopedStorageKey(PRIVATE_HEALTH_PREFIX, owner) + ":" + key
+    : PREFIX + key;
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validPrivateHealthValue(fullKey: string, value: unknown): boolean {
+  const name = fullKey.slice(fullKey.lastIndexOf(":") + 1);
+  if (name === "rep-tests") {
+    return (
+      Array.isArray(value) &&
+      value.every(
+        (row) =>
+          record(row) &&
+          typeof row.id === "string" &&
+          typeof row.date === "string" &&
+          typeof row.note === "string" &&
+          typeof row.maxReps === "number" &&
+          Number.isFinite(row.maxReps),
+      )
+    );
+  }
+  if (name === "weight-goal") {
+    return (
+      value === null ||
+      (record(value) &&
+        typeof value.targetKg === "number" &&
+        Number.isFinite(value.targetKg) &&
+        (value.startKg === null ||
+          (typeof value.startKg === "number" && Number.isFinite(value.startKg))) &&
+        (value.direction === "down" || value.direction === "up") &&
+        typeof value.setAt === "string")
+    );
+  }
+  if (name === "habits") {
+    return record(value) && Array.isArray(value.habits) && record(value.checks);
+  }
+  if (name === "sleep-log") {
+    return (
+      record(value) &&
+      Object.values(value).every(
+        (row) =>
+          record(row) &&
+          typeof row.date === "string" &&
+          (row.hours === null || (typeof row.hours === "number" && Number.isFinite(row.hours))) &&
+          (row.quality === null ||
+            (typeof row.quality === "number" &&
+              Number.isInteger(row.quality) &&
+              row.quality >= 1 &&
+              row.quality <= 5)),
+      )
+    );
+  }
+  return false;
+}
+
+function allowedBackupKey(fullKey: string): boolean {
+  if (!fullKey.startsWith(PREFIX)) return false;
+  const owner = getAloOwner();
+  if (fullKey.startsWith(PRIVATE_HEALTH_PREFIX + ":"))
+    return !!owner && ownerHealthKeys(owner).includes(fullKey);
+  // A known historical health log has no established owner.
+  if (owner && HEALTH_KEYS.includes(fullKey.slice(PREFIX.length))) return false;
+  return true;
+}
+
+export function hasLegacyPrivateHealthData(storage: StorageLike | null = safeStorage()): boolean {
+  if (!getAloOwner() || !storage) return false;
+  try {
+    return HEALTH_KEYS.some((key) => storage.getItem(PREFIX + key) !== null);
+  } catch {
+    return false;
+  }
+}
 
 /** Minimaler Storage-Vertrag (DOM Storage oder Test-Double). */
 export type StorageLike = {
@@ -23,7 +112,7 @@ export function listLocalKeys(storage: StorageLike | null = safeStorage()): stri
   const keys: string[] = [];
   for (let i = 0; i < storage.length; i += 1) {
     const key = storage.key(i);
-    if (key && key.startsWith(PREFIX)) keys.push(key);
+    if (key && allowedBackupKey(key)) keys.push(key);
   }
   return keys.sort();
 }
@@ -44,7 +133,7 @@ export function readLocal<T>(
 ): T {
   if (!storage) return fallback;
   try {
-    const raw = storage.getItem(PREFIX + key);
+    const raw = storage.getItem(localKey(key));
     if (raw === null) return fallback;
     return JSON.parse(raw) as T;
   } catch {
@@ -59,23 +148,24 @@ export function writeLocal<T>(
 ): boolean {
   if (!storage) return false;
   try {
-    storage.setItem(PREFIX + key, JSON.stringify(value));
+    storage.setItem(localKey(key), JSON.stringify(value));
     return true;
   } catch {
     return false;
   }
 }
 
-export function removeLocal(key: string, storage: StorageLike | null = safeStorage()): void {
-  const storage2 = storage ?? safeStorage();
+export function removeLocal(key: string, storage: StorageLike | null = safeStorage()): boolean {
+  if (!storage) return false;
   try {
-    storage2?.removeItem(PREFIX + key);
+    storage.removeItem(localKey(key));
+    return true;
   } catch {
-    // bewusst still: Löschen ist best-effort
+    return false;
   }
 }
 
-/** Alle Alo-local-Daten als Export-Objekt (Alo 1.224). */
+/** Export device settings and only the active account’s private health keys. */
 export function exportLocalData(storage: StorageLike | null = safeStorage()): {
   exportedAt: string;
   entries: Record<string, unknown>;
@@ -92,30 +182,46 @@ export function exportLocalData(storage: StorageLike | null = safeStorage()): {
 }
 
 /**
- * Import (Alo 1.225): validiert die Struktur und schreibt nur Objekte mit
- * dem alo-local:-Prefix. Gibt die Anzahl übernommener Keys zurück.
+ * Import (Alo 1.225): retains existing device settings behavior, but private
+ * records only restore into their original account and backend. Old unassigned
+ * health records are never implicitly adopted.
  */
 export function importLocalData(
   payload: unknown,
   storage: StorageLike | null = safeStorage(),
-): { imported: number; error: string | null } {
-  if (!storage) return { imported: 0, error: "Lokaler Speicher nicht verfügbar." };
+): { imported: number; skipped: number; error: string | null } {
+  if (!storage) return { imported: 0, skipped: 0, error: "Lokaler Speicher nicht verfügbar." };
   if (typeof payload !== "object" || payload === null) {
-    return { imported: 0, error: "Datei enthält kein gültiges Export-Objekt." };
+    return { imported: 0, skipped: 0, error: "Datei enthält kein gültiges Export-Objekt." };
   }
   const candidate = payload as { entries?: unknown };
-  if (typeof candidate.entries !== "object" || candidate.entries === null) {
-    return { imported: 0, error: "Datei enthält keinen gültigen entries-Bereich." };
+  if (
+    typeof candidate.entries !== "object" ||
+    candidate.entries === null ||
+    Array.isArray(candidate.entries)
+  ) {
+    return { imported: 0, skipped: 0, error: "Datei enthält keinen gültigen entries-Bereich." };
   }
   let imported = 0;
+  let skipped = 0;
   for (const [fullKey, value] of Object.entries(candidate.entries)) {
-    if (!fullKey.startsWith(PREFIX)) continue;
+    if (!allowedBackupKey(fullKey)) {
+      skipped += 1;
+      continue;
+    }
+    if (
+      fullKey.startsWith(PRIVATE_HEALTH_PREFIX + ":") &&
+      !validPrivateHealthValue(fullKey, value)
+    ) {
+      skipped += 1;
+      continue;
+    }
     try {
       storage.setItem(fullKey, JSON.stringify(value));
       imported += 1;
     } catch {
-      // best-effort: einzelne Keys können übersprungen werden
+      skipped += 1;
     }
   }
-  return { imported, error: null };
+  return { imported, skipped, error: null };
 }

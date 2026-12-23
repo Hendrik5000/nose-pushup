@@ -10,6 +10,7 @@ import { SettingsFlow } from "./SettingsFlow";
 import { useEffect, useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { exportLocalData, importLocalData, readLocal, writeLocal } from "@/lib/local-store";
+import { getAloOwner } from "@/lib/alo-store";
 import {
   APP_LABELS,
   applyA11yPrefsToDocument,
@@ -49,6 +50,13 @@ export function LocalDataPanel() {
   );
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const importEpoch = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      importEpoch.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     applyA11yPrefsToDocument(a11y, document);
@@ -77,8 +85,15 @@ export function LocalDataPanel() {
   };
 
   const handleImportFile = async (file: File) => {
+    const owner = getAloOwner();
+    const epoch = ++importEpoch.current;
     try {
       const text = await file.text();
+      if (epoch !== importEpoch.current) return;
+      if (getAloOwner() !== owner) {
+        setBackupMessage("Konto gewechselt. Es wurde nichts importiert.");
+        return;
+      }
       const result = importLocalData(JSON.parse(text));
       if (result.error) {
         setBackupMessage(result.error);
@@ -89,11 +104,14 @@ export function LocalDataPanel() {
         normalizeA11yPrefs(readLocal("a11y-prefs", DEFAULT_A11Y_PREFS)),
         document,
       );
-      setBackupMessage(`Import abgeschlossen: ${result.imported} Datenbereiche übernommen.`);
+      setBackupMessage(
+        `Import abgeschlossen: ${result.imported} Datenbereiche übernommen.${result.skipped ? ` ${result.skipped} nicht übernommen (nicht zugeordnet, fremdes Konto oder Speicherfehler).` : ""}`,
+      );
     } catch {
-      setBackupMessage("Datei konnte nicht gelesen werden — es wurde nichts geändert.");
+      if (epoch === importEpoch.current)
+        setBackupMessage("Datei konnte nicht gelesen werden — es wurde nichts geändert.");
     } finally {
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (epoch === importEpoch.current && fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -162,8 +180,10 @@ export function LocalDataPanel() {
 
       <Section title="Backup (gerätelokal)">
         <p className="text-sm text-muted-foreground">
-          Export und Import betreffen ausschließlich lokale Alo-Daten (Schlaf-Log, Gewohnheiten,
-          Lesezeichen, Zähler, Einstellungen). Konto-Daten in der Datenbank sind nicht enthalten.
+          Export und Import betreffen lokale Alo-Daten. Persönliche Gesundheitsprotokolle sind auf
+          dieses Konto und seine Umgebung begrenzt; alte nicht zugeordnete und fremde Einträge
+          bleiben unverändert. Andere geräteweite Einstellungen und Zähler bleiben gerätebezogen.
+          Konto-Daten in der Datenbank sind nicht enthalten.
         </p>
         <div className="flex flex-wrap gap-2">
           <button
