@@ -180,10 +180,10 @@ export function LocalDataPanel() {
 
       <Section title="Backup (gerätelokal)">
         <p className="text-sm text-muted-foreground">
-          Export und Import betreffen lokale Alo-Daten. Persönliche Gesundheitsprotokolle sind auf
-          dieses Konto und seine Umgebung begrenzt; alte nicht zugeordnete und fremde Einträge
-          bleiben unverändert. Andere geräteweite Einstellungen und Zähler bleiben gerätebezogen.
-          Konto-Daten in der Datenbank sind nicht enthalten.
+          Export und Import betreffen lokale Alo-Daten. Persönliche Gesundheitsprotokolle und
+          gespeicherte Browserseiten sind auf dieses Konto und seine Umgebung begrenzt; alte nicht
+          zugeordnete und fremde Einträge bleiben unverändert. Andere geräteweite Einstellungen und
+          Zähler bleiben gerätebezogen. Konto-Daten in der Datenbank sind nicht enthalten.
         </p>
         <div className="flex flex-wrap gap-2">
           <button

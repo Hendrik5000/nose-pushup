@@ -20,15 +20,17 @@ export type BrowserExtrasStore = {
 export const MAX_BROWSER_ITEMS = 40;
 export const MAX_BROWSER_TITLE = 120;
 export const MAX_BROWSER_START_URL = 500;
+export const MAX_BROWSER_ITEM_URL = 8192;
 
 export function emptyBrowserExtras(): BrowserExtrasStore {
   return { bookmarks: [], readingList: [] };
 }
 
 function isValidHttpUrl(raw: string): boolean {
+  if (!raw || raw.length > MAX_BROWSER_ITEM_URL || /[\u0000-\u001f\u007f]/.test(raw)) return false;
   try {
     const u = new URL(raw);
-    return u.protocol === "http:" || u.protocol === "https:";
+    return (u.protocol === "http:" || u.protocol === "https:") && !u.username && !u.password;
   } catch {
     return false;
   }
@@ -49,7 +51,10 @@ export function normalizeBrowserExtras(raw: unknown): BrowserExtrasStore {
       out.push({
         id: b.id,
         url: b.url,
-        title: typeof b.title === "string" ? b.title.slice(0, MAX_BROWSER_TITLE) : b.url,
+        title:
+          typeof b.title === "string"
+            ? b.title.slice(0, MAX_BROWSER_TITLE)
+            : b.url.slice(0, MAX_BROWSER_TITLE),
         addedAt: typeof b.addedAt === "string" ? b.addedAt : "",
       });
       if (out.length >= MAX_BROWSER_ITEMS) break;
@@ -58,8 +63,12 @@ export function normalizeBrowserExtras(raw: unknown): BrowserExtrasStore {
   };
   store.bookmarks = take(candidate.bookmarks);
   store.readingList = take(candidate.readingList);
-  if (typeof candidate.startUrl === "string" && isValidHttpUrl(candidate.startUrl)) {
-    store.startUrl = candidate.startUrl.slice(0, MAX_BROWSER_START_URL);
+  if (
+    typeof candidate.startUrl === "string" &&
+    candidate.startUrl.length <= MAX_BROWSER_START_URL &&
+    isValidHttpUrl(candidate.startUrl)
+  ) {
+    store.startUrl = candidate.startUrl;
   }
   return store;
 }
@@ -77,7 +86,7 @@ function upsert(
     {
       id: item.id,
       url: item.url,
-      title: item.title.slice(0, MAX_BROWSER_TITLE) || item.url,
+      title: item.title.slice(0, MAX_BROWSER_TITLE) || item.url.slice(0, MAX_BROWSER_TITLE),
       addedAt: now.toISOString(),
     },
   ];
@@ -136,7 +145,7 @@ export function setBrowserStartUrl(
   store: BrowserExtrasStore,
   raw: string,
 ): BrowserExtrasStore | string {
-  const trimmed = typeof raw === "string" ? raw.trim().slice(0, MAX_BROWSER_START_URL) : "";
+  const trimmed = typeof raw === "string" ? raw.trim() : "";
   if (trimmed === "") {
     const next: BrowserExtrasStore = { ...store };
     delete next.startUrl;
