@@ -67,6 +67,8 @@ import { AloTaskSummary } from "./AloTaskSummary";
 import { AloTaskPriority } from "./AloTaskPriority";
 import { AloTaskHistoryFilter } from "./AloTaskHistoryFilter";
 import { AloTaskConflict } from "./AloTaskConflict";
+import { AloTaskLink } from "./AloTaskLink";
+import { parsePrivateTaskHash } from "@/lib/alo-task-link";
 import { unchangedTaskConflict } from "@/lib/alo-task-conflict";
 import {
   matchesCompletionFilter,
@@ -106,6 +108,7 @@ const AREA_LABELS: Record<string, string> = {
   mira: "Mira",
   nexus: "Nexus",
 };
+type TaskOpenRequest = { id: string; userId: string; epoch: number };
 type Tab = "menu" | "today" | "search" | "capture" | "collections" | "shortcuts" | "privacy";
 /** Alo 1.233: zuletzt genutzter Arbeitsbereich-Reiter (Kontext-Erhalt beim App-Wechsel). */
 const WORKSPACE_LAST_TAB_KEY = "workspace-last-tab";
@@ -136,32 +139,55 @@ const toolHints = {
 export function AloWorkspace({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const launcher = useRef<HTMLElement | null>(null);
-  const taskTarget = useRef<string | null>(null);
-  useEffect(() => {
-    const showTask = (event: Event) => {
-      const detail = (event as CustomEvent).detail;
-      if (detail?.userId !== userId || !detail.id) return;
-      event.preventDefault();
-      window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }));
-      taskTarget.current = detail.id;
-    };
-    window.addEventListener("alo-open-task", showTask);
-    return () => window.removeEventListener("alo-open-task", showTask);
-  }, [userId]);
+  const [taskTarget, setTaskTarget] = useState<TaskOpenRequest | null>(null);
   const [tab, setTab] = useState<Tab>("menu");
-  // Notification links open the existing task area without carrying private task data.
   useEffect(() => {
-    const openTasksFromNotification = () => {
-      if (!isTaskNotificationLocation(window.location.pathname, window.location.hash)) return;
+    const request = (id: string) => {
+      if (getAloOwner() !== userId) return;
       launcher.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setTaskTarget({ id, userId, epoch: getAloOwnerEpoch() });
       setTab("today");
       setOpen(true);
     };
-    openTasksFromNotification();
-    window.addEventListener("hashchange", openTasksFromNotification);
-    return () => window.removeEventListener("hashchange", openTasksFromNotification);
-  }, []);
+    const showTask = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (detail?.userId !== userId || typeof detail.id !== "string" || !detail.id) return;
+      if (getAloOwner() !== userId) return;
+      event.preventDefault();
+      request(detail.id);
+    };
+    const fromLocation = () => {
+      const id = parsePrivateTaskHash(window.location.pathname, window.location.hash);
+      if (id) {
+        if (getAloOwner() !== userId) return;
+        // Remove the private reference from the address after consumption, never from copied links.
+        try {
+          window.history.replaceState(
+            window.history.state,
+            "",
+            window.location.pathname + window.location.search + "#alo-aufgaben",
+          );
+        } catch {
+          /* still validate locally */
+        }
+        request(id);
+      } else if (isTaskNotificationLocation(window.location.pathname, window.location.hash)) {
+        launcher.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        setTaskTarget(null);
+        setTab("today");
+        setOpen(true);
+      }
+    };
+    fromLocation();
+    window.addEventListener("alo-open-task", showTask);
+    window.addEventListener("hashchange", fromLocation);
+    return () => {
+      window.removeEventListener("alo-open-task", showTask);
+      window.removeEventListener("hashchange", fromLocation);
+    };
+  }, [userId]);
   const [, refresh] = useState(0);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -300,21 +326,19 @@ export function AloWorkspace({ userId }: { userId: string }) {
   const sync = getSyncState();
   return (
     <>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(value) => {
+          setOpen(value);
+          if (!value) setTaskTarget(null);
+        }}
+      >
         <DialogContent
           className="alo-dialog alo-workspace"
           data-view={tab}
           onOpenAutoFocus={(event) => {
-            const id = taskTarget.current;
-            taskTarget.current = null;
-            if (!id) return;
-            const input = document.getElementById(`alo-task-${id}`);
-            if (!input) return;
-            event.preventDefault();
-            const details = input.closest("details");
-            if (details) details.open = true;
-            input.focus();
-            input.scrollIntoView({ block: "center", behavior: "instant" });
+            if (taskTarget?.userId === userId && taskTarget.epoch === getAloOwnerEpoch())
+              event.preventDefault();
           }}
           onCloseAutoFocus={(e) => {
             if (launcher.current?.isConnected) {
@@ -373,6 +397,10 @@ export function AloWorkspace({ userId }: { userId: string }) {
                     userId={userId}
                     rows={rows}
                     taskConflicts={taskConflicts}
+                    openRequest={taskTarget}
+                    onRequestHandled={(request) =>
+                      setTaskTarget((current) => (current === request ? null : current))
+                    }
                     onCapture={() => setTab("capture")}
                     onNavigate={() => setOpen(false)}
                   />
@@ -415,12 +443,16 @@ function Today({
   userId,
   rows,
   taskConflicts = rows.filter((row) => row.kind === "task" && row.conflict),
+  openRequest = null,
+  onRequestHandled,
   onCapture,
   onNavigate,
 }: {
   userId: string;
   rows: AloRecord[];
   taskConflicts?: AloRecord[];
+  openRequest?: TaskOpenRequest | null;
+  onRequestHandled?: (request: TaskOpenRequest) => void;
   onCapture: () => void;
   onNavigate: () => void;
 }) {
@@ -443,8 +475,25 @@ function Today({
   >([]);
   const taskDetails = useRef<HTMLDetailsElement>(null);
   const [dependencyTarget, setDependencyTarget] = useState<string | null>(null);
+  const [taskNavigationStatus, setTaskNavigationStatus] = useState("");
+  useEffect(() => {
+    if (!openRequest) return;
+    if (
+      openRequest.userId !== userId ||
+      openRequest.epoch !== getAloOwnerEpoch() ||
+      getAloOwner() !== userId
+    ) {
+      onRequestHandled?.(openRequest);
+      return;
+    }
+    setTimeBudget(null);
+    setCompletionFilter("all");
+    setDependencyTarget(openRequest.id);
+    onRequestHandled?.(openRequest);
+  }, [openRequest, userId, onRequestHandled]);
   useEffect(() => {
     if (dependencyTarget === null) return;
+    setTaskNavigationStatus("");
     try {
       if (
         getAloOwner() !== userId ||
@@ -458,7 +507,10 @@ function Today({
       input.focus({ preventScroll: true });
       input.scrollIntoView({ block: "center", behavior: "instant" });
     } catch {
-      setStatus("Verknüpfte Aufgabe nicht verfügbar.");
+      setTaskNavigationStatus(
+        "Aufgabe nicht verfügbar. Prüfe, ob sie in deinem Konto gespeichert ist.",
+      );
+      taskDetails.current?.querySelector("summary")?.focus();
     } finally {
       setDependencyTarget(null);
     }
@@ -737,6 +789,11 @@ function Today({
             />
           ))}
         </section>
+      )}
+      {taskNavigationStatus && (
+        <p role="status" className="text-sm">
+          {taskNavigationStatus}
+        </p>
       )}
       <details ref={taskDetails} className="alo-secondary-details">
         <summary>Aufgaben & Erinnerungen verwalten</summary>
@@ -1046,6 +1103,18 @@ function Today({
                         }
                       }}
                     />
+                    <AloTaskLink
+                      id={t.id}
+                      canCopy={() => {
+                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                          return false;
+                        try {
+                          return Boolean(resolveTaskDependency(listAlo("task", userId), t.id));
+                        } catch {
+                          return false;
+                        }
+                      }}
+                    />
                     <button
                       type="button"
                       className="alo-text-action min-h-11 text-xs text-muted-foreground"
@@ -1074,6 +1143,20 @@ function Today({
                       }}
                     >
                       Aufgabe löschen
+                    </button>
+                    <button
+                      type="button"
+                      className="alo-text-action min-h-11 w-full text-left text-sm"
+                      onClick={(event) => {
+                        const details = event.currentTarget.closest("details");
+                        const summary = details?.querySelector("summary");
+                        if (!details || !summary) return;
+                        details.open = false;
+                        summary.focus({ preventScroll: true });
+                        summary.scrollIntoView({ block: "nearest", behavior: "instant" });
+                      }}
+                    >
+                      Zurück zur Aufgabenliste
                     </button>
                   </div>
                 </details>
