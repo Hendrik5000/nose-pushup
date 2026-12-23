@@ -34,8 +34,8 @@ export function useNotifications(userId: string) {
     let tasksPending = false;
     const currentAccount = () => !cancelled && getAloOwner() === userId;
     const checkReminder = async () => {
-      if (!currentAccount() || trainingPending || !isNotifyEnabled()) return;
-      if (reminderSentToday(userId) || !reminderTimeReached()) return;
+      if (!currentAccount() || trainingPending || !isNotifyEnabled(userId)) return;
+      if (reminderSentToday(userId) || !reminderTimeReached(userId)) return;
       trainingPending = true;
       try {
         const today = todayKey();

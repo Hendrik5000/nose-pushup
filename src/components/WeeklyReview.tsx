@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ShareCard } from "@/components/ShareCard";
 import { isNotifyEnabled, showNotification } from "@/lib/notifications";
+import { getAloOwner } from "@/lib/alo-store";
+import { weeklyReminderKey } from "@/lib/reminder-preferences";
 
 type DayStat = { day: string; total_reps: number; sessions: number };
 type WorkoutRow = { count: number; form_score: number | null; created_at: string };
@@ -34,16 +36,20 @@ type WeekSummary = {
  * Vorwoche, teilbar als Bild-Karte. Sonntags optionale Benachrichtigung.
  */
 export function WeeklyReview({ userId, streak }: { userId: string | null; streak: number }) {
+  return userId ? <WeeklyReviewForAccount key={userId} userId={userId} streak={streak} /> : null;
+}
+
+function WeeklyReviewForAccount({ userId, streak }: { userId: string; streak: number }) {
   const [stats, setStats] = useState<DayStat[]>([]);
   const [workouts, setWorkouts] = useState<WorkoutRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
 
   useEffect(() => {
-    if (!userId) return;
+    let cancelled = false;
     (async () => {
       const from = addDays(mondayOf(0), -28); // 4 Wochen + aktuelle
-      const [{ data: ds }, { data: ws }] = await Promise.all([
+      const [{ data: ds, error: dsError }, { data: ws, error: wsError }] = await Promise.all([
         supabase
           .from("daily_stats")
           .select("day, total_reps, sessions")
@@ -57,26 +63,45 @@ export function WeeklyReview({ userId, streak }: { userId: string | null; streak
           .gte("created_at", from)
           .order("created_at"),
       ]);
+      if (cancelled || getAloOwner() !== userId || dsError || wsError) return;
       setStats((ds ?? []) as DayStat[]);
       setWorkouts((ws ?? []) as WorkoutRow[]);
       setLoaded(true);
-    })();
+    })().catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [userId]);
 
   // Sonntags-Benachrichtigung „Deine Woche ist da"
   useEffect(() => {
-    if (!loaded || !isNotifyEnabled()) return;
+    if (!loaded || getAloOwner() !== userId || !isNotifyEnabled(userId)) return;
     if (new Date().getDay() !== 0) return;
-    const key = `np-weekly-notified-${mondayOf(0)}`;
-    if (localStorage.getItem(key)) return;
-    localStorage.setItem(key, "1");
+    let cancelled = false;
+    const key = weeklyReminderKey(userId, mondayOf(0));
+    try {
+      if (localStorage.getItem(key)) return;
+    } catch {
+      return;
+    }
     void showNotification(
-      "Deine Woche ist da 📊",
-      "Dein Wochenrückblick wartet — schau rein und teile deine Bilanz.",
+      "Alo-Wochenrückblick",
+      "Dein Wochenrückblick wartet in Alo.",
       "weekly-review",
       "/",
-    );
-  }, [loaded]);
+    ).then((shown) => {
+      if (shown && !cancelled && getAloOwner() === userId) {
+        try {
+          localStorage.setItem(key, "1");
+        } catch {
+          // Browser-local reminder remains best effort.
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loaded, userId]);
 
   const weeks = useMemo<WeekSummary[]>(() => {
     const out: WeekSummary[] = [];
