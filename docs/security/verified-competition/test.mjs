@@ -55,6 +55,15 @@ try {
   await exec("ALTER TABLE public.workouts DISABLE TRIGGER on_workout_season_points");
   await assert.rejects(()=>exec(candidate),/Unexpected season award trigger/);
   await exec("ROLLBACK; ALTER TABLE public.workouts ENABLE TRIGGER on_workout_season_points");
+  // Reject the same handler attached with a different condition and additional trigger.
+  await exec("DROP TRIGGER on_workout_season_points ON public.workouts; CREATE TRIGGER on_workout_season_points AFTER INSERT ON public.workouts FOR EACH ROW WHEN (false) EXECUTE FUNCTION public.on_workout_season_points()");
+  await assert.rejects(()=>exec(candidate),/Unexpected season award trigger/);
+  await exec("ROLLBACK; DROP TRIGGER on_workout_season_points ON public.workouts; CREATE TRIGGER on_workout_season_points AFTER INSERT ON public.workouts FOR EACH ROW EXECUTE FUNCTION public.on_workout_season_points()");
+  await exec("CREATE TRIGGER unexpected_season_trigger AFTER INSERT ON public.workouts FOR EACH ROW EXECUTE FUNCTION public.on_workout_season_points()");
+  await assert.rejects(()=>exec(candidate),/Unexpected season award trigger/);
+  await exec("ROLLBACK; DROP TRIGGER unexpected_season_trigger ON public.workouts");
+  // Simulate broad Supabase-style default grants for newly created objects.
+  await exec("ALTER DEFAULT PRIVILEGES GRANT ALL ON TABLES TO service_role,authenticated,anon; ALTER DEFAULT PRIVILEGES GRANT EXECUTE ON FUNCTIONS TO service_role,authenticated,anon");
   await exec(candidate);
   assert.deepEqual(await query("SELECT * FROM public.verified_season_scores"),[]);
   assert.deepEqual(await query("SELECT season_id,user_id,points,league FROM public.season_scores"),historical);
@@ -97,6 +106,10 @@ try {
   await exec("SET ROLE service_role");
   assert.deepEqual(await call(receipt), [{ result: { awarded: true, points: 20, coins: 4 } }]);
   assert.equal((await call(receipt))[0].result.reason, "already_settled");
+  assert.deepEqual((await query("SELECT has_table_privilege('service_role','alo_reward_private.season_workout_receipts','UPDATE') AS can_update, has_table_privilege('service_role','alo_reward_private.season_workout_receipts','DELETE') AS can_delete, has_table_privilege('service_role','alo_reward_private.season_workout_receipts','TRUNCATE') AS can_truncate, has_table_privilege('service_role','alo_reward_private.activity_evidence','INSERT') AS can_issue, has_schema_privilege('service_role','alo_reward_private','CREATE') AS can_create"))[0],{can_update:false,can_delete:false,can_truncate:false,can_issue:false,can_create:false});
+  await assert.rejects(() => exec("DELETE FROM alo_reward_private.season_workout_receipts"), /permission denied/);
+  await assert.rejects(() => exec("UPDATE alo_reward_private.season_workout_receipts SET points=999"), /permission denied/);
+  await assert.rejects(() => exec("TRUNCATE alo_reward_private.season_workout_receipts"), /permission denied/);
   assert.equal((await call(receipt2))[0].result.reason, "workout_mismatch");
   assert.equal((await call(receipt3))[0].result.reason, "no_verified_evidence");
   await assert.rejects(
@@ -128,9 +141,10 @@ try {
   await exec("SET ROLE authenticated");
   assert.deepEqual(await query("SELECT points FROM public.verified_season_scores"),[{points:20}]);
   await assert.rejects(()=>query("SELECT * FROM alo_reward_private.activity_evidence"),/permission denied/);
+  await assert.rejects(()=>query("SELECT * FROM alo_reward_private.season_workout_receipts"),/permission denied/);
   await exec("RESET ROLE");
   console.log(
-    "PASS: private workout XP/streak/best/daily stats intact, legacy score and coins preserved; no verified rank without evidence, proper isolated new rank, ACL, anonymous visibility, replay and account mismatch guarded.",
+    "PASS: personal data/history intact; no verified rank without evidence; explicit receipt ACL overrides broad simulated defaults; replay, ownership, guest, and three unexpected trigger states guarded.",
   );
 } finally {
   await db.close();

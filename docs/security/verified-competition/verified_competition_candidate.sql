@@ -1,6 +1,7 @@
 -- TEST-ONLY candidate. Never place under active migrations.
 -- Preserve old balances, private workout logs and old season totals.
 BEGIN;
+LOCK TABLE public.workouts IN SHARE ROW EXCLUSIVE MODE;
 DO $guard$
 BEGIN
  IF NOT EXISTS (
@@ -9,6 +10,7 @@ BEGIN
    WHERE t.tgrelid='public.workouts'::regclass
      AND t.tgname='on_workout_season_points' AND NOT t.tgisinternal
      AND t.tgtype=5 AND t.tgenabled='O'
+     AND t.tgqual IS NULL AND t.tgnargs=0 AND t.tgconstraint=0 AND t.tgattr::text=''
      AND p.oid='public.on_workout_season_points()'::regprocedure
      AND p.prosecdef AND md5(p.prosrc)='6eec42c1c15f9ffb6e5408c3c19917ec'
  ) OR (SELECT count(*) FROM pg_catalog.pg_trigger WHERE tgrelid='public.workouts'::regclass
@@ -17,7 +19,7 @@ BEGIN
 END;
 $guard$;
 CREATE SCHEMA alo_reward_private;
-REVOKE ALL ON SCHEMA alo_reward_private FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON SCHEMA alo_reward_private FROM PUBLIC, anon, authenticated, service_role;
 GRANT USAGE ON SCHEMA alo_reward_private TO service_role;
 
 CREATE TABLE alo_reward_private.season_workout_receipts (
@@ -33,7 +35,7 @@ CREATE TABLE alo_reward_private.season_workout_receipts (
 -- Keep receipts even if the personal log entry is deleted. This prevents
 -- reuse of a receipt after deletion and recreation of a workout.
 ALTER TABLE alo_reward_private.season_workout_receipts ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE alo_reward_private.season_workout_receipts FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE alo_reward_private.season_workout_receipts FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT ON TABLE alo_reward_private.season_workout_receipts TO service_role;
 CREATE POLICY season_receipts_server_only ON alo_reward_private.season_workout_receipts
   FOR ALL TO service_role USING (true) WITH CHECK (true);
