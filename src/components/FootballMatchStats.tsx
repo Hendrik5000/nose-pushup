@@ -1,10 +1,12 @@
 import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
 import "@/alo-football-stats.css";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FootballMatch } from "@/lib/football";
 import {
   loadSportsDbMatchStats,
   scoreboardStatistics,
+  groupFootballMatchStatistics,
+  statisticHomeShare,
   type FootballMatchStatistic,
 } from "@/lib/football-match-statistics";
 
@@ -20,20 +22,19 @@ function StatisticRing({
   home: string;
   away: string;
 }) {
-  const total = stat.home + stat.away;
-  const share = total > 0 ? (stat.home / total) * 100 : 0;
+  const share = statisticHomeShare(stat);
   return (
     <li className="alo-stat-ring">
       <h4>{stat.label}</h4>
       <svg viewBox="0 0 42 42" aria-hidden="true" focusable="false">
         <circle
-          className={total > 0 ? "alo-stat-ring-away" : "alo-stat-ring-empty"}
+          className={share === null ? "alo-stat-ring-empty" : "alo-stat-ring-away"}
           cx="21"
           cy="21"
           r="16"
           pathLength="100"
         />
-        {share > 0 && (
+        {share !== null && share > 0 && (
           <circle
             className="alo-stat-ring-home"
             cx="21"
@@ -46,49 +47,134 @@ function StatisticRing({
       </svg>
       <dl>
         <div>
-          <dt>{home}</dt>
+          <dt aria-label={home}>Heim</dt>
           <dd>{value(stat.home, stat.unit)}</dd>
         </div>
         <div>
-          <dt>{away}</dt>
+          <dt aria-label={away}>Auswärts</dt>
           <dd>{value(stat.away, stat.unit)}</dd>
         </div>
       </dl>
+      {share === null && <small>Kein Anteil (beide 0)</small>}
     </li>
   );
 }
 
+function RingList({
+  stats,
+  match,
+  label,
+}: {
+  stats: FootballMatchStatistic[];
+  match: FootballMatch;
+  label: string;
+}) {
+  return (
+    <ul className="alo-stat-grid" aria-label={label}>
+      {stats.map((stat) => (
+        <StatisticRing key={stat.key} stat={stat} home={match.home} away={match.away} />
+      ))}
+    </ul>
+  );
+}
+
+function ExtraStats({
+  title,
+  stats,
+  match,
+}: {
+  title: string;
+  stats: FootballMatchStatistic[];
+  match: FootballMatch;
+}) {
+  if (stats.length === 0) return null;
+  return (
+    <details className="alo-match-stat-group">
+      <AloDisclosureSummary title={title} meta={stats.length} />
+      <RingList stats={stats} match={match} label={title} />
+    </details>
+  );
+}
+
 export function FootballMatchStats({ match }: { match: FootballMatch }) {
+  // A new event must never inherit additional statistics or pending requests.
+  const key = JSON.stringify([
+    match.id,
+    match.sportsDbEventId,
+    match.home,
+    match.away,
+    match.finished,
+  ]);
+  return <MatchStatsPanel key={key} match={match} />;
+}
+
+function MatchStatsPanel({ match }: { match: FootballMatch }) {
   const [results, setResults] = useState<FootballMatchStatistic[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [confirmedAt, setConfirmedAt] = useState<number | null>(null);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
   const fetchStats = async () => {
-    if (!match.sportsDbEventId || !match.finished || state === "loading") return;
+    if (!match.sportsDbEventId || !match.finished || pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
     setState("loading");
     try {
-      setResults(await loadSportsDbMatchStats(match.sportsDbEventId));
+      const loaded = await loadSportsDbMatchStats(match.sportsDbEventId, controller.signal);
+      if (controller.signal.aborted) return;
+      setResults(loaded);
+      setConfirmedAt(Date.now());
       setState("ready");
     } catch {
-      setState("error");
+      if (!controller.signal.aborted) setState("error");
+    } finally {
+      if (pending.current === controller) pending.current = null;
     }
   };
-  const stats = [...results, ...scoreboardStatistics(match)];
+  const basics = scoreboardStatistics(match);
+  const groups = groupFootballMatchStatistics(results);
   const canLoad = Boolean(match.sportsDbEventId && match.finished);
   return (
     <details
       className="alo-match-statistics"
       onToggle={(event) => {
-        if (event.currentTarget.open && canLoad && state === "idle") void fetchStats();
+        if (
+          event.target === event.currentTarget &&
+          event.currentTarget.open &&
+          canLoad &&
+          state === "idle"
+        )
+          void fetchStats();
       }}
     >
       <AloDisclosureSummary title="Spielstatistiken" />
       <div className="alo-match-stats-panel">
-        {stats.length > 0 && (
-          <ul aria-label="Heim und Auswärts im Vergleich">
-            {stats.map((stat) => (
-              <StatisticRing key={stat.key} stat={stat} home={match.home} away={match.away} />
-            ))}
-          </ul>
+        {(basics.length > 0 || results.length > 0) && (
+          <div className="alo-stat-teams">
+            <p>
+              <span className="alo-stat-swatch-home" aria-hidden="true" /> Heim: {match.home}
+            </p>
+            <p>
+              <span className="alo-stat-swatch-away" aria-hidden="true" /> Auswärts: {match.away}
+            </p>
+            <small>Ringe vergleichen die gemeldeten Werte; Zahlen zeigen die Originalwerte.</small>
+          </div>
         )}
+        {basics.length > 0 && (
+          <>
+            <h3>Spielstand</h3>
+            <RingList stats={basics} match={match} label="Spielstand" />
+          </>
+        )}
+        {groups.primary.length > 0 && (
+          <>
+            <h3>Spiel im Vergleich</h3>
+            <RingList stats={groups.primary} match={match} label="Ballbesitz und Schüsse" />
+          </>
+        )}
+        <ExtraStats title="Spielgeschehen" stats={groups.play} match={match} />
+        <ExtraStats title="Karten" stats={groups.discipline} match={match} />
+        <ExtraStats title="Torwart" stats={groups.goalkeeper} match={match} />
         {canLoad && (state === "loading" || state === "idle") && (
           <p role="status">Spielstatistiken werden geladen …</p>
         )}
@@ -107,7 +193,14 @@ export function FootballMatchStats({ match }: { match: FootballMatch }) {
               : "Die Quelle meldet für diese Begegnung keinen Ballbesitz."}
           </p>
         )}
-        {results.length > 0 && <p>Quelle für weitere Spielstatistiken: TheSportsDB.</p>}
+        {confirmedAt !== null && (
+          <p>
+            Quelle für weitere Spielstatistiken: TheSportsDB · Abruf:{" "}
+            {new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short" }).format(
+              new Date(confirmedAt),
+            )}
+          </p>
+        )}
       </div>
     </details>
   );

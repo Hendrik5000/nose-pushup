@@ -43,17 +43,24 @@ export function parseSportsDbMatchStats(
   const input = rec(payload).eventstats;
   if (!Array.isArray(input) || !sportsDbEventStatsPath(eventId)) return [];
   const output = new Map<string, FootballMatchStatistic>();
+  const conflicts = new Set<string>();
   for (const raw of input.slice(0, 100)) {
     const row = rec(raw);
     if (String(row.idEvent) !== eventId || typeof row.strStat !== "string") continue;
     const field = supported.get(row.strStat.trim().toLowerCase());
     if (!field) continue;
     const [key, label] = field;
-    if (output.has(key)) continue;
+    if (conflicts.has(key)) continue;
     const percent = key === "possession";
     const home = count(row.intHome, percent);
     const away = count(row.intAway, percent);
     if (home === null || away === null || (percent && Math.abs(home + away - 100) > 1)) continue;
+    const previous = output.get(key);
+    if (previous && (previous.home !== home || previous.away !== away)) {
+      output.delete(key);
+      conflicts.add(key);
+      continue;
+    }
     output.set(key, { key, label, home, away, unit: percent ? "%" : "" });
   }
   return priority.flatMap((key) => {
@@ -66,7 +73,13 @@ export function scoreboardStatistics(
   match: Pick<FootballMatch, "finished" | "homeGoals" | "awayGoals" | "halfTime">,
 ) {
   const stats: FootballMatchStatistic[] = [];
-  if (match.finished && match.homeGoals !== null && match.awayGoals !== null) {
+  if (
+    match.finished &&
+    match.homeGoals !== null &&
+    match.awayGoals !== null &&
+    count(match.homeGoals) !== null &&
+    count(match.awayGoals) !== null
+  ) {
     stats.push({
       key: "goals",
       label: "Tore",
@@ -75,18 +88,68 @@ export function scoreboardStatistics(
       unit: "",
     });
   }
-  if (match.halfTime) {
+  if (
+    match.halfTime &&
+    count(match.halfTime.home) !== null &&
+    count(match.halfTime.away) !== null
+  ) {
     stats.push({ key: "half-time", label: "Halbzeit", ...match.halfTime, unit: "" });
   }
   return stats;
 }
-export async function loadSportsDbMatchStats(eventId: string) {
+/** Rings show two comparable values, not an invented third rate. */
+export function statisticHomeShare(stat: FootballMatchStatistic): number | null {
+  const total = stat.home + stat.away;
+  return Number.isFinite(total) && stat.home >= 0 && stat.away >= 0 && total > 0
+    ? (stat.home / total) * 100
+    : null;
+}
+
+export function groupFootballMatchStatistics(stats: readonly FootballMatchStatistic[]) {
+  const primary = new Set(["possession", "shots", "on-target"]);
+  return {
+    primary: stats.filter((stat) => primary.has(stat.key)),
+    play: stats.filter((stat) => ["corners", "fouls"].includes(stat.key)),
+    discipline: stats.filter((stat) => ["yellow", "red"].includes(stat.key)),
+    goalkeeper: stats.filter((stat) => stat.key === "saves"),
+  };
+}
+
+export async function loadSportsDbMatchStats(eventId: string, signal?: AbortSignal) {
   const path = sportsDbEventStatsPath(eventId);
   if (!path) return [];
-  const res = await fetch(nationalApiUrl(path), {
-    signal: AbortSignal.timeout(8000),
-    credentials: "omit",
-  });
-  if (!res.ok) throw new Error("Stats unavailable");
-  return parseSportsDbMatchStats(await res.json(), eventId);
+  const controller = new AbortController();
+  if (signal?.aborted) throw new Error("Stats cancelled");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let abort = () => {};
+  try {
+    const payload = await Promise.race([
+      (async () => {
+        const res = await fetch(nationalApiUrl(path), {
+          signal: controller.signal,
+          credentials: "omit",
+        });
+        if (!res.ok) throw new Error("Stats unavailable");
+        return (await res.json()) as unknown;
+      })(),
+      new Promise<never>((_, reject) => {
+        abort = () => {
+          controller.abort();
+          reject(new Error("Stats cancelled"));
+        };
+        signal?.addEventListener("abort", abort, { once: true });
+        if (signal?.aborted) abort();
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error("Stats timeout"));
+        }, 8000);
+      }),
+    ]);
+    const input = rec(payload).eventstats;
+    if (input !== null && !Array.isArray(input)) throw new Error("Stats response invalid");
+    return parseSportsDbMatchStats(payload, eventId);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
 }
