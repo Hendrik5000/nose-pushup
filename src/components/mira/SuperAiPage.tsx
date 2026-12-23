@@ -2788,8 +2788,17 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               <MiraWebActivityCard
                 activity={webActivity}
                 onOpenInBrowser={(url) => {
-                  rememberBrowserOpenUrl(url);
-                  window.location.assign("/browser");
+                  const cancelHandoff = rememberBrowserOpenUrl(url);
+                  if (!cancelHandoff) {
+                    setError(
+                      "Diese Adresse kann nicht sicher an den Alo-Browser übergeben werden.",
+                    );
+                    return;
+                  }
+                  void navigate({ to: "/browser" }).catch(() => {
+                    cancelHandoff();
+                    setError("Der Alo-Browser konnte nicht geöffnet werden.");
+                  });
                 }}
               />
             )}
@@ -3574,8 +3583,17 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     <MiraWebActivityCard
                       activity={webActivity}
                       onOpenInBrowser={(url) => {
-                        rememberBrowserOpenUrl(url);
-                        window.location.assign("/browser");
+                        const cancelHandoff = rememberBrowserOpenUrl(url);
+                        if (!cancelHandoff) {
+                          setError(
+                            "Diese Adresse kann nicht sicher an den Alo-Browser übergeben werden.",
+                          );
+                          return;
+                        }
+                        void navigate({ to: "/browser" }).catch(() => {
+                          cancelHandoff();
+                          setError("Der Alo-Browser konnte nicht geöffnet werden.");
+                        });
                       }}
                     />
                   )}
