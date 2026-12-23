@@ -119,7 +119,7 @@ export function MarketplaceMemoryGame({ block }: { block: MarketplaceMemoryBlock
         className="mx-auto grid w-full gap-2"
         style={{
           maxWidth: 440,
-          gridTemplateColumns: `repeat(${deck.length === 6 ? 3 : deck.length === 10 ? 5 : 4}, minmax(0, 1fr))`,
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 96px), 1fr))",
         }}
       >
         {deck.map((card, index) => {
@@ -133,8 +133,10 @@ export function MarketplaceMemoryGame({ block }: { block: MarketplaceMemoryBlock
               aria-pressed={visible}
               disabled={found || open.length === 2 || open.includes(index)}
               onClick={() => turn(index)}
-              className="aspect-square min-h-11 min-w-0 break-words rounded-2xl p-1 text-sm font-bold transition motion-reduce:transition-none active:scale-95 disabled:opacity-90"
+              className="min-h-16 min-w-0 break-words rounded-2xl px-2 py-3 text-sm font-bold leading-tight transition motion-reduce:transition-none active:scale-95 disabled:opacity-90"
               style={{
+                minHeight: 72,
+                overflowWrap: "anywhere",
                 background: visible ? theme.accent : theme.muted,
                 color: visible ? theme.panel : theme.accent,
               }}
