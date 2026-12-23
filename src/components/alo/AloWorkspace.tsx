@@ -53,6 +53,12 @@ import { patchTaskChecklist } from "@/lib/alo-task-checklist";
 import { AloTaskEstimate, AloTaskTimeFilter } from "./AloTaskEstimate";
 import { matchesTaskTime, patchTaskEstimate } from "@/lib/alo-task-estimate";
 import { AloTaskWaiting } from "./AloTaskWaiting";
+import { AloTaskDependency } from "./AloTaskDependency";
+import {
+  patchTaskDependency,
+  resolveTaskDependency,
+  taskDependency,
+} from "@/lib/alo-task-dependency";
 import { isTaskWaiting, patchTaskWait } from "@/lib/alo-task-wait";
 import { isTaskNotificationLocation } from "@/lib/task-notifications";
 import {
@@ -408,6 +414,27 @@ function Today({
     }>
   >([]);
   const taskDetails = useRef<HTMLDetailsElement>(null);
+  const [dependencyTarget, setDependencyTarget] = useState<string | null>(null);
+  useEffect(() => {
+    if (dependencyTarget === null) return;
+    try {
+      if (
+        getAloOwner() !== userId ||
+        getAloOwnerEpoch() !== taskOwnerEpoch ||
+        !resolveTaskDependency(listAlo("task", userId), dependencyTarget)
+      )
+        throw Error("Aufgabe nicht verfügbar.");
+      const input = document.getElementById(`alo-task-${dependencyTarget}`);
+      if (!input || !taskDetails.current?.contains(input)) throw Error("Aufgabe nicht verfügbar.");
+      taskDetails.current.open = true;
+      input.focus({ preventScroll: true });
+      input.scrollIntoView({ block: "center", behavior: "instant" });
+    } catch {
+      setStatus("Verknüpfte Aufgabe nicht verfügbar.");
+    } finally {
+      setDependencyTarget(null);
+    }
+  }, [dependencyTarget, userId, taskOwnerEpoch]);
   const [now, setNow] = useState(Date.now());
   const tasks = rows.filter((r) => r.kind === "task");
   const today = localDay(new Date(now));
@@ -788,6 +815,46 @@ function Today({
                       putAlo("task", updated, current.id, userId);
                       if (!matchesTaskTime({ ...current, body: updated }, timeBudget))
                         setTimeBudget(null);
+                      return true;
+                    } catch {
+                      return false;
+                    }
+                  }}
+                />
+                <AloTaskDependency
+                  task={t}
+                  rows={tasks}
+                  onOpen={(id) => {
+                    if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                      return false;
+                    try {
+                      const currentRows = listAlo("task", userId);
+                      const source = resolveTaskDependency(currentRows, t.id);
+                      if (
+                        !source ||
+                        taskDependency(source.body) !== id ||
+                        !resolveTaskDependency(currentRows, id)
+                      )
+                        return false;
+                      setTimeBudget(null);
+                      setDependencyTarget(id);
+                      return true;
+                    } catch {
+                      return false;
+                    }
+                  }}
+                  onSave={(expected, next) => {
+                    if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                      return false;
+                    try {
+                      const updated = patchTaskDependency(
+                        listAlo("task", userId),
+                        t.id,
+                        expected,
+                        next,
+                      );
+                      if (!updated) return false;
+                      putAlo("task", updated, t.id, userId);
                       return true;
                     } catch {
                       return false;
