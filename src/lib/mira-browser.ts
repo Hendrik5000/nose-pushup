@@ -5,6 +5,8 @@
  * im Alo-Browser öffnen. Ergebnisse sind untrusted Kontext.
  */
 
+import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
+
 export type BrowserFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 const injected: { fetchImpl?: BrowserFetch } = {};
@@ -28,24 +30,45 @@ export type MiraWebStep =
   | { kind: "read"; url: string; title: string; chars: number }
   | { kind: "failed"; detail: string };
 
-const BROWSER_OPEN_KEY = "alo-browser-open-url";
+// A Mira card is an explicit, one-time in-app navigation. Do not retain
+// its URL in sessionStorage across logout, reload, or account switches.
+export const BROWSER_HANDOFF_TTL_MS = 60_000;
+let pendingBrowserOpen: { url: string; epoch: number; expiresAt: number } | null = null;
 
-export function rememberBrowserOpenUrl(url: string) {
+export function rememberBrowserOpenUrl(raw: string): (() => void) | null {
+  pendingBrowserOpen = null;
+  if (!getAloOwner() || typeof raw !== "string" || !raw || raw.length > 8192) return null;
+  for (let i = 0; i < raw.length; i++) {
+    const code = raw.charCodeAt(i);
+    if (code < 32 || code === 127) return null;
+  }
   try {
-    window.sessionStorage.setItem(BROWSER_OPEN_KEY, url);
+    const url = new URL(raw);
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password)
+      return null;
+    const pending = {
+      url: url.href,
+      epoch: getAloOwnerEpoch(),
+      expiresAt: Date.now() + BROWSER_HANDOFF_TTL_MS,
+    };
+    pendingBrowserOpen = pending;
+    return () => {
+      if (pendingBrowserOpen === pending) pendingBrowserOpen = null;
+    };
   } catch {
-    /* Gerätespeicher nicht verfügbar */
+    return null;
   }
 }
 
 export function takeBrowserOpenUrl(): string | null {
-  try {
-    const url = window.sessionStorage.getItem(BROWSER_OPEN_KEY);
-    if (url) window.sessionStorage.removeItem(BROWSER_OPEN_KEY);
-    return url;
-  } catch {
-    return null;
-  }
+  const pending = pendingBrowserOpen;
+  pendingBrowserOpen = null;
+  return pending &&
+    getAloOwner() &&
+    pending.epoch === getAloOwnerEpoch() &&
+    Date.now() < pending.expiresAt
+    ? pending.url
+    : null;
 }
 
 const WEB_INTENT_PATTERNS = [

@@ -406,13 +406,23 @@ export default function AloBrowser() {
   };
 
   useEffect(() => {
-    const pending = takeBrowserOpenUrl();
-    if (pending) void openUrl("1", pending, true);
-    // Alo 1.238: konfigurierte Startseite öffnen, solange der erste Tab noch leer ist.
-    const configuredStart = browserExtras.startUrl;
-    if (!pending && configuredStart && tabs[0]?.url === "" && tabs[0]?.mode === "home") {
-      void openUrl("1", configuredStart, false);
-    }
+    const requestEpoch = getAloOwnerEpoch();
+    let cancelled = false;
+    // StrictMode runs setup/cleanup/setup. Consume the one-time handoff
+    // only from the surviving effect, not the simulated first mount.
+    queueMicrotask(() => {
+      if (cancelled || requestEpoch !== getAloOwnerEpoch()) return;
+      const pending = takeBrowserOpenUrl();
+      if (pending) void openUrl("1", pending, true);
+      // Alo 1.238: configured start page only when no handoff exists.
+      const configuredStart = browserExtras.startUrl;
+      if (!pending && configuredStart && tabs[0]?.url === "" && tabs[0]?.mode === "home") {
+        void openUrl("1", configuredStart, false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
