@@ -9,20 +9,28 @@
 
 import { getAloOwner } from "./alo-store";
 import { normalizeBrowserExtras } from "./browser-extras";
+import { isTrackedApp, normalizeUsageStore } from "./alo-preferences";
+import { isValidFocusState, normalizeFocusState } from "./focus-mode";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 
 const PREFIX = "alo-local:";
 const PRIVATE_HEALTH_PREFIX = PREFIX + "private-health";
 const PRIVATE_BROWSER_PREFIX = PREFIX + "private-browser";
 const BROWSER_KEY = "browser-extras";
+const USAGE_KEY = "usage";
+const FOCUS_KEY = "focus";
+const PRIVATE_FOCUS_PREFIX = PREFIX + "private-focus";
+const PRIVATE_USAGE_PREFIX = PREFIX + "private-usage";
 const HEALTH_KEYS = ["sleep-log", "habits", "weight-goal", "rep-tests"];
 
 function ownerHealthKeys(owner: string): string[] {
   return HEALTH_KEYS.map((key) => scopedStorageKey(PRIVATE_HEALTH_PREFIX, owner) + ":" + key);
 }
 
-function localKey(key: string): string {
+function localKey(key: string): string | null {
   const owner = getAloOwner();
+  if (key === USAGE_KEY) return owner ? scopedStorageKey(PRIVATE_USAGE_PREFIX, owner) : null;
+  if (key === FOCUS_KEY) return owner ? scopedStorageKey(PRIVATE_FOCUS_PREFIX, owner) : null;
   if (owner && key === BROWSER_KEY) return scopedStorageKey(PRIVATE_BROWSER_PREFIX, owner);
   return owner && HEALTH_KEYS.includes(key)
     ? scopedStorageKey(PRIVATE_HEALTH_PREFIX, owner) + ":" + key
@@ -86,6 +94,11 @@ function validPrivateHealthValue(fullKey: string, value: unknown): boolean {
 function allowedBackupKey(fullKey: string): boolean {
   if (!fullKey.startsWith(PREFIX)) return false;
   const owner = getAloOwner();
+  if (fullKey === PREFIX + USAGE_KEY || fullKey === PREFIX + FOCUS_KEY) return false;
+  if (fullKey.startsWith(PRIVATE_FOCUS_PREFIX + ":"))
+    return !!owner && fullKey === scopedStorageKey(PRIVATE_FOCUS_PREFIX, owner);
+  if (fullKey.startsWith(PRIVATE_USAGE_PREFIX + ":"))
+    return !!owner && fullKey === scopedStorageKey(PRIVATE_USAGE_PREFIX, owner);
   if (fullKey.startsWith(PRIVATE_BROWSER_PREFIX + ":"))
     return !!owner && fullKey === scopedStorageKey(PRIVATE_BROWSER_PREFIX, owner);
   if (owner && fullKey === PREFIX + BROWSER_KEY) return false;
@@ -94,6 +107,45 @@ function allowedBackupKey(fullKey: string): boolean {
   // A known historical health log has no established owner.
   if (owner && HEALTH_KEYS.includes(fullKey.slice(PREFIX.length))) return false;
   return true;
+}
+
+export function hasLegacyFocus(storage: StorageLike | null = safeStorage()): boolean {
+  if (!getAloOwner() || !storage) return false;
+  try {
+    return storage.getItem(PREFIX + FOCUS_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function hasLegacyUsage(storage: StorageLike | null = safeStorage()): boolean {
+  if (!getAloOwner() || !storage) return false;
+  try {
+    return storage.getItem(PREFIX + USAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function validPrivateUsage(value: unknown): boolean {
+  if (!record(value) || !record(value.opens) || !record(value.firstOpenedAt)) return false;
+  return (
+    Object.entries(value.opens).every(
+      ([key, n]) =>
+        isTrackedApp(key) &&
+        typeof n === "number" &&
+        Number.isInteger(n) &&
+        n >= 0 &&
+        n <= 1_000_000,
+    ) &&
+    Object.entries(value.firstOpenedAt).every(
+      ([key, iso]) =>
+        isTrackedApp(key) &&
+        typeof iso === "string" &&
+        iso.length <= 30 &&
+        Number.isFinite(Date.parse(iso)),
+    )
+  );
 }
 
 export function hasLegacyPrivateHealthData(storage: StorageLike | null = safeStorage()): boolean {
@@ -161,7 +213,9 @@ export function readLocal<T>(
 ): T {
   if (!storage) return fallback;
   try {
-    const raw = storage.getItem(localKey(key));
+    const fullKey = localKey(key);
+    if (!fullKey) return fallback;
+    const raw = storage.getItem(fullKey);
     if (raw === null) return fallback;
     return JSON.parse(raw) as T;
   } catch {
@@ -176,7 +230,9 @@ export function writeLocal<T>(
 ): boolean {
   if (!storage) return false;
   try {
-    storage.setItem(localKey(key), JSON.stringify(value));
+    const fullKey = localKey(key);
+    if (!fullKey) return false;
+    storage.setItem(fullKey, JSON.stringify(value));
     return true;
   } catch {
     return false;
@@ -186,7 +242,9 @@ export function writeLocal<T>(
 export function removeLocal(key: string, storage: StorageLike | null = safeStorage()): boolean {
   if (!storage) return false;
   try {
-    storage.removeItem(localKey(key));
+    const fullKey = localKey(key);
+    if (!fullKey) return false;
+    storage.removeItem(fullKey);
     return true;
   } catch {
     return false;
@@ -201,9 +259,20 @@ export function exportLocalData(storage: StorageLike | null = safeStorage()): {
   const entries: Record<string, unknown> = {};
   for (const fullKey of listLocalKeys(storage)) {
     try {
-      entries[fullKey] = JSON.parse(storage?.getItem(fullKey) ?? "null");
+      const value = JSON.parse(storage?.getItem(fullKey) ?? "null");
+      if (fullKey.startsWith(PRIVATE_FOCUS_PREFIX + ":")) {
+        if (isValidFocusState(value)) entries[fullKey] = normalizeFocusState(value);
+      } else if (fullKey.startsWith(PRIVATE_USAGE_PREFIX + ":")) {
+        if (validPrivateUsage(value)) entries[fullKey] = normalizeUsageStore(value);
+      } else {
+        entries[fullKey] = value;
+      }
     } catch {
-      entries[fullKey] = storage?.getItem(fullKey) ?? null;
+      if (
+        !fullKey.startsWith(PRIVATE_USAGE_PREFIX + ":") &&
+        !fullKey.startsWith(PRIVATE_FOCUS_PREFIX + ":")
+      )
+        entries[fullKey] = storage?.getItem(fullKey) ?? null;
     }
   }
   return { exportedAt: new Date().toISOString(), entries };
@@ -248,11 +317,25 @@ export function importLocalData(
       skipped += 1;
       continue;
     }
+    if (fullKey.startsWith(PRIVATE_FOCUS_PREFIX + ":") && !isValidFocusState(value)) {
+      skipped += 1;
+      continue;
+    }
+    if (fullKey.startsWith(PRIVATE_USAGE_PREFIX + ":") && !validPrivateUsage(value)) {
+      skipped += 1;
+      continue;
+    }
     try {
       storage.setItem(
         fullKey,
         JSON.stringify(
-          fullKey.startsWith(PRIVATE_BROWSER_PREFIX + ":") ? normalizeBrowserExtras(value) : value,
+          fullKey.startsWith(PRIVATE_BROWSER_PREFIX + ":")
+            ? normalizeBrowserExtras(value)
+            : fullKey.startsWith(PRIVATE_USAGE_PREFIX + ":")
+              ? normalizeUsageStore(value)
+              : fullKey.startsWith(PRIVATE_FOCUS_PREFIX + ":")
+                ? normalizeFocusState(value)
+                : value,
         ),
       );
       imported += 1;

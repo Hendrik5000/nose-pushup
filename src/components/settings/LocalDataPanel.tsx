@@ -9,8 +9,14 @@ import { SettingsFlow } from "./SettingsFlow";
  */
 import { useEffect, useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
-import { exportLocalData, importLocalData, readLocal, writeLocal } from "@/lib/local-store";
-import { getAloOwner } from "@/lib/alo-store";
+import {
+  exportLocalData,
+  hasLegacyUsage,
+  importLocalData,
+  readLocal,
+  writeLocal,
+} from "@/lib/local-store";
+import { getAloOwnerEpoch } from "@/lib/alo-store";
 import {
   APP_LABELS,
   applyA11yPrefsToDocument,
@@ -85,12 +91,12 @@ export function LocalDataPanel() {
   };
 
   const handleImportFile = async (file: File) => {
-    const owner = getAloOwner();
+    const ownerEpoch = getAloOwnerEpoch();
     const epoch = ++importEpoch.current;
     try {
       const text = await file.text();
       if (epoch !== importEpoch.current) return;
-      if (getAloOwner() !== owner) {
+      if (getAloOwnerEpoch() !== ownerEpoch) {
         setBackupMessage("Konto gewechselt. Es wurde nichts importiert.");
         return;
       }
@@ -181,9 +187,9 @@ export function LocalDataPanel() {
       <Section title="Backup (gerätelokal)">
         <p className="text-sm text-muted-foreground">
           Export und Import betreffen lokale Alo-Daten. Persönliche Gesundheitsprotokolle und
-          gespeicherte Browserseiten sind auf dieses Konto und seine Umgebung begrenzt; alte nicht
-          zugeordnete und fremde Einträge bleiben unverändert. Andere geräteweite Einstellungen und
-          Zähler bleiben gerätebezogen. Konto-Daten in der Datenbank sind nicht enthalten.
+          gespeicherte Browserseiten, Fokus-Timer sowie Nutzungszahlen sind auf dieses Konto und
+          seine Umgebung begrenzt; alte nicht zugeordnete und fremde Einträge bleiben unverändert.
+          Andere Einstellungen bleiben gerätebezogen. Cloud-Daten sind nicht enthalten.
         </p>
         <div className="flex flex-wrap gap-2">
           <button
@@ -216,10 +222,18 @@ export function LocalDataPanel() {
       </Section>
 
       <Section title="Meine Alo-Nutzung">
+        <p className="text-sm text-muted-foreground">
+          Nur Aufrufe dieses Kontos auf diesem Gerät. Die Daten werden nicht synchronisiert.
+        </p>
+        {hasLegacyUsage() && (
+          <p className="text-xs text-muted-foreground">
+            Frühere geräteweite Zähler bleiben erhalten, werden aber keinem Konto zugeordnet.
+          </p>
+        )}
         {top.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Noch keine Öffnungen gezählt. Die Zählung beginnt, sobald du Alo-Apps über den
-            Startbildschirm öffnest — alles bleibt auf diesem Gerät.
+            Noch keine Öffnungen gezählt. Die Zählung beginnt, wenn du eine Alo-App öffnest.
+            Unterseiten derselben App zählen nicht erneut.
           </p>
         ) : (
           <ol className="space-y-2">
