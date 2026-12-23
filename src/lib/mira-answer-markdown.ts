@@ -1,22 +1,59 @@
+export type MiraTableAlignment = "left" | "center" | "right";
+
 export type MiraAnswerBlock =
   | { type: "heading"; level: number; text: string }
   | { type: "paragraph"; text: string }
   | { type: "list"; ordered: boolean; items: string[]; start?: number }
   | { type: "quote"; text: string }
   | { type: "code"; language: string; text: string }
-  | { type: "table"; headers: string[]; rows: string[][] }
+  | { type: "table"; headers: string[]; rows: string[][]; alignments?: MiraTableAlignment[] }
   | { type: "divider" };
 
+function hasTrailingTableBoundary(line: string): boolean {
+  const value = line.trim();
+  if (!value.endsWith("|")) return false;
+  let slashes = 0;
+  for (let index = value.length - 2; index >= 0 && value[index] === "\\"; index -= 1) slashes += 1;
+  return slashes % 2 === 0;
+}
+
+function hasTableBoundary(line: string): boolean {
+  return line.trim().startsWith("|") || hasTrailingTableBoundary(line);
+}
+
 function tableCells(line: string): string[] {
-  const source = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  const value = line.trim();
+  const source = value.slice(
+    value.startsWith("|") ? 1 : 0,
+    hasTrailingTableBoundary(value) ? -1 : undefined,
+  );
+  const lastTickRun = new Map<number, number>();
+  for (const match of source.matchAll(/`+/g)) lastTickRun.set(match[0].length, match.index ?? -1);
+  let codeTicks = 0;
   const cells: string[] = [];
   let cell = "";
   for (let index = 0; index < source.length; index += 1) {
     const character = source[index];
-    if (character === "\\" && source[index + 1] === "|") {
-      cell += "|";
-      index += 1;
-    } else if (character === "|") {
+    if (character === "`") {
+      let end = index + 1;
+      while (source[end] === "`") end += 1;
+      const length = end - index;
+      if (codeTicks === length) codeTicks = 0;
+      else if (!codeTicks && (lastTickRun.get(length) ?? -1) > index) codeTicks = length;
+      cell += source.slice(index, end);
+      index = end - 1;
+    } else if (character === "\\") {
+      let end = index + 1;
+      while (source[end] === "\\") end += 1;
+      const length = end - index;
+      if (source[end] === "|" && length % 2 === 1) {
+        cell += source.slice(index, end - 1) + "|";
+        index = end;
+      } else {
+        cell += source.slice(index, end);
+        index = end - 1;
+      }
+    } else if (character === "|" && !codeTicks) {
       cells.push(cell.trim());
       cell = "";
     } else {
@@ -27,15 +64,31 @@ function tableCells(line: string): string[] {
   return cells;
 }
 
-function isTableSeparator(line: string): boolean {
+function tableSeparator(line: string): string[] | null {
   const cells = tableCells(line);
-  return cells.length > 1 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+  return cells.length > 1 && cells.every((cell) => /^:?-{3,}:?$/.test(cell)) ? cells : null;
 }
 
 function isTableStart(lines: string[], index: number): boolean {
-  return Boolean(
-    lines[index]?.includes("|") && lines[index + 1] && isTableSeparator(lines[index + 1]!),
-  );
+  const line = lines[index];
+  if (!line?.includes("|") || !lines[index + 1]?.includes("|")) return false;
+  const separator = tableSeparator(lines[index + 1]!);
+  return Boolean(separator && tableCells(line).length === separator.length);
+}
+
+function tableRowCells(line: string, width: number, boundedHeader: boolean): string[] | null {
+  if (!line.trim() || !line.includes("|")) return null;
+  const cells = tableCells(line);
+  if (!hasTableBoundary(line)) {
+    // A single unbounded pipe after a bordered table is ambiguous prose, not a row.
+    if (cells.length < 2 || (boundedHeader && (cells.length <= 2 || cells.length !== width)))
+      return null;
+  }
+  if (cells.length > width) {
+    // Do not silently drop malformed extra values from an otherwise bounded row.
+    return [...cells.slice(0, width - 1), cells.slice(width - 1).join(" | ")];
+  }
+  return Array.from({ length: width }, (_, index) => cells[index] ?? "");
 }
 
 function listItem(line: string): { ordered: boolean; text: string; number?: number } | null {
@@ -96,17 +149,28 @@ export function parseMiraAnswer(text: string): MiraAnswerBlock[] {
 
     if (isTableStart(lines, index)) {
       const headers = tableCells(line);
+      const separator = tableSeparator(lines[index + 1]!)!;
+      const boundedHeader = hasTableBoundary(line);
+      const alignments: MiraTableAlignment[] = separator.map((cell) =>
+        cell.endsWith(":") ? (cell.startsWith(":") ? "center" : "right") : "left",
+      );
       index += 2;
       const rows: string[][] = [];
-      while (
-        index < lines.length &&
-        (lines[index] ?? "").trim() &&
-        (lines[index] ?? "").includes("|")
-      ) {
-        rows.push(tableCells(lines[index] ?? ""));
+      while (index < lines.length) {
+        if (startsBlock(lines, index)) break;
+        const cells = tableRowCells(lines[index] ?? "", headers.length, boundedHeader);
+        if (!cells) break;
+        rows.push(cells);
         index += 1;
       }
-      blocks.push({ type: "table", headers, rows });
+      blocks.push({
+        type: "table",
+        headers,
+        rows,
+        ...(separator.some((cell) => cell.startsWith(":") || cell.endsWith(":"))
+          ? { alignments }
+          : {}),
+      });
       continue;
     }
 
