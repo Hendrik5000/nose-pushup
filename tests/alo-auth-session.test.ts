@@ -62,3 +62,19 @@ test("contradictory session result cannot replace the account established by aut
   assert.equal(getAloOwner(), "b");
   observeAloAuthSession("SIGNED_OUT", null);
 });
+
+test("initial-session changes are observed and a thrown read fails closed", async () => {
+  observeAloAuthSession("INITIAL_SESSION", "a");
+  const a = await resolveAloRouteSession(async () => ({ id: "a" }));
+  assert.ok(a);
+  observeAloAuthSession("INITIAL_SESSION", "b");
+  assert.equal(isAloRouteSessionCurrent("a", a.ownerEpoch), false);
+  assert.equal(getAloOwner(), "b");
+  assert.equal(
+    await resolveAloRouteSession(async () => {
+      throw new Error("offline");
+    }),
+    null,
+  );
+  assert.equal(getAloOwner(), null);
+});
