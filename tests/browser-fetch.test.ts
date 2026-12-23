@@ -74,17 +74,22 @@ test("fetchFirstUsable rejects when every source fails", async () => {
 });
 
 test("fetchFirstUsable aborts a hanging source after the timeout", async () => {
+  let aborted = false;
   setBrowserFetchForTests(
     (_url, init) =>
       new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(new Error("Request aborted")));
+        init?.signal?.addEventListener("abort", () => {
+          aborted = true;
+          reject(new Error("Request aborted"));
+        });
       }),
   );
   try {
     await assert.rejects(
       () => fetchFirstUsable(["https://hanging.example"], { timeoutMs: 50, minLength: 10 }),
-      /aborted|Keine Quelle/,
+      /Zeitlimit für Browserquelle erreicht/,
     );
+    assert.equal(aborted, true);
   } finally {
     setBrowserFetchForTests(undefined);
   }
