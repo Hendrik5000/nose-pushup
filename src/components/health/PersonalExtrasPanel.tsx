@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getMood, getWaterMl, getWorkoutNotes } from "@/lib/extra-features";
-import { readLocal, writeLocal, removeLocal } from "@/lib/local-store";
+import { readLocal, writeLocal, removeLocal, hasLegacyPrivateHealthData } from "@/lib/local-store";
 import {
   buildWeeklyReview,
   clearSleepQuality,
@@ -82,12 +82,21 @@ export function PersonalExtrasPanel() {
   }, []);
 
   const persistSleep = (next: LogStore) => {
+    if (!writeLocal(SLEEP_KEY, next)) {
+      setStatus("Schlaf konnte nicht gespeichert werden.");
+      return;
+    }
     setSleepLog(next);
-    writeLocal(SLEEP_KEY, next);
+    setStatus("");
   };
   const persistHabits = (next: HabitStore) => {
+    if (!writeLocal(HABITS_KEY, next)) {
+      setStatus("Gewohnheiten konnten nicht gespeichert werden.");
+      return false;
+    }
     setHabits(next);
-    writeLocal(HABITS_KEY, next);
+    setStatus("");
+    return true;
   };
 
   const todayEntry = sleepLog[today] ?? null;
@@ -136,9 +145,7 @@ export function PersonalExtrasPanel() {
       setStatus(result);
       return;
     }
-    persistHabits(result);
-    setHabitName("");
-    setStatus("");
+    if (persistHabits(result)) setHabitName("");
   };
 
   const onSetWeightGoal = () => {
@@ -158,8 +165,11 @@ export function PersonalExtrasPanel() {
       setStatus(result);
       return;
     }
+    if (!writeLocal(WEIGHT_GOAL_KEY, result)) {
+      setStatus("Gewichtsziel konnte nicht gespeichert werden.");
+      return;
+    }
     setWeightGoalState(result);
-    writeLocal(WEIGHT_GOAL_KEY, result);
     setStatus("");
   };
 
@@ -170,8 +180,11 @@ export function PersonalExtrasPanel() {
       setStatus(result);
       return;
     }
+    if (!writeLocal(REP_TESTS_KEY, result)) {
+      setStatus("Test konnte nicht gespeichert werden.");
+      return;
+    }
     setRepTests(result);
-    writeLocal(REP_TESTS_KEY, result);
     setTestReps("");
     setTestNote("");
     setStatus("");
@@ -201,9 +214,16 @@ export function PersonalExtrasPanel() {
         Persönliches Log (lokal auf diesem Gerät)
       </h3>
       <p className="mt-1 text-xs text-muted-foreground">
-        Diese Angaben bleiben auf dem Gerät gespeichert und werden nicht synchronisiert. Es wird
-        nichts geschätzt.
+        Diese Angaben bleiben für dein Konto auf diesem Gerät und werden nicht synchronisiert. Es
+        wird nichts geschätzt.
       </p>
+
+      {hasLegacyPrivateHealthData() && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Ältere geräteweite Gesundheitsdaten bleiben erhalten. Sie werden keinem Konto automatisch
+          zugeordnet und erscheinen nicht im Konto-Backup.
+        </p>
+      )}
 
       {/* Alo 1.212 — Schlaf-Log */}
       <div className="mt-4">
@@ -349,8 +369,10 @@ export function PersonalExtrasPanel() {
               type="button"
               aria-label="Gewichtsziel löschen"
               onClick={() => {
-                setWeightGoalState(null);
-                removeLocal(WEIGHT_GOAL_KEY);
+                if (removeLocal(WEIGHT_GOAL_KEY)) {
+                  setWeightGoalState(null);
+                  setStatus("");
+                } else setStatus("Gewichtsziel konnte nicht entfernt werden.");
               }}
               className="mt-2 rounded-xl border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-secondary active:scale-[0.97]"
             >
@@ -410,8 +432,10 @@ export function PersonalExtrasPanel() {
                     aria-label={`Test vom ${t.date} entfernen`}
                     onClick={() => {
                       const next = removeRepTest(repTests, t.id);
-                      setRepTests(next);
-                      writeLocal(REP_TESTS_KEY, next);
+                      if (writeLocal(REP_TESTS_KEY, next)) {
+                        setRepTests(next);
+                        setStatus("");
+                      } else setStatus("Test konnte nicht entfernt werden.");
                     }}
                     className="rounded-lg border border-border px-2 py-0.5 hover:bg-secondary"
                   >
