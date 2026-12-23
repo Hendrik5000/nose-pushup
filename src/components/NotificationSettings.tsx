@@ -3,15 +3,13 @@ import { toast } from "sonner";
 import { Bell, BellOff, Smartphone, Clock } from "lucide-react";
 import {
   DEFAULT_REMINDER_TIME,
-  getReminderTime,
-  isNotifyEnabled,
+  getReminderPreferences,
   isPushVapidKeyConfigured,
   notificationPermission,
   notificationsSupported,
   requestNotificationPermission,
   setNotifyEnabled,
   setReminderTime,
-  showNotification,
   subscribeToPush,
   validateConfiguredPushVapidKey,
   VAPID_KEY_CONFIGURATION_ERROR,
@@ -65,6 +63,12 @@ async function inspectPush() {
 export function NotificationSettings() {
   const [supported, setSupported] = useState(true);
   const [enabled, setEnabled] = useState(false);
+  const [localOwner, setLocalOwner] = useState<string | null>(null);
+  const localOwnerRef = useRef<string | null | undefined>(undefined);
+  const localChange = useRef(0);
+  const localPending = useRef(false);
+  const [localLoading, setLocalLoading] = useState(false);
+  const [legacySetting, setLegacySetting] = useState(false);
   const [pushStatus, setPushStatus] = useState<PushStatus>("checking");
   const pushEnabled = pushStatus === "active";
   const generation = useRef(0);
@@ -82,8 +86,6 @@ export function NotificationSettings() {
   useEffect(() => {
     mounted.current = true;
     setSupported(notificationsSupported());
-    setEnabled(isNotifyEnabled());
-    setTime(getReminderTime());
     setDenied(notificationPermission() === "denied");
     let timer: number | undefined;
     const refresh = () => {
@@ -106,6 +108,18 @@ export function NotificationSettings() {
         .catch(() => undefined);
     }
     const { data: auth } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextLocal = session?.user?.id ?? null;
+      if (nextLocal !== localOwnerRef.current) {
+        localOwnerRef.current = nextLocal;
+        localChange.current++;
+        localPending.current = false;
+        setLocalLoading(false);
+        setLocalOwner(nextLocal);
+        const prefs = getReminderPreferences(nextLocal ?? "");
+        setEnabled(prefs.enabled);
+        setTime(prefs.time);
+        setLegacySetting(prefs.hasLegacySetting);
+      }
       const nextOwner = session?.user && !session.user.is_anonymous ? session.user.id : null;
       if (nextOwner === observedOwner.current) return;
       observedOwner.current = nextOwner;
@@ -133,6 +147,9 @@ export function NotificationSettings() {
     window.addEventListener("focus", onFocus);
     return () => {
       mounted.current = false;
+      localChange.current++;
+      localPending.current = false;
+      localOwnerRef.current = undefined;
       taskChange.current++;
       generation.current++;
       pending.current = false;
@@ -143,27 +160,43 @@ export function NotificationSettings() {
   }, []);
 
   const toggleLocal = async () => {
-    if (enabled) {
-      setEnabled(false);
-      setNotifyEnabled(false);
-      toast.info("Erinnerungen deaktiviert");
-      return;
+    if (!localOwner || localPending.current || !supported) return;
+    const owner = localOwner;
+    const next = !enabled;
+    const token = ++localChange.current;
+    const valid = () =>
+      mounted.current && token === localChange.current && localOwnerRef.current === owner;
+    localPending.current = true;
+    setLocalLoading(true);
+    try {
+      if (next) {
+        const perm = await requestNotificationPermission();
+        if (!valid()) return;
+        if (perm !== "granted") {
+          setDenied(perm === "denied");
+          toast.error("Berechtigung fehlt");
+          return;
+        }
+      }
+      const { data, error } = await supabase.auth.getSession();
+      if (!valid() || error || data.session?.user.id !== owner) return;
+      setNotifyEnabled(owner, next);
+      setEnabled(next);
+      setLegacySetting(false);
+      if (next) {
+        setDenied(false);
+        toast.success("Erinnerungen für dieses Konto aktiv!");
+      } else {
+        toast.info("Erinnerungen deaktiviert");
+      }
+    } catch {
+      if (valid()) toast.error("Einstellung konnte nicht gespeichert werden");
+    } finally {
+      if (valid()) {
+        localPending.current = false;
+        setLocalLoading(false);
+      }
     }
-    const perm = await requestNotificationPermission();
-    if (perm !== "granted") {
-      setDenied(perm === "denied");
-      toast.error("Berechtigung fehlt");
-      return;
-    }
-    setDenied(false);
-    setEnabled(true);
-    setNotifyEnabled(true);
-    toast.success("Erinnerungen aktiv!");
-    void showNotification(
-      "Erinnerungen aktiv 🔔",
-      `Wir melden uns täglich um ${getReminderTime()} Uhr.`,
-      "np-test",
-    );
   };
 
   const toggleTasks = async () => {
@@ -323,6 +356,7 @@ export function NotificationSettings() {
         type="button"
         onClick={() => void toggleLocal()}
         aria-pressed={enabled}
+        disabled={!localOwner || !supported || localLoading}
         className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border p-4 text-left transition-all ${
           enabled ? "border-primary/50 bg-primary/5" : "border-border bg-secondary/40"
         }`}
@@ -335,11 +369,20 @@ export function NotificationSettings() {
           </div>
           <div>
             <p className="text-sm font-medium text-foreground">Tägliche Erinnerung</p>
+            <p className="text-[10px] text-muted-foreground">
+              {localOwner ? "Nur für dieses Alo-Konto auf diesem Gerät" : "Melde dich zuerst an"}
+            </p>
             {!supported && <p className="text-[10px] text-muted-foreground">Nicht unterstützt</p>}
             {denied && <p className="text-[10px] text-muted-foreground">Berechtigung blockiert</p>}
           </div>
         </div>
       </button>
+      {legacySetting && (
+        <p className="text-xs text-muted-foreground">
+          Die bisherige geräteweite Erinnerung wird aus Datenschutzgründen nicht automatisch
+          übernommen. Aktiviere sie für dieses Konto erneut.
+        </p>
+      )}
       <button
         type="button"
         onClick={() => void togglePush()}
@@ -393,7 +436,7 @@ export function NotificationSettings() {
         </div>
       </button>
       <CallNetworkCheck />
-      {enabled && (
+      {enabled && localOwner && (
         <div className="flex items-center justify-between rounded-2xl border border-border bg-secondary/40 p-4">
           <div className="flex items-center gap-4">
             <Clock className="h-5 w-5 text-muted-foreground" />
@@ -404,8 +447,13 @@ export function NotificationSettings() {
             type="time"
             value={time}
             onChange={(e) => {
-              setTime(e.target.value);
-              setReminderTime(e.target.value);
+              if (localOwnerRef.current !== localOwner) return;
+              try {
+                setReminderTime(localOwner, e.target.value);
+                setTime(e.target.value);
+              } catch {
+                toast.error("Erinnerungszeit konnte nicht gespeichert werden");
+              }
             }}
             className="bg-transparent text-foreground outline-none"
           />
