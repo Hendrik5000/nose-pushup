@@ -1,5 +1,5 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import {
   advanceTutorial,
@@ -37,20 +37,26 @@ function persistState(userId: string, state: TutorialState): void {
   }
 }
 
-export function TutorialOverlay({
-  userId,
-  autoStart = false,
-}: {
-  userId: string;
-  autoStart?: boolean;
-}) {
+function visibleTarget(selector: string) {
+  return [...document.querySelectorAll<HTMLElement>(selector)].find(
+    (node) => node.getClientRects().length && getComputedStyle(node).visibility === "visible",
+  );
+}
+
+export function TutorialOverlay(props: { userId: string; autoStart?: boolean }) {
+  return <AccountTour key={props.userId} {...props} />;
+}
+
+function AccountTour({ userId, autoStart = false }: { userId: string; autoStart?: boolean }) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [run, setRun] = useState<TutorialActiveRun | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [mounted, setMounted] = useState(false);
   const runRef = useRef<TutorialActiveRun | null>(null);
-  runRef.current = run;
+  useLayoutEffect(() => {
+    runRef.current = run;
+  }, [run]);
   const cardRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
@@ -97,24 +103,38 @@ export function TutorialOverlay({
     if (next.active) setRun(next.active);
   }, [userId, autoStart]);
 
-  // Startet Touren, die Mira per Tour-Karte vorschlaegt; nie automatisch.
-  useEffect(() => {
+  // Profil und Mira teilen eine Startsperre pro Konto und Mount.
+  useLayoutEffect(() => {
+    let disposed = false;
+    let pending = false;
     if (!userId) return;
     const onStartRequest = async (event: Event) => {
       const detail = (event as CustomEvent).detail as { tutorialId?: unknown } | undefined;
       const tutorialId = typeof detail?.tutorialId === "string" ? detail.tutorialId : null;
       if (!tutorialId || runRef.current) return;
       const target = getTutorial(tutorialId);
-      if (!target) return;
-      if (window.location.pathname !== target.route) {
-        await navigate({ to: target.route as never });
+      if (!target || pending) return;
+      pending = true;
+      try {
+        if (window.location.pathname !== target.route) {
+          await navigate({ to: target.route as never });
+        }
+        if (disposed || runRef.current || window.location.pathname !== target.route) return;
+        const next = startTutorial(readState(userId), tutorialId);
+        runRef.current = next.active;
+        persistState(userId, next);
+        setRun(next.active);
+      } catch {
+        // Navigation failed. Leave progress untouched and allow a retry.
+      } finally {
+        pending = false;
       }
-      const next = startTutorial(readState(userId), tutorialId);
-      persistState(userId, next);
-      if (next.active) setRun(next.active);
     };
     window.addEventListener(MIRA_TUTORIAL_EVENT, onStartRequest);
-    return () => window.removeEventListener(MIRA_TUTORIAL_EVENT, onStartRequest);
+    return () => {
+      disposed = true;
+      window.removeEventListener(MIRA_TUTORIAL_EVENT, onStartRequest);
+    };
   }, [userId, navigate]);
 
   const tutorial = run ? getTutorial(run.id) : null;
@@ -129,10 +149,11 @@ export function TutorialOverlay({
     if (!hasRun) return;
     previousFocus.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
       setMounted(true);
       cardRef.current?.focus();
     });
+    return () => cancelAnimationFrame(frame);
   }, [hasRun]);
 
   useEffect(() => {
@@ -144,15 +165,15 @@ export function TutorialOverlay({
         setRect(null);
         return;
       }
-      const element = document.querySelector(selector);
-      if (!element?.getClientRects().length) {
+      const element = visibleTarget(selector);
+      if (!element) {
         setRect(null);
         return;
       }
       setRect(element.getBoundingClientRect());
     };
     if (selector) {
-      const element = document.querySelector(selector);
+      const element = visibleTarget(selector);
       element?.scrollIntoView({ block: "center" });
     }
     measure();
@@ -169,7 +190,7 @@ export function TutorialOverlay({
 
   useEffect(() => {
     if (!hasRun || !stepInteraction || !stepSelector) return;
-    const target = document.querySelector(stepSelector);
+    const target = visibleTarget(stepSelector);
     if (!target) return;
     const onClick = () => advance();
     target.addEventListener("click", onClick, { capture: true, once: true });
@@ -315,8 +336,8 @@ export function TutorialOverlay({
               onClick={() => {
                 setRect(null);
                 const previous = Math.max(0, run.step - 1);
-                if (tutorial.steps[previous].id === "open-mira" && pathname !== "/") {
-                  void navigate({ to: "/" });
+                if (tutorial.steps[previous].id === "open-library" && pathname !== "/ai") {
+                  void navigate({ to: "/ai" }).catch(() => undefined);
                 }
                 persistState(userId, {
                   completed: readState(userId).completed,
@@ -332,7 +353,8 @@ export function TutorialOverlay({
           <button
             type="button"
             onClick={() => {
-              if (step.id === "open-mira") void navigate({ to: "/ai" });
+              if (step.id === "open-library")
+                void navigate({ to: "/areas" }).catch(() => undefined);
               advance();
               if (run.id === "tasks" && run.step === total - 1) {
                 window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }));
@@ -340,8 +362,8 @@ export function TutorialOverlay({
             }}
             className="min-h-11 flex-[2] rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
           >
-            {step.id === "open-mira"
-              ? "Mira öffnen"
+            {step.id === "open-library"
+              ? "Apps öffnen"
               : run.step < total - 1
                 ? "Weiter"
                 : run.id === "tasks"

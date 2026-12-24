@@ -23,7 +23,7 @@ export const MAIN_TUTORIAL: Tutorial = {
   id: MAIN_TUTORIAL_ID,
   title: "Alo-Tour",
   description: "Finde deine Apps und lerne Mira, Dock und Aufgaben kennen.",
-  route: "/",
+  route: "/ai",
   steps: [
     {
       id: "welcome",
@@ -33,42 +33,24 @@ export const MAIN_TUTORIAL: Tutorial = {
         "Unter Einstellungen → Hilfe & Diagnose → Tutorials kannst du jede Tour neu starten. „Überspringen“ beendet die aktuelle Tour.",
     },
     {
-      id: "groups",
-      title: "Apps finden",
-      text: "„Apps öffnen“ zeigt dir die App-Bereiche. Suche nach „Marketplace“ oder wähle eine Gruppe wie „KI & Assistenz“.",
-      detail: "Der Filter „Zuletzt geöffnet“ hilft dir zurück zur letzten App.",
-      selector: 'nav[aria-label="Schnellzugriff"] button[aria-haspopup="dialog"]',
-    },
-    {
-      id: "favorites",
-      title: "Favoriten festlegen",
-      text: "Halte eine App gedrückt und wähle „Zu Favoriten hinzufügen“. Am Computer öffnest du das Menü per Rechtsklick.",
+      id: "composer",
+      title: "Eine Frage vorbereiten",
+      text: "Schreibe deine Frage ins Eingabefeld von Mira. Prüfe den Text, bevor du ihn mit dem Pfeil sendest.",
       detail:
-        "Im Menü „App-Bereiche“ zeigt der Filter „Favoriten“ nur deine Auswahl. Über dasselbe App-Menü entfernst du einen Favoriten wieder.",
-      selector: 'button[aria-label="App-Bereiche öffnen"]',
+        "Probiere später „Wie bearbeite ich das Dock?“. Mira kann dir die passende Tour anbieten.",
+      selector: 'textarea[aria-label="Deine Frage an Mira"]',
     },
     {
-      id: "search",
-      title: "Eine Notiz wiederfinden",
-      text: "Öffne die Lupe und gib ein Wort aus deiner Notiz ein. Wähle den passenden Treffer.",
-      detail: "Die Suche findet auch Aufgaben, Apps und Mira-Verläufe.",
-      selector: 'button[aria-label="Überall suchen"]',
+      id: "voice",
+      title: "Eine Frage diktieren",
+      text: "Über das Mikrofon startest du die Spracheingabe. Übernimm das Diktat und prüfe den Text vor dem Senden.",
+      selector: 'button[aria-label="Spracheingabe"]',
     },
     {
-      id: "postfach",
-      title: "Postfach prüfen",
-      text: "Wenn die Glocke sichtbar ist, öffne sie, um Einladungen und anstehende Aufgaben zu sehen.",
-      detail:
-        "Unter „Aufgaben-Erinnerungen“ findest du fällige Aufgaben und solche, die in den nächsten 24 Stunden anstehen.",
-      selector: 'a[aria-label^="Postfach öffnen"]',
-    },
-    {
-      id: "mira-button",
-      title: "Mit der Mira-Taste sprechen",
-      text: "Tippe kurz, um dein Diktat vor dem Senden zu prüfen. Hältst du die Taste gedrückt, geht die Frage beim Loslassen direkt an Mira.",
-      detail:
-        "Zum Schreiben öffnest du die Mira-App. Probiere dort „Wie bearbeite ich das Dock?“ und starte die vorgeschlagene Tour.",
-      selector: ".alo-mira-home-launcher-button",
+      id: "attachment",
+      title: "Ein Foto ergänzen",
+      text: "Öffne das Plus und wähle ein Foto aus. Prüfe in der Vorschau, ob es das richtige ist.",
+      selector: 'summary[aria-label="Anhänge und Werkzeuge öffnen"]',
     },
     {
       id: "tasks",
@@ -78,37 +60,42 @@ export const MAIN_TUTORIAL: Tutorial = {
         "Die Tour „Aufgaben & Organisation“ führt dich direkt zur Tagesübersicht. Eine Fälligkeit ist optional.",
     },
     {
-      id: "edit-mode",
-      title: "Apps verschieben",
-      text: "Halte eine freie Stelle der Startseite gedrückt. Ziehe im Bearbeitungsmodus eine Kachel an ihren neuen Platz.",
-    },
-    {
-      id: "browser-pwa",
-      title: "Browser und Shortcuts",
-      text: "Öffne den Alo-Browser und gib eine Webadresse ein. Auf unterstützten Android-Geräten findest du Shortcuts durch langes Drücken auf das Alo-Symbol.",
-    },
-    {
-      id: "open-mira",
-      title: "Mira öffnen",
-      text: "Wähle „Mira fragen“ im Schnellzugriff. Du wechselst in den Chat, ohne eine Nachricht zu senden.",
-      selector: 'nav[aria-label="Schnellzugriff"] a[href="/ai"]',
-      requireInteraction: true,
-    },
-    {
-      id: "composer",
-      title: "Eine Frage vorbereiten",
-      text: "Im Chat kannst du deine Frage schreiben oder diktieren. Prüfe den Text und wähle „Nachricht senden“.",
-      detail:
-        "Probiere später „Wie bearbeite ich das Dock?“. Mira kann dir die passende Tour anbieten.",
-      selector: 'textarea[aria-label="Deine Frage an Mira"]',
+      id: "dock",
+      title: "Zwischen Apps wechseln",
+      text: "Im Dock findest du deine angehefteten Apps. Tippe später auf ein Symbol, um direkt zur App zu wechseln.",
+      selector: 'nav[aria-label="Alo-Dock"]',
     },
     {
       id: "open-library",
       title: "Zur App-Bibliothek",
-      text: "Tippe im Dock auf das Raster. Damit endet die Tour. Suche in der App-Bibliothek nach einer App und öffne ihre Kachel.",
-      detail:
-        "Mit dem Plus legst du eine App ins Dock. Unter Einstellungen → Hilfe & Diagnose findest du die Tour „App-Bibliothek & Dock“.",
+      text: "Tippe im Dock auf das Raster. In der App-Bibliothek kannst du nach Apps suchen und das Dock bearbeiten.",
       selector: 'a[aria-label="App-Bibliothek"]',
+      requireInteraction: true,
+    },
+    {
+      id: "search",
+      title: "Eine App finden",
+      text: "Suche unter „Apps suchen“ nach „Marketplace“ oder „Postfach“. Lösche den Suchtext, um wieder alle Apps zu sehen.",
+      selector: 'input[aria-label="Apps suchen"]',
+    },
+    {
+      id: "pin",
+      title: "Eine App anheften",
+      text: "Tippe auf das Plus an einer Kachel oder ziehe die App ins Dock. Ist das Dock voll, entferne zuerst einen Eintrag.",
+      selector: 'nav[aria-label="Alo-Dock"]',
+    },
+    {
+      id: "settings",
+      title: "Touren wiederfinden",
+      text: "Über „Einstellungen“ gelangst du zu „Hilfe & Diagnose“. Unter „Tutorials“ findest du auch die Anleitung für Aufgaben.",
+      selector: '.alo-shell-head a[aria-label="Einstellungen"]',
+    },
+    {
+      id: "edit-dock",
+      title: "Dock bearbeiten",
+      text: "Tippe auf „Dock“ neben der Suche. Die Tour endet und du kannst die Reihenfolge mit den Pfeilen ändern.",
+      detail: "Unter „App-Ordner“ kannst du mehrere Apps in einem Ordner zusammenfassen.",
+      selector: 'button[aria-label="Dock bearbeiten"]',
       requireInteraction: true,
     },
   ],
@@ -214,7 +201,7 @@ export const APP_TUTORIALS: readonly Tutorial[] = [
     id: "tasks",
     title: "Aufgaben & Organisation",
     description: "Fälligkeit, Priorität und Zeitplanung in der Tagesübersicht.",
-    route: "/",
+    route: "/ai",
     steps: [
       {
         id: "open",

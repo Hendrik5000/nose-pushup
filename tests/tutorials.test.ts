@@ -1,3 +1,4 @@
+import { getAloStartRedirect } from "../src/lib/alo-start-page";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -34,29 +35,20 @@ class MemoryStorage {
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 
 test("the main tour walks the home screen and asks for real interaction", () => {
-  assert.equal(MAIN_TUTORIAL.route, "/");
+  assert.equal(MAIN_TUTORIAL.route, getAloStartRedirect("/"));
   assert.ok(MAIN_TUTORIAL.steps.length >= 10, "the main tour stays detailed");
   const interactive = MAIN_TUTORIAL.steps.filter((step) => step.requireInteraction === true);
   assert.ok(interactive.length >= 2, "the tour makes you act yourself");
   const text = MAIN_TUTORIAL.steps.map((step) => `${step.title} ${step.text}`).join(" ");
-  for (const keyword of [
-    "Gruppe",
-    "Favoriten",
-    "Marketplace",
-    "Mira-Taste",
-    "Browser",
-    "Shortcuts",
-    "Bearbeitungsmodus",
-    "Postfach",
-  ]) {
+  for (const keyword of ["Mira", "Aufgaben", "Marketplace", "Postfach", "App-Bibliothek", "Dock"]) {
     assert.match(text, new RegExp(keyword), `tour covers ${keyword}`);
   }
   for (const selector of [
-    'nav[aria-label="Schnellzugriff"] button[aria-haspopup="dialog"]',
-    'nav[aria-label="Schnellzugriff"] a[href="/ai"]',
-    'button[aria-label="Überall suchen"]',
-    ".alo-mira-home-launcher-button",
+    'textarea[aria-label="Deine Frage an Mira"]',
+    'button[aria-label="Spracheingabe"]',
     'a[aria-label="App-Bibliothek"]',
+    'input[aria-label="Apps suchen"]',
+    'button[aria-label="Dock bearbeiten"]',
   ]) {
     assert.ok(
       MAIN_TUTORIAL.steps.some((step) => step.selector === selector),
