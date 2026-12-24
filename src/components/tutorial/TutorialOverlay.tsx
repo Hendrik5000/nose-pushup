@@ -1,4 +1,4 @@
-import { Dawn } from "./Dawn";
+import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import {
@@ -44,6 +44,7 @@ export function TutorialOverlay({
   userId: string;
   autoStart?: boolean;
 }) {
+  const navigate = useNavigate();
   const [run, setRun] = useState<TutorialActiveRun | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -59,7 +60,7 @@ export function TutorialOverlay({
   const advance = useCallback(() => {
     const current = runRef.current;
     if (!current) return;
-    const next = advanceTutorial(readState(userId), current.id);
+    const next = advanceTutorial({ ...readState(userId), active: current }, current.id);
     persistState(userId, next);
     setRect(null);
     if (!next.active) {
@@ -98,18 +99,22 @@ export function TutorialOverlay({
   // Startet Touren, die Mira per Tour-Karte vorschlaegt; nie automatisch.
   useEffect(() => {
     if (!userId) return;
-    const onStartRequest = (event: Event) => {
+    const onStartRequest = async (event: Event) => {
       const detail = (event as CustomEvent).detail as { tutorialId?: unknown } | undefined;
       const tutorialId = typeof detail?.tutorialId === "string" ? detail.tutorialId : null;
       if (!tutorialId || runRef.current) return;
-      if (!getTutorial(tutorialId)) return;
+      const target = getTutorial(tutorialId);
+      if (!target) return;
+      if (window.location.pathname !== target.route) {
+        await navigate({ to: target.route as never });
+      }
       const next = startTutorial(readState(userId), tutorialId);
       persistState(userId, next);
       if (next.active) setRun(next.active);
     };
     window.addEventListener(MIRA_TUTORIAL_EVENT, onStartRequest);
     return () => window.removeEventListener(MIRA_TUTORIAL_EVENT, onStartRequest);
-  }, [userId]);
+  }, [userId, navigate]);
 
   const tutorial = run ? getTutorial(run.id) : null;
   const step: TutorialStep | undefined = tutorial && run ? tutorial.steps[run.step] : undefined;
@@ -139,7 +144,7 @@ export function TutorialOverlay({
         return;
       }
       const element = document.querySelector(selector);
-      if (!element) {
+      if (!element?.getClientRects().length) {
         setRect(null);
         return;
       }
@@ -179,7 +184,9 @@ export function TutorialOverlay({
         return;
       }
       if (event.key !== "Tab" || !cardRef.current) return;
-      const buttons = [...cardRef.current.querySelectorAll<HTMLElement>("button:not([disabled])")];
+      const buttons = [
+        ...cardRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), summary"),
+      ];
       if (!buttons.length) return;
       if (event.shiftKey && document.activeElement === buttons[0]) {
         event.preventDefault();
@@ -203,10 +210,13 @@ export function TutorialOverlay({
     if (!rect) {
       return { top: "50%", left: "50%", transform: "translate(-50%, -50%)" };
     }
-    const left = Math.min(
-      Math.max(EDGE_PADDING, rect.left + rect.width / 2 - CARD_WIDTH / 2),
-      Math.max(EDGE_PADDING, window.innerWidth - CARD_WIDTH - EDGE_PADDING),
-    );
+    const left =
+      window.innerWidth <= 420
+        ? 0
+        : Math.min(
+            Math.max(EDGE_PADDING, rect.left + rect.width / 2 - CARD_WIDTH / 2),
+            Math.max(EDGE_PADDING, window.innerWidth - CARD_WIDTH - EDGE_PADDING),
+          );
     const below = Math.max(EDGE_PADDING, rect.bottom + EDGE_PADDING);
     const roomBelow = window.innerHeight - below - EDGE_PADDING;
     const roomAbove = Math.min(rect.top, window.innerHeight) - 2 * EDGE_PADDING;
@@ -233,7 +243,7 @@ export function TutorialOverlay({
       {rect && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed z-[99] rounded-2xl ring-2 ring-primary transition-all duration-200"
+          className="pointer-events-none fixed z-[99] rounded-2xl ring-2 ring-primary transition-opacity duration-200"
           style={{
             top: rect.top - 4,
             left: rect.left - 4,
@@ -247,44 +257,44 @@ export function TutorialOverlay({
         <div
           aria-hidden="true"
           className="fixed inset-0 z-[98]"
-          style={{ background: spotlighted ? undefined : "rgb(9 18 42 / 45%)" }}
+          style={{ background: spotlighted ? undefined : "rgb(0 0 0 / 65%)" }}
         />
       )}
       <div
         ref={cardRef}
         tabIndex={-1}
         style={cardStyle}
-        className={`studio-tour-card fixed z-[100] w-full max-w-sm rounded-3xl border border-border bg-card/95 p-5 shadow-2xl outline-none backdrop-blur-2xl transition-all duration-200 ${
+        className={`studio-tour-card fixed z-[100] w-full max-w-sm rounded-3xl border border-border bg-card/95 p-5 shadow-2xl outline-none backdrop-blur-2xl transition-opacity duration-200 ${
           mounted ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
         }`}
       >
-        {step.id === "welcome" && <Dawn />}
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-medium tabular-nums text-muted-foreground">
             Alo · Schritt {run.step + 1} von {total}
           </span>
           <button
             type="button"
             onClick={skip}
-            className="rounded-lg px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
+            className="rounded-lg px-1 py-2 text-sm text-muted-foreground hover:text-foreground"
           >
             Überspringen
           </button>
         </div>
         <div role="status" aria-live="polite" className="mt-3 flex flex-col items-start">
-          {step.requireInteraction === true && (
+          {interactive && (
             <span className="mb-3 rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-primary">
               Jetzt du
             </span>
           )}
-          <h2 id="tutorial-overlay-title" className="text-2xl font-bold tracking-tight">
+          <h2 id="tutorial-overlay-title" className="text-xl font-semibold tracking-tight">
             {step.title}
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
-          {interactive && (
-            <p className="mt-3 rounded-xl bg-secondary/60 px-3 py-2 text-xs font-semibold">
-              Tippe auf das markierte Element, um weiterzumachen.
-            </p>
+          <p className="mt-2 text-[15px] leading-6 text-muted-foreground">{step.text}</p>
+          {step.detail && (
+            <details key={step.id} className="mt-2 w-full text-sm">
+              <summary className="cursor-pointer py-3 font-medium">Mehr dazu</summary>
+              <p className="leading-6">{step.detail}</p>
+            </details>
           )}
         </div>
         <div className="mt-5 flex gap-1.5" aria-label={`Fortschritt ${run.step + 1} von ${total}`}>
@@ -315,15 +325,28 @@ export function TutorialOverlay({
               Zurück
             </button>
           )}
-          {!interactive && (
+          {
             <button
               type="button"
-              onClick={advance}
+              onClick={() => {
+                advance();
+                if (run.id === "tasks" && run.step === total - 1) {
+                  window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }));
+                }
+              }}
               className="min-h-11 flex-[2] rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
             >
-              {run.step === total - 1 ? "Tour abschließen" : "Weiter"}
+              {interactive
+                ? run.step === total - 1
+                  ? "Tour beenden"
+                  : "Ohne Übung weiter"
+                : run.step < total - 1
+                  ? "Weiter"
+                  : run.id === "tasks"
+                    ? "Tagesübersicht öffnen"
+                    : "Fertig"}
             </button>
-          )}
+          }
         </div>
       </div>
     </div>

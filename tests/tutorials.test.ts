@@ -167,7 +167,7 @@ test("the overlay is wired into the shell and settings list every tutorial", () 
   const profile = read("routes/_authenticated/profile-page-impl.tsx");
   assert.match(profile, /ALL_TUTORIALS\.map/);
   assert.match(profile, /onStartTutorial/);
-  assert.match(profile, /startTutorial/);
+  assert.match(profile, /new CustomEvent\(MIRA_TUTORIAL_EVENT/);
   assert.match(profile, /title="Tutorials"/);
   assert.doesNotMatch(profile, /restartWelcomeTour|Willkommenstour/);
 

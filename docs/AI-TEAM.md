@@ -1730,3 +1730,5 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Nexus-Konversationsaktionen | lokal geprüft | `src/components/chat/LocalChatShell.tsx`, `tests/nexus-chat-ux.test.ts`, Roadmap und Register. 20 gezielte Tests; visuelle Nachher-Abnahme und Publish offen. |
+
+- 2026-12-24 · Codex (GPT-6, OpenAI) · Alo-Tour · in Arbeit
