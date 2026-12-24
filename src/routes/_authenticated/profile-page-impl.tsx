@@ -42,6 +42,7 @@ import { AppsSettingsList } from "@/components/settings/AppsSettingsList";
 import { MenuAccentPicker } from "@/components/settings/MenuAccentPicker";
 import { SettingsCategoryRow } from "@/components/settings/SettingsCategoryRow";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { SettingsActionsSidebar } from "@/components/settings/SettingsActionsSidebar";
 import { LocalDataPanel } from "@/components/settings/LocalDataPanel";
 import { SecurityCenterPanel } from "@/components/settings/SecurityCenterPanel";
@@ -1105,16 +1106,14 @@ function Field({
 }
 
 function ToggleRow({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
+  const switchId = useId();
   return (
-    <button
-      type="button"
-      role="switch"
+    <label
+      htmlFor={switchId}
       data-feedback-switch=""
-      aria-checked={on}
-      onClick={onToggle}
-      className="flex min-h-11 w-full items-center justify-between gap-4 rounded-xl border border-border px-3 py-3 text-left text-sm"
+      className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-1 text-left text-sm"
     >
-      <span className="flex items-center gap-3 font-semibold">
+      <span className="flex min-w-0 flex-1 items-center gap-3 font-semibold">
         {label === "Sound" ? (
           <Volume2 aria-hidden="true" size={20} />
         ) : label === "Vibration" ? (
@@ -1122,19 +1121,12 @@ function ToggleRow({ label, on, onToggle }: { label: string; on: boolean; onTogg
         ) : (
           <Users aria-hidden="true" size={20} />
         )}
-        {label}
+        <span className="min-w-0 break-words">{label}</span>
       </span>
-      <span aria-hidden="true" className="ml-auto text-xs text-muted-foreground">
+      <span aria-hidden="true" className="shrink-0 text-xs text-muted-foreground">
         {on ? "Ein" : "Aus"}
       </span>
-      <span
-        aria-hidden="true"
-        className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${on ? "bg-primary" : "bg-secondary"}`}
-      >
-        <span
-          className={`h-5 w-5 rounded-full bg-background transition ${on ? "translate-x-5" : ""}`}
-        />
-      </span>
-    </button>
+      <Switch id={switchId} aria-label={label} checked={on} onCheckedChange={onToggle} />
+    </label>
   );
 }

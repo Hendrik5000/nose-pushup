@@ -202,7 +202,14 @@ main[data-preferences] [data-preference] > :is(h2, h3),
 [data-preferences] .preferences-tours li + li {
   border-top: 1px solid var(--studio-line);
 }
-[data-feedback-switch] svg,
+[data-feedback-switch] svg {
+  color: currentColor;
+  flex-shrink: 0;
+}
+[data-preferences] [data-alo-appearance-switch]:focus-visible,
+[data-preferences] [data-feedback-switch] [role="switch"]:focus-visible {
+  outline-color: light-dark(#000, #fff);
+}
 .preferences-tours li::marker {
   color: var(--studio-accent);
   flex-shrink: 0;
