@@ -36,8 +36,7 @@ export const MAIN_TUTORIAL: Tutorial = {
       id: "groups",
       title: "Apps finden",
       text: "„Apps öffnen“ zeigt dir die App-Bereiche. Suche nach „Marketplace“ oder wähle eine Gruppe wie „KI & Assistenz“.",
-      detail:
-        "Der Filter „Zuletzt geöffnet“ hilft dir zurück zur letzten App.",
+      detail: "Der Filter „Zuletzt geöffnet“ hilft dir zurück zur letzten App.",
       selector: 'nav[aria-label="Schnellzugriff"] button[aria-haspopup="dialog"]',
     },
     {

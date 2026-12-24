@@ -2806,3 +2806,8 @@ tests/theme.test.ts
 
 - [x] 460ccc35 · [JSON-Format v1](neonhain-mod-package.md) und isolierter Parser für Bezirkspalette, Schildtext und vorhandene Steuerlayouts. Lokal 6/6 Parser-Tests, Typecheck, Lint (21 Warnungen), Build und privater Spiele-Buildtest bestanden.
 - [ ] UI, Import und Anwendung im Spiel bleiben einem späteren Schritt vorbehalten.
+
+### 2026-12-24 · Alo-Tour · PR #745
+
+- [x] Dashboard → Mira → App-Bibliothek, Dock-Ordner und Aufgaben mit Einstieg in die Tagesübersicht erklärt. Profil und Mira nutzen denselben Tourstart. 66 gezielte Tests und ESLint bestanden. Das Overlay mit simulierten Zielen in Chromium bei 320×568, 390×844 und 1440×900 geprüft, auch mit geöffneten Details.
+- [ ] Angemeldete Geräteprüfung und Web-/Android-Checks stehen separat aus. Kein Merge oder Live-Publish.

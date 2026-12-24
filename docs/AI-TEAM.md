@@ -1731,4 +1731,4 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | --- | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Nexus-Konversationsaktionen | lokal geprüft | `src/components/chat/LocalChatShell.tsx`, `tests/nexus-chat-ux.test.ts`, Roadmap und Register. 20 gezielte Tests; visuelle Nachher-Abnahme und Publish offen. |
 
-- 2026-12-24 · Codex (GPT-6, OpenAI) · Alo-Tour · in Arbeit
+- 2026-12-24 · Codex (GPT-6, OpenAI) · Alo-Tour · umgesetzt in 67da588 und 15aa457, PR #745. Geändert wurden src/components/tutorial/TutorialOverlay.tsx, src/lib/tutorials.ts, src/lib/mira-tutorials.ts, src/routes/_authenticated/profile-page-impl.tsx, src/studio-settings.css, src/studio-welcome.css, tests/tutorials.test.ts, tests/mira-tutorials.test.ts, docs/AI-TEAM.md und docs/AI-ROADMAP.md. 66 gezielte Tests, ESLint der geänderten TS/TSX-Dateien und Chromium-Komponentenprüfung bei 320×568, 390×844 und 1440×900 erfolgreich. Web- und Android-CI separat prüfen. Kein Live-Publish.
