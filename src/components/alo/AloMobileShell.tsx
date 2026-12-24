@@ -31,10 +31,17 @@ import {
   saveLibraryQuery,
 } from "@/lib/alo-library-search";
 import { activeAloDockPin } from "@/lib/alo-dock-active";
-import { ALO_DOCK_LIMIT, placeInAloDock } from "@/lib/alo-dock";
+import {
+  ALO_DOCK_DEFAULTS,
+  ALO_DOCK_LIMIT,
+  aloDockLibraryAfterIndex,
+  placeInAloDock,
+} from "@/lib/alo-dock";
 import {
   ALO_DOCK_FOLDERS_KEY,
-  readAloDockLayout,
+  readAloDockReleaseState,
+  migrateAloDockDefaults,
+  serializeAloDockLayout,
   sanitizeAloDockLayout,
   type AloDockFolder,
   type AloDockLayout,
@@ -60,6 +67,13 @@ function externalAppAttributes(app: App) {
 const apps: readonly App[] = [
   { id: "mira", label: "Mira", href: "/ai", Icon: Sparkles },
   { id: "nexus", label: "Nexus", href: "/chat", Icon: MessageCircle },
+  {
+    id: "neonhain-city-drive",
+    label: "Neonhain",
+    href: "/games?game=neonhain-city-drive",
+    Icon: Gamepad2,
+    description: "Neonhain City Drive",
+  },
   { id: "training", label: "Training", href: "/training", Icon: Dumbbell },
   { id: "exercises", label: "Übungen", href: "/exercises", Icon: Activity },
   { id: "gta6", label: "GTA VI Hub", href: "/gta6", Icon: Gamepad2 },
@@ -100,8 +114,12 @@ export function AloMobileShell({
   children: ReactNode;
 }) {
   const [storage] = useState(() => browserGta6Storage(userId));
-  const [layout, setLayout] = useState(() => readAloDockLayout(storage, allowed));
+  const [layout, setLayout] = useState(() => readAloDockReleaseState(storage, allowed).layout);
   const { pins, folders } = layout;
+  useEffect(() => {
+    const migrated = migrateAloDockDefaults(storage, allowed);
+    if (migrated) setLayout(migrated);
+  }, [storage]);
   const activePin = library ? null : activeAloDockPin(pathname, apps, pins, folders);
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
   const folderDialog = useRef<HTMLDialogElement>(null);
@@ -160,7 +178,7 @@ export function AloMobileShell({
   function save(next: AloDockLayout, label: string) {
     setLayout(next);
     try {
-      const json = JSON.stringify(next);
+      const json = serializeAloDockLayout(next);
       storage?.setItem(ALO_DOCK_FOLDERS_KEY, json);
       if (storage?.getItem(ALO_DOCK_FOLDERS_KEY) !== json) throw new Error();
       setNotice(label);
@@ -242,7 +260,7 @@ export function AloMobileShell({
       to="/areas"
       className="alo-dock-library"
       aria-label="App-Bibliothek"
-      title="App-Bibliothek"
+      title="Apps"
       aria-current={library ? "page" : undefined}
     >
       <Grid2X2 aria-hidden="true" />
@@ -375,6 +393,18 @@ export function AloMobileShell({
               </button>
             </div>
           ))}
+          <button
+            type="button"
+            className="min-h-11 w-full rounded-xl bg-secondary px-3 text-sm font-medium"
+            onClick={() =>
+              save(
+                sanitizeAloDockLayout({ ...layout, pins: [...ALO_DOCK_DEFAULTS] }, allowed),
+                "Standard-Dock wiederhergestellt. Deine Ordner bleiben erhalten.",
+              )
+            }
+          >
+            Standard-Dock wiederherstellen
+          </button>
           <AloDockFolderEditor
             apps={[...byId.values()]}
             folders={folders}
@@ -447,7 +477,7 @@ export function AloMobileShell({
                   </button>
                 )}
               </div>
-              {i === 0 && libraryLink}
+              {i === aloDockLibraryAfterIndex(pins) && libraryLink}
             </Fragment>
           );
         })}
