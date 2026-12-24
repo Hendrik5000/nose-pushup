@@ -33,6 +33,18 @@ import {
 import { BackendNotReadyError } from "@/lib/friends/rpc";
 import { BattleInvitationPopup } from "./BattleInvitationPopup";
 
+type PostfachSyncStatus = {
+  lastConfirmed: string | null;
+  checking: boolean;
+  failed: boolean;
+};
+
+const INITIAL_SYNC_STATUS: PostfachSyncStatus = {
+  lastConfirmed: null,
+  checking: false,
+  failed: false,
+};
+
 type PostfachContextValue = {
   userId: string | null;
   isGuest: boolean;
@@ -40,6 +52,7 @@ type PostfachContextValue = {
   unreadCount: number;
   actionableCount: number;
   loading: boolean;
+  syncStatus: PostfachSyncStatus;
   /** False when the server migrations for the Postfach are not applied (or for guests). */
   available: boolean;
   refresh: () => Promise<void>;
@@ -59,6 +72,7 @@ const EMPTY: PostfachContextValue = {
   unreadCount: 0,
   actionableCount: 0,
   loading: false,
+  syncStatus: INITIAL_SYNC_STATUS,
   available: false,
   refresh: async () => undefined,
   markRead: async () => undefined,
@@ -87,6 +101,7 @@ export function PostfachProvider({
   const [items, setItems] = useState<PostfachItem[]>([]);
   const [loading, setLoading] = useState(!isGuest);
   const [available, setAvailable] = useState(!isGuest);
+  const [syncStatus, setSyncStatus] = useState(INITIAL_SYNC_STATUS);
   const [popup, setPopup] = useState<PostfachItem | null>(null);
   const known = useRef<Set<string> | null>(null);
   const popupSeen = useRef<Set<string>>(new Set());
@@ -177,8 +192,14 @@ export function PostfachProvider({
     if (isGuest || !currentAccount() || inFlight.current) return;
     const run = {};
     const started = epoch.current;
+    const ownerEpoch = getAloOwnerEpoch();
     inFlight.current = run;
-    const valid = () => currentAccount() && epoch.current === started && inFlight.current === run;
+    const valid = () =>
+      currentAccount() &&
+      epoch.current === started &&
+      getAloOwnerEpoch() === ownerEpoch &&
+      inFlight.current === run;
+    setSyncStatus((previous) => ({ ...previous, checking: true }));
     const matchesSession = async () => {
       if (!valid()) return false;
       const { data, error } = await supabase.auth.getSession();
@@ -187,12 +208,19 @@ export function PostfachProvider({
       );
     };
     try {
-      if (!(await matchesSession())) return;
+      if (!(await matchesSession())) {
+        if (valid()) setSyncStatus((previous) => ({ ...previous, failed: true }));
+        return;
+      }
       const next = await postfachClient.list();
-      if (!(await matchesSession())) return;
+      if (!(await matchesSession())) {
+        if (valid()) setSyncStatus((previous) => ({ ...previous, failed: true }));
+        return;
+      }
       itemsRef.current = next;
       setItems(next);
       setAvailable(true);
+      setSyncStatus({ lastConfirmed: new Date().toISOString(), checking: true, failed: false });
       const first = known.current === null;
       const previous = known.current ?? new Set<string>();
       for (const item of next) {
@@ -202,10 +230,20 @@ export function PostfachProvider({
       }
       known.current = new Set(next.map((item) => item.id));
     } catch (error) {
-      if (valid() && error instanceof BackendNotReadyError) setAvailable(false);
+      if (valid()) {
+        setSyncStatus((previous) => ({ ...previous, failed: true }));
+        if (error instanceof BackendNotReadyError) setAvailable(false);
+      }
     } finally {
       if (inFlight.current === run) {
-        if (valid()) setLoading(false);
+        if (valid()) {
+          setLoading(false);
+          setSyncStatus((previous) => ({ ...previous, checking: false }));
+        } else if (currentAccount() && epoch.current === started) {
+          // Navigation away and back invalidates the response, not the next retry.
+          setSyncStatus((previous) => ({ ...previous, checking: false, failed: true }));
+          setLoading(false);
+        }
         inFlight.current = null;
       }
     }
@@ -417,6 +455,7 @@ export function PostfachProvider({
       unreadCount: countUnread(items),
       actionableCount: countActionable(items),
       loading,
+      syncStatus,
       available,
       refresh,
       markRead,
@@ -431,6 +470,7 @@ export function PostfachProvider({
       isGuest,
       items,
       loading,
+      syncStatus,
       markRead,
       openBattle,
       refresh,

@@ -108,6 +108,6 @@ test("malformed notification text is replaced and truncated; personal content st
   assert.match(inbox, /showNotification\(\s*"Alo-Postfach",\s*"Du hast eine neue Meldung\."/);
   assert.match(
     inbox,
-    /if \(!\(await matchesSession\(\)\)\) return;\s*const next = await postfachClient.list\(\);\s*if \(!\(await matchesSession\(\)\)\) return;/,
+    /if \(!\(await matchesSession\(\)\)\) \{\s*if \(valid\(\)\) setSyncStatus\(\(previous\) => \(\{ \.\.\.previous, failed: true \}\)\);\s*return;\s*\}\s*const next = await postfachClient.list\(\);\s*if \(!\(await matchesSession\(\)\)\) \{\s*if \(valid\(\)\) setSyncStatus\(\(previous\) => \(\{ \.\.\.previous, failed: true \}\)\);\s*return;\s*\}/,
   );
 });
