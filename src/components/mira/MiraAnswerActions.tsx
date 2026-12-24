@@ -67,9 +67,25 @@ export function MiraAnswerActions({
       </summary>
       <div className="mira-answer-diagnostics space-y-1 break-words rounded-lg bg-secondary/40 p-3">
         <p>Anbieter für diese Antwort: {providerLabel(meta.provider ?? "unbekannt")}</p>
-        {meta.routingReason && <p>Auswahlregel: {meta.routingReason}</p>}
+        {meta.routingReason && (
+          <>
+            <p>Auswahlregel: {meta.routingReason}</p>
+            <p>
+              Die Auswahlregel beschreibt die Wahl vor der Anfrage, keinen nachträglichen
+              Modellwechsel.
+            </p>
+          </>
+        )}
         {meta.provider === "lovable" && (
           <p>Lovable Gateway; das interne Backend ist nicht ausgewiesen.</p>
+        )}
+        {meta.provider === "openrouter" && meta.model === "openrouter/free" && (
+          <p>Free-Router angefragt. Das konkrete Antwortmodell wurde nicht bestätigt.</p>
+        )}
+        {meta.provider === "google" && (
+          <p>
+            Modellkennung der Anfrage; die genaue Modellversion beim Anbieter wurde nicht geprüft.
+          </p>
         )}
         <p>
           {meta.task} · {meta.provider} · Modellkennung: {meta.model}
