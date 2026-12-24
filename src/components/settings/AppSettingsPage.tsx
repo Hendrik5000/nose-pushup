@@ -6,6 +6,7 @@ import { MiraContextControls } from "@/components/alo/MiraContextControls";
 import { SmartwatchPanel } from "@/components/SmartwatchPanel";
 import { DesignView } from "@/components/DesignView";
 import { AiProviderSettings } from "@/components/AiProviderSettings";
+import { MiraPetSettings } from "@/components/mira/MiraCompanion";
 import { MiraSpeechPrivacySettings } from "@/components/mira/MiraSpeechPrivacySettings";
 import "./mira-settings-route.css";
 import {
@@ -102,6 +103,14 @@ function MiraSettingsRoute({
       </header>
       <AiProviderSettings userId={userId} compactRoute />
       <div className="alo-mira-preferences-extras">
+        <details className="alo-provider-disclosure alo-mira-preference-detail">
+          <summary>
+            <span aria-hidden="true">✦</span>
+            <span>Alo Pets</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </summary>
+          <MiraPetSettings userId={userId} />
+        </details>
         <details className="alo-provider-disclosure alo-mira-preference-detail">
           <summary>
             <Mic size={18} aria-hidden="true" />
