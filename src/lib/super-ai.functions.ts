@@ -1,4 +1,4 @@
-import { fetchAiProvider } from "@/lib/ai-provider-fetch";
+import { fetchAiProvider, readOpenRouterReply } from "@/lib/ai-provider-fetch";
 import {
   assertMiraAttachmentProvider,
   validateMiraAttachments,
@@ -95,8 +95,7 @@ async function callOpenAICompat(
   if (!response.ok) {
     throw new Error(safeOpenRouterErrorMessage(response.status));
   }
-  const json = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-  return (json.choices?.[0]?.message?.content ?? "").trim();
+  return readOpenRouterReply(response);
 }
 
 export const superAiChat = createServerFn({ method: "POST" })
@@ -197,7 +196,7 @@ export const superAiChat = createServerFn({ method: "POST" })
       throw new Error(
         provider.id === "google"
           ? "Gemini-API-Key fehlt. Öffne die Mira-Einstellungen und trage deinen eigenen Key ein."
-          : "OpenRouter API-Key fehlt",
+          : "OpenRouter-API-Key fehlt. Öffne die Mira-Einstellungen und trage deinen eigenen Key ein.",
       );
     }
 
