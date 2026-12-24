@@ -257,6 +257,7 @@ function runGameSandbox(
   });
   const documentStub = {
     hidden: false,
+    querySelectorAll: () => [],
     body: { classList: classList() },
     getElementById: (id: string) => makeElement(id),
     createElement: () => makeElement("offscreen"),
@@ -282,13 +283,16 @@ function runGameSandbox(
   const graphics =
     "\n;Object.assign(globalThis.__game, { stepArcadeFlight, setMapStyle, mapRouteInk, setPersonalRouteProfile, personalStops, addPersonalWaypoint, renamePersonalWaypoint, movePersonalWaypoint, removePersonalWaypoint, worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, setFinderFollow, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, getEastDesignSelection: () => eastDesignSelection, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   const lighting =
-    "\n;Object.assign(globalThis.__game, { applyHudSize, hud, shadowView, chaseFraming, blockVisible, blockBounds, crossingKit, crossingBlocks, shopFront, rowHouse });";
+    "\n;Object.assign(globalThis.__game, { applyHudSize, hud, shadowView, chaseFraming, blockVisible, blockBounds, crossingKit, crossingBlocks, shopFront, rowHouse, playerPedestrianMesh, pedestrianMeshes });";
   vm.runInNewContext(inlineJs + exposure + graphics + lighting, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   type SunView = { x: number; z: number; dx: number; dz: number };
   type Bounds = { lo: number[]; hi: number[] };
+  type PedestrianMesh = { vertices: Float32Array; count: number };
   return context.__game as {
+    playerPedestrianMesh: (variant: number, step: number) => PedestrianMesh;
+    pedestrianMeshes: PedestrianMesh[][];
     setPersonalRouteProfile: (style: string) => boolean;
     keyboardMenuAction: (key: string, inGameSurface: boolean) => string | null;
     setMotionPreference: (key: string, value: boolean) => boolean;
@@ -5340,6 +5344,31 @@ test("Neonhain: Spielstand stellt nur validierte Daten und drei sichere Garagenp
   assert.equal(g.parkedCars.length, 1, "wiederholtes Laden erzeugt keine Duplikate");
   assert.ok(g.state.onFoot, "beim Laden steht der Spieler neben dem bereits geparkten Auto");
   assert.equal(g.captureNeonhainSave().activeBay, 2);
+  const npc = g.pedestrianMeshes[3][0];
+  const defaultPlayer = g.playerPedestrianMesh(3, 0);
+  assert.ok(defaultPlayer.count > npc.count, "Kleidungsdetails erweitern die Spielerfigur");
+  assert.equal(g.playerPedestrianMesh(3, 0), defaultPlayer);
+  const face = {
+    skin: "#795444",
+    hair: "#312726",
+    iris: "#427087",
+    headWidth: 120,
+    headHeight: 100,
+    jaw: 80,
+    eyes: 110,
+    nose: 100,
+    mouth: 110,
+  };
+  assert.equal(g.restoreNeonhainSave({ ...saved, face: { ...face, jaw: 500 } }), false);
+  assert.equal(g.captureNeonhainSave().face, undefined);
+  assert.ok(g.restoreNeonhainSave({ ...saved, face }));
+  assert.deepEqual(JSON.parse(JSON.stringify(g.captureNeonhainSave().face)), face);
+  const styledPlayer = g.playerPedestrianMesh(3, 0);
+  assert.notEqual(styledPlayer, defaultPlayer);
+  assert.notEqual(styledPlayer.vertices, defaultPlayer.vertices);
+  assert.equal(g.pedestrianMeshes[3][0], npc, "NPC-Geometrie bleibt unverändert");
+  assert.ok(g.restoreNeonhainSave(saved));
+  assert.equal(g.captureNeonhainSave().face, undefined);
   g.state.phase = "running";
   assert.equal(g.restoreNeonhainSave({ ...saved, score: 77 }), false);
   assert.equal(g.state.score, 42);
