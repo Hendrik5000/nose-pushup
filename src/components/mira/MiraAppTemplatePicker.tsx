@@ -156,24 +156,49 @@ export function MiraAppTemplatePicker({
                     onChoose(prompt);
                     setExpanded(false);
                   }}
-                  className="flex min-h-24 min-w-0 flex-col items-start gap-2 rounded-2xl bg-card p-3 text-left text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                  className={
+                    compact
+                      ? "flex min-h-11 min-w-0 items-center gap-3 rounded-xl px-2 py-2 text-left text-foreground hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                      : "flex min-h-24 min-w-0 flex-col items-start gap-2 rounded-2xl bg-card p-3 text-left text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                  }
                 >
-                  <span className="flex w-full items-center justify-between gap-2">
-                    <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      className="h-4 w-4 shrink-0 text-muted-foreground"
-                    />
-                  </span>
-                  <span className="min-w-0 text-sm font-semibold">
-                    {title}
-                    <small className="mt-1 block break-words text-xs font-normal text-muted-foreground">
-                      {description}
-                    </small>
-                  </span>
-                  <span className="mt-auto text-[11px] text-muted-foreground">
-                    {free ? "Ohne KI-Anbieter nutzbar" : "Aktiver KI-Anbieter nötig"}
-                  </span>
+                  {compact ? (
+                    <>
+                      <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+                      <span className="min-w-0 flex-1 text-sm font-semibold">
+                        {title}
+                        <small className="block break-words text-xs font-normal text-muted-foreground">
+                          {description}
+                        </small>
+                        <small className="block break-words text-[11px] font-normal text-muted-foreground">
+                          {free ? "Ohne KI-Anbieter nutzbar" : "Aktiver KI-Anbieter nötig"}
+                        </small>
+                      </span>
+                      <ArrowUpRight
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 text-muted-foreground"
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <span className="flex w-full items-center justify-between gap-2">
+                        <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+                        <ArrowUpRight
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 text-muted-foreground"
+                        />
+                      </span>
+                      <span className="min-w-0 text-sm font-semibold">
+                        {title}
+                        <small className="mt-1 block break-words text-xs font-normal text-muted-foreground">
+                          {description}
+                        </small>
+                      </span>
+                      <span className="mt-auto text-[11px] text-muted-foreground">
+                        {free ? "Ohne KI-Anbieter nutzbar" : "Aktiver KI-Anbieter nötig"}
+                      </span>
+                    </>
+                  )}
                 </button>
               ))}
             </div>
