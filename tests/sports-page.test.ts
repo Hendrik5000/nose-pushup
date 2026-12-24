@@ -99,8 +99,13 @@ test("the Alo sports route lets users pick and manage favorite teams", () => {
   const route = readFileSync(resolve(root, "src/routes/sports.tsx"), "utf8");
   assert.match(route, /Lieblingsteams/);
   assert.match(route, /als Lieblingsteam merken/);
-  assert.match(route, /loadFavoriteTeams/);
-  assert.match(route, /toggleFavoriteTeam/);
+  assert.match(route, /useAccountFootballFavorites\(\)/);
+  assert.match(route, /toggleFavorite/);
+  assert.doesNotMatch(route, /loadFavoriteTeams|toggleFavoriteTeam/);
+  assert.match(
+    readFileSync(resolve(root, "src/lib/account-football-favorites.ts"), "utf8"),
+    /scopedStorageKey\(ACCOUNT_FOOTBALL_FAVORITES, owner\)/,
+  );
   assert.match(
     readFileSync(resolve(root, "src/lib/favorite-teams.ts"), "utf8"),
     /alo-favorite-teams/,
@@ -113,4 +118,20 @@ test("the Alo sports route links to the full football table", () => {
   const route = readFileSync(resolve(root, "src/routes/sports.tsx"), "utf8");
   assert.match(route, /to="\/football"/);
   assert.match(route, /Gesamte Tabelle in Alo Fu\u00dfball/);
+});
+
+test("Sports invalidates Mira briefings on league change and refresh, including stale finalizers", () => {
+  const route = readFileSync(resolve(process.cwd(), "src/routes/sports.tsx"), "utf8");
+  assert.match(route, /fazitGeneration\.current\+\+;\s*setFazit\(""\);\s*setFazitBusy\(false\)/);
+  assert.match(route, /const refresh = useCallback\(\(\) => \{\s*invalidateFazit\(\)/);
+  assert.match(
+    route,
+    /const setLeagueId = \(id: string\) => \{[\s\S]*?invalidateFazit\(\);\s*updateLeagueId\(id\)/,
+  );
+  assert.match(route, /const generation = \+\+fazitGeneration\.current/);
+  assert.match(route, /if \(!isCurrentFazit\(\)\) return;\s*const text = cleanSportsBriefingText/);
+  assert.match(
+    route,
+    /isSportsAccountCurrent\(userId, epoch\) && isCurrentFazit\(\)\) setFazitBusy\(false\)/,
+  );
 });

@@ -758,3 +758,102 @@ html:root body .alo-mobile-shell[data-alo-library] .alo-shell-search input {
   background: transparent !important;
   box-shadow: none !important;
 }
+
+/* The library owns its vertical scroll even when an Android host locks the outer page. */
+html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell[data-alo-library] {
+  --alo-library-viewport: 100dvh;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--alo-shell-dock-height);
+  min-height: 0;
+  height: calc(var(--alo-library-viewport) - env(safe-area-inset-top, 0px));
+}
+html:root[data-alo-mobile-shell="true"]
+  body
+  .alo-mobile-shell[data-alo-library]:has(.alo-shell-search input:focus) {
+  --alo-library-viewport: clamp(min(270px, 100dvh), var(--app-viewport-height, 100dvh), 100dvh);
+}
+html:root[data-alo-mobile-shell="true"]
+  body
+  .alo-mobile-shell[data-alo-library]
+  main.alo-shell-library {
+  display: grid;
+  grid-row: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0 !important;
+  height: 100%;
+  max-height: 100%;
+  padding: 0 !important;
+  overflow: hidden;
+}
+.alo-mobile-shell[data-alo-library] .alo-shell-library-scroll {
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  padding: 12px clamp(10px, 4vw, 24px) 12px;
+  scrollbar-width: thin;
+}
+.alo-mobile-shell[data-alo-library] .alo-shell-library-scroll:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell[data-alo-library] .alo-shell-search {
+  position: static;
+  min-width: 0;
+  width: auto;
+  margin: 4px clamp(10px, 4vw, 24px) 7px;
+}
+html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell[data-alo-library] > .alo-shell-dock {
+  position: relative;
+  grid-row: 2;
+  inset: auto;
+  align-self: stretch;
+}
+.alo-mobile-shell[data-alo-library]:not([data-alo-library-editing]) .alo-shell-tile button {
+  touch-action: pan-y;
+}
+
+/* Editorial pictures replace the former small library icon, not the dock icons. */
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a > .alo-artwork {
+  inline-size: 32px;
+  block-size: 30px;
+}
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a > .alo-artwork > svg {
+  width: 90%;
+  height: 90%;
+  color: inherit;
+}
+html:root
+  body
+  .alo-mobile-shell[data-alo-library]
+  .alo-shell-tile
+  a
+  > .alo-artwork[data-artwork="icon"]
+  > svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 359px) {
+  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile {
+    min-height: 56px;
+  }
+  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a {
+    min-height: 56px;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 430px) {
+  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a > .alo-artwork {
+    inline-size: 28px;
+    block-size: 28px;
+  }
+  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a {
+    gap: 5px;
+    font-size: 0.79rem;
+  }
+}

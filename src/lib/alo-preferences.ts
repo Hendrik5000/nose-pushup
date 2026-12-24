@@ -113,7 +113,12 @@ export function normalizeUsageStore(raw: unknown): UsageStore {
   }
   if (typeof candidate.firstOpenedAt === "object" && candidate.firstOpenedAt !== null) {
     for (const [key, iso] of Object.entries(candidate.firstOpenedAt)) {
-      if (isTrackedApp(key) && typeof iso === "string" && iso.length > 0) {
+      if (
+        isTrackedApp(key) &&
+        typeof iso === "string" &&
+        iso.length <= 30 &&
+        Number.isFinite(Date.parse(iso))
+      ) {
         store.firstOpenedAt[key] = iso;
       }
     }
@@ -127,7 +132,7 @@ export function trackAppOpen(
   now: Date = new Date(),
 ): UsageStore {
   return {
-    opens: { ...store.opens, [key]: (store.opens[key] ?? 0) + 1 },
+    opens: { ...store.opens, [key]: Math.min(1_000_000, (store.opens[key] ?? 0) + 1) },
     firstOpenedAt: store.firstOpenedAt[key]
       ? store.firstOpenedAt
       : { ...store.firstOpenedAt, [key]: now.toISOString() },

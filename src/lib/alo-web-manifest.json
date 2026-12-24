@@ -1,0 +1,150 @@
+{
+  "name": "Alo — All in one",
+  "short_name": "Alo",
+  "description": "Alo als persönliches Dashboard: Training, Health, Mira, Nexus, Sports und Spiele – auf dem Handy und am PC als eigenes Fenster.",
+  "lang": "de",
+  "dir": "ltr",
+  "start_url": "/",
+  "id": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0b1017",
+  "theme_color": "#0b1017",
+  "categories": ["productivity", "social", "health", "fitness"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/alo-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/alo-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Training",
+      "short_name": "Training",
+      "url": "/training",
+      "icons": [
+        {
+          "src": "/shortcut-icons/training.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Mira",
+      "short_name": "Mira",
+      "url": "/ai",
+      "icons": [
+        {
+          "src": "/shortcut-icons/mira.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Nexus",
+      "short_name": "Nexus",
+      "url": "/chat",
+      "icons": [
+        {
+          "src": "/shortcut-icons/nexus.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Fußball",
+      "short_name": "Fußball",
+      "url": "/football",
+      "icons": [
+        {
+          "src": "/shortcut-icons/football.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Alo Sports",
+      "short_name": "Alo Sports",
+      "url": "/sports",
+      "icons": [
+        {
+          "src": "/shortcut-icons/sports.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Gesundheit",
+      "short_name": "Gesundheit",
+      "url": "/health",
+      "icons": [
+        {
+          "src": "/shortcut-icons/health.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Spiele",
+      "short_name": "Spiele",
+      "url": "/games",
+      "icons": [
+        {
+          "src": "/shortcut-icons/games.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Marketplace",
+      "short_name": "Marketplace",
+      "url": "/marketplace",
+      "icons": [
+        {
+          "src": "/shortcut-icons/marketplace.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Browser",
+      "short_name": "Browser",
+      "url": "/browser",
+      "icons": [
+        {
+          "src": "/shortcut-icons/browser.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    }
+  ]
+}

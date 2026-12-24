@@ -1,4 +1,4 @@
-import { listAlo, removeAlo } from "@/lib/alo-store";
+import { listAlo, putAlo, removeAlo } from "@/lib/alo-store";
 import {
   validateMarketplaceAuthoredManifest,
   type MarketplaceAuthoredManifest,
@@ -14,11 +14,21 @@ export type MiraMarketplaceDraftSummary = Readonly<{
   providerLabel: string;
 }>;
 
+export const MIRA_DRAFT_VERSION_LIMIT = 3;
+const MIRA_DRAFT_HISTORY_BYTES = 24_000;
+
+export type MiraDraftVersion = Readonly<{
+  id: string;
+  savedAt: string;
+  manifest: MarketplaceAuthoredManifest;
+}>;
+
 export type MiraMarketplaceDraftRecord = Readonly<{
   draftId: string;
   sessionId: string;
   manifest: MarketplaceAuthoredManifest;
   targetApp: unknown;
+  versions: readonly MiraDraftVersion[];
   providerLabel: string;
   updatedAt: string;
 }>;
@@ -92,6 +102,7 @@ export function getMiraMarketplaceDraft(
       sessionId,
       manifest: validateMarketplaceAuthoredManifest(row.body.manifest),
       targetApp: row.body.targetApp ?? null,
+      versions: validateMiraDraftHistory(row.body.versions),
       providerLabel: typeof row.body.providerLabel === "string" ? row.body.providerLabel : "",
       updatedAt: row.updatedAt,
     };
@@ -110,4 +121,95 @@ export function getMiraMarketplaceDraftManifest(
 export function removeMiraMarketplaceDraft(userId: string, draftId: string): void {
   if (!userId || !draftId.trim()) return;
   removeAlo(miraMarketplaceDraftRecordId(draftId), userId);
+}
+
+/** Validate restored data just like new app manifests, and bound total account-storage usage. */
+export function validateMiraDraftHistory(raw: unknown): readonly MiraDraftVersion[] {
+  if (!Array.isArray(raw)) return [];
+  const result: MiraDraftVersion[] = [];
+  let bytes = 0;
+  for (const candidate of raw.slice(0, MIRA_DRAFT_VERSION_LIMIT)) {
+    if (
+      !candidate ||
+      typeof candidate !== "object" ||
+      typeof candidate.id !== "string" ||
+      candidate.id.length > 80 ||
+      !candidate.id ||
+      typeof candidate.savedAt !== "string" ||
+      !Number.isFinite(Date.parse(candidate.savedAt)) ||
+      result.some((version) => version.id === candidate.id)
+    )
+      continue;
+    try {
+      const version = {
+        id: candidate.id,
+        savedAt: candidate.savedAt,
+        manifest: validateMarketplaceAuthoredManifest(candidate.manifest),
+      };
+      const size = new TextEncoder().encode(JSON.stringify(version)).byteLength;
+      if (bytes + size <= MIRA_DRAFT_HISTORY_BYTES) {
+        result.push(Object.freeze(version));
+        bytes += size;
+      }
+    } catch {
+      // Invalid historical data must never be executable or restored.
+    }
+  }
+  return Object.freeze(result);
+}
+
+export function buildMiraDraftRevisionHistory(
+  userId: string,
+  draftId: string,
+  nextManifest: MarketplaceAuthoredManifest,
+  expectedPrevious?: MarketplaceAuthoredManifest,
+): readonly MiraDraftVersion[] {
+  if (!userId) throw new Error("Bitte zuerst anmelden.");
+  const current = getMiraMarketplaceDraft(userId, draftId);
+  if (
+    expectedPrevious &&
+    (!current || JSON.stringify(current.manifest) !== JSON.stringify(expectedPrevious))
+  ) {
+    throw new Error("Der App-Entwurf wurde geändert. Bitte öffne ihn erneut.");
+  }
+  if (!current) return [];
+  if (JSON.stringify(current.manifest) === JSON.stringify(nextManifest)) return current.versions;
+  return validateMiraDraftHistory([
+    { id: crypto.randomUUID(), savedAt: current.updatedAt, manifest: current.manifest },
+    ...current.versions,
+  ]);
+}
+
+/** Only restore the selected private draft, never install or publish it. */
+export function restoreMiraMarketplaceDraftVersion(
+  userId: string,
+  draftId: string,
+  versionId: string,
+  expectedPrevious: MarketplaceAuthoredManifest,
+): MiraMarketplaceDraftRecord {
+  const draft = getMiraMarketplaceDraft(userId, draftId);
+  const version = draft?.versions.find((entry) => entry.id === versionId);
+  if (!draft || !version) throw new Error("Die Version ist nicht mehr verfügbar.");
+  const manifest = validateMarketplaceAuthoredManifest(version.manifest);
+  const versions = buildMiraDraftRevisionHistory(userId, draftId, manifest, expectedPrevious);
+  const row = putAlo(
+    "draft",
+    {
+      target: "mira-marketplace",
+      draftId: draft.draftId,
+      sessionId: draft.sessionId,
+      targetApp: draft.targetApp,
+      manifest,
+      providerLabel: draft.providerLabel,
+      versions: versions.filter((entry) => entry.id !== versionId),
+    },
+    miraMarketplaceDraftRecordId(draftId),
+    userId,
+  );
+  return {
+    ...draft,
+    manifest,
+    versions: validateMiraDraftHistory(row.body.versions),
+    updatedAt: row.updatedAt,
+  };
 }

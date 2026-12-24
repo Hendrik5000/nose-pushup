@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-test("the marketplace detail page shows a stylized preview strip", () => {
+test("the marketplace detail page shows one explicitly stylized artwork preview", () => {
   const root = process.cwd();
   const catalog = readFileSync(
     resolve(root, "src/components/marketplace/MarketplaceAppCatalog.tsx"),
@@ -11,7 +11,13 @@ test("the marketplace detail page shows a stylized preview strip", () => {
   );
   assert.match(catalog, /Stilisierte Vorschau von \$\{selected\.name\}/);
   assert.match(catalog, /Vorschau</);
-  assert.match(catalog, /bg-gradient-to-br from-primary\/25/);
+  assert.match(catalog, /<AppIcon plugin=\{selected\} size="cover" \/>/);
+  const preview = catalog.slice(
+    catalog.indexOf('className="alo-marketplace-preview'),
+    catalog.indexOf("</section>", catalog.indexOf('className="alo-marketplace-preview')) +
+      "</section>".length,
+  );
+  assert.doesNotMatch(preview, /bg-gradient|describeMarketplacePermissions/);
   assert.match(catalog, /describeMarketplacePermissions\(selected\)/);
   assert.match(catalog, /Stilisierte Darstellung — Alo-Apps nutzen keine externen Screenshots\./);
 });
@@ -53,7 +59,7 @@ test("the marketplace detail page suggests similar apps of the same category", (
   assert.match(catalog, /<CarouselCard key=\{plugin\.id\} plugin=\{plugin\} \/>/);
 });
 
-test("a successful list installation opens the details where separate activation is available", () => {
+test("the list opens details without installing and shows permissions before confirmation", () => {
   const root = process.cwd();
   const catalog = readFileSync(
     resolve(root, "src/components/marketplace/MarketplaceAppCatalog.tsx"),
@@ -61,12 +67,21 @@ test("a successful list installation opens the details where separate activation
   );
   const marketplaceRoute = readFileSync(resolve(root, "src/routes/marketplace.tsx"), "utf8");
   assert.match(catalog, /onInstall: \(pluginId: string, name: string\) => boolean/);
-  assert.match(catalog, /if \(onInstall\(plugin\.id, plugin\.name\)\) setSelectedId\(plugin\.id\)/);
   assert.match(catalog, /\{enabled \? "Deaktivieren" : "Aktivieren"\}/);
   const listRowStart = catalog.indexOf("const ListRow");
   const listRowEnd = catalog.indexOf("\n\n  return (", listRowStart);
   assert.ok(listRowStart >= 0 && listRowEnd > listRowStart);
-  assert.doesNotMatch(catalog.slice(listRowStart, listRowEnd), /onToggle|enabledPluginIds/);
+  assert.doesNotMatch(
+    catalog.slice(listRowStart, listRowEnd),
+    /onInstall|onToggle|enabledPluginIds/,
+  );
+  assert.match(
+    catalog.slice(listRowStart, listRowEnd),
+    /onClick=\{\(\) => showDetails\(plugin\.id\)\}/,
+  );
+  const permissions = catalog.indexOf("describeMarketplacePermissions(selected)");
+  const action = catalog.indexOf("onClick={() => onInstall(selected.id, selected.name)}");
+  assert.ok(permissions >= 0 && action > permissions, "permissions precede install confirmation");
   assert.match(marketplaceRoute, /onInstall=\{\(\) => false\}/);
   assert.match(marketplaceRoute, /return persist\(installMarketplacePlugin\(state, pluginId\)/);
 });
@@ -91,4 +106,27 @@ test("the marketplace catalog displays correctly encoded German copy", () => {
     assert.ok(catalog.includes(copy), `missing expected German copy: ${copy}`);
   }
   assert.doesNotMatch(catalog, /Ã|Â|\u00e2[\u0080-\u009f]/u);
+});
+
+test("catalog version is not a stored installed app version and preview precedes installation", () => {
+  const catalog = readFileSync("src/components/marketplace/MarketplaceAppCatalog.tsx", "utf8");
+  const route = readFileSync("src/routes/marketplace.tsx", "utf8");
+  assert.match(catalog, /Katalogfassung \{selected.version\}/);
+  assert.match(catalog, /Installierte App-Fassung wird nicht separat gespeichert/);
+  assert.doesNotMatch(route, /Versions-Pins/);
+  assert.ok(
+    catalog.indexOf('className="alo-marketplace-preview') <
+      catalog.indexOf("onClick={() => onInstall(selected.id, selected.name)}"),
+  );
+});
+
+test("removal requires current selected app confirmation and actual storage success", () => {
+  const catalog = readFileSync("src/components/marketplace/MarketplaceAppCatalog.tsx", "utf8");
+  const route = readFileSync("src/routes/marketplace.tsx", "utf8");
+  assert.match(catalog, /installed && !builtIn && removalTarget === selected.id/);
+  assert.match(catalog, /setRemovalTarget\(null\);[\s\S]*?setSelectedId\(id\)/);
+  assert.match(catalog, /if \(onRemove\(selected.id, selected.name\)\)/);
+  assert.match(catalog, /gespeicherte Spielstände und persönliche/);
+  assert.match(route, /return persist\(\s*removeMarketplacePlugin/);
+  assert.match(route, /onRemove=\{\(\) => false\}/);
 });

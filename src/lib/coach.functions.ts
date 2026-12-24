@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { isAnonymousCoachIdentity, isWithinCoachCooldown } from "./coach-safety";
+import {
+  isAnonymousCoachIdentity,
+  isVerifiedCoachAccount,
+  isWithinCoachCooldown,
+} from "./coach-safety";
 
 type CoachOutput = {
   advice: string;
@@ -35,6 +39,9 @@ export const getCoachAdvice = createServerFn({ method: "POST" })
     // Anonymous accounts may have local/persisted workout history, but never trigger AI.
     if (isAnonymousCoachIdentity(context.claims)) {
       throw new Error("Coach-Empfehlungen sind für Gastkonten nicht verfügbar.");
+    }
+    if (!isVerifiedCoachAccount(context.claims, userId)) {
+      throw new Error("Coach-Empfehlungen erfordern ein verifiziertes Konto.");
     }
 
     // Rate-limit: reuse last advice if fresh
@@ -156,8 +163,8 @@ Antworte AUSSCHLIESSLICH mit JSON: { "advice": "...", "plan": { "sets": 4, "reps
       try {
         const { sendPushNotification } = await import("./push-notifications.server");
         await sendPushNotification(userId, {
-          title: "Neuer Tipp vom Coach! 💡",
-          body: advice.length > 100 ? advice.substring(0, 97) + "..." : advice,
+          title: "Neuer Tipp vom Coach",
+          body: "Öffne Alo, um deine Empfehlung zu lesen.",
           url: "/coach",
         });
       } catch (pushErr) {

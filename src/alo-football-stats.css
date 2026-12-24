@@ -24,16 +24,8 @@
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
-.alo-match-statistics[open] summary span {
-  transform: rotate(180deg);
-}
 .alo-match-stats-panel {
   padding: 0.25rem 0.625rem 0.75rem;
-}
-.alo-match-stats-panel > ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
-  gap: 0.375rem;
 }
 .alo-match-stats-panel p {
   margin-top: 0.5rem;
@@ -58,8 +50,8 @@
   font-weight: 650;
 }
 .alo-stat-ring svg {
-  width: 3.75rem;
-  height: 3.75rem;
+  width: 3.25rem;
+  height: 3.25rem;
   transform: rotate(-90deg);
 }
 .alo-stat-ring circle {
@@ -75,7 +67,7 @@
 .alo-stat-ring-empty {
   stroke: var(--border);
 }
-.alo-stat-ring dl {
+.alo-match-stats-panel .alo-stat-ring dl {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.3rem;
@@ -83,6 +75,7 @@
 }
 .alo-stat-ring :is(dt, dd) {
   text-align: center;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 .alo-stat-ring dt {
@@ -92,4 +85,55 @@
 .alo-stat-ring dd {
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+
+.alo-match-stats-panel h3 {
+  margin: 0.75rem 0 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.alo-match-stats-panel .alo-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
+  gap: 0.375rem;
+  padding: 0;
+  list-style: none;
+}
+.alo-match-stat-group {
+  margin-top: 0.625rem;
+}
+.alo-match-stat-group > .alo-stat-grid {
+  padding: 0.25rem 0 0.5rem;
+}
+.alo-stat-ring small {
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+  text-align: center;
+}
+.alo-stat-teams {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.625rem;
+}
+.alo-stat-teams p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.alo-stat-teams small {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.alo-stat-swatch-home,
+.alo-stat-swatch-away {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  margin-inline-end: 0.15rem;
+}
+.alo-stat-swatch-home {
+  background: var(--foreground);
+}
+.alo-stat-swatch-away {
+  background: color-mix(in srgb, var(--foreground) 47%, var(--background));
 }

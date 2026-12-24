@@ -179,3 +179,21 @@ html:root[data-design-style] .alo-mira-sketch-page.alo-mira-settings-screen {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+.alo-provider-key-editor {
+  display: grid;
+  min-width: 0;
+  gap: 0.4rem;
+}
+.alo-provider-key-editor .alo-provider-actions button {
+  min-height: 44px;
+  padding: 0.35rem 0.65rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: var(--provider-control);
+  color: var(--provider-ink);
+  font-size: 0.78rem;
+}
+.alo-provider-key-editor .alo-provider-actions button:disabled {
+  opacity: 0.5;
+}

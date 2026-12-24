@@ -67,7 +67,10 @@ test("Alo apps are authored from ordinary Mira chat messages without a separate 
 });
 
 test("the local chat preview uses the fixed manifest renderer and inline explicit publication confirmation", () => {
-  assert.match(draftPreview, /<MarketplaceManifestView manifest=\{manifest\} preview \/>/);
+  assert.match(
+    draftPreview,
+    /<MarketplaceManifestView key=\{JSON\.stringify\(manifest\)\} manifest=\{manifest\} preview \/>/,
+  );
   assert.match(draftPreview, /describeMarketplaceAuthoredPermissions\(manifest\)/);
   assert.match(draftPreview, /role="group"/);
   assert.match(draftPreview, /Ja, veröffentlichen/);
@@ -82,14 +85,20 @@ test("the local chat preview uses the fixed manifest renderer and inline explici
   const fullScreenPreview = draftPreview.match(/<DialogContent\b[\s\S]*?<\/DialogContent>/)?.[0];
   assert.ok(fullScreenPreview, "Der Entwurf muss eine echte Vollbildvorschau öffnen können.");
   assert.match(fullScreenPreview, /!h-\[100dvh\].*!w-screen.*!max-w-none/);
-  assert.match(fullScreenPreview, /safe-area-inset-bottom/);
+  assert.match(read("components/marketplace/MarketplaceAppSurface.tsx"), /safe-area-inset-bottom/);
   assert.match(fullScreenPreview, /safe-area-inset-right/);
   assert.match(fullScreenPreview, /safe-area-inset-top/);
   assert.match(fullScreenPreview, /\[&>button\]:!min-h-11.*\[&>button\]:!min-w-11/);
   assert.match(fullScreenPreview, /<DialogTitle/);
   assert.match(fullScreenPreview, /Noch nicht installiert oder veröffentlicht/);
   assert.match(fullScreenPreview, /Eingaben[\s\S]*?nicht dauerhaft gespeichert/);
-  assert.match(fullScreenPreview, /<MarketplaceManifestView manifest=\{manifest\} preview \/>/);
+  assert.match(fullScreenPreview, /<MarketplaceAppSurface/);
+  assert.match(
+    fullScreenPreview,
+    /<MarketplaceManifestView[\s\S]*?manifest=\{manifest\}[\s\S]*?preview[\s\S]*?immersive/,
+  );
+  assert.match(fullScreenPreview, /DialogDescription className="sr-only"/);
+  assert.doesNotMatch(fullScreenPreview, /Persönliche App-Vorschau|Funktionsumfang|Feste Aktionen/);
   assert.doesNotMatch(
     fullScreenPreview,
     /localStorageScope|checklistStorageScope|canRunActions=\{true\}|onAction=/,
@@ -100,9 +109,16 @@ test("Mira authoring shows only a validated structured manifest as the local cha
   assert.match(authoring, /extractTrailingMarketplaceJson/);
   assert.match(authoring, /applySafeMiraIconFallback\(parsed, fallbackIcon\)/);
   assert.match(authoring, /return validateMarketplaceAuthoredManifest\(applySafeMiraIconFallback/);
-  const manifestIndex = miraPage.indexOf(
-    "const manifest = await generateMarketplaceManifestDraft(",
+  const localTemplateSource = read("lib/mira-local-app-template.ts");
+  assert.match(miraPage, /buildLocalMiraAppTemplate\(text\)/);
+  assert.equal(
+    localTemplateSource.match(/return validateMarketplaceAuthoredManifest\(/g)?.length,
+    3,
   );
+  assert.match(miraPage, /manifest = await generateMarketplaceManifestDraft\(/);
+  assert.match(miraPage, /text\.trim\(\) === MIRA_LOCAL_GAME_STARTER_PROMPT/);
+  assert.match(miraPage, /!localTemplate\?\.game/);
+  const manifestIndex = miraPage.indexOf("manifest = await generateMarketplaceManifestDraft(");
   const previewStateIndex = miraPage.indexOf(
     "setMarketplaceDraft(nextMarketplaceDraft)",
     manifestIndex,
@@ -112,7 +128,10 @@ test("Mira authoring shows only a validated structured manifest as the local cha
   assert.match(miraPage, /target: "mira-marketplace"/);
   assert.match(draftPreview, /Umbenennen/);
   assert.match(draftPreview, /Persönliche Vorschau · nicht im Marketplace veröffentlicht/);
-  assert.match(draftPreview, /<MarketplaceManifestView manifest=\{manifest\} preview \/>/);
+  assert.match(
+    draftPreview,
+    /<MarketplaceManifestView key=\{JSON\.stringify\(manifest\)\} manifest=\{manifest\} preview \/>/,
+  );
 });
 
 test("checklist preview explains local saving and resets progress when its content changes", () => {
@@ -182,10 +201,14 @@ test("successful personal installation hands off directly to a full-screen perso
   assert.match(personalAppsPanel, /nextApps\.some\(\(app\) => app\.appId === initialOpenAppId\)/);
   assert.match(personalAppsPanel, /setOpenAppId\(/);
   assert.match(personalAppsPanel, /<DialogContent className=.*100dvh/);
-  assert.match(personalAppsPanel, /<header className="flex items-start gap-4 pr-12 lg:pr-0">/);
-  assert.match(personalAppsPanel, /<MarketplaceIcon\s+icon=\{openApp\.manifest\.icon\}/);
-  assert.match(personalAppsPanel, /<MarketplaceManifestView/);
-  assert.match(personalAppsPanel, /Funktionsumfang/);
+  assert.match(personalAppsPanel, /<MarketplaceAppSurface/);
+  assert.match(personalAppsPanel, /<MarketplaceManifestView[\s\S]*?immersive[\s\S]*?canRunActions/);
+  assert.match(personalAppsPanel, /localStorageScope=/);
+  assert.doesNotMatch(personalAppsPanel, /Deine persönliche Alo-App|Funktionsumfang/);
+  const surface = read("components/marketplace/MarketplaceAppSurface.tsx");
+  assert.match(surface, /<MarketplaceIcon icon=\{manifest.icon\}/);
+  assert.match(surface, /\{title\}/);
+  assert.match(surface, /\{children\}/);
 });
 
 test("Mira app drafts use independent IDs for open, install, rename and discard within one chat", () => {
@@ -207,7 +230,7 @@ test("curated Marketplace catalog uses a Play-Store-style search, rows and full-
   assert.match(marketplaceRoute, /<MarketplaceAppCatalog/);
   assert.match(appCatalog, /Apps und Spiele suchen/);
   assert.match(appCatalog, /MARKETPLACE_ICON_COMPONENTS\[plugin\.icon\]/);
-  assert.match(appCatalog, /onClick=\{\(\) => setSelectedId\(plugin\.id\)\}/);
+  assert.match(appCatalog, /onClick=\{\(\) => showDetails\(plugin\.id\)\}/);
   assert.match(appCatalog, /!h-\[100dvh\] !w-screen !max-w-none/);
   assert.match(appCatalog, /describeMarketplacePermissions\(selected\)/);
   assert.match(appCatalog, /Installieren/);

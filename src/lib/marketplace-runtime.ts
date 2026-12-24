@@ -99,32 +99,71 @@ export function describeMarketplaceFunctionality(manifest: {
 }) {
   const actions = manifest.blocks.filter((block) => block.type === "action").length;
   const entryLogs = manifest.blocks.filter((block) => block.type === "entry-log").length;
-  const hasLocalInteractiveBlocks = manifest.blocks.some(
-    (block) => block.type === "stats" || block.type === "checklist",
-  );
-  if (entryLogs > 0) {
-    return {
-      label: "Persönliches Eingabeprotokoll",
-      detail: `${actions} verknüpfte Alo-Ziele. Bis zu 30 feste Einträge werden nur auf diesem Gerät gespeichert und können einzeln gelöscht werden; keine Konto-Synchronisierung, Live-Daten oder Hintergrundübertragung.${manifest.game ? " Das Quiz läuft ebenfalls lokal." : ""}`,
-    };
-  }
-  if (manifest.game) {
-    return {
-      label: "Spielbares Quiz",
-      detail:
-        "Antworten, Auswertung und Ergebnis laufen direkt in dieser App. Zusätzliche Alo-Ziele öffnen sich nur nach deinem Tippen.",
-    };
-  }
-  if (hasLocalInteractiveBlocks) {
-    return {
-      label: "Deklarative Alo-App",
-      detail: `${actions} verknüpfte Alo-Ziele. Statistiken zeigen nur feste Werte und Checklisten bleiben lokal auf diesem Gerät; eigene Formulare, Datenspeicher oder Live-Daten sind nicht enthalten.`,
-    };
-  }
-  return {
-    label: "Alo-Schnellzugriff",
-    detail: `${actions} verknüpfte Alo-Ziele. Die Aktionen öffnen vorhandene Funktionen; dieser App-Typ enthält keine eigenen Formulare, Datenspeicher oder Live-Daten.`,
-  };
+  const checklists = manifest.blocks.filter((block) => block.type === "checklist").length;
+  const stats = manifest.blocks.filter((block) => block.type === "stats").length;
+  const timers = manifest.blocks.filter((block) => block.type === "timer").length;
+  const calculators = manifest.blocks.filter((block) => block.type === "calculator").length;
+  const games = manifest.blocks.filter(
+    (block) =>
+      block.type === "memory-game" ||
+      block.type === "reflex-game" ||
+      block.type === "maze-game" ||
+      block.type === "connect-game",
+  ).length;
+  const interactiveKinds = [
+    games,
+    calculators,
+    timers,
+    entryLogs,
+    checklists,
+    Boolean(manifest.game),
+  ].filter(Boolean).length;
+  const label =
+    interactiveKinds > 1
+      ? "Individuelle Alo-App"
+      : games
+        ? "Individuelles Mini-Spiel"
+        : calculators
+          ? "Interaktiver Rechner"
+          : timers
+            ? "Persönlicher Timer"
+            : entryLogs
+              ? "Persönliches Eingabeprotokoll"
+              : manifest.game
+                ? "Spielbares Quiz"
+                : checklists || stats
+                  ? "Deklarative Alo-App"
+                  : actions
+                    ? "Alo-Schnellzugriff"
+                    : "Feste Inhalte";
+  const details: string[] = [];
+  if (games) details.push("Spielrunde, Punkte, Fortschritt und Neustart funktionieren lokal.");
+  if (calculators)
+    details.push(
+      "Rechner-Eingaben und Ergebnisse werden direkt lokal berechnet, ohne Speicherung.",
+    );
+  if (timers)
+    details.push(
+      "Countdown mit Start, Pause und Zurücksetzen nur in der geöffneten Ansicht, ohne Benachrichtigung.",
+    );
+  if (entryLogs)
+    details.push(
+      "Pro Eingabeprotokoll bis zu 30 Einträge lokal auf diesem Gerät speichern und einzeln löschen.",
+    );
+  if (checklists) details.push("Abhakstände von Checklisten bleiben lokal auf diesem Gerät.");
+  if (stats) details.push("Statistiken zeigen ausschließlich feste Werte.");
+  if (manifest.game) details.push("Quiz-Antworten, Auswertung und Ergebnis laufen lokal.");
+  if (actions)
+    details.push(
+      `${actions} verknüpfte Alo-Ziele öffnen sich nur nach deinem Tippen und mit den erforderlichen Freigaben.`,
+    );
+  if (!details.length)
+    details.push("Diese App enthält feste Inhalte ohne eigene interaktive Funktion.");
+  if (label === "Alo-Schnellzugriff" || label === "Feste Inhalte")
+    details.push("Enthält keine eigenen Formulare oder Datenspeicher.");
+  details.push("Keine eigenen Live-Datenquellen oder Hintergrundaktionen.");
+  if (entryLogs || checklists) details.push("Keine Konto- oder Gerätesynchronisierung.");
+  return { label, detail: details.join(" ") };
 }
 
 export type MarketplaceChecklistStorage = Pick<Storage, "getItem" | "setItem">;
@@ -310,7 +349,10 @@ function normalizeMarketplaceEntryLogRecords(
     const values = record.values.map((value, index) =>
       normalizeMarketplaceEntryLogValue(value, fields[index]),
     );
-    return Object.freeze({ createdAt: record.createdAt, values: Object.freeze(values) });
+    return Object.freeze({
+      createdAt: record.createdAt,
+      values: Object.freeze(values),
+    });
   });
   return Object.freeze(records);
 }

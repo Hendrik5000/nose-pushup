@@ -25,10 +25,10 @@ export const PERSONAS: Array<{ id: AiPersona; label: string; hint: string; syste
   },
   {
     id: "coach",
-    label: "Sport",
-    hint: "Optionaler Trainingscoach",
+    label: "Health Coach",
+    hint: "Training & Erholung",
     system:
-      "Persona: sachlicher Sport-Coach. Gib auf Nachfrage sichere, konkrete Trainingstipps; erfinde keine persönlichen Werte.",
+      "Persona: Mira als Health Coach. Hilf bei Training, Schlaf, Erholung und gesundheitsbezogenen Routinen. Nutze nur freigegebene, relevante Daten; bei fehlenden Werten frage nach. Keine Diagnose und keine automatischen Buchungen oder Trainingseinträge. Bei anhaltenden Schmerzen oder akuten Problemen empfehle geeignete medizinische Abklärung.",
   },
   {
     id: "analyst",
@@ -79,6 +79,15 @@ export const SUPER_TOOLS: SuperTool[] = [
     description: "Ein Thema verständlich machen",
     prompt:
       "Erkläre mir ein komplexes Thema einfach, strukturiert und mit einem anschaulichen Beispiel. Frage mich, welches Thema, falls es fehlt.",
+  },
+
+  {
+    id: "health_coach",
+    icon: "♡",
+    label: "Health Coach",
+    description: "Training, Schlaf und Erholung direkt mit Mira",
+    prompt:
+      "Hilf mir als mein Mira Health Coach. Nutze nur vorhandene, ausdrücklich freigegebene Daten zu Training, Schlaf, Schritten und Erholung. Wenn keine Daten verfügbar sind, frage zuerst nach meinem Ziel und dem nötigen Kontext. Gib verständliche Vorschläge ohne Diagnose; ändere und speichere nichts automatisch.",
   },
 
   {
@@ -177,6 +186,7 @@ export type AiSession = {
     action?: MiraActionCard;
     media?: import("./runware").RunwareResult;
     feedback?: PlanFeedback;
+    answerRating?: "up" | "down";
     meta?: { provider?: string; model?: string; task?: string };
   }>;
 };

@@ -37,8 +37,34 @@ export type MiraVisualList = {
   items: Array<{ label: string; detail?: string }>;
 };
 
+export type MiraVisualDonut = {
+  type: "donutChart";
+  schemaVersion: typeof MIRA_VISUAL_SCHEMA_VERSION;
+  title: string;
+  items: Array<{ label: string; value: number }>;
+};
+export type MiraVisualComparison = {
+  type: "comparisonTable";
+  schemaVersion: typeof MIRA_VISUAL_SCHEMA_VERSION;
+  title: string;
+  columns: string[];
+  rows: Array<{ label: string; values: string[] }>;
+};
+export type MiraVisualSteps = {
+  type: "steps";
+  schemaVersion: typeof MIRA_VISUAL_SCHEMA_VERSION;
+  title: string;
+  items: Array<{ label: string; detail?: string }>;
+};
+
 export type MiraVisualAnswer =
-  MiraVisualMetricGrid | MiraVisualBarChart | MiraVisualTranslatePair | MiraVisualList;
+  | MiraVisualMetricGrid
+  | MiraVisualBarChart
+  | MiraVisualTranslatePair
+  | MiraVisualList
+  | MiraVisualDonut
+  | MiraVisualComparison
+  | MiraVisualSteps;
 
 const UNITS = new Set<MiraVisualUnit>([
   "%",
@@ -95,6 +121,65 @@ export function validateMiraVisualAnswer(value: unknown): MiraVisualAnswer | nul
       title,
       ...(unit ? { unit: unit as MiraVisualUnit } : {}),
       items,
+    };
+  }
+
+  if (value.type === "donutChart") {
+    if (!hasExactKeys(value, ["type", "schemaVersion", "title", "items"])) return null;
+    const title = safeText(value.title, 80);
+    const items = validateBarItems(value.items);
+    if (
+      !title ||
+      !items ||
+      items.some((item) => item.value > 100) ||
+      new Set(items.map((item) => item.label.toLocaleLowerCase("de-DE"))).size !== items.length ||
+      items.reduce((sum, item) => sum + Math.round(item.value * 100), 0) !== 10000
+    )
+      return null;
+    return { type: "donutChart", schemaVersion: MIRA_VISUAL_SCHEMA_VERSION, title, items };
+  }
+  if (value.type === "steps") {
+    if (!hasExactKeys(value, ["type", "schemaVersion", "title", "items"])) return null;
+    const title = safeText(value.title, 80);
+    const items = validateListItems(value.items);
+    if (!title || !items) return null;
+    return { type: "steps", schemaVersion: MIRA_VISUAL_SCHEMA_VERSION, title, items };
+  }
+  if (value.type === "comparisonTable") {
+    if (!hasExactKeys(value, ["type", "schemaVersion", "title", "columns", "rows"])) return null;
+    const title = safeText(value.title, 80);
+    if (
+      !title ||
+      !Array.isArray(value.columns) ||
+      value.columns.length < 2 ||
+      value.columns.length > 3 ||
+      !Array.isArray(value.rows) ||
+      value.rows.length < 1 ||
+      value.rows.length > 6
+    )
+      return null;
+    const columns = value.columns.map((column) => safeText(column, 36));
+    if (columns.some((column) => !column) || new Set(columns).size !== columns.length) return null;
+    const rows: MiraVisualComparison["rows"] = [];
+    for (const row of value.rows) {
+      if (
+        !isRecord(row) ||
+        !hasExactKeys(row, ["label", "values"]) ||
+        !Array.isArray(row.values) ||
+        row.values.length !== columns.length
+      )
+        return null;
+      const label = safeText(row.label, 48);
+      const values = row.values.map((cell) => safeText(cell, 100));
+      if (!label || values.some((cell) => !cell)) return null;
+      rows.push({ label, values: values as string[] });
+    }
+    return {
+      type: "comparisonTable",
+      schemaVersion: MIRA_VISUAL_SCHEMA_VERSION,
+      title,
+      columns: columns as string[],
+      rows,
     };
   }
 
@@ -231,10 +316,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export const MIRA_VISUAL_INSTRUCTIONS = [
-  "Visualisierung (optional, nur wenn sie die Antwort tatsächlich klarer macht): Wenn du visualisierst, antworte als JSON-Objekt mit dem vollständigen normalen reply und genau einem visual-Objekt.",
+  "Visuelle Beantwortung: Nutze bei Übersichten, Vergleichsfragen, Abläufen, Übersetzungen und nachvollziehbaren Zahlen standardmäßig eine passende visuelle Alo-Karte; wenn der Nutzer ausdrücklich eine Visualisierung möchte, bevorzuge eine passende Karte. Bei einer einfachen Antwort, Code oder fehlender Datengrundlage bleibt Klartext besser. Wenn du visualisierst, antworte als JSON-Objekt mit dem vollständigen normalen reply und genau einem visual-Objekt.",
   'Erlaubte Formen: {"reply":"...","visual":{"type":"metricGrid","schemaVersion":1,"title":"...","items":[{"label":"...","value":"..."},{"label":"...","value":"..."}]}} oder {"reply":"...","visual":{"type":"barChart","schemaVersion":1,"title":"...","unit":"km","items":[{"label":"...","value":2.5},{"label":"...","value":5}]}} oder {"reply":"...","visual":{"type":"translatePair","schemaVersion":1,"sourceLanguage":"...","targetLanguage":"...","original":"...","translation":"..."}} oder {"reply":"...","visual":{"type":"list","schemaVersion":1,"title":"...","items":[{"label":"...","detail":"..."},{"label":"..."}]}}.',
   "metricGrid hat 2–6 items mit nur label, value und optional detail (Text); barChart hat 2–6 items mit nur label und value, optional unit ausschließlich aus %, €, km, m, cm, kg, g, kcal, h, min, s, W, °C, Punkte; list hat 2–8 items mit nur label und optional detail (Text) für Aufzählungen ohne Zahlen. Keine weiteren Felder.",
-  "Zahlen im barChart müssen aus der Nutzereingabe oder ausdrücklich freigegebenem Kontext stammen; einfache Rechnungen daraus sind nur erlaubt, wenn du sie im reply nachvollziehbar erklärst.",
+  'Zusätzliche Optionen: {"reply":"...","visual":{"type":"donutChart","schemaVersion":1,"title":"...","items":[{"label":"A","value":60},{"label":"B","value":40}]}} für echte Prozentanteile; {"reply":"...","visual":{"type":"steps","schemaVersion":1,"title":"...","items":[{"label":"...","detail":"..."},{"label":"..."}]}} für Reihenfolge; {"reply":"...","visual":{"type":"comparisonTable","schemaVersion":1,"title":"...","columns":["Option A","Option B"],"rows":[{"label":"Merkmal","values":["...","..."]}]}} für nachprüfbare Vergleiche. Donut: 2–6 eindeutige Anteile von 0 bis 100, Summe genau 100; Schritte: 2–8; Vergleich: 2–3 Spalten, 1–6 Zeilen, pro Zeile genau ein Wert je Spalte. Unbekannte Vergleichswerte benenne als unbekannt.',
+  "Zahlen im barChart und donutChart müssen aus der Nutzereingabe oder ausdrücklich freigegebenem Kontext stammen; einfache Rechnungen daraus sind nur erlaubt, wenn du sie im reply nachvollziehbar erklärst.",
   "Erfinde keine Messwerte, persönlichen Daten, Vergleiche oder Live-Daten. Fehlen belegte Zahlen oder hilft ein Bild nicht, antworte im normalen Textformat und lasse visual weg.",
   "translatePair nur bei echten Übersetzungs- oder Sprachwünschen: original ist der wortgetreue Ausgangstext aus der Nutzereingabe oder dem Chat, translation die Übersetzung, sourceLanguage/targetLanguage kurz benennt. Erfinde keinen Inhalt; bei sehr langen Texten fasse zusammen und sage das im reply.",
   "Keine URLs, HTML, JavaScript, Iframes, Einbettungen oder ausführbaren Inhalte; die Visuals werden ausschließlich als feste Alo-Karten gerendert.",

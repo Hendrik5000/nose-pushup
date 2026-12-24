@@ -1,10 +1,11 @@
 import "@/alo-clubs-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { createClub, joinClubByCode } from "@/lib/club.functions";
 import { AloHomeLink } from "@/components/AloHomeLink";
+import { createClubAccountScope } from "@/lib/club-account-scope";
 import { ChevronDown, Copy } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/clubs")({
@@ -117,102 +118,157 @@ function ClubsPage() {
   const [message, setMessage] = useState("");
   const [copyNotice, setCopyNotice] = useState("");
 
-  const load = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true);
-    setLoadError(false);
+  const accountScope = useRef(createClubAccountScope()).current;
+  const clearPrivateState = useCallback(() => {
+    setClub(null);
+    setMembers([]);
+    setPosts([]);
+    setLeague([]);
+    setConfirmLeave(false);
+    setCopyNotice("");
+    setMessage("");
+    setName("");
+    setMotto("");
+    setCode("");
+    setError(null);
+    setBusy(null);
     setLeagueError(false);
-    try {
-      const session = await supabase.auth.getUser();
-      if (session.error) throw session.error;
-      const uid = session.data.user?.id ?? null;
-      setUserId(uid);
-      if (!uid) {
-        setClub(null);
-        setMembers([]);
-        setPosts([]);
-        setLeague([]);
-        return;
-      }
-
-      const [membership, leagueResult] = await Promise.all([
-        supabase
-          .from("club_members" as never)
-          .select("club_id")
-          .eq("user_id", uid)
-          .limit(1),
-        supabase.rpc("club_league" as never),
-      ]);
-      if (membership.error) throw membership.error;
-      setLeagueError(Boolean(leagueResult.error));
-      setLeague((leagueResult.data ?? []) as unknown as LeagueRow[]);
-      const clubId = ((membership.data ?? []) as unknown as { club_id: string }[])[0]?.club_id;
-      if (!clubId) {
-        setClub(null);
-        setMembers([]);
-        setPosts([]);
-        return;
-      }
-      const [clubResult, stats, feed] = await Promise.all([
-        supabase
-          .from("clubs" as never)
-          .select("*")
-          .eq("id", clubId)
-          .maybeSingle(),
-        supabase.rpc("club_week_stats" as never, { _club_id: clubId } as never),
-        supabase
-          .from("club_posts" as never)
-          .select("id, user_id, kind, body, created_at")
-          .eq("club_id", clubId)
-          .order("created_at", { ascending: false })
-          .limit(25),
-      ]);
-      if (clubResult.error || !clubResult.data || stats.error || feed.error)
-        throw new Error("Club unavailable");
-      setClub(clubResult.data as unknown as Club);
-      setMembers((stats.data ?? []) as unknown as MemberStat[]);
-      setPosts((feed.data ?? []) as unknown as Post[]);
-    } catch {
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
+    setLoadError(false);
   }, []);
 
+  const load = useCallback(
+    async (quiet = false) => {
+      let request = accountScope.beginLoad();
+      if (!quiet) setLoading(true);
+      setLoadError(false);
+      setLeagueError(false);
+      try {
+        const session = await supabase.auth.getUser();
+        if (!accountScope.isLoadCurrent(request)) return;
+        if (session.error) throw session.error;
+        const uid = session.data.user?.id ?? null;
+        if (accountScope.setIdentity(uid)) {
+          clearPrivateState();
+          request = accountScope.beginLoad();
+        }
+        const account = accountScope.snapshot();
+        const current = () =>
+          accountScope.isLoadCurrent(request) && accountScope.isCurrent(account);
+        setUserId(uid);
+        if (!uid) {
+          clearPrivateState();
+          return;
+        }
+        const [membership, leagueResult] = await Promise.all([
+          supabase
+            .from("club_members" as never)
+            .select("club_id")
+            .eq("user_id", uid)
+            .limit(1),
+          supabase.rpc("club_league" as never),
+        ]);
+        if (!current()) return;
+        if (membership.error) throw membership.error;
+        setLeagueError(Boolean(leagueResult.error));
+        setLeague((leagueResult.data ?? []) as unknown as LeagueRow[]);
+        const clubId = ((membership.data ?? []) as unknown as { club_id: string }[])[0]?.club_id;
+        if (!clubId) {
+          setClub(null);
+          setMembers([]);
+          setPosts([]);
+          return;
+        }
+        const [clubResult, stats, feed] = await Promise.all([
+          supabase
+            .from("clubs" as never)
+            .select("*")
+            .eq("id", clubId)
+            .maybeSingle(),
+          supabase.rpc("club_week_stats" as never, { _club_id: clubId } as never),
+          supabase
+            .from("club_posts" as never)
+            .select("id, user_id, kind, body, created_at")
+            .eq("club_id", clubId)
+            .order("created_at", { ascending: false })
+            .limit(25),
+        ]);
+        if (!current()) return;
+        if (clubResult.error || !clubResult.data || stats.error || feed.error)
+          throw new Error("Club unavailable");
+        setClub(clubResult.data as unknown as Club);
+        setMembers((stats.data ?? []) as unknown as MemberStat[]);
+        setPosts((feed.data ?? []) as unknown as Post[]);
+      } catch {
+        if (accountScope.isLoadCurrent(request)) setLoadError(true);
+      } finally {
+        if (accountScope.isLoadCurrent(request)) setLoading(false);
+      }
+    },
+    [accountScope, clearPrivateState],
+  );
+
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const uid = session?.user?.id ?? null;
+      if (!accountScope.setIdentity(uid)) return;
+      clearPrivateState();
+      setUserId(uid);
+      setLoading(Boolean(uid));
+      if (timer !== null) clearTimeout(timer);
+      // Do not call another Supabase auth operation inside its callback.
+      if (uid) timer = setTimeout(() => void load(), 0);
+    });
     void load();
-  }, [load]);
+    return () => {
+      if (timer !== null) clearTimeout(timer);
+      subscription.unsubscribe();
+      accountScope.invalidate();
+    };
+  }, [accountScope, clearPrivateState, load]);
 
   const handleCreate = async () => {
+    const account = accountScope.snapshot();
+    if (!account.userId || account.userId !== userId) return;
     setBusy("create");
     setError(null);
     try {
       await create({ data: { name, motto, weekly_goal: goal } });
+      if (!accountScope.isCurrent(account)) return;
       setName("");
       setMotto("");
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Fehler");
+      if (accountScope.isCurrent(account)) setError(e instanceof Error ? e.message : "Fehler");
     } finally {
-      setBusy(null);
+      if (accountScope.isCurrent(account)) setBusy(null);
     }
   };
 
   const handleJoin = async () => {
+    const account = accountScope.snapshot();
+    if (!account.userId || account.userId !== userId) return;
     setBusy("join");
     setError(null);
     try {
       await join({ data: { code } });
+      if (!accountScope.isCurrent(account)) return;
       setCode("");
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Club nicht gefunden");
+      if (accountScope.isCurrent(account))
+        setError(e instanceof Error ? e.message : "Club nicht gefunden");
     } finally {
-      setBusy(null);
+      if (accountScope.isCurrent(account)) setBusy(null);
     }
   };
 
   const handlePost = async () => {
     if (!club || !userId || !message.trim()) return;
+    const account = accountScope.snapshot();
+    if (account.userId !== userId) return;
     setBusy("post");
     setError(null);
     const body = message.trim().slice(0, 280);
@@ -221,17 +277,21 @@ function ClubsPage() {
         .from("club_posts" as never)
         .insert({ club_id: club.id, user_id: userId, kind: "text", body } as never);
       if (postError) throw postError;
+      if (!accountScope.isCurrent(account)) return;
       setMessage("");
       await load(true);
     } catch {
-      setError("Der Beitrag konnte nicht gesendet werden. Dein Text ist noch da.");
+      if (accountScope.isCurrent(account))
+        setError("Der Beitrag konnte nicht gesendet werden. Dein Text ist noch da.");
     } finally {
-      setBusy(null);
+      if (accountScope.isCurrent(account)) setBusy(null);
     }
   };
 
   const handleLeave = async () => {
     if (!club || !userId || !confirmLeave || busy) return;
+    const account = accountScope.snapshot();
+    if (account.userId !== userId) return;
     setBusy("leave");
     setError(null);
     try {
@@ -241,13 +301,14 @@ function ClubsPage() {
         .eq("club_id", club.id)
         .eq("user_id", userId);
       if (leaveError) throw leaveError;
+      if (!accountScope.isCurrent(account)) return;
       setConfirmLeave(false);
       setCopyNotice("");
       await load();
     } catch {
-      setError("Der Club konnte nicht verlassen werden.");
+      if (accountScope.isCurrent(account)) setError("Der Club konnte nicht verlassen werden.");
     } finally {
-      setBusy(null);
+      if (accountScope.isCurrent(account)) setBusy(null);
     }
   };
 
@@ -306,11 +367,14 @@ function ClubsPage() {
             <button
               type="button"
               onClick={async () => {
+                const account = accountScope.snapshot();
+                if (account.userId !== userId) return;
                 try {
                   await navigator.clipboard.writeText(club.code);
-                  setCopyNotice("Code kopiert.");
+                  if (accountScope.isCurrent(account)) setCopyNotice("Code kopiert.");
                 } catch {
-                  setCopyNotice("Bitte markiere und kopiere den Code manuell.");
+                  if (accountScope.isCurrent(account))
+                    setCopyNotice("Bitte markiere und kopiere den Code manuell.");
                 }
               }}
             >

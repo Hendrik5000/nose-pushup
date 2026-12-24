@@ -1810,22 +1810,6 @@ export type Database = {
       };
     };
     Functions: {
-      mira_account_key_status: {
-        Args: { p_account: string };
-        Returns: { provider: string; updated_at: string }[];
-      };
-      mira_account_key_save: {
-        Args: { p_account: string; p_provider: string; p_value: string };
-        Returns: undefined;
-      };
-      mira_account_key_use: {
-        Args: { p_account: string; p_provider: string };
-        Returns: string | null;
-      };
-      mira_account_key_delete: {
-        Args: { p_account: string; p_provider: string };
-        Returns: undefined;
-      };
       are_friends: { Args: { a: string; b: string }; Returns: boolean };
       calc_level: { Args: { _xp: number }; Returns: number };
       calls_expire_stale: { Args: { p_user: string }; Returns: undefined };

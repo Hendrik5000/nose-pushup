@@ -10,7 +10,13 @@ import {
   type JointSummary,
 } from "@/lib/recovery-calendar";
 
-export function RecoveryCalendar({ userId }: { userId: string | null }) {
+export function RecoveryCalendar({
+  userId,
+  compact = false,
+}: {
+  userId: string | null;
+  compact?: boolean;
+}) {
   const [week, setWeek] = useState<DayLoad[]>([]);
   const [loading, setLoading] = useState(true);
   const [workoutCount, setWorkoutCount] = useState(0);
@@ -50,16 +56,27 @@ export function RecoveryCalendar({ userId }: { userId: string | null }) {
   if (!userId) return null;
 
   return (
-    <section className="mt-4 rounded-3xl border border-border bg-card/60 p-4 backdrop-blur">
-      <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        Belastung & Erholung
-      </div>
+    <section
+      className="mt-4 rounded-3xl border border-border bg-card/60 p-4 backdrop-blur"
+      data-health-compact-card={compact || undefined}
+    >
+      {!compact && (
+        <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          Belastung & Erholung
+        </div>
+      )}
       <h2 className="mt-1 text-sm font-semibold text-foreground">Gelenke & Belastung</h2>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Trainingsschätzung aus gespeicherten Übungen der letzten 7 Tage; keine gemessene
-        Gelenkbelastung oder körperliche Regeneration. Lokale Selbsteinschätzungen werden nicht als
-        Kontodaten verwendet.
-      </p>
+      {compact ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Trainingsschätzung, keine gemessene Gelenkbelastung oder Regeneration.
+        </p>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Trainingsschätzung aus gespeicherten Übungen der letzten 7 Tage; keine gemessene
+          Gelenkbelastung oder körperliche Regeneration. Lokale Selbsteinschätzungen werden nicht
+          als Kontodaten verwendet.
+        </p>
+      )}
 
       {loading ? (
         <p className="mt-3 text-xs text-muted-foreground">Lade…</p>
@@ -146,6 +163,15 @@ export function RecoveryCalendar({ userId }: { userId: string | null }) {
             </div>
           </div>
         </>
+      )}
+      {compact && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-xs font-medium">Berechnung & Datenstand</summary>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Die Schätzung verwendet gespeicherte Übungen der letzten sieben Tage. Lokale
+            Selbsteinschätzungen werden nicht als Kontodaten verwendet.
+          </p>
+        </details>
       )}
     </section>
   );

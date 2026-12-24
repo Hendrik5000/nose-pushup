@@ -1,0 +1,89 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  neonhainSaveReply,
+  normalizeNeonhainSave,
+  parseNeonhainExport,
+  readNeonhainSlot,
+  writeNeonhainSlot,
+} from "../src/lib/neonhain-local-saves.ts";
+
+function file(score = 10) {
+  return {
+    version: 1,
+    score,
+    checkpoints: 2,
+    balance: 250,
+    active: {
+      model: "kaito",
+      color: "#125555",
+      original: "#125555",
+      fuel: 80,
+      damage: 5,
+      visual: { paint: "stock", rim: "bronze", seat: "sand", body: "sport" },
+    },
+    activeBay: -1,
+    garage: [null, null, null],
+    tuning: [["kaito", "track"]],
+    receipts: ["wellen:meal"],
+  };
+}
+test("Neonhain-Speicherplätze sind pro Konto getrennt; Import überschreibt nur seinen Platz", () => {
+  const data = new Map<string, string>();
+  const store = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v),
+  };
+  assert.ok(writeNeonhainSlot(store, "user-a", 0, file(100)));
+  assert.ok(writeNeonhainSlot(store, "user-a", 1, file(200)));
+  assert.equal(readNeonhainSlot(store, "user-b", 0), null);
+  const input = parseNeonhainExport(JSON.stringify(file(150)));
+  assert.ok(input && writeNeonhainSlot(store, "user-a", 0, input));
+  assert.equal(readNeonhainSlot(store, "user-a", 0)?.game.score, 150);
+  assert.equal(readNeonhainSlot(store, "user-a", 1)?.game.score, 200);
+  assert.equal(writeNeonhainSlot(store, "user-a", 0, { ...file(), version: 2 }), false);
+  assert.equal(readNeonhainSlot(store, "user-a", 0)?.game.score, 150);
+});
+test("Neonhain exportiert keine Fremdfelder und nimmt keine ungeprüften Modelle oder Antworten an", () => {
+  assert.equal(
+    normalizeNeonhainSave({ ...file(), garage: [null, null, { model: "constructor" }] }),
+    null,
+  );
+  assert.equal(
+    normalizeNeonhainSave({ ...file(), receipts: ["wellen:meal", "wellen:meal"] }),
+    null,
+  );
+  assert.equal(parseNeonhainExport(" ".repeat(20_000)), null);
+  const normalized = normalizeNeonhainSave({ ...file(), privateField: "not kept" });
+  assert.ok(normalized && !("privateField" in normalized));
+  const frame = {} as Window;
+  const data = {
+    type: "alo:neonhain:save-reply:v1",
+    token: "verified",
+    action: "capture",
+    ok: true,
+    game: file(),
+  };
+  assert.equal(
+    neonhainSaveReply({ origin: "null", source: {} as Window, data }, frame, "verified", "capture"),
+    null,
+  );
+  assert.equal(
+    neonhainSaveReply(
+      { origin: "https://other.invalid", source: frame, data },
+      frame,
+      "verified",
+      "capture",
+    ),
+    null,
+  );
+  assert.equal(
+    neonhainSaveReply({ origin: "null", source: frame, data }, frame, "stale", "capture"),
+    null,
+  );
+  assert.equal(
+    neonhainSaveReply({ origin: "null", source: frame, data }, frame, "verified", "capture")?.game
+      ?.score,
+    10,
+  );
+});

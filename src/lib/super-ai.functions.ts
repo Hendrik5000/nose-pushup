@@ -1,19 +1,23 @@
-import { fetchAiProvider } from "@/lib/ai-provider-fetch";
+import {
+  miraReplyPreferenceInstruction,
+  normalizeMiraReplyPreferences,
+} from "@/lib/mira-reply-preferences";
+import { fetchAiProvider, readOpenRouterReply } from "@/lib/ai-provider-fetch";
 import {
   assertMiraAttachmentProvider,
   validateMiraAttachments,
-  includeMiraTextAttachments,
+  miraTextAttachmentContext,
   miraInputCharacterCount,
   type MiraAttachment,
 } from "@/lib/mira-attachments";
-import { buildMiraSystemPrompt } from "@/lib/mira-response-policy";
+import { buildMiraSystemPrompt, prepareMiraProviderMessages } from "@/lib/mira-response-policy";
 import { buildMarketplaceMiraSystemInstructions } from "@/lib/marketplace-authoring";
 import { runGeminiChat } from "@/lib/gemini.server";
 import { isGeminiModelMode } from "@/lib/gemini-models";
 import { normalizeProviderApiKey, safeOpenRouterErrorMessage } from "@/lib/ai-provider-errors";
+import { MIRA_PROVIDER_DEADLINE_MS, withMiraResponseDeadline } from "@/lib/mira-response-deadline";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { assertMiraAccountIdentity, expectedMiraAccount } from "@/lib/mira-account-identity";
 
 type ProviderId =
   | "openai"
@@ -28,8 +32,6 @@ type ProviderId =
 type ProviderPayload = {
   id: ProviderId;
   apiKey: string;
-  useSavedKey?: boolean;
-  expectedUserId?: string;
   model: string;
 };
 
@@ -80,26 +82,35 @@ async function callOpenAICompat(
   system: string,
   messages: InMsg[],
 ): Promise<string> {
-  const response = await fetchAiProvider("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${apiKey}`,
+  return withMiraResponseDeadline(
+    async (signal) => {
+      const response = await fetchAiProvider("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        signal,
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 1200,
+          messages: [
+            { role: "system", content: system },
+            ...messages.map((message) => ({ role: "user", content: message.content })),
+          ],
+        }),
+      });
+      if (signal.aborted) {
+        throw new Error("Die OpenRouter-Anfrage wurde abgebrochen.");
+      }
+      if (!response.ok) {
+        throw new Error(safeOpenRouterErrorMessage(response.status));
+      }
+      return readOpenRouterReply(response);
     },
-    body: JSON.stringify({
-      model,
-      max_tokens: 1200,
-      messages: [
-        { role: "system", content: system },
-        ...messages.map((message) => ({ role: message.role, content: message.content })),
-      ],
-    }),
-  });
-  if (!response.ok) {
-    throw new Error(safeOpenRouterErrorMessage(response.status));
-  }
-  const json = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-  return (json.choices?.[0]?.message?.content ?? "").trim();
+    MIRA_PROVIDER_DEADLINE_MS,
+    "OpenRouter hat nicht rechtzeitig geantwortet. Bitte versuche es erneut.",
+  );
 }
 
 export const superAiChat = createServerFn({ method: "POST" })
@@ -111,12 +122,14 @@ export const superAiChat = createServerFn({ method: "POST" })
       provider?: ProviderPayload;
       task?: string;
       generationMode?: unknown;
+      replyPreferences?: unknown;
       systemExtra?: string;
     };
     const messages = Array.isArray(raw.messages) ? raw.messages : [];
     const cleaned = messages
       .filter(
         (message) =>
+          message &&
           (message.role === "user" || message.role === "assistant") &&
           typeof message.content === "string",
       )
@@ -147,11 +160,17 @@ export const superAiChat = createServerFn({ method: "POST" })
     if (cleaned.length === 0) throw new Error("Keine Nachricht");
     const attachments = validateMiraAttachments(raw.attachments);
     const last = cleaned[cleaned.length - 1];
+    if (last.role !== "user")
+      throw new Error("Die letzte Nachricht muss eine Nutzernachricht sein.");
     if (attachments.length) {
       if (last.role !== "user" || last.attachments?.length)
         throw new Error("Anhänge nur an der letzten Nutzernachricht erlaubt.");
       last.attachments = attachments;
     }
+    if (raw.generationMode === "marketplace-authoring" && last.attachments?.length)
+      throw new Error(
+        "App-Erstellung verarbeitet keine Dateianhänge. Beschreibe dein App-Ziel im Chat.",
+      );
     const totalChars = miraInputCharacterCount(cleaned, attachments);
     if (totalChars > MAX_INPUT_CHARS) {
       throw new Error(`Eingabe zu lang (max. ${MAX_INPUT_CHARS} Zeichen insgesamt)`);
@@ -162,11 +181,6 @@ export const superAiChat = createServerFn({ method: "POST" })
     const provider: ProviderPayload = {
       id: raw.provider.id,
       apiKey,
-      useSavedKey: raw.provider.useSavedKey === true,
-      expectedUserId:
-        raw.provider.useSavedKey === true && !apiKey
-          ? expectedMiraAccount(raw.provider.expectedUserId)
-          : undefined,
       model: String(raw.provider.model ?? "").slice(0, 80),
     };
     return {
@@ -175,6 +189,7 @@ export const superAiChat = createServerFn({ method: "POST" })
       task: String(raw.task ?? "general").slice(0, 40),
       generationMode:
         raw.generationMode === "marketplace-authoring" ? "marketplace-authoring" : "general",
+      replyPreferences: normalizeMiraReplyPreferences(raw.replyPreferences),
       systemExtra: String(raw.systemExtra ?? "").slice(0, 12000),
     };
   })
@@ -188,32 +203,34 @@ export const superAiChat = createServerFn({ method: "POST" })
 
     const attachments = data.messages.flatMap((message) => message.attachments ?? []);
     assertMiraAttachmentProvider(provider.id, attachments);
-    const providerMessages = includeMiraTextAttachments(data.messages);
     const marketplaceAuthoring = data.generationMode === "marketplace-authoring";
-    const system = buildMiraSystemPrompt(
+    const providerMessages = prepareMiraProviderMessages(
+      data.messages,
       marketplaceAuthoring ? "" : (data.systemExtra ?? ""),
+      miraTextAttachmentContext(attachments),
+    );
+    const baseSystem = buildMiraSystemPrompt(
       new Date(),
       marketplaceAuthoring ? buildMarketplaceMiraSystemInstructions() : "",
     );
 
-    let apiKey = provider.apiKey;
-    if (!apiKey && provider.useSavedKey) {
-      assertMiraAccountIdentity(provider.expectedUserId, userId, context.claims);
-      const { readMiraAccountKeyForRequest } = await import("@/lib/mira-account-keys.server");
-      apiKey = await readMiraAccountKeyForRequest(userId, provider.id);
-    }
-    if (!apiKey) {
+    const preference = marketplaceAuthoring
+      ? ""
+      : miraReplyPreferenceInstruction(data.replyPreferences);
+    const system = preference ? baseSystem + "\n\n" + preference : baseSystem;
+
+    if (!provider.apiKey) {
       throw new Error(
         provider.id === "google"
           ? "Gemini-API-Key fehlt. Öffne die Mira-Einstellungen und trage deinen eigenen Key ein."
-          : "OpenRouter API-Key fehlt",
+          : "OpenRouter-API-Key fehlt. Öffne die Mira-Einstellungen und trage deinen eigenen Key ein.",
       );
     }
 
     if (provider.id === "google") {
       if (!isGeminiModelMode(provider.model)) throw new Error("Gemini-Modell nicht freigegeben.");
       const response = await runGeminiChat({
-        apiKey,
+        apiKey: provider.apiKey,
         messages: providerMessages,
         systemInstruction: system,
         task: data.task,
@@ -233,7 +250,7 @@ export const superAiChat = createServerFn({ method: "POST" })
         "OpenRouter ist in Alo nur für Text und Textdateien freigeschaltet. Es wurde kein Bild gesendet.",
       );
     }
-    const reply = await callOpenAICompat(apiKey, provider.model, system, providerMessages);
+    const reply = await callOpenAICompat(provider.apiKey, provider.model, system, providerMessages);
     return {
       reply: reply || "Keine Antwort erhalten.",
       provider: provider.id,

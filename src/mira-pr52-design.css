@@ -2,7 +2,7 @@
 html:root[data-design-style] .alo-mira-sketch-page {
   box-sizing: border-box;
   width: 100%;
-  max-width: 32rem !important;
+  max-width: var(--mira-chat-column, 32rem) !important;
   height: var(--app-viewport-height, 100dvh);
   min-height: 0 !important;
   margin-inline: auto;
@@ -10,6 +10,27 @@ html:root[data-design-style] .alo-mira-sketch-page {
   overflow: hidden;
   padding: 0.65rem 0.85rem max(0.65rem, env(safe-area-inset-bottom, 0px)) !important;
   color: var(--foreground);
+}
+
+/* Use actual desktop space without turning conversations into full-width text. */
+@media (min-width: 900px) {
+  html:root[data-design-style] .alo-mira-sketch-page {
+    --mira-chat-column: 52rem;
+    padding-inline: clamp(1.25rem, 2.2vw, 2rem) !important;
+  }
+
+  html:root[data-design-style]
+    .alo-mira-sketch-page
+    :is(.sport-chat-stage, .alo-classic-mira-messages) article {
+    overflow-wrap: anywhere;
+  }
+
+  html:root[data-design-style]
+    .alo-mira-sketch-page
+    :is(.sport-chat-stage, .alo-classic-mira-messages) pre {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
 }
 
 html:root[data-design-style] .alo-mira-sketch-page.alo-classic-mira,

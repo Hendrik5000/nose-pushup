@@ -349,19 +349,20 @@ function fakeStorage(): StorageLike {
 
 test("Backup: Export erfasst nur alo-local-Keys, Import validiert und stellt her", () => {
   const storage = fakeStorage();
-  writeLocal("sleep-log", { a: 1 }, storage);
-  writeLocal("habits", { b: 2 }, storage);
+  writeLocal("a11y-prefs", { textScale: "gross" }, storage);
+  writeLocal("workspace-last-tab", "notes", storage);
   storage.setItem("fremd-key", "bleibt-aussen-vor");
 
   const backup = exportLocalData(storage);
-  assert.ok(Object.keys(backup.entries).includes("alo-local:sleep-log"));
+  assert.ok(Object.keys(backup.entries).includes("alo-local:a11y-prefs"));
   assert.ok(!JSON.stringify(backup).includes("fremd-key"));
 
   const storage2 = fakeStorage();
   const result = importLocalData(backup, storage2);
   assert.equal(result.error, null);
   assert.equal(result.imported, 2);
-  assert.deepEqual(readLocal("sleep-log", {}, storage2), { a: 1 });
+  assert.deepEqual(readLocal("a11y-prefs", {}, storage2), { textScale: "gross" });
+  assert.equal(readLocal("workspace-last-tab", null, storage2), "notes");
 
   assert.ok(importLocalData("kein objekt", storage2).error);
   assert.ok(importLocalData({ nope: 1 }, storage2).error);

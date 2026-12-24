@@ -1,0 +1,63 @@
+.alo-postfach-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 20px;
+}
+.alo-postfach-filter-button {
+  position: relative;
+  display: flex;
+  min-height: 60px;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font-size: 11px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.alo-postfach-filter-button[aria-pressed="true"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+.alo-postfach-filter-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.alo-postfach-unread-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  padding: 1px 3px;
+  border-radius: 10px;
+  font-size: 10px;
+  line-height: 16px;
+  color: var(--background);
+  background: var(--foreground);
+}
+.alo-postfach-filter-button[aria-pressed="true"] .alo-postfach-unread-badge {
+  color: var(--foreground);
+  background: var(--background);
+}
+.alo-postfach-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 16px 8px;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.alo-postfach-empty p {
+  margin: 0;
+}
+@media (min-width: 640px) {
+  .alo-postfach-filter-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

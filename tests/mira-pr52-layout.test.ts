@@ -63,7 +63,7 @@ test("reference header restores sidebar, topic, provider, profile and accessible
     assert.ok(options.includes(label), label);
 });
 
-test("reference empty stage is the simple spark greeting while stored replies and rich answers remain", () => {
+test("reference empty stage is the simple mascot greeting while stored replies and rich answers remain", () => {
   const stage = sport.slice(
     sport.indexOf('className="sport-chat-stage'),
     sport.indexOf('className="mira-chat-bottom-row"'),
@@ -73,9 +73,10 @@ test("reference empty stage is the simple spark greeting while stored replies an
     stage.indexOf(") : (", stage.indexOf("{sketchLayout ? (")),
   );
   assert.match(referenceGreeting, /<MiraGreeting name=\{profileName\}/);
-  assert.match(referenceGreeting, /<MiraStarterSuggestions setInput=\{setInput\}/);
+  assert.doesNotMatch(referenceGreeting, /<MiraStarterSuggestions/);
+  assert.match(page, /renderComposerTools[\s\S]*?<MiraComposerTools[\s\S]*?<MiraAppTemplatePicker/);
   assert.doesNotMatch(referenceGreeting, /mira-chat-welcome-label|mira-chat-welcome-copy/);
-  assert.match(stage, /mira-chat-welcome-mark[\s\S]*?<MiraSpark/);
+  assert.match(stage, /<MiraMascot/);
   for (const component of ["MiraProgressiveAnswer", "MiraInteractiveCard", "MiraVisualAnswerCard"])
     assert.ok(stage.includes(`<${component}`), component);
   assert.match(stage, /\{displayMessages.map\(\(m, i\) => \(/);
@@ -229,16 +230,38 @@ test("compact classic keeps the repository feature in reachable options and spor
     page.indexOf('<DesignView variant="classic">'),
     page.indexOf('<DesignView variant="sport">'),
   );
-  assert.match(classic, /\{!sketchLayout && <MiraGithubRepository key=\{userId\} \/>\}/);
+  assert.doesNotMatch(classic, /<MiraGithubRepository/);
   const options = classic.slice(
     classic.indexOf('id="mira-classic-options"'),
     classic.indexOf("</details>", classic.indexOf('id="mira-classic-options"')),
   );
-  assert.match(options, /\{sketchLayout && <MiraGithubRepository key=\{userId\} \/>\}/);
+  assert.match(options, /\{renderConnectorCatalog\(\)\}/);
   assert.match(options, /<MiraAttachmentPolicy \/>/);
   const stageRule = css.slice(
     css.indexOf(".sport-chat-stage {"),
     css.indexOf("}", css.indexOf(".sport-chat-stage {")),
   );
   assert.match(stageRule, /order: 0;/);
+});
+
+test("Mira's new-chat welcome only shows the greeting and keeps tools in Plus", () => {
+  const classic = page.slice(
+    page.indexOf('<DesignView variant="classic">'),
+    page.indexOf('<DesignView variant="sport">'),
+  );
+  const welcome = classic.slice(
+    classic.indexOf('className="mira-chat-welcome'),
+    classic.indexOf("{displayMessages.map"),
+  );
+  assert.match(welcome, /<MiraGreeting name=\{profileName\}/);
+  assert.doesNotMatch(welcome, /<MiraStarterSuggestions|<MiraAppTemplatePicker/);
+  assert.equal((page.match(/activeTitle === "Neuer Chat" \? "sr-only"/g) ?? []).length, 2);
+  assert.match(page, /SUPER_TOOLS\.map\(\(tool\)/);
+  assert.match(page, /<MiraAppTemplatePicker\s+compact/);
+  const companion = read("components/mira/MiraCompanion.tsx");
+  assert.match(companion, /className="sr-only" role="status"/);
+  assert.match(companion, /emotion === "idle" \? "" : STATUS_LABELS\[emotion\]/);
+  const mascotCss = read("mira-mascot.css");
+  assert.match(mascotCss, /\.alo-mira-companion-header\s*\{[^}]*flex-direction: row/);
+  assert.match(mascotCss, /\.alo-mira-mascot\[data-size="header"\]\s*\{[^}]*width: 1\.65rem/);
 });

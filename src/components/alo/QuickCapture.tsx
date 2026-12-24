@@ -1,10 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { fileToData, listAlo, putAlo, safeLink } from "@/lib/alo-store";
+import { fileToData, getAloOwner, listAlo, putAlo, safeLink } from "@/lib/alo-store";
 import { serializeQuickCaptureText } from "@/lib/quick-capture-export";
-export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: () => void }) {
+const CAPTURE_TEXT_LIMIT = 20_000;
+const CAPTURE_TITLE_LIMIT = 200;
+
+export function QuickCapture(props: { userId: string; onSaved?: () => void }) {
+  // A different account must never inherit the previous account's unsaved capture.
+  return <AccountQuickCapture key={props.userId} {...props} />;
+}
+
+function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: () => void }) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
+  const overTextLimit = text.length > CAPTURE_TEXT_LIMIT;
+  const overTitleLimit = title.length > CAPTURE_TITLE_LIMIT;
   const [area, setArea] = useState("all");
   const [collection, setCollection] = useState("");
   const [attachment, setAttachment] = useState<{ name: string; type: string; data: string } | null>(
@@ -15,48 +25,72 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
   const [recording, setRecording] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
-  const mounted = useRef(true);
+  const mounted = useRef(false);
+  const generation = useRef(0);
+  const pending = useRef(false);
+  const saving = useRef(false);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const collections = listAlo("collection", userId);
+  const isCurrent = (token: number) =>
+    mounted.current && token === generation.current && getAloOwner() === userId;
+
   const cleanup = () => {
     stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
     if (timeout.current) clearTimeout(timeout.current);
+    timeout.current = null;
   };
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      generation.current += 1;
+      pending.current = false;
       if (recorder.current?.state === "recording") recorder.current.stop();
+      recorder.current = null;
       cleanup();
     };
   }, []);
   const attach = async (file?: File) => {
-    if (!file) return;
+    const token = generation.current;
+    if (!file || pending.current || !isCurrent(token)) return;
+    pending.current = true;
     setBusy(true);
     try {
       const data = await fileToData(file);
-      if (mounted.current) {
+      if (isCurrent(token)) {
         setAttachment({ name: file.name, type: file.type, data });
         setStatus("");
       }
     } catch (e) {
-      if (mounted.current) setStatus(e instanceof Error ? e.message : "Datei nicht lesbar.");
+      if (isCurrent(token)) setStatus(e instanceof Error ? e.message : "Datei nicht lesbar.");
     } finally {
-      if (mounted.current) setBusy(false);
+      if (isCurrent(token)) {
+        pending.current = false;
+        setBusy(false);
+      }
     }
   };
   const voice = async () => {
-    if (recording) {
-      recorder.current?.stop();
+    const token = generation.current;
+    if (!isCurrent(token)) return;
+    if (recorder.current?.state === "recording") {
+      recorder.current.stop();
       return;
     }
+    if (pending.current) return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setStatus("Audioaufnahme wird hier nicht unterstützt. Du kannst eine Audiodatei auswählen.");
       return;
     }
+    pending.current = true;
+    setBusy(true);
+    setStatus("Mikrofonfreigabe wird angefragt …");
+    let requestedStream: MediaStream | null = null;
     try {
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!mounted.current) {
+      requestedStream = media;
+      if (!isCurrent(token)) {
         media.getTracks().forEach((t) => t.stop());
         return;
       }
@@ -65,49 +99,78 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
       recorder.current = rec;
       const parts: Blob[] = [];
       let size = 0;
-      rec.ondataavailable = (e) => {
-        parts.push(e.data);
-        size += e.data.size;
+      let failed = false;
+      const finish = () => {
+        // Old callbacks may only release their own stream, never a newer request.
+        media.getTracks().forEach((t) => t.stop());
+        if (recorder.current !== rec) return false;
+        cleanup();
+        recorder.current = null;
+        return true;
+      };
+      rec.ondataavailable = (event) => {
+        if (!isCurrent(token) || failed) return;
+        parts.push(event.data);
+        size += event.data.size;
         if (size > 900000 && rec.state === "recording") rec.stop();
       };
       rec.onstop = () => {
-        cleanup();
-        if (mounted.current) {
-          setRecording(false);
+        if (!finish() || !isCurrent(token)) return;
+        pending.current = false;
+        setBusy(false);
+        setRecording(false);
+        if (!failed) {
           const blob = new Blob(parts, { type: rec.mimeType });
           void attach(new File([blob], `Sprachnotiz-${Date.now()}.webm`, { type: rec.mimeType }));
         }
       };
       rec.onerror = () => {
-        cleanup();
-        if (mounted.current) {
-          setRecording(false);
-          setStatus("Aufnahme fehlgeschlagen.");
-        }
+        failed = true;
+        if (!finish() || !isCurrent(token)) return;
+        pending.current = false;
+        setBusy(false);
+        setRecording(false);
+        setStatus("Aufnahme fehlgeschlagen.");
       };
       rec.start(500);
       setRecording(true);
+      setBusy(false);
       setStatus("Aufnahme läuft, maximal 60 Sekunden. Stoppen zum Anhören.");
       timeout.current = setTimeout(() => {
         if (rec.state === "recording") rec.stop();
       }, 60000);
     } catch {
+      requestedStream?.getTracks().forEach((t) => t.stop());
+      if (!isCurrent(token)) return;
       cleanup();
+      pending.current = false;
+      setBusy(false);
+      setRecording(false);
       setStatus("Kein Mikrofonzugriff. Bitte Browserberechtigung prüfen.");
     }
   };
   const save = () => {
+    if (!isCurrent(generation.current) || pending.current || saving.current) return;
     if (!title.trim() && !text.trim() && !url.trim() && !attachment) return;
+    if (overTextLimit || overTitleLimit) {
+      setStatus("Titel oder Text ist zu lang. Kürze ihn oder exportiere den Entwurf als TXT.");
+      return;
+    }
     if (url.trim() && !safeLink(url)) {
       setStatus("Bitte einen vollständigen http-/https-Link eingeben.");
       return;
     }
     try {
+      saving.current = true;
+      if (collection && !listAlo("collection", userId).some((item) => item.id === collection)) {
+        setStatus("Diese Sammlung ist nicht mehr verfügbar. Wähle eine andere Sammlung.");
+        return;
+      }
       putAlo(
         "capture",
         {
-          title: title.trim() || attachment?.name || "Schnellablage",
-          text: text.trim(),
+          title: title.trim() || attachment?.name || "Unbenannt",
+          text,
           url: url.trim(),
           area,
           collectionId: collection,
@@ -125,10 +188,13 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
       onSaved?.();
     } catch {
       setStatus("Nicht gespeichert: Gerätespeicher voll oder gesperrt. Inhalt bleibt im Formular.");
+    } finally {
+      saving.current = false;
     }
   };
   const exportText = () => {
-    const content = serializeQuickCaptureText({ title, text, url });
+    if (!isCurrent(generation.current) || pending.current) return;
+    const content = serializeQuickCaptureText({ title, text, url }, true);
     if (!content) return;
     const urlObject = URL.createObjectURL(
       new Blob([content], { type: "text/plain;charset=utf-8" }),
@@ -146,8 +212,10 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
     <div className="space-y-3">
       <div className="ws-sheet rounded-2xl border border-border/50 bg-card/40 p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          <span className="float-right normal-case tracking-normal tabular-nums">
-            {text.length.toLocaleString("de-DE")} / 20.000
+          <span
+            className={`float-right normal-case tracking-normal tabular-nums ${overTextLimit ? "text-destructive" : ""}`}
+          >
+            {text.length.toLocaleString("de-DE")} / {CAPTURE_TEXT_LIMIT.toLocaleString("de-DE")}
           </span>
           Neue Notiz
         </p>
@@ -155,19 +223,33 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
           aria-label="Ablage Titel"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          maxLength={200}
+          aria-invalid={overTitleLimit || undefined}
+          aria-describedby={overTitleLimit ? "capture-title-limit" : undefined}
           placeholder="Unbenannt"
           className="mt-3 w-full border-0 bg-transparent px-0 text-2xl font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/40 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
         />
+        {overTitleLimit && (
+          <p id="capture-title-limit" className="mt-2 text-sm text-destructive">
+            Titel: {(title.length - CAPTURE_TITLE_LIMIT).toLocaleString("de-DE")} über dem Limit.
+            Kürze ihn oder exportiere den Entwurf als TXT.
+          </p>
+        )}
         <textarea
           aria-label="Ablage Text"
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={6}
-          maxLength={20000}
+          aria-invalid={overTextLimit || undefined}
+          aria-describedby={overTextLimit ? "capture-text-limit" : undefined}
           placeholder="Notiz schreiben …"
           className="mt-2 w-full resize-y border-0 bg-transparent px-0 text-sm leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground/40 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
         />
+        {overTextLimit && (
+          <p id="capture-text-limit" className="mt-2 text-sm text-destructive">
+            {(text.length - CAPTURE_TEXT_LIMIT).toLocaleString("de-DE")} über dem Limit. Der
+            vollständige Entwurf bleibt erhalten. Kürze ihn oder lade ihn als TXT herunter.
+          </p>
+        )}
         <p className="mt-3 border-t border-border/40 pt-3 text-xs text-muted-foreground">
           Privat für dein Konto. Keine automatische Übergabe an Mira oder Nexus.
         </p>
@@ -232,7 +314,7 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
         <button
           type="button"
           className="alo-btn"
-          disabled={busy || recording || !serializeQuickCaptureText({ title, text, url })}
+          disabled={busy || recording || !serializeQuickCaptureText({ title, text, url }, true)}
           onClick={exportText}
         >
           Entwurf als TXT herunterladen
@@ -253,7 +335,12 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
               alt={attachment.name}
             />
           )}
-          <button className="alo-btn" onClick={() => setAttachment(null)}>
+          <button
+            type="button"
+            className="alo-btn"
+            disabled={busy || recording}
+            onClick={() => setAttachment(null)}
+          >
             Anhang entfernen
           </button>
         </div>
@@ -262,7 +349,11 @@ export function QuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
         type="button"
         className="alo-btn-primary"
         disabled={
-          busy || recording || (!title.trim() && !text.trim() && !url.trim() && !attachment)
+          busy ||
+          recording ||
+          overTextLimit ||
+          overTitleLimit ||
+          (!title.trim() && !text.trim() && !url.trim() && !attachment)
         }
         onClick={save}
       >

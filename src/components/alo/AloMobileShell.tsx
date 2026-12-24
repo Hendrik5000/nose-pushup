@@ -31,15 +31,23 @@ import {
   saveLibraryQuery,
 } from "@/lib/alo-library-search";
 import { activeAloDockPin } from "@/lib/alo-dock-active";
-import { ALO_DOCK_LIMIT, placeInAloDock } from "@/lib/alo-dock";
+import {
+  ALO_DOCK_DEFAULTS,
+  ALO_DOCK_LIMIT,
+  aloDockLibraryAfterIndex,
+  placeInAloDock,
+} from "@/lib/alo-dock";
 import {
   ALO_DOCK_FOLDERS_KEY,
-  readAloDockLayout,
+  readAloDockReleaseState,
+  migrateAloDockDefaults,
+  serializeAloDockLayout,
   sanitizeAloDockLayout,
   type AloDockFolder,
   type AloDockLayout,
 } from "@/lib/alo-dock-folders";
 import { AloDockFolderEditor } from "./AloDockFolderEditor";
+import { AloArtwork } from "./AloArtwork";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import "@/alo-mobile-shell.css";
 import "@/alo-dock-folders.css";
@@ -59,6 +67,13 @@ function externalAppAttributes(app: App) {
 const apps: readonly App[] = [
   { id: "mira", label: "Mira", href: "/ai", Icon: Sparkles },
   { id: "nexus", label: "Nexus", href: "/chat", Icon: MessageCircle },
+  {
+    id: "neonhain-city-drive",
+    label: "Neonhain",
+    href: "/games?game=neonhain-city-drive",
+    Icon: Gamepad2,
+    description: "Neonhain City Drive",
+  },
   { id: "training", label: "Training", href: "/training", Icon: Dumbbell },
   { id: "exercises", label: "Übungen", href: "/exercises", Icon: Activity },
   { id: "gta6", label: "GTA VI Hub", href: "/gta6", Icon: Gamepad2 },
@@ -99,8 +114,12 @@ export function AloMobileShell({
   children: ReactNode;
 }) {
   const [storage] = useState(() => browserGta6Storage(userId));
-  const [layout, setLayout] = useState(() => readAloDockLayout(storage, allowed));
+  const [layout, setLayout] = useState(() => readAloDockReleaseState(storage, allowed).layout);
   const { pins, folders } = layout;
+  useEffect(() => {
+    const migrated = migrateAloDockDefaults(storage, allowed);
+    if (migrated) setLayout(migrated);
+  }, [storage]);
   const activePin = library ? null : activeAloDockPin(pathname, apps, pins, folders);
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
   const folderDialog = useRef<HTMLDialogElement>(null);
@@ -159,7 +178,7 @@ export function AloMobileShell({
   function save(next: AloDockLayout, label: string) {
     setLayout(next);
     try {
-      const json = JSON.stringify(next);
+      const json = serializeAloDockLayout(next);
       storage?.setItem(ALO_DOCK_FOLDERS_KEY, json);
       if (storage?.getItem(ALO_DOCK_FOLDERS_KEY) !== json) throw new Error();
       setNotice(label);
@@ -199,6 +218,9 @@ export function AloMobileShell({
 
   function grab(e: PointerEvent<HTMLButtonElement>, id: string) {
     if (e.button !== 0 || !e.isPrimary) return;
+    // In the normal library a swipe starting on Plus still scrolls. Explicit
+    // touch drag-and-drop is available when Dock editing is open.
+    if (library && !editing && e.pointerType === "touch") return;
     drag.current = { id, pointer: e.pointerId, x: e.clientX, y: e.clientY, active: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -238,7 +260,7 @@ export function AloMobileShell({
       to="/areas"
       className="alo-dock-library"
       aria-label="App-Bibliothek"
-      title="App-Bibliothek"
+      title="Apps"
       aria-current={library ? "page" : undefined}
     >
       <Grid2X2 aria-hidden="true" />
@@ -249,6 +271,7 @@ export function AloMobileShell({
     <div
       className="alo-mobile-shell"
       data-alo-library={library || undefined}
+      data-alo-library-editing={library && editing ? true : undefined}
       data-alo-nexus={pathname === "/chat" || undefined}
       data-alo-mira={pathname === "/ai" || undefined}
       data-alo-app-dock={
@@ -258,51 +281,61 @@ export function AloMobileShell({
       {library ? (
         <AloErrorBoundary section="App-Bibliothek">
           <main className="alo-shell-library" aria-labelledby="alo-shell-library-title">
-            <header className="alo-shell-head">
-              <Link to="/ai" aria-label="Zurück zu Mira">
-                <ChevronLeft aria-hidden="true" />
-              </Link>
-              <h1 id="alo-shell-library-title">Alo-Apps</h1>
-              <Link to="/profile" aria-label="Einstellungen">
-                <Settings2 aria-hidden="true" />
-              </Link>
-            </header>
-            <nav className="alo-shell-grid" aria-label="Alle Alo-Apps">
-              {visible.map((app) => (
-                <article key={app.id} className="alo-shell-tile">
-                  <a href={app.href} title={app.description} {...externalAppAttributes(app)}>
-                    <span>
-                      {app.label}
-                      {app.external && (
-                        <small className="alo-shell-app-detail">{app.description}</small>
-                      )}
-                      {app.id === "alarm" && savedAlarm && (
-                        <small className="alo-shell-app-detail">
-                          Täglich {savedAlarm.time} · {savedAlarm.enabled ? "Ein" : "Aus"}
-                        </small>
-                      )}
-                    </span>
-                    <app.Icon aria-hidden="true" />
-                  </a>
-                  <button
-                    type="button"
-                    aria-label={app.label + " ins Dock ziehen oder hinzufügen"}
-                    title={app.label + " ins Dock"}
-                    onPointerDown={(e) => grab(e, app.id)}
-                    onPointerMove={move}
-                    onPointerUp={release}
-                    onPointerCancel={cancelDrag}
-                    onLostPointerCapture={cancelDrag}
-                    onClick={(e) => {
-                      if (e.detail === 0 && !pins.includes(app.id)) place(app.id, pins.length);
-                    }}
-                  >
-                    <CirclePlus aria-hidden="true" />
-                  </button>
-                </article>
-              ))}
-              {visible.length === 0 && <p role="status">Keine passende App gefunden.</p>}
-            </nav>
+            <div
+              className="alo-shell-library-scroll"
+              role="region"
+              aria-label="App-Liste"
+              tabIndex={0}
+            >
+              <header className="alo-shell-head">
+                <Link to="/ai" aria-label="Zurück zu Mira">
+                  <ChevronLeft aria-hidden="true" />
+                </Link>
+                <h1 id="alo-shell-library-title">Alo-Apps</h1>
+                <Link to="/profile" aria-label="Einstellungen">
+                  <Settings2 aria-hidden="true" />
+                </Link>
+              </header>
+              <nav className="alo-shell-grid" aria-label="Alle Alo-Apps">
+                {visible.map((app) => (
+                  <article key={app.id} className="alo-shell-tile">
+                    <a href={app.href} title={app.description} {...externalAppAttributes(app)}>
+                      <span>
+                        {app.label}
+                        {app.external && (
+                          <small className="alo-shell-app-detail">{app.description}</small>
+                        )}
+                        {app.id === "alarm" && savedAlarm && (
+                          <small className="alo-shell-app-detail">
+                            Täglich {savedAlarm.time} · {savedAlarm.enabled ? "Ein" : "Aus"}
+                          </small>
+                        )}
+                      </span>
+                      <AloArtwork id={app.id} fallback={<app.Icon aria-hidden="true" />} />
+                    </a>
+                    <button
+                      type="button"
+                      aria-label={app.label + " ins Dock ziehen oder hinzufügen"}
+                      title={app.label + " ins Dock"}
+                      onPointerDown={(e) => grab(e, app.id)}
+                      onPointerMove={move}
+                      onPointerUp={release}
+                      onPointerCancel={cancelDrag}
+                      onLostPointerCapture={cancelDrag}
+                      onClick={(e) => {
+                        const touchTap =
+                          (e.nativeEvent as globalThis.PointerEvent).pointerType === "touch";
+                        if ((e.detail === 0 || (touchTap && !editing)) && !pins.includes(app.id))
+                          place(app.id, pins.length);
+                      }}
+                    >
+                      <CirclePlus aria-hidden="true" />
+                    </button>
+                  </article>
+                ))}
+                {visible.length === 0 && <p role="status">Keine passende App gefunden.</p>}
+              </nav>
+            </div>
             <div className="alo-shell-search">
               <Search aria-hidden="true" />
               <input
@@ -360,6 +393,18 @@ export function AloMobileShell({
               </button>
             </div>
           ))}
+          <button
+            type="button"
+            className="min-h-11 w-full rounded-xl bg-secondary px-3 text-sm font-medium"
+            onClick={() =>
+              save(
+                sanitizeAloDockLayout({ ...layout, pins: [...ALO_DOCK_DEFAULTS] }, allowed),
+                "Standard-Dock wiederhergestellt. Deine Ordner bleiben erhalten.",
+              )
+            }
+          >
+            Standard-Dock wiederherstellen
+          </button>
           <AloDockFolderEditor
             apps={[...byId.values()]}
             folders={folders}
@@ -432,7 +477,7 @@ export function AloMobileShell({
                   </button>
                 )}
               </div>
-              {i === 0 && libraryLink}
+              {i === aloDockLibraryAfterIndex(pins) && libraryLink}
             </Fragment>
           );
         })}
