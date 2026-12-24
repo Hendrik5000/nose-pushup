@@ -1,3 +1,4 @@
+import { MiraReplyPreferences } from "@/components/mira/MiraReplyPreferences";
 import { useEffect, useRef } from "react";
 import { ChevronRight, X } from "lucide-react";
 import { AiProviderSettings } from "@/components/AiProviderSettings";
@@ -41,6 +42,7 @@ export function MiraAiSettingsScreen({
             {providerNotice}
           </p>
         )}
+        <MiraReplyPreferences userId={userId} />
         <AiProviderSettings userId={userId} onSaved={onProviderSaved} />
         <details className="alo-provider-disclosure">
           <summary>

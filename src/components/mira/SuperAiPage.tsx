@@ -147,6 +147,7 @@ import {
   type AiTask,
 } from "@/lib/ai-providers";
 import { superAiChat } from "@/lib/super-ai.functions";
+import { readMiraReplyPreferences } from "@/lib/mira-reply-preference-storage";
 import { getMiraAloKnowledgeContext } from "@/lib/mira-alo-knowledge";
 import { answerMiraProductQuestion } from "@/lib/mira-product-knowledge";
 import { recordMiraUsage } from "@/lib/mira-usage";
@@ -1598,6 +1599,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               attachments: preparedAttachments,
               provider: toPayload(provider),
               task,
+              replyPreferences: readMiraReplyPreferences(userId),
               systemExtra,
             },
           }),
