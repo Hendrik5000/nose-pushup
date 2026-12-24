@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Bell, CheckCircle2, PhoneMissed, Swords, UserPlus } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Bell, CheckCircle2, PhoneMissed, Search, Swords, UserPlus, X } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { AloHomeLink } from "@/components/AloHomeLink";
@@ -22,6 +22,7 @@ import {
   getAloOwner,
   getAloOwnerEpoch,
   listAlo,
+  subscribeAloOwner,
 } from "@/lib/alo-store";
 import {
   filterAloNotifications,
@@ -35,6 +36,7 @@ import {
   groupPostfachByDate,
   millisecondsUntilNextLocalDay,
 } from "@/lib/postfach-date";
+import { searchPostfachItems } from "@/lib/postfach-search";
 import { PostfachItemTitle } from "./PostfachItemTitle";
 import { PostfachEmpty, PostfachFilterBar } from "./PostfachFilterBar";
 
@@ -47,6 +49,20 @@ export function PostfachPage() {
     error: boolean;
   }>({ owner: null, reminders: [], error: false });
   const owner = postfach.userId;
+  const ownerEpoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  const [search, setSearch] = useState<{ owner: string; epoch: number; query: string } | null>(
+    null,
+  );
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchQuery =
+    search && search.owner === owner && owner === getAloOwner() && search.epoch === ownerEpoch
+      ? search.query
+      : "";
+  const searchActive = searchQuery.trim().length > 0;
+  const changeSearch = (query: string) => {
+    if (!owner || owner !== getAloOwner() || postfach.isGuest) return;
+    setSearch({ owner, epoch: getAloOwnerEpoch(), query });
+  };
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -133,7 +149,10 @@ export function PostfachPage() {
   const clearTrigger = useRef<HTMLButtonElement>(null);
   const clearCancel = useRef<HTMLButtonElement>(null);
 
-  const visible = filterAloNotifications(postfach.items, filter);
+  const visible = searchPostfachItems(
+    filterAloNotifications(owner === getAloOwner() ? postfach.items : [], filter),
+    searchQuery,
+  );
   const open = visible.filter((item) => isActionable(item));
   const rest = visible.filter((item) => !isActionable(item));
   const unreadHistory = rest.filter((item) => isUnread(item)).map((item) => item.id);
@@ -146,6 +165,7 @@ export function PostfachPage() {
     owner === getAloOwner() &&
     clearIntent.epoch === getAloOwnerEpoch() &&
     filter === "all" &&
+    !searchActive &&
     postfach.available &&
     !postfach.loading &&
     !postfach.isGuest &&
@@ -154,7 +174,7 @@ export function PostfachPage() {
 
   useEffect(() => {
     setClearIntent(null);
-  }, [owner, filter]);
+  }, [owner, filter, searchQuery, ownerEpoch]);
 
   useEffect(() => {
     if (clearIntent) clearCancel.current?.focus();
@@ -269,6 +289,42 @@ export function PostfachPage() {
       {header}
 
       <PostfachFilterBar filter={filter} unreadCount={postfach.unreadCount} onChange={setFilter} />
+      {showInbox && (
+        <div className="mt-3 flex min-w-0 items-center gap-2 rounded-2xl bg-secondary px-3 focus-within:ring-1 focus-within:ring-ring">
+          <Search size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+          <input
+            ref={searchInput}
+            type="text"
+            inputMode="search"
+            aria-label="Meldungen suchen"
+            placeholder="Meldungen suchen"
+            value={searchQuery}
+            maxLength={150}
+            onChange={(event) => changeSearch(event.target.value)}
+            className="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              aria-label="Suche löschen"
+              onClick={() => {
+                changeSearch("");
+                searchInput.current?.focus();
+              }}
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full"
+            >
+              <X size={17} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+      {showInbox && searchActive && (
+        <p role="status" className="mt-2 text-xs text-muted-foreground">
+          {postfach.loading
+            ? "Meldungen werden geladen…"
+            : `${postfach.syncStatus?.failed ? "Bereits geladene Treffer" : "Treffer in dieser Auswahl"}: ${visible.length}`}
+        </p>
+      )}
       {showReminders && (
         <section aria-labelledby="postfach-reminders" className="mt-6">
           <h2 id="postfach-reminders" className="text-sm font-semibold">
@@ -390,7 +446,9 @@ export function PostfachPage() {
                 }
                 className="text-xs font-semibold text-primary hover:underline"
               >
-                Alle als gelesen markieren
+                {searchActive
+                  ? "Gefundene Anfragen als gelesen markieren"
+                  : "Alle als gelesen markieren"}
               </button>
             )}
           </div>
@@ -406,7 +464,16 @@ export function PostfachPage() {
             {postfach.available &&
               !postfach.loading &&
               !postfach.syncStatus?.failed &&
-              open.length === 0 && <PostfachEmpty kind="inbox" text="Keine offenen Einladungen." />}
+              open.length === 0 && (
+                <PostfachEmpty
+                  kind="inbox"
+                  text={
+                    searchActive
+                      ? "Keine passenden offenen Einladungen."
+                      : "Keine offenen Einladungen."
+                  }
+                />
+              )}
             {open.map((item) => (
               <ItemCard key={item.id} item={item} now={now}>
                 <div className="mt-3 grid grid-cols-2 gap-2">
@@ -454,7 +521,7 @@ export function PostfachPage() {
             >
               Verlauf
             </h2>
-            {filter === "all" && rest.length > 0 && (
+            {filter === "all" && !searchActive && rest.length > 0 && (
               <button
                 type="button"
                 ref={clearTrigger}
@@ -473,7 +540,7 @@ export function PostfachPage() {
               </button>
             )}
           </div>
-          {clearIntent && clearIntent.owner === owner && filter === "all" && (
+          {clearIntent && clearIntent.owner === owner && filter === "all" && !searchActive && (
             <section
               aria-label="Verlauf leeren bestätigen"
               className="mt-3 rounded-2xl bg-secondary p-4 text-sm"
@@ -528,7 +595,14 @@ export function PostfachPage() {
               !postfach.loading &&
               !postfach.syncStatus?.failed &&
               rest.length === 0 && (
-                <PostfachEmpty kind="history" text="Keine Meldungen in dieser Auswahl." />
+                <PostfachEmpty
+                  kind="history"
+                  text={
+                    searchActive
+                      ? "Keine passenden Meldungen."
+                      : "Keine Meldungen in dieser Auswahl."
+                  }
+                />
               )}
             {groupPostfachByDate(rest, now).map(({ key, label, entries }) => (
               <section key={key} aria-label={label} className="space-y-2 pb-3">
