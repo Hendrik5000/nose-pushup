@@ -135,6 +135,7 @@ import {
   MiraInlineDictationController,
 } from "@/lib/mira-inline-dictation";
 import type { AppContextPack } from "@/lib/ai-context";
+import { describeContext } from "@/lib/mira-context-presentation";
 import type { PcConfiguratorInteraction } from "@/lib/mira-interactions";
 import {
   classifyTask,
@@ -225,35 +226,6 @@ type LocalMarketplaceMiraDraft = MarketplaceMiraDraft & { draftId: string; sessi
 function getMiraContextPreference() {
   const grants = getMiraGrants();
   return grants.training || grants.rooms.length > 0;
-}
-
-function describeContext(ctx: AppContextPack): string {
-  const labels: Record<string, string> = {
-    display_name: "Anzeigename",
-    level: "Trainingsstufe",
-    xp: "Erfahrungspunkte",
-    current_streak: "aktuelle Trainingsserie",
-    longest_streak: "längste Trainingsserie",
-    best_count: "Liegestütz-Bestwert",
-    personal_bests: "Übungsbestwerte",
-    last_workout_date: "letzter Trainingstag",
-    birth_year: "Geburtsjahr",
-    height_cm: "Körpergröße",
-    weight_kg: "Gewicht",
-    sex: "Geschlecht",
-    daily_goal: "Tagesziel",
-  };
-  const profileFields = Object.entries(ctx.profile ?? {})
-    .filter(([, value]) => value !== null && value !== undefined && value !== "")
-    .map(([key]) => labels[key] ?? key);
-  return [
-    `Profil: ${profileFields.length ? profileFields.join(", ") : "keine Profilwerte"}`,
-    `Datenabdeckung: ${ctx.dailyStatsDays} Tage mit Statistik-Einträgen; Wiederholungszahlen stammen nur aus gespeicherten Trainings, nicht aus diesen Tagesaggregaten.`,
-    `Liegestütze diese Kalenderwoche ab Montag: ${ctx.weekReps == null ? "nicht verfügbar" : ctx.weeklyWorkoutCount === 0 ? "noch keine gespeicherten Workouts" : ctx.weekReps}`,
-    `Trainings (${ctx.recentWorkouts.length}): ${ctx.recentWorkouts.map((workout) => `${workout.created_at.slice(0, 10)} ${workout.exercise_id ?? "Übung unbekannt"} × ${workout.count}`).join("; ") || "keine Einträge"}`,
-    `Gesundheitsdaten (${ctx.health.length} Tage): ${ctx.health.map((day) => `${day.day}: ${day.steps ?? "Schritte unbekannt"} Schritte, ${day.sleep_min == null ? "Schlaf unbekannt" : `${(day.sleep_min / 60).toFixed(1)} h Schlaf`}, ${day.active_kcal ?? "Aktivitäts-kcal unbekannt"} aktive kcal`).join("; ") || "keine Einträge"}`,
-    `Chat: ${ctx.chatRooms.length} Räume und ${ctx.recentChat.length} letzte eigene Nachrichten`,
-  ].join("\n");
 }
 
 function MiraGeneratingIndicator({ label = "Mira schreibt" }: { label?: string }) {

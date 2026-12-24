@@ -129,8 +129,8 @@ function MiraContextControlsForAccount({ userId, epoch }: { userId: string; epoc
       <details className="rounded-xl bg-secondary/40 p-3 text-xs">
         <summary className="cursor-pointer font-medium">Was darf Mira mit Nexus?</summary>
         <p className="mt-2">
-          Lesen für KI-Kontext: Namen und Beschreibungen ausgewählter zugänglicher Räume sowie
-          begrenzte aktuelle Nachrichten.
+          Lesen für KI-Kontext: Namen ausgewählter zugänglicher Räume sowie begrenzte aktuelle
+          Nachrichten.
         </p>
         <p className="mt-1">
           Ändern: Diese Freigabe erlaubt kein Senden, Bearbeiten oder Löschen von Nexus-Nachrichten.
