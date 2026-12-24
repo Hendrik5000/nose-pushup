@@ -9,6 +9,7 @@ import {
   describeTimetableEntry,
   formatDuration,
   describeWeekOutlook,
+  filterUpcomingTimetableSlotsByDay,
   formatDayKey,
   loadTimetable,
   minutesRemaining,
@@ -34,6 +35,10 @@ import {
 const MAX_VISIBLE = 8;
 
 export function DashboardWeekCard({ userId }: { userId: string }) {
+  return <AccountWeekCard key={userId} userId={userId} />;
+}
+
+function AccountWeekCard({ userId }: { userId: string }) {
   const [entries, setEntries] = useState<TimetableEntry[]>([]);
   const [tasks, setTasks] = useState<DashboardTask[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -54,6 +59,7 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
   // Alo 1.294: Ehrliches Aufklappen — der versteckte Rest ist echte Vorschau,
   // kein stiller Schnitt; standardmäßig geklappt (8 sichtbar).
   const [showAll, setShowAll] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
   const slots = useMemo(() => upcomingTimetableSlots(entries, now), [entries, now]);
   const counts = useMemo(() => taskCounts(tasks), [tasks]);
@@ -96,8 +102,19 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
     [slots.length, counts.open, due.overdue, doneToday, dueWeek],
   );
 
-  const visible = showAll ? slots : slots.slice(0, MAX_VISIBLE);
-  const hidden = slots.length - visible.length;
+  const activeDay = weekDays.find(({ date }) => formatDayKey(date) === selectedDay);
+  const dayKey = activeDay ? formatDayKey(activeDay.date) : null;
+  const scopedSlots = useMemo(
+    () => filterUpcomingTimetableSlotsByDay(slots, dayKey),
+    [slots, dayKey],
+  );
+  const visible = showAll ? scopedSlots : scopedSlots.slice(0, MAX_VISIBLE);
+  const hidden = scopedSlots.length - visible.length;
+
+  const selectDay = (day: string | null) => {
+    setSelectedDay(day);
+    setShowAll(false);
+  };
   const groups = useMemo(() => {
     const byLabel = new Map<string, typeof visible>();
     for (const item of visible) {
@@ -120,9 +137,11 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
         </h2>
         <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5 text-right">
           <span className="text-xs tabular-nums text-muted-foreground">
-            {counts.open === 0 && counts.total > 0
-              ? "Alle Aufgaben erledigt"
-              : `${counts.open} ${counts.open === 1 ? "Aufgabe" : "Aufgaben"} offen`}
+            {!loaded
+              ? "Lädt…"
+              : counts.open === 0 && counts.total > 0
+                ? "Alle Aufgaben erledigt"
+                : `${counts.open} ${counts.open === 1 ? "Aufgabe" : "Aufgaben"} offen`}
           </span>
           {loaded && due.overdue > 0 && (
             <span className="inline-flex shrink-0 items-center rounded-full border border-destructive/30 bg-destructive/10 px-2 py-1 text-[10px] font-semibold leading-none tabular-nums text-destructive">
@@ -195,10 +214,97 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
             </p>
           ) : null}
 
-          {slots.length === 0 && (
+          {slots.length === 0 && !activeDay && (
             <p className="mt-3 text-sm text-muted-foreground">
               Keine kommenden Termine im Stundenplan. Trage Termine im Stundenplan-Widget ein — sie
               erscheinen dann hier.
+            </p>
+          )}
+
+          {(weekEventCount > 0 || dayKey !== null) && (
+            <div className="mt-3 rounded-xl border border-border/70 bg-background/40 p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-muted-foreground">
+                  Termine · nächste 7 Tage
+                </span>
+                <span className="text-[11px] font-semibold tabular-nums text-foreground">
+                  {weekEventCount} {weekEventCount === 1 ? "Termin" : "Termine"}
+                </span>
+              </div>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  aria-pressed={dayKey === null}
+                  onClick={() => selectDay(null)}
+                  className="min-h-9 rounded-full border border-border px-3 text-xs font-medium aria-pressed:bg-foreground aria-pressed:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Alle 7 Tage
+                </button>
+                <span className="text-xs text-muted-foreground">Tag antippen</span>
+              </div>
+              <div
+                role="group"
+                aria-label="Termine pro Tag in den nächsten sieben Tagen"
+                className="grid grid-cols-7 gap-0.5 sm:gap-1.5"
+              >
+                {weekDays.map(({ date, count }) => {
+                  const { dayOfMonth, weekday } = formatAloCalendarDayLabel(date);
+                  const fullDate = date.toLocaleDateString("de-DE", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  });
+                  const barHeight = count
+                    ? Math.max(6, Math.round((count / maxWeekDayCount) * 32))
+                    : 2;
+                  const barColor = count ? "bg-primary" : "bg-border";
+                  const key = formatDayKey(date);
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={dayKey === key}
+                      aria-current={key === today ? "date" : undefined}
+                      aria-label={`${fullDate}${key === today ? " (Heute)" : ""}: ${count} ${count === 1 ? "Termin" : "Termine"}`}
+                      onClick={() => selectDay(dayKey === key ? null : key)}
+                      className="flex min-h-11 min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2 aria-pressed:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span aria-hidden="true" className="text-[10px] font-semibold tabular-nums">
+                        {count}
+                      </span>
+                      <span aria-hidden="true" className="flex h-8 w-full items-end justify-center">
+                        <span
+                          className={`w-3 rounded-full motion-safe:transition-[height] motion-safe:duration-300 ${barColor}`}
+                          style={{ height: `${barHeight}px` }}
+                        />
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="text-[9px] font-semibold tabular-nums text-foreground/80"
+                      >
+                        {dayOfMonth}
+                      </span>
+                      <span aria-hidden="true" className="text-[9px] text-muted-foreground">
+                        {key === today ? "Heute" : weekday}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {activeDay && scopedSlots.length === 0 && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Keine kommenden Termine am{" "}
+              {activeDay.date.toLocaleDateString("de-DE", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+              .
             </p>
           )}
 
@@ -211,7 +317,10 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                   </p>
                   <p className="mt-0.5 text-[10px] tabular-nums text-muted-foreground">
                     {/* Alo 1.335: Echte Stunden-Summe der echten Termine an diesem Tag. */}
-                    {formatDuration(sumSlotMinutes(group))} insgesamt
+                    {formatDuration(sumSlotMinutes(group))}{" "}
+                    {group.length === scopedSlots.filter((item) => item.label === label).length
+                      ? "insgesamt"
+                      : "angezeigt"}
                   </p>
                   <ul className="mt-1 flex flex-col gap-2">
                     {group.map(({ entry, status }) => (
@@ -225,10 +334,11 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="min-w-0 text-sm">
-                            <span className="block truncate font-semibold">{entry.title}</span>
-                            <span className="block text-xs tabular-nums text-muted-foreground">
+                            <span className="block break-words font-semibold">{entry.title}</span>
+                            <span className="block break-words text-xs tabular-nums text-muted-foreground">
                               {entry.start}–{entry.end}
                               {entry.room ? ` · ${entry.room}` : ""}
+                              {entry.teacher ? ` · ${entry.teacher}` : ""}
                             </span>
                             <span className="sr-only">{describeTimetableEntry(entry)}</span>
                           </span>
@@ -254,7 +364,7 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
                   +{hidden} {hidden === 1 ? "weiteren Termin anzeigen" : "weitere Termine anzeigen"}
                 </button>
               ) : null}
-              {showAll && slots.length > MAX_VISIBLE ? (
+              {showAll && scopedSlots.length > MAX_VISIBLE ? (
                 <button
                   type="button"
                   onClick={() => setShowAll(false)}
@@ -272,64 +382,6 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
             <p className="mt-1 text-[11px] text-muted-foreground">
               Heute: {todayWindow.start}–{todayWindow.end} Uhr
             </p>
-          )}
-
-          {weekEventCount > 0 && (
-            <div className="mt-3 rounded-xl border border-border/70 bg-background/40 p-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-muted-foreground">
-                  Termine · nächste 7 Tage
-                </span>
-                <span className="text-[11px] font-semibold tabular-nums text-foreground">
-                  {weekEventCount} {weekEventCount === 1 ? "Termin" : "Termine"}
-                </span>
-              </div>
-              <div
-                role="list"
-                aria-label="Termine pro Tag in den nächsten sieben Tagen"
-                className="grid grid-cols-7 gap-1.5"
-              >
-                {weekDays.map(({ date, count }) => {
-                  const { dayOfMonth, weekday } = formatAloCalendarDayLabel(date);
-                  const fullDate = date.toLocaleDateString("de-DE", {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                  });
-                  const barHeight = count
-                    ? Math.max(6, Math.round((count / maxWeekDayCount) * 32))
-                    : 2;
-                  const barColor = count ? "bg-primary" : "bg-border";
-                  return (
-                    <div
-                      key={formatDayKey(date)}
-                      role="listitem"
-                      aria-label={`${fullDate}: ${count} ${count === 1 ? "Termin" : "Termine"}`}
-                      className="flex min-w-0 flex-col items-center gap-1"
-                    >
-                      <span aria-hidden="true" className="text-[10px] font-semibold tabular-nums">
-                        {count || "–"}
-                      </span>
-                      <span aria-hidden="true" className="flex h-8 w-full items-end justify-center">
-                        <span
-                          className={`w-3 rounded-full transition-[height] duration-300 ${barColor}`}
-                          style={{ height: `${barHeight}px` }}
-                        />
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="text-[9px] font-semibold tabular-nums text-foreground/80"
-                      >
-                        {dayOfMonth}
-                      </span>
-                      <span aria-hidden="true" className="text-[9px] text-muted-foreground">
-                        {weekday}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
           )}
 
           <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-background/40 p-3">
