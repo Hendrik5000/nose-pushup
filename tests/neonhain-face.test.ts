@@ -52,8 +52,14 @@ test("photo landmark approximation adjusts only supported geometry and rejects b
 test("same generated face is shown in preview and actual player mesh; no photo networking", () => {
   assert.match(html, /buildNeonFaceVertices\(vertices,0,playerFaceDraft\)/);
   assert.match(html, /if\(face\)buildNeonFaceVertices\(a,1.53,face\)/);
-  assert.match(html, /playerPedestrianMesh\(carrying \? 4 : EAST_OUTFITS\[eastOutfit\].mesh, pose\)/);
-  assert.match(html, /if\(player\)\{\s*\/\/ Player-only seams, belt, stitched cargo pocket and shoulder bag/);
+  assert.match(
+    html,
+    /playerPedestrianMesh\(carrying \? 4 : EAST_OUTFITS\[eastOutfit\].mesh, pose\)/,
+  );
+  assert.match(
+    html,
+    /if\(player\)\{\s*\/\/ Player-only seams, belt, stitched cargo pocket and shoulder bag/,
+  );
   assert.match(html, /createImageBitmap\(file\)/);
   assert.match(html, /new window.FaceDetector\(/);
   assert.match(html, /faceMarkers.push\(\[x,y\]\)/);

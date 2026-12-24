@@ -100,7 +100,9 @@ test("optional face is saved per account, old saves remain valid and photos are 
   assert.equal(parseNeonhainFace({ ...face, nose: Infinity }), null);
   assert.equal(parseNeonhainFace({ ...face, skin: "url(evil)" }), null);
   assert.equal(normalizeNeonhainSave({ ...file(), face: { ...face, jaw: 900 } }), null);
-  assert.ok(writeNeonhainSlot(store, "user-a", 0, { ...file(), face: { ...face, photo: "secret" } }));
+  assert.ok(
+    writeNeonhainSlot(store, "user-a", 0, { ...file(), face: { ...face, photo: "secret" } }),
+  );
   assert.deepEqual(readNeonhainSlot(store, "user-a", 0)?.game.face, face);
   assert.equal(readNeonhainSlot(store, "user-b", 0), null);
   assert.ok([...values.values()].every((text) => !text.includes("secret")));

@@ -3,7 +3,14 @@ export const NEONHAIN_FACE_COLORS = {
   hair: ["#312726", "#694a30", "#b08a55", "#292d36", "#b5afb0"],
   iris: ["#422c25", "#6c593e", "#427087", "#51775a", "#38363b"],
 } as const;
-export const NEONHAIN_FACE_SLIDERS = ["headWidth", "headHeight", "jaw", "eyes", "nose", "mouth"] as const;
+export const NEONHAIN_FACE_SLIDERS = [
+  "headWidth",
+  "headHeight",
+  "jaw",
+  "eyes",
+  "nose",
+  "mouth",
+] as const;
 export type NeonhainFace = {
   skin: string;
   hair: string;

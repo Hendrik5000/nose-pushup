@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Pencil, Plus, Trash2 } from "lucide-react";
+import { duplicateTimetableEntry } from "@/lib/timetable-duplicate";
 import {
   addTimetableEntry,
   editTimetableEntry,
@@ -389,19 +390,26 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
                   setError("Stundenplan konnte nicht lokal gelesen werden.");
                 }
               }}
-              onSave={(input) => {
+              onSave={(input, mode) => {
                 let latest: TimetableEntry[];
                 try {
                   latest = readTimetableForEdit(window.localStorage, userId);
                 } catch {
                   return "Stundenplan konnte nicht lokal gelesen werden. Der Entwurf bleibt erhalten.";
                 }
-                const result = editTimetableEntry(latest, editing, input);
+                const result =
+                  mode === "copy"
+                    ? duplicateTimetableEntry(latest, editing, input)
+                    : editTimetableEntry(latest, editing, input);
                 if ("error" in result) {
                   if (result.error === "changed")
                     return "Dieser Termin wurde inzwischen verändert oder entfernt. Brich die Bearbeitung ab und öffne ihn erneut.";
                   if (result.error === "duplicate")
-                    return "Ein anderer Termin entspricht bereits diesen Angaben.";
+                    return mode === "copy"
+                      ? "Ein Termin entspricht bereits diesen Angaben. Wähle andere Zeiten oder einen anderen Tag."
+                      : "Ein anderer Termin entspricht bereits diesen Angaben.";
+                  if (result.error === "full")
+                    return "Der Stundenplan ist voll. Entferne zuerst einen Termin.";
                   return "Bitte einen Titel, gültige Zeiten (Ende nach Start) und einen Wochentag angeben.";
                 }
                 if (!persist(result.entries))
@@ -597,7 +605,7 @@ function TimetableEditor({
 }: {
   entry: TimetableEntry;
   onCancel: () => void;
-  onSave: (input: Omit<TimetableEntry, "id">) => string | null;
+  onSave: (input: Omit<TimetableEntry, "id">, mode: "edit" | "copy") => string | null;
 }) {
   const [draft, setDraft] = useState<Omit<TimetableEntry, "id">>({
     day: entry.day,
@@ -608,6 +616,7 @@ function TimetableEditor({
     teacher: entry.teacher ?? "",
   });
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"edit" | "copy">("edit");
   const titleRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     titleRef.current?.focus();
@@ -619,18 +628,33 @@ function TimetableEditor({
   return (
     <form
       className="rounded-xl bg-secondary/40 p-3"
-      aria-label="Stundenplan bearbeiten"
+      aria-label={mode === "copy" ? "Neuen Stundenplanentwurf speichern" : "Stundenplan bearbeiten"}
       onSubmit={(event) => {
         event.preventDefault();
-        setError(onSave(draft));
+        setError(onSave(draft, mode));
       }}
     >
       <h3 className="break-words text-sm font-semibold [overflow-wrap:anywhere]">
-        Bearbeiten: {entry.title}
+        {mode === "copy" ? "Neuer Entwurf" : "Bearbeiten"}: {entry.title}
       </h3>
       <p className="mt-1 text-xs text-muted-foreground">
-        Ändert die wöchentliche Vorlage, nicht nur den heutigen Termin.
+        {mode === "copy"
+          ? "Das Original bleibt unverändert. Passe den Tag oder die Zeiten an und speichere bewusst."
+          : "Ändert die wöchentliche Vorlage, nicht nur den heutigen Termin."}
       </p>
+      {mode === "edit" && (
+        <button
+          type="button"
+          className="mt-2 min-h-11 rounded-xl border border-border px-3 text-xs font-medium"
+          onClick={() => {
+            setMode("copy");
+            setError(null);
+            titleRef.current?.focus();
+          }}
+        >
+          Als neuen Entwurf übernehmen
+        </button>
+      )}
       <div className="mt-2 grid grid-cols-2 gap-2">
         <label className="col-span-2 flex flex-col gap-1 text-xs text-muted-foreground">
           Titel
@@ -716,7 +740,7 @@ function TimetableEditor({
           type="submit"
           className="min-h-11 rounded-xl bg-primary px-2 text-sm font-semibold text-primary-foreground"
         >
-          Speichern
+          {mode === "copy" ? "Neuen Termin speichern" : "Speichern"}
         </button>
       </div>
     </form>
