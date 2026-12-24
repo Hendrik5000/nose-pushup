@@ -1,3 +1,5 @@
+import { parseNeonhainFace, type NeonhainFace } from "./neonhain-face";
+
 const MODELS = [
   "kaito",
   "comet",
@@ -39,6 +41,7 @@ export type NeonhainSave = {
   garage: (GarageCar | null)[];
   tuning: [string, string][];
   receipts: string[];
+  face?: NeonhainFace;
 };
 type SlotRecord = { savedAt: string; game: NeonhainSave };
 type Store = Pick<Storage, "getItem" | "setItem">;
@@ -130,7 +133,21 @@ export function normalizeNeonhainSave(value: unknown): NeonhainSave | null {
     if (!enumValue(receipt, RECEIPTS) || receipts.includes(receipt)) return null;
     receipts.push(receipt);
   }
-  return { version: 1, score, checkpoints, balance, active, activeBay, garage, tuning, receipts };
+  const rawFace = field(value, "face");
+  const face = rawFace === undefined ? undefined : parseNeonhainFace(rawFace);
+  if (face === null) return null;
+  return {
+    version: 1,
+    score,
+    checkpoints,
+    balance,
+    active,
+    activeBay,
+    garage,
+    tuning,
+    receipts,
+    ...(face ? { face } : {}),
+  };
 }
 function saveKey(userId: string, slot: NeonhainSaveSlot) {
   if (!/^[\w-]{1,128}$/.test(userId) || !NEONHAIN_SAVE_SLOTS.includes(slot)) return null;
