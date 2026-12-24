@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { NEONHAIN_FACE_DEFAULT, parseNeonhainFace } from "../src/lib/neonhain-face.ts";
 import {
   neonhainSaveReply,
   normalizeNeonhainSave,
@@ -86,4 +87,23 @@ test("Neonhain exportiert keine Fremdfelder und nimmt keine ungeprüften Modelle
       ?.score,
     10,
   );
+});
+
+test("optional face is saved per account, old saves remain valid and photos are never retained", () => {
+  const values = new Map<string, string>();
+  const store = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+  };
+  const face = { ...NEONHAIN_FACE_DEFAULT, nose: 118, eyes: 83 };
+  assert.deepEqual(normalizeNeonhainSave(file()), file());
+  assert.equal(parseNeonhainFace({ ...face, nose: Infinity }), null);
+  assert.equal(parseNeonhainFace({ ...face, skin: "url(evil)" }), null);
+  assert.equal(normalizeNeonhainSave({ ...file(), face: { ...face, jaw: 900 } }), null);
+  assert.ok(
+    writeNeonhainSlot(store, "user-a", 0, { ...file(), face: { ...face, photo: "secret" } }),
+  );
+  assert.deepEqual(readNeonhainSlot(store, "user-a", 0)?.game.face, face);
+  assert.equal(readNeonhainSlot(store, "user-b", 0), null);
+  assert.ok([...values.values()].every((text) => !text.includes("secret")));
 });
