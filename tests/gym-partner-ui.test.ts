@@ -67,6 +67,7 @@ test("attendance counts and exact visit dates have separate opt-in controls", ()
 test("new gym data is not wired to the automatic Mira context or tools", () => {
   for (const path of [
     "../src/lib/ai-context.ts",
+    "../src/lib/mira-context-presentation.ts",
     "../src/lib/super-ai-tools.ts",
     "../src/components/alo/MiraContextControls.tsx",
   ]) {

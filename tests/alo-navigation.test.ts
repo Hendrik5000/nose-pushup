@@ -118,5 +118,5 @@ test("Mira is general by default while all existing sport helpers remain availab
   assert.match(shell, /addEventListener\("touchend"/);
   assert.match(shell, /addEventListener\("touchcancel"/);
   assert.match(shell, /querySelector\('\[aria-modal="true"\]/);
-  assert.match(read("lib/ai-context.ts"), /Du bist Mira, die allgemeine KI in Alo/);
+  assert.match(read("lib/mira-context-presentation.ts"), /Du bist Mira, die allgemeine KI in Alo/);
 });

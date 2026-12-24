@@ -11,7 +11,7 @@ test("Mira context controls describe reading and distinguish it from modifying d
   assert.match(controls, /Was darf Mira mit Training\?/);
   assert.match(controls, /Was darf Mira mit Nexus\?/);
   assert.match(controls, /Lesen für KI-Kontext: Profil/);
-  assert.match(controls, /Lesen für KI-Kontext: Namen und Beschreibungen/);
+  assert.match(controls, /Lesen für KI-Kontext: Namen ausgewählter/);
   assert.match(controls, /Ändern: Diese Datenfreigabe erteilt kein Recht/);
   assert.match(controls, /Ändern: Diese Freigabe erlaubt kein Senden, Bearbeiten oder Löschen/);
   assert.match(controls, /Direktnachrichten sind nicht enthalten/);
