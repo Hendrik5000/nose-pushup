@@ -1,0 +1,160 @@
+html:root body main.alo-rank-compact {
+  width: min(100%, 46rem);
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: 8px max(12px, env(safe-area-inset-right, 0px)) 5rem
+    max(12px, env(safe-area-inset-left, 0px));
+}
+html:root body main.alo-rank-compact .alo-rank-header {
+  display: grid;
+  grid-template-columns: minmax(0, 5rem) minmax(0, 1fr) minmax(0, 5rem);
+  align-items: center;
+  min-height: 48px;
+  margin-bottom: 12px;
+}
+html:root body main.alo-rank-compact .alo-rank-header h1 {
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+.alo-rank-filters {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.alo-rank-scope,
+.alo-rank-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: 0.875rem;
+  background: var(--alo-chrome-panel, var(--card));
+}
+.alo-rank-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+html:root body main.alo-rank-compact .alo-rank-filters button {
+  min-height: 44px;
+  padding: 2px 3px;
+  border: 0;
+  border-radius: 0.65rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+html:root body main.alo-rank-compact .alo-rank-filters button[aria-pressed="true"] {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-weight: 680;
+}
+.alo-rank-position,
+.alo-rank-podium summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 0.75rem;
+  padding-inline: 8px;
+  font-size: 0.875rem;
+}
+.alo-rank-position > span,
+.alo-rank-podium summary > span {
+  margin-inline-start: auto;
+  color: var(--muted-foreground);
+}
+.alo-rank-podium {
+  margin-block: 4px 8px;
+  border-radius: 0.75rem;
+  background: var(--alo-chrome-panel, var(--card));
+}
+.alo-rank-podium summary {
+  cursor: pointer;
+}
+.alo-rank-podium li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 8px;
+}
+.alo-rank-podium li span {
+  overflow-wrap: anywhere;
+}
+.alo-rank-results li {
+  display: grid;
+  grid-template-columns: 1.75rem 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 4px 6px;
+  border-radius: 0.75rem;
+}
+.alo-rank-results li[data-own-row] {
+  background: var(--alo-chrome-panel, var(--card));
+}
+.alo-rank-number {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.alo-rank-avatar {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--secondary);
+}
+.alo-rank-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.alo-rank-name > strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alo-rank-results small,
+.alo-rank-value > strong {
+  display: block;
+}
+.alo-rank-results small {
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+}
+.alo-rank-value {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.alo-rank-results p {
+  margin-block: 12px;
+  padding-inline: 8px;
+  color: var(--muted-foreground);
+}
+.alo-rank-results p > button {
+  min-height: 44px;
+  text-decoration: underline;
+}
+html:root body main.alo-rank-compact :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.alo-rank-results li:target {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+@media (max-width: 640px) {
+  html:root body main.alo-rank-compact {
+    padding-inline: max(12px, env(safe-area-inset-left, 0px))
+      max(12px, env(safe-area-inset-right, 0px)) !important;
+  }
+}
