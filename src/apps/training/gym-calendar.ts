@@ -86,3 +86,13 @@ export function countUniqueGymDays(
   }
   return unique.size;
 }
+
+/** Jump only within the calendar's supported months, without changing any visit. */
+export function gymDateJump(day: GymDayKey, today: GymDayKey): Date | null {
+  const target = localDateFromKey(day);
+  const current = localDateFromKey(today);
+  if (!target || !current || day < "2000-01-01" || day > monthDayRange(current).endDay) {
+    return null;
+  }
+  return new Date(target.getFullYear(), target.getMonth(), 1, 12);
+}
