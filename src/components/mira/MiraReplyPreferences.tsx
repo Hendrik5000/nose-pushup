@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { ChevronRight } from "lucide-react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
   normalizeMiraReplyPreferences,
@@ -7,6 +8,9 @@ import {
 import {
   readMiraReplyPreferences,
   saveMiraReplyPreferences,
+  resetMiraReplyPreference,
+  subscribeMiraReplyPreferences,
+  type MiraReplyPreferenceField,
 } from "@/lib/mira-reply-preference-storage";
 
 export function MiraReplyPreferences({ userId }: { userId: string }) {
@@ -18,10 +22,24 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
     saved: Preferences;
   } | null>(null);
   const [status, setStatus] = useState("");
+  const [confirmation, setConfirmation] = useState<{
+    field: MiraReplyPreferenceField;
+    userId: string;
+    epoch: number;
+    expected: Preferences;
+  } | null>(null);
   useEffect(() => {
     const saved = readMiraReplyPreferences(userId);
     setSnapshot({ userId, epoch, draft: saved, saved });
     setStatus("");
+    setConfirmation(null);
+    return subscribeMiraReplyPreferences(userId, () => {
+      if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
+      const updated = readMiraReplyPreferences(userId);
+      setSnapshot({ userId, epoch, draft: updated, saved: updated });
+      setConfirmation(null);
+      setStatus("Antwortstil wurde aktualisiert. Nicht gespeicherte Änderungen wurden verworfen.");
+    });
   }, [userId, epoch]);
   const current =
     snapshot !== null &&
@@ -30,10 +48,51 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
     getAloOwner() === userId;
   const draft = current ? snapshot.draft : normalizeMiraReplyPreferences(null);
   const dirty = current && JSON.stringify(snapshot.saved) !== JSON.stringify(draft);
+  const pending =
+    current &&
+    confirmation !== null &&
+    confirmation.userId === userId &&
+    confirmation.epoch === epoch &&
+    !dirty
+      ? confirmation
+      : null;
+  const defaults = normalizeMiraReplyPreferences(null);
+  const fieldLabel = (field: MiraReplyPreferenceField) =>
+    field === "length" ? "Antwortlänge" : "Antwortsprache";
+  function startReset(field: MiraReplyPreferenceField) {
+    if (
+      !current ||
+      dirty ||
+      getAloOwner() !== userId ||
+      getAloOwnerEpoch() !== epoch ||
+      snapshot.saved[field] === defaults[field]
+    )
+      return;
+    setConfirmation({ field, userId, epoch, expected: snapshot.saved });
+    setStatus("");
+  }
+  function finishReset() {
+    if (!pending || !current || getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
+    const field = pending.field;
+    if (!resetMiraReplyPreference(userId, epoch, field, pending.expected)) {
+      setConfirmation(null);
+      const saved = readMiraReplyPreferences(userId);
+      setSnapshot({ userId, epoch, draft: saved, saved });
+      setStatus(
+        "Auswahl wurde geändert oder konnte nicht gespeichert werden. Bitte prüfe sie erneut.",
+      );
+      return;
+    }
+    const saved = readMiraReplyPreferences(userId);
+    setSnapshot({ userId, epoch, draft: saved, saved });
+    setConfirmation(null);
+    setStatus(fieldLabel(field) + " zurückgesetzt. Die andere Einstellung bleibt erhalten.");
+  }
   const update = (patch: Partial<Preferences>) => {
     if (!current || getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
     setSnapshot({ ...snapshot, draft: normalizeMiraReplyPreferences({ ...draft, ...patch }) });
     setStatus("");
+    setConfirmation(null);
   };
   return (
     <section
@@ -69,6 +128,49 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
           <option value="en">Englisch</option>
         </select>
       </label>
+      <details
+        className="alo-provider-disclosure"
+        onToggle={(event) => {
+          if (!event.currentTarget.open) setConfirmation(null);
+        }}
+      >
+        <summary>
+          Einzelne Einstellung zurücksetzen <ChevronRight size={15} aria-hidden="true" />
+        </summary>
+        <div className="alo-provider-actions">
+          <button
+            type="button"
+            disabled={!current || dirty || !!pending || draft.length === defaults.length}
+            onClick={() => startReset("length")}
+          >
+            Antwortlänge zurücksetzen
+          </button>
+          <button
+            type="button"
+            disabled={!current || dirty || !!pending || draft.language === defaults.language}
+            onClick={() => startReset("language")}
+          >
+            Antwortsprache zurücksetzen
+          </button>
+        </div>
+        {pending && (
+          <div className="alo-provider-detail">
+            <p>
+              Nur {fieldLabel(pending.field)} auf{" "}
+              {pending.field === "length" ? "Standard" : "Deutsch"} zurücksetzen? Die andere
+              Einstellung bleibt erhalten.
+            </p>
+            <div className="alo-provider-actions">
+              <button type="button" onClick={finishReset}>
+                Zurücksetzen bestätigen
+              </button>
+              <button type="button" onClick={() => setConfirmation(null)}>
+                Abbrechen
+              </button>
+            </div>
+          </div>
+        )}
+      </details>
       <p className="alo-provider-save">
         Nur diese Auswahl wird bei einer normalen Chat-Anfrage mitgesendet. Die App-Sprache bleibt
         unverändert.
@@ -79,8 +181,10 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
           disabled={!dirty}
           onClick={() => {
             if (!current || !dirty) return;
-            if (!saveMiraReplyPreferences(userId, epoch, draft)) {
-              setStatus("Konnte nicht gespeichert werden.");
+            if (!saveMiraReplyPreferences(userId, epoch, draft, snapshot.saved)) {
+              setStatus(
+                "Auswahl wurde geändert oder konnte nicht gespeichert werden. Bitte prüfe sie erneut.",
+              );
               return;
             }
             setSnapshot({ ...snapshot, saved: draft });
@@ -89,6 +193,20 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
         >
           Übernehmen
         </button>
+        {dirty && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!current) return;
+              const saved = readMiraReplyPreferences(userId);
+              setSnapshot({ userId, epoch, draft: saved, saved });
+              setConfirmation(null);
+              setStatus("Nicht gespeicherte Änderung verworfen.");
+            }}
+          >
+            Änderungen verwerfen
+          </button>
+        )}
       </div>
       {current && status && (
         <p className="alo-provider-save" role="status">
