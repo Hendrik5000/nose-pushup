@@ -63,7 +63,7 @@ test("reference header restores sidebar, topic, provider, profile and accessible
     assert.ok(options.includes(label), label);
 });
 
-test("reference empty stage is the simple spark greeting while stored replies and rich answers remain", () => {
+test("reference empty stage is the simple mascot greeting while stored replies and rich answers remain", () => {
   const stage = sport.slice(
     sport.indexOf('className="sport-chat-stage'),
     sport.indexOf('className="mira-chat-bottom-row"'),
@@ -75,7 +75,7 @@ test("reference empty stage is the simple spark greeting while stored replies an
   assert.match(referenceGreeting, /<MiraGreeting name=\{profileName\}/);
   assert.match(referenceGreeting, /<MiraStarterSuggestions setInput=\{setInput\}/);
   assert.doesNotMatch(referenceGreeting, /mira-chat-welcome-label|mira-chat-welcome-copy/);
-  assert.match(stage, /<MiraMascot/);
+  assert.match(stage, /<MiraCompanionPicker/);
   for (const component of ["MiraProgressiveAnswer", "MiraInteractiveCard", "MiraVisualAnswerCard"])
     assert.ok(stage.includes(`<${component}`), component);
   assert.match(stage, /\{displayMessages.map\(\(m, i\) => \(/);

@@ -9,7 +9,14 @@ import {
   MiraAttachmentPolicy,
   MiraAttachmentPreview,
 } from "@/components/mira/MiraAttachments";
-import { MiraMascot } from "@/components/mira/MiraMascot";
+import {
+  MiraCompanionPicker,
+  MiraCompanionHeader,
+  MiraCompanionPanel,
+  MiraCompanionStatus,
+  useMiraMascotPreference,
+} from "@/components/mira/MiraCompanion";
+import { miraMascotEmotion } from "@/lib/mira-mascot";
 import { MiraAppTemplatePicker } from "@/components/mira/MiraAppTemplatePicker";
 import { MiraConversationActivity } from "@/components/mira/MiraConversationActivity";
 import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
@@ -524,6 +531,14 @@ export function SuperAiPage({
     return () => window.clearTimeout(timeout);
   }, [replyAnimation]);
   const [error, setError] = useState<string | null>(null);
+  const mascotPreference = useMiraMascotPreference(userId);
+  const [mascotPickerOpen, setMascotPickerOpen] = useState(false);
+  useEffect(() => setMascotPickerOpen(false), [userId]);
+  const companionEmotion = miraMascotEmotion({
+    loading,
+    error: Boolean(error),
+    replyReady: messages[messages.length - 1]?.role === "assistant",
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [runwareOpen, setRunwareOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(!sketchLayout);
@@ -2145,6 +2160,14 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             {sketchLayout ? (
               <>
                 <div className="alo-mira-sketch-meta" aria-live="polite" aria-atomic="true">
+                  <MiraCompanionHeader
+                    mascot={mascotPreference.mascot}
+                    emotion={companionEmotion}
+                    open={mascotPickerOpen}
+                    onToggle={() => setMascotPickerOpen((open) => !open)}
+                    controls="mira-classic-mascot-panel"
+                  />
+
                   <h1 className="alo-mira-sketch-title">{activeTitle}</h1>
                   <span className="alo-mira-sketch-provider">
                     <span className="sr-only">Vorschau für die nächste Anfrage: </span>
@@ -2179,6 +2202,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </>
             )}
           </div>
+          {sketchLayout && mascotPickerOpen && (
+            <div className="alo-mira-header-picker">
+              <MiraCompanionPanel preference={mascotPreference} id="mira-classic-mascot-panel" />
+            </div>
+          )}
           {/* Header */}
           <details
             id="mira-classic-options"
@@ -2251,6 +2279,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </p>
             </header>
 
+            <MiraCompanionPicker preference={mascotPreference} compact />
             <div className="mb-1.5 flex gap-1">
               <SmallAction onClick={regenerate} disabled={loading || messages.length === 0}>
                 Neu generieren
@@ -2554,13 +2583,12 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               !activePendingUserMessage &&
               (sketchLayout ? (
                 <div className="mira-chat-welcome mx-auto py-8 text-center">
-                  <MiraMascot />
                   <MiraGreeting name={profileName} />
                   <MiraStarterSuggestions setInput={setInput} />
                 </div>
               ) : (
                 <div className="mira-chat-welcome flex flex-col items-center gap-2 py-8 text-center">
-                  <MiraMascot />
+                  <MiraCompanionPicker preference={mascotPreference} />
                   <MiraGreeting name={profileName} />
                   <p className="max-w-[260px] text-xs text-muted-foreground">
                     Fragen klären, Texte schreiben oder Ideen entwickeln. Du entscheidest, was du
@@ -2766,7 +2794,15 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 </div>
               </div>
             )}
-            {loading && <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />}
+            {sketchLayout && loading && (
+              <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />
+            )}
+            {!sketchLayout &&
+              (loading || error || messages.length > 0 || activePendingUserMessage) && (
+                <MiraCompanionStatus mascot={mascotPreference.mascot} emotion={companionEmotion}>
+                  {loading && <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />}
+                </MiraCompanionStatus>
+              )}
             {webActivity && (
               <MiraWebActivityCard
                 activity={webActivity}
@@ -2803,6 +2839,14 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             <header className="alo-mira-sketch-header">
               <AloPageSidebarTrigger />
               <div className="alo-mira-sketch-meta" aria-live="polite" aria-atomic="true">
+                <MiraCompanionHeader
+                  mascot={mascotPreference.mascot}
+                  emotion={companionEmotion}
+                  open={mascotPickerOpen}
+                  onToggle={() => setMascotPickerOpen((open) => !open)}
+                  controls="mira-sport-mascot-panel"
+                />
+
                 <h1 className="alo-mira-sketch-title">{activeTitle}</h1>
                 <span className="alo-mira-sketch-provider">
                   <span className="sr-only">Vorschau für die nächste Anfrage: </span>
@@ -2814,6 +2858,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </Link>
               <AppSettingsGear appId="mira" className="alo-mira-sketch-control ml-auto" />
             </header>
+          )}
+          {sketchLayout && sportAiView === "chat" && mascotPickerOpen && (
+            <div className="alo-mira-header-picker">
+              <MiraCompanionPanel preference={mascotPreference} id="mira-sport-mascot-panel" />
+            </div>
           )}
           {sportAiView !== "chat" && (
             <>
@@ -3236,6 +3285,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                       ))}
                     </div>
                   )}
+                  <MiraCompanionPicker preference={mascotPreference} compact />
                   <MiraPowerPanel
                     key={userId ?? "guest"}
                     userId={userId}
@@ -3366,7 +3416,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   {localPanel}
                   {!local && messages.length === 0 && !activePendingUserMessage && (
                     <div className="mira-chat-welcome mx-auto my-auto max-w-lg py-8 text-center">
-                      <MiraMascot />
+                      {!sketchLayout && <MiraCompanionPicker preference={mascotPreference} />}
                       {sketchLayout ? (
                         <>
                           <MiraGreeting name={profileName} />
@@ -3559,7 +3609,20 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                       </article>
                     </div>
                   )}
-                  {loading && <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />}
+                  {sketchLayout && loading && (
+                    <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />
+                  )}
+                  {!sketchLayout &&
+                    (loading || error || messages.length > 0 || activePendingUserMessage) && (
+                      <MiraCompanionStatus
+                        mascot={mascotPreference.mascot}
+                        emotion={companionEmotion}
+                      >
+                        {loading && (
+                          <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />
+                        )}
+                      </MiraCompanionStatus>
+                    )}
                   {webActivity && (
                     <MiraWebActivityCard
                       activity={webActivity}
