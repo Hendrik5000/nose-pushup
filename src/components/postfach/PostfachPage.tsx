@@ -330,6 +330,39 @@ export function PostfachPage() {
         </section>
       )}
 
+      {showInbox && postfach.syncStatus && (
+        <section
+          aria-label="Postfach-Aktualisierung"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+        >
+          <div className="min-w-0 flex-1" role="status">
+            {postfach.syncStatus.failed && (
+              <p>
+                Aktualisierung nicht bestätigt. Bereits geladene Meldungen können veraltet sein.
+              </p>
+            )}
+            {postfach.syncStatus.lastConfirmed ? (
+              <p>
+                Letzter bestätigter Abruf:{" "}
+                <time dateTime={postfach.syncStatus.lastConfirmed}>
+                  {formatPostfachWhen(postfach.syncStatus.lastConfirmed, now)?.display}
+                </time>
+              </p>
+            ) : (
+              <p>Noch kein bestätigter Abruf.</p>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={postfach.syncStatus.checking}
+            onClick={() => void postfach.refresh()}
+            className="min-h-11 shrink-0 rounded-full bg-secondary px-3 font-medium disabled:opacity-50"
+          >
+            {postfach.syncStatus.checking ? "Wird aktualisiert…" : "Aktualisieren"}
+          </button>
+        </section>
+      )}
+
       {showInbox && !postfach.available && !postfach.loading && (
         <p
           role="status"
@@ -370,9 +403,10 @@ export function PostfachPage() {
           </Link>
           <div className="mt-3 space-y-2">
             {postfach.loading && <p className="text-xs text-muted-foreground">Lade…</p>}
-            {postfach.available && !postfach.loading && open.length === 0 && (
-              <PostfachEmpty kind="inbox" text="Keine offenen Einladungen." />
-            )}
+            {postfach.available &&
+              !postfach.loading &&
+              !postfach.syncStatus?.failed &&
+              open.length === 0 && <PostfachEmpty kind="inbox" text="Keine offenen Einladungen." />}
             {open.map((item) => (
               <ItemCard key={item.id} item={item} now={now}>
                 <div className="mt-3 grid grid-cols-2 gap-2">
@@ -490,9 +524,12 @@ export function PostfachPage() {
                 Meldungen werden geladen…
               </p>
             )}
-            {postfach.available && !postfach.loading && rest.length === 0 && (
-              <PostfachEmpty kind="history" text="Keine Meldungen in dieser Auswahl." />
-            )}
+            {postfach.available &&
+              !postfach.loading &&
+              !postfach.syncStatus?.failed &&
+              rest.length === 0 && (
+                <PostfachEmpty kind="history" text="Keine Meldungen in dieser Auswahl." />
+              )}
             {groupPostfachByDate(rest, now).map(({ key, label, entries }) => (
               <section key={key} aria-label={label} className="space-y-2 pb-3">
                 <h3 className="px-1 pt-2 text-sm font-medium text-muted-foreground">{label}</h3>

@@ -21,11 +21,11 @@ test("empty illustrations only appear for available completed empty notification
   const page = read("src/components/postfach/PostfachPage.tsx");
   assert.match(
     page,
-    /postfach\.available && !postfach\.loading && open\.length === 0 && \(\s*<PostfachEmpty/,
+    /postfach\.available &&\s*!postfach\.loading &&\s*!postfach\.syncStatus\?\.failed &&\s*open\.length === 0 &&\s*\(?\s*<PostfachEmpty/,
   );
   assert.match(
     page,
-    /postfach\.available && !postfach\.loading && rest\.length === 0 && \(\s*<PostfachEmpty/,
+    /postfach\.available &&\s*!postfach\.loading &&\s*!postfach\.syncStatus\?\.failed &&\s*rest\.length === 0 &&\s*\(?\s*<PostfachEmpty/,
   );
 });
 
