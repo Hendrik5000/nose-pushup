@@ -42,6 +42,8 @@ import {
   timetableDayIndex,
   timetableEntriesForDay,
   TIMETABLE_DAYS,
+  TIMETABLE_TEACHER_MAX,
+  TIMETABLE_ENTRIES_MAX,
   type TimetableEntry,
 } from "@/lib/timetable";
 
@@ -63,6 +65,7 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
   const [end, setEnd] = useState("09:00");
   const [title, setTitle] = useState("");
   const [room, setRoom] = useState("");
+  const [teacher, setTeacher] = useState("");
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -151,7 +154,20 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
       );
       return;
     }
-    const { entries: next, entry } = addTimetableEntry(entries, { day, end, room, start, title });
+    if (entries.length >= TIMETABLE_ENTRIES_MAX) {
+      setFormError(
+        `Der Stundenplan enthält bereits ${TIMETABLE_ENTRIES_MAX} Termine. Entferne einen Termin, bevor du einen neuen einträgst.`,
+      );
+      return;
+    }
+    const { entries: next, entry } = addTimetableEntry(entries, {
+      day,
+      end,
+      room,
+      start,
+      title,
+      teacher,
+    });
     if (!entry) {
       setFormError("Bitte Titel, gültige Zeiten (Ende nach Start) und einen Wochentag angeben.");
       return;
@@ -160,6 +176,7 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
     if (persist(next)) {
       setTitle("");
       setRoom("");
+      setTeacher("");
       setSelectedViewDay(day === today ? null : day);
     }
   };
@@ -455,6 +472,16 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
               aria-label="Raum oder Ort"
             />
           </label>
+          <label className="col-span-2 flex flex-col gap-1 text-xs text-muted-foreground">
+            Lehrkraft (optional)
+            <input
+              value={teacher}
+              onChange={(event) => setTeacher(event.target.value)}
+              maxLength={TIMETABLE_TEACHER_MAX}
+              className={INPUT_CLASS}
+              aria-label="Lehrkraft"
+            />
+          </label>
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             Von
             <input
@@ -555,6 +582,11 @@ function TimetableRow({
           {TIMETABLE_DAYS[entry.day]} · {entry.start}–{entry.end}
           {entry.room ? ` · ${entry.room}` : ""}
         </span>
+        {entry.teacher ? (
+          <span className="block break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">
+            Lehrkraft: {entry.teacher}
+          </span>
+        ) : null}
         <span className="sr-only">{describeTimetableEntry(entry)}</span>
       </span>
       <button
