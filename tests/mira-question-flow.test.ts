@@ -41,7 +41,9 @@ test("pending user questions use the right-aligned user bubble and precede Mira'
   for (const view of [classic, sport]) {
     const questionIndex = view.indexOf("data-mira-pending-question");
     const indicators = [
-      ...view.matchAll(/<MiraGeneratingIndicator label=\{marketplaceProgress \?\? undefined\} \/>/g),
+      ...view.matchAll(
+        /<MiraGeneratingIndicator label=\{marketplaceProgress \?\? undefined\} \/>/g,
+      ),
     ];
     assert.equal(indicators.length, 1, "each layout renders one pending indicator");
     const statusIndex = indicators[0].index;
