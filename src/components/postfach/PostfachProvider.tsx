@@ -53,6 +53,7 @@ type PostfachContextValue = {
   actionableCount: number;
   loading: boolean;
   syncStatus: PostfachSyncStatus;
+  mutationPending: boolean;
   /** False when the server migrations for the Postfach are not applied (or for guests). */
   available: boolean;
   refresh: () => Promise<void>;
@@ -73,6 +74,7 @@ const EMPTY: PostfachContextValue = {
   actionableCount: 0,
   loading: false,
   syncStatus: INITIAL_SYNC_STATUS,
+  mutationPending: false,
   available: false,
   refresh: async () => undefined,
   markRead: async () => undefined,
@@ -102,6 +104,8 @@ export function PostfachProvider({
   const [loading, setLoading] = useState(!isGuest);
   const [available, setAvailable] = useState(!isGuest);
   const [syncStatus, setSyncStatus] = useState(INITIAL_SYNC_STATUS);
+  const [mutationPending, setMutationPending] = useState(false);
+  const writeLock = useRef<object | null>(null);
   const [popup, setPopup] = useState<PostfachItem | null>(null);
   const known = useRef<Set<string> | null>(null);
   const popupSeen = useRef<Set<string>>(new Set());
@@ -117,6 +121,7 @@ export function PostfachProvider({
       mounted.current = false;
       epoch.current++;
       inFlight.current = null;
+      writeLock.current = null;
     };
   }, [userId]);
 
@@ -189,7 +194,7 @@ export function PostfachProvider({
   );
 
   const refresh = useCallback(async () => {
-    if (isGuest || !currentAccount() || inFlight.current) return;
+    if (isGuest || !currentAccount() || inFlight.current || writeLock.current) return;
     const run = {};
     const started = epoch.current;
     const ownerEpoch = getAloOwnerEpoch();
@@ -355,41 +360,56 @@ export function PostfachProvider({
     };
   }, [currentAccount, isGuest, navigate, navigationScope, userId]);
 
-  const markRead = useCallback(
-    async (ids: string[]) => {
-      if (ids.length === 0) return;
-      const now = new Date().toISOString();
-      setItems((current) =>
-        current.map((item) =>
-          ids.includes(item.id) && !item.readAt ? { ...item, readAt: now } : item,
-        ),
-      );
-      try {
-        await postfachClient.markRead(ids);
-      } catch {
-        setItems((current) =>
-          current.map((item) =>
-            ids.includes(item.id) && item.readAt === now ? { ...item, readAt: null } : item,
-          ),
-        );
-        toast("Meldungen konnten nicht als gelesen gespeichert werden.");
-        await refresh();
+  // Keep the last confirmed list intact until a fresh server retrieval succeeds.
+  const writeHistory = useCallback(
+    async (ids: string[], kind: "read" | "remove") => {
+      const valid = navigationScope();
+      if (!valid() || isGuest || !ids.length || writeLock.current) return;
+      if (inFlight.current) {
+        toast("Das Postfach wird gerade aktualisiert. Bitte versuche es danach erneut.");
+        return;
       }
+      if (kind === "remove" && syncStatus.failed) {
+        toast("Aktualisiere das Postfach vor dem Entfernen.");
+        return;
+      }
+      const selected = [...new Set(ids)];
+      if (
+        selected.some(
+          (id) =>
+            !itemsRef.current.some(
+              (item) => item.id === id && (kind === "read" || !isActionable(item)),
+            ),
+        )
+      ) {
+        toast("Die Auswahl ist nicht mehr aktuell.");
+        return;
+      }
+      const token = {};
+      writeLock.current = token;
+      setMutationPending(true);
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (!valid()) return;
+        if (error || data.session?.user.id !== userId || data.session.user.is_anonymous)
+          throw Error("Sitzung nicht bestätigt");
+        if (kind === "read") await postfachClient.markRead(selected);
+        else await postfachClient.remove(selected);
+      } catch {
+        if (valid()) toast("Änderung nicht bestätigt. Bitte prüfe die Meldungen erneut.");
+      } finally {
+        if (writeLock.current === token) {
+          writeLock.current = null;
+          if (mounted.current) setMutationPending(false);
+        }
+      }
+      if (valid()) await refresh();
     },
-    [refresh],
+    [isGuest, navigationScope, refresh, syncStatus.failed, userId],
   );
 
-  const remove = useCallback(
-    async (ids: string[]) => {
-      setItems((current) => current.filter((item) => !ids.includes(item.id)));
-      try {
-        await postfachClient.remove(ids);
-      } catch {
-        await refresh();
-      }
-    },
-    [refresh],
-  );
+  const markRead = useCallback((ids: string[]) => writeHistory(ids, "read"), [writeHistory]);
+  const remove = useCallback((ids: string[]) => writeHistory(ids, "remove"), [writeHistory]);
 
   const respondFriend = useCallback(
     async (item: PostfachItem, accept: boolean): Promise<string> => {
@@ -456,6 +476,7 @@ export function PostfachProvider({
       actionableCount: countActionable(items),
       loading,
       syncStatus,
+      mutationPending,
       available,
       refresh,
       markRead,
@@ -471,6 +492,7 @@ export function PostfachProvider({
       items,
       loading,
       syncStatus,
+      mutationPending,
       markRead,
       openBattle,
       refresh,
