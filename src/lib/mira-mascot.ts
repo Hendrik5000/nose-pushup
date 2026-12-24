@@ -48,3 +48,42 @@ export function miraMascotEmotion(input: {
 }): MiraMascotEmotion {
   return input.loading ? "thinking" : input.error ? "sad" : input.replyReady ? "happy" : "idle";
 }
+
+export const MIRA_PET_NAME_MAX = 24;
+
+/** A cosmetic label for this pet only. Never transmitted to a model or backend. */
+export function normalizeMiraPetName(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return Array.from(value, (character) => {
+    const code = character.codePointAt(0) ?? 0;
+    return code < 32 || code === 127 ? " " : character;
+  })
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MIRA_PET_NAME_MAX);
+}
+
+export function miraPetNameKey(preferenceKey: string, mascot: MiraMascotId): string {
+  return `${preferenceKey}:pet-name:${mascot}`;
+}
+
+export function readMiraPetName(
+  storage: Pick<Storage, "getItem">,
+  key: string,
+  mascot: MiraMascotId,
+): string {
+  return normalizeMiraPetName(storage.getItem(miraPetNameKey(key, mascot)));
+}
+
+export function saveMiraPetName(
+  storage: Pick<Storage, "setItem">,
+  key: string,
+  mascot: MiraMascotId,
+  name: string,
+): string {
+  if (!isMiraMascotId(mascot)) throw new Error("Unbekanntes Alo Pet");
+  const normalized = normalizeMiraPetName(name);
+  storage.setItem(miraPetNameKey(key, mascot), normalized);
+  return normalized;
+}

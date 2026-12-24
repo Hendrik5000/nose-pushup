@@ -19,10 +19,10 @@ test("assistant answers flow without a frame or Mira mark in both chat layouts",
   assert.ok(
     classicStart >= 0 && classicMessagesStart > classicStart && classicEnd > classicMessagesStart,
   );
-  assert.match(classicWelcome, /<MiraCompanionPicker\s+preference=/);
+  assert.match(classicWelcome, /<MiraMascot\s+variant=/);
   assert.doesNotMatch(
     classic,
-    /mira-chat-answer-mark|mira-chat-answer-bubble|<Mira(?:Spark|Mascot|CompanionPicker)/,
+    /mira-chat-answer-mark|mira-chat-answer-bubble|<Mira(?:Spark|Mascot|PetSettings|CompanionPanel)/,
   );
   assert.match(
     classic,
@@ -37,10 +37,10 @@ test("assistant answers flow without a frame or Mira mark in both chat layouts",
   const welcome = page.slice(welcomeStart, messagesStart);
   const replies = page.slice(messagesStart, bottomRowStart);
   assert.ok(stageStart >= 0 && welcomeStart > stageStart && messagesStart > welcomeStart);
-  assert.match(welcome, /<MiraCompanionPicker\s+preference=/);
+  assert.match(welcome, /<MiraMascot\s+variant=/);
   assert.doesNotMatch(
     replies,
-    /mira-chat-answer-mark|mira-chat-answer-bubble|<Mira(?:Spark|Mascot|CompanionPicker)/,
+    /mira-chat-answer-mark|mira-chat-answer-bubble|<Mira(?:Spark|Mascot|PetSettings|CompanionPanel)/,
   );
   assert.doesNotMatch(chatDesign, /mira-chat-answer-(?:mark|bubble)/);
 

@@ -5,16 +5,23 @@ type MascotProps = {
   variant?: MiraMascotId;
   emotion?: MiraMascotEmotion;
   size?: "welcome" | "small" | "choice" | "header";
+  waving?: boolean;
 };
 
 /** Alo's original, decorative pixel companions; no remote assets. */
-export function MiraMascot({ variant = "pixel", emotion = "idle", size = "welcome" }: MascotProps) {
+export function MiraMascot({
+  variant = "pixel",
+  emotion = "idle",
+  size = "welcome",
+  waving = false,
+}: MascotProps) {
   return (
     <svg
       className="alo-mira-mascot"
       data-mascot={variant}
       data-emotion={emotion}
       data-size={size}
+      data-wave={waving || undefined}
       viewBox="0 0 42 52"
       width="84"
       height="104"
@@ -32,6 +39,12 @@ export function MiraMascot({ variant = "pixel", emotion = "idle", size = "welcom
           <PixelArt emotion={emotion} />
         )}
       </g>
+      {waving && (
+        <g className="alo-mira-pet-wave-spark" fill="#b9f4f4">
+          <path d="M37 1h2v3h3v2h-3v3h-2V6h-3V4h3Z" />
+          <path d="M32 10h1v2h2v1h-2v2h-1v-2h-2v-1h2Z" />
+        </g>
+      )}
     </svg>
   );
 }
