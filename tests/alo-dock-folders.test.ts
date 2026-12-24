@@ -146,7 +146,10 @@ test("rollout resets existing docks once, preserves folders and keeps subsequent
     },
   };
   const expected = { pins: ["mira", "nexus", "neonhain-city-drive", "settings"], folders: [games] };
-  assert.deepEqual(readAloDockReleaseState(storage, apps), { layout: expected, resetPending: true });
+  assert.deepEqual(readAloDockReleaseState(storage, apps), {
+    layout: expected,
+    resetPending: true,
+  });
   assert.equal(writes, 0);
   assert.deepEqual(migrateAloDockDefaults(storage, apps), expected);
   assert.equal(writes, 1);
