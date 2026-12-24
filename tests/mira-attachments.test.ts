@@ -325,14 +325,14 @@ test("all redirects are rejected without following or leaking Location/credentia
     /nicht verfolgt/,
   );
 });
-test("transport failure propagates once without automatic retries", async () => {
+test("transport failure is safely reported once without automatic retries", async () => {
   let calls = 0;
   await assert.rejects(
     fetchAiProvider("https://provider.test", {}, (async () => {
       calls++;
       throw new TypeError("Load failed");
     }) as typeof fetch),
-    /Load failed/,
+    /über das Netzwerk nicht erreicht/,
   );
   assert.equal(calls, 1);
 });
