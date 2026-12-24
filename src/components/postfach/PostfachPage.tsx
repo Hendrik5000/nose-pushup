@@ -38,6 +38,7 @@ import {
 } from "@/lib/postfach-date";
 import { searchPostfachItems } from "@/lib/postfach-search";
 import { PostfachItemTitle } from "./PostfachItemTitle";
+import { PostfachItemBody } from "./PostfachItemBody";
 import { PostfachEmpty, PostfachFilterBar } from "./PostfachFilterBar";
 
 export function PostfachPage() {
@@ -475,7 +476,7 @@ export function PostfachPage() {
                 />
               )}
             {open.map((item) => (
-              <ItemCard key={item.id} item={item} now={now}>
+              <ItemCard key={`${ownerEpoch}:${item.id}`} item={item} now={now}>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -608,7 +609,7 @@ export function PostfachPage() {
               <section key={key} aria-label={label} className="space-y-2 pb-3">
                 <h3 className="px-1 pt-2 text-sm font-medium text-muted-foreground">{label}</h3>
                 {entries.map((item) => (
-                  <ItemCard key={item.id} item={item} now={now}>
+                  <ItemCard key={`${ownerEpoch}:${item.id}`} item={item} now={now}>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {item.kind === "battle_accepted" && !item.resolvedAt && item.battleId && (
                         <SmallButton
@@ -778,7 +779,7 @@ function ItemCard({
               />
             )}
           </div>
-          <p className="mt-0.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">{body}</p>
+          <PostfachItemBody key={body} body={body} />
           <div className="mt-1 text-xs text-muted-foreground">
             {when ? (
               <details>
