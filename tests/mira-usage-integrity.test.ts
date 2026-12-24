@@ -44,9 +44,13 @@ test("usage ignores malformed counts and future dates while preserving valid mea
       ok: true,
     });
     const read = readMiraUsage("fixture");
-    assert.equal(read.length, 1);
-    assert.equal(read[0].count, 3);
-    assert.equal(read[0].errors, 1);
+    assert.equal(read.length, 2);
+    assert.equal(read.find((entry) => entry.kind === "text")?.count, 1);
+    assert.equal(read.find((entry) => entry.kind === "text")?.errors, 0);
+    assert.deepEqual(
+      read.find((entry) => !entry.kind),
+      row,
+    );
     assert.ok(!values.get("alo-mira-usage-v1:fixture")?.includes("unexpected-private-field"));
     values.set(
       "alo-mira-activity-v1:fixture",

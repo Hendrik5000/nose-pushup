@@ -4,6 +4,7 @@ import { getAloOwner, localDay } from "./alo-store";
 import { recordMiraActivity } from "./mira-activity-log";
 
 export type MiraUsageEntry = {
+  kind?: "text";
   provider: string;
   model: string;
   count: number;
@@ -51,11 +52,23 @@ function parseUsageRows(value: unknown, now: number): MiraUsageEntry[] {
     const age = now - new Date(item.lastUsed).getTime();
     if (!Number.isFinite(age) || age < 0 || age >= USAGE_MAX_AGE_DAYS * 24 * 60 * 60 * 1000)
       return [];
-    return [{ provider, model, count: item.count, errors: item.errors, lastUsed: item.lastUsed }];
+    return [
+      {
+        ...(item.kind === "text" ? { kind: "text" as const } : {}),
+        provider,
+        model,
+        count: item.count,
+        errors: item.errors,
+        lastUsed: item.lastUsed,
+      },
+    ];
   });
 }
 
-/** Counts recorded requests, including errors only if the caller reported them. */
+/** Existing call sites record completed text-chat requests (including text answers to images).
+ * Legacy rows have no kind and must not be retroactively classified.
+ * Media generators do not call this recorder; no image generation count is inferred.
+ */
 export function recordMiraUsage(input: {
   userId?: string | null;
   provider?: unknown;
@@ -75,7 +88,9 @@ export function recordMiraUsage(input: {
   } catch {
     entries = [];
   }
-  const existing = entries.find((row) => row && row.provider === provider && row.model === model);
+  const existing = entries.find(
+    (row) => row && row.provider === provider && row.model === model && row.kind === "text",
+  );
   const next: MiraUsageEntry = existing
     ? {
         ...existing,
@@ -84,6 +99,7 @@ export function recordMiraUsage(input: {
         lastUsed: now.toISOString(),
       }
     : {
+        kind: "text",
         provider,
         model,
         count: 1,
@@ -96,7 +112,9 @@ export function recordMiraUsage(input: {
       const age = now.getTime() - new Date(row.lastUsed).getTime();
       return Number.isFinite(age) && age < USAGE_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
     })
-    .filter((row) => row.provider !== next.provider || row.model !== next.model);
+    .filter(
+      (row) => row.provider !== next.provider || row.model !== next.model || row.kind !== next.kind,
+    );
   const pruned = [next, ...kept]
     .sort((a, b) => b.lastUsed.localeCompare(a.lastUsed))
     .slice(0, USAGE_MAX_ENTRIES);
