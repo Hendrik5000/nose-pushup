@@ -9,7 +9,7 @@ const Switch = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SwitchPrimitives.Root
     className={cn(
-      "peer group/switch inline-flex size-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent! p-0 shadow-none! outline-none",
+      "peer group/switch inline-flex size-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent! p-0 shadow-none! focus-visible:outline-2 focus-visible:outline-offset-2 [--ring:light-dark(#000,#fff)] [--color-ring:var(--ring)]",
       "disabled:cursor-not-allowed disabled:opacity-50",
       className,
     )}
@@ -20,7 +20,6 @@ const Switch = React.forwardRef<
       className={cn(
         "pointer-events-none flex h-[26px] w-full items-center rounded-full border border-[light-dark(#737373,#999)] bg-[light-dark(#fff,#000)] px-[3px]",
         "group-data-[state=checked]/switch:border-transparent group-data-[state=checked]/switch:bg-[light-dark(#000,#fff)]",
-        "group-focus-visible/switch:outline-2 group-focus-visible/switch:outline-offset-2 group-focus-visible/switch:outline-[light-dark(#000,#fff)]",
         "motion-safe:transition-colors motion-safe:duration-150",
       )}
     >
