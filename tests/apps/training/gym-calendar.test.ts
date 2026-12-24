@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import {
   addLocalDays,
   countUniqueGymDays,
@@ -7,6 +8,7 @@ import {
   localDayKey,
   mondayFirstMonthGrid,
   gymDayInMonth,
+  gymDateJump,
   mondayWeekRange,
   monthDayRange,
 } from "../../../src/apps/training/gym-calendar.ts";
@@ -77,4 +79,42 @@ test("selected day clamps on month change and remains a real local day across ye
   assert.equal(gymDayInMonth("2025-03-31", new Date(2025, 1, 1, 12)), "2025-02-28");
   assert.equal(gymDayInMonth("2025-12-31", new Date(2026, 0, 1, 12)), "2026-01-31");
   assert.equal(gymDayInMonth("2026-01-31", new Date(2025, 11, 1, 12)), "2025-12-31");
+});
+
+test("direct date jump validates bounds, leap days and the current month", () => {
+  const today = "2026-12-24";
+  for (const [day, expected] of [
+    ["2000-01-01", "2000-01-01"],
+    ["2024-02-29", "2024-02-01"],
+    ["2026-12-31", "2026-12-01"],
+  ]) {
+    assert.equal(localDayKey(gymDateJump(day, today)!), expected);
+  }
+  for (const day of ["1999-12-31", "2025-02-29", "2027-01-01", "", "2026-2-2", "invalid"]) {
+    assert.equal(gymDateJump(day, today), null);
+  }
+  assert.equal(gymDateJump("2026-01-01", "bad"), null);
+});
+
+test("date jump changes only local browsing date, even near year and DST boundaries", () => {
+  assert.equal(localDayKey(gymDateJump("2026-01-01", "2026-01-02")!), "2026-01-01");
+  const march = gymDateJump("2025-03-30", "2025-04-01")!;
+  assert.equal(march.getHours(), 12);
+  assert.equal(localDayKey(march), "2025-03-01");
+});
+
+test("date entry confirms before changing visible day and never writes a visit", () => {
+  const component = readFileSync("src/components/GymVisitCalendar.tsx", "utf8");
+  const handler = component.slice(
+    component.indexOf("const jumpToDate ="),
+    component.indexOf("return (\n    <section"),
+  );
+  assert.match(handler, /if \(busyRef.current\) return;/);
+  assert.match(handler, /if \(!next\) \{\s*setDateError\(true\);\s*return;/);
+  assert.match(handler, /setMonth\(next\);\s*setSelectedDay\(dateDraft\);/);
+  assert.doesNotMatch(handler, /setGymVisit|toggleVisit/);
+  assert.match(
+    component,
+    /onSubmit=\{\(event\) => \{\s*event.preventDefault\(\);\s*jumpToDate\(\);/,
+  );
 });
