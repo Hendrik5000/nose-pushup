@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Pencil, Plus, Trash2 } from "lucide-react";
 import { duplicateTimetableEntry } from "@/lib/timetable-duplicate";
+import { searchTimetableTitles } from "@/lib/timetable-search";
 import {
   addTimetableEntry,
   editTimetableEntry,
@@ -70,6 +71,9 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
   const [room, setRoom] = useState("");
   const [teacher, setTeacher] = useState("");
   const [editing, setEditing] = useState<TimetableEntry | null>(null);
+  const [search, setSearch] = useState("");
+  const [focusSearchId, setFocusSearchId] = useState<string | null>(null);
+  const searchDetails = useRef<HTMLDetailsElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const focusEditId = useRef<string | null>(null);
   useEffect(() => {
@@ -92,6 +96,15 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
   const day = getTimetableFormDay(selectedDay, today);
   const viewDay = selectedViewDay ?? today;
   const dayEntries = timetableEntriesForDay(entries, viewDay);
+  const searchResults = useMemo(() => searchTimetableTitles(entries, search), [entries, search]);
+  useEffect(() => {
+    if (!focusSearchId) return;
+    const row = Array.from(
+      sectionRef.current?.querySelectorAll<HTMLLIElement>("[data-timetable-entry]") ?? [],
+    ).find((item) => item.dataset.timetableEntry === focusSearchId);
+    row?.focus();
+    setFocusSearchId(null);
+  }, [focusSearchId, viewDay]);
   const todays = viewDay === today ? dayEntries : [];
   const others = viewDay !== today ? dayEntries : [];
 
@@ -356,6 +369,64 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
         </p>
       )}
 
+      {loaded && entries.length > 0 && (
+        <details ref={searchDetails} className="mt-2 text-sm">
+          <summary className="cursor-pointer rounded-lg py-2 font-medium">Termin suchen</summary>
+          <label className="mt-1 flex flex-col gap-1 text-xs text-muted-foreground">
+            Titel durchsuchen
+            <input
+              type="search"
+              className={INPUT_CLASS}
+              value={search}
+              maxLength={60}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="z. B. Mathe"
+            />
+          </label>
+          {search.trim() && (
+            <>
+              <p role="status" className="mt-2 text-xs text-muted-foreground">
+                {searchResults.length === 0
+                  ? "Kein Termin mit diesem Titel."
+                  : `${searchResults.length} Treffer`}
+              </p>
+              <ul className="mt-1 space-y-1">
+                {searchResults.slice(0, 8).map((entry) => (
+                  <li key={entry.id}>
+                    <button
+                      type="button"
+                      disabled={editing !== null}
+                      className="min-h-11 w-full rounded-lg px-2 py-1 text-left hover:bg-accent disabled:opacity-40 focus-visible:outline-ring"
+                      onClick={() => {
+                        setSelectedViewDay(entry.day === today ? null : entry.day);
+                        setSearch("");
+                        if (searchDetails.current) searchDetails.current.open = false;
+                        setFocusSearchId(entry.id);
+                      }}
+                    >
+                      <span className="block break-words font-medium">{entry.title}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {TIMETABLE_DAYS[entry.day]} · {entry.start}–{entry.end}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {searchResults.length > 8 && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  8 Treffer angezeigt. Suche eingrenzen für weitere.
+                </p>
+              )}
+              {editing && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Beende zuerst die Bearbeitung einer bestehenden Stunde.
+                </p>
+              )}
+            </>
+          )}
+        </details>
+      )}
+
       {loaded && (
         <div className="mt-3 flex flex-col gap-2" role="region" aria-label="Ausgewählter Wochentag">
           <div className="flex items-center justify-between gap-2">
@@ -432,6 +503,8 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
                 {todays.map((entry) => (
                   <li
                     key={entry.id}
+                    data-timetable-entry={entry.id}
+                    tabIndex={-1}
                     className={
                       slot.current?.id === entry.id
                         ? "rounded-xl border border-primary bg-primary/10 p-3"
@@ -483,6 +556,8 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
               {others.map((entry) => (
                 <li
                   key={entry.id}
+                  data-timetable-entry={entry.id}
+                  tabIndex={-1}
                   className="rounded-xl border border-border/70 bg-background/40 p-3"
                 >
                   <TimetableRow
