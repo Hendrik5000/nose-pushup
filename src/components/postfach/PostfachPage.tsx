@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Bell, CheckCircle2, PhoneMissed, Swords, UserPlus } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { AloHomeLink } from "@/components/AloHomeLink";
@@ -14,7 +15,14 @@ import {
   type PostfachItem,
 } from "@/lib/friends/postfach";
 import { openCloudDm } from "@/lib/nexus-cloud";
-import { ALO_EVENT, ALO_REMOTE_EVENT, aloKey, getAloOwner, listAlo } from "@/lib/alo-store";
+import {
+  ALO_EVENT,
+  ALO_REMOTE_EVENT,
+  aloKey,
+  getAloOwner,
+  getAloOwnerEpoch,
+  listAlo,
+} from "@/lib/alo-store";
 import {
   ALO_NOTIFICATION_FILTERS,
   filterAloNotifications,
@@ -96,6 +104,7 @@ export function PostfachPage() {
   const calls = useCalls();
   const navigate = useNavigate();
   const [busy, setBusy] = useState<string | null>(null);
+  const actionLock = useRef<object | null>(null);
 
   const visible = filterAloNotifications(postfach.items, filter);
   const open = visible.filter((item) => isActionable(item));
@@ -105,13 +114,22 @@ export function PostfachPage() {
   const showReminders = filter === "all" || filter === "tasks";
 
   const run = async (item: PostfachItem, action: () => Promise<string>) => {
-    if (busy) return;
+    if (actionLock.current || !owner || getAloOwner() !== owner) return;
+    const epoch = getAloOwnerEpoch();
+    const token = {};
+    actionLock.current = token;
     setBusy(item.id);
+    const isCurrent = () => getAloOwner() === owner && getAloOwnerEpoch() === epoch;
     try {
       const message = await action();
-      if (message) toast(message);
+      if (message && isCurrent()) toast(message);
+    } catch {
+      if (isCurrent()) toast("Aktion nicht bestätigt. Bitte prüfe den aktuellen Status.");
     } finally {
-      setBusy(null);
+      if (actionLock.current === token) {
+        actionLock.current = null;
+        setBusy(null);
+      }
     }
   };
 
@@ -460,7 +478,16 @@ function ItemCard({ item, children }: { item: PostfachItem; children?: React.Rea
   const { title, body } = describePostfachItem(item);
   const resolution = describeResolution(item);
   const expired = item.kind === "battle_invitation" && isExpired(item) && !item.resolvedAt;
-  const unread = !item.readAt && !item.resolvedAt;
+  const unread = isUnread(item);
+  const pending = isActionable(item);
+  const { Icon, label } = {
+    friend_request: { Icon: UserPlus, label: "Freundschaft" },
+    friend_accepted: { Icon: CheckCircle2, label: "Bestätigung" },
+    battle_invitation: { Icon: Swords, label: "Battle-Einladung" },
+    battle_accepted: { Icon: CheckCircle2, label: "Bestätigung" },
+    missed_call: { Icon: PhoneMissed, label: "Anruf" },
+    feature_release: { Icon: Bell, label: "Alo-Update" },
+  }[item.kind];
   return (
     <article
       data-unread={unread}
@@ -482,6 +509,14 @@ function ItemCard({ item, children }: { item: PostfachItem; children?: React.Rea
           )}
         </div>
         <div className="min-w-0 flex-1">
+          <p
+            data-postfach-type={item.kind}
+            className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
+          >
+            <Icon size={15} aria-hidden="true" className="shrink-0" />
+            <span>{label}</span>
+            {pending && <span>· Antwort ausstehend</span>}
+          </p>
           <div className="flex min-w-0 items-start gap-2">
             <h3 className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] text-sm font-semibold">
               {title}
