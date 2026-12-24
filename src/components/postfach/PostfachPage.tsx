@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Bell, CheckCircle2, PhoneMissed, Search, Swords, UserPlus, X } from "lucide-react";
+import { Bell, CheckCircle2, Copy, PhoneMissed, Search, Swords, UserPlus, X } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { AloHomeLink } from "@/components/AloHomeLink";
@@ -37,6 +37,7 @@ import {
   millisecondsUntilNextLocalDay,
 } from "@/lib/postfach-date";
 import { searchPostfachItems } from "@/lib/postfach-search";
+import { formatPostfachCopy } from "@/lib/postfach-copy";
 import { PostfachItemTitle } from "./PostfachItemTitle";
 import { PostfachItemBody } from "./PostfachItemBody";
 import { PostfachEmpty, PostfachFilterBar } from "./PostfachFilterBar";
@@ -159,6 +160,36 @@ export function PostfachPage() {
   const unreadHistory = rest.filter((item) => isUnread(item)).map((item) => item.id);
   const showInbox = filter !== "tasks";
   const showReminders = filter === "all" || filter === "tasks";
+
+  const copyLock = useRef<object | null>(null);
+  const [copyBusy, setCopyBusy] = useState(false);
+  const copyItem = async (item: PostfachItem) => {
+    if (
+      copyLock.current ||
+      !owner ||
+      postfach.isGuest ||
+      getAloOwner() !== owner ||
+      !rest.some((entry) => entry === item)
+    )
+      return;
+    const token = {};
+    const epoch = getAloOwnerEpoch();
+    const current = () => getAloOwner() === owner && getAloOwnerEpoch() === epoch;
+    copyLock.current = token;
+    setCopyBusy(true);
+    try {
+      if (!navigator.clipboard?.writeText) throw Error("Zwischenablage nicht verfügbar");
+      await navigator.clipboard.writeText(formatPostfachCopy(item));
+      if (current()) toast("Meldung kopiert.");
+    } catch {
+      if (current()) toast("Meldung konnte nicht kopiert werden.");
+    } finally {
+      if (copyLock.current === token) {
+        copyLock.current = null;
+        setCopyBusy(false);
+      }
+    }
+  };
 
   const clearMatches =
     clearIntent !== null &&
@@ -659,6 +690,16 @@ export function PostfachPage() {
                             Nachricht schreiben
                           </SmallButton>
                         )}
+                      <button
+                        type="button"
+                        aria-label="Meldung kopieren"
+                        title="Meldung kopieren"
+                        disabled={copyBusy}
+                        onClick={() => void copyItem(item)}
+                        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                      >
+                        <Copy size={17} aria-hidden="true" />
+                      </button>
                       <SmallButton
                         danger
                         disabled={
