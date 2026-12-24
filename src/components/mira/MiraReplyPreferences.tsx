@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
   normalizeMiraReplyPreferences,
+  miraReplyPreferenceExample,
   type MiraReplyPreferences as Preferences,
 } from "@/lib/mira-reply-preferences";
 import {
@@ -57,6 +58,8 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
       ? confirmation
       : null;
   const defaults = normalizeMiraReplyPreferences(null);
+  const example = miraReplyPreferenceExample(draft);
+  const savedExample = miraReplyPreferenceExample(current ? snapshot.saved : null);
   const fieldLabel = (field: MiraReplyPreferenceField) =>
     field === "length" ? "Antwortlänge" : "Antwortsprache";
   function startReset(field: MiraReplyPreferenceField) {
@@ -128,6 +131,37 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
           <option value="en">Englisch</option>
         </select>
       </label>
+      {current && (
+        <details key={userId + ":" + String(epoch)} className="alo-provider-disclosure">
+          <summary>
+            Antwortstil ansehen <ChevronRight size={15} aria-hidden="true" />
+          </summary>
+          <div className="alo-provider-detail">
+            <p className="alo-provider-save">
+              {dirty
+                ? "Vorschau der noch nicht gespeicherten Auswahl"
+                : "Vorschau der gespeicherten Auswahl"}
+              : {example.lengthLabel} · {example.languageLabel}
+            </p>
+            {dirty && (
+              <p className="alo-provider-save">
+                Aktuell gespeichert: {savedExample.lengthLabel} · {savedExample.languageLabel}. Erst
+                Übernehmen ändert künftige Chat-Anfragen.
+              </p>
+            )}
+            <p className="alo-provider-save">Festes Beispiel · keine echte KI-Antwort</p>
+            <p>
+              <b>Beispielfrage:</b> <span lang={draft.language}>{example.question}</span>
+            </p>
+            <p>
+              <b>Mira:</b> <span lang={draft.language}>{example.answer}</span>
+            </p>
+            <p className="alo-provider-save">
+              Diese Vorschau sendet nichts und verbraucht keine KI-Credits.
+            </p>
+          </div>
+        </details>
+      )}
       <details
         className="alo-provider-disclosure"
         onToggle={(event) => {
