@@ -6,7 +6,7 @@ import { fetchAiProvider, readOpenRouterReply } from "@/lib/ai-provider-fetch";
 import {
   assertMiraAttachmentProvider,
   validateMiraAttachments,
-  includeMiraTextAttachments,
+  miraTextAttachmentContext,
   miraInputCharacterCount,
   type MiraAttachment,
 } from "@/lib/mira-attachments";
@@ -167,6 +167,10 @@ export const superAiChat = createServerFn({ method: "POST" })
         throw new Error("Anhänge nur an der letzten Nutzernachricht erlaubt.");
       last.attachments = attachments;
     }
+    if (raw.generationMode === "marketplace-authoring" && last.attachments?.length)
+      throw new Error(
+        "App-Erstellung verarbeitet keine Dateianhänge. Beschreibe dein App-Ziel im Chat.",
+      );
     const totalChars = miraInputCharacterCount(cleaned, attachments);
     if (totalChars > MAX_INPUT_CHARS) {
       throw new Error(`Eingabe zu lang (max. ${MAX_INPUT_CHARS} Zeichen insgesamt)`);
@@ -201,8 +205,9 @@ export const superAiChat = createServerFn({ method: "POST" })
     assertMiraAttachmentProvider(provider.id, attachments);
     const marketplaceAuthoring = data.generationMode === "marketplace-authoring";
     const providerMessages = prepareMiraProviderMessages(
-      includeMiraTextAttachments(data.messages),
+      data.messages,
       marketplaceAuthoring ? "" : (data.systemExtra ?? ""),
+      miraTextAttachmentContext(attachments),
     );
     const baseSystem = buildMiraSystemPrompt(
       new Date(),
