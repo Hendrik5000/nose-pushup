@@ -47,9 +47,10 @@ export function PostfachPage() {
   const [filter, setFilter] = useState<AloNotificationFilter>("all");
   const [reminderState, setReminderState] = useState<{
     owner: string | null;
+    epoch: number;
     reminders: AloTaskReminder[];
     error: boolean;
-  }>({ owner: null, reminders: [], error: false });
+  }>({ owner: null, epoch: -1, reminders: [], error: false });
   const owner = postfach.userId;
   const ownerEpoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   const [search, setSearch] = useState<{ owner: string; epoch: number; query: string } | null>(
@@ -86,18 +87,24 @@ export function PostfachPage() {
   }, []);
   useEffect(() => {
     const refresh = () => {
-      if (!owner || owner !== getAloOwner() || postfach.isGuest) {
-        setReminderState({ owner: null, reminders: [], error: false });
+      if (
+        !owner ||
+        owner !== getAloOwner() ||
+        getAloOwnerEpoch() !== ownerEpoch ||
+        postfach.isGuest
+      ) {
+        setReminderState({ owner: null, epoch: -1, reminders: [], error: false });
         return;
       }
       try {
         setReminderState({
           owner,
+          epoch: ownerEpoch,
           reminders: selectAloTaskReminders(listAlo("task", owner)),
           error: false,
         });
       } catch {
-        setReminderState({ owner, reminders: [], error: true });
+        setReminderState({ owner, epoch: ownerEpoch, reminders: [], error: true });
       }
     };
     refresh();
@@ -116,11 +123,17 @@ export function PostfachPage() {
       window.removeEventListener("focus", refresh);
       window.clearInterval(timer);
     };
-  }, [owner, postfach.isGuest]);
-  const reminders = owner && reminderState.owner === owner ? reminderState.reminders : [];
-  const reminderError = owner && reminderState.owner === owner && reminderState.error;
+  }, [owner, ownerEpoch, postfach.isGuest]);
+  const reminderCurrent =
+    owner &&
+    owner === getAloOwner() &&
+    reminderState.owner === owner &&
+    reminderState.epoch === ownerEpoch;
+  const reminders = reminderCurrent ? reminderState.reminders : [];
+  const reminderError = reminderCurrent && reminderState.error;
   const openReminder = (id: string) => {
-    if (!owner || owner !== getAloOwner()) return;
+    if (!owner || owner !== getAloOwner() || getAloOwnerEpoch() !== ownerEpoch || !reminderCurrent)
+      return;
     try {
       if (!listAlo("task", owner).some((item) => item.id === id && !item.body.done))
         throw Error("Aufgabe nicht mehr offen");
@@ -159,7 +172,7 @@ export function PostfachPage() {
   const rest = visible.filter((item) => !isActionable(item));
   const unreadHistory = rest.filter((item) => isUnread(item)).map((item) => item.id);
   const showInbox = filter !== "tasks";
-  const showReminders = filter === "all" || filter === "tasks";
+  const showReminders = filter === "tasks" || (filter === "all" && !searchActive);
 
   const copyLock = useRef<object | null>(null);
   const [copyBusy, setCopyBusy] = useState(false);
@@ -360,67 +373,6 @@ export function PostfachPage() {
             : `${postfach.syncStatus?.failed ? "Bereits geladene Treffer" : "Treffer in dieser Auswahl"}: ${visible.length}`}
         </p>
       )}
-      {showReminders && (
-        <section aria-labelledby="postfach-reminders" className="mt-6">
-          <h2 id="postfach-reminders" className="text-sm font-semibold">
-            Aufgaben-Erinnerungen {reminders.length > 0 && `(${reminders.length})`}
-          </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Fällig oder innerhalb der nächsten 24 Stunden. Aus deinen gespeicherten Alo-Aufgaben.
-          </p>
-          {owner !== reminderState.owner ? (
-            <p role="status" className="mt-3 text-sm text-muted-foreground">
-              Aufgaben werden geladen…
-            </p>
-          ) : reminderError ? (
-            <p role="status" className="mt-3 text-sm text-muted-foreground">
-              Aufgaben konnten nicht geladen werden.
-            </p>
-          ) : !reminders.length ? (
-            <p className="mt-3 text-sm text-muted-foreground">Keine fälligen Aufgaben.</p>
-          ) : (
-            <div className="mt-2 divide-y divide-border/40">
-              {reminders.slice(0, filter === "all" ? 3 : 10).map((item) => (
-                <button
-                  type="button"
-                  key={item.id}
-                  onClick={() => openReminder(item.id)}
-                  className="flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words text-sm font-medium">{item.title}</span>
-                    <time
-                      className="block text-xs text-muted-foreground"
-                      dateTime={new Date(item.due).toISOString()}
-                    >
-                      {formatPostfachWhen(new Date(item.due).toISOString(), now)?.display}
-                    </time>
-                  </span>
-                  <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">
-                    {item.overdue ? "Fällig" : "Bald"}
-                  </span>
-                </button>
-              ))}
-              {reminders.length > (filter === "all" ? 3 : 10) && (
-                <button
-                  type="button"
-                  className="min-h-11 text-sm font-medium"
-                  onClick={() => {
-                    if (filter === "all") {
-                      setFilter("tasks");
-                      return;
-                    }
-                    window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }));
-                  }}
-                >
-                  {filter === "all" ? "Alle Erinnerungen anzeigen" : "Alle Aufgaben öffnen"}
-                </button>
-              )}
-            </div>
-          )}
-        </section>
-      )}
-
       {showInbox && postfach.syncStatus && (
         <section
           aria-label="Postfach-Aktualisierung"
@@ -549,6 +501,67 @@ export function PostfachPage() {
               </ItemCard>
             ))}
           </div>
+        </section>
+      )}
+
+      {showReminders && (
+        <section aria-labelledby="postfach-reminders" className="mt-6">
+          <h2 id="postfach-reminders" className="text-sm font-semibold">
+            Aufgaben-Erinnerungen {reminders.length > 0 && `(${reminders.length})`}
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Fällig oder innerhalb der nächsten 24 Stunden. Aus deinen gespeicherten Alo-Aufgaben.
+          </p>
+          {!reminderCurrent ? (
+            <p role="status" className="mt-3 text-sm text-muted-foreground">
+              Aufgaben werden geladen…
+            </p>
+          ) : reminderError ? (
+            <p role="status" className="mt-3 text-sm text-muted-foreground">
+              Aufgaben konnten nicht geladen werden.
+            </p>
+          ) : !reminders.length ? (
+            <p className="mt-3 text-sm text-muted-foreground">Keine fälligen Aufgaben.</p>
+          ) : (
+            <div className="mt-2 divide-y divide-border/40">
+              {reminders.slice(0, filter === "all" ? 3 : 10).map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  onClick={() => openReminder(item.id)}
+                  className="flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words text-sm font-medium">{item.title}</span>
+                    <time
+                      className="block text-xs text-muted-foreground"
+                      dateTime={new Date(item.due).toISOString()}
+                    >
+                      {formatPostfachWhen(new Date(item.due).toISOString(), now)?.display}
+                    </time>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">
+                    {item.overdue ? "Fällig" : "Bald"}
+                  </span>
+                </button>
+              ))}
+              {reminders.length > (filter === "all" ? 3 : 10) && (
+                <button
+                  type="button"
+                  className="min-h-11 text-sm font-medium"
+                  onClick={() => {
+                    if (filter === "all") {
+                      setFilter("tasks");
+                      return;
+                    }
+                    window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }));
+                  }}
+                >
+                  {filter === "all" ? "Alle Erinnerungen anzeigen" : "Alle Aufgaben öffnen"}
+                </button>
+              )}
+            </div>
+          )}
         </section>
       )}
 
