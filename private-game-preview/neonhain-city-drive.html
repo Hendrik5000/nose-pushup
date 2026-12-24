@@ -2498,6 +2498,66 @@
             <p class="settings-description">Änderungen gelten direkt in dieser Spielsitzung.</p>
           </div>
         </details>
+        <details class="city-menu-section city-menu-main" id="pause-face" name="neonhain-main-menu">
+          <summary><span>Figur gestalten <small>Gesicht · Vorschau</small></span></summary>
+          <div class="city-menu-group-content">
+            <canvas id="face-preview" width="300" height="240" aria-label="Vorschau der dreidimensionalen Gesichtsgestaltung" style="display:block;width:min(100%,300px);height:auto;margin:auto;border-radius:16px;background:#111"></canvas>
+            <label class="quality-row" for="face-preview-angle"><span>Vorschau drehen</span><input type="range" id="face-preview-angle" min="-70" max="70" value="0" /></label>
+            <p class="settings-description">Passe deine eigene Figur an. Die Vorschau verändert noch keinen Spielstand.</p>
+            <label class="quality-row" for="face-headWidth"><span>Gesichtsbreite</span><input id="face-headWidth" type="range" min="80" max="120" value="100" step="1" data-face-key="headWidth" /></label>
+            <label class="quality-row" for="face-headHeight"><span>Kopfhöhe</span><input id="face-headHeight" type="range" min="80" max="120" value="100" step="1" data-face-key="headHeight" /></label>
+            <label class="quality-row" for="face-jaw"><span>Kiefer</span><input id="face-jaw" type="range" min="80" max="120" value="100" step="1" data-face-key="jaw" /></label>
+            <label class="quality-row" for="face-eyes"><span>Augenabstand</span><input id="face-eyes" type="range" min="80" max="120" value="100" step="1" data-face-key="eyes" /></label>
+            <label class="quality-row" for="face-nose"><span>Nasenform</span><input id="face-nose" type="range" min="80" max="120" value="100" step="1" data-face-key="nose" /></label>
+            <label class="quality-row" for="face-mouth"><span>Mundbreite</span><input id="face-mouth" type="range" min="80" max="120" value="100" step="1" data-face-key="mouth" /></label>
+            <div class="quality-row"><label for="face-skin">Hautton</label><select id="face-skin" data-face-key="skin">
+                <option value="#e0b99a">Sehr hell</option>
+                <option value="#cfa984">Hell</option>
+                <option value="#a87457">Mittel</option>
+                <option value="#795444">Dunkel</option>
+                <option value="#55372d">Sehr dunkel</option>
+              </select></div>
+            <div class="quality-row"><label for="face-hair">Haarfarbe</label><select id="face-hair" data-face-key="hair">
+                <option value="#312726">Dunkelbraun</option>
+                <option value="#694a30">Braun</option>
+                <option value="#b08a55">Blond</option>
+                <option value="#292d36">Schwarz</option>
+                <option value="#b5afb0">Silber</option>
+              </select></div>
+            <div class="quality-row"><label for="face-iris">Augenfarbe</label><select id="face-iris" data-face-key="iris">
+                <option value="#422c25">Braun</option>
+                <option value="#6c593e">Hasel</option>
+                <option value="#427087">Blau</option>
+                <option value="#51775a">Grün</option>
+                <option value="#38363b">Dunkel</option>
+              </select></div>
+            <div class="journal-actions">
+              <button type="button" class="secondary-button" id="face-reset">Entwurf zurücksetzen</button>
+              <button type="button" class="primary-button" id="face-apply">Gesicht übernehmen</button>
+            </div>
+            <details class="settings-subgroup">
+              <summary>Eigenes Foto</summary>
+              <p class="settings-description">Das Bild bleibt auf deinem Gerät. Nur die geometrischen Regler werden übernommen. Farben kannst du selbst wählen.</p>
+              <label class="quality-row" for="face-photo"><span>Foto auswählen</span><input id="face-photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+              <canvas id="face-photo-canvas" hidden width="300" height="240" aria-label="Foto als lokale Referenz für sechs Gesichtspunkte" style="width:min(100%,300px);height:auto;margin:auto;touch-action:manipulation"></canvas>
+              <div class="journal-actions">
+                <button type="button" class="secondary-button" id="face-photo-auto" disabled>Automatisch ableiten</button>
+                <button type="button" class="secondary-button" id="face-photo-points" disabled>Punkte selbst markieren</button>
+                <button type="button" class="secondary-button" id="face-photo-clear">Foto entfernen</button>
+              </div>
+              <p id="face-photo-status" role="status" aria-live="polite">JPEG, PNG oder WebP bis 8 MB. Automatik nur bei Browser-Unterstützung; alternativ sechs Punkte selbst markieren.</p>
+            </details>
+            <details class="settings-subgroup">
+              <summary>Gesichtscode</summary>
+              <label class="quality-row" for="face-code-output"><span>Eigener Code</span><input id="face-code-output" readonly aria-label="Eigener Gesichtscode" /></label>
+              <button type="button" class="secondary-button" id="face-code-create">Code für Entwurf erzeugen</button>
+              <label class="quality-row" for="face-code-input"><span>Code einfügen</span><input id="face-code-input" maxlength="300" autocomplete="off" /></label>
+              <button type="button" class="secondary-button" id="face-code-import">Als Entwurf laden</button>
+              <p id="face-code-status" role="status" aria-live="polite">Codes enthalten nur Farb- und Geometrieregler, keine Fotos.</p>
+            </details>
+            <p id="face-status" role="status" aria-live="polite">Dein Gesicht wird mit einem lokalen Spielstand gespeichert.</p>
+          </div>
+        </details>
         <details class="city-menu-section city-menu-main" id="pause-missions" name="neonhain-main-menu">
           <summary><span>Missionen &amp; Story<small>Journal · Aufträge · Touren</small></span></summary>
           <div class="city-menu-group-content">
@@ -14678,6 +14738,267 @@
         }
         if (style === 0) part(0, 0.183, 0.12, 0.203, 0.016, 0.126, "#463e32");
       }
+      // Player face customization. NPC geometry and profiles are unchanged.
+      const NEON_FACE_COLORS = {"skin":["#e0b99a","#cfa984","#a87457","#795444","#55372d"],"hair":["#312726","#694a30","#b08a55","#292d36","#b5afb0"],"iris":["#422c25","#6c593e","#427087","#51775a","#38363b"]};
+      const NEON_FACE_SLIDERS = ["headWidth","headHeight","jaw","eyes","nose","mouth"];
+      const NEON_FACE_DEFAULT = Object.freeze({skin:"#cfa984",hair:"#312726",iris:"#422c25",
+        headWidth:100,headHeight:100,jaw:100,eyes:100,nose:100,mouth:100});
+      function parseNeonFace(raw) {
+        if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+        const face={...NEON_FACE_DEFAULT};
+        for(const key of ["skin","hair","iris"]){
+          if(!NEON_FACE_COLORS[key].includes(raw[key]))return null;
+          face[key]=raw[key];
+        }
+        for(const key of NEON_FACE_SLIDERS){
+          if(!Number.isInteger(raw[key])||raw[key]<80||raw[key]>120)return null;
+          face[key]=raw[key];
+        }
+        return face;
+      }
+      function buildNeonFaceVertices(a, y, face) {
+        const w=face.headWidth/100,h=face.headHeight/100,j=face.jaw/100;
+        const skin=face.skin, hair=face.hair, iris=face.iris;
+        const part=(x,dy,z,width,height,depth,color)=>
+          pushBox(a,x*w,y+dy*h,z,width*w,height*h,depth,color);
+        personForm(a,0,y,.014,.235*w,.25*h,.24,skin,
+          [[0,.55*j],[.28,.82*j],[.67,1],[.9,.88],[1,.44]]);
+        personForm(a,0,y+.15*h,-.033,.247*w,.125*h,.246,hair,
+          [[0,.81],[.4,1],[.78,.76],[1,.3]]);
+        for(const side of [-1,1]){
+          const eyeX=side*.05*face.eyes/100;
+          part(eyeX,.154,.133,.04,.008,.009,hair);
+          part(eyeX,.124,.137,.037,.019,.012,"#e8ddd3");
+          part(eyeX,.125,.146,.014,.016,.008,iris);
+          part(eyeX,.129,.15,.006,.009,.006,"#1a1718");
+          personForm(a,side*.112*w,y+.071*h,.011,.043*w,.075*h,.053,skin,
+            [[0,.5],[.45,1],[1,.6]]);
+        }
+        const nose=face.nose/100;
+        personForm(a,0,y+.074*h,.13,.033*w*nose,.046*h*nose,.042*nose,skin,
+          [[0,.95],[.34,1],[1,.34]]);
+        part(0,.045,.122,.049*face.mouth/100,.01,.016,"#86524e");
+        part(0,.041,.123,.039*face.mouth/100,.006,.014,"#b48275");
+      }
+      let playerFace = null;
+      let playerFaceDraft = {...NEON_FACE_DEFAULT};
+      const playerFaceMeshes = new Map();
+      function adoptNeonFace(face) {
+        playerFace=face;
+        for(const mesh of playerFaceMeshes.values()){
+          if(mesh?.generation===graphicsGeneration&&!graphicsLost)gl.deleteBuffer(mesh.buffer);
+        }
+        playerFaceMeshes.clear();
+      }
+      function playerPedestrianMesh(variant, step) {
+        const key=variant+":"+step;
+        if(!playerFaceMeshes.has(key))
+          playerFaceMeshes.set(key,makePedestrianMesh(pedestrianShirts[variant],variant,step,playerFace,true));
+        return playerFaceMeshes.get(key);
+      }
+      function paintNeonFacePreview() {
+        const surface=document.getElementById("face-preview");
+        const ctx=surface?.getContext("2d");
+        if(!ctx)return;
+        const vertices=[];
+        buildNeonFaceVertices(vertices,0,playerFaceDraft);
+        const angle=Number(document.getElementById("face-preview-angle").value)*Math.PI/180;
+        const c=Math.cos(angle),s=Math.sin(angle);
+        const triangles=[];
+        for(let i=0;i<vertices.length;i+=VERTEX_FLOATS*3){
+          const triangle=[];
+          for(let j=0;j<3;j++){
+            const k=i+j*VERTEX_FLOATS,x=vertices[k],y=vertices[k+1],z=vertices[k+2];
+            triangle.push([x*c+z*s,y,z*c-x*s]);
+          }
+          const normalX=vertices[i+3]*c+vertices[i+5]*s;
+          const normalZ=vertices[i+5]*c-vertices[i+3]*s;
+          const light=Math.max(.45,Math.min(1,.70+.28*normalZ+.14*vertices[i+4]-.10*normalX));
+          triangles.push({p:triangle,z:triangle.reduce((sum,p)=>sum+p[2],0)/3,
+            color:"rgb("+[6,7,8].map(n=>Math.round(vertices[i+n]*light*255)).join(",")+")"});
+        }
+        triangles.sort((a,b)=>a.z-b.z);
+        ctx.fillStyle="#111";ctx.fillRect(0,0,surface.width,surface.height);
+        const scale=Math.min(surface.width/.42,surface.height/.37);
+        for(const tri of triangles){
+          ctx.beginPath();
+          tri.p.forEach(([x,y],i)=>{
+            const px=surface.width/2+x*scale,py=surface.height*.87-y*scale;
+            if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+          });
+          ctx.closePath();ctx.fillStyle=tri.color;ctx.fill();
+        }
+      }
+      function syncNeonFaceEditor(){
+        playerFaceDraft={...(playerFace||NEON_FACE_DEFAULT)};
+        document.querySelectorAll("[data-face-key]").forEach(input=>{
+          input.value=playerFaceDraft[input.dataset.faceKey];
+        });
+        paintNeonFacePreview();
+      }
+      document.getElementById("pause-face").addEventListener("toggle",event=>{
+        if(event.currentTarget.open)syncNeonFaceEditor();
+      });
+      document.querySelectorAll("[data-face-key]").forEach(input=>{
+        input.addEventListener("input",()=>{
+          const key=input.dataset.faceKey;
+          const next=parseNeonFace({...playerFaceDraft,[key]:NEON_FACE_SLIDERS.includes(key)?Number(input.value):input.value});
+          if(!next)return;
+          playerFaceDraft=next;
+          paintNeonFacePreview();
+        });
+      });
+      document.getElementById("face-preview-angle").addEventListener("input",paintNeonFacePreview);
+      document.getElementById("face-reset").addEventListener("click",()=>{
+        playerFaceDraft={...NEON_FACE_DEFAULT};
+        document.querySelectorAll("[data-face-key]").forEach(input=>input.value=playerFaceDraft[input.dataset.faceKey]);
+        paintNeonFacePreview();
+        document.getElementById("face-status").textContent="Standard-Entwurf. Noch nicht übernommen.";
+      });
+      document.getElementById("face-apply").addEventListener("click",()=>{
+        adoptNeonFace({...playerFaceDraft});
+        document.getElementById("face-status").textContent="Gesicht übernommen. Mit einem lokalen Spielstand speichern.";
+      });
+      function derivedNeonFace(base,width,height,eyeDistance) {
+        if(!parseNeonFace(base)||![width,height].every(v=>Number.isFinite(v)&&v>0))return null;
+        const ratio=width/height;
+        if(ratio<.4||ratio>1.6)return null;
+        const bound=v=>Math.max(80,Math.min(120,Math.round(v)));
+        const result={...base,headWidth:bound(100*Math.sqrt(ratio/.78)),
+          headHeight:bound(100*Math.sqrt(.78/ratio))};
+        if(Number.isFinite(eyeDistance)&&eyeDistance>0&&eyeDistance<width)
+          result.eyes=bound(100*eyeDistance/width/.40);
+        return parseNeonFace(result);
+      }
+      function setNeonFaceDraft(face) {
+        playerFaceDraft={...face};
+        document.querySelectorAll("[data-face-key]").forEach(input=>input.value=playerFaceDraft[input.dataset.faceKey]);
+        paintNeonFacePreview();
+      }
+      function encodeNeonFace(face) {
+        const clean=parseNeonFace(face);
+        return clean?"NHF1:"+btoa(JSON.stringify(clean)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""):"";
+      }
+      function decodeNeonFace(code) {
+        if(typeof code!=="string"||code.length>300||!/^NHF1:[A-Za-z0-9_-]+$/.test(code))return null;
+        try{
+          const raw=code.slice(5).replace(/-/g,"+").replace(/_/g,"/");
+          return parseNeonFace(JSON.parse(atob(raw.padEnd(Math.ceil(raw.length/4)*4,"="))));
+        }catch{return null;}
+      }
+      document.getElementById("face-code-create").addEventListener("click",()=>{
+        const field=document.getElementById("face-code-output");
+        field.value=encodeNeonFace(playerFaceDraft);
+        field.focus();field.select();
+        document.getElementById("face-code-status").textContent="Code ausgewählt. Du kannst ihn kopieren.";
+      });
+      document.getElementById("face-code-import").addEventListener("click",()=>{
+        const face=decodeNeonFace(document.getElementById("face-code-input").value.trim());
+        document.getElementById("face-code-status").textContent=face?"Entwurf geladen. Noch nicht übernommen.":"Ungültiger Gesichtscode.";
+        if(face)setNeonFaceDraft(face);
+      });
+      const facePhotoInput=document.getElementById("face-photo");
+      const facePhotoCanvas=document.getElementById("face-photo-canvas");
+      const facePhotoStatus=document.getElementById("face-photo-status");
+      const facePhotoAuto=document.getElementById("face-photo-auto");
+      const facePhotoPoints=document.getElementById("face-photo-points");
+      let faceBitmap=null,facePhotoGeneration=0,facePhotoRect=null,faceMarkers=null;
+      const faceMarkerLabels=["linken Gesichtsrand","rechten Gesichtsrand","Stirnansatz","Kinn","linkes Auge","rechtes Auge"];
+      function paintFacePhoto(){
+        if(!faceBitmap||!facePhotoRect)return;
+        const ctx=facePhotoCanvas.getContext("2d");
+        if(!ctx)return;
+        ctx.fillStyle="#111";ctx.fillRect(0,0,facePhotoCanvas.width,facePhotoCanvas.height);
+        ctx.drawImage(faceBitmap,...facePhotoRect);
+        for(const [x,y] of faceMarkers||[]){
+          ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
+          ctx.strokeStyle="#000";ctx.stroke();
+        }
+      }
+      function removeFacePhoto(){
+        facePhotoGeneration++;
+        faceBitmap?.close();
+        faceBitmap=null;facePhotoRect=null;faceMarkers=null;
+        facePhotoInput.value="";facePhotoCanvas.hidden=true;
+        facePhotoCanvas.getContext("2d")?.clearRect(0,0,facePhotoCanvas.width,facePhotoCanvas.height);
+        facePhotoAuto.disabled=facePhotoPoints.disabled=true;
+        facePhotoStatus.textContent="Foto entfernt. Die bearbeiteten Regler bleiben im Entwurf.";
+      }
+      facePhotoInput.addEventListener("change",async()=>{
+        const file=facePhotoInput.files?.[0];
+        removeFacePhoto();
+        if(!file)return;
+        if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024){
+          facePhotoStatus.textContent="Bitte JPEG, PNG oder WebP bis 8 MB wählen.";return;
+        }
+        const generation=facePhotoGeneration;
+        try{
+          const bitmap=await createImageBitmap(file);
+          if(generation!==facePhotoGeneration){bitmap.close();return;}
+          if(bitmap.width*bitmap.height>16000000||!bitmap.width||!bitmap.height){
+            bitmap.close();facePhotoStatus.textContent="Das Bild ist zu groß. Bitte verkleinern.";return;
+          }
+          faceBitmap=bitmap;
+          const scale=Math.min(facePhotoCanvas.width/bitmap.width,facePhotoCanvas.height/bitmap.height);
+          const w=bitmap.width*scale,h=bitmap.height*scale;
+          facePhotoRect=[(facePhotoCanvas.width-w)/2,(facePhotoCanvas.height-h)/2,w,h];
+          facePhotoCanvas.hidden=false;
+          paintFacePhoto();
+          facePhotoAuto.disabled=typeof window.FaceDetector!=="function";
+          facePhotoPoints.disabled=false;
+          facePhotoStatus.textContent=facePhotoAuto.disabled
+            ?"Automatik wird von diesem Browser nicht unterstützt. Markiere sechs Punkte."
+            :"Lokale Referenz bereit. Automatisch ableiten oder sechs Punkte markieren.";
+        }catch{if(generation===facePhotoGeneration)facePhotoStatus.textContent="Foto konnte nicht geöffnet werden.";}
+      });
+      facePhotoAuto.addEventListener("click",async()=>{
+        if(!faceBitmap||typeof window.FaceDetector!=="function")return;
+        const generation=facePhotoGeneration;
+        facePhotoAuto.disabled=true;
+        try{
+          const faces=await new window.FaceDetector({fastMode:false,maxDetectedFaces:2}).detect(faceBitmap);
+          if(generation!==facePhotoGeneration)return;
+          if(faces.length!==1){facePhotoStatus.textContent="Genau ein gut sichtbares Gesicht wählen oder Punkte markieren.";return;}
+          const result=faces[0],box=result.boundingBox;
+          const eyes=(result.landmarks||[]).filter(landmark=>landmark.type==="eye")
+            .map(landmark=>landmark.locations||[])
+            .filter(points=>points.length)
+            .map(points=>points.reduce((sum,p)=>sum+p.x,0)/points.length);
+          const distance=eyes.length===2?Math.abs(eyes[0]-eyes[1]):NaN;
+          const face=derivedNeonFace(playerFaceDraft,box.width,box.height,distance);
+          if(!face){facePhotoStatus.textContent="Gesicht konnte nicht sinnvoll abgeleitet werden. Bitte Punkte markieren.";return;}
+          setNeonFaceDraft(face);
+          facePhotoStatus.textContent="Ungefähre Gesichtsform"+(eyes.length===2?" und Augenabstand":"")+" abgeleitet. Verfeinere die Regler selbst.";
+        }catch{if(generation===facePhotoGeneration)facePhotoStatus.textContent="Lokale Automatik fehlgeschlagen. Markiere sechs Punkte.";}
+        finally{if(generation===facePhotoGeneration)facePhotoAuto.disabled=false;}
+      });
+      facePhotoPoints.addEventListener("click",()=>{
+        if(!faceBitmap)return;
+        faceMarkers=[];paintFacePhoto();
+        facePhotoStatus.textContent="Tippe auf den "+faceMarkerLabels[0]+".";
+      });
+      facePhotoCanvas.addEventListener("pointerdown",event=>{
+        if(!faceMarkers||faceMarkers.length>=6||!facePhotoRect)return;
+        const rect=facePhotoCanvas.getBoundingClientRect();
+        const x=(event.clientX-rect.left)*facePhotoCanvas.width/rect.width;
+        const y=(event.clientY-rect.top)*facePhotoCanvas.height/rect.height;
+        const [left,top,w,h]=facePhotoRect;
+        if(x<left||x>left+w||y<top||y>top+h)return;
+        faceMarkers.push([x,y]);paintFacePhoto();
+        if(faceMarkers.length<6){
+          facePhotoStatus.textContent="Nächster Punkt: "+faceMarkerLabels[faceMarkers.length]+".";
+          return;
+        }
+        const [l,r,t,b,e1,e2]=faceMarkers;
+        const face=derivedNeonFace(playerFaceDraft,r[0]-l[0],b[1]-t[1],Math.abs(e2[0]-e1[0]));
+        if(!face){facePhotoStatus.textContent="Punkte passen nicht. Bitte neu markieren.";return;}
+        setNeonFaceDraft(face);
+        facePhotoStatus.textContent="Gesicht und Augenabstand als Entwurf angepasst. Weitere Regler bleiben editierbar.";
+      });
+      document.getElementById("face-photo-clear").addEventListener("click",removeFacePhoto);
+      document.getElementById("pause-face").addEventListener("toggle",event=>{
+        if(!event.currentTarget.open)removeFacePhoto();
+      });
       const patrolMarker =
         gl &&
         makeBuffer(
@@ -14811,22 +15132,16 @@
         return makeBuffer(a);
       }
       const eastRoutineProps = {bag:eastRoutineProp(true),phone:eastRoutineProp(false)};
-      const pedestrianMeshes = [
-        "#c9b18a",
-        "#8fa6c9",
-        "#c98f8f",
-        "#547c7d",
-        "#547c7d",
-        "#bc625b",
-        "#435d9c",
-      ].map((shirt, variant) =>
-        Array.from({ length: WALK_FRAMES + 1 }, (_, step) => {
+      const pedestrianShirts = [
+        "#c9b18a", "#8fa6c9", "#c98f8f", "#547c7d", "#547c7d", "#bc625b", "#435d9c",
+      ];
+      function makePedestrianMesh(shirt, variant, step, face = null, player = false) {
           const carrying = variant === 4;
           const profile = streetProfileByMesh.get(variant);
           const index = Math.min(3, variant);
           const phase = ((step - 1) / WALK_FRAMES) * Math.PI * 2;
           const a = [];
-          const skin = ["#cfa984", "#795444", "#a87457", "#c79a7b"][index];
+          const skin = face ? face.skin : ["#cfa984", "#795444", "#a87457", "#c79a7b"][index];
           const tapered = [
             [0, 0.7],
             [0.22, 0.93],
@@ -14840,6 +15155,8 @@
             [1, 0.59],
           ]);
           personForm(a, 0, 1.43, 0, 0.16, 0.17, 0.16, skin, tapered);
+          if(face)buildNeonFaceVertices(a,1.53,face);
+          else {
           personForm(a, 0, 1.53, 0.014, 0.235, 0.25, 0.24, skin, [
             [0, 0.55],
             [0.34, 0.88],
@@ -14854,9 +15171,28 @@
             [1, 0.3],
           ]);
           streetFace(a, 1.53, skin, index);
+          }
           const clothDetail = ["#504332", "#334b61", "#563238", "#314b4c"][index];
           const footwear = ["#2b3032", "#2c323b", "#393035", "#252728"][index];
           const trousers = ["#51554d", "#303a4b", "#55555c", "#334357"][index];
+          if(player){
+            // Player-only seams, belt, stitched cargo pocket and shoulder bag.
+            pushBox(a,0,.92,0,.45,.049,.31,"#323338");
+            pushBox(a,0,.928,.166,.057,.032,.016,"#909399");
+            for(const side of [-1,1]){
+              pushBox(a,side*.15,1.10,.148,.085,.12,.034,clothDetail);
+              pushBox(a,side*.15,1.211,.169,.094,.026,.018,shirt);
+            }
+            if(!carrying&&variant!==6){
+              personForm(a,0,1.01,-.19,.33,.40,.19,"#4c4540",tapered);
+              pushBox(a,0,1.10,-.305,.23,.145,.042,"#62594c");
+              pushBox(a,0,1.228,-.329,.165,.018,.015,"#aca28b");
+              for(const side of [-1,1]){
+                pushBox(a,side*.14,1.16,.155,.037,.31,.024,"#514b43");
+                pushBox(a,side*.14,1.25,.173,.045,.047,.013,"#a9a092");
+              }
+            }
+          }
           // Distinct silhouettes: zip jacket, hoodie, crossbody bag and utility overshirt.
           if (variant === 5) {
             // Café worker: waist apron and front pocket.
@@ -14885,7 +15221,7 @@
             );
           }
           for (const sign of [-1, 1]) {
-            personForm(a, sign * 0.105, 1.608, 0.011, 0.047, 0.075, 0.053, skin, tapered);
+            if(!face)personForm(a, sign * 0.105, 1.608, 0.011, 0.047, 0.075, 0.053, skin, tapered);
             const travel = limbKick(phase + (sign < 0 ? Math.PI : 0), step > 0);
             const reach = travel.reach * (profile?.stride ?? 1);
             const lift = travel.lift * (profile?.stride ?? 1);
@@ -14961,7 +15297,9 @@
             }
           }
           return makeBuffer(a);
-        }),
+      }
+      const pedestrianMeshes = pedestrianShirts.map((shirt, variant) =>
+        Array.from({ length: WALK_FRAMES + 1 }, (_, step) => makePedestrianMesh(shirt, variant, step)),
       );
       function streetPedestrianMatrix(profile, x, y, z, yaw, scale = 1) {
         const model = mat4Transform(x, y, z, yaw, scale);
@@ -21705,6 +22043,7 @@
       function captureNeonhainSave(){
         return {version:1,score:Math.max(0,Math.round(state.score)),checkpoints:state.checkpoints,
           balance:serviceBudget.balance,active:savedNeonhainCar(state),
+          ...(playerFace?{face:{...playerFace}}:{}),
           activeBay:state.onFoot?(homeBayFor(state.lastVehicle)?.index??-1):-1,
           garage:NEON_HOME_BAYS.map(b=>savedNeonhainCar(homeBayOccupant(b.index,parkedCars)??{})),
           tuning:Array.from(savedDriveTuning),
@@ -21718,7 +22057,8 @@
       }
       function restoreNeonhainSave(s){
         const number=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
-        if(state.phase!=="intro"||!s||s.version!==1||!number(s.score,0,10000000)||
+        if(state.phase!=="intro"||!s||s.version!==1||
+          (s.face!==undefined&&!parseNeonFace(s.face))||!number(s.score,0,10000000)||
           !number(s.checkpoints,0,1000000)||!number(s.balance,-10000000,10000000)||!checkedNeonhainCar(s.active)||
           !Array.isArray(s.garage)||s.garage.length!==3||!s.garage.every(c=>c===null||checkedNeonhainCar(c))||
           ![-1,0,1,2].includes(s.activeBay)||(s.activeBay>=0&&!s.garage[s.activeBay])||
@@ -21767,6 +22107,7 @@
           if(!districtStanding.has(district))districtStanding.set(district,new Set());
           districtStanding.get(district).add(goal);
         }
+        adoptNeonFace(s.face===undefined?null:parseNeonFace(s.face));
         serviceBudget.balance=s.balance;
         serviceBudget.log.length=0;
         if(homeBayMenu.open)paintHomeBays();
@@ -23646,7 +23987,7 @@
           const y = activeRoof||roofLift?roofLiftHeight():cableDeck ? NEON_CABLE_STATIONS[1].y :
             inHotel() ? HOTEL_LEVELS[hotelFloor].y : arcadeAbove && inSunArcade() ? SUN_ARCADE.upper : groundHeight(state.x, state.z)+oldTownWalkHeight(state.x,state.z);
           drawMesh(
-            pedestrianMeshes[carrying ? 4 : EAST_OUTFITS[eastOutfit].mesh][pose],
+            playerPedestrianMesh(carrying ? 4 : EAST_OUTFITS[eastOutfit].mesh, pose),
             mat4Transform(state.x, y, state.z, state.heading, 1),
           );
           if(activityGearEnabled("helmet")){
