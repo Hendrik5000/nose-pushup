@@ -2811,3 +2811,6 @@ tests/theme.test.ts
 
 - [x] Dashboard → Mira → App-Bibliothek, Dock-Ordner und Aufgaben mit Einstieg in die Tagesübersicht erklärt. Profil und Mira nutzen denselben Tourstart. 66 gezielte Tests und ESLint bestanden. Das Overlay mit simulierten Zielen in Chromium bei 320×568, 390×844 und 1440×900 geprüft, auch mit geöffneten Details.
 - [ ] Angemeldete Geräteprüfung und Web-/Android-Checks stehen separat aus. Kein Merge oder Live-Publish.
+
+### 2026-12-24 · Korrektur zum Tour-Einstieg in #745
+- [x] Der Einstieg über / leitet nach /ai weiter. Die Haupttour folgt jetzt Mira → App-Bibliothek → Dock. af91117 schützt den Tourstart bei parallelen Anfragen, Kontowechsel und Navigationsfehlern. 68 Tests, ESLint und lokale Chromium-Prüfung mit simuliertem Backend bestanden. Web- und Android-CI separat prüfen.
