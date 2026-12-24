@@ -4,6 +4,7 @@ import { getGymVisits, setGymVisit } from "@/lib/gym-partner";
 import {
   countUniqueGymDays,
   gymDayInMonth,
+  gymDateJump,
   localDateFromKey,
   localDayKey,
   mondayFirstMonthGrid,
@@ -55,6 +56,10 @@ function GymVisitCalendarForAccount({
   const [data, setData] = useState<CalendarData | null>(null);
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [dateJumpOpen, setDateJumpOpen] = useState(false);
+  const [dateDraft, setDateDraft] = useState("");
+  const [dateError, setDateError] = useState(false);
+  const dateJumpButton = useRef<HTMLButtonElement>(null);
   const generation = useRef(0);
   const busyRef = useRef(false);
 
@@ -186,6 +191,20 @@ function GymVisitCalendarForAccount({
     setSelectedDay(today);
   };
 
+  const jumpToDate = () => {
+    if (busyRef.current) return;
+    const next = gymDateJump(dateDraft, localDayKey(new Date()));
+    if (!next) {
+      setDateError(true);
+      return;
+    }
+    setMonth(next);
+    setSelectedDay(dateDraft);
+    setDateError(false);
+    setDateJumpOpen(false);
+    dateJumpButton.current?.focus();
+  };
+
   return (
     <section
       className="rounded-2xl border border-border bg-card p-4 sm:p-5"
@@ -279,6 +298,61 @@ function GymVisitCalendarForAccount({
           <span className="mr-1 hidden sm:inline">Weiter</span>
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
+      </div>
+
+      <div className="mt-2">
+        <button
+          ref={dateJumpButton}
+          type="button"
+          className="min-h-11 rounded-xl px-2 text-sm text-muted-foreground hover:text-foreground"
+          aria-expanded={dateJumpOpen}
+          disabled={busy}
+          onClick={() => {
+            if (busyRef.current) return;
+            if (!dateJumpOpen) {
+              setDateDraft(selectedDay);
+              setDateError(false);
+            }
+            setDateJumpOpen(!dateJumpOpen);
+          }}
+        >
+          Datum öffnen
+        </button>
+        {dateJumpOpen && (
+          <form
+            className="flex flex-wrap items-end gap-2 rounded-xl bg-background/60 p-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              jumpToDate();
+            }}
+            noValidate
+          >
+            <label className="min-w-0 flex-1 text-xs text-muted-foreground">
+              Datum
+              <input
+                type="date"
+                className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-border bg-background px-2 text-sm text-foreground"
+                value={dateDraft}
+                min="2000-01-01"
+                max={monthDayRange(currentMonth).endDay}
+                onChange={(event) => {
+                  setDateDraft(event.target.value);
+                  setDateError(false);
+                }}
+                disabled={busy}
+                aria-invalid={dateError}
+              />
+            </label>
+            <button type="submit" className={buttonClass} disabled={busy}>
+              Öffnen
+            </button>
+            {dateError && (
+              <p role="alert" className="w-full text-xs text-destructive">
+                Bitte ein gültiges Datum ab Januar 2000 bis zum aktuellen Monat eingeben.
+              </p>
+            )}
+          </form>
+        )}
       </div>
 
       <div
