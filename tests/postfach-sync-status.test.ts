@@ -29,7 +29,7 @@ test("refresh checks the active account epoch and retains loaded notifications o
 
 test("user can retry an unconfirmed refresh without a fabricated update time", () => {
   assert.ok(page.includes("Noch kein bestätigter Abruf."));
-  assert.ok(page.includes("disabled={postfach.syncStatus.checking}"));
+  assert.ok(page.includes("disabled={postfach.syncStatus.checking || postfach.mutationPending}"));
   assert.ok(page.includes("onClick={() => void postfach.refresh()}"));
   assert.ok(page.includes("dateTime={postfach.syncStatus.lastConfirmed}"));
 });

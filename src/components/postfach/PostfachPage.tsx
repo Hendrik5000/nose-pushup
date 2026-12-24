@@ -169,6 +169,9 @@ export function PostfachPage() {
     !searchActive &&
     postfach.available &&
     !postfach.loading &&
+    !postfach.syncStatus?.failed &&
+    !postfach.syncStatus?.checking &&
+    !postfach.mutationPending &&
     !postfach.isGuest &&
     clearIntent.ids.length === rest.length &&
     clearIntent.ids.every((id) => rest.some((item) => item.id === id));
@@ -411,11 +414,15 @@ export function PostfachPage() {
           </div>
           <button
             type="button"
-            disabled={postfach.syncStatus.checking}
+            disabled={postfach.syncStatus.checking || postfach.mutationPending}
             onClick={() => void postfach.refresh()}
             className="min-h-11 shrink-0 rounded-full bg-secondary px-3 font-medium disabled:opacity-50"
           >
-            {postfach.syncStatus.checking ? "Wird aktualisiert…" : "Aktualisieren"}
+            {postfach.mutationPending
+              ? "Änderung läuft…"
+              : postfach.syncStatus.checking
+                ? "Wird aktualisiert…"
+                : "Aktualisieren"}
           </button>
         </section>
       )}
@@ -442,6 +449,7 @@ export function PostfachPage() {
             {open.some((item) => !item.readAt) && (
               <button
                 type="button"
+                disabled={postfach.mutationPending || postfach.syncStatus?.checking}
                 onClick={() =>
                   void postfach.markRead(open.filter((item) => !item.readAt).map((item) => item.id))
                 }
@@ -526,7 +534,15 @@ export function PostfachPage() {
               <button
                 type="button"
                 ref={clearTrigger}
-                disabled={!owner || clearing || !postfach.available || postfach.loading}
+                disabled={
+                  !owner ||
+                  clearing ||
+                  !postfach.available ||
+                  postfach.loading ||
+                  postfach.syncStatus?.failed ||
+                  postfach.syncStatus?.checking ||
+                  postfach.mutationPending
+                }
                 onClick={() => {
                   if (!owner || owner !== getAloOwner()) return;
                   setClearIntent({
@@ -581,6 +597,7 @@ export function PostfachPage() {
             <button
               type="button"
               className="min-h-11 text-xs font-medium text-muted-foreground"
+              disabled={postfach.mutationPending || postfach.syncStatus?.checking}
               onClick={() => void postfach.markRead(unreadHistory)}
             >
               Angezeigte Meldungen als gelesen markieren
@@ -642,7 +659,15 @@ export function PostfachPage() {
                             Nachricht schreiben
                           </SmallButton>
                         )}
-                      <SmallButton danger onClick={() => void postfach.remove([item.id])}>
+                      <SmallButton
+                        danger
+                        disabled={
+                          postfach.mutationPending ||
+                          postfach.syncStatus?.checking ||
+                          postfach.syncStatus?.failed
+                        }
+                        onClick={() => void postfach.remove([item.id])}
+                      >
                         Löschen
                       </SmallButton>
                     </div>
