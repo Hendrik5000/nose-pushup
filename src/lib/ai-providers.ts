@@ -75,7 +75,8 @@ export const SUPPORTED_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   {
     id: "openrouter",
     summary: "Kostenlose Modelle; der Router wählt ausschließlich Free-Varianten.",
-    freeAccess: "Ohne Zahlungsoptionen; max. 20 Anfragen/Min. und 50/Tag. Kein Paid-Fallback.",
+    freeAccess:
+      "Der Free-Router nutzt Free-Varianten. Alo kennt dein persönliches Restkontingent nicht. Kein Paid-Fallback.",
     models: ["openrouter/free"],
     keyUrl: "https://openrouter.ai/keys",
     docsUrl: "https://openrouter.ai/docs/quickstart",
