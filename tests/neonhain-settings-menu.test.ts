@@ -13,6 +13,14 @@ test("pause menu prioritizes four groups and keeps the original panels and contr
   assert.match(groups[2][0], /id="pause-city"/);
   assert.match(groups[3][0], /id="pause-garage"/);
   const settings = html.slice(groups[0].index, groups[1].index);
+  const facePanel = html.indexOf('id="pause-face"');
+  assert.ok(facePanel > groups[3].index && facePanel < html.indexOf('id="garage-menu"'));
+  assert.match(html, /class="city-menu-section" id="pause-face" name="neonhain-menu"/);
+  assert.match(
+    html,
+    /function closeFaceEditor\(\)\{\s*document.getElementById\("pause-face"\).open=false;\s*removeFacePhoto\(\);/,
+  );
+  assert.match(html, /stopBasketball\(\);\s*closeFaceEditor\(\);\s*hud.inert = false;/);
   assert.equal((settings.match(/class="settings-subgroup"/g) ?? []).length, 3);
   assert.ok(settings.indexOf('id="quality-select"') < settings.indexOf('id="settings-driving"'));
   assert.ok(settings.indexOf('id="steering-select"') < settings.indexOf('id="settings-driving"'));
