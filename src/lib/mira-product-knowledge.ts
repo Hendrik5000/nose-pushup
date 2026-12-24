@@ -153,7 +153,7 @@ const details: Readonly<
   },
   admin: {
     features: "Rollenbeschränkter Verwaltungsbereich.",
-    limits: "Existenz ist keine Admin-Freigabe; keine Rollen- oder Rechteänderungen.",
+    limits: "Leitstelle nur innerhalb des Admin-Bereichs. Existenz ist keine Admin-Freigabe; keine Rollen- oder Rechteänderungen.",
   },
 };
 
@@ -164,7 +164,7 @@ const supplemental: readonly ProductArea[] = [
     route: "/areas",
     aliases: ["apps", "app bibliothek", "dock", "app ordner", "shortcuts"],
     features:
-      "Apps auswählen, Dock konfigurieren, App-Gruppen verwalten und verlinkte Alo Leitstelle öffnen.",
+      "Apps auswählen, Dock konfigurieren und App-Gruppen verwalten.",
     limits: "Konkrete persönliche Auswahl ist hier nicht bekannt.",
   },
   {

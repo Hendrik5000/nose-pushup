@@ -4,6 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { FeatureReleaseDigestPanel } from "@/components/admin/FeatureReleaseDigestPanel";
+import { AloLeitstellePanel } from "@/components/admin/AloLeitstellePanel";
 import { markAdminAccessDeniedNotice } from "@/lib/admin-access-notice";
 import {
   getAdminAreaAccess,
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 function AdminOverview() {
+  const { user } = Route.useRouteContext();
   const [roleAccess, setRoleAccess] = useState<AdminRoleManagementResult | null>(null);
   const [roleLoadError, setRoleLoadError] = useState(false);
   const [roleActionError, setRoleActionError] = useState("");
@@ -121,6 +123,12 @@ function AdminOverview() {
             </p>
             <nav aria-label="Admin-Bereiche" className="mt-3 flex flex-wrap gap-2 lg:flex-col">
               <a
+                href="#admin-leitstelle-title"
+                className="inline-flex min-h-11 items-center rounded-xl border border-border/70 bg-background/50 px-4 py-2 text-sm font-semibold text-foreground"
+              >
+                Leitstelle
+              </a>
+              <a
                 href="#feature-release-digest-title"
                 className="inline-flex min-h-11 items-center rounded-xl border border-border/70 bg-background/50 px-4 py-2 text-sm font-semibold text-foreground transition hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 lg:w-full"
               >
@@ -138,6 +146,7 @@ function AdminOverview() {
           </HomeAppMenuSidebar>
         ) : null}
         <div className="min-w-0 space-y-6">
+          <AloLeitstellePanel key={user.id} userId={user.id} />
           <FeatureReleaseDigestPanel />
 
           {roleLoadError && (
