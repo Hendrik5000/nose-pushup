@@ -127,6 +127,14 @@ export function removeTimetableEntry(entries: TimetableEntry[], id: string): Tim
   return entries.filter((entry) => entry.id !== id);
 }
 
+/** Only this weekly template day, in chronological order without mutating the plan. */
+export function timetableEntriesForDay(entries: TimetableEntry[], day: number): TimetableEntry[] {
+  if (!Number.isInteger(day) || day < 0 || day > 6) return [];
+  return entries
+    .filter((entry) => entry.day === day)
+    .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+}
+
 function entryStartMinutes(entry: TimetableEntry): number {
   return Number(entry.start.slice(0, 2)) * 60 + Number(entry.start.slice(3));
 }
