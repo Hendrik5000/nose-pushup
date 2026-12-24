@@ -1,3 +1,7 @@
+import {
+  miraReplyPreferenceInstruction,
+  normalizeMiraReplyPreferences,
+} from "@/lib/mira-reply-preferences";
 import { fetchAiProvider, readOpenRouterReply } from "@/lib/ai-provider-fetch";
 import {
   assertMiraAttachmentProvider,
@@ -118,6 +122,7 @@ export const superAiChat = createServerFn({ method: "POST" })
       provider?: ProviderPayload;
       task?: string;
       generationMode?: unknown;
+      replyPreferences?: unknown;
       systemExtra?: string;
     };
     const messages = Array.isArray(raw.messages) ? raw.messages : [];
@@ -180,6 +185,7 @@ export const superAiChat = createServerFn({ method: "POST" })
       task: String(raw.task ?? "general").slice(0, 40),
       generationMode:
         raw.generationMode === "marketplace-authoring" ? "marketplace-authoring" : "general",
+      replyPreferences: normalizeMiraReplyPreferences(raw.replyPreferences),
       systemExtra: String(raw.systemExtra ?? "").slice(0, 12000),
     };
   })
@@ -198,10 +204,15 @@ export const superAiChat = createServerFn({ method: "POST" })
       includeMiraTextAttachments(data.messages),
       marketplaceAuthoring ? "" : (data.systemExtra ?? ""),
     );
-    const system = buildMiraSystemPrompt(
+    const baseSystem = buildMiraSystemPrompt(
       new Date(),
       marketplaceAuthoring ? buildMarketplaceMiraSystemInstructions() : "",
     );
+
+    const preference = marketplaceAuthoring
+      ? ""
+      : miraReplyPreferenceInstruction(data.replyPreferences);
+    const system = preference ? baseSystem + "\n\n" + preference : baseSystem;
 
     if (!provider.apiKey) {
       throw new Error(
