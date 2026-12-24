@@ -197,13 +197,17 @@ test("server dispatch is authenticated, restricts providers, and never returns r
 test("account-change listener clears volatile provider memory and old storage", () => {
   const root = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
   assert.match(root, /onAuthStateChange\(\(event, session\)/);
-  assert.match(root, /event === "INITIAL_SESSION"/);
+  // Every auth event, including the initial session, establishes the owner
+  // before stale private work and route invalidation can proceed.
+  assert.match(
+    root,
+    /onAuthStateChange\(\(event, session\)[\s\S]*?observeAloAuthSession\(event, nextUserId\)[\s\S]*?router\.invalidate\(\)/,
+  );
   assert.match(root, /currentUserId !== nextUserId/);
-  assert.match(root, /clearProviderMemory\(\)/);
   assert.match(root, /clearProviderStorage\(\)/);
   assert.match(
     root,
-    /if \(currentUserId && nextUserId && currentUserId !== nextUserId\) \{[\s\S]*?clearSensitiveClientStorage\(\)/,
+    /if \(\(currentUserId && accountChanged\) \|\| event === "SIGNED_OUT"\) \{\s*clearSensitiveClientStorage\(\);\s*clearProviderMemory\(\);/,
   );
 });
 

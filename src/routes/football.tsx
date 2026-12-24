@@ -13,6 +13,7 @@ import {
   footballCompetitionTablePath,
   FOOTBALL_FETCH_TIMEOUT_MS,
   footballMatchProgress,
+  footballScoreSummary,
   footballTableZone,
   footballTableZoneLabel,
   formatFootballScorer,
@@ -26,12 +27,8 @@ import {
   type FootballTableZone,
   type FootballTableRow,
 } from "@/lib/football";
-import {
-  isFavoriteTeam,
-  readFootballFavorites,
-  toggleFootballFavorite,
-  writeFootballFavorites,
-} from "@/lib/football-favorites";
+import { isFavoriteTeam } from "@/lib/football-favorites";
+import { useAccountFootballFavorites } from "@/hooks/useAccountFootballFavorites";
 
 export const Route = createFileRoute("/football")({
   ssr: false,
@@ -65,17 +62,32 @@ const PROGRESS_PILL: Record<string, { label: string; className: string; title: s
   running: {
     label: "Läuft",
     className: "bg-amber-500/15 text-amber-300",
-    title: "Aus Ansetzungszeit abgeleitet — OpenLigaDB meldet kein Live-Tracking.",
+    title: "Von der Quelle als laufend gemeldet.",
   },
   open: {
     label: "Offen",
     className: "bg-muted text-muted-foreground",
-    title: "Noch nicht als beendet gemeldet, Ansetzungszeit liegt über 2 Stunden zurück.",
+    title: "Anstoßzeit verstrichen; Status nicht bestätigt. OpenLigaDB meldet kein Live-Tracking.",
+  },
+  postponed: {
+    label: "Verschoben",
+    className: "bg-muted text-muted-foreground",
+    title: "Von der Quelle als verschoben gemeldet.",
+  },
+  cancelled: {
+    label: "Abgesagt",
+    className: "bg-muted text-muted-foreground",
+    title: "Von der Quelle als abgesagt gemeldet.",
+  },
+  suspended: {
+    label: "Unterbrochen",
+    className: "bg-muted text-muted-foreground",
+    title: "Von der Quelle als unterbrochen gemeldet.",
   },
   scheduled: {
     label: "Angesetzt",
     className: "bg-primary/10 text-primary",
-    title: "Spiel ist noch nicht gestartet.",
+    title: "Termin geplant oder noch offen.",
   },
 };
 
@@ -100,14 +112,16 @@ function matchDetailHref(
 function MatchScorers({ match }: { match: FootballMatch }) {
   const scorers = match.scorers ?? [];
   if (!match.finished || scorers.length === 0) return null;
-  const homeScorers = scorers.filter((scorer) => scorer.team === "home");
-  const awayScorers = scorers.filter((scorer) => scorer.team === "away");
-  if (homeScorers.length === 0 && awayScorers.length === 0) return null;
-  const column = (entries: FootballMatchScorer[], align: "right" | "left") => (
+  const timed = scorers.filter((scorer) => scorer.minute !== null);
+  const homeScorers = timed.filter((scorer) => scorer.team === "home");
+  const awayScorers = timed.filter((scorer) => scorer.team === "away");
+  const unknownTeam = timed.filter((scorer) => scorer.team === "unknown");
+  const unknownTime = scorers.filter((scorer) => scorer.minute === null);
+  const column = (entries: FootballMatchScorer[], align: "right" | "left", includeTime = true) => (
     <div className={align === "right" ? "text-right" : "text-left"}>
       {entries.map((scorer, index) => (
         <p key={`${scorer.name}-${scorer.minute ?? "x"}-${index}`} className="break-words">
-          {formatFootballScorer(scorer)}
+          {formatFootballScorer(scorer, includeTime)}
         </p>
       ))}
     </div>
@@ -119,9 +133,27 @@ function MatchScorers({ match }: { match: FootballMatch }) {
         Torschützen ({scorers.length})
       </summary>
       <div className="mt-1.5 grid grid-cols-2 gap-2 text-xs leading-4 text-muted-foreground">
-        {column(homeScorers, "right")}
-        {column(awayScorers, "left")}
+        <div className="min-w-0">
+          <p className="text-right font-medium">Heim</p>
+          {column(homeScorers, "right")}
+        </div>
+        <div className="min-w-0">
+          <p className="font-medium">Auswärts</p>
+          {column(awayScorers, "left")}
+        </div>
       </div>
+      {unknownTeam.length > 0 && (
+        <div className="mt-2 text-xs">
+          <p>Weitere Tore</p>
+          {column(unknownTeam, "left")}
+        </div>
+      )}
+      {unknownTime.length > 0 && (
+        <div className="mt-2 text-xs">
+          <p>Zeit nicht verfügbar</p>
+          {column(unknownTime, "left", false)}
+        </div>
+      )}
     </details>
   );
 }
@@ -165,10 +197,7 @@ function MatchCard({
   onToggleFavorite: (team: string) => void;
   detailHref?: string;
 }) {
-  const score =
-    match.finished && match.homeGoals !== null && match.awayGoals !== null
-      ? `${match.homeGoals} : ${match.awayGoals}`
-      : "– : –";
+  const score = footballScoreSummary(match);
   const cardBody = (
     <article className="rounded-2xl border border-border/70 bg-card/70 px-4 py-3">
       {/* Teams und Spielstand zuerst — Meta-Angaben ruhig darunter. */}
@@ -183,9 +212,12 @@ function MatchCard({
             onToggleFavorite={onToggleFavorite}
           />
         </div>
-        <p className="shrink-0 rounded-lg bg-muted/60 px-2.5 py-1 text-lg font-bold tabular-nums">
-          {score}
-        </p>
+        <div className="shrink-0 text-center">
+          <p className="text-[10px] text-muted-foreground">{score.label}</p>
+          <p className="rounded-lg bg-muted/60 px-2.5 py-1 text-lg font-bold tabular-nums">
+            {score.score}
+          </p>
+        </div>
         <div className="flex min-w-0 items-center gap-1">
           <FavoriteTeamButton
             team={match.away}
@@ -198,7 +230,9 @@ function MatchCard({
         </div>
       </div>
       <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-        <span className="alo-tabular">{formatKickOff(match.kickOffUtc)}</span>
+        <span className="alo-tabular" title={formatKickOff(match.kickOffUtc, undefined, true)}>
+          {formatKickOff(match.kickOffUtc)}
+        </span>
         <span className="flex items-center gap-2">
           {match.groupName && <span>{match.groupName}</span>}
           <span
@@ -212,6 +246,15 @@ function MatchCard({
           </span>
         </span>
       </div>
+      {score.missing && (
+        <p className="mt-2 text-center text-xs text-muted-foreground">Spielstand nicht gemeldet</p>
+      )}
+      {score.outcome && <p className="mt-2 text-center text-xs font-medium">{score.outcome}</p>}
+      {match.halfTime && (
+        <p className="mt-1 text-center text-xs text-muted-foreground">
+          Halbzeit: {match.halfTime.home} : {match.halfTime.away}
+        </p>
+      )}
       <MatchScorers match={match} />
     </article>
   );
@@ -336,12 +379,8 @@ function FootballPage() {
   const [datasetMatches, setDatasetMatches] = useState<CompetitionDatasetMatches[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const { favorites, toggleFavorite, favoriteMessage } = useAccountFootballFavorites();
   const [refreshNonce, setRefreshNonce] = useState(0);
-
-  useEffect(() => {
-    setFavorites(readFootballFavorites(window.localStorage));
-  }, []);
 
   // Auto-Refresh alle 60 s — aber NUR wenn der Tab sichtbar ist (kein Hintergrund-Polling).
   useEffect(() => {
@@ -350,14 +389,6 @@ function FootballPage() {
     }, FOOTBALL_REFRESH_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, []);
-
-  const toggleFavorite = (team: string) => {
-    setFavorites((current) => {
-      const next = toggleFootballFavorite(current, team);
-      writeFootballFavorites(window.localStorage, next);
-      return next;
-    });
-  };
 
   const renderCard = (dataset?: CompetitionDatasetMatches) => (match: FootballMatch) => (
     <MatchCard
@@ -490,6 +521,11 @@ function FootballPage() {
         data-studio-football=""
         className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6 lg:max-w-5xl"
       >
+        {favoriteMessage && (
+          <p role="status" className="px-3 py-2 text-sm text-muted-foreground">
+            {favoriteMessage}
+          </p>
+        )}
         <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
@@ -546,8 +582,8 @@ function FootballPage() {
               Lieblingsteams
             </h2>
             <p className="text-xs text-muted-foreground">
-              Spiele deiner gemerkten Teams im aktuellen Wettbewerb — nur auf diesem Gerät
-              gespeichert.
+              Spiele deiner gemerkten Teams im aktuellen Wettbewerb — gemeinsam mit Sports, in
+              deinem Konto auf diesem Gerät gespeichert.
             </p>
             {favoriteMatches.length > 0 ? (
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

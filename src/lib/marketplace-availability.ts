@@ -15,6 +15,8 @@ const PLATFORM_APP_ROUTES = new Set<string>([
   "/profile",
   "/areas",
   "/admin",
+  "/coach",
+  "/football",
   ...HOME_OTHER_AREAS.map(({ to }) => to),
 ]);
 
@@ -31,4 +33,12 @@ export function marketplaceDisplayApps(
   return plugins.filter(
     (plugin) => showInstalled || (!installed.has(plugin.id) && !isBuiltInMarketplaceApp(plugin)),
   );
+}
+
+/** Separate management view: never mix already installed items into discovery. */
+export function marketplaceInstalledApps(
+  plugins: readonly MarketplacePluginManifest[],
+  installed: ReadonlySet<string>,
+): MarketplacePluginManifest[] {
+  return plugins.filter((plugin) => installed.has(plugin.id) || isBuiltInMarketplaceApp(plugin));
 }

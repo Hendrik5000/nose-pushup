@@ -42,16 +42,12 @@ import { AppsSettingsList } from "@/components/settings/AppsSettingsList";
 import { MenuAccentPicker } from "@/components/settings/MenuAccentPicker";
 import { SettingsCategoryRow } from "@/components/settings/SettingsCategoryRow";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { SettingsActionsSidebar } from "@/components/settings/SettingsActionsSidebar";
 import { LocalDataPanel } from "@/components/settings/LocalDataPanel";
 import { SecurityCenterPanel } from "@/components/settings/SecurityCenterPanel";
-import {
-  ALL_TUTORIALS,
-  getTutorial,
-  loadTutorialState,
-  saveTutorialState,
-  startTutorial,
-} from "@/lib/tutorials";
+import { ALL_TUTORIALS } from "@/lib/tutorials";
+import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import {
   filterProfileSettingsGroups,
   getProfileSettingsCategory,
@@ -341,14 +337,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
       onDeleteWorkout={(id) => void deleteWorkout(id)}
       onStartTutorial={(id) => {
         if (!profile) return;
-        try {
-          const state = loadTutorialState(window.localStorage, profile.id);
-          saveTutorialState(window.localStorage, profile.id, startTutorial(state, id));
-        } catch {
-          /* run continues without persistence */
-        }
-        const tutorial = getTutorial(id);
-        if (tutorial) void navigate({ to: tutorial.route as never });
+        window.dispatchEvent(new CustomEvent(MIRA_TUTORIAL_EVENT, { detail: { tutorialId: id } }));
       }}
     />
   ) : null;
@@ -1043,8 +1032,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
         <SettingsFlow>
           <SettingsBlock title="Tutorials">
             <p className="text-sm text-muted-foreground">
-              Interaktive Touren für den Home-Bildschirm und einzelne Apps — du machst jede Übung
-              selbst mit.
+              Wähle ein Thema. Du kannst jeden Schritt nachlesen oder die Tour jederzeit beenden.
             </p>
             <ul className="preferences-tours flex flex-col gap-2">
               {ALL_TUTORIALS.map((tutorial) => (
@@ -1054,8 +1042,13 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
                     onClick={() => props.onStartTutorial(tutorial.id)}
                     className="min-h-11 w-full rounded-xl border border-border px-4 py-3 text-left hover:border-[var(--menu-accent)]"
                   >
-                    <span className="block text-sm font-semibold">{tutorial.title}</span>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <span className="text-sm font-semibold">{tutorial.title}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {tutorial.steps.length} Schritte →
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-sm leading-5 text-muted-foreground">
                       {tutorial.description}
                     </span>
                   </button>
@@ -1113,16 +1106,14 @@ function Field({
 }
 
 function ToggleRow({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
+  const switchId = useId();
   return (
-    <button
-      type="button"
-      role="switch"
+    <label
+      htmlFor={switchId}
       data-feedback-switch=""
-      aria-checked={on}
-      onClick={onToggle}
-      className="flex min-h-11 w-full items-center justify-between gap-4 rounded-xl border border-border px-3 py-3 text-left text-sm"
+      className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-1 text-left text-sm"
     >
-      <span className="flex items-center gap-3 font-semibold">
+      <span className="flex min-w-0 flex-1 items-center gap-3 font-semibold">
         {label === "Sound" ? (
           <Volume2 aria-hidden="true" size={20} />
         ) : label === "Vibration" ? (
@@ -1130,19 +1121,12 @@ function ToggleRow({ label, on, onToggle }: { label: string; on: boolean; onTogg
         ) : (
           <Users aria-hidden="true" size={20} />
         )}
-        {label}
+        <span className="min-w-0 break-words">{label}</span>
       </span>
-      <span aria-hidden="true" className="ml-auto text-xs text-muted-foreground">
+      <span aria-hidden="true" className="shrink-0 text-xs text-muted-foreground">
         {on ? "Ein" : "Aus"}
       </span>
-      <span
-        aria-hidden="true"
-        className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${on ? "bg-primary" : "bg-secondary"}`}
-      >
-        <span
-          className={`h-5 w-5 rounded-full bg-background transition ${on ? "translate-x-5" : ""}`}
-        />
-      </span>
-    </button>
+      <Switch id={switchId} aria-label={label} checked={on} onCheckedChange={onToggle} />
+    </label>
   );
 }

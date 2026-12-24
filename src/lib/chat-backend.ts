@@ -188,18 +188,50 @@ export async function reactToMessage(
 
 export async function editChatMessage(
   userId: string,
-  messageId: string,
+  original: Pick<
+    LocalMessage,
+    "id" | "user_id" | "content" | "edited_at" | "room_id" | "conversation_id"
+  >,
   content: string,
-): Promise<void> {
-  if ((await detectChatMode()) === "local") {
-    localEdit(userId, messageId, content);
-    return;
-  }
-  await supabase
+): Promise<LocalMessage | null> {
+  const text = content.trim();
+  if (
+    !text ||
+    text === original.content ||
+    original.user_id !== userId ||
+    !!original.room_id === !!original.conversation_id
+  )
+    return null;
+  if ((await detectChatMode()) === "local") return localEdit(userId, original, text);
+  let query = supabase
     .from("messages" as never)
-    .update({ content: content.trim(), edited_at: new Date().toISOString() } as never)
-    .eq("id" as never, messageId as never)
-    .eq("user_id" as never, userId as never);
+    .update({ content: text, edited_at: new Date().toISOString() } as never)
+    .eq("id" as never, original.id as never)
+    .eq("user_id" as never, userId as never)
+    .eq("content" as never, original.content as never);
+  query = original.edited_at
+    ? query.eq("edited_at" as never, original.edited_at as never)
+    : query.is("edited_at" as never, null);
+  query = original.room_id
+    ? query.eq("room_id" as never, original.room_id as never)
+    : query.is("room_id" as never, null);
+  query = original.conversation_id
+    ? query.eq("conversation_id" as never, original.conversation_id as never)
+    : query.is("conversation_id" as never, null);
+  const { data, error } = await query.select(MESSAGE_COLUMNS).maybeSingle();
+  if (error) throw new Error("Änderung konnte nicht bestätigt werden.");
+  const saved = data as unknown as LocalMessage | null;
+  if (
+    !saved ||
+    saved.id !== original.id ||
+    saved.user_id !== userId ||
+    saved.room_id !== original.room_id ||
+    saved.conversation_id !== original.conversation_id ||
+    saved.content !== text ||
+    !saved.edited_at
+  )
+    return null;
+  return saved;
 }
 
 export async function deleteChatMessage(userId: string, messageId: string): Promise<void> {

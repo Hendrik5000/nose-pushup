@@ -1,5 +1,6 @@
+import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
 import { useState, type CSSProperties } from "react";
-import { Car, ChevronRight, MapPin, Wallet } from "lucide-react";
+import { Car, MapPin, Wallet } from "lucide-react";
 import "./gta-overview.css";
 import { activeGta6MissableWarnings } from "@/lib/gta6-checklists";
 import { formatGta6Date, formatGta6Money } from "@/lib/gta6-catalog";
@@ -136,10 +137,7 @@ export function Gta6Home({ progress, mutate, onReset, storage }: Gta6HomeProps) 
       </section>
 
       <details className="gta-home-fold">
-        <summary>
-          Verpassbare Inhalte <span>{warnings.length}</span>
-          <ChevronRight size={16} aria-hidden="true" />
-        </summary>
+        <AloDisclosureSummary title="Verpassbare Inhalte" meta={warnings.length} />
         <div className="space-y-2">
           {warnings.map((warning) => (
             <div
@@ -158,9 +156,7 @@ export function Gta6Home({ progress, mutate, onReset, storage }: Gta6HomeProps) 
       </details>
 
       <details className="gta-home-fold">
-        <summary>
-          Geld buchen <ChevronRight size={16} aria-hidden="true" />
-        </summary>
+        <AloDisclosureSummary title="Geld buchen" />
         <div className="gta-home-fold-panel">
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <label className="sr-only" htmlFor="gta6-money-amount">
@@ -219,9 +215,7 @@ export function Gta6Home({ progress, mutate, onReset, storage }: Gta6HomeProps) 
       </p>
 
       <details className="gta-home-fold">
-        <summary>
-          Spielstand verwalten <ChevronRight size={16} aria-hidden="true" />
-        </summary>
+        <AloDisclosureSummary title="Spielstand verwalten" />
         <div className="gta-home-fold-panel">
           <p className="mt-1 text-xs text-muted-foreground">
             Letzte Änderung: {formatGta6Date(progress.updatedAt)}. Lokaler Speicher-Key:{" "}

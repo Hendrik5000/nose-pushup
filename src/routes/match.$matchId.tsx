@@ -11,7 +11,10 @@ import {
   footballApiUrl,
   footballCompetitionMatchPath,
   footballMatchProgress,
+  footballScoreSummary,
+  footballTeamInitials,
   formatFootballScorer,
+  formatFootballScorerTime,
   formatKickOff,
   parseFootballMatches,
   type FootballMatch,
@@ -44,41 +47,87 @@ const PROGRESS_LABEL: Record<string, { label: string; className: string }> = {
   finished: { label: "Beendet", className: "bg-emerald-500/15 text-emerald-300" },
   running: { label: "Läuft", className: "bg-amber-500/15 text-amber-300" },
   open: { label: "Offen", className: "bg-muted text-muted-foreground" },
+  postponed: { label: "Verschoben", className: "bg-muted text-muted-foreground" },
+  cancelled: { label: "Abgesagt", className: "bg-muted text-muted-foreground" },
+  suspended: { label: "Unterbrochen", className: "bg-muted text-muted-foreground" },
   scheduled: { label: "Angesetzt", className: "bg-primary/10 text-primary" },
 };
 
 function TeamHeader({
   name,
   icon,
-  goals,
-  align,
+  side,
 }: {
   name: string;
   icon: string | null;
-  goals: number | null;
-  align: "left" | "right";
+  side: "Heim" | "Auswärts";
 }) {
-  const iconElement = icon ? (
-    <img
-      src={icon}
-      alt=""
-      width={40}
-      height={40}
-      loading="lazy"
-      decoding="async"
-      className="h-10 w-10 shrink-0 rounded-full bg-muted/40 object-contain p-1"
-    />
-  ) : null;
-  const scoreElement = (
-    <span className="shrink-0 text-4xl font-black tabular-nums sm:text-5xl">{goals ?? "–"}</span>
-  );
+  const [failed, setFailed] = useState(false);
   return (
-    <div
-      className={`flex min-w-0 flex-1 items-center gap-3 ${align === "right" ? "flex-row" : "flex-row-reverse"}`}
-    >
-      {iconElement}
-      <p className="min-w-0 flex-1 text-sm font-semibold sm:text-base">{name}</p>
-      {scoreElement}
+    <div className="flex min-w-0 flex-col items-center gap-2 text-center">
+      {icon && !failed ? (
+        <img
+          src={icon}
+          alt=""
+          width={48}
+          height={48}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="h-12 w-12 shrink-0 rounded-full bg-muted/40 object-contain p-1"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted/60 text-xs font-semibold"
+        >
+          {footballTeamInitials(name)}
+        </span>
+      )}
+      <p className="text-xs text-muted-foreground">{side}</p>
+      <p className="min-w-0 max-w-full break-words text-sm font-semibold leading-tight sm:text-base">
+        {name}
+      </p>
+    </div>
+  );
+}
+
+function MatchScoreboard({ match }: { match: FootballMatch }) {
+  const score = footballScoreSummary(match);
+  return (
+    <div className="mt-4">
+      <div className="text-center">
+        <p className="text-xs font-medium text-muted-foreground">{score.label}</p>
+        <p className="mt-1 break-words text-4xl font-bold tabular-nums sm:text-5xl">
+          {score.score}
+        </p>
+      </div>
+      <div className="mt-4 grid grid-cols-2 items-start gap-3">
+        <TeamHeader
+          key={`home:${match.home}:${match.homeIcon ?? ""}`}
+          name={match.home}
+          icon={match.homeIcon ?? null}
+          side="Heim"
+        />
+        <TeamHeader
+          key={`away:${match.away}:${match.awayIcon ?? ""}`}
+          name={match.away}
+          icon={match.awayIcon ?? null}
+          side="Auswärts"
+        />
+      </div>
+      {score.missing && (
+        <p className="mt-3 text-center text-xs text-muted-foreground">Spielstand nicht gemeldet</p>
+      )}
+      {score.outcome && (
+        <p className="mt-3 break-words text-center text-sm font-medium">{score.outcome}</p>
+      )}
+      {match.halfTime && (
+        <p className="mt-3 text-center text-xs text-muted-foreground alo-tabular">
+          Halbzeit: {match.halfTime.home} : {match.halfTime.away}
+        </p>
+      )}
     </div>
   );
 }
@@ -150,6 +199,8 @@ function MatchDetailPage() {
   const progressInfo = progress ? PROGRESS_LABEL[progress] : null;
   const scorers = match?.scorers ?? [];
   const hasTimeline = match !== null && match.finished && scorers.length > 0;
+  const timedScorers = scorers.filter((scorer) => scorer.minute !== null);
+  const untimedScorers = scorers.filter((scorer) => scorer.minute === null);
 
   return (
     <StandaloneAppShell>
@@ -210,7 +261,7 @@ function MatchDetailPage() {
               <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                  {formatKickOff(match.kickOffUtc)}
+                  {formatKickOff(match.kickOffUtc, undefined, true)}
                 </span>
                 <span className="flex items-center gap-2">
                   {match.groupName && <span>{match.groupName}</span>}
@@ -218,8 +269,8 @@ function MatchDetailPage() {
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${progressInfo.className}`}
                       title={
-                        progress === "running"
-                          ? "Aus Ansetzungszeit abgeleitet — OpenLigaDB meldet kein Live-Tracking."
+                        progress === "open"
+                          ? "Anstoßzeit verstrichen; Status nicht bestätigt. OpenLigaDB meldet kein Live-Tracking."
                           : undefined
                       }
                     >
@@ -231,26 +282,7 @@ function MatchDetailPage() {
               <h2 id="match-detail-title" className="sr-only">
                 {match.home} gegen {match.away}
               </h2>
-              <div className="studio-scoreboard mt-4 flex items-center gap-3">
-                <TeamHeader
-                  name={match.home}
-                  icon={match.homeIcon ?? null}
-                  goals={match.homeGoals}
-                  align="right"
-                />
-                <span className="shrink-0 text-lg font-bold text-muted-foreground">:</span>
-                <TeamHeader
-                  name={match.away}
-                  icon={match.awayIcon ?? null}
-                  goals={match.awayGoals}
-                  align="left"
-                />
-              </div>
-              {match.halfTime && match.finished && (
-                <p className="mt-3 text-center text-xs text-muted-foreground alo-tabular">
-                  Halbzeit: {match.halfTime.home} : {match.halfTime.away}
-                </p>
-              )}
+              <MatchScoreboard match={match} />
               {match.venue && (
                 <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -264,23 +296,35 @@ function MatchDetailPage() {
                 Torschützen
               </h2>
               {hasTimeline ? (
-                <ol className="mt-3 space-y-2">
-                  {scorers.map((scorer, index) => (
-                    <li
-                      key={`${scorer.name}-${scorer.minute ?? "x"}-${index}`}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-card/60 px-3 py-2 text-sm"
-                    >
-                      <span
-                        className={`min-w-0 flex-1 truncate ${scorer.team === "home" ? "text-right" : "text-left order-last"}`}
+                <>
+                  <ol className="mt-3 space-y-2">
+                    {timedScorers.map((scorer, index) => (
+                      <li
+                        key={`${scorer.name}-${scorer.minute ?? "x"}-${index}`}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-card/60 px-3 py-2 text-sm"
                       >
-                        {formatFootballScorer(scorer)}
-                      </span>
-                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                        {scorer.minute !== null ? `${scorer.minute}'` : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                        <span
+                          className={`min-w-0 flex-1 break-words ${scorer.team === "home" ? "text-right" : scorer.team === "away" ? "text-left order-last" : "text-center"}`}
+                        >
+                          {formatFootballScorer(scorer, false)}
+                        </span>
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                          {formatFootballScorerTime(scorer)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                  {untimedScorers.length > 0 && (
+                    <section className="mt-4">
+                      <h3 className="text-sm font-semibold">Zeit nicht verfügbar</h3>
+                      <ul className="mt-2 space-y-2 text-sm">
+                        {untimedScorers.map((scorer, index) => (
+                          <li key={index}>{formatFootballScorer(scorer, false)}</li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                </>
               ) : (
                 <p className="mt-3 text-sm text-muted-foreground">
                   {match.finished

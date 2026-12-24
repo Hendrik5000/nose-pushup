@@ -891,7 +891,7 @@
         content: "+";
         color: #e7b9d8;
       }
-      .city-menu-section[open] summary::after {
+      .city-menu-section[open] > summary::after {
         content: "−";
       }
       .city-menu-section .controls-list,
@@ -899,6 +899,57 @@
         margin: 0;
         padding: 3px 14px 14px;
         background: transparent;
+      }
+
+      /* Compact pause menu: main groups first, existing detail panels inside. */
+      .city-menu-main {
+        margin-top: 8px;
+        background: #17171b;
+      }
+      .city-menu-main > summary {
+        min-height: 58px;
+        gap: 12px;
+      }
+      .city-menu-main > summary small {
+        display: block;
+        margin-top: 3px;
+        font-size: 11px;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .city-menu-group-content {
+        padding: 0 10px 10px;
+      }
+      .city-menu-group-content > .city-menu-section {
+        margin-top: 4px;
+        background: #202025;
+      }
+      .city-menu-section > summary::after { content: "+"; color: var(--muted); }
+      .city-menu-section[open] > summary::after { content: "−"; color: var(--muted); }
+      .settings-priority h3 { margin: 0 0 4px; font-size: 13px; }
+      .settings-description { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 4px 0 10px; }
+      .settings-priority .quality-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+      .settings-priority select { width: 100%; }
+      .settings-subgroup { background: #202025; border-radius: 12px; margin-top: 8px; }
+      .settings-subgroup > summary { min-height: 48px; font-size: 13px; gap: 10px; }
+      .settings-subgroup > summary::after { content: "+"; color: var(--muted); }
+      .settings-subgroup[open] > summary::after { content: "−"; color: var(--muted); }
+      .settings-fields { padding: 0 10px 10px; min-width: 0; }
+      .settings-fields fieldset { min-width: 0; }
+      #gamepad-input-check { min-width: 0; margin-top: 12px; }
+      #gamepad-input-check > summary { min-height: 44px; }
+      #gamepad-check-results { padding-inline-start: 20px; margin-block: 8px; line-height: 1.65; }
+      #gamepad-check-reset { display: block; width: 100%; min-height: 44px; margin: 8px 0; border-radius: 12px; background: #2a2a2e; color: #fff; border: 0; font: inherit; }
+      #gamepad-input-check > small { display: block; color: var(--muted); line-height: 1.45; }
+
+      .city-menu-main summary:focus-visible { outline: 2px solid var(--text); outline-offset: -3px; border-radius: 12px; }
+      @media (pointer: coarse) and (max-width: 900px) {
+        #keyboard-menu-hint { display: none; }
+      }
+      @media (max-width: 420px) {
+        .city-menu-main > summary { padding-inline: 12px; }
+        .city-menu-group-content { padding-inline: 6px; }
+        .settings-priority { padding-inline: 10px; }
       }
       .garage-model {
         position: relative;
@@ -1458,6 +1509,17 @@
       .map-layer-swatch[data-layer="walkable"] { background: #b6e8ac; }
       .map-layer-swatch[data-layer="own"] { background: #dec3ff; }
       #map-layers-dialog :focus-visible, #map-layers-open:focus-visible { outline: 2px solid #e4caff; outline-offset: -3px; }
+      #route-guidance {
+        display: block;
+        margin-block-start: 4px;
+        color: #dec3ff;
+        font: 600 11px/1.35 system-ui, sans-serif;
+        overflow-wrap: anywhere;
+      }
+      #route-guidance[hidden] { display: none; }
+      @media (orientation: landscape) and (max-height: 420px) {
+        #route-guidance { font-size: 10px; margin-block-start: 2px; }
+      }
       #destination-feedback {
         position: absolute;
         width: 1px;
@@ -1995,6 +2057,9 @@
           <div id="mission-panel" class="panel">
             <span class="metric-label">Missionsziel</span>
             <span id="mission-value">—</span>
+            <div id="route-guidance" aria-label="Hinweis zur eigenen Route" hidden>
+              <span id="route-guidance-text"></span>
+            </div>
             <div class="mission-segments" id="mission-segments" aria-hidden="true" hidden>
               <span></span><span></span><span></span>
             </div>
@@ -2148,6 +2213,7 @@
         <label class="map-layer-row"><span class="map-layer-swatch" data-layer="activities" aria-hidden="true">★</span> Aktivitäten <input id="map-layer-activities" type="checkbox" checked /></label>
         <label class="map-layer-row"><span class="map-layer-swatch" data-layer="walkable" aria-hidden="true">D</span> Begehbare Orte <input id="map-layer-walkable" type="checkbox" checked /></label>
         <label class="map-layer-row"><span class="map-layer-swatch" data-layer="own" aria-hidden="true">◆</span> Eigene Punkte <input id="map-layer-own" type="checkbox" checked /></label>
+        <label class="map-layer-row">Routenhinweise beim Missionsziel <input id="route-guidance-enabled" type="checkbox" checked /></label>
         <div id="map-appearance" class="map-layer-row">
           <label for="map-style-select">Kartenstil</label>
           <select id="map-style-select">
@@ -2295,51 +2361,146 @@
             Neu starten
           </button>
         </div>
-        <details class="city-menu-section" id="home-start-menu" name="neonhain-menu">
-          <summary>Unterkunft wählen</summary>
-          <div class="city-menu-settings">
+        <details id="display-options" class="city-menu-section city-menu-main" name="neonhain-main-menu">
+          <summary aria-keyshortcuts="O"><span>Einstellungen <small id="settings-summary">Grafik · Steuerung</small></span></summary>
+          <div class="city-menu-settings settings-priority">
+            <h3>Schnelleinstellungen</h3>
+            <p class="settings-description">Die wichtigsten Einstellungen zuerst. Weitere Optionen findest du in den drei Bereichen darunter.</p>
             <div class="quality-row">
-              <label for="home-start-choice">Unterkunft</label>
-              <select id="home-start-choice">
-                <option value="loft">Offenes Loft · Wellenstadt</option>
-                <option value="studio">Atelierhaus · Sonnenfeld</option>
-                <option value="courtyard">Gartenwohnung · Sonnenfeld</option>
+              <label for="quality-select">Grafikqualität</label>
+              <select id="quality-select" aria-label="Grafikqualität wählen">
+                <option value="auto">Auto (empfohlen)</option>
+                <option value="0.6">Leicht · kürzere Sicht, weniger Effekte</option>
+                <option value="0.85" selected>Mittel</option>
+                <option value="1.25">Detailreich · weite Sicht</option>
               </select>
             </div>
-            <p id="home-start-detail"></p>
-            <label><input id="home-start-remember" type="checkbox" /> Bei Neustart in dieser Sitzung merken</label>
-            <div class="overlay-actions">
-              <button id="home-start-confirm" type="button" class="secondary-button">Zu Hause starten</button>
+            <div class="quality-row">
+              <label for="steering-select">Lenkung</label>
+              <select id="steering-select" aria-label="Lenkung einstellen">
+                <option value="precise">Präzise</option>
+                <option value="balanced" selected>Ausgeglichen</option>
+                <option value="direct">Direkt</option>
+              </select>
             </div>
-            <p id="home-start-message" role="status" hidden></p>
+            <details class="settings-subgroup" id="settings-driving" name="neonhain-settings-groups">
+              <summary>Steuerung &amp; Kamera</summary>
+              <div class="settings-fields">
+            <div class="quality-row">
+              <label for="cockpit-view-select">Kameraposition</label>
+              <select id="cockpit-view-select" aria-label="Kameraposition wählen">
+                <option value="chase">Hinter dem Fahrzeug</option>
+                <option value="seat">Fahrersitz</option>
+              </select>
+              <small>Sportwagen, Transporter und Bus haben unterschiedliche Cockpits. Auf dem Rad bleibt die Außenansicht.</small>
+              <label for="driving-assist-select">Traktions- und Stabilitätshilfe</label>
+              <select id="driving-assist-select" aria-label="Traktions- und Stabilitätshilfe einstellen">
+                <option value="standard">Standard</option>
+                <option value="stable">Stabiler</option>
+                <option value="off">Aus</option>
+              </select>
+              <small id="driving-assist-summary">Ausgewogene Unterstützung.</small>
+            </div>
+            <div class="quality-row">
+              <label for="steer-layout-select">Touch-Lenkung</label>
+              <select id="steer-layout-select" aria-label="Touch-Lenkung auswählen">
+                <option value="track" selected>Lenkfeld</option>
+                <option value="buttons">Pfeiltasten</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="touch-side-select">Touch-Anordnung</label>
+              <select id="touch-side-select">
+                <option value="standard" selected>Standard · Lenkung links</option>
+                <option value="southpaw">Linkshändig · Lenkung rechts</option>
+                <option value="onehand">Einhändig · Fahren mit einem Stick</option>
+              </select>
+            </div>
+            <fieldset id="gamepad-bindings">
+              <legend>Controller-Tasten</legend>
+              <p>Bei einer bereits belegten Taste tauschen die beiden Aktionen ihre Plätze. Achsen und Trigger bleiben unverändert.</p>
+              <div id="gamepad-binding-rows"></div>
+              <button id="gamepad-binding-reset" type="button">Standard wiederherstellen</button>
+              <p id="gamepad-binding-status" role="status"></p>
+              <details id="gamepad-input-check">
+                <summary>Controller-Verbindung testen</summary>
+                <p>Drücke nacheinander Stick, Gas (ZR / R2 / RT), Bremse (ZL / L2 / LT) und die vier Tasten. Während der Prüfung steuert der Controller das Spiel nicht. Schließe die Prüfung zum Spielen.</p>
+                <p id="gamepad-check-status" role="status">Prüfung geschlossen.</p>
+                <ul id="gamepad-check-results" aria-label="Erkannte Eingaben"></ul>
+                <button id="gamepad-check-reset" type="button">Prüfung zurücksetzen</button>
+                <small>Unbekannte Belegungen werden nicht geraten. Touch und Tastatur bleiben verfügbar.</small>
+              </details>
+            </fieldset>
+              </div>
+            </details>
+            <details class="settings-subgroup" id="settings-graphics" name="neonhain-settings-groups">
+              <summary>Anzeige &amp; Leistung</summary>
+              <div class="settings-fields">
+            <div class="quality-row">
+              <label for="hud-speed-size">Tempoanzeige</label>
+              <select id="hud-speed-size">
+                <option value="small">Klein</option>
+                <option value="standard" selected>Standard</option>
+                <option value="large">Groß</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="hud-map-size">Minimap</label>
+              <select id="hud-map-size">
+                <option value="small">Klein</option>
+                <option value="standard" selected>Standard</option>
+                <option value="large">Groß</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="hud-mission-size">Missionsanzeige</label>
+              <select id="hud-mission-size">
+                <option value="small">Klein</option>
+                <option value="standard" selected>Standard</option>
+                <option value="large">Groß</option>
+              </select>
+            </div>
+            <div class="quality-row graphics-test-row">
+              <button type="button" class="secondary-button" id="graphics-benchmark">Grafiktest starten</button>
+              <output id="graphics-benchmark-result" for="graphics-benchmark" aria-live="polite">Vergleicht Leicht und Detailreich auf derselben Kamerafahrt (ca. 10 Sekunden).</output>
+            </div>
+            <p id="district-stream-stat">Puffer für sichtbare Stadtblöcke werden nach Bedarf geladen.</p>
+              </div>
+            </details>
+            <details class="settings-subgroup" id="settings-world" name="neonhain-settings-groups">
+              <summary>Spielwelt &amp; Komfort</summary>
+              <div class="settings-fields">
+            <div class="quality-row">
+              <label for="day-cycle-select">Tag-Nacht-Zyklus</label>
+              <select id="day-cycle-select" aria-label="Dauer eines Spieltags">
+                <option value="180">Schnell · 3 Min.</option>
+                <option value="720" selected>Normal · 12 Min.</option>
+                <option value="1440">Lang · 24 Min.</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="traffic-select">Verkehr</label>
+              <select id="traffic-select" aria-label="Verkehrsdichte wählen">
+                <option value="4">Wenig</option>
+                <option value="8" selected>Normal</option>
+                <option value="12">Viel</option>
+              </select>
+            </div>
+            <fieldset id="motion-options" aria-describedby="motion-system-note">
+              <legend>Weniger Bewegung</legend>
+              <p id="motion-system-note">Die Systemeinstellung für weniger Bewegung bleibt wirksam.</p>
+              <label class="quality-row" for="motion-shake"><span>Kamerawackeln aus</span><input id="motion-shake" type="checkbox" /></label>
+              <label class="quality-row" for="motion-transition"><span>Ansicht ohne Kameraschwenk wechseln</span><input id="motion-transition" type="checkbox" /></label>
+              <label class="quality-row" for="motion-effects"><span>Funken, Regenpartikel und Pulsieren reduzieren</span><input id="motion-effects" type="checkbox" /></label>
+            </fieldset>
+              </div>
+            </details>
+            <p class="settings-description">Änderungen gelten direkt in dieser Spielsitzung.</p>
           </div>
         </details>
-        <details class="city-menu-section" id="home-furnish-menu" name="neonhain-menu" hidden>
-          <summary>Wohnung einrichten</summary>
-          <div class="city-menu-settings">
-            <p>Möbel passen nur an die zwei freien Plätze am Fenster. Tür und Laufwege bleiben frei.</p>
-            <div class="quality-row">
-              <label for="home-furnish-slot">Platz</label>
-              <select id="home-furnish-slot">
-                <option value="left">Fensterplatz West</option>
-                <option value="right">Fensterplatz Ost</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="home-furnish-item">Möbel</label>
-              <select id="home-furnish-item">
-                <option value="plant">Zimmerpflanze</option>
-                <option value="table">Beistelltisch</option>
-                <option value="stool">Lesesessel</option>
-              </select>
-            </div>
-            <div class="overlay-actions">
-              <button id="home-furnish-place" type="button" class="secondary-button">Platzieren</button>
-              <button id="home-furnish-clear" type="button" class="secondary-button">Entfernen</button>
-            </div>
-            <p id="home-furnish-status" role="status"></p>
-          </div>
-        </details>
+        <details class="city-menu-section city-menu-main" id="pause-missions" name="neonhain-main-menu">
+          <summary><span>Missionen &amp; Story<small>Journal · Aufträge · Touren</small></span></summary>
+          <div class="city-menu-group-content">
         <details class="city-menu-section" id="mission-journal" name="neonhain-menu">
           <summary>Missionsjournal</summary>
           <p class="journal-subtle"><b>Aktuelles Spielziel:</b> <span id="journal-current"></span></p>
@@ -2495,183 +2656,6 @@
             <button type="button" class="secondary-button" id="journal-suspend">Unterbrechen</button>
           </div>
         </details>
-        <details class="city-menu-section" name="neonhain-menu">
-          <summary>Steuerung &amp; Spielregeln</summary>
-          <ul class="controls-list">
-            <li>
-              <b>Tastatur:</b> W/↑ Gas · S/↓ Bremse &amp; Rückwärts · A/D oder ←/→ Lenken ·
-              Leertaste Handbremse (Drift) · E Ein-/Aussteigen · F Arcade-Impuls · R zurück · P/Esc
-              Pause
-            </li>
-            <li>
-              <b>Touch:</b> Wische im Lenkfeld nach links oder rechts. ▲ Gas · ▼ Bremse · HB
-              Handbremse. Ein/Aus wechselt zwischen Fahren und Gehen. ◎ löst zu Fuß einen
-              Arcade-Impuls aus.
-            </li>
-            <li>
-              <b>Querformat:</b> Dreh dein Handy. Links lenkst du mit dem Daumenstick oder gehst in
-              alle Richtungen. Fahrhebel hoch: vorwärts. Fahrhebel runter: bremsen, dann rückwärts.
-            </li>
-            <li>
-              <b>Controller:</b> Linker Stick lenkt oder bewegt dich. RT/R2/ZR gibt Gas, LT/L2/ZL
-              bremst und setzt zurück. Die linke Aktionstaste (Xbox X / PlayStation Quadrat) zieht
-              die Handbremse. Die obere (Y / Dreieck) steigt ein oder aus. Menü/Options pausiert,
-              die untere Aktionstaste (A / Kreuz) startet oder fährt weiter.
-            </li>
-            <li>
-              <b>Fahrbahn:</b> Auf Parkwiesen beschleunigst du langsamer und hast weniger Grip. Der
-              leuchtende Bodenring zeigt die Zielzone.
-            </li>
-            <li>
-              <b>Zu Fuß:</b> Beim Gehen setzt die Figur abwechselnd auf und schwingt mit den Armen.
-            </li>
-            <li>
-              <b>Straßendetails:</b> Asphalt mit Fototextur von Poly Haven, wenn die Grafikstufe es
-              erlaubt.
-            </li>
-            <li>
-              <b>Grafikdetails:</b> Parkwiesen mit ambientCG-Bodenmaterial und gebogenen Halmen;
-              unregelmäßige Wiesenränder und Linden Sedan mit detaillierten Scheinwerfern und
-              Rückleuchten. Die Gehwege und Hauswände verwenden kompakte Texturen aus Poly Haven:
-              Cobblestone Pavement und Painted Plaster Wall (CC0).
-            </li>
-            <li>
-              <b>Fahrzeugwechsel:</b> Auto abstellen, zur Tür eines anderen Autos gehen und
-              einsteigen. Abgestellte Autos behalten Farbe, Tankstand und Zustand. Dein zuletzt
-              abgestelltes Auto ist türkis auf der Karte markiert.
-            </li>
-            <li>
-              <b>Spieluhr:</b> Die Uhr an der Karte läuft beim Fahren, Gehen und auf der Fähre. Ein
-              Spieltag dauert standardmäßig zwölf Minuten; in der Pause steht die Zeit still.
-            </li>
-            <li>
-              <b>Kamera:</b> Beim Rückwärtsfahren rückt das Auto ins Bildzentrum, ohne dass die
-              Kamera herumdreht.
-            </li>
-            <li>
-              Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für
-              diese Sitzung
-            </li>
-          </ul>
-        </details>
-        <details class="city-menu-section" id="east-region-guide" name="neonhain-menu">
-          <summary>Ostregion · A1, Flughafen und zwei Städte</summary>
-          <ul class="controls-list">
-            <li>
-              Fahre auf der mittleren Ost-West-Straße ganz nach Osten und über die Seebrücke. Auf
-              der A1 sind höhere Geschwindigkeiten möglich; an den Enden nimmt das Tempo sanft ab.
-            </li>
-            <li>Abfahrt 1 führt nach Wellenstadt im Norden und Sonnenfeld im Süden.</li>
-            <li>
-              Abfahrt 2 führt nach Süden zum Flughafen Ost. Vorfeld und Terminal-Café sind
-              erkundbar.
-            </li>
-            <li>
-              Farbige Eingänge führen in Läden und Wohnhäuser. Steig aus, geh durch die Tür und
-              nutze F / A oder die Aktionstaste.
-            </li>
-          </ul>
-        </details>
-        <details class="city-menu-section" id="airport-flight-guide" name="neonhain-menu">
-          <summary>Flughafenstory · Ersatzteile für Wellenstadt</summary>
-          <ul class="controls-list">
-            <li>
-              Hol den Frachtbrief zu Fuß im Terminal-Café ab. Der Hubschrauber steht östlich davon.
-            </li>
-            <li>
-              Am Helipad F / A wählen. Der Heli steigt von selbst. Lenken und Vor/Zurück steuern den
-              Flug.
-            </li>
-            <li>
-              Beide Flugzeuge am Vorfeld lassen sich am Rumpf mit F / A starten. Danach kannst du
-              lenken, beschleunigen und bremsen. Für die Landehilfe nahe der Landebahn erneut F / A wählen.
-              Über dem gelben Heli-Zielplatz kurz schweben und F / A zum Landen nutzen. R bringt dich bei
-              Bedarf zurück.
-            </li>
-          </ul>
-        </details>
-        <details class="city-menu-section" id="pier-arcade" name="neonhain-menu">
-          <summary>Pier-Arcade · Drei Minispiele</summary>
-          <div class="city-menu-settings">
-            <p>Am Signalpier oder direkt im Neonhain-Menü spielen. Jedes Spiel wertet seine eigene Runde.</p>
-            <div class="basket-modes">
-              <button type="button" class="secondary-button" id="pier-open-golf">Minigolf</button>
-              <button type="button" class="secondary-button" id="pier-open-basket">Straßenbasketball</button>
-            </div>
-            <h3>Signalfolge</h3>
-            <p>Merk dir die Folge und tippe sie nach. Drei Runden mit jeweils einem Signal mehr.</p>
-            <p id="pier-arcade-sequence" role="status"></p>
-            <div id="pier-arcade-pads" role="group" aria-label="Signalschalter" hidden>
-              <button type="button" class="secondary-button" data-arcade-signal="0">Kreis</button>
-              <button type="button" class="secondary-button" data-arcade-signal="1">Dreieck</button>
-              <button type="button" class="secondary-button" data-arcade-signal="2">Stern</button>
-              <button type="button" class="secondary-button" data-arcade-signal="3">Raute</button>
-            </div>
-            <div class="basket-modes">
-              <button type="button" class="secondary-button" id="pier-arcade-confirm">Folge eingeben</button>
-              <button type="button" class="secondary-button" id="pier-arcade-restart">Neu starten</button>
-            </div>
-          </div>
-        </details>
-        <details class="city-menu-section" id="mini-golf" name="neonhain-menu">
-          <summary>Minigolf · Drei Bahnen</summary>
-          <div class="city-menu-settings">
-            <p id="mini-golf-help">Tippe oder klicke zum Zielen. Am Feld: Pfeile zum Zielen, Enter zum Schlagen. Stell die Stärke am Regler ein. Außerhalb der Bahn zählt ein Strafschlag und der Ball kommt zurück.</p>
-            <div id="mini-golf-green" role="group" tabindex="0" aria-label="Minigolf-Spielfeld" aria-describedby="mini-golf-help">
-              <span id="mini-golf-wall" aria-hidden="true"></span>
-              <span id="mini-golf-cup" aria-hidden="true"></span>
-              <span id="mini-golf-line" aria-hidden="true"></span>
-              <span id="mini-golf-ball" aria-hidden="true"></span>
-            </div>
-            <div id="mini-golf-controls">
-              <button type="button" class="secondary-button" id="mini-golf-putt">Schlagen</button>
-              <label>Stärke <input type="range" min="10" max="90" value="60" step="1" id="mini-golf-power" /></label>
-              <button type="button" class="secondary-button" id="mini-golf-next" hidden>Nächste Bahn</button>
-              <button type="button" class="secondary-button" id="mini-golf-restart">Neu starten</button>
-            </div>
-            <p id="mini-golf-score" role="status"></p>
-          </div>
-        </details>
-        <details class="city-menu-section" id="street-basket" name="neonhain-menu">
-          <summary>Straßenbasketball</summary>
-          <div class="city-menu-settings">
-            <div class="basket-modes">
-              <button type="button" class="secondary-button" id="street-basket-five">Fünf Würfe</button>
-              <button type="button" class="secondary-button" id="street-basket-time">20-Sekunden-Sprint</button>
-              <button type="button" class="secondary-button" id="street-basket-throw" disabled>Werfen</button>
-            </div>
-            <p id="street-basket-help">Tippe oder klicke zum Zielen ins Feld. Mit Tastatur: Pfeile zum Zielen, Enter zum Werfen. Triff den goldenen Ring.</p>
-            <div id="street-basket-court" role="group" tabindex="0" aria-label="Basketball-Spielfeld" aria-describedby="street-basket-help">
-              <span id="street-basket-target" aria-hidden="true"></span>
-              <span id="street-basket-aim" aria-hidden="true"></span>
-              <span id="street-basket-ball" aria-hidden="true"></span>
-            </div>
-            <p id="street-basket-score">Wähle einen Modus.</p>
-            <p id="street-basket-feedback" role="status"></p>
-          </div>
-        </details>
-        <details class="city-menu-section" id="airport-hangar" name="neonhain-menu">
-          <summary>Flugzeug-Hangar · Vorfeld Ost</summary>
-          <div class="city-menu-settings">
-            <p>Vergleiche die beiden Vorfeldflugzeuge. Beide fliegen sich gleich; die Lackierung ist nur optisch und gilt für diese Sitzung.</p>
-            <div id="hangar-aircraft"></div>
-            <p id="hangar-status" role="status"></p>
-          </div>
-        </details>
-        <details class="city-menu-section" id="airport-trial-guide" name="neonhain-menu">
-          <summary>Flughafen-Rundkurs · Zeitflug</summary>
-          <ul class="controls-list">
-            <li>Neben einem Flugzeug „Rundkurs starten“ antippen oder T drücken. Der normale Freiflug bleibt separat.</li>
-            <li>Im Freiflug: U für höher, J für tiefer oder die Pfeile neben der Höhenanzeige halten. Im Zeitflug bleibt die Höhe automatisch.</li>
-            <li>Flugziel mit L oder am Höhenfeld wechseln. Wellenstadt und Sonnenfeld haben markierte Pisten und eine Tankstelle. F / A aktiviert über der gewählten Piste die Landehilfe.</li>
-            <li>Flieg in Reihenfolge durch fünf goldene Ringe. Du hast 90 Sekunden ab dem Abheben; beim Pausieren steht die Uhr.</li>
-            <li>Nach Ring fünf zur Landebahn zurückfliegen und die Landehilfe wählen. Die Zeit zählt bis zur Landehilfe, der Versuch erst nach vollständiger Landung.</li>
-            <li>Bestzeit in dieser Spielsitzung: <span id="airport-trial-best">noch keine</span></li>
-            <li><label><input id="airport-ghost-enabled" type="checkbox" checked /> Eigenen Bestzeit-Geist einblenden</label>
-              <p id="airport-ghost-status">Schließe alle fünf Ringe und die Landung ab, um einen Geist für dieses Flugzeug zu erhalten.</p>
-            </li>
-          </ul>
-        </details>
         <details class="city-menu-section" id="story-guide" name="neonhain-menu">
           <summary>Story · Hafen ohne Licht</summary>
           <ul class="controls-list">
@@ -2768,6 +2752,131 @@
             </li>
           </ul>
         </details>
+          </div>
+        </details>
+        <details class="city-menu-section city-menu-main" id="pause-city" name="neonhain-main-menu">
+          <summary><span>Stadt &amp; Aktivitäten<small>Flughafen · Minispiele · Orte</small></span></summary>
+          <div class="city-menu-group-content">
+        <details class="city-menu-section" id="east-region-guide" name="neonhain-menu">
+          <summary>Ostregion · A1, Flughafen und zwei Städte</summary>
+          <ul class="controls-list">
+            <li>
+              Fahre auf der mittleren Ost-West-Straße ganz nach Osten und über die Seebrücke. Auf
+              der A1 sind höhere Geschwindigkeiten möglich; an den Enden nimmt das Tempo sanft ab.
+            </li>
+            <li>Abfahrt 1 führt nach Wellenstadt im Norden und Sonnenfeld im Süden.</li>
+            <li>
+              Abfahrt 2 führt nach Süden zum Flughafen Ost. Vorfeld und Terminal-Café sind
+              erkundbar.
+            </li>
+            <li>
+              Farbige Eingänge führen in Läden und Wohnhäuser. Steig aus, geh durch die Tür und
+              nutze F / A oder die Aktionstaste.
+            </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" id="airport-flight-guide" name="neonhain-menu">
+          <summary>Flughafenstory · Ersatzteile für Wellenstadt</summary>
+          <ul class="controls-list">
+            <li>
+              Hol den Frachtbrief zu Fuß im Terminal-Café ab. Der Hubschrauber steht östlich davon.
+            </li>
+            <li>
+              Am Helipad F / A wählen. Der Heli steigt von selbst. Lenken und Vor/Zurück steuern den
+              Flug.
+            </li>
+            <li>
+              Beide Flugzeuge am Vorfeld lassen sich am Rumpf mit F / A starten. Danach kannst du
+              lenken, beschleunigen und bremsen. Für die Landehilfe nahe der Landebahn erneut F / A wählen.
+              Über dem gelben Heli-Zielplatz kurz schweben und F / A zum Landen nutzen. R bringt dich bei
+              Bedarf zurück.
+            </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" id="airport-trial-guide" name="neonhain-menu">
+          <summary>Flughafen-Rundkurs · Zeitflug</summary>
+          <ul class="controls-list">
+            <li>Neben einem Flugzeug „Rundkurs starten“ antippen oder T drücken. Der normale Freiflug bleibt separat.</li>
+            <li>Im Freiflug: U für höher, J für tiefer oder die Pfeile neben der Höhenanzeige halten. Im Zeitflug bleibt die Höhe automatisch.</li>
+            <li>Flugziel mit L oder am Höhenfeld wechseln. Wellenstadt und Sonnenfeld haben markierte Pisten und eine Tankstelle. F / A aktiviert über der gewählten Piste die Landehilfe.</li>
+            <li>Flieg in Reihenfolge durch fünf goldene Ringe. Du hast 90 Sekunden ab dem Abheben; beim Pausieren steht die Uhr.</li>
+            <li>Nach Ring fünf zur Landebahn zurückfliegen und die Landehilfe wählen. Die Zeit zählt bis zur Landehilfe, der Versuch erst nach vollständiger Landung.</li>
+            <li>Bestzeit in dieser Spielsitzung: <span id="airport-trial-best">noch keine</span></li>
+            <li><label><input id="airport-ghost-enabled" type="checkbox" checked /> Eigenen Bestzeit-Geist einblenden</label>
+              <p id="airport-ghost-status">Schließe alle fünf Ringe und die Landung ab, um einen Geist für dieses Flugzeug zu erhalten.</p>
+            </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" id="pier-arcade" name="neonhain-menu">
+          <summary>Pier-Arcade · Drei Minispiele</summary>
+          <div class="city-menu-settings">
+            <p>Am Signalpier oder direkt im Neonhain-Menü spielen. Jedes Spiel wertet seine eigene Runde.</p>
+            <div class="basket-modes">
+              <button type="button" class="secondary-button" id="pier-open-golf">Minigolf</button>
+              <button type="button" class="secondary-button" id="pier-open-basket">Straßenbasketball</button>
+            </div>
+            <h3>Signalfolge</h3>
+            <p>Merk dir die Folge und tippe sie nach. Drei Runden mit jeweils einem Signal mehr.</p>
+            <p id="pier-arcade-sequence" role="status"></p>
+            <div id="pier-arcade-pads" role="group" aria-label="Signalschalter" hidden>
+              <button type="button" class="secondary-button" data-arcade-signal="0">Kreis</button>
+              <button type="button" class="secondary-button" data-arcade-signal="1">Dreieck</button>
+              <button type="button" class="secondary-button" data-arcade-signal="2">Stern</button>
+              <button type="button" class="secondary-button" data-arcade-signal="3">Raute</button>
+            </div>
+            <div class="basket-modes">
+              <button type="button" class="secondary-button" id="pier-arcade-confirm">Folge eingeben</button>
+              <button type="button" class="secondary-button" id="pier-arcade-restart">Neu starten</button>
+            </div>
+          </div>
+        </details>
+        <details class="city-menu-section" id="mini-golf" name="neonhain-menu">
+          <summary>Minigolf · Drei Bahnen</summary>
+          <div class="city-menu-settings">
+            <p id="mini-golf-help">Tippe oder klicke zum Zielen. Am Feld: Pfeile zum Zielen, Enter zum Schlagen. Stell die Stärke am Regler ein. Außerhalb der Bahn zählt ein Strafschlag und der Ball kommt zurück.</p>
+            <div id="mini-golf-green" role="group" tabindex="0" aria-label="Minigolf-Spielfeld" aria-describedby="mini-golf-help">
+              <span id="mini-golf-wall" aria-hidden="true"></span>
+              <span id="mini-golf-cup" aria-hidden="true"></span>
+              <span id="mini-golf-line" aria-hidden="true"></span>
+              <span id="mini-golf-ball" aria-hidden="true"></span>
+            </div>
+            <div id="mini-golf-controls">
+              <button type="button" class="secondary-button" id="mini-golf-putt">Schlagen</button>
+              <label>Stärke <input type="range" min="10" max="90" value="60" step="1" id="mini-golf-power" /></label>
+              <button type="button" class="secondary-button" id="mini-golf-next" hidden>Nächste Bahn</button>
+              <button type="button" class="secondary-button" id="mini-golf-restart">Neu starten</button>
+            </div>
+            <p id="mini-golf-score" role="status"></p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="street-basket" name="neonhain-menu">
+          <summary>Straßenbasketball</summary>
+          <div class="city-menu-settings">
+            <div class="basket-modes">
+              <button type="button" class="secondary-button" id="street-basket-five">Fünf Würfe</button>
+              <button type="button" class="secondary-button" id="street-basket-time">20-Sekunden-Sprint</button>
+              <button type="button" class="secondary-button" id="street-basket-throw" disabled>Werfen</button>
+            </div>
+            <p id="street-basket-help">Tippe oder klicke zum Zielen ins Feld. Mit Tastatur: Pfeile zum Zielen, Enter zum Werfen. Triff den goldenen Ring.</p>
+            <div id="street-basket-court" role="group" tabindex="0" aria-label="Basketball-Spielfeld" aria-describedby="street-basket-help">
+              <span id="street-basket-target" aria-hidden="true"></span>
+              <span id="street-basket-aim" aria-hidden="true"></span>
+              <span id="street-basket-ball" aria-hidden="true"></span>
+            </div>
+            <p id="street-basket-score">Wähle einen Modus.</p>
+            <p id="street-basket-feedback" role="status"></p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="promenade-guide" name="neonhain-menu">
+          <summary>Neonpromenade</summary>
+          <p>
+            Art-déco-Häuser, Palmen und ein Restaurant im Kupferviertel. Vor und hinter den
+            Fensterrahmen stehen gedeckte Tische. Die mittlere Tür führt ins Kupfercafé. Bei Regen
+            spiegeln sich die Leuchten auf der Straße. Nebenan zeigen die beleuchteten Schaufenster
+            Blumen und Gebäck.
+          </p>
+          <button id="promenade-start" type="button" disabled>Bei Nacht hier starten</button>
+        </details>
         <details class="city-menu-section" id="places-guide" name="neonhain-menu">
           <summary>Haus, Tankstellen &amp; Werkstatt</summary>
           <ul class="controls-list">
@@ -2790,176 +2899,80 @@
             </li>
           </ul>
         </details>
-        <details class="city-menu-section" id="parking-guide" name="neonhain-menu">
-          <summary>Einparkprüfung</summary>
+        <details class="city-menu-section" name="neonhain-menu">
+          <summary>Steuerung &amp; Spielregeln</summary>
           <ul class="controls-list">
             <li>
-              Am eigenen Haus am Lindenring mit G, B am Gamepad oder per Knopf starten. Das Tor
-              öffnet automatisch.
+              <b>Tastatur:</b> K Karte · Z Zielsuche · B Kartenebenen · O Optionen · W/↑ Gas · S/↓ Bremse &amp; Rückwärts · A/D oder ←/→ Lenken ·
+              Leertaste Handbremse (Drift) · E Ein-/Aussteigen · F Arcade-Impuls · R zurück · P/Esc
+              Pause
             </li>
             <li>
-              Rückwärts in die markierte Garage fahren. Gerade stehen bleiben, bis die Markierung
-              grün bleibt.
+              <b>Touch:</b> Wische im Lenkfeld nach links oder rechts. ▲ Gas · ▼ Bremse · HB
+              Handbremse. Ein/Aus wechselt zwischen Fahren und Gehen. ◎ löst zu Fuß einen
+              Arcade-Impuls aus.
             </li>
             <li>
-              Deine Bestzeit gilt nur für diese Spielsitzung. Kein Zeitlimit und keine Auswirkungen
-              auf Mission oder Punkte.
+              <b>Querformat:</b> Dreh dein Handy. Links lenkst du mit dem Daumenstick oder gehst in
+              alle Richtungen. Fahrhebel hoch: vorwärts. Fahrhebel runter: bremsen, dann rückwärts.
+            </li>
+            <li>
+              <b>Controller:</b> Linker Stick lenkt oder bewegt dich. RT/R2/ZR gibt Gas, LT/L2/ZL
+              bremst und setzt zurück. Die linke Aktionstaste (Xbox X / PlayStation Quadrat) zieht
+              die Handbremse. Die obere (Y / Dreieck) steigt ein oder aus. Menü/Options pausiert,
+              die untere Aktionstaste (A / Kreuz) startet oder fährt weiter.
+            </li>
+            <li>
+              <b>Fahrbahn:</b> Auf Parkwiesen beschleunigst du langsamer und hast weniger Grip. Der
+              leuchtende Bodenring zeigt die Zielzone.
+            </li>
+            <li>
+              <b>Zu Fuß:</b> Beim Gehen setzt die Figur abwechselnd auf und schwingt mit den Armen.
+            </li>
+            <li>
+              <b>Straßendetails:</b> Asphalt mit Fototextur von Poly Haven, wenn die Grafikstufe es
+              erlaubt.
+            </li>
+            <li>
+              <b>Grafikdetails:</b> Parkwiesen mit ambientCG-Bodenmaterial und gebogenen Halmen;
+              unregelmäßige Wiesenränder und Linden Sedan mit detaillierten Scheinwerfern und
+              Rückleuchten. Die Gehwege und Hauswände verwenden kompakte Texturen aus Poly Haven:
+              Cobblestone Pavement und Painted Plaster Wall (CC0).
+            </li>
+            <li>
+              <b>Fahrzeugwechsel:</b> Auto abstellen, zur Tür eines anderen Autos gehen und
+              einsteigen. Abgestellte Autos behalten Farbe, Tankstand und Zustand. Dein zuletzt
+              abgestelltes Auto ist türkis auf der Karte markiert.
+            </li>
+            <li>
+              <b>Spieluhr:</b> Die Uhr an der Karte läuft beim Fahren, Gehen und auf der Fähre. Ein
+              Spieltag dauert standardmäßig zwölf Minuten; in der Pause steht die Zeit still.
+            </li>
+            <li>
+              <b>Kamera:</b> Beim Rückwärtsfahren rückt das Auto ins Bildzentrum, ohne dass die
+              Kamera herumdreht.
+            </li>
+            <li>
+              Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für
+              diese Sitzung
             </li>
           </ul>
+        <p class="version-banner" id="version-banner">
+          Ausbau-Stand: Runde 27 · Dezember 2026 · Neonhain City Drive
+        </p>
+        <ul class="controls-list">
+          <li>
+            Ehrliche Grenzen: keine Musik (CSP schließt Audio aus), Spielstand nur für diese
+            Sitzung, Fahrphysik als Arcade-Hybrid mit echtem NEONBAY-Reifenmodell — keine
+            realistische Federung.
+          </li>
+        </ul>
         </details>
-        <details class="city-menu-section" id="promenade-guide" name="neonhain-menu">
-          <summary>Neonpromenade</summary>
-          <p>
-            Art-déco-Häuser, Palmen und ein Restaurant im Kupferviertel. Vor und hinter den
-            Fensterrahmen stehen gedeckte Tische. Die mittlere Tür führt ins Kupfercafé. Bei Regen
-            spiegeln sich die Leuchten auf der Straße. Nebenan zeigen die beleuchteten Schaufenster
-            Blumen und Gebäck.
-          </p>
-          <button id="promenade-start" type="button" disabled>Bei Nacht hier starten</button>
-        </details>
-        <details id="display-options" class="city-menu-section" name="neonhain-menu">
-          <summary aria-keyshortcuts="O">Spiel &amp; Anzeige</summary>
-          <div class="city-menu-settings">
-            <fieldset id="motion-options" aria-describedby="motion-system-note">
-              <legend>Weniger Bewegung</legend>
-              <p id="motion-system-note">Die Systemeinstellung für weniger Bewegung bleibt wirksam.</p>
-              <label class="quality-row" for="motion-shake"><span>Kamerawackeln aus</span><input id="motion-shake" type="checkbox" /></label>
-              <label class="quality-row" for="motion-transition"><span>Ansicht ohne Kameraschwenk wechseln</span><input id="motion-transition" type="checkbox" /></label>
-              <label class="quality-row" for="motion-effects"><span>Funken, Regenpartikel und Pulsieren reduzieren</span><input id="motion-effects" type="checkbox" /></label>
-            </fieldset>
-            <div class="quality-row">
-              <label for="hud-speed-size">Tempoanzeige</label>
-              <select id="hud-speed-size">
-                <option value="small">Klein</option>
-                <option value="standard" selected>Standard</option>
-                <option value="large">Groß</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="hud-map-size">Minimap</label>
-              <select id="hud-map-size">
-                <option value="small">Klein</option>
-                <option value="standard" selected>Standard</option>
-                <option value="large">Groß</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="hud-mission-size">Missionsanzeige</label>
-              <select id="hud-mission-size">
-                <option value="small">Klein</option>
-                <option value="standard" selected>Standard</option>
-                <option value="large">Groß</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="day-cycle-select">Tag-Nacht-Zyklus</label>
-              <select id="day-cycle-select" aria-label="Dauer eines Spieltags">
-                <option value="180">Schnell · 3 Min.</option>
-                <option value="720" selected>Normal · 12 Min.</option>
-                <option value="1440">Lang · 24 Min.</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="traffic-select">Verkehr</label>
-              <select id="traffic-select" aria-label="Verkehrsdichte wählen">
-                <option value="4">Wenig</option>
-                <option value="8" selected>Normal</option>
-                <option value="12">Viel</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="quality-select">Grafikqualität</label>
-              <select id="quality-select" aria-label="Grafikqualität wählen">
-                <option value="auto">Auto (empfohlen)</option>
-                <option value="0.6">Leicht · kürzere Sicht, weniger Effekte</option>
-                <option value="0.85" selected>Mittel</option>
-                <option value="1.25">Detailreich · weite Sicht</option>
-              </select>
-            </div>
-            <div class="quality-row graphics-test-row">
-              <button type="button" class="secondary-button" id="graphics-benchmark">Grafiktest starten</button>
-              <output id="graphics-benchmark-result" for="graphics-benchmark" aria-live="polite">Vergleicht Leicht und Detailreich auf derselben Kamerafahrt (ca. 10 Sekunden).</output>
-            </div>
-            <div class="quality-row">
-              <p id="district-stream-stat">Puffer für sichtbare Stadtblöcke werden nach Bedarf geladen.</p>
-              <label for="cockpit-view-select">Kameraposition</label>
-              <select id="cockpit-view-select" aria-label="Kameraposition wählen">
-                <option value="chase">Hinter dem Fahrzeug</option>
-                <option value="seat">Fahrersitz</option>
-              </select>
-              <small>Sportwagen, Transporter und Bus haben unterschiedliche Cockpits. Auf dem Rad bleibt die Außenansicht.</small>
-              <label for="driving-assist-select">Traktions- und Stabilitätshilfe</label>
-              <select id="driving-assist-select" aria-label="Traktions- und Stabilitätshilfe einstellen">
-                <option value="standard">Standard</option>
-                <option value="stable">Stabiler</option>
-                <option value="off">Aus</option>
-              </select>
-              <small id="driving-assist-summary">Ausgewogene Unterstützung.</small>
-              <label for="steering-select">Lenkung</label>
-              <select id="steering-select" aria-label="Lenkung einstellen">
-                <option value="precise">Präzise</option>
-                <option value="balanced" selected>Ausgeglichen</option>
-                <option value="direct">Direkt</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="steer-layout-select">Touch-Lenkung</label>
-              <select id="steer-layout-select" aria-label="Touch-Lenkung auswählen">
-                <option value="track" selected>Lenkfeld</option>
-                <option value="buttons">Pfeiltasten</option>
-              </select>
-            </div>
-            <div class="quality-row">
-              <label for="touch-side-select">Touch-Anordnung</label>
-              <select id="touch-side-select">
-                <option value="standard" selected>Standard · Lenkung links</option>
-                <option value="southpaw">Linkshändig · Lenkung rechts</option>
-                <option value="onehand">Einhändig · Fahren mit einem Stick</option>
-              </select>
-            </div>
-            <fieldset id="gamepad-bindings">
-              <legend>Controller-Tasten</legend>
-              <p>Bei einer bereits belegten Taste tauschen die beiden Aktionen ihre Plätze. Achsen und Trigger bleiben unverändert.</p>
-              <div id="gamepad-binding-rows"></div>
-              <button id="gamepad-binding-reset" type="button">Standard wiederherstellen</button>
-              <p id="gamepad-binding-status" role="status"></p>
-            </fieldset>
           </div>
         </details>
-        <details class="city-menu-section" id="service-budget" name="neonhain-menu">
-          <summary>Spielbudget · Tanken und Reparatur</summary>
-          <div class="city-menu-settings">
-            <p>Nur Spielmarken. Tanken kostet eine Marke pro angefangenem Prozentpunkt, Reparieren 25 Marken je Abschluss. Überziehung ist im Spiel erlaubt. Gilt nur für diese Sitzung.</p>
-            <p id="service-budget-total" role="status">250 Spielmarken</p>
-            <ol id="service-budget-log" class="controls-list" aria-label="Letzte Buchungen"></ol>
-          </div>
-        </details>
-        <details class="city-menu-section" id="activity-gear" name="neonhain-menu">
-          <summary>Aktivitätsausrüstung</summary>
-          <div class="city-menu-settings">
-            <ul class="controls-list">
-              <li><label><input id="activity-gear-camera" type="checkbox" /> Kamera · engerer Bildausschnitt mit Rahmen zu Fuß</label></li>
-              <li><label><input id="activity-gear-helmet" type="checkbox" /> Helm · Stirnlicht für dunkle Wege</label></li>
-              <li><label><input id="activity-gear-boots" type="checkbox" /> Wanderschuhe · mehr Tempo auf Gras</label></li>
-            </ul>
-            <p>Wirkt nur zu Fuß und nur in dieser Sitzung. Die Kamera speichert keine Fotos.</p>
-          </div>
-        </details>
-        <details class="city-menu-section" id="district-standing" name="neonhain-menu">
-          <summary>Bezirkspass · Kleine Gefallen</summary>
-          <div class="city-menu-settings">
-            <p>Zwei unterschiedliche Aktivitäten pro Bezirk bringen einmalig Spielmarken. Wiederholungen und Neustarts zählen nicht erneut. Gilt für diese Spielsitzung.</p>
-            <ul id="district-standing-list" class="controls-list" aria-label="Ansehen und Aufgaben pro Bezirk"></ul>
-          </div>
-        </details>
-        <details class="city-menu-section" id="vehicle-collection" name="neonhain-menu">
-          <summary>Fahrzeugsammlung</summary>
-          <div class="city-menu-settings">
-            <p>Steig in der Stadt in ein Auto ein, um sein Modell einzutragen. Die Garagenauswahl zählt nicht. Jeder Fund bleibt bis zum Schließen oder Neuladen des Spiels erhalten.</p>
-            <p id="vehicle-collection-total" role="status">Noch keine Autos entdeckt.</p>
-            <ul id="vehicle-collection-list" class="controls-list"></ul>
-          </div>
-        </details>
+        <details class="city-menu-section city-menu-main" id="pause-garage" name="neonhain-main-menu">
+          <summary><span>Garage &amp; Fortschritt<small>Fahrzeuge · Zuhause · Sammlung</small></span></summary>
+          <div class="city-menu-group-content">
         <details class="city-menu-section" id="garage-menu" name="neonhain-menu">
           <summary>Garage</summary>
           <div class="city-menu-settings">
@@ -3114,16 +3127,112 @@
             </p>
           </div>
         </details>
-        <p class="version-banner" id="version-banner">
-          Ausbau-Stand: Runde 27 · Dezember 2026 · Neonhain City Drive
-        </p>
-        <ul class="controls-list">
-          <li>
-            Ehrliche Grenzen: keine Musik (CSP schließt Audio aus), Spielstand nur für diese
-            Sitzung, Fahrphysik als Arcade-Hybrid mit echtem NEONBAY-Reifenmodell — keine
-            realistische Federung.
-          </li>
-        </ul>
+        <details class="city-menu-section" id="home-start-menu" name="neonhain-menu">
+          <summary>Unterkunft wählen</summary>
+          <div class="city-menu-settings">
+            <div class="quality-row">
+              <label for="home-start-choice">Unterkunft</label>
+              <select id="home-start-choice">
+                <option value="loft">Offenes Loft · Wellenstadt</option>
+                <option value="studio">Atelierhaus · Sonnenfeld</option>
+                <option value="courtyard">Gartenwohnung · Sonnenfeld</option>
+              </select>
+            </div>
+            <p id="home-start-detail"></p>
+            <label><input id="home-start-remember" type="checkbox" /> Bei Neustart in dieser Sitzung merken</label>
+            <div class="overlay-actions">
+              <button id="home-start-confirm" type="button" class="secondary-button">Zu Hause starten</button>
+            </div>
+            <p id="home-start-message" role="status" hidden></p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="home-furnish-menu" name="neonhain-menu" hidden>
+          <summary>Wohnung einrichten</summary>
+          <div class="city-menu-settings">
+            <p>Möbel passen nur an die zwei freien Plätze am Fenster. Tür und Laufwege bleiben frei.</p>
+            <div class="quality-row">
+              <label for="home-furnish-slot">Platz</label>
+              <select id="home-furnish-slot">
+                <option value="left">Fensterplatz West</option>
+                <option value="right">Fensterplatz Ost</option>
+              </select>
+            </div>
+            <div class="quality-row">
+              <label for="home-furnish-item">Möbel</label>
+              <select id="home-furnish-item">
+                <option value="plant">Zimmerpflanze</option>
+                <option value="table">Beistelltisch</option>
+                <option value="stool">Lesesessel</option>
+              </select>
+            </div>
+            <div class="overlay-actions">
+              <button id="home-furnish-place" type="button" class="secondary-button">Platzieren</button>
+              <button id="home-furnish-clear" type="button" class="secondary-button">Entfernen</button>
+            </div>
+            <p id="home-furnish-status" role="status"></p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="airport-hangar" name="neonhain-menu">
+          <summary>Flugzeug-Hangar · Vorfeld Ost</summary>
+          <div class="city-menu-settings">
+            <p>Vergleiche die beiden Vorfeldflugzeuge. Beide fliegen sich gleich; die Lackierung ist nur optisch und gilt für diese Sitzung.</p>
+            <div id="hangar-aircraft"></div>
+            <p id="hangar-status" role="status"></p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="parking-guide" name="neonhain-menu">
+          <summary>Einparkprüfung</summary>
+          <ul class="controls-list">
+            <li>
+              Am eigenen Haus am Lindenring mit G, B am Gamepad oder per Knopf starten. Das Tor
+              öffnet automatisch.
+            </li>
+            <li>
+              Rückwärts in die markierte Garage fahren. Gerade stehen bleiben, bis die Markierung
+              grün bleibt.
+            </li>
+            <li>
+              Deine Bestzeit gilt nur für diese Spielsitzung. Kein Zeitlimit und keine Auswirkungen
+              auf Mission oder Punkte.
+            </li>
+          </ul>
+        </details>
+        <details class="city-menu-section" id="vehicle-collection" name="neonhain-menu">
+          <summary>Fahrzeugsammlung</summary>
+          <div class="city-menu-settings">
+            <p>Steig in der Stadt in ein Auto ein, um sein Modell einzutragen. Die Garagenauswahl zählt nicht. Jeder Fund bleibt bis zum Schließen oder Neuladen des Spiels erhalten.</p>
+            <p id="vehicle-collection-total" role="status">Noch keine Autos entdeckt.</p>
+            <ul id="vehicle-collection-list" class="controls-list"></ul>
+          </div>
+        </details>
+        <details class="city-menu-section" id="service-budget" name="neonhain-menu">
+          <summary>Spielbudget · Tanken und Reparatur</summary>
+          <div class="city-menu-settings">
+            <p>Nur Spielmarken. Tanken kostet eine Marke pro angefangenem Prozentpunkt, Reparieren 25 Marken je Abschluss. Überziehung ist im Spiel erlaubt. Gilt nur für diese Sitzung.</p>
+            <p id="service-budget-total" role="status">250 Spielmarken</p>
+            <ol id="service-budget-log" class="controls-list" aria-label="Letzte Buchungen"></ol>
+          </div>
+        </details>
+        <details class="city-menu-section" id="activity-gear" name="neonhain-menu">
+          <summary>Aktivitätsausrüstung</summary>
+          <div class="city-menu-settings">
+            <ul class="controls-list">
+              <li><label><input id="activity-gear-camera" type="checkbox" /> Kamera · engerer Bildausschnitt mit Rahmen zu Fuß</label></li>
+              <li><label><input id="activity-gear-helmet" type="checkbox" /> Helm · Stirnlicht für dunkle Wege</label></li>
+              <li><label><input id="activity-gear-boots" type="checkbox" /> Wanderschuhe · mehr Tempo auf Gras</label></li>
+            </ul>
+            <p>Wirkt nur zu Fuß und nur in dieser Sitzung. Die Kamera speichert keine Fotos.</p>
+          </div>
+        </details>
+        <details class="city-menu-section" id="district-standing" name="neonhain-menu">
+          <summary>Bezirkspass · Kleine Gefallen</summary>
+          <div class="city-menu-settings">
+            <p>Zwei unterschiedliche Aktivitäten pro Bezirk bringen einmalig Spielmarken. Wiederholungen und Neustarts zählen nicht erneut. Gilt für diese Spielsitzung.</p>
+            <ul id="district-standing-list" class="controls-list" aria-label="Ansehen und Aufgaben pro Bezirk"></ul>
+          </div>
+        </details>
+          </div>
+        </details>
         <p id="webgl-warning" class="sr-only" role="alert"></p>
       </div>
     </div>
@@ -3673,7 +3782,15 @@
         "  if(vDist<24.0 && ((vMaterial>2.5 && vMaterial<5.5) || (vMaterial>13.5 && vMaterial<14.5))){",
         "    environment = mix(streetReflection(bounce),environment,smoothstep(13.0,24.0,vDist));",
         "  }",
-        "  if (vMaterial > 35.5 && vMaterial < 36.5) {",
+        "  if (vMaterial > 36.5 && vMaterial < 37.5) {",
+        "    float speckles=materialNoise(vWorld.xz*15.0), dunes=materialNoise(vWorld.xz*.62);",
+        "    float dry=smoothstep(-1.38,-.54,vWorld.y);",
+        "    color*=mix(.72,1.08,dry)*(1.0+(dunes-.5)*.24+(speckles-.5)*.16*(1.0-smoothstep(14.0,65.0,vDist)));",
+        "    color+=environment*(1.0-dry)*.085;",
+        "    float vegetation=smoothstep(-.04,.07,vColor.g-vColor.r);",
+        "    float grassDetail=materialNoise(vWorld.xz*vec2(12.0,18.0));",
+        "    color*=1.0+vegetation*(grassDetail-.5)*.22*(1.0-smoothstep(18.0,65.0,vDist));",
+        "  } else if (vMaterial > 35.5 && vMaterial < 36.5) {",
         "    // UVs wrap with the wheel. Fade fine sipes before they alias at distance.",
         "    float axial=abs(vColor.x-0.5);",
         "    float slot=abs(fract(vColor.x*4.0+0.5)-0.5);",
@@ -5332,6 +5449,136 @@
       const HARBOR_ORIGIN = { x: blockOrigin(7), z: blockOrigin(0) };
       const WATER_LEVEL = -1.65;
       const NORTH_QUAY = { x: HARBOR_ORIGIN.x + 17, z: -WORLD_HALF };
+      // Natural coastline beyond the rectangular road grid. Every strip has the
+      // same surface formula for visible terrain, pedestrian height and map.
+      const NATURAL_COAST = [
+        { id:"west",axis:"x",edge:-WORLD_HALF,sign:-1,from:-WORLD_HALF,to:WORLD_HALF,ridge:-148,peak:22,guard:true },
+        { id:"south",axis:"z",edge: WORLD_HALF,sign:1,from:-WORLD_HALF,to:WORLD_HALF,ridge:-74,peak:9,guard:true },
+        { id:"north-west",axis:"z",edge:-WORLD_HALF,sign:-1,from:-WORLD_HALF,to:NORTH_QUAY.x-34,ridge:-130,peak:12,guard:true },
+        { id:"north-east",axis:"z",edge:-WORLD_HALF,sign:-1,from:NORTH_QUAY.x+34,to:WORLD_HALF,ridge:193,peak:0,guard:true },
+        { id:"east-north",axis:"x",edge:WORLD_HALF,sign:1,from:-WORLD_HALF,to:-15,ridge:-119,peak:8,guard:false },
+        { id:"east-centre",axis:"x",edge:WORLD_HALF,sign:1,from:15,to:NEON_SECOND_BRIDGE.z-12,ridge:25,peak:0,guard:false },
+        { id:"east-south",axis:"x",edge:WORLD_HALF,sign:1,from:NEON_SECOND_BRIDGE.z+12,to:WORLD_HALF,ridge:137,peak:6,guard:false },
+        { id:"sun-coast",axis:"z",edge:EAST_REGION.halfDepth,sign:1,from:EAST_REGION.coast,to:EAST_REGION.edge,ridge:748,peak:19,guard:true },
+        { id:"wellen-coast",axis:"z",edge:-EAST_REGION.halfDepth,sign:-1,from:EAST_REGION.coast,to:1067,ridge:908,peak:15,guard:false },
+        { id:"east-tip",axis:"x",edge:EAST_REGION.edge,sign:1,from:-EAST_REGION.halfDepth,to:EAST_REGION.halfDepth,ridge:-102,peak:7,guard:true },
+      ].filter(s=>s.to-s.from>2);
+      function coastTaper(side,t){
+        return Math.max(0,Math.min(1,(t-side.from)/16,(side.to-t)/16));
+      }
+      function coastWidth(side,t){
+        const ridge=Math.exp(-(((t-side.ridge)/44)**2));
+        return (26+5*Math.sin(t*.056)+3*Math.sin(t*.121)+side.peak*2.7*ridge)*coastTaper(side,t);
+      }
+      function coastHeight(side,t,distance){
+        const width=coastWidth(side,t);
+        if(width<.05)return WATER_LEVEL-.15;
+        const u=Math.max(0,Math.min(1,distance/width));
+        const ridge=Math.exp(-(((t-side.ridge)/46)**2))*coastTaper(side,t);
+        // Leave a gently sloped approach and let the hillside rise further inland
+        // from the beach, never as a sudden vertical surface at the city edge.
+        const dune=side.peak*ridge*Math.sin(Math.PI*Math.min(1,u/.82))**2;
+        const beach=-(WATER_LEVEL*-1+.22)*Math.max(0,(u-.72)/.28);
+        return .018+dune+beach;
+      }
+      function coastPoint(side,t,u){
+        const d=coastWidth(side,t)*u;
+        const v=side.edge+side.sign*d, y=coastHeight(side,t,d);
+        return side.axis==="x"?[v,y,t]:[t,y,v];
+      }
+      function coastVertex(side,t,u){
+        const p=coastPoint(side,t,u);
+        const t0=Math.max(side.from,t-.3),t1=Math.min(side.to,t+.3);
+        const u0=Math.max(0,u-.008),u1=Math.min(1,u+.008);
+        const a=coastPoint(side,t0,u),b=coastPoint(side,t1,u);
+        const c=coastPoint(side,t,u0),d=coastPoint(side,t,u1);
+        const dt=b.map((v,i)=>v-a[i]),du=d.map((v,i)=>v-c[i]);
+        let n=faceNormal([0,0,0],dt,du);
+        if(n[1]<0)n=n.map(v=>-v);
+        if(n[1]===0)n=[0,1,0];
+        const smooth=(x)=>{const a=Math.max(0,Math.min(1,x));return a*a*(3-2*a);};
+        const sand=hexToRgb("#d4bd90"),wet=hexToRgb("#aa9676"),grass=hexToRgb("#718553"),rock=hexToRgb("#928779");
+        const beachMix=smooth((u-.56)/.24),wetMix=smooth((u-.86)/.14);
+        const rocky=smooth((.90-n[1])/.35)*smooth(p[1]/8);
+        const hue=grass.map((v,i)=>v*(1-rocky)+rock[i]*rocky);
+        const sandTone=sand.map((v,i)=>v*(1-wetMix)+wet[i]*wetMix);
+        const drift=1+Math.sin(t*.51+u*5)*.045;
+        const color=hue.map((v,i)=>(v*(1-beachMix)+sandTone[i]*beachMix)*drift);
+        return {p,n,color};
+      }
+      function naturalCoastAt(x,z,margin=0){
+        for(const side of NATURAL_COAST){
+          const t=side.axis==="x"?z:x, v=side.axis==="x"?x:z, d=(v-side.edge)*side.sign;
+          if(t<side.from+margin||t>side.to-margin||d< -margin-.025)continue;
+          const width=coastWidth(side,t);
+          if(width>.1&&d<=width-margin&&coastHeight(side,t,Math.max(0,d))>=WATER_LEVEL+.26)
+            return {side,t,d,height:coastHeight(side,t,Math.max(0,d))};
+        }
+        return null;
+      }
+      function coastRailEntries(side,from=side.from,to=side.to){
+        const entries=[];
+        for(let t=from+13;t<to-7;t+=26)entries.push(t);
+        return entries;
+      }
+      function coastRail(a,colliders,side,from=side.from,to=side.to,allowWalk=true){
+        const entries=allowWalk?coastRailEntries(side,from,to):[];
+        const post=(t)=>{
+          const x=side.axis==="x"?side.edge:t,z=side.axis==="x"?t:side.edge;
+          pushBox(a,x,.018,z,.19,.85,.19,"#716c5e",19);
+        };
+        const rail=(lo,hi)=>{
+          if(hi-lo<.08)return;
+          const t=(lo+hi)/2,x=side.axis==="x"?side.edge:t,z=side.axis==="x"?t:side.edge;
+          for(const y of [.37,.72])pushBox(a,x,y,z,side.axis==="x"?.12:hi-lo,.10,side.axis==="x"?hi-lo:.12,"#9f9880",18);
+          colliders.push(side.axis==="x"?{x0:x-.17,x1:x+.17,z0:lo,z1:hi}:{x0:lo,x1:hi,z0:z-.17,z1:z+.17});
+          for(let t=lo;t<hi;t+=3.8)post(t);
+          post(hi);
+        };
+        // Full visible fence line limits cars/bicycles; marked pedestrian gaps
+        // are narrow enough for a person and do not bypass road-end protection.
+        colliders.push(side.axis==="x"?{x0:side.edge-.48,x1:side.edge+.48,z0:from,z1:to,vehicleOnly:true}:{x0:from,x1:to,z0:side.edge-.48,z1:side.edge+.48,vehicleOnly:true});
+        let cursor=from;
+        for(const t of entries){
+          rail(cursor,t-.87);
+          post(t-.87);post(t+.87);
+          // Boardwalk entry: a light wooden strip on the inland and beach side.
+          const x=side.axis==="x"?side.edge:t,z=side.axis==="x"?t:side.edge;
+          pushBox(a,x,.029,z,side.axis==="x"?2.8:1.55,.045,side.axis==="x"?1.55:2.8,"#a58c6c",18);
+          cursor=t+.87;
+        }
+        rail(cursor,to);
+      }
+      function buildNaturalCoast(a,colliders){
+        for(const side of NATURAL_COAST){
+          const steps=Math.max(1,Math.ceil((side.to-side.from)/4));
+          for(let i=0;i<steps;i++){
+            const t0=side.from+(side.to-side.from)*i/steps,t1=side.from+(side.to-side.from)*(i+1)/steps;
+            for(let j=0;j<20;j++){
+              const u=j/20,v=(j+1)/20;
+              let points=[coastVertex(side,t0,u),coastVertex(side,t1,u),coastVertex(side,t1,v),coastVertex(side,t0,v)];
+              if(faceNormal(...points.slice(0,3).map(v=>v.p))[1]<0)points.reverse();
+              // Shared vertex normals/colours keep beach, dune and rock transitions smooth.
+              for(const index of [0,1,2,0,2,3]){
+                const {p,n,color}=points[index];
+                a.push(...p,...n,...color,37);
+              }
+            }
+          }
+          // Palm groves and dune shrubs on dry terrain, planted deterministically.
+          for(let t=side.from+19;t<side.to-12;t+=17){
+            const width=coastWidth(side,t);
+            if(width<14)continue;
+            const p=coastPoint(side,t,.43);
+            const choice=(Math.sin(t*7.319)+1)*.5;
+            if(side.peak>10&&choice<.38)buildStreetTree(a,p[0],p[1],p[2],2.7+choice);
+            else palm(a,p[0],p[1],p[2],3.7+choice*2.1,5);
+            // Tree trunks collide only with walkers outside the street.
+            colliders.push({x0:p[0]-.20,x1:p[0]+.20,z0:p[2]-.20,z1:p[2]+.20});
+          }
+          if(side.guard)coastRail(a,colliders,side);
+        }
+      }
       const QUAY_PIERS = [
         { offset: -25, length: 16, tag: "Fischersteg" },
         { offset: 2, length: 24, tag: "Signalsteg" },
@@ -9612,8 +9859,7 @@
         const fishGate=NEON_FISH_VILLAGE.pierX;
         barrier((coast+fishGate-2.55)/2,-halfDepth,fishGate-2.55-coast,.56);
         barrier((fishGate+2.55+edge)/2,-halfDepth,edge-(fishGate+2.55),.56);
-        barrier((coast + edge) / 2, halfDepth, edge - coast, 0.56);
-        barrier(edge, 0, 0.56, halfDepth * 2);
+        // South and far tip railings are built with the natural shoreline; the north fishing gate remains.
         for (const side of [-1, 1]) {
           const cut=NEON_SECOND_BRIDGE;
           const segments=side<0?[[-halfDepth,-bridgeHalf]]:
@@ -10255,7 +10501,8 @@
             finishBlock();
           }
         }
-        // The coastal road and its vehicle collision bounds are intentionally unchanged.
+        // Terrain continues past the old concrete city edge and curves down into the sea.
+        buildNaturalCoast(a,colliders);
         for (const sign of [-1, 1]) {
           pushBox(a, 0, -3.1, sign * WORLD_HALF, WORLD_HALF * 2 + 1.4, 3.15, 2.24, "#71807c", 17);
           pushBox(a, sign * WORLD_HALF, -3.1, 0, 2.24, 3.15, WORLD_HALF * 2 + 1.4, "#71807c", 17);
@@ -10380,26 +10627,7 @@
           pushBox(a, x, -0.08, NORTH_QUAY.z - 7.4, 0.21, 0.87, 0.21, "#515b59");
           pushBox(a, x, 0.73, NORTH_QUAY.z - 7.4, 0.3, 0.12, 0.29, "#d5b081");
         }
-        // Stadtgrenze: niedrige Mauern rundherum
-        const wall = "#3a4250";
-        const quayStart = NORTH_QUAY.x - 34;
-        const quayEnd = NORTH_QUAY.x + 34;
-        for (const [left, right] of [
-          [-WORLD_HALF, quayStart],
-          [quayEnd, WORLD_HALF],
-        ]) {
-          solidCityBox(
-            a,
-            colliders,
-            (left + right) / 2,
-            0,
-            -WORLD_HALF,
-            right - left,
-            2.4,
-            2,
-            wall,
-          );
-        }
+        // Harbor keeps its quay railing and narrow pedestrian gate.
         for (const side of [-1, 1]) {
           const center = NORTH_QUAY.x + side * 17.42;
           solidCityBox(a, colliders, center, 0, -WORLD_HALF, 33.16, 0.57, 2, "#777f7b");
@@ -10426,11 +10654,9 @@
           z1: NORTH_QUAY.z + 1,
           vehicleOnly: true,
         });
-        solidCityBox(a, colliders, 0, 0, WORLD_HALF, WORLD_HALF * 2, 2.4, 2, wall);
-        solidCityBox(a, colliders, -WORLD_HALF, 0, 0, 2, 2.4, WORLD_HALF * 2, wall);
         const span=NEON_SECOND_BRIDGE;
         for(const [lo,hi] of [[-WORLD_HALF,-7],[7,span.z-span.half],[span.z+span.half,WORLD_HALF]])
-          solidCityBox(a,colliders,WORLD_HALF,0,(lo+hi)/2,2,2.4,hi-lo,wall);
+          coastRail(a,colliders,{axis:"x",edge:WORLD_HALF,from:lo,to:hi},lo,hi,false);
         buildEastRegion(a, colliders, chunks);
         return { arrays: a, colliders, chunks, parkPatches };
       }
@@ -10510,6 +10736,8 @@
       // Match the visible 28 cm pavement and the extra six centimetres of turf.
       // Blend at the kerb so that a wheel does not pop vertically in one frame.
       function groundHeight(x, z) {
+        const coast=naturalCoastAt(x,z);
+        if(coast&&coast.d>=0)return coast.height;
         const hill=scenicHillsHeight(x,z);
         if(hill>0||x>=809&&x<=891&&z>=-154&&z<=-73)return hill+.018;
         if (isCafeInterior(x, z)) return 0.348;
@@ -16799,6 +17027,57 @@
         if (a.x === b.x && a.z === 0 && b.z === 0) return [...left, ...right];
         return [...left, ...connect(a), ...connect(b).reverse(), ...right];
       }
+      // Guidance is derived only from the actual route polyline and current position.
+      // No road-network, road-name, ETA or instruction is invented.
+      function routeGuidanceFor(pose, route, destination, direct = false) {
+        const valid = p => p && Number.isFinite(p.x) && Number.isFinite(p.z);
+        const metres = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+        if (!valid(pose) || !valid(destination)) return null;
+        const range = metres(pose, destination);
+        if (range <= 8) return { kind: "near", remaining: range, turnDistance: null };
+        if (direct) return { kind: "direct", remaining: range, turnDistance: null };
+        if (!Array.isArray(route) || route.length < 2 || !route.every(valid)) return null;
+        const points = [];
+        for (const point of route) {
+          if (!points.length || metres(points.at(-1), point) >= 1) points.push(point);
+        }
+        if (points.length < 2) return null;
+        let closest = null;
+        for (let i = 0; i < points.length - 1; i += 1) {
+          const a = points[i], b = points[i + 1], dx = b.x - a.x, dz = b.z - a.z;
+          const len = Math.hypot(dx, dz);
+          const t = Math.max(0, Math.min(1, ((pose.x - a.x) * dx + (pose.z - a.z) * dz) / (len * len)));
+          const gap = metres(pose, {x: a.x + dx * t, z: a.z + dz * t});
+          if (!closest || gap < closest.gap - 0.001) closest = { i, t, gap, len };
+        }
+        // Route recomputes periodically. Don't generate a maneuver from a stale/off-route line.
+        if (!closest || closest.gap > 24) return null;
+        let remaining = closest.len * (1 - closest.t);
+        for (let i = closest.i + 1; i < points.length - 1; i += 1)
+          remaining += metres(points[i], points[i + 1]);
+        if (remaining <= 6) return { kind: "route-end", remaining: range, turnDistance: null };
+        let turnDistance = closest.len * (1 - closest.t);
+        for (let i = closest.i + 1; i < points.length - 1; i += 1) {
+          const a = points[i - 1], b = points[i], c = points[i + 1];
+          const ux = b.x - a.x, uz = b.z - a.z, vx = c.x - b.x, vz = c.z - b.z;
+          const angle = Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz);
+          if (Math.abs(angle) >= Math.PI / 5 && turnDistance <= 150)
+            return { kind: Math.abs(angle) > Math.PI * 0.79 ? "turnaround" : angle > 0 ? "right" : "left",
+              remaining, turnDistance };
+          turnDistance += metres(b, c);
+        }
+        return { kind: "continue", remaining, turnDistance: null };
+      }
+      function routeGuidanceText(hint) {
+        if (!hint) return "Eigene Route · Wird berechnet";
+        const length = metres => metres >= 1000 ? (metres / 1000).toFixed(1).replace(".", ",") + " km"
+          : Math.max(0, Math.round(metres / 5) * 5) + " m";
+        if (hint.kind === "near") return "Eigene Route · Ziel in der Nähe";
+        if (hint.kind === "direct") return "Eigene Route · " + length(hint.remaining) + " Direktdistanz";
+        if (hint.kind === "route-end") return "Routenende · Ziel: " + length(hint.remaining) + " Luftlinie";
+        const label = { left:"Links", right:"Rechts", turnaround:"Wende", continue:null }[hint.kind];
+        return "Eigene Route: " + length(hint.remaining) + (label ? " · " + label + " in " + length(hint.turnDistance) : " · Strecke folgen");
+      }
       function updatePersonalRoute(dt, from) {
         if (!personalDestination) return;
         personalRouteClock -= dt;
@@ -16983,6 +17262,22 @@
       const finalPlaytime = document.getElementById("final-playtime");
       const missionValue = document.getElementById("mission-value");
       const missionSegments = document.getElementById("mission-segments");
+      const routeGuidancePanel = document.getElementById("route-guidance");
+      const routeGuidanceLabel = document.getElementById("route-guidance-text");
+      const routeGuidanceToggle = document.getElementById("route-guidance-enabled");
+      let guidanceEnabled = true;
+      function updateRouteGuidance() {
+        const visible = guidanceEnabled && mapLayerState.own && !!personalDestination && state.phase === "running";
+        routeGuidancePanel.hidden = !visible;
+        if (!visible) return;
+        const pose = state.cruise ? currentCruisePose() : airFlight ?? state;
+        const text = routeGuidanceText(routeGuidanceFor(pose, personalRoute, personalDestination, !!(airFlight || state.cruise)));
+        if (routeGuidanceLabel.textContent !== text) routeGuidanceLabel.textContent = text;
+      }
+      routeGuidanceToggle.addEventListener("change", () => {
+        guidanceEnabled = routeGuidanceToggle.checked;
+        updateRouteGuidance();
+      });
       const finalScore = document.getElementById("final-score");
       const finalCheckpoints = document.getElementById("final-checkpoints");
       const currentDistrict = document.getElementById("current-district");
@@ -17031,6 +17326,7 @@
         const input = document.getElementById("map-layer-" + layer);
         input.addEventListener("change", () => {
           setMapLayerVisibility(layer, input.checked);
+          updateRouteGuidance();
           mapLayersOpen.dataset.custom = String(Object.values(mapLayerState).some((visible) => !visible));
           drawMinimap();
         });
@@ -17313,7 +17609,7 @@
       let gamepadIndex = null;
       let gamepadArmed = false;
       const DEFAULT_GAMEPAD_BUTTONS = Object.freeze({ resume: 0, park: 1, drift: 2, vehicle: 3, pause: 9 });
-      const GAMEPAD_BUTTON_LABELS = Object.freeze({ 0: "Unten (A / Kreuz)", 1: "Rechts (B / Kreis)", 2: "Links (X / Quadrat)", 3: "Oben (Y / Dreieck)", 9: "Menü / Options" });
+      const GAMEPAD_BUTTON_LABELS = Object.freeze({ 0: "Unten (Xbox A / PS Kreuz / Switch B)", 1: "Rechts (Xbox B / PS Kreis / Switch A)", 2: "Links (Xbox X / PS Quadrat / Switch Y)", 3: "Oben (Xbox Y / PS Dreieck / Switch X)", 9: "Menü / Options / +" });
       const GAMEPAD_ACTION_LABELS = Object.freeze({ resume: "Interagieren / Fortsetzen", park: "Einparkprüfung", drift: "Handbremse", vehicle: "Ein- und aussteigen", pause: "Pausieren" });
       let gamepadButtons = { ...DEFAULT_GAMEPAD_BUTTONS };
       function remapGamepadButton(action, index) {
@@ -17398,7 +17694,94 @@
           pause: button(gamepadButtons.pause),
         };
       }
+      // Local diagnostic only: no controller IDs are displayed, saved, or sent.
+      const GAMEPAD_CHECK_KEYS = Object.freeze(["stick", "gas", "brake", "bottom", "right", "left", "top"]);
+      const GAMEPAD_CHECK_CAPTIONS = Object.freeze({
+        stick: "Linker Stick", gas: "Gas · ZR / R2 / RT", brake: "Bremse · ZL / L2 / LT",
+        bottom: "Taste unten · Switch B", right: "Taste rechts · Switch A",
+        left: "Taste links · Switch Y", top: "Taste oben · Switch X"
+      });
+      function standardGamepadCheck(pads) {
+        const connected = Array.from(pads ?? []).filter((p) => p?.connected);
+        const pad = connected.find((p) => p.mapping === "standard");
+        if (!pad) return { state: connected.length ? "unmapped" : "missing" };
+        const pressed = (i) => Boolean(pad.buttons?.[i]?.pressed);
+        const axis = (i) => Number.isFinite(pad.axes?.[i]) ? pad.axes[i] : 0;
+        const stick = joystickAxes(axis(0), axis(1), 1);
+        const input = readStandardGamepad(pad);
+        return { state: "standard", index: pad.index, inputs: {
+          stick: Boolean(stick.x || stick.y), gas: input.gas > 0, brake: input.brake > 0,
+          bottom: pressed(0), right: pressed(1), left: pressed(2), top: pressed(3)
+        }};
+      }
+      const gamepadCheck = document.getElementById("gamepad-input-check");
+      const gamepadCheckStatus = document.getElementById("gamepad-check-status");
+      const gamepadCheckResults = document.getElementById("gamepad-check-results");
+      const gamepadCheckReset = document.getElementById("gamepad-check-reset");
+      let gamepadCheckSeen = new Set(), gamepadCheckIndex = null, gamepadCheckTimer = null;
+      let gamepadCheckRows = {};
+      function gamepadCheckVisible() {
+        if (!gamepadCheck?.open || !gamepadCheck.getClientRects().length) return false;
+        for (let parent = gamepadCheck.parentElement; parent; parent = parent.parentElement) {
+          if (parent.tagName === "DETAILS" && !parent.open) return false;
+          if (parent.hidden || getComputedStyle(parent).display === "none") return false;
+        }
+        return true;
+      }
+      function paintGamepadCheck() {
+        if (!gamepadCheckVisible()) return;
+        let result;
+        if (document.hidden || document.hasFocus?.() === false) result = {state:"unfocused"};
+        else if (typeof navigator.getGamepads !== "function") result = {state:"unavailable"};
+        else try { result = standardGamepadCheck(navigator.getGamepads()); }
+        catch { result = { state:"unavailable" }; }
+        const labels = {
+          standard: "Controller erkannt · Standardbelegung",
+          unmapped: "Controller erkannt · keine Standardbelegung. Touch oder Tastatur verwenden.",
+          missing: "Kein Controller erkannt. Drücke eine Taste am verbundenen Controller.",
+          unfocused: "Spielfenster nicht aktiv. Öffne es erneut.",
+          unavailable: "Controller-Abfrage in diesem Browser nicht verfügbar."
+        };
+        if (result.state !== "standard" || result.index !== gamepadCheckIndex) gamepadCheckSeen.clear();
+        gamepadCheckIndex = result.state === "standard" ? result.index : null;
+        if (result.inputs) for (const key of GAMEPAD_CHECK_KEYS) if (result.inputs[key]) gamepadCheckSeen.add(key);
+        const label = labels[result.state];
+        if (gamepadCheckStatus.textContent !== label) gamepadCheckStatus.textContent = label;
+        for (const key of GAMEPAD_CHECK_KEYS) {
+          const text = GAMEPAD_CHECK_CAPTIONS[key] + ": " + (result.inputs?.[key] ? "Aktiv" : gamepadCheckSeen.has(key) ? "Erkannt" : "Noch nicht erkannt");
+          if (gamepadCheckRows[key].textContent !== text) gamepadCheckRows[key].textContent = text;
+        }
+      }
+      function resetGamepadCheck() {
+        gamepadCheckSeen.clear(); gamepadCheckIndex = null;
+        paintGamepadCheck();
+      }
+      function mountGamepadCheck() {
+        for (const key of GAMEPAD_CHECK_KEYS) {
+          const row = document.createElement("li"); gamepadCheckRows[key] = row; gamepadCheckResults.append(row);
+        }
+        gamepadCheckReset.addEventListener("click", resetGamepadCheck);
+        gamepadCheck.addEventListener("toggle", () => {
+          if (gamepadCheckTimer !== null) clearInterval(gamepadCheckTimer);
+          gamepadCheckTimer = null;
+          gamepadCheckSeen.clear(); gamepadCheckIndex = null;
+          if (gamepadCheck.open) {
+            paintGamepadCheck();
+            gamepadCheckTimer = setInterval(paintGamepadCheck, 120);
+          } else gamepadCheckStatus.textContent = "Prüfung geschlossen.";
+        });
+      }
       function pollGamepad() {
+        if (gamepadCheckVisible()) {
+          gamepadIndex = null;
+          gamepadArmed = false;
+          priorGamepad = IDLE_GAMEPAD;
+          if (gamepadInput !== IDLE_GAMEPAD) {
+            gamepadInput = IDLE_GAMEPAD;
+            syncInput();
+          }
+          return;
+        }
         let pad = null;
         if (!document.hidden && document.hasFocus?.() !== false) {
           try {
@@ -17593,7 +17976,7 @@
             } else {
               togglePause();
               const options = document.getElementById("display-options");
-              options.open = true;
+              openPausePanel(options);
               options.querySelector("summary")?.focus();
             }
             event.preventDefault();
@@ -17841,6 +18224,7 @@
       });
       landscapeMedia.addEventListener?.("change", clearInputs);
       mountGamepadBindings();
+      mountGamepadCheck();
       const touchSideSelect = document.getElementById("touch-side-select");
       touchSideSelect.addEventListener("change", () => {
         if (!["standard", "southpaw", "onehand"].includes(touchSideSelect.value)) return;
@@ -18171,7 +18555,7 @@
           return;
         }
         pendingCosmeticPreview=workshopMenu.open?null:parsed;
-        workshopMenu.open=true;
+        openPausePanel(workshopMenu);
         workshopDraft=parsed.style;
         for(const k of WORKSHOP_KEYS)workshopChoices[k].value=workshopDraft[k];
         workshopSeatView.checked=false;discardWorkshopBuffer();
@@ -18286,10 +18670,10 @@
         if(floodClosureAt(x,z))return false;
         const radius = 0.38;
         return (
-          ((northQuayWalkable(x, z, radius) &&
+          ((naturalCoastAt(x,z,radius) || (northQuayWalkable(x, z, radius) &&
             (eastWalkable(x, z, radius) ||
               (Math.abs(x) <= WORLD_HALF - radius && z <= WORLD_HALF - radius) ||
-              fishVillagePierContains(x,z,radius))) ||
+              fishVillagePierContains(x,z,radius)))) ||
             // Overlap the two land predicates at the continuous road seam.
             (Math.abs(x - WORLD_HALF) <= radius && (Math.abs(z) < 7 - radius||secondBridgeLane(z,radius)))) &&
           !city.colliders.some(
@@ -19359,7 +19743,7 @@
       homeFurnishOpen.addEventListener("click",()=>{
         if(state.phase!=="running"||!currentFurnitureHome())return;
         togglePause();
-        homeFurnishMenu.open=true;
+        openPausePanel(homeFurnishMenu);
         homeFurnishSlot.focus({preventScroll:true});
       });
       homeFurnishSlot.addEventListener("change",()=>syncHomeFurnishMenu());
@@ -19722,7 +20106,7 @@
             state.garageRequested = false;
             state.phase = "paused";
             showOverlay("paused");
-            garageMenu.open = true;
+            openPausePanel(garageMenu);
           }
         } else if (close && state.garageLift > 0) {
           state.garageLift = Math.max(0, state.garageLift - dt / 0.88);
@@ -20844,9 +21228,31 @@
           if (event.pointerId === footLookPointer) footLookPointer = null;
         });
       }
+      function openPausePanel(panel) {
+        if (!panel) return;
+        const ancestors = [];
+        for (let parent = panel.parentElement; parent && parent !== overlay; parent = parent.parentElement) {
+          if (parent.tagName === "DETAILS") ancestors.push(parent);
+        }
+        for (const parent of ancestors.reverse()) parent.open = true;
+        panel.open = true;
+      }
+      function paintSettingsSummary() {
+        const quality = document.getElementById("quality-select");
+        const steering = document.getElementById("steering-select");
+        const qualityNames = { auto: "Auto", "0.6": "Leicht", "0.85": "Mittel", "1.25": "Detailreich" };
+        const steeringNames = { precise: "Präzise", balanced: "Ausgeglichen", direct: "Direkt" };
+        document.getElementById("settings-summary").textContent =
+          "Grafik: " + (qualityNames[quality.value] || "Unbekannt") + " · Lenkung: " +
+          (steeringNames[steering.value] || "Unbekannt");
+      }
+      for (const id of ["quality-select", "steering-select"])
+        document.getElementById(id).addEventListener("change", paintSettingsSummary);
+      paintSettingsSummary();
       function showOverlay(mode) {
         clearInputs();
         overlay.scrollTop = 0;
+        paintSettingsSummary();
         overlay.querySelectorAll(".city-menu-section[open]").forEach((section) => {
           section.open = false;
         });
@@ -20929,7 +21335,7 @@
       }
       function openPierGame(id) {
         const panel = document.getElementById(id);
-        panel.open = true;
+        openPausePanel(panel);
         panel.querySelector("summary")?.focus({ preventScroll: true });
         panel.scrollIntoView?.({ block: "nearest", behavior: "instant" });
         return true;
@@ -22033,6 +22439,20 @@
         if (cityLeft < 264 && cityTop < 264 && cityRight > 0 && cityBottom > 0) {
           ctx.drawImage(mapBase, cityLeft, cityTop, cityRight - cityLeft, cityBottom - cityTop);
         }
+        for(const side of NATURAL_COAST){
+          const segments=Math.max(1,Math.ceil((side.to-side.from)/12));
+          ctx.fillStyle=side.peak>9?"#72835b":"#b9a585";
+          ctx.beginPath();
+          const start=coastPoint(side,side.from,0);
+          ctx.moveTo(toMap(start[0]),toMapZ(start[2]));
+          for(let i=0;i<=segments;i++){
+            const p=coastPoint(side,side.from+(side.to-side.from)*i/segments,.94);
+            ctx.lineTo(toMap(p[0]),toMapZ(p[2]));
+          }
+          const end=coastPoint(side,side.to,0);
+          ctx.lineTo(toMap(end[0]),toMapZ(end[2]));
+          ctx.closePath();ctx.fill();
+        }
         const { coast, edge, halfDepth, bridgeHalf } = EAST_REGION;
         box((coast + edge) / 2, 0, edge - coast, 2 * halfDepth, "#31464a");
         box((WORLD_HALF + coast) / 2, 0, coast - WORLD_HALF, 2 * bridgeHalf, "#52676c");
@@ -22274,6 +22694,7 @@
         streakValue.textContent = String(state.streak);
         weatherValue.textContent = state.weather === "rain" ? "Regen" : "Klar";
         updateMissionDisplay();
+        updateRouteGuidance();
         updateDistrictLabel();
         destinationOpen.hidden = mapLayersOpen.hidden = state.phase !== "running";
         updateCityPlaceHUD();
@@ -22391,7 +22812,7 @@
           : arcadeContains(x,z) ? SUN_ARCADE : sportHallContains(x,z) ? SPORT_HALL :
             oldTownInteriorAt(x,z) ?? eastVenueAt(x, z);
         const floorY = hotel ? HOTEL_LEVELS[hotelFloor].y :
-          arcadeAbove && arcadeContains(x,z) ? SUN_ARCADE.upper : oldTownWalkHeight(x,z)+scenicHillsHeight(x,z);
+          arcadeAbove && arcadeContains(x,z) ? SUN_ARCADE.upper : (naturalCoastAt(x,z)?.height ?? oldTownWalkHeight(x,z)+scenicHillsHeight(x,z));
         if (inside) {
           const inset = (v, center, size) =>
             Math.max(center - size / 2 + 0.52, Math.min(center + size / 2 - 0.52, v));

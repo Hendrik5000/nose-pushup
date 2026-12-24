@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getGymVisits, setGymVisit } from "@/lib/gym-partner";
 import {
   countUniqueGymDays,
+  gymDayInMonth,
   localDateFromKey,
   localDayKey,
   mondayFirstMonthGrid,
@@ -34,6 +35,19 @@ export function GymVisitCalendar({
   enabled?: boolean;
   refreshKey?: string | number;
 }) {
+  if (!enabled || !userId) return null;
+  return <GymVisitCalendarForAccount key={userId} userId={userId} refreshKey={refreshKey} />;
+}
+
+function GymVisitCalendarForAccount({
+  userId,
+  refreshKey,
+}: {
+  userId: string;
+  refreshKey?: string | number;
+}) {
+  const enabled = true;
+  const [selectedDay, setSelectedDay] = useState(() => localDayKey(new Date()));
   const [month, setMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1, 12);
@@ -120,10 +134,12 @@ export function GymVisitCalendar({
   const weekCount = countUniqueGymDays(weekDays, weekRange.startDay, weekRange.endDay);
 
   const changeMonth = (offset: number) => {
+    if (busyRef.current) return;
     const next = new Date(month.getFullYear(), month.getMonth() + offset, 1, 12);
     const latest = new Date(new Date().getFullYear(), new Date().getMonth(), 1, 12);
     if (next < MIN_MONTH || next > latest) return;
     setMonth(next);
+    setSelectedDay((day) => gymDayInMonth(day, next));
   };
 
   const toggleVisit = async (day: GymDayKey) => {
@@ -155,7 +171,20 @@ export function GymVisitCalendar({
   if (!enabled || !userId) return null;
 
   const monthTitle = month.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
-  const todayVisited = hasVisit(today);
+  const selectedFuture = selectedDay > today;
+  const selectedVisited = hasVisit(selectedDay);
+  const selectedLabel = localDateFromKey(selectedDay)!.toLocaleDateString("de-DE", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const selectedKnown = !isLoading && !isError;
+  const goToday = () => {
+    if (busyRef.current) return;
+    setMonth(currentMonth);
+    setSelectedDay(today);
+  };
 
   return (
     <section
@@ -174,37 +203,54 @@ export function GymVisitCalendar({
         <button
           type="button"
           className={`${buttonClass} shrink-0 bg-primary/10 text-primary`}
-          disabled={busy || isLoading || isError}
-          onClick={() => void toggleVisit(today)}
+          disabled={busy || (atCurrentMonth && selectedDay === today)}
+          onClick={goToday}
         >
-          {todayVisited ? "Heutigen Besuch entfernen" : "Heute markieren"}
+          Zu heute
         </button>
       </div>
 
-      <p className="mt-2 text-sm text-muted-foreground">
-        Ein Gym-Tag zählt einmal. Gespeicherte Gym-Sätze markieren den Tag automatisch; du kannst
-        Besuche auch ohne Partner nachtragen. Das Entfernen ändert nur den Besuchsmarker, nicht
-        gespeicherte Sätze oder deinen Verlauf.
-      </p>
+      <details className="mt-2 text-xs text-muted-foreground">
+        <summary className="cursor-pointer">So zählt ein Besuch</summary>
+        <p className="mt-1">
+          Ein Gym-Tag zählt einmal. Gespeicherte Gym-Sätze markieren den Tag automatisch; du kannst
+          Besuche auch ohne Partner nachtragen. Das Entfernen ändert nur den Besuchsmarker, nicht
+          gespeicherte Sätze oder deinen Verlauf.
+        </p>
+      </details>
 
       <div className="mt-4 grid grid-cols-2 gap-2">
         <div className="rounded-xl border border-border bg-background/60 p-3">
           <p className="text-xs text-muted-foreground">Diese Woche</p>
           <p className="mt-1 text-xl font-bold tabular-nums" aria-live="polite">
             {isLoading ? "–" : isError ? "–" : weekCount}
-            <span className="ml-1 text-sm font-medium text-muted-foreground">Tage</span>
+            <span className="ml-1 text-sm font-medium text-muted-foreground">
+              {!isLoading && !isError && weekCount === 1 ? "Tag" : "Tage"}
+            </span>
           </p>
         </div>
         <div className="rounded-xl border border-border bg-background/60 p-3">
           <p className="text-xs text-muted-foreground">Im angezeigten Monat</p>
           <p className="mt-1 text-xl font-bold tabular-nums" aria-live="polite">
             {isLoading ? "–" : isError ? "–" : monthCount}
-            <span className="ml-1 text-sm font-medium text-muted-foreground">Tage</span>
+            <span className="ml-1 text-sm font-medium text-muted-foreground">
+              {!isLoading && !isError && monthCount === 1 ? "Tag" : "Tage"}
+            </span>
           </p>
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-2">
+      <div
+        className="mt-4 flex items-center justify-between gap-2"
+        role="group"
+        aria-label="Monatsnavigation"
+        onKeyDown={(event) => {
+          if (busyRef.current || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+          event.preventDefault();
+          changeMonth(event.key === "ArrowLeft" ? -1 : 1);
+          event.currentTarget.querySelector("h4")?.focus({ preventScroll: true });
+        }}
+      >
         <button
           type="button"
           className={buttonClass}
@@ -215,7 +261,12 @@ export function GymVisitCalendar({
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           <span className="ml-1 hidden sm:inline">Zurück</span>
         </button>
-        <h4 className="min-w-0 text-center text-base font-semibold capitalize" aria-live="polite">
+        <h4
+          tabIndex={0}
+          className="min-w-0 text-center text-base font-semibold capitalize outline-none focus-visible:ring-2"
+          aria-live="polite"
+          aria-label={`${monthTitle}; mit Pfeiltasten Monat wechseln`}
+        >
           {monthTitle}
         </h4>
         <button
@@ -244,40 +295,84 @@ export function GymVisitCalendar({
             {weekday}
           </div>
         ))}
-        {monthGrid.map((day, index) => {
-          if (!day)
-            return <div key={`empty-${index}`} aria-hidden="true" className="aspect-square" />;
-          const visited = monthVisitSet.has(day);
-          const future = day > today;
-          const date = localDateFromKey(day)!;
-          const spokenDate = date.toLocaleDateString("de-DE", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          });
-          return (
-            <div key={day} className="min-w-0">
-              <button
-                type="button"
-                aria-label={`${spokenDate} · ${visited ? "besucht" : "nicht besucht"}`}
-                aria-pressed={visited}
-                aria-current={day === today ? "date" : undefined}
-                disabled={busy || isLoading || isError || future}
-                onClick={() => void toggleVisit(day)}
-                className={`flex aspect-square w-full items-center justify-center rounded-xl border text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                  visited
-                    ? "border-primary bg-primary font-bold text-primary-foreground"
-                    : future
-                      ? "cursor-not-allowed border-transparent bg-muted/30 text-muted-foreground/45"
-                      : "border-border bg-background text-foreground hover:border-primary/60 hover:bg-primary/5"
-                } ${day === today ? "ring-1 ring-primary ring-offset-1 ring-offset-background" : ""}`}
-              >
-                {date.getDate()}
-              </button>
-            </div>
-          );
-        })}
+        {monthGrid
+          .slice(0, Math.ceil((monthGrid.lastIndexOf(monthRange.endDay) + 1) / 7) * 7)
+          .map((day, index) => {
+            if (!day)
+              return <div key={`empty-${index}`} aria-hidden="true" className="aspect-square" />;
+            const visited = monthVisitSet.has(day);
+            const future = day > today;
+            const selected = day === selectedDay;
+            const date = localDateFromKey(day)!;
+            const spokenDate = date.toLocaleDateString("de-DE", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            });
+            return (
+              <div key={day} className="min-w-0">
+                <button
+                  type="button"
+                  aria-label={`${spokenDate}${day === today ? " · Heute" : ""} · ${future ? "zukünftig" : !selectedKnown ? "Status unbekannt" : visited ? "besucht" : "nicht besucht"}`}
+                  aria-pressed={selected}
+                  aria-current={day === today ? "date" : undefined}
+                  disabled={busy}
+                  onClick={() => setSelectedDay(day)}
+                  className={`relative flex aspect-square w-full flex-col items-center justify-center rounded-xl border text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    selected
+                      ? "border-primary bg-primary/10 font-semibold"
+                      : future
+                        ? "border-transparent bg-muted/30 text-muted-foreground"
+                        : "border-border bg-background text-foreground hover:bg-accent"
+                  }`}
+                >
+                  <span>{date.getDate()}</span>
+                  {day === today ? <span className="text-[8px] leading-none">Heute</span> : null}
+                  {selectedKnown && visited ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-0.5 top-0.5 text-[9px] leading-none"
+                    >
+                      ✓
+                    </span>
+                  ) : null}
+                </button>
+              </div>
+            );
+          })}
+      </div>
+
+      <div
+        className="mt-3 rounded-xl bg-background/60 p-3"
+        role="region"
+        aria-label="Ausgewählter Besuchstag"
+      >
+        <p className="text-xs text-muted-foreground">Ausgewählter Tag</p>
+        <p className="mt-1 break-words text-sm font-semibold">{selectedLabel}</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {selectedFuture
+            ? "Zukünftiges Datum – noch nicht eintragbar."
+            : !selectedKnown
+              ? "Besuchsstatus nicht bestätigt."
+              : selectedVisited
+                ? "Besuch eingetragen."
+                : "Kein Besuch eingetragen."}
+        </p>
+        <button
+          type="button"
+          className={`${buttonClass} mt-2 w-full`}
+          disabled={busy || !selectedKnown || selectedFuture}
+          onClick={() => void toggleVisit(selectedDay)}
+        >
+          {selectedFuture
+            ? "Noch nicht eintragbar"
+            : !selectedKnown
+              ? "Status abwarten"
+              : selectedVisited
+                ? "Besuch entfernen"
+                : "Besuch eintragen"}
+        </button>
       </div>
 
       {isError ? (
@@ -297,8 +392,7 @@ export function GymVisitCalendar({
         </p>
       ) : (
         <p className="mt-3 text-xs text-muted-foreground">
-          Tippe einen vergangenen Tag oder heute an, um den Besuch ein- oder auszutragen. Ein Besuch
-          pro Tag.
+          Wähle einen Tag. Erst der Knopf darunter ändert deinen privaten Besuchsmarker.
         </p>
       )}
     </section>

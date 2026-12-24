@@ -43,6 +43,15 @@ export function monthDayRange(month: Date): GymDayRange {
   };
 }
 
+/** Move a selected local day to the visible month without overflowing into the next month. */
+export function gymDayInMonth(day: GymDayKey, month: Date): GymDayKey {
+  const prior = localDateFromKey(day);
+  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0, 12).getDate();
+  return localDayKey(
+    new Date(month.getFullYear(), month.getMonth(), Math.min(prior?.getDate() ?? 1, last), 12),
+  );
+}
+
 /** Inclusive Monday-to-Sunday bounds for the local week containing date. */
 export function mondayWeekRange(date: Date): GymDayRange {
   const mondayOffset = (date.getDay() + 6) % 7;

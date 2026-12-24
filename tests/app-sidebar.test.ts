@@ -171,14 +171,21 @@ test("Marketplace shares responsive collection navigation without displaying dup
   assert.match(catalog, /onCollectionChange\(collection\.id\)/);
 });
 
-test("Alo Browser offers shared desktop and mobile app navigation", () => {
+test("Alo Browser offers one shared accessible app navigation menu on mobile and desktop", () => {
   const root = process.cwd();
   const browser = readFileSync(resolve(root, "src/components/browser/AloBrowser.tsx"), "utf8");
-  assert.match(browser, /import \{ HomeAppMenuSidebar \} from "@\/components\/HomeAppMenuLayout"/);
-  assert.equal((browser.match(/<BrowserAppNavigation layout="mobile" \/>/g) ?? []).length, 1);
-  assert.equal((browser.match(/<BrowserAppNavigation layout="sidebar" \/>/g) ?? []).length, 1);
-  assert.match(browser, /ariaLabel="Alo-Browser-Navigation"/);
-  assert.match(browser, /aria-current="page"/);
+  const css = readFileSync(resolve(root, "src/components/browser/alo-browser.css"), "utf8");
+  assert.doesNotMatch(browser, /HomeAppMenuSidebar/);
+  assert.equal(
+    (browser.match(/<BrowserAppNavigation onNavigate=\{closeTools\} \/>/g) ?? []).length,
+    1,
+  );
+  assert.match(browser, /<details className="alo-browser-tools"/);
+  assert.match(browser, /aria-label="Browser-Menü"/);
+  assert.match(browser, /<nav aria-label="Alo-Bereiche"/);
+  assert.match(browser, /event.key !== "Escape"/);
+  assert.match(css, /@media \(max-width: 700px\)/);
+  assert.match(css, /@media \(min-width: 701px\)/);
   for (const target of ['to: "/"', 'to: "/ai"', 'to: "/chat"', 'to: "/training"', 'to: "/areas"']) {
     assert.ok(browser.includes(target), `Missing browser app link ${target}`);
   }

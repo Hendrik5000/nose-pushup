@@ -5,14 +5,18 @@ import {
   type MarketplaceAuthoredManifest,
 } from "./marketplace-authoring";
 
+import { buildLocalMiraGameStarter } from "./mira-local-game-starter";
+
 export const MIRA_LOCAL_APP_TEMPLATE_LABEL = "lokaler Vorlage (ohne KI-Anbieter)";
 export const MIRA_LOCAL_APP_TEMPLATE_EXAMPLE =
   "Erstelle eine Checklisten-App namens Reise mit Punkten: Ausweis; Wasser; Ladekabel";
 
 // Only the explicitly specified template grammar may build a draft without a model.
-// No implicit generation, arbitrary scripts, host actions, data access or network calls.
+// A generic game request selects the explicit, fixed playable quiz starter. No arbitrary scripts, host actions, data access or network calls.
 export function buildLocalMiraAppTemplate(text: string): MarketplaceAuthoredManifest | null {
   if (text.length > 2000) return null;
+  const game = buildLocalMiraGameStarter(text);
+  if (game) return game;
   const checklist = text
     .trim()
     .match(

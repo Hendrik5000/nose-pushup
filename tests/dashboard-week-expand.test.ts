@@ -10,7 +10,7 @@ const weekCardSource = readFileSync(
 describe("Wochenblick-Aufklappen (Alo 1.294)", () => {
   it("'weitere Termine' sind jetzt ein ehrlicher Aufklapp-Button", () => {
     assert.match(weekCardSource, /const \[showAll, setShowAll\] = useState\(false\)/);
-    assert.match(weekCardSource, /showAll \? slots : slots\.slice\(0, MAX_VISIBLE\)/);
+    assert.match(weekCardSource, /showAll \? scopedSlots : scopedSlots\.slice\(0, MAX_VISIBLE\)/);
     assert.match(weekCardSource, /aria-expanded=\{false\}/);
     assert.match(weekCardSource, /weitere Termine anzeigen/);
     assert.match(weekCardSource, /Weniger anzeigen/);

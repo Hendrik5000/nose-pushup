@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Bell, CheckCircle2, Copy, PhoneMissed, Search, Swords, UserPlus, X } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { AloHomeLink } from "@/components/AloHomeLink";
@@ -10,66 +11,295 @@ import {
   describeResolution,
   isActionable,
   isExpired,
+  isUnread,
   type PostfachItem,
 } from "@/lib/friends/postfach";
 import { openCloudDm } from "@/lib/nexus-cloud";
+import {
+  ALO_EVENT,
+  ALO_REMOTE_EVENT,
+  aloKey,
+  getAloOwner,
+  getAloOwnerEpoch,
+  listAlo,
+  subscribeAloOwner,
+} from "@/lib/alo-store";
+import {
+  filterAloNotifications,
+  selectAloTaskReminders,
+  type AloNotificationFilter,
+  type AloTaskReminder,
+} from "@/lib/alo-notification-center";
 
-function formatWhen(iso: string): string {
-  const time = Date.parse(iso);
-  if (!Number.isFinite(time)) return "";
-  return new Date(time).toLocaleString("de-DE", {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+import {
+  formatPostfachWhen,
+  groupPostfachByDate,
+  millisecondsUntilNextLocalDay,
+} from "@/lib/postfach-date";
+import { searchPostfachItems } from "@/lib/postfach-search";
+import { formatPostfachCopy } from "@/lib/postfach-copy";
+import { PostfachItemTitle } from "./PostfachItemTitle";
+import { PostfachItemBody } from "./PostfachItemBody";
+import { PostfachEmpty, PostfachFilterBar } from "./PostfachFilterBar";
 
 export function PostfachPage() {
   const postfach = usePostfach();
-  const [callsOnly, setCallsOnly] = useState(false);
+  const [filter, setFilter] = useState<AloNotificationFilter>("all");
+  const [reminderState, setReminderState] = useState<{
+    owner: string | null;
+    epoch: number;
+    reminders: AloTaskReminder[];
+    error: boolean;
+  }>({ owner: null, epoch: -1, reminders: [], error: false });
+  const owner = postfach.userId;
+  const ownerEpoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  const [search, setSearch] = useState<{ owner: string; epoch: number; query: string } | null>(
+    null,
+  );
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchQuery =
+    search && search.owner === owner && owner === getAloOwner() && search.epoch === ownerEpoch
+      ? search.query
+      : "";
+  const searchActive = searchQuery.trim().length > 0;
+  const changeSearch = (query: string) => {
+    if (!owner || owner !== getAloOwner() || postfach.isGuest) return;
+    setSearch({ owner, epoch: getAloOwnerEpoch(), query });
+  };
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    let timer: number;
+    const refreshDay = () => {
+      const current = new Date();
+      setNow(current);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refreshDay, millisecondsUntilNextLocalDay(current));
+    };
+    refreshDay();
+    document.addEventListener("visibilitychange", refreshDay);
+    window.addEventListener("focus", refreshDay);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refreshDay);
+      window.removeEventListener("focus", refreshDay);
+    };
+  }, []);
+  useEffect(() => {
+    const refresh = () => {
+      if (
+        !owner ||
+        owner !== getAloOwner() ||
+        getAloOwnerEpoch() !== ownerEpoch ||
+        postfach.isGuest
+      ) {
+        setReminderState({ owner: null, epoch: -1, reminders: [], error: false });
+        return;
+      }
+      try {
+        setReminderState({
+          owner,
+          epoch: ownerEpoch,
+          reminders: selectAloTaskReminders(listAlo("task", owner)),
+          error: false,
+        });
+      } catch {
+        setReminderState({ owner, epoch: ownerEpoch, reminders: [], error: true });
+      }
+    };
+    refresh();
+    const onStorage = (event: StorageEvent) => {
+      if (owner && (event.key === aloKey(owner) || event.key === null)) refresh();
+    };
+    window.addEventListener(ALO_EVENT, refresh);
+    window.addEventListener(ALO_REMOTE_EVENT, refresh);
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(refresh, 30_000);
+    return () => {
+      window.removeEventListener(ALO_EVENT, refresh);
+      window.removeEventListener(ALO_REMOTE_EVENT, refresh);
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", refresh);
+      window.clearInterval(timer);
+    };
+  }, [owner, ownerEpoch, postfach.isGuest]);
+  const reminderCurrent =
+    owner &&
+    owner === getAloOwner() &&
+    reminderState.owner === owner &&
+    reminderState.epoch === ownerEpoch;
+  const reminders = reminderCurrent ? reminderState.reminders : [];
+  const reminderError = reminderCurrent && reminderState.error;
+  const openReminder = (id: string) => {
+    if (!owner || owner !== getAloOwner() || getAloOwnerEpoch() !== ownerEpoch || !reminderCurrent)
+      return;
+    try {
+      if (!listAlo("task", owner).some((item) => item.id === id && !item.body.done))
+        throw Error("Aufgabe nicht mehr offen");
+      if (
+        window.dispatchEvent(
+          new CustomEvent("alo-open-task", {
+            cancelable: true,
+            detail: { userId: owner, id },
+          }),
+        )
+      )
+        throw Error("Tagesübersicht nicht verfügbar");
+    } catch {
+      toast("Diese Aufgabe konnte nicht geöffnet werden.");
+    }
+  };
   const calls = useCalls();
   const navigate = useNavigate();
   const [busy, setBusy] = useState<string | null>(null);
+  const actionLock = useRef<object | null>(null);
+  const [clearIntent, setClearIntent] = useState<{
+    owner: string;
+    epoch: number;
+    ids: string[];
+  } | null>(null);
+  const clearingRef = useRef(false);
+  const [clearing, setClearing] = useState(false);
+  const clearTrigger = useRef<HTMLButtonElement>(null);
+  const clearCancel = useRef<HTMLButtonElement>(null);
 
-  const open = useMemo(() => postfach.items.filter((item) => isActionable(item)), [postfach.items]);
-  const rest = useMemo(
-    () => postfach.items.filter((item) => !isActionable(item)),
-    [postfach.items],
+  const visible = searchPostfachItems(
+    filterAloNotifications(owner === getAloOwner() ? postfach.items : [], filter),
+    searchQuery,
   );
+  const open = visible.filter((item) => isActionable(item));
+  const rest = visible.filter((item) => !isActionable(item));
+  const unreadHistory = rest.filter((item) => isUnread(item)).map((item) => item.id);
+  const showInbox = filter !== "tasks";
+  const showReminders = filter === "tasks" || (filter === "all" && !searchActive);
 
-  // Information items count as read once the Postfach was opened. Open invitations stay unread.
-  const unreadInfoIds = rest
-    .filter(
-      (item) => !item.readAt && item.kind !== "friend_request" && item.kind !== "battle_invitation",
+  const copyLock = useRef<object | null>(null);
+  const [copyBusy, setCopyBusy] = useState(false);
+  const copyItem = async (item: PostfachItem) => {
+    if (
+      copyLock.current ||
+      !owner ||
+      postfach.isGuest ||
+      getAloOwner() !== owner ||
+      !rest.some((entry) => entry === item)
     )
-    .map((item) => item.id);
-  const unreadKey = unreadInfoIds.join(",");
-  useEffect(() => {
-    if (!unreadKey) return;
-    const timer = window.setTimeout(() => void postfach.markRead(unreadKey.split(",")), 1500);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unreadKey]);
-
-  const run = async (item: PostfachItem, action: () => Promise<string>) => {
-    if (busy) return;
-    setBusy(item.id);
+      return;
+    const token = {};
+    const epoch = getAloOwnerEpoch();
+    const current = () => getAloOwner() === owner && getAloOwnerEpoch() === epoch;
+    copyLock.current = token;
+    setCopyBusy(true);
     try {
-      const message = await action();
-      if (message) toast(message);
+      if (!navigator.clipboard?.writeText) throw Error("Zwischenablage nicht verfügbar");
+      await navigator.clipboard.writeText(formatPostfachCopy(item));
+      if (current()) toast("Meldung kopiert.");
+    } catch {
+      if (current()) toast("Meldung konnte nicht kopiert werden.");
     } finally {
-      setBusy(null);
+      if (copyLock.current === token) {
+        copyLock.current = null;
+        setCopyBusy(false);
+      }
     }
   };
 
+  const clearMatches =
+    clearIntent !== null &&
+    owner === clearIntent.owner &&
+    owner === getAloOwner() &&
+    clearIntent.epoch === getAloOwnerEpoch() &&
+    filter === "all" &&
+    !searchActive &&
+    postfach.available &&
+    !postfach.loading &&
+    !postfach.syncStatus?.failed &&
+    !postfach.syncStatus?.checking &&
+    !postfach.mutationPending &&
+    !postfach.isGuest &&
+    clearIntent.ids.length === rest.length &&
+    clearIntent.ids.every((id) => rest.some((item) => item.id === id));
+
+  useEffect(() => {
+    setClearIntent(null);
+  }, [owner, filter, searchQuery, ownerEpoch]);
+
+  useEffect(() => {
+    if (clearIntent) clearCancel.current?.focus();
+  }, [clearIntent]);
+
+  const dismissClear = () => {
+    setClearIntent(null);
+    clearTrigger.current?.focus();
+  };
+
+  const confirmClear = async () => {
+    if (
+      !clearMatches ||
+      !clearIntent ||
+      clearingRef.current ||
+      getAloOwner() !== clearIntent.owner ||
+      getAloOwnerEpoch() !== clearIntent.epoch
+    )
+      return;
+    clearingRef.current = true;
+    setClearing(true);
+    try {
+      await postfach.remove(clearIntent.ids);
+    } catch {
+      if (getAloOwner() === clearIntent.owner && getAloOwnerEpoch() === clearIntent.epoch)
+        toast("Der Verlauf konnte nicht aktualisiert werden. Bitte prüfe die Einträge.");
+    } finally {
+      clearingRef.current = false;
+      setClearing(false);
+      dismissClear();
+    }
+  };
+
+  const run = async (item: PostfachItem, action: () => Promise<string>) => {
+    if (actionLock.current || !owner || getAloOwner() !== owner) return;
+    const epoch = getAloOwnerEpoch();
+    const token = {};
+    actionLock.current = token;
+    setBusy(item.id);
+    const isCurrent = () => getAloOwner() === owner && getAloOwnerEpoch() === epoch;
+    try {
+      const message = await action();
+      if (message && isCurrent()) toast(message);
+    } catch {
+      if (isCurrent()) toast("Aktion nicht bestätigt. Bitte prüfe den aktuellen Status.");
+    } finally {
+      if (actionLock.current === token) {
+        actionLock.current = null;
+        setBusy(null);
+      }
+    }
+  };
+
+  const chatLock = useRef(false);
+  const [chatBusy, setChatBusy] = useState(false);
   const chat = async (item: PostfachItem) => {
-    if (!item.fromUserId) return;
+    if (
+      chatLock.current ||
+      !owner ||
+      owner !== getAloOwner() ||
+      !item.fromUserId ||
+      (item.kind !== "friend_accepted" && item.kind !== "missed_call")
+    )
+      return;
+    const epoch = getAloOwnerEpoch();
+    const valid = () => owner === getAloOwner() && epoch === getAloOwnerEpoch();
+    chatLock.current = true;
+    setChatBusy(true);
     try {
       const id = await openCloudDm(item.fromUserId);
+      if (!valid()) return;
       await navigate({ to: "/chat", search: { dm: id } });
     } catch {
-      toast("Die Direktnachricht konnte nicht geöffnet werden.");
+      if (valid()) toast("Die Direktnachricht konnte nicht geöffnet werden.");
+    } finally {
+      chatLock.current = false;
+      setChatBusy(false);
     }
   };
 
@@ -78,7 +308,7 @@ export function PostfachPage() {
       <div>
         <h1 className="text-2xl font-semibold">Postfach</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Einladungen, Anrufe und Neuigkeiten zu Alo-Funktionen.
+          Benachrichtigungszentrale für Einladungen, Anrufe, Alo-Updates und Aufgaben.
         </p>
       </div>
       <nav aria-label="Postfach-Navigation" className="flex flex-wrap items-center gap-2">
@@ -106,7 +336,81 @@ export function PostfachPage() {
     <main className="alo-postfach-page mx-auto w-full max-w-2xl px-4 pb-28 pt-6">
       {header}
 
-      {!postfach.available && !postfach.loading && (
+      <PostfachFilterBar filter={filter} unreadCount={postfach.unreadCount} onChange={setFilter} />
+      {showInbox && (
+        <div className="mt-3 flex min-w-0 items-center gap-2 rounded-2xl bg-secondary px-3 focus-within:ring-1 focus-within:ring-ring">
+          <Search size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+          <input
+            ref={searchInput}
+            type="text"
+            inputMode="search"
+            aria-label="Meldungen suchen"
+            placeholder="Meldungen suchen"
+            value={searchQuery}
+            maxLength={150}
+            onChange={(event) => changeSearch(event.target.value)}
+            className="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              aria-label="Suche löschen"
+              onClick={() => {
+                changeSearch("");
+                searchInput.current?.focus();
+              }}
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full"
+            >
+              <X size={17} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+      {showInbox && searchActive && (
+        <p role="status" className="mt-2 text-xs text-muted-foreground">
+          {postfach.loading
+            ? "Meldungen werden geladen…"
+            : `${postfach.syncStatus?.failed ? "Bereits geladene Treffer" : "Treffer in dieser Auswahl"}: ${visible.length}`}
+        </p>
+      )}
+      {showInbox && postfach.syncStatus && (
+        <section
+          aria-label="Postfach-Aktualisierung"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+        >
+          <div className="min-w-0 flex-1" role="status">
+            {postfach.syncStatus.failed && (
+              <p>
+                Aktualisierung nicht bestätigt. Bereits geladene Meldungen können veraltet sein.
+              </p>
+            )}
+            {postfach.syncStatus.lastConfirmed ? (
+              <p>
+                Letzter bestätigter Abruf:{" "}
+                <time dateTime={postfach.syncStatus.lastConfirmed}>
+                  {formatPostfachWhen(postfach.syncStatus.lastConfirmed, now)?.display}
+                </time>
+              </p>
+            ) : (
+              <p>Noch kein bestätigter Abruf.</p>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={postfach.syncStatus.checking || postfach.mutationPending}
+            onClick={() => void postfach.refresh()}
+            className="min-h-11 shrink-0 rounded-full bg-secondary px-3 font-medium disabled:opacity-50"
+          >
+            {postfach.mutationPending
+              ? "Änderung läuft…"
+              : postfach.syncStatus.checking
+                ? "Wird aktualisiert…"
+                : "Aktualisieren"}
+          </button>
+        </section>
+      )}
+
+      {showInbox && !postfach.available && !postfach.loading && (
         <p
           role="status"
           className="mt-6 rounded-2xl border border-border bg-card/40 p-4 text-sm text-muted-foreground"
@@ -116,179 +420,343 @@ export function PostfachPage() {
         </p>
       )}
 
-      <section aria-labelledby="postfach-open" className="mt-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2
-            id="postfach-open"
-            className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
-          >
-            Offen {open.length > 0 && `(${open.length})`}
-          </h2>
-          {open.some((item) => !item.readAt) && (
-            <button
-              type="button"
-              onClick={() =>
-                void postfach
-                  .markRead(open.filter((item) => !item.readAt).map((item) => item.id))
-                  .then(() => toast.success("Alle offenen Einträge als gelesen markiert."))
-              }
-              className="text-xs font-semibold text-primary hover:underline"
+      {showInbox && (filter === "all" || filter === "unread" || filter === "invites") && (
+        <section aria-labelledby="postfach-open" className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="postfach-open"
+              className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
             >
-              Alle als gelesen markieren
-            </button>
-          )}
-        </div>
-        <Link
-          to="/settings/$category"
-          params={{ category: "notifications" }}
-          className="mt-2 inline-block text-xs text-muted-foreground underline hover:text-foreground"
-        >
-          Benachrichtigungseinstellungen öffnen
-        </Link>
-        <div className="mt-3 space-y-2">
-          {postfach.loading && <p className="text-xs text-muted-foreground">Lade…</p>}
-          {!postfach.loading && open.length === 0 && (
-            <p className="rounded-2xl border border-border bg-card/40 p-4 text-center text-xs text-muted-foreground">
-              Keine offenen Einladungen.
-            </p>
-          )}
-          {open.map((item) => (
-            <ItemCard key={item.id} item={item}>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() =>
-                    void run(item, () =>
-                      item.kind === "friend_request"
-                        ? postfach.respondFriend(item, true)
-                        : postfach.respondBattle(item, true),
-                    )
-                  }
-                  className="min-h-11 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"
-                >
-                  Annehmen
-                </button>
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() =>
-                    void run(item, () =>
-                      item.kind === "friend_request"
-                        ? postfach.respondFriend(item, false)
-                        : postfach.respondBattle(item, false),
-                    )
-                  }
-                  className="min-h-11 rounded-xl border border-border px-3 text-xs font-semibold disabled:opacity-50"
-                >
-                  Ablehnen
-                </button>
-              </div>
-            </ItemCard>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="postfach-history" className="mt-8">
-        <div className="flex items-center justify-between gap-2">
-          <h2
-            id="postfach-history"
-            className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
+              Offen {open.length > 0 && `(${open.length})`}
+            </h2>
+            {open.some((item) => !item.readAt) && (
+              <button
+                type="button"
+                disabled={postfach.mutationPending || postfach.syncStatus?.checking}
+                onClick={() =>
+                  void postfach.markRead(open.filter((item) => !item.readAt).map((item) => item.id))
+                }
+                className="text-xs font-semibold text-primary hover:underline"
+              >
+                {searchActive
+                  ? "Gefundene Anfragen als gelesen markieren"
+                  : "Alle als gelesen markieren"}
+              </button>
+            )}
+          </div>
+          <Link
+            to="/settings/$category"
+            params={{ category: "notifications" }}
+            className="mt-2 inline-block text-xs text-muted-foreground underline hover:text-foreground"
           >
-            Verlauf
-          </h2>
-          {rest.length > 0 && (
-            <button
-              type="button"
-              onClick={() => void postfach.remove(rest.map((item) => item.id))}
-              className="inline-flex min-h-11 items-center rounded-full border border-border px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground hover:text-destructive"
-            >
-              Verlauf leeren
-            </button>
-          )}
-        </div>
-        {rest.some((item) => item.kind === "missed_call") && (
-          <button
-            type="button"
-            className="social-chip"
-            aria-pressed={callsOnly}
-            onClick={() => setCallsOnly(!callsOnly)}
-          >
-            Nur verpasste Anrufe
-          </button>
-        )}{" "}
-        <div className="mt-3 space-y-2">
-          {!postfach.loading && rest.length === 0 && (
-            <p className="rounded-2xl border border-border bg-card/40 p-4 text-center text-xs text-muted-foreground">
-              Noch nichts im Verlauf.
-            </p>
-          )}
-          {rest
-            .filter(
-              (item) =>
-                !callsOnly ||
-                !rest.some((entry) => entry.kind === "missed_call") ||
-                item.kind === "missed_call",
-            )
-            .map((item) => (
-              <ItemCard key={item.id} item={item}>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {item.kind === "battle_accepted" && !item.resolvedAt && item.battleId && (
-                    <SmallButton
-                      disabled={busy !== null}
-                      onClick={() => void run(item, () => postfach.openBattle(item))}
-                    >
-                      Warteraum öffnen
-                    </SmallButton>
-                  )}
-                  {item.kind === "missed_call" && item.fromUserId && calls.supported && (
-                    <SmallButton
-                      disabled={calls.inCall}
-                      onClick={() =>
-                        void calls.startCall(
-                          {
-                            id: item.fromUserId!,
-                            name: item.fromName,
-                            avatarUrl: item.fromAvatarUrl,
-                          },
-                          item.callKind ?? "audio",
-                        )
-                      }
-                    >
-                      Zurückrufen
-                    </SmallButton>
-                  )}
-                  {(item.kind === "friend_accepted" || item.kind === "missed_call") &&
-                    item.fromUserId && (
-                      <SmallButton onClick={() => void chat(item)}>Nachricht schreiben</SmallButton>
-                    )}
-                  <SmallButton danger onClick={() => void postfach.remove([item.id])}>
-                    Löschen
-                  </SmallButton>
+            Benachrichtigungseinstellungen öffnen
+          </Link>
+          <div className="mt-3 space-y-2">
+            {postfach.loading && <p className="text-xs text-muted-foreground">Lade…</p>}
+            {postfach.available &&
+              !postfach.loading &&
+              !postfach.syncStatus?.failed &&
+              open.length === 0 && (
+                <PostfachEmpty
+                  kind="inbox"
+                  text={
+                    searchActive
+                      ? "Keine passenden offenen Einladungen."
+                      : "Keine offenen Einladungen."
+                  }
+                />
+              )}
+            {open.map((item) => (
+              <ItemCard key={`${ownerEpoch}:${item.id}`} item={item} now={now}>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() =>
+                      void run(item, () =>
+                        item.kind === "friend_request"
+                          ? postfach.respondFriend(item, true)
+                          : postfach.respondBattle(item, true),
+                      )
+                    }
+                    className="min-h-11 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+                  >
+                    Annehmen
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() =>
+                      void run(item, () =>
+                        item.kind === "friend_request"
+                          ? postfach.respondFriend(item, false)
+                          : postfach.respondBattle(item, false),
+                      )
+                    }
+                    className="min-h-11 rounded-xl border border-border px-3 text-xs font-semibold disabled:opacity-50"
+                  >
+                    Ablehnen
+                  </button>
                 </div>
               </ItemCard>
             ))}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
-      <section aria-labelledby="postfach-add" className="mt-8">
-        <h2
-          id="postfach-add"
-          className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
-        >
-          Freunde hinzufügen
-        </h2>
-        <div className="mt-3">
-          <FriendCodeCard />
-        </div>
-      </section>
+      {showReminders && (
+        <section aria-labelledby="postfach-reminders" className="mt-6">
+          <h2 id="postfach-reminders" className="text-sm font-semibold">
+            Aufgaben-Erinnerungen {reminders.length > 0 && `(${reminders.length})`}
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Fällig oder innerhalb der nächsten 24 Stunden. Aus deinen gespeicherten Alo-Aufgaben.
+          </p>
+          {!reminderCurrent ? (
+            <p role="status" className="mt-3 text-sm text-muted-foreground">
+              Aufgaben werden geladen…
+            </p>
+          ) : reminderError ? (
+            <p role="status" className="mt-3 text-sm text-muted-foreground">
+              Aufgaben konnten nicht geladen werden.
+            </p>
+          ) : !reminders.length ? (
+            <p className="mt-3 text-sm text-muted-foreground">Keine fälligen Aufgaben.</p>
+          ) : (
+            <div className="mt-2 divide-y divide-border/40">
+              {reminders.slice(0, filter === "all" ? 3 : 10).map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  onClick={() => openReminder(item.id)}
+                  className="flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words text-sm font-medium">{item.title}</span>
+                    <time
+                      className="block text-xs text-muted-foreground"
+                      dateTime={new Date(item.due).toISOString()}
+                    >
+                      {formatPostfachWhen(new Date(item.due).toISOString(), now)?.display}
+                    </time>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs">
+                    {item.overdue ? "Fällig" : "Bald"}
+                  </span>
+                </button>
+              ))}
+              {reminders.length > (filter === "all" ? 3 : 10) && (
+                <button
+                  type="button"
+                  className="min-h-11 text-sm font-medium"
+                  onClick={() => {
+                    if (filter === "all") {
+                      setFilter("tasks");
+                      return;
+                    }
+                    window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }));
+                  }}
+                >
+                  {filter === "all" ? "Alle Erinnerungen anzeigen" : "Alle Aufgaben öffnen"}
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {showInbox && (
+        <section aria-labelledby="postfach-history" className="mt-8">
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              id="postfach-history"
+              className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
+            >
+              Verlauf
+            </h2>
+            {filter === "all" && !searchActive && rest.length > 0 && (
+              <button
+                type="button"
+                ref={clearTrigger}
+                disabled={
+                  !owner ||
+                  clearing ||
+                  !postfach.available ||
+                  postfach.loading ||
+                  postfach.syncStatus?.failed ||
+                  postfach.syncStatus?.checking ||
+                  postfach.mutationPending
+                }
+                onClick={() => {
+                  if (!owner || owner !== getAloOwner()) return;
+                  setClearIntent({
+                    owner,
+                    epoch: getAloOwnerEpoch(),
+                    ids: rest.map((item) => item.id),
+                  });
+                }}
+                className="inline-flex min-h-11 items-center rounded-full border border-border px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground hover:text-destructive"
+              >
+                Verlauf leeren
+              </button>
+            )}
+          </div>
+          {clearIntent && clearIntent.owner === owner && filter === "all" && !searchActive && (
+            <section
+              aria-label="Verlauf leeren bestätigen"
+              className="mt-3 rounded-2xl bg-secondary p-4 text-sm"
+            >
+              <p className="font-medium">Verlauf leeren?</p>
+              <p className="mt-1 text-muted-foreground">
+                {clearIntent.ids.length} {clearIntent.ids.length === 1 ? "Eintrag" : "Einträge"}{" "}
+                werden entfernt. Offene Einladungen und Aufgaben bleiben erhalten.
+              </p>
+              {!clearMatches && !clearing && (
+                <p role="status" className="mt-2 text-muted-foreground">
+                  Der Verlauf hat sich geändert. Bitte öffne die Bestätigung erneut.
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  ref={clearCancel}
+                  type="button"
+                  disabled={clearing}
+                  onClick={dismissClear}
+                  className="min-h-11 rounded-full bg-background px-4 font-medium"
+                >
+                  Abbrechen
+                </button>
+                <button
+                  type="button"
+                  disabled={!clearMatches || clearing}
+                  onClick={() => void confirmClear()}
+                  className="min-h-11 rounded-full bg-foreground px-4 font-medium text-background disabled:opacity-50"
+                >
+                  {clearing ? "Wird entfernt…" : "Entfernen"}
+                </button>
+              </div>
+            </section>
+          )}
+          {unreadHistory.length > 0 && (
+            <button
+              type="button"
+              className="min-h-11 text-xs font-medium text-muted-foreground"
+              disabled={postfach.mutationPending || postfach.syncStatus?.checking}
+              onClick={() => void postfach.markRead(unreadHistory)}
+            >
+              Angezeigte Meldungen als gelesen markieren
+            </button>
+          )}
+          <div className="mt-3 space-y-2">
+            {postfach.loading && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Meldungen werden geladen…
+              </p>
+            )}
+            {postfach.available &&
+              !postfach.loading &&
+              !postfach.syncStatus?.failed &&
+              rest.length === 0 && (
+                <PostfachEmpty
+                  kind="history"
+                  text={
+                    searchActive
+                      ? "Keine passenden Meldungen."
+                      : "Keine Meldungen in dieser Auswahl."
+                  }
+                />
+              )}
+            {groupPostfachByDate(rest, now).map(({ key, label, entries }) => (
+              <section key={key} aria-label={label} className="space-y-2 pb-3">
+                <h3 className="px-1 pt-2 text-sm font-medium text-muted-foreground">{label}</h3>
+                {entries.map((item) => (
+                  <ItemCard key={`${ownerEpoch}:${item.id}`} item={item} now={now}>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {item.kind === "battle_accepted" && !item.resolvedAt && item.battleId && (
+                        <SmallButton
+                          disabled={busy !== null}
+                          onClick={() => void run(item, () => postfach.openBattle(item))}
+                        >
+                          Warteraum öffnen
+                        </SmallButton>
+                      )}
+                      {item.kind === "missed_call" && item.fromUserId && calls.supported && (
+                        <SmallButton
+                          disabled={calls.inCall}
+                          onClick={() =>
+                            void calls.startCall(
+                              {
+                                id: item.fromUserId!,
+                                name: item.fromName,
+                                avatarUrl: item.fromAvatarUrl,
+                              },
+                              item.callKind ?? "audio",
+                            )
+                          }
+                        >
+                          Zurückrufen
+                        </SmallButton>
+                      )}
+                      {(item.kind === "friend_accepted" || item.kind === "missed_call") &&
+                        item.fromUserId && (
+                          <SmallButton disabled={chatBusy} onClick={() => void chat(item)}>
+                            Nachricht schreiben
+                          </SmallButton>
+                        )}
+                      <button
+                        type="button"
+                        aria-label="Meldung kopieren"
+                        title="Meldung kopieren"
+                        disabled={copyBusy}
+                        onClick={() => void copyItem(item)}
+                        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                      >
+                        <Copy size={17} aria-hidden="true" />
+                      </button>
+                      <SmallButton
+                        danger
+                        disabled={
+                          postfach.mutationPending ||
+                          postfach.syncStatus?.checking ||
+                          postfach.syncStatus?.failed
+                        }
+                        onClick={() => void postfach.remove([item.id])}
+                      >
+                        Löschen
+                      </SmallButton>
+                    </div>
+                  </ItemCard>
+                ))}
+              </section>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {filter === "all" && (
+        <section aria-labelledby="postfach-add" className="mt-8">
+          <h2
+            id="postfach-add"
+            className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
+          >
+            Freunde hinzufügen
+          </h2>
+          <div className="mt-3">
+            <FriendCodeCard />
+          </div>
+        </section>
+      )}
     </main>
   );
 }
 
 function PostfachGuestOverview() {
   const guestSections = [
-    { id: "postfach-open", label: "Offen", description: "Freundschafts- und Battle-Einladungen" },
+    {
+      id: "postfach-open",
+      label: "Offen",
+      description: "Freundschafts- und Battle-Einladungen",
+    },
     {
       id: "postfach-history",
       label: "Verlauf",
@@ -328,11 +796,29 @@ function PostfachGuestOverview() {
   );
 }
 
-function ItemCard({ item, children }: { item: PostfachItem; children?: React.ReactNode }) {
+function ItemCard({
+  item,
+  now,
+  children,
+}: {
+  item: PostfachItem;
+  now: Date;
+  children?: React.ReactNode;
+}) {
+  const when = formatPostfachWhen(item.createdAt, now);
   const { title, body } = describePostfachItem(item);
   const resolution = describeResolution(item);
   const expired = item.kind === "battle_invitation" && isExpired(item) && !item.resolvedAt;
-  const unread = !item.readAt && !item.resolvedAt;
+  const unread = isUnread(item);
+  const pending = isActionable(item);
+  const { Icon, label } = {
+    friend_request: { Icon: UserPlus, label: "Freundschaft" },
+    friend_accepted: { Icon: CheckCircle2, label: "Bestätigung" },
+    battle_invitation: { Icon: Swords, label: "Battle-Einladung" },
+    battle_accepted: { Icon: CheckCircle2, label: "Bestätigung" },
+    missed_call: { Icon: PhoneMissed, label: "Anruf" },
+    feature_release: { Icon: Bell, label: "Alo-Update" },
+  }[item.kind];
   return (
     <article
       data-unread={unread}
@@ -354,10 +840,16 @@ function ItemCard({ item, children }: { item: PostfachItem; children?: React.Rea
           )}
         </div>
         <div className="min-w-0 flex-1">
+          <p
+            data-postfach-type={item.kind}
+            className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
+          >
+            <Icon size={15} aria-hidden="true" className="shrink-0" />
+            <span>{label}</span>
+            {pending && <span>· Antwort ausstehend</span>}
+          </p>
           <div className="flex min-w-0 items-start gap-2">
-            <h3 className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] text-sm font-semibold">
-              {title}
-            </h3>
+            <PostfachItemTitle key={title} title={title} />
             {unread && (
               <span
                 className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary"
@@ -366,11 +858,25 @@ function ItemCard({ item, children }: { item: PostfachItem; children?: React.Rea
               />
             )}
           </div>
-          <p className="mt-0.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">{body}</p>
-          <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            {formatWhen(item.createdAt)}
-            {(resolution || expired) && ` · ${expired ? "Abgelaufen" : resolution}`}
-          </p>
+          <PostfachItemBody key={body} body={body} />
+          <div className="mt-1 text-xs text-muted-foreground">
+            {when ? (
+              <details>
+                <summary className="min-h-11 cursor-pointer content-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                  <time dateTime={when.dateTime} title={when.detail}>
+                    {when.display}
+                  </time>
+                  {(resolution || expired) && ` · ${expired ? "Abgelaufen" : resolution}`}
+                </summary>
+                <p className="[overflow-wrap:anywhere]">{when.detail}</p>
+              </details>
+            ) : (
+              <p>
+                Zeitpunkt unbekannt
+                {(resolution || expired) && ` · ${expired ? "Abgelaufen" : resolution}`}
+              </p>
+            )}
+          </div>
         </div>
       </div>
       {children}

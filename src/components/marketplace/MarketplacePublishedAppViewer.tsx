@@ -399,8 +399,7 @@ export function MarketplacePublishedAppViewer({
                     </button>
                   ) : (
                     <p className="mt-4 rounded-xl border border-border/70 bg-background/60 p-3 text-sm leading-relaxed text-muted-foreground">
-                      Dieses Quiz benötigt keine zusätzlichen Alo-Berechtigungen und läuft nur lokal
-                      auf diesem Gerät.
+                      Diese App benötigt keine zusätzlichen Alo-Berechtigungen.
                     </p>
                   )}
                 </>

@@ -93,6 +93,40 @@ test("mobile category cards and settings controls retain large touch targets and
   assert.match(categoryRow, /min-h-16/);
   assert.match(profile, /min-h-11 w-full/);
   assert.match(profile, /text-base outline-none/);
-  assert.match(profile, /role="switch"/);
+  assert.match(profile, /<Switch id=\{switchId\} aria-label=\{label\} checked=\{on\}/);
+  assert.match(read("components/ui/switch.tsx"), /size-\[44px\]/);
   assert.match(profile, /className=\{`settings-page-header/);
+});
+
+test("feedback settings use one labelled controlled switch and the original handlers", () => {
+  const row = profile.slice(profile.indexOf("function ToggleRow("));
+  assert.match(row, /const switchId = useId\(\)/);
+  assert.match(row, /<label\s+htmlFor=\{switchId\}/);
+  assert.match(row, /aria-label=\{label\} checked=\{on\} onCheckedChange=\{onToggle\}/);
+  assert.equal((row.match(/<Switch\b/g) ?? []).length, 1);
+  assert.doesNotMatch(row, /onClick=|role="switch"/);
+  assert.match(profile, /onToggle=\{props\.onToggleSound\}/);
+  assert.match(profile, /onToggle=\{props\.onToggleHaptics\}/);
+  assert.match(profile, /onToggle=\{props\.onToggleShare\}/);
+});
+
+test("feedback settings keep monochrome icons and keyboard focus without extra dividers", () => {
+  const css = read("studio-settings.css");
+  assert.match(css, /\[data-feedback-switch\] svg\s*\{[^}]*color: currentColor/);
+  assert.match(
+    css,
+    /\[data-feedback-switch\] \[role="switch"\]:focus-visible\s*\{[^}]*outline-color: light-dark\(#000, #fff\)/,
+  );
+  assert.doesNotMatch(css, /\[data-feedback-switch\] \+ \[data-feedback-switch\]/);
+});
+
+test("homebar visibility uses the shared switch without changing preference actions", () => {
+  const picker = read("components/NavigationLayoutPicker.tsx");
+  assert.match(picker, /<Switch\s+data-alo-appearance-switch=""\s+checked=\{visible\}/);
+  assert.match(picker, /aria-label="Erweiterte Navigation einblenden"/);
+  assert.match(picker, /onCheckedChange=\{\(next\) => \{\s+applyNavigationVisibility\(next\)/);
+  assert.match(picker, /setVisible\(next\)/);
+  assert.match(picker, /new Event\("np-appearance-change"\)/);
+  assert.match(picker, /applyNavigationLayout\(layout.id\)/);
+  assert.match(read("studio-settings.css"), /\[data-alo-appearance-switch\]:focus-visible,/);
 });

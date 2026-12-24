@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { ChevronRight, ExternalLink, ShieldCheck } from "lucide-react";
 import "./ai-provider-settings.css";
 import {
@@ -30,29 +31,63 @@ export function AiProviderSettings({
   compactRoute?: boolean;
 }) {
   const currentUserId = userId ?? null;
+  const ownerEpoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   const [list, setList] = useState<ProviderConfig[]>(DEFAULT_PROVIDERS);
-  const [loadedUserId, setLoadedUserId] = useState<string | null>(currentUserId);
+  const [loadedScope, setLoadedScope] = useState<{ userId: string | null; epoch: number } | null>(
+    null,
+  );
+  const [drafts, setDrafts] = useState<Partial<Record<ProviderId, string>>>({});
+  const [removing, setRemoving] = useState<ProviderId | null>(null);
   const [saved, setSaved] = useState(false);
-  const visibleList = loadedUserId === currentUserId ? list : DEFAULT_PROVIDERS;
+  const scopeReady =
+    loadedScope !== null &&
+    loadedScope.userId === currentUserId &&
+    loadedScope.epoch === ownerEpoch &&
+    getAloOwner() === currentUserId;
+  const isCurrent = () =>
+    scopeReady && getAloOwner() === currentUserId && getAloOwnerEpoch() === ownerEpoch;
+  const visibleList = scopeReady ? list : DEFAULT_PROVIDERS;
 
   useEffect(() => {
-    setList(loadProviders(currentUserId));
-    setLoadedUserId(currentUserId);
+    setDrafts({});
+    setRemoving(null);
     setSaved(false);
-  }, [currentUserId]);
+    if (getAloOwner() !== currentUserId || getAloOwnerEpoch() !== ownerEpoch) {
+      setLoadedScope(null);
+      setList(DEFAULT_PROVIDERS);
+      return;
+    }
+    setList(loadProviders(currentUserId));
+    setLoadedScope({ userId: currentUserId, epoch: ownerEpoch });
+  }, [currentUserId, ownerEpoch]);
 
   const update = (id: ProviderId, patch: Partial<ProviderConfig>) => {
-    if (!isSupportedProvider(id) || loadedUserId !== currentUserId) return;
+    if (!isSupportedProvider(id) || !isCurrent()) return;
     const next = visibleList.map((provider) => {
       if (provider.id !== id) return provider;
       const updated = { ...provider, ...patch };
-      if (typeof patch.apiKey === "string") updated.enabled = patch.apiKey.trim().length > 0;
+      if (typeof patch.apiKey === "string") updated.enabled = false;
+      if (!updated.apiKey.trim()) updated.enabled = false;
       return updated;
     });
-    setList(next);
     saveProviders(next, currentUserId);
+    setList(next);
     setSaved(true);
     onSaved?.();
+  };
+
+  const updateDraft = (id: ProviderId, value: string) => {
+    if (!isCurrent()) return;
+    setDrafts((previous) => ({ ...previous, [id]: value }));
+    setRemoving(null);
+  };
+
+  const applyKey = (id: ProviderId) => {
+    if (!isCurrent()) return;
+    const value = drafts[id]?.trim();
+    if (!value) return;
+    update(id, { apiKey: value });
+    setDrafts((previous) => ({ ...previous, [id]: "" }));
   };
 
   const available = visibleList.filter((provider) => isSupportedProvider(provider.id));
@@ -66,7 +101,7 @@ export function AiProviderSettings({
     >
       <div className="alo-provider-heading">
         {compactRoute ? <h2>KI-Anbieter</h2> : <h3>KI-Anbieter</h3>}
-        <span aria-live="polite">{activeCount === 1 ? "1 aktiv" : activeCount + " aktiv"}</span>
+        <span aria-live="polite">{activeCount + " aktiv"}</span>
       </div>
       <p className="alo-provider-hint" hidden={compactRoute}>
         <ShieldCheck aria-hidden="true" size={16} />
@@ -78,20 +113,76 @@ export function AiProviderSettings({
           const isGemini = provider.id === "google";
           const catalogEntry = SUPPORTED_PROVIDER_CATALOG.find((entry) => entry.id === provider.id);
           const title = isGemini ? "Google Gemini" : "OpenRouter Free";
+          const draftKey = scopeReady ? (drafts[provider.id] ?? "") : "";
+          const hasKey = provider.apiKey.trim().length > 0;
           const keyField = (
-            <label className="alo-provider-field">
-              <span>API-Schlüssel</span>
-              <input
-                type="password"
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                value={provider.apiKey}
-                onChange={(event) => update(provider.id, { apiKey: event.target.value })}
-                placeholder="Schlüssel eingeben"
-                aria-label={isGemini ? "Google Gemini API-Key" : "OpenRouter API-Key"}
-              />
-            </label>
+            <div className="alo-provider-key-editor">
+              <label className="alo-provider-field">
+                <span>{hasKey ? "Neuer API-Schlüssel" : "API-Schlüssel"}</span>
+                <input
+                  type="password"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={draftKey}
+                  maxLength={500}
+                  disabled={!scopeReady}
+                  onChange={(event) => updateDraft(provider.id, event.target.value)}
+                  placeholder={hasKey ? "Schlüssel bleibt verborgen" : "Schlüssel eingeben"}
+                  aria-label={isGemini ? "Google Gemini API-Key" : "OpenRouter API-Key"}
+                />
+              </label>
+              <div className="alo-provider-actions">
+                <button
+                  type="button"
+                  disabled={!scopeReady || !draftKey.trim()}
+                  onClick={() => applyKey(provider.id)}
+                >
+                  Schlüssel übernehmen
+                </button>
+                {draftKey && (
+                  <button type="button" onClick={() => updateDraft(provider.id, "")}>
+                    Abbrechen
+                  </button>
+                )}
+                {hasKey && (
+                  <button
+                    type="button"
+                    disabled={!scopeReady}
+                    onClick={() => setRemoving(provider.id)}
+                  >
+                    Schlüssel entfernen
+                  </button>
+                )}
+              </div>
+              {draftKey && (
+                <p className="alo-provider-save">
+                  Übernahme speichert den neuen Schlüssel inaktiv. Aktiviere ihn erst nach Prüfung
+                  deines Tarifs.
+                </p>
+              )}
+              {hasKey && removing === provider.id && scopeReady && (
+                <div className="alo-provider-detail">
+                  <p>Schlüssel aus diesem Tab entfernen?</p>
+                  <div className="alo-provider-actions">
+                    <button type="button" onClick={() => setRemoving(null)}>
+                      Abbrechen
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!isCurrent()) return;
+                        update(provider.id, { apiKey: "" });
+                        updateDraft(provider.id, "");
+                        setRemoving(null);
+                      }}
+                    >
+                      Entfernen bestätigen
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           );
           return (
             <section
@@ -104,11 +195,13 @@ export function AiProviderSettings({
                 <div>
                   <h4>{title}</h4>
                   <p role="status">
-                    {!provider.apiKey.trim()
-                      ? "Kein Schlüssel"
-                      : provider.enabled
-                        ? "Für diesen Tab aktiv"
-                        : "Schlüssel hinterlegt · inaktiv"}
+                    {!scopeReady
+                      ? "Kontozustand wird geladen"
+                      : !hasKey
+                        ? "Kein Schlüssel"
+                        : provider.enabled
+                          ? "Eingerichtet · API-Zugriff nicht geprüft"
+                          : "Schlüssel hinterlegt · inaktiv"}
                   </p>
                 </div>
                 <label className="alo-provider-switch">
@@ -116,12 +209,18 @@ export function AiProviderSettings({
                     role={compactRoute ? "switch" : undefined}
                     type="checkbox"
                     aria-label={provider.label + " aktivieren"}
-                    checked={provider.enabled}
+                    checked={isProviderReady(provider)}
+                    disabled={!scopeReady || !hasKey}
                     onChange={(event) => update(provider.id, { enabled: event.target.checked })}
                   />
                   <span aria-hidden={compactRoute || undefined}>{compactRoute ? "" : "Aktiv"}</span>
                 </label>
               </div>
+              <p className="alo-provider-save">
+                {isGemini
+                  ? "Tarif und Restkontingent nicht bestätigt."
+                  : "Free-Router · persönliches Restkontingent unbekannt."}
+              </p>
               {!compactRoute && keyField}
               {isGemini ? (
                 <label className="alo-provider-field">
@@ -129,6 +228,7 @@ export function AiProviderSettings({
                   <select
                     aria-label="Gemini-Modus"
                     value={provider.model}
+                    disabled={!scopeReady}
                     onChange={(event) =>
                       update(provider.id, { model: event.target.value as GeminiModelMode })
                     }
@@ -187,7 +287,7 @@ export function AiProviderSettings({
       <p className="alo-provider-save" role="status">
         {saved
           ? "Änderung für diesen Tab übernommen."
-          : "Änderungen werden sofort für diesen Tab übernommen."}
+          : "Schlüssel werden erst nach Übernahme gespeichert; Modell und Aktivierung gelten sofort."}
       </p>
       <details className="alo-provider-disclosure">
         <summary>
@@ -197,7 +297,8 @@ export function AiProviderSettings({
           <p>
             Der Schlüssel bleibt getrennt nach Konto im Arbeitsspeicher. Er wird nicht in
             localStorage oder sessionStorage gespeichert. Abmelden, Kontowechsel, Neuladen oder
-            Schließen des Tabs entfernt ihn. Mit der Eingabe wird dieser Anbieter aktiviert.
+            Schließen des Tabs entfernt ihn. Der Schlüssel wird erst nach Übernahme gespeichert.
+            Aktivieren ist danach ein eigener Schritt.
           </p>
           <p>
             Wenn du bewusst sendest, leitet der authentifizierte Alo-Server den Schlüssel an den
