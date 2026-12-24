@@ -1,0 +1,9 @@
+# Keyring identity and offline role checks (draft)
+
+The existing draft remains disabled and is not approved to merge or deploy. This follow-up adds a fail-closed account boundary to every keyring status/save/delete request and to the saved-key provider call. The expected account ID comes from the current UI session and must match the middleware-verified subject. Supabase anonymous sign-ins also use the authenticated role; the verified is_anonymous claim must explicitly be false for stored keys. Tab-only provider keys retain the existing path. See https://supabase.com/docs/guides/auth/auth-anonymous/access-control.
+
+Status reads now use POST with the expected account; saved-key calls carry the expected account in their payload. Missing or changed identity cannot resolve a stored key. The UI confirms the resulting provider status before reporting save/delete. No real API key is used in testing.
+
+The four local unit/structural tests pass. The offline role fixture executes the exact draft migration with only the extension-install statement replaced by a deliberately unencrypted Vault-shaped mock. It proves PostgreSQL role permissions, own-account/provider lookup, metadata-only status, invalid input handling, rollback of failed account creation, rotation, deletion and account cascade. It does NOT prove Vault encryption, deployment configuration, real session revocation or actual provider delivery. Run with PGlite installed separately; optional ALO_KEYRING_SOURCE_FILE supplies the exact migration.
+
+Main has advanced substantially since this branch was created. Reconcile all touched files and all saved-key payload call sites with fresh main, verify the real Vault extension and configured project in the approved isolated environment, then require separate migration and flag approval. Never apply this to the unrelated connected Supabase project or enable the flag on production prematurely.
