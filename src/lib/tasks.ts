@@ -77,6 +77,15 @@ export function parseTasks(raw: unknown): DashboardTask[] {
   return [...byId.values()].slice(0, TASKS_MAX);
 }
 
+/** Strikter Lesezugriff: fehlender Eintrag ist leer, beschädigte Daten sind ein Fehler. */
+export function readTasks(storage: Pick<Storage, "getItem">, userId: string): DashboardTask[] {
+  const stored = storage.getItem(tasksStorageKey(userId));
+  if (stored === null) return [];
+  const raw: unknown = JSON.parse(stored);
+  if (!Array.isArray(raw)) throw new Error("Ungültige Aufgabenliste");
+  return parseTasks(raw);
+}
+
 export function loadTasks(storage: Pick<Storage, "getItem">, userId: string): DashboardTask[] {
   let raw: unknown = null;
   try {
