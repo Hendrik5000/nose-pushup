@@ -114,7 +114,7 @@ describe("upcomingTimetableWeekCounts", () => {
       ],
     );
     assert.match(weekSource, /formatAloCalendarDayLabel\(date\)/);
-    assert.match(weekSource, /\{dayOfMonth\}[\s\S]*?\{weekday\}/);
+    assert.match(weekSource, /\{dayOfMonth\}[\s\S]*?\{key === today \? "Heute" : weekday\}/);
   });
 });
 
@@ -123,13 +123,13 @@ describe("Widget-Verdrahtung", () => {
     assert.match(weekSource, /upcomingTimetableWeekCounts\(slots, now\)/);
     assert.match(
       weekSource,
-      /role="list"[\s\S]*?Termine pro Tag in den n\u00e4chsten sieben Tagen/,
+      /role="group"[\s\S]*?Termine pro Tag in den n\u00e4chsten sieben Tagen/,
     );
-    assert.match(weekSource, /role="listitem"/);
+    assert.match(weekSource, /<button[\s\S]*?aria-pressed=\{dayKey === key\}/);
     assert.match(weekSource, /bg-primary/);
     assert.match(
       weekSource,
-      /aria-hidden="true"[\s\S]*?text-foreground\/80[\s\S]*?\{dayOfMonth\}[\s\S]*?\{weekday\}/,
+      /aria-hidden="true"[\s\S]*?text-foreground\/80[\s\S]*?\{dayOfMonth\}[\s\S]*?\{key === today \? "Heute" : weekday\}/,
     );
     assert.doesNotMatch(weekSource, /Morgen: \{tomorrowCount\}/);
     assert.doesNotMatch(weekSource, /Am Wochenende:/);

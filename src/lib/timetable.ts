@@ -764,6 +764,14 @@ export type UpcomingTimetableDayCount = Readonly<{
   count: number;
 }>;
 
+/** Limit the existing preview to a selected local calendar date without changing stored entries. */
+export function filterUpcomingTimetableSlotsByDay(
+  slots: readonly UpcomingTimetableSlot[],
+  dayKey: string | null,
+): UpcomingTimetableSlot[] {
+  return dayKey === null ? [...slots] : slots.filter((slot) => formatDayKey(slot.date) === dayKey);
+}
+
 /** Counts the real preview slots across today and the next six local calendar days. */
 export function upcomingTimetableWeekCounts(
   slots: readonly { date: Date }[],
