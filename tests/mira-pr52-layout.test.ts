@@ -73,7 +73,8 @@ test("reference empty stage is the simple mascot greeting while stored replies a
     stage.indexOf(") : (", stage.indexOf("{sketchLayout ? (")),
   );
   assert.match(referenceGreeting, /<MiraGreeting name=\{profileName\}/);
-  assert.match(referenceGreeting, /<MiraStarterSuggestions setInput=\{setInput\}/);
+  assert.doesNotMatch(referenceGreeting, /<MiraStarterSuggestions/);
+  assert.match(page, /renderComposerTools[\s\S]*?<MiraComposerTools[\s\S]*?<MiraAppTemplatePicker/);
   assert.doesNotMatch(referenceGreeting, /mira-chat-welcome-label|mira-chat-welcome-copy/);
   assert.match(stage, /<MiraMascot/);
   for (const component of ["MiraProgressiveAnswer", "MiraInteractiveCard", "MiraVisualAnswerCard"])
@@ -241,4 +242,26 @@ test("compact classic keeps the repository feature in reachable options and spor
     css.indexOf("}", css.indexOf(".sport-chat-stage {")),
   );
   assert.match(stageRule, /order: 0;/);
+});
+
+test("Mira's new-chat welcome only shows the greeting and keeps tools in Plus", () => {
+  const classic = page.slice(
+    page.indexOf('<DesignView variant="classic">'),
+    page.indexOf('<DesignView variant="sport">'),
+  );
+  const welcome = classic.slice(
+    classic.indexOf('className="mira-chat-welcome'),
+    classic.indexOf("{displayMessages.map"),
+  );
+  assert.match(welcome, /<MiraGreeting name=\{profileName\}/);
+  assert.doesNotMatch(welcome, /<MiraStarterSuggestions|<MiraAppTemplatePicker/);
+  assert.equal((page.match(/activeTitle === "Neuer Chat" \? "sr-only"/g) ?? []).length, 2);
+  assert.match(page, /SUPER_TOOLS\.map\(\(tool\)/);
+  assert.match(page, /<MiraAppTemplatePicker\s+compact/);
+  const companion = read("components/mira/MiraCompanion.tsx");
+  assert.match(companion, /className="sr-only" role="status"/);
+  assert.match(companion, /emotion === "idle" \? "" : STATUS_LABELS\[emotion\]/);
+  const mascotCss = read("mira-mascot.css");
+  assert.match(mascotCss, /\.alo-mira-companion-header\s*\{[^}]*flex-direction: row/);
+  assert.match(mascotCss, /\.alo-mira-mascot\[data-size="header"\]\s*\{[^}]*width: 1\.65rem/);
 });

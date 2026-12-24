@@ -258,8 +258,8 @@ export function MiraCompanionHeader({
       <span className="alo-mira-companion-header-name">
         Mira{nickname ? <span className="alo-mira-companion-nickname"> · {nickname}</span> : null}
       </span>
-      <span className="alo-mira-companion-header-state" role="status">
-        {STATUS_LABELS[emotion]}
+      <span className="sr-only" role="status">
+        {emotion === "idle" ? "" : STATUS_LABELS[emotion]}
       </span>
     </div>
   );
