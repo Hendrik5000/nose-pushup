@@ -2498,66 +2498,6 @@
             <p class="settings-description">Änderungen gelten direkt in dieser Spielsitzung.</p>
           </div>
         </details>
-        <details class="city-menu-section city-menu-main" id="pause-face" name="neonhain-main-menu">
-          <summary><span>Figur gestalten <small>Gesicht · Vorschau</small></span></summary>
-          <div class="city-menu-group-content">
-            <canvas id="face-preview" width="300" height="240" aria-label="Vorschau der dreidimensionalen Gesichtsgestaltung" style="display:block;width:min(100%,300px);height:auto;margin:auto;border-radius:16px;background:#111"></canvas>
-            <label class="quality-row" for="face-preview-angle"><span>Vorschau drehen</span><input type="range" id="face-preview-angle" min="-70" max="70" value="0" /></label>
-            <p class="settings-description">Passe deine eigene Figur an. Die Vorschau verändert noch keinen Spielstand.</p>
-            <label class="quality-row" for="face-headWidth"><span>Gesichtsbreite</span><input id="face-headWidth" type="range" min="80" max="120" value="100" step="1" data-face-key="headWidth" /></label>
-            <label class="quality-row" for="face-headHeight"><span>Kopfhöhe</span><input id="face-headHeight" type="range" min="80" max="120" value="100" step="1" data-face-key="headHeight" /></label>
-            <label class="quality-row" for="face-jaw"><span>Kiefer</span><input id="face-jaw" type="range" min="80" max="120" value="100" step="1" data-face-key="jaw" /></label>
-            <label class="quality-row" for="face-eyes"><span>Augenabstand</span><input id="face-eyes" type="range" min="80" max="120" value="100" step="1" data-face-key="eyes" /></label>
-            <label class="quality-row" for="face-nose"><span>Nasenform</span><input id="face-nose" type="range" min="80" max="120" value="100" step="1" data-face-key="nose" /></label>
-            <label class="quality-row" for="face-mouth"><span>Mundbreite</span><input id="face-mouth" type="range" min="80" max="120" value="100" step="1" data-face-key="mouth" /></label>
-            <div class="quality-row"><label for="face-skin">Hautton</label><select id="face-skin" data-face-key="skin">
-                <option value="#e0b99a">Sehr hell</option>
-                <option value="#cfa984">Hell</option>
-                <option value="#a87457">Mittel</option>
-                <option value="#795444">Dunkel</option>
-                <option value="#55372d">Sehr dunkel</option>
-              </select></div>
-            <div class="quality-row"><label for="face-hair">Haarfarbe</label><select id="face-hair" data-face-key="hair">
-                <option value="#312726">Dunkelbraun</option>
-                <option value="#694a30">Braun</option>
-                <option value="#b08a55">Blond</option>
-                <option value="#292d36">Schwarz</option>
-                <option value="#b5afb0">Silber</option>
-              </select></div>
-            <div class="quality-row"><label for="face-iris">Augenfarbe</label><select id="face-iris" data-face-key="iris">
-                <option value="#422c25">Braun</option>
-                <option value="#6c593e">Hasel</option>
-                <option value="#427087">Blau</option>
-                <option value="#51775a">Grün</option>
-                <option value="#38363b">Dunkel</option>
-              </select></div>
-            <div class="journal-actions">
-              <button type="button" class="secondary-button" id="face-reset">Entwurf zurücksetzen</button>
-              <button type="button" class="primary-button" id="face-apply">Gesicht übernehmen</button>
-            </div>
-            <details class="settings-subgroup">
-              <summary>Eigenes Foto</summary>
-              <p class="settings-description">Das Bild bleibt auf deinem Gerät. Nur die geometrischen Regler werden übernommen. Farben kannst du selbst wählen.</p>
-              <label class="quality-row" for="face-photo"><span>Foto auswählen</span><input id="face-photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
-              <canvas id="face-photo-canvas" hidden width="300" height="240" aria-label="Foto als lokale Referenz für sechs Gesichtspunkte" style="width:min(100%,300px);height:auto;margin:auto;touch-action:manipulation"></canvas>
-              <div class="journal-actions">
-                <button type="button" class="secondary-button" id="face-photo-auto" disabled>Automatisch ableiten</button>
-                <button type="button" class="secondary-button" id="face-photo-points" disabled>Punkte selbst markieren</button>
-                <button type="button" class="secondary-button" id="face-photo-clear">Foto entfernen</button>
-              </div>
-              <p id="face-photo-status" role="status" aria-live="polite">JPEG, PNG oder WebP bis 8 MB. Automatik nur bei Browser-Unterstützung; alternativ sechs Punkte selbst markieren.</p>
-            </details>
-            <details class="settings-subgroup">
-              <summary>Gesichtscode</summary>
-              <label class="quality-row" for="face-code-output"><span>Eigener Code</span><input id="face-code-output" readonly aria-label="Eigener Gesichtscode" /></label>
-              <button type="button" class="secondary-button" id="face-code-create">Code für Entwurf erzeugen</button>
-              <label class="quality-row" for="face-code-input"><span>Code einfügen</span><input id="face-code-input" maxlength="300" autocomplete="off" /></label>
-              <button type="button" class="secondary-button" id="face-code-import">Als Entwurf laden</button>
-              <p id="face-code-status" role="status" aria-live="polite">Codes enthalten nur Farb- und Geometrieregler, keine Fotos.</p>
-            </details>
-            <p id="face-status" role="status" aria-live="polite">Dein Gesicht wird mit einem lokalen Spielstand gespeichert.</p>
-          </div>
-        </details>
         <details class="city-menu-section city-menu-main" id="pause-missions" name="neonhain-main-menu">
           <summary><span>Missionen &amp; Story<small>Journal · Aufträge · Touren</small></span></summary>
           <div class="city-menu-group-content">
@@ -3031,8 +2971,68 @@
           </div>
         </details>
         <details class="city-menu-section city-menu-main" id="pause-garage" name="neonhain-main-menu">
-          <summary><span>Garage &amp; Fortschritt<small>Fahrzeuge · Zuhause · Sammlung</small></span></summary>
+          <summary><span>Figur, Garage &amp; Fortschritt<small>Gesicht · Fahrzeuge · Zuhause</small></span></summary>
           <div class="city-menu-group-content">
+        <details class="city-menu-section" id="pause-face" name="neonhain-menu">
+          <summary><span>Figur gestalten <small>Gesicht · Vorschau</small></span></summary>
+          <div class="city-menu-settings">
+            <canvas id="face-preview" width="300" height="240" aria-label="Vorschau der dreidimensionalen Gesichtsgestaltung" style="display:block;width:min(100%,300px);height:auto;margin:auto;border-radius:16px;background:#111"></canvas>
+            <label class="quality-row" for="face-preview-angle"><span>Vorschau drehen</span><input type="range" id="face-preview-angle" min="-70" max="70" value="0" /></label>
+            <p class="settings-description">Passe deine eigene Figur an. Die Vorschau verändert noch keinen Spielstand.</p>
+            <label class="quality-row" for="face-headWidth"><span>Gesichtsbreite</span><input id="face-headWidth" type="range" min="80" max="120" value="100" step="1" data-face-key="headWidth" /></label>
+            <label class="quality-row" for="face-headHeight"><span>Kopfhöhe</span><input id="face-headHeight" type="range" min="80" max="120" value="100" step="1" data-face-key="headHeight" /></label>
+            <label class="quality-row" for="face-jaw"><span>Kiefer</span><input id="face-jaw" type="range" min="80" max="120" value="100" step="1" data-face-key="jaw" /></label>
+            <label class="quality-row" for="face-eyes"><span>Augenabstand</span><input id="face-eyes" type="range" min="80" max="120" value="100" step="1" data-face-key="eyes" /></label>
+            <label class="quality-row" for="face-nose"><span>Nasenform</span><input id="face-nose" type="range" min="80" max="120" value="100" step="1" data-face-key="nose" /></label>
+            <label class="quality-row" for="face-mouth"><span>Mundbreite</span><input id="face-mouth" type="range" min="80" max="120" value="100" step="1" data-face-key="mouth" /></label>
+            <div class="quality-row"><label for="face-skin">Hautton</label><select id="face-skin" data-face-key="skin">
+                <option value="#e0b99a">Sehr hell</option>
+                <option value="#cfa984">Hell</option>
+                <option value="#a87457">Mittel</option>
+                <option value="#795444">Dunkel</option>
+                <option value="#55372d">Sehr dunkel</option>
+              </select></div>
+            <div class="quality-row"><label for="face-hair">Haarfarbe</label><select id="face-hair" data-face-key="hair">
+                <option value="#312726">Dunkelbraun</option>
+                <option value="#694a30">Braun</option>
+                <option value="#b08a55">Blond</option>
+                <option value="#292d36">Schwarz</option>
+                <option value="#b5afb0">Silber</option>
+              </select></div>
+            <div class="quality-row"><label for="face-iris">Augenfarbe</label><select id="face-iris" data-face-key="iris">
+                <option value="#422c25">Braun</option>
+                <option value="#6c593e">Hasel</option>
+                <option value="#427087">Blau</option>
+                <option value="#51775a">Grün</option>
+                <option value="#38363b">Dunkel</option>
+              </select></div>
+            <div class="journal-actions">
+              <button type="button" class="secondary-button" id="face-reset">Entwurf zurücksetzen</button>
+              <button type="button" class="primary-button" id="face-apply">Gesicht übernehmen</button>
+            </div>
+            <details class="settings-subgroup">
+              <summary>Eigenes Foto</summary>
+              <p class="settings-description">Das Bild bleibt auf deinem Gerät. Nur die geometrischen Regler werden übernommen. Farben kannst du selbst wählen.</p>
+              <label class="quality-row" for="face-photo"><span>Foto auswählen</span><input id="face-photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+              <canvas id="face-photo-canvas" hidden width="300" height="240" aria-label="Foto als lokale Referenz für sechs Gesichtspunkte" style="width:min(100%,300px);height:auto;margin:auto;touch-action:manipulation"></canvas>
+              <div class="journal-actions">
+                <button type="button" class="secondary-button" id="face-photo-auto" disabled>Automatisch ableiten</button>
+                <button type="button" class="secondary-button" id="face-photo-points" disabled>Punkte selbst markieren</button>
+                <button type="button" class="secondary-button" id="face-photo-clear">Foto entfernen</button>
+              </div>
+              <p id="face-photo-status" role="status" aria-live="polite">JPEG, PNG oder WebP bis 8 MB. Automatik nur bei Browser-Unterstützung; alternativ sechs Punkte selbst markieren.</p>
+            </details>
+            <details class="settings-subgroup">
+              <summary>Gesichtscode</summary>
+              <label class="quality-row" for="face-code-output"><span>Eigener Code</span><input id="face-code-output" readonly aria-label="Eigener Gesichtscode" /></label>
+              <button type="button" class="secondary-button" id="face-code-create">Code für Entwurf erzeugen</button>
+              <label class="quality-row" for="face-code-input"><span>Code einfügen</span><input id="face-code-input" maxlength="300" autocomplete="off" /></label>
+              <button type="button" class="secondary-button" id="face-code-import">Als Entwurf laden</button>
+              <p id="face-code-status" role="status" aria-live="polite">Codes enthalten nur Farb- und Geometrieregler, keine Fotos.</p>
+            </details>
+            <p id="face-status" role="status" aria-live="polite">Dein Gesicht wird mit einem lokalen Spielstand gespeichert.</p>
+          </div>
+        </details>
         <details class="city-menu-section" id="garage-menu" name="neonhain-menu">
           <summary>Garage</summary>
           <div class="city-menu-settings">
@@ -14999,6 +14999,13 @@
       document.getElementById("pause-face").addEventListener("toggle",event=>{
         if(!event.currentTarget.open)removeFacePhoto();
       });
+      document.getElementById("pause-garage").addEventListener("toggle",event=>{
+        if(!event.currentTarget.open)closeFaceEditor();
+      });
+      function closeFaceEditor(){
+        document.getElementById("pause-face").open=false;
+        removeFacePhoto();
+      }
       const patrolMarker =
         gl &&
         makeBuffer(
@@ -22129,6 +22136,7 @@
         if (!gl || graphicsLost) return;
         clearInputs();
         stopBasketball();
+        closeFaceEditor();
         hud.inert = false;
         overlay.classList.add("hidden");
         canvas.focus?.({ preventScroll: true });
