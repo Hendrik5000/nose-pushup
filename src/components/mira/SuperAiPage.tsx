@@ -2166,7 +2166,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     waving={mascotPreference.waving}
                   />
 
-                  <h1 className="alo-mira-sketch-title">{activeTitle}</h1>
+                  <h1
+                    className={activeTitle === "Neuer Chat" ? "sr-only" : "alo-mira-sketch-title"}
+                  >
+                    {activeTitle}
+                  </h1>
                   <span className="alo-mira-sketch-provider">
                     <span className="sr-only">Vorschau für die nächste Anfrage: </span>
                     {activeProvider?.label ?? "Kein Anbieter"}
@@ -2575,7 +2579,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               (sketchLayout ? (
                 <div className="mira-chat-welcome mx-auto py-8 text-center">
                   <MiraGreeting name={profileName} />
-                  <MiraStarterSuggestions setInput={setInput} />
                 </div>
               ) : (
                 <div className="mira-chat-welcome flex flex-col items-center gap-2 py-8 text-center">
@@ -2837,7 +2840,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   waving={mascotPreference.waving}
                 />
 
-                <h1 className="alo-mira-sketch-title">{activeTitle}</h1>
+                <h1 className={activeTitle === "Neuer Chat" ? "sr-only" : "alo-mira-sketch-title"}>
+                  {activeTitle}
+                </h1>
                 <span className="alo-mira-sketch-provider">
                   <span className="sr-only">Vorschau für die nächste Anfrage: </span>
                   {activeProvider?.label ?? "Kein Anbieter"}
@@ -3406,7 +3411,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                       {sketchLayout ? (
                         <>
                           <MiraGreeting name={profileName} />
-                          <MiraStarterSuggestions setInput={setInput} />
                         </>
                       ) : (
                         <>
