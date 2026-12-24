@@ -12,7 +12,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { showNotification } from "@/lib/notifications";
-import { getAloOwner } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { detectChatMode } from "@/lib/chat-backend";
 import { loadChatPrefs } from "@/lib/chat-extras";
 import {
@@ -105,18 +105,29 @@ export function PostfachProvider({
     };
   }, [userId]);
 
+  // Capture the account at the start of an action, including A → B → A switches.
+  const navigationScope = useCallback(() => {
+    const mountedEpoch = epoch.current;
+    const ownerEpoch = getAloOwnerEpoch();
+    return () =>
+      currentAccount() && epoch.current === mountedEpoch && getAloOwnerEpoch() === ownerEpoch;
+  }, [currentAccount]);
+
   const openBattleById = useCallback(
     async (battleId: string, otherUserId: string): Promise<string> => {
+      const valid = navigationScope();
+      if (!valid()) return "";
       try {
         const battle = await battleInvitationClient.lookupWaitingBattle(battleId, otherUserId);
+        if (!valid()) return "";
         if (!battle) return "Der Warteraum ist nicht mehr verfügbar.";
         await navigate({ to: "/battle/$id", params: { id: battle.id } });
         return "";
       } catch {
-        return "Der Warteraum konnte nicht geöffnet werden.";
+        return valid() ? "Der Warteraum konnte nicht geöffnet werden." : "";
       }
     },
-    [navigate],
+    [navigate, navigationScope],
   );
 
   const announce = useCallback(
@@ -132,12 +143,18 @@ export function PostfachProvider({
         if (item.kind === "battle_accepted" && item.battleId && item.fromUserId) {
           const battleId = item.battleId;
           const from = item.fromUserId;
+          const valid = navigationScope();
           toast(title, {
             description: body,
             duration: 15_000,
             action: {
               label: "Warteraum öffnen",
-              onClick: () => void openBattleById(battleId, from),
+              onClick: () => {
+                if (!valid()) return;
+                void openBattleById(battleId, from).then((failure) => {
+                  if (failure && valid()) toast(failure);
+                });
+              },
             },
           });
         } else {
@@ -153,7 +170,7 @@ export function PostfachProvider({
         );
       }
     },
-    [currentAccount, openBattleById],
+    [currentAccount, navigationScope, openBattleById],
   );
 
   const refresh = useCallback(async () => {
@@ -274,7 +291,9 @@ export function PostfachProvider({
               return;
             }
 
+            const valid = navigationScope();
             const openTarget = () => {
+              if (!valid() || cancelled) return;
               if (message.conversation_id) {
                 void navigate({ to: "/chat", search: { dm: message.conversation_id } });
               } else {
@@ -296,7 +315,7 @@ export function PostfachProvider({
       cancelled = true;
       closeChannel?.();
     };
-  }, [currentAccount, isGuest, navigate, userId]);
+  }, [currentAccount, isGuest, navigate, navigationScope, userId]);
 
   const markRead = useCallback(
     async (ids: string[]) => {
@@ -354,13 +373,17 @@ export function PostfachProvider({
   const respondBattle = useCallback(
     async (item: PostfachItem, accept: boolean): Promise<string> => {
       if (!item.refId || !item.fromUserId) return "Diese Einladung ist nicht mehr gültig.";
+      const valid = navigationScope();
+      if (!valid()) return "";
       try {
         const response = await battleInvitationClient.respondToInvitation(
           item.refId,
           item.fromUserId,
           accept,
         );
+        if (!valid()) return "";
         await refresh();
+        if (!valid()) return "";
         if (response.result === "accepted" && response.battleId) {
           const failure = await openBattleById(response.battleId, item.fromUserId);
           return failure;
@@ -368,11 +391,14 @@ export function PostfachProvider({
         if (response.result === "declined") return "Battle abgelehnt.";
         return "Diese Einladung ist nicht mehr offen oder abgelaufen.";
       } catch {
+        if (!valid()) return "";
         await refresh();
-        return "Die Antwort konnte nicht verarbeitet werden. Prüfe den Status im Postfach.";
+        return valid()
+          ? "Die Antwort konnte nicht verarbeitet werden. Prüfe den Status im Postfach."
+          : "";
       }
     },
-    [openBattleById, refresh],
+    [navigationScope, openBattleById, refresh],
   );
 
   const openBattle = useCallback(

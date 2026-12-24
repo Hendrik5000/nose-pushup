@@ -208,13 +208,30 @@ export function PostfachPage() {
     }
   };
 
+  const chatLock = useRef(false);
+  const [chatBusy, setChatBusy] = useState(false);
   const chat = async (item: PostfachItem) => {
-    if (!item.fromUserId) return;
+    if (
+      chatLock.current ||
+      !owner ||
+      owner !== getAloOwner() ||
+      !item.fromUserId ||
+      (item.kind !== "friend_accepted" && item.kind !== "missed_call")
+    )
+      return;
+    const epoch = getAloOwnerEpoch();
+    const valid = () => owner === getAloOwner() && epoch === getAloOwnerEpoch();
+    chatLock.current = true;
+    setChatBusy(true);
     try {
       const id = await openCloudDm(item.fromUserId);
+      if (!valid()) return;
       await navigate({ to: "/chat", search: { dm: id } });
     } catch {
-      toast("Die Direktnachricht konnte nicht geöffnet werden.");
+      if (valid()) toast("Die Direktnachricht konnte nicht geöffnet werden.");
+    } finally {
+      chatLock.current = false;
+      setChatBusy(false);
     }
   };
 
@@ -509,7 +526,7 @@ export function PostfachPage() {
                       )}
                       {(item.kind === "friend_accepted" || item.kind === "missed_call") &&
                         item.fromUserId && (
-                          <SmallButton onClick={() => void chat(item)}>
+                          <SmallButton disabled={chatBusy} onClick={() => void chat(item)}>
                             Nachricht schreiben
                           </SmallButton>
                         )}
