@@ -304,6 +304,40 @@ export function selectProvider(
     : { provider: enabled[0], reason: "first_enabled_fallback" };
 }
 
+/** Explain the local configuration without exposing credentials or claiming API access. */
+export function describeMissingProvider(
+  providers: readonly ProviderConfig[],
+  requestedModel: string = "auto",
+): string {
+  const hasKey = (provider: ProviderConfig) =>
+    typeof provider.apiKey === "string" && provider.apiKey.trim().length > 0;
+  if (requestedModel === "auto") {
+    const configured = providers.some(
+      (provider) => isSupportedProvider(provider.id) && hasKey(provider),
+    );
+    return configured
+      ? "Ein KI-Schlüssel ist hinterlegt, aber kein Anbieter ist aktiv. Aktiviere einen Anbieter unter KI-Einstellungen."
+      : "Kein aktiver KI-Anbieter. Hinterlege einen API-Schlüssel unter KI-Einstellungen und aktiviere den Anbieter.";
+  }
+  const providerId =
+    requestedModel === "openrouter/free"
+      ? "openrouter"
+      : isGeminiModelMode(requestedModel)
+        ? "google"
+        : null;
+  if (!providerId)
+    return "Das gewählte Modell ist nicht freigeschaltet. Wähle Automatisch oder ein verfügbares Modell.";
+  const name = providerId === "google" ? "Google Gemini" : "OpenRouter Free";
+  const provider = providers.find((candidate) => candidate.id === providerId);
+  if (!provider || !hasKey(provider)) {
+    return (
+      name +
+      ": API-Schlüssel fehlt. Hinterlege ihn unter KI-Einstellungen und aktiviere den Anbieter."
+    );
+  }
+  return name + ": Schlüssel hinterlegt, Anbieter inaktiv. Aktiviere ihn unter KI-Einstellungen.";
+}
+
 export function describeProviderSelection(selection: ProviderSelection, task: AiTask): string {
   if (!selection.provider) return "Kein aktivierter Anbieter mit den nötigen Zugangsdaten.";
   const taskLabel = TASK_LABELS[task];
