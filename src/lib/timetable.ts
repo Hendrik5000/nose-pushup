@@ -37,12 +37,14 @@ export type TimetableEntry = Readonly<{
   end: string;
   title: string;
   room: string;
+  teacher?: string;
 }>;
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TITLE_MAX = 60;
 const ROOM_MAX = 30;
-const ENTRIES_MAX = 60;
+export const TIMETABLE_TEACHER_MAX = 60;
+export const TIMETABLE_ENTRIES_MAX = 60;
 
 export function timetableStorageKey(userId: string): string {
   return scopedStorageKey(TIMETABLE_STORAGE_PREFIX, userId);
@@ -66,6 +68,8 @@ export function normalizeTimetableEntry(input: unknown): TimetableEntry | null {
   if (!Number.isInteger(day) || day < 0 || day > 6) return null;
   if (!TIME_PATTERN.test(start) || !TIME_PATTERN.test(end)) return null;
   if (end <= start) return null;
+  const teacher =
+    typeof raw.teacher === "string" ? cleanText(raw.teacher, TIMETABLE_TEACHER_MAX) : "";
   const entry: TimetableEntry = {
     id:
       typeof raw.id === "string" && /^[A-Za-z0-9-]{4,64}$/.test(raw.id)
@@ -76,6 +80,7 @@ export function normalizeTimetableEntry(input: unknown): TimetableEntry | null {
     end,
     title,
     room: cleanText(raw.room, ROOM_MAX),
+    ...(teacher ? { teacher } : {}),
   };
   return entry;
 }
@@ -89,7 +94,7 @@ export function parseTimetableEntries(raw: unknown): TimetableEntry[] {
   }
   return [...byId.values()]
     .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start))
-    .slice(0, ENTRIES_MAX);
+    .slice(0, TIMETABLE_ENTRIES_MAX);
 }
 
 export function loadTimetable(storage: Pick<Storage, "getItem">, userId: string): TimetableEntry[] {
@@ -117,7 +122,7 @@ export function addTimetableEntry(
   entries: TimetableEntry[],
   input: Omit<TimetableEntry, "id"> & { id?: string },
 ): { entries: TimetableEntry[]; entry: TimetableEntry | null } {
-  if (entries.length >= ENTRIES_MAX) return { entries, entry: null };
+  if (entries.length >= TIMETABLE_ENTRIES_MAX) return { entries, entry: null };
   const entry = normalizeTimetableEntry({ ...input, id: input.id ?? undefined });
   if (!entry) return { entries, entry: null };
   return { entries: parseTimetableEntries([...entries, entry]), entry };
@@ -268,7 +273,8 @@ export function timeGreeting(now: Date): string {
 /** Gettierter Zeittext für Screenreader und Titelzeile. */
 export function describeTimetableEntry(entry: TimetableEntry): string {
   const room = entry.room ? ` · ${entry.room}` : "";
-  return `${TIMETABLE_DAYS[entry.day]} ${entry.start}–${entry.end} · ${entry.title}${room}`;
+  const teacher = entry.teacher ? ` · Lehrkraft: ${entry.teacher}` : "";
+  return `${TIMETABLE_DAYS[entry.day]} ${entry.start}–${entry.end} · ${entry.title}${room}${teacher}`;
 }
 
 export type UpcomingTimetableSlot = Readonly<{
