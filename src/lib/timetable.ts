@@ -108,10 +108,7 @@ export function loadTimetable(storage: Pick<Storage, "getItem">, userId: string)
 }
 
 /** Strikter Lesezugriff: unterscheidet leere von nicht lesbaren Daten. */
-export function readTimetable(
-  storage: Pick<Storage, "getItem">,
-  userId: string,
-): TimetableEntry[] {
+export function readTimetable(storage: Pick<Storage, "getItem">, userId: string): TimetableEntry[] {
   const stored = storage.getItem(timetableStorageKey(userId));
   if (stored === null) return [];
   const raw: unknown = JSON.parse(stored);
