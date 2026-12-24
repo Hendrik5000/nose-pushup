@@ -9,7 +9,6 @@ import {
   Folder,
   Gamepad2,
   Grid2X2,
-  LayoutDashboard,
   Mail,
   MessageCircle,
   Search,
@@ -83,14 +82,6 @@ const apps: readonly App[] = [
   { id: "tools", label: "Werkzeuge", href: "/tools", Icon: Wrench },
   { id: "postfach", label: "Postfach", href: "/postfach", Icon: Mail },
   { id: "settings", label: "Einstellungen", href: "/profile", Icon: Settings2 },
-  {
-    id: "leitstelle",
-    label: "Alo Leitstelle",
-    href: "https://alo-leitstelle.steadymast129.chatgpt.site",
-    Icon: LayoutDashboard,
-    description: "Privat · Aufgaben und GitHub",
-    external: true,
-  },
   ...HOME_OTHER_AREAS.map(({ to, label, icon, description }) => ({
     id: to.slice(1),
     href: to,
