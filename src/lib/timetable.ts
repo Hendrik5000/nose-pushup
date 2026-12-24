@@ -107,16 +107,21 @@ export function loadTimetable(storage: Pick<Storage, "getItem">, userId: string)
   return parseTimetableEntries(raw);
 }
 
-/** Unlike display loading, an edit must distinguish unavailable storage from an empty plan. */
-export function readTimetableForEdit(
-  storage: Pick<Storage, "getItem">,
-  userId: string,
-): TimetableEntry[] {
+/** Strikter Lesezugriff: unterscheidet leere von nicht lesbaren Daten. */
+export function readTimetable(storage: Pick<Storage, "getItem">, userId: string): TimetableEntry[] {
   const stored = storage.getItem(timetableStorageKey(userId));
   if (stored === null) return [];
   const raw: unknown = JSON.parse(stored);
   if (!Array.isArray(raw)) throw new Error("Ungültiger Stundenplan");
   return parseTimetableEntries(raw);
+}
+
+/** Bearbeiten benötigt dieselbe strikte Prüfung wie ein verlässlicher Überblick. */
+export function readTimetableForEdit(
+  storage: Pick<Storage, "getItem">,
+  userId: string,
+): TimetableEntry[] {
+  return readTimetable(storage, userId);
 }
 
 export function saveTimetable(
