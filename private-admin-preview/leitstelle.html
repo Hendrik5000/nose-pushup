@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="description" content="Die private Projektzentrale für Alo: Pull Requests, Aufgaben und Feature-Roadmap.">
+<title>Alo Leitstelle</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com; form-action 'none'; base-uri 'none'">
+<meta name="alo-private-module" content="alo-leitstelle-server-only-v1">
+<style>:root {
+  color-scheme: dark;
+  --canvas: #000;
+  --rail: #111;
+  --surface: #181818;
+  --panel: #202020;
+  --hover: #303030;
+  --text: #f5f5f5;
+  --muted: #b7b7b7;
+  --quiet: #969696;
+  --focus: #e4e4e4;
+  --field-edge: #777;
+  --brand-bg: #f0f0f0;
+  --brand-fg: #181818;
+  --alert: #ffce99;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --canvas: #fff;
+    --rail: #f7f7f7;
+    --surface: #f4f4f4;
+    --panel: #eaeaea;
+    --hover: #dedede;
+    --text: #171717;
+    --muted: #515151;
+    --quiet: #626262;
+    --focus: #222;
+    --field-edge: #737373;
+    --brand-bg: #171717;
+    --brand-fg: #fff;
+    --alert: #814900;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body { margin: 0; background: var(--canvas); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
+a { color: inherit; text-decoration: none; }
+:is(a, button, input, textarea, select, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; }
+button, .button {
+  display: inline-flex; min-height: 44px; align-items: center; justify-content: center;
+  border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: .875rem;
+  font-weight: 650; text-align: center;
+}
+button:disabled { opacity: .63; cursor: wait; }
+.primary { background: var(--brand-bg); color: var(--brand-fg); }
+.primary:hover { opacity: .88; }
+.secondary { background: var(--panel); color: var(--text); }
+.secondary:hover { background: var(--hover); }
+.skip { position: fixed; z-index: 5; top: 12px; left: 12px; transform: translateY(-180%); background: var(--surface); padding: 12px; border-radius: 8px; }
+.skip:focus { transform: none; }
+.shell { max-width: 1540px; display: grid; grid-template-columns: 220px minmax(0, 1fr); margin: auto; min-height: 100dvh; }
+.rail {
+  position: sticky; top: 0; min-width: 0; height: 100dvh; display: flex; flex-direction: column;
+  gap: 20px; padding: 16px 10px; background: var(--rail);
+}
+.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-inline: 8px; font-size: 1rem; font-weight: 680; }
+.brand small { color: var(--muted); font-weight: 500; font-size: .875rem; }
+.mark { flex: 0 0 32px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--brand-bg); color: var(--brand-fg); font-weight: 760; }
+.rail nav, .rail-bottom { display: grid; gap: 4px; }
+.rail nav a, .rail-bottom a { display: flex; align-items: center; min-height: 44px; border-radius: 10px; padding: 6px 10px; color: var(--muted); font-size: .875rem; }
+.rail nav a:hover, .rail-bottom a:hover { background: var(--surface); color: var(--text); }
+.rail-bottom { margin-top: auto; }
+.rail-bottom > span { color: var(--quiet); font-size: .8125rem; padding-left: 10px; }
+main { width: min(100%, 1120px); min-width: 0; margin-inline: auto; padding: 28px clamp(16px, 3vw, 40px); }
+.hero { padding: 0 0 8px; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { font-size: clamp(1.7rem, 3.9vw, 2.45rem); line-height: 1.1; letter-spacing: -.042em; margin-bottom: 5px; }
+h2 { font-size: clamp(1.2rem, 2.5vw, 1.5rem); line-height: 1.2; letter-spacing: -.025em; margin-bottom: 4px; }
+h3 { font-size: 1rem; margin-bottom: 4px; }
+.lead { color: var(--muted); margin: 0 0 12px; }
+.hero-actions, .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 12px 0 20px; }
+.metrics article { min-width: 0; background: var(--surface); border-radius: 12px; padding: 9px 10px; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.metrics span, .muted, .fine { color: var(--muted); }
+.metrics span { font-size: .875rem; }
+.metrics strong { font-size: 1.32rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.metrics small { color: var(--quiet); font-size: .8125rem; }
+.panel { min-width: 0; padding: 0 0 18px; margin-bottom: 14px; }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 5px 10px; }
+.section-head > div { min-width: 0; }
+.muted { margin: 0; font-size: .875rem; }
+.fine { margin: 0; padding: 0 8px 8px; font-size: .875rem; }
+.feed, .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.feed > section { min-width: 0; background: var(--surface); border-radius: 14px; padding: 10px 8px 6px; }
+.feed > section h3 { margin-inline: 6px; }
+.feed ul { list-style: none; margin: 0; padding: 0; }
+.feed li a, .feed li p { display: flex; min-height: 44px; padding: 7px 6px; align-items: center; gap: 8px; overflow-wrap: anywhere; border-radius: 8px; }
+.feed li a:hover { background: var(--hover); }
+.feed li p { margin: 0; color: var(--muted); font-size: .875rem; }
+.feed li small { flex: 0 0 4.5rem; color: var(--quiet); font-size: .8125rem; }
+.feed li a strong { min-width: 0; font-weight: 620; font-size: .875rem; }
+.disclosure { min-width: 0; border-radius: 10px; }
+.disclosure > summary { display: flex; min-height: 44px; padding: 8px; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; font-size: .875rem; }
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure > summary::after { content: ''; width: 7px; height: 7px; flex: none; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin: -4px 4px 0; transition: transform 160ms ease; }
+.disclosure[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
+.disclosure > summary:hover { background: var(--hover); border-radius: 8px; }
+.feed-help { margin-top: 4px; color: var(--muted); }
+.editor { margin: 10px 0 6px; background: var(--surface); }
+.editor > summary { padding-inline: 12px; font-weight: 680; }
+form { padding: 0 12px 12px; }
+label { display: grid; gap: 4px; color: var(--muted); font-size: .875rem; min-width: 0; }
+input, select, textarea { width: 100%; min-width: 0; min-height: 44px; background: var(--canvas); color: var(--text); border: 1px solid var(--field-edge); border-radius: 8px; padding: 8px; }
+select { appearance: none; padding-right: 27px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23808080' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 15px; background-position: right 8px center; }
+textarea { resize: vertical; }
+form > label, form > .actions { margin-top: 8px; }
+.form-grid { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 8px; }
+.filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; }
+.board { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.lane { min-width: 0; background: var(--surface); border-radius: 14px; padding: 8px; }
+.lane h3 { display: flex; justify-content: space-between; margin: 2px 3px 7px; }
+.lane h3 span, .empty, .tag { color: var(--muted); font-size: .875rem; }
+.task { overflow-wrap: anywhere; padding: 9px; margin-bottom: 5px; background: var(--panel); border-radius: 10px; }
+.task h4 { margin: 0 0 3px; font-size: 1rem; line-height: 1.3; }
+.task p { color: var(--muted); font-size: .875rem; white-space: pre-wrap; padding: 0 8px 5px; margin: 0; }
+.task[data-priority="Hoch"] .tag { color: var(--alert); }
+.task .actions, .task label { margin-top: 5px; }
+.task button { padding: 6px 10px; background: var(--surface); }
+.task button:hover { background: var(--hover); }
+.empty { padding: 1px 3px 3px; margin: 0; }
+#feedback { color: var(--muted); font-size: .875rem; margin: 4px 0 8px; }
+#feedback:empty { display: none; }
+footer { color: var(--quiet); font-size: .8125rem; display: flex; flex-wrap: wrap; gap: 4px 12px; padding-block: 4px; }
+@media (max-width: 980px) {
+  .shell { grid-template-columns: 168px minmax(0, 1fr); }
+  .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .shell { display: block; }
+  .rail { position: static; height: auto; gap: 4px; padding: 7px 12px; background: var(--canvas); }
+  .brand { padding: 0; }
+  .rail nav { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .rail nav a { min-width: 0; justify-content: center; text-align: center; padding-inline: 4px; background: var(--surface); }
+  .rail-bottom { display: none; }
+  main { padding: 12px max(12px, env(safe-area-inset-right)) 20px max(12px, env(safe-area-inset-left)); }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .feed, .board { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .disclosure > summary::after { transition: none; }
+}
+
+:root { --dock-height: 78px; }
+html { scroll-padding-bottom: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px)); }
+body { padding-bottom: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px)); }
+.taskbar {
+  position: fixed; z-index: 4; left: 50%; bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%); width: min(calc(100% - 24px), 420px);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 5px;
+  min-height: 58px; border-radius: 17px; background: var(--rail);
+  box-shadow: 0 6px 24px #0005, inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
+}
+.taskbar a {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  min-height: 48px; min-width: 0; gap: 2px; padding: 2px 3px; border-radius: 12px;
+  color: var(--muted); font-size: .8125rem; font-weight: 600; line-height: 1.15;
+}
+.taskbar a:hover, .taskbar a[aria-current="location"] { color: var(--text); background: var(--surface); }
+.taskbar a.taskbar-new { background: var(--brand-bg); color: var(--brand-fg); }
+.taskbar a.taskbar-new:hover { opacity: .88; }
+.taskbar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+@media (max-width: 720px) { .rail { padding-block: 4px; } }
+
+/* The dock selects separate workspaces; only long content inside a pane scrolls. */
+html, body { height: 100%; }
+body { overflow: hidden; padding-bottom: 0; }
+.shell { height: 100dvh; min-height: 0; overflow: hidden; }
+.rail { height: 100%; min-height: 0; }
+main {
+  display: grid; grid-template-rows: minmax(0, 1fr);
+  height: 100%; min-height: 0; overflow: hidden;
+  padding-bottom: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px));
+}
+.view-window { overflow: auto; overscroll-behavior: contain; min-height: 0; width: 100%; }
+.view-window.panel { align-self: stretch; margin: 0; padding: 2px 3px 12px; }
+.view-window :is(h1,h2)[tabindex="-1"]:focus { outline: none; }
+.editor-window form { background: var(--surface); padding: 12px; border-radius: 14px; margin-top: 10px; }
+#editor-feedback { margin: 6px 0; color: var(--alert); font-size: .875rem; }
+.taskbar { border-radius: 999px; padding: 5px 7px; }
+.taskbar a { border-radius: 999px; }
+.taskbar a[aria-current="page"] { color: var(--text); background: var(--surface); }
+.taskbar a.taskbar-new[aria-current="page"] { color: var(--brand-fg); background: var(--brand-bg); }
+@media (max-width: 720px) {
+  .shell { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
+  .rail { height: auto; }
+}
+.taskbar a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+.taskbar a:active { background: var(--hover); color: var(--text); }
+.taskbar a.taskbar-new:active { background: var(--brand-bg); color: var(--brand-fg); opacity: .8; }
+.taskbar a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.hero{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.progress{display:grid;justify-items:center;gap:7px;font-size:.8rem;color:var(--muted);text-align:center}
+#ring{width:clamp(78px,11vw,120px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,var(--canvas) 82%,transparent 84%),conic-gradient(var(--text) var(--fill),var(--hover) 0);color:var(--text);font-size:1.15rem}
+.quick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.quick select{width:auto;max-width:100%}
+.quick button,.next-row{background:var(--surface);color:var(--text)}
+.quick button:hover,.next-row:hover{background:var(--hover)}
+.next-row{display:grid;grid-template-columns:1fr auto auto;text-align:left;width:100%;margin-bottom:6px;gap:14px;padding:16px;border-radius:14px;white-space:normal;overflow-wrap:anywhere}
+.next-row span,#count{color:var(--muted);font-weight:400}
+.next-row b,.next-row span{font-size:.82rem}
+@media(max-width:720px){.next-row{grid-template-columns:1fr auto;gap:6px}.next-row strong{grid-column:1/-1}.progress{max-width:84px}.hero-copy{min-width:0}.hero h1{font-size:1.7rem}}
+
+/* Aufgaben */
+.plan-head,.tools,.find,.meta{display:flex;align-items:center;gap:10px}
+.plan-head{justify-content:space-between;margin-bottom:16px}
+#plan-title{font-size:clamp(1.7rem,4vw,2.1rem);letter-spacing:-.045em;margin:0}
+#count{font-size:.875rem}
+.icon,.find{background:var(--surface);border-radius:16px}
+.icon{padding:0;width:46px;height:46px;flex:none;position:relative}
+.icon svg,.find svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;flex:none}
+.icon.active:after{content:'';position:absolute;top:6px;right:6px;background:currentColor;width:6px;height:6px;border-radius:50%}
+.icon[aria-expanded=true]{background:var(--brand-bg);color:var(--brand-fg)}
+.find{flex:1;padding:0 14px;min-height:46px}
+.find input{border:none;background:none;padding:0;font-size:1rem}
+.find input:focus{outline:none}
+.find:focus-within{box-shadow:inset 0 0 0 2px var(--focus)}
+.find input::placeholder{color:var(--muted)}
+.tray{padding:14px;background:var(--surface);margin:10px 0;border-radius:18px}
+.tray p{font-size:.875rem;color:var(--muted);margin:0 0 10px}
+.filters{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.filters button{grid-column:1/-1}
+.board{gap:16px;margin-top:22px}
+.lane{padding:0;background:none}
+.lane h3{justify-content:flex-start;align-items:center;gap:8px;margin:0 0 10px 3px;font-size:1rem}
+.lane h3 span{background:var(--panel);padding:1px 8px;border-radius:20px;font-size:.8rem}
+.task{background:var(--surface);border-radius:19px;padding:0;margin:0 0 8px}
+.task>summary{padding:15px 14px;gap:12px;border-radius:inherit}
+.task>summary:hover{border-radius:inherit}
+.task>summary:after{margin-left:auto}
+.copy{display:grid;min-width:0;gap:6px}
+.copy strong{font-size:1rem;line-height:1.32;letter-spacing:-.015em;font-weight:620}
+.meta{gap:3px 9px;flex-wrap:wrap;color:var(--muted);font-size:.8rem}
+.meta .tag{font-size:inherit;font-weight:600}
+.state{align-self:flex-start;margin-top:2px;flex:none;width:18px;height:18px;border:1.7px solid var(--quiet);border-radius:50%;display:grid;place-items:center}
+.lane:nth-child(2) .state{background:linear-gradient(90deg,var(--text) 50%,transparent 50%);border-color:var(--text)}
+.lane:last-child .state{background:var(--brand-bg);color:var(--brand-fg);border:none;font:bold 13px/18px system-ui}
+.task p,.task label,.task .actions{padding:0 15px 12px;margin:0}
+.task .actions button{background:var(--panel);flex:1;color:var(--text)}
+.task .actions button:hover{background:var(--hover)}
+.task select,.tray select,.editor-window :is(input,textarea,select){border-radius:13px;border-color:color-mix(in srgb,var(--text) 20%,transparent);padding-inline:12px}
+.taskbar{background:color-mix(in srgb,var(--rail) 91%,transparent);backdrop-filter:blur(20px)}
+.metrics article,.next-row{border-radius:18px;padding:15px}
+@media(max-width:980px){.board{grid-template-columns:minmax(0,1fr);gap:12px}}
+@media(max-width:540px){.filters{grid-template-columns:minmax(0,1fr)}.taskbar a{font-size:.72rem}.rail{padding:7px 15px}.mark{width:28px;height:28px}.metrics article{padding:12px}}
+@media(prefers-reduced-motion:no-preference){.tray:not([hidden]),.task[open]>:not(summary){animation:reveal .18s ease-out}@keyframes reveal{from{opacity:0;transform:translateY(-4px)}}}
+#sources{margin:14px 0;padding:14px}#sources small,#sources label{display:block;margin:8px 0;color:#aaa}#sources textarea{width:100%;margin-top:8px}#board a{color:inherit;text-decoration:underline}
+</style>
+
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt</a>
+<div class="shell">
+<aside class="rail">
+<a class="brand" href="#main"><span class="mark" aria-hidden="true">A</span><span>Alo <small>Leitstelle</small></span></a>
+
+<div class="rail-bottom"><span>PROJEKT</span><a href="#main">Übersicht</a><a href="https://github.com/Hendrik5000/nose-pushup" target="_blank" rel="noopener">Zum Repository</a></div>
+</aside>
+<main id="main">
+<section class="view-window" data-window="overview" aria-labelledby="overview-title">
+<header class="hero">
+<div class="hero-copy"><h1 id="overview-title" tabindex="-1">Alo Leitstelle</h1><p class="lead">Merges, offene Pull Requests und deine nächsten Schritte.</p><div class="hero-actions"><a class="button primary" href="#editor" data-open-editor>Eintrag planen</a><a class="button secondary" href="#github">GitHub ansehen</a></div></div>
+
+<div class="progress"><strong id="ring"></strong><span id="done"></span></div></header>
+<section class="metrics" aria-label="Projektübersicht"><article><span>Letzter Merge</span><strong id="metric-merge">–</strong><small id="fresh">Nicht abgerufen</small></article><article><span>Offene PRs</span><strong id="metric-pr">–</strong><small>GitHub, nach Abruf</small></article><article><span>In Arbeit</span><strong id="metric-doing">0</strong><small>Dein Plan</small></article><article><span>Geplant</span><strong id="metric-plan">0</strong><small>Dein Plan</small></article></section>
+<div class="section-head"><h2>Als Nächstes</h2><button class="secondary" id="all">Zum Plan →</button></div>
+<div class="quick"><button id="urgent"></button><button id="high"></button></div>
+<div id="next"></div>
+</section>
+<section class="panel view-window" id="github" data-window="github" aria-labelledby="github-title" hidden><div class="section-head"><div><h2 id="github-title" tabindex="-1">GitHub-Aktivität</h2><p id="sync-status" class="muted" role="status">GitHub wird geladen …</p></div><button id="refresh" class="secondary" type="button">Aktualisieren</button></div><div class="feed"><section><h3>Letzte Merges</h3><ul id="merged"></ul></section><section><h3>Offene Pull Requests</h3><ul id="opened"></ul></section></div><details class="disclosure feed-help"><summary>Was bedeutet „gemergt“?</summary><p class="fine">Die Leitstelle liest GitHub nur. Ein Merge sagt nichts darüber aus, welche Version bei Lovable live ist.</p></details></section>
+<section class="panel view-window" id="planung" data-window="tasks" aria-labelledby="plan-title" hidden><div class="plan-head"><div><h2 id="plan-title" tabindex="-1">Aufgaben</h2><span id="count" role="status"></span></div>
+<button class="secondary icon" aria-label="Import und Export" aria-expanded="false" aria-controls="files"><svg viewBox="0 0 24 24"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3.5"/></svg></button></div>
+<div class="tray" id="files" hidden><p>Dein Plan ist je Admin-Konto in diesem Browser gespeichert. Import und Export sind freiwillig.</p><div class="actions"><button id="export" class="secondary" type="button">Export</button><button id="import-button" class="secondary" type="button">Import</button><input id="import" type="file" accept=".json,application/json" hidden></div></div>
+<details class="task disclosure" id="sources"><summary><span class="copy"><strong>GitHub &amp; Notion</strong><small id="pr-info">Manueller Abgleich</small></span></summary>
+<p>Notion-Aufgaben per Textimport abgleichen. GitHub aktualisiert die PR-Hinweise. Den Aufgabenstatus kannst du selbst ändern.</p>
+<button id="pull-now" class="secondary">GitHub aktualisieren</button>
+<label>Notion-Aufgaben einfügen<textarea id="notes" rows="3" placeholder="- [ ] Aufgabe #123"></textarea></label>
+<button id="merge-notes" class="secondary">Lokal abgleichen</button><p id="note-result" role="status">Gleiche Titel oder PR-Nummern werden zusammengeführt. Der Notion-Status wird für importierte Aufgaben übernommen.</p></details>
+<p id="feedback" role="status"></p>
+
+<div class="tools"><label class="find"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Plan durchsuchen" id="search" type="search" placeholder="Aufgaben suchen"></label>
+<button class="secondary icon" aria-label="Filter" aria-expanded="false" aria-controls="options"><svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button></div>
+<div class="tray filters" id="options" hidden><label>Typ filtern<select id="type-filter"><option value="">Alle Typen</option><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Auswahl<select id="scope" aria-label="Aufgaben eingrenzen"><option value="">Alle Einträge</option><option value="open">Offen</option><option value="urgent">Heute fällig oder überfällig</option><option value="high">Offen · hohe Priorität</option></select></label><button class="secondary" id="clear">Zurücksetzen</button></div>
+<div class="board" id="board"></div></section>
+<section class="panel view-window editor-window" id="editor" data-window="editor" aria-labelledby="editor-title" hidden>
+<div class="section-head"><div><h2 id="editor-title" tabindex="-1">Neuer Plan-Eintrag</h2><p class="muted">Aufgabe, Feature oder Idee hinzufügen.</p></div></div>
+<form id="neu"><div class="form-grid"><label>Titel<input name="title" maxlength="100" placeholder="z. B. Alo Glass auf dem Handy prüfen" required></label><label>Typ<select name="kind"><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Priorität<select name="priority"><option>Normal</option><option>Hoch</option><option>Niedrig</option></select></label><label>Termin<input name="due" type="date"></label></div><label>Notiz<textarea name="note" rows="2" maxlength="350" placeholder="Was soll am Ende funktionieren?"></textarea></label><div class="actions"><button id="save" class="primary" type="submit">Hinzufügen</button><button id="cancel" class="secondary" type="button">Abbrechen</button></div></form><p id="editor-feedback" role="status"></p></section>
+</main></div>
+<nav class="taskbar" aria-label="Schnellzugriff">
+  <a href="#main" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></svg><span>Übersicht</span></a>
+  <a href="#github"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="5" r="2"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="5" r="2"/><path d="M7 7v10m10-10v2a4 4 0 0 1-4 4H7"/></svg><span>GitHub</span></a>
+  <a href="#planung"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg><span>Aufgaben</span></a>
+  <a href="#editor" data-open-editor class="taskbar-new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg><span>Neu</span></a>
+</nav>
+<script>
+const goals=[
+ ['vault','Mira · Schlüssel im Konto speichern',/vault|provider keys|api.schlüssel/i,[]],
+ ['desktop','Mira · Desktop-Chat verbreitern',/mira.*desktop|desktop.*mira/i,[]],
+ ['drive','Neonhain · Mobile Steuerung verbessern',/neonhain.*(controls|steering|steuerung)/i,[]],
+ ['shortcuts','Android · Schnellzugriffe auswählen',/android.*shortcuts|android.*schnellzugriffe/i,[]],
+ ['health','Health und Fitness kompakter gestalten',/health and fitness/i,[]]
+];
+function groupPR(n,title){
+ return goals.find(g=>g[3].includes(n))||goals.find(g=>g[2].test(title))||['pr'+n,title.slice(0,100)]
+}
+function combine(rows,source){
+ const plan=structuredClone(tasks);
+ for(const row of rows){
+  const [key,title]=row.n?groupPR(row.n,row.title):[row.key,row.title];
+  let item=plan.find(x=>x.id==='sync-'+key||x.title.toLowerCase()===title.toLowerCase()||(row.n&&new RegExp('#'+row.n+'\\b').test(x.note)));
+  if(!item){
+    if(plan.length>=500)throw Error('Plan voll');
+    item={id:'sync-'+key,title:title.slice(0,100),kind:'Aufgabe',status:row.status||'In Arbeit',priority:'Normal',due:'',note:''};
+    plan.unshift(item);
+  }
+  const lines=item.note.split('\n').filter(Boolean);
+  const prefix=source==='GitHub'?'GitHub #'+row.n+' ':'Notion · ';
+  const note=lines.filter(l=>!l.startsWith(prefix)).concat(prefix+row.info).join('\n');
+  if(note.length<=350)item.note=note;
+  if(row.status&&item.id.startsWith('sync-'))item.status=row.status;
+ }
+ if(JSON.stringify(plan)!==JSON.stringify(tasks))save(plan,source+' abgeglichen');
+}
+function syncPR(data){
+ const rows=data.open.map(p=>({n:p.number,title:p.title,info:p.draft?'Entwurf':'offen'}));
+ for(const p of data.merged){
+  if(tasks.some(x=>x.note.includes('GitHub #'+p.number+' '))||rows.some(r=>groupPR(r.n,r.title)[0]===groupPR(p.number,p.title)[0]))
+    rows.push({n:p.number,title:p.title,info:'gemergt · Live-Prüfung offen'});
+ }
+ combine(rows,'GitHub');
+ document.querySelector('#pr-info').textContent=new Set(data.open.map(p=>groupPR(p.number,p.title)[0])).size+' Aufgaben aus '+data.open.length+' offenen PRs · '+fmt(data.time);
+}
+function importNotes(raw){
+ const rows=[];
+ for(const line of raw.split(/\r?\n/)){
+  const m=line.match(/^\s*(?:[-*] )?(\[[ xX]\]|☐|☑|✅)\s*(.+)/);
+  if(!m)continue;
+  const title=m[2].replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*/g,'').trim();
+  if(!title)continue;
+  const nums=[...title.matchAll(/#(\d+)/g)].map(x=>Number(x[1]));
+  const status=/x|☑|✅/i.test(m[1])?'Erledigt':nums.length?'In Arbeit':'Geplant';
+  const key='nt'+Array.from(title.toLowerCase()).reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,0);
+  for(const n of nums.length?nums:[0])rows.push({key,n,title,status,info:title.slice(0,190)});
+ }
+ if(!rows.length)throw Error('Keine Kontrollkästchen erkannt. Nutze das Format - [ ] Aufgabe.');
+ combine(rows,'Notion');
+}
+
+"use strict";
+const $=s=>document.querySelector(s);
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
+const repo="Hendrik5000/nose-pushup";
+const seed=[];
+const fmt=t=>t?new Intl.DateTimeFormat("de-DE",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Berlin"}).format(new Date(t)):"";
+const statusList=["Geplant","In Arbeit","Erledigt"];
+const kinds=["Aufgabe","Feature","Idee"], priorities=["Normal","Hoch","Niedrig"];
+const feedback=$('#feedback'), editorFeedback=$('#editor-feedback'), form=$('#neu'), taskKey='alo-leitstelle-plan-v1';
+let tasks=[], editId=null;
+const demo=[];
+function cleanPlan(input){
+  if(!Array.isArray(input)||input.length>500)throw Error('Ungültiger Plan (maximal 500 Einträge).');
+  const ids=new Set();
+  return input.map(x=>{
+    if(!x||typeof x.title!=='string'||!x.title.trim()||!kinds.includes(x.kind)||!priorities.includes(x.priority)||!statusList.includes(x.status))throw Error('Die Datei enthält ungültige Einträge.');
+    let id=typeof x.id==='string'&&x.id.length<90?x.id:crypto.randomUUID();
+    if(!id||ids.has(id))id=crypto.randomUUID();ids.add(id);
+    return {id,title:x.title.trim().slice(0,100),kind:x.kind,priority:x.priority,status:x.status,due:typeof x.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.due)?x.due:"",note:typeof x.note==='string'?x.note.slice(0,350):""};
+  });
+}
+let frameToken=null, revision=0, initialized=false;
+function save(next,msg){
+  if(!initialized)return;
+  tasks=cleanPlan(next);
+  const request=++revision;
+  feedback.textContent='Speichern …';
+  window.parent.postMessage({type:'alo:leitstelle:save:v1',token:frameToken,request,tasks},'*');
+  render();
+}
+window.addEventListener('message',event=>{
+  if(event.source!==window.parent||!event.data||typeof event.data!=='object')return;
+  const data=event.data;
+  if(data.type==='alo:leitstelle:init:v1'&&!initialized&&typeof data.token==='string'&&/^[a-f0-9-]{36}$/.test(data.token)){
+    frameToken=data.token;initialized=true;
+    try{tasks=cleanPlan(data.tasks)}catch{tasks=[];feedback.textContent='Plan konnte nicht gelesen werden.'}
+    if(data.error)feedback.textContent='Plan konnte nicht aus dem Kontospeicher gelesen werden.';
+    document.body.inert=false;
+    render();refresh();
+  }
+  if(data.type==='alo:leitstelle:saved:v1'&&data.token===frameToken&&data.request===revision)
+    feedback.textContent=data.ok?'Plan gespeichert.':'Nicht gespeichert. Änderungen gelten nur bis zum Schließen. Nutze Export.';
+});
+document.body.inert=true;
+function resetEditor(){form.reset();editId=null;$('#editor-title').textContent='Neuer Plan-Eintrag';editorFeedback.textContent='';$('#save').textContent='Hinzufügen';}
+function displayDue(due){let [y,m,d]=due.split('-');return [d,m,y].join('.');}
+const scope=$('#scope');
+for(const toggle of document.querySelectorAll('.icon[aria-controls]')){
+  const tray=document.getElementById(toggle.getAttribute('aria-controls'));
+  toggle.onclick=()=>{
+    tray.hidden=!tray.hidden;
+    toggle.setAttribute('aria-expanded',String(!tray.hidden));
+  };
+}
+const expanded=new Set();
+function resetFilters(){scope.value='';$('#search').value='';$('#type-filter').value='';}
+scope.onchange=render;
+$('#clear').onclick=()=>{resetFilters();render()};
+for(const key of ['urgent','high','all'])$('#'+key).onclick=()=>{
+  resetFilters();scope.value=key==='all'?'':key;render();showWindow('#planung',true);
+};
+function render(){
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
+  const open=x=>x.status!=='Erledigt';
+  const urgent=x=>open(x)&&x.due&&x.due<=today;
+  const high=x=>open(x)&&x.priority==='Hoch';
+  const match={urgent,high,open}[scope.value]||(()=>true);
+  const rank={Hoch:0,Normal:1,Niedrig:2};
+  const sorted=tasks.slice().sort((a,b)=>(a.due||'z').localeCompare(b.due||'z')||rank[a.priority]-rank[b.priority]||Number(b.status==='In Arbeit')-Number(a.status==='In Arbeit'));
+  const pending=sorted.filter(open), done=tasks.length-pending.length;
+  const pct=Math.round(done*100/(tasks.length||1));
+  $('#ring').style.setProperty('--fill',pct+'%');
+  $('#ring').textContent=pct+' %';
+  $('#done').textContent=done+' von '+tasks.length+' erledigt';
+  $('#urgent').textContent=pending.filter(urgent).length+' heute fällig oder überfällig';
+  $('#high').textContent=pending.filter(high).length+' offen · hohe Priorität';
+  $('#next').replaceChildren(...pending.slice(0,3).map(x=>{
+    const row=el('button',null,'next-row');
+    row.append(el('strong',x.title),el('span',x.status+' · '+x.priority),el('b',deadline(x,today)));
+    row.onclick=()=>edit(x);
+    return row;
+  }));
+  if(!pending.length)$('#next').textContent=tasks.length?'Alles erledigt.':'Noch keine Einträge.';
+
+  $('#metric-doing').textContent=tasks.filter(x=>x.status==='In Arbeit').length;
+  $('#metric-plan').textContent=tasks.filter(x=>x.status==='Geplant').length;
+  const needle=$('#search').value.toLocaleLowerCase().trim(),kind=$('#type-filter').value;
+  const shown=sorted.filter(x=>match(x)&&(!kind||x.kind===kind)&&(!needle||[x.title,x.note].some(s=>s.toLocaleLowerCase().includes(needle))));
+
+  $('#count').textContent=shown.length===tasks.length?done+' von '+tasks.length+' erledigt':shown.length+' von '+tasks.length+' angezeigt';
+  $('[aria-controls="options"]').classList.toggle('active',Boolean(scope.value||kind));
+  $('#board').replaceChildren(...statusList.map(s=>{
+    const col=el('section',null,'lane'), items=shown.filter(x=>x.status===s), h=el('h3',s);
+    h.append(el('span',items.length));col.append(h);
+    if(!items.length)col.append(el('p','Keine Einträge','empty'));
+    for(const x of items){
+      const card=el('details',null,'task disclosure');
+      card.dataset.priority=x.priority;
+      card.open=expanded.has(x.id);
+      card.ontoggle=()=>{
+        if(card.isConnected)card.open?expanded.add(x.id):expanded.delete(x.id);
+      };
+      const summary=el('summary'), copy=el('span',null,'copy');
+      const meta=el('span',null,'meta');
+      meta.append(el('span',x.kind));
+      if(x.priority!=='Normal')meta.append(el('span',x.priority,'tag'));
+      if(x.due)meta.append(el('span',deadline(x,today)));
+      copy.append(el('strong',x.title),meta);
+      summary.append(el('span',s==='Erledigt'?'✓':'','state'),copy);
+      card.append(summary);
+      if(x.note){
+ const note=el('p');note.style.whiteSpace='pre-line';
+ for(const part of x.note.split(/(#\d+)/g)){
+ if(/^#\d+$/.test(part)){const a=el('a',part);a.href='https://github.com/'+repo+'/pull/'+part.slice(1);a.target='_blank';a.rel='noopener noreferrer';note.append(a)}else note.append(part)
+ }card.append(note)
+ }
+      const label=el('label','Status'),sel=el('select');sel.setAttribute('aria-label','Status für '+x.title);
+      for(const value of statusList){const opt=el('option',value);opt.selected=value===s;sel.append(opt);}
+      sel.addEventListener('change',()=>save(tasks.map(t=>t.id===x.id?{...t,status:sel.value}:t),'Status gespeichert.'));
+      label.append(sel);card.append(label);
+      const actions=el('div',null,'actions'),edt=el('button','Bearbeiten','secondary'),del=el('button','Löschen','secondary');edt.type=del.type='button';
+      edt.onclick=()=>edit(x);
+      del.addEventListener('click',()=>{if(confirm('„'+x.title+'“ aus diesem Plan löschen?')){if(editId===x.id)resetEditor();save(tasks.filter(t=>t.id!==x.id),'Eintrag gelöscht.');}});
+      actions.append(edt,del);card.append(actions);col.append(card);
+    }
+    return col;
+  }));
+}
+form.addEventListener('submit',e=>{
+  e.preventDefault();const title=form.elements.title.value.trim();if(!title){form.elements.title.focus();return;}
+  if(tasks.length>=500&&!editId){editorFeedback.textContent='Maximal 500 Einträge.';return;}
+  const rec=tasks.find(x=>x.id===editId);
+  const x={id:rec?.id??crypto.randomUUID(),title,kind:form.elements.kind.value,priority:form.elements.priority.value,due:form.elements.due.value,note:form.elements.note.value.trim(),status:rec?.status??'Geplant'};
+  resetEditor();resetFilters();save(rec?tasks.map(t=>t.id===x.id?x:t):[x,...tasks],rec?'Änderung gespeichert.':'Eintrag geplant.');showWindow('#planung',true);
+});
+const shortcuts=[...document.querySelectorAll('.taskbar a')];
+const windows=new Map([['#main','overview'],['#github','github'],['#planung','tasks'],['#editor','editor']]);
+const panes=[...document.querySelectorAll('[data-window]')];
+function showWindow(hash, focus=false) {
+  const valid=windows.has(hash)?hash:'#main';
+  const windowKey=windows.get(valid);
+  const target=panes.find(pane=>pane.dataset.window===windowKey);
+  for(const pane of panes)pane.hidden=pane!==target;
+  shortcuts.forEach(link=>{
+    if(link.getAttribute('href')===valid)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  });
+  // Navigation stays in this isolated frame; no parent URL changes.
+  if(focus){
+    target.scrollTop=0;
+    (valid==='#editor'?form.elements.title:target.querySelector('h1,h2')).focus({preventScroll:true});
+  }
+}
+document.querySelectorAll('a[href^="#"]:not(.skip)').forEach(link=>link.addEventListener('click',event=>{
+  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const href=link.getAttribute('href');
+  if(!windows.has(href))return;
+  event.preventDefault();
+  if(link.hasAttribute('data-open-editor'))resetEditor();
+  showWindow(href,true);
+}));
+showWindow('#main');
+$('#cancel').addEventListener('click',()=>{resetEditor();showWindow('#planung',true);});
+$('#search').addEventListener('input',render);$('#type-filter').addEventListener('change',render);
+$('#export').addEventListener('click',()=>{
+  const id=URL.createObjectURL(new Blob([JSON.stringify({version:1,tasks},null,2)],{type:'application/json'}));const a=el('a');a.href=id;a.download='alo-plan.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(id),1000);
+});
+$('#import-button').addEventListener('click',()=>$('#import').click());
+$('#import').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{
+    if(file.size>500000)throw Error('Datei ist zu groß.');
+    const raw=JSON.parse(await file.text());if(raw.version!==1)throw Error('Dateiformat nicht erkannt.');
+    const next=cleanPlan(raw.tasks);
+    if(confirm(next.length+' Einträge importieren? Das ersetzt den aktuellen Plan in diesem Browser.')){resetEditor();resetFilters();save(next,'Plan importiert.');}
+  }catch(err){feedback.textContent='Import nicht möglich. '+(err.message||'Ungültige Datei.');}
+});
+function feed(sel,items,empty){
+  const list=$(sel);list.replaceChildren();
+  if(!items.length){const li=el('li');li.append(el('p',empty));list.append(li);return;}
+  items.slice(0,8).forEach(item=>{
+    const a=el('a');a.href='https://github.com/'+repo+'/pull/'+item.number;a.target='_blank';a.rel='noopener';
+    a.append(el('small','#'+item.number+(item.closed_at?' · '+fmt(item.closed_at):'')),el('strong',item.title));
+    const li=el('li');li.append(a);list.append(li);
+  });
+}
+function applyGitHub(data){
+  try{syncPR(data)}catch{$('#pr-info').textContent='Abgleich nicht möglich. Plan prüfen.'}
+  $('#fresh').textContent='Abruf '+fmt(data.time);
+  feed('#merged',data.merged,'Keine gemergten Pull Requests.');feed('#opened',data.open,'Keine offenen Pull Requests.');
+  $('#metric-merge').textContent=data.merged.length?'#'+data.merged[0].number:'–';
+  $('#metric-pr').textContent=data.openCount;
+}
+async function requestGitHub(filter){
+  const q=new URLSearchParams({q:'repo:'+repo+' is:pr '+filter,sort:'updated',order:'desc',per_page:filter==='is:open'?'100':'12'});
+  const res=await fetch('https://api.github.com/search/issues?'+q, {signal:AbortSignal.timeout(8500),credentials:'omit',redirect:'error',headers:{Accept:'application/vnd.github+json'}});
+  if(!res.ok)throw Error('GitHub '+res.status);
+  const data=await res.json();
+  if(!Array.isArray(data.items)||!Number.isSafeInteger(data.total_count))throw Error('Ungültige GitHub-Antwort.');
+  const items=data.items.filter(x=>Number.isSafeInteger(x.number)&&x.number>0&&typeof x.title==='string').map(x=>({number:x.number,draft:!!x.draft,title:x.title,closed_at:typeof x.closed_at==='string'&&Number.isFinite(Date.parse(x.closed_at))?x.closed_at:null}));
+  return {items,total:data.total_count};
+}
+let cached=null;
+async function refresh(force=false){
+  if(!force&&cached&&Date.now()-cached.time<2*60e3){applyGitHub(cached);$('#sync-status').textContent='Zuletzt abgerufen: '+fmt(cached.time);return;}
+  $('#refresh').disabled=true;$('#sync-status').textContent='GitHub wird geladen …';
+  try{
+    const [merged,open]=await Promise.all([requestGitHub('is:merged base:main'),requestGitHub('is:open')]);
+    cached={merged:merged.items.sort((a,b)=>Date.parse(b.closed_at)-Date.parse(a.closed_at)),open:open.items,openCount:open.total,time:Date.now()};
+    applyGitHub(cached);
+    $('#sync-status').textContent='GitHub abgerufen: '+fmt(cached.time)+' (Berlin)';
+  }catch{
+    if(cached)applyGitHub(cached);
+    $('#sync-status').textContent=cached?'GitHub gerade nicht erreichbar. Letzter Abruf: '+fmt(cached.time)+' (Berlin).':'GitHub gerade nicht erreichbar. Keine bestätigten Pull-Request-Daten.';
+  }finally{$('#refresh').disabled=false;}
+}
+feed('#merged',seed,'Noch keine bestätigten Merges.');feed('#opened',[],'Offene Pull Requests sind erst nach erfolgreichem GitHub-Abruf bekannt.');
+$('#refresh').addEventListener('click',()=>refresh(true)); render();
+
+function deadline(x,today){
+  if(!x.due)return 'Ohne Termin';
+  if(x.status==='Erledigt')return displayDue(x.due);
+  return x.due===today?'Heute':(x.due<today?'Überfällig · ':'')+displayDue(x.due);
+}
+function edit(x){$('#editor-title').textContent='Plan-Eintrag bearbeiten';editorFeedback.textContent='';editId=x.id;for(const k of ['title','kind','priority','due','note'])form.elements[k].value=x[k];$('#save').textContent='Speichern';showWindow('#editor',true);}
+
+$('#pull-now').onclick=()=>refresh(true);
+$('#merge-notes').onclick=()=>{try{importNotes($('#notes').value);$('#notes').value='';$('#note-result').textContent='Notion-Aufgaben lokal abgeglichen.'}catch(e){$('#note-result').textContent=e.message}};
+setInterval(()=>{if(!document.hidden)refresh(true)},3600000);
+
+</script>
+</body></html>
