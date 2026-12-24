@@ -107,6 +107,18 @@ export function loadTimetable(storage: Pick<Storage, "getItem">, userId: string)
   return parseTimetableEntries(raw);
 }
 
+/** Unlike display loading, an edit must distinguish unavailable storage from an empty plan. */
+export function readTimetableForEdit(
+  storage: Pick<Storage, "getItem">,
+  userId: string,
+): TimetableEntry[] {
+  const stored = storage.getItem(timetableStorageKey(userId));
+  if (stored === null) return [];
+  const raw: unknown = JSON.parse(stored);
+  if (!Array.isArray(raw)) throw new Error("Ungültiger Stundenplan");
+  return parseTimetableEntries(raw);
+}
+
 export function saveTimetable(
   storage: Pick<Storage, "getItem" | "setItem">,
   userId: string,
@@ -126,6 +138,32 @@ export function addTimetableEntry(
   const entry = normalizeTimetableEntry({ ...input, id: input.id ?? undefined });
   if (!entry) return { entries, entry: null };
   return { entries: parseTimetableEntries([...entries, entry]), entry };
+}
+
+/** Edit only an unchanged existing weekly template entry. No new ID or duplicate. */
+export function editTimetableEntry(
+  entries: TimetableEntry[],
+  expected: TimetableEntry,
+  input: Omit<TimetableEntry, "id">,
+):
+  | { entries: TimetableEntry[]; entry: TimetableEntry }
+  | { error: "changed" | "invalid" | "duplicate" } {
+  const existing = entries.find((entry) => entry.id === expected.id);
+  if (!existing || JSON.stringify(existing) !== JSON.stringify(expected))
+    return { error: "changed" };
+  const entry = normalizeTimetableEntry({ ...input, id: existing.id });
+  if (!entry || entry.id !== existing.id) return { error: "invalid" };
+  if (
+    findDuplicateTimetableEntry(
+      entries.filter((item) => item.id !== existing.id),
+      entry,
+    )
+  )
+    return { error: "duplicate" };
+  return {
+    entries: parseTimetableEntries(entries.map((item) => (item.id === existing.id ? entry : item))),
+    entry,
+  };
 }
 
 export function removeTimetableEntry(entries: TimetableEntry[], id: string): TimetableEntry[] {

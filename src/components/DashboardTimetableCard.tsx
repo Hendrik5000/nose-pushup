@@ -2,10 +2,11 @@
 // Ehrlich: lokal auf diesem Gerät gespeichert (user-scoped), keine Cloud-
 // Synchronisation und keine erfundenen Fächer.
 
-import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Plus, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDays, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   addTimetableEntry,
+  editTimetableEntry,
   averageEntriesPerActiveDay,
   busiestWeekday,
   busiestWeekdayMinutes,
@@ -26,6 +27,7 @@ import {
   findTimetableConflicts,
   formatDuration,
   loadTimetable,
+  readTimetableForEdit,
   longestTimetableEntry,
   minutesRemaining,
   minutesUntil,
@@ -66,6 +68,17 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
   const [title, setTitle] = useState("");
   const [room, setRoom] = useState("");
   const [teacher, setTeacher] = useState("");
+  const [editing, setEditing] = useState<TimetableEntry | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const focusEditId = useRef<string | null>(null);
+  useEffect(() => {
+    if (editing || !focusEditId.current) return;
+    const target = Array.from(
+      sectionRef.current?.querySelectorAll<HTMLButtonElement>("[data-timetable-edit]") ?? [],
+    ).find((button) => button.dataset.timetableEdit === focusEditId.current);
+    focusEditId.current = null;
+    target?.focus({ preventScroll: true });
+  }, [editing, entries]);
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -183,6 +196,7 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
 
   return (
     <section
+      ref={sectionRef}
       className="rounded-3xl border border-border bg-card/60 p-4"
       aria-label="Stundenplan — deine eingetragenen Termine"
     >
@@ -358,6 +372,47 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
               </button>
             )}
           </div>
+          {editing && (
+            <TimetableEditor
+              key={editing.id}
+              entry={editing}
+              onCancel={() => {
+                focusEditId.current = editing.id;
+                setEditing(null);
+                try {
+                  const latest = readTimetableForEdit(window.localStorage, userId);
+                  setEntries(latest);
+                  setError(null);
+                  const entry = latest.find((item) => item.id === editing.id);
+                  if (entry) setSelectedViewDay(entry.day === today ? null : entry.day);
+                } catch {
+                  setError("Stundenplan konnte nicht lokal gelesen werden.");
+                }
+              }}
+              onSave={(input) => {
+                let latest: TimetableEntry[];
+                try {
+                  latest = readTimetableForEdit(window.localStorage, userId);
+                } catch {
+                  return "Stundenplan konnte nicht lokal gelesen werden. Der Entwurf bleibt erhalten.";
+                }
+                const result = editTimetableEntry(latest, editing, input);
+                if ("error" in result) {
+                  if (result.error === "changed")
+                    return "Dieser Termin wurde inzwischen verändert oder entfernt. Brich die Bearbeitung ab und öffne ihn erneut.";
+                  if (result.error === "duplicate")
+                    return "Ein anderer Termin entspricht bereits diesen Angaben.";
+                  return "Bitte einen Titel, gültige Zeiten (Ende nach Start) und einen Wochentag angeben.";
+                }
+                if (!persist(result.entries))
+                  return "Änderung konnte nicht lokal gespeichert werden.";
+                focusEditId.current = result.entry.id;
+                setEditing(null);
+                setSelectedViewDay(result.entry.day === today ? null : result.entry.day);
+                return null;
+              }}
+            />
+          )}
           {dayEntries.length === 0 && (
             <p className="text-sm text-muted-foreground">
               An diesem Wochentag ist nichts eingetragen.
@@ -406,6 +461,8 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
                           : null
                       }
                       conflict={conflictIds.has(entry.id)}
+                      onEdit={() => setEditing(entry)}
+                      editing={editing !== null}
                       onRemove={() => persist(removeTimetableEntry(entries, entry.id))}
                     />
                   </li>
@@ -423,6 +480,8 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
                   <TimetableRow
                     entry={entry}
                     conflict={conflictIds.has(entry.id)}
+                    onEdit={() => setEditing(entry)}
+                    editing={editing !== null}
                     onRemove={() => persist(removeTimetableEntry(entries, entry.id))}
                   />
                 </li>
@@ -508,9 +567,15 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
             {formError}
           </p>
         )}
+        {editing && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Beende zuerst die Bearbeitung einer bestehenden Stunde.
+          </p>
+        )}
         <button
           type="button"
           onClick={submit}
+          disabled={editing !== null}
           className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold transition hover:bg-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <Plus aria-hidden="true" className="size-4" />
@@ -525,12 +590,147 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
   );
 }
 
+function TimetableEditor({
+  entry,
+  onCancel,
+  onSave,
+}: {
+  entry: TimetableEntry;
+  onCancel: () => void;
+  onSave: (input: Omit<TimetableEntry, "id">) => string | null;
+}) {
+  const [draft, setDraft] = useState<Omit<TimetableEntry, "id">>({
+    day: entry.day,
+    start: entry.start,
+    end: entry.end,
+    title: entry.title,
+    room: entry.room,
+    teacher: entry.teacher ?? "",
+  });
+  const [error, setError] = useState<string | null>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    titleRef.current?.focus();
+  }, []);
+  const change = <K extends keyof typeof draft>(field: K, value: (typeof draft)[K]) => {
+    setDraft((current) => ({ ...current, [field]: value }));
+    setError(null);
+  };
+  return (
+    <form
+      className="rounded-xl bg-secondary/40 p-3"
+      aria-label="Stundenplan bearbeiten"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setError(onSave(draft));
+      }}
+    >
+      <h3 className="break-words text-sm font-semibold [overflow-wrap:anywhere]">
+        Bearbeiten: {entry.title}
+      </h3>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Ändert die wöchentliche Vorlage, nicht nur den heutigen Termin.
+      </p>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <label className="col-span-2 flex flex-col gap-1 text-xs text-muted-foreground">
+          Titel
+          <input
+            className={INPUT_CLASS}
+            aria-label="Titel bearbeiten"
+            ref={titleRef}
+            maxLength={60}
+            value={draft.title}
+            onChange={(e) => change("title", e.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          Wochentag
+          <select
+            className={INPUT_CLASS}
+            aria-label="Wochentag bearbeiten"
+            value={draft.day}
+            onChange={(e) => change("day", Number(e.target.value))}
+          >
+            {TIMETABLE_DAYS.map((label, index) => (
+              <option key={label} value={index}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          Raum / Ort (optional)
+          <input
+            className={INPUT_CLASS}
+            aria-label="Raum bearbeiten"
+            maxLength={30}
+            value={draft.room}
+            onChange={(e) => change("room", e.target.value)}
+          />
+        </label>
+        <label className="col-span-2 flex flex-col gap-1 text-xs text-muted-foreground">
+          Lehrkraft (optional)
+          <input
+            className={INPUT_CLASS}
+            aria-label="Lehrkraft bearbeiten"
+            maxLength={TIMETABLE_TEACHER_MAX}
+            value={draft.teacher ?? ""}
+            onChange={(e) => change("teacher", e.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          Von
+          <input
+            className={INPUT_CLASS}
+            aria-label="Startzeit bearbeiten"
+            type="time"
+            value={draft.start}
+            onChange={(e) => change("start", e.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          Bis
+          <input
+            className={INPUT_CLASS}
+            aria-label="Endzeit bearbeiten"
+            type="time"
+            value={draft.end}
+            onChange={(e) => change("end", e.target.value)}
+          />
+        </label>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          className="min-h-11 rounded-xl border border-border text-sm"
+          onClick={onCancel}
+        >
+          Abbrechen
+        </button>
+        <button
+          type="submit"
+          className="min-h-11 rounded-xl bg-primary px-2 text-sm font-semibold text-primary-foreground"
+        >
+          Speichern
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function TimetableRow({
   entry,
   badge,
   remaining,
   until,
   conflict,
+  onEdit,
+  editing,
   onRemove,
 }: {
   entry: TimetableEntry;
@@ -540,6 +740,8 @@ function TimetableRow({
   /** Alo 1.309: Echte Minuten bis zum Start eines kommenden Termins (oder null). */
   until?: number | null;
   conflict?: boolean;
+  onEdit: () => void;
+  editing: boolean;
   onRemove: () => void;
 }) {
   return (
@@ -589,14 +791,27 @@ function TimetableRow({
         ) : null}
         <span className="sr-only">{describeTimetableEntry(entry)}</span>
       </span>
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={`${entry.title} aus dem Stundenplan entfernen`}
-        className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        <Trash2 aria-hidden="true" className="size-4" />
-      </button>
+      <div className="flex shrink-0 gap-1">
+        <button
+          type="button"
+          onClick={onEdit}
+          disabled={editing}
+          aria-label={`${entry.title} bearbeiten`}
+          data-timetable-edit={entry.id}
+          className="inline-flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Pencil aria-hidden="true" className="size-4" />
+        </button>
+        <button
+          type="button"
+          onClick={onRemove}
+          disabled={editing}
+          aria-label={`${entry.title} aus dem Stundenplan entfernen`}
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <Trash2 aria-hidden="true" className="size-4" />
+        </button>
+      </div>
     </div>
   );
 }
