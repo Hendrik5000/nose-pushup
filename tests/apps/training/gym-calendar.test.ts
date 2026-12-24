@@ -6,6 +6,7 @@ import {
   localDateFromKey,
   localDayKey,
   mondayFirstMonthGrid,
+  gymDayInMonth,
   mondayWeekRange,
   monthDayRange,
 } from "../../../src/apps/training/gym-calendar.ts";
@@ -69,4 +70,11 @@ test("visit frequency counts unique valid days within inclusive bounds only", ()
     ),
     2,
   );
+});
+
+test("selected day clamps on month change and remains a real local day across years", () => {
+  assert.equal(gymDayInMonth("2024-03-31", new Date(2024, 1, 1, 12)), "2024-02-29");
+  assert.equal(gymDayInMonth("2025-03-31", new Date(2025, 1, 1, 12)), "2025-02-28");
+  assert.equal(gymDayInMonth("2025-12-31", new Date(2026, 0, 1, 12)), "2026-01-31");
+  assert.equal(gymDayInMonth("2026-01-31", new Date(2025, 11, 1, 12)), "2025-12-31");
 });
