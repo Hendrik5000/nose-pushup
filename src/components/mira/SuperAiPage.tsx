@@ -620,6 +620,8 @@ export function SuperAiPage({
   const pendingQuestionRef = useRef<HTMLDivElement>(null);
   const activePendingUserMessage =
     pendingUserMessage?.sessionId === activeId ? pendingUserMessage.message : null;
+  const showActiveCompanionStatus =
+    loading || (!sketchLayout && Boolean(error || messages.length > 0 || activePendingUserMessage));
   const activeMarketplaceDraft =
     marketplaceDraft?.sessionId === activeId &&
     marketplaceDraft.draftId === selectedMarketplaceDraftId
@@ -2783,15 +2785,15 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 </div>
               </div>
             )}
-            {sketchLayout && loading && (
-              <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />
+            {showActiveCompanionStatus && (
+              <MiraCompanionStatus
+                mascot={mascotPreference.mascot}
+                emotion={companionEmotion}
+                showMascot={!sketchLayout}
+              >
+                {loading && <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />}
+              </MiraCompanionStatus>
             )}
-            {!sketchLayout &&
-              (loading || error || messages.length > 0 || activePendingUserMessage) && (
-                <MiraCompanionStatus mascot={mascotPreference.mascot} emotion={companionEmotion}>
-                  {loading && <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />}
-                </MiraCompanionStatus>
-              )}
             {webActivity && (
               <MiraWebActivityCard
                 activity={webActivity}
@@ -3593,20 +3595,17 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                       </article>
                     </div>
                   )}
-                  {sketchLayout && loading && (
-                    <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />
+                  {showActiveCompanionStatus && (
+                    <MiraCompanionStatus
+                      mascot={mascotPreference.mascot}
+                      emotion={companionEmotion}
+                      showMascot={!sketchLayout}
+                    >
+                      {loading && (
+                        <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />
+                      )}
+                    </MiraCompanionStatus>
                   )}
-                  {!sketchLayout &&
-                    (loading || error || messages.length > 0 || activePendingUserMessage) && (
-                      <MiraCompanionStatus
-                        mascot={mascotPreference.mascot}
-                        emotion={companionEmotion}
-                      >
-                        {loading && (
-                          <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />
-                        )}
-                      </MiraCompanionStatus>
-                    )}
                   {webActivity && (
                     <MiraWebActivityCard
                       activity={webActivity}

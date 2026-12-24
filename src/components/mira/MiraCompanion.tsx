@@ -270,11 +270,14 @@ export function MiraCompanionStatus({
   mascot,
   emotion,
   children,
+  showMascot = true,
 }: {
   mascot: MiraMascotId;
   emotion: MiraMascotEmotion;
   children?: ReactNode;
+  showMascot?: boolean;
 }) {
+  if (!showMascot) return <>{children}</>;
   return (
     <div className="alo-mira-companion-status">
       <MiraMascot variant={mascot} emotion={emotion} size="small" />
