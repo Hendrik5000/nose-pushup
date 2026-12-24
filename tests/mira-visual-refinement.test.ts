@@ -115,7 +115,7 @@ test("Mira's chat start keeps its welcome mark while answers stay unframed", () 
   const messagesStart = page.indexOf("{displayMessages.map", welcomeStart);
   const welcome = page.slice(welcomeStart, messagesStart);
   assert.ok(welcomeStart >= 0 && messagesStart > welcomeStart);
-  assert.match(welcome, /mira-chat-welcome-mark[\s\S]*?<MiraSpark \/>/);
+  assert.match(welcome, /<MiraMascot\s+variant=/);
   assert.match(welcome, /Was möchtest du heute besprechen\?/);
   assert.match(
     chatDesign,
@@ -143,7 +143,10 @@ test("Mira's chat start keeps its welcome mark while answers stay unframed", () 
     messagesStart,
     page.indexOf('className="mira-chat-bottom-row"', messagesStart),
   );
-  assert.doesNotMatch(replyMarkup, /mira-chat-answer-mark|mira-chat-answer-bubble|<MiraSpark/);
+  assert.doesNotMatch(
+    replyMarkup,
+    /mira-chat-answer-mark|mira-chat-answer-bubble|<Mira(?:Spark|Mascot|PetSettings|CompanionPanel)/,
+  );
   assert.match(replyMarkup, /<MiraProgressiveAnswer/);
   assert.match(replyMarkup, /<MiraAnswerActions/);
 });

@@ -12,6 +12,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { showNotification } from "@/lib/notifications";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { detectChatMode } from "@/lib/chat-backend";
 import { loadChatPrefs } from "@/lib/chat-extras";
 import {
@@ -32,12 +33,27 @@ import {
 import { BackendNotReadyError } from "@/lib/friends/rpc";
 import { BattleInvitationPopup } from "./BattleInvitationPopup";
 
+type PostfachSyncStatus = {
+  lastConfirmed: string | null;
+  checking: boolean;
+  failed: boolean;
+};
+
+const INITIAL_SYNC_STATUS: PostfachSyncStatus = {
+  lastConfirmed: null,
+  checking: false,
+  failed: false,
+};
+
 type PostfachContextValue = {
+  userId: string | null;
   isGuest: boolean;
   items: PostfachItem[];
   unreadCount: number;
   actionableCount: number;
   loading: boolean;
+  syncStatus: PostfachSyncStatus;
+  mutationPending: boolean;
   /** False when the server migrations for the Postfach are not applied (or for guests). */
   available: boolean;
   refresh: () => Promise<void>;
@@ -51,11 +67,14 @@ type PostfachContextValue = {
 const PostfachContext = createContext<PostfachContextValue | null>(null);
 
 const EMPTY: PostfachContextValue = {
+  userId: null,
   isGuest: false,
   items: [],
   unreadCount: 0,
   actionableCount: 0,
   loading: false,
+  syncStatus: INITIAL_SYNC_STATUS,
+  mutationPending: false,
   available: false,
   refresh: async () => undefined,
   markRead: async () => undefined,
@@ -84,29 +103,56 @@ export function PostfachProvider({
   const [items, setItems] = useState<PostfachItem[]>([]);
   const [loading, setLoading] = useState(!isGuest);
   const [available, setAvailable] = useState(!isGuest);
+  const [syncStatus, setSyncStatus] = useState(INITIAL_SYNC_STATUS);
+  const [mutationPending, setMutationPending] = useState(false);
+  const writeLock = useRef<object | null>(null);
   const [popup, setPopup] = useState<PostfachItem | null>(null);
   const known = useRef<Set<string> | null>(null);
   const popupSeen = useRef<Set<string>>(new Set());
   const itemsRef = useRef<PostfachItem[]>([]);
-  const inFlight = useRef(false);
+  const inFlight = useRef<object | null>(null);
+  const mounted = useRef(false);
+  const epoch = useRef(0);
+  const currentAccount = useCallback(() => mounted.current && getAloOwner() === userId, [userId]);
+  useEffect(() => {
+    mounted.current = true;
+    epoch.current++;
+    return () => {
+      mounted.current = false;
+      epoch.current++;
+      inFlight.current = null;
+      writeLock.current = null;
+    };
+  }, [userId]);
+
+  // Capture the account at the start of an action, including A → B → A switches.
+  const navigationScope = useCallback(() => {
+    const mountedEpoch = epoch.current;
+    const ownerEpoch = getAloOwnerEpoch();
+    return () =>
+      currentAccount() && epoch.current === mountedEpoch && getAloOwnerEpoch() === ownerEpoch;
+  }, [currentAccount]);
 
   const openBattleById = useCallback(
     async (battleId: string, otherUserId: string): Promise<string> => {
+      const valid = navigationScope();
+      if (!valid()) return "";
       try {
         const battle = await battleInvitationClient.lookupWaitingBattle(battleId, otherUserId);
+        if (!valid()) return "";
         if (!battle) return "Der Warteraum ist nicht mehr verfügbar.";
         await navigate({ to: "/battle/$id", params: { id: battle.id } });
         return "";
       } catch {
-        return "Der Warteraum konnte nicht geöffnet werden.";
+        return valid() ? "Der Warteraum konnte nicht geöffnet werden." : "";
       }
     },
-    [navigate],
+    [navigate, navigationScope],
   );
 
   const announce = useCallback(
     (item: PostfachItem, first: boolean) => {
-      if (!shouldAnnouncePostfachItem(item)) return;
+      if (!currentAccount() || !shouldAnnouncePostfachItem(item)) return;
       const { title, body } = describePostfachItem(item);
       if (item.kind === "battle_invitation") {
         if (!popupSeen.current.has(item.id) && isActionable(item) && !item.readAt) {
@@ -117,12 +163,18 @@ export function PostfachProvider({
         if (item.kind === "battle_accepted" && item.battleId && item.fromUserId) {
           const battleId = item.battleId;
           const from = item.fromUserId;
+          const valid = navigationScope();
           toast(title, {
             description: body,
             duration: 15_000,
             action: {
               label: "Warteraum öffnen",
-              onClick: () => void openBattleById(battleId, from),
+              onClick: () => {
+                if (!valid()) return;
+                void openBattleById(battleId, from).then((failure) => {
+                  if (failure && valid()) toast(failure);
+                });
+              },
             },
           });
         } else {
@@ -130,20 +182,50 @@ export function PostfachProvider({
         }
       }
       if (!first && typeof document !== "undefined" && document.visibilityState === "hidden") {
-        void showNotification(title, body, `np-postfach-${item.kind}`, "/postfach");
+        void showNotification(
+          "Alo-Postfach",
+          "Du hast eine neue Meldung.",
+          "np-postfach",
+          "/postfach",
+        );
       }
     },
-    [openBattleById],
+    [currentAccount, navigationScope, openBattleById],
   );
 
   const refresh = useCallback(async () => {
-    if (isGuest || inFlight.current) return;
-    inFlight.current = true;
+    if (isGuest || !currentAccount() || inFlight.current || writeLock.current) return;
+    const run = {};
+    const started = epoch.current;
+    const ownerEpoch = getAloOwnerEpoch();
+    inFlight.current = run;
+    const valid = () =>
+      currentAccount() &&
+      epoch.current === started &&
+      getAloOwnerEpoch() === ownerEpoch &&
+      inFlight.current === run;
+    setSyncStatus((previous) => ({ ...previous, checking: true }));
+    const matchesSession = async () => {
+      if (!valid()) return false;
+      const { data, error } = await supabase.auth.getSession();
+      return (
+        valid() && !error && data.session?.user.id === userId && !data.session.user.is_anonymous
+      );
+    };
     try {
+      if (!(await matchesSession())) {
+        if (valid()) setSyncStatus((previous) => ({ ...previous, failed: true }));
+        return;
+      }
       const next = await postfachClient.list();
+      if (!(await matchesSession())) {
+        if (valid()) setSyncStatus((previous) => ({ ...previous, failed: true }));
+        return;
+      }
       itemsRef.current = next;
       setItems(next);
       setAvailable(true);
+      setSyncStatus({ lastConfirmed: new Date().toISOString(), checking: true, failed: false });
       const first = known.current === null;
       const previous = known.current ?? new Set<string>();
       for (const item of next) {
@@ -153,12 +235,24 @@ export function PostfachProvider({
       }
       known.current = new Set(next.map((item) => item.id));
     } catch (error) {
-      if (error instanceof BackendNotReadyError) setAvailable(false);
+      if (valid()) {
+        setSyncStatus((previous) => ({ ...previous, failed: true }));
+        if (error instanceof BackendNotReadyError) setAvailable(false);
+      }
     } finally {
-      inFlight.current = false;
-      setLoading(false);
+      if (inFlight.current === run) {
+        if (valid()) {
+          setLoading(false);
+          setSyncStatus((previous) => ({ ...previous, checking: false }));
+        } else if (currentAccount() && epoch.current === started) {
+          // Navigation away and back invalidates the response, not the next retry.
+          setSyncStatus((previous) => ({ ...previous, checking: false, failed: true }));
+          setLoading(false);
+        }
+        inFlight.current = null;
+      }
     }
-  }, [announce, isGuest]);
+  }, [announce, currentAccount, isGuest, userId]);
 
   useEffect(() => {
     if (isGuest) return;
@@ -200,13 +294,14 @@ export function PostfachProvider({
     const seenMessageIds = new Set<string>();
 
     void detectChatMode().then((mode) => {
-      if (cancelled || mode !== "supabase") return;
+      if (cancelled || !currentAccount() || mode !== "supabase") return;
       const channel = supabase
         .channel(`nexus-message-notifications-${userId}`)
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "messages" },
           (event) => {
+            if (cancelled || !currentAccount()) return;
             const message = event.new as unknown as NexusNotificationMessage;
             if (!message.id || seenMessageIds.has(message.id)) return;
             seenMessageIds.add(message.id);
@@ -239,7 +334,9 @@ export function PostfachProvider({
               return;
             }
 
+            const valid = navigationScope();
             const openTarget = () => {
+              if (!valid() || cancelled) return;
               if (message.conversation_id) {
                 void navigate({ to: "/chat", search: { dm: message.conversation_id } });
               } else {
@@ -261,37 +358,58 @@ export function PostfachProvider({
       cancelled = true;
       closeChannel?.();
     };
-  }, [isGuest, navigate, userId]);
+  }, [currentAccount, isGuest, navigate, navigationScope, userId]);
 
-  const markRead = useCallback(
-    async (ids: string[]) => {
-      if (ids.length === 0) return;
-      const now = new Date().toISOString();
-      setItems((current) =>
-        current.map((item) =>
-          ids.includes(item.id) && !item.readAt ? { ...item, readAt: now } : item,
-        ),
-      );
-      try {
-        await postfachClient.markRead(ids);
-      } catch {
-        await refresh();
+  // Keep the last confirmed list intact until a fresh server retrieval succeeds.
+  const writeHistory = useCallback(
+    async (ids: string[], kind: "read" | "remove") => {
+      const valid = navigationScope();
+      if (!valid() || isGuest || !ids.length || writeLock.current) return;
+      if (inFlight.current) {
+        toast("Das Postfach wird gerade aktualisiert. Bitte versuche es danach erneut.");
+        return;
       }
+      if (kind === "remove" && syncStatus.failed) {
+        toast("Aktualisiere das Postfach vor dem Entfernen.");
+        return;
+      }
+      const selected = [...new Set(ids)];
+      if (
+        selected.some(
+          (id) =>
+            !itemsRef.current.some(
+              (item) => item.id === id && (kind === "read" || !isActionable(item)),
+            ),
+        )
+      ) {
+        toast("Die Auswahl ist nicht mehr aktuell.");
+        return;
+      }
+      const token = {};
+      writeLock.current = token;
+      setMutationPending(true);
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (!valid()) return;
+        if (error || data.session?.user.id !== userId || data.session.user.is_anonymous)
+          throw Error("Sitzung nicht bestätigt");
+        if (kind === "read") await postfachClient.markRead(selected);
+        else await postfachClient.remove(selected);
+      } catch {
+        if (valid()) toast("Änderung nicht bestätigt. Bitte prüfe die Meldungen erneut.");
+      } finally {
+        if (writeLock.current === token) {
+          writeLock.current = null;
+          if (mounted.current) setMutationPending(false);
+        }
+      }
+      if (valid()) await refresh();
     },
-    [refresh],
+    [isGuest, navigationScope, refresh, syncStatus.failed, userId],
   );
 
-  const remove = useCallback(
-    async (ids: string[]) => {
-      setItems((current) => current.filter((item) => !ids.includes(item.id)));
-      try {
-        await postfachClient.remove(ids);
-      } catch {
-        await refresh();
-      }
-    },
-    [refresh],
-  );
+  const markRead = useCallback((ids: string[]) => writeHistory(ids, "read"), [writeHistory]);
+  const remove = useCallback((ids: string[]) => writeHistory(ids, "remove"), [writeHistory]);
 
   const respondFriend = useCallback(
     async (item: PostfachItem, accept: boolean): Promise<string> => {
@@ -313,13 +431,17 @@ export function PostfachProvider({
   const respondBattle = useCallback(
     async (item: PostfachItem, accept: boolean): Promise<string> => {
       if (!item.refId || !item.fromUserId) return "Diese Einladung ist nicht mehr gültig.";
+      const valid = navigationScope();
+      if (!valid()) return "";
       try {
         const response = await battleInvitationClient.respondToInvitation(
           item.refId,
           item.fromUserId,
           accept,
         );
+        if (!valid()) return "";
         await refresh();
+        if (!valid()) return "";
         if (response.result === "accepted" && response.battleId) {
           const failure = await openBattleById(response.battleId, item.fromUserId);
           return failure;
@@ -327,11 +449,14 @@ export function PostfachProvider({
         if (response.result === "declined") return "Battle abgelehnt.";
         return "Diese Einladung ist nicht mehr offen oder abgelaufen.";
       } catch {
+        if (!valid()) return "";
         await refresh();
-        return "Die Antwort konnte nicht verarbeitet werden. Prüfe den Status im Postfach.";
+        return valid()
+          ? "Die Antwort konnte nicht verarbeitet werden. Prüfe den Status im Postfach."
+          : "";
       }
     },
-    [openBattleById, refresh],
+    [navigationScope, openBattleById, refresh],
   );
 
   const openBattle = useCallback(
@@ -344,11 +469,14 @@ export function PostfachProvider({
 
   const value = useMemo<PostfachContextValue>(
     () => ({
+      userId,
       isGuest,
       items,
       unreadCount: countUnread(items),
       actionableCount: countActionable(items),
       loading,
+      syncStatus,
+      mutationPending,
       available,
       refresh,
       markRead,
@@ -359,9 +487,12 @@ export function PostfachProvider({
     }),
     [
       available,
+      userId,
       isGuest,
       items,
       loading,
+      syncStatus,
+      mutationPending,
       markRead,
       openBattle,
       refresh,

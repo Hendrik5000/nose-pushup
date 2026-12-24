@@ -139,7 +139,10 @@ test("history uses the latest state, supports back and forward, and drops stale 
     historyIndex: 1,
   });
   const afterHome = nextBrowserHistory(b.history, -1, { kind: "url", value: "D" }, true);
-  assert.deepEqual(afterHome, { history: [{ kind: "url", value: "D" }], historyIndex: 0 });
+  assert.deepEqual(afterHome, {
+    history: [{ kind: "url", value: "D" }],
+    historyIndex: 0,
+  });
 });
 
 test("search entries participate in history and retain the right branch after back", () => {
@@ -195,7 +198,22 @@ test("component guards deferred page and search updates and invalidates non-load
     "utf8",
   );
   assert.match(source, /t\.id === id && \(!isCurrent \|\| isCurrent\(\)\)/);
-  assert.equal((source.match(/navigationGuard\.begin\(tabId\)/g) || []).length, 2);
+  // Both private early-return branches also invalidate older requests.
+  assert.equal((source.match(/beginBrowserNavigation\(tabId\)/g) || []).length, 4);
+  assert.match(
+    source,
+    /if \(policy.kind !== "preview"\) \{\s*const \{ isCurrent \} = beginBrowserNavigation\(tabId\)/,
+  );
+  assert.match(
+    source,
+    /if \(containsPrivateBrowserAddress\(q\)\) \{\s*const \{ isCurrent \} = beginBrowserNavigation\(tabId\)/,
+  );
+  assert.match(source, /const currentNavigation = navigationGuard\.begin\(tabId\)/);
+  assert.match(source, /const requestEpoch = getAloOwnerEpoch\(\)/);
+  assert.match(
+    source,
+    /isCurrent: \(\) => mount\.active && getAloOwnerEpoch\(\) === requestEpoch && currentNavigation\(\)/,
+  );
   assert.match(source, /if \(!isCurrent\(\)\) return;/);
   assert.match(
     source,

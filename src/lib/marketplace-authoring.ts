@@ -1,3 +1,9 @@
+import {
+  parseCalculatorExpression,
+  type CalculatorInput,
+  type CalculatorResult,
+} from "./marketplace-calculator";
+import { inspectMazeRows, type MazeLevel } from "./marketplace-maze";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { toPayload, type ProviderConfig } from "@/lib/ai-providers";
 import {
@@ -32,6 +38,12 @@ export type MarketplaceAuthoredBlock =
   | { type: "stats"; items: readonly { label: string; value: string }[] }
   | { type: "checklist"; title: string; items: readonly string[] }
   | MarketplaceEntryLogBlock
+  | MarketplaceMemoryBlock
+  | MarketplaceReflexBlock
+  | MarketplaceMazeBlock
+  | MarketplaceConnectBlock
+  | MarketplaceCalculatorBlock
+  | { type: "timer"; title: string; seconds: number }
   | { type: "divider" }
   | { type: "action"; label: string; actionId: string };
 
@@ -45,6 +57,54 @@ export type MarketplaceEntryLogBlock = Readonly<{
   title: string;
   submitLabel: string;
   fields: readonly MarketplaceEntryLogField[];
+}>;
+
+export const MARKETPLACE_GAME_THEMES = ["ocean", "space", "forest", "sunset", "mono"] as const;
+export type MarketplaceGameTheme = (typeof MARKETPLACE_GAME_THEMES)[number];
+
+export type MarketplaceMemoryBlock = Readonly<{
+  type: "memory-game";
+  title: string;
+  instructions: string;
+  theme: MarketplaceGameTheme;
+  pairs: readonly string[];
+}>;
+export type MarketplaceReflexBlock = Readonly<{
+  type: "reflex-game";
+  title: string;
+  instructions: string;
+  theme: MarketplaceGameTheme;
+  target: string;
+  seconds: number;
+  size: 3 | 4;
+}>;
+
+export type MarketplaceMazeBlock = Readonly<{
+  type: "maze-game";
+  title: string;
+  instructions: string;
+  theme: MarketplaceGameTheme;
+  collectible: string;
+  levels: readonly MazeLevel[];
+}>;
+
+export type MarketplaceConnectBlock = Readonly<{
+  type: "connect-game";
+  title: string;
+  instructions: string;
+  theme: MarketplaceGameTheme;
+  players: readonly [string, string];
+  rows: number;
+  columns: number;
+  target: number;
+}>;
+
+export type MarketplaceCalculatorBlock = Readonly<{
+  type: "calculator";
+  title: string;
+  instructions: string;
+  inputs: readonly CalculatorInput[];
+  results: readonly CalculatorResult[];
 }>;
 
 export type MarketplaceQuizGame = Readonly<{
@@ -273,6 +333,16 @@ function freezeManifest(manifest: {
 }): MarketplaceAuthoredManifest {
   const blocks = manifest.blocks.map((block) => {
     if (block.type === "list" || block.type === "checklist") Object.freeze(block.items);
+    if (block.type === "memory-game") Object.freeze(block.pairs);
+    if (block.type === "connect-game") Object.freeze(block.players);
+    if (block.type === "calculator") {
+      Object.freeze(block.inputs);
+      Object.freeze(block.results);
+    }
+    if (block.type === "maze-game") {
+      block.levels.forEach(Object.freeze);
+      Object.freeze(block.levels);
+    }
     if (block.type === "entry-log") {
       block.fields.forEach(Object.freeze);
       Object.freeze(block.fields);
@@ -288,7 +358,10 @@ function freezeManifest(manifest: {
         ...manifest.game,
         questions: Object.freeze(
           manifest.game.questions.map((question) =>
-            Object.freeze({ ...question, choices: Object.freeze([...question.choices]) }),
+            Object.freeze({
+              ...question,
+              choices: Object.freeze([...question.choices]),
+            }),
           ),
         ),
       })
@@ -423,6 +496,215 @@ export function validateMarketplaceAuthoredManifest(value: unknown): Marketplace
       });
       continue;
     }
+    if (
+      candidate.type === "memory-game" ||
+      candidate.type === "reflex-game" ||
+      candidate.type === "maze-game" ||
+      candidate.type === "connect-game"
+    ) {
+      if (
+        schemaVersion !== MARKETPLACE_FLEX_MANIFEST_SCHEMA_VERSION &&
+        schemaVersion !== MARKETPLACE_PERSONAL_DATA_MANIFEST_SCHEMA_VERSION
+      )
+        throw new Error("Eigene Spielmechaniken sind nur in persönlichen Apps erlaubt.");
+      const theme = candidate.theme;
+      if (
+        typeof theme !== "string" ||
+        !(MARKETPLACE_GAME_THEMES as readonly string[]).includes(theme)
+      )
+        throw new Error("Ungültiges Spiel-Design.");
+      const common = {
+        title: safeText(candidate.title, 72, "Spielname"),
+        instructions: safeText(candidate.instructions, 240, "Spielanleitung"),
+        theme: theme as MarketplaceGameTheme,
+      };
+      if (candidate.type === "memory-game") {
+        if (
+          !hasExactKeys(candidate, ["type", "title", "instructions", "theme", "pairs"]) ||
+          !Array.isArray(candidate.pairs) ||
+          candidate.pairs.length < 3 ||
+          candidate.pairs.length > 8
+        )
+          throw new Error("Memory braucht 3 bis 8 individuelle Kartenpaare.");
+        const pairs = candidate.pairs.map((item) => safeText(item, 24, "Kartenmotiv"));
+        if (new Set(pairs.map((item) => item.toLocaleLowerCase("de-DE"))).size !== pairs.length)
+          throw new Error("Memory-Kartenmotive müssen eindeutig sein.");
+        blocks.push({ type: "memory-game", ...common, pairs });
+      } else if (candidate.type === "connect-game") {
+        if (
+          !hasExactKeys(candidate, [
+            "type",
+            "title",
+            "instructions",
+            "theme",
+            "players",
+            "rows",
+            "columns",
+            "target",
+          ]) ||
+          !Array.isArray(candidate.players) ||
+          candidate.players.length !== 2 ||
+          typeof candidate.rows !== "number" ||
+          !Number.isInteger(candidate.rows) ||
+          candidate.rows < 4 ||
+          candidate.rows > 7 ||
+          typeof candidate.columns !== "number" ||
+          !Number.isInteger(candidate.columns) ||
+          candidate.columns < 4 ||
+          candidate.columns > 7 ||
+          (candidate.target !== 3 && candidate.target !== 4)
+        )
+          throw new Error(
+            "Reihenspiel braucht 4–7 Reihen/Spalten, zwei Spieler und drei oder vier Steine als Ziel.",
+          );
+        const players = [
+          safeText(candidate.players[0], 24, "Spieler 1"),
+          safeText(candidate.players[1], 24, "Spieler 2"),
+        ] as const;
+        if (players[0].toLocaleLowerCase("de-DE") === players[1].toLocaleLowerCase("de-DE"))
+          throw new Error("Spielernamen müssen verschieden sein.");
+        blocks.push({
+          type: "connect-game",
+          ...common,
+          players,
+          rows: candidate.rows,
+          columns: candidate.columns,
+          target: candidate.target,
+        });
+      } else if (candidate.type === "maze-game") {
+        if (
+          !hasExactKeys(candidate, [
+            "type",
+            "title",
+            "instructions",
+            "theme",
+            "collectible",
+            "levels",
+          ]) ||
+          !Array.isArray(candidate.levels) ||
+          candidate.levels.length < 1 ||
+          candidate.levels.length > 3
+        )
+          throw new Error("Labyrinth braucht 1 bis 3 Level.");
+        const levels = candidate.levels.map((level) => {
+          if (!isRecord(level) || !hasExactKeys(level, ["name", "rows"]))
+            throw new Error("Ungültiges Labyrinth-Level.");
+          const inspected = inspectMazeRows(level.rows);
+          return Object.freeze({
+            name: safeText(level.name, 40, "Levelname"),
+            rows: inspected.rows,
+          });
+        });
+        blocks.push({
+          type: "maze-game",
+          ...common,
+          collectible: safeText(candidate.collectible, 20, "Sammelobjekt"),
+          levels,
+        });
+      } else {
+        if (
+          !hasExactKeys(candidate, [
+            "type",
+            "title",
+            "instructions",
+            "theme",
+            "target",
+            "seconds",
+            "size",
+          ]) ||
+          typeof candidate.seconds !== "number" ||
+          !Number.isInteger(candidate.seconds) ||
+          candidate.seconds < 10 ||
+          candidate.seconds > 60 ||
+          (candidate.size !== 3 && candidate.size !== 4)
+        )
+          throw new Error("Reaktionsspiel braucht 10 bis 60 Sekunden und ein 3x3- oder 4x4-Feld.");
+        blocks.push({
+          type: "reflex-game",
+          ...common,
+          target: safeText(candidate.target, 20, "Spielziel"),
+          seconds: candidate.seconds,
+          size: candidate.size,
+        });
+      }
+      continue;
+    }
+    if (candidate.type === "calculator") {
+      if (
+        (schemaVersion !== MARKETPLACE_FLEX_MANIFEST_SCHEMA_VERSION &&
+          schemaVersion !== MARKETPLACE_PERSONAL_DATA_MANIFEST_SCHEMA_VERSION) ||
+        !hasExactKeys(candidate, ["type", "title", "instructions", "inputs", "results"]) ||
+        !Array.isArray(candidate.inputs) ||
+        candidate.inputs.length < 1 ||
+        candidate.inputs.length > 4 ||
+        !Array.isArray(candidate.results) ||
+        candidate.results.length < 1 ||
+        candidate.results.length > 3
+      )
+        throw new Error("Ein persönlicher Rechner braucht 1–4 Eingaben und 1–3 Ergebnisse.");
+      const inputs = candidate.inputs.map((item) => {
+        if (
+          !isRecord(item) ||
+          !hasExactKeys(item, ["id", "label", "unit"]) ||
+          typeof item.id !== "string" ||
+          !/^[a-z][a-z0-9_]{0,15}$/.test(item.id) ||
+          ["constructor", "prototype", "__proto__"].includes(item.id)
+        )
+          throw new Error("Ungültiges Rechner-Eingabefeld.");
+        return Object.freeze({
+          id: item.id,
+          label: safeText(item.label, 48, "Eingabe"),
+          unit: item.unit === "" ? "" : safeText(item.unit, 12, "Einheit"),
+        });
+      });
+      const ids = inputs.map((item) => item.id);
+      if (new Set(ids).size !== ids.length)
+        throw new Error("Rechner-Eingaben müssen eindeutig sein.");
+      const results = candidate.results.map((item) => {
+        if (!isRecord(item) || !hasOnlyKeys(item, ["label", "unit", "expression"], ["decimals"]))
+          throw new Error("Ungültiges Rechner-Ergebnis.");
+        const decimals = item.decimals === undefined ? 2 : item.decimals;
+        if (
+          typeof decimals !== "number" ||
+          !Number.isInteger(decimals) ||
+          decimals < 0 ||
+          decimals > 6
+        )
+          throw new Error("Rechner-Ergebnis braucht 0–6 Nachkommastellen.");
+        return Object.freeze({
+          decimals,
+          label: safeText(item.label, 48, "Ergebnis"),
+          unit: item.unit === "" ? "" : safeText(item.unit, 12, "Einheit"),
+          expression: parseCalculatorExpression(item.expression, ids),
+        });
+      });
+      blocks.push({
+        type: "calculator",
+        title: safeText(candidate.title, 72, "Rechner-Titel"),
+        instructions: safeText(candidate.instructions, 240, "Rechner-Anleitung"),
+        inputs,
+        results,
+      });
+      continue;
+    }
+    if (candidate.type === "timer") {
+      if (
+        (schemaVersion !== MARKETPLACE_FLEX_MANIFEST_SCHEMA_VERSION &&
+          schemaVersion !== MARKETPLACE_PERSONAL_DATA_MANIFEST_SCHEMA_VERSION) ||
+        !hasExactKeys(candidate, ["type", "title", "seconds"]) ||
+        typeof candidate.seconds !== "number" ||
+        !Number.isInteger(candidate.seconds) ||
+        candidate.seconds < 5 ||
+        candidate.seconds > 7200
+      )
+        throw new Error("Ein persönlicher Timer braucht 5 bis 7200 Sekunden.");
+      blocks.push({
+        type: "timer",
+        title: safeText(candidate.title, 72, "Timer-Titel"),
+        seconds: candidate.seconds,
+      });
+      continue;
+    }
     if (candidate.type === "entry-log") {
       if (schemaVersion !== MARKETPLACE_PERSONAL_DATA_MANIFEST_SCHEMA_VERSION) {
         throw new Error("Eingabeprotokolle sind nur in persönlichen Apps erlaubt.");
@@ -453,7 +735,9 @@ export function validateMarketplaceAuthoredManifest(value: unknown): Marketplace
             label,
             ...(field.placeholder === undefined
               ? {}
-              : { placeholder: safeText(field.placeholder, 60, "Platzhalter") }),
+              : {
+                  placeholder: safeText(field.placeholder, 60, "Platzhalter"),
+                }),
           });
         }
         if (field.type === "number") {
@@ -579,16 +863,23 @@ export function buildMarketplaceMiraSystemInstructions() {
     "Für einfache Schnellzugriff-Apps gilt schemaVersion 1 mit den festen Blöcken heading, paragraph, list und action; erforderlich sind 1–12 Blöcke und 1–4 unterschiedliche registrierte Aktionen.",
     "Das v1-Manifest hat exakt schemaVersion, name (höchstens 48 Zeichen), description (180), icon und blocks. Kein alo_app-Wrapper, metadata, screens, components oder data_source. heading/paragraph haben exakt type und text (höchstens 72/500 Zeichen); list hat exakt type und items (1–8 Klartexte mit je höchstens 160 Zeichen); action hat exakt type, label (40 Zeichen) und actionId.",
     `Das gesamte Manifest darf höchstens ${MARKETPLACE_MAX_MANIFEST_BYTES} UTF-8-Bytes haben. Prüfe vor der Ausgabe Feldformen, Längen und die innere Konsistenz des fertigen Entwurfs.`,
+    "Designvorlagen: Wähle eine passende Struktur statt einer Reihe gleichartiger Textkarten. Checkliste: Titel, kurze Aufgabe und checklist. Protokoll: Titel und entry-log mit nur den gewünschten Feldern. Fokus-Timer: ein timer mit zentraler Zeit, Start/Pause/Reset. Quiz: kurze Anleitung und game. Schnellzugriff: höchstens wenige klar benannte registrierte Aktionen. Verwende präzise kurze Schaltflächen, keine dekorativen Trennblöcke, keine zusätzlichen Überschriften, keine Platzhalterwerte als echte Daten. Alo rendert die Vorlagen mit ruhigen tiefschwarzen Flächen, klarer Hierarchie, ausreichend Touchfläche und responsiver Breite; die App definiert niemals eigenes HTML, CSS oder Skripte.",
+    "Qualitätskontrolle vor Ausgabe: Stelle dir die fertige App im Hochformat auf 320 px und am Desktop vor. Die App soll mit ihrer wichtigsten nutzbaren Funktion beginnen. Name und Kurzbeschreibung erscheinen bereits im App-Kopf; wiederhole sie nicht als heading oder Werbetext. Kein Vorschau-, Studio- oder Installationshinweis im App-Inhalt. Nutze maximal zwei kurze Einleitungszeilen, danach die tatsächlich interaktiven Elemente. Für Protokolle nutze sinnvolle Feldnamen, Einheiten und eine konkrete Speicheraktion; für Quizspiele eindeutige Fragen, verschiedene Antwortpositionen und sachlich richtige, nicht doppelte Antwortmöglichkeiten. Simuliere mindestens einen vollständigen Nutzerablauf im erlaubten Manifestmodell und prüfe, ob das Ziel wirklich erreichbar ist. Unmögliche Funktionen nicht vortäuschen.",
     "Gestalte einen zusammenhängenden, auf das konkrete Ziel zugeschnittenen Entwurf mit sinnvollen Überschriften, brauchbaren Inhalten und wenigen passenden Aktionen statt allgemeiner Werbetexte oder einer Sammlung unpassender Alo-Verknüpfungen. Komplexe Ziele dürfen mehrere klar abgegrenzte Inhaltsabschnitte haben; erfinde dafür keine Screen- oder Tab-Komponenten.",
     "Wähle Aktionen nur nach ihrer tatsächlich registrierten Funktion, nicht wegen ähnlicher Namen. Alo-Ranglisten, Battles und Clubs sind Trainings-/Social-Ziele, keine Fußball-Ergebnisse oder Sportligen. Ohne passende Aktion darfst du keine andere Funktion versprechen; benenne Grenzen im Inhalt ehrlich.",
     "Wenn das Ziel eine Fußball-App oder aktuelle Fußballergebnisse verlangt, füge die registrierte route:/football-Aktion als klar benannte Hauptaktion ein und richte Name, Beschreibung und feste Inhalte am konkreten Wunsch aus. Diese Aktion öffnet die bestehende Alo-Fußballseite; das Manifest selbst ruft keine Live-Daten ab und enthält keine aktuellen Ergebnisse.",
     "Eine v1-App ist ausschließlich ein Alo-Schnellzugriff mit festem Inhalt, keine frei programmierte Anwendung. Benenne diesen Umfang in der description ausdrücklich. Für einfache persönliche Einträge oder selbst ausgefüllte Werte verwende v4; das Abhaken vorgegebener Checklist-Punkte ist die v3-Ausnahme. Anforderungen darüber hinaus benenne ehrlich als nicht enthalten. Behaupte niemals, eine Verknüpfung sei bereits der angeforderte eigene Workflow.",
     "Es gibt keine Live-Datenquelle, beliebigen Formulare, frei programmierbaren Abläufe, Filter oder frei definierbaren Bildschirmwechsel. Erfinde keine Spielstände, Tabellen, aktuellen Preise, Aktualisierungszeiten oder angebundenen Datenquellen. Fehlende Daten bleiben ausdrücklich nicht verfügbar; statischer Inhalt ist nicht live. Orientierung an einem Produkt heißt eigener Alo-Entwurf nach dessen Zweck, keine Übernahme fremder Marken, Logos, Assets oder Oberflächen.",
+    "Individuelle Spielentwicklung: Verstehe Genre, Thema und gewünschte Spielmechanik. Erstelle nicht automatisch ein Quiz. Für Memory, Kartenpaare und Merkspiele verwende schemaVersion 3 mit einem memory-game-Block: exakt type='memory-game', title (72), instructions (240), theme (ocean, space, forest, sunset oder mono), pairs (3–8 unterschiedliche Motive als kurze Texte bis 24 Zeichen, jedes nur einmal). Alo mischt die Paare und wertet Treffer und Züge aus. Für Reaktions-, Fang- und Geschicklichkeitsspiele verwende einen reflex-game-Block: exakt type='reflex-game', title (72), instructions (240), theme (dieselbe Auswahl), target (20 Zeichen), seconds (ganze Zahl 10–60), size (3 oder 4). Alo bewegt das Ziel im Raster und zählt Treffer, Fehlversuche und Zeit. Wähle individuelle Titel, Motive, Ziel und Design passend zur Nutzeridee. Die Spiele sind vollständig lokal und brauchen keine zusätzlichen Aktionen. Erfinde keine anderen Engines, Physik, 3D oder Multiplayer. Falls eine komplexe Spielidee nicht vollständig abbildbar ist, nenne ehrlich, was die spielbare Mini-Version kann.",
+    "Für Labyrinth-, Sammel-, Reise- oder Entdeckerspiele in 2D darfst du in schemaVersion 3 einen maze-game-Block erzeugen: exakt type='maze-game', title (72), instructions (240), theme (ocean,space,forest,sunset,mono), collectible (20 Zeichen, z. B. Kristalle), levels (1–3). Jedes Level hat exakt name (40) und rows (4–11 gleich lange Zeichenreihen, jede 4–11 Zeichen). Verwende ausschließlich # Wand, . Boden, S genau ein Start, G genau ein Ziel, C 0–12 Sammelobjekte. Ziel und alle C müssen vom Start erreichbar sein, ohne durch das Ziel hindurch zu laufen. Spieler steuert mit Pfeiltasten oder Touch, sammelt C, dann öffnet sich G; Folgelevel und Neustart sind eingebaut. Erfinde kein 3D, keine Gegner oder Physik, sondern benutze eigene Themen, Levelnamen und Karten.",
+    "Für individuelle Strategiespiele mit fallenden Spielsteinen und drei oder vier in einer Reihe verwende in schemaVersion 3 einen connect-game-Block: exakt type='connect-game', title (72), instructions (240), theme (ocean,space,forest,sunset,mono), players (genau zwei unterschiedliche Motiv-/Spielernamen bis 24 Zeichen), rows und columns (je ganze Zahlen 4–7), target (3 oder 4). Alo bietet einen lokalen Computergegner oder zwei Spieler am selben Gerät, zählt horizontale, vertikale und diagonale Gewinnreihen und erkennt Unentschieden. Nutze das konkrete Thema, keine Fremdmarken. Kein Online-Multiplayer.",
     "Nur wenn das Ziel ausdrücklich ein spielbares Quiz-Spiel verlangt, verwende schemaVersion 2; das Manifest hat dann genau die Schlüssel schemaVersion, name, description, icon, blocks und game.",
     "Das v2-Feld game hat genau type='quiz', title, instructions, questions und completionMessage. questions enthält 3–12 feste Fragen mit prompt, 2–4 choices, einem 0-basierten correctIndex und optional explanation.",
     "Bei Quiz-Spielen darf blocks 0–12 feste Text-/Listen-/Aktionsblöcke enthalten und action ist optional (höchstens 4 registrierte Alo-Aktionen). Für schemaVersion 1 bleibt mindestens eine Aktion erforderlich.",
     "Für alle anderen promptgesteuerten Apps verwende schemaVersion 3; das Manifest hat dann die Schlüssel schemaVersion, name, description, icon, blocks und optional game.",
-    "schemaVersion 3 erlaubt zusätzlich die festen Blöcke stats (exakt type und items mit 1–8 Objekten aus label mit höchstens 48 und value mit höchstens 40 Zeichen), checklist (exakt type, title mit höchstens 72 Zeichen und items mit 1–8 Klartexten à höchstens 160 Zeichen) und divider (nur type). Alle übrigen Blockregeln entsprechen v1/v2.",
+    "schemaVersion 3 erlaubt zusätzlich die festen Blöcke stats (exakt type und items mit 1–8 Objekten aus label mit höchstens 48 und value mit höchstens 40 Zeichen), checklist (exakt type, title mit höchstens 72 Zeichen und items mit 1–8 Klartexten à höchstens 160 Zeichen) und divider (nur type). timer ist in persönlichen v3/v4-Apps erlaubt (exakt type, title mit höchstens 72 Zeichen, seconds als ganze Zahl 5–7200). Alle übrigen Blockregeln entsprechen v1/v2.",
+    "Für interaktive Umrechner, Mengenrechner, Spielpunkte, einfache Zeit- und Streckenrechner verwende schemaVersion 3 mit calculator: exakt type='calculator', title (72), instructions (240), inputs (1–4 Objekte exakt id, label bis 48, unit bis 12 oder leer), results (1–3 Objekte mit exakt label, unit, expression und optional decimals als 0–6 Nachkommastellen; Standard 2). id ist eindeutig und entspricht [a-z][a-z0-9_]{0,15}. expression ist entweder {input:'id'}, {value: Zahl zwischen -1000000000 und 1000000000} oder {op:'add'|'subtract'|'multiply'|'divide'|'min'|'max',args:[expression,expression]}. Maximal 4 verschachtelte Ebenen und 20 Knoten pro Ergebnis. Alo berechnet bei Eingabe lokal, unterstützt Dezimalkomma, meldet Division durch null und speichert nichts. Keine unbekannten Variablen, zusätzlichen Regeln, Online-Daten oder Skripte. Beschrifte nachvollziehbar und verwende sinnvolle Einheiten.",
+    "Wenn das Ziel einen einfachen Fokus- oder Countdown-Timer verlangt, verwende einen timer-Block (exakt type, title, seconds), keine statische Statistik. Dieser Countdown läuft ausschließlich in der offenen Ansicht und sendet keine Benachrichtigung oder Hintergrundaktion.",
     "Wenn das Ziel ausdrücklich eine interaktive To-do-, Aufgaben-, Pack-, Haushalts- oder andere Checkliste verlangt, verwende schemaVersion 3 mit checklist-Blöcken statt einer statischen list; nutze nur die gewünschten Punkte und erkläre ehrlich, dass der Abhakstand lokal auf diesem Gerät bleibt.",
     "Für schemaVersion 3 sind registrierte Aktionen optional (0–4); blocks darf 0–12 Einträge enthalten. Auch diese Apps enthalten keinen Code, keine eigenen Live-Datenquellen oder frei definierbaren Datenspeicher; stats zeigt nur statische Werte, checklist speichert ausschließlich den Abhakstand lokal auf diesem Gerät, ohne Synchronisierung mit dem Alo-Konto.",
     "Wenn das konkrete Ziel verlangt, dass Nutzer persönliche Einträge oder eigene Feldwerte erfassen und nachhalten, verwende schemaVersion 4 statt v3. Das bloße Abhaken vorgegebener Punkte eines v3-checklist-Blocks zählt nicht als persönlicher Eintrag und bleibt ausschließlich lokal auf diesem Gerät. Das v4-Manifest hat die Schlüssel schemaVersion, name, description, icon, blocks und optional game; v3-Blöcke bleiben erlaubt, und registrierte Aktionen sind optional (0–4).",

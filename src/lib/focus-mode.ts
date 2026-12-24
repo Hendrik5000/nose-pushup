@@ -10,6 +10,22 @@ export type FocusState = {
   endsAt: number | null; // epoch ms
 };
 
+export function isValidFocusState(raw: unknown, now = Date.now()): raw is FocusState {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+  const endsAt = (raw as Partial<FocusState>).endsAt;
+  return (
+    endsAt === null ||
+    (typeof endsAt === "number" &&
+      Number.isSafeInteger(endsAt) &&
+      endsAt > 0 &&
+      endsAt <= now + FOCUS_MINUTES * 60_000)
+  );
+}
+
+export function normalizeFocusState(raw: unknown, now = Date.now()): FocusState {
+  return isValidFocusState(raw, now) ? { endsAt: raw.endsAt } : stopFocus();
+}
+
 export function startFocus(now: number = Date.now()): FocusState {
   return { endsAt: now + FOCUS_MINUTES * 60_000 };
 }
@@ -20,7 +36,7 @@ export function stopFocus(): FocusState {
 
 export function focusRemainingMs(state: FocusState, now: number = Date.now()): number {
   if (state.endsAt === null) return 0;
-  return Math.max(0, state.endsAt - now);
+  return Math.min(FOCUS_MINUTES * 60_000, Math.max(0, state.endsAt - now));
 }
 
 export function focusExpired(state: FocusState, now: number = Date.now()): boolean {

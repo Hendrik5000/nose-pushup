@@ -1,4 +1,5 @@
 import { getAloOwner, listAlo, putAlo, removeAlo } from "@/lib/alo-store";
+import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 /** Small feature stores: water, mood, favorites, notes, step goals, PR toasts. */
 
 const WATER_KEY = "np-water";
@@ -11,7 +12,11 @@ const SEEN_PR_KEY = "np-seen-prs";
 const today = () => new Date().toISOString().slice(0, 10);
 
 function canUseStorage(): boolean {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  try {
+    return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  } catch {
+    return false;
+  }
 }
 
 function readJson<T>(key: string, fallback: T): T {
@@ -36,18 +41,42 @@ function writeJson(key: string, value: unknown): boolean {
   }
 }
 
+// These historical device keys have no proven owner. Preserve them unchanged and
+// never silently adopt their data into an authenticated account.
+function personalHealthKey(key: string) {
+  const owner = getAloOwner();
+  return owner ? scopedStorageKey(key, owner) : key;
+}
+
+export function hasLegacyHealthLog(kind: "water" | "mood"): boolean {
+  if (!getAloOwner() || !canUseStorage()) return false;
+  try {
+    return window.localStorage.getItem(kind === "water" ? WATER_KEY : MOOD_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function readHealthLog(key: string): Record<string, number> {
+  const value = readJson<unknown>(key, {});
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, number] =>
+        typeof entry[1] === "number" && Number.isFinite(entry[1]),
+    ),
+  );
+}
+
 // ——— Water ———
 export function getWaterMl(day = today()): number {
-  const all = readJson<Record<string, number>>(WATER_KEY, {});
-  return all[day] ?? 0;
+  const all = readHealthLog(personalHealthKey(WATER_KEY));
+  return Math.max(0, all[day] ?? 0);
 }
 
 export function addWaterMl(amount: number, day = today()): number {
   if (!Number.isFinite(amount)) return getWaterMl(day);
-  const all = readJson<Record<string, number>>(WATER_KEY, {});
-  all[day] = Math.max(0, (all[day] ?? 0) + amount);
-  writeJson(WATER_KEY, all);
-  return all[day];
+  return setWaterMl(getWaterMl(day) + amount, day);
 }
 
 export function parseWaterAmount(raw: string): number | null {
@@ -62,10 +91,12 @@ export function undoWaterMl(amount: number, day = today()): number {
 }
 
 export function setWaterMl(ml: number, day = today()): number {
-  const all = readJson<Record<string, number>>(WATER_KEY, {});
+  const key = personalHealthKey(WATER_KEY);
+  const all = readHealthLog(key);
+  const previous = Math.max(0, all[day] ?? 0);
+  if (!Number.isFinite(ml)) return previous;
   all[day] = Math.max(0, ml);
-  writeJson(WATER_KEY, all);
-  return all[day];
+  return writeJson(key, all) ? all[day] : previous;
 }
 
 export const WATER_GOAL_ML = 2500;
@@ -74,22 +105,25 @@ export const WATER_GOAL_ML = 2500;
 export type MoodLevel = 1 | 2 | 3 | 4 | 5;
 
 export function getMood(day = today()): MoodLevel | null {
-  const all = readJson<Record<string, number>>(MOOD_KEY, {});
+  const all = readHealthLog(personalHealthKey(MOOD_KEY));
   const v = all[day];
-  return v >= 1 && v <= 5 ? (v as MoodLevel) : null;
+  return Number.isInteger(v) && v >= 1 && v <= 5 ? (v as MoodLevel) : null;
 }
 
 export function setMood(level: MoodLevel, day = today()): boolean {
-  const all = readJson<Record<string, number>>(MOOD_KEY, {});
+  if (!Number.isInteger(level) || level < 1 || level > 5) return false;
+  const key = personalHealthKey(MOOD_KEY);
+  const all = readHealthLog(key);
   all[day] = level;
-  return writeJson(MOOD_KEY, all);
+  return writeJson(key, all);
 }
 
 export function clearMood(day = today()): boolean {
-  const all = readJson<Record<string, number>>(MOOD_KEY, {});
+  const key = personalHealthKey(MOOD_KEY);
+  const all = readHealthLog(key);
   if (!Object.hasOwn(all, day)) return false;
   delete all[day];
-  return writeJson(MOOD_KEY, all);
+  return writeJson(key, all);
 }
 
 export const MOOD_LABELS: Record<MoodLevel, string> = {

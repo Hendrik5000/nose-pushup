@@ -106,3 +106,8 @@ test("Tour-Start landet ehrlich im Aktivitaetsprotokoll", () => {
     assert.match(formatMiraActivityLine(rows[0]), /^Tour: /);
   });
 });
+
+test("Mira führt zu Dock und Aufgaben auf vorhandenen Routen", () => {
+  assert.equal(matchMiraTutorialQuestion("Wie bearbeite ich das Dock?")?.route, "/areas");
+  assert.equal(matchMiraTutorialQuestion("Wie erstelle ich eine Aufgabe?")?.id, "tasks");
+});

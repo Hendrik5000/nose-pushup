@@ -5,6 +5,14 @@
  * im Alo-Browser öffnen. Ergebnisse sind untrusted Kontext.
  */
 
+import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
+import {
+  browserLinkPolicy,
+  containsPrivateBrowserAddress,
+  looksLikeBrowserAddress,
+  normalizeBrowserAddress,
+} from "./browser-link-privacy";
+
 export type BrowserFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 const injected: { fetchImpl?: BrowserFetch } = {};
@@ -28,24 +36,45 @@ export type MiraWebStep =
   | { kind: "read"; url: string; title: string; chars: number }
   | { kind: "failed"; detail: string };
 
-const BROWSER_OPEN_KEY = "alo-browser-open-url";
+// A Mira card is an explicit, one-time in-app navigation. Do not retain
+// its URL in sessionStorage across logout, reload, or account switches.
+export const BROWSER_HANDOFF_TTL_MS = 60_000;
+let pendingBrowserOpen: { url: string; epoch: number; expiresAt: number } | null = null;
 
-export function rememberBrowserOpenUrl(url: string) {
+export function rememberBrowserOpenUrl(raw: string): (() => void) | null {
+  pendingBrowserOpen = null;
+  if (!getAloOwner() || typeof raw !== "string" || !raw || raw.length > 8192) return null;
+  for (let i = 0; i < raw.length; i++) {
+    const code = raw.charCodeAt(i);
+    if (code < 32 || code === 127) return null;
+  }
   try {
-    window.sessionStorage.setItem(BROWSER_OPEN_KEY, url);
+    const url = new URL(raw);
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password)
+      return null;
+    const pending = {
+      url: url.href,
+      epoch: getAloOwnerEpoch(),
+      expiresAt: Date.now() + BROWSER_HANDOFF_TTL_MS,
+    };
+    pendingBrowserOpen = pending;
+    return () => {
+      if (pendingBrowserOpen === pending) pendingBrowserOpen = null;
+    };
   } catch {
-    /* Gerätespeicher nicht verfügbar */
+    return null;
   }
 }
 
 export function takeBrowserOpenUrl(): string | null {
-  try {
-    const url = window.sessionStorage.getItem(BROWSER_OPEN_KEY);
-    if (url) window.sessionStorage.removeItem(BROWSER_OPEN_KEY);
-    return url;
-  } catch {
-    return null;
-  }
+  const pending = pendingBrowserOpen;
+  pendingBrowserOpen = null;
+  return pending &&
+    getAloOwner() &&
+    pending.epoch === getAloOwnerEpoch() &&
+    Date.now() < pending.expiresAt
+    ? pending.url
+    : null;
 }
 
 const WEB_INTENT_PATTERNS = [
@@ -58,19 +87,19 @@ const WEB_INTENT_PATTERNS = [
 ];
 
 export function hasWebIntent(text: string): boolean {
-  return WEB_INTENT_PATTERNS.some((pattern) => pattern.test(text));
+  return looksLikeBrowserAddress(text) || WEB_INTENT_PATTERNS.some((pattern) => pattern.test(text));
 }
 
 export type MiraWebTarget = { kind: "url"; value: string } | { kind: "query"; value: string };
 
 export function extractWebTarget(text: string): MiraWebTarget | null {
+  if (looksLikeBrowserAddress(text)) return { kind: "url", value: normalizeBrowserAddress(text) };
   const urlMatch = text.match(/https?:\/\/\S+/i);
   if (urlMatch) return { kind: "url", value: urlMatch[0].replace(/[),.;!?"]+$/, "") };
 
-  const openMatch = text.match(
-    /(?:öffne|oeffne|open|geh\s+auf|gehe\s+auf|lade)\s+([a-z0-9-]+\.[a-z]{2,}(?:\/\S*)?)/i,
-  );
-  if (openMatch) return { kind: "url", value: `https://${openMatch[1]}` };
+  const openMatch = text.match(/(?:öffne|oeffne|open|geh\s+auf|gehe\s+auf|lade)\s+(\S+)/i);
+  if (openMatch && looksLikeBrowserAddress(openMatch[1]))
+    return { kind: "url", value: normalizeBrowserAddress(openMatch[1]) };
 
   const searchMatch = text.match(
     /(?:suche|such|finde|recherchiere|google)(?:\s+(?:im\s+(?:web|internet|netz)|danach|nach|mir))?\s+(?:nach\s+)?(.+?)(?:\s+(?:im\s+(?:web|internet|netz)))?[.!?]*$/i,
@@ -94,6 +123,7 @@ async function fetchWithTimeout(url: string, init: RequestInit | undefined, time
 export const MIRA_WEB_TIMEOUT_MS = 10_000;
 
 export async function miraWebSearch(query: string): Promise<MiraWebResult[]> {
+  if (containsPrivateBrowserAddress(query)) return [];
   try {
     const res = await fetchWithTimeout(
       `https://s.jina.ai/${encodeURIComponent(query)}`,
@@ -144,6 +174,7 @@ export function parseJinaSearchResults(raw: string): MiraWebResult[] {
 }
 
 export async function miraReadPage(url: string): Promise<string> {
+  if (browserLinkPolicy(url).kind !== "preview") return "";
   try {
     const { fetchMiraBrowserPage } = await import("./browser-agent.functions");
     const page = await fetchMiraBrowserPage({ data: { url } });

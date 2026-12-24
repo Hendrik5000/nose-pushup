@@ -281,6 +281,11 @@ test("isLiveStatus and matchStatusLabel map TheSportsDB statuses honestly", () =
   assert.equal(isLiveStatus(""), false);
   assert.equal(isLiveStatus("FT"), false);
   assert.equal(isLiveStatus("Postponed"), false);
+  assert.equal(isLiveStatus("Suspended"), false);
+  assert.equal(isLiveStatus("Cancelled"), false);
+  assert.equal(isLiveStatus("Unknown provider status"), false);
+  assert.equal(matchStatusLabel("Cancelled"), "Abgesagt");
+  assert.equal(matchStatusLabel("Unknown provider status"), "Status nicht bestätigt");
   assert.equal(isLiveStatus(null), false);
   assert.equal(matchStatusLabel("1H"), "1. Halbzeit");
   assert.equal(matchStatusLabel("HT"), "Halbzeitpause");

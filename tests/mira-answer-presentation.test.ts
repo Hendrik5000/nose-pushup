@@ -19,11 +19,14 @@ test("assistant answers flow without a frame or Mira mark in both chat layouts",
   assert.ok(
     classicStart >= 0 && classicMessagesStart > classicStart && classicEnd > classicMessagesStart,
   );
-  assert.match(classicWelcome, /mira-chat-welcome-mark[\s\S]*?<MiraSpark \/>/);
-  assert.doesNotMatch(classic, /mira-chat-answer-mark|mira-chat-answer-bubble|<MiraSpark/);
+  assert.match(classicWelcome, /<MiraMascot\s+variant=/);
+  assert.doesNotMatch(
+    classic,
+    /mira-chat-answer-mark|mira-chat-answer-bubble|<Mira(?:Spark|Mascot|PetSettings|CompanionPanel)/,
+  );
   assert.match(
     classic,
-    /m\.role === "user"\s*\?\s*"max-w-\[88%\] rounded-2xl rounded-br-md bg-primary px-3\.5 py-2\.5 text-sm text-primary-foreground shadow-sm"\s*:\s*"max-w-\[92%\] text-sm leading-relaxed"/,
+    /m\.role === "user"\s*\?\s*"max-w-\[88%\] rounded-2xl rounded-br-md bg-primary px-3\.5 py-2\.5 text-sm text-primary-foreground shadow-sm"\s*:\s*m\.visual \|\| m\.marketplaceManifest\s*\?\s*"w-full min-w-0 text-sm leading-relaxed"\s*:\s*"max-w-\[92%\] min-w-0 text-sm leading-relaxed"/,
   );
   assert.doesNotMatch(classic, /rounded-bl-md border border-border\/80 bg-background\/70/);
 
@@ -34,8 +37,11 @@ test("assistant answers flow without a frame or Mira mark in both chat layouts",
   const welcome = page.slice(welcomeStart, messagesStart);
   const replies = page.slice(messagesStart, bottomRowStart);
   assert.ok(stageStart >= 0 && welcomeStart > stageStart && messagesStart > welcomeStart);
-  assert.match(welcome, /mira-chat-welcome-mark[\s\S]*?<MiraSpark \/>/);
-  assert.doesNotMatch(replies, /mira-chat-answer-mark|mira-chat-answer-bubble|<MiraSpark/);
+  assert.match(welcome, /<MiraMascot\s+variant=/);
+  assert.doesNotMatch(
+    replies,
+    /mira-chat-answer-mark|mira-chat-answer-bubble|<Mira(?:Spark|Mascot|PetSettings|CompanionPanel)/,
+  );
   assert.doesNotMatch(chatDesign, /mira-chat-answer-(?:mark|bubble)/);
 
   const articleStart = replies.indexOf("<article");
@@ -43,7 +49,7 @@ test("assistant answers flow without a frame or Mira mark in both chat layouts",
   const article = replies.slice(articleStart, articleEnd);
   assert.match(
     article,
-    /m\.role === "user"\s*\?\s*"sport-ai-bubble[\s\S]*?mira-chat-user-bubble rounded-br-md bg-primary text-primary-foreground"\s*:\s*"max-w-\[90%\] min-w-0 text-sm leading-relaxed"/,
+    /m\.role === "user"\s*\?\s*"sport-ai-bubble[\s\S]*?mira-chat-user-bubble rounded-br-md bg-primary text-primary-foreground"\s*:\s*m\.visual \|\| m\.marketplaceManifest\s*\?\s*"w-full min-w-0 text-sm leading-relaxed"\s*:\s*"max-w-\[90%\] min-w-0 text-sm leading-relaxed"/,
   );
   assert.match(replies, /<MiraProgressiveAnswer[\s\S]*?<MiraAnswerActions/);
 });

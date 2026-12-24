@@ -2786,3 +2786,31 @@ tests/theme.test.ts
 - [x] 4525905c und 6d579c12 auf graphics/neonhain-coachwork lokal. Gewölbte Sportwagenkabinen, Außenspiegel, Radläufe, Felgen, Türfugen und Heckleuchten. Maßüberschreitung der Spiegel und Kennzeichenhalterung korrigiert. 81/81 Tests, Build, privater Buildtest, Prettier und ESLint der Testdatei bestanden.
 - [x] Fünf Modelle aus je drei Garagenperspektiven, Straße bei Tages- und Abendlicht. Lokales Chromium mit Software-WebGL.
 - [ ] Leistung und Speicher auf physischen Mobilgeräten prüfen. Fahrzeugänderungen lokal, kein Live-Publish.
+
+## 2026-12-20 · Neonhain Sportwagen und Promenade · Codex
+
+- [x] 101eb3ac · Komet GT mit Motorabdeckung, Haubenschlitzen, seitlichen Lufteinlässen und Hecklippe. Geänderte Radläufe und Beleuchtung der Sportwagen, Details an Transporter und Verkehr.
+- [x] ae04e679, 2e07b297, f8837fa8 · Fassaden, Wohnhäuser, Garage, Hotelterrassen, Licht bei Nacht und nasse Straße. Spiegelungen unter der Straße bleiben sichtbar. Niedrige Qualität überspringt die zusätzliche Lichtstreuung. Stand einschließlich Kupfercafé #585.
+- [x] Lokal 116/116 Neonhain-Tests, Build, privater Spiele-Buildtest, Typecheck, Prettier und ESLint bestanden. 21 Warnungen im Projekt. Chromium mit Software-WebGL, fünf Garagenmodelle und neun Straßenansichten einschließlich 390 × 720 im simulierten Hochformat geprüft.
+- [ ] Bildrate und Grafikspeicher auf physischen Mobilgeräten prüfen. Keine Live-Veröffentlichung.
+
+## 2026-12-20 · Neonhain Straßenbild und Fahrkamera · Codex
+
+- [x] a7cc410b · Lokale, dem Sonnenstand folgende Schattenkarte auch in der Ostregion. Blöcke außerhalb des Bilds werden beim Zeichnen und bei den Spiegelungen getrennt ausgespart. Die Verfolgerkamera rückt bei Stadtgeschwindigkeit näher heran.
+- [x] 8b758b77 · 49 Kreuzungen mit vier wiederverwendeten Geometrievarianten, gebogenen Leuchten, Pflanzbeeten und Schildern. Neue Ladenfronten, Markisen, Fenster, Giebeldetails und Caféterrasse. Heckflügel und Grill des Komet GT, Reifenprofil, Leuchten und fiktive Kennzeichen. Im Touch-Hochformat bleibt mehr Platz für die Minikarte.
+- [x] Lokaler Vergleich mit 136fa702. Alle 646 Kollisionsbereiche, neun Straßenachsen und zwölf Parkflächen stimmen überein. In der Testansicht Stadtmitte werden bei gleicher Kamera 480.756 statt 695.112 Eckpunkte der Stadtblöcke im regulären Bilddurchlauf eingereicht. Das ist keine Messung der Bildrate. Die aufwendigste Kreuzung bleibt mit 20.448 Eckpunkten unter dem Testlimit von 22.000.
+- [x] Chromium mit Software-WebGL. Neun Straßenaufnahmen am Tag und bei Nacht, vier Garagenmodelle von vorn und hinten. Touch bei 320 × 568, 390 × 764 und 844 × 390 simuliert, Desktopansicht bei 1180 × 670. Lokale Vergleichsgalerie außerhalb des Repos. 155/155 Neonhain-Tests, Build, privater Spiele-Buildtest, Typecheck und Lint bestanden, 21 bestehende Warnungen. Prettier für die Testdatei grün, bestehende Formatabweichungen außerhalb der geänderten HTML-Zeilen bleiben offen.
+- [ ] Bildrate, Speicherverbrauch und mögliche Ruckler beim Aktualisieren der Schatten auf physischen Mobilgeräten prüfen. Lokaler Branch graphics/neonhain-street-life, kein Push oder Live-Publish.
+
+### 2026-12-20 · Neonhain N095 · Kosmetische Mod-Pakete
+
+- [x] 460ccc35 · [JSON-Format v1](neonhain-mod-package.md) und isolierter Parser für Bezirkspalette, Schildtext und vorhandene Steuerlayouts. Lokal 6/6 Parser-Tests, Typecheck, Lint (21 Warnungen), Build und privater Spiele-Buildtest bestanden.
+- [ ] UI, Import und Anwendung im Spiel bleiben einem späteren Schritt vorbehalten.
+
+### 2026-12-24 · Alo-Tour · PR #745
+
+- [x] Dashboard → Mira → App-Bibliothek, Dock-Ordner und Aufgaben mit Einstieg in die Tagesübersicht erklärt. Profil und Mira nutzen denselben Tourstart. 66 gezielte Tests und ESLint bestanden. Das Overlay mit simulierten Zielen in Chromium bei 320×568, 390×844 und 1440×900 geprüft, auch mit geöffneten Details.
+- [ ] Angemeldete Geräteprüfung und Web-/Android-Checks stehen separat aus. Kein Merge oder Live-Publish.
+
+### 2026-12-24 · Korrektur zum Tour-Einstieg in #745
+- [x] Der Einstieg über / leitet nach /ai weiter. Die Haupttour folgt jetzt Mira → App-Bibliothek → Dock. af91117 schützt den Tourstart bei parallelen Anfragen, Kontowechsel und Navigationsfehlern. 68 Tests, ESLint und lokale Chromium-Prüfung mit simuliertem Backend bestanden. Web- und Android-CI separat prüfen.

@@ -1,3 +1,5 @@
+import { NeonhainSaveControls } from "@/components/NeonhainSaveControls";
+import { NeonhainPhotoExport } from "@/components/NeonhainPhotoExport";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { ALO_GAMES } from "@/lib/games-catalog";
 import { getPrivateGameDocument } from "@/lib/private-game.functions";
@@ -5,11 +7,9 @@ import { isCurrentPrivateGameDocument } from "@/lib/private-game-access-policy";
 import { usePrivateGameAccess } from "@/lib/use-private-game-access";
 import { PRIVATE_GAME_IDS, type PrivateGameId } from "@/lib/private-game-policy";
 import { toggleGameFullscreen } from "@/lib/game-fullscreen";
+import { createNeonhainAudio, readNeonhainAudio } from "@/lib/neonhain-audio";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { NeonhainRoomPanel } from "@/components/NeonhainRoomPanel";
-import { createNeonhainRoomApi } from "@/lib/neonhain-room-api";
-import { neonhainRoom } from "@/lib/neonhain-room.functions";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   CarFront,
@@ -24,20 +24,24 @@ import {
   Minimize2,
   Rocket,
   Shield,
+  Star,
   X,
   Zap,
 } from "lucide-react";
 import "@/alo-compact-list.css";
+import { AloArtwork } from "@/components/alo/AloArtwork";
 import { z } from "zod";
 import {
   emptyGameExtras,
+  lastAvailableGame,
+  toggleGameFavorite,
   formatLastPlayed,
   formatSessionCount,
-  normalizeGameExtras,
   startGameSession,
   type GameExtrasStore,
 } from "@/lib/extras-stores";
-import { readLocal, writeLocal } from "@/lib/local-store";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
+import { readEngagement, writeEngagement, hasLegacyEngagement } from "@/lib/private-engagement";
 
 const searchSchema = z.object({ game: z.enum(PRIVATE_GAME_IDS).optional() });
 type GameLoadState =
@@ -70,8 +74,9 @@ export const Route = createFileRoute("/_authenticated/games")({
 });
 function GamesHub() {
   const { game: selectedGame } = Route.useSearch();
+  const { user } = Route.useRouteContext();
   if (!selectedGame) return <GamesCatalog />;
-  return <GamesPlayer selectedGame={selectedGame} />;
+  return <GamesPlayer key={user.id} selectedGame={selectedGame} />;
 }
 
 const catalogIcons = {
@@ -83,6 +88,33 @@ const catalogIcons = {
 };
 
 function GamesCatalog() {
+  const { user } = Route.useRouteContext();
+  const ownerEpoch = getAloOwnerEpoch();
+  const accountId = user.is_anonymous ? null : user.id;
+  const available = GAMES.map((entry) => entry.game);
+  const [gameExtras, setGameExtras] = useState(() => readEngagement("game-extras", accountId));
+  const [favoriteMessage, setFavoriteMessage] = useState("");
+  const latest = lastAvailableGame(gameExtras, available);
+  const latestEntry = GAMES.find((entry) => entry.game === latest);
+  const ordered = [...GAMES].sort(
+    (a, b) =>
+      Number((gameExtras.favorites ?? []).includes(b.game)) -
+      Number((gameExtras.favorites ?? []).includes(a.game)),
+  );
+  const toggleFavorite = (game: PrivateGameId) => {
+    if (!accountId) {
+      setFavoriteMessage("Melde dich an, um Spielfavoriten zu speichern.");
+      return;
+    }
+    if (getAloOwner() !== accountId || getAloOwnerEpoch() !== ownerEpoch) return;
+    const next = toggleGameFavorite(readEngagement("game-extras", accountId), game, available);
+    if (!next || !writeEngagement("game-extras", accountId, next)) {
+      setFavoriteMessage("Favoriten konnten nicht gespeichert werden.");
+      return;
+    }
+    setGameExtras(next);
+    setFavoriteMessage("");
+  };
   return (
     <main className="alo-games-catalog alo-compact-list" aria-labelledby="alo-games-catalog-title">
       <header className="alo-compact-list-header">
@@ -95,7 +127,7 @@ function GamesCatalog() {
         <section aria-labelledby="alo-games-hubs-title">
           <h2 id="alo-games-hubs-title">Hubs</h2>
           <Link className="alo-compact-list-row" to="/gta6">
-            <CarFront aria-hidden="true" />
+            <AloArtwork id="gta6" fallback={<CarFront aria-hidden="true" />} />
             <span>
               <strong>GTA VI Hub</strong>
               <small>Garage, Karte und Sammlung</small>
@@ -103,21 +135,70 @@ function GamesCatalog() {
             <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
           </Link>
         </section>
+        {latestEntry && (
+          <section aria-labelledby="alo-games-last-title">
+            <h2 id="alo-games-last-title">Zuletzt geöffnet</h2>
+            <Link className="alo-compact-list-row" to="/games" search={{ game: latestEntry.game }}>
+              <AloArtwork id={latestEntry.game} fallback={<Gamepad2 aria-hidden="true" />} />
+              <span>
+                <strong>{latestEntry.title} öffnen</strong>
+                <small>Zum Spiel zurückkehren</small>
+              </span>
+              <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+            </Link>
+          </section>
+        )}
         <section aria-labelledby="alo-games-library-title">
           <h2 id="alo-games-library-title">Alo-Spiele</h2>
+          {favoriteMessage && (
+            <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
+              {favoriteMessage}
+            </p>
+          )}
           <ul>
-            {GAMES.map((entry) => {
+            {ordered.map((entry) => {
               const Icon = catalogIcons[entry.game] ?? Gamepad2;
+              const history = [
+                formatLastPlayed(gameExtras, entry.game),
+                formatSessionCount(gameExtras, entry.game),
+              ]
+                .filter(Boolean)
+                .join(" · ");
               return (
-                <li key={entry.game}>
-                  <Link className="alo-compact-list-row" to="/games" search={{ game: entry.game }}>
-                    <Icon aria-hidden="true" />
+                <li key={entry.game} className="flex items-center gap-1">
+                  <Link
+                    className="alo-compact-list-row min-w-0 flex-1"
+                    to="/games"
+                    search={{ game: entry.game }}
+                  >
+                    <AloArtwork id={entry.game} fallback={<Icon aria-hidden="true" />} />
                     <span>
                       <strong>{entry.title}</strong>
                       <small>{entry.description}</small>
+                      {history && <small>{history}</small>}
                     </span>
                     <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
                   </Link>
+                  <button
+                    type="button"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2"
+                    aria-label={
+                      (gameExtras.favorites ?? []).includes(entry.game)
+                        ? `${entry.title} aus Spielfavoriten entfernen`
+                        : `${entry.title} als Spielfavorit merken`
+                    }
+                    aria-pressed={(gameExtras.favorites ?? []).includes(entry.game)}
+                    onClick={() => toggleFavorite(entry.game)}
+                  >
+                    <Star
+                      className={
+                        (gameExtras.favorites ?? []).includes(entry.game)
+                          ? "h-5 w-5 fill-current text-foreground"
+                          : "h-5 w-5"
+                      }
+                      aria-hidden="true"
+                    />
+                  </button>
                 </li>
               );
             })}
@@ -132,15 +213,6 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
   const edgeToEdge = selectedGame === "neonhain-city-drive";
   const [viewportHost, setViewportHost] = useState<HTMLElement | null>(null);
   const gameFrameRef = useRef<HTMLIFrameElement>(null);
-  const [roomsOpen, setRoomsOpen] = useState(false);
-  const closeRooms = () => {
-    setRoomsOpen(false);
-    menuTrigger.current?.focus();
-  };
-  const roomsApi = useMemo(() => createNeonhainRoomApi((data) => neonhainRoom({ data })), []);
-  const getRoomFrame = useCallback(() => gameFrameRef.current?.contentWindow ?? null, []);
-  const allowRooms = edgeToEdge && import.meta.env.VITE_NEONHAIN_MULTIPLAYER_PREVIEW === "true";
-
   useEffect(() => {
     setViewportHost(document.body);
   }, []);
@@ -165,18 +237,100 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       ? currentLoad.document
       : null;
 
+  const audio = useRef<ReturnType<typeof createNeonhainAudio> | null>(null);
+  const audioVolume = useRef(0.55);
+  const audioLastCue = useRef(-Infinity);
+  const [soundOn, setSoundOn] = useState(false);
+  const [soundVolume, setSoundVolume] = useState(55);
+  const [soundError, setSoundError] = useState(false);
+
+  function publishSoundState(enabled: boolean) {
+    gameFrameRef.current?.contentWindow?.postMessage(
+      { type: "alo:neonhain:audio-config:v1", enabled },
+      "*", // The sandboxed srcdoc has an opaque origin; this carries only a boolean.
+    );
+  }
+
+  useEffect(() => {
+    if (!edgeToEdge || !currentDocument) return;
+    function receive(event: MessageEvent) {
+      if (!audio.current || document.hidden) return;
+      const cue = readNeonhainAudio(event, gameFrameRef.current?.contentWindow ?? null);
+      const now = performance.now();
+      if (!cue || now - audioLastCue.current < 50) return;
+      audioLastCue.current = now;
+      audio.current.update(cue, audioVolume.current);
+    }
+    const hide = () => {
+      if (document.hidden) audio.current?.mute();
+    };
+    window.addEventListener("message", receive);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("message", receive);
+      document.removeEventListener("visibilitychange", hide);
+      const sound = audio.current;
+      audio.current = null;
+      if (sound) void sound.context.close().catch(() => {});
+      setSoundOn(false);
+    };
+  }, [edgeToEdge, currentDocument]);
+
+  async function toggleSound() {
+    if (audio.current) {
+      const current = audio.current;
+      audio.current = null;
+      current.mute();
+      publishSoundState(false);
+      setSoundOn(false);
+      void current.context.close().catch(() => {});
+      return;
+    }
+    let ctx: AudioContext | undefined;
+    try {
+      setSoundError(false);
+      ctx = new AudioContext();
+      const sound = createNeonhainAudio(ctx);
+      audio.current = sound;
+      await ctx.resume();
+      if (audio.current !== sound) return;
+      if (ctx.state !== "running") throw new Error("Audio is not available");
+      audioLastCue.current = -Infinity;
+      publishSoundState(true);
+      setSoundOn(true);
+    } catch {
+      if (!ctx || audio.current?.context === ctx) {
+        audio.current = null;
+        setSoundOn(false);
+        setSoundError(true);
+      }
+      if (ctx && ctx.state !== "closed") void ctx.close().catch(() => {});
+    }
+  }
+
   // Alo 1.222 + 1.223: Zuletzt gespielt + Session-Zähler (gerätelokal,
   // gezählt nur beim echten Ladeerfolg des Spiels).
+  const accountId = user.is_anonymous ? null : user.id;
+  const ownerEpoch = getAloOwnerEpoch();
   const [gameExtras, setGameExtras] = useState<GameExtrasStore>(() =>
-    normalizeGameExtras(readLocal("game-extras", emptyGameExtras())),
+    accountId ? readEngagement("game-extras", accountId) : emptyGameExtras(),
   );
+  const lastCountedLoad = useRef<GameLoadState | null>(null);
+  const [gameStatsError, setGameStatsError] = useState(false);
   useEffect(() => {
-    if (!selectedGame || !currentDocument) return;
-    const current = normalizeGameExtras(readLocal("game-extras", emptyGameExtras()));
+    if (!selectedGame || !currentDocument || !currentLoad) {
+      lastCountedLoad.current = null;
+      return;
+    }
+    if (lastCountedLoad.current === currentLoad) return;
+    lastCountedLoad.current = currentLoad;
+    if (!accountId || getAloOwner() !== accountId || getAloOwnerEpoch() !== ownerEpoch) return;
+    const current = readEngagement("game-extras", accountId);
     const next = startGameSession(current, selectedGame);
-    writeLocal("game-extras", next);
-    setGameExtras(next);
-  }, [selectedGame, currentDocument]);
+    const saved = writeEngagement("game-extras", accountId, next);
+    setGameStatsError(!saved);
+    if (saved) setGameExtras(next);
+  }, [selectedGame, currentDocument, currentLoad, accountId, ownerEpoch]);
   const loadFailed = currentLoad?.status === "failed";
   useEffect(() => {
     const syncFullscreen = () => {
@@ -277,10 +431,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       data-game-full-bleed={edgeToEdge ? "true" : undefined}
       ref={gameShellRef}
       onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          if (roomsOpen) closeRooms();
-          else if (menuOpen) closeMenu();
-        }
+        if (menuOpen && event.key === "Escape") closeMenu();
       }}
       className="alo-games-page fixed inset-0 z-50 h-dvh w-screen overflow-hidden bg-slate-950 text-white"
     >
@@ -328,6 +479,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
           ref={gameFrameRef}
           title={title}
           srcDoc={currentDocument}
+          onLoad={edgeToEdge ? () => publishSoundState(soundOn) : undefined}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
           className="alo-game-frame block h-full min-h-0 w-full border-0"
@@ -339,6 +491,9 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
         >
           Spielinhalt wird geladen …
         </p>
+      )}
+      {edgeToEdge && currentDocument && hasAccess && (
+        <NeonhainPhotoExport key={user.id} frame={gameFrameRef} />
       )}
       <div className="store-game-tools pointer-events-none absolute inset-x-0 top-0 z-[60] flex items-start justify-between p-3">
         <button
@@ -360,29 +515,6 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
         >
           Vollbild ist in diesem Browser oder auf diesem Gerät nicht verfügbar.
         </p>
-      )}
-      {allowRooms && currentDocument && (
-        <aside
-          hidden={!roomsOpen}
-          aria-label="Private Neonhain-Räume"
-          className="absolute left-3 top-3 z-[81] max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[26rem] overflow-auto rounded-3xl bg-neutral-950 shadow-2xl ring-1 ring-white/15"
-        >
-          <button
-            type="button"
-            onClick={closeRooms}
-            aria-label="Raumansicht schließen"
-            className="absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-          <NeonhainRoomPanel
-            key={user.id}
-            api={roomsApi}
-            getFrame={getRoomFrame}
-            guest={user.is_anonymous !== false}
-            shown={roomsOpen}
-          />
-        </aside>
       )}
       {menuOpen && (
         <>
@@ -416,6 +548,9 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
             </div>
             {edgeToEdge && (
               <div className="neonhain-shell-actions">
+                {currentDocument && hasAccess && (
+                  <NeonhainSaveControls key={user.id} userId={user.id} frame={gameFrameRef} />
+                )}
                 {currentDocument && (
                   <button
                     className="neonhain-pause-action"
@@ -431,20 +566,44 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
                     Pause &amp; Garage
                   </button>
                 )}
-                {allowRooms && currentDocument && (
-                  <button
-                    type="button"
-                    className="neonhain-pause-action"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setRoomsOpen(true);
-                    }}
-                  >
-                    Multiplayer
-                  </button>
+                {currentDocument && (
+                  <div className="grid gap-2">
+                    <button
+                      className="neonhain-pause-action"
+                      type="button"
+                      aria-pressed={soundOn}
+                      onClick={() => void toggleSound()}
+                    >
+                      Spielton {soundOn ? "ausschalten" : "einschalten"}
+                    </button>
+                    {soundOn && (
+                      <label className="grid gap-1 text-xs text-slate-300">
+                        Lautstärke: {soundVolume} %
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={soundVolume}
+                          onChange={(event) => {
+                            const value = Number(event.currentTarget.value);
+                            audioVolume.current = value / 100;
+                            if (!value) audio.current?.mute();
+                            setSoundVolume(value);
+                          }}
+                        />
+                      </label>
+                    )}
+                    {soundError && <p role="status">Spielton konnte nicht gestartet werden.</p>}
+                  </div>
                 )}
                 {navigationActions}
               </div>
+            )}
+            {gameStatsError && <p role="status">Spielstatistik konnte nicht gespeichert werden.</p>}
+            {hasLegacyEngagement("game-extras") && (
+              <p className="text-xs text-muted-foreground">
+                Alte geräteweite Spielstatistiken werden nicht übernommen.
+              </p>
             )}
             <nav className="flex flex-col gap-2">
               {GAMES.map((entry) => (

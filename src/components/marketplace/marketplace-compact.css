@@ -190,3 +190,55 @@ html:root
   color: var(--studio-ink);
   background: var(--studio-panel);
 }
+
+/* One artwork surface, without the previous gradient/ring layered on the icon. */
+.alo-marketplace-artwork {
+  inline-size: 48px;
+  block-size: 44px;
+  border-radius: 12px;
+  color: light-dark(#353535, #d0d0d0);
+  background: light-dark(#f2f2f2, #181818);
+}
+.alo-marketplace-artwork-lg {
+  inline-size: 76px;
+  block-size: 66px;
+  border-radius: 18px;
+}
+html:root body .alo-marketplace-list-row > button:first-child > .alo-artwork > svg {
+  width: 90%;
+  height: 90%;
+}
+html:root
+  body
+  .alo-marketplace-list-row
+  > button:first-child
+  > .alo-artwork[data-artwork="icon"]
+  > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.alo-marketplace-artwork-lg[data-artwork="icon"] > svg {
+  width: 36px;
+  height: 36px;
+}
+
+.alo-marketplace-cover {
+  display: grid;
+  place-items: center;
+  margin-top: 12px;
+}
+.alo-marketplace-artwork-cover {
+  display: grid;
+  place-items: center;
+  width: min(100%, 300px);
+  height: 148px;
+  border-radius: 20px;
+}
+.alo-marketplace-artwork-cover > svg {
+  width: 108px;
+  height: 100px;
+}
+.alo-marketplace-artwork-cover[data-artwork="icon"] > svg {
+  width: 62px;
+  height: 62px;
+}

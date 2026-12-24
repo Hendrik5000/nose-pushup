@@ -15,6 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { AloArtwork } from "@/components/alo/AloArtwork";
 import type { ProfileSettingsCategoryId } from "@/lib/profile-settings";
 import { getProfileSettingsCategory } from "@/lib/profile-settings";
 
@@ -56,9 +57,11 @@ export function SettingsCategoryRow({
       aria-label={`${category.title} öffnen`}
       data-settings-category={categoryId}
     >
-      <span className="settings-category-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.7rem] bg-[var(--menu-accent-soft)] text-[var(--menu-accent)]">
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </span>
+      <AloArtwork
+        id={categoryId}
+        className="settings-category-icon"
+        fallback={<Icon className="h-5 w-5" aria-hidden="true" />}
+      />
       <span className="min-w-0 flex-1">
         <span className="block break-words text-sm font-semibold text-foreground">
           {category.title}

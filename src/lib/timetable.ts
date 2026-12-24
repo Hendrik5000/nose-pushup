@@ -37,12 +37,14 @@ export type TimetableEntry = Readonly<{
   end: string;
   title: string;
   room: string;
+  teacher?: string;
 }>;
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TITLE_MAX = 60;
 const ROOM_MAX = 30;
-const ENTRIES_MAX = 60;
+export const TIMETABLE_TEACHER_MAX = 60;
+export const TIMETABLE_ENTRIES_MAX = 60;
 
 export function timetableStorageKey(userId: string): string {
   return scopedStorageKey(TIMETABLE_STORAGE_PREFIX, userId);
@@ -66,6 +68,8 @@ export function normalizeTimetableEntry(input: unknown): TimetableEntry | null {
   if (!Number.isInteger(day) || day < 0 || day > 6) return null;
   if (!TIME_PATTERN.test(start) || !TIME_PATTERN.test(end)) return null;
   if (end <= start) return null;
+  const teacher =
+    typeof raw.teacher === "string" ? cleanText(raw.teacher, TIMETABLE_TEACHER_MAX) : "";
   const entry: TimetableEntry = {
     id:
       typeof raw.id === "string" && /^[A-Za-z0-9-]{4,64}$/.test(raw.id)
@@ -76,6 +80,7 @@ export function normalizeTimetableEntry(input: unknown): TimetableEntry | null {
     end,
     title,
     room: cleanText(raw.room, ROOM_MAX),
+    ...(teacher ? { teacher } : {}),
   };
   return entry;
 }
@@ -89,7 +94,7 @@ export function parseTimetableEntries(raw: unknown): TimetableEntry[] {
   }
   return [...byId.values()]
     .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start))
-    .slice(0, ENTRIES_MAX);
+    .slice(0, TIMETABLE_ENTRIES_MAX);
 }
 
 export function loadTimetable(storage: Pick<Storage, "getItem">, userId: string): TimetableEntry[] {
@@ -100,6 +105,23 @@ export function loadTimetable(storage: Pick<Storage, "getItem">, userId: string)
     return [];
   }
   return parseTimetableEntries(raw);
+}
+
+/** Strikter Lesezugriff: unterscheidet leere von nicht lesbaren Daten. */
+export function readTimetable(storage: Pick<Storage, "getItem">, userId: string): TimetableEntry[] {
+  const stored = storage.getItem(timetableStorageKey(userId));
+  if (stored === null) return [];
+  const raw: unknown = JSON.parse(stored);
+  if (!Array.isArray(raw)) throw new Error("Ungültiger Stundenplan");
+  return parseTimetableEntries(raw);
+}
+
+/** Bearbeiten benötigt dieselbe strikte Prüfung wie ein verlässlicher Überblick. */
+export function readTimetableForEdit(
+  storage: Pick<Storage, "getItem">,
+  userId: string,
+): TimetableEntry[] {
+  return readTimetable(storage, userId);
 }
 
 export function saveTimetable(
@@ -117,14 +139,48 @@ export function addTimetableEntry(
   entries: TimetableEntry[],
   input: Omit<TimetableEntry, "id"> & { id?: string },
 ): { entries: TimetableEntry[]; entry: TimetableEntry | null } {
-  if (entries.length >= ENTRIES_MAX) return { entries, entry: null };
+  if (entries.length >= TIMETABLE_ENTRIES_MAX) return { entries, entry: null };
   const entry = normalizeTimetableEntry({ ...input, id: input.id ?? undefined });
   if (!entry) return { entries, entry: null };
   return { entries: parseTimetableEntries([...entries, entry]), entry };
 }
 
+/** Edit only an unchanged existing weekly template entry. No new ID or duplicate. */
+export function editTimetableEntry(
+  entries: TimetableEntry[],
+  expected: TimetableEntry,
+  input: Omit<TimetableEntry, "id">,
+):
+  | { entries: TimetableEntry[]; entry: TimetableEntry }
+  | { error: "changed" | "invalid" | "duplicate" } {
+  const existing = entries.find((entry) => entry.id === expected.id);
+  if (!existing || JSON.stringify(existing) !== JSON.stringify(expected))
+    return { error: "changed" };
+  const entry = normalizeTimetableEntry({ ...input, id: existing.id });
+  if (!entry || entry.id !== existing.id) return { error: "invalid" };
+  if (
+    findDuplicateTimetableEntry(
+      entries.filter((item) => item.id !== existing.id),
+      entry,
+    )
+  )
+    return { error: "duplicate" };
+  return {
+    entries: parseTimetableEntries(entries.map((item) => (item.id === existing.id ? entry : item))),
+    entry,
+  };
+}
+
 export function removeTimetableEntry(entries: TimetableEntry[], id: string): TimetableEntry[] {
   return entries.filter((entry) => entry.id !== id);
+}
+
+/** Only this weekly template day, in chronological order without mutating the plan. */
+export function timetableEntriesForDay(entries: TimetableEntry[], day: number): TimetableEntry[] {
+  if (!Number.isInteger(day) || day < 0 || day > 6) return [];
+  return entries
+    .filter((entry) => entry.day === day)
+    .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
 }
 
 function entryStartMinutes(entry: TimetableEntry): number {
@@ -260,7 +316,8 @@ export function timeGreeting(now: Date): string {
 /** Gettierter Zeittext für Screenreader und Titelzeile. */
 export function describeTimetableEntry(entry: TimetableEntry): string {
   const room = entry.room ? ` · ${entry.room}` : "";
-  return `${TIMETABLE_DAYS[entry.day]} ${entry.start}–${entry.end} · ${entry.title}${room}`;
+  const teacher = entry.teacher ? ` · Lehrkraft: ${entry.teacher}` : "";
+  return `${TIMETABLE_DAYS[entry.day]} ${entry.start}–${entry.end} · ${entry.title}${room}${teacher}`;
 }
 
 export type UpcomingTimetableSlot = Readonly<{
@@ -711,6 +768,14 @@ export type UpcomingTimetableDayCount = Readonly<{
   date: Date;
   count: number;
 }>;
+
+/** Limit the existing preview to a selected local calendar date without changing stored entries. */
+export function filterUpcomingTimetableSlotsByDay(
+  slots: readonly UpcomingTimetableSlot[],
+  dayKey: string | null,
+): UpcomingTimetableSlot[] {
+  return dayKey === null ? [...slots] : slots.filter((slot) => formatDayKey(slot.date) === dayKey);
+}
 
 /** Counts the real preview slots across today and the next six local calendar days. */
 export function upcomingTimetableWeekCounts(

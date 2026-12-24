@@ -199,6 +199,9 @@ export function CallButtons({
   );
 }
 
+const messageImageFrame =
+  "mb-1 flex aspect-[4/3] w-64 max-w-full items-center justify-center overflow-hidden rounded-xl bg-background/30";
+
 export function MessageImage({
   url,
   name,
@@ -206,29 +209,31 @@ export function MessageImage({
 }: {
   url: string | undefined;
   name: string | null | undefined;
-  onOpen: (url: string, name: string) => void;
+  onOpen: (url: string, name: string, origin: HTMLButtonElement) => void;
 }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const label = name?.trim() || "Bild";
-  if (!url) {
+  if (!url || failedUrl === url) {
     return (
-      <div className="mb-1 flex h-24 w-40 items-center justify-center rounded-xl bg-background/30 text-xs opacity-70">
-        Bild wird geladen…
+      <div className={`${messageImageFrame} text-xs opacity-70`}>
+        {failedUrl === url && url ? "Bild nicht verfügbar" : "Bild wird geladen…"}
       </div>
     );
   }
   return (
     <button
       type="button"
-      onClick={() => onOpen(url, label)}
+      onClick={(event) => onOpen(url, label, event.currentTarget)}
       aria-label={`${label} vergrößern`}
-      className="mb-1 block overflow-hidden rounded-xl"
+      className={messageImageFrame}
     >
       <img
         loading="lazy"
         decoding="async"
         src={url}
         alt={label}
-        className="max-h-64 max-w-full object-contain"
+        onError={() => setFailedUrl(url)}
+        className="h-full w-full object-contain"
       />
     </button>
   );
@@ -238,42 +243,54 @@ export function ImageLightbox({
   image,
   onClose,
 }: {
-  image: { url: string; name: string } | null;
+  image: { url: string; name: string; origin?: HTMLButtonElement | null } | null;
   onClose: () => void;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!image) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+    const dialog = dialogRef.current;
+    const origin = image.origin ?? document.activeElement;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    closeRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (dialog.open) dialog.close();
+      if (origin instanceof HTMLElement && origin.isConnected)
+        origin.focus({ preventScroll: true });
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [image, onClose]);
+  }, [image]);
   if (!image) return null;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-label={image.name}
       data-no-module-swipe
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/90 p-4"
-      onClick={onClose}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-black/90 p-4 text-white backdrop:bg-black/90"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
       <button
+        ref={closeRef}
         type="button"
         onClick={onClose}
         aria-label="Bild schließen"
-        className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white"
+        className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white focus-visible:outline focus-visible:outline-2"
       >
         <X className="h-5 w-5" aria-hidden="true" />
       </button>
       <img
         src={image.url}
         alt={image.name}
-        loading="lazy"
-        className="max-h-full max-w-full object-contain"
-        onClick={(event) => event.stopPropagation()}
+        decoding="async"
+        className="absolute inset-0 m-auto max-h-full max-w-full object-contain"
       />
-    </div>
+    </dialog>
   );
 }

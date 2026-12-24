@@ -4,14 +4,14 @@
  * angepasst (FormEvent/MouseEvent), SEARCH_DOMAINS-Regex korrigiert.
  * Sicherheit: Webseiten laufen in einem sandboxed iframe ohne allow-same-origin;
  * externe KI-/Proxy-Endpunkte sind frei zugängliche Dienste ohne Schlüssel.
- * Design: vollständig über die Alo-Theme-Tokens (Apple-HIG-fähig, Light/Dark).
+ * Design: kompakte, tiefschwarze Browser-Oberfläche mit eigenem Kontrastsystem.
  * Tempo: Proxy- und Reader-Quellen werden parallel geraced (siehe lib/browser-fetch),
  * Seiten werden kurz gecacht. Fällt alles aus, bleibt die Seite über Visuell +
  * „Im neuen Tab öffnen“ erreichbar.
  */
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
+import "./alo-browser.css";
 import {
   browserProxyUrls,
   browserReaderUrl,
@@ -20,6 +20,12 @@ import {
   looksLikeJsShell,
   readCachedBrowserPage,
 } from "@/lib/browser-fetch";
+import {
+  browserLinkPolicy,
+  containsPrivateBrowserAddress,
+  looksLikeBrowserAddress,
+  normalizeBrowserAddress,
+} from "@/lib/browser-link-privacy";
 import { loadBrowserPageInParallel } from "@/lib/browser-page-loading";
 import {
   createBrowserNavigationGuard,
@@ -38,7 +44,8 @@ import {
   type BrowserExtrasStore,
 } from "@/lib/browser-extras";
 import { AloEmptyState } from "@/components/alo/AloEmptyState";
-import { readLocal, writeLocal } from "@/lib/local-store";
+import { hasLegacyBrowserExtras, readLocal, writeLocal } from "@/lib/local-store";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { parseJinaSearchResults, takeBrowserOpenUrl } from "@/lib/mira-browser";
 import { miraServePage, miraServePageText, runMiraSiteAction } from "@/lib/mira-browser-agent";
 import { emitMiraPointer } from "@/lib/mira-computer-use";
@@ -55,7 +62,7 @@ import {
   ExternalLink,
   Plus,
   X,
-  ShieldCheck,
+  Ellipsis,
   Loader2,
   Send,
   Activity,
@@ -64,7 +71,7 @@ import {
   Trash2,
 } from "lucide-react";
 
-type ViewMode = "home" | "google" | "search" | "web" | "reader" | "visual";
+type ViewMode = "home" | "google" | "search" | "web" | "reader" | "visual" | "private-link";
 
 interface SearchResult {
   title: string;
@@ -125,32 +132,14 @@ const BROWSER_APP_LINKS = [
   { label: "App-Bibliothek", to: "/areas" },
 ] as const;
 
-function BrowserAppNavigation({ layout }: { layout: "sidebar" | "mobile" }) {
-  const isSidebar = layout === "sidebar";
-  const linkClass =
-    "flex min-h-11 shrink-0 items-center rounded-xl px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-sm";
-
+function BrowserAppNavigation({ onNavigate }: { onNavigate: () => void }) {
   return (
-    <nav aria-label="Alo-Bereiche" className={isSidebar ? "" : "w-max min-w-full"}>
-      {isSidebar && (
-        <p className="px-1 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          Alo · Apps
-        </p>
-      )}
-      <div className={isSidebar ? "mt-2 grid gap-1" : "flex items-center gap-1"}>
-        <span aria-current="page" className={`${linkClass} bg-primary/15 text-primary`}>
-          Browser
-        </span>
-        {BROWSER_APP_LINKS.map((item) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            className={`${linkClass} text-muted-foreground hover:bg-muted hover:text-foreground`}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </div>
+    <nav aria-label="Alo-Bereiche" className="alo-browser-tools-links">
+      {BROWSER_APP_LINKS.map((item) => (
+        <Link key={item.to} to={item.to} onClick={onNavigate} className="alo-browser-tool-item">
+          {item.label}
+        </Link>
+      ))}
     </nav>
   );
 }
@@ -280,6 +269,7 @@ export default function AloBrowser() {
   const [aiOpen, setAiOpen] = useState<boolean>(false);
   const [aiInput, setAiInput] = useState<string>("");
   const [aiLoading, setAiLoading] = useState<boolean>(false);
+  const miraBrowserRequest = useRef<object | null>(null);
   const [miraActivity, setMiraActivity] = useState<MiraActivityEntry[]>([]);
   const [aiMessages, setAiMessages] = useState<{ role: "user" | "ai"; text: string }[]>([
     {
@@ -289,19 +279,51 @@ export default function AloBrowser() {
   ]);
 
   const activeTab = tabs.find((t) => t.id === activeId) || tabs[0];
-  // Alo 1.218 + 1.219: Lesezeichen und Leseliste (gerätelokal, ehrlich).
+  // Alo 1.218 + 1.219: lokal, nach Konto und Backend getrennt.
+  const extrasOwner = useRef(getAloOwner()).current;
   const [browserExtras, setBrowserExtras] = useState<BrowserExtrasStore>(() =>
     normalizeBrowserExtras(readLocal("browser-extras", emptyBrowserExtras())),
   );
   const [largeText, setLargeText] = useState(false);
   const [extrasOpen, setExtrasOpen] = useState(false);
+  const toolsRef = useRef<HTMLDetailsElement>(null);
+  const toolsButtonRef = useRef<HTMLElement>(null);
+
+  const closeTools = useCallback(() => {
+    if (toolsRef.current) toolsRef.current.open = false;
+  }, []);
+
+  useEffect(() => {
+    const onOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !toolsRef.current?.contains(event.target)) {
+        closeTools();
+      }
+    };
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !toolsRef.current?.open) return;
+      event.preventDefault();
+      closeTools();
+      toolsButtonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("pointerdown", onOutside);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [closeTools]);
   const [extrasMessage, setExtrasMessage] = useState<string | null>(null);
   // Alo 1.238: konfigurierbare Browser-Startseite (gerätelokal).
   const [startUrlDraft, setStartUrlDraft] = useState<string>(browserExtras.startUrl ?? "");
 
   const persistBrowserExtras = (next: BrowserExtrasStore) => {
+    if (getAloOwner() !== extrasOwner || !writeLocal("browser-extras", next)) {
+      setExtrasMessage("Änderung konnte nicht gespeichert werden.");
+      return false;
+    }
     setBrowserExtras(next);
-    writeLocal("browser-extras", next);
+    setExtrasMessage(null);
+    return true;
   };
 
   // Alo 1.238: Startseite speichern oder löschen (ehrliche Validierung in der Lib).
@@ -311,7 +333,7 @@ export default function AloBrowser() {
       setExtrasMessage(result);
       return;
     }
-    persistBrowserExtras(result);
+    if (!persistBrowserExtras(result)) return;
     setExtrasMessage(
       result.startUrl
         ? "Startseite gespeichert."
@@ -330,7 +352,7 @@ export default function AloBrowser() {
       setExtrasMessage(result);
       return;
     }
-    persistBrowserExtras(result);
+    if (!persistBrowserExtras(result)) return;
     setExtrasMessage(
       kind === "bookmark" ? "Lesezeichen gespeichert." : "Zur Leseliste hinzugefügt.",
     );
@@ -338,7 +360,26 @@ export default function AloBrowser() {
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
   const navigationGuard = useRef(createBrowserNavigationGuard()).current;
+  const browserMount = useRef({ active: true });
+  useEffect(() => {
+    const mount = browserMount.current;
+    mount.active = true;
+    return () => {
+      mount.active = false;
+      browserMount.current = { active: false };
+    };
+  }, []);
+  const beginBrowserNavigation = (tabId: string) => {
+    const requestEpoch = getAloOwnerEpoch();
+    const mount = browserMount.current;
+    const currentNavigation = navigationGuard.begin(tabId);
+    return {
+      requestEpoch,
+      isCurrent: () => mount.active && getAloOwnerEpoch() === requestEpoch && currentNavigation(),
+    };
+  };
   const browserFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const addressInputRef = useRef<HTMLInputElement | null>(null);
 
   const updateTab = (id: string, patch: Partial<Tab>, isCurrent?: () => boolean) => {
     setTabs((prev) =>
@@ -367,17 +408,27 @@ export default function AloBrowser() {
   };
 
   const pointMiraPointerAtAddressBar = (label: string) => {
-    pointMiraPointerAt(document.querySelector(".alo-browser-toolbar input"), label);
+    pointMiraPointerAt(addressInputRef.current, label);
   };
 
   useEffect(() => {
-    const pending = takeBrowserOpenUrl();
-    if (pending) void openUrl("1", pending, true);
-    // Alo 1.238: konfigurierte Startseite öffnen, solange der erste Tab noch leer ist.
-    const configuredStart = browserExtras.startUrl;
-    if (!pending && configuredStart && tabs[0]?.url === "" && tabs[0]?.mode === "home") {
-      void openUrl("1", configuredStart, false);
-    }
+    const requestEpoch = getAloOwnerEpoch();
+    let cancelled = false;
+    // StrictMode runs setup/cleanup/setup. Consume the one-time handoff
+    // only from the surviving effect, not the simulated first mount.
+    queueMicrotask(() => {
+      if (cancelled || requestEpoch !== getAloOwnerEpoch()) return;
+      const pending = takeBrowserOpenUrl();
+      if (pending) void openUrl("1", pending, true);
+      // Alo 1.238: configured start page only when no handoff exists.
+      const configuredStart = browserExtras.startUrl;
+      if (!pending && configuredStart && tabs[0]?.url === "" && tabs[0]?.mode === "home") {
+        void openUrl("1", configuredStart, false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -406,16 +457,8 @@ export default function AloBrowser() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const isLikelyUrl = (val: string) => {
-    const trimmed = val.trim();
-    if (trimmed.includes(" ")) return false;
-    return /^https?:\/\//i.test(trimmed) || /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(trimmed);
-  };
-
-  const normalizeUrl = (val: string) => {
-    const trimmed = val.trim();
-    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  };
+  const isLikelyUrl = looksLikeBrowserAddress;
+  const normalizeUrl = normalizeBrowserAddress;
 
   const buildSafeSrcDoc = (rawHtml: string, baseUrl: string, frameToken: string) => {
     const cleaned = rawHtml
@@ -460,7 +503,44 @@ export default function AloBrowser() {
     pushHistory = true,
     historyIndex?: number,
   ) => {
-    const targetUrl = normalizeUrl(rawTarget);
+    const policy = browserLinkPolicy(normalizeUrl(rawTarget));
+    if (policy.kind !== "preview") {
+      const { isCurrent } = beginBrowserNavigation(tabId);
+      const directUrl = policy.kind === "direct" ? policy.url : "";
+      setTabs((prev) =>
+        prev.map((tab) =>
+          tab.id !== tabId || !isCurrent()
+            ? tab
+            : {
+                ...tab,
+                title: "Link direkt öffnen",
+                url: directUrl,
+                input: directUrl,
+                mode: "private-link",
+                htmlDoc: "",
+                frameToken: "",
+                readerText: "",
+                aiOverview: "",
+                results: [],
+                loading: false,
+                notice: directUrl
+                  ? "Dieser Link kann private Informationen enthalten. Alo sendet ihn nicht an Vorschau- oder Mira-Dienste."
+                  : "Diese Adresse ist ungültig oder enthält Zugangsdaten.",
+                ...(directUrl
+                  ? nextBrowserHistory(
+                      tab.history,
+                      tab.historyIndex,
+                      { kind: "url", value: directUrl },
+                      pushHistory,
+                      historyIndex,
+                    )
+                  : {}),
+              },
+        ),
+      );
+      return;
+    }
+    const targetUrl = policy.url;
 
     if (SEARCH_DOMAINS.test(targetUrl)) {
       openGoogleMode(tabId);
@@ -476,7 +556,7 @@ export default function AloBrowser() {
     } catch (_) {
       /* normale URL-Behandlung */
     }
-    const isCurrent = navigationGuard.begin(tabId);
+    const { requestEpoch, isCurrent } = beginBrowserNavigation(tabId);
 
     let domain = targetUrl;
     try {
@@ -524,7 +604,7 @@ export default function AloBrowser() {
       return;
     }
 
-    const cachedPage = readCachedBrowserPage(targetUrl);
+    const cachedPage = readCachedBrowserPage(targetUrl, requestEpoch);
     let hasUsableHtml = Boolean(cachedPage?.html && !looksLikeJsShell(cachedPage.html));
     const pagePromise = loadBrowserPageInParallel(
       async () => {
@@ -566,7 +646,7 @@ export default function AloBrowser() {
       },
     ).then((page) => {
       if (isCurrent() && (page.html || page.reader)) {
-        cacheBrowserPage(targetUrl, page.html, page.reader);
+        cacheBrowserPage(targetUrl, page.html, page.reader, requestEpoch);
       }
       return page;
     });
@@ -632,7 +712,28 @@ export default function AloBrowser() {
   ) => {
     const q = query.trim();
     if (!q) return;
-    const isCurrent = navigationGuard.begin(tabId);
+    if (containsPrivateBrowserAddress(q)) {
+      const { isCurrent } = beginBrowserNavigation(tabId);
+      updateTab(
+        tabId,
+        {
+          title: "Link direkt öffnen",
+          url: "",
+          mode: "private-link",
+          htmlDoc: "",
+          frameToken: "",
+          readerText: "",
+          aiOverview: "",
+          results: [],
+          loading: false,
+          notice:
+            "Die Suche enthält möglicherweise einen privaten Link. Öffne ihn direkt statt über die Websuche.",
+        },
+        isCurrent,
+      );
+      return;
+    }
+    const { isCurrent } = beginBrowserNavigation(tabId);
 
     setTabs((prev) =>
       prev.map((tab) => {
@@ -709,7 +810,11 @@ export default function AloBrowser() {
   };
 
   // Prüft, ob der Nutzer Mira einen direkten Browser-Befehl gibt ("Öffne Google", "Suche nach X" ...)
-  const tryExecuteBrowserCommand = async (rawText: string): Promise<string | null> => {
+  const tryExecuteBrowserCommand = async (
+    rawText: string,
+    isPageCurrent: () => boolean,
+  ): Promise<string | null> => {
+    if (!isPageCurrent()) return null;
     const clean = rawText.trim();
     const lower = clean.toLowerCase();
 
@@ -737,6 +842,7 @@ export default function AloBrowser() {
         /^öffne\s+.+\s+auf\s+(?:dieser\s+)?(?:seite|website)\b/i.test(clean));
     if (operatesSite && activeTab.url) {
       const siteAction = await runMiraSiteAction(clean, activeTab.url);
+      if (!isPageCurrent()) return null;
       if (siteAction.kind === "navigated" || siteAction.kind === "search") {
         pointMiraPointerAtAddressBar(siteAction.label);
         logMiraActivity(`${siteAction.label} · ${activeTab.title}`);
@@ -800,40 +906,92 @@ export default function AloBrowser() {
     return null;
   };
 
+  const cancelMiraBrowserRequest = () => {
+    if (!miraBrowserRequest.current) return;
+    miraBrowserRequest.current = null;
+    setAiLoading(false);
+    setAiMessages((m) => [
+      ...m,
+      { role: "ai", text: "Anfrage gestoppt. Eine verspätete Antwort wird verworfen." },
+    ]);
+  };
+
   const askMira = async (promptText?: string) => {
     const q = (promptText ?? aiInput).trim();
-    if (!q || aiLoading) return;
-    setAiInput("");
-    setAiOpen(true);
-    setAiMessages((m) => [...m, { role: "user", text: q }]);
-
-    // Erst prüfen, ob es ein Browser-Steuerbefehl ist!
-    const commandReply = await tryExecuteBrowserCommand(q);
-    if (commandReply) {
-      setAiMessages((m) => [...m, { role: "ai", text: commandReply }]);
+    // A ref locks synchronously, including the first asynchronous command check.
+    if (!q || miraBrowserRequest.current) return;
+    if (activeTab.mode === "private-link") {
+      setAiInput("");
+      setAiOpen(true);
+      setAiMessages((m) => [
+        ...m,
+        {
+          role: "ai",
+          text: "Für diesen Link bleiben externe Mira-Abfragen deaktiviert. Öffne die Originalseite oder wechsle zu einer öffentlichen Seite.",
+        },
+      ]);
       return;
     }
-
+    const token = {};
+    miraBrowserRequest.current = token;
+    const requestEpoch = getAloOwnerEpoch();
+    const mount = browserMount.current;
+    const sameNavigation = navigationGuard.observe(activeTab.id);
+    const isRequestCurrent = () =>
+      miraBrowserRequest.current === token && mount.active && getAloOwnerEpoch() === requestEpoch;
+    const isPageCurrent = () =>
+      isRequestCurrent() && activeTabRef.current.id === activeTab.id && sameNavigation();
+    const reply = (text: string) => {
+      if (isRequestCurrent()) setAiMessages((m) => [...m, { role: "ai", text }]);
+    };
+    const stopIfPageChanged = () => {
+      if (isPageCurrent()) return false;
+      reply("Die Seite hat sich geändert. Die alte Anfrage wurde verworfen.");
+      return true;
+    };
+    setAiInput("");
+    setAiOpen(true);
     setAiLoading(true);
-    let servedText: string | null = null;
-    if (!activeTab.readerText && activeTab.url) {
-      servedText = await miraServePageText(activeTab.url);
+    setAiMessages((m) => [...m, { role: "user", text: q }]);
+
+    try {
+      // A command may intentionally initiate new navigation. It must still be
+      // current before executing, but its success reply belongs to this request.
+      const commandReply = await tryExecuteBrowserCommand(q, isPageCurrent);
+      if (commandReply) {
+        reply(commandReply);
+        return;
+      }
+      if (stopIfPageChanged()) return;
+
+      let servedText: string | null = null;
+      if (!activeTab.readerText && activeTab.url) {
+        servedText = await miraServePageText(activeTab.url);
+      }
+      // Never send a fetched page from a closed tab or previous account to Mira.
+      if (stopIfPageChanged()) return;
+      const context = activeTab.readerText
+        ? activeTab.readerText.slice(0, 4500)
+        : servedText
+          ? servedText.slice(0, 4500)
+          : `Aktueller Modus: ${activeTab.mode}, URL: ${activeTab.url || "Startseite"}`;
+      if (activeTab.url) logMiraActivity(`Seiteninhalt gelesen: ${activeTab.title}`);
+
+      const answer = await fetchSmartAI(
+        "Du bist Mira, der hilfreiche KI-Browser-Agent in der App Alo. Antworte immer auf Deutsch, freundlich, direkt und gut lesbar.",
+        `Seiteninhalt:\n${context}\n\nNutzer-Nachricht: ${q}`,
+        activeTab.readerText,
+      );
+      if (!stopIfPageChanged()) reply(answer);
+    } catch {
+      if (!stopIfPageChanged())
+        reply("Mira konnte die Anfrage nicht abschließen. Versuche es erneut.");
+    } finally {
+      if (miraBrowserRequest.current === token) {
+        miraBrowserRequest.current = null;
+        if (mount.active && getAloOwnerEpoch() === requestEpoch) setAiLoading(false);
+      }
     }
-    const context = activeTab.readerText
-      ? activeTab.readerText.slice(0, 4500)
-      : servedText
-        ? servedText.slice(0, 4500)
-        : `Aktueller Modus: ${activeTab.mode}, URL: ${activeTab.url || "Startseite"}`;
-    if (activeTab.url) logMiraActivity(`Seiteninhalt gelesen: ${activeTab.title}`);
-
-    const answer = await fetchSmartAI(
-      "Du bist Mira, der hilfreiche KI-Browser-Agent in der App Alo. Antworte immer auf Deutsch, freundlich, direkt und gut lesbar.",
-      `Seiteninhalt:\n${context}\n\nNutzer-Nachricht: ${q}`,
-      activeTab.readerText,
-    );
-
-    setAiMessages((m) => [...m, { role: "ai", text: answer }]);
-    setAiLoading(false);
   };
 
   const handleBarSubmit = (e: FormEvent) => {
@@ -969,126 +1127,173 @@ export default function AloBrowser() {
   };
 
   return (
-    <div className="alo-browser flex h-screen w-full flex-col bg-background font-sans text-foreground antialiased">
-      {/* Tab-Leiste */}
-      <div className="alo-browser-tabbar flex items-center gap-1 overflow-x-auto border-b border-border bg-background px-2 pt-2">
-        <span className="shrink-0 px-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-          ALO · WEB
-        </span>
-        {tabs.map((tab) => (
-          <div
-            key={tab.id}
-            onClick={() => setActiveId(tab.id)}
-            className={`flex max-w-40 shrink-0 cursor-pointer items-center gap-1.5 rounded-t-xl px-3 py-1.5 text-xs font-medium ${
-              tab.id === activeId
-                ? "border-x border-t border-border bg-card text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+    <div className="alo-browser alo-browser-shell">
+      <header className="alo-browser-chrome">
+        <div className="alo-browser-tabs">
+          <span className="alo-browser-wordmark">
+            <Globe aria-hidden="true" /> Alo Browser
+          </span>
+          <div className="alo-browser-tab-strip" role="group" aria-label="Offene Tabs">
+            {tabs.map((tab) => (
+              <div key={tab.id} className="alo-browser-tab" data-active={tab.id === activeId}>
+                <button
+                  type="button"
+                  onClick={() => setActiveId(tab.id)}
+                  className="alo-browser-tab-select"
+                  aria-pressed={tab.id === activeId}
+                  title={tab.title}
+                >
+                  <Globe aria-hidden="true" />
+                  <span>{tab.title}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(event) => closeTab(tab.id, event)}
+                  className="alo-browser-icon alo-browser-tab-close"
+                  aria-label={`Tab ${tab.title} schließen`}
+                >
+                  <X aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={addTab}
+            className="alo-browser-icon"
+            aria-label="Neuen Tab öffnen"
+            title="Neuer Tab"
           >
-            <Globe className="h-3.5 w-3.5 shrink-0 text-primary" />
-            <span className="truncate">{tab.title}</span>
+            <Plus aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="alo-browser-address-row">
+          <div className="alo-browser-nav-controls" role="group" aria-label="Seitennavigation">
             <button
-              onClick={(e) => closeTab(tab.id, e)}
-              className="rounded p-0.5 hover:bg-muted"
-              aria-label={`Tab ${tab.title} schließen`}
+              type="button"
+              onClick={goBack}
+              className="alo-browser-icon"
+              aria-label="Zurück"
+              title="Zurück"
             >
-              <X className="h-3 w-3" />
+              <ArrowLeft aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={goForward}
+              disabled={activeTab.historyIndex >= activeTab.history.length - 1}
+              className="alo-browser-icon alo-browser-wide-action"
+              aria-label="Vorwärts"
+              title="Vorwärts"
+            >
+              <ArrowRight aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={reloadActiveTab}
+              className="alo-browser-icon alo-browser-wide-action"
+              aria-label="Neu laden"
+              title="Neu laden"
+            >
+              <RotateCw aria-hidden="true" className={activeTab.loading ? "animate-spin" : ""} />
             </button>
           </div>
-        ))}
-        <button
-          onClick={addTab}
-          className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:text-foreground"
-          aria-label="Neuen Tab öffnen"
-        >
-          <Plus className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Einzeilige, saubere Mobile-Navigationsleiste */}
-      <div className="alo-browser-toolbar flex items-center gap-1.5 border-b border-border bg-card px-2 py-2">
-        <button
-          onClick={goBack}
-          className="shrink-0 rounded-lg p-2 text-muted-foreground hover:text-foreground"
-          aria-label="Zurück"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-        <button
-          onClick={goForward}
-          disabled={activeTab.historyIndex >= activeTab.history.length - 1}
-          className="shrink-0 rounded-lg p-2 text-muted-foreground hover:text-foreground disabled:opacity-30"
-          aria-label="Vorwärts"
-        >
-          <ArrowRight className="h-4 w-4" />
-        </button>
-        <button
-          onClick={reloadActiveTab}
-          className="shrink-0 rounded-lg p-2 text-muted-foreground hover:text-foreground"
-          aria-label="Neu laden"
-        >
-          <RotateCw className={`h-4 w-4 ${activeTab.loading ? "animate-spin text-primary" : ""}`} />
-        </button>
-
-        <form
-          onSubmit={handleBarSubmit}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-background px-2.5 py-1.5 focus-within:border-primary/60"
-        >
-          <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
-          <input
-            type="text"
-            value={activeTab.input}
-            onChange={(e) => updateTab(activeTab.id, { input: e.target.value })}
-            aria-label="Suchen oder URL eingeben"
-            placeholder="Suchen oder URL …"
-            className="w-full min-w-0 bg-transparent text-sm text-foreground placeholder-muted-foreground focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="shrink-0 text-muted-foreground hover:text-foreground"
-            aria-label="Los"
+          <form
+            onSubmit={handleBarSubmit}
+            className="alo-browser-omni"
+            role="search"
+            aria-label="Adressleiste"
           >
-            <Search className="h-4 w-4" />
+            <Search aria-hidden="true" className="alo-browser-omni-icon" />
+            <input
+              type="text"
+              ref={addressInputRef}
+              value={activeTab.input}
+              onChange={(e) => updateTab(activeTab.id, { input: e.target.value })}
+              aria-label="Suchen oder URL eingeben"
+              placeholder="Suche / URL"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="go"
+            />
+            <button
+              type="submit"
+              className="alo-browser-icon"
+              aria-label="Los"
+              title="Öffnen oder suchen"
+            >
+              <ArrowRight aria-hidden="true" />
+            </button>
+          </form>
+          <button
+            type="button"
+            onClick={() => setAiOpen(!aiOpen)}
+            aria-pressed={aiOpen}
+            aria-label="Mira Browser-Agent"
+            className="alo-browser-icon alo-browser-mira-toggle"
+            title="Mira"
+          >
+            <Sparkles aria-hidden="true" />
+            <span>Mira</span>
           </button>
-        </form>
-
-        <button
-          onClick={() => setAiOpen(!aiOpen)}
-          aria-pressed={aiOpen}
-          className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-            aiOpen
-              ? "bg-primary text-primary-foreground"
-              : "bg-muted text-foreground hover:bg-accent"
-          }`}
-        >
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>Mira</span>
-        </button>
-
-        <button
-          onClick={() => {
-            setExtrasOpen(!extrasOpen);
-            setExtrasMessage(null);
-          }}
-          aria-pressed={extrasOpen}
-          aria-label="Lesezeichen und Leseliste"
-          className={`shrink-0 rounded-xl p-2 text-xs font-semibold transition ${
-            extrasOpen
-              ? "bg-primary text-primary-foreground"
-              : "bg-muted text-foreground hover:bg-accent"
-          }`}
-        >
-          <BookOpen className="h-4 w-4" />
-        </button>
-      </div>
-
-      <div className="shrink-0 overflow-x-auto border-b border-border/80 bg-background px-2 py-1 lg:hidden">
-        <BrowserAppNavigation layout="mobile" />
-      </div>
+          <details className="alo-browser-tools" ref={toolsRef}>
+            <summary
+              ref={toolsButtonRef}
+              className="alo-browser-icon"
+              aria-label="Browser-Menü"
+              title="Browser-Menü"
+            >
+              <Ellipsis aria-hidden="true" />
+            </summary>
+            <div className="alo-browser-tools-sheet">
+              <p>Browser</p>
+              <button
+                type="button"
+                onClick={() => {
+                  goForward();
+                  closeTools();
+                }}
+                disabled={activeTab.historyIndex >= activeTab.history.length - 1}
+                className="alo-browser-tool-item alo-browser-small-action"
+              >
+                <ArrowRight aria-hidden="true" /> Vorwärts
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  reloadActiveTab();
+                  closeTools();
+                }}
+                className="alo-browser-tool-item alo-browser-small-action"
+              >
+                <RotateCw aria-hidden="true" /> Neu laden
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExtrasOpen(!extrasOpen);
+                  setExtrasMessage(null);
+                  closeTools();
+                  toolsButtonRef.current?.focus();
+                }}
+                aria-expanded={extrasOpen}
+                aria-controls="alo-browser-library"
+                className="alo-browser-tool-item"
+              >
+                <BookOpen aria-hidden="true" /> Lesezeichen und Leseliste
+              </button>
+              <p>Alo-Bereiche</p>
+              <BrowserAppNavigation onNavigate={closeTools} />
+            </div>
+          </details>
+        </div>
+      </header>
 
       {/* Sub-Bar nur wenn eine Webseite aktiv ist */}
-      {activeTab.url && (
-        <div className="ws-modes flex items-center justify-between border-b border-border/80 bg-card/60 px-3 py-1.5 text-xs">
+      {activeTab.url && activeTab.mode !== "private-link" && (
+        <div className="alo-browser-page-actions">
           <div className="flex items-center gap-1">
             <button
               aria-pressed={activeTab.mode === "web"}
@@ -1148,16 +1353,44 @@ export default function AloBrowser() {
         </div>
       )}
 
+      {!extrasOpen && extrasMessage && (
+        <p role="status" className="px-3 py-1 text-xs text-muted-foreground">
+          {extrasMessage}
+        </p>
+      )}
+
       {/* Alo 1.218 + 1.219: Lesezeichen und Leseliste (gerätelokal) */}
       {extrasOpen && (
         <div
           role="region"
           aria-label="Lesezeichen und Leseliste"
-          className="ws-library border-b border-border/80 bg-card/40 px-3 py-2 text-xs"
+          id="alo-browser-library"
+          className="alo-browser-library"
         >
+          <div className="alo-browser-library-heading">
+            <h2>Gespeichert</h2>
+            <button
+              type="button"
+              className="alo-browser-icon"
+              aria-label="Gespeicherte Seiten schließen"
+              onClick={() => {
+                setExtrasOpen(false);
+                toolsButtonRef.current?.focus();
+              }}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </div>
           <p role="status" className="mb-2 text-muted-foreground">
-            {extrasMessage ?? "Gespeicherte Seiten bleiben auf diesem Gerät."}
+            {extrasMessage ??
+              "Gespeicherte Seiten bleiben auf diesem Gerät und gehören zu deinem Konto."}
           </p>
+          {hasLegacyBrowserExtras() && (
+            <p className="mb-2 text-muted-foreground">
+              Ältere geräteweite Lesezeichen bleiben unverändert und werden diesem Konto nicht
+              automatisch zugeordnet.
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <p className="mb-1 font-semibold">
@@ -1165,7 +1398,7 @@ export default function AloBrowser() {
               </p>
               {browserExtras.bookmarks.length === 0 ? (
                 <AloEmptyState
-                  icon={Bookmark}
+                  illustration="bookmarks"
                   title="Noch keine Lesezeichen."
                   hint="Öffne eine Seite und speichere sie mit dem Lesezeichen-Button."
                 />
@@ -1204,7 +1437,7 @@ export default function AloBrowser() {
               </p>
               {browserExtras.readingList.length === 0 ? (
                 <AloEmptyState
-                  icon={BookOpen}
+                  illustration="reading-list"
                   title="Die Leseliste ist leer."
                   hint="Seiten, die du zum späteren Lesen ablegst, erscheinen hier."
                 />
@@ -1278,19 +1511,31 @@ export default function AloBrowser() {
       )}
 
       {/* Hauptbereich */}
-      <div className="relative flex flex-1 overflow-hidden">
-        <HomeAppMenuSidebar
-          ariaLabel="Alo-Browser-Navigation"
-          className="hidden w-56 shrink-0 border-r border-border/60 bg-card/40 p-3 lg:block"
-        >
-          <BrowserAppNavigation layout="sidebar" />
-        </HomeAppMenuSidebar>
-        <div className="min-w-0 flex-1 overflow-y-auto bg-background">
-          {activeTab.loading &&
-          !(
-            (activeTab.mode === "web" && activeTab.htmlDoc) ||
-            (activeTab.mode === "reader" && activeTab.readerText)
-          ) ? (
+      <div className="alo-browser-body">
+        <section className="alo-browser-content" aria-label="Browser-Inhalt">
+          {activeTab.mode === "private-link" ? (
+            <div className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-4 px-5 py-8">
+              <Globe className="h-9 w-9 text-muted-foreground" aria-hidden="true" />
+              <h2 className="text-xl font-semibold">Link direkt öffnen</h2>
+              <p role="status" className="text-sm leading-relaxed text-muted-foreground">
+                {activeTab.notice}
+              </p>
+              {activeTab.url && (
+                <a
+                  href={activeTab.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-3 text-sm font-medium text-background"
+                >
+                  Originalseite öffnen <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          ) : activeTab.loading &&
+            !(
+              (activeTab.mode === "web" && activeTab.htmlDoc) ||
+              (activeTab.mode === "reader" && activeTab.readerText)
+            ) ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
               <Loader2 className="h-7 w-7 animate-spin text-primary" />
               <p className="text-sm">Wird im Alo-Browser geladen …</p>
@@ -1298,21 +1543,10 @@ export default function AloBrowser() {
           ) : activeTab.mode === "google" ? (
             /* Dedizierte Google-Suchansicht (für "Öffne Google" oder google.com) */
             <div className="ws-google flex min-h-full flex-col items-center justify-center px-5 pb-16">
-              <div className="mb-2 text-4xl font-bold tracking-tight">
-                <span className="text-blue-400">G</span>
-                <span className="text-red-400">o</span>
-                <span className="text-amber-300">o</span>
-                <span className="text-blue-400">g</span>
-                <span className="text-emerald-400">l</span>
-                <span className="text-red-400">e</span>
-                <span className="ml-2 align-middle text-xs font-semibold text-muted-foreground">
-                  via Alo
-                </span>
-              </div>
-              <p className="mb-6 text-xs text-muted-foreground">
-                Ungesperrte Web-Suche mit KI-Zusammenfassung
+              <h1 className="mb-2 text-4xl font-semibold tracking-tight">Websuche</h1>
+              <p className="mb-6 text-sm text-muted-foreground">
+                Suchanfragen werden an externe Suchdienste gesendet.
               </p>
-
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1356,75 +1590,68 @@ export default function AloBrowser() {
             </div>
           ) : activeTab.mode === "home" ? (
             /* Alo Startseite */
-            <div className="studio-web mx-auto max-w-xl px-5 py-9">
-              <svg aria-hidden="true" viewBox="0 0 112 86" className="studio-globe">
-                <g
-                  transform="rotate(-24 56 43)"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  fill="none"
-                >
-                  <circle cx="56" cy="43" r="39" />
-                  <ellipse cx="56" cy="43" rx="22" ry="39" />
-                  <path d="M17 43h78M56 4v78M23 23q33 12 66 0M23 63q33-12 66 0" />
-                  <path d="M17 38C-30 65 150 65 95 38" strokeWidth="3" />
-                </g>
-              </svg>
-              <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Wohin geht’s?
-              </h1>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Suche im Web oder öffne eine Adresse.
+            <section className="alo-browser-home" aria-labelledby="alo-browser-home-title">
+              <span className="alo-browser-home-symbol">
+                <Globe aria-hidden="true" />
+              </span>
+              <h1 id="alo-browser-home-title">Wohin geht’s?</h1>
+              <p>Suche im Web oder öffne eine Adresse.</p>
+              <p className="text-xs text-muted-foreground">
+                Öffentliche Vorschauen nutzen externe Dienste. Private Links bitte direkt öffnen.
               </p>
-
               <form
-                onSubmit={(e) => {
-                  e.preventDefault();
+                onSubmit={(event) => {
+                  event.preventDefault();
                   if (!boxQuery.trim()) return;
                   if (isLikelyUrl(boxQuery)) openUrl(activeTab.id, boxQuery, true);
                   else runSearch(activeTab.id, boxQuery);
                   setBoxQuery("");
                 }}
-                className="mt-6 flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-lg focus-within:border-primary"
+                className="alo-browser-omni alo-browser-home-search"
+                role="search"
+                aria-label="Websuche auf der Startseite"
               >
-                <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
+                <Search aria-hidden="true" className="alo-browser-omni-icon" />
                 <input
                   type="text"
                   value={boxQuery}
-                  onChange={(e) => setBoxQuery(e.target.value)}
+                  onChange={(event) => setBoxQuery(event.target.value)}
                   aria-label="Im Web suchen oder Adresse eingeben"
-                  placeholder="Im Web suchen oder Adresse eingeben …"
-                  className="w-full bg-transparent text-sm text-foreground placeholder-muted-foreground focus:outline-none"
+                  placeholder="Im Web suchen"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="go"
                 />
-                <button
-                  type="submit"
-                  className="shrink-0 rounded-xl bg-foreground px-3.5 py-1.5 text-xs font-semibold text-background"
-                >
-                  Start
+                <button type="submit" aria-label="Suchen oder öffnen" className="alo-browser-icon">
+                  <ArrowRight aria-hidden="true" />
                 </button>
               </form>
-
-              <div className="mt-6 grid grid-cols-2 gap-3">
+              <div className="alo-browser-quick-links" role="group" aria-label="Schnellzugriff">
                 {QUICK_LINKS.map((item) => (
                   <button
+                    type="button"
                     key={item.num}
                     onClick={() =>
                       item.special === "google"
                         ? openGoogleMode(activeTab.id)
                         : openUrl(activeTab.id, item.url || "", true)
                     }
-                    className="rounded-2xl border border-border bg-card p-4 text-left transition hover:border-foreground/40"
+                    title={item.desc}
                   >
-                    <span className="font-mono text-xs text-primary">{item.num}</span>
-                    <div className="mt-1 text-sm font-semibold text-foreground">{item.title}</div>
-                    <div className="mt-0.5 text-xs text-muted-foreground">{item.desc}</div>
+                    {item.special === "google" ? (
+                      <Search aria-hidden="true" />
+                    ) : (
+                      <Globe aria-hidden="true" />
+                    )}
+                    {item.title}
                   </button>
                 ))}
               </div>
-            </div>
+            </section>
           ) : activeTab.mode === "search" ? (
             /* Suchergebnisse */
-            <div className="ws-results mx-auto max-w-3xl space-y-4 px-4 py-5">
+            <div className="alo-browser-results mx-auto max-w-3xl space-y-4 px-4 py-5">
               <h2>Suchergebnisse · {activeTab.results.length}</h2>
               {activeTab.aiOverview && (
                 <div className="rounded-2xl border border-primary/30 bg-card p-4">
@@ -1443,7 +1670,7 @@ export default function AloBrowser() {
                     type="button"
                     key={i}
                     onClick={() => openUrl(activeTab.id, r.url, true)}
-                    className="cursor-pointer rounded-2xl border border-border bg-card p-4 transition hover:border-foreground/40"
+                    className="alo-browser-result"
                   >
                     <div className="truncate text-xs text-primary">{r.url}</div>
                     <div className="mt-0.5 text-base font-semibold text-foreground">{r.title}</div>
@@ -1507,18 +1734,15 @@ export default function AloBrowser() {
               </article>
             </div>
           )}
-        </div>
+        </section>
 
         {/* Mira Agenten- & Seiten-KI Panel */}
         {aiOpen && (
-          <aside
-            className="alo-browser-mira-panel absolute inset-0 z-20 flex flex-col border-l border-border bg-background sm:static sm:w-80 sm:bg-card md:w-96"
-            aria-label="Mira Browser-Agent"
-          >
+          <aside className="alo-browser-agent" aria-label="Mira Browser-Agent">
             <div className="flex items-center justify-between border-b border-border bg-card p-3.5">
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-primary">
-                  MIRA · BROWSER-AGENT
+                  Mira im Browser
                 </div>
                 <div className="text-xs text-muted-foreground">
                   Steuert Web, Suche &amp; Zusammenfassungen
@@ -1554,7 +1778,7 @@ export default function AloBrowser() {
               </button>
             </div>
 
-            <div className="alo-browser-mira-activity border-b border-border bg-card/50 px-3.5 py-2.5">
+            <div className="border-b border-border bg-card/50 px-3.5 py-2.5">
               <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                 <Activity className="h-3 w-3" /> Was Mira macht
               </div>
@@ -1593,8 +1817,21 @@ export default function AloBrowser() {
                 </div>
               ))}
               {aiLoading && (
-                <div className="flex items-center gap-2 p-2 text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin text-primary" /> Mira arbeitet …
+                <div className="flex flex-wrap items-center gap-2 p-2 text-muted-foreground">
+                  <span role="status" className="flex flex-1 items-center gap-2">
+                    <Loader2
+                      aria-hidden="true"
+                      className="h-4 w-4 motion-safe:animate-spin text-primary"
+                    />{" "}
+                    Mira arbeitet …
+                  </span>
+                  <button
+                    type="button"
+                    onClick={cancelMiraBrowserRequest}
+                    className="min-h-11 rounded-xl bg-muted px-3 text-xs text-foreground"
+                  >
+                    Stoppen
+                  </button>
                 </div>
               )}
             </div>

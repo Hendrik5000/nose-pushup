@@ -109,7 +109,7 @@ function MarketplaceGuestView({ sessionChecked }: { sessionChecked: boolean }) {
           ready={false}
           onInstall={() => false}
           onToggle={() => {}}
-          onRemove={() => {}}
+          onRemove={() => false}
           onOpen={() => {}}
           activeCollection={activeCollection}
           onCollectionChange={setActiveCollection}
@@ -237,9 +237,13 @@ function MarketplaceContent({ userId }: { userId: string }) {
 
   const onRemove = (pluginId: string, name: string) => {
     try {
-      persist(removeMarketplacePlugin(state, pluginId), `${name} wurde von diesem Gerät entfernt.`);
+      return persist(
+        removeMarketplacePlugin(state, pluginId),
+        `${name} wurde aus dem Marketplace entfernt.`,
+      );
     } catch {
       setStatus("Dieses Alo-Plugin kann nicht entfernt werden.");
+      return false;
     }
   };
 
@@ -302,10 +306,10 @@ function MarketplaceContent({ userId }: { userId: string }) {
 
       <footer data-studio-detail="store-info" className="space-y-4 border-t border-border/60 pt-6">
         <aside className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-          Katalog-App-Installationen, Aktivierungen und Versions-Pins bleiben in diesem Browser.
-          Persönliche Mira-Apps liegen im Alo-Speicher unter deinem Konto; mit aktiviertem
-          Workspace-Sync können sie auf andere eigene Geräte übertragen werden. Das ist keine
-          Veröffentlichung im Marketplace.
+          Katalog-App-Installationen und Aktivierungen bleiben in diesem Browser. Eine separate
+          installierte Programmversion wird nicht gespeichert. Persönliche Mira-Apps liegen im
+          Alo-Speicher unter deinem Konto; mit aktiviertem Workspace-Sync können sie auf andere
+          eigene Geräte übertragen werden. Das ist keine Veröffentlichung im Marketplace.
         </aside>
         <MarketplaceFooterInfo description="Installiere vorhandene Alo-Apps, Bereiche und Werkzeuge. Mit Mira kannst du in normaler Sprache einen begrenzten persönlichen App-Entwurf erstellen; gemeinsame Veröffentlichung ist nur mit bestätigtem Admin-Zugriff möglich. Ausführbare Plugins gibt es nicht." />
       </footer>

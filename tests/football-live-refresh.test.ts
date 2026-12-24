@@ -3,9 +3,9 @@ import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { FOOTBALL_RUNNING_WINDOW_MS, footballMatchProgress } from "../src/lib/football";
+import { footballMatchProgress } from "../src/lib/football";
 
-test("footballMatchProgress derives the running state honestly from the schedule", () => {
+test("footballMatchProgress never infers live play from a scheduled kickoff", () => {
   const kickOff = "2026-09-16T16:45:00Z";
   const atKickOff = new Date(kickOff).getTime();
   assert.equal(
@@ -16,25 +16,37 @@ test("footballMatchProgress derives the running state honestly from the schedule
     footballMatchProgress({ finished: false, kickOffUtc: kickOff }, atKickOff - 1),
     "scheduled",
   );
+  assert.equal(footballMatchProgress({ finished: false, kickOffUtc: kickOff }, atKickOff), "open");
   assert.equal(
-    footballMatchProgress({ finished: false, kickOffUtc: kickOff }, atKickOff),
-    "running",
+    footballMatchProgress({ finished: false, kickOffUtc: kickOff }, atKickOff + 60 * 60 * 1000),
+    "open",
   );
   assert.equal(
     footballMatchProgress(
-      { finished: false, kickOffUtc: kickOff },
-      atKickOff + FOOTBALL_RUNNING_WINDOW_MS,
+      { finished: false, kickOffUtc: kickOff, status: "2H" },
+      atKickOff + 60 * 60 * 1000,
     ),
     "running",
   );
   assert.equal(
     footballMatchProgress(
-      { finished: false, kickOffUtc: kickOff },
-      atKickOff + FOOTBALL_RUNNING_WINDOW_MS + 1,
+      { finished: false, kickOffUtc: kickOff, status: "Unexpected" },
+      atKickOff,
     ),
     "open",
   );
-  // Keine Ansetzungszeit / unparsebar → ehrlich "scheduled", nie ein Live-Claim.
+  assert.equal(
+    footballMatchProgress({ finished: false, kickOffUtc: kickOff, status: "Postponed" }, atKickOff),
+    "postponed",
+  );
+  assert.equal(
+    footballMatchProgress({ finished: false, kickOffUtc: kickOff, status: "Cancelled" }, atKickOff),
+    "cancelled",
+  );
+  assert.equal(
+    footballMatchProgress({ finished: false, kickOffUtc: kickOff, status: "Suspended" }, atKickOff),
+    "suspended",
+  );
   assert.equal(
     footballMatchProgress({ finished: false, kickOffUtc: null }, atKickOff),
     "scheduled",
@@ -55,7 +67,8 @@ test("the football route wires refresh and honest running labels without live cl
   assert.match(route, /refreshNonce/);
   // Status-Pill kommt aus der abgeleiteten Progress-Map, nicht aus einem Live-Claim.
   assert.match(route, /footballMatchProgress\(match\)/);
-  assert.match(route, /Aus Ansetzungszeit abgeleitet/);
+  assert.doesNotMatch(route, /Aus Ansetzungszeit abgeleitet/);
+  assert.match(route, /Status nicht bestätigt/);
   assert.match(route, /kein Live-Tracking/);
   const lib = readFileSync(resolve(root, "src/lib/football.ts"), "utf8");
   assert.match(lib, /OpenLigaDB meldet kein Live-Tracking/);

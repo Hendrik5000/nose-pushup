@@ -1,6 +1,14 @@
 export const ALO_DOCK_KEY = "alo-shell-dock-v1";
 export const ALO_DOCK_LIMIT = 4;
-export const ALO_DOCK_DEFAULTS = ["mira", "nexus", "dashboard", "training"] as const;
+export const ALO_DOCK_DEFAULTS = ["mira", "nexus", "neonhain-city-drive", "settings"] as const;
+
+/** The library is fixed. Keep custom arrangements in their original order. */
+export function aloDockLibraryAfterIndex(pins: readonly string[]): number {
+  const isDefault =
+    pins.length === ALO_DOCK_DEFAULTS.length &&
+    pins.every((id, index) => id === ALO_DOCK_DEFAULTS[index]);
+  return isDefault ? 2 : 0;
+}
 
 export function sanitizeAloDock(value: unknown, allowed: ReadonlySet<string>): string[] {
   return Array.isArray(value)

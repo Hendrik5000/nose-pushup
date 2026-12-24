@@ -1,6 +1,6 @@
 import "@/alo-sports-compact.css";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Activity,
   ArrowUpRight,
@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { FootballMatchStats } from "@/components/FootballMatchStats";
+import type { MatchStatisticsSnapshot } from "@/lib/football-match-statistics";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
@@ -27,8 +28,10 @@ import {
   footballTableZoneLabel,
   formatKickOff,
   formatFootballScorer,
+  footballScoreSummary,
   isClickableFootballMatch,
   isLiveStatus,
+  isUnavailableMatchStatus,
   matchStatusLabel,
   nationalApiUrl,
   parseFootballMatches,
@@ -44,9 +47,17 @@ import {
   type FootballTableRow,
   type FootballTableZone,
 } from "@/lib/football";
-import { loadFavoriteTeams, toggleFavoriteTeam } from "@/lib/favorite-teams";
+import { useAccountFootballFavorites } from "@/hooks/useAccountFootballFavorites";
+import { getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
+import { isSportsAccountCurrent } from "@/lib/account-football-favorites";
+import {
+  confirmedSportsRefresh,
+  isSportsResponseValid,
+  sportsRefreshLabel,
+  type SportsRefreshStamp,
+  type SportsResponseShape,
+} from "@/lib/sports-refresh-status";
 import { useServerFn } from "@tanstack/react-start";
-import { supabase } from "@/integrations/supabase/client";
 import { classifyTask, loadProviders, selectProvider, toPayload } from "@/lib/ai-providers";
 import { superAiChat } from "@/lib/super-ai.functions";
 import { recordMiraUsage } from "@/lib/mira-usage";
@@ -55,6 +66,10 @@ import {
   MIRA_MATCH_BRIEFING_SYSTEM,
   buildSportsBriefingContext,
   buildMatchBriefingPrompt,
+  matchBriefingSnapshotKey,
+  matchBriefingSourceLabel,
+  matchBriefingStatisticsLabel,
+  type MatchBriefingSource,
   buildSportsBriefingPrompt,
   cleanSportsBriefingText,
 } from "@/lib/mira-sports-briefing";
@@ -87,8 +102,14 @@ function latestMatchday(matches: FootballMatch[]): number {
 
 function nextMatches(matches: FootballMatch[], matchday: number, limit = 3): FootballMatch[] {
   const now = Date.now();
-  const upcoming = matches.filter((match) => match.groupOrder === matchday && !match.finished);
-  const pool = upcoming.length > 0 ? upcoming : matches.filter((match) => !match.finished);
+  const upcoming = matches.filter(
+    (match) =>
+      match.groupOrder === matchday && !match.finished && !isUnavailableMatchStatus(match.status),
+  );
+  const pool =
+    upcoming.length > 0
+      ? upcoming
+      : matches.filter((match) => !match.finished && !isUnavailableMatchStatus(match.status));
   return pool
     .filter((match) => !match.kickOffUtc || new Date(match.kickOffUtc).getTime() >= now)
     .slice(0, limit);
@@ -140,7 +161,10 @@ const ZONE_TEXT_STYLES: Record<string, string> = {
   down: "text-red-400",
 };
 
-type AskMiraAboutMatch = (match: FootballMatch) => Promise<string>;
+type AskMiraAboutMatch = (
+  match: FootballMatch,
+  statistics?: MatchStatisticsSnapshot,
+) => Promise<string>;
 
 function MiraThinking() {
   return (
@@ -155,29 +179,125 @@ function MiraThinking() {
   );
 }
 
-function MatchDetails({
+function MiraMatchPanel({
   match,
-  detailHref,
   askMira,
+  detailHref,
+  briefingSource,
+  statistics,
 }: {
   match: FootballMatch;
-  detailHref?: string;
   askMira: AskMiraAboutMatch;
+  detailHref?: string;
+  briefingSource?: MatchBriefingSource;
+  statistics?: MatchStatisticsSnapshot;
 }) {
-  const [detail, setDetail] = useState<{ busy: boolean; text: string }>({ busy: false, text: "" });
+  const statisticsLabel = matchBriefingStatisticsLabel(match, statistics);
+  const [detail, setDetail] = useState<{ busy: boolean; text: string }>({
+    busy: false,
+    text: "",
+  });
+  const pending = useRef(false);
   const ask = async () => {
-    if (detail.busy) return;
+    if (pending.current) return;
+    pending.current = true;
     setDetail({ busy: true, text: "" });
     try {
-      setDetail({ busy: false, text: await askMira(match) });
+      setDetail({ busy: false, text: await askMira(match, statistics) });
     } catch {
       setDetail({
         busy: false,
         text: "Mira konnte das Spiel gerade nicht zusammenfassen. Versuch es noch einmal.",
       });
+    } finally {
+      pending.current = false;
     }
   };
 
+  return (
+    <>
+      <div className="alo-sports-match-actions">
+        <button
+          type="button"
+          onClick={ask}
+          disabled={detail.busy}
+          className="alo-sports-mira-action"
+        >
+          <Sparkles size={16} aria-hidden="true" /> Mira zum Spiel fragen
+        </button>
+        {detailHref && (
+          <Link
+            to={detailHref as never}
+            aria-label={`Spieldetails: ${match.home} gegen ${match.away}`}
+          >
+            Spieldetailseite <ArrowUpRight size={14} aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+      {statisticsLabel && (
+        <p className="mt-1 break-words text-xs text-muted-foreground">
+          {statisticsLabel} · Mira erhält diese Werte nur beim Fragen.
+        </p>
+      )}
+      {detail.busy && <MiraThinking />}
+      {detail.text && (
+        <div>
+          <p role="status" className="alo-sports-mira-reply">
+            {detail.text}
+          </p>
+          {briefingSource && (
+            <p className="mt-1 break-words text-xs text-muted-foreground">
+              {matchBriefingSourceLabel(briefingSource)}
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function MatchStatsAndMira({
+  match,
+  detailHref,
+  askMira,
+  briefingScope,
+  briefingSource,
+}: {
+  match: FootballMatch;
+  detailHref?: string;
+  askMira: AskMiraAboutMatch;
+  briefingScope: string;
+  briefingSource?: MatchBriefingSource;
+}) {
+  const [statistics, setStatistics] = useState<MatchStatisticsSnapshot>();
+  return (
+    <>
+      <FootballMatchStats match={match} onLoaded={setStatistics} />
+      <MiraMatchPanel
+        key={matchBriefingSnapshotKey(briefingScope, match, briefingSource, statistics)}
+        match={match}
+        askMira={askMira}
+        detailHref={detailHref}
+        briefingSource={briefingSource}
+        statistics={statistics}
+      />
+    </>
+  );
+}
+
+function MatchDetails({
+  match,
+  detailHref,
+  askMira,
+  briefingScope = "",
+  briefingSource,
+}: {
+  match: FootballMatch;
+  detailHref?: string;
+  askMira: AskMiraAboutMatch;
+  briefingScope?: string;
+  briefingSource?: MatchBriefingSource;
+}) {
   return (
     <details className="alo-sports-match-details">
       <summary aria-label={`Mehr zum Spiel: ${match.home} gegen ${match.away}`}>
@@ -197,7 +317,7 @@ function MatchDetails({
           </div>
           <div>
             <dt>Anstoß</dt>
-            <dd>{formatKickOff(match.kickOffUtc)}</dd>
+            <dd>{formatKickOff(match.kickOffUtc, undefined, true)}</dd>
           </div>
           {(match.round || match.groupName) && (
             <div>
@@ -224,40 +344,37 @@ function MatchDetails({
           <div>
             <h3>Torschützen</h3>
             <ul>
-              {match.scorers?.map((scorer, index) => (
-                <li key={index}>{formatFootballScorer(scorer)}</li>
-              ))}
+              {match.scorers
+                ?.filter((scorer) => scorer.minute !== null)
+                .map((scorer, index) => (
+                  <li key={index}>{formatFootballScorer(scorer)}</li>
+                ))}
             </ul>
+            {match.scorers?.some((scorer) => scorer.minute === null) && (
+              <>
+                <p>Zeit nicht verfügbar</p>
+                <ul>
+                  {match.scorers
+                    .filter((scorer) => scorer.minute === null)
+                    .map((scorer, index) => (
+                      <li key={index}>{formatFootballScorer(scorer, false)}</li>
+                    ))}
+                </ul>
+              </>
+            )}
           </div>
         )}
         {match.finished && !match.halfTime && !match.scorers?.length && (
           <p>Die Quelle meldet für dieses Spiel keine weiteren Ergebnisdetails.</p>
         )}
-        <FootballMatchStats key={`${match.sportsDbEventId ?? match.id}`} match={match} />
-        <div className="alo-sports-match-actions">
-          <button
-            type="button"
-            onClick={ask}
-            disabled={detail.busy}
-            className="alo-sports-mira-action"
-          >
-            <Sparkles size={16} aria-hidden="true" /> Mira zum Spiel fragen
-          </button>
-          {detailHref && (
-            <Link
-              to={detailHref as never}
-              aria-label={`Spieldetails: ${match.home} gegen ${match.away}`}
-            >
-              Spieldetailseite <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-          )}
-        </div>
-        {detail.busy && <MiraThinking />}
-        {detail.text && (
-          <p role="status" className="alo-sports-mira-reply">
-            {detail.text}
-          </p>
-        )}
+        <MatchStatsAndMira
+          key={matchBriefingSnapshotKey(briefingScope, match, briefingSource)}
+          briefingScope={briefingScope}
+          match={match}
+          askMira={askMira}
+          detailHref={detailHref}
+          briefingSource={briefingSource}
+        />
       </div>
     </details>
   );
@@ -269,15 +386,20 @@ function MatchRow({
   onToggleFavorite,
   detailHref,
   askMira,
+  briefingScope,
+  briefingSource,
 }: {
   match: FootballMatch;
   favorites: string[];
   onToggleFavorite: (team: string) => void;
   detailHref?: string;
   askMira: AskMiraAboutMatch;
+  briefingScope?: string;
+  briefingSource?: MatchBriefingSource;
 }) {
   const live = isLiveMatch(match);
   const showScore = match.finished || live;
+  const score = footballScoreSummary(match);
   const cardClass = `s3-match rounded-xl border px-3 py-2 ${
     live ? "border-emerald-400/50 bg-emerald-400/10" : "border-border/70 bg-card/70"
   }`;
@@ -290,20 +412,25 @@ function MatchRow({
             favorites={favorites}
             onToggleFavorite={onToggleFavorite}
           />
-          <p className="min-w-0 break-words text-right text-sm font-semibold leading-tight">
-            {match.home}
+          <div className="min-w-0 text-right">
+            <p className="text-[10px] text-muted-foreground">Heim</p>
+            <p className="break-words text-sm font-semibold leading-tight">{match.home}</p>
+          </div>
+        </div>
+        <div className="shrink-0 text-center">
+          <p className="text-[10px] text-muted-foreground">{score.label}</p>
+          <p
+            data-score={live ? "live" : showScore ? "final" : "scheduled"}
+            className="rounded-md bg-muted/60 px-2 py-0.5 text-sm font-bold tabular-nums"
+          >
+            {showScore ? score.score : "–"}
           </p>
         </div>
-        <p
-          data-score={live ? "live" : showScore ? "final" : "scheduled"}
-          className="shrink-0 rounded-md bg-muted/60 px-2 py-0.5 text-sm font-bold tabular-nums"
-        >
-          {showScore
-            ? `${match.homeGoals ?? "–"} : ${match.awayGoals ?? "–"}`
-            : formatKickOff(match.kickOffUtc)}
-        </p>
         <div className="flex min-w-0 items-center gap-1">
-          <p className="min-w-0 break-words text-sm font-semibold leading-tight">{match.away}</p>
+          <div className="min-w-0">
+            <p className="text-[10px] text-muted-foreground">Auswärts</p>
+            <p className="break-words text-sm font-semibold leading-tight">{match.away}</p>
+          </div>
           <TeamStarButton
             team={match.away}
             favorites={favorites}
@@ -316,54 +443,79 @@ function MatchRow({
   return (
     <div className={cardClass}>
       {content}
-      <MatchDetails match={match} detailHref={detailHref} askMira={askMira} />
+      {score.missing && (
+        <p className="mt-2 text-center text-xs text-muted-foreground">Spielstand nicht gemeldet</p>
+      )}
+      {score.outcome && <p className="mt-2 text-center text-xs font-medium">{score.outcome}</p>}
+      {!showScore && (
+        <p className="mt-2 text-center text-xs text-muted-foreground">
+          {match.status ? `${matchStatusLabel(match.status)} · ` : ""}
+          {formatKickOff(match.kickOffUtc, undefined, true)}
+        </p>
+      )}
+      <MatchDetails
+        match={match}
+        detailHref={detailHref}
+        askMira={askMira}
+        briefingScope={briefingScope}
+        briefingSource={briefingSource}
+      />
     </div>
   );
 }
 
 function SportsPage() {
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  return <SportsAccountPage key={epoch} />;
+}
+
+function SportsAccountPage() {
   const season = currentFootballSeason();
   const dbSeason = sportsDbSeason();
-  const [leagueId, setLeagueId] = useState("bl1");
+  const [leagueId, updateLeagueId] = useState("bl1");
   const [table, setTable] = useState<FootballTableRow[]>([]);
   const [matches, setMatches] = useState<FootballMatch[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingRequest, setLoading] = useState(true);
+  const [dataRequest, setDataRequest] = useState("");
   const [error, setError] = useState("");
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const [partial, setPartial] = useState(false);
+  const [refreshStamps, setRefreshStamps] = useState<Record<string, SportsRefreshStamp>>({});
+  const currentLeagueKey = `${leagueId}:${season}:${dbSeason}`;
+  const { favorites, userId, epoch, toggleFavorite, favoriteMessage } =
+    useAccountFootballFavorites();
   const [reloadKey, setReloadKey] = useState(0);
-  const [userId, setUserId] = useState<string | null>(null);
+  const requestKey = `${currentLeagueKey}:${reloadKey}`;
+  const loading = loadingRequest || dataRequest !== requestKey;
   const [fazit, setFazit] = useState("");
   const [fazitBusy, setFazitBusy] = useState(false);
+  const fazitGeneration = useRef(0);
   const sendMira = useServerFn(superAiChat);
   const league = FOOTBALL_LEAGUES.find((entry) => entry.id === leagueId) ?? FOOTBALL_LEAGUES[0];
 
-  useEffect(() => {
-    setFavorites(loadFavoriteTeams());
+  const invalidateFazit = useCallback(() => {
+    fazitGeneration.current++;
+    setFazit("");
+    setFazitBusy(false);
   }, []);
-
-  useEffect(() => {
-    let alive = true;
-    supabase.auth
-      .getUser()
-      .then(({ data }) => {
-        if (alive && data.user) setUserId(data.user.id);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const toggleFavorite = useCallback((team: string) => {
-    setFavorites((current) => toggleFavoriteTeam(current, team));
-  }, []);
-
-  const refresh = useCallback(() => setReloadKey((key) => key + 1), []);
+  const refresh = useCallback(() => {
+    invalidateFazit();
+    setReloadKey((key) => key + 1);
+  }, [invalidateFazit]);
+  const setLeagueId = (id: string) => {
+    if (id === leagueId) return;
+    invalidateFazit();
+    updateLeagueId(id);
+    setReloadKey((key) => key + 1);
+  };
 
   useEffect(() => {
     let active = true;
+    invalidateFazit();
     setLoading(true);
     setError("");
+    setPartial(false);
+    let complete = true;
+    const controllers = new Set<AbortController>();
     const activeLeague =
       FOOTBALL_LEAGUES.find((entry) => entry.id === leagueId) ?? FOOTBALL_LEAGUES[0];
     const isNational = activeLeague.id === "deutschland";
@@ -371,31 +523,64 @@ function SportsPage() {
     // Gegen den „Ladehang“: Ein Fetch, das auf Mobilfunk nie antwortet, blockierte
     // Promise.all für immer — der Timeout löst stattdessen ein ehrliches
     // „nicht erreichbar“ aus (siehe `.catch` unten).
-    const fetchJson = (url: string) =>
-      Promise.race([
-        fetch(url)
-          .then((response) => (response.ok ? response.json() : null))
-          .catch(() => null),
-        new Promise((resolve) => window.setTimeout(() => resolve(null), FOOTBALL_FETCH_TIMEOUT_MS)),
-      ]);
+    const fetchJson = async (url: string, shape: SportsResponseShape = "array") => {
+      const controller = new AbortController();
+      controllers.add(controller);
+      let timer: number | undefined;
+      try {
+        // Bound both the response and body, even if a transport ignores abort.
+        const value: unknown = await Promise.race([
+          (async () => {
+            const response = await fetch(url, { signal: controller.signal });
+            return response.ok ? await response.json() : null;
+          })(),
+          new Promise<null>((resolve) => {
+            timer = window.setTimeout(() => {
+              controller.abort();
+              resolve(null);
+            }, FOOTBALL_FETCH_TIMEOUT_MS);
+          }),
+        ]);
+        if (!isSportsResponseValid(value, shape)) {
+          complete = false;
+          return null;
+        }
+        return value;
+      } catch {
+        complete = false;
+        return null;
+      } finally {
+        if (timer !== undefined) window.clearTimeout(timer);
+        controllers.delete(controller);
+      }
+    };
     const requests: [Promise<unknown>, Promise<FootballMatch[]>] = [
       !activeLeague.hasTable
         ? Promise.resolve(null)
         : isSportsDbLeague
-          ? fetchJson(nationalApiUrl(sportsDbTablePath(activeLeague.sportsDbId ?? "", dbSeason)))
+          ? fetchJson(
+              nationalApiUrl(sportsDbTablePath(activeLeague.sportsDbId ?? "", dbSeason)),
+              "table",
+            )
           : fetchJson(footballApiUrl(footballTablePath(leagueId, season))),
       isNational
         ? Promise.all([
-            fetchJson(nationalApiUrl(`eventsnext.php?id=${NATIONAL_TEAM_ID}`)),
-            fetchJson(nationalApiUrl(`eventslast.php?id=${NATIONAL_TEAM_ID}`)),
+            fetchJson(nationalApiUrl(`eventsnext.php?id=${NATIONAL_TEAM_ID}`), "events"),
+            fetchJson(nationalApiUrl(`eventslast.php?id=${NATIONAL_TEAM_ID}`), "events"),
           ]).then(([nextValue, lastValue]) => [
             ...parseNationalEvents(nextValue),
             ...parseNationalEvents(lastValue),
           ])
         : isSportsDbLeague
           ? Promise.all([
-              fetchJson(nationalApiUrl(sportsDbLeagueEventsPath(activeLeague.sportsDbId ?? ""))),
-              fetchJson(nationalApiUrl(sportsDbLeagueResultsPath(activeLeague.sportsDbId ?? ""))),
+              fetchJson(
+                nationalApiUrl(sportsDbLeagueEventsPath(activeLeague.sportsDbId ?? "")),
+                "events",
+              ),
+              fetchJson(
+                nationalApiUrl(sportsDbLeagueResultsPath(activeLeague.sportsDbId ?? "")),
+                "events",
+              ),
             ]).then(([nextValue, lastValue]) => [
               ...parseNationalEvents(nextValue),
               ...parseNationalEvents(lastValue),
@@ -413,11 +598,17 @@ function SportsPage() {
         const parsedMatches = matchValue;
         setTable(parsedTable);
         setMatches(parsedMatches);
+        setDataRequest(requestKey);
+        setPartial(!complete);
+        if (complete)
+          setRefreshStamps((previous) => confirmedSportsRefresh(previous, currentLeagueKey, true));
         if (parsedMatches.length === 0 && (!activeLeague.hasTable || parsedTable.length === 0)) {
           setError(
-            activeLeague.source === "openligadb"
-              ? "Die Bundesliga-Daten sind gerade nicht erreichbar. Bitte versuche es später erneut."
-              : `Für ${activeLeague.name} sind aktuell keine Spiele in TheSportsDB eingetragen.`,
+            !complete
+              ? "Die Sports-Daten konnten nicht vollständig geladen werden. Bitte versuche es später erneut."
+              : activeLeague.source === "openligadb"
+                ? "Die geladenen OpenLigaDB-Daten enthalten aktuell keine Spiele oder Tabellenwerte."
+                : `Für ${activeLeague.name} sind aktuell keine Spiele in TheSportsDB eingetragen.`,
           );
         }
         setLoading(false);
@@ -427,13 +618,16 @@ function SportsPage() {
         if (!active) return;
         setTable([]);
         setMatches([]);
+        setDataRequest(requestKey);
+        setPartial(true);
         setError("Die Sports-Daten konnten nicht geladen werden. Bitte versuche es später erneut.");
         setLoading(false);
       });
     return () => {
       active = false;
+      for (const controller of controllers) controller.abort();
     };
-  }, [season, dbSeason, leagueId, reloadKey]);
+  }, [season, dbSeason, leagueId, reloadKey, currentLeagueKey, requestKey, invalidateFazit]);
 
   const matchday = latestMatchday(matches);
   const matchdayLabel =
@@ -475,34 +669,58 @@ function SportsPage() {
     ),
   ];
 
-  const askMiraAboutMatch: AskMiraAboutMatch = async (match) => {
-    if (!userId) return "Melde dich an und richte einen KI-Anbieter in Mira ein.";
+  const briefingSource: MatchBriefingSource = {
+    source: league.source === "openligadb" ? "OpenLigaDB" : "TheSportsDB",
+    confirmedAt: refreshStamps[currentLeagueKey]?.confirmedAt ?? null,
+    partial,
+  };
+
+  const askMiraAboutMatch: AskMiraAboutMatch = async (match, statistics) => {
+    if (!userId || !isSportsAccountCurrent(userId, epoch))
+      return "Melde dich an und richte einen KI-Anbieter in Mira ein.";
     const task = classifyTask("Ein Fußballspiel aus vorliegenden Daten zusammenfassen");
     const { provider } = selectProvider(loadProviders(userId), task);
     if (!provider) return "Kein aktiver KI-Anbieter. Hinterlege einen Schlüssel in Mira.";
     try {
       const result = await sendMira({
         data: {
-          messages: [{ role: "user", content: buildMatchBriefingPrompt(league.name, match) }],
+          messages: [
+            {
+              role: "user",
+              content: buildMatchBriefingPrompt(league.name, match, briefingSource, statistics),
+            },
+          ],
           provider: toPayload(provider),
           task,
           systemExtra: MIRA_MATCH_BRIEFING_SYSTEM,
         },
       });
-      recordMiraUsage({ userId, provider: result.provider, model: result.model, ok: true });
+      if (!isSportsAccountCurrent(userId, epoch)) return "";
+      recordMiraUsage({
+        userId,
+        provider: result.provider,
+        model: result.model,
+        ok: true,
+      });
       return (
         cleanSportsBriefingText(result.reply) ??
         "Mira konnte aus den verfügbaren Spieldaten kein Fazit bilden."
       );
     } catch {
-      recordMiraUsage({ userId, provider: provider.id, model: provider.model, ok: false });
+      if (!isSportsAccountCurrent(userId, epoch)) return "";
+      recordMiraUsage({
+        userId,
+        provider: provider.id,
+        model: provider.model,
+        ok: false,
+      });
       throw new Error("Match briefing failed");
     }
   };
 
   const askMiraFazit = async () => {
     if (fazitBusy || loading) return;
-    if (!userId) {
+    if (!userId || !isSportsAccountCurrent(userId, epoch)) {
       setFazit(
         "Für das Mira-Fazit musst du angemeldet sein und einen KI-Schlüssel in Mira hinterlegt haben.",
       );
@@ -523,6 +741,8 @@ function SportsPage() {
       setFazit("Kein aktiver KI-Anbieter. Hinterlege einen Schlüssel in Mira.");
       return;
     }
+    const generation = ++fazitGeneration.current;
+    const isCurrentFazit = () => generation === fazitGeneration.current;
     setFazitBusy(true);
     try {
       const res = await sendMira({
@@ -538,19 +758,28 @@ function SportsPage() {
           systemExtra: MIRA_SPORTS_BRIEFING_SYSTEM,
         },
       });
-      recordMiraUsage({ userId, provider: res.provider, model: res.model, ok: true });
+      if (!isSportsAccountCurrent(userId, epoch)) return;
+      recordMiraUsage({
+        userId,
+        provider: res.provider,
+        model: res.model,
+        ok: true,
+      });
+      if (!isCurrentFazit()) return;
       const text = cleanSportsBriefingText(res.reply);
       setFazit(text ?? "Mira konnte aus den geladenen Daten gerade kein Fazit bilden.");
     } catch {
+      if (!isSportsAccountCurrent(userId, epoch)) return;
       recordMiraUsage({
         userId,
         provider: selection.provider.id,
         model: selection.provider.model,
         ok: false,
       });
-      setFazit("Mira-Fazit ist fehlgeschlagen. Bitte versuche es später erneut.");
+      if (isCurrentFazit())
+        setFazit("Mira-Fazit ist fehlgeschlagen. Bitte versuche es später erneut.");
     } finally {
-      setFazitBusy(false);
+      if (isSportsAccountCurrent(userId, epoch) && isCurrentFazit()) setFazitBusy(false);
     }
   };
 
@@ -562,6 +791,11 @@ function SportsPage() {
         aria-labelledby="sports-title"
         className="s3-sports alo-sports-compact alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col gap-4 px-4 pb-12 sm:px-6 lg:max-w-5xl"
       >
+        {favoriteMessage && (
+          <p role="status" className="px-3 py-2 text-sm text-muted-foreground">
+            {favoriteMessage}
+          </p>
+        )}
         <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
@@ -576,7 +810,7 @@ function SportsPage() {
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
               Saison {season}/{String(season + 1).slice(2)} ·{" "}
-              {league.source === "openligadb" ? "live von OpenLigaDB" : "live von TheSportsDB"}
+              {league.source === "openligadb" ? "Quelle: OpenLigaDB" : "Quelle: TheSportsDB"}
             </p>
           </div>
           <AloHomeLink className="shrink-0 border-border/70 bg-card/70 px-3" />
@@ -597,7 +831,12 @@ function SportsPage() {
           ))}
         </nav>
 
-        {error && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {sportsRefreshLabel(refreshStamps[currentLeagueKey], !partial, loading)}
+          {!loading && partial && " · Daten teilweise nicht erreichbar"}
+        </p>
+
+        {!loading && error && (
           <div className="alo-sports-error">
             <p role="alert">{error}</p>
             <button type="button" onClick={refresh}>
@@ -660,6 +899,8 @@ function SportsPage() {
                     key={`${league.id}-${highlight.id}`}
                     match={highlight}
                     askMira={askMiraAboutMatch}
+                    briefingScope={requestKey}
+                    briefingSource={briefingSource}
                   />
                 </>
               ) : (
@@ -716,6 +957,8 @@ function SportsPage() {
                       onToggleFavorite={toggleFavorite}
                       detailHref={detailHrefFor(match)}
                       askMira={askMiraAboutMatch}
+                      briefingScope={requestKey}
+                      briefingSource={briefingSource}
                     />
                   ))}
                 </div>
@@ -743,6 +986,8 @@ function SportsPage() {
                       onToggleFavorite={toggleFavorite}
                       detailHref={detailHrefFor(match)}
                       askMira={askMiraAboutMatch}
+                      briefingScope={requestKey}
+                      briefingSource={briefingSource}
                     />
                   ))}
                 </div>
@@ -764,6 +1009,8 @@ function SportsPage() {
                       onToggleFavorite={toggleFavorite}
                       detailHref={detailHrefFor(match)}
                       askMira={askMiraAboutMatch}
+                      briefingScope={requestKey}
+                      briefingSource={briefingSource}
                     />
                   ))}
                 </div>
@@ -870,7 +1117,8 @@ function SportsPage() {
               {favorites.length === 0 ? (
                 <p className="mt-4 text-sm text-muted-foreground">
                   Noch keine Lieblingsteams gewählt. Tippe in der Tabelle oder in einem Spiel auf
-                  den Stern, um ein Team zu merken.
+                  den Stern, um ein Team zu merken. Alte geräteweite Favoriten werden keinem Konto
+                  automatisch zugeordnet.
                 </p>
               ) : (
                 <>
@@ -906,8 +1154,32 @@ function SportsPage() {
                         onToggleFavorite={toggleFavorite}
                         detailHref={detailHrefFor(match)}
                         askMira={askMiraAboutMatch}
+                        briefingScope={requestKey}
+                        briefingSource={briefingSource}
                       />
                     ))}
+                    {favoriteMatches.length > 5 && (
+                      <details className="alo-sports-match-details">
+                        <summary>
+                          Weitere Spiele deiner Lieblingsteams ({favoriteMatches.length - 5}){" "}
+                          <ChevronDown size={16} aria-hidden="true" />
+                        </summary>
+                        <div className="space-y-2">
+                          {favoriteMatches.slice(5).map((match) => (
+                            <MatchRow
+                              key={`favorite-more-${league.id}-${match.id}`}
+                              match={match}
+                              favorites={favorites}
+                              onToggleFavorite={toggleFavorite}
+                              detailHref={detailHrefFor(match)}
+                              askMira={askMiraAboutMatch}
+                              briefingScope={requestKey}
+                              briefingSource={briefingSource}
+                            />
+                          ))}
+                        </div>
+                      </details>
+                    )}
                   </div>
                 </>
               )}
@@ -949,8 +1221,9 @@ function SportsPage() {
           Diese Seite zeigt echte Fußball-Daten von OpenLigaDB und TheSportsDB. Der Live-Status und
           die Spielstände werden beim Aktualisieren neu geladen; laufende Spielminuten oder
           Zwischenstände während laufender Spiele bieten die Quellen nicht an; angezeigt werden
-          Ergebnisse beendeter Spiele und die aktuellen Ansetzungen. Lieblingsteams werden nur lokal
-          auf deinem Gerät gespeichert. Unter „Mehr zum Spiel“ stehen die Details, die die jeweilige
+          Ergebnisse beendeter Spiele und die aktuellen Ansetzungen. Lieblingsteams werden für dein
+          Alo-Konto auf diesem Gerät gespeichert und in Sports und Fußball gemeinsam genutzt. Keine
+          Cloud-Synchronisierung. Unter „Mehr zum Spiel“ stehen die Details, die die jeweilige
           Quelle liefert. Mira erhält diese Spieldaten erst, wenn du den zugehörigen Button
           antippst, und nutzt den Anbieter, den du in Mira eingerichtet hast.
         </p>
