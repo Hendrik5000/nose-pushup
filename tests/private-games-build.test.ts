@@ -33,7 +33,15 @@ test(
       const source = readFileSync(resolve(process.cwd(), "private-game-preview", gameFile), "utf8");
       assert.ok(source.includes(marker), `${gameFile} must keep its private payload sentinel`);
     }
+    const adminMarker = "alo-leitstelle-server-only-v1";
+    assert.ok(
+      readFileSync(
+        resolve(process.cwd(), "private-admin-preview/leitstelle.html"),
+        "utf8",
+      ).includes(adminMarker),
+    );
     for (const marker of [
+      adminMarker,
       ...privateGameSentinels.map(([, marker]) => marker),
       "western-elbow",
       "isPowerConnected",
@@ -43,7 +51,7 @@ test(
     }
     for (const file of files) {
       assert.ok(
-        !/\/(?:grid-defense|kupferkern|neon-starfighter|chess|neonhain-city-drive)\.html$/i.test(
+        !/\/(?:grid-defense|kupferkern|neon-starfighter|chess|neonhain-city-drive|leitstelle)\.html$/i.test(
           file,
         ),
         `${file} must not be public`,

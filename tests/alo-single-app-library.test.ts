@@ -21,16 +21,9 @@ test("plain and legacy app-library links share one shell, without the former dir
   assert.match(shell, /title=\{app.description\}/);
 });
 
-test("the private Leitstelle is linked from the catalog, dock and folders without changing access", () => {
-  const shell = readFileSync(
-    new URL("../src/components/alo/AloMobileShell.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.match(
-    shell,
-    /id: "leitstelle"[\s\S]*?href: "https:\/\/alo-leitstelle\.steadymast129\.chatgpt\.site"[\s\S]*?external: true/,
-  );
-  assert.match(shell, /target: "_blank", rel: "noopener noreferrer"/);
-  assert.equal((shell.match(/\{\.\.\.externalAppAttributes\(app\)\}/g) ?? []).length, 3);
-  assert.doesNotMatch(shell, /iframe[^\n]*chatgpt\.site/);
+test("the private Leitstelle is no longer linked from the general app catalog", () => {
+  const shell = read("components/alo/AloMobileShell.tsx");
+  const admin = read("routes/_authenticated/admin.tsx");
+  assert.doesNotMatch(shell, /id: "leitstelle"|alo-leitstelle\.steadymast129\.chatgpt\.site/);
+  assert.match(admin, /<AloLeitstellePanel key=\{user.id\} userId=\{user.id\} \/>/);
 });
