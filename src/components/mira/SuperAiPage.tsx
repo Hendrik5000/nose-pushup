@@ -3929,7 +3929,7 @@ function MiraComposerTools({
               "Erstelle eine Protokoll-App namens Lernzeit mit Feldern: Text Fach; Zahl Minuten; Datum Tag",
             "app-timer": "Erstelle eine Timer-App namens Fokus mit 25 Minuten",
           };
-          const template = templates[value];
+          const template = inPanel ? undefined : templates[value];
           const tool = SUPER_TOOLS.find(({ id }) => id === value);
           const prompt = template ?? tool?.prompt;
           if (!prompt) return;
@@ -3944,11 +3944,13 @@ function MiraComposerTools({
         </option>
         <option value="actions">Alo-Aktionen</option>
         <option value="gta">GTA VI · Orte & Spielstand</option>
-        <optgroup label="App-Vorlagen · ohne KI-Anbieter">
-          <option value="app-checklist">Checklisten-App</option>
-          <option value="app-log">Protokoll-App</option>
-          <option value="app-timer">Fokus-Timer-App</option>
-        </optgroup>
+        {!inPanel && (
+          <optgroup label="App-Vorlagen · ohne KI-Anbieter">
+            <option value="app-checklist">Checklisten-App</option>
+            <option value="app-log">Protokoll-App</option>
+            <option value="app-timer">Fokus-Timer-App</option>
+          </optgroup>
+        )}
         {SUPER_TOOLS.map((tool) => (
           <option key={tool.id} value={tool.id}>
             {tool.label}
