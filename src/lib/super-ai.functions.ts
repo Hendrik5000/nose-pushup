@@ -11,6 +11,7 @@ import { buildMarketplaceMiraSystemInstructions } from "@/lib/marketplace-author
 import { runGeminiChat } from "@/lib/gemini.server";
 import { isGeminiModelMode } from "@/lib/gemini-models";
 import { normalizeProviderApiKey, safeOpenRouterErrorMessage } from "@/lib/ai-provider-errors";
+import { MIRA_PROVIDER_DEADLINE_MS, withMiraResponseDeadline } from "@/lib/mira-response-deadline";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -77,25 +78,35 @@ async function callOpenAICompat(
   system: string,
   messages: InMsg[],
 ): Promise<string> {
-  const response = await fetchAiProvider("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${apiKey}`,
+  return withMiraResponseDeadline(
+    async (signal) => {
+      const response = await fetchAiProvider("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        signal,
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 1200,
+          messages: [
+            { role: "system", content: system },
+            ...messages.map((message) => ({ role: "user", content: message.content })),
+          ],
+        }),
+      });
+      if (signal.aborted) {
+        throw new Error("Die OpenRouter-Anfrage wurde abgebrochen.");
+      }
+      if (!response.ok) {
+        throw new Error(safeOpenRouterErrorMessage(response.status));
+      }
+      return readOpenRouterReply(response);
     },
-    body: JSON.stringify({
-      model,
-      max_tokens: 1200,
-      messages: [
-        { role: "system", content: system },
-        ...messages.map((message) => ({ role: "user", content: message.content })),
-      ],
-    }),
-  });
-  if (!response.ok) {
-    throw new Error(safeOpenRouterErrorMessage(response.status));
-  }
-  return readOpenRouterReply(response);
+    MIRA_PROVIDER_DEADLINE_MS,
+    "OpenRouter hat nicht rechtzeitig geantwortet. Bitte versuche es erneut.",
+  );
 }
 
 export const superAiChat = createServerFn({ method: "POST" })
