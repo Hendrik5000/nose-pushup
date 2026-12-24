@@ -208,8 +208,8 @@ main[data-preferences] [data-preference] > :is(h2, h3),
   flex-shrink: 0;
 }
 .preferences-tours {
-  list-style: decimal-leading-zero;
-  padding-left: 28px;
+  list-style: none;
+  padding-left: 0;
 }
 .preferences-history li {
   font-variant-numeric: tabular-nums;

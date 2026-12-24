@@ -45,13 +45,8 @@ import { Input } from "@/components/ui/input";
 import { SettingsActionsSidebar } from "@/components/settings/SettingsActionsSidebar";
 import { LocalDataPanel } from "@/components/settings/LocalDataPanel";
 import { SecurityCenterPanel } from "@/components/settings/SecurityCenterPanel";
-import {
-  ALL_TUTORIALS,
-  getTutorial,
-  loadTutorialState,
-  saveTutorialState,
-  startTutorial,
-} from "@/lib/tutorials";
+import { ALL_TUTORIALS } from "@/lib/tutorials";
+import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import {
   filterProfileSettingsGroups,
   getProfileSettingsCategory,
@@ -341,14 +336,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
       onDeleteWorkout={(id) => void deleteWorkout(id)}
       onStartTutorial={(id) => {
         if (!profile) return;
-        try {
-          const state = loadTutorialState(window.localStorage, profile.id);
-          saveTutorialState(window.localStorage, profile.id, startTutorial(state, id));
-        } catch {
-          /* run continues without persistence */
-        }
-        const tutorial = getTutorial(id);
-        if (tutorial) void navigate({ to: tutorial.route as never });
+        window.dispatchEvent(new CustomEvent(MIRA_TUTORIAL_EVENT, { detail: { tutorialId: id } }));
       }}
     />
   ) : null;
@@ -1043,8 +1031,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
         <SettingsFlow>
           <SettingsBlock title="Tutorials">
             <p className="text-sm text-muted-foreground">
-              Interaktive Touren für den Home-Bildschirm und einzelne Apps — du machst jede Übung
-              selbst mit.
+              Wähle ein Thema. Du kannst jeden Schritt nachlesen oder die Tour jederzeit beenden.
             </p>
             <ul className="preferences-tours flex flex-col gap-2">
               {ALL_TUTORIALS.map((tutorial) => (
@@ -1054,8 +1041,13 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
                     onClick={() => props.onStartTutorial(tutorial.id)}
                     className="min-h-11 w-full rounded-xl border border-border px-4 py-3 text-left hover:border-[var(--menu-accent)]"
                   >
-                    <span className="block text-sm font-semibold">{tutorial.title}</span>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <span className="text-sm font-semibold">{tutorial.title}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {tutorial.steps.length} Schritte →
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-sm leading-5 text-muted-foreground">
                       {tutorial.description}
                     </span>
                   </button>

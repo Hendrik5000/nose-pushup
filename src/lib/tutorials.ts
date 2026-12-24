@@ -4,6 +4,7 @@ export type TutorialStep = Readonly<{
   id: string;
   title: string;
   text: string;
+  detail?: string;
   selector?: string;
   requireInteraction?: boolean;
 }>;
@@ -21,110 +22,205 @@ export const MAIN_TUTORIAL_ID = "main";
 export const MAIN_TUTORIAL: Tutorial = {
   id: MAIN_TUTORIAL_ID,
   title: "Alo-Tour",
-  description: "Führt dich interaktiv über die Startseite — du machst alles selbst mit.",
-  route: "/",
+  description: "Finde deine Apps und lerne Mira, Dock und Aufgaben kennen.",
+  route: "/ai",
   steps: [
     {
       id: "welcome",
       title: "Willkommen bei Alo",
-      text: "Alo ist dein Launcher: ein Home-Bildschirm mit Apps, einem Marketplace und Mira als KI. Diese Tour führt dich herum — bei den Aufgaben mit „Jetzt du“ tippst du selbst auf das markierte Element. Du kannst jederzeit mit „Überspringen“ aussteigen.",
+      text: "Mit „Weiter“ lernst du die Startseite kennen. Bei „Jetzt du“ tippst du direkt auf die markierte Stelle.",
+      detail:
+        "Unter Einstellungen → Hilfe & Diagnose → Tutorials kannst du jede Tour neu starten. „Überspringen“ beendet die aktuelle Tour.",
     },
     {
-      id: "groups",
-      title: "Apps sind nach Aufgaben gruppiert",
-      text: "Deine Apps sind in Bereiche sortiert: Alo Intelligence (Mira, Nexus, Health), Fitness & Sport, Werkzeuge & System, Unterhaltung & Erweiterungen und Meine Apps. Leere Gruppen werden ausgeblendet.",
-      selector: '[data-home-group-toggle="intelligence"]',
+      id: "composer",
+      title: "Eine Frage vorbereiten",
+      text: "Schreibe deine Frage ins Eingabefeld von Mira. Prüfe den Text, bevor du ihn mit dem Pfeil sendest.",
+      detail:
+        "Probiere später „Wie bearbeite ich das Dock?“. Mira kann dir die passende Tour anbieten.",
+      selector: 'textarea[aria-label="Deine Frage an Mira"]',
+    },
+    {
+      id: "voice",
+      title: "Eine Frage diktieren",
+      text: "Über das Mikrofon startest du die Spracheingabe. Übernimm das Diktat und prüfe den Text vor dem Senden.",
+      selector: 'button[aria-label="Spracheingabe"]',
+    },
+    {
+      id: "attachment",
+      title: "Ein Foto ergänzen",
+      text: "Öffne das Plus und wähle ein Foto aus. Prüfe in der Vorschau, ob es das richtige ist.",
+      selector: 'summary[aria-label="Anhänge und Werkzeuge öffnen"]',
+    },
+    {
+      id: "tasks",
+      title: "Aufgaben organisieren",
+      text: "Öffne in der Tagesübersicht „Aufgaben & Erinnerungen verwalten“. Gib eine Aufgabe ein und wähle „Aufgabe speichern“.",
+      detail:
+        "Die Tour „Aufgaben & Organisation“ führt dich direkt zur Tagesübersicht. Eine Fälligkeit ist optional.",
+    },
+    {
+      id: "dock",
+      title: "Zwischen Apps wechseln",
+      text: "Im Dock findest du deine angehefteten Apps. Tippe später auf ein Symbol, um direkt zur App zu wechseln.",
+      selector: 'nav[aria-label="Alo-Dock"]',
+    },
+    {
+      id: "open-library",
+      title: "Zur App-Bibliothek",
+      text: "Tippe im Dock auf das Raster. In der App-Bibliothek kannst du nach Apps suchen und das Dock bearbeiten.",
+      selector: 'a[aria-label="App-Bibliothek"]',
       requireInteraction: true,
-    },
-    {
-      id: "groups-action",
-      title: "Jetzt du: Gruppe ein- oder ausklappen",
-      text: "Tippe auf den Gruppenkopf „Alo Intelligence“, um die Gruppe einzuklappen — und nochmal, um sie wieder einzublenden. Der Zustand wird pro Konto gespeichert.",
-      selector: '[data-home-group-toggle="intelligence"]',
-      requireInteraction: true,
-    },
-    {
-      id: "favorites",
-      title: "Favoriten",
-      text: "Halte eine App lange gedrückt (oder Rechtsklick) und wähle „Zu Favoriten hinzufügen“. Deine Favoriten erscheinen als eigene Sektion ganz oben über den Gruppen.",
-      selector: '[data-home-app-id="mira"]',
     },
     {
       id: "search",
-      title: "Überall suchen",
-      text: "Die Lupen-Suche oben durchsucht Mira-Verläufe, Notizen und Aufgaben, Apps, Spiele, Fußball-Ligen, Health-Übungen, Nexus und Trainingspläne — mit Sprungzielen direkt zum Treffer.",
-      selector: 'button[aria-label="Überall suchen"]',
+      title: "Eine App finden",
+      text: "Suche unter „Apps suchen“ nach „Marketplace“ oder „Postfach“. Lösche den Suchtext, um wieder alle Apps zu sehen.",
+      selector: 'input[aria-label="Apps suchen"]',
     },
     {
-      id: "postfach",
-      title: "Postfach — nur echte Benachrichtigungen",
-      text: "Die Glocke zeigt deine ungelesenen Nachrichten als echte Zahl — es gibt keine künstlichen Aktivitäts-Badges. Hier landen Battle-Einladungen und Mitteilungen.",
-      selector: 'button[aria-label^="Postfach öffnen"]',
+      id: "pin",
+      title: "Eine App anheften",
+      text: "Tippe auf das Plus an einer Kachel oder ziehe die App ins Dock. Ist das Dock voll, entferne zuerst einen Eintrag.",
+      selector: 'nav[aria-label="Alo-Dock"]',
     },
     {
-      id: "mira-button",
-      title: "Die Mira-Taste — halten und sprechen",
-      text: "Der Mira-Knopf unten ist dein KI-Einstieg: Halten startet die Spracheingabe, dein Text erscheint live über dem Mira-Symbol, und nach dem Loslassen wird die Frage direkt an Mira übergeben und bearbeitet. Ein kurzer Tipp öffnet den Diktier-Dialog zum Prüfen.",
-      selector: ".alo-mira-home-launcher-button",
+      id: "settings",
+      title: "Touren wiederfinden",
+      text: "Über „Einstellungen“ gelangst du zu „Hilfe & Diagnose“. Unter „Tutorials“ findest du auch die Anleitung für Aufgaben.",
+      selector: '.alo-shell-head a[aria-label="Einstellungen"]',
     },
     {
-      id: "edit-mode",
-      title: "Bearbeitungsmodus",
-      text: "Halte eine freie Stelle auf dem Home-Bildschirm lange gedrückt: Jetzt kannst du Apps per Drag-and-drop sortieren, mit der Tastatur verschieben, umbenennen und Hintergrundbilder wählen. Alles bleibt lokal auf deinem Konto.",
-    },
-    {
-      id: "browser-pwa",
-      title: "Browser und App-Shortcuts",
-      text: "Der Alo-Browser öffnet echte Websites (bei Blockaden ehrlich als Lesetext), und Mira kann ihn nutzen und bedienen. Auf Android bekommst du per Long-Press auf das Alo-Icon direkte App-Shortcuts — zu Mira, Nexus, Fußball, Sports, Health, Spielen, Marketplace und mehr.",
-    },
-    {
-      id: "marketplace",
-      title: "Marketplace — der Alo App Store",
-      text: "Im Marketplace installierst du Apps: Kategorien (Offiziell, Empfohlen, Neu), Detailseiten mit Vorschau und ähnlichen Apps, und Installiertes verschwindet aus dem Katalog und erscheint als Kachel hier auf dem Home-Bildschirm. Eigene Apps, die du mit Mira baust, kannst du dort veröffentlichen (nach Admin-Freigabe).",
-      selector: '[data-home-app-id="marketplace"]',
-    },
-    {
-      id: "marketplace-action",
-      title: "Jetzt du: Öffne den Marketplace",
-      text: "Tippe auf die Marketplace-Kachel, um den Alo App Store zu öffnen. Damit ist diese Tour geschafft — einzelne Tutorials für jede App findest du in den Einstellungen unter „Hilfe & Diagnose“.",
-      selector: '[data-home-app-id="marketplace"]',
+      id: "edit-dock",
+      title: "Dock bearbeiten",
+      text: "Tippe auf „Dock“ neben der Suche. Die Tour endet und du kannst die Reihenfolge mit den Pfeilen ändern.",
+      detail: "Unter „App-Ordner“ kannst du mehrere Apps in einem Ordner zusammenfassen.",
+      selector: 'button[aria-label="Dock bearbeiten"]',
       requireInteraction: true,
     },
   ],
 };
-
 export const APP_TUTORIALS: readonly Tutorial[] = [
   {
     id: "mira",
     title: "Mira-Tutorial",
-    description: "Fragen stellen, Anhänge, Sprache und Einstellungen in Miras Chat.",
+    description: "Eine Frage stellen, nachfragen und Sprache nutzen.",
     route: "/ai",
     steps: [
       {
         id: "composer",
-        title: "Frag Mira einfach",
-        text: "Schreibe deine Frage ins Eingabefeld und sende sie. Mira beantwortet Wissen, Schreiben, Ideen, Lernen und Alltag — Antworten können visuell aufbereitet sein (Tabellen, Karten, Pläne).",
-        selector: "textarea",
+        title: "Eine Frage stellen",
+        text: "Schreibe in „Deine Frage an Mira“, was du brauchst. Tippe auf „Nachricht senden“.",
+        detail:
+          "Zum Beispiel „Ich habe 20 Minuten Zeit. Wie teile ich sie zwischen Lernen und Pause auf?“",
+        selector: 'textarea[aria-label="Deine Frage an Mira"]',
       },
       {
-        id: "context",
-        title: "Kontext ist deine Entscheidung",
-        text: "Standardmäßig teilt Mira keine deiner App-Daten. In Miras Einstellungen entscheidest du pro Bereich, ob sie Trainings- oder Chat-Kontext sehen darf.",
+        id: "attachment",
+        title: "Ein Foto oder eine Datei ergänzen",
+        text: "Öffne das Plus am Eingabefeld und wähle ein Foto oder eine Datei aus. Prüfe die Vorschau, bevor du sendest.",
+        detail:
+          "Entferne einen falschen Anhang direkt in der Vorschau. Die verfügbaren Formate hängen vom Anbieter ab.",
+      },
+      {
+        id: "follow",
+        title: "Im Gespräch bleiben",
+        text: "Ergänze im selben Chat eine Bedingung, etwa „Ich habe nur zehn Minuten“. Mira kann sich auf die vorige Antwort beziehen.",
       },
       {
         id: "voice",
-        title: "Sprache",
-        text: "Über das Mikrofon diktierst du deine Frage. Vom Home-Bildschirm aus wird eine gesprochene Frage nach dem Loslassen der Mira-Taste sogar direkt an Mira übergeben und bearbeitet.",
+        title: "Eine Frage diktieren",
+        text: "Wähle „Spracheingabe“, sprich und übernimm das Diktat. Prüfe den Text vor dem Senden.",
+        detail:
+          "Mit „Diktat abbrechen“ verwirfst du die Aufnahme. Ein Freisprechgespräch ist eine eigene Funktion.",
+        selector: 'button[aria-label="Spracheingabe"]',
+      },
+      {
+        id: "context",
+        title: "Daten auswählen",
+        text: "Prüfe in Miras Einstellungen, welche Bereiche du für den Datenkontext freigeben möchtest.",
       },
       {
         id: "browser",
-        title: "Mira nutzt den Alo-Browser",
-        text: "Bei Web-Fragen liest Mira Seiten über den Alo-Browser und zeigt dir an, was sie tut — du kannst ihre Ergebnisse direkt im Browser öffnen. Sie kann auch Websites bedienen und folgt dabei sichtbar mit einem Zeiger.",
+        title: "Eine Webseite besprechen",
+        text: "Füge einen Link ein und frage Mira nach den wichtigsten Punkten. Öffne die Quelle im Alo-Browser, um die Antwort zu prüfen.",
       },
       {
         id: "apps",
-        title: "Eigene Apps mit Mira bauen",
-        text: "Du kannst Mira bitten, eine kleine App zu bauen. Deine Entwürfe bleiben privat in deinem Konto, bis ein Admin sie im Marketplace freigibt.",
+        title: "Eine App entwerfen",
+        text: "Beschreibe Mira eine kleine App und ihre wichtigste Funktion. Bitte zum Beispiel um eine Packliste mit abhakbaren Einträgen.",
+      },
+      {
+        id: "help",
+        title: "Eine Anleitung anfordern",
+        text: "Frage „Wie erstelle ich eine Aufgabe?“ und wähle auf der vorgeschlagenen Karte „Tour starten“.",
+        detail: "Für deine Apps öffnest du über das Raster im Dock die App-Bibliothek.",
+        selector: 'a[aria-label="App-Bibliothek"]',
+      },
+    ],
+  },
+  {
+    id: "library",
+    title: "App-Bibliothek & Dock",
+    description: "Apps finden, anheften und in Ordnern sortieren.",
+    route: "/areas",
+    steps: [
+      {
+        id: "search",
+        title: "Eine App finden",
+        text: "Gib unter „Apps suchen“ einen Teil des Namens ein. Lösche den Suchtext, um wieder alle Apps zu sehen.",
+        detail:
+          "Tippe auf eine Kachel, um die App zu öffnen. Über das Raster im Dock kommst du zurück.",
+        selector: 'input[aria-label="Apps suchen"]',
+      },
+      {
+        id: "pin",
+        title: "Ins Dock legen",
+        text: "Tippe auf das Plus an der Kachel oder ziehe die App ins Dock. Dort erreichst du sie mit einem Tipp.",
+        detail:
+          "Ist das Dock voll, entferne unter „Dock“ zuerst einen Eintrag. Die App bleibt in der Bibliothek.",
+        selector: 'nav[aria-label="Alo-Dock"]',
+      },
+      {
+        id: "edit",
+        title: "Reihenfolge ändern",
+        text: "Wähle „Dock“ neben der Suche. Verschiebe einen Eintrag mit den Pfeilen nach links oder rechts.",
+        detail: "Über die Schaltfläche zum Entfernen löst du nur die Verknüpfung.",
+        selector: 'button[aria-label="Dock bearbeiten"]',
+      },
+      {
+        id: "folder",
+        title: "Einen Ordner anlegen",
+        text: "Öffne unter „Dock“ die „App-Ordner“. Wähle „Ordner erstellen“, gib einen Namen ein, markiere Apps und tippe auf „Speichern“.",
+        detail:
+          "Bei vollem Dock bleibt der Ordner gespeichert. Schaffe Platz und füge ihn anschließend hinzu.",
+      },
+    ],
+  },
+  {
+    id: "tasks",
+    title: "Aufgaben & Organisation",
+    description: "Fälligkeit, Priorität und Zeitplanung in der Tagesübersicht.",
+    route: "/ai",
+    steps: [
+      {
+        id: "open",
+        title: "Die Aufgabenliste öffnen",
+        text: "Am Ende dieser Tour öffnest du die Tagesübersicht. Klappe dort „Aufgaben & Erinnerungen verwalten“ auf.",
+      },
+      {
+        id: "add",
+        title: "Eine Aufgabe erfassen",
+        text: "Schreibe zum Beispiel „Rechnung prüfen“ in „Was steht an?“. Wähle bei Bedarf Datum und Uhrzeit und tippe auf „Aufgabe speichern“.",
+        detail:
+          "Die Zeit gilt in deiner Gerätezeitzone. Bei geschlossener App ist ein Gerätehinweis nicht garantiert.",
+      },
+      {
+        id: "plan",
+        title: "Den Tag planen",
+        text: "Gib wichtigen Aufgaben eine hohe Priorität. Trage den Zeitaufwand ein und filtere die Liste nach deiner verfügbaren Zeit.",
+        detail:
+          "Wartende Aufgaben stehen separat. Wenn du eine Aufgabe vermisst, prüfe den Zeitfilter und die wartenden Aufgaben.",
       },
     ],
   },

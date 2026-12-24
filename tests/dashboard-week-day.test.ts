@@ -21,7 +21,10 @@ test("Wochenblick filtert echte Kalendertage über den Jahreswechsel", () => {
   const dayCounts = days.map(({ count }) => count);
   assert.deepEqual(dayCounts, [1, 1, 0, 0, 0, 0, 0]);
   const next = filterUpcomingTimetableSlotsByDay(slots, formatDayKey(days[1]!.date));
-  assert.deepEqual(next.map(({ entry }) => entry.id), ["next"]);
+  assert.deepEqual(
+    next.map(({ entry }) => entry.id),
+    ["next"],
+  );
   assert.deepEqual(filterUpcomingTimetableSlotsByDay(slots, "2027-01-02"), []);
   assert.deepEqual(filterUpcomingTimetableSlotsByDay(slots, null), slots);
   assert.equal(slots.length, 2);
