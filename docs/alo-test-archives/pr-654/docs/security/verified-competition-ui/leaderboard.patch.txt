@@ -1,0 +1,243 @@
+--- a/src/routes/_authenticated/leaderboard.tsx
++++ b/src/routes/_authenticated/leaderboard.tsx
+@@ -12,40 +12,27 @@
+   component: LeaderboardPage,
+ });
+ 
+-type PublicProfile = {
+-  id: string;
+-  display_name: string | null;
+-  avatar_url: string | null;
+-  level: number | null;
+-  xp: number | null;
+-  current_streak: number | null;
+-  longest_streak: number | null;
+-  best_count: number | null;
+-  battle_wins: number | null;
++type VerifiedScore = {
++  user_id: string;
++  points: number;
++  league: "bronze" | "silver" | "gold" | "elite";
++  display_name?: string | null;
++  avatar_url?: string | null;
+ };
+-
+ type Scope = "global" | "friends";
+-type Metric = "xp" | "best_count" | "current_streak" | "battle_wins";
+-
+-const METRIC_LABEL: Record<Metric, string> = {
+-  xp: "XP",
+-  best_count: "Bestwert",
+-  current_streak: "Streak",
+-  battle_wins: "Wins",
+-};
+ 
+ function LeaderboardPage() {
+   const [scope, setScope] = useState<Scope>("global");
+-  const [metric, setMetric] = useState<Metric>("xp");
+   const [userId, setUserId] = useState<string | null | undefined>(undefined);
+   const [authError, setAuthError] = useState(false);
+   const [retry, setRetry] = useState(0);
+   const [result, setResult] = useState<{
+     key: string;
+-    rows: PublicProfile[];
++    rows: VerifiedScore[];
++    noSeason?: boolean;
+     error: boolean;
+   } | null>(null);
+-  const requestKey = `${userId ?? ""}:${scope}:${metric}:${retry}`;
++  const requestKey = `${userId ?? ""}:${scope}:${retry}`;
+ 
+   useEffect(() => {
+     let current = true;
+@@ -58,7 +45,7 @@
+           setAuthError(true);
+           setUserId(null);
+         } else {
+-          setUserId(data.user?.id ?? null);
++          setUserId(data.user?.is_anonymous ? null : (data.user?.id ?? null));
+         }
+       })
+       .catch(() => {
+@@ -93,20 +80,55 @@
+           ).map((f) => (f.requester_id === userId ? f.addressee_id : f.requester_id));
+           ids = [...friendIds, userId];
+         }
++        const today = new Date().toISOString().slice(0, 10);
++        const { data: season, error: seasonError } = await supabase
++          .from("seasons")
++          .select("id")
++          .eq("active", true)
++          .lte("starts_on", today)
++          .gte("ends_on", today)
++          .order("starts_on", { ascending: false })
++          .limit(1)
++          .maybeSingle();
++        if (seasonError) throw seasonError;
++        if (!season) {
++          if (current) setResult({ key: requestKey, rows: [], error: false, noSeason: true });
++          return;
++        }
+         let query = supabase
+-          .from("public_profiles" as never)
+-          .select(
+-            "id, display_name, avatar_url, level, xp, current_streak, longest_streak, best_count, battle_wins",
+-          )
+-          .order(metric, { ascending: false })
++          .from("verified_season_scores" as never)
++          .select("user_id, points, league")
++          .eq("season_id", season.id)
++          .order("points", { ascending: false })
++          .order("user_id", { ascending: true })
+           .limit(50);
+-        if (ids) query = query.in("id", ids);
++        if (ids) query = query.in("user_id", ids);
+         const { data, error } = await query;
+         if (error) throw error;
++        const scores = (data ?? []) as unknown as VerifiedScore[];
++        let names = new Map<string, { display_name: string | null; avatar_url: string | null }>();
++        if (scores.length) {
++          const { data: profiles } = await supabase
++            .from("public_profiles" as never)
++            .select("id, display_name, avatar_url")
++            .in(
++              "id",
++              scores.map((row) => row.user_id),
++            );
++          names = new Map(
++            (
++              (profiles ?? []) as unknown as {
++                id: string;
++                display_name: string | null;
++                avatar_url: string | null;
++              }[]
++            ).map(({ id, ...profile }) => [id, profile]),
++          );
++        }
+         if (current)
+           setResult({
+             key: requestKey,
+-            rows: (data ?? []) as unknown as PublicProfile[],
++            rows: scores.map((row) => ({ ...row, ...names.get(row.user_id) })),
+             error: false,
+           });
+       } catch {
+@@ -117,17 +139,17 @@
+     return () => {
+       current = false;
+     };
+-  }, [userId, scope, metric, requestKey]);
++  }, [userId, scope, requestKey]);
+ 
+   const selected = result?.key === requestKey ? result : null;
+   const rows = selected?.rows ?? [];
+   const loading = userId === undefined || (userId !== null && !selected);
+-  const rank = rows.findIndex((row) => row.id === userId) + 1;
++  const rank = rows.findIndex((row) => row.user_id === userId) + 1;
+   return (
+     <main className="alo-leaderboard-page alo-rank-compact" aria-labelledby="alo-rank-title">
+       <header className="alo-rank-header">
+         <AloHomeLink />
+-        <h1 id="alo-rank-title">Rangliste</h1>
++        <h1 id="alo-rank-title">Geprüfte Rangliste</h1>
+       </header>
+       <section className="alo-rank-filters" aria-label="Rangliste filtern">
+         <div className="alo-rank-scope" role="group" aria-label="Teilnehmende">
+@@ -138,33 +160,30 @@
+             Freunde
+           </Tab>
+         </div>
+-        <div className="alo-rank-metrics" role="group" aria-label="Wertung">
+-          {(Object.keys(METRIC_LABEL) as Metric[]).map((m) => (
+-            <Tab key={m} active={metric === m} onClick={() => setMetric(m)}>
+-              {METRIC_LABEL[m]}
+-            </Tab>
+-          ))}
+-        </div>
++        <p>
++          Bestätigte Saisonpunkte · Top 50. Persönliche XP, Bestwerte und Serien sind keine
++          geprüften Wettbewerbspunkte.
++        </p>
+       </section>
+       {rank > 0 && (
+         <a className="alo-rank-position" href="#social-my-rank">
+-          Dein Platz <strong>#{rank}</strong>
++          Dein Platz ({scope === "global" ? "global" : "Freunde"}) <strong>#{rank}</strong>
+           <span>Zur Zeile ↓</span>
+         </a>
+       )}
+       {rows.length > 0 && (
+         <details className="alo-rank-podium">
+           <summary>
+-            Podium <span>{METRIC_LABEL[metric]}</span>
++            Podium <span>Bestätigte Punkte</span>
+           </summary>
+           <ol>
+             {rows.slice(0, 3).map((p, i) => (
+-              <li key={p.id} title={p.display_name || "Ohne Namen"}>
++              <li key={p.user_id} title={p.display_name || "Ohne Namen"}>
+                 <Medal size={16} aria-hidden="true" />
+                 <span>
+                   {i + 1}. {p.display_name || "Ohne Namen"}
+                 </span>
+-                <strong>{p[metric]?.toLocaleString("de-DE") ?? "—"}</strong>
++                <strong>{p.points?.toLocaleString("de-DE") ?? "—"}</strong>
+               </li>
+             ))}
+           </ol>
+@@ -179,7 +198,7 @@
+         {loading && <p role="status">Rangliste wird geladen…</p>}
+         {(authError || selected?.error) && (
+           <p role="status">
+-            Rangliste nicht verfügbar.{" "}
++            Geprüfte Rangliste nicht verfügbar. Keine unbestätigte Ersatzwertung.{" "}
+             <button
+               type="button"
+               onClick={() => {
+@@ -191,17 +210,21 @@
+             </button>
+           </p>
+         )}
+-        {!loading && !authError && userId === null && <p>Öffne Alo als Gast oder melde dich an.</p>}
++        {!loading && !authError && userId === null && (
++          <p>Melde dich mit einem Konto an, um die geprüfte Rangliste zu sehen.</p>
++        )}
+         {!loading && selected && !selected.error && rows.length === 0 && (
+-          <p>Noch keine Einträge.</p>
++          <p>
++            {selected.noSeason ? "Gerade läuft keine Saison." : "Noch keine bestätigten Einträge."}
++          </p>
+         )}
+         {rows.length > 0 && (
+           <ol>
+             {rows.map((p, i) => {
+-              const isMe = p.id === userId;
++              const isMe = p.user_id === userId;
+               return (
+                 <li
+-                  key={p.id}
++                  key={p.user_id}
+                   id={isMe ? "social-my-rank" : undefined}
+                   tabIndex={isMe ? -1 : undefined}
+                   data-own-row={isMe || undefined}
+@@ -219,11 +242,17 @@
+                       {p.display_name || "Ohne Namen"}
+                       {isMe && " · Du"}
+                     </strong>
+-                    <small>Level {p.level ?? 1}</small>
++                    <small>
++                      {
++                        { bronze: "Bronze", silver: "Silber", gold: "Gold", elite: "Elite" }[
++                          p.league
++                        ]
++                      }
++                    </small>
+                   </span>
+                   <span className="alo-rank-value">
+-                    <strong>{p[metric]?.toLocaleString("de-DE") ?? "—"}</strong>
+-                    <small>{METRIC_LABEL[metric]}</small>
++                    <strong>{p.points?.toLocaleString("de-DE") ?? "—"}</strong>
++                    <small>Bestätigte Punkte</small>
+                   </span>
+                 </li>
+               );
