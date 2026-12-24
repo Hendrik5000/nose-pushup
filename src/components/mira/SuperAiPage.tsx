@@ -9,7 +9,7 @@ import {
   MiraAttachmentPolicy,
   MiraAttachmentPreview,
 } from "@/components/mira/MiraAttachments";
-import { MiraSpark } from "@/components/mira/MiraSpark";
+import { MiraMascot } from "@/components/mira/MiraMascot";
 import { MiraAppTemplatePicker } from "@/components/mira/MiraAppTemplatePicker";
 import { MiraConversationActivity } from "@/components/mira/MiraConversationActivity";
 import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
@@ -2554,17 +2554,13 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               !activePendingUserMessage &&
               (sketchLayout ? (
                 <div className="mira-chat-welcome mx-auto py-8 text-center">
-                  <span className="mira-chat-welcome-mark" aria-hidden="true">
-                    <MiraSpark />
-                  </span>
+                  <MiraMascot />
                   <MiraGreeting name={profileName} />
                   <MiraStarterSuggestions setInput={setInput} />
                 </div>
               ) : (
                 <div className="mira-chat-welcome flex flex-col items-center gap-2 py-8 text-center">
-                  <span className="mira-chat-welcome-mark" aria-hidden="true">
-                    <MiraSpark />
-                  </span>
+                  <MiraMascot />
                   <MiraGreeting name={profileName} />
                   <p className="max-w-[260px] text-xs text-muted-foreground">
                     Fragen klären, Texte schreiben oder Ideen entwickeln. Du entscheidest, was du
@@ -3370,9 +3366,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   {localPanel}
                   {!local && messages.length === 0 && !activePendingUserMessage && (
                     <div className="mira-chat-welcome mx-auto my-auto max-w-lg py-8 text-center">
-                      <span className="mira-chat-welcome-mark" aria-hidden="true">
-                        <MiraSpark />
-                      </span>
+                      <MiraMascot />
                       {sketchLayout ? (
                         <>
                           <MiraGreeting name={profileName} />

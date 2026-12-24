@@ -1,0 +1,58 @@
+/* A compact independent accent: no card, no extra chrome, no pointer affordance. */
+.alo-mira-mascot {
+  display: block;
+  width: clamp(4.5rem, 18vw, 5.75rem);
+  height: auto;
+  flex: 0 0 auto;
+  margin: 0 auto 0.3rem;
+  overflow: visible;
+  pointer-events: none;
+}
+
+@media (max-height: 560px) {
+  .alo-mira-mascot {
+    width: 3rem;
+    margin-bottom: 0.125rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .alo-mira-mascot-body {
+    animation: alo-mira-mascot-arrive 480ms ease-out both;
+    transform-box: fill-box;
+    transform-origin: center bottom;
+  }
+
+  .alo-mira-mascot-eyes {
+    animation: alo-mira-mascot-blink 5s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+
+@keyframes alo-mira-mascot-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(3px) scale(0.94);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes alo-mira-mascot-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94%,
+  96% {
+    transform: scaleY(0.18);
+  }
+}

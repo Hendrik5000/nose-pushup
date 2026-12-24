@@ -75,7 +75,7 @@ test("reference empty stage is the simple spark greeting while stored replies an
   assert.match(referenceGreeting, /<MiraGreeting name=\{profileName\}/);
   assert.match(referenceGreeting, /<MiraStarterSuggestions setInput=\{setInput\}/);
   assert.doesNotMatch(referenceGreeting, /mira-chat-welcome-label|mira-chat-welcome-copy/);
-  assert.match(stage, /mira-chat-welcome-mark[\s\S]*?<MiraSpark/);
+  assert.match(stage, /<MiraMascot/);
   for (const component of ["MiraProgressiveAnswer", "MiraInteractiveCard", "MiraVisualAnswerCard"])
     assert.ok(stage.includes(`<${component}`), component);
   assert.match(stage, /\{displayMessages.map\(\(m, i\) => \(/);
