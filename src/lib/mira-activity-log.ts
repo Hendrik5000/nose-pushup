@@ -10,6 +10,7 @@ export type MiraActivityEntry = {
   at: string;
 };
 
+export const MIRA_ACTIVITY_EVENT = "alo-mira-activity-changed";
 const ACTIVITY_KEY = "alo-mira-activity-v1";
 const ACTIVITY_MAX_ENTRIES = 200;
 const ACTIVITY_MAX_AGE_DAYS = 7;
@@ -45,7 +46,7 @@ export function recordMiraActivity(input: {
 }): void {
   if (typeof window === "undefined") return;
   if (!KINDS.has(input.kind)) return;
-  const label = sanitizeLabel(input.label);
+  const label = privacyLabel(input.kind, sanitizeLabel(input.label));
   if (!label) return;
   const at =
     typeof input.at === "string" && !Number.isNaN(new Date(input.at).getTime())
@@ -72,11 +73,21 @@ export function recordMiraActivity(input: {
       const age = now - new Date(row.at).getTime();
       return Number.isFinite(age) && age >= 0 && age < ACTIVITY_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
     });
-  const next = [...kept, { kind: input.kind, label, at }]
+  const next = [
+    ...kept
+      .map((row) => ({
+        kind: row.kind,
+        label: privacyLabel(row.kind, sanitizeLabel(row.label)),
+        at: row.at,
+      }))
+      .filter((row) => row.label),
+    { kind: input.kind, label, at },
+  ]
     .sort((a, b) => a.at.localeCompare(b.at))
     .slice(-ACTIVITY_MAX_ENTRIES);
   try {
     window.localStorage.setItem(activityKey(input.userId), JSON.stringify(next));
+    window.dispatchEvent(new Event(MIRA_ACTIVITY_EVENT));
   } catch {
     /* Protokoll ist optional und bricht nie die eigentliche Aktion. */
   }
@@ -95,8 +106,15 @@ export function readMiraActivity(userId?: string | null): MiraActivityEntry[] {
           KINDS.has(row.kind) &&
           typeof row.label === "string" &&
           typeof row.at === "string" &&
+          now - new Date(row.at).getTime() >= 0 &&
           now - new Date(row.at).getTime() < ACTIVITY_MAX_AGE_DAYS * 24 * 60 * 60 * 1000,
       )
+      .map((row) => ({
+        kind: row.kind,
+        label: privacyLabel(row.kind, sanitizeLabel(row.label)),
+        at: row.at,
+      }))
+      .filter((row) => row.label)
       .sort((a, b) => b.at.localeCompare(a.at))
       .slice(0, 100);
   } catch {
@@ -104,33 +122,46 @@ export function readMiraActivity(userId?: string | null): MiraActivityEntry[] {
   }
 }
 
-/** Kompaktes, bereinigtes Label fuer eine Web-Aktivitaet von Mira. */
-export function formatMiraWebActivityLabel(stepCount: unknown, targetUrl: unknown): string {
-  const count =
-    typeof stepCount === "number" && Number.isFinite(stepCount) && stepCount >= 0
-      ? Math.floor(stepCount)
-      : 0;
-  const url =
-    typeof targetUrl === "string" && /^https?:\/\//.test(targetUrl) ? targetUrl.slice(0, 80) : "";
-  return ("Web-Abfrage: " + url + " (" + count + " Schritte)")
-    .replace(/ {2}/g, " ")
-    .trim()
-    .slice(0, 120);
+/** Browser- und Bedienungsprotokolle enthalten nur Ereignistyp und Schrittzahl. */
+function privacyLabel(kind: MiraActivityKind, label: string): string {
+  if (!label) return "";
+  if (kind !== "browser" && kind !== "pointer") return label;
+  const prefix = kind === "browser" ? "Web-Abfrage" : "Bedienung";
+  const match = /^(Web-Abfrage|Bedienung): (\d{1,15}) (Schritt|Schritte)$/.exec(label);
+  if (!match || match[1] !== prefix) return prefix;
+  const count = Number(match[2]);
+  return prefix + ": " + count + (count === 1 ? " Schritt" : " Schritte");
 }
 
-/** Kompaktes Label fuer eine Zeiger-Bedienung von Mira. */
+/** Kein Ziel, keine URL, kein Suchtext im persistenten Aktivitätsprotokoll. */
+export function formatMiraWebActivityLabel(stepCount: unknown, _targetUrl: unknown): string {
+  if (
+    typeof stepCount !== "number" ||
+    !Number.isSafeInteger(stepCount) ||
+    stepCount < 0 ||
+    stepCount > 999999999999999
+  ) {
+    return "Web-Abfrage";
+  }
+  return "Web-Abfrage: " + stepCount + (stepCount === 1 ? " Schritt" : " Schritte");
+}
+
+/** Nur Anzahl der beschriebenen Schritte, nie den Inhalt aufzeichnen. */
 export function formatMiraPointerActivityLabel(transcript: readonly unknown[]): string {
-  const parts = transcript.filter((item): item is string => typeof item === "string").join("; ");
-  return ("Bedienung: " + parts).slice(0, 120);
+  const count = transcript.filter((item) => typeof item === "string" && item.trim()).length;
+  return "Bedienung: " + count + (count === 1 ? " Schritt" : " Schritte");
+}
+
+/** Einheitlicher Titel ohne doppelte Kategorie oder private Browserdetails. */
+export function formatMiraActivityTitle(entry: MiraActivityEntry): string {
+  const label = privacyLabel(entry.kind, sanitizeLabel(entry.label));
+  if (entry.kind === "browser" || entry.kind === "pointer") {
+    return label || MIRA_ACTIVITY_KIND_LABELS[entry.kind];
+  }
+  return (MIRA_ACTIVITY_KIND_LABELS[entry.kind] ?? entry.kind) + ": " + label;
 }
 
 /** Deutsch formulierte Protokollzeile fuer die feste Karte. */
 export function formatMiraActivityLine(entry: MiraActivityEntry): string {
-  return (
-    MIRA_ACTIVITY_KIND_LABELS[entry.kind] +
-    ": " +
-    entry.label +
-    " · " +
-    new Date(entry.at).toLocaleString("de-DE")
-  );
+  return formatMiraActivityTitle(entry) + " · " + new Date(entry.at).toLocaleString("de-DE");
 }
