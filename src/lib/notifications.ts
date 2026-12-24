@@ -1,14 +1,20 @@
 // Lokale Benachrichtigungen (Web Notifications API). Keine Server-Pushes nötig:
 // solange die App (auch als installierte Web-App) läuft, erinnert sie ans Training.
 
+import { safeNext } from "./safe-next";
 import { decodeVapidPublicKey, isVapidPublicKeyConfigured, validateVapidPublicKey } from "./vapid";
 export { VAPID_KEY_CONFIGURATION_ERROR } from "./vapid";
 
-const ENABLED_KEY = "np-notify";
-const TIME_KEY = "np-notify-time";
-const LAST_KEY = "np-notify-last";
+import {
+  DEFAULT_REMINDER_TIME,
+  readReminderPreferences,
+  writeReminderEnabled,
+  writeReminderTime,
+  type ReminderPreferences,
+} from "./reminder-preferences";
+export { DEFAULT_REMINDER_TIME };
 
-export const DEFAULT_REMINDER_TIME = "19:00";
+const LAST_KEY = "np-notify-last";
 
 export function notificationsSupported() {
   return typeof window !== "undefined" && "Notification" in window;
@@ -19,24 +25,28 @@ export function notificationPermission(): NotificationPermission | "unsupported"
   return Notification.permission;
 }
 
-export function isNotifyEnabled() {
-  if (typeof window === "undefined") return false;
-  return window.localStorage.getItem(ENABLED_KEY) === "1";
+export function getReminderPreferences(userId: string): ReminderPreferences {
+  try {
+    return readReminderPreferences(window.localStorage, userId);
+  } catch {
+    return { enabled: false, time: DEFAULT_REMINDER_TIME, hasLegacySetting: false };
+  }
 }
 
-export function setNotifyEnabled(on: boolean) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(ENABLED_KEY, on ? "1" : "0");
+export function isNotifyEnabled(userId: string) {
+  return getReminderPreferences(userId).enabled;
 }
 
-export function getReminderTime(): string {
-  if (typeof window === "undefined") return DEFAULT_REMINDER_TIME;
-  return window.localStorage.getItem(TIME_KEY) ?? DEFAULT_REMINDER_TIME;
+export function setNotifyEnabled(userId: string, on: boolean) {
+  writeReminderEnabled(window.localStorage, userId, on);
 }
 
-export function setReminderTime(time: string) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(TIME_KEY, time);
+export function getReminderTime(userId: string): string {
+  return getReminderPreferences(userId).time;
+}
+
+export function setReminderTime(userId: string, time: string) {
+  writeReminderTime(window.localStorage, userId, time);
 }
 
 export async function requestNotificationPermission(): Promise<
@@ -81,13 +91,14 @@ export async function subscribeToPush() {
 }
 
 export async function showNotification(title: string, body: string, tag?: string, url?: string) {
-  if (!notificationsSupported() || Notification.permission !== "granted") return;
+  if (!notificationsSupported() || Notification.permission !== "granted") return false;
+  const path = safeNext(url);
   const options: NotificationOptions = {
     body,
     icon: "/favicon.png",
     badge: "/favicon.png",
     ...({ vibrate: [100, 50, 100] } as NotificationOptions),
-    data: { url: url || "/" },
+    data: { url: path },
     ...(tag ? { tag } : {}),
   };
   try {
@@ -95,32 +106,43 @@ export async function showNotification(title: string, body: string, tag?: string
       const reg = await navigator.serviceWorker.getRegistration();
       if (reg) {
         await reg.showNotification(title, options);
-        return;
+        return true;
       }
     }
-    new Notification(title, options);
+    const notification = new Notification(title, options);
+    notification.onclick = () => {
+      try {
+        const target = new URL(path, window.location.origin);
+        if (target.origin !== window.location.origin) return;
+        window.focus();
+        window.location.assign(target.href);
+      } finally {
+        notification.close();
+      }
+    };
+    return true;
   } catch {
-    /* ignore */
+    return false;
   }
 }
 
-function todayKey() {
-  return new Date().toISOString().slice(0, 10);
+export function todayKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 /** true, wenn heute schon eine Erinnerung raus ist. */
-export function reminderSentToday() {
-  if (typeof window === "undefined") return true;
-  return window.localStorage.getItem(LAST_KEY) === todayKey();
+export function reminderSentToday(userId: string) {
+  if (typeof window === "undefined" || !userId) return true;
+  return window.localStorage.getItem(`${LAST_KEY}:${userId}`) === todayKey();
 }
 
-export function markReminderSent() {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(LAST_KEY, todayKey());
+export function markReminderSent(userId: string) {
+  if (typeof window === "undefined" || !userId) return;
+  window.localStorage.setItem(`${LAST_KEY}:${userId}`, todayKey());
 }
 
 /** true, wenn die eingestellte Uhrzeit heute bereits erreicht ist. */
-export function reminderTimeReached(time = getReminderTime()) {
+export function reminderTimeReached(userId: string, time = getReminderTime(userId)) {
   const parts = time.split(":");
   const h = Number(parts[0] ?? 19);
   const m = Number(parts[1] ?? 0);

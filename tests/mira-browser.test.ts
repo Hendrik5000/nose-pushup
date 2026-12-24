@@ -1,14 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setAloOwner } from "../src/lib/alo-store.ts";
+import {
+  miraServePage,
+  miraServePageText,
+  runMiraSiteAction,
+  setMiraBrowserAgentForTests,
+} from "../src/lib/mira-browser-agent.ts";
 
 import {
   browserStepsToSystemBlock,
   extractWebTarget,
   hasWebIntent,
   miraWebSearch,
+  miraReadPage,
   parseJinaSearchResults,
   setMiraBrowserFetchForTests,
   takeBrowserOpenUrl,
+  rememberBrowserOpenUrl,
+  BROWSER_HANDOFF_TTL_MS,
 } from "../src/lib/mira-browser.ts";
 
 test("web intents are detected for searches, urls and current-events questions", () => {
@@ -97,9 +107,79 @@ test("browser steps become an untrusted system block with the raw results", () =
   assert.equal(empty, "");
 });
 
-test("browser open urls travel through sessionStorage to the Alo-Browser", () => {
-  if (typeof window === "undefined") return;
-  window.sessionStorage.setItem("alo-browser-open-url", "https://example.com/gelesen");
-  assert.equal(takeBrowserOpenUrl(), "https://example.com/gelesen");
-  assert.equal(takeBrowserOpenUrl(), null);
+test("browser handoff is one-time, expires and belongs to the current account session", () => {
+  const now = Date.now;
+  const start = now();
+  try {
+    setAloOwner("a");
+    assert.ok(rememberBrowserOpenUrl("https://example.com/gelesen"));
+    assert.equal(takeBrowserOpenUrl(), "https://example.com/gelesen");
+    assert.equal(takeBrowserOpenUrl(), null);
+    const cancelOld = rememberBrowserOpenUrl("https://example.com/old");
+    const cancelNew = rememberBrowserOpenUrl("https://example.com/new");
+    cancelOld?.();
+    assert.equal(takeBrowserOpenUrl(), "https://example.com/new");
+    cancelNew?.();
+    const cancelFailed = rememberBrowserOpenUrl("https://example.com/failed");
+    cancelFailed?.();
+    assert.equal(takeBrowserOpenUrl(), null);
+    assert.ok(rememberBrowserOpenUrl("https://example.com/secret"));
+    setAloOwner("b");
+    setAloOwner("a");
+    assert.equal(takeBrowserOpenUrl(), null);
+    assert.ok(rememberBrowserOpenUrl("https://example.com/old"));
+    Date.now = () => start + BROWSER_HANDOFF_TTL_MS + 100;
+    assert.equal(takeBrowserOpenUrl(), null);
+    assert.equal(rememberBrowserOpenUrl("https://a:b@example.com/"), null);
+    assert.equal(rememberBrowserOpenUrl("javascript:alert(1)"), null);
+    assert.equal(rememberBrowserOpenUrl("https://example.com/\n"), null);
+    assert.equal(takeBrowserOpenUrl(), null);
+    setAloOwner(null);
+    assert.equal(rememberBrowserOpenUrl("https://example.com/"), null);
+  } finally {
+    Date.now = now;
+    setAloOwner(null);
+    takeBrowserOpenUrl();
+  }
+});
+
+test("private web links are not forwarded by Mira's automatic reader or search", async () => {
+  let calls = 0;
+  setMiraBrowserFetchForTests(async () => {
+    calls++;
+    throw new Error("unexpected network");
+  });
+  try {
+    assert.deepEqual(extractWebTarget("öffne example.com?token=synthetic"), {
+      kind: "url",
+      value: "https://example.com?token=synthetic",
+    });
+    assert.equal(await miraReadPage("https://example.com?token=synthetic"), "");
+    assert.deepEqual(await miraWebSearch("finde example.com?token=synthetic"), []);
+    assert.equal(calls, 0);
+  } finally {
+    setMiraBrowserFetchForTests(undefined);
+  }
+});
+
+test("Mira site actions and server-reader adapter decline private addresses before a fetch", async () => {
+  let calls = 0;
+  setMiraBrowserAgentForTests(async () => {
+    calls++;
+    throw new Error("unexpected server request");
+  });
+  setMiraBrowserFetchForTests(async () => {
+    calls++;
+    throw new Error("unexpected reader request");
+  });
+  try {
+    const url = "https://example.com/invite?token=synthetic";
+    assert.equal(await miraServePage(url), null);
+    assert.equal(await miraServePageText(url), "");
+    assert.equal((await runMiraSiteAction("klicke auf Test", url)).kind, "failed");
+    assert.equal(calls, 0);
+  } finally {
+    setMiraBrowserAgentForTests(undefined);
+    setMiraBrowserFetchForTests(undefined);
+  }
 });

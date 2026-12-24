@@ -74,3 +74,29 @@ test("personal timer is bounded and does not grant actions or enter shared manif
     }),
   );
 });
+
+test("the reported generic game request creates a real offline quiz instead of requiring a provider", () => {
+  for (const prompt of [
+    "Erstelle ein Spiel",
+    "Erstelle mir ein Spiel!",
+    "Erstelle ein Quizspiel",
+    "Baue mir ein neues Quiz",
+    "Mira, bitte mach ein Spiel",
+  ]) {
+    const app = buildLocalMiraAppTemplate(prompt);
+    assert.ok(app, prompt);
+    assert.equal(app.game?.type, "quiz");
+    assert.equal(app.game?.questions.length, 5);
+    assert.deepEqual(computePersonalActionGrants(app), []);
+    assert.deepEqual(validateMarketplaceAuthoredManifest(app), app);
+  }
+  for (const prompt of [
+    "Erstelle kein Spiel",
+    "Erstelle ein Spiel wie GTA",
+    "Erstelle ein Quiz zum Thema Geschichte",
+    "Kannst du ein Spiel erstellen?",
+    "Erstelle ein Spiel mit drei Levels",
+  ]) {
+    assert.equal(buildLocalMiraAppTemplate(prompt), null, prompt);
+  }
+});

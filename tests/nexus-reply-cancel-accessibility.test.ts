@@ -19,5 +19,10 @@ test("reply cancel control is named, touch-friendly, and clears replyTo", () => 
   assert.match(button, /focus-visible:ring-2/);
   assert.match(button, /onClick=\{\(\) => setReplyTo\(null\)\}/);
   assert.match(button, />\s*×\s*</);
-  assert.match(replyStrip, /Antwort auf:\s*<strong>\{replyTo\.content\}<\/strong>/);
+  assert.match(replyStrip, /Antwort auf:/);
+  assert.match(
+    replyStrip,
+    /<strong>\{replyTo\.content \|\| replyTo\.attachment_name \|\| "Anhang"\}<\/strong>/,
+  );
+  assert.match(replyStrip, /line-clamp-2/);
 });

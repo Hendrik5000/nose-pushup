@@ -26,7 +26,11 @@ test("notification preferences are native keyboard-operable toggle buttons", () 
   );
   assert.match(
     source,
-    /<button\s+type="button"\s+onClick=\{\(\) => void togglePush\(\)\}\s+aria-pressed=\{pushEnabled\}\s+disabled=\{loading\}/,
+    /<button\s+type="button"\s+onClick=\{\(\) => void togglePush\(\)\}\s+aria-pressed=\{pushEnabled\}\s+disabled=\{loading \|\| !canChangePush\(pushStatus\)\}/,
+  );
+  assert.match(
+    source,
+    /<button\s+type="button"\s+onClick=\{\(\) => void toggleTasks\(\)\}\s+aria-pressed=\{taskEnabled\}\s+disabled=\{!taskOwner \|\| !supported \|\| taskLoading\}/,
   );
   assert.doesNotMatch(source, /<div\s+onClick=/);
 });

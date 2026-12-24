@@ -123,3 +123,119 @@ test("a real preload event from a route stylesheet requests one reload and prese
   assert.equal(reloads, 1);
   assert.equal(first.defaultPrevented, false);
 });
+
+test("a preload failure after user interaction stays manual; repeated setup is harmless", (t) => {
+  const values = new Map<string, string>();
+  let reloads = 0;
+  let installs = 0;
+  const target = Object.assign(new EventTarget(), {
+    navigator: { onLine: true },
+    sessionStorage: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    },
+    location: {
+      reload: () => {
+        reloads += 1;
+      },
+    },
+  });
+  const add = target.addEventListener.bind(target);
+  target.addEventListener = (...args) => {
+    if (args[0] === "vite:preloadError") installs++;
+    add(...args);
+  };
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { value: target, configurable: true });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+  installDynamicImportRecovery();
+  installDynamicImportRecovery();
+  assert.equal(installs, 1);
+  target.dispatchEvent(new Event("input"));
+  const failure = Object.assign(new Event("vite:preloadError", { cancelable: true }), {
+    payload: new Error(moduleMessages[0]),
+  });
+  target.dispatchEvent(failure);
+  assert.equal(reloads, 0);
+  assert.equal(failure.defaultPrevented, false);
+  assert.equal(values.size, 0);
+});
+
+test("the auto-reload latch persists across document loads in the same tab", (t) => {
+  const values = new Map<string, string>();
+  let reloads = 0;
+  const makeWindow = () =>
+    Object.assign(new EventTarget(), {
+      navigator: { onLine: true },
+      sessionStorage: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+        removeItem: (key: string) => values.delete(key),
+      },
+      location: {
+        reload: () => {
+          reloads += 1;
+        },
+      },
+    });
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+  for (let i = 0; i < 3; i++) {
+    const target = makeWindow();
+    Object.defineProperty(globalThis, "window", { value: target, configurable: true });
+    installDynamicImportRecovery();
+    target.dispatchEvent(new Event("load"));
+    target.dispatchEvent(
+      Object.assign(new Event("vite:preloadError"), { payload: new Error(moduleMessages[0]) }),
+    );
+  }
+  assert.equal(reloads, 1);
+});
+
+test("no auto-reload when the browser cannot durably store the retry latch", (t) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+  let reloads = 0;
+  for (const storage of [
+    {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {},
+    },
+    {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("quota");
+      },
+    },
+    { getItem: () => null, setItem: () => {} },
+  ]) {
+    const target = Object.assign(new EventTarget(), {
+      navigator: { onLine: true },
+      sessionStorage: storage,
+      location: {
+        reload: () => {
+          reloads++;
+        },
+      },
+    });
+    Object.defineProperty(globalThis, "window", { value: target, configurable: true });
+    installDynamicImportRecovery();
+    const failure = Object.assign(new Event("vite:preloadError", { cancelable: true }), {
+      payload: new Error(moduleMessages[0]),
+    });
+    target.dispatchEvent(failure);
+    assert.equal(failure.defaultPrevented, false);
+  }
+  assert.equal(reloads, 0);
+});

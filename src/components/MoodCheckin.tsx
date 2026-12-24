@@ -4,6 +4,7 @@ import {
   MOOD_EMOJI,
   MOOD_LABELS,
   getMood,
+  hasLegacyHealthLog,
   setMood,
   type MoodLevel,
 } from "@/lib/extra-features";
@@ -27,7 +28,7 @@ export function MoodCheckin() {
             aria-pressed={mood === level}
             onClick={() => {
               const saved = setMood(level);
-              setMoodState(level);
+              if (saved) setMoodState(level);
               setStatus(
                 saved ? "Stimmung ausgewählt." : "Stimmung konnte nicht lokal gespeichert werden.",
               );
@@ -59,6 +60,12 @@ export function MoodCheckin() {
         >
           Heutigen Eintrag entfernen
         </button>
+      )}
+      {hasLegacyHealthLog("mood") && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Ältere geräteweite Einträge bleiben unverändert und werden diesem Konto nicht automatisch
+          zugeordnet.
+        </p>
       )}
       {status && (
         <p role="status" className="mt-1 text-xs text-muted-foreground">

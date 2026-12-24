@@ -77,6 +77,23 @@ function defaultStore(): Store {
   };
 }
 
+/** Search must not seed or migrate storage merely by reading a user's messages. */
+export function readChatStoreForSearch(userId: string): Store | null {
+  if (!userId || typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(key(userId));
+    if (!raw) return null;
+    const store = JSON.parse(raw) as Store;
+    return Array.isArray(store?.rooms) &&
+      Array.isArray(store?.messages) &&
+      Array.isArray(store?.dms)
+      ? store
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function loadChatStore(userId: string): Store {
   if (typeof window === "undefined") return defaultStore();
   try {
@@ -164,13 +181,39 @@ export function sendMessage(
   return msg;
 }
 
-export function editMessage(userId: string, messageId: string, content: string) {
-  const store = loadChatStore(userId);
-  const m = store.messages.find((x) => x.id === messageId);
-  if (!m || m.user_id !== userId) return;
-  m.content = content.trim();
-  m.edited_at = new Date().toISOString();
+export function editMessage(
+  userId: string,
+  original: Pick<
+    LocalMessage,
+    "id" | "user_id" | "content" | "edited_at" | "room_id" | "conversation_id"
+  >,
+  content: string,
+): LocalMessage | null {
+  const text = content.trim();
+  if (
+    !text ||
+    text === original.content ||
+    original.user_id !== userId ||
+    !!original.room_id === !!original.conversation_id
+  )
+    return null;
+  const store = readChatStoreForSearch(userId);
+  if (!store) return null;
+  const row = store.messages.find(
+    (message) => message.id === original.id && message.user_id === userId,
+  );
+  if (
+    !row ||
+    row.room_id !== original.room_id ||
+    row.conversation_id !== original.conversation_id ||
+    row.content !== original.content ||
+    row.edited_at !== original.edited_at
+  )
+    return null;
+  row.content = text;
+  row.edited_at = new Date().toISOString();
   saveChatStore(userId, store);
+  return row;
 }
 
 export function deleteMessage(userId: string, messageId: string) {

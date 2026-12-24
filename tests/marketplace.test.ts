@@ -377,3 +377,36 @@ test("Marketplace implementation has no executable plugin or network primitives"
   assert.match(route, /Änderung nicht gespeichert/);
   assert.ok(MARKETPLACE_CATALOG.every((plugin) => typeof plugin.action !== "function"));
 });
+
+test("removing one Marketplace shortcut preserves the other apps, account and content storage", () => {
+  const storage = new MemoryStorage();
+  const first = "alo-kupferkern";
+  const second = "alo-neon-starfighter";
+  const both = enableMarketplacePlugin(
+    enableMarketplacePlugin(
+      installMarketplacePlugin(
+        installMarketplacePlugin(EMPTY_MARKETPLACE_INSTALL_STATE, first),
+        second,
+      ),
+      first,
+    ),
+    second,
+  );
+  saveMarketplaceInstallState(storage, "account-one", both);
+  saveMarketplaceInstallState(storage, "account-two", both);
+  storage.setItem("fixture-game-progress", '{"score":99}');
+  storage.setItem("fixture-personal-app-content", '{"entries":["keep"]}');
+  const before = new Map(storage.values);
+  const next = removeMarketplacePlugin(loadMarketplaceInstallState(storage, "account-one"), first);
+  saveMarketplaceInstallState(storage, "account-one", next);
+  assert.deepEqual(next.installedPluginIds, [second]);
+  assert.deepEqual(next.enabledPluginIds, [second]);
+  assert.equal(getEnabledMarketplaceAction(next, first), null);
+  assert.ok(getEnabledMarketplaceAction(next, second));
+  assert.deepEqual(loadMarketplaceInstallState(storage, "account-two"), both);
+  for (const [key, value] of before) {
+    if (key !== marketplaceInstallStorageKey("account-one"))
+      assert.equal(storage.getItem(key), value);
+  }
+  assert.equal(storage.values.size, before.size);
+});

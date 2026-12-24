@@ -1,3 +1,7 @@
+import { MarketplaceCalculator } from "./MarketplaceCalculator";
+import { MarketplaceMemoryGame, MarketplaceReflexGame } from "./MarketplaceArcadeGames";
+import { MarketplaceConnectGame } from "./MarketplaceConnectGame";
+import { MarketplaceMazeGame } from "./MarketplaceMazeGame";
 import { MarketplaceTimerView } from "./MarketplaceTimerView";
 import { type FormEvent, useEffect, useState } from "react";
 import {
@@ -20,6 +24,7 @@ import type {
 type MarketplaceManifestViewProps = {
   manifest: MarketplaceAuthoredManifest;
   preview?: boolean;
+  immersive?: boolean;
   canRunActions?: boolean;
   allowedActionIds?: readonly string[];
   pendingActionId?: string | null;
@@ -32,6 +37,7 @@ type MarketplaceManifestViewProps = {
 export function MarketplaceManifestView({
   manifest,
   preview = false,
+  immersive = false,
   canRunActions = false,
   allowedActionIds,
   pendingActionId = null,
@@ -48,6 +54,7 @@ export function MarketplaceManifestView({
     >
       {manifest.blocks.map((block, index) => {
         if (block.type === "heading") {
+          if (immersive && index === 0 && block.text.trim() === manifest.name.trim()) return null;
           return (
             <h3
               key={`heading-${index}`}
@@ -109,9 +116,21 @@ export function MarketplaceManifestView({
               items={block.items}
               storageScope={storageScope}
               blockIndex={index}
+              quietTest={immersive && preview}
+              hideTitle={immersive && index === 0 && block.title.trim() === manifest.name.trim()}
             />
           );
         }
+        if (block.type === "memory-game")
+          return <MarketplaceMemoryGame key={JSON.stringify(block)} block={block} />;
+        if (block.type === "reflex-game")
+          return <MarketplaceReflexGame key={JSON.stringify(block)} block={block} />;
+        if (block.type === "connect-game")
+          return <MarketplaceConnectGame key={JSON.stringify(block)} block={block} />;
+        if (block.type === "maze-game")
+          return <MarketplaceMazeGame key={JSON.stringify(block)} block={block} />;
+        if (block.type === "calculator")
+          return <MarketplaceCalculator key={JSON.stringify(block)} block={block} />;
         if (block.type === "timer") {
           return (
             <MarketplaceTimerView
@@ -128,6 +147,8 @@ export function MarketplaceManifestView({
               block={block}
               storageScope={storageScope}
               blockIndex={index}
+              quietTest={immersive && preview}
+              hideTitle={immersive && index === 0 && block.title.trim() === manifest.name.trim()}
             />
           );
         }
@@ -161,7 +182,9 @@ export function MarketplaceManifestView({
                 </span>
                 <span className="mt-1 block text-xs text-muted-foreground">
                   {preview
-                    ? "Vorschau · nach Installation nutzbar"
+                    ? immersive
+                      ? "Nach Installation nutzbar"
+                      : "Vorschau · nach Installation nutzbar"
                     : needsPermission
                       ? "Nicht freigegeben · Zugriff auswählen"
                       : registered?.label}
@@ -175,7 +198,12 @@ export function MarketplaceManifestView({
         );
       })}
       {manifest.game && (
-        <MarketplaceQuizGameView key={JSON.stringify(manifest.game)} game={manifest.game} />
+        <MarketplaceQuizGameView
+          key={JSON.stringify(manifest.game)}
+          game={manifest.game}
+          immersive={immersive}
+          hideTitle={immersive && manifest.game.title.trim() === manifest.name.trim()}
+        />
       )}
     </section>
   );
@@ -186,11 +214,15 @@ function MarketplaceChecklistView({
   items,
   storageScope,
   blockIndex,
+  quietTest = false,
+  hideTitle = false,
 }: {
   title: string;
   items: readonly string[];
   storageScope?: string;
   blockIndex: number;
+  quietTest?: boolean;
+  hideTitle?: boolean;
 }) {
   const [checked, setChecked] = useState<Record<number, boolean>>({});
   const [loadedScope, setLoadedScope] = useState<string | null>(null);
@@ -269,7 +301,7 @@ function MarketplaceChecklistView({
   return (
     <section aria-label={title} className="w-full min-w-0 rounded-2xl bg-card p-4">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-bold">{title}</h4>
+        <h4 className={hideTitle ? "sr-only" : "text-sm font-bold"}>{title}</h4>
         <span className="text-[10px] text-muted-foreground" role="status" aria-live="polite">
           {done} von {items.length} erledigt
         </span>
@@ -302,15 +334,17 @@ function MarketplaceChecklistView({
           </li>
         ))}
       </ul>
-      <p
-        className={`mt-1 text-[10px] ${
-          storageNoticeHasError ? "text-destructive" : "text-muted-foreground"
-        }`}
-        role="status"
-        aria-live="polite"
-      >
-        {storageNotice}
-      </p>
+      {(!quietTest || storageScope) && (
+        <p
+          className={`mt-1 text-[10px] ${
+            storageNoticeHasError ? "text-destructive" : "text-muted-foreground"
+          }`}
+          role="status"
+          aria-live="polite"
+        >
+          {storageNotice}
+        </p>
+      )}
     </section>
   );
 }
@@ -319,10 +353,14 @@ function MarketplaceEntryLogView({
   block,
   storageScope,
   blockIndex,
+  quietTest = false,
+  hideTitle = false,
 }: {
   block: MarketplaceEntryLogBlock;
   storageScope?: string;
   blockIndex: number;
+  quietTest?: boolean;
+  hideTitle?: boolean;
 }) {
   const [records, setRecords] = useState<readonly MarketplaceEntryLogRecord[]>([]);
   const [loadedScope, setLoadedScope] = useState<string | null>(null);
@@ -428,7 +466,7 @@ function MarketplaceEntryLogView({
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h4 className="text-sm font-bold">{block.title}</h4>
+          <h4 className={hideTitle ? "sr-only" : "text-sm font-bold"}>{block.title}</h4>
           <p className="mt-1 text-xs text-muted-foreground" role="status" aria-live="polite">
             {storageScope
               ? ready
@@ -436,7 +474,9 @@ function MarketplaceEntryLogView({
                 : storageError
                   ? "Speichern gesperrt"
                   : "Gespeicherte Einträge werden geladen …"
-              : "Vorschau · neue Einträge werden nicht gespeichert"}
+              : quietTest
+                ? `${visibleRecords.length} von ${MARKETPLACE_MAX_ENTRY_LOG_ENTRIES} Einträgen`
+                : "Vorschau · neue Einträge werden nicht gespeichert"}
           </p>
         </div>
       </header>
@@ -531,11 +571,13 @@ function MarketplaceEntryLogView({
           </ul>
         )}
       </div>
-      <p className="text-[10px] leading-relaxed text-muted-foreground">
-        {storageScope
-          ? "Diese Einträge bleiben in Alo auf diesem Gerät. Sie werden weder mit deinem Konto synchronisiert noch an Mira oder einen Server gesendet. Du kannst jeden Eintrag einzeln löschen."
-          : "Diese Vorschau speichert deine Eingaben nur vorübergehend, bis du sie schließt."}
-      </p>
+      {(!quietTest || storageScope) && (
+        <p className="text-[10px] leading-relaxed text-muted-foreground">
+          {storageScope
+            ? "Diese Einträge bleiben in Alo auf diesem Gerät. Sie werden weder mit deinem Konto synchronisiert noch an Mira oder einen Server gesendet. Du kannst jeden Eintrag einzeln löschen."
+            : "Diese Vorschau speichert deine Eingaben nur vorübergehend, bis du sie schließt."}
+        </p>
+      )}
     </section>
   );
 }
@@ -548,8 +590,17 @@ function formatMarketplaceEntryLogValue(field: MarketplaceEntryLogField, value: 
   return value;
 }
 
-function MarketplaceQuizGameView({ game }: { game: MarketplaceQuizGame }) {
+function MarketplaceQuizGameView({
+  game,
+  immersive = false,
+  hideTitle = false,
+}: {
+  game: MarketplaceQuizGame;
+  immersive?: boolean;
+  hideTitle?: boolean;
+}) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [currentQuestion, setCurrentQuestion] = useState(0);
   const answeredCount = Object.keys(answers).length;
   const finished = answeredCount === game.questions.length;
   const score = game.questions.reduce(
@@ -560,22 +611,62 @@ function MarketplaceQuizGameView({ game }: { game: MarketplaceQuizGame }) {
   return (
     <section
       aria-label={`Spiel: ${game.title}`}
-      className="space-y-4 rounded-xl border border-primary/25 bg-primary/5 p-4"
+      className={
+        immersive
+          ? "space-y-5 rounded-3xl bg-card p-4 sm:p-6"
+          : "space-y-4 rounded-xl border border-primary/25 bg-primary/5 p-4"
+      }
     >
       <header>
-        <h3 className="text-base font-bold">{game.title}</h3>
+        <h3 className={hideTitle ? "sr-only" : "text-base font-bold"}>{game.title}</h3>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{game.instructions}</p>
       </header>
+      {immersive && (
+        <div className="space-y-2" aria-label="Spielfortschritt">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>
+              Frage {currentQuestion + 1} von {game.questions.length}
+            </span>
+            <span>{score} Punkte</span>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Beantwortete Fragen"
+            aria-valuemin={0}
+            aria-valuemax={game.questions.length}
+            aria-valuenow={answeredCount}
+            className="h-1.5 overflow-hidden rounded-full bg-secondary"
+          >
+            <div
+              className="h-full rounded-full bg-foreground transition-[width] motion-reduce:transition-none"
+              style={{
+                width: `${(100 * answeredCount) / game.questions.length}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
       <div className="space-y-4">
         {game.questions.map((question, questionIndex) => {
+          if (immersive && questionIndex !== currentQuestion) return null;
           const selectedIndex = answers[questionIndex];
           const answered = selectedIndex !== undefined;
           return (
             <fieldset
               key={`question-${questionIndex}`}
-              className="space-y-2 rounded-lg border border-border/70 bg-background/70 p-3"
+              className={
+                immersive
+                  ? "min-w-0 space-y-3"
+                  : "space-y-2 rounded-lg border border-border/70 bg-background/70 p-3"
+              }
             >
-              <legend className="px-1 text-sm font-semibold leading-relaxed">
+              <legend
+                className={
+                  immersive
+                    ? "pb-3 text-lg font-semibold leading-snug"
+                    : "px-1 text-sm font-semibold leading-relaxed"
+                }
+              >
                 {questionIndex + 1}. {question.prompt}
               </legend>
               <div className="grid gap-2">
@@ -619,6 +710,31 @@ function MarketplaceQuizGameView({ game }: { game: MarketplaceQuizGame }) {
           );
         })}
       </div>
+      {immersive && !finished && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={currentQuestion === 0}
+            onClick={() => setCurrentQuestion((index) => Math.max(0, index - 1))}
+            className="min-h-11 rounded-full bg-secondary px-5 text-sm font-medium disabled:opacity-40"
+          >
+            Zurück
+          </button>
+          <button
+            type="button"
+            disabled={
+              answers[currentQuestion] === undefined ||
+              currentQuestion === game.questions.length - 1
+            }
+            onClick={() =>
+              setCurrentQuestion((index) => Math.min(game.questions.length - 1, index + 1))
+            }
+            className="min-h-11 flex-1 rounded-full bg-foreground px-5 text-sm font-semibold text-background disabled:opacity-40"
+          >
+            Weiter
+          </button>
+        </div>
+      )}
       <p className="text-xs font-semibold text-muted-foreground" role="status" aria-live="polite">
         {finished
           ? `Ergebnis: ${score} von ${game.questions.length} richtig.`
@@ -630,7 +746,10 @@ function MarketplaceQuizGameView({ game }: { game: MarketplaceQuizGame }) {
           <p className="text-sm leading-relaxed">{game.completionMessage}</p>
           <button
             type="button"
-            onClick={() => setAnswers({})}
+            onClick={() => {
+              setAnswers({});
+              setCurrentQuestion(0);
+            }}
             className="min-h-11 rounded-lg border border-border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             Noch einmal spielen

@@ -89,7 +89,7 @@ test("the dock's games destination has a real overview without loading a game", 
   const hub = route.match(/function GamesHub\(\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
   const catalog = route.match(/function GamesCatalog\(\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
   assert.match(hub, /if \(!selectedGame\) return <GamesCatalog \/>/);
-  assert.match(hub, /<GamesPlayer selectedGame=\{selectedGame\}/);
+  assert.match(hub, /<GamesPlayer key=\{user\.id\} selectedGame=\{selectedGame\}/);
   assert.doesNotMatch(catalog, /getPrivateGameDocument|usePrivateGameAccess|<iframe/);
   assert.match(catalog, /to="\/gta6"/);
   assert.match(catalog, /GAMES\.map\(/);

@@ -9,7 +9,13 @@ import {
   MiraAttachmentPolicy,
   MiraAttachmentPreview,
 } from "@/components/mira/MiraAttachments";
-import { MiraSpark } from "@/components/mira/MiraSpark";
+import {
+  MiraCompanionHeader,
+  MiraCompanionStatus,
+  useMiraMascotPreference,
+} from "@/components/mira/MiraCompanion";
+import { miraMascotEmotion } from "@/lib/mira-mascot";
+import { MiraMascot } from "@/components/mira/MiraMascot";
 import { MiraAppTemplatePicker } from "@/components/mira/MiraAppTemplatePicker";
 import { MiraConversationActivity } from "@/components/mira/MiraConversationActivity";
 import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
@@ -36,6 +42,7 @@ import {
   rememberBrowserOpenUrl,
   type MiraWebStep,
 } from "@/lib/mira-browser";
+import { containsPrivateBrowserAddress } from "@/lib/browser-link-privacy";
 import { MiraWebActivityCard, type MiraWebActivity } from "@/components/mira/MiraWebActivityCard";
 import {
   planMiraPointerSteps,
@@ -134,10 +141,12 @@ import {
   MiraInlineDictationController,
 } from "@/lib/mira-inline-dictation";
 import type { AppContextPack } from "@/lib/ai-context";
+import { describeContext } from "@/lib/mira-context-presentation";
 import type { PcConfiguratorInteraction } from "@/lib/mira-interactions";
 import {
   classifyTask,
   describeProviderSelection,
+  describeMissingProvider,
   isProviderReady,
   loadProviders,
   selectProvider,
@@ -145,6 +154,7 @@ import {
   type AiTask,
 } from "@/lib/ai-providers";
 import { superAiChat } from "@/lib/super-ai.functions";
+import { readMiraReplyPreferences } from "@/lib/mira-reply-preference-storage";
 import { getMiraAloKnowledgeContext } from "@/lib/mira-alo-knowledge";
 import { answerMiraProductQuestion } from "@/lib/mira-product-knowledge";
 import { recordMiraUsage } from "@/lib/mira-usage";
@@ -170,8 +180,11 @@ import {
   MIRA_LOCAL_APP_TEMPLATE_EXAMPLE,
   MIRA_LOCAL_APP_TEMPLATE_LABEL,
 } from "@/lib/mira-local-app-template";
+import { MIRA_LOCAL_GAME_STARTER_PROMPT } from "@/lib/mira-local-game-starter";
 import {
   getMiraMarketplaceDraft,
+  buildMiraDraftRevisionHistory,
+  restoreMiraMarketplaceDraftVersion,
   listMiraMarketplaceDrafts,
   miraMarketplaceDraftRecordId,
   removeMiraMarketplaceDraft,
@@ -219,35 +232,6 @@ type LocalMarketplaceMiraDraft = MarketplaceMiraDraft & { draftId: string; sessi
 function getMiraContextPreference() {
   const grants = getMiraGrants();
   return grants.training || grants.rooms.length > 0;
-}
-
-function describeContext(ctx: AppContextPack): string {
-  const labels: Record<string, string> = {
-    display_name: "Anzeigename",
-    level: "Trainingsstufe",
-    xp: "Erfahrungspunkte",
-    current_streak: "aktuelle Trainingsserie",
-    longest_streak: "längste Trainingsserie",
-    best_count: "Liegestütz-Bestwert",
-    personal_bests: "Übungsbestwerte",
-    last_workout_date: "letzter Trainingstag",
-    birth_year: "Geburtsjahr",
-    height_cm: "Körpergröße",
-    weight_kg: "Gewicht",
-    sex: "Geschlecht",
-    daily_goal: "Tagesziel",
-  };
-  const profileFields = Object.entries(ctx.profile ?? {})
-    .filter(([, value]) => value !== null && value !== undefined && value !== "")
-    .map(([key]) => labels[key] ?? key);
-  return [
-    `Profil: ${profileFields.length ? profileFields.join(", ") : "keine Profilwerte"}`,
-    `Datenabdeckung: ${ctx.dailyStatsDays} Tage mit Statistik-Einträgen; Wiederholungszahlen stammen nur aus gespeicherten Trainings, nicht aus diesen Tagesaggregaten.`,
-    `Liegestütze diese Kalenderwoche ab Montag: ${ctx.weekReps == null ? "nicht verfügbar" : ctx.weeklyWorkoutCount === 0 ? "noch keine gespeicherten Workouts" : ctx.weekReps}`,
-    `Trainings (${ctx.recentWorkouts.length}): ${ctx.recentWorkouts.map((workout) => `${workout.created_at.slice(0, 10)} ${workout.exercise_id ?? "Übung unbekannt"} × ${workout.count}`).join("; ") || "keine Einträge"}`,
-    `Gesundheitsdaten (${ctx.health.length} Tage): ${ctx.health.map((day) => `${day.day}: ${day.steps ?? "Schritte unbekannt"} Schritte, ${day.sleep_min == null ? "Schlaf unbekannt" : `${(day.sleep_min / 60).toFixed(1)} h Schlaf`}, ${day.active_kcal ?? "Aktivitäts-kcal unbekannt"} aktive kcal`).join("; ") || "keine Einträge"}`,
-    `Chat: ${ctx.chatRooms.length} Räume und ${ctx.recentChat.length} letzte eigene Nachrichten`,
-  ].join("\n");
 }
 
 function MiraGeneratingIndicator({ label = "Mira schreibt" }: { label?: string }) {
@@ -527,6 +511,7 @@ export function SuperAiPage({
         manifest: storedDraft.manifest,
         target,
         providerLabel: storedDraft.providerLabel,
+        versions: storedDraft.versions,
         sessionId: storedDraft.sessionId,
       });
       setMarketplacePublishConfirmationOpen(false);
@@ -545,6 +530,12 @@ export function SuperAiPage({
     return () => window.clearTimeout(timeout);
   }, [replyAnimation]);
   const [error, setError] = useState<string | null>(null);
+  const mascotPreference = useMiraMascotPreference(userId);
+  const companionEmotion = miraMascotEmotion({
+    loading,
+    error: Boolean(error),
+    replyReady: messages[messages.length - 1]?.role === "assistant",
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [runwareOpen, setRunwareOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(!sketchLayout);
@@ -611,7 +602,11 @@ export function SuperAiPage({
     requestedModel,
   });
   const activeProvider = providerPreview.provider;
-  const providerPreviewReason = describeProviderSelection(providerPreview, previewTask);
+  const missingProviderNotice = activeProvider
+    ? null
+    : describeMissingProvider(configuredProviders, requestedModel);
+  const providerPreviewReason =
+    missingProviderNotice ?? describeProviderSelection(providerPreview, previewTask);
   const workbenchProviderLabel =
     loadProviders(userId).find(
       (provider) => provider.enabled && (provider.id === "lovable" || provider.apiKey.trim()),
@@ -625,6 +620,8 @@ export function SuperAiPage({
   const pendingQuestionRef = useRef<HTMLDivElement>(null);
   const activePendingUserMessage =
     pendingUserMessage?.sessionId === activeId ? pendingUserMessage.message : null;
+  const showActiveCompanionStatus =
+    loading || (!sketchLayout && Boolean(error || messages.length > 0 || activePendingUserMessage));
   const activeMarketplaceDraft =
     marketplaceDraft?.sessionId === activeId &&
     marketplaceDraft.draftId === selectedMarketplaceDraftId
@@ -1072,6 +1069,12 @@ export function SuperAiPage({
     const text = (textOverride ?? input).trim();
     const submittedAttachments = options.includeAttachments === false ? [] : attachments;
     if ((!text && !submittedAttachments.length) || loading || sendingRef.current) return null;
+    if (hasWebIntent(text) && containsPrivateBrowserAddress(text)) {
+      setError(
+        "Dieser Link kann private Informationen enthalten. Öffne ihn direkt im Browser. Deine Nachricht wurde nicht übertragen.",
+      );
+      return null;
+    }
     const productAnswer =
       !options.skipMarketplaceAuthoring && submittedAttachments.length === 0
         ? answerMiraProductQuestion(text)
@@ -1257,29 +1260,59 @@ export function SuperAiPage({
             responseMeta.current = response;
             return response;
           };
-          const manifest =
-            localTemplate ??
-            (await generateMarketplaceManifestDraft(
-              text,
-              marketplaceProvider!,
-              sendMarketplaceRequest,
-              previousManifest,
-            ));
-          const providerLabel = localTemplate
+          // A generic game request should use the selected AI whenever available.
+          // Keep the free quiz only as a transparent offline fallback; never replace a specific game.
+          let usedLocalTemplate = Boolean(
+            localTemplate &&
+            (!localTemplate.game ||
+              !marketplaceProvider ||
+              text.trim() === MIRA_LOCAL_GAME_STARTER_PROMPT),
+          );
+          let usedGameFallback = false;
+          let manifest: MarketplaceAuthoredManifest;
+          if (usedLocalTemplate && localTemplate) {
+            manifest = localTemplate;
+          } else {
+            try {
+              manifest = await generateMarketplaceManifestDraft(
+                text,
+                marketplaceProvider!,
+                sendMarketplaceRequest,
+                previousManifest,
+              );
+            } catch (error) {
+              if (
+                !localTemplate?.game ||
+                previousManifest ||
+                authoringGeneration !== generationRef.current
+              )
+                throw error;
+              manifest = localTemplate;
+              usedLocalTemplate = true;
+              usedGameFallback = true;
+              responseMeta.current = null;
+            }
+          }
+          const providerLabel = usedLocalTemplate
             ? MIRA_LOCAL_APP_TEMPLATE_LABEL
             : marketplaceProvider!.label;
           if (authoringGeneration !== generationRef.current) return null;
 
           setLastTask("general");
+          const versions = buildMiraDraftRevisionHistory(
+            userId,
+            submissionDraftId,
+            manifest,
+            marketplaceIntent === "edit-draft" ? activeMarketplaceDraft?.manifest : undefined,
+          );
           const nextMarketplaceDraft: LocalMarketplaceMiraDraft = {
             draftId: submissionDraftId,
             manifest,
             target,
             providerLabel,
             sessionId: submissionSessionId,
+            versions,
           };
-          selectMarketplaceDraft(submissionDraftId);
-          setMarketplaceDraft(nextMarketplaceDraft);
           try {
             putAlo(
               "draft",
@@ -1290,17 +1323,26 @@ export function SuperAiPage({
                 targetApp: target,
                 manifest,
                 providerLabel,
+                versions,
               },
               miraMarketplaceDraftRecordId(submissionDraftId),
               userId,
             );
-          } catch {
+          } catch (error) {
+            if (marketplaceIntent === "edit-draft") throw error;
             setError("Entwurf erstellt, aber nicht dauerhaft gespeichert. Gerätespeicher prüfen.");
           }
+          selectMarketplaceDraft(submissionDraftId);
+          setMarketplaceDraft(nextMarketplaceDraft);
           setMarketplacePublishConfirmationOpen(false);
           const assistantText =
-            (localTemplate
-              ? "Ich habe die von dir angegebenen Inhalte ohne KI-Anbieter aus einer lokalen Vorlage erstellt.\n\n"
+            (usedLocalTemplate
+              ? localTemplate?.game
+                ? (usedGameFallback
+                    ? "Die individuelle KI-Erstellung ist momentan fehlgeschlagen. "
+                    : "") +
+                  "Als kostenlose Alternative habe ich dir ein spielbares Wissensquiz erstellt. Sag mir, welches Thema oder Genre du möchtest.\n\n"
+                : "Ich habe die von dir angegebenen Inhalte ohne KI-Anbieter aus einer lokalen Vorlage erstellt.\n\n"
               : "") + buildMiraMarketplaceAppCreationReply(manifest, attachments.length > 0);
           const assistantMessage: Msg = {
             role: "assistant",
@@ -1372,10 +1414,11 @@ export function SuperAiPage({
       }),
     });
     setLastTask(task);
-    const selection = selectProvider(loadProviders(userId), task, { requestedModel });
+    const sendProviders = loadProviders(userId);
+    const selection = selectProvider(sendProviders, task, { requestedModel });
     const provider = selection.provider;
     if (!provider) {
-      setError("Kein aktiver KI-Anbieter. Öffne Zugangsdaten und hinterlege einen API-Schlüssel.");
+      setError(describeMissingProvider(sendProviders, requestedModel));
       setSettingsOpen(true);
       return null;
     }
@@ -1542,6 +1585,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               attachments: preparedAttachments,
               provider: toPayload(provider),
               task,
+              replyPreferences: readMiraReplyPreferences(userId),
               systemExtra,
             },
           }),
@@ -2033,13 +2077,46 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             setMarketplacePublishConfirmationOpen(false);
             setMarketplaceInstallConfirmOpen(false);
           }}
+          editing={loading}
+          onRestoreVersion={(versionId) => {
+            if (loading || isPublishingMarketplaceApp || isInstallingPersonalApp) return;
+            try {
+              if (!isActiveMarketplaceDraft(activeMarketplaceDraft)) return;
+              const restored = restoreMiraMarketplaceDraftVersion(
+                userId,
+                activeMarketplaceDraft.draftId,
+                versionId,
+                activeMarketplaceDraft.manifest,
+              );
+              setMarketplaceDraft({
+                ...activeMarketplaceDraft,
+                manifest: restored.manifest,
+                versions: restored.versions,
+              });
+              setMarketplacePublishConfirmationOpen(false);
+              setMarketplaceInstallConfirmOpen(false);
+              setError(null);
+            } catch (error) {
+              setError(
+                error instanceof Error
+                  ? error.message
+                  : "Version konnte nicht wiederhergestellt werden.",
+              );
+            }
+          }}
           onRename={(name) => {
             try {
               const manifest = validateMarketplaceAuthoredManifest({
                 ...activeMarketplaceDraft.manifest,
                 name,
               });
-              const nextDraft = { ...activeMarketplaceDraft, manifest };
+              const versions = buildMiraDraftRevisionHistory(
+                userId,
+                activeMarketplaceDraft.draftId,
+                manifest,
+                activeMarketplaceDraft.manifest,
+              );
+              const nextDraft = { ...activeMarketplaceDraft, manifest, versions };
               putAlo(
                 "draft",
                 {
@@ -2049,6 +2126,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   targetApp: nextDraft.target,
                   manifest,
                   providerLabel: nextDraft.providerLabel,
+                  versions,
                 },
                 miraMarketplaceDraftRecordId(activeMarketplaceDraft.draftId),
                 userId,
@@ -2081,7 +2159,18 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             {sketchLayout ? (
               <>
                 <div className="alo-mira-sketch-meta" aria-live="polite" aria-atomic="true">
-                  <h1 className="alo-mira-sketch-title">{activeTitle}</h1>
+                  <MiraCompanionHeader
+                    mascot={mascotPreference.mascot}
+                    emotion={companionEmotion}
+                    nickname={mascotPreference.nickname}
+                    waving={mascotPreference.waving}
+                  />
+
+                  <h1
+                    className={activeTitle === "Neuer Chat" ? "sr-only" : "alo-mira-sketch-title"}
+                  >
+                    {activeTitle}
+                  </h1>
                   <span className="alo-mira-sketch-provider">
                     <span className="sr-only">Vorschau für die nächste Anfrage: </span>
                     {activeProvider?.label ?? "Kein Anbieter"}
@@ -2186,7 +2275,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 Auswahlregel: {providerPreviewReason}
               </p>
             </header>
-
             <div className="mb-1.5 flex gap-1">
               <SmallAction onClick={regenerate} disabled={loading || messages.length === 0}>
                 Neu generieren
@@ -2490,17 +2578,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               !activePendingUserMessage &&
               (sketchLayout ? (
                 <div className="mira-chat-welcome mx-auto py-8 text-center">
-                  <span className="mira-chat-welcome-mark" aria-hidden="true">
-                    <MiraSpark />
-                  </span>
                   <MiraGreeting name={profileName} />
-                  <MiraStarterSuggestions setInput={setInput} />
                 </div>
               ) : (
                 <div className="mira-chat-welcome flex flex-col items-center gap-2 py-8 text-center">
-                  <span className="mira-chat-welcome-mark" aria-hidden="true">
-                    <MiraSpark />
-                  </span>
+                  <MiraMascot variant={mascotPreference.mascot} emotion={companionEmotion} />
                   <MiraGreeting name={profileName} />
                   <p className="max-w-[260px] text-xs text-muted-foreground">
                     Fragen klären, Texte schreiben oder Ideen entwickeln. Du entscheidest, was du
@@ -2706,13 +2788,30 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 </div>
               </div>
             )}
-            {loading && <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />}
+            {showActiveCompanionStatus && (
+              <MiraCompanionStatus
+                mascot={mascotPreference.mascot}
+                emotion={companionEmotion}
+                showMascot={!sketchLayout}
+              >
+                {loading && <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />}
+              </MiraCompanionStatus>
+            )}
             {webActivity && (
               <MiraWebActivityCard
                 activity={webActivity}
                 onOpenInBrowser={(url) => {
-                  rememberBrowserOpenUrl(url);
-                  window.location.assign("/browser");
+                  const cancelHandoff = rememberBrowserOpenUrl(url);
+                  if (!cancelHandoff) {
+                    setError(
+                      "Diese Adresse kann nicht sicher an den Alo-Browser übergeben werden.",
+                    );
+                    return;
+                  }
+                  void navigate({ to: "/browser" }).catch(() => {
+                    cancelHandoff();
+                    setError("Der Alo-Browser konnte nicht geöffnet werden.");
+                  });
                 }}
               />
             )}
@@ -2734,7 +2833,16 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             <header className="alo-mira-sketch-header">
               <AloPageSidebarTrigger />
               <div className="alo-mira-sketch-meta" aria-live="polite" aria-atomic="true">
-                <h1 className="alo-mira-sketch-title">{activeTitle}</h1>
+                <MiraCompanionHeader
+                  mascot={mascotPreference.mascot}
+                  emotion={companionEmotion}
+                  nickname={mascotPreference.nickname}
+                  waving={mascotPreference.waving}
+                />
+
+                <h1 className={activeTitle === "Neuer Chat" ? "sr-only" : "alo-mira-sketch-title"}>
+                  {activeTitle}
+                </h1>
                 <span className="alo-mira-sketch-provider">
                   <span className="sr-only">Vorschau für die nächste Anfrage: </span>
                   {activeProvider?.label ?? "Kein Anbieter"}
@@ -3297,13 +3405,12 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   {localPanel}
                   {!local && messages.length === 0 && !activePendingUserMessage && (
                     <div className="mira-chat-welcome mx-auto my-auto max-w-lg py-8 text-center">
-                      <span className="mira-chat-welcome-mark" aria-hidden="true">
-                        <MiraSpark />
-                      </span>
+                      {!sketchLayout && (
+                        <MiraMascot variant={mascotPreference.mascot} emotion={companionEmotion} />
+                      )}
                       {sketchLayout ? (
                         <>
                           <MiraGreeting name={profileName} />
-                          <MiraStarterSuggestions setInput={setInput} />
                         </>
                       ) : (
                         <>
@@ -3492,13 +3599,32 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                       </article>
                     </div>
                   )}
-                  {loading && <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />}
+                  {showActiveCompanionStatus && (
+                    <MiraCompanionStatus
+                      mascot={mascotPreference.mascot}
+                      emotion={companionEmotion}
+                      showMascot={!sketchLayout}
+                    >
+                      {loading && (
+                        <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />
+                      )}
+                    </MiraCompanionStatus>
+                  )}
                   {webActivity && (
                     <MiraWebActivityCard
                       activity={webActivity}
                       onOpenInBrowser={(url) => {
-                        rememberBrowserOpenUrl(url);
-                        window.location.assign("/browser");
+                        const cancelHandoff = rememberBrowserOpenUrl(url);
+                        if (!cancelHandoff) {
+                          setError(
+                            "Diese Adresse kann nicht sicher an den Alo-Browser übergeben werden.",
+                          );
+                          return;
+                        }
+                        void navigate({ to: "/browser" }).catch(() => {
+                          cancelHandoff();
+                          setError("Der Alo-Browser konnte nicht geöffnet werden.");
+                        });
                       }}
                     />
                   )}
@@ -3718,6 +3844,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       {sketchLayout && settingsOpen ? (
         <MiraAiSettingsScreen
           userId={userId}
+          providerNotice={missingProviderNotice}
           onClose={() => {
             setSettingsOpen(false);
             requestAnimationFrame(() =>
@@ -3802,7 +3929,7 @@ function MiraComposerTools({
               "Erstelle eine Protokoll-App namens Lernzeit mit Feldern: Text Fach; Zahl Minuten; Datum Tag",
             "app-timer": "Erstelle eine Timer-App namens Fokus mit 25 Minuten",
           };
-          const template = templates[value];
+          const template = inPanel ? undefined : templates[value];
           const tool = SUPER_TOOLS.find(({ id }) => id === value);
           const prompt = template ?? tool?.prompt;
           if (!prompt) return;
@@ -3817,11 +3944,13 @@ function MiraComposerTools({
         </option>
         <option value="actions">Alo-Aktionen</option>
         <option value="gta">GTA VI · Orte & Spielstand</option>
-        <optgroup label="App-Vorlagen · ohne KI-Anbieter">
-          <option value="app-checklist">Checklisten-App</option>
-          <option value="app-log">Protokoll-App</option>
-          <option value="app-timer">Fokus-Timer-App</option>
-        </optgroup>
+        {!inPanel && (
+          <optgroup label="App-Vorlagen · ohne KI-Anbieter">
+            <option value="app-checklist">Checklisten-App</option>
+            <option value="app-log">Protokoll-App</option>
+            <option value="app-timer">Fokus-Timer-App</option>
+          </optgroup>
+        )}
         {SUPER_TOOLS.map((tool) => (
           <option key={tool.id} value={tool.id}>
             {tool.label}

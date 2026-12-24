@@ -9,7 +9,14 @@ import { SettingsFlow } from "./SettingsFlow";
  */
 import { useEffect, useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
-import { exportLocalData, importLocalData, readLocal, writeLocal } from "@/lib/local-store";
+import {
+  exportLocalData,
+  hasLegacyUsage,
+  importLocalData,
+  readLocal,
+  writeLocal,
+} from "@/lib/local-store";
+import { getAloOwnerEpoch } from "@/lib/alo-store";
 import {
   APP_LABELS,
   applyA11yPrefsToDocument,
@@ -49,6 +56,13 @@ export function LocalDataPanel() {
   );
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const importEpoch = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      importEpoch.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     applyA11yPrefsToDocument(a11y, document);
@@ -77,8 +91,15 @@ export function LocalDataPanel() {
   };
 
   const handleImportFile = async (file: File) => {
+    const ownerEpoch = getAloOwnerEpoch();
+    const epoch = ++importEpoch.current;
     try {
       const text = await file.text();
+      if (epoch !== importEpoch.current) return;
+      if (getAloOwnerEpoch() !== ownerEpoch) {
+        setBackupMessage("Konto gewechselt. Es wurde nichts importiert.");
+        return;
+      }
       const result = importLocalData(JSON.parse(text));
       if (result.error) {
         setBackupMessage(result.error);
@@ -89,11 +110,14 @@ export function LocalDataPanel() {
         normalizeA11yPrefs(readLocal("a11y-prefs", DEFAULT_A11Y_PREFS)),
         document,
       );
-      setBackupMessage(`Import abgeschlossen: ${result.imported} Datenbereiche übernommen.`);
+      setBackupMessage(
+        `Import abgeschlossen: ${result.imported} Datenbereiche übernommen.${result.skipped ? ` ${result.skipped} nicht übernommen (nicht zugeordnet, fremdes Konto oder Speicherfehler).` : ""}`,
+      );
     } catch {
-      setBackupMessage("Datei konnte nicht gelesen werden — es wurde nichts geändert.");
+      if (epoch === importEpoch.current)
+        setBackupMessage("Datei konnte nicht gelesen werden — es wurde nichts geändert.");
     } finally {
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (epoch === importEpoch.current && fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -162,8 +186,10 @@ export function LocalDataPanel() {
 
       <Section title="Backup (gerätelokal)">
         <p className="text-sm text-muted-foreground">
-          Export und Import betreffen ausschließlich lokale Alo-Daten (Schlaf-Log, Gewohnheiten,
-          Lesezeichen, Zähler, Einstellungen). Konto-Daten in der Datenbank sind nicht enthalten.
+          Export und Import betreffen lokale Alo-Daten. Persönliche Gesundheitsprotokolle und
+          gespeicherte Browserseiten, Fokus-Timer sowie Nutzungszahlen sind auf dieses Konto und
+          seine Umgebung begrenzt; alte nicht zugeordnete und fremde Einträge bleiben unverändert.
+          Andere Einstellungen bleiben gerätebezogen. Cloud-Daten sind nicht enthalten.
         </p>
         <div className="flex flex-wrap gap-2">
           <button
@@ -196,10 +222,18 @@ export function LocalDataPanel() {
       </Section>
 
       <Section title="Meine Alo-Nutzung">
+        <p className="text-sm text-muted-foreground">
+          Nur Aufrufe dieses Kontos auf diesem Gerät. Die Daten werden nicht synchronisiert.
+        </p>
+        {hasLegacyUsage() && (
+          <p className="text-xs text-muted-foreground">
+            Frühere geräteweite Zähler bleiben erhalten, werden aber keinem Konto zugeordnet.
+          </p>
+        )}
         {top.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Noch keine Öffnungen gezählt. Die Zählung beginnt, sobald du Alo-Apps über den
-            Startbildschirm öffnest — alles bleibt auf diesem Gerät.
+            Noch keine Öffnungen gezählt. Die Zählung beginnt, wenn du eine Alo-App öffnest.
+            Unterseiten derselben App zählen nicht erneut.
           </p>
         ) : (
           <ol className="space-y-2">

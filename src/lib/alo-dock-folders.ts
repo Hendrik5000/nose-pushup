@@ -1,9 +1,8 @@
-import { ALO_DOCK_KEY, sanitizeAloDock } from "./alo-dock";
+import { ALO_DOCK_DEFAULTS, ALO_DOCK_KEY, sanitizeAloDock } from "./alo-dock";
 
 export const ALO_DOCK_FOLDERS_KEY = "alo-shell-dock-v2";
 export const ALO_FOLDER_LIMIT = 12;
 export const ALO_FOLDER_NAME_LIMIT = 28;
-const defaultPins = ["mira", "games"];
 const validId = /^folder:[a-z0-9-]{1,60}$/;
 
 export type AloDockFolder = { id: string; label: string; apps: string[] };
@@ -65,5 +64,57 @@ export function readAloDockLayout(
   } catch {
     // Dock stays usable if storage is blocked or unreadable.
   }
-  return { pins: sanitizeAloDock(defaultPins, apps), folders: [] };
+  return { pins: sanitizeAloDock(ALO_DOCK_DEFAULTS, apps), folders: [] };
+}
+
+/** One-time rollout reset. Store the marker atomically with the new layout. */
+export const ALO_DOCK_DEFAULT_VERSION = 1;
+
+type DockStorage = Pick<Storage, "getItem" | "setItem">;
+
+export function serializeAloDockLayout(layout: AloDockLayout): string {
+  return JSON.stringify({ ...layout, defaultVersion: ALO_DOCK_DEFAULT_VERSION });
+}
+
+export function readAloDockReleaseState(
+  storage: Pick<Storage, "getItem"> | null,
+  apps: ReadonlySet<string>,
+): { layout: AloDockLayout; resetPending: boolean } {
+  const standard = { pins: sanitizeAloDock(ALO_DOCK_DEFAULTS, apps), folders: [] };
+  let raw: string | null;
+  try {
+    raw = storage?.getItem(ALO_DOCK_FOLDERS_KEY) ?? null;
+  } catch {
+    return { layout: standard, resetPending: false };
+  }
+  let saved: unknown;
+  try {
+    saved = JSON.parse(raw ?? "null");
+  } catch {
+    saved = null;
+  }
+  if (
+    saved &&
+    typeof saved === "object" &&
+    Array.isArray((saved as AloDockLayout).pins) &&
+    (saved as { defaultVersion?: unknown }).defaultVersion === ALO_DOCK_DEFAULT_VERSION
+  ) {
+    return { layout: sanitizeAloDockLayout(saved, apps), resetPending: false };
+  }
+  const old = saved && typeof saved === "object" ? sanitizeAloDockLayout(saved, apps) : standard;
+  return { layout: { ...old, pins: standard.pins }, resetPending: storage !== null };
+}
+
+export function migrateAloDockDefaults(
+  storage: DockStorage | null,
+  apps: ReadonlySet<string>,
+): AloDockLayout | null {
+  const state = readAloDockReleaseState(storage, apps);
+  if (!storage || !state.resetPending) return null;
+  try {
+    storage.setItem(ALO_DOCK_FOLDERS_KEY, serializeAloDockLayout(state.layout));
+  } catch {
+    // The session still has the standard layout; never claim it was persisted.
+  }
+  return state.layout;
 }

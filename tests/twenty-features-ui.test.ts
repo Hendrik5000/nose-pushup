@@ -38,13 +38,22 @@ test("Alo 1.218 + 1.219: AloBrowser nutzt die Browser-Extras-Bibliothek gerätel
   assert.match(src, /aria-label="Seite zur Leseliste hinzufügen"/);
   assert.match(src, /aria-label="Lesezeichen und Leseliste"/);
   // Alo 1.241: leere Listen nutzen jetzt den ehrlichen AloEmptyState.
-  assert.match(src, /<AloEmptyState\s*\n\s*icon=\{Bookmark\}/);
-  assert.match(src, /<AloEmptyState\s*\n\s*icon=\{BookOpen\}/);
+  assert.match(
+    src,
+    /browserExtras\.bookmarks\.length === 0 \? \(\s*<AloEmptyState\s+illustration="bookmarks"/,
+  );
+  assert.match(
+    src,
+    /browserExtras\.readingList\.length === 0 \? \(\s*<AloEmptyState\s+illustration="reading-list"/,
+  );
 });
 
 test("Alo 1.220 + 1.221: Marketplace zählt echte Öffnungen und führt eine Merkliste", () => {
   const src = read("src/components/marketplace/MarketplaceAppCatalog.tsx");
-  assert.match(src, /countAppOpen\(mpExtras, selected\.id\)/);
+  assert.match(
+    src,
+    /countAppOpen\(\s*readEngagement\("marketplace-extras", userId\),\s*selected\.id,?\s*\)/,
+  );
   assert.match(src, /aria-pressed=\{isOnWatchlist\(mpExtras, selected\.id\)\}/);
   assert.match(src, /aria-label="Merkliste"/);
   assert.match(src, /formatOpenCount\(mpExtras, selected\.id\)/);
@@ -55,7 +64,7 @@ test("Alo 1.222 + 1.223: Games zählt Sessions nur beim echten Ladeerfolg und ze
   assert.match(src, /startGameSession/);
   assert.match(src, /formatLastPlayed\(gameExtras, entry\.game\)/);
   assert.match(src, /formatSessionCount\(gameExtras, entry\.game\)/);
-  assert.match(src, /if \(!selectedGame \|\| !currentDocument\) return;/);
+  assert.match(src, /if \(!selectedGame \|\| !currentDocument \|\| !currentLoad\)/);
 });
 
 test("Alo 1.224 + 1.225: Backup-Export/Import in den Einstellungen, nur alo-local-Daten", () => {
@@ -86,10 +95,14 @@ test("Alo 1.226 + 1.227: A11y-Präferenzen werden angewendet, persistiert und pe
   assert.match(css, /html\[data-alo-motion="reduced"\]/);
 });
 
-test("Alo 1.228: Öffnungs-Zähler läuft über echte Routenwechsel im Root und kennt nur getrackte Apps", () => {
+test("Alo 1.228: Öffnungs-Zähler läuft nur in der authentifizierten Route und kennt getrackte Apps", () => {
   const root = read("src/routes/__root.tsx");
-  assert.match(root, /trackedAppForPath\(pathname\)/);
-  assert.match(root, /writeLocal\("usage", trackAppOpen\(current, app\)\)/);
+  assert.doesNotMatch(root, /writeLocal\("usage"/);
+  const authRoute = read("src/routes/_authenticated/route.tsx");
+  assert.match(authRoute, /recordAccountAppVisit\(lastUsageVisit.current, user.id, pathname\)/);
+  const tracker = read("src/lib/account-app-usage.ts");
+  assert.match(tracker, /getAloOwner\(\) !== expectedOwner/);
+  assert.match(tracker, /writeLocal\("usage", trackAppOpen\(current, app\)/);
   const lib = read("src/lib/alo-preferences.ts");
   assert.match(lib, /export function trackedAppForPath/);
   assert.match(lib, /export function topApps/);

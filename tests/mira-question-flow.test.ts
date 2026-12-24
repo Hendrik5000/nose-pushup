@@ -40,10 +40,16 @@ test("pending user questions use the right-aligned user bubble and precede Mira'
 
   for (const view of [classic, sport]) {
     const questionIndex = view.indexOf("data-mira-pending-question");
-    const statusIndex = view.indexOf(
-      "{loading && <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />}",
-    );
+    const indicators = [
+      ...view.matchAll(
+        /<MiraGeneratingIndicator label=\{marketplaceProgress \?\? undefined\} \/>/g,
+      ),
+    ];
+    assert.equal(indicators.length, 1, "each layout renders one pending indicator");
+    const statusIndex = indicators[0].index;
     assert.ok(questionIndex >= 0 && statusIndex > questionIndex);
+    assert.match(view, /showActiveCompanionStatus && \(/);
+    assert.match(view, /showMascot=\{!sketchLayout\}/);
     assert.match(
       view,
       /<p className="whitespace-pre-wrap">\{activePendingUserMessage\.content\}<\/p>/,

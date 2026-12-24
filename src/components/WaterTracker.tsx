@@ -3,6 +3,7 @@ import {
   WATER_GOAL_ML,
   addWaterMl,
   getWaterMl,
+  hasLegacyHealthLog,
   parseWaterAmount,
   setWaterMl,
   undoWaterMl,
@@ -17,9 +18,16 @@ export function WaterTracker() {
   const remaining = Math.max(0, WATER_GOAL_ML - ml);
 
   const bump = (amount: number) => {
-    setMl(addWaterMl(amount));
+    const expected = getWaterMl() + amount;
+    const saved = addWaterMl(amount);
+    setMl(saved);
+    if (saved !== expected) {
+      setStatus("Wassermenge konnte nicht gespeichert werden.");
+      return false;
+    }
     setLastAdded(amount);
     setStatus(`${amount} ml hinzugefügt.`);
+    return true;
   };
 
   const addCustom = () => {
@@ -28,13 +36,18 @@ export function WaterTracker() {
       setStatus("Gib eine ganze Menge von 10 bis 2.000 ml ein.");
       return;
     }
-    bump(amount);
-    setCustomAmount("");
+    if (bump(amount)) setCustomAmount("");
   };
 
   const undoLast = () => {
     if (lastAdded <= 0) return;
-    setMl(undoWaterMl(lastAdded));
+    const expected = Math.max(0, getWaterMl() - lastAdded);
+    const saved = undoWaterMl(lastAdded);
+    setMl(saved);
+    if (saved !== expected) {
+      setStatus("Rückgängig konnte nicht gespeichert werden.");
+      return;
+    }
     setStatus(`${lastAdded} ml rückgängig gemacht.`);
     setLastAdded(0);
   };
@@ -112,7 +125,12 @@ export function WaterTracker() {
         <button
           type="button"
           onClick={() => {
-            setMl(setWaterMl(0));
+            const saved = setWaterMl(0);
+            setMl(saved);
+            if (saved !== 0) {
+              setStatus("Tageswert konnte nicht zurückgesetzt werden.");
+              return;
+            }
             setLastAdded(0);
             setStatus("Tageswert zurückgesetzt.");
           }}
@@ -121,6 +139,12 @@ export function WaterTracker() {
           Reset
         </button>
       </div>
+      {hasLegacyHealthLog("water") && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Ältere geräteweite Einträge bleiben unverändert und werden diesem Konto nicht automatisch
+          zugeordnet.
+        </p>
+      )}
       {status && (
         <p role="status" className="mt-2 text-xs text-muted-foreground">
           {status}

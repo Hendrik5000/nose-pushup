@@ -6,6 +6,7 @@ import { authRedirectHref } from "../src/lib/safe-next.ts";
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const authenticatedRoute = read("routes/_authenticated/route.tsx");
 const authRoute = read("routes/auth.tsx");
+const authSession = read("lib/alo-auth-session.ts");
 const rootRoute = read("routes/__root.tsx");
 const notificationsHook = read("hooks/useNotifications.ts");
 const homeRoute = read("routes/_authenticated/index.tsx");
@@ -23,14 +24,16 @@ test("authenticated route uses its persisted client session for the UI gate", ()
   assert.match(authenticatedRoute, /supabase\.auth\.getSession\(\)/);
   assert.doesNotMatch(authenticatedRoute, /supabase\.auth\.getUser\(\)/);
   assert.match(authenticatedRoute, /useNotifications\(user\.id\)/);
-  assert.match(authenticatedRoute, /catch\s*\{/);
+  assert.match(authenticatedRoute, /resolveAloRouteSession\(async \(\) =>/);
+  assert.match(authenticatedRoute, /return error \? null : \(data.session\?\.user \?\? null\)/);
+  assert.match(authSession, /catch\s*\{\s*user = null;/);
 });
 
 test("unauthenticated protected routes return to their safe internal destination after sign-in", () => {
   assert.match(authenticatedRoute, /beforeLoad: async \(\{ location \}\) =>/);
   assert.match(
     authenticatedRoute,
-    /if \(!user\) throw redirect\(\{ href: authRedirectHref\(location\.href\) \}\);/,
+    /if \(!session\) throw redirect\(\{ href: authRedirectHref\(location\.href\) \}\);/,
   );
   assert.equal(authRedirectHref("/ai"), "/auth?next=%2Fai");
   assert.equal(

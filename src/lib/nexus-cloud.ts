@@ -26,15 +26,10 @@ import type { LocalDm } from "@/lib/local-chat";
 
 const rpc = (name: string, args?: Record<string, unknown>) =>
   (
-    supabase as unknown as {
-      rpc(n: string, a?: Record<string, unknown>): PromiseLike<RpcResult>;
-    }
+    supabase as unknown as { rpc(n: string, a?: Record<string, unknown>): PromiseLike<RpcResult> }
   ).rpc(name, args);
 
-export type CloudDm = LocalDm & {
-  is_friend: boolean;
-  other_avatar_url: string | null;
-};
+export type CloudDm = LocalDm & { is_friend: boolean; other_avatar_url: string | null };
 
 export function parseCloudDms(rows: unknown): CloudDm[] {
   if (!Array.isArray(rows)) return [];
@@ -87,9 +82,7 @@ export async function openCloudDm(friendId: string): Promise<string> {
 export async function loadDisplayNames(userIds: readonly string[]): Promise<Map<string, string>> {
   const ids = Array.from(new Set(userIds.filter(isUuid))).slice(0, 100);
   if (ids.length === 0) return new Map();
-  const { data, error } = await rpc("get_chat_display_names", {
-    p_user_ids: ids,
-  });
+  const { data, error } = await rpc("get_chat_display_names", { p_user_ids: ids });
   if (error) return new Map();
   return parseDisplayNames(data);
 }
@@ -149,15 +142,10 @@ export async function uploadChatImage(
   const { error } = await supabase.storage.from(CHAT_IMAGE_BUCKET).upload(path, prepared.blob, {
     contentType: prepared.type,
     upsert: false,
-    cacheControl: "60",
+    cacheControl: "3600",
   });
   if (error) throw new Error("Das Bild konnte nicht hochgeladen werden.");
-  return {
-    path,
-    type: prepared.type,
-    size: prepared.blob.size,
-    name: prepared.name,
-  };
+  return { path, type: prepared.type, size: prepared.blob.size, name: prepared.name };
 }
 
 export async function removeChatImage(path: string): Promise<void> {
@@ -165,8 +153,7 @@ export async function removeChatImage(path: string): Promise<void> {
   await supabase.storage.from(CHAT_IMAGE_BUCKET).remove([path]);
 }
 
-// A previously issued URL can remain usable until it expires. Keep that window short.
-const SIGNED_URL_SECONDS = 5 * 60;
+const SIGNED_URL_SECONDS = 60 * 60;
 
 export async function signChatImages(paths: readonly string[]): Promise<Map<string, string>> {
   const unique = Array.from(new Set(paths.filter(isChatImagePath)));

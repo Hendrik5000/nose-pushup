@@ -44,7 +44,7 @@ test("the global search status text names the deepened sources", () => {
   const search = readFileSync(resolve(root, "src/components/alo/GlobalSearch.tsx"), "utf8");
   assert.match(
     search,
-    /sowie in Fu\u00dfball-Ligen, Sports-Bereiche und Health-\u00dcbungen; App-Entw\u00fcrfe, Nexus und Trainingspl\u00e4ne/,
+    /Cloud-Suche: bis zu 100\s+Nexus-Treffer,\s+100 Wochenpläne und 200 Programme/,
   );
 });
 test("the Alo global search indexes the Alo Sports areas beyond the league list", () => {
