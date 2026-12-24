@@ -34,18 +34,11 @@ export const MAIN_TUTORIAL: Tutorial = {
     },
     {
       id: "groups",
-      title: "Eine Gruppe umschalten",
-      text: "Tippe auf „Alo Intelligence“. Die Apps in dieser Gruppe werden ein- oder ausgeblendet.",
-      detail: "Die Gruppen helfen dir, auch bei vielen Apps die Übersicht zu behalten.",
-      selector: '[data-home-group-toggle="intelligence"]',
-      requireInteraction: true,
-    },
-    {
-      id: "groups-action",
-      title: "Zurück zur ersten Ansicht",
-      text: "Tippe noch einmal auf dieselbe Überschrift. Damit stellst du die ursprüngliche Ansicht wieder her.",
-      selector: '[data-home-group-toggle="intelligence"]',
-      requireInteraction: true,
+      title: "Apps finden",
+      text: "„Apps öffnen“ zeigt dir die App-Bereiche. Suche nach „Marketplace“ oder wähle eine Gruppe wie „KI & Assistenz“.",
+      detail:
+        "Der Filter „Zuletzt geöffnet“ hilft dir zurück zur letzten App.",
+      selector: 'nav[aria-label="Schnellzugriff"] button[aria-haspopup="dialog"]',
     },
     {
       id: "favorites",
@@ -53,7 +46,7 @@ export const MAIN_TUTORIAL: Tutorial = {
       text: "Halte eine App gedrückt und wähle „Zu Favoriten hinzufügen“. Am Computer öffnest du das Menü per Rechtsklick.",
       detail:
         "Im Menü „App-Bereiche“ zeigt der Filter „Favoriten“ nur deine Auswahl. Über dasselbe App-Menü entfernst du einen Favoriten wieder.",
-      selector: '[data-home-app-id="mira"]',
+      selector: 'button[aria-label="App-Bereiche öffnen"]',
     },
     {
       id: "search",
@@ -65,10 +58,10 @@ export const MAIN_TUTORIAL: Tutorial = {
     {
       id: "postfach",
       title: "Postfach prüfen",
-      text: "Öffne die Glocke, um Einladungen und anstehende Aufgaben zu sehen.",
+      text: "Wenn die Glocke sichtbar ist, öffne sie, um Einladungen und anstehende Aufgaben zu sehen.",
       detail:
         "Unter „Aufgaben-Erinnerungen“ findest du fällige Aufgaben und solche, die in den nächsten 24 Stunden anstehen.",
-      selector: 'button[aria-label^="Postfach öffnen"]',
+      selector: 'a[aria-label^="Postfach öffnen"]',
     },
     {
       id: "mira-button",
@@ -77,13 +70,6 @@ export const MAIN_TUTORIAL: Tutorial = {
       detail:
         "Zum Schreiben öffnest du die Mira-App. Probiere dort „Wie bearbeite ich das Dock?“ und starte die vorgeschlagene Tour.",
       selector: ".alo-mira-home-launcher-button",
-    },
-    {
-      id: "library",
-      title: "Von Mira zu deinen Apps",
-      text: "Tippe im Dock auf das Raster. In der App-Bibliothek suchst du nach einem Namen und öffnest die App über ihre Kachel.",
-      detail:
-        "Über das Plus kannst du eine App im Dock ablegen. Die Tour „App-Bibliothek & Dock“ zeigt dir auch die Ordner.",
     },
     {
       id: "tasks",
@@ -103,11 +89,27 @@ export const MAIN_TUTORIAL: Tutorial = {
       text: "Öffne den Alo-Browser und gib eine Webadresse ein. Auf unterstützten Android-Geräten findest du Shortcuts durch langes Drücken auf das Alo-Symbol.",
     },
     {
-      id: "marketplace-action",
-      title: "Marketplace öffnen",
-      text: "Tippe auf die markierte Kachel. Damit endet die Tour und du kannst im Marketplace nach weiteren Apps suchen.",
-      detail: "Weitere Touren findest du unter Einstellungen → Hilfe & Diagnose → Tutorials.",
-      selector: '[data-home-app-id="marketplace"]',
+      id: "open-mira",
+      title: "Mira öffnen",
+      text: "Wähle „Mira fragen“ im Schnellzugriff. Du wechselst in den Chat, ohne eine Nachricht zu senden.",
+      selector: 'nav[aria-label="Schnellzugriff"] a[href="/ai"]',
+      requireInteraction: true,
+    },
+    {
+      id: "composer",
+      title: "Eine Frage vorbereiten",
+      text: "Im Chat kannst du deine Frage schreiben oder diktieren. Prüfe den Text und wähle „Nachricht senden“.",
+      detail:
+        "Probiere später „Wie bearbeite ich das Dock?“. Mira kann dir die passende Tour anbieten.",
+      selector: 'textarea[aria-label="Deine Frage an Mira"]',
+    },
+    {
+      id: "open-library",
+      title: "Zur App-Bibliothek",
+      text: "Tippe im Dock auf das Raster. Damit endet die Tour. Suche in der App-Bibliothek nach einer App und öffne ihre Kachel.",
+      detail:
+        "Mit dem Plus legst du eine App ins Dock. Unter Einstellungen → Hilfe & Diagnose findest du die Tour „App-Bibliothek & Dock“.",
+      selector: 'a[aria-label="App-Bibliothek"]',
       requireInteraction: true,
     },
   ],

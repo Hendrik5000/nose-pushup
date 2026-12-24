@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import {
@@ -45,6 +45,7 @@ export function TutorialOverlay({
   autoStart?: boolean;
 }) {
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [run, setRun] = useState<TutorialActiveRun | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -164,7 +165,7 @@ export function TutorialOverlay({
       window.removeEventListener("scroll", remeasure, true);
       window.removeEventListener("resize", remeasure);
     };
-  }, [hasRun, runId, stepNumber, stepSelector]);
+  }, [pathname, hasRun, runId, stepNumber, stepSelector]);
 
   useEffect(() => {
     if (!hasRun || !stepInteraction || !stepSelector) return;
@@ -173,7 +174,7 @@ export function TutorialOverlay({
     const onClick = () => advance();
     target.addEventListener("click", onClick, { capture: true, once: true });
     return () => target.removeEventListener("click", onClick, { capture: true });
-  }, [hasRun, runId, stepNumber, stepSelector, stepInteraction, advance]);
+  }, [pathname, hasRun, runId, stepNumber, stepSelector, stepInteraction, advance]);
 
   useEffect(() => {
     if (!hasRun) return;
@@ -282,7 +283,7 @@ export function TutorialOverlay({
         </div>
         <div role="status" aria-live="polite" className="mt-3 flex flex-col items-start">
           {interactive && (
-            <span className="mb-3 rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-primary">
+            <span className="mb-3 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white">
               Jetzt du
             </span>
           )}
@@ -314,6 +315,9 @@ export function TutorialOverlay({
               onClick={() => {
                 setRect(null);
                 const previous = Math.max(0, run.step - 1);
+                if (tutorial.steps[previous].id === "open-mira" && pathname !== "/") {
+                  void navigate({ to: "/" });
+                }
                 persistState(userId, {
                   completed: readState(userId).completed,
                   active: { id: run.id, step: previous },
@@ -325,28 +329,25 @@ export function TutorialOverlay({
               Zurück
             </button>
           )}
-          {
-            <button
-              type="button"
-              onClick={() => {
-                advance();
-                if (run.id === "tasks" && run.step === total - 1) {
-                  window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }));
-                }
-              }}
-              className="min-h-11 flex-[2] rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
-            >
-              {interactive
-                ? run.step === total - 1
-                  ? "Tour beenden"
-                  : "Ohne Übung weiter"
-                : run.step < total - 1
-                  ? "Weiter"
-                  : run.id === "tasks"
-                    ? "Tagesübersicht öffnen"
-                    : "Fertig"}
-            </button>
-          }
+          <button
+            type="button"
+            onClick={() => {
+              if (step.id === "open-mira") void navigate({ to: "/ai" });
+              advance();
+              if (run.id === "tasks" && run.step === total - 1) {
+                window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }));
+              }
+            }}
+            className="min-h-11 flex-[2] rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
+          >
+            {step.id === "open-mira"
+              ? "Mira öffnen"
+              : run.step < total - 1
+                ? "Weiter"
+                : run.id === "tasks"
+                  ? "Tagesübersicht öffnen"
+                  : "Fertig"}
+          </button>
         </div>
       </div>
     </div>

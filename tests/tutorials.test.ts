@@ -52,11 +52,11 @@ test("the main tour walks the home screen and asks for real interaction", () => 
     assert.match(text, new RegExp(keyword), `tour covers ${keyword}`);
   }
   for (const selector of [
-    '[data-home-group-toggle="intelligence"]',
-    '[data-home-app-id="mira"]',
+    'nav[aria-label="Schnellzugriff"] button[aria-haspopup="dialog"]',
+    'nav[aria-label="Schnellzugriff"] a[href="/ai"]',
     'button[aria-label="Überall suchen"]',
     ".alo-mira-home-launcher-button",
-    '[data-home-app-id="marketplace"]',
+    'a[aria-label="App-Bibliothek"]',
   ]) {
     assert.ok(
       MAIN_TUTORIAL.steps.some((step) => step.selector === selector),
@@ -172,5 +172,5 @@ test("the overlay is wired into the shell and settings list every tutorial", () 
   assert.doesNotMatch(profile, /restartWelcomeTour|Willkommenstour/);
 
   const home = read("routes/_authenticated/index.tsx");
-  assert.match(home, /data-home-group-toggle=\{groupId\}/);
+  assert.match(home, /aria-label="App-Bereiche öffnen"/);
 });
