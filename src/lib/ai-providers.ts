@@ -343,6 +343,9 @@ export function describeProviderSelection(selection: ProviderSelection, task: Ai
   const taskLabel = TASK_LABELS[task];
   if (selection.provider.id === "google") {
     const model = resolveGeminiModelForTask(task, selection.provider.model);
+    if (selection.reason === "first_enabled_fallback") {
+      return `Kein aktivierter Anbieter ist für „${taskLabel}“ eingetragen; deshalb wird vor der Anfrage Google Gemini (${model}) als erster aktivierter Anbieter gewählt.`;
+    }
     return `„${taskLabel}“ wird über Google Gemini (${model}) verarbeitet.`;
   }
   if (selection.reason === "task_preference") {
