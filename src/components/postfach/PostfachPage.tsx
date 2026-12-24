@@ -50,7 +50,7 @@ export function PostfachPage() {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    let timer: ReturnType<typeof window.setTimeout>;
+    let timer: number;
     const refreshDay = () => {
       const current = new Date();
       setNow(current);
