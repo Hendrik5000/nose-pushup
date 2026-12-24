@@ -101,9 +101,7 @@ export function AiProviderSettings({
     >
       <div className="alo-provider-heading">
         {compactRoute ? <h2>KI-Anbieter</h2> : <h3>KI-Anbieter</h3>}
-        <span aria-live="polite">
-          {activeCount === 1 ? "1 eingerichtet" : activeCount + " eingerichtet"}
-        </span>
+        <span aria-live="polite">{activeCount + " aktiv"}</span>
       </div>
       <p className="alo-provider-hint" hidden={compactRoute}>
         <ShieldCheck aria-hidden="true" size={16} />

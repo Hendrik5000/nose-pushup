@@ -139,6 +139,7 @@ import type { PcConfiguratorInteraction } from "@/lib/mira-interactions";
 import {
   classifyTask,
   describeProviderSelection,
+  describeMissingProvider,
   isProviderReady,
   loadProviders,
   selectProvider,
@@ -616,7 +617,11 @@ export function SuperAiPage({
     requestedModel,
   });
   const activeProvider = providerPreview.provider;
-  const providerPreviewReason = describeProviderSelection(providerPreview, previewTask);
+  const missingProviderNotice = activeProvider
+    ? null
+    : describeMissingProvider(configuredProviders, requestedModel);
+  const providerPreviewReason =
+    missingProviderNotice ?? describeProviderSelection(providerPreview, previewTask);
   const workbenchProviderLabel =
     loadProviders(userId).find(
       (provider) => provider.enabled && (provider.id === "lovable" || provider.apiKey.trim()),
@@ -1422,10 +1427,11 @@ export function SuperAiPage({
       }),
     });
     setLastTask(task);
-    const selection = selectProvider(loadProviders(userId), task, { requestedModel });
+    const sendProviders = loadProviders(userId);
+    const selection = selectProvider(sendProviders, task, { requestedModel });
     const provider = selection.provider;
     if (!provider) {
-      setError("Kein aktiver KI-Anbieter. Öffne Zugangsdaten und hinterlege einen API-Schlüssel.");
+      setError(describeMissingProvider(sendProviders, requestedModel));
       setSettingsOpen(true);
       return null;
     }
@@ -3820,6 +3826,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       {sketchLayout && settingsOpen ? (
         <MiraAiSettingsScreen
           userId={userId}
+          providerNotice={missingProviderNotice}
           onClose={() => {
             setSettingsOpen(false);
             requestAnimationFrame(() =>
