@@ -134,8 +134,8 @@ test("Alo 1.274: Wochenblick-Widget bleibt ehrlich — keine Cloud-Sync-Behauptu
   assert.match(card, /Lokal auf diesem Gerät gespeichert/);
   assert.match(card, /keine Cloud-Synchronisation/);
   // Beide echten Quellen sind verdrahtet, nichts wird geschätzt
-  assert.match(card, /loadTimetable\(window\.localStorage, userId\)/);
-  assert.match(card, /loadTasks\(window\.localStorage, userId\)/);
+  assert.match(card, /readTimetable\(storage, userId\)/);
+  assert.match(card, /readTasks\(storage, userId\)/);
   assert.match(card, /taskCounts\(tasks\)/);
   assert.match(card, /hidden/, "+X weitere wird ehrlich benannt statt still zu schneiden");
 });

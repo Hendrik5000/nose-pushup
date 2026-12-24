@@ -11,7 +11,7 @@ import {
   describeWeekOutlook,
   filterUpcomingTimetableSlotsByDay,
   formatDayKey,
-  loadTimetable,
+  readTimetable,
   minutesRemaining,
   minutesUntil,
   sumSlotMinutes,
@@ -26,7 +26,7 @@ import {
   countTasksDoneSince,
   countTasksDue,
   countTasksDueUntil,
-  loadTasks,
+  readTasks,
   taskCounts,
   type DashboardTask,
 } from "@/lib/tasks";
@@ -41,7 +41,9 @@ export function DashboardWeekCard({ userId }: { userId: string }) {
 function AccountWeekCard({ userId }: { userId: string }) {
   const [entries, setEntries] = useState<TimetableEntry[]>([]);
   const [tasks, setTasks] = useState<DashboardTask[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [readState, setReadState] = useState<"loading" | "ready" | "error">("loading");
+  const [retry, setRetry] = useState(0);
+  const loaded = readState === "ready";
 
   // Echte Gerätezeit als Minuten-Ticker — "Jetzt"/"Morgen" bleiben aktuell.
   const [now, setNow] = useState(() => new Date());
@@ -51,10 +53,19 @@ function AccountWeekCard({ userId }: { userId: string }) {
   }, []);
 
   useEffect(() => {
-    setEntries(loadTimetable(window.localStorage, userId));
-    setTasks(loadTasks(window.localStorage, userId));
-    setLoaded(true);
-  }, [userId]);
+    try {
+      const storage = window.localStorage;
+      const nextEntries = readTimetable(storage, userId);
+      const nextTasks = readTasks(storage, userId);
+      setEntries(nextEntries);
+      setTasks(nextTasks);
+      setReadState("ready");
+    } catch {
+      setEntries([]);
+      setTasks([]);
+      setReadState("error");
+    }
+  }, [userId, retry]);
 
   // Alo 1.294: Ehrliches Aufklappen — der versteckte Rest ist echte Vorschau,
   // kein stiller Schnitt; standardmäßig geklappt (8 sichtbar).
@@ -137,11 +148,13 @@ function AccountWeekCard({ userId }: { userId: string }) {
         </h2>
         <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5 text-right">
           <span className="text-xs tabular-nums text-muted-foreground">
-            {!loaded
-              ? "Lädt…"
-              : counts.open === 0 && counts.total > 0
-                ? "Alle Aufgaben erledigt"
-                : `${counts.open} ${counts.open === 1 ? "Aufgabe" : "Aufgaben"} offen`}
+            {readState === "error"
+              ? "Nicht verfügbar"
+              : !loaded
+                ? "Lädt…"
+                : counts.open === 0 && counts.total > 0
+                  ? "Alle Aufgaben erledigt"
+                  : `${counts.open} ${counts.open === 1 ? "Aufgabe" : "Aufgaben"} offen`}
           </span>
           {loaded && due.overdue > 0 && (
             <span className="inline-flex shrink-0 items-center rounded-full border border-destructive/30 bg-destructive/10 px-2 py-1 text-[10px] font-semibold leading-none tabular-nums text-destructive">
@@ -162,10 +175,29 @@ function AccountWeekCard({ userId }: { userId: string }) {
         </p>
       )}
 
-      {!loaded && (
+      {readState === "loading" && (
         <p role="status" className="mt-3 text-sm text-muted-foreground">
           Lade Wochenblick…
         </p>
+      )}
+
+      {readState === "error" && (
+        <div className="mt-3 rounded-xl bg-muted/40 p-3">
+          <p role="status" className="text-sm text-muted-foreground">
+            Stundenplan oder Aufgaben konnten nicht gelesen werden. Gespeicherte Einträge wurden
+            nicht verändert.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setReadState("loading");
+              setRetry((value) => value + 1);
+            }}
+            className="mt-2 min-h-11 rounded-full border border-border px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Erneut laden
+          </button>
+        </div>
       )}
 
       {loaded && (
