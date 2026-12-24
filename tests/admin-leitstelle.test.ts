@@ -25,7 +25,11 @@ test("only verified non-guest admin role can read the module", async () => {
     return { data: true, error: null };
   };
   const load = () => ++loads;
-  for (const [user, guest] of [["", false], ["guest", true], ["guest", "true"]] as const) {
+  for (const [user, guest] of [
+    ["", false],
+    ["guest", true],
+    ["guest", "true"],
+  ] as const) {
     await assert.rejects(withLeitstelleAdmin(user, guest, good, load), /Not authorized/);
   }
   assert.equal(checks, 0);
@@ -42,7 +46,14 @@ test("only verified non-guest admin role can read the module", async () => {
     );
   }
   await assert.rejects(
-    withLeitstelleAdmin("account", false, async () => { throw Error("offline"); }, load),
+    withLeitstelleAdmin(
+      "account",
+      false,
+      async () => {
+        throw Error("offline");
+      },
+      load,
+    ),
   );
   assert.equal(loads, 0);
   assert.equal(await withLeitstelleAdmin("admin", false, good, load), 1);
@@ -59,11 +70,16 @@ test("plan validation rejects duplicates, invalid state and oversized entries", 
 test("plan message requires the current isolated frame and matching token", () => {
   const frame = {} as Window;
   const data = { type: "alo:leitstelle:save:v1", token: "verified", request: 1, tasks: [task] };
-  assert.deepEqual(isLeitstelleSave({ origin: "null", source: frame, data }, frame, "verified"), {
-    request: 1, tasks: [task],
-  });
-  assert.equal(isLeitstelleSave({ origin: "https://evil", source: frame, data }, frame, "verified"), null);
-  assert.equal(isLeitstelleSave({ origin: "null", source: {} as Window, data }, frame, "verified"), null);
+  const valid = isLeitstelleSave({ origin: "null", source: frame, data }, frame, "verified");
+  assert.deepEqual(valid, { request: 1, tasks: [task] });
+  assert.equal(
+    isLeitstelleSave({ origin: "https://evil", source: frame, data }, frame, "verified"),
+    null,
+  );
+  assert.equal(
+    isLeitstelleSave({ origin: "null", source: {} as Window, data }, frame, "verified"),
+    null,
+  );
   assert.equal(isLeitstelleSave({ origin: "null", source: frame, data }, frame, "other"), null);
 });
 

@@ -14,12 +14,7 @@ export async function withLeitstelleAdmin<T>(
   getRole: () => Promise<{ data: unknown; error: unknown }>,
   load: () => T | Promise<T>,
 ): Promise<T> {
-  if (
-    typeof userId !== "string" ||
-    !userId.trim() ||
-    anonymous === true ||
-    anonymous === "true"
-  )
+  if (typeof userId !== "string" || !userId.trim() || anonymous === true || anonymous === "true")
     throw new Error("Not authorized");
   const { data, error } = await getRole();
   if (error != null || data !== true) throw new Error("Not authorized");

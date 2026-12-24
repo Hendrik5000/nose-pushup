@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { getAdminLeitstelleDocument } from "@/lib/admin-leitstelle.functions";
 import { browserGta6Storage } from "@/lib/gta6-progress";
-import { isLeitstelleSave, parseLeitstellePlan, type LeitstelleTask } from "@/lib/admin-leitstelle-policy";
+import {
+  isLeitstelleSave,
+  parseLeitstellePlan,
+  type LeitstelleTask,
+} from "@/lib/admin-leitstelle-policy";
 
 const PLAN_KEY = "admin-leitstelle-plan-v1";
 

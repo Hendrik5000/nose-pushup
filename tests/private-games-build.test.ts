@@ -35,9 +35,10 @@ test(
     }
     const adminMarker = "alo-leitstelle-server-only-v1";
     assert.ok(
-      readFileSync(resolve(process.cwd(), "private-admin-preview/leitstelle.html"), "utf8").includes(
-        adminMarker,
-      ),
+      readFileSync(
+        resolve(process.cwd(), "private-admin-preview/leitstelle.html"),
+        "utf8",
+      ).includes(adminMarker),
     );
     for (const marker of [
       adminMarker,
