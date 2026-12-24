@@ -40,19 +40,25 @@ import {
   saveTimetable,
   getTimetableFormDay,
   timetableDayIndex,
+  timetableEntriesForDay,
   TIMETABLE_DAYS,
   type TimetableEntry,
 } from "@/lib/timetable";
 
 const INPUT_CLASS =
-  "min-h-11 rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "min-h-11 min-w-0 w-full rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function DashboardTimetableCard({ userId }: { userId: string }) {
+  return <DashboardTimetableForAccount key={userId} userId={userId} />;
+}
+
+function DashboardTimetableForAccount({ userId }: { userId: string }) {
   const [entries, setEntries] = useState<TimetableEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [selectedViewDay, setSelectedViewDay] = useState<number | null>(null);
   const [start, setStart] = useState("08:00");
   const [end, setEnd] = useState("09:00");
   const [title, setTitle] = useState("");
@@ -67,8 +73,10 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
 
   const today = timetableDayIndex(now);
   const day = getTimetableFormDay(selectedDay, today);
-  const todays = entries.filter((entry) => entry.day === today);
-  const others = entries.filter((entry) => entry.day !== today);
+  const viewDay = selectedViewDay ?? today;
+  const dayEntries = timetableEntriesForDay(entries, viewDay);
+  const todays = viewDay === today ? dayEntries : [];
+  const others = viewDay !== today ? dayEntries : [];
 
   // Alo 1.272: Echte Gerätezeit als Minuten-Ticker — „Jetzt"/„Als Nächstes"
   // aktualisieren sich selbst, ohne geratene Zustände.
@@ -123,12 +131,14 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
   const busiestMinutes = useMemo(() => busiestWeekdayMinutes(entries), [entries]);
   const titleCount = useMemo(() => countTimetableTitles(entries), [entries]);
 
-  const persist = (next: TimetableEntry[]) => {
+  const persist = (next: TimetableEntry[]): boolean => {
     try {
       setEntries(saveTimetable(window.localStorage, userId, next));
       setError(null);
+      return true;
     } catch {
       setError("Stundenplan konnte nicht lokal gespeichert werden.");
+      return false;
     }
   };
 
@@ -147,9 +157,11 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
       return;
     }
     setFormError(null);
-    setTitle("");
-    setRoom("");
-    persist(next);
+    if (persist(next)) {
+      setTitle("");
+      setRoom("");
+      setSelectedViewDay(day === today ? null : day);
+    }
   };
 
   return (
@@ -157,25 +169,27 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
       className="rounded-3xl border border-border bg-card/60 p-4"
       aria-label="Stundenplan — deine eingetragenen Termine"
     >
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-col gap-1">
         <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
           <CalendarDays aria-hidden="true" className="size-4" />
           Stundenplan
         </h2>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {entries.length} {entries.length === 1 ? "Eintrag" : "Einträge"}
-          {loaded && entryDays > 0 ? (
-            // Alo 1.314: Echte Anzahl unterschiedlicher Tage mit Terminen.
-            <span className="ml-1">
-              · {entryDays} {entryDays === 1 ? "Tag" : "Tage"}
-            </span>
-          ) : null}
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
+          <span>
+            {entries.length} {entries.length === 1 ? "Eintrag" : "Einträge"}
+            {loaded && entryDays > 0 ? (
+              // Alo 1.314: Echte Anzahl unterschiedlicher Tage mit Terminen.
+              <span className="ml-1">
+                · {entryDays} {entryDays === 1 ? "Tag" : "Tage"}
+              </span>
+            ) : null}
+          </span>
           {conflictIds.size > 0 ? (
-            <span className="ml-1 font-semibold text-destructive">
-              · {conflictIds.size} {conflictIds.size === 1 ? "Überschneidung" : "Überschneidungen"}
+            <span className="font-semibold text-destructive">
+              {conflictIds.size} Termine mit Überschneidungen
             </span>
           ) : null}
-        </span>
+        </div>
       </div>
 
       {loaded && weeklyMinutes > 0 && (
@@ -196,81 +210,94 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
       {loaded && daySpan !== null && (
         // Alo 1.304 + 1.305: Echte Spannweite und längster Block — nur wahre
         // Angaben aus den eingetragenen Zeiten.
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          {daySpan.start}–{daySpan.end} Uhr
-          {longest !== null ? (
-            <span className="ml-1">
-              · längster Block: {longest.title} ({formatDuration(timetableEntryDuration(longest))})
-            </span>
-          ) : null}
-          {timeOfDay.morning + timeOfDay.afternoon > 0 ? (
-            <span className="ml-1">
-              · vormittags {timeOfDay.morning} · nachmittags {timeOfDay.afternoon}
-            </span>
-          ) : null}
-          {rooms.length > 0 ? <span className="ml-1">· Räume: {rooms.join(", ")}</span> : null}
-          {freeDays.length > 0 && freeDays.length < 7 ? (
-            <span className="ml-1">
-              · frei: {freeDays.map((day) => TIMETABLE_DAYS[day]?.slice(0, 2)).join(", ")}
-            </span>
-          ) : null}
-          {earlyStarts > 0 ? <span className="ml-1">· vor 09:00: {earlyStarts}</span> : null}
-          {lateEnds > 0 ? <span className="ml-1">· nach 17:00: {lateEnds}</span> : null}
-          {weekend ? <span className="ml-1">· Termine am Wochenende</span> : null}
-          {withoutRoom > 0 ? <span className="ml-1">· ohne Raum: {withoutRoom}</span> : null}
-          {avgPerActiveDay !== null ? (
-            <span className="ml-1">
-              · Ø {avgPerActiveDay.toLocaleString("de-DE")} Termin
-              {avgPerActiveDay === 1 ? "" : "e"} je Aktivtag
-            </span>
-          ) : null}
-          {buckets.short > 0 ? (
-            <span className="ml-1">· kurz (bis 45 min): {buckets.short}</span>
-          ) : null}
-          {buckets.medium > 0 ? (
-            <span className="ml-1">· mittel (45–90 min): {buckets.medium}</span>
-          ) : null}
-          {buckets.long > 0 ? (
-            <span className="ml-1">· lang (über 90 min): {buckets.long}</span>
-          ) : null}
-          {nextDay !== null ? (
-            <span className="ml-1">
-              · nächster Termin-Tag: {nextDay.date.toLocaleDateString("de-DE", { weekday: "long" })}
-              , {nextDay.date.getDate()}.{nextDay.date.getMonth() + 1}. ({nextDay.count})
-            </span>
-          ) : null}
-          {busiest !== null && busiestMinutes !== null ? (
-            <span className="ml-1">
-              · vollster Tag: {TIMETABLE_DAYS[busiestMinutes.day]} mit{" "}
-              {formatDuration(busiestMinutes.minutes)}
-            </span>
-          ) : null}
-          {titleCount > 0 && titleCount < entries.length ? (
-            <span className="ml-1">· {titleCount} verschiedene Titel</span>
-          ) : null}
-        </p>
+        <details className="mt-2 text-xs">
+          <summary className="cursor-pointer rounded-lg py-2 font-medium">Wochenstatistik</summary>
+          <p className="mt-1 break-words text-[11px] text-muted-foreground">
+            {daySpan.start}–{daySpan.end} Uhr
+            {longest !== null ? (
+              <span className="ml-1">
+                · längster Block: {longest.title} ({formatDuration(timetableEntryDuration(longest))}
+                )
+              </span>
+            ) : null}
+            {timeOfDay.morning + timeOfDay.afternoon > 0 ? (
+              <span className="ml-1">
+                · vormittags {timeOfDay.morning} · nachmittags {timeOfDay.afternoon}
+              </span>
+            ) : null}
+            {rooms.length > 0 ? <span className="ml-1">· Räume: {rooms.join(", ")}</span> : null}
+            {freeDays.length > 0 && freeDays.length < 7 ? (
+              <span className="ml-1">
+                · frei: {freeDays.map((day) => TIMETABLE_DAYS[day]?.slice(0, 2)).join(", ")}
+              </span>
+            ) : null}
+            {earlyStarts > 0 ? <span className="ml-1">· vor 09:00: {earlyStarts}</span> : null}
+            {lateEnds > 0 ? <span className="ml-1">· nach 17:00: {lateEnds}</span> : null}
+            {weekend ? <span className="ml-1">· Termine am Wochenende</span> : null}
+            {withoutRoom > 0 ? <span className="ml-1">· ohne Raum: {withoutRoom}</span> : null}
+            {avgPerActiveDay !== null ? (
+              <span className="ml-1">
+                · Ø {avgPerActiveDay.toLocaleString("de-DE")} Termin
+                {avgPerActiveDay === 1 ? "" : "e"} je Aktivtag
+              </span>
+            ) : null}
+            {buckets.short > 0 ? (
+              <span className="ml-1">· kurz (bis 45 min): {buckets.short}</span>
+            ) : null}
+            {buckets.medium > 0 ? (
+              <span className="ml-1">· mittel (45–90 min): {buckets.medium}</span>
+            ) : null}
+            {buckets.long > 0 ? (
+              <span className="ml-1">· lang (über 90 min): {buckets.long}</span>
+            ) : null}
+            {nextDay !== null ? (
+              <span className="ml-1">
+                · nächster Termin-Tag:{" "}
+                {nextDay.date.toLocaleDateString("de-DE", { weekday: "long" })},{" "}
+                {nextDay.date.getDate()}.{nextDay.date.getMonth() + 1}. ({nextDay.count})
+              </span>
+            ) : null}
+            {busiest !== null && busiestMinutes !== null ? (
+              <span className="ml-1">
+                · vollster Tag: {TIMETABLE_DAYS[busiestMinutes.day]} mit{" "}
+                {formatDuration(busiestMinutes.minutes)}
+              </span>
+            ) : null}
+            {titleCount > 0 && titleCount < entries.length ? (
+              <span className="ml-1">· {titleCount} verschiedene Titel</span>
+            ) : null}
+          </p>
+        </details>
       )}
 
-      {loaded && entries.length > 0 && (
+      {loaded && (
         <div
           role="group"
           aria-label="Termine pro Wochentag"
           className="mt-3 grid grid-cols-7 gap-1"
         >
           {TIMETABLE_DAYS.map((dayLabel, index) => (
-            <span
+            <button
+              type="button"
               key={dayLabel}
+              onClick={() => setSelectedViewDay(index === todayIdx ? null : index)}
+              aria-pressed={index === viewDay}
+              aria-current={index === todayIdx ? "date" : undefined}
+              aria-label={`${dayLabel}, ${perDay[index]} ${perDay[index] === 1 ? "Termin" : "Termine"}${index === todayIdx ? ", heute" : ""}`}
               title={`${dayLabel}: ${perDay[index]} ${perDay[index] === 1 ? "Termin" : "Termine"}${perDayMinutes[index]! > 0 ? ` · ${formatDuration(perDayMinutes[index]!)}` : ""}`}
               className={
-                index === todayIdx
-                  ? "flex flex-col items-center rounded-lg border border-primary/40 bg-primary/10 px-1 py-1.5 text-primary"
-                  : "flex flex-col items-center rounded-lg border border-border/60 bg-background/40 px-1 py-1.5 text-muted-foreground"
+                index === viewDay
+                  ? "flex min-h-11 min-w-0 flex-col items-center rounded-xl bg-foreground px-0.5 py-1.5 text-background focus-visible:outline-ring"
+                  : "flex min-h-11 min-w-0 flex-col items-center rounded-xl bg-secondary/60 px-0.5 py-1.5 text-foreground focus-visible:outline-ring"
               }
             >
               <span className="text-[10px] font-semibold uppercase tracking-wide">
                 {dayLabel.slice(0, 2)}
               </span>
               <span className="text-xs font-bold tabular-nums">{perDay[index]}</span>
+              <span className="text-[9px] leading-3" aria-hidden="true">
+                {index === todayIdx ? "Heute" : "\u00a0"}
+              </span>
               <span
                 aria-hidden="true"
                 className="mt-1 h-1 w-full overflow-hidden rounded-full bg-muted/70"
@@ -280,7 +307,7 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
                   style={{ width: `${(perDay[index] / maxEntriesPerDay) * 100}%` }}
                 />
               </span>
-            </span>
+            </button>
           ))}
         </div>
       )}
@@ -297,20 +324,30 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
         </p>
       )}
 
-      {loaded && entries.length === 0 && (
-        <p className="mt-3 text-sm text-muted-foreground">
-          Noch nichts eingetragen. Trage unten deinen ersten Termin ein — er erscheint dann
-          wöchentlich an diesem Tag.
-        </p>
-      )}
-
-      {loaded && entries.length > 0 && (
-        <div className="mt-3 flex flex-col gap-2">
+      {loaded && (
+        <div className="mt-3 flex flex-col gap-2" role="region" aria-label="Ausgewählter Wochentag">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">
+              {viewDay === today ? "Heute · " : ""}
+              {TIMETABLE_DAYS[viewDay]}
+            </h3>
+            {viewDay !== today && (
+              <button
+                type="button"
+                className="min-h-11 text-xs font-medium"
+                onClick={() => setSelectedViewDay(null)}
+              >
+                Zu heute
+              </button>
+            )}
+          </div>
+          {dayEntries.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              An diesem Wochentag ist nichts eingetragen.
+            </p>
+          )}
           {todays.length > 0 && (
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Heute · {TIMETABLE_DAYS[today]}
-              </p>
               <ul className="mt-1 flex flex-col gap-2">
                 {todays.map((entry) => (
                   <li
@@ -378,8 +415,8 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
         </div>
       )}
 
-      <div className="mt-4 rounded-xl border border-border/70 bg-background/40 p-3">
-        <p className="text-xs font-semibold">Termin eintragen</p>
+      <details className="mt-4 rounded-xl bg-secondary/40 p-3">
+        <summary className="cursor-pointer text-sm font-semibold">Termin eintragen</summary>
         <div className="mt-2 grid grid-cols-2 gap-2">
           <label className="col-span-2 flex flex-col gap-1 text-xs text-muted-foreground">
             Titel
@@ -452,7 +489,7 @@ export function DashboardTimetableCard({ userId }: { userId: string }) {
           <Plus aria-hidden="true" className="size-4" />
           Eintragen
         </button>
-      </div>
+      </details>
 
       <p className="mt-1 text-[11px] text-muted-foreground">
         Lokal auf diesem Gerät gespeichert — keine Cloud-Synchronisation.
@@ -481,7 +518,7 @@ function TimetableRow({
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="min-w-0 text-sm">
-        <span className="block truncate font-semibold">
+        <span className="block break-words font-semibold [overflow-wrap:anywhere]">
           {entry.title}
           {badge ? (
             <span className="ml-2 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-primary">
@@ -514,7 +551,7 @@ function TimetableRow({
             </span>
           ) : null}
         </span>
-        <span className="block text-xs tabular-nums text-muted-foreground">
+        <span className="block break-words text-xs tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
           {TIMETABLE_DAYS[entry.day]} · {entry.start}–{entry.end}
           {entry.room ? ` · ${entry.room}` : ""}
         </span>
