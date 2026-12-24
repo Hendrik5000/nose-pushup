@@ -1,8 +1,10 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNotifications } from "@/hooks/useNotifications";
-import { setAloOwner } from "@/lib/alo-store";
+import { getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
+import { isAloRouteSessionCurrent, resolveAloRouteSession } from "@/lib/alo-auth-session";
+import { recordAccountAppVisit } from "@/lib/account-app-usage";
 import { getAloStartRedirect } from "@/lib/alo-start-page";
 import { authRedirectHref } from "@/lib/safe-next";
 import { AloWorkspace } from "@/components/alo/AloWorkspace";
@@ -20,30 +22,42 @@ import "@/alo-header-layout.css";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
-    // This is a client-side UI gate. getUser() performs a network request on
-    // every navigation; the backend still validates the JWT and enforces RLS.
-    let user = null;
-    try {
+    // The backend still validates the JWT and enforces RLS. The client gate
+    // must not restore a session that changed while getSession was pending.
+    const session = await resolveAloRouteSession(async () => {
       const { data, error } = await supabase.auth.getSession();
-      if (!error) user = data.session?.user ?? null;
-    } catch {
-      // If refreshing an expired session needs the network, show sign-in
-      // instead of letting a transient fetch failure break route loading.
-    }
-    if (!user) throw redirect({ href: authRedirectHref(location.href) });
+      return error ? null : (data.session?.user ?? null);
+    });
+    if (!session) throw redirect({ href: authRedirectHref(location.href) });
     const entry = getAloStartRedirect(location.pathname);
     if (entry) throw redirect({ href: entry, replace: true });
-    setAloOwner(user.id);
-    return { user };
+    return session;
   },
   component: AuthenticatedLayout,
 });
 
 function AuthenticatedLayout() {
+  const { user, ownerEpoch } = Route.useRouteContext();
+  useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  if (!isAloRouteSessionCurrent(user.id, ownerEpoch)) {
+    return (
+      <p role="status" className="p-4 text-sm text-muted-foreground">
+        Konto wird aktualisiert …
+      </p>
+    );
+  }
+  return <CurrentAuthenticatedLayout key={ownerEpoch} />;
+}
+
+function CurrentAuthenticatedLayout() {
   const { user } = Route.useRouteContext();
   useNotifications(user.id);
   const isGuest = user.is_anonymous === true;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const lastUsageVisit = useRef<string | null>(null);
+  useEffect(() => {
+    lastUsageVisit.current = recordAccountAppVisit(lastUsageVisit.current, user.id, pathname);
+  }, [user.id, pathname]);
   const library = pathname === "/areas";
   const useAloDock =
     pathname === "/ai" ||

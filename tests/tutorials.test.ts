@@ -1,3 +1,4 @@
+import { getAloStartRedirect } from "../src/lib/alo-start-page";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -34,29 +35,20 @@ class MemoryStorage {
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 
 test("the main tour walks the home screen and asks for real interaction", () => {
-  assert.equal(MAIN_TUTORIAL.route, "/");
+  assert.equal(MAIN_TUTORIAL.route, getAloStartRedirect("/"));
   assert.ok(MAIN_TUTORIAL.steps.length >= 10, "the main tour stays detailed");
   const interactive = MAIN_TUTORIAL.steps.filter((step) => step.requireInteraction === true);
   assert.ok(interactive.length >= 2, "the tour makes you act yourself");
   const text = MAIN_TUTORIAL.steps.map((step) => `${step.title} ${step.text}`).join(" ");
-  for (const keyword of [
-    "Gruppe",
-    "Favoriten",
-    "Marketplace",
-    "Mira-Taste",
-    "Browser",
-    "Shortcuts",
-    "Bearbeitungsmodus",
-    "Postfach",
-  ]) {
+  for (const keyword of ["Mira", "Aufgaben", "Marketplace", "Postfach", "App-Bibliothek", "Dock"]) {
     assert.match(text, new RegExp(keyword), `tour covers ${keyword}`);
   }
   for (const selector of [
-    '[data-home-group-toggle="intelligence"]',
-    '[data-home-app-id="mira"]',
-    'button[aria-label="Überall suchen"]',
-    ".alo-mira-home-launcher-button",
-    '[data-home-app-id="marketplace"]',
+    'textarea[aria-label="Deine Frage an Mira"]',
+    'button[aria-label="Spracheingabe"]',
+    'a[aria-label="App-Bibliothek"]',
+    'input[aria-label="Apps suchen"]',
+    'button[aria-label="Dock bearbeiten"]',
   ]) {
     assert.ok(
       MAIN_TUTORIAL.steps.some((step) => step.selector === selector),
@@ -167,10 +159,10 @@ test("the overlay is wired into the shell and settings list every tutorial", () 
   const profile = read("routes/_authenticated/profile-page-impl.tsx");
   assert.match(profile, /ALL_TUTORIALS\.map/);
   assert.match(profile, /onStartTutorial/);
-  assert.match(profile, /startTutorial/);
+  assert.match(profile, /new CustomEvent\(MIRA_TUTORIAL_EVENT/);
   assert.match(profile, /title="Tutorials"/);
   assert.doesNotMatch(profile, /restartWelcomeTour|Willkommenstour/);
 
   const home = read("routes/_authenticated/index.tsx");
-  assert.match(home, /data-home-group-toggle=\{groupId\}/);
+  assert.match(home, /aria-label="App-Bereiche öffnen"/);
 });

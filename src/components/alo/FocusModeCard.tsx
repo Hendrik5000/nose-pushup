@@ -3,48 +3,61 @@
  * Ehrlicher 25-Minuten-Timer, gerätelokal — keine Sperren, keine Magie:
  * die Karte zeigt nur Restzeit an und bleibt sonst passiv.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Timer, X } from "lucide-react";
 import {
   FOCUS_MINUTES,
   focusExpired,
   focusRemainingMs,
   formatFocusRemaining,
+  normalizeFocusState,
   startFocus,
   stopFocus,
   type FocusState,
 } from "@/lib/focus-mode";
-import { readLocal, writeLocal } from "@/lib/local-store";
+import { hasLegacyFocus, readLocal, writeLocal } from "@/lib/local-store";
+
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 
 export function FocusModeCard() {
+  const ownerEpoch = useRef(getAloOwnerEpoch()).current;
+  const [message, setMessage] = useState("");
   const [focus, setFocus] = useState<FocusState>(() =>
-    readLocal<FocusState>("focus", { endsAt: null }),
+    normalizeFocusState(readLocal<FocusState>("focus", { endsAt: null })),
   );
   const [now, setNow] = useState(() => Date.now());
 
-  const active = focus.endsAt !== null;
+  const sameAccount = !!getAloOwner() && ownerEpoch === getAloOwnerEpoch();
+  const active = sameAccount && focus.endsAt !== null;
+  const expired = active && focusExpired(focus, now);
+  const remaining = formatFocusRemaining(focusRemainingMs(focus, now));
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || expired) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [active]);
+  }, [active, expired]);
 
   const start = () => {
     const next = startFocus();
-    writeLocal("focus", next);
+    if (!sameAccount || ownerEpoch !== getAloOwnerEpoch() || !writeLocal("focus", next)) {
+      setMessage("Fokus konnte nicht gespeichert werden. Der bisherige Stand bleibt erhalten.");
+      return;
+    }
+    setMessage("");
     setFocus(next);
     setNow(Date.now());
   };
 
   const stop = () => {
     const next = stopFocus();
-    writeLocal("focus", next);
+    if (!sameAccount || ownerEpoch !== getAloOwnerEpoch() || !writeLocal("focus", next)) {
+      setMessage("Fokus konnte nicht gespeichert werden. Der bisherige Stand bleibt erhalten.");
+      return;
+    }
+    setMessage("");
     setFocus(next);
   };
-
-  const expired = focusExpired(focus, now);
-  const remaining = formatFocusRemaining(focusRemainingMs(focus, now));
 
   return (
     <section className="alo-card space-y-2" aria-label="Fokus-Modus">
@@ -53,7 +66,13 @@ export function FocusModeCard() {
       </h3>
       {!active && (
         <p className="text-xs text-muted-foreground">
-          {FOCUS_MINUTES} Minuten ohne Ablenkung — Alo zählt nur mit, solange die App geöffnet ist.
+          {FOCUS_MINUTES} Minuten ohne Ablenkung. Die Zeit läuft auch weiter, wenn Alo geschlossen
+          ist. Kein App-Blocker.
+        </p>
+      )}
+      {hasLegacyFocus() && sameAccount && !active && (
+        <p className="text-xs text-muted-foreground">
+          Ein alter geräteweiter Fokus-Timer wird nicht übernommen.
         </p>
       )}
       {active && !expired && (
@@ -72,9 +91,14 @@ export function FocusModeCard() {
           Fokus-Zeit ist um. Gut gemacht.
         </p>
       )}
-      {!active ? (
-        <button type="button" className="alo-btn-primary w-full" onClick={start}>
-          Fokus starten ({FOCUS_MINUTES} Min.)
+      {!active || expired ? (
+        <button
+          type="button"
+          className="alo-btn-primary w-full"
+          onClick={start}
+          disabled={!sameAccount}
+        >
+          {expired ? "Neu starten" : "Fokus starten"} ({FOCUS_MINUTES} Min.)
         </button>
       ) : (
         <button
@@ -84,6 +108,11 @@ export function FocusModeCard() {
         >
           <X aria-hidden="true" className="h-3.5 w-3.5" /> Fokus beenden
         </button>
+      )}
+      {message && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {message}
+        </p>
       )}
     </section>
   );

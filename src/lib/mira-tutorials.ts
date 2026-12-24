@@ -19,6 +19,8 @@ const HOW_CUES = [
 ] as const;
 
 const TOUR_KEYWORDS: Record<string, readonly string[]> = {
+  library: ["dock", "app-bibliothek", "appbibliothek", "app-ordner"],
+  tasks: ["aufgabe", "erinnerung", "tagesuebersicht"],
   mira: ["mira", "assistentin", "ki-chat", "sprachmodus"],
   nexus: ["nexus", "chat", "freunde", "nachricht", "postfach"],
   health: ["health", "gesundheit", "schlaf", "gewicht", "schritte", "wasser", "vitalwert"],

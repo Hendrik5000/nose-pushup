@@ -1,8 +1,12 @@
-import { fetchAiProvider } from "@/lib/ai-provider-fetch";
+import {
+  miraReplyPreferenceInstruction,
+  normalizeMiraReplyPreferences,
+} from "@/lib/mira-reply-preferences";
+import { fetchAiProvider, readOpenRouterReply } from "@/lib/ai-provider-fetch";
 import {
   assertMiraAttachmentProvider,
   validateMiraAttachments,
-  includeMiraTextAttachments,
+  miraTextAttachmentContext,
   miraInputCharacterCount,
   type MiraAttachment,
 } from "@/lib/mira-attachments";
@@ -11,6 +15,7 @@ import { buildMarketplaceMiraSystemInstructions } from "@/lib/marketplace-author
 import { runGeminiChat } from "@/lib/gemini.server";
 import { isGeminiModelMode } from "@/lib/gemini-models";
 import { normalizeProviderApiKey, safeOpenRouterErrorMessage } from "@/lib/ai-provider-errors";
+import { MIRA_PROVIDER_DEADLINE_MS, withMiraResponseDeadline } from "@/lib/mira-response-deadline";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -77,26 +82,35 @@ async function callOpenAICompat(
   system: string,
   messages: InMsg[],
 ): Promise<string> {
-  const response = await fetchAiProvider("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${apiKey}`,
+  return withMiraResponseDeadline(
+    async (signal) => {
+      const response = await fetchAiProvider("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        signal,
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 1200,
+          messages: [
+            { role: "system", content: system },
+            ...messages.map((message) => ({ role: "user", content: message.content })),
+          ],
+        }),
+      });
+      if (signal.aborted) {
+        throw new Error("Die OpenRouter-Anfrage wurde abgebrochen.");
+      }
+      if (!response.ok) {
+        throw new Error(safeOpenRouterErrorMessage(response.status));
+      }
+      return readOpenRouterReply(response);
     },
-    body: JSON.stringify({
-      model,
-      max_tokens: 1200,
-      messages: [
-        { role: "system", content: system },
-        ...messages.map((message) => ({ role: "user", content: message.content })),
-      ],
-    }),
-  });
-  if (!response.ok) {
-    throw new Error(safeOpenRouterErrorMessage(response.status));
-  }
-  const json = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-  return (json.choices?.[0]?.message?.content ?? "").trim();
+    MIRA_PROVIDER_DEADLINE_MS,
+    "OpenRouter hat nicht rechtzeitig geantwortet. Bitte versuche es erneut.",
+  );
 }
 
 export const superAiChat = createServerFn({ method: "POST" })
@@ -108,6 +122,7 @@ export const superAiChat = createServerFn({ method: "POST" })
       provider?: ProviderPayload;
       task?: string;
       generationMode?: unknown;
+      replyPreferences?: unknown;
       systemExtra?: string;
     };
     const messages = Array.isArray(raw.messages) ? raw.messages : [];
@@ -152,6 +167,10 @@ export const superAiChat = createServerFn({ method: "POST" })
         throw new Error("Anhänge nur an der letzten Nutzernachricht erlaubt.");
       last.attachments = attachments;
     }
+    if (raw.generationMode === "marketplace-authoring" && last.attachments?.length)
+      throw new Error(
+        "App-Erstellung verarbeitet keine Dateianhänge. Beschreibe dein App-Ziel im Chat.",
+      );
     const totalChars = miraInputCharacterCount(cleaned, attachments);
     if (totalChars > MAX_INPUT_CHARS) {
       throw new Error(`Eingabe zu lang (max. ${MAX_INPUT_CHARS} Zeichen insgesamt)`);
@@ -170,6 +189,7 @@ export const superAiChat = createServerFn({ method: "POST" })
       task: String(raw.task ?? "general").slice(0, 40),
       generationMode:
         raw.generationMode === "marketplace-authoring" ? "marketplace-authoring" : "general",
+      replyPreferences: normalizeMiraReplyPreferences(raw.replyPreferences),
       systemExtra: String(raw.systemExtra ?? "").slice(0, 12000),
     };
   })
@@ -185,19 +205,25 @@ export const superAiChat = createServerFn({ method: "POST" })
     assertMiraAttachmentProvider(provider.id, attachments);
     const marketplaceAuthoring = data.generationMode === "marketplace-authoring";
     const providerMessages = prepareMiraProviderMessages(
-      includeMiraTextAttachments(data.messages),
+      data.messages,
       marketplaceAuthoring ? "" : (data.systemExtra ?? ""),
+      miraTextAttachmentContext(attachments),
     );
-    const system = buildMiraSystemPrompt(
+    const baseSystem = buildMiraSystemPrompt(
       new Date(),
       marketplaceAuthoring ? buildMarketplaceMiraSystemInstructions() : "",
     );
+
+    const preference = marketplaceAuthoring
+      ? ""
+      : miraReplyPreferenceInstruction(data.replyPreferences);
+    const system = preference ? baseSystem + "\n\n" + preference : baseSystem;
 
     if (!provider.apiKey) {
       throw new Error(
         provider.id === "google"
           ? "Gemini-API-Key fehlt. Öffne die Mira-Einstellungen und trage deinen eigenen Key ein."
-          : "OpenRouter API-Key fehlt",
+          : "OpenRouter-API-Key fehlt. Öffne die Mira-Einstellungen und trage deinen eigenen Key ein.",
       );
     }
 

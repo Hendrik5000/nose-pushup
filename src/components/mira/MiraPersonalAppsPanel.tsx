@@ -1,12 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
+import { MarketplaceAppSurface } from "@/components/marketplace/MarketplaceAppSurface";
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
 import {
   clearMarketplaceEntryLogRecords,
-  describeMarketplaceFunctionality,
   dispatchMarketplaceHostAction,
 } from "@/lib/marketplace-runtime";
 import { type MarketplaceGameTarget, type MarketplaceRouteTarget } from "@/lib/marketplace";
@@ -245,80 +245,48 @@ export function MiraPersonalAppsPanel({
           if (!open) closeApp();
         }}
       >
-        <DialogContent className="!fixed !inset-0 !z-[70] !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none">
-          <div className="min-h-[100dvh] bg-gradient-to-b from-background via-background to-primary/5">
-            <main className="mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-8 sm:pt-8">
-              <button
-                type="button"
-                onClick={closeApp}
-                className="mb-8 inline-flex min-h-11 self-start items-center gap-2 rounded-xl border border-border/70 bg-card/70 px-3 text-sm font-semibold shadow-sm backdrop-blur transition hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        <DialogContent className="!fixed !inset-0 !z-[70] !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none !bg-background [&>button]:!right-[calc(env(safe-area-inset-right)+1rem)] [&>button]:!top-[calc(env(safe-area-inset-top)+1rem)] [&>button]:!flex [&>button]:!min-h-11 [&>button]:!min-w-11 [&>button]:!items-center [&>button]:!justify-center">
+          {openApp ? (
+            <>
+              <DialogDescription className="sr-only">
+                {openApp.manifest.description}
+              </DialogDescription>
+              <MarketplaceAppSurface
+                manifest={openApp.manifest}
+                title={
+                  <DialogTitle className="break-words text-xl font-bold">
+                    {openApp.manifest.name}
+                  </DialogTitle>
+                }
               >
-                <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-                Meine Apps
-              </button>
-              {openApp ? (
-                <>
-                  <header className="flex items-start gap-4 pr-12 lg:pr-0">
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary shadow-sm ring-1 ring-primary/15 sm:h-16 sm:w-16">
-                      <MarketplaceIcon
-                        icon={openApp.manifest.icon}
-                        className="h-7 w-7 sm:h-8 sm:w-8"
-                      />
-                    </span>
-                    <div className="min-w-0 flex-1 pt-1">
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-                        Deine persönliche Alo-App
-                      </p>
-                      <DialogTitle className="mt-2 text-2xl font-bold leading-tight sm:text-3xl">
-                        {openApp.manifest.name}
-                      </DialogTitle>
-                    </div>
-                  </header>
-                  <DialogDescription className="mt-5 text-base leading-relaxed text-foreground">
-                    {openApp.manifest.description}
-                  </DialogDescription>
-                  <aside className="mt-5 rounded-2xl border border-primary/15 bg-card/65 p-4 shadow-sm backdrop-blur-xl sm:p-5">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-                      Funktionsumfang
-                    </p>
-                    <h2 className="mt-1 text-sm font-semibold">
-                      {describeMarketplaceFunctionality(openApp.manifest).label}
-                    </h2>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                      {describeMarketplaceFunctionality(openApp.manifest).detail}
-                    </p>
-                  </aside>
-                  <MarketplaceManifestView
-                    manifest={openApp.manifest}
-                    canRunActions
-                    allowedActionIds={openApp.grantedActionIds}
-                    pendingActionId={pendingActionId}
-                    onAction={(actionId) => void runAction(openApp.appId, actionId)}
-                    localStorageScope={`mira-personal:${userId}:${openApp.appId}`}
-                  />
-                  {actionError && (
-                    <p
-                      role="alert"
-                      className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
-                    >
-                      {actionError}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <section
-                  role="status"
-                  className="rounded-2xl border border-border/70 bg-card/70 p-4"
-                >
-                  <DialogTitle className="text-lg font-semibold">App nicht verfügbar</DialogTitle>
-                  <DialogDescription className="mt-2 leading-relaxed">
-                    Diese App ist nicht mehr verfügbar. Kehre zu „Meine Apps“ zurück und öffne eine
-                    installierte App.
-                  </DialogDescription>
-                </section>
-              )}
-            </main>
-          </div>
+                <MarketplaceManifestView
+                  manifest={openApp.manifest}
+                  immersive
+                  canRunActions
+                  allowedActionIds={openApp.grantedActionIds}
+                  pendingActionId={pendingActionId}
+                  onAction={(actionId) => void runAction(openApp.appId, actionId)}
+                  localStorageScope={`mira-personal:${userId}:${openApp.appId}`}
+                />
+                {actionError && (
+                  <p
+                    role="alert"
+                    className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
+                  >
+                    {actionError}
+                  </p>
+                )}
+              </MarketplaceAppSurface>
+            </>
+          ) : (
+            <section role="status" className="p-6 pr-16">
+              <DialogTitle className="text-lg font-semibold">App nicht verfügbar</DialogTitle>
+              <DialogDescription className="mt-2 leading-relaxed">
+                Diese App ist nicht mehr verfügbar. Schließe das Fenster und öffne eine installierte
+                App.
+              </DialogDescription>
+            </section>
+          )}
         </DialogContent>
       </Dialog>
     </>

@@ -1,3 +1,4 @@
+import { MiraReplyPreferences } from "@/components/mira/MiraReplyPreferences";
 import { useEffect, useRef } from "react";
 import { ChevronRight, X } from "lucide-react";
 import { AiProviderSettings } from "@/components/AiProviderSettings";
@@ -7,11 +8,13 @@ import { MiraUsageSummary } from "./MiraUsageSummary";
 
 export function MiraAiSettingsScreen({
   userId,
+  providerNotice,
   onClose,
   onProviderSaved,
   onMedia,
 }: {
   userId: string;
+  providerNotice?: string | null;
   onClose: () => void;
   onProviderSaved: () => void;
   onMedia: () => void;
@@ -34,6 +37,12 @@ export function MiraAiSettingsScreen({
         </button>
       </header>
       <div className="alo-mira-settings-scroll">
+        {providerNotice && (
+          <p className="alo-provider-detail" role="status">
+            {providerNotice}
+          </p>
+        )}
+        <MiraReplyPreferences userId={userId} />
         <AiProviderSettings userId={userId} onSaved={onProviderSaved} />
         <details className="alo-provider-disclosure">
           <summary>

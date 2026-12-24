@@ -58,7 +58,7 @@ export class AloErrorBoundary extends Component<AloErrorBoundaryProps, AloErrorB
         </p>
         <p className="mt-1">
           {this.state.assetLoadFailed
-            ? "App-Dateien konnten nicht geladen werden. Prüfe deine Verbindung und lade Alo neu."
+            ? "App-Dateien konnten nicht geladen werden. Prüfe die Verbindung. Beim Neuladen können nicht gespeicherte Eingaben verloren gehen."
             : "In diesem Bereich ist ein Fehler aufgetreten. Der Rest bleibt nutzbar."}
         </p>
         <button type="button" className="alo-btn mt-3" onClick={this.reset}>

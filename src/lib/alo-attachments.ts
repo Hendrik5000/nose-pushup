@@ -15,8 +15,66 @@ export function readAttachment(value: unknown): AloAttachment | null {
   if (
     !a.data.startsWith(prefix) ||
     a.data.length > 1500000 ||
-    !/^[A-Za-z0-9+/=\r\n]*$/.test(a.data.slice(prefix.length))
+    !validBase64(a.data.slice(prefix.length).replace(/[\r\n]/g, ""))
   )
     return null;
-  return { name: a.name.slice(0, 240).replace(/[\r\n/\\]/g, "_"), type: a.type, data: a.data };
+  return {
+    name: safeAttachmentName(Array.from(a.name.slice(0, 480)).slice(0, 240).join("")),
+    type: a.type,
+    data: a.data,
+  };
+}
+
+/** The original stored name is not rewritten; only the browser's download name is sanitized. */
+export function safeAttachmentName(value: string): string {
+  return (
+    Array.from(value)
+      .filter((character) => character.charCodeAt(0) >= 32 && character.charCodeAt(0) !== 127)
+      .join("")
+      .replace(/[<>:"/\\|?*]/g, "_")
+      .replace(/[\u202A-\u202E\u2066-\u2069]/g, "")
+      .trim()
+      .replace(/^\.+|\.+$/g, "")
+      .trim() || "Datei"
+  );
+}
+
+function attachmentPayload(attachment: AloAttachment): string {
+  return attachment.data.slice(`data:${attachment.type};base64,`.length).replace(/[\r\n]/g, "");
+}
+
+function validBase64(payload: string): boolean {
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(payload)) return false;
+  return payload.endsWith("=") ? payload.length % 4 === 0 : payload.length % 4 !== 1;
+}
+
+export function attachmentByteLength(attachment: AloAttachment): number {
+  return Math.floor((attachmentPayload(attachment).replace(/=+$/, "").length * 6) / 8);
+}
+
+export function formatAttachmentSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} Byte`;
+  const format = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
+  if (bytes < 1024 * 1024) return `${format.format(Math.floor((bytes / 1024) * 10) / 10)} KB`;
+  return `${format.format(Math.floor((bytes / (1024 * 1024)) * 10) / 10)} MB`;
+}
+
+export const ATTACHMENT_TEXT_PREVIEW_BYTES = 4096;
+/** Decode only a bounded prefix. The caller must render this string as text, never HTML. */
+export function attachmentTextPreview(
+  attachment: AloAttachment,
+): { text: string; truncated: boolean } | null {
+  if (attachment.type !== "text/plain") return null;
+  const bytes = attachmentByteLength(attachment);
+  const payload = attachmentPayload(attachment);
+  try {
+    const binary = atob(payload.slice(0, Math.ceil(ATTACHMENT_TEXT_PREVIEW_BYTES / 3) * 4));
+    const prefix = Uint8Array.from(binary.slice(0, ATTACHMENT_TEXT_PREVIEW_BYTES), (c) =>
+      c.charCodeAt(0),
+    );
+    const truncated = bytes > ATTACHMENT_TEXT_PREVIEW_BYTES;
+    return { text: new TextDecoder().decode(prefix, { stream: truncated }), truncated };
+  } catch {
+    return null;
+  }
 }

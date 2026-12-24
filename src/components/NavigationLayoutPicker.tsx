@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { Check, House, Dumbbell, MessageCircle, UserRound, Sparkles } from "lucide-react";
 import {
   applyNavigationLayout,
@@ -28,21 +29,19 @@ export function NavigationLayoutPicker() {
 
   return (
     <div className="navigation-layout-picker">
-      <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-border p-3">
-        <div>
+      <div className="mb-4 flex min-w-0 items-center justify-between gap-3 py-1">
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">Erweiterte Navigation</p>
           <p className="text-xs text-muted-foreground">
             Direkt erreichbar und frei positionierbar. Du kannst die Homebar hier jederzeit
             ausblenden.
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={visible}
+        <Switch
+          data-alo-appearance-switch=""
+          checked={visible}
           aria-label="Erweiterte Navigation einblenden"
-          onClick={() => {
-            const next = !visible;
+          onCheckedChange={(next) => {
             applyNavigationVisibility(next);
             setVisible(next);
             window.dispatchEvent(new Event("np-appearance-change"));
@@ -50,12 +49,7 @@ export function NavigationLayoutPicker() {
               next ? "Erweiterte Navigation eingeblendet." : "Erweiterte Navigation ausgeblendet.",
             );
           }}
-          className={`relative h-7 w-12 shrink-0 rounded-full transition ${visible ? "bg-primary" : "bg-secondary"}`}
-        >
-          <span
-            className={`absolute top-1 h-5 w-5 rounded-full bg-background transition-all ${visible ? "left-6" : "left-1"}`}
-          />
-        </button>
+        />
       </div>
       <p className="mb-3 text-sm text-muted-foreground">
         {visible

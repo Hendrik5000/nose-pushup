@@ -1,8 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALO_DOCK_KEY, sanitizeAloDock, readAloDock, placeInAloDock } from "../src/lib/alo-dock";
+import { readFileSync } from "node:fs";
+import {
+  ALO_DOCK_KEY,
+  ALO_DOCK_DEFAULTS,
+  aloDockLibraryAfterIndex,
+  sanitizeAloDock,
+  readAloDock,
+  placeInAloDock,
+} from "../src/lib/alo-dock";
 
-const ids = new Set(["mira", "nexus", "dashboard", "training", "health"]);
+const ids = new Set([
+  "mira",
+  "nexus",
+  "dashboard",
+  "training",
+  "health",
+  "neonhain-city-drive",
+  "settings",
+]);
 test("dock removes duplicates and unknown routes, and retains an intentionally empty dock", () => {
   assert.deepEqual(sanitizeAloDock(["health", "health", "fake", 5, "mira"], ids), [
     "health",
@@ -12,8 +28,8 @@ test("dock removes duplicates and unknown routes, and retains an intentionally e
   assert.deepEqual(readAloDock({ getItem: () => "invalid" }, ids), [
     "mira",
     "nexus",
-    "dashboard",
-    "training",
+    "neonhain-city-drive",
+    "settings",
   ]);
 });
 test("dock pins, reorders, and does not silently replace an existing app when full", () => {
@@ -38,4 +54,27 @@ test("dock pins, reorders, and does not silently replace an existing app when fu
     readAloDock({ getItem: (key) => (key === ALO_DOCK_KEY ? '["health"]' : null) }, ids),
     ["health"],
   );
+});
+
+test("the standard dock shows Apps after Neonhain while custom layouts keep their order", () => {
+  const pins = readAloDock(null, ids);
+  assert.deepEqual(pins, [...ALO_DOCK_DEFAULTS]);
+  const visible = [...pins];
+  visible.splice(aloDockLibraryAfterIndex(pins) + 1, 0, "apps");
+  assert.deepEqual(visible, ["mira", "nexus", "neonhain-city-drive", "apps", "settings"]);
+  assert.equal(aloDockLibraryAfterIndex(["nexus", "mira", "health"]), 0);
+  assert.equal(aloDockLibraryAfterIndex([]), 0);
+});
+
+test("shell opens the protected Neonhain game directly and offers explicit standard reset", () => {
+  const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
+  assert.match(shell, /id: "neonhain-city-drive",\s+label: "Neonhain"/);
+  assert.match(shell, /href: "\/games\?game=neonhain-city-drive"/);
+  assert.match(shell, /i === aloDockLibraryAfterIndex\(pins\) && libraryLink/);
+  assert.match(
+    shell,
+    /sanitizeAloDockLayout\(\{ \.\.\.layout, pins: \[\.\.\.ALO_DOCK_DEFAULTS\] \}, allowed\)/,
+  );
+  assert.match(shell, /Standard-Dock wiederherstellen/);
+  assert.match(shell, /Deine Ordner bleiben erhalten/);
 });

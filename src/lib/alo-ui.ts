@@ -1,4 +1,5 @@
 import type { AloRecord } from "./alo-store";
+import { compareTaskPriorities } from "./alo-task-priority";
 
 const PAGES: Record<string, string> = {
   "/": "Training",
@@ -56,7 +57,9 @@ export function priorityTasks(rows: AloRecord[], limit = 3): AloRecord[] {
         const n = Date.parse(String(r.body.due ?? ""));
         return Number.isFinite(n) ? n : Infinity;
       };
-      return time(a) - time(b) || a.updatedAt.localeCompare(b.updatedAt);
+      return (
+        compareTaskPriorities(a, b) || time(a) - time(b) || a.updatedAt.localeCompare(b.updatedAt)
+      );
     })
     .slice(0, Math.max(0, limit));
 }

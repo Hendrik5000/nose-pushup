@@ -300,11 +300,119 @@ test("mute and camera toggles change the local tracks", async () => {
   assert.equal(t.media.audio.enabled, true);
 });
 
-test("local ICE candidates are forwarded to the other side", async () => {
+test("local ICE candidates wait for the SDP and are forwarded in order", async () => {
   const t = setup("caller");
   await t.session.start();
   t.peer.onicecandidate?.({ candidate: { toJSON: () => ({ candidate: "abc" }) } });
+  t.peer.onicecandidate?.({ candidate: { toJSON: () => ({ candidate: "def" }) } });
   t.peer.onicecandidate?.({ candidate: null });
+  assert.deepEqual(t.sent, []);
+  t.state.status = "accepted";
+  await t.session.pull();
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(t.sent, [{ type: "candidate", payload: { candidate: "abc" } }]);
+  assert.deepEqual(t.sent, [
+    { type: "offer", payload: { type: "offer", sdp: "offer-sdp" } },
+    { type: "candidate", payload: { candidate: "abc" } },
+    { type: "candidate", payload: { candidate: "def" } },
+  ]);
+});
+
+test("negotiation that never connects terminates instead of hanging indefinitely", async () => {
+  const t = setup("caller", { connectTimeoutMs: 3500 });
+  await t.session.start();
+  t.state.status = "accepted";
+  await t.session.pull();
+  assert.equal(t.session.getState().phase, "connecting");
+  const timer = t.timers.find((x) => x.ms === 3500);
+  assert.ok(timer);
+  timer.fn();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(t.session.getState().phase, "failed");
+  assert.match(t.session.getState().message ?? "", /Netzwerk/);
+  assert.equal(t.media.stopped, 2);
+  assert.deepEqual(t.ended, [true]);
+});
+
+test("connected peers clear the negotiation deadline", async () => {
+  const t = setup("callee", { connectTimeoutMs: 3500 });
+  await t.session.start();
+  const timer = t.timers.find((x) => x.ms === 3500);
+  assert.ok(timer);
+  t.peer.setState("connected");
+  assert.equal(timer.cleared, true);
+});
+
+test("local media stops immediately even while the remote hangup response is pending", async () => {
+  let completeEnd: ((status: string) => void) | undefined;
+  let endCount = 0;
+  const t = setup("caller", {
+    transport: {
+      sendSignal: async () => true,
+      fetchStatus: async () => "ringing",
+      fetchSignals: async () => [],
+      subscribe: () => () => undefined,
+      end: async () => {
+        endCount++;
+        return new Promise<string>((resolve) => {
+          completeEnd = resolve;
+        });
+      },
+    },
+  });
+  await t.session.start();
+  const hanging = t.session.hangup();
+  await Promise.resolve();
+  assert.equal(t.media.stopped, 2);
+  assert.ok(t.peer.closed);
+  assert.equal(t.session.getState().phase, "ended");
+  await t.session.hangup();
+  assert.equal(endCount, 1);
+  completeEnd?.("cancelled");
+  await hanging;
+});
+
+test("late media respects existing mute and camera choices; disposal stops it", async () => {
+  let grant: ((media: MediaLike) => void) | undefined;
+  const t = setup("callee", {
+    getMedia: () =>
+      new Promise<MediaLike>((resolve) => {
+        grant = resolve;
+      }),
+  });
+  const start = t.session.start();
+  t.session.setMuted(true);
+  t.session.setCameraOff(true);
+  grant?.(t.media);
+  await start;
+  assert.equal(t.media.audio.enabled, false);
+  assert.equal(t.media.video.enabled, false);
+  t.session.dispose();
+  assert.equal(t.media.stopped, 2);
+  assert.deepEqual(t.ended, []);
+
+  let late: ((media: MediaLike) => void) | undefined;
+  const u = setup("caller", {
+    getMedia: () =>
+      new Promise<MediaLike>((resolve) => {
+        late = resolve;
+      }),
+  });
+  const pending = u.session.start();
+  u.session.dispose();
+  late?.(u.media);
+  await pending;
+  assert.equal(u.media.stopped, 2);
+  assert.equal(u.peer.tracks.length, 0);
+});
+
+test("peer creation failure cleans already acquired media and reports failure", async () => {
+  const t = setup("caller", {
+    createPeer: () => {
+      throw new Error("peer unavailable");
+    },
+  });
+  await t.session.start();
+  assert.equal(t.session.getState().phase, "failed");
+  assert.equal(t.media.stopped, 2);
+  assert.deepEqual(t.ended, [true]);
 });

@@ -1,19 +1,40 @@
 import { priorityTasks } from "@/lib/alo-ui";
-import { readAttachment } from "@/lib/alo-attachments";
+import {
+  attachmentByteLength,
+  attachmentTextPreview,
+  formatAttachmentSize,
+  readAttachment,
+} from "@/lib/alo-attachments";
 import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Search, Layers, Plus, CalendarDays, ShieldCheck, Zap } from "lucide-react";
+import {
+  Search,
+  Layers,
+  Plus,
+  CalendarDays,
+  ShieldCheck,
+  Zap,
+  ChevronDown,
+  Paperclip,
+  NotebookPen,
+  Star,
+  X,
+} from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FocusModeCard } from "@/components/alo/FocusModeCard";
 import {
   ALO_EVENT,
   ALO_REMOTE_EVENT,
   cloudEnabled,
+  getAloOwner,
+  getAloOwnerEpoch,
   listAlo,
   localDay,
   putAlo,
   readRecords,
   removeAlo,
+  resolveConflict,
+  signalAlo,
   safeLink,
   type AloRecord,
 } from "@/lib/alo-store";
@@ -29,6 +50,53 @@ import { readLocal, writeLocal } from "@/lib/local-store";
 import { loadRoomsForUser, loadMessages, type LocalRoom } from "@/lib/chat-backend";
 import { aggregateUnread, loadChatPrefs } from "@/lib/chat-extras";
 import { GlobalSearch } from "./GlobalSearch";
+import { AloTaskChecklist, AloTaskChecklistProgress } from "./AloTaskChecklist";
+import { patchTaskChecklist } from "@/lib/alo-task-checklist";
+import { AloTaskEstimate, AloTaskTimeFilter } from "./AloTaskEstimate";
+import { matchesTaskTime, patchTaskEstimate } from "@/lib/alo-task-estimate";
+import { AloTaskWaiting } from "./AloTaskWaiting";
+import { AloTaskDependency } from "./AloTaskDependency";
+import {
+  patchTaskDependency,
+  resolveTaskDependency,
+  taskDependency,
+} from "@/lib/alo-task-dependency";
+import { isTaskWaiting, patchTaskWait } from "@/lib/alo-task-wait";
+import { AloTaskReminder } from "./AloTaskReminder";
+import { AloTaskSummary } from "./AloTaskSummary";
+import { AloTaskPriority } from "./AloTaskPriority";
+import { AloTaskHistoryFilter } from "./AloTaskHistoryFilter";
+import { AloTaskConflict } from "./AloTaskConflict";
+import { AloTaskLink } from "./AloTaskLink";
+import { parsePrivateTaskHash } from "@/lib/alo-task-link";
+import { unchangedTaskConflict } from "@/lib/alo-task-conflict";
+import {
+  matchesCompletionFilter,
+  patchTaskCompletion,
+  taskCompletionAt,
+  taskCompletionLabel,
+  type CompletionFilter,
+} from "@/lib/alo-task-completion";
+import {
+  compareTaskPriorities,
+  patchTaskPriority,
+  taskPriorityLabel,
+} from "@/lib/alo-task-priority";
+import { patchTaskReminder, type DeviceReminderState } from "@/lib/alo-task-reminder";
+import { taskNotificationsEnabled, isTaskNotificationLocation } from "@/lib/task-notifications";
+import {
+  collectNoteTags,
+  findNoteTextMatches,
+  noteParagraphs,
+  matchesNoteFilters,
+  MAX_NOTE_TAGS,
+  normalizeNoteTag,
+  notePreview,
+  noteTagKey,
+  readNoteTags,
+  sortNoteRecords,
+} from "@/lib/alo-note-list";
+import "./alo-note-list.css";
 import { QuickCapture } from "./QuickCapture";
 import { AloPrivacy } from "./AloPrivacy";
 import { ContentActions } from "./ContentActions";
@@ -40,6 +108,7 @@ const AREA_LABELS: Record<string, string> = {
   mira: "Mira",
   nexus: "Nexus",
 };
+type TaskOpenRequest = { id: string; userId: string; epoch: number };
 type Tab = "menu" | "today" | "search" | "capture" | "collections" | "shortcuts" | "privacy";
 /** Alo 1.233: zuletzt genutzter Arbeitsbereich-Reiter (Kontext-Erhalt beim App-Wechsel). */
 const WORKSPACE_LAST_TAB_KEY = "workspace-last-tab";
@@ -70,19 +139,55 @@ const toolHints = {
 export function AloWorkspace({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const launcher = useRef<HTMLElement | null>(null);
-  const taskTarget = useRef<string | null>(null);
+  const [taskTarget, setTaskTarget] = useState<TaskOpenRequest | null>(null);
+  const [tab, setTab] = useState<Tab>("menu");
   useEffect(() => {
+    const request = (id: string) => {
+      if (getAloOwner() !== userId) return;
+      launcher.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setTaskTarget({ id, userId, epoch: getAloOwnerEpoch() });
+      setTab("today");
+      setOpen(true);
+    };
     const showTask = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      if (detail?.userId !== userId || !detail.id) return;
+      if (detail?.userId !== userId || typeof detail.id !== "string" || !detail.id) return;
+      if (getAloOwner() !== userId) return;
       event.preventDefault();
-      window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }));
-      taskTarget.current = detail.id;
+      request(detail.id);
     };
+    const fromLocation = () => {
+      const id = parsePrivateTaskHash(window.location.pathname, window.location.hash);
+      if (id) {
+        if (getAloOwner() !== userId) return;
+        // Remove the private reference from the address after consumption, never from copied links.
+        try {
+          window.history.replaceState(
+            window.history.state,
+            "",
+            window.location.pathname + window.location.search + "#alo-aufgaben",
+          );
+        } catch {
+          /* still validate locally */
+        }
+        request(id);
+      } else if (isTaskNotificationLocation(window.location.pathname, window.location.hash)) {
+        launcher.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        setTaskTarget(null);
+        setTab("today");
+        setOpen(true);
+      }
+    };
+    fromLocation();
     window.addEventListener("alo-open-task", showTask);
-    return () => window.removeEventListener("alo-open-task", showTask);
+    window.addEventListener("hashchange", fromLocation);
+    return () => {
+      window.removeEventListener("alo-open-task", showTask);
+      window.removeEventListener("hashchange", fromLocation);
+    };
   }, [userId]);
-  const [tab, setTab] = useState<Tab>("menu");
   const [, refresh] = useState(0);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -209,8 +314,11 @@ export function AloWorkspace({ userId }: { userId: string }) {
     };
   }, [userId]);
   let rows: AloRecord[] = [];
+  let taskConflicts: AloRecord[] = [];
   try {
-    rows = readRecords(userId).filter((r) => !r.deleted);
+    const records = readRecords(userId);
+    rows = records.filter((r) => !r.deleted);
+    taskConflicts = records.filter((r) => r.kind === "task" && r.conflict);
   } catch (e) {
     if (!error)
       queueMicrotask(() => setError(e instanceof Error ? e.message : "Alo-Speicher nicht lesbar."));
@@ -218,21 +326,19 @@ export function AloWorkspace({ userId }: { userId: string }) {
   const sync = getSyncState();
   return (
     <>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(value) => {
+          setOpen(value);
+          if (!value) setTaskTarget(null);
+        }}
+      >
         <DialogContent
           className="alo-dialog alo-workspace"
           data-view={tab}
           onOpenAutoFocus={(event) => {
-            const id = taskTarget.current;
-            taskTarget.current = null;
-            if (!id) return;
-            const input = document.getElementById(`alo-task-${id}`);
-            if (!input) return;
-            event.preventDefault();
-            const details = input.closest("details");
-            if (details) details.open = true;
-            input.focus();
-            input.scrollIntoView({ block: "center", behavior: "instant" });
+            if (taskTarget?.userId === userId && taskTarget.epoch === getAloOwnerEpoch())
+              event.preventDefault();
           }}
           onCloseAutoFocus={(e) => {
             if (launcher.current?.isConnected) {
@@ -287,8 +393,14 @@ export function AloWorkspace({ userId }: { userId: string }) {
                 )}
                 {tab === "today" && (
                   <Today
+                    key={userId + ":" + getAloOwnerEpoch()}
                     userId={userId}
                     rows={rows}
+                    taskConflicts={taskConflicts}
+                    openRequest={taskTarget}
+                    onRequestHandled={(request) =>
+                      setTaskTarget((current) => (current === request ? null : current))
+                    }
                     onCapture={() => setTab("capture")}
                     onNavigate={() => setOpen(false)}
                   />
@@ -303,7 +415,12 @@ export function AloWorkspace({ userId }: { userId: string }) {
                 )}
                 {tab === "capture" && <QuickCapture userId={userId} />}
                 {tab === "collections" && (
-                  <Collections userId={userId} rows={rows} onNavigate={() => setOpen(false)} />
+                  <Collections
+                    key={userId}
+                    userId={userId}
+                    rows={rows}
+                    onNavigate={() => setOpen(false)}
+                  />
                 )}
                 {tab === "shortcuts" && (
                   <Shortcuts
@@ -325,16 +442,25 @@ export function AloWorkspace({ userId }: { userId: string }) {
 function Today({
   userId,
   rows,
+  taskConflicts = rows.filter((row) => row.kind === "task" && row.conflict),
+  openRequest = null,
+  onRequestHandled,
   onCapture,
   onNavigate,
 }: {
   userId: string;
   rows: AloRecord[];
+  taskConflicts?: AloRecord[];
+  openRequest?: TaskOpenRequest | null;
+  onRequestHandled?: (request: TaskOpenRequest) => void;
   onCapture: () => void;
   onNavigate: () => void;
 }) {
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
+  const [timeBudget, setTimeBudget] = useState<number | null>(null);
+  const [completionFilter, setCompletionFilter] = useState<CompletionFilter>("all");
+  const [taskOwnerEpoch] = useState(getAloOwnerEpoch);
   const [status, setStatus] = useState("");
   const [chatState, setChatState] = useState<"loading" | "ready" | "error">("loading");
   const [important, setImportant] = useState<
@@ -348,8 +474,104 @@ function Today({
     }>
   >([]);
   const taskDetails = useRef<HTMLDetailsElement>(null);
+  const [dependencyTarget, setDependencyTarget] = useState<string | null>(null);
+  const [taskNavigationStatus, setTaskNavigationStatus] = useState("");
+  useEffect(() => {
+    if (!openRequest) return;
+    if (
+      openRequest.userId !== userId ||
+      openRequest.epoch !== getAloOwnerEpoch() ||
+      getAloOwner() !== userId
+    ) {
+      onRequestHandled?.(openRequest);
+      return;
+    }
+    setTimeBudget(null);
+    setCompletionFilter("all");
+    setDependencyTarget(openRequest.id);
+    onRequestHandled?.(openRequest);
+  }, [openRequest, userId, onRequestHandled]);
+  useEffect(() => {
+    if (dependencyTarget === null) return;
+    setTaskNavigationStatus("");
+    try {
+      if (
+        getAloOwner() !== userId ||
+        getAloOwnerEpoch() !== taskOwnerEpoch ||
+        !resolveTaskDependency(listAlo("task", userId), dependencyTarget)
+      )
+        throw Error("Aufgabe nicht verfügbar.");
+      const input = document.getElementById(`alo-task-${dependencyTarget}`);
+      if (!input || !taskDetails.current?.contains(input)) throw Error("Aufgabe nicht verfügbar.");
+      taskDetails.current.open = true;
+      input.focus({ preventScroll: true });
+      input.scrollIntoView({ block: "center", behavior: "instant" });
+    } catch {
+      setTaskNavigationStatus(
+        "Aufgabe nicht verfügbar. Prüfe, ob sie in deinem Konto gespeichert ist.",
+      );
+      taskDetails.current?.querySelector("summary")?.focus();
+    } finally {
+      setDependencyTarget(null);
+    }
+  }, [dependencyTarget, userId, taskOwnerEpoch]);
   const [now, setNow] = useState(Date.now());
-  const tasks = rows.filter((r) => r.kind === "task");
+  const tasks = rows.filter((r) => r.kind === "task" && !r.conflict);
+  const today = localDay(new Date(now));
+  let reminderDeviceState: DeviceReminderState = "unavailable";
+  try {
+    reminderDeviceState = !taskNotificationsEnabled(window.localStorage, userId)
+      ? "disabled"
+      : !("Notification" in window)
+        ? "unsupported"
+        : Notification.permission === "granted"
+          ? "enabled"
+          : Notification.permission;
+  } catch {
+    // Preferences may not be readable. Do not promise delivery.
+  }
+  const waitingTasks = tasks
+    .filter((task) => isTaskWaiting(task.body, today))
+    .sort(compareTaskPriorities);
+  const activeTasks = tasks.filter((task) => !isTaskWaiting(task.body, today));
+  const visibleTasks = activeTasks.filter((task) => matchesTaskTime(task, timeBudget));
+  const baseDisplayTasks = [
+    ...visibleTasks.sort(
+      (a, b) => Number(!!a.body.done) - Number(!!b.body.done) || compareTaskPriorities(a, b),
+    ),
+    ...(timeBudget === null ? waitingTasks : []),
+  ];
+  const displayTasks =
+    completionFilter === "all"
+      ? baseDisplayTasks
+      : tasks
+          .filter((task) => matchesCompletionFilter(task, completionFilter, now))
+          .sort((a, b) =>
+            (taskCompletionAt(b.body) ?? "").localeCompare(taskCompletionAt(a.body) ?? ""),
+          );
+  const unknownCompletionCount = tasks.filter((task) =>
+    matchesCompletionFilter(task, "unknown", now),
+  ).length;
+  useEffect(() => {
+    const resetForTask = (event: Event) => {
+      if ((event as CustomEvent).detail?.userId === userId) {
+        setTimeBudget(null);
+        setCompletionFilter("all");
+      }
+    };
+    const resetForNotification = () => {
+      if (isTaskNotificationLocation(window.location.pathname, window.location.hash)) {
+        setTimeBudget(null);
+        setCompletionFilter("all");
+      }
+    };
+    window.addEventListener("alo-open-task", resetForTask);
+    window.addEventListener("hashchange", resetForNotification);
+    return () => {
+      window.removeEventListener("alo-open-task", resetForTask);
+      window.removeEventListener("hashchange", resetForNotification);
+    };
+  }, [userId]);
   const upcoming = tasks
     .filter((r) => !r.body.done && typeof r.body.due === "string")
     .sort((a, b) => String(a.body.due).localeCompare(String(b.body.due)));
@@ -396,7 +618,10 @@ function Today({
       active = false;
     };
   }, [userId]);
-  const nextTask = priorityTasks(rows, 1)[0];
+  const nextTask = priorityTasks(
+    rows.filter((row) => row.kind !== "task" || (!row.conflict && !isTaskWaiting(row.body, today))),
+    1,
+  )[0];
   const add = () => {
     if (!title.trim()) return;
     const parsed = due ? new Date(due) : null;
@@ -418,6 +643,8 @@ function Today({
       );
       setTitle("");
       setDue("");
+      setTimeBudget(null);
+      setCompletionFilter("all");
       setStatus(
         "Aufgabe gespeichert. Erinnerungen erscheinen in Alo, solange die App geöffnet ist.",
       );
@@ -445,11 +672,16 @@ function Today({
         <article className="alo-card">
           <p className="text-xs text-primary">
             {upcoming.filter((t) => new Date(String(t.body.due)).getTime() <= now).length} fällig ·{" "}
-            {tasks.filter((t) => !t.body.done).length} offen
+            {activeTasks.filter((t) => !t.body.done).length} aktiv · {waitingTasks.length} wartend
           </p>
           <h3 className="font-semibold">
             {String(nextTask?.body.title ?? "Platz für deinen nächsten Schritt")}
           </h3>
+          {nextTask && (
+            <p className="text-xs text-muted-foreground">
+              Priorität: {taskPriorityLabel(nextTask.body)}
+            </p>
+          )}
           {typeof nextTask?.body.roomId === "string" ? (
             <Link
               className="alo-text-action"
@@ -529,6 +761,40 @@ function Today({
         Etwas festhalten
       </button>
       <FocusModeCard />
+      {taskConflicts.length > 0 && (
+        <section className="space-y-2 min-w-0" aria-label="Aufgabenkonflikte">
+          <h3 className="font-semibold">
+            {taskConflicts.length} Aufgaben{taskConflicts.length === 1 ? "konflikt" : "konflikte"}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Diese Aufgaben werden erst nach deiner Entscheidung wieder in den normalen Ansichten
+            geführt.
+          </p>
+          {taskConflicts.map((record) => (
+            <AloTaskConflict
+              key={record.id}
+              record={record}
+              onResolve={(expected, choice) => {
+                if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch) return false;
+                try {
+                  const exact = unchangedTaskConflict(readRecords(userId), record.id, expected);
+                  if (!exact) return false;
+                  resolveConflict(exact.id, choice, userId);
+                  if (choice === "remote") signalAlo(true);
+                  return true;
+                } catch {
+                  return false;
+                }
+              }}
+            />
+          ))}
+        </section>
+      )}
+      {taskNavigationStatus && (
+        <p role="status" className="text-sm">
+          {taskNavigationStatus}
+        </p>
+      )}
       <details ref={taskDetails} className="alo-secondary-details">
         <summary>Aufgaben & Erinnerungen verwalten</summary>
         <section className="alo-card space-y-3">
@@ -553,85 +819,350 @@ function Today({
             Aufgabe speichern
           </button>
           <p className="text-xs text-muted-foreground">
-            Zeitangaben in deiner Gerätezeitzone. Hinweise in der App, keine zugesicherte
-            Push-Benachrichtigung bei geschlossener App.
+            Zeitangaben in deiner Gerätezeitzone. Fälligkeit ist der Standard für Gerätehinweise;
+            pro Aufgabe änderbar. Keine zugesicherte Push-Benachrichtigung bei geschlossener App.
           </p>
         </section>
         <section className="space-y-2">
-          <h3 className="font-semibold">Heute & offen</h3>
+          <h3 className="font-semibold">Aufgaben</h3>
+          {tasks.length > 0 && completionFilter === "all" && (
+            <p className="text-xs text-muted-foreground">
+              Hohe Priorität zuerst, Normal vor Niedrig. Wartende und erledigte Aufgaben bleiben
+              davon getrennt.
+            </p>
+          )}
+          {tasks.length > 0 && (
+            <AloTaskHistoryFilter
+              filter={completionFilter}
+              count={displayTasks.length}
+              unknownCount={unknownCompletionCount}
+              onChange={(value) => {
+                setCompletionFilter(value);
+                setTimeBudget(null);
+              }}
+            />
+          )}
+          {tasks.length > 0 && completionFilter === "all" && (
+            <AloTaskTimeFilter
+              budget={timeBudget}
+              count={visibleTasks.length}
+              onChange={setTimeBudget}
+            />
+          )}
+          {timeBudget !== null && waitingTasks.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {waitingTasks.length === 1
+                ? "Eine wartende Aufgabe ist"
+                : `${waitingTasks.length} wartende Aufgaben sind`}{" "}
+              ausgeblendet.
+            </p>
+          )}
+          {timeBudget !== null && visibleTasks.length === 0 && tasks.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              Keine passende Aufgabe. Wähle mehr Zeit oder alle Aufgaben.
+            </p>
+          )}
           {tasks.length === 0 && (
             <p className="text-sm text-muted-foreground">
               Noch keine Aufgaben. Du kannst oben eine hinzufügen.
             </p>
           )}
-          {tasks
-            .sort((a, b) => Number(!!a.body.done) - Number(!!b.body.done))
-            .map((t) => (
-              <div className="alo-card flex items-start gap-3" key={t.id}>
-                <input
-                  type="checkbox"
-                  aria-label={`${String(t.body.title)} erledigt`}
-                  id={`alo-task-${t.id}`}
-                  checked={!!t.body.done}
-                  onChange={(e) => {
-                    try {
-                      putAlo("task", { ...t.body, done: e.target.checked }, t.id, userId);
-                    } catch {
-                      setStatus("Änderung nicht gespeichert.");
-                    }
-                  }}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className={t.body.done ? "line-through" : "font-medium"}>
-                    {String(t.body.title)}
-                  </p>
-                  {typeof t.body.roomId === "string" && (
-                    <Link
-                      className="alo-text-action block"
-                      to="/chat"
-                      onClick={() => {
-                        window.sessionStorage.setItem(
-                          "alo-open-nexus",
-                          JSON.stringify({ kind: "room", id: t.body.roomId }),
+          {completionFilter === "all" &&
+            timeBudget === null &&
+            activeTasks.length === 0 &&
+            waitingTasks.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Keine aktiven Aufgaben. Wartende Aufgaben findest du unten.
+              </p>
+            )}
+          {displayTasks.map((t) => (
+            <div key={t.id} className="space-y-2">
+              {t.id === waitingTasks[0]?.id && (
+                <h3 className="font-semibold">Wartend · {waitingTasks.length}</h3>
+              )}
+              <article className="alo-card space-y-2" key={t.id}>
+                <div className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    className="accent-primary"
+                    aria-label={`${String(t.body.title)} erledigt`}
+                    id={`alo-task-${t.id}`}
+                    checked={!!t.body.done}
+                    onChange={(e) => {
+                      try {
+                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                          throw Error("Konto gewechselt.");
+                        const current = listAlo("task", userId).find((row) => row.id === t.id);
+                        if (!current || current.conflict || !!current.body.done !== !!t.body.done)
+                          throw Error("Aufgabe hat sich geändert.");
+                        const stamp = Date.now();
+                        const body = patchTaskCompletion(
+                          current.body,
+                          !!t.body.done,
+                          e.target.checked,
+                          stamp,
                         );
-                        onNavigate();
+                        if (!body) throw Error("Aufgabe hat sich geändert.");
+                        putAlo("task", body, current.id, userId);
+                        setNow(stamp);
+                      } catch {
+                        setStatus("Änderung nicht gespeichert.");
+                      }
+                    }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className={t.body.done ? "line-through" : "font-medium"}>
+                        {String(t.body.title)}
+                      </p>
+                      <AloTaskChecklistProgress body={t.body} />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Priorität: {taskPriorityLabel(t.body)}
+                    </p>
+                    {!!t.body.done && (
+                      <p className="text-xs text-muted-foreground">{taskCompletionLabel(t.body)}</p>
+                    )}
+                    {typeof t.body.roomId === "string" && (
+                      <Link
+                        className="alo-text-action block"
+                        to="/chat"
+                        onClick={() => {
+                          window.sessionStorage.setItem(
+                            "alo-open-nexus",
+                            JSON.stringify({ kind: "room", id: t.body.roomId }),
+                          );
+                          onNavigate();
+                        }}
+                      >
+                        Zum Nexus-Ursprung →
+                      </Link>
+                    )}
+                    {!!t.body.due && (
+                      <p
+                        role={
+                          new Date(String(t.body.due)).getTime() <= now && !t.body.done
+                            ? "status"
+                            : undefined
+                        }
+                        className="text-xs text-muted-foreground"
+                      >
+                        Fällig: {new Date(String(t.body.due)).toLocaleString("de-DE")}{" "}
+                        {new Date(String(t.body.due)).getTime() <= now && !t.body.done
+                          ? "· Jetzt fällig"
+                          : ""}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <AloTaskSummary
+                  body={t.body}
+                  rows={tasks}
+                  today={today}
+                  deviceState={reminderDeviceState}
+                />
+                <details className="min-w-0">
+                  <summary className="min-h-11 cursor-pointer content-center rounded-lg text-sm text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                    Details & Einstellungen
+                  </summary>
+                  <div className="space-y-2 min-w-0">
+                    <AloTaskPriority
+                      body={t.body}
+                      onSave={(expected, value) => {
+                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                          return false;
+                        try {
+                          const current = listAlo("task", userId).find((row) => row.id === t.id);
+                          if (!current || current.conflict) return false;
+                          const updated = patchTaskPriority(current.body, expected, value);
+                          if (!updated) return false;
+                          putAlo("task", updated, current.id, userId);
+                          return true;
+                        } catch {
+                          return false;
+                        }
+                      }}
+                    />
+                    <AloTaskWaiting
+                      body={t.body}
+                      today={today}
+                      onSave={(expected, next) => {
+                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                          return false;
+                        try {
+                          const current = listAlo("task", userId).find((row) => row.id === t.id);
+                          if (!current || current.conflict) return false;
+                          const updated = patchTaskWait(current.body, expected, next, localDay());
+                          if (!updated) return false;
+                          putAlo("task", updated, current.id, userId);
+                          setTimeBudget(null);
+                          return true;
+                        } catch {
+                          return false;
+                        }
+                      }}
+                    />
+                    <AloTaskEstimate
+                      body={t.body}
+                      onSave={(expected, estimate) => {
+                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                          return false;
+                        try {
+                          const current = listAlo("task", userId).find((row) => row.id === t.id);
+                          if (!current || current.conflict) return false;
+                          const updated = patchTaskEstimate(current.body, expected, estimate);
+                          if (!updated) return false;
+                          putAlo("task", updated, current.id, userId);
+                          if (!matchesTaskTime({ ...current, body: updated }, timeBudget))
+                            setTimeBudget(null);
+                          return true;
+                        } catch {
+                          return false;
+                        }
+                      }}
+                    />
+                    <AloTaskReminder
+                      body={t.body}
+                      now={now}
+                      deviceState={reminderDeviceState}
+                      onSave={(expected, next) => {
+                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                          return false;
+                        try {
+                          const current = listAlo("task", userId).find((row) => row.id === t.id);
+                          if (!current || current.conflict) return false;
+                          const updated = patchTaskReminder(
+                            current.body,
+                            expected,
+                            next,
+                            Date.now(),
+                          );
+                          if (!updated) return false;
+                          putAlo("task", updated, current.id, userId);
+                          return true;
+                        } catch {
+                          return false;
+                        }
+                      }}
+                    />
+                    <AloTaskDependency
+                      task={t}
+                      rows={tasks}
+                      onOpen={(id) => {
+                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                          return false;
+                        try {
+                          const currentRows = listAlo("task", userId);
+                          const source = resolveTaskDependency(currentRows, t.id);
+                          if (
+                            !source ||
+                            taskDependency(source.body) !== id ||
+                            !resolveTaskDependency(currentRows, id)
+                          )
+                            return false;
+                          setTimeBudget(null);
+                          setCompletionFilter("all");
+                          setDependencyTarget(id);
+                          return true;
+                        } catch {
+                          return false;
+                        }
+                      }}
+                      onSave={(expected, next) => {
+                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                          return false;
+                        try {
+                          const updated = patchTaskDependency(
+                            listAlo("task", userId),
+                            t.id,
+                            expected,
+                            next,
+                          );
+                          if (!updated) return false;
+                          putAlo("task", updated, t.id, userId);
+                          return true;
+                        } catch {
+                          return false;
+                        }
+                      }}
+                    />
+                    <AloTaskChecklist
+                      body={t.body}
+                      onChange={(expected, action) => {
+                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                          return false;
+                        try {
+                          const current = listAlo("task", userId).find((row) => row.id === t.id);
+                          if (!current || current.conflict) return false;
+                          const updated = patchTaskChecklist(current.body, expected, action);
+                          if (!updated) return false;
+                          putAlo("task", updated, current.id, userId);
+                          return true;
+                        } catch {
+                          return false;
+                        }
+                      }}
+                    />
+                    <AloTaskLink
+                      id={t.id}
+                      canCopy={() => {
+                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                          return false;
+                        try {
+                          return Boolean(resolveTaskDependency(listAlo("task", userId), t.id));
+                        } catch {
+                          return false;
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="alo-text-action min-h-11 text-xs text-muted-foreground"
+                      onClick={() => {
+                        if (
+                          !window.confirm(
+                            "Diese Aufgabe löschen? Cloudkopie wird bei aktivem Abgleich ebenfalls gelöscht.",
+                          )
+                        )
+                          return;
+                        try {
+                          if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                            throw Error("Konto gewechselt.");
+                          const current = listAlo("task", userId).find((row) => row.id === t.id);
+                          if (
+                            !current ||
+                            current.conflict ||
+                            current.revision !== t.revision ||
+                            JSON.stringify(current.body) !== JSON.stringify(t.body)
+                          )
+                            throw Error("Aufgabe hat sich geändert.");
+                          removeAlo(t.id, userId);
+                        } catch {
+                          setStatus("Aufgabe nicht gelöscht. Bitte aktuelle Aufgabe prüfen.");
+                        }
                       }}
                     >
-                      Zum Nexus-Ursprung →
-                    </Link>
-                  )}
-                  {!!t.body.due && (
-                    <p
-                      role={
-                        new Date(String(t.body.due)).getTime() <= now && !t.body.done
-                          ? "status"
-                          : undefined
-                      }
-                      className="text-xs text-muted-foreground"
+                      Aufgabe löschen
+                    </button>
+                    <button
+                      type="button"
+                      className="alo-text-action min-h-11 w-full text-left text-sm"
+                      onClick={(event) => {
+                        const details = event.currentTarget.closest("details");
+                        const summary = details?.querySelector("summary");
+                        if (!details || !summary) return;
+                        details.open = false;
+                        summary.focus({ preventScroll: true });
+                        summary.scrollIntoView({ block: "nearest", behavior: "instant" });
+                      }}
                     >
-                      {new Date(String(t.body.due)).toLocaleString("de-DE")}{" "}
-                      {new Date(String(t.body.due)).getTime() <= now && !t.body.done
-                        ? "· Jetzt fällig"
-                        : ""}
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className="text-xs text-muted-foreground"
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        "Diese Aufgabe löschen? Cloudkopie wird bei aktivem Abgleich ebenfalls gelöscht.",
-                      )
-                    )
-                      removeAlo(t.id, userId);
-                  }}
-                >
-                  Löschen
-                </button>
-              </div>
-            ))}
+                      Zurück zur Aufgabenliste
+                    </button>
+                  </div>
+                </details>
+              </article>
+            </div>
+          ))}
         </section>
       </details>
       <details className="alo-secondary-details">
@@ -666,6 +1197,241 @@ function Today({
     </div>
   );
 }
+function AttachmentTextDetails({
+  attachment,
+}: {
+  attachment: NonNullable<ReturnType<typeof readAttachment>>;
+}) {
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const preview = previewOpen ? attachmentTextPreview(attachment) : null;
+  return (
+    <details className="mt-2" onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer text-xs text-muted-foreground">Textvorschau</summary>
+      {previewOpen &&
+        (preview ? (
+          <>
+            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted/40 p-3 text-xs">
+              {preview.text || "Leere Datei"}
+            </pre>
+            {preview.truncated && (
+              <p className="text-xs text-muted-foreground">
+                Ausschnitt · vollständige Datei über Download.
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">Textvorschau nicht verfügbar.</p>
+        ))}
+    </details>
+  );
+}
+
+function NoteTextReader({ text }: { text: string }) {
+  const [query, setQuery] = useState("");
+  const [matchIndex, setMatchIndex] = useState(0);
+  const [paragraphIndex, setParagraphIndex] = useState(0);
+  const [copyState, setCopyState] = useState<{
+    paragraph: string;
+    state: "pending" | "success" | "error";
+  } | null>(null);
+  const request = useRef(0);
+  const active = useRef<HTMLElement>(null);
+  const searchResults = findNoteTextMatches(text, query, 501);
+  const matches = searchResults.slice(0, 500);
+  const current = Math.min(matchIndex, Math.max(0, matches.length - 1));
+  const paragraphs = noteParagraphs(text);
+  const paragraph = paragraphs[Math.min(paragraphIndex, Math.max(0, paragraphs.length - 1))] ?? "";
+  const status = copyState?.paragraph === paragraph ? copyState.state : undefined;
+  const validQuery = query.trim().length > 0 && Array.from(query.trim()).length <= 100;
+  const move = (offset: number) => {
+    if (!matches.length) return;
+    const next = (current + offset + matches.length) % matches.length;
+    setMatchIndex(next);
+    requestAnimationFrame(() => active.current?.scrollIntoView({ block: "nearest" }));
+  };
+  async function copyParagraph() {
+    const token = ++request.current;
+    setCopyState({ paragraph, state: "pending" });
+    try {
+      if (!navigator.clipboard?.writeText) throw Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(paragraph);
+      if (request.current === token) setCopyState({ paragraph, state: "success" });
+    } catch {
+      if (request.current === token) setCopyState({ paragraph, state: "error" });
+    }
+  }
+  let cursor = 0;
+  return (
+    <div className="alo-notes-reader">
+      {text.trim() && (
+        <details
+          className="alo-notes-reader-tools"
+          onToggle={(event) => {
+            if (!event.currentTarget.open) {
+              setQuery("");
+              setMatchIndex(0);
+            }
+          }}
+        >
+          <summary>In dieser Notiz suchen</summary>
+          <input
+            type="search"
+            aria-label="Text in dieser Notiz suchen"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setMatchIndex(0);
+            }}
+            placeholder="Suchbegriff"
+          />
+          {query.trim() && (
+            <div className="alo-notes-tags">
+              <button
+                type="button"
+                className="alo-btn text-xs"
+                disabled={!matches.length}
+                onClick={() => move(-1)}
+              >
+                Vorheriger
+              </button>
+              <button
+                type="button"
+                className="alo-btn text-xs"
+                disabled={!matches.length}
+                onClick={() => move(1)}
+              >
+                Nächster
+              </button>
+              {matches.length > 0 && (
+                <button
+                  type="button"
+                  className="alo-btn text-xs"
+                  onClick={() => {
+                    active.current?.focus();
+                    active.current?.scrollIntoView({ block: "nearest" });
+                  }}
+                >
+                  Treffer zeigen
+                </button>
+              )}
+            </div>
+          )}
+          <p role="status" className="text-xs text-muted-foreground">
+            {!query.trim()
+              ? ""
+              : !validQuery
+                ? "Suchbegriff darf höchstens 100 Zeichen lang sein."
+                : matches.length
+                  ? `${current + 1} von ${matches.length}${searchResults.length > 500 ? "+" : ""} Treffern`
+                  : "Keine Treffer in dieser Notiz."}
+          </p>
+        </details>
+      )}
+      <p className="whitespace-pre-wrap break-words text-sm text-foreground/90">
+        {matches.map((match, index) => {
+          const prefix = text.slice(cursor, match.start);
+          cursor = match.end;
+          return (
+            <span key={match.start}>
+              {prefix}
+              <mark
+                tabIndex={index === current ? -1 : undefined}
+                ref={index === current ? active : undefined}
+                aria-current={index === current ? "true" : undefined}
+                className={index === current ? "alo-note-match-current" : "alo-note-match"}
+              >
+                {text.slice(match.start, match.end)}
+              </mark>
+            </span>
+          );
+        })}
+        {text.slice(cursor)}
+      </p>
+      {paragraphs.length > 0 && (
+        <details className="alo-notes-reader-tools">
+          <summary>Absatz kopieren</summary>
+          <div className="alo-notes-tags">
+            <select
+              aria-label="Absatz auswählen"
+              value={Math.min(paragraphIndex, paragraphs.length - 1)}
+              onChange={(event) => setParagraphIndex(Number(event.target.value))}
+            >
+              {paragraphs.map((_, index) => (
+                <option value={index} key={index}>
+                  Absatz {index + 1}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="alo-btn text-xs"
+              disabled={status === "pending"}
+              onClick={() => void copyParagraph()}
+            >
+              Kopieren
+            </button>
+          </div>
+          <p role="status" className="text-xs text-muted-foreground">
+            {status === "success"
+              ? "Absatz kopiert."
+              : status === "error"
+                ? "Kopieren fehlgeschlagen. Markiere den Absatz manuell."
+                : ""}
+          </p>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function NoteTagEditor({
+  tags,
+  onAdd,
+  onRemove,
+}: {
+  tags: string[];
+  onAdd: (tag: string) => boolean;
+  onRemove: (tag: string) => void;
+}) {
+  const [draft, setDraft] = useState("");
+  return (
+    <details className="alo-notes-tags-editor">
+      <summary>Schlagworte ({tags.length})</summary>
+      <div className="alo-notes-tags">
+        {tags.map((tag) => (
+          <button
+            type="button"
+            className="alo-btn text-xs"
+            key={noteTagKey(tag)}
+            aria-label={`Schlagwort ${tag} entfernen`}
+            onClick={() => onRemove(tag)}
+          >
+            {tag} <X size={14} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      <form
+        className="alo-notes-create"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (onAdd(draft)) setDraft("");
+        }}
+      >
+        <input
+          aria-label="Neues Schlagwort"
+          placeholder="z. B. Schule"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <button className="alo-btn text-xs" disabled={!draft.trim()}>
+          Hinzufügen
+        </button>
+      </form>
+      <p className="text-xs text-muted-foreground">Bis zu 12 Schlagworte, je 40 Zeichen.</p>
+    </details>
+  );
+}
+
 function Collections({
   userId,
   rows,
@@ -678,18 +1444,78 @@ function Collections({
   const [name, setName] = useState("");
   const [selected, setSelected] = useState("");
   const [status, setStatus] = useState("");
+  const [statusNoteId, setStatusNoteId] = useState<string | null>(null);
   const collections = rows.filter((r) => r.kind === "collection");
   const captures = rows.filter((r) => r.kind === "capture");
   const [filter, setFilter] = useState("");
-  const items = selected ? captures.filter((r) => r.body.collectionId === selected) : captures;
-  const visibleItems = items.filter((r) =>
-    [r.body.title, r.body.text, r.body.url].some((value) =>
-      String(value ?? "")
-        .toLocaleLowerCase("de")
-        .includes(filter.trim().toLocaleLowerCase("de")),
+  const [sort, setSort] = useState<"recent" | "title">("recent");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [untaggedOnly, setUntaggedOnly] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const resetFilters = () => {
+    setFilter("");
+    setFavoritesOnly(false);
+    setUntaggedOnly(false);
+    setSelectedTags([]);
+  };
+  const activeCollection = collections.find((r) => r.id === selected);
+  const items = activeCollection
+    ? captures.filter((r) => r.body.collectionId === activeCollection.id)
+    : captures;
+  const query = filter.trim().toLocaleLowerCase("de");
+  const availableTags = collectNoteTags(items);
+  const filterTags = [
+    ...availableTags,
+    ...selectedTags.filter(
+      (tag) => !availableTags.some((known) => noteTagKey(known) === noteTagKey(tag)),
     ),
+  ];
+  const filteredItems = items.filter((r) =>
+    matchesNoteFilters(r.body, favoritesOnly, untaggedOnly, selectedTags),
   );
+  const visibleItems = sortNoteRecords(
+    query
+      ? filteredItems.filter((r) =>
+          [r.body.title, r.body.text, r.body.url, readAttachment(r.body.attachment)?.name].some(
+            (value) =>
+              String(value ?? "")
+                .toLocaleLowerCase("de")
+                .includes(query),
+          ),
+        )
+      : filteredItems,
+    sort,
+  );
+  const updateNote = (
+    id: string,
+    update: (body: AloRecord["body"]) => AloRecord["body"] | string,
+  ) => {
+    if (getAloOwner() !== userId) return false;
+    setStatusNoteId(id);
+    try {
+      const current = readRecords(userId).find(
+        (row) => row.id === id && row.kind === "capture" && !row.deleted,
+      );
+      if (!current) {
+        setStatus("Notiz nicht mehr vorhanden.");
+        return false;
+      }
+      const next = update(current.body);
+      if (typeof next === "string") {
+        setStatus(next);
+        return false;
+      }
+      putAlo("capture", next, current.id, userId);
+      setStatus("Notiz gespeichert.");
+      return true;
+    } catch {
+      setStatus("Notiz konnte nicht gespeichert werden.");
+      return false;
+    }
+  };
   const remove = (r: AloRecord) => {
+    if (getAloOwner() !== userId) return;
+    setStatusNoteId(null);
     if (
       !window.confirm(
         r.kind === "collection"
@@ -698,6 +1524,7 @@ function Collections({
       )
     )
       return;
+    if (getAloOwner() !== userId) return;
     try {
       removeAlo(r.id, userId);
       if (r.id === selected) setSelected("");
@@ -706,42 +1533,59 @@ function Collections({
     }
   };
   return (
-    <div className="grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)]">
-      <aside className="space-y-1" aria-label="Notiz-Sammlungen">
-        <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          Notizen
+    <div className="alo-notes-view">
+      <header className="alo-notes-header">
+        <h2>{activeCollection ? String(activeCollection.body.title) : "Alle Notizen"}</h2>
+        <p>
+          {items.length} {items.length === 1 ? "Notiz" : "Notizen"}
         </p>
-        <button
-          type="button"
-          onClick={() => setSelected("")}
-          aria-pressed={selected === ""}
-          className={`w-full rounded-lg px-2 py-1.5 text-left text-sm font-medium transition-colors ${selected === "" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted/60"}`}
-        >
-          Alle Notizen
-          <span className="ml-1 text-xs opacity-70">{captures.length}</span>
-        </button>
-        {collections.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => setSelected(c.id)}
-            aria-pressed={selected === c.id}
-            className={`w-full truncate rounded-lg px-2 py-1.5 text-left text-sm font-medium transition-colors ${selected === c.id ? "bg-primary/10 text-primary" : "text-foreground/80 hover:bg-muted/60"}`}
+      </header>
+      <div className="alo-notes-controls">
+        <label>
+          Sammlung
+          <select
+            aria-label="Notiz-Sammlung auswählen"
+            value={activeCollection?.id ?? ""}
+            onChange={(e) => {
+              setSelected(e.target.value);
+              resetFilters();
+            }}
           >
-            {String(c.body.title)}
-            <span className="ml-1 text-xs opacity-70">
-              {captures.filter((r) => r.body.collectionId === c.id).length}
-            </span>
-          </button>
-        ))}
+            <option value="">Alle Notizen ({captures.length})</option>
+            {collections.map((c) => (
+              <option key={c.id} value={c.id}>
+                {String(c.body.title)} (
+                {captures.filter((r) => r.body.collectionId === c.id).length})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Sortieren nach
+          <select
+            aria-label="Notizen sortieren"
+            value={sort}
+            onChange={(e) => setSort(e.target.value === "title" ? "title" : "recent")}
+          >
+            <option value="recent">Zuletzt bearbeitet</option>
+            <option value="title">Titel A–Z</option>
+          </select>
+        </label>
+      </div>
+      <details className="alo-notes-manage">
+        <summary>
+          Sammlungen verwalten <ChevronDown size={16} aria-hidden="true" />
+        </summary>
         <form
-          className="flex gap-1 px-1 pt-2"
+          className="alo-notes-create"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!name.trim()) return;
+            if (!name.trim() || getAloOwner() !== userId) return;
+            setStatusNoteId(null);
             try {
               const r = putAlo("collection", { title: name.trim() }, undefined, userId);
               setSelected(r.id);
+              resetFilters();
               setName("");
             } catch {
               setStatus("Sammlung konnte nicht gespeichert werden.");
@@ -759,29 +1603,20 @@ function Collections({
             Anlegen
           </button>
         </form>
-        {selected && (
+        {activeCollection && (
           <button
-            className="mx-1 mt-2 text-xs text-destructive hover:underline"
-            onClick={() => {
-              const c = collections.find((c) => c.id === selected);
-              if (c) remove(c);
-            }}
+            className="text-xs text-destructive hover:underline"
+            onClick={() => remove(activeCollection)}
           >
             Sammlung entfernen
           </button>
         )}
-      </aside>
-      <div className="space-y-3">
-        <h2 className="text-xl font-semibold">
-          {selected
-            ? String(collections.find((c) => c.id === selected)?.body.title ?? "Sammlung")
-            : "Alle Notizen"}
-        </h2>
         <p className="text-xs text-muted-foreground">
-          Eine persönliche Sammlung für Inhalte aus allen drei Bereichen: Trainingspläne,
-          Mira-Antworten, Nexus-Nachrichten und Dateien. Keine automatische Freigabe an andere
-          Personen.
+          Persönliche Ablagen aus Alo, Mira, Nexus und Training. Keine automatische Freigabe an
+          andere Personen.
         </p>
+      </details>
+      <div className="alo-notes-items">
         {items.length > 0 && (
           <input
             type="search"
@@ -791,112 +1626,281 @@ function Collections({
             onChange={(e) => setFilter(e.target.value)}
           />
         )}
+        {items.length > 0 && (
+          <details className="alo-notes-manage">
+            <summary>
+              Filter & Schlagworte{" "}
+              {favoritesOnly || untaggedOnly || selectedTags.length > 0 ? "· aktiv" : ""}
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div className="alo-notes-tags">
+              <button
+                type="button"
+                className="alo-btn text-xs"
+                aria-pressed={favoritesOnly}
+                onClick={() => setFavoritesOnly(!favoritesOnly)}
+              >
+                Favoriten
+              </button>
+              <button
+                type="button"
+                className="alo-btn text-xs"
+                aria-pressed={untaggedOnly}
+                onClick={() => {
+                  setUntaggedOnly(!untaggedOnly);
+                  setSelectedTags([]);
+                }}
+              >
+                Ohne Schlagworte
+              </button>
+              {filterTags.map((tag) => {
+                const pressed = selectedTags.some(
+                  (selected) => noteTagKey(selected) === noteTagKey(tag),
+                );
+                return (
+                  <button
+                    type="button"
+                    className="alo-btn text-xs"
+                    aria-pressed={pressed}
+                    key={noteTagKey(tag)}
+                    onClick={() => {
+                      setUntaggedOnly(false);
+                      setSelectedTags((old) =>
+                        pressed
+                          ? old.filter((selected) => noteTagKey(selected) !== noteTagKey(tag))
+                          : [...old, tag],
+                      );
+                    }}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+              <button type="button" className="alo-btn text-xs" onClick={resetFilters}>
+                Alle Filter löschen
+              </button>
+            </div>
+          </details>
+        )}
         {items.length > 0 && !visibleItems.length && (
-          <button className="ws-reset" onClick={() => setFilter("")}>
+          <button className="ws-reset" onClick={resetFilters}>
             Keine Treffer · Filter löschen
           </button>
         )}
         {!items.length && (
-          <p className="rounded-xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">
-            Noch keine Inhalte. Nutze „Schnell speichern“ oder „Alo-Aktionen“ an einer Nachricht,
-            Antwort oder einem Trainingsplan.
-          </p>
+          <div className="alo-notes-empty">
+            <NotebookPen size={34} aria-hidden="true" />
+            <p className="font-semibold">Noch keine Inhalte.</p>
+            <p className="text-xs text-muted-foreground">
+              Nutze „Schnell speichern“ oder „Alo-Aktionen“ an einer Nachricht, Antwort oder einem
+              Trainingsplan.
+            </p>
+          </div>
         )}
         {visibleItems.map((r) => {
           const a = readAttachment(r.body.attachment);
+          const hasAttachment = r.body.attachment != null;
+          const attachmentSize = a ? formatAttachmentSize(attachmentByteLength(a)) : "";
           const url = safeLink(r.body.url);
+          const source = String(r.body.source ?? "Schnellablage");
+          const area = AREA_LABELS[String(r.body.area)] ?? "Alo";
+          const preview = notePreview(r.body.text);
+          const tags = readNoteTags(r.body.tags);
+          const favorite = r.body.favorite === true;
           return (
-            <article
-              className="rounded-xl border border-border/60 bg-card/60 p-5 transition-shadow hover:shadow-sm"
-              key={r.id}
-            >
-              <p className="text-xs text-muted-foreground">
-                {String(r.body.source ?? "Schnellablage")} ·{" "}
-                {AREA_LABELS[String(r.body.area)] ?? "Alo"} ·{" "}
-                {r.dirty ? "lokal / Abgleich offen" : "Cloud + lokal"}
-              </p>
-              <h3 className="mt-1 text-lg font-semibold">{String(r.body.title)}</h3>
-              <p className="mt-2 whitespace-pre-wrap break-words text-sm text-foreground/90">
-                {String(r.body.text ?? "")}
-              </p>
-              {url && (
-                <a
-                  className="mt-2 inline-block text-sm text-primary underline"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  href={url}
-                >
-                  Link öffnen
-                </a>
-              )}
-              {a && (
-                <>
-                  <p className="mt-2 text-xs">Datei: {a.name}</p>
-                  {a.type.startsWith("image/") && (
-                    <img
-                      loading="lazy"
-                      decoding="async"
-                      src={a.data}
-                      alt={a.name}
-                      className="mt-2 max-h-60 rounded-lg"
-                    />
+            <details className="alo-note-row" key={r.id}>
+              <summary>
+                <span className="alo-note-heading">
+                  <span className="alo-note-title">{String(r.body.title)}</span>
+                  <span className="alo-note-meta">
+                    {source === area ? source : `${source} · ${area}`}
+                    {favorite && (
+                      <span className="alo-note-attachment">
+                        <Star size={13} aria-hidden="true" /> Favorit
+                      </span>
+                    )}
+                    {hasAttachment && (
+                      <span className="alo-note-attachment">
+                        <Paperclip size={13} aria-hidden="true" />{" "}
+                        {a ? attachmentSize : "Anhang nicht verfügbar"}
+                      </span>
+                    )}
+                  </span>
+                  {preview && <span className="alo-note-preview">{preview}</span>}
+                  {tags.length > 0 && (
+                    <span className="alo-note-meta">
+                      {tags.slice(0, 2).join(" · ")}
+                      {tags.length > 2 ? ` · +${tags.length - 2}` : ""}
+                    </span>
                   )}
-                  {a.type.startsWith("audio/") && (
-                    <audio controls src={a.data} className="mt-2 w-full" />
-                  )}
-                  <a className="alo-btn mt-2 inline-block text-xs" href={a.data} download={a.name}>
-                    Datei herunterladen
-                  </a>
-                </>
-              )}
-              <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-border/40 pt-3">
-                <label className="text-xs text-muted-foreground">
-                  Zuordnung
-                  <select
-                    aria-label={`Sammlung für ${String(r.body.title)}`}
-                    value={String(r.body.collectionId ?? "")}
-                    onChange={(e) => {
-                      try {
-                        putAlo(
-                          "capture",
-                          { ...r.body, collectionId: e.target.value },
-                          r.id,
-                          userId,
-                        );
-                      } catch {
-                        setStatus("Zuordnung nicht gespeichert.");
-                      }
-                    }}
+                </span>
+                <ChevronDown size={18} aria-hidden="true" />
+              </summary>
+              <div className="alo-note-content">
+                <p className="text-xs text-muted-foreground">
+                  {!cloudEnabled(userId)
+                    ? "Auf diesem Gerät"
+                    : r.dirty
+                      ? "Lokal / Abgleich offen"
+                      : "Cloud + lokal"}
+                </p>
+                <NoteTextReader text={String(r.body.text ?? "")} />
+                {url && (
+                  <a
+                    className="mt-2 inline-block text-sm text-primary underline"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href={url}
                   >
-                    <option value="">Ohne Sammlung</option>
-                    {collections.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {String(c.body.title)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <ContentActions
-                  userId={userId}
-                  text={String(r.body.text ?? "")}
-                  title={String(r.body.title)}
-                  source={String(r.body.source ?? "Alo")}
-                  extra={a ? { attachment: a } : {}}
-                  onMiraNavigate={onNavigate}
-                />
+                    Link öffnen
+                  </a>
+                )}
+                {hasAttachment && !a && (
+                  <p className="mt-2 text-xs text-muted-foreground" role="status">
+                    Der Anhang fehlt oder hat ein nicht unterstütztes Format. Kein Download
+                    verfügbar.
+                  </p>
+                )}
+                {a && (
+                  <>
+                    <p className="mt-2 break-all text-sm font-medium">{a.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {attachmentSize} · {a.type.split(";")[0]} · Gespeicherte Kopie
+                    </p>
+                    {a.type === "text/plain" && <AttachmentTextDetails attachment={a} />}
+                    {a.type.startsWith("image/") && (
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        src={a.data}
+                        alt={a.name}
+                        className="mt-2 max-h-60 rounded-lg"
+                      />
+                    )}
+                    {a.type.startsWith("audio/") && (
+                      <audio controls src={a.data} className="mt-2 w-full" />
+                    )}
+                    <a
+                      className="alo-btn mt-2 inline-block text-xs"
+                      href={a.data}
+                      download={a.name}
+                    >
+                      Datei herunterladen
+                    </a>
+                  </>
+                )}
                 <button
-                  className="text-xs text-destructive hover:underline"
-                  onClick={() => remove(r)}
+                  type="button"
+                  className="alo-btn text-xs"
+                  aria-pressed={favorite}
+                  onClick={() =>
+                    updateNote(r.id, (body) => ({ ...body, favorite: body.favorite !== true }))
+                  }
                 >
-                  Ablage löschen
+                  <Star size={16} aria-hidden="true" />{" "}
+                  {favorite ? "Favorit entfernen" : "Als Favorit markieren"}
                 </button>
+                <NoteTagEditor
+                  tags={tags}
+                  onAdd={(raw) =>
+                    updateNote(r.id, (body) => {
+                      const tag = normalizeNoteTag(raw);
+                      if (!tag) return "Schlagwort darf höchstens 40 Zeichen lang sein.";
+                      const current = readNoteTags(body.tags);
+                      if (current.some((value) => noteTagKey(value) === noteTagKey(tag)))
+                        return "Schlagwort bereits vorhanden.";
+                      if (current.length >= MAX_NOTE_TAGS)
+                        return "Maximal 12 Schlagworte je Notiz.";
+                      return { ...body, tags: [...current, tag] };
+                    })
+                  }
+                  onRemove={(tag) =>
+                    void updateNote(r.id, (body) => ({
+                      ...body,
+                      tags: readNoteTags(body.tags).filter(
+                        (value) => noteTagKey(value) !== noteTagKey(tag),
+                      ),
+                    }))
+                  }
+                />
+                {statusNoteId === r.id && status && (
+                  <p role="status" className="text-xs text-muted-foreground">
+                    {status}
+                  </p>
+                )}
+                <div className="alo-note-actions">
+                  <label className="text-xs text-muted-foreground">
+                    Zuordnung
+                    <select
+                      aria-label={`Sammlung für ${String(r.body.title)}`}
+                      value={
+                        collections.some((c) => c.id === r.body.collectionId)
+                          ? String(r.body.collectionId)
+                          : ""
+                      }
+                      onChange={(e) => {
+                        if (getAloOwner() !== userId) return;
+                        setStatusNoteId(r.id);
+                        setStatus("");
+                        try {
+                          const target = e.target.value;
+                          const currentRows = readRecords(userId).filter((entry) => !entry.deleted);
+                          const current = currentRows.find(
+                            (entry) => entry.id === r.id && entry.kind === "capture",
+                          );
+                          if (
+                            !current ||
+                            (target &&
+                              !currentRows.some(
+                                (entry) => entry.kind === "collection" && entry.id === target,
+                              ))
+                          ) {
+                            setStatus("Notiz oder Sammlung nicht mehr vorhanden.");
+                            return;
+                          }
+                          putAlo(
+                            "capture",
+                            { ...current.body, collectionId: target },
+                            current.id,
+                            userId,
+                          );
+                        } catch {
+                          setStatus("Zuordnung nicht gespeichert.");
+                        }
+                      }}
+                    >
+                      <option value="">Ohne Sammlung</option>
+                      {collections.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {String(c.body.title)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <ContentActions
+                    userId={userId}
+                    text={String(r.body.text ?? "")}
+                    title={String(r.body.title)}
+                    source={String(r.body.source ?? "Alo")}
+                    extra={a ? { attachment: a } : {}}
+                    onMiraNavigate={onNavigate}
+                  />
+                  <button
+                    className="text-xs text-destructive hover:underline"
+                    onClick={() => remove(r)}
+                  >
+                    Ablage löschen
+                  </button>
+                </div>
               </div>
-            </article>
+            </details>
           );
         })}
-        <p role="status" className="text-xs">
-          {status}
-        </p>
+        {(!statusNoteId || !visibleItems.some((row) => row.id === statusNoteId)) && (
+          <p role="status" className="text-xs">
+            {status}
+          </p>
+        )}
       </div>
     </div>
   );

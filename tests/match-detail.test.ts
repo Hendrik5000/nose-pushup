@@ -109,7 +109,8 @@ test("the match detail route renders real data with honest limits", () => {
   assert.match(route, /halfTime/);
   assert.match(route, /formatFootballScorer/);
   assert.match(route, /footballMatchProgress/);
-  assert.match(route, /Aus Ansetzungszeit abgeleitet/);
+  assert.doesNotMatch(route, /Aus Ansetzungszeit abgeleitet/);
+  assert.match(route, /Status nicht bestätigt/);
   assert.match(route, /Aufstellungen, Ballbesitz oder/);
   assert.match(route, /bietet die Quelle nicht/);
   assert.match(route, /daf\u00fcr erfinden wir nichts/);

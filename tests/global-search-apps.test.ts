@@ -9,7 +9,7 @@ test("the Alo global search indexes the whole marketplace catalog", () => {
   assert.match(search, /MARKETPLACE_CATALOG\.map/);
   assert.match(search, /APP_HITS/);
   assert.match(search, /App · Marketplace/);
-  assert.match(search, /\.\.\.SETTINGS,/);
+  assert.match(search, /\.\.\.APP_SETTINGS_HITS,/);
   assert.match(search, /\.\.\.SETTINGS_CATEGORY_HITS,/);
   assert.match(search, /\.\.\.APP_HITS,/);
   assert.match(search, /gameId/);
@@ -24,7 +24,11 @@ test("the Alo global search indexes the whole marketplace catalog", () => {
 test("the Alo global search stays honest about its sources", () => {
   const root = process.cwd();
   const search = readFileSync(resolve(root, "src/components/alo/GlobalSearch.tsx"), "utf8");
-  assert.match(search, /Sucht lokal in Mira, Alo, Apps, Spielen und Einstellungen/);
+  assert.match(search, /Soforttreffer aus dem Alo-Katalog/);
+  assert.match(
+    search,
+    /Persönliche Mira-, Notiz-, Aufgaben- und Nexus-Inhalte werden erst nach ausdrücklichem Suchen geladen/,
+  );
   assert.match(search, /Kein KI-Anbieter erhält die Suche/);
   assert.match(search, /Training, Mira, Nexus, Apps, Spiele/);
   assert.match(search, /Apps, Spiele und Werkzeuge werden lokal im Alo-Katalog durchsucht\./);

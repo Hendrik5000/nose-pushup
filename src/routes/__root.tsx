@@ -34,17 +34,16 @@ import {
   applyA11yPrefsToDocument,
   DEFAULT_A11Y_PREFS,
   normalizeA11yPrefs,
-  normalizeUsageStore,
-  trackAppOpen,
-  trackedAppForPath,
 } from "@/lib/alo-preferences";
-import { readLocal, writeLocal } from "@/lib/local-store";
+import { readLocal } from "@/lib/local-store";
 import { applyMenuAccent, getStoredMenuAccent, MENU_ACCENT_STORAGE_KEY } from "@/lib/menu-accent";
 import { applyDesignStyle, getStoredDesignStyle } from "@/lib/design-style";
 import { applyNavigationLayout, getStoredNavigationLayout } from "@/lib/navigation-layout";
 import { swipeScreenFromPath } from "@/lib/module-navigation";
 import { clearProviderStorage, clearSensitiveClientStorage } from "@/lib/sensitive-storage";
 import { clearProviderMemory } from "@/lib/ai-provider-memory";
+import { observeAloAuthSession } from "@/lib/alo-auth-session";
+import { getAloOwner } from "@/lib/alo-store";
 import { isDynamicImportFetchError } from "@/lib/module-load-error";
 function NotFoundComponent() {
   return (
@@ -89,7 +88,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {moduleLoadError
-            ? "Möglicherweise ist eine ältere App-Version geöffnet oder die Verbindung wurde unterbrochen. Prüfe deine Verbindung und aktualisiere die App."
+            ? "Die Verbindung oder App-Version ist möglicherweise veraltet. Prüfe die Verbindung und lade Alo bei Bedarf neu. Nicht gespeicherte Eingaben können dabei verloren gehen."
             : "Es ist ein Fehler aufgetreten. Lade die Seite neu oder gehe zurück zur Startseite."}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -215,13 +214,6 @@ function RootComponent() {
     applyA11yPrefsToDocument(prefs, document);
   }, []);
 
-  // Alo 1.228: ehrliche Öffnungs-Zähler je tracked App (gerätelokal).
-  useEffect(() => {
-    const app = trackedAppForPath(pathname);
-    if (!app) return;
-    const current = normalizeUsageStore(readLocal("usage", { opens: {}, firstOpenedAt: {} }));
-    writeLocal("usage", trackAppOpen(current, app));
-  }, [pathname]);
   const [installable, setInstallable] = useState(false);
   const [standalone, setStandalone] = useState(false);
   const routeKey = swipeScreenFromPath(pathname) ? "alo-swipe-screens" : pathname;
@@ -391,34 +383,39 @@ function RootComponent() {
 
   useEffect(() => {
     let unsub: { unsubscribe: () => void } | undefined;
-    let currentUserId: string | null = null;
+    let active = true;
+    let currentUserId: string | null = getAloOwner();
     (async () => {
       const { supabase } = await import("@/integrations/supabase/client");
+      if (!active) return;
       const { data } = supabase.auth.onAuthStateChange((event, session) => {
-        if (event === "INITIAL_SESSION") {
-          currentUserId = session?.user.id ?? null;
-          return;
-        }
-        if (event === "SIGNED_IN") {
-          const nextUserId = session?.user.id ?? null;
-          if (currentUserId && nextUserId && currentUserId !== nextUserId) {
-            clearSensitiveClientStorage();
-            clearProviderMemory();
-          }
-          currentUserId = nextUserId;
-        }
-        if (event === "SIGNED_OUT") {
+        if (!active) return;
+        const nextUserId = session?.user.id ?? null;
+        const accountChanged = currentUserId !== nextUserId;
+        // Update the owner before invalidating routes or permitting any
+        // pending private work to write under its previous identity.
+        observeAloAuthSession(event, nextUserId);
+        if ((currentUserId && accountChanged) || event === "SIGNED_OUT") {
           clearSensitiveClientStorage();
           clearProviderMemory();
-          currentUserId = null;
         }
-        if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+        currentUserId = nextUserId;
+        if (
+          !accountChanged &&
+          event !== "SIGNED_IN" &&
+          event !== "SIGNED_OUT" &&
+          event !== "USER_UPDATED"
+        )
+          return;
         router.invalidate();
         if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
       });
       unsub = data.subscription;
     })();
-    return () => unsub?.unsubscribe();
+    return () => {
+      active = false;
+      unsub?.unsubscribe();
+    };
   }, [router, queryClient]);
 
   return (
