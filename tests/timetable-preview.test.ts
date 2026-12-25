@@ -18,14 +18,16 @@ test("weekly draft previews cross month and year boundaries in local time", () =
     keys(upcomingTimetableDates(4, "08:00", "09:00", new Date(2026, 11, 25, 8, 1))),
     ["2027-01-01", "2027-01-08", "2027-01-15"],
   );
-  assert.deepEqual(
-    keys(upcomingTimetableDates(0, "08:00", "09:00", new Date(2026, 11, 27, 19))),
-    ["2026-12-28", "2027-01-04", "2027-01-11"],
-  );
-  assert.deepEqual(
-    keys(upcomingTimetableDates(3, "08:00", "09:00", new Date(2024, 1, 29, 8))),
-    ["2024-02-29", "2024-03-07", "2024-03-14"],
-  );
+  assert.deepEqual(keys(upcomingTimetableDates(0, "08:00", "09:00", new Date(2026, 11, 27, 19))), [
+    "2026-12-28",
+    "2027-01-04",
+    "2027-01-11",
+  ]);
+  assert.deepEqual(keys(upcomingTimetableDates(3, "08:00", "09:00", new Date(2024, 1, 29, 8))), [
+    "2024-02-29",
+    "2024-03-07",
+    "2024-03-14",
+  ]);
 });
 
 test("invalid draft day, time or clock does not predict appointments", () => {
@@ -76,7 +78,10 @@ test("draft conflicts preview exact overlap, exclude self only while editing", (
     { id: "original", title: "Mathe", overlapStart: "08:30", overlapEnd: "09:00" },
     { id: "later", title: "Sport", overlapStart: "08:45", overlapEnd: "09:30" },
   ]);
-  assert.deepEqual(timetableDraftConflicts(entries, 0, "08:30", "09:30", "original"), result.slice(1));
+  assert.deepEqual(
+    timetableDraftConflicts(entries, 0, "08:30", "09:30", "original"),
+    result.slice(1),
+  );
   assert.deepEqual(timetableDraftConflicts(entries, 0, "09:30", "08:30"), []);
   assert.equal(entries.length, 4);
 });

@@ -702,7 +702,9 @@ function TimetablePreview({
   excludeId?: string;
 }) {
   const dates = title.trim() ? upcomingTimetableDates(day, start, end, now) : [];
-  const conflicts = title.trim() ? timetableDraftConflicts(entries, day, start, end, excludeId) : [];
+  const conflicts = title.trim()
+    ? timetableDraftConflicts(entries, day, start, end, excludeId)
+    : [];
   return (
     <details className="mt-2 text-xs">
       <summary className="cursor-pointer rounded-lg py-2 font-medium">
