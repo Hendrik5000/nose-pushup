@@ -18,19 +18,18 @@ export function MiraConversationActivity({
   const maxCount = Math.max(1, ...days.map((day) => day.count));
 
   return (
-    <section
+    <details
       aria-label="Mira-Gesprächsaktivität der letzten sieben Tage"
-      className="mb-4 rounded-2xl border border-border/70 bg-background/40 px-4 py-3"
+      className="alo-mira-history-activity"
     >
-      <header className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-foreground">Gesprächsaktivität</h3>
-          <p className="text-[11px] text-muted-foreground">Letzte 7 Tage</p>
-        </div>
+      <summary className="flex items-center justify-between gap-3">
+        <span className="min-w-0 text-sm font-semibold text-foreground">
+          Gesprächsaktivität · 7 Tage
+        </span>
         <span className="shrink-0 rounded-full border border-border/70 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-foreground">
           {total} {total === 1 ? "Chat" : "Chats"}
         </span>
-      </header>
+      </summary>
       <div
         role="list"
         aria-label="Aktualisierte Chats pro Tag"
@@ -44,7 +43,7 @@ export function MiraConversationActivity({
             month: "long",
           });
           const barHeight = count ? Math.max(5, Math.round((count / maxCount) * 28)) : 2;
-          const barColor = count ? "bg-primary" : "bg-border";
+          const barColor = count ? "bg-foreground" : "bg-border";
 
           return (
             <div
@@ -77,6 +76,6 @@ export function MiraConversationActivity({
           );
         })}
       </div>
-    </section>
+    </details>
   );
 }
