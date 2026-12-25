@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { StudioInbox } from "@/components/mira/StudioInbox";
+import "./leitstelle-inbox.css";
 import { getAdminLeitstelleDocument } from "@/lib/admin-leitstelle.functions";
 import { browserGta6Storage } from "@/lib/gta6-progress";
 import {
@@ -9,10 +11,18 @@ import {
 
 const PLAN_KEY = "admin-leitstelle-plan-v1";
 
-export function AloLeitstellePanel({ userId }: { userId: string }) {
+export function AloLeitstellePanel({
+  userId,
+  canAccessAgentMail = false,
+}: {
+  userId: string;
+  canAccessAgentMail?: boolean;
+}) {
   const [document, setDocument] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [agentMailOpen, setAgentMailOpen] = useState(false);
+  const showAgentMail = canAccessAgentMail && agentMailOpen;
   const frame = useRef<HTMLIFrameElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const token = useRef("");
@@ -24,6 +34,7 @@ export function AloLeitstellePanel({ userId }: { userId: string }) {
     token.current = "";
     storageAvailable.current = false;
     setDocument(null);
+    setAgentMailOpen(false);
     setLoading(false);
   };
 
@@ -151,6 +162,17 @@ export function AloLeitstellePanel({ userId }: { userId: string }) {
           <div className="flex h-full min-h-0 flex-col">
             <header className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
               <span className="text-sm font-semibold">Leitstelle</span>
+              {canAccessAgentMail && (
+                <button
+                  type="button"
+                  className="ml-auto min-h-11 rounded-full bg-white/10 px-3 text-sm font-medium"
+                  aria-pressed={showAgentMail}
+                  aria-label={showAgentMail ? "Zum Aufgabenplan" : "Agentenpostfach öffnen"}
+                  onClick={() => setAgentMailOpen(!agentMailOpen)}
+                >
+                  {showAgentMail ? "Zum Plan" : "Postfach"}
+                </button>
+              )}
               <button
                 type="button"
                 className="min-h-11 rounded-full bg-white/10 px-4 text-sm font-medium"
@@ -166,8 +188,18 @@ export function AloLeitstellePanel({ userId }: { userId: string }) {
               referrerPolicy="no-referrer"
               srcDoc={document}
               onLoad={initialize}
+              hidden={showAgentMail}
               className="min-h-0 w-full flex-1 border-0 bg-black"
             />
+            {showAgentMail && (
+              <div className="leitstelle-agent-mail min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+                <p className="my-3 text-sm text-neutral-300">
+                  Nur freigegebene Agenten und Aufträge. Eine Zuweisung im Plan sendet noch keinen
+                  Auftrag.
+                </p>
+                <StudioInbox key={userId} />
+              </div>
+            )}
           </div>
         </dialog>
       )}

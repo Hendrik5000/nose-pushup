@@ -146,7 +146,11 @@ function AdminOverview() {
           </HomeAppMenuSidebar>
         ) : null}
         <div className="min-w-0 space-y-6">
-          <AloLeitstellePanel key={user.id} userId={user.id} />
+          <AloLeitstellePanel
+            key={user.id}
+            userId={user.id}
+            canAccessAgentMail={roleAccess?.canManage === true}
+          />
           <FeatureReleaseDigestPanel />
 
           {roleLoadError && (

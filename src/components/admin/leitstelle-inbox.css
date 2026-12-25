@@ -1,0 +1,15 @@
+.leitstelle-agent-mail {
+  --studio-ink: #f5f5f5;
+  --studio-muted: #a3a3a3;
+  --studio-line: #292929;
+  --studio-panel: #111;
+  --studio-paper: #080808;
+  --studio-wash: #242424;
+  --studio-accent: #a3a3a3;
+  background: #000;
+  color-scheme: dark;
+}
+.leitstelle-agent-mail .studio-inbox {
+  border-block: 0;
+  padding-block: 0.5rem;
+}
