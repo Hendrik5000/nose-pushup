@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LeitstelleChatPanel } from "@/components/admin/LeitstelleChatPanel";
 import { StudioInbox } from "@/components/mira/StudioInbox";
 import "./leitstelle-inbox.css";
+import { getLeitstelleChatAvailability } from "@/lib/leitstelle-chat.functions";
 import { getAdminLeitstelleDocument } from "@/lib/admin-leitstelle.functions";
 import { browserGta6Storage } from "@/lib/gta6-progress";
 import {
@@ -22,6 +24,8 @@ export function AloLeitstellePanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [agentMailOpen, setAgentMailOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatAvailable, setChatAvailable] = useState(false);
   const showAgentMail = canAccessAgentMail && agentMailOpen;
   const frame = useRef<HTMLIFrameElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -35,6 +39,8 @@ export function AloLeitstellePanel({
     storageAvailable.current = false;
     setDocument(null);
     setAgentMailOpen(false);
+    setChatOpen(false);
+    setChatAvailable(false);
     setLoading(false);
   };
 
@@ -103,6 +109,22 @@ export function AloLeitstellePanel({
     };
   }, [document]);
 
+  useEffect(() => {
+    let active = true;
+    setChatAvailable(false);
+    if (!document) return;
+    void getLeitstelleChatAvailability()
+      .then(({ available }) => {
+        if (active) setChatAvailable(available === true);
+      })
+      .catch(() => {
+        if (active) setChatAvailable(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [document, userId]);
+
   const initialize = () => {
     const current = frame.current?.contentWindow;
     if (!current || !token.current) return;
@@ -160,15 +182,31 @@ export function AloLeitstellePanel({
           }}
         >
           <div className="flex h-full min-h-0 flex-col">
-            <header className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+            <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
               <span className="text-sm font-semibold">Leitstelle</span>
-              {canAccessAgentMail && (
+              {chatAvailable && (
                 <button
                   type="button"
                   className="ml-auto min-h-11 rounded-full bg-white/10 px-3 text-sm font-medium"
+                  aria-pressed={chatOpen}
+                  onClick={() => {
+                    setAgentMailOpen(false);
+                    setChatOpen(!chatOpen);
+                  }}
+                >
+                  {chatOpen ? "Zum Plan" : "Chat"}
+                </button>
+              )}
+              {canAccessAgentMail && (
+                <button
+                  type="button"
+                  className="min-h-11 rounded-full bg-white/10 px-3 text-sm font-medium"
                   aria-pressed={showAgentMail}
                   aria-label={showAgentMail ? "Zum Aufgabenplan" : "Agentenpostfach öffnen"}
-                  onClick={() => setAgentMailOpen(!agentMailOpen)}
+                  onClick={() => {
+                    setChatOpen(false);
+                    setAgentMailOpen(!agentMailOpen);
+                  }}
                 >
                   {showAgentMail ? "Zum Plan" : "Postfach"}
                 </button>
@@ -188,9 +226,14 @@ export function AloLeitstellePanel({
               referrerPolicy="no-referrer"
               srcDoc={document}
               onLoad={initialize}
-              hidden={showAgentMail}
+              hidden={showAgentMail || (chatAvailable && chatOpen)}
               className="min-h-0 w-full flex-1 border-0 bg-black"
             />
+            {chatAvailable && chatOpen && (
+              <div className="min-h-0 flex-1">
+                <LeitstelleChatPanel key={userId} canManage={canAccessAgentMail} />
+              </div>
+            )}
             {showAgentMail && (
               <div className="leitstelle-agent-mail min-h-0 flex-1 overflow-y-auto px-4 pb-4">
                 <p className="my-3 text-sm text-neutral-300">
