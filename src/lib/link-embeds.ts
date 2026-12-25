@@ -7,8 +7,15 @@ const TIKTOK_HOSTS = new Set([
   "vm.tiktok.com",
   "vt.tiktok.com",
   "pro.tiktok.com",
+  "lite.tiktok.com",
 ]);
-const URL_RE = /https?:\/\/[^\s<>"'\)\]]+/gi;
+const SHORT_HOSTS = new Set([
+  "vm.tiktok.com",
+  "vt.tiktok.com",
+  "pro.tiktok.com",
+  "lite.tiktok.com",
+]);
+const URL_RE = /https?:\/\/[^\s<>"')\]]+/gi;
 const TRAILING_PUNCT_RE = /[.,;:!?)\]]+$/;
 const VALID_ID = /^\d{6,25}$/;
 
@@ -37,8 +44,7 @@ export function parseTikTokLink(raw: string): TikTokLink | null {
     null;
   const isShort =
     /^\/t\/[\w-]{2,100}\/?$/.test(url.pathname) ||
-    (["vm.tiktok.com", "vt.tiktok.com", "pro.tiktok.com"].includes(url.hostname) &&
-      /^\/[\w-]{2,100}\/?$/.test(url.pathname));
+    (SHORT_HOSTS.has(url.hostname) && /^\/[\w-]{2,100}\/?$/.test(url.pathname));
   if (!id && !isShort) return null;
   // Share tracking parameters and fragments are not sent to the player or resolver.
   url.protocol = "https:";
@@ -87,7 +93,9 @@ export function videoIdFromOEmbed(value: unknown): string | null {
   if (typeof meta.embed_product_id === "string" && VALID_ID.test(meta.embed_product_id))
     return meta.embed_product_id;
   if (typeof meta.html !== "string") return null;
-  return /https:\/\/www\.tiktok\.com\/(?:player\/v1|embed\/v2)\/(\d{6,25})(?=[?"/'&\s<]|$)/.exec(
-    meta.html,
-  )?.[1] ?? null;
+  return (
+    /https:\/\/www\.tiktok\.com\/(?:player\/v1|embed\/v2)\/(\d{6,25})(?=[?"/'&\s<]|$)/.exec(
+      meta.html,
+    )?.[1] ?? null
+  );
 }

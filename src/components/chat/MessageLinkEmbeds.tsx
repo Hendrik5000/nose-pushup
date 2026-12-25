@@ -52,7 +52,12 @@ function TikTokEmbed({ link }: { link: TikTokLink }) {
 
   // Resolve only the short shares that actually enter the viewport.
   useEffect(() => {
-    if (videoId || autoRequested.current || !container.current || !("IntersectionObserver" in window))
+    if (
+      videoId ||
+      autoRequested.current ||
+      !container.current ||
+      !("IntersectionObserver" in window)
+    )
       return;
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting) || autoRequested.current) return;

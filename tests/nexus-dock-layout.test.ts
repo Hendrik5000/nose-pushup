@@ -59,7 +59,10 @@ test("Nexus locks the document and ancestors, but retains independent scrollable
   assert.match(pageLock, /#root,[\s\S]*?\.authenticated-shell:has[\s\S]*?max-height: 100%/);
   assert.match(pageLock, /min-height: 0 !important;/);
   assert.match(pageLock, /> \.alo-shell-dock \{\s*grid-row: 2;/);
-  assert.match(pageLock, /\.sport-chat-message-list, \.community-list-scroll\)[\s\S]*?overflow-y: auto !important/);
+  assert.match(
+    pageLock,
+    /\.sport-chat-message-list, \.community-list-scroll\)[\s\S]*?overflow-y: auto !important/,
+  );
   assert.match(pageLock, /overscroll-behavior-y: contain/);
   assert.match(pageLock, /--alo-nexus-screen-height: clamp\(min\(270px, 100dvh\)/);
   assert.doesNotMatch(pageLock, /touch-action: none/);

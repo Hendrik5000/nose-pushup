@@ -25,11 +25,11 @@ test("multiple URLs preserve order; exact IDs deduplicate across mobile and trac
   ]);
 });
 
-test("vm, vt, /t/ and pro share formats are recognized with tracking removed", () => {
+test("vm, vt, /t/, pro and lite share formats are recognized with tracking removed", () => {
   const links = extractTikTokLinks(
-    "https://vm.tiktok.com/abc/ https://vt.tiktok.com/XYZ/ https://www.tiktok.com/t/abc/?foo=bar https://pro.tiktok.com/t/ZGd4ofcHC/",
+    "https://vm.tiktok.com/abc/ https://vt.tiktok.com/XYZ/ https://www.tiktok.com/t/abc/?foo=bar https://pro.tiktok.com/t/ProExample/ https://lite.tiktok.com/t/LiteExample/",
   );
-  assert.equal(links.length, 4);
+  assert.equal(links.length, 5);
   assert.ok(links.every((link) => link.videoId === null));
   assert.equal(links[2].url, "https://www.tiktok.com/t/abc/");
 });
@@ -71,10 +71,15 @@ test("official embed has controls, description and no autoplay; invalid URLs are
 test("oEmbed extracts only the numeric ID, never the supplied code or non-TikTok iframe", () => {
   assert.equal(videoIdFromOEmbed({ embed_product_id: id }), id);
   assert.equal(
-    videoIdFromOEmbed({ html: `<iframe src="https://www.tiktok.com/player/v1/${id}?a=1"></iframe>` }),
+    videoIdFromOEmbed({
+      html: `<iframe src="https://www.tiktok.com/player/v1/${id}?a=1"></iframe>`,
+    }),
     id,
   );
-  assert.equal(videoIdFromOEmbed({ html: `<iframe src="https://evil.example/player/v1/${id}">` }), null);
+  assert.equal(
+    videoIdFromOEmbed({ html: `<iframe src="https://evil.example/player/v1/${id}">` }),
+    null,
+  );
   assert.equal(videoIdFromOEmbed({ embed_product_id: "1?evil=true" }), null);
 });
 
@@ -133,4 +138,37 @@ test("embeds render outside the chat bubble, borderless, with a working fallback
   assert.match(component, /new IntersectionObserver/);
   assert.match(component, /entry.isIntersecting/);
   assert.match(fn, /middleware\(\[requireSupabaseAuth\]\)/);
+});
+
+test("Pro and Lite shares resolve through the same safe public video-ID path", async () => {
+  const pro = "https://pro.tiktok.com/t/ProExample/";
+  const lite = "https://lite.tiktok.com/t/LiteExample/";
+  const requested: string[] = [];
+  const mock: typeof fetch = async (input, init) => {
+    requested.push(String(input));
+    assert.equal(init?.method, "HEAD");
+    assert.equal(init?.credentials, "omit");
+    return new Response(null, {
+      status: 302,
+      headers: { location: String(input) === pro ? lite : direct },
+    });
+  };
+  assert.equal(await resolveTikTokPostId(pro, mock), id);
+  assert.deepEqual(requested, [pro, lite]);
+  assert.equal(await resolveTikTokPostId(lite, mock), id);
+  assert.equal(parseTikTokLink("https://lite.tiktok.com.evil.example/t/Fake/"), null);
+});
+
+test("non-video invitations do not become embedded videos or trigger further requests", async () => {
+  const lite = "https://lite.tiktok.com/t/ExampleInvite/";
+  const requested: string[] = [];
+  const mock: typeof fetch = async (input) => {
+    requested.push(String(input));
+    return new Response(null, {
+      status: 302,
+      headers: { location: "https://www.tiktok.com/d/1/ExampleInvite/" },
+    });
+  };
+  assert.equal(await resolveTikTokPostId(lite, mock), null);
+  assert.deepEqual(requested, [lite]);
 });
