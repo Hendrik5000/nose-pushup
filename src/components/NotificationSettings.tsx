@@ -14,6 +14,10 @@ import {
   validateConfiguredPushVapidKey,
   VAPID_KEY_CONFIGURATION_ERROR,
 } from "@/lib/notifications";
+import {
+  notificationPermissionStatus,
+  type DeviceNotificationPermission,
+} from "@/lib/notification-permission-status";
 import { supabase } from "@/integrations/supabase/client";
 import { CallNetworkCheck } from "./CallNetworkCheck";
 import { taskNotificationsEnabled, setTaskNotificationsEnabled } from "@/lib/task-notifications";
@@ -60,6 +64,41 @@ async function inspectPush() {
   return { status, userId: user.id, sub };
 }
 
+const notificationRowClass =
+  "flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-60";
+
+function NotificationToggleState({
+  active,
+  busy,
+  unavailable = false,
+}: {
+  active: boolean;
+  busy: boolean;
+  unavailable?: boolean;
+}) {
+  if (busy || unavailable) {
+    return (
+      <span className="shrink-0 text-xs text-muted-foreground">
+        {busy ? "Prüft …" : "Nicht verfügbar"}
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden="true" className="flex shrink-0 items-center gap-2">
+      <span className="text-xs text-muted-foreground">{active ? "Ein" : "Aus"}</span>
+      <span
+        className={`flex h-6 w-11 items-center rounded-full border p-0.5 ${
+          active ? "justify-end border-foreground bg-foreground" : "justify-start border-muted-foreground bg-background"
+        }`}
+      >
+        <span
+          className={`size-4 rounded-full ${active ? "bg-background" : "bg-muted-foreground"}`}
+        />
+      </span>
+    </span>
+  );
+}
+
 export function NotificationSettings() {
   const [supported, setSupported] = useState(true);
   const [enabled, setEnabled] = useState(false);
@@ -76,7 +115,7 @@ export function NotificationSettings() {
   const pending = useRef(false);
   const observedOwner = useRef<string | null | undefined>(undefined);
   const [time, setTime] = useState(DEFAULT_REMINDER_TIME);
-  const [denied, setDenied] = useState(false);
+  const [permission, setPermission] = useState<DeviceNotificationPermission>("checking");
   const [loading, setLoading] = useState(false);
   const [taskOwner, setTaskOwner] = useState<string | null>(null);
   const [taskEnabled, setTaskEnabled] = useState(false);
@@ -86,7 +125,7 @@ export function NotificationSettings() {
   useEffect(() => {
     mounted.current = true;
     setSupported(notificationsSupported());
-    setDenied(notificationPermission() === "denied");
+    setPermission(notificationPermission());
     let timer: number | undefined;
     const refresh = () => {
       const current = ++generation.current;
@@ -142,9 +181,15 @@ export function NotificationSettings() {
       timer = window.setTimeout(refresh, 0);
     });
     const onFocus = () => {
+      setSupported(notificationsSupported());
+      setPermission(notificationPermission());
       if (!pending.current) refresh();
     };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") onFocus();
+    };
     window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       mounted.current = false;
       localChange.current++;
@@ -155,6 +200,7 @@ export function NotificationSettings() {
       pending.current = false;
       window.clearTimeout(timer);
       window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       auth.subscription.unsubscribe();
     };
   }, []);
@@ -172,8 +218,8 @@ export function NotificationSettings() {
       if (next) {
         const perm = await requestNotificationPermission();
         if (!valid()) return;
+        setPermission(perm);
         if (perm !== "granted") {
-          setDenied(perm === "denied");
           toast.error("Berechtigung fehlt");
           return;
         }
@@ -184,7 +230,6 @@ export function NotificationSettings() {
       setEnabled(next);
       setLegacySetting(false);
       if (next) {
-        setDenied(false);
         toast.success("Erinnerungen für dieses Konto aktiv!");
       } else {
         toast.info("Erinnerungen deaktiviert");
@@ -207,9 +252,14 @@ export function NotificationSettings() {
     const valid = () => mounted.current && token === taskChange.current;
     setTaskLoading(true);
     try {
-      if (next && (await requestNotificationPermission()) !== "granted") {
-        if (valid()) toast.error("Berechtigung fehlt");
-        return;
+      if (next) {
+        const perm = await requestNotificationPermission();
+        if (!valid()) return;
+        setPermission(perm);
+        if (perm !== "granted") {
+          toast.error("Berechtigung fehlt");
+          return;
+        }
       }
       const { data, error } = await supabase.auth.getSession();
       if (!valid() || error || data.session?.user.id !== owner || data.session.user.is_anonymous)
@@ -271,8 +321,8 @@ export function NotificationSettings() {
         await validateConfiguredPushVapidKey();
         const perm = await requestNotificationPermission();
         if (!valid()) return;
+        setPermission(perm);
         if (perm !== "granted") {
-          setDenied(perm === "denied");
           throw new Error("Permission not granted");
         }
         if (!(await sameOwner())) return;
@@ -308,7 +358,6 @@ export function NotificationSettings() {
         if (!(await sameOwner())) return;
         window.localStorage.setItem(PUSH_OWNER_KEY, userId);
         setPushStatus("active");
-        setDenied(false);
         toast.success("Push-Benachrichtigungen aktiviert!");
       }
     } catch (error) {
@@ -350,95 +399,46 @@ export function NotificationSettings() {
                 ? "Nexus, Anrufe & Battle-Hinweise"
                 : "VAPID-Schlüssel fehlt oder ist ungültig";
 
+  const devicePermission = notificationPermissionStatus(permission);
   return (
     <div className="space-y-3">
+      <div role="status" className="space-y-1 rounded-xl bg-muted/40 px-3 py-2">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-medium">
+          <span>Browser-Berechtigung</span>
+          <span>{devicePermission.label}</span>
+        </p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{devicePermission.hint}</p>
+      </div>
       <button
         type="button"
         onClick={() => void toggleLocal()}
         aria-pressed={enabled}
         disabled={!localOwner || !supported || localLoading}
-        className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border p-4 text-left transition-all ${
-          enabled ? "border-primary/50 bg-primary/5" : "border-border bg-secondary/40"
-        }`}
+        className={notificationRowClass}
       >
-        <div className="flex items-center gap-4">
-          <div
-            className={`rounded-xl p-2.5 ${enabled ? "bg-primary text-primary-foreground" : "bg-secondary/60 text-muted-foreground"}`}
-          >
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="shrink-0 rounded-full bg-muted p-2 text-foreground">
             {enabled ? <Bell className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}
           </div>
-          <div>
+          <div className="min-w-0 break-words">
             <p className="text-sm font-medium text-foreground">Tägliche Erinnerung</p>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               {localOwner ? "Nur für dieses Alo-Konto auf diesem Gerät" : "Melde dich zuerst an"}
             </p>
-            {!supported && <p className="text-[10px] text-muted-foreground">Nicht unterstützt</p>}
-            {denied && <p className="text-[10px] text-muted-foreground">Berechtigung blockiert</p>}
+            {!supported && (
+              <p className="text-xs leading-relaxed text-muted-foreground">Nicht unterstützt</p>
+            )}
           </div>
         </div>
+        <NotificationToggleState
+          active={enabled}
+          busy={localLoading}
+          unavailable={!localOwner || !supported}
+        />
       </button>
-      {legacySetting && (
-        <p className="text-xs text-muted-foreground">
-          Die bisherige geräteweite Erinnerung wird aus Datenschutzgründen nicht automatisch
-          übernommen. Aktiviere sie für dieses Konto erneut.
-        </p>
-      )}
-      <button
-        type="button"
-        onClick={() => void togglePush()}
-        aria-pressed={pushEnabled}
-        disabled={loading || !canChangePush(pushStatus)}
-        className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border p-4 text-left transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
-          pushEnabled ? "border-primary/50 bg-primary/5" : "border-border bg-secondary/40"
-        }`}
-      >
-        <div className="flex items-center gap-4">
-          <div
-            className={`rounded-xl p-2.5 ${pushEnabled ? "bg-primary text-primary-foreground" : "bg-secondary/60 text-muted-foreground"}`}
-          >
-            <Smartphone className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-foreground">Cloud Push</p>
-            <p className="text-[10px] text-muted-foreground">{pushHint}</p>
-          </div>
-        </div>
-      </button>
-      {pushStatus === "unregistered" && (
-        <p className="text-xs text-muted-foreground">
-          Die vorhandene Browserregistrierung ist diesem Alo-Konto nicht zugeordnet. Beim Aktivieren
-          wird sie auf diesem Gerät ersetzt.
-        </p>
-      )}
-      <button
-        type="button"
-        onClick={() => void toggleTasks()}
-        aria-pressed={taskEnabled}
-        disabled={!taskOwner || !supported || taskLoading}
-        className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border p-4 text-left transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
-          taskEnabled ? "border-primary/50 bg-primary/5" : "border-border bg-secondary/40"
-        }`}
-      >
-        <div className="flex items-center gap-4">
-          <div
-            className={`rounded-xl p-2.5 ${taskEnabled ? "bg-primary text-primary-foreground" : "bg-secondary/60 text-muted-foreground"}`}
-          >
-            <Bell className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-foreground">Aufgaben-Erinnerungen</p>
-            <p className="text-[10px] text-muted-foreground">
-              {taskOwner
-                ? "Fällige Aufgaben, solange Alo läuft"
-                : "Nur mit einem registrierten Alo-Konto"}
-            </p>
-          </div>
-        </div>
-      </button>
-      <CallNetworkCheck />
       {enabled && localOwner && (
-        <div className="flex items-center justify-between rounded-2xl border border-border bg-secondary/40 p-4">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/40 px-3 py-2">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <Clock className="h-5 w-5 text-muted-foreground" />
             <p className="text-sm text-foreground">Zeit</p>
           </div>
@@ -455,10 +455,71 @@ export function NotificationSettings() {
                 toast.error("Erinnerungszeit konnte nicht gespeichert werden");
               }
             }}
-            className="bg-transparent text-foreground outline-none"
+            className="min-h-11 rounded-lg bg-transparent px-2 text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground"
           />
         </div>
       )}
+      {legacySetting && (
+        <p className="text-xs text-muted-foreground">
+          Die bisherige geräteweite Erinnerung wird aus Datenschutzgründen nicht automatisch
+          übernommen. Aktiviere sie für dieses Konto erneut.
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={() => void togglePush()}
+        aria-pressed={pushEnabled}
+        disabled={loading || !canChangePush(pushStatus)}
+        className={notificationRowClass}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="shrink-0 rounded-full bg-muted p-2 text-foreground">
+            <Smartphone className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 break-words">
+            <p className="text-sm font-medium text-foreground">Cloud Push</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{pushHint}</p>
+          </div>
+        </div>
+        <NotificationToggleState
+          active={pushEnabled}
+          busy={loading || pushStatus === "checking"}
+          unavailable={!canChangePush(pushStatus)}
+        />
+      </button>
+      {pushStatus === "unregistered" && (
+        <p className="text-xs text-muted-foreground">
+          Die vorhandene Browserregistrierung ist diesem Alo-Konto nicht zugeordnet. Beim Aktivieren
+          wird sie auf diesem Gerät ersetzt.
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={() => void toggleTasks()}
+        aria-pressed={taskEnabled}
+        disabled={!taskOwner || !supported || taskLoading}
+        className={notificationRowClass}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="shrink-0 rounded-full bg-muted p-2 text-foreground">
+            <Bell className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 break-words">
+            <p className="text-sm font-medium text-foreground">Aufgaben-Erinnerungen</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {taskOwner
+                ? "Fällige Aufgaben, solange Alo läuft"
+                : "Nur mit einem registrierten Alo-Konto"}
+            </p>
+          </div>
+        </div>
+        <NotificationToggleState
+          active={taskEnabled}
+          busy={taskLoading}
+          unavailable={!taskOwner || !supported}
+        />
+      </button>
+      <CallNetworkCheck />
     </div>
   );
 }
