@@ -31,10 +31,7 @@ test("Mira cannot expose the previous chat's call, export or action controls", (
     /const exportActive = useCallback\(async \(\) => \{\s*if \(!active \|\| miraOpen\) return;/,
   );
   assert.match(shell, /const conversationActions = miraOpen \? null : \(/);
-  assert.match(
-    shell,
-    /\{!miraOpen && \(\s*<details className="community-conversation-menu">/,
-  );
+  assert.match(shell, /\{!miraOpen && \(\s*<details className="community-conversation-menu">/);
   assert.match(shell, /setMiraOpen\(true\);\s*setSearchOpen\(false\);/);
 });
 
@@ -65,7 +62,16 @@ test("compact inbox styles preserve selection, focus and local-only status", () 
 
 test("all three Nexus row types expose current state, including active room and DM", () => {
   assert.match(shell, /aria-current=\{miraOpen \|\| undefined\}/);
-  assert.match(shell, /aria-current=\{!miraOpen && active\?\.kind === "room" && active\.id === r\.id\}/);
-  assert.match(shell, /aria-current=\{!miraOpen && active\?\.kind === "dm" && active\.id === d\.id\}/);
-  assert.match(styles, /\[aria-current="true"\]\s*\{\s*background: var\(--nexus-inbox-selected\) !important;/);
+  assert.match(
+    shell,
+    /aria-current=\{!miraOpen && active\?\.kind === "room" && active\.id === r\.id\}/,
+  );
+  assert.match(
+    shell,
+    /aria-current=\{!miraOpen && active\?\.kind === "dm" && active\.id === d\.id\}/,
+  );
+  assert.match(
+    styles,
+    /\[aria-current="true"\]\s*\{\s*background: var\(--nexus-inbox-selected\) !important;/,
+  );
 });
