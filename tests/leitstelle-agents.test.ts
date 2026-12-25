@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { parseLeitstellePlan } from "../src/lib/admin-leitstelle-policy.ts";
-const task = { id: "1", title: "Test", kind: "Aufgabe", priority: "Normal", status: "Geplant", due: "", note: "" };
+const task = {
+  id: "1",
+  title: "Test",
+  kind: "Aufgabe",
+  priority: "Normal",
+  status: "Geplant",
+  due: "",
+  note: "",
+};
 const source = readFileSync("private-admin-preview/leitstelle.html", "utf8");
 test("optional assignment preserves existing plans and all five agent IDs", () => {
   assert.deepEqual(parseLeitstellePlan([task]), [task]);
@@ -15,10 +23,20 @@ test("optional assignment preserves existing plans and all five agent IDs", () =
   }
 });
 test("isolated HTML importer preserves assignment and leaves old tasks unassigned", () => {
-  const clean = source.slice(source.indexOf("function cleanPlan(input)"), source.indexOf("let frameToken"));
+  const clean = source.slice(
+    source.indexOf("function cleanPlan(input)"),
+    source.indexOf("let frameToken"),
+  );
   const result = runInNewContext(clean + ";cleanPlan(input)", {
-    input: [{ ...task, assignee: "codex" }, { ...task, id: "2" }, { ...task, id: "3", assignee: "unknown" }],
-    kinds: ["Aufgabe"], priorities: ["Normal"], statusList: ["Geplant"], agentIds: new Set(["codex"]),
+    input: [
+      { ...task, assignee: "codex" },
+      { ...task, id: "2" },
+      { ...task, id: "3", assignee: "unknown" },
+    ],
+    kinds: ["Aufgabe"],
+    priorities: ["Normal"],
+    statusList: ["Geplant"],
+    agentIds: new Set(["codex"]),
   });
   assert.equal(result[0].assignee, "codex");
   assert.equal(result[1].assignee, undefined);
@@ -32,7 +50,6 @@ test("agent view is a planning-only feature, not an external dispatch", () => {
   assert.match(source, /assigned.filter\(open\).length/);
   assert.match(source, /\['#agenten','agents'\]/);
 });
-
 
 test("Leitstelle opens directly and fills the viewport without the Admin card", () => {
   const panel = readFileSync("src/components/admin/AloLeitstellePanel.tsx", "utf8");
