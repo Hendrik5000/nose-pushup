@@ -48,7 +48,10 @@ export function AndroidLauncherShortcuts() {
       <fieldset className="grid gap-1 sm:grid-cols-2">
         <legend className="sr-only">Apps für Android-Verknüpfungen</legend>
         {ALO_LAUNCHER_SHORTCUTS.map(({ id, name, icons }) => (
-          <label key={id} className="flex min-h-12 items-center gap-3 rounded-xl bg-muted/30 px-2 has-[:disabled]:opacity-60">
+          <label
+            key={id}
+            className="flex min-h-12 items-center gap-3 rounded-xl bg-muted/30 px-2 has-[:disabled]:opacity-60"
+          >
             <img src={icons[0].src} alt="" width={32} height={32} className="rounded-lg" />
             <span className="flex-1 text-sm">{name}</span>
             <input

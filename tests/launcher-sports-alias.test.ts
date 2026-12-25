@@ -29,14 +29,20 @@ test("football shortcut migrates once to Alo Sports without duplicate entries", 
 test("manifest has only the consolidated Sports shortcut and cookie order is preserved", () => {
   assert.equal(manifest.shortcuts.filter((s: { url: string }) => s.url === "/football").length, 0);
   const old = api.aloManifestForCookie("alo_launcher_shortcuts_v1=nexus,football,sports");
-  assert.deepEqual(Array.from(old.shortcuts, (s: { url: string }) => s.url), ["/chat", "/sports"]);
+  assert.deepEqual(
+    Array.from(old.shortcuts, (s: { url: string }) => s.url),
+    ["/chat", "/sports"],
+  );
   assert.match(api.launcherShortcutCookie(["football"], true), /alo_launcher_shortcuts_v1=sports;/);
 });
 
 test("selector displays remaining places and disables only unselected entries at the limit", () => {
   const ui = readFileSync("src/components/settings/AndroidLauncherShortcuts.tsx", "utf8");
   assert.match(ui, /\{picked.length\} \/ \{ALO_LAUNCHER_SHORTCUT_LIMIT\}/);
-  assert.match(ui, /disabled=\{!picked.includes\(id\) && picked.length >= ALO_LAUNCHER_SHORTCUT_LIMIT\}/);
+  assert.match(
+    ui,
+    /disabled=\{!picked.includes\(id\) && picked.length >= ALO_LAUNCHER_SHORTCUT_LIMIT\}/,
+  );
   assert.match(ui, /accent-\[var\(--foreground\)\]/);
   assert.match(ui, /Auswahl konnte nicht gespeichert werden/);
 });
