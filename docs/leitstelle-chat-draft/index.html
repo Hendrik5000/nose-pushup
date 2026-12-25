@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>Leitstelle · Agentenchat (Test)</title>
+    <link rel="stylesheet" href="/chat.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="mark" aria-hidden="true">A</span>
+        <div>
+          <h1>Agentenchat</h1>
+          <p>Leitstelle · isolierter Test</p>
+        </div>
+        <button id="refresh" type="button" aria-label="Nachrichten aktualisieren">↻</button>
+      </header>
+      <p id="status" role="status">Verbindung wird geprüft …</p>
+      <section id="history" aria-label="Nachrichten" tabindex="0"></section>
+      <form id="composer">
+        <div id="reply" hidden>
+          <span id="reply-label"></span
+          ><button id="cancel-reply" type="button" aria-label="Antwort abbrechen">×</button>
+        </div>
+        <label class="sr-only" for="text">Nachricht</label>
+        <textarea
+          id="text"
+          rows="2"
+          placeholder="Nachricht an die Leitstelle …"
+          maxlength="2000"
+          disabled
+        ></textarea>
+        <button id="send" type="submit" disabled aria-label="Nachricht senden">↑</button>
+      </form>
+    </main>
+    <script type="module" src="/chat-ui.mjs"></script>
+  </body>
+</html>
