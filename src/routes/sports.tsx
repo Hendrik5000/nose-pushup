@@ -1226,14 +1226,14 @@ function SportsAccountPage() {
         <details className="alo-sports-source-notes text-xs leading-relaxed text-muted-foreground">
           <summary>Quellen, Datenstand und Datenschutz</summary>
           <p>
-            Diese Seite zeigt echte Fußball-Daten von OpenLigaDB und TheSportsDB. Der Live-Status und
-            die Spielstände werden beim Aktualisieren neu geladen; laufende Spielminuten oder
+            Diese Seite zeigt echte Fußball-Daten von OpenLigaDB und TheSportsDB. Der Live-Status
+            und die Spielstände werden beim Aktualisieren neu geladen; laufende Spielminuten oder
             Zwischenstände während laufender Spiele bieten die Quellen nicht an; angezeigt werden
-            Ergebnisse beendeter Spiele und die aktuellen Ansetzungen. Lieblingsteams werden für dein
-            Alo-Konto auf diesem Gerät gespeichert und in Sports und Fußball gemeinsam genutzt. Keine
-            Cloud-Synchronisierung. Unter „Mehr zum Spiel“ stehen die Details, die die jeweilige
-            Quelle liefert. Mira erhält diese Spieldaten erst, wenn du den zugehörigen Button
-            antippst, und nutzt den Anbieter, den du in Mira eingerichtet hast.
+            Ergebnisse beendeter Spiele und die aktuellen Ansetzungen. Lieblingsteams werden für
+            dein Alo-Konto auf diesem Gerät gespeichert und in Sports und Fußball gemeinsam genutzt.
+            Keine Cloud-Synchronisierung. Unter „Mehr zum Spiel“ stehen die Details, die die
+            jeweilige Quelle liefert. Mira erhält diese Spieldaten erst, wenn du den zugehörigen
+            Button antippst, und nutzt den Anbieter, den du in Mira eingerichtet hast.
           </p>
         </details>
       </main>

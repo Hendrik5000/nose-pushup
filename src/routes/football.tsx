@@ -580,8 +580,8 @@ function FootballPage() {
               Lieblingsteams
             </h2>
             <p className="text-xs text-muted-foreground">
-              Spiele deiner gemerkten Teams im aktuellen Wettbewerb — in Alo Sports, in
-              deinem Konto auf diesem Gerät gespeichert.
+              Spiele deiner gemerkten Teams im aktuellen Wettbewerb — in Alo Sports, in deinem Konto
+              auf diesem Gerät gespeichert.
             </p>
             {favoriteMatches.length > 0 ? (
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

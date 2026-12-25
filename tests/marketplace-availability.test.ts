@@ -27,12 +27,7 @@ test("discovery and explicit installed management are disjoint, including direct
   const management = marketplaceInstalledApps(MARKETPLACE_CATALOG, localIds);
   const visible = new Set(discovery.map((plugin) => plugin.id));
   const installed = new Set(management.map((plugin) => plugin.id));
-  for (const id of [
-    "alo-mira",
-    "alo-grid-defense",
-    "alo-today",
-    "alo-smart-coach",
-  ]) {
+  for (const id of ["alo-mira", "alo-grid-defense", "alo-today", "alo-smart-coach"]) {
     assert.equal(visible.has(id), false, id);
     assert.equal(installed.has(id), true, id);
   }
