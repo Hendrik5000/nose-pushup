@@ -905,9 +905,11 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             </button>
           ))}
         </div>
-        {mode === "local" && (
-          <p role="status">Nur auf diesem Gerät gespeichert. Kein Versand an andere Geräte.</p>
-        )}
+        <p role="status">
+          {mode === "local"
+            ? "Nur auf diesem Gerät gespeichert. Kein Versand an andere Geräte."
+            : "Mit Nexus Chat verbunden."}
+        </p>
       </div>
       <div className="community-list-scroll flex-1 overflow-y-auto px-3 py-3">
         {!visibleRooms.length && !visibleDms.length && (roomQuery || roomFilter !== "all") && (
@@ -947,7 +949,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           </span>
           <span className="community-room-copy min-w-0 flex-1 truncate font-medium">
             <strong className="truncate">Mira</strong>
-            <small>Assistentin</small>
+            <small>Assistentin — direkt in Nexus fragen</small>
           </span>
         </button>
         <div className="mb-1 flex items-center justify-between px-1">
