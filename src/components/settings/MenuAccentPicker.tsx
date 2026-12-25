@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import {
   applyMenuAccent,
+  DEFAULT_MENU_ACCENT,
   getStoredMenuAccent,
   MENU_ACCENTS,
   type MenuAccentId,
 } from "@/lib/menu-accent";
 
 export function MenuAccentPicker() {
-  const [active, setActive] = useState<MenuAccentId>("blue");
+  const [active, setActive] = useState<MenuAccentId>(DEFAULT_MENU_ACCENT);
 
   useEffect(() => {
     const sync = () => setActive(getStoredMenuAccent());
@@ -30,9 +31,10 @@ export function MenuAccentPicker() {
     <div className="studio-picker studio-menu">
       <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
         Die Akzentfarbe gilt für Alo-Navigation, App-Menüs und diese Einstellungsübersicht. Deine
-        Farbwelt und andere persönliche Darstellungsoptionen bleiben unverändert.
+        Farbwelt und andere persönliche Darstellungsoptionen bleiben unverändert. Neutral nutzt
+        Schwarz, Weiß und Grautöne passend zum aktuellen Hell- oder Dunkelmodus.
       </p>
-      <div role="group" aria-label="Menü-Akzentfarbe wählen" className="studio-pair">
+      <div role="group" aria-label="Menü-Akzentfarbe wählen" className="flex flex-wrap gap-2">
         {MENU_ACCENTS.map((accent) => (
           <button
             key={accent.id}
@@ -40,7 +42,7 @@ export function MenuAccentPicker() {
             aria-label={`${accent.label} auswählen`}
             aria-pressed={active === accent.id}
             onClick={() => select(accent.id)}
-            className="flex min-h-11 items-center gap-3 rounded-xl border border-border/70 bg-background/60 px-3 py-2 text-left text-sm font-semibold transition hover:border-[var(--menu-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
+            className="flex min-h-11 min-w-0 flex-1 basis-[124px] items-center gap-2 rounded-xl border border-border/70 bg-background/60 px-3 py-2 text-left text-sm font-semibold transition hover:border-[var(--menu-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
           >
             <span
               aria-hidden="true"

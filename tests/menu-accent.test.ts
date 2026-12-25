@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
+  applyMenuAccent,
   DEFAULT_MENU_ACCENT,
   getMenuAccentColor,
+  getStoredMenuAccent,
   isMenuAccentId,
+  resolveMenuAccentMode,
   MENU_ACCENTS,
 } from "../src/lib/menu-accent";
 import type { ThemeId } from "../src/lib/theme";
@@ -29,11 +32,11 @@ function contrastRatio(first: string, second: string) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-test("menu accent is a four-choice, local-only preference independent from theme selection", () => {
-  assert.equal(DEFAULT_MENU_ACCENT, "blue");
+test("menu accent offers a neutral default and keeps all four color choices independently of themes", () => {
+  assert.equal(DEFAULT_MENU_ACCENT, "mono");
   assert.deepEqual(
     MENU_ACCENTS.map(({ id }) => id),
-    ["blue", "purple", "green", "amber"],
+    ["mono", "blue", "purple", "green", "amber"],
   );
   assert.equal(isMenuAccentId("purple"), true);
   assert.equal(isMenuAccentId("red"), false);
@@ -81,4 +84,62 @@ test("settings and navigation expose keyboard focus and mobile-sized targets", (
   assert.match(picker, /aria-pressed=\{active === accent\.id\}/);
   assert.match(picker, /focus-visible:ring-2 focus-visible:ring-\[var\(--menu-accent\)\]/);
   assert.match(styles, /homebar-link\[aria-current="page"\][\s\S]*?var\(--menu-accent\)/);
+});
+
+test("light and dark appearance override the palette's default contrast", () => {
+  assert.equal(resolveMenuAccentMode("glacier", "light"), "light");
+  assert.equal(resolveMenuAccentMode("daylight", "dark"), "dark");
+  assert.equal(resolveMenuAccentMode("glacier", "system", false), "light");
+  assert.equal(resolveMenuAccentMode("daylight", "system", true), "dark");
+  assert.equal(getMenuAccentColor("mono", "glacier", "system", false), "#272727");
+  assert.equal(getMenuAccentColor("mono", "daylight", "system", true), "#f0f0f0");
+  assert.equal(getMenuAccentColor("blue", "glacier", "light"), "#1355a2");
+  assert.equal(getMenuAccentColor("blue", "daylight", "dark"), "#7ccbff");
+});
+
+test("saved color choices remain valid and neutral stays selectable", () => {
+  assert.equal(isMenuAccentId("blue"), true);
+  assert.equal(isMenuAccentId("mono"), true);
+  assert.match(picker, /useState<MenuAccentId>\(DEFAULT_MENU_ACCENT\)/);
+  assert.match(picker, /flex flex-wrap gap-2/);
+  assert.match(picker, /basis-\[124px\]/);
+});
+
+test("an existing blue preference stays blue; actual system light and dark update its contrast", () => {
+  const values = new Map([["alo-menu-accent", "blue"]]);
+  const properties = new Map<string, string>();
+  let dark = false;
+  const root = {
+    dataset: { theme: "glacier", themeMode: "system" },
+    style: { setProperty: (name: string, value: string) => properties.set(name, value) },
+  };
+  const globals = globalThis as unknown as Record<string, unknown>;
+  const previousWindow = globals.window;
+  const previousDocument = globals.document;
+  try {
+    globals.window = {
+      localStorage: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+      },
+      matchMedia: () => ({ matches: dark }),
+      dispatchEvent: () => true,
+    };
+    globals.document = { documentElement: root };
+    assert.equal(getStoredMenuAccent(), "blue");
+    applyMenuAccent(getStoredMenuAccent(), "glacier", false);
+    assert.equal(properties.get("--menu-accent"), "#1355a2");
+    dark = true;
+    applyMenuAccent(getStoredMenuAccent(), "glacier", false);
+    assert.equal(properties.get("--menu-accent"), "#7ccbff");
+    assert.equal(values.get("alo-menu-accent"), "blue");
+    applyMenuAccent("mono", "glacier");
+    assert.equal(values.get("alo-menu-accent"), "mono");
+    assert.equal(properties.get("--menu-accent"), "#f0f0f0");
+  } finally {
+    if (previousWindow === undefined) delete globals.window;
+    else globals.window = previousWindow;
+    if (previousDocument === undefined) delete globals.document;
+    else globals.document = previousDocument;
+  }
 });
