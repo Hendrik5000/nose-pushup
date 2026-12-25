@@ -26,26 +26,40 @@ function boot() {
       this.handlers.get(type)?.(event);
     }
     setAttribute() {}
-    showModal() { this.open = true; }
-    close() { this.open = false; }
-    getBoundingClientRect() { return { left: 0, top: 0, width: 832, height: 576 }; }
-    getContext() { return new Proxy({}, { get: () => () => {} }); }
+    showModal() {
+      this.open = true;
+    }
+    close() {
+      this.open = false;
+    }
+    getBoundingClientRect() {
+      return { left: 0, top: 0, width: 832, height: 576 };
+    }
+    getContext() {
+      return new Proxy({}, { get: () => () => {} });
+    }
   }
   const el = (id: string) => {
     if (!elements.has(id)) elements.set(id, new Fake());
     return elements.get(id)!;
   };
   const towers = ["pulse", "rapid", "mortar", "chill"].map((kind) => {
-    const b = new Fake(); b.dataset.tower = kind; return b;
+    const b = new Fake();
+    b.dataset.tower = kind;
+    return b;
   });
   const doc = { getElementById: el, querySelectorAll: () => towers };
   runInNewContext(script, {
-    document: doc, performance: { now: () => 0 },
+    document: doc,
+    performance: { now: () => 0 },
     requestAnimationFrame: (cb: (now: number) => void) => frames.push(cb),
   });
   let now = 0;
   const advance = (n: number) => {
-    for (let i = 0; i < n; i++) { now += 40; frames.shift()!(now); }
+    for (let i = 0; i < n; i++) {
+      now += 40;
+      frames.shift()!(now);
+    }
   };
   return { el, towers, advance };
 }
@@ -69,7 +83,7 @@ test("cancel restart freezes the running wave while open and retains progress", 
   el("resetButton").fire();
   assert.equal(el("resetDialog").open, true);
   assert.match(el("resetDescription").textContent, /Welle 1/);
-  const energy=el("coreValue").textContent;
+  const energy = el("coreValue").textContent;
   advance(4000);
   assert.equal(el("coreValue").textContent, energy);
   el("cancelReset").fire();
