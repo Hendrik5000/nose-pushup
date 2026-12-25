@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink, Play, RotateCw } from "lucide-react";
-import { extractTikTokLinks, tiktokEmbedSrc, type TikTokLink } from "@/lib/link-embeds";
+import { tiktokEmbedSrc, type TikTokLink } from "@/lib/link-embeds";
+import {
+  externalVideoPlayer,
+  extractNexusEmbeds,
+  type ExternalVideoLink,
+} from "@/lib/nexus-video-embeds";
 import { resolveNexusTikTok } from "@/lib/tiktok-preview.functions";
 
 function TikTokEmbed({ link }: { link: TikTokLink }) {
@@ -122,14 +127,82 @@ function TikTokEmbed({ link }: { link: TikTokLink }) {
   );
 }
 
+function ExternalVideoEmbed({ link }: { link: ExternalVideoLink }) {
+  const [enabled, setEnabled] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const provider = link.provider === "youtube" ? "YouTube" : "Vimeo";
+  const label = link.portrait ? "YouTube Shorts" : provider;
+
+  return (
+    <figure className="m-0 w-full min-w-0 border-0 bg-transparent p-0 shadow-none">
+      {enabled && !failed ? (
+        <iframe
+          src={externalVideoPlayer(link)}
+          title={label + "-Video"}
+          allow="encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+          onError={() => setFailed(true)}
+          className={`block min-h-[200px] w-full rounded-xl border-0 bg-black p-0 shadow-none ${link.portrait ? "aspect-[9/16]" : "aspect-video"}`}
+        />
+      ) : (
+        <button
+          type="button"
+          className="flex min-h-[64px] w-full items-center gap-3 rounded-xl border-0 bg-black px-3 py-3 text-left text-white"
+          onClick={() => {
+            setFailed(false);
+            setEnabled(true);
+          }}
+          aria-label={failed ? label + " erneut laden" : label + "-Player laden"}
+        >
+          {failed ? <RotateCw size={22} /> : <Play size={22} fill="currentColor" />}
+          <span className="min-w-0">
+            <strong className="block text-sm">{label}</strong>
+            <span className="block text-xs text-white/70">
+              {failed ? "Nicht verfügbar · erneut versuchen" : "Externen Player laden"}
+            </span>
+          </span>
+        </button>
+      )}
+      <figcaption className="mt-1 flex flex-wrap items-center justify-end gap-2">
+        {enabled && !failed && (
+          <button
+            type="button"
+            onClick={() => setEnabled(false)}
+            className="px-1 py-1 text-[11px] text-muted-foreground"
+          >
+            Player schließen
+          </button>
+        )}
+        <a
+          href={link.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 px-1 py-1 text-[11px] text-muted-foreground"
+        >
+          Auf {provider} öffnen <ExternalLink size={12} aria-hidden="true" />
+        </a>
+      </figcaption>
+    </figure>
+  );
+}
+
 export function MessageLinkEmbeds({ content }: { content: string }) {
-  const links = useMemo(() => extractTikTokLinks(content), [content]);
+  const links = useMemo(() => extractNexusEmbeds(content), [content]);
   if (links.length === 0) return null;
   return (
-    <div data-studio-detail="embeds" className="flex w-full max-w-[300px] min-w-0 flex-col gap-2">
-      {links.map((link) => (
-        <TikTokEmbed key={link.url} link={link} />
-      ))}
+    <div data-studio-detail="embeds" className="flex w-full max-w-[360px] min-w-0 flex-col gap-2">
+      {links.map((link) =>
+        link.provider === "tiktok" ? (
+          <TikTokEmbed key={link.link.url} link={link.link} />
+        ) : (
+          <ExternalVideoEmbed
+            key={link.provider + ":" + link.id + ":" + (link.startSeconds ?? 0)}
+            link={link}
+          />
+        ),
+      )}
     </div>
   );
 }
