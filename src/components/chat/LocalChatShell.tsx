@@ -1018,9 +1018,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             return (
               <button
                 key={r.id}
-                aria-current={
-                  (!miraOpen && active?.kind === "room" && active.id === r.id) || undefined
-                }
                 type="button"
                 onClick={() => {
                   setActive({ kind: "room", id: r.id });
@@ -1123,9 +1120,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             return (
               <button
                 key={d.id}
-                aria-current={
-                  (!miraOpen && active?.kind === "dm" && active.id === d.id) || undefined
-                }
                 type="button"
                 onClick={() => {
                   setActive({ kind: "dm", id: d.id });
