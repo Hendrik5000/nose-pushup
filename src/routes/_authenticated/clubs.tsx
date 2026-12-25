@@ -321,14 +321,12 @@ function ClubsPage() {
     setBusy("post");
     setError(null);
     try {
-      const { error: postError } = await supabase
-        .from("club_posts" as never)
-        .insert({
-          club_id: postPreview.clubId,
-          user_id: postPreview.userId,
-          kind: "text",
-          body: postPreview.body,
-        } as never);
+      const { error: postError } = await supabase.from("club_posts" as never).insert({
+        club_id: postPreview.clubId,
+        user_id: postPreview.userId,
+        kind: "text",
+        body: postPreview.body,
+      } as never);
       if (postError) throw postError;
       if (!current()) return;
       setMessage("");

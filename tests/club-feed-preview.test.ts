@@ -25,15 +25,28 @@ test("preview cannot be reused after editing, account generation or club switch"
   const preview = createClubPostPreview(account, club, "Hallo")!;
   assert.ok(matchesClubPostPreview(preview, account, club, "Hallo"));
   assert.equal(matchesClubPostPreview(preview, account, club, "Anders"), false);
-  assert.equal(matchesClubPostPreview(preview, { ...account, generation: 2 }, club, "Hallo"), false);
+  assert.equal(
+    matchesClubPostPreview(preview, { ...account, generation: 2 }, club, "Hallo"),
+    false,
+  );
   assert.equal(matchesClubPostPreview(preview, { ...account, userId: "b" }, club, "Hallo"), false);
-  assert.equal(matchesClubPostPreview(preview, account, { id: "club-b", name: club.name }, "Hallo"), false);
+  assert.equal(
+    matchesClubPostPreview(preview, account, { id: "club-b", name: club.name }, "Hallo"),
+    false,
+  );
   assert.equal(matchesClubPostPreview(preview, account, { ...club, name: "Neu" }, "Hallo"), false);
 });
 
 test("own post filter preserves order and never includes other members' posts", () => {
-  const posts = [{ user_id: "b", id: 1 }, { user_id: "a", id: 2 }, { user_id: "a", id: 3 }];
-  assert.deepEqual(filterClubPosts(posts, "a", true).map((p) => p.id), [2, 3]);
+  const posts = [
+    { user_id: "b", id: 1 },
+    { user_id: "a", id: 2 },
+    { user_id: "a", id: 3 },
+  ];
+  assert.deepEqual(
+    filterClubPosts(posts, "a", true).map((p) => p.id),
+    [2, 3],
+  );
   assert.deepEqual(filterClubPosts(posts, null, true), []);
   assert.deepEqual(filterClubPosts(posts, "a", false), posts);
   assert.equal(posts.length, 3);
@@ -41,7 +54,10 @@ test("own post filter preserves order and never includes other members' posts", 
 
 test("form opens preview only; explicit publish sends captured target and retains draft on failure", () => {
   const page = readFileSync("src/routes/_authenticated/clubs.tsx", "utf8");
-  const postBlock = page.slice(page.indexOf("const handlePost ="), page.indexOf("const handleLeave ="));
+  const postBlock = page.slice(
+    page.indexOf("const handlePost ="),
+    page.indexOf("const handleLeave ="),
+  );
   assert.match(page, /e.preventDefault\(\);\s*preparePost\(\)/);
   assert.match(page, /onClick=\{\(\) => void handlePost\(\)\}/);
   assert.match(postBlock, /matchesClubPostPreview/);
@@ -58,16 +74,31 @@ test("local search finds words regardless of order, capitalization and accents",
     { id: 2, body: "Morgen Training" },
     { id: 3, body: "Fußball heute" },
   ];
-  assert.deepEqual(searchClubPosts(posts, "grunen MORGEN").map((post) => post.id), [1]);
+  assert.deepEqual(
+    searchClubPosts(posts, "grunen MORGEN").map((post) => post.id),
+    [1],
+  );
   assert.deepEqual(searchClubPosts(posts, "   "), posts);
   assert.deepEqual(searchClubPosts(posts, "nicht vorhanden"), []);
 });
 
 test("membership changes clear previous club data, search and drafts before the new fetch", () => {
   const page = readFileSync("src/routes/_authenticated/clubs.tsx", "utf8");
-  const block = page.slice(page.indexOf("if (clubTarget.current?.id !== clubId)"), page.indexOf("if (!clubId)"));
-  for (const reset of ["setClub(null)", "setPosts([])", "setMembers([])", 'setPostSearch("")', "setPostPreview(null)"]) {
+  const block = page.slice(
+    page.indexOf("if (clubTarget.current?.id !== clubId)"),
+    page.indexOf("if (!clubId)"),
+  );
+  for (const reset of [
+    "setClub(null)",
+    "setPosts([])",
+    "setMembers([])",
+    'setPostSearch("")',
+    "setPostPreview(null)",
+  ]) {
     assert.ok(block.includes(reset), reset);
   }
-  assert.match(page, /searchClubPosts\(filterClubPosts\(posts, userId, ownPostsOnly\), postSearch\)/);
+  assert.match(
+    page,
+    /searchClubPosts\(filterClubPosts\(posts, userId, ownPostsOnly\), postSearch\)/,
+  );
 });

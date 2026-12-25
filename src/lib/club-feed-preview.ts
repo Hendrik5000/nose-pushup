@@ -34,11 +34,11 @@ export function matchesClubPostPreview(
   const current = createClubPostPreview(account, club, message);
   return Boolean(
     current &&
-      preview.userId === current.userId &&
-      preview.generation === current.generation &&
-      preview.clubId === current.clubId &&
-      preview.clubName === current.clubName &&
-      preview.body === current.body,
+    preview.userId === current.userId &&
+    preview.generation === current.generation &&
+    preview.clubId === current.clubId &&
+    preview.clubName === current.clubName &&
+    preview.body === current.body,
   );
 }
 
@@ -47,9 +47,7 @@ export function filterClubPosts<T extends { user_id: string }>(
   owner: string | null,
   ownOnly: boolean,
 ): T[] {
-  return ownOnly
-    ? posts.filter((post) => owner !== null && post.user_id === owner)
-    : [...posts];
+  return ownOnly ? posts.filter((post) => owner !== null && post.user_id === owner) : [...posts];
 }
 
 export function searchClubPosts<T extends { body: string }>(
