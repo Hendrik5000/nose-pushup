@@ -34,6 +34,7 @@ class FakeElement {
   className = "";
   textContent = "";
   hidden = false;
+  open = false;
   disabled = false;
   value = "";
   dataset: Record<string, string> = {};
@@ -72,6 +73,15 @@ class FakeElement {
     this.listeners.get(name)?.({ currentTarget: this });
   }
 
+  showModal() {
+    this.open = true;
+  }
+
+  close() {
+    this.open = false;
+    this.dispatch("close");
+  }
+
   querySelectorAll() {
     return this.children;
   }
@@ -98,6 +108,10 @@ function bootChessPage() {
     "top-player",
     "bottom-player",
     "reset",
+    "reset-confirm",
+    "reset-copy",
+    "reset-cancel",
+    "reset-approve",
     "flip",
   ];
   const elements = new Map(ids.map((id) => [id, new FakeElement()]));
@@ -200,4 +214,74 @@ test("the local Mira bot returns legal moves without mutating the current positi
     assert.ok(game.move({ from: move.from, to: move.to, promotion: move.promotion }));
   }
   assert.equal(game.history().length, 4);
+});
+
+function playOpening(elements: Map<string, FakeElement>) {
+  const board = elements.get("board")!;
+  board.children.find((b) => b.attributes.get("aria-label")?.startsWith("e2 "))!.dispatch("click");
+  board.children.find((b) => b.attributes.get("aria-label")?.startsWith("e4 "))!.dispatch("click");
+  assert.match(elements.get("history")!.textContent, /e4/);
+}
+
+test("reset explicitly names progress and cancel keeps the existing chess game", () => {
+  const { elements } = bootChessPage();
+  playOpening(elements);
+  const history = elements.get("history")!.textContent;
+  elements.get("reset")!.dispatch("click");
+  assert.equal(elements.get("reset-confirm")!.open, true);
+  assert.match(elements.get("reset-copy")!.textContent, /1 Halbzug/);
+  assert.equal(elements.get("history")!.textContent, history);
+  elements.get("reset-cancel")!.dispatch("click");
+  assert.equal(elements.get("reset-confirm")!.open, false);
+  assert.equal(elements.get("history")!.textContent, history);
+  elements.get("reset-approve")!.dispatch("click");
+  assert.equal(elements.get("history")!.textContent, history);
+  elements.get("reset")!.dispatch("click");
+  elements.get("reset-approve")!.dispatch("click");
+  assert.equal(elements.get("history")!.textContent, "Noch keine Züge gespielt.");
+});
+
+test("cancelled opponent switch restores settings and does not start a Mira game", () => {
+  const { elements, timers } = bootChessPage();
+  playOpening(elements);
+  const history = elements.get("history")!.textContent;
+  elements.get("opponent")!.value = "mira";
+  elements.get("opponent")!.dispatch("change");
+  assert.equal(elements.get("reset-confirm")!.open, true);
+  assert.equal(elements.get("opponent")!.value, "local");
+  elements.get("reset-confirm")!.close();
+  assert.equal(elements.get("history")!.textContent, history);
+  assert.equal(timers.length, 0);
+  elements.get("opponent")!.value = "mira";
+  elements.get("opponent")!.dispatch("change");
+  elements.get("reset-approve")!.dispatch("click");
+  assert.equal(elements.get("opponent")!.value, "mira");
+  assert.equal(elements.get("history")!.textContent, "Noch keine Züge gespielt.");
+});
+
+test("a confirmed new match invalidates previously scheduled bot moves", () => {
+  const { elements, timers } = bootChessPage();
+  elements.get("opponent")!.value = "mira";
+  elements.get("opponent")!.dispatch("change");
+  playOpening(elements);
+  assert.equal(timers.length, 1);
+  elements.get("reset")!.dispatch("click");
+  elements.get("reset-approve")!.dispatch("click");
+  timers.shift()!();
+  assert.equal(elements.get("history")!.textContent, "Noch keine Züge gespielt.");
+});
+
+test("cancelled color change preserves the current side and running local bot turn", () => {
+  const { elements, timers } = bootChessPage();
+  elements.get("opponent")!.value = "mira";
+  elements.get("opponent")!.dispatch("change");
+  playOpening(elements);
+  elements.get("human-color")!.value = "b";
+  elements.get("human-color")!.dispatch("change");
+  assert.equal(elements.get("human-color")!.value, "w");
+  assert.equal(elements.get("reset-confirm")!.open, true);
+  elements.get("reset-cancel")!.dispatch("click");
+  timers.shift()!();
+  assert.match(elements.get("history")!.textContent, /e4/);
+  assert.match(elements.get("notice")!.textContent, /^Mira spielt .+\.$/);
 });
