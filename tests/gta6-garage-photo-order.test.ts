@@ -15,16 +15,28 @@ const makePhotos = () =>
 test("promoting a photo to title preserves every original image and id", () => {
   const rows = makePhotos();
   const next = reorderGaragePhotos(rows, "c", 0);
-  assert.deepEqual(next.map((row) => row.id), ["c", "a", "b"]);
+  assert.deepEqual(
+    next.map((row) => row.id),
+    ["c", "a", "b"],
+  );
   assert.equal(next[0].image, rows[2].image);
   assert.equal(next[1].image, rows[0].image);
-  assert.deepEqual(rows.map((row) => row.id), ["a", "b", "c"]);
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ["a", "b", "c"],
+  );
 });
 
 test("reorder handles both directions, no-op, unknown photo and invalid positions", () => {
   const rows = makePhotos();
-  assert.deepEqual(reorderGaragePhotos(rows, "a", 2).map((row) => row.id), ["b", "c", "a"]);
-  assert.deepEqual(reorderGaragePhotos(rows, "c", 1).map((row) => row.id), ["a", "c", "b"]);
+  assert.deepEqual(
+    reorderGaragePhotos(rows, "a", 2).map((row) => row.id),
+    ["b", "c", "a"],
+  );
+  assert.deepEqual(
+    reorderGaragePhotos(rows, "c", 1).map((row) => row.id),
+    ["a", "c", "b"],
+  );
   for (const [id, position] of [
     ["a", -1],
     ["a", 0],
@@ -104,12 +116,10 @@ test("write wrapper reorders latest stored rows only for the chosen account and 
     await addGaragePhoto("one", "car", newPhoto);
     await addGaragePhoto("one", "car", newPhoto);
     await moveGaragePhoto("one", "car", "c", 0);
-    assert.deepEqual((await readGaragePhotos("one", "car")).map((row) => row.id), [
-      "c",
-      "a",
-      "b",
-      "d",
-    ]);
+    assert.deepEqual(
+      (await readGaragePhotos("one", "car")).map((row) => row.id),
+      ["c", "a", "b", "d"],
+    );
     assert.deepEqual(await readGaragePhotos("two", "car"), rows);
     assert.deepEqual(await readGaragePhotos("one", "other-car"), rows);
     await moveGaragePhoto("one", "car", "missing", 0);
