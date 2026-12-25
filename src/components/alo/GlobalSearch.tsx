@@ -70,7 +70,7 @@ const APP_CATEGORY_LABELS = {
   area: "Bereich",
   tool: "Werkzeug",
 } satisfies Record<MarketplaceCategory, string>;
-const APP_HITS: Hit[] = MARKETPLACE_CATALOG.map((plugin) => ({
+const APP_HITS: Hit[] = MARKETPLACE_CATALOG.map<Hit>((plugin) => ({
   id: plugin.id,
   title: plugin.name,
   text: `${plugin.description} (${APP_CATEGORY_LABELS[plugin.category]} · ${plugin.publisher})`,
