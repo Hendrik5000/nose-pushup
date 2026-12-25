@@ -1,9 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { ALO_EVENT, ALO_REMOTE_EVENT } from "@/lib/alo-store";
+import {
+  downloadMiraAppFile,
+  MIRA_APP_FILE_MAX_BYTES,
+  parseMiraAppFile,
+} from "@/lib/mira-app-file";
+import {
+  describeMarketplaceAuthoredPermissions,
+  type MarketplaceAuthoredManifest,
+} from "@/lib/marketplace-authoring";
 import { friendAppSharesClient } from "@/lib/friend-app-shares.supabase";
 import {
+  createImportedMiraMarketplaceDraft,
   getMiraMarketplaceDraftManifest,
   listMiraMarketplaceDrafts,
   removeMiraMarketplaceDraft,
@@ -20,6 +30,16 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenDraft }: Props) {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [sharedDraftIds, setSharedDraftIds] = useState<string[]>([]);
   const [pendingShareId, setPendingShareId] = useState<string | null>(null);
+  const [filePreview, setFilePreview] = useState<{
+    owner: string;
+    manifest: MarketplaceAuthoredManifest;
+  } | null>(null);
+  const [fileError, setFileError] = useState("");
+  const fileEpoch = useRef(0);
+  const importing = useRef(false);
+  const activeOwner = useRef(userId);
+  activeOwner.current = userId;
+  const preview = filePreview?.owner === userId ? filePreview.manifest : null;
 
   useEffect(() => {
     const refreshDrafts = () => setDrafts(listMiraMarketplaceDrafts(userId));
@@ -27,6 +47,10 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenDraft }: Props) {
     setConfirmingId(null);
     setPendingShareId(null);
     setSharedDraftIds([]);
+    importing.current = false;
+    setFilePreview(null);
+    setFileError("");
+    fileEpoch.current += 1;
     let active = true;
     window.addEventListener(ALO_EVENT, refreshDrafts);
     window.addEventListener(ALO_REMOTE_EVENT, refreshDrafts);
@@ -44,11 +68,56 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenDraft }: Props) {
       });
     return () => {
       active = false;
+      fileEpoch.current += 1;
       window.removeEventListener(ALO_EVENT, refreshDrafts);
       window.removeEventListener(ALO_REMOTE_EVENT, refreshDrafts);
       window.removeEventListener("storage", refreshDrafts);
     };
   }, [userId]);
+
+  const readAppFile = async (file: File | undefined) => {
+    const epoch = ++fileEpoch.current;
+    importing.current = false;
+    setFilePreview(null);
+    setFileError("");
+    if (!file) return;
+    const stillCurrent = () => fileEpoch.current === epoch && activeOwner.current === userId;
+    try {
+      if (file.size > MIRA_APP_FILE_MAX_BYTES) throw new Error("Die App-Datei ist zu groß.");
+      const manifest = parseMiraAppFile(await file.text());
+      if (!stillCurrent()) return;
+      setFilePreview({ owner: userId, manifest });
+    } catch (error) {
+      if (stillCurrent()) {
+        setFileError(error instanceof Error ? error.message : "Datei konnte nicht gelesen werden.");
+      }
+    }
+  };
+
+  const importDraft = () => {
+    if (!preview || activeOwner.current !== userId || importing.current) return;
+    importing.current = true;
+    try {
+      const draft = createImportedMiraMarketplaceDraft(userId, preview);
+      setFilePreview(null);
+      setFileError("");
+      onOpenDraft(draft.draftId, draft.sessionId);
+    } catch (error) {
+      importing.current = false;
+      setFileError(error instanceof Error ? error.message : "Import fehlgeschlagen.");
+    }
+  };
+
+  const exportDraft = (draftId: string) => {
+    if (activeOwner.current !== userId) return;
+    try {
+      const manifest = getMiraMarketplaceDraftManifest(userId, draftId);
+      if (!manifest) throw new Error("Entwurf konnte nicht geladen werden.");
+      downloadMiraAppFile(manifest);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Download fehlgeschlagen.");
+    }
+  };
 
   const remove = (draftId: string) => {
     removeMiraMarketplaceDraft(userId, draftId);
@@ -109,6 +178,77 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenDraft }: Props) {
       <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
         Meine App-Entwürfe
       </div>
+      <details className="mb-3 rounded-xl bg-background/60 p-2 text-xs">
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+          App-Datei importieren
+        </summary>
+        <p className="mb-2 text-muted-foreground">
+          Lade einen Alo-App-Bauplan als JSON. Du kannst ihn vor dem Speichern prüfen. Keine
+          automatische Installation oder Veröffentlichung.
+        </p>
+        <label className="block">
+          <span className="sr-only">Alo-App-Datei auswählen</span>
+          <input
+            type="file"
+            accept=".json,application/json"
+            className="block w-full min-w-0 text-xs file:mr-2 file:min-h-11 file:rounded-lg file:border-0 file:bg-secondary file:px-2 file:text-foreground"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              void readAppFile(file);
+            }}
+          />
+        </label>
+        {fileError && (
+          <p role="alert" className="mt-2 break-words text-destructive">
+            {fileError}
+          </p>
+        )}
+        {preview && (
+          <div className="mt-3 space-y-2 rounded-xl bg-secondary/60 p-3">
+            <div className="flex items-center gap-2">
+              <MarketplaceIcon icon={preview.icon} className="size-6 shrink-0" />
+              <strong className="min-w-0 break-words [overflow-wrap:anywhere]">
+                {preview.name}
+              </strong>
+            </div>
+            <p className="break-words [overflow-wrap:anywhere]">{preview.description}</p>
+            <p className="text-muted-foreground">
+              {preview.blocks.length} Inhaltsblöcke · Formatversion {preview.schemaVersion}
+            </p>
+            {describeMarketplaceAuthoredPermissions(preview).map((permission, index) => (
+              <p key={index} className="break-words text-muted-foreground">
+                {permission}
+              </p>
+            ))}
+            <p className="text-muted-foreground">
+              Nur als neuer persönlicher Entwurf speichern. Bei aktivierter Synchronisierung kann er
+              auf deine eigenen Geräte übertragen werden. Bestehende Berechtigungen werden nicht
+              übernommen.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={importDraft}
+                className="min-h-11 rounded-xl bg-foreground px-3 font-semibold text-background"
+              >
+                Als Entwurf speichern
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  fileEpoch.current += 1;
+                  setFilePreview(null);
+                  setFileError("");
+                }}
+                className="min-h-11 rounded-xl border border-border px-3"
+              >
+                Abbrechen
+              </button>
+            </div>
+          </div>
+        )}
+      </details>
       {drafts.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           Noch keine App-Entwürfe. Frage Mira nach einer eigenen Alo-App — dein Entwurf bleibt
@@ -140,6 +280,14 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenDraft }: Props) {
                 className="min-h-11 min-w-11 shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Öffnen
+              </button>
+              <button
+                type="button"
+                onClick={() => exportDraft(draft.draftId)}
+                aria-label={`${draft.name} als App-Datei herunterladen`}
+                className="min-h-11 min-w-11 shrink-0 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Datei
               </button>
               {sharedDraftIds.includes(draft.draftId) ? (
                 <button
@@ -195,8 +343,9 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenDraft }: Props) {
         </ul>
       )}
       <p className="mt-2 text-[10px] text-muted-foreground">
-        Entwürfe sind privat, bis du sie mit deinen Freunden teilst. Veröffentlichen im Marketplace
-        bleibt admin-geprüft.
+        Entwürfe sind privat, bis du sie mit deinen Freunden teilst. Eine App-Datei enthält nur den
+        Bauplan inklusive seiner Texte, keine Kontodaten, Freigaben oder gespeicherten Eingaben.
+        Veröffentlichen im Marketplace bleibt admin-geprüft.
       </p>
     </section>
   );
