@@ -5,9 +5,9 @@ import test from "node:test";
 const page = readFileSync("src/components/postfach/PostfachPage.tsx", "utf8");
 
 test("actionable invitations precede reminders and history in navigation order", () => {
-  const open = page.indexOf('<section aria-labelledby="postfach-open"');
-  const reminders = page.indexOf('<section aria-labelledby="postfach-reminders"');
-  const history = page.indexOf('<section aria-labelledby="postfach-history"');
+  const open = page.search(/<section\s+aria-labelledby="postfach-open"/);
+  const reminders = page.search(/<section\s+aria-labelledby="postfach-reminders"/);
+  const history = page.search(/<section\s+aria-labelledby="postfach-history"/);
   assert.ok(open >= 0 && reminders > open && history > reminders);
   assert.ok(page.includes('filter === "tasks" || (filter === "all" && !searchActive)'));
 });
