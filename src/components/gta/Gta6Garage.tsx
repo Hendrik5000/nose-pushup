@@ -17,6 +17,11 @@ import {
   type Gta6OwnedVehicle,
 } from "@/lib/gta6-progress";
 import { clearGaragePhotos } from "@/lib/gta6-garage-media";
+import {
+  filterGarageVehicles,
+  sameGarageName,
+  type GarageTuningFilter,
+} from "@/lib/gta6-garage-filter";
 import { Gta6GaragePoster } from "./Gta6GaragePoster";
 import { Gta6GaragePhotoShelf } from "./Gta6GaragePhotoShelf";
 import type { Gta6Mutate } from "./gta6-sections";
@@ -35,6 +40,13 @@ export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
   const [busyPhotos, setBusyPhotos] = useState<Record<string, boolean>>({});
   const [removing, setRemoving] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState("");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const [tuning, setTuning] = useState<GarageTuningFilter>("all");
+  const duplicates = sameGarageName(progress.garage, name);
+  const matching = filterGarageVehicles(progress.garage, query, category, tuning);
+  const matchingIds = new Set(matching.map((vehicle) => vehicle.id));
+  const hasFilters = Boolean(query.trim() || category || tuning !== "all");
 
   async function deleteVehicle(id: string, label: string) {
     if (removing || busyPhotos[id]) return;
@@ -52,6 +64,13 @@ export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
   }
 
   const addVehicle = () => {
+    if (!name.trim()) return;
+    if (
+      duplicates.length > 0 &&
+      !window.confirm("Ein gleichnamiges Fahrzeug existiert bereits. Weiteres Exemplar hinzufügen?")
+    ) {
+      return;
+    }
     const parsedPrice = Number(price.replace(",", "."));
     mutate((draft) =>
       recordGta6VehiclePurchase(draft, {
@@ -124,11 +143,26 @@ export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
               type="button"
               onClick={addVehicle}
               disabled={!name.trim()}
-              className="min-h-11 rounded-xl bg-fuchsia-600 px-4 text-sm font-semibold text-white hover:bg-fuchsia-500 disabled:opacity-50"
+              className="min-h-11 rounded-full bg-foreground px-4 text-sm font-semibold text-background disabled:opacity-50"
             >
-              Hinzufügen
+              {duplicates.length ? "Weiteres Exemplar" : "Hinzufügen"}
             </button>
           </div>
+          {duplicates.length > 0 && (
+            <div className="mt-2 space-y-1 rounded-xl bg-muted/50 p-3 text-xs" role="status">
+              <p>
+                Namensgleiche Einträge: {duplicates.length}. Ein weiteres Exemplar ist möglich.
+              </p>
+              <ul className="text-muted-foreground">
+                {duplicates.slice(0, 3).map((vehicle) => (
+                  <li key={vehicle.id} className="break-words">
+                    {vehicle.name} · {vehicle.className} · {formatGta6Date(vehicle.purchaseDate)}
+                  </li>
+                ))}
+              </ul>
+              {duplicates.length > 3 && <p>+{duplicates.length - 3} weitere</p>}
+            </div>
+          )}
         </details>
       </div>
 
@@ -156,6 +190,78 @@ export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
         </p>
       )}
 
+      {progress.garage.length > 0 && (
+        <div className="space-y-2">
+          <label className="sr-only" htmlFor="gta6-garage-search">
+            Garage durchsuchen
+          </label>
+          <input
+            id="gta6-garage-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Fahrzeuge suchen"
+            className="min-h-11 w-full rounded-full bg-muted px-4 text-sm"
+          />
+          <details className="alo-disclosure">
+            <summary className="alo-disclosure-summary">
+              <span>Filter {hasFilters ? "· aktiv" : ""}</span>
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <label className="space-y-1 text-xs">
+                <span>Klasse</span>
+                <select
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  className="block min-h-11 w-full rounded-xl bg-muted px-3 text-sm"
+                >
+                  <option value="">Alle Klassen</option>
+                  {GTA6_VEHICLE_CLASSES.map((entry) => (
+                    <option key={entry} value={entry}>
+                      {entry}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1 text-xs">
+                <span>Tuning</span>
+                <select
+                  value={tuning}
+                  onChange={(event) => setTuning(event.target.value as GarageTuningFilter)}
+                  className="block min-h-11 w-full rounded-xl bg-muted px-3 text-sm"
+                >
+                  <option value="all">Alle Fahrzeuge</option>
+                  <option value="open">Tuning offen</option>
+                  <option value="complete">Tuning fertig</option>
+                </select>
+              </label>
+            </div>
+          </details>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <p role="status">
+              {matching.length} von {progress.garage.length} Fahrzeugen
+            </p>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setCategory("");
+                  setTuning("all");
+                }}
+                className="min-h-11 rounded-full px-3 font-medium text-foreground hover:bg-muted"
+              >
+                Filter zurücksetzen
+              </button>
+            )}
+          </div>
+          {matching.length === 0 && (
+            <p className="rounded-xl bg-muted/50 p-3 text-sm">Keine passenden Fahrzeuge.</p>
+          )}
+        </div>
+      )}
+
       {removeError && (
         <p role="alert" className="text-sm text-destructive">
           {removeError}
@@ -164,8 +270,9 @@ export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
       {progress.garage.map((vehicle) => (
         <article
           key={vehicle.id}
+          hidden={!matchingIds.has(vehicle.id)}
           aria-label={vehicle.name}
-          className="min-w-0 bg-background py-3 sm:px-2"
+          className={matchingIds.has(vehicle.id) ? "min-w-0 bg-background py-3 sm:px-2" : "hidden"}
         >
           <div className="flex min-w-0 items-start justify-between gap-2 px-2">
             <div className="min-w-0">
@@ -247,6 +354,7 @@ function VehicleHistory({ vehicle, mutate }: { vehicle: Gta6OwnedVehicle; mutate
   const editor = useRef<HTMLDetailsElement>(null);
   const [kind, setKind] = useState<Gta6VehicleHistoryKind>("Notiz");
   const [note, setNote] = useState("");
+  const [showHistory, setShowHistory] = useState(false);
   return (
     <section aria-label={`Historie von ${vehicle.name}`} className="mt-4 space-y-2">
       <details className="alo-disclosure">
@@ -259,7 +367,7 @@ function VehicleHistory({ vehicle, mutate }: { vehicle: Gta6OwnedVehicle; mutate
         </summary>
         {vehicle.history.length ? (
           <ul className="space-y-2 text-sm text-muted-foreground">
-            {vehicle.history.slice(0, 6).map((entry, index) => (
+            {(showHistory ? vehicle.history : vehicle.history.slice(0, 6)).map((entry, index) => (
               <li key={`${entry.date}-${index}`} className="break-words">
                 <span className="font-medium text-foreground">{entry.kind}</span>
                 {" · "}
@@ -270,6 +378,16 @@ function VehicleHistory({ vehicle, mutate }: { vehicle: Gta6OwnedVehicle; mutate
           </ul>
         ) : (
           <p className="text-sm text-muted-foreground">Noch keine Einträge.</p>
+        )}
+        {vehicle.history.length > 6 && (
+          <button
+            type="button"
+            aria-expanded={showHistory}
+            onClick={() => setShowHistory((previous) => !previous)}
+            className="min-h-11 rounded-full px-3 text-xs font-medium hover:bg-muted"
+          >
+            {showHistory ? "Weniger anzeigen" : `Weitere ${vehicle.history.length - 6} Einträge`}
+          </button>
         )}
         <details ref={editor}>
           <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-muted">
