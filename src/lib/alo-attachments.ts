@@ -78,3 +78,44 @@ export function attachmentTextPreview(
     return null;
   }
 }
+
+export type AttachmentKind = "document" | "image" | "audio" | "unavailable" | "none";
+export type AttachmentFilter = "all" | AttachmentKind;
+
+export function getAttachmentKind(value: unknown): AttachmentKind {
+  if (value == null) return "none";
+  const attachment = readAttachment(value);
+  if (!attachment) return "unavailable";
+  if (attachment.type.startsWith("image/")) return "image";
+  if (attachment.type.startsWith("audio/")) return "audio";
+  return "document";
+}
+
+type AttachmentRecord = { body: Record<string, unknown> };
+
+export function filterAttachmentRecords<T extends AttachmentRecord>(
+  records: readonly T[],
+  filter: AttachmentFilter,
+): T[] {
+  return filter === "all"
+    ? [...records]
+    : records.filter((record) => getAttachmentKind(record.body.attachment) === filter);
+}
+
+/** Invalid/missing sources are always last; empty files are measured as zero. */
+export function sortAttachmentRecords<T extends AttachmentRecord>(
+  records: readonly T[],
+  direction: "largest" | "smallest",
+): T[] {
+  return records
+    .map((record, index) => {
+      const attachment = readAttachment(record.body.attachment);
+      return { record, index, bytes: attachment ? attachmentByteLength(attachment) : null };
+    })
+    .sort((a, b) => {
+      if (a.bytes === null) return b.bytes === null ? a.index - b.index : 1;
+      if (b.bytes === null) return -1;
+      return (direction === "largest" ? b.bytes - a.bytes : a.bytes - b.bytes) || a.index - b.index;
+    })
+    .map(({ record }) => record);
+}

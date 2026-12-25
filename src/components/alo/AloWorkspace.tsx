@@ -4,6 +4,9 @@ import {
   attachmentTextPreview,
   formatAttachmentSize,
   readAttachment,
+  filterAttachmentRecords,
+  sortAttachmentRecords,
+  type AttachmentFilter,
 } from "@/lib/alo-attachments";
 import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -1448,12 +1451,14 @@ function Collections({
   const collections = rows.filter((r) => r.kind === "collection");
   const captures = rows.filter((r) => r.kind === "capture");
   const [filter, setFilter] = useState("");
-  const [sort, setSort] = useState<"recent" | "title">("recent");
+  const [sort, setSort] = useState<"recent" | "title" | "largest" | "smallest">("recent");
+  const [fileFilter, setFileFilter] = useState<AttachmentFilter>("all");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [untaggedOnly, setUntaggedOnly] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const resetFilters = () => {
     setFilter("");
+    setFileFilter("all");
     setFavoritesOnly(false);
     setUntaggedOnly(false);
     setSelectedTags([]);
@@ -1473,7 +1478,7 @@ function Collections({
   const filteredItems = items.filter((r) =>
     matchesNoteFilters(r.body, favoritesOnly, untaggedOnly, selectedTags),
   );
-  const visibleItems = sortNoteRecords(
+  const matchedItems = filterAttachmentRecords(
     query
       ? filteredItems.filter((r) =>
           [r.body.title, r.body.text, r.body.url, readAttachment(r.body.attachment)?.name].some(
@@ -1484,8 +1489,12 @@ function Collections({
           ),
         )
       : filteredItems,
-    sort,
+    fileFilter,
   );
+  const visibleItems =
+    sort === "largest" || sort === "smallest"
+      ? sortAttachmentRecords(matchedItems, sort)
+      : sortNoteRecords(matchedItems, sort);
   const updateNote = (
     id: string,
     update: (body: AloRecord["body"]) => AloRecord["body"] | string,
@@ -1565,10 +1574,17 @@ function Collections({
           <select
             aria-label="Notizen sortieren"
             value={sort}
-            onChange={(e) => setSort(e.target.value === "title" ? "title" : "recent")}
+            onChange={(e) => {
+              const value = e.target.value;
+              setSort(
+                value === "title" || value === "largest" || value === "smallest" ? value : "recent",
+              );
+            }}
           >
             <option value="recent">Zuletzt bearbeitet</option>
             <option value="title">Titel A–Z</option>
+            <option value="largest">Anhang · größte zuerst</option>
+            <option value="smallest">Anhang · kleinste zuerst</option>
           </select>
         </label>
       </div>
@@ -1630,9 +1646,26 @@ function Collections({
           <details className="alo-notes-manage">
             <summary>
               Filter & Schlagworte{" "}
-              {favoritesOnly || untaggedOnly || selectedTags.length > 0 ? "· aktiv" : ""}
+              {favoritesOnly || untaggedOnly || selectedTags.length > 0 || fileFilter !== "all"
+                ? "· aktiv"
+                : ""}
               <ChevronDown size={16} aria-hidden="true" />
             </summary>
+            <label>
+              Dateityp
+              <select
+                aria-label="Dateityp filtern"
+                value={fileFilter}
+                onChange={(e) => setFileFilter(e.target.value as AttachmentFilter)}
+              >
+                <option value="all">Alle Inhalte</option>
+                <option value="document">Dokumente</option>
+                <option value="image">Bilder</option>
+                <option value="audio">Audio</option>
+                <option value="unavailable">Nicht verfügbare Anhänge</option>
+                <option value="none">Ohne Anhang</option>
+              </select>
+            </label>
             <div className="alo-notes-tags">
               <button
                 type="button"
@@ -1681,6 +1714,11 @@ function Collections({
               </button>
             </div>
           </details>
+        )}
+        {items.length > 0 && (filter.trim() || fileFilter !== "all") && (
+          <p role="status" className="text-xs text-muted-foreground">
+            {visibleItems.length} von {items.length} Einträgen
+          </p>
         )}
         {items.length > 0 && !visibleItems.length && (
           <button className="ws-reset" onClick={resetFilters}>
