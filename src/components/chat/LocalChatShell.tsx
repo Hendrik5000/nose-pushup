@@ -1278,21 +1278,36 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           </div>
           <div className="alo-nexus-thread-tools" role="group" aria-label="Chat und Navigation">
             {callButtons}
-            <AloPageSidebarTrigger />
-            <Link
-              to="/"
-              aria-label="Zur Alo-Startseite"
-              title="Startseite"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 text-muted-foreground transition hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <House aria-hidden="true" />
-            </Link>
+            {miraOpen && (
+              <>
+                <AloPageSidebarTrigger />
+                <Link
+                  to="/"
+                  aria-label="Zur Alo-Startseite"
+                  title="Startseite"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground"
+                >
+                  <House aria-hidden="true" />
+                </Link>
+              </>
+            )}
             {!miraOpen && (
               <details className="community-conversation-menu">
                 <summary aria-label="Chataktionen">
                   <MoreVertical aria-hidden="true" />
                 </summary>
-                <div className="community-conversation-actions">{conversationActions}</div>
+                <div className="community-conversation-actions">
+                  {conversationActions}
+                  <AloPageSidebarTrigger />
+                  <Link
+                    to="/"
+                    aria-label="Zur Alo-Startseite"
+                    title="Startseite"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground"
+                  >
+                    <House aria-hidden="true" />
+                  </Link>
+                </div>
               </details>
             )}
           </div>
