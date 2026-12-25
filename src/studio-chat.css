@@ -558,3 +558,154 @@ html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
     }
   }
 }
+
+/* Nexus inbox: keep the conversation, dock and account behavior unchanged. */
+html:root[data-design-style] .app-chat-shell.alo-tablet-nexus .alo-nexus-inbox {
+  --nexus-inbox-paper: var(--studio-paper);
+  --nexus-inbox-raised: color-mix(in srgb, var(--studio-ink) 9%, var(--nexus-inbox-paper));
+  --nexus-inbox-selected: color-mix(in srgb, var(--studio-ink) 15%, var(--nexus-inbox-paper));
+  background: var(--nexus-inbox-paper) !important;
+  color: var(--studio-ink);
+  min-height: 0;
+  overflow: hidden;
+  & :is(.community-list-heading, .community-list-controls, .community-account) {
+    background: var(--nexus-inbox-paper) !important;
+    flex-shrink: 0;
+    border-color: transparent !important;
+  }
+  & .community-list-heading {
+    padding: 0.6rem 0.75rem;
+  }
+  & .community-list-heading .text-sm {
+    font-size: 1.25rem !important;
+    letter-spacing: -0.025em;
+    font-weight: 650;
+  }
+  & .community-list-controls {
+    padding: 0.35rem 0.75rem 0.4rem;
+  }
+  & .community-search {
+    min-height: 44px;
+    padding: 0 0.75rem;
+    background: var(--nexus-inbox-raised) !important;
+    border: 0 !important;
+    border-radius: 999px;
+  }
+  & .community-search input {
+    min-height: 44px;
+    padding-block: 0.35rem;
+  }
+  & .community-filter-chips {
+    gap: 0.35rem;
+    padding: 0;
+    margin: 0.45rem 0 0;
+    background: transparent;
+    flex-wrap: wrap;
+  }
+  & .community-filter-chips button {
+    flex: 0 1 auto;
+    min-height: 40px;
+    padding: 0.3rem 0.8rem;
+    background: transparent !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+    font-size: 0.82rem;
+  }
+  & .community-filter-chips button[aria-pressed="true"] {
+    background: var(--nexus-inbox-selected) !important;
+    color: var(--studio-ink) !important;
+    font-weight: 650;
+  }
+  & .community-list-controls > p {
+    margin: 0.35rem 0 0;
+    font-size: 0.72rem;
+    line-height: 1.4;
+  }
+  & .community-list-scroll {
+    padding: 0.25rem 0.5rem 1rem;
+    min-height: 0;
+    scroll-padding-block: 0.5rem 1rem;
+    overscroll-behavior: contain;
+  }
+  & .community-list-scroll button.w-full:has(.community-room-copy) {
+    min-height: 60px;
+    gap: 0.65rem;
+    padding: 0.4rem 0.5rem;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    color: var(--studio-ink) !important;
+  }
+  & .community-list-scroll button.w-full:has(.community-room-copy):hover,
+  & .community-list-scroll button.w-full:has(.community-room-copy)[aria-current="true"] {
+    background: var(--nexus-inbox-raised) !important;
+  }
+  & .community-list-scroll button.w-full:has(.community-room-copy)[aria-current="true"] {
+    background: var(--nexus-inbox-selected) !important;
+  }
+  & .community-list-scroll button.w-full:has(.community-room-copy) .community-room-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50% !important;
+    background: var(--nexus-inbox-raised) !important;
+    color: var(--studio-ink) !important;
+  }
+  & .community-room-copy {
+    min-width: 0;
+    gap: 0.12rem;
+  }
+  & .community-room-copy strong {
+    font-size: 0.91rem;
+    font-weight: 650;
+  }
+  & .community-room-copy small {
+    font-size: 0.78rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .community-room-time {
+    flex-shrink: 0;
+    align-self: center;
+    font-size: 0.68rem;
+    padding-top: 0;
+  }
+  & .community-unread {
+    flex-shrink: 0;
+    border-radius: 999px;
+    padding: 0.2rem 0.45rem;
+    background: var(--studio-ink) !important;
+    color: var(--nexus-inbox-paper) !important;
+  }
+  & .alo-nexus-inbox-add {
+    min-width: 44px;
+    min-height: 44px;
+    color: var(--studio-ink);
+    background: transparent;
+  }
+  & .community-dm-details {
+    margin: 0.1rem 0.5rem 0.4rem;
+  }
+  & .community-dm-details > summary {
+    min-height: 44px;
+    align-content: center;
+  }
+  & :is(button:focus-visible, a:focus-visible, summary:focus-visible, .community-search:focus-within) {
+    outline: 2px solid var(--studio-ink) !important;
+    outline-offset: -2px;
+  }
+}
+html:root[data-design-style][data-theme-mode="dark"] .app-chat-shell.alo-tablet-nexus .alo-nexus-inbox {
+  --nexus-inbox-paper: #000;
+  --studio-ink: #f5f5f5;
+  --studio-muted: #a3a3a3;
+}
+@media (width < 768px) {
+  html:root[data-design-style="performance"] .app-chat-shell.alo-tablet-nexus > .community-mobile-list:has(.alo-nexus-inbox) {
+    border: 0;
+    & .community-new-chat {
+      display: none !important; /* Existing + action stays in the room heading. */
+    }
+  }
+}
