@@ -61,3 +61,74 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+
+/* Scoped compact inbox: leave actionable and failed states visibly expanded. */
+html[data-design-style] main.alo-postfach-page > header[data-postfach-compact-header] {
+  margin-bottom: 0;
+  padding: 0 0 8px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-design-style] main.alo-postfach-page > header[data-postfach-compact-header] h1 {
+  font-size: clamp(1.65rem, 3.5vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.alo-postfach-page .alo-postfach-filter-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-top: 12px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 2px 2px 6px;
+}
+.alo-postfach-page .alo-postfach-filter-button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  flex-direction: row;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.alo-postfach-page .alo-postfach-filter-button .alo-postfach-unread-badge {
+  position: static;
+}
+html[data-design-style] main.alo-postfach-page [data-postfach-compact-search] {
+  border-radius: 999px;
+  box-shadow: none;
+}
+html[data-design-style] main.alo-postfach-page [data-postfach-compact-search] input {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-design-style] main.alo-postfach-page > section[data-postfach-sync],
+html[data-design-style] main.alo-postfach-page > section[data-postfach-empty="true"] {
+  margin-top: 12px;
+  min-height: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  box-shadow: none;
+}
+html[data-design-style] main.alo-postfach-page > section[data-postfach-empty="true"] .alo-postfach-empty {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+  text-align: left;
+}
+html[data-design-style] main.alo-postfach-page > section[data-postfach-empty="true"] .alo-postfach-empty svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  .alo-postfach-page .alo-postfach-filter-button {
+    flex-grow: 0;
+  }
+}
