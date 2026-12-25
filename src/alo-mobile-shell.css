@@ -1076,3 +1076,27 @@ html:root body .alo-mobile-shell[data-alo-nexus] :is(.sport-chat-message-list, .
   overscroll-behavior-y: contain;
   touch-action: pan-y;
 }
+
+/* Only the message pane consumes remaining conversation height. */
+html:root body .alo-mobile-shell[data-alo-nexus] .community-conversation {
+  min-height: 0 !important;
+  overflow: hidden;
+}
+
+html:root body .alo-mobile-shell[data-alo-nexus] .sport-chat-message-list {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: auto !important;
+}
+
+html:root body .alo-mobile-shell[data-alo-nexus] .alo-nexus-latest {
+  background: var(--alo-shell-control) !important;
+  color: var(--alo-shell-ink) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
