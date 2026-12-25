@@ -304,7 +304,7 @@ export function PostfachPage() {
   };
 
   const header = (
-    <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <header data-postfach-compact-header="" className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <h1 className="text-2xl font-semibold">Postfach</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -338,7 +338,7 @@ export function PostfachPage() {
 
       <PostfachFilterBar filter={filter} unreadCount={postfach.unreadCount} onChange={setFilter} />
       {showInbox && (
-        <div className="mt-3 flex min-w-0 items-center gap-2 rounded-2xl bg-secondary px-3 focus-within:ring-1 focus-within:ring-ring">
+        <div data-postfach-compact-search="" className="mt-3 flex min-w-0 items-center gap-2 rounded-2xl bg-secondary px-3 focus-within:ring-1 focus-within:ring-ring">
           <Search size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
           <input
             ref={searchInput}
@@ -376,6 +376,7 @@ export function PostfachPage() {
       {showInbox && postfach.syncStatus && (
         <section
           aria-label="Postfach-Aktualisierung"
+          data-postfach-sync=""
           className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
         >
           <div className="min-w-0 flex-1" role="status">
@@ -421,7 +422,15 @@ export function PostfachPage() {
       )}
 
       {showInbox && (filter === "all" || filter === "unread" || filter === "invites") && (
-        <section aria-labelledby="postfach-open" className="mt-6">
+        <section
+          aria-labelledby="postfach-open"
+          data-postfach-empty={
+            postfach.available && !postfach.loading && !postfach.syncStatus?.failed && !open.length
+              ? "true"
+              : undefined
+          }
+          className="mt-6"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
               id="postfach-open"
@@ -505,7 +514,13 @@ export function PostfachPage() {
       )}
 
       {showReminders && (
-        <section aria-labelledby="postfach-reminders" className="mt-6">
+        <section
+          aria-labelledby="postfach-reminders"
+          data-postfach-empty={
+            reminderCurrent && !reminderError && !reminders.length ? "true" : undefined
+          }
+          className="mt-6"
+        >
           <h2 id="postfach-reminders" className="text-sm font-semibold">
             Aufgaben-Erinnerungen {reminders.length > 0 && `(${reminders.length})`}
           </h2>
