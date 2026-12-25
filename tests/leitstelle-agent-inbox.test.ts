@@ -15,7 +15,10 @@ test("owner-only inbox navigation is not granted by the delegated Admin UI", () 
   assert.match(server, /export async function ownerMail[\s\S]*?assertOwner\(userId\)/);
 });
 test("the plan stays mounted during inbox navigation and messages require intentional action", () => {
-  assert.match(panel, /srcDoc=\{document\}[\s\S]*?hidden=\{showAgentMail\}/);
+  assert.match(
+    panel,
+    /srcDoc=\{document\}[\s\S]*?hidden=\{showAgentMail \|\| \(chatAvailable && chatOpen\)\}/,
+  );
   assert.match(panel, /setDocument\(null\);\s*setAgentMailOpen\(false\)/);
   assert.doesNotMatch(panel, /studioMail\(/);
   assert.match(inbox, /Postfach öffnen/);
