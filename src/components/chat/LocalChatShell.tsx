@@ -55,6 +55,7 @@ import {
   detectChatMode,
   editChatMessage,
   loadMessages,
+  loadDmPreview,
   loadRoomPreview,
   loadRoomsForUser,
   postMessage,
@@ -123,7 +124,12 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const [roomsReady, setRoomsReady] = useState(false);
   const [roomLoadError, setRoomLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [dms, setDms] = useState<LocalDm[]>([]);
+  const [dmBatch, setDmBatch] = useState<{ owner: string; entries: LocalDm[] } | null>(null);
+  const dms = useMemo(() => (dmBatch?.owner === userId ? dmBatch.entries : []), [dmBatch, userId]);
+  const [dmPreviews, setDmPreviews] = useState<{
+    owner: string;
+    entries: Record<string, Awaited<ReturnType<typeof loadDmPreview>>>;
+  } | null>(null);
   const [active, setActive] = useState<Target | null>(null);
   const [conversationBatch, setConversationBatch] = useState<NexusConversationBatch | null>(null);
   const { messages, reactions } = useMemo(
@@ -254,12 +260,14 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
 
       if (mode === "local" || (await detectChatMode()) === "local") {
         const store = loadChatStore(uid);
-        setDms(store.dms);
+        if (ownerRef.current === uid) setDmBatch({ owner: uid, entries: store.dms });
       } else {
         try {
-          setDms(await loadCloudDms());
+          const cloudDms = await loadCloudDms();
+          if (ownerRef.current === uid) setDmBatch({ owner: uid, entries: cloudDms });
         } catch (error) {
-          if (!(error instanceof BackendNotReadyError)) setDms([]);
+          if (!(error instanceof BackendNotReadyError) && ownerRef.current === uid)
+            setDmBatch({ owner: uid, entries: [] });
         }
       }
 
@@ -318,6 +326,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         setRoomLoadError(true);
         return;
       }
+      ownerRef.current = u.id;
       setUserId(u.id);
       setPrefs(loadChatPrefs(u.id));
       // Profile and fitness requests must not block local conversations.
@@ -401,6 +410,38 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       cancelled = true;
     };
   }, [userId, mode, rooms, prefs?.lastRead]);
+
+  useEffect(() => {
+    if (!userId || mode !== "supabase") {
+      setDmPreviews(null);
+      return;
+    }
+    let cancelled = false;
+    let index = 0;
+    const owner = userId;
+    const applyPreview = (id: string, preview: Awaited<ReturnType<typeof loadDmPreview>>) => {
+      if (cancelled || ownerRef.current !== owner) return;
+      setDmPreviews((previous) => ({
+        owner,
+        entries: { ...(previous?.owner === owner ? previous.entries : {}), [id]: preview },
+      }));
+    };
+    const loadNext = async () => {
+      while (!cancelled && index < dms.length) {
+        const dm = dms[index++];
+        try {
+          const preview = await loadDmPreview(owner, dm.id, prefs?.lastRead[`dm:${dm.id}`]);
+          applyPreview(dm.id, preview);
+        } catch {
+          applyPreview(dm.id, { latest: null, unread: null, error: true });
+        }
+      }
+    };
+    void Promise.all(Array.from({ length: Math.min(4, dms.length) }, loadNext));
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, mode, dms, prefs?.lastRead]);
 
   useEffect(() => {
     const pane = messageListRef.current;
@@ -1156,7 +1197,21 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               userId && mode === "local"
                 ? loadChatStore(userId).messages.filter((m) => m.conversation_id === d.id)
                 : [];
-            const summary = chatRowSummary(dmMessages, userId ?? "", prefs?.lastRead[`dm:${d.id}`]);
+            const summary =
+              mode === "local"
+                ? chatRowSummary(dmMessages, userId ?? "", prefs?.lastRead[`dm:${d.id}`])
+                : dmPreviews?.owner === userId
+                  ? dmPreviews.entries[d.id]
+                  : undefined;
+            const latest = summary?.latest;
+            const unread = summary?.unread;
+            const previewText = latest
+              ? latest.content.trim() || "Anhang"
+              : mode === "supabase" && (!summary || ("error" in summary && summary.error))
+                ? !summary
+                  ? "Vorschau wird geladen"
+                  : "Vorschau nicht verfügbar"
+                : "Noch keine Nachrichten";
             return (
               <button
                 key={d.id}
@@ -1177,21 +1232,31 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                 <span className="community-room-avatar flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold">
                   {initials(d.other_name)}
                 </span>
-                <span className="community-room-copy truncate font-medium">
+                <span className="community-room-copy min-w-0 flex-1 truncate font-medium">
                   <strong className="truncate">{d.other_name}</strong>
-                  <small>{summary.latest?.content ?? "Noch keine Nachrichten"}</small>
+                  <small>{previewText}</small>
                 </span>
-                {summary.latest && (
-                  <time className="community-room-time" dateTime={summary.latest.created_at}>
-                    {formatTime(summary.latest.created_at)}
+                {latest && (
+                  <time className="community-room-time" dateTime={latest.created_at}>
+                    {formatTime(latest.created_at)}
                   </time>
                 )}
-                {summary.unread > 0 && (
+                {mode === "supabase" && (!summary || unread === null) && (
+                  <span
+                    className="community-room-time"
+                    aria-label={
+                      summary ? "Ungelesen-Status nicht verfügbar" : "Ungelesen-Status wird geladen"
+                    }
+                  >
+                    ?
+                  </span>
+                )}
+                {typeof unread === "number" && unread > 0 && (
                   <span
                     className="community-unread"
-                    aria-label={`${summary.unread} ungelesene Nachrichten`}
+                    aria-label={`${unread} ungelesene Nachrichten`}
                   >
-                    {summary.unread > 9 ? "9+" : summary.unread}
+                    {unread > 9 ? "9+" : unread}
                   </span>
                 )}
               </button>
