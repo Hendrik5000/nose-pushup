@@ -223,9 +223,7 @@ function GamesCatalog() {
                       aria-label={`Infos zu ${entry.title}`}
                       aria-expanded={detailsGame === entry.game}
                       aria-controls={`alo-game-info-${entry.game}`}
-                      onClick={() =>
-                        setDetailsGame(detailsGame === entry.game ? null : entry.game)
-                      }
+                      onClick={() => setDetailsGame(detailsGame === entry.game ? null : entry.game)}
                     >
                       <Info className="h-5 w-5" aria-hidden="true" />
                     </button>
