@@ -1,0 +1,28 @@
+/* A pinned app is visually distinct from an app that can still be added. */
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile[data-pinned] > button {
+  color: var(--alo-shell-ink) !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile[data-pinned] > button svg {
+  color: currentColor !important;
+  stroke-width: 2.4;
+}
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile:not([data-pinned]) > button {
+  color: var(--alo-shell-muted) !important;
+}
+html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile > button:focus-visible {
+  outline: 2px solid currentColor !important;
+  outline-offset: -2px;
+}
+
+/* On desktop the app grid can use the space instead of remaining phone-width. */
+@media (min-width: 1024px) {
+  html:root[data-alo-mobile-shell="true"] body main.alo-shell-library {
+    width: min(100%, 64rem) !important;
+    max-width: 64rem !important;
+  }
+  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

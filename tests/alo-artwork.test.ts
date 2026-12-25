@@ -32,7 +32,11 @@ test("artwork is limited to library, app catalog and tool navigation without cha
   const tools = read("src/routes/_authenticated/tools.tsx");
   assert.equal((shell.match(/<AloArtwork\b/g) ?? []).length, 1);
   assert.match(shell, /<a href=\{app.href\}/);
-  assert.match(shell, /aria-label=\{app.label \+ " ins Dock ziehen oder hinzufügen"\}/);
+  assert.match(
+    shell,
+    /aria-label=\{\s*pins.includes\(app.id\)[\s\S]*?app.label \+ " ist bereits im Dock; zum Verschieben ziehen"[\s\S]*?app.label \+ " ins Dock ziehen oder hinzufügen"/,
+  );
+  assert.match(shell, /onPointerDown=\{\(e\) => grab\(e, app.id\)\}/);
   assert.match(games, /<AloArtwork id=\{entry.game\}/);
   assert.match(games, /search=\{\{ game: entry.game \}\}/);
   assert.match(tools, /<AloArtwork id=\{id\}/);
