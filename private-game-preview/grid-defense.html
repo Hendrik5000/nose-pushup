@@ -98,6 +98,20 @@
         .actions .primary { grid-column:1/-1; }
       }
       @media(prefers-reduced-motion:reduce) { button { transition:none !important; } }
+
+      .wave-plan summary { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; cursor:pointer; padding:2px 6px; font-size:13px; font-weight:650; }
+      .wave-plan summary:focus-visible { outline:2px solid currentColor; border-radius:8px; }
+      .wave-roster { display:grid; gap:6px; margin:4px 6px 6px; padding:0; list-style:none; color:var(--muted); font-size:12px; }
+      .wave-roster li { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+      .wave-roster strong { color:var(--text); font-variant-numeric:tabular-nums; }
+      .wave-summary { color:var(--muted); font-size:11px; font-weight:500; text-align:right; }
+      .run-stats { margin:6px 6px 2px; color:var(--muted); font-size:12px; }
+      .reset-dialog { width:min(360px,calc(100% - 32px)); padding:20px; margin:auto; border:0; border-radius:22px; background:var(--alo-panel); color:var(--text); }
+      .reset-dialog::backdrop { background:#0009; }
+      .reset-dialog h2 { font-size:18px; margin:0 0 8px; }
+      .reset-dialog p { margin:0; color:var(--muted); }
+      .reset-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+      .reset-actions .button { flex:1; min-width:110px; }
 </style>
   </head>
   <body>
@@ -142,6 +156,15 @@
             <div class="actions"><button class="button primary" id="startWave" type="button">Welle starten</button><button class="button" id="pauseButton" type="button" disabled>Pause</button><button class="button" id="resetButton" type="button">Neu starten</button></div>
             <p class="message" id="gameMessage" aria-live="polite">Platziere deine Türme und starte die erste Welle.</p>
           </section>
+          <details class="panel wave-plan wide">
+            <summary><span id="wavePlanTitle">Nächste Welle</span><span id="wavePlanSummary" class="wave-summary"></span></summary>
+            <ul class="wave-roster" aria-label="Gegnertypen">
+              <li>Standard <strong id="planBasic">0</strong></li>
+              <li>Schnell <strong id="planRunner">0</strong></li>
+              <li>Gepanzert <strong id="planArmor">0</strong></li>
+            </ul>
+            <p class="run-stats" id="runStats"></p>
+          </details>
           <details class="panel wide game-help">
             <summary>Spielregeln</summary>
             <ol class="instructions">
@@ -154,6 +177,14 @@
         </aside>
       </div>
       <p class="footer">Geschützte Auslieferung · keine externen Grafiken, Audiodateien oder Netzverbindungen · Spielstand nur für diese Sitzung</p>
+      <dialog id="resetDialog" class="reset-dialog" aria-labelledby="resetTitle" aria-describedby="resetDescription">
+        <h2 id="resetTitle">Laufende Runde beenden?</h2>
+        <p id="resetDescription"></p>
+        <div class="reset-actions">
+          <button type="button" class="button" id="cancelReset" autofocus>Weiterspielen</button>
+          <button type="button" class="button primary" id="confirmReset">Neu starten</button>
+        </div>
+      </dialog>
     </main>
     <script>
       (() => {
@@ -188,7 +219,9 @@
         const pathLength=lengths.reduce((a,b)=>a+b,0);
         let nextTowerId=1,nextEnemyId=1,lastFrame=performance.now(),uiTimer=0,pointerCell=null;
         let state;
-        function freshState(){return{wave:0,core:100,credits:320,phase:"build",paused:false,gameOver:false,queue:[],spawnTimer:0,enemies:[],towers:[],shots:[],selectedType:null,selectedTowerId:null,message:"Platziere deine Türme und starte die erste Welle."};}
+        let sessionBest=0,finishedRuns=0,abortedRuns=0,lastPlanKey="";
+        const resetDialog=byId("resetDialog");
+        function freshState(){return{wave:0,completedWaves:0,core:100,credits:320,phase:"build",paused:false,gameOver:false,queue:[],spawnTimer:0,enemies:[],towers:[],shots:[],selectedType:null,selectedTowerId:null,message:"Platziere deine Türme und starte die erste Welle."};}
         state=freshState();
         function setMessage(text){state.message=text;byId("gameMessage").textContent=text;}
         function pointAt(distance){let rest=Math.max(0,distance);for(let i=0;i<lengths.length;i++){const len=lengths[i];if(rest<=len){const t=len?rest/len:0;return{x:points[i].x+(points[i+1].x-points[i].x)*t,y:points[i].y+(points[i+1].y-points[i].y)*t};}rest-=len;}return points.at(-1);}
@@ -204,18 +237,32 @@
           setMessage(`${spec.label} platziert. Baue weitere Türme oder starte die Welle.`);updateUI();render();
         }
         function makeWave(wave){return Array.from({length:6+wave*2},(_,i)=>wave>=3&&i%5===4?"armor":wave>=2&&i%3===1?"runner":"basic");}
+        function wavePlan(){
+          const inWave=state.phase==="wave"&&!state.gameOver;
+          const types=state.gameOver?[]:inWave?[...state.queue,...state.enemies.filter(e=>!e.dead).map(e=>e.type)]:makeWave(state.wave+1);
+          const counts={basic:0,runner:0,armor:0};
+          for(const type of types)counts[type]++;
+          return{title:state.gameOver?"Runde beendet":inWave?"Welle "+state.wave:"Nächste Welle "+(state.wave+1),summary:state.gameOver?"Keine weiteren Gegner":types.length+(inWave?" verbleibend":" Gegner"),counts};
+        }
+        function updatePlan(){
+          const plan=wavePlan(),stats="Geschaffte Wellen: "+state.completedWaves+" · Sitzungsbestwert: "+sessionBest+" · Beendet: "+finishedRuns+" · Abgebrochen: "+abortedRuns;
+          const key=JSON.stringify([plan,stats]);if(key===lastPlanKey)return;lastPlanKey=key;
+          byId("wavePlanTitle").textContent=plan.title;byId("wavePlanSummary").textContent=plan.summary;
+          byId("planBasic").textContent=String(plan.counts.basic);byId("planRunner").textContent=String(plan.counts.runner);byId("planArmor").textContent=String(plan.counts.armor);
+          byId("runStats").textContent=stats;
+        }
         function startWave(){if(state.gameOver||state.phase==="wave")return;state.wave++;state.phase="wave";state.paused=false;state.queue=makeWave(state.wave);state.spawnTimer=.15;setMessage(`Welle ${state.wave} gestartet. Deine Türme greifen automatisch an.`);updateUI();}
         function spawnEnemy(type){const spec=ENEMY_TYPES[type],scale=1+(state.wave-1)*.17;state.enemies.push({id:nextEnemyId++,type,x:points[0].x,y:points[0].y,distance:0,hp:spec.hp*scale,maxHp:spec.hp*scale,speed:spec.speed,slowTimer:0,slowFactor:1,dead:false,flash:0});}
         function hitEnemy(enemy,damage,slow,slowTime){if(enemy.dead)return;enemy.hp-=damage;enemy.flash=.09;if(slow){enemy.slowFactor=Math.min(enemy.slowFactor,slow);enemy.slowTimer=Math.max(enemy.slowTimer,slowTime);}if(enemy.hp<=0){enemy.dead=true;state.credits+=ENEMY_TYPES[enemy.type].reward;}}
-        function loseCore(enemy){state.core=Math.max(0,state.core-ENEMY_TYPES[enemy.type].damage);enemy.dead=true;if(state.core<=0){state.gameOver=true;state.phase="lost";state.paused=false;setMessage(`Der Kern ist ausgefallen. Du hast Welle ${state.wave} erreicht; starte neu für eine weitere Runde.`);}else setMessage(`Ein Gegner hat den Kern erreicht. Energie −${ENEMY_TYPES[enemy.type].damage}.`);}
+        function loseCore(enemy){state.core=Math.max(0,state.core-ENEMY_TYPES[enemy.type].damage);enemy.dead=true;if(state.core<=0&&!state.gameOver){finishedRuns++;state.gameOver=true;state.phase="lost";state.paused=false;setMessage(`Der Kern ist ausgefallen. Du hast Welle ${state.wave} erreicht; starte neu für eine weitere Runde.`);}else setMessage(`Ein Gegner hat den Kern erreicht. Energie −${ENEMY_TYPES[enemy.type].damage}.`);}
         function tick(dt){
-          if(state.phase!=="wave"||state.paused||state.gameOver)return;
+          if(state.phase!=="wave"||state.paused||state.gameOver||resetDialog.open)return;
           if(state.queue.length){state.spawnTimer-=dt;if(state.spawnTimer<=0){spawnEnemy(state.queue.shift());state.spawnTimer=.82;}}
-          for(const enemy of state.enemies){if(enemy.dead)continue;if(enemy.slowTimer>0){enemy.slowTimer=Math.max(0,enemy.slowTimer-dt);if(!enemy.slowTimer)enemy.slowFactor=1;}enemy.distance+=enemy.speed*enemy.slowFactor*dt;Object.assign(enemy,pointAt(enemy.distance));enemy.flash=Math.max(0,enemy.flash-dt);if(enemy.distance>=pathLength)loseCore(enemy);}
+          for(const enemy of state.enemies){if(enemy.dead)continue;if(enemy.slowTimer>0){enemy.slowTimer=Math.max(0,enemy.slowTimer-dt);if(!enemy.slowTimer)enemy.slowFactor=1;}enemy.distance+=enemy.speed*enemy.slowFactor*dt;Object.assign(enemy,pointAt(enemy.distance));enemy.flash=Math.max(0,enemy.flash-dt);if(enemy.distance>=pathLength){loseCore(enemy);if(state.gameOver){updateUI();return;}}}
           for(const tower of state.towers){tower.cooldown=Math.max(0,tower.cooldown-dt);if(tower.cooldown>0)continue;const spec=TOWER_TYPES[tower.type],x=(tower.x+.5)*TILE,y=(tower.y+.5)*TILE;const target=state.enemies.filter(e=>!e.dead&&Math.hypot(e.x-x,e.y-y)<=spec.range).sort((a,b)=>b.distance-a.distance)[0];if(!target)continue;tower.angle=Math.atan2(target.y-y,target.x-x);tower.cooldown=spec.rate;state.shots.push({x,y,target,damage:spec.damage,speed:spec.speed,color:spec.color,slow:spec.slow||0,slowTime:spec.slowTime||0});}
           for(const shot of state.shots){if(shot.target.dead){shot.done=true;continue;}const dx=shot.target.x-shot.x,dy=shot.target.y-shot.y,d=Math.hypot(dx,dy),step=shot.speed*dt;if(d<=step+9){hitEnemy(shot.target,shot.damage,shot.slow,shot.slowTime);shot.done=true;}else{shot.x+=dx/d*step;shot.y+=dy/d*step;}}
           state.enemies=state.enemies.filter(e=>!e.dead);state.shots=state.shots.filter(s=>!s.done);
-          if(state.phase==="wave"&&!state.queue.length&&!state.enemies.length){state.phase="build";state.credits+=55+state.wave*12;state.paused=false;setMessage(`Welle ${state.wave} überstanden. Bonus gutgeschrieben; baue für die nächste Welle.`);}
+          if(state.phase==="wave"&&!state.queue.length&&!state.enemies.length){state.phase="build";state.completedWaves=state.wave;sessionBest=Math.max(sessionBest,state.completedWaves);state.credits+=55+state.wave*12;state.paused=false;setMessage(`Welle ${state.wave} überstanden. Bonus gutgeschrieben; baue für die nächste Welle.`);}
         }
         function drawPath(){ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(const p of points.slice(1))ctx.lineTo(p.x,p.y);ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#20394d";ctx.lineWidth=43;ctx.stroke();ctx.strokeStyle="#2d5c70";ctx.lineWidth=2;ctx.setLineDash([8,13]);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#8bc5d0";ctx.font="700 9px system-ui,sans-serif";ctx.fillText("IN",5,points[0].y-29);ctx.fillText("OUT",canvas.width-34,points.at(-1).y-29);}
         function drawTower(tower){const spec=TOWER_TYPES[tower.type],x=(tower.x+.5)*TILE,y=(tower.y+.5)*TILE;ctx.save();ctx.translate(x,y);if(state.selectedTowerId===tower.id){ctx.beginPath();ctx.arc(0,0,spec.range,0,Math.PI*2);ctx.fillStyle=`${spec.color}0d`;ctx.fill();ctx.strokeStyle=`${spec.color}99`;ctx.lineWidth=1.5;ctx.setLineDash([5,6]);ctx.stroke();ctx.setLineDash([]);}ctx.beginPath();ctx.arc(0,0,18,0,Math.PI*2);ctx.fillStyle="#0a1420";ctx.fill();ctx.strokeStyle=spec.color;ctx.lineWidth=2;ctx.stroke();ctx.rotate(tower.angle);ctx.fillStyle=spec.color;ctx.fillRect(-1,-4,23,8);ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fillStyle="#dceaf4";ctx.fill();ctx.restore();ctx.fillStyle=spec.color;ctx.beginPath();ctx.arc(x+14,y+14,3,0,Math.PI*2);ctx.fill();}
@@ -232,13 +279,16 @@
           if(tower){const spec=TOWER_TYPES[tower.type];info.innerHTML=`<strong>${spec.label}</strong>Reichweite ${Math.round(spec.range/TILE)} Felder · ${spec.damage} Schaden je Treffer`;sell.hidden=false;}
           else if(state.selectedType){const spec=TOWER_TYPES[state.selectedType];info.innerHTML=`<strong>${spec.label} ausgewählt</strong>${spec.cost} Credits · tippe ein freies Feld an.`;sell.hidden=true;}
           else{info.innerHTML="<strong>Keine Auswahl</strong>Wähle einen Turm oder tippe einen gebauten Turm an.";sell.hidden=true;}
-          byId("gameMessage").textContent=state.message;
+          byId("gameMessage").textContent=state.message;updatePlan();
         }
         function resetGame(){state=freshState();nextTowerId=1;nextEnemyId=1;pointerCell=null;updateUI();render();}
         document.querySelectorAll(".tower-choice").forEach(b=>b.addEventListener("click",()=>selectType(b.dataset.tower)));
         byId("startWave").addEventListener("click",startWave);
         byId("pauseButton").addEventListener("click",()=>{if(state.phase==="wave"){state.paused=!state.paused;setMessage(state.paused?"Spiel pausiert.":"Welle fortgesetzt.");updateUI();}});
-        byId("resetButton").addEventListener("click",resetGame);
+        function hasProgress(){return state.wave>0||state.towers.length>0||state.credits!==320;}
+        byId("resetButton").addEventListener("click",()=>{if(state.gameOver||!hasProgress()){resetGame();return;}byId("resetDescription").textContent="Welle "+state.wave+" · "+state.towers.length+(state.towers.length===1?" Turm · ":" Türme · ")+state.core+"% Kernenergie. Ein Neustart verwirft diese Runde.";resetDialog.showModal();});
+        byId("cancelReset").addEventListener("click",()=>resetDialog.close());
+        byId("confirmReset").addEventListener("click",()=>{if(!resetDialog.open)return;resetDialog.close();if(!state.gameOver&&hasProgress())abortedRuns++;resetGame();});
         byId("sellButton").addEventListener("click",()=>{const i=state.towers.findIndex(t=>t.id===state.selectedTowerId);if(i<0)return;const[t]=state.towers.splice(i,1);state.credits+=Math.floor(TOWER_TYPES[t.type].cost/2);state.selectedTowerId=null;setMessage(`${TOWER_TYPES[t.type].label} verkauft; die Hälfte der Baukosten wurde zurückgegeben.`);updateUI();render();});
         canvas.addEventListener("pointermove",e=>{pointerCell=cellAt(e);render();});canvas.addEventListener("pointerleave",()=>{pointerCell=null;render();});
         canvas.addEventListener("pointerdown",e=>{e.preventDefault();const c=cellAt(e),existing=towerAt(c.x,c.y);if(existing){state.selectedType=null;state.selectedTowerId=existing.id;updateUI();render();return;}if(state.selectedType){placeTower(c.x,c.y);return;}setMessage("Wähle zuerst einen Turm aus der Verteidigungsliste.");});
