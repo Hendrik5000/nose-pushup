@@ -1,0 +1,238 @@
+/* Mira history is an independently scrolling view above the persistent dock. */
+html:root:has(.alo-mobile-shell[data-alo-mira] main[data-mira-history]) {
+  --alo-mira-history-height: 100dvh;
+  height: var(--alo-mira-history-height) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  scroll-behavior: auto !important;
+}
+html:root:has(.alo-mobile-shell[data-alo-mira] main[data-mira-history] :is(input, textarea):focus) {
+  --alo-mira-history-height: clamp(min(270px, 100dvh), var(--app-viewport-height, 100dvh), 100dvh);
+}
+html:root:has(.alo-mobile-shell[data-alo-mira] main[data-mira-history]) body,
+html:root:has(.alo-mobile-shell[data-alo-mira] main[data-mira-history]) #root,
+html:root .authenticated-shell:has(.alo-mobile-shell[data-alo-mira] main[data-mira-history]),
+html:root body .alo-mobile-shell[data-alo-mira]:has(main[data-mira-history]),
+html:root body .alo-mobile-shell[data-alo-mira]:has(main[data-mira-history]) > .alo-module-surface {
+  box-sizing: border-box;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100%;
+  overflow: hidden !important;
+}
+html:root .authenticated-shell:has(.alo-mobile-shell[data-alo-mira] main[data-mira-history]) {
+  padding-block: 0 !important;
+}
+html:root body .alo-mobile-shell[data-alo-mira]:has(main[data-mira-history]) .alo-page-sidebar-content {
+  height: 100%;
+  min-height: 0 !important;
+  overflow: hidden;
+}
+html:root body .alo-mobile-shell[data-alo-mira]:has(main[data-mira-history]) > .alo-shell-dock {
+  grid-row: 2;
+  min-height: 0;
+  align-self: stretch;
+}
+html:root body .alo-mobile-shell[data-alo-mira] main[data-mira-history] {
+  box-sizing: border-box;
+  height: 100% !important;
+  max-height: 100%;
+  min-height: 0 !important;
+  width: min(100%, 56rem) !important;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  gap: 10px !important;
+  padding: 8px clamp(10px, 3vw, 22px) 16px !important;
+  background: light-dark(#fff, #000) !important;
+  color: var(--foreground) !important;
+}
+html:root body main[data-mira-history] .alo-mira-history-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  flex: 0 0 auto;
+  background: transparent !important;
+}
+html:root body main[data-mira-history] .alo-mira-history-header :is(button, a) {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  border: 0 !important;
+  border-radius: 999px;
+  background: transparent !important;
+  color: var(--foreground) !important;
+  box-shadow: none !important;
+}
+html:root body main[data-mira-history] .alo-mira-history-header svg {
+  color: currentColor !important;
+}
+html:root body main[data-mira-history] .sport-ai-hub {
+  display: none !important;
+}
+html:root body main[data-mira-history] .alo-mira-mobile-picker {
+  display: block !important;
+  margin: 0 !important;
+}
+html:root body main[data-mira-history] .alo-mira-mobile-picker select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0 !important;
+  border-radius: 999px;
+  background: light-dark(#f0f0f0, #181818) !important;
+  color: var(--foreground) !important;
+}
+html:root body main[data-mira-history] .alo-mira-history-list {
+  min-width: 0;
+  padding: 0 !important;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html:root body main[data-mira-history] .sport-ai-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  margin: 0 0 8px !important;
+}
+html:root body main[data-mira-history] .sport-ai-history-head h2 {
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+html:root body main[data-mira-history] .sport-ai-history-head p {
+  margin-top: 3px;
+  font-size: .75rem;
+}
+html:root body main[data-mira-history] .sport-ai-new-chat {
+  min-height: 44px;
+  border: 0 !important;
+  border-radius: 999px;
+  background: var(--foreground) !important;
+  color: light-dark(#fff, #000) !important;
+  padding: 8px 13px !important;
+  box-shadow: none !important;
+}
+html:root body main[data-mira-history] .alo-mira-history-activity {
+  margin: 0 0 8px;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none;
+}
+html:root body main[data-mira-history] .alo-mira-history-activity summary {
+  display: flex;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  background: light-dark(#f1f1f1, #181818);
+}
+html:root body main[data-mira-history] .alo-mira-history-activity summary::after {
+  content: "⌄";
+  color: var(--muted-foreground);
+}
+html:root body main[data-mira-history] .alo-mira-history-activity[open] summary::after {
+  transform: rotate(180deg);
+}
+html:root body main[data-mira-history] .alo-mira-history-activity > [role="list"] {
+  margin: 4px 0 8px;
+  padding: 6px 4px;
+  gap: 4px;
+}
+html:root body main[data-mira-history] .sport-ai-session-search {
+  display: flex;
+  min-height: 44px;
+  width: 100%;
+  gap: 8px;
+  padding: 0 12px;
+  border: 0 !important;
+  border-radius: 999px;
+  background: light-dark(#eee, #181818) !important;
+  box-shadow: none !important;
+  align-items: center;
+}
+html:root body main[data-mira-history] .sport-ai-session-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--foreground) !important;
+  box-shadow: none !important;
+}
+html:root body main[data-mira-history] .sport-ai-session-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 0;
+}
+html:root body main[data-mira-history] .sport-ai-session-filters button {
+  min-height: 44px;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--muted-foreground) !important;
+  border-radius: 999px;
+  box-shadow: none !important;
+}
+html:root body main[data-mira-history] .sport-ai-session-filters button[aria-pressed="true"] {
+  background: light-dark(#e8e8e8, #242424) !important;
+  color: var(--foreground) !important;
+}
+html:root body main[data-mira-history] .sport-ai-session-list {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+}
+html:root body main[data-mira-history] .sport-ai-session-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+  min-height: 58px;
+  gap: 8px;
+  padding: 6px 8px !important;
+  border-radius: 14px;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--foreground) !important;
+  box-shadow: none !important;
+}
+html:root body main[data-mira-history] .sport-ai-session-row.is-active {
+  background: light-dark(#f0f0f0, #181818) !important;
+}
+html:root body main[data-mira-history] .sport-ai-session-avatar {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  border: 0 !important;
+  background: light-dark(#e8e8e8, #242424) !important;
+  color: var(--foreground) !important;
+}
+html:root body main[data-mira-history] .sport-ai-session-copy {
+  min-width: 0;
+}
+html:root body main[data-mira-history] .sport-ai-session-copy > :is(strong, span) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html:root body main[data-mira-history] .sport-ai-session-row time {
+  color: var(--muted-foreground);
+  font-size: .7rem;
+}
+html:root body main[data-mira-history] :is(button, select, summary, input):focus-visible {
+  outline: 2px solid currentColor !important;
+  outline-offset: -2px;
+}
