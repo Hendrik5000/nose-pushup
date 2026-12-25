@@ -327,6 +327,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     if (!dms.some((dm) => dm.id === initialDmId)) return;
     openedInitialDm.current = initialDmId;
     setActive({ kind: "dm", id: initialDmId });
+    setMiraOpen(false);
     setMobileListOpen(false);
   }, [initialDmId, userId, mode, dms]);
 
@@ -478,6 +479,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         if (validation.status === "valid") {
           const target = validation.target;
           setActive(target);
+          setMiraOpen(false);
           setMobileListOpen(false);
           window.sessionStorage.removeItem("alo-open-nexus");
           if (target.messageId)
@@ -527,7 +529,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     return dm && dm.other_id ? { id: dm.other_id, name: dm.other_name || "Freund" } : null;
   }, [mode, active, dms]);
   const callButtons =
-    active?.kind === "dm" && dmPeer ? (
+    !miraOpen && active?.kind === "dm" && dmPeer ? (
       <CallButtons peer={dmPeer} conversationId={active.id} compact />
     ) : null;
 
@@ -635,6 +637,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const onOpenFriendDm = async (conversationId: string) => {
     if (!userId) return;
     setActive({ kind: "dm", id: conversationId });
+    setMiraOpen(false);
     setMobileListOpen(false);
     setDmPickerOpen(false);
     await refresh(userId, { kind: "dm", id: conversationId });
@@ -648,6 +651,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     setNewRoomOpen(false);
     if (room) {
       setActive({ kind: "room", id: room.id });
+      setMiraOpen(false);
       setMobileListOpen(false);
       await refresh(userId, { kind: "room", id: room.id });
     }
@@ -661,6 +665,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     setDmName("");
     setDmPickerOpen(false);
     setActive({ kind: "dm", id: dm.id });
+    setMiraOpen(false);
     setMobileListOpen(false);
     await refresh(userId, { kind: "dm", id: dm.id });
   };
@@ -754,7 +759,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   };
 
   const exportActive = useCallback(async () => {
-    if (!active) return;
+    if (!active || miraOpen) return;
     const md = exportMessagesMarkdown(headerTitle, messages, (uid) =>
       uid === userId
         ? myName
@@ -768,7 +773,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     } catch {
       flash("Kopieren fehlgeschlagen");
     }
-  }, [active, dms, flash, headerTitle, messages, myName, userId]);
+  }, [active, dms, flash, headerTitle, messages, miraOpen, myName, userId]);
 
   const sidebarCommands = useMemo<AloPageSidebarCommands>(
     () => ({
@@ -789,12 +794,17 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         setMobileListOpen(true);
       },
       "nexus-open-search": () => {
+        if (miraOpen || !active) {
+          setSearchOpen(false);
+          setMobileListOpen(true);
+          return;
+        }
         setSearchOpen(true);
         setMobileListOpen(false);
       },
       "nexus-export-current": () => void exportActive(),
     }),
-    [exportActive],
+    [active, exportActive, miraOpen],
   );
   const activeSidebarItem = newRoomOpen
     ? "nexus-new-room"
@@ -840,8 +850,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   );
 
   const sidebar = (
-    <div className="sport-chat-sidebar flex h-full flex-col bg-card/40">
-      <div className="community-list-heading border-b border-border bg-gradient-to-br from-primary/15 to-transparent px-4 py-4">
+    <div className="sport-chat-sidebar alo-nexus-inbox flex h-full flex-col">
+      <div className="community-list-heading border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
           <AloPageSidebarTrigger className="community-roomlist-toggle md:hidden" />
           <span className="classic-only flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/20 text-xl">
@@ -895,7 +905,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             </button>
           ))}
         </div>
-        <p>
+        <p role="status">
           {mode === "local"
             ? "Nur auf diesem Gerät gespeichert. Kein Versand an andere Geräte."
             : "Mit Nexus Chat verbunden."}
@@ -924,22 +934,22 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           type="button"
           onClick={() => {
             setMiraOpen(true);
+            setSearchOpen(false);
             setMobileListOpen(false);
           }}
           aria-label="Mira in Nexus öffnen"
-          className="mb-3 flex w-full items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-3 py-2.5 text-left transition hover:bg-primary/15"
+          aria-current={miraOpen || undefined}
+          className="alo-nexus-inbox-row flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left transition hover:bg-secondary/60"
         >
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-primary"
+            className="community-room-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary"
           >
             <Sparkles className="h-4 w-4" />
           </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-bold">Mira</span>
-            <span className="block text-xs text-muted-foreground">
-              Assistentin — direkt in Nexus fragen
-            </span>
+          <span className="community-room-copy min-w-0 flex-1 truncate font-medium">
+            <strong className="truncate">Mira</strong>
+            <small>Assistentin — direkt in Nexus fragen</small>
           </span>
         </button>
         <div className="mb-1 flex items-center justify-between px-1">
@@ -953,12 +963,12 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               newRoomTriggerRef.current = event.currentTarget;
               setNewRoomOpen(true);
             }}
-            className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary"
+            className="alo-nexus-inbox-add rounded-full px-2 py-0.5 text-sm font-semibold"
           >
             +
           </button>
         </div>
-        <div className="space-y-1 pb-4">
+        <div className="space-y-1 pb-2">
           {!roomsReady &&
             (roomLoadError ? (
               <div role="alert" className="rounded-xl bg-muted p-3 text-sm">
@@ -1008,18 +1018,17 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             return (
               <button
                 key={r.id}
-                aria-current={
-                  (!miraOpen && active?.kind === "room" && active.id === r.id) || undefined
-                }
                 type="button"
                 onClick={() => {
                   setActive({ kind: "room", id: r.id });
+                  setMiraOpen(false);
                   setDmPickerOpen(false);
                   setMobileListOpen(false);
                 }}
+                aria-current={!miraOpen && active?.kind === "room" && active.id === r.id}
                 className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${
-                  active?.kind === "room" && active.id === r.id
-                    ? "bg-primary text-primary-foreground shadow-sm"
+                  !miraOpen && active?.kind === "room" && active.id === r.id
+                    ? "bg-secondary text-foreground"
                     : "hover:bg-secondary/60"
                 }`}
               >
@@ -1030,6 +1039,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                 <span className="community-room-copy min-w-0 flex-1 truncate font-medium">
                   <strong className="truncate">
                     {r.name}
+                    {fav ? " ★" : ""}
                     {muted ? " 🔇" : ""}
                   </strong>
                   <small>{previewText}</small>
@@ -1110,18 +1120,17 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             return (
               <button
                 key={d.id}
-                aria-current={
-                  (!miraOpen && active?.kind === "dm" && active.id === d.id) || undefined
-                }
                 type="button"
                 onClick={() => {
                   setActive({ kind: "dm", id: d.id });
+                  setMiraOpen(false);
                   setDmPickerOpen(false);
                   setMobileListOpen(false);
                 }}
+                aria-current={!miraOpen && active?.kind === "dm" && active.id === d.id}
                 className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${
-                  active?.kind === "dm" && active.id === d.id
-                    ? "bg-primary text-primary-foreground"
+                  !miraOpen && active?.kind === "dm" && active.id === d.id
+                    ? "bg-secondary text-foreground"
                     : "hover:bg-secondary/60"
                 }`}
               >
@@ -1172,7 +1181,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     </div>
   );
 
-  const conversationActions = (
+  const conversationActions = miraOpen ? null : (
     <NexusConversationActions
       room={
         active?.kind === "room" && userId
@@ -1247,7 +1256,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           </div>
         </header>
 
-        <div className="sport-only sport-chat-topbar border-b border-border/70 bg-card/70 px-4 py-4 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur sm:px-6">
+        <div className="sport-only sport-chat-topbar alo-nexus-thread-topbar border-b border-border/70 bg-card/70 px-4 py-4 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur sm:px-6">
           <div className="community-conversation-heading">
             <button
               type="button"
@@ -1262,10 +1271,12 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             <span className="community-room-avatar">
               <MessageCircle aria-hidden="true" />
             </span>
-            <div className="min-w-0 flex-1">
-              <h1>{headerTitle}</h1>
+            <div className="alo-nexus-thread-title min-w-0 flex-1">
+              <h1 title={headerTitle}>{headerTitle}</h1>
               <p>{mode === "local" ? "Lokal auf diesem Gerät" : "Nexus Chat · Cloud"}</p>
             </div>
+          </div>
+          <div className="alo-nexus-thread-tools" role="group" aria-label="Chat und Navigation">
             {callButtons}
             <AloPageSidebarTrigger />
             <Link
@@ -1276,13 +1287,15 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             >
               <House aria-hidden="true" />
             </Link>
+            {!miraOpen && (
+              <details className="community-conversation-menu">
+                <summary aria-label="Chataktionen">
+                  <MoreVertical aria-hidden="true" />
+                </summary>
+                <div className="community-conversation-actions">{conversationActions}</div>
+              </details>
+            )}
           </div>
-          <details className="community-conversation-menu">
-            <summary aria-label="Chataktionen">
-              <MoreVertical aria-hidden="true" />
-            </summary>
-            <div className="community-conversation-actions">{conversationActions}</div>
-          </details>
         </div>
         {miraOpen && userId ? (
           <MiraNexusPanel userId={userId} onBack={() => setMiraOpen(false)} />
