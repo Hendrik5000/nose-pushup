@@ -75,3 +75,20 @@ test("all three Nexus row types expose current state, including active room and 
     /\[aria-current="true"\]\s*\{\s*background: var\(--nexus-inbox-selected\) !important;/,
   );
 });
+
+test("Nexus thread names have reserved space and actions wrap independently", () => {
+  const heading = shell.slice(
+    shell.indexOf('className="community-conversation-heading"'),
+    shell.indexOf('className="alo-nexus-thread-tools"'),
+  );
+  assert.match(heading, /<h1 title=\{headerTitle\}>\{headerTitle\}<\/h1>/);
+  assert.doesNotMatch(heading, /callButtons|AloPageSidebarTrigger/);
+  const topbar = styles.slice(styles.indexOf("/* Nexus thread:"));
+  assert.match(topbar, /flex-wrap: wrap;/);
+  assert.match(topbar, /flex: 1 1 12rem;/);
+  assert.match(topbar, /text-overflow: ellipsis;\s*white-space: nowrap;/);
+  assert.match(topbar, /flex-basis: 100%;/);
+  assert.match(topbar, /min-width: 44px;/);
+  assert.match(topbar, /textarea \{\s*order: -1;\s*flex: 1 0 100%;/);
+  assert.match(shell, /role="group" aria-label="Chat und Navigation"/);
+});

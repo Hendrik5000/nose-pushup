@@ -1256,7 +1256,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           </div>
         </header>
 
-        <div className="sport-only sport-chat-topbar border-b border-border/70 bg-card/70 px-4 py-4 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur sm:px-6">
+        <div className="sport-only sport-chat-topbar alo-nexus-thread-topbar border-b border-border/70 bg-card/70 px-4 py-4 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur sm:px-6">
           <div className="community-conversation-heading">
             <button
               type="button"
@@ -1271,10 +1271,12 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             <span className="community-room-avatar">
               <MessageCircle aria-hidden="true" />
             </span>
-            <div className="min-w-0 flex-1">
-              <h1>{headerTitle}</h1>
+            <div className="alo-nexus-thread-title min-w-0 flex-1">
+              <h1 title={headerTitle}>{headerTitle}</h1>
               <p>{mode === "local" ? "Lokal auf diesem Gerät" : "Nexus Chat · Cloud"}</p>
             </div>
+          </div>
+          <div className="alo-nexus-thread-tools" role="group" aria-label="Chat und Navigation">
             {callButtons}
             <AloPageSidebarTrigger />
             <Link
@@ -1285,15 +1287,15 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             >
               <House aria-hidden="true" />
             </Link>
+            {!miraOpen && (
+              <details className="community-conversation-menu">
+                <summary aria-label="Chataktionen">
+                  <MoreVertical aria-hidden="true" />
+                </summary>
+                <div className="community-conversation-actions">{conversationActions}</div>
+              </details>
+            )}
           </div>
-          {!miraOpen && (
-            <details className="community-conversation-menu">
-              <summary aria-label="Chataktionen">
-                <MoreVertical aria-hidden="true" />
-              </summary>
-              <div className="community-conversation-actions">{conversationActions}</div>
-            </details>
-          )}
         </div>
         {miraOpen && userId ? (
           <MiraNexusPanel userId={userId} onBack={() => setMiraOpen(false)} />

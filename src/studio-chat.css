@@ -709,3 +709,96 @@ html:root[data-design-style][data-theme-mode="dark"] .app-chat-shell.alo-tablet-
     }
   }
 }
+
+/* Nexus thread: preserve room for the name before wrapping the action group. */
+html:root[data-design-style] .app-chat-shell.alo-tablet-nexus .alo-nexus-thread-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.6rem;
+  min-width: 0;
+  flex-shrink: 0;
+  padding-inline: 0.75rem;
+  padding-bottom: 0.4rem;
+
+  & .community-conversation-heading {
+    flex: 1 1 12rem;
+    min-width: min(100%, 12rem);
+    max-width: 100%;
+    gap: 0.5rem;
+  }
+  & .alo-nexus-thread-title {
+    min-width: 0;
+    overflow: hidden;
+  }
+  & .alo-nexus-thread-title :is(h1, p) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+  & .alo-nexus-thread-tools {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline-start: auto;
+  }
+  & .alo-nexus-thread-tools > :is(button, a),
+  & .alo-nexus-thread-tools > details > summary {
+    box-sizing: border-box;
+    flex: 0 0 44px;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 50% !important;
+  }
+  & .community-conversation-menu > .community-conversation-actions {
+    max-width: calc(100vw - 1.5rem);
+    flex-wrap: wrap;
+  }
+}
+@media (width <= 520px) {
+  html:root[data-design-style] .app-chat-shell.alo-tablet-nexus .alo-nexus-thread-topbar {
+    & .community-conversation-heading {
+      flex-basis: 100%;
+    }
+    & .community-conversation-heading > .community-room-avatar {
+      display: none;
+    }
+  }
+  html:root[data-design-style] .app-chat-shell.alo-tablet-nexus .sport-chat-composer {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin-inline: 0.4rem;
+    & textarea {
+      order: -1;
+      flex: 1 0 100%;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      background: transparent !important;
+      padding-inline: 0.65rem;
+    }
+    & button[type="submit"] {
+      margin-inline-start: auto;
+    }
+  }
+}
+html:root[data-design-style][data-theme-mode="dark"]
+  .app-chat-shell.alo-tablet-nexus
+  :is(.alo-nexus-thread-topbar, .alo-nexus-status, .alo-chat-quick-options) {
+  background: #000 !important;
+  border-color: #242424 !important;
+  & :is(button, a, summary) {
+    color: #f5f5f5;
+  }
+}
