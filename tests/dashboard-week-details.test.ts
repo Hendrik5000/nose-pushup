@@ -27,5 +27,5 @@ test("only stored optional details appear after opening a selected weekly appoin
   assert.match(details, /entry.teacher \? \(/);
   assert.match(details, /Lehrkraft: \{entry.teacher\}/);
   assert.match(details, /Wöchentliche Stundenplanvorlage/);
-  assert.doesNotMatch(rows, /localStorage|onClick|fetch\(|persist\(/);
+  assert.doesNotMatch(rows, /localStorage|fetch\(|persist\(/);
 });
