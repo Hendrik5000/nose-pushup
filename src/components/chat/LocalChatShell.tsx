@@ -95,7 +95,8 @@ import {
 import { recordMiraUsage } from "@/lib/mira-usage";
 
 import { MessageLinkEmbeds } from "@/components/chat/MessageLinkEmbeds";
-import { onlyTikTokLinks } from "@/lib/link-embeds";
+import { onlyNexusEmbedLinks } from "@/lib/nexus-video-embeds";
+import { nexusNearLatest, scrollNexusLatest, scrollNexusMessage } from "@/lib/nexus-scroll";
 import { NexusReplyPreview } from "@/components/chat/NexusReplyPreview";
 import { NexusMessageEditor } from "@/components/chat/NexusMessageEditor";
 import {
@@ -182,7 +183,27 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const [toast, setToast] = useState<string | null>(null);
   const [todayReps, setTodayReps] = useState(0);
   const [, refreshSyncLabel] = useState(0);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const messageListRef = useRef<HTMLDivElement>(null);
+  const followsLatest = useRef(true);
+  const lastScrollScope = useRef("");
+  const [awayFromLatest, setAwayFromLatest] = useState(false);
+  const scrollScope = userId && active ? JSON.stringify([userId, active.kind, active.id]) : "";
+  const latestMessageId = messages.at(-1)?.id;
+
+  function jumpToLatest() {
+    followsLatest.current = true;
+    setAwayFromLatest(false);
+    if (messageListRef.current) scrollNexusLatest(messageListRef.current);
+  }
+
+  function scrollToMessage(id: string) {
+    const message = document.getElementById(`msg-${id}`);
+    const pane = messageListRef.current;
+    if (!pane || !message || !pane.contains(message)) return;
+    followsLatest.current = false;
+    message.focus({ preventScroll: true });
+    scrollNexusMessage(pane, message, chatScrollBehavior());
+  }
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const sendingRef = useRef(false);
@@ -382,8 +403,26 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   }, [userId, mode, rooms, prefs?.lastRead]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: chatScrollBehavior() });
-  }, [messages.length, active?.id]);
+    const pane = messageListRef.current;
+    if (lastScrollScope.current !== scrollScope) {
+      lastScrollScope.current = scrollScope;
+      followsLatest.current = true;
+      setAwayFromLatest(false);
+    }
+    if (pane && followsLatest.current) scrollNexusLatest(pane);
+  }, [scrollScope, messages.length, latestMessageId, mobileListOpen, miraOpen]);
+
+  useEffect(() => {
+    const pane = messageListRef.current;
+    if (!pane || typeof ResizeObserver === "undefined") return;
+    const content = pane.firstElementChild;
+    const observer = new ResizeObserver(() => {
+      if (followsLatest.current) scrollNexusLatest(pane);
+    });
+    if (content) observer.observe(content);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, [scrollScope, mobileListOpen, miraOpen]);
 
   useEffect(() => {
     if (!newRoomOpen) return;
@@ -484,13 +523,13 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           setMobileListOpen(false);
           window.sessionStorage.removeItem("alo-open-nexus");
           if (target.messageId)
-            setTimeout(
-              () =>
-                document
-                  .getElementById(`msg-${target.messageId}`)
-                  ?.scrollIntoView({ block: "center" }),
-              700,
-            );
+            setTimeout(() => {
+              if (ownerRef.current !== userId || !sameNexusConversation(target, activeRef.current))
+                return;
+              const pane = messageListRef.current;
+              const message = document.getElementById(`msg-${target.messageId}`);
+              if (scrollNexusMessage(pane, message)) followsLatest.current = false;
+            }, 700);
         } else {
           window.sessionStorage.removeItem("alo-open-nexus");
           if (validation.status === "account-changed")
@@ -1362,12 +1401,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                           type="button"
                           className="w-full rounded-lg px-2 py-1.5 text-left text-xs hover:bg-secondary/50"
                           onClick={() => {
-                            const result = document.getElementById(`msg-${h.id}`);
-                            result?.focus({ preventScroll: true });
-                            result?.scrollIntoView({
-                              behavior: chatScrollBehavior(),
-                              block: "center",
-                            });
+                            scrollToMessage(h.id);
                           }}
                         >
                           <span className="block text-muted-foreground">
@@ -1388,11 +1422,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() =>
-                      document
-                        .getElementById(`msg-${p.id}`)
-                        ?.scrollIntoView({ behavior: chatScrollBehavior(), block: "center" })
-                    }
+                    onClick={() => scrollToMessage(p.id)}
                     className="max-w-[200px] shrink-0 rounded-xl border border-primary/30 bg-background/60 px-2 py-1.5 text-left text-[11px]"
                   >
                     📌 <span className="line-clamp-2">{p.content}</span>
@@ -1401,235 +1431,250 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               </div>
             )}
 
-            <div className="sport-chat-message-list flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6">
-              {!messages.length && (
-                <div className="studio-nexus-empty">
-                  <Users aria-hidden="true" />
-                  <h2>{active ? headerTitle : "Wähle einen Chat"}</h2>
-                  <p>
-                    {active
-                      ? "Schreib die erste Nachricht."
-                      : "Öffne einen Raum oder eine Direktnachricht."}
-                  </p>
-                </div>
-              )}
-              {messages.map((m, i) => {
-                const own = m.user_id === userId;
-                const prev = messages[i - 1];
-                const newDay = !prev || nexusDayKey(prev.created_at) !== nexusDayKey(m.created_at);
-                const showAuthor = newDay || prev?.user_id !== m.user_id;
-                const author =
-                  m.user_id === "system"
-                    ? "System"
-                    : own
-                      ? myName
-                      : dms.find((d) => d.other_id === m.user_id)?.other_name ||
-                        names[m.user_id] ||
-                        "Mitglied";
-                const reply = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
-                const msgReactions = reactions.filter((r) => r.message_id === m.id);
-                const grouped = msgReactions.reduce<
-                  Record<string, { count: number; mine: boolean }>
-                >((acc, r) => {
-                  const e = acc[r.emoji] ?? { count: 0, mine: false };
-                  e.count += 1;
-                  if (r.user_id === userId) e.mine = true;
-                  acc[r.emoji] = e;
-                  return acc;
-                }, {});
-                const isPinned = prefs?.pinnedMessageIds.includes(m.id);
-                const embedsOnly = onlyTikTokLinks(m.content);
+            <div
+              ref={messageListRef}
+              className="sport-chat-message-list flex-1 overflow-y-auto px-4 py-5 sm:px-6"
+              onScroll={(event) => {
+                const near = nexusNearLatest(event.currentTarget);
+                followsLatest.current = near;
+                setAwayFromLatest(!near);
+              }}
+              tabIndex={0}
+              aria-label="Nachrichtenverlauf"
+            >
+              <div className="space-y-3">
+                {!messages.length && (
+                  <div className="studio-nexus-empty">
+                    <Users aria-hidden="true" />
+                    <h2>{active ? headerTitle : "Wähle einen Chat"}</h2>
+                    <p>
+                      {active
+                        ? "Schreib die erste Nachricht."
+                        : "Öffne einen Raum oder eine Direktnachricht."}
+                    </p>
+                  </div>
+                )}
+                {messages.map((m, i) => {
+                  const own = m.user_id === userId;
+                  const prev = messages[i - 1];
+                  const newDay = !prev || nexusDayKey(prev.created_at) !== nexusDayKey(m.created_at);
+                  const showAuthor = newDay || prev?.user_id !== m.user_id;
+                  const author =
+                    m.user_id === "system"
+                      ? "System"
+                      : own
+                        ? myName
+                        : dms.find((d) => d.other_id === m.user_id)?.other_name ||
+                          names[m.user_id] ||
+                          "Mitglied";
+                  const reply = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
+                  const msgReactions = reactions.filter((r) => r.message_id === m.id);
+                  const grouped = msgReactions.reduce<
+                    Record<string, { count: number; mine: boolean }>
+                  >((acc, r) => {
+                    const e = acc[r.emoji] ?? { count: 0, mine: false };
+                    e.count += 1;
+                    if (r.user_id === userId) e.mine = true;
+                    acc[r.emoji] = e;
+                    return acc;
+                  }, {});
+                  const isPinned = prefs?.pinnedMessageIds.includes(m.id);
+                  const embedsOnly = onlyNexusEmbedLinks(m.content);
 
-                return (
-                  <Fragment key={m.id}>
-                    {newDay && (
-                      <p
-                        className="my-4 text-center text-xs text-muted-foreground"
-                        role="separator"
-                        aria-label={nexusDayLabel(m.created_at)}
+                  return (
+                    <Fragment key={m.id}>
+                      {newDay && (
+                        <p
+                          className="my-4 text-center text-xs text-muted-foreground"
+                          role="separator"
+                          aria-label={nexusDayLabel(m.created_at)}
+                        >
+                          {nexusDayLabel(m.created_at)}
+                        </p>
+                      )}
+                      <div
+                        id={`msg-${m.id}`}
+                        tabIndex={-1}
+                        className={`alo-nexus-message flex flex-col gap-1 ${own ? "items-end" : "items-start"} ${showAuthor ? "alo-message-start" : "alo-message-continuation"}`}
                       >
-                        {nexusDayLabel(m.created_at)}
-                      </p>
-                    )}
-                    <div
-                      id={`msg-${m.id}`}
-                      tabIndex={-1}
-                      className={`alo-nexus-message flex flex-col gap-1 ${own ? "items-end" : "items-start"} ${showAuthor ? "alo-message-start" : "alo-message-continuation"}`}
-                    >
-                      {showAuthor && (
-                        <div className="flex items-center gap-2 px-1 text-[10px] text-muted-foreground">
-                          <span className="font-medium">{own ? "Du" : author}</span>
-                          <span>{formatTime(m.created_at)}</span>
-                          {isPinned && <span>📌</span>}
-                        </div>
-                      )}
-                      {(!embedsOnly || m.reply_to_id || m.attachment_url) && (
-                        <div
-                          className={`sport-chat-bubble max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
-                            own
-                              ? "rounded-br-sm bg-primary text-primary-foreground"
-                              : m.user_id === "system"
-                                ? "rounded-bl-sm border border-border bg-card/60 text-muted-foreground"
-                                : "rounded-bl-sm border border-border/50 bg-secondary/90 text-secondary-foreground"
-                          } ${isPinned ? "ring-1 ring-primary/40" : ""}`}
-                        >
-                          {m.reply_to_id && (
-                            <NexusReplyPreview
-                              original={reply}
-                              answerCreatedAt={m.created_at}
-                              onOpen={(id) => {
-                                const original = document.getElementById(`msg-${id}`);
-                                original?.focus({ preventScroll: true });
-                                original?.scrollIntoView({
-                                  behavior: chatScrollBehavior(),
-                                  block: "center",
-                                });
-                              }}
-                            />
-                          )}
-                          {m.attachment_url && (
-                            <MessageImage
-                              url={imageUrls[m.attachment_url]}
-                              name={m.attachment_name}
-                              onOpen={(url, name, origin) => {
-                                if (userId && active && m.attachment_url)
-                                  setLightbox({
-                                    url,
-                                    name,
-                                    origin,
-                                    owner: userId,
-                                    target: active,
-                                    messageId: m.id,
-                                    attachmentPath: m.attachment_url,
-                                  });
-                              }}
-                            />
-                          )}
-                          {m.content && !embedsOnly && (
-                            <div className="whitespace-pre-wrap break-words select-text">
-                              {m.content}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                      <MessageLinkEmbeds content={m.content} />
-                      {m.edited_at && (
-                        <div className="mt-0.5 text-[10px] opacity-60">Bearbeitet</div>
-                      )}
-
-                      {Object.keys(grouped).length > 0 && (
-                        <div className={`flex flex-wrap gap-1 px-1 ${own ? "justify-end" : ""}`}>
-                          {Object.entries(grouped).map(([emoji, info]) => (
-                            <button
-                              key={emoji}
-                              type="button"
-                              onClick={() => {
-                                if (!userId || !active) return;
-                                void reactToMessage(userId, m.id, emoji).then(() =>
-                                  refresh(userId, active),
-                                );
-                              }}
-                              className={`community-reaction-button rounded-full border px-2 py-0.5 text-xs ${
-                                info.mine
-                                  ? "border-primary bg-primary/15"
-                                  : "border-border bg-card/50"
-                              }`}
-                            >
-                              {emoji} {info.count}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      <details className="alo-message-actions">
-                        <summary
-                          aria-label="Weitere Nachrichtenaktionen"
-                          title="Weitere Nachrichtenaktionen"
-                        >
-                          <MoreVertical aria-hidden="true" />
-                          <span className="sr-only">Weitere Nachrichtenaktionen</span>
-                        </summary>
-                        <div className={`flex flex-wrap gap-1 px-1 ${own ? "justify-end" : ""}`}>
-                          {QUICK_EMOJIS.slice(0, 4).map((e) => (
-                            <button
-                              key={e}
-                              type="button"
-                              className="text-xs opacity-40 transition hover:opacity-100"
-                              onClick={() => {
-                                if (!userId || !active) return;
-                                void reactToMessage(userId, m.id, e).then(() =>
-                                  refresh(userId, active),
-                                );
-                              }}
-                            >
-                              {e}
-                            </button>
-                          ))}
-                          <button
-                            type="button"
-                            className="text-[10px] text-muted-foreground"
-                            onClick={() => setReplyTo(m)}
+                        {showAuthor && (
+                          <div className="flex items-center gap-2 px-1 text-[10px] text-muted-foreground">
+                            <span className="font-medium">{own ? "Du" : author}</span>
+                            <span>{formatTime(m.created_at)}</span>
+                            {isPinned && <span>📌</span>}
+                          </div>
+                        )}
+                        {(!embedsOnly || m.reply_to_id || m.attachment_url) && (
+                          <div
+                            className={`sport-chat-bubble max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
+                              own
+                                ? "rounded-br-sm bg-primary text-primary-foreground"
+                                : m.user_id === "system"
+                                  ? "rounded-bl-sm border border-border bg-card/60 text-muted-foreground"
+                                  : "rounded-bl-sm border border-border/50 bg-secondary/90 text-secondary-foreground"
+                            } ${isPinned ? "ring-1 ring-primary/40" : ""}`}
                           >
-                            Antwort
-                          </button>
-                          {userId && (
-                            <button
-                              type="button"
-                              className="text-[10px] text-muted-foreground"
-                              onClick={() => setPrefs(togglePinMessage(userId, m.id))}
-                            >
-                              {isPinned ? "Lösen" : "Pin"}
-                            </button>
-                          )}
-                          {userId && (
-                            <ContentActions
-                              userId={userId}
-                              text={m.content}
-                              title={`Nachricht aus ${headerTitle}`}
-                              source="Nexus"
-                            />
-                          )}
-                          {own && m.user_id !== "system" && (
-                            <>
-                              <button
-                                type="button"
-                                className="text-[10px] text-muted-foreground"
-                                disabled={!!editing}
-                                onClick={() => {
-                                  if (userId && active)
-                                    setEditing({ message: m, owner: userId, target: active });
+                            {m.reply_to_id && (
+                              <NexusReplyPreview
+                                original={reply}
+                                answerCreatedAt={m.created_at}
+                                onOpen={(id) => {
+                                  scrollToMessage(id);
                                 }}
-                              >
-                                Bearbeiten
-                              </button>
+                              />
+                            )}
+                            {m.attachment_url && (
+                              <MessageImage
+                                url={imageUrls[m.attachment_url]}
+                                name={m.attachment_name}
+                                onOpen={(url, name, origin) => {
+                                  if (userId && active && m.attachment_url)
+                                    setLightbox({
+                                      url,
+                                      name,
+                                      origin,
+                                      owner: userId,
+                                      target: active,
+                                      messageId: m.id,
+                                      attachmentPath: m.attachment_url,
+                                    });
+                                }}
+                              />
+                            )}
+                            {m.content && !embedsOnly && (
+                              <div className="whitespace-pre-wrap break-words select-text">
+                                {m.content}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        <MessageLinkEmbeds content={m.content} />
+                        {m.edited_at && (
+                          <div className="mt-0.5 text-[10px] opacity-60">Bearbeitet</div>
+                        )}
+
+                        {Object.keys(grouped).length > 0 && (
+                          <div className={`flex flex-wrap gap-1 px-1 ${own ? "justify-end" : ""}`}>
+                            {Object.entries(grouped).map(([emoji, info]) => (
                               <button
+                                key={emoji}
                                 type="button"
-                                className="text-[10px] text-destructive"
                                 onClick={() => {
                                   if (!userId || !active) return;
-                                  if (
-                                    !window.confirm(
-                                      `Diese Nachricht ${mode === "supabase" ? "in der Cloud für alle Raumteilnehmer" : "auf diesem Gerät"} löschen? Gespeicherte Kopien in Sammlungen bleiben erhalten.`,
-                                    )
-                                  )
-                                    return;
-                                  void deleteChatMessage(userId, m.id).then(() =>
+                                  void reactToMessage(userId, m.id, emoji).then(() =>
+                                    refresh(userId, active),
+                                  );
+                                }}
+                                className={`community-reaction-button rounded-full border px-2 py-0.5 text-xs ${
+                                  info.mine
+                                    ? "border-primary bg-primary/15"
+                                    : "border-border bg-card/50"
+                                }`}
+                              >
+                                {emoji} {info.count}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        <details className="alo-message-actions">
+                          <summary
+                            aria-label="Weitere Nachrichtenaktionen"
+                            title="Weitere Nachrichtenaktionen"
+                          >
+                            <MoreVertical aria-hidden="true" />
+                            <span className="sr-only">Weitere Nachrichtenaktionen</span>
+                          </summary>
+                          <div className={`flex flex-wrap gap-1 px-1 ${own ? "justify-end" : ""}`}>
+                            {QUICK_EMOJIS.slice(0, 4).map((e) => (
+                              <button
+                                key={e}
+                                type="button"
+                                className="text-xs opacity-40 transition hover:opacity-100"
+                                onClick={() => {
+                                  if (!userId || !active) return;
+                                  void reactToMessage(userId, m.id, e).then(() =>
                                     refresh(userId, active),
                                   );
                                 }}
                               >
-                                Löschen
+                                {e}
                               </button>
-                            </>
-                          )}
-                        </div>
-                      </details>
-                    </div>
-                  </Fragment>
-                );
-              })}
-              <div ref={bottomRef} />
+                            ))}
+                            <button
+                              type="button"
+                              className="text-[10px] text-muted-foreground"
+                              onClick={() => setReplyTo(m)}
+                            >
+                              Antwort
+                            </button>
+                            {userId && (
+                              <button
+                                type="button"
+                                className="text-[10px] text-muted-foreground"
+                                onClick={() => setPrefs(togglePinMessage(userId, m.id))}
+                              >
+                                {isPinned ? "Lösen" : "Pin"}
+                              </button>
+                            )}
+                            {userId && (
+                              <ContentActions
+                                userId={userId}
+                                text={m.content}
+                                title={`Nachricht aus ${headerTitle}`}
+                                source="Nexus"
+                              />
+                            )}
+                            {own && m.user_id !== "system" && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="text-[10px] text-muted-foreground"
+                                  disabled={!!editing}
+                                  onClick={() => {
+                                    if (userId && active)
+                                      setEditing({ message: m, owner: userId, target: active });
+                                  }}
+                                >
+                                  Bearbeiten
+                                </button>
+                                <button
+                                  type="button"
+                                  className="text-[10px] text-destructive"
+                                  onClick={() => {
+                                    if (!userId || !active) return;
+                                    if (
+                                      !window.confirm(
+                                        `Diese Nachricht ${mode === "supabase" ? "in der Cloud für alle Raumteilnehmer" : "auf diesem Gerät"} löschen? Gespeicherte Kopien in Sammlungen bleiben erhalten.`,
+                                      )
+                                    )
+                                      return;
+                                    void deleteChatMessage(userId, m.id).then(() =>
+                                      refresh(userId, active),
+                                    );
+                                  }}
+                                >
+                                  Löschen
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </details>
+                      </div>
+                    </Fragment>
+                  );
+                })}
+              </div>
             </div>
+            {awayFromLatest && (
+              <button
+                type="button"
+                onClick={jumpToLatest}
+                className="alo-nexus-latest mx-auto mb-1 flex min-h-11 shrink-0 items-center rounded-full px-4 text-xs font-medium"
+              >
+                ↓ Neueste Nachrichten
+              </button>
+            )}
 
             {editing &&
               editing.owner === userId &&
