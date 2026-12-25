@@ -84,7 +84,7 @@ test("the Alo sports route shows live matches with status, venue and refresh", (
   assert.match(route, /isLiveMatch/);
   assert.match(route, /matchStatusLabel/);
   assert.match(route, /aria-label="Daten aktualisieren"/);
-  assert.match(route, /Gerade kein Live-Spiel in den geladenen Daten\./);
+  assert.match(route, /Kein Live-Spiel in den geladenen Daten\./);
   assert.match(route, /sportsDbLeagueEventsPath/);
   assert.match(route, /sportsDbLeagueResultsPath/);
   assert.match(lib, /eventsnextleague\.php\?id=/);
@@ -117,7 +117,7 @@ test("the Alo sports route links to the full football table", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/sports.tsx"), "utf8");
   assert.match(route, /to="\/football"/);
-  assert.match(route, /Gesamte Tabelle in Alo Fu\u00dfball/);
+  assert.match(route, /Alle Spieltage & Tabelle/);
 });
 
 test("Sports invalidates Mira briefings on league change and refresh, including stale finalizers", () => {

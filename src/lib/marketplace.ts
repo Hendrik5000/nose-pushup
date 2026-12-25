@@ -229,7 +229,7 @@ const BUNDLED_MARKETPLACE_CATALOG = [
     publisher: "Alo",
     category: "app",
     description:
-      "Live-Spieltag, Bundesliga-Tabelle und persönliche Sportstatistiken in einer fokussierten Ansicht.",
+      "Fußball, Spieltage, komplette Tabellen, Lieblingsteams und Spielstatistiken in einer App.",
     icon: "sports",
     permissions: ["alo.navigate"],
     action: { type: "navigate", to: "/sports" },
@@ -241,7 +241,7 @@ const BUNDLED_MARKETPLACE_CATALOG = [
     publisher: "Alo",
     category: "app",
     description:
-      "Bundesliga live: aktuelle Spieltage mit Ergebnissen und Ansetzungen sowie die komplette Tabelle.",
+      "Bisheriger Fußball-Einstieg in Alo Sports: Spieltage, Ergebnisse und Tabellen. Bestehende Verknüpfungen bleiben nutzbar.",
     icon: "league",
     permissions: ["alo.navigate"],
     action: { type: "navigate", to: "/football" },
