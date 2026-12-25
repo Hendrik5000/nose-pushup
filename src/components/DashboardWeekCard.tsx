@@ -422,7 +422,9 @@ function AccountWeekCard({ userId }: { userId: string }) {
                                   setCalendarMessage("Kalenderdatei zum Download vorbereitet.");
                                 } catch (error) {
                                   setCalendarMessage(
-                                    error instanceof Error ? error.message : "Export fehlgeschlagen.",
+                                    error instanceof Error
+                                      ? error.message
+                                      : "Export fehlgeschlagen.",
                                   );
                                 }
                               }}

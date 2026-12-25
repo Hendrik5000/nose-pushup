@@ -40,7 +40,10 @@ function foldLine(line: string): string {
 }
 
 function utcStamp(date: Date) {
-  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  return date
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}Z$/, "Z");
 }
 
 function wallTime(day: Date, time: string) {

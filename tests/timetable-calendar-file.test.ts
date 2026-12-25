@@ -15,7 +15,10 @@ const entry = {
 const date = new Date(2026, 11, 25, 8);
 const now = new Date(2026, 11, 25, 7);
 const stamp = (value: Date) =>
-  value.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  value
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}Z$/, "Z");
 
 test("single occurrence matches device-local times and excludes teacher/account data", () => {
   const file = timetableCalendarFile({ entry, date }, now);
@@ -47,16 +50,14 @@ test("invalid time, day, id and DST transition do not silently export wrong time
     const late = new Date(day);
     late.setHours(23, 59);
     if (day.getTimezoneOffset() !== late.getTimezoneOffset()) {
-      assert.throws(() =>
-        timetableCalendarFile({ entry: { ...entry, day: 6 }, date: day }, now),
-      );
+      assert.throws(() => timetableCalendarFile({ entry: { ...entry, day: 6 }, date: day }, now));
     }
   }
 });
 
 test("export only exists in an expanded appointment and uses explicit click", () => {
   const source = readFileSync("src/components/DashboardWeekCard.tsx", "utf8");
-  const details = source.slice(source.indexOf("<details className=\"group\">"));
+  const details = source.slice(source.indexOf('<details className="group">'));
   assert.match(details, /downloadTimetableCalendarFile\(\{ entry, date \}, new Date\(\)\)/);
   assert.match(details, /Nur dieses Datum, Titel, Uhrzeit und ggf. Raum. Keine Lehrkraft./);
   assert.match(source, /<AccountWeekCard key=\{userId\}/);
