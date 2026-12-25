@@ -6,6 +6,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { createClub, joinClubByCode } from "@/lib/club.functions";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { createClubAccountScope } from "@/lib/club-account-scope";
+import {
+  createClubPostPreview,
+  matchesClubPostPreview,
+  filterClubPosts,
+  searchClubPosts,
+  type ClubPostPreview,
+} from "@/lib/club-feed-preview";
 import { ChevronDown, Copy } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/clubs")({
@@ -117,9 +124,19 @@ function ClubsPage() {
   const [code, setCode] = useState("");
   const [message, setMessage] = useState("");
   const [copyNotice, setCopyNotice] = useState("");
+  const [postPreview, setPostPreview] = useState<ClubPostPreview | null>(null);
+  const [ownPostsOnly, setOwnPostsOnly] = useState(false);
+  const [postSearch, setPostSearch] = useState("");
+  const clubTarget = useRef<Club | null>(null);
+  const postAttempt = useRef<symbol | null>(null);
 
   const accountScope = useRef(createClubAccountScope()).current;
   const clearPrivateState = useCallback(() => {
+    clubTarget.current = null;
+    postAttempt.current = null;
+    setPostPreview(null);
+    setOwnPostsOnly(false);
+    setPostSearch("");
     setClub(null);
     setMembers([]);
     setPosts([]);
@@ -172,6 +189,19 @@ function ClubsPage() {
         setLeagueError(Boolean(leagueResult.error));
         setLeague((leagueResult.data ?? []) as unknown as LeagueRow[]);
         const clubId = ((membership.data ?? []) as unknown as { club_id: string }[])[0]?.club_id;
+        if (clubTarget.current?.id !== clubId) {
+          clubTarget.current = null;
+          postAttempt.current = null;
+          setPostPreview(null);
+          setMessage("");
+          setOwnPostsOnly(false);
+          setPostSearch("");
+          setClub(null);
+          setMembers([]);
+          setPosts([]);
+          setBusy((current) => (current === "post" ? null : current));
+          setConfirmLeave(false);
+        }
         if (!clubId) {
           setClub(null);
           setMembers([]);
@@ -195,7 +225,10 @@ function ClubsPage() {
         if (!current()) return;
         if (clubResult.error || !clubResult.data || stats.error || feed.error)
           throw new Error("Club unavailable");
-        setClub(clubResult.data as unknown as Club);
+        const nextClub = clubResult.data as unknown as Club;
+        if (clubTarget.current?.name !== nextClub.name) setPostPreview(null);
+        clubTarget.current = nextClub;
+        setClub(nextClub);
         setMembers((stats.data ?? []) as unknown as MemberStat[]);
         setPosts((feed.data ?? []) as unknown as Post[]);
       } catch {
@@ -265,26 +298,47 @@ function ClubsPage() {
     }
   };
 
+  const preparePost = () => {
+    if (busy || !club || clubTarget.current?.id !== club.id) return;
+    setError(null);
+    setPostPreview(createClubPostPreview(accountScope.snapshot(), club, message));
+  };
+
   const handlePost = async () => {
-    if (!club || !userId || !message.trim()) return;
+    if (!postPreview || !club || !userId || busy || postAttempt.current) return;
     const account = accountScope.snapshot();
-    if (account.userId !== userId) return;
+    if (
+      account.userId !== userId ||
+      !matchesClubPostPreview(postPreview, account, clubTarget.current, message)
+    )
+      return;
+    const attempt = Symbol();
+    postAttempt.current = attempt;
+    const current = () =>
+      accountScope.isCurrent(account) &&
+      clubTarget.current?.id === postPreview.clubId &&
+      postAttempt.current === attempt;
     setBusy("post");
     setError(null);
-    const body = message.trim().slice(0, 280);
     try {
-      const { error: postError } = await supabase
-        .from("club_posts" as never)
-        .insert({ club_id: club.id, user_id: userId, kind: "text", body } as never);
+      const { error: postError } = await supabase.from("club_posts" as never).insert({
+        club_id: postPreview.clubId,
+        user_id: postPreview.userId,
+        kind: "text",
+        body: postPreview.body,
+      } as never);
       if (postError) throw postError;
-      if (!accountScope.isCurrent(account)) return;
+      if (!current()) return;
       setMessage("");
+      setPostPreview(null);
       await load(true);
     } catch {
-      if (accountScope.isCurrent(account))
-        setError("Der Beitrag konnte nicht gesendet werden. Dein Text ist noch da.");
+      if (current()) setError("Der Beitrag konnte nicht gesendet werden. Dein Text ist noch da.");
     } finally {
-      if (accountScope.isCurrent(account)) setBusy(null);
+      if (current()) {
+        postAttempt.current = null;
+        setBusy(null);
+      }
     }
   };
 
@@ -317,6 +371,12 @@ function ClubsPage() {
     ? Math.min(100, Math.round((totalReps / Math.max(1, club.weekly_goal)) * 100))
     : 0;
   const tier = tierFor(totalReps);
+  const visiblePosts = searchClubPosts(filterClubPosts(posts, userId, ownPostsOnly), postSearch);
+  const ownPostCount = filterClubPosts(posts, userId, true).length;
+  const visiblePreview =
+    postPreview && matchesClubPostPreview(postPreview, accountScope.snapshot(), club, message)
+      ? postPreview
+      : null;
 
   return (
     <main
@@ -408,7 +468,7 @@ function ClubsPage() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                void handlePost();
+                preparePost();
               }}
               className="alo-club-inline"
             >
@@ -416,19 +476,72 @@ function ClubsPage() {
                 Nachricht
                 <input
                   value={message}
-                  onChange={(e) => setMessage(e.target.value)}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    setPostPreview(null);
+                  }}
+                  disabled={busy !== null}
                   maxLength={280}
                   placeholder="Kurzer Post an den Club …"
                 />
               </label>
               <button type="submit" disabled={busy !== null || !message.trim()}>
-                {busy === "post" ? "Sendet …" : "Senden"}
+                Vorschau
               </button>
             </form>
-            {posts.length ? (
+            {visiblePreview && (
+              <section className="alo-club-post-preview" aria-label="Beitragsvorschau">
+                <strong>Vorschau · {visiblePreview.clubName}</strong>
+                <p>{visiblePreview.body}</p>
+                <small>Erst nach „Veröffentlichen“ für den Club sichtbar.</small>
+                <div className="alo-club-actions">
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => setPostPreview(null)}
+                  >
+                    Weiter bearbeiten
+                  </button>
+                  <button type="button" disabled={busy !== null} onClick={() => void handlePost()}>
+                    {busy === "post" ? "Sendet …" : "Veröffentlichen"}
+                  </button>
+                </div>
+              </section>
+            )}
+            <div className="alo-club-actions" role="group" aria-label="Geladene Beiträge filtern">
+              <button
+                type="button"
+                aria-pressed={!ownPostsOnly}
+                onClick={() => setOwnPostsOnly(false)}
+              >
+                Alle ({posts.length})
+              </button>
+              <button
+                type="button"
+                aria-pressed={ownPostsOnly}
+                onClick={() => setOwnPostsOnly(true)}
+              >
+                Meine ({ownPostCount})
+              </button>
+            </div>
+            <label>
+              Geladene Beiträge durchsuchen
+              <input
+                type="search"
+                value={postSearch}
+                onChange={(e) => setPostSearch(e.target.value)}
+                maxLength={100}
+                placeholder="Suchbegriff …"
+              />
+            </label>
+            {postSearch.trim() && (
+              <small role="status">{visiblePosts.length} Treffer in den geladenen Beiträgen</small>
+            )}
+            {visiblePosts.length ? (
               <ul className="alo-club-posts">
-                {posts.map((p) => (
+                {visiblePosts.map((p) => (
                   <li key={p.id}>
+                    {p.user_id === userId && <small>Dein Beitrag</small>}
                     <p>{p.body}</p>
                     <time dateTime={p.created_at}>
                       {new Date(p.created_at).toLocaleString("de-DE", {
@@ -440,7 +553,13 @@ function ClubsPage() {
                 ))}
               </ul>
             ) : (
-              <p>Noch keine Beiträge.</p>
+              <p>
+                {postSearch.trim()
+                  ? "Keine passenden Beiträge in der geladenen Liste."
+                  : ownPostsOnly
+                    ? "Keine eigenen Beiträge in der geladenen Liste."
+                    : "Noch keine Beiträge."}
+              </p>
             )}
           </ClubFold>
         </>

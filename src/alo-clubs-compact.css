@@ -168,3 +168,22 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
   border-radius: 10px;
   background: var(--secondary);
 }
+
+.alo-club-post-preview {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.alo-club-post-preview p {
+  white-space: pre-wrap;
+  color: var(--foreground);
+}
+.alo-club-actions button[aria-pressed="true"] {
+  background: var(--foreground);
+  color: var(--background);
+}
