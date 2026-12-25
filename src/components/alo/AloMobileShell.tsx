@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CirclePlus,
+  Check,
   Dumbbell,
   Folder,
   Gamepad2,
@@ -50,6 +51,7 @@ import { AloArtwork } from "./AloArtwork";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import "@/alo-mobile-shell.css";
 import "@/alo-dock-folders.css";
+import "@/alo-library-polish.css";
 
 type App = {
   id: string;
@@ -76,7 +78,13 @@ const apps: readonly App[] = [
   { id: "training", label: "Training", href: "/training", Icon: Dumbbell },
   { id: "exercises", label: "Übungen", href: "/exercises", Icon: Activity },
   { id: "gta6", label: "GTA VI Hub", href: "/gta6", Icon: Gamepad2 },
-  { id: "sport", label: "Sport", href: "/sports", Icon: Activity },
+  {
+    id: "sport",
+    label: "Alo Sports",
+    href: "/sports",
+    Icon: Activity,
+    description: "Fußball, Spieltage und Tabelle",
+  },
   { id: "marketplace", label: "Marketplace", href: "/marketplace", Icon: Store },
   { id: "games", label: "Spiele", href: "/games", Icon: Gamepad2 },
   { id: "tools", label: "Werkzeuge", href: "/tools", Icon: Wrench },
@@ -289,7 +297,11 @@ export function AloMobileShell({
               </header>
               <nav className="alo-shell-grid" aria-label="Alle Alo-Apps">
                 {visible.map((app) => (
-                  <article key={app.id} className="alo-shell-tile">
+                  <article
+                    key={app.id}
+                    className="alo-shell-tile"
+                    data-pinned={pins.includes(app.id) || undefined}
+                  >
                     <a href={app.href} title={app.description} {...externalAppAttributes(app)}>
                       <span>
                         {app.label}
@@ -306,8 +318,12 @@ export function AloMobileShell({
                     </a>
                     <button
                       type="button"
-                      aria-label={app.label + " ins Dock ziehen oder hinzufügen"}
-                      title={app.label + " ins Dock"}
+                      aria-label={
+                        pins.includes(app.id)
+                          ? app.label + " ist bereits im Dock; zum Verschieben ziehen"
+                          : app.label + " ins Dock ziehen oder hinzufügen"
+                      }
+                      title={pins.includes(app.id) ? "Bereits im Dock" : app.label + " ins Dock"}
                       onPointerDown={(e) => grab(e, app.id)}
                       onPointerMove={move}
                       onPointerUp={release}
@@ -316,11 +332,19 @@ export function AloMobileShell({
                       onClick={(e) => {
                         const touchTap =
                           (e.nativeEvent as globalThis.PointerEvent).pointerType === "touch";
-                        if ((e.detail === 0 || (touchTap && !editing)) && !pins.includes(app.id))
-                          place(app.id, pins.length);
+                        if (pins.includes(app.id)) {
+                          if (e.detail === 0 || touchTap)
+                            setNotice(app.label + " ist bereits im Dock.");
+                          return;
+                        }
+                        if (e.detail === 0 || (touchTap && !editing)) place(app.id, pins.length);
                       }}
                     >
-                      <CirclePlus aria-hidden="true" />
+                      {pins.includes(app.id) ? (
+                        <Check aria-hidden="true" />
+                      ) : (
+                        <CirclePlus aria-hidden="true" />
+                      )}
                     </button>
                   </article>
                 ))}
@@ -340,6 +364,7 @@ export function AloMobileShell({
               <button
                 type="button"
                 aria-label="Dock bearbeiten"
+                title={`${pins.length} von ${ALO_DOCK_LIMIT} belegten Plätzen`}
                 aria-expanded={editing}
                 onClick={() => setEditing(!editing)}
               >
