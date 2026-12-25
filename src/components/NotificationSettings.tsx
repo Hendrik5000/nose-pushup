@@ -88,7 +88,9 @@ function NotificationToggleState({
       <span className="text-xs text-muted-foreground">{active ? "Ein" : "Aus"}</span>
       <span
         className={`flex h-6 w-11 items-center rounded-full border p-0.5 ${
-          active ? "justify-end border-foreground bg-foreground" : "justify-start border-muted-foreground bg-background"
+          active
+            ? "justify-end border-foreground bg-foreground"
+            : "justify-start border-muted-foreground bg-background"
         }`}
       >
         <span

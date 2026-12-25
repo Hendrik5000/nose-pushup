@@ -10,14 +10,20 @@ test("notification settings retain the existing three independently guarded cont
     ["togglePush", "pushEnabled"],
     ["toggleTasks", "taskEnabled"],
   ]) {
-    assert.match(source, new RegExp(`onClick=\\{\\(\\) => void ${handler}\\(\\)\\}\\s+aria-pressed=\\{${state}\\}`));
+    assert.match(
+      source,
+      new RegExp(`onClick=\\{\\(\\) => void ${handler}\\(\\)\\}\\s+aria-pressed=\\{${state}\\}`),
+    );
     assert.match(source, new RegExp(`<NotificationToggleState\\s+active=\\{${state}\\}`));
   }
   assert.match(source, /disabled=\{loading \|\| !canChangePush\(pushStatus\)\}/);
 });
 
 test("unknown and unavailable states never display a false off switch", () => {
-  const visual = source.slice(source.indexOf("function NotificationToggleState"), source.indexOf("export function NotificationSettings"));
+  const visual = source.slice(
+    source.indexOf("function NotificationToggleState"),
+    source.indexOf("export function NotificationSettings"),
+  );
   assert.match(visual, /if \(busy \|\| unavailable\)/);
   assert.match(visual, /Prüft …/);
   assert.match(visual, /Nicht verfügbar/);
