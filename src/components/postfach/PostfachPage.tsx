@@ -304,7 +304,10 @@ export function PostfachPage() {
   };
 
   const header = (
-    <header data-postfach-compact-header="" className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <header
+      data-postfach-compact-header=""
+      className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+    >
       <div>
         <h1 className="text-2xl font-semibold">Postfach</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -338,7 +341,10 @@ export function PostfachPage() {
 
       <PostfachFilterBar filter={filter} unreadCount={postfach.unreadCount} onChange={setFilter} />
       {showInbox && (
-        <div data-postfach-compact-search="" className="mt-3 flex min-w-0 items-center gap-2 rounded-2xl bg-secondary px-3 focus-within:ring-1 focus-within:ring-ring">
+        <div
+          data-postfach-compact-search=""
+          className="mt-3 flex min-w-0 items-center gap-2 rounded-2xl bg-secondary px-3 focus-within:ring-1 focus-within:ring-ring"
+        >
           <Search size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
           <input
             ref={searchInput}
