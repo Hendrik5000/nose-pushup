@@ -293,7 +293,8 @@ test("cancelled color change preserves the current side and running local bot tu
 test("history replays the actual board without changing the ongoing game", () => {
   const { elements } = bootChessPage();
   const board = elements.get("board")!;
-  const square = (name: string) => board.children.find((b) => b.attributes.get("aria-label")?.startsWith(name+" "))!;
+  const square = (name: string) =>
+    board.children.find((b) => b.attributes.get("aria-label")?.startsWith(name + " "))!;
   playOpening(elements);
   square("e7").dispatch("click");
   square("e5").dispatch("click");
@@ -327,9 +328,19 @@ test("historical view stays pinned when Mira finishes a scheduled move", () => {
   selector.dispatch("change");
   timers.shift()!();
   const board = elements.get("board")!;
-  assert.equal(board.children.find((b) => b.attributes.get("aria-label")?.startsWith("e2 "))!.attributes.get("aria-label"), "e2 weiß Bauer");
+  assert.equal(
+    board.children
+      .find((b) => b.attributes.get("aria-label")?.startsWith("e2 "))!
+      .attributes.get("aria-label"),
+    "e2 weiß Bauer",
+  );
   assert.equal(selector.value, "0");
   assert.match(elements.get("history")!.textContent, /e4 .+/);
   elements.get("history-return")!.dispatch("click");
-  assert.equal(board.children.find((b) => b.attributes.get("aria-label")?.startsWith("e4 "))!.attributes.get("aria-label"), "e4 weiß Bauer");
+  assert.equal(
+    board.children
+      .find((b) => b.attributes.get("aria-label")?.startsWith("e4 "))!
+      .attributes.get("aria-label"),
+    "e4 weiß Bauer",
+  );
 });
