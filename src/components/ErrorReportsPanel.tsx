@@ -96,7 +96,11 @@ export function ErrorReportsPanel() {
             }`}
           >
             {label} ·{" "}
-            {id === "open" ? open.length : id === "fixed" ? reports.length - open.length : reports.length}
+            {id === "open"
+              ? open.length
+              : id === "fixed"
+                ? reports.length - open.length
+                : reports.length}
           </button>
         ))}
       </div>

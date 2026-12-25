@@ -34,10 +34,22 @@ const samples = [
 ];
 
 test("filters status and local message searches without changing report order or contents", () => {
-  assert.deepEqual(visibleErrorReports(samples, "open", "").map((r) => r.id), ["1", "3"]);
-  assert.deepEqual(visibleErrorReports(samples, "fixed", " invariant ").map((r) => r.id), ["2"]);
-  assert.deepEqual(visibleErrorReports(samples, "all", "ERROR").map((r) => r.id), ["1", "2", "3"]);
-  assert.deepEqual(visibleErrorReports(samples, "open", "/sports").map((r) => r.id), ["1"]);
+  assert.deepEqual(
+    visibleErrorReports(samples, "open", "").map((r) => r.id),
+    ["1", "3"],
+  );
+  assert.deepEqual(
+    visibleErrorReports(samples, "fixed", " invariant ").map((r) => r.id),
+    ["2"],
+  );
+  assert.deepEqual(
+    visibleErrorReports(samples, "all", "ERROR").map((r) => r.id),
+    ["1", "2", "3"],
+  );
+  assert.deepEqual(
+    visibleErrorReports(samples, "open", "/sports").map((r) => r.id),
+    ["1"],
+  );
   assert.deepEqual(visibleErrorReports(samples, "all", "private"), []);
   assert.equal(samples[1].fixed, true);
 });
@@ -62,7 +74,6 @@ test("technical details are collapsed, all loaded reports are paginated and copy
   assert.match(panel, /disabled=\{open.length === reports.length\}/);
   assert.doesNotMatch(panel, /fetch\(|supabase|sendSanitizedErrorReport/);
 });
-
 
 test("refresh is available even when no local reports are stored", () => {
   const panel = readFileSync("src/components/ErrorReportsPanel.tsx", "utf8");
