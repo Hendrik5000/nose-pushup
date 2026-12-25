@@ -50,3 +50,20 @@ test("status, tools and composer keep theme-neutral colors and quick send remain
   assert.match(shell, /onClick=\{\(\) => void askMiraDraft\(\)\}/);
   assert.match(layout, /& > summary::before \{\s*content: none !important;/);
 });
+
+test("Nexus locks the document and ancestors, but retains independent scrollable message lists", () => {
+  const pageLock = styles.slice(styles.indexOf("/* Nexus must never create a second"));
+  assert.match(pageLock, /html:root:has\(\.alo-mobile-shell\[data-alo-nexus\]\) \{/);
+  assert.match(pageLock, /height: var\(--alo-nexus-screen-height\) !important;/);
+  assert.match(pageLock, /body \{[\s\S]*?overflow: hidden !important/);
+  assert.match(pageLock, /#root,[\s\S]*?\.authenticated-shell:has[\s\S]*?max-height: 100%/);
+  assert.match(pageLock, /min-height: 0 !important;/);
+  assert.match(pageLock, /> \.alo-shell-dock \{\s*grid-row: 2;/);
+  assert.match(
+    pageLock,
+    /\.sport-chat-message-list, \.community-list-scroll\)[\s\S]*?overflow-y: auto !important/,
+  );
+  assert.match(pageLock, /overscroll-behavior-y: contain/);
+  assert.match(pageLock, /--alo-nexus-screen-height: clamp\(min\(270px, 100dvh\)/);
+  assert.doesNotMatch(pageLock, /touch-action: none/);
+});
