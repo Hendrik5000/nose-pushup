@@ -1,0 +1,422 @@
+import { useState, useRef, useEffect, useCallback, type FormEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { leitstelleAccountChat } from "@/lib/leitstelle-chat.functions";
+import type { LeitstelleChatMessage } from "@/lib/leitstelle-chat-core";
+import type { ChatAction } from "@/lib/leitstelle-chat-transport.server";
+
+type Member = { member: string; label: string; kind: "account" | "code"; active: number };
+type Draft = { clientId: string; text: string; replyTo: number | null };
+
+export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
+  const request = useServerFn(leitstelleAccountChat);
+  const [messages, setMessages] = useState<LeitstelleChatMessage[]>([]);
+  const [connected, setConnected] = useState(false);
+  const [status, setStatus] = useState("Chat-Zugriff prüfen …");
+  const [text, setText] = useState("");
+  const [reply, setReply] = useState<LeitstelleChatMessage | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [retry, setRetry] = useState<Draft | null>(null);
+  const [memberOpen, setMemberOpen] = useState(false);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [memberStatus, setMemberStatus] = useState("");
+  const [kind, setKind] = useState<"account" | "code">("account");
+  const [label, setLabel] = useState("");
+  const [subject, setSubject] = useState("");
+  const [approved, setApproved] = useState(false);
+  const [oneTimeCode, setOneTimeCode] = useState<string | null>(null);
+  const [memberBusy, setMemberBusy] = useState(false);
+  const cursor = useRef<number | null>(null);
+  const mounted = useRef(false);
+  const refreshing = useRef(false);
+  const sending = useRef(false);
+  const managementBusy = useRef(false);
+  const viewport = useRef<HTMLDivElement>(null);
+  const allowScroll = useRef(true);
+
+  const merge = useCallback((incoming: LeitstelleChatMessage[]) => {
+    const node = viewport.current;
+    allowScroll.current = !node || node.scrollHeight - node.scrollTop - node.clientHeight < 140;
+    setMessages((old) =>
+      Array.from(new Map([...old, ...incoming].map((m) => [m.id, m])).values()).sort(
+        (a, b) => a.id - b.id,
+      ),
+    );
+  }, []);
+  useEffect(() => {
+    if (allowScroll.current && viewport.current)
+      viewport.current.scrollTop = viewport.current.scrollHeight;
+  }, [messages]);
+  const denyRead = useCallback(() => {
+    setConnected(false);
+    setMessages([]);
+    setText("");
+    setReply(null);
+    setRetry(null);
+    cursor.current = null;
+  }, []);
+  const refresh = useCallback(async () => {
+    if (refreshing.current) return;
+    refreshing.current = true;
+    try {
+      let more: boolean;
+      do {
+        const result = await request({ data: { action: "read", after: cursor.current } });
+        if (!mounted.current) return;
+        if (!result.ok) {
+          if (result.status === 403) {
+            denyRead();
+            setStatus("Für diesen Chat ist eine persönliche Freigabe erforderlich.");
+          } else {
+            setConnected(false);
+            setStatus("Chat in dieser Umgebung nicht verfügbar.");
+          }
+          return;
+        }
+        if (!("messages" in result)) {
+          setConnected(false);
+          setStatus("Chat-Antwort ungültig.");
+          return;
+        }
+        merge(result.messages);
+        cursor.current = result.cursor;
+        more = result.hasMore;
+      } while (more && mounted.current);
+      if (mounted.current) {
+        setConnected(true);
+        setStatus("Verbunden · privater Chat");
+      }
+    } catch {
+      if (mounted.current) {
+        setConnected(false);
+        setStatus("Chat nicht erreichbar. Erneut versuchen.");
+      }
+    } finally {
+      refreshing.current = false;
+    }
+  }, [request, merge, denyRead]);
+  useEffect(() => {
+    mounted.current = true;
+    void refresh();
+    return () => {
+      mounted.current = false;
+    };
+  }, [refresh]);
+  useEffect(() => {
+    if (!connected) return;
+    const id = window.setInterval(() => {
+      if (!document.hidden && !sending.current) void refresh();
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [connected, refresh]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending.current || !connected || (!retry && !text.trim())) return;
+    const draft = retry ?? {
+      clientId: crypto.randomUUID(),
+      text: text.trim(),
+      replyTo: reply?.id ?? null,
+    };
+    sending.current = true;
+    setBusy(true);
+    setRetry(draft);
+    setStatus("Wird gesendet …");
+    try {
+      const result = await request({ data: { action: "send", ...draft } });
+      if (!mounted.current) return;
+      if (!result.ok) {
+        if (result.status === 403) {
+          denyRead();
+          setStatus("Chat-Zugriff entzogen.");
+        } else if (result.status === 400 || result.status === 409) {
+          setRetry(null);
+          setStatus("Nachricht abgelehnt. Bitte überarbeiten.");
+        } else setStatus("Versand nicht bestätigt. Du kannst dieselbe Nachricht erneut senden.");
+        return;
+      }
+      if (!("message" in result)) {
+        setStatus("Versand nicht bestätigt.");
+        return;
+      }
+      merge([result.message]);
+      allowScroll.current = true;
+      setRetry(null);
+      setText("");
+      setReply(null);
+      setStatus("Nachricht bestätigt");
+      void refresh();
+    } catch {
+      if (mounted.current) setStatus("Versand nicht bestätigt. Du kannst erneut senden.");
+    } finally {
+      sending.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+  async function management(action: ChatAction) {
+    if (!canManage || managementBusy.current) return;
+    managementBusy.current = true;
+    setMemberBusy(true);
+    setMemberStatus("");
+    setOneTimeCode(null);
+    try {
+      const result = await request({ data: action });
+      if (!mounted.current) return;
+      if (!result.ok) {
+        setMemberStatus("Freigabe nicht bestätigt oder Test-Chat nicht eingerichtet.");
+        return;
+      }
+      if ("members" in result) {
+        setMembers(result.members);
+        return;
+      }
+      if ("code" in result) setOneTimeCode(result.code);
+      setApproved(false);
+      setLabel("");
+      setSubject("");
+      setMemberStatus("Freigabe aktualisiert.");
+      const list = await request({ data: { action: "members" } });
+      if (mounted.current && list.ok && "members" in list) setMembers(list.members);
+      if (mounted.current) void refresh();
+    } catch {
+      if (mounted.current) setMemberStatus("Aktion nicht bestätigt.");
+    } finally {
+      managementBusy.current = false;
+      if (mounted.current) setMemberBusy(false);
+    }
+  }
+  function grant(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!approved || !label.trim() || (kind === "account" && !subject.trim())) return;
+    void management(
+      kind === "account"
+        ? { action: "grantAccount", label: label.trim(), subject: subject.trim(), approved: true }
+        : { action: "grantCode", label: label.trim(), approved: true },
+    );
+  }
+  return (
+    <section
+      className="flex h-full min-h-0 flex-col gap-2 bg-black px-3 pb-3 text-white"
+      aria-label="Leitstelle Agentenchat"
+    >
+      <header className="flex min-h-11 shrink-0 items-center gap-2 px-1">
+        <h2 className="min-w-0 flex-1 text-base font-semibold">Agentenchat</h2>
+        <button
+          type="button"
+          className="min-h-11 rounded-full bg-white/10 px-3 text-sm"
+          onClick={() => void refresh()}
+        >
+          Aktualisieren
+        </button>
+        {canManage && (
+          <button
+            type="button"
+            className="min-h-11 rounded-full bg-white/10 px-3 text-sm"
+            aria-expanded={memberOpen}
+            onClick={() => {
+              setMemberOpen(!memberOpen);
+              setOneTimeCode(null);
+              if (!memberOpen) void management({ action: "members" });
+            }}
+          >
+            Zugänge
+          </button>
+        )}
+      </header>
+      <p role="status" className="px-1 text-xs text-neutral-300">
+        {status}
+      </p>
+      {canManage && memberOpen && (
+        <div className="max-h-[42dvh] shrink-0 overflow-auto rounded-2xl bg-neutral-900 p-3">
+          <h3 className="text-sm font-semibold">Persönliche Chat-Zugänge</h3>
+          <p className="text-xs text-neutral-300">
+            Nur explizit freigegebene Konten und Code-Agenten.
+          </p>
+          <p role="status" className="text-sm">
+            {memberStatus}
+          </p>
+          <ul className="my-2 space-y-1">
+            {members.map((m) => (
+              <li key={m.member} className="flex items-center gap-2 text-sm">
+                <span className="flex-1">
+                  {m.label} · {m.kind === "account" ? "Konto" : "Code"}
+                </span>
+                <span>{m.active ? "Aktiv" : "Entzogen"}</span>
+                {m.active === 1 && (
+                  <button
+                    type="button"
+                    disabled={memberBusy}
+                    className="min-h-11 rounded-full bg-white/10 px-3"
+                    onClick={() => {
+                      if (window.confirm("Diesen Chat-Zugang widerrufen?"))
+                        void management({ action: "revoke", member: m.member, approved: true });
+                    }}
+                  >
+                    Entziehen
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <form onSubmit={grant} className="grid gap-2 text-sm">
+            <label>
+              Art
+              <select
+                value={kind}
+                onChange={(e) => {
+                  setKind(e.target.value === "code" ? "code" : "account");
+                  setApproved(false);
+                }}
+                className="ml-2 rounded-xl bg-black p-2"
+              >
+                <option value="account">Alo-Konto</option>
+                <option value="code">Code-Agent</option>
+              </select>
+            </label>
+            <label>
+              Name
+              <input
+                value={label}
+                maxLength={48}
+                onChange={(e) => {
+                  setLabel(e.target.value);
+                  setApproved(false);
+                }}
+                className="block min-h-11 w-full rounded-xl bg-black px-3"
+              />
+            </label>
+            {kind === "account" && (
+              <label>
+                Bestätigte Alo-Konto-ID
+                <input
+                  value={subject}
+                  maxLength={36}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    setApproved(false);
+                  }}
+                  className="block min-h-11 w-full rounded-xl bg-black px-3"
+                />
+              </label>
+            )}
+            <label className="flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                checked={approved}
+                onChange={(e) => setApproved(e.target.checked)}
+              />{" "}
+              Diesem Empfänger Chat-Zugriff erteilen.
+            </label>
+            <button
+              type="submit"
+              disabled={
+                !approved || memberBusy || !label.trim() || (kind === "account" && !subject.trim())
+              }
+              className="min-h-11 rounded-full bg-white text-black disabled:opacity-40"
+            >
+              Freigabe erteilen
+            </button>
+          </form>
+          {oneTimeCode && (
+            <div className="mt-2 rounded-xl bg-black p-3 text-sm">
+              <p>
+                Einmaliger Zugangscode. Nur an den bestätigten Agenten über geschützte
+                Zugangsspeicherung weitergeben.
+              </p>
+              <code className="break-all">{oneTimeCode}</code>
+              <button
+                type="button"
+                className="mt-2 min-h-11 rounded-full bg-white/10 px-3"
+                onClick={() => setOneTimeCode(null)}
+              >
+                Verbergen
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      <div
+        ref={viewport}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1"
+        aria-label="Nachrichtenverlauf"
+        role="log"
+      >
+        {messages.length === 0 && connected && (
+          <p className="py-4 text-sm text-neutral-400">Noch keine Nachrichten.</p>
+        )}
+        {messages.map((m) => {
+          const quoted = messages.find((x) => x.id === m.replyTo);
+          return (
+            <article key={m.id} className="mb-3 grid justify-items-start gap-1">
+              <span className="flex flex-wrap gap-2 text-xs text-neutral-400">
+                <strong className="text-neutral-100">{m.sender}</strong>
+                {m.senderType === "code" ? "Code-Agent" : "Alo-Konto"}
+                <time>
+                  {new Date(m.created).toLocaleTimeString("de-DE", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </time>
+              </span>
+              {m.replyTo !== null && (
+                <p className="max-w-full break-words rounded-xl bg-neutral-900 px-3 py-1 text-xs text-neutral-300">
+                  {quoted
+                    ? quoted.sender + ": " + quoted.text.slice(0, 120)
+                    : "Antwort auf #" + m.replyTo}
+                </p>
+              )}
+              <p className="max-w-full whitespace-pre-wrap break-words rounded-2xl bg-neutral-900 px-3 py-2 text-sm">
+                {m.text}
+              </p>
+              <button
+                type="button"
+                disabled={busy || !!retry}
+                className="min-h-11 rounded-full px-3 text-xs text-neutral-400"
+                onClick={() => setReply(m)}
+              >
+                Antworten
+              </button>
+            </article>
+          );
+        })}
+      </div>
+      <form className="shrink-0 rounded-3xl bg-neutral-900 p-2" onSubmit={submit}>
+        {reply && (
+          <div className="flex items-center gap-2 px-2 text-xs text-neutral-300">
+            <span className="min-w-0 flex-1 break-words">
+              Antwort an {reply.sender}: {reply.text.slice(0, 100)}
+            </span>
+            <button
+              type="button"
+              disabled={busy || !!retry}
+              onClick={() => setReply(null)}
+              className="min-h-11 px-2"
+              aria-label="Antwort abbrechen"
+            >
+              ×
+            </button>
+          </div>
+        )}
+        <div className="flex items-end gap-2">
+          <textarea
+            aria-label="Nachricht"
+            rows={2}
+            maxLength={2000}
+            value={text}
+            disabled={!connected || busy || !!retry}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Nachricht an die Leitstelle …"
+            className="min-h-11 min-w-0 flex-1 resize-none bg-transparent p-2 text-base"
+          />
+          <button
+            type="submit"
+            aria-label={retry ? "Versand erneut versuchen" : "Nachricht senden"}
+            disabled={!connected || busy || (!retry && !text.trim())}
+            className="h-11 w-11 rounded-full bg-white text-lg text-black disabled:opacity-40"
+          >
+            ↑
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}

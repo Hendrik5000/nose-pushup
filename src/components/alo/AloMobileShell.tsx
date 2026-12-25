@@ -14,6 +14,7 @@ import {
   MessageCircle,
   Search,
   Settings2,
+  ShieldCheck,
   Sparkles,
   Store,
   Wrench,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { ALARM_SETTINGS_EVENT, readSavedAlarmSettings, type AlarmSettings } from "@/lib/alarm";
 import { browserGta6Storage } from "@/lib/gta6-progress";
+import { getAdminAreaAccess } from "@/lib/admin.functions";
 import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
 import {
   ALO_LIBRARY_QUERY_LIMIT,
@@ -132,6 +134,23 @@ export function AloMobileShell({
     setFilter(next);
     saveLibraryQuery(libraryQueryStorage(), userId, next);
   }
+  const [adminAccess, setAdminAccess] = useState<{ userId: string; granted: boolean } | null>(null);
+  useEffect(() => {
+    setAdminAccess(null);
+    if (!library || !userId) return;
+    let active = true;
+    void getAdminAreaAccess()
+      .then((granted) => {
+        if (active) setAdminAccess({ userId, granted: granted === true });
+      })
+      .catch(() => {
+        if (active) setAdminAccess(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [library, userId]);
+
   const [savedAlarm, setSavedAlarm] = useState<AlarmSettings | null>(null);
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
@@ -254,6 +273,12 @@ export function AloMobileShell({
     matchesLibraryQuery(filter, label, description),
   );
 
+  const canSeeAdmin = library && adminAccess?.userId === userId && adminAccess.granted;
+  const showAdmin =
+    canSeeAdmin && matchesLibraryQuery(filter, "Admin", "Alo Verwaltung Adminzugriffe");
+  const showLeitstelle =
+    canSeeAdmin && matchesLibraryQuery(filter, "Alo Leitstelle", "Admin Agenten Projekt Aufgaben");
+
   const libraryLink = (
     <Link
       to="/areas"
@@ -295,6 +320,34 @@ export function AloMobileShell({
                   <Settings2 aria-hidden="true" />
                 </Link>
               </header>
+              {showAdmin && (
+                <a
+                  href="/admin"
+                  className="mb-2 flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-2 text-foreground"
+                >
+                  <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">Admin</span>
+                    <span className="block text-xs text-muted-foreground">Verwaltung</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </a>
+              )}
+              {showLeitstelle && (
+                <a
+                  href="/admin#admin-leitstelle-title"
+                  className="mb-3 flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-2 text-foreground"
+                >
+                  <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">Alo Leitstelle</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Admin · Projekt und Aufgaben
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </a>
+              )}
               <nav className="alo-shell-grid" aria-label="Alle Alo-Apps">
                 {visible.map((app) => (
                   <article
@@ -348,7 +401,9 @@ export function AloMobileShell({
                     </button>
                   </article>
                 ))}
-                {visible.length === 0 && <p role="status">Keine passende App gefunden.</p>}
+                {visible.length === 0 && !showAdmin && !showLeitstelle && (
+                  <p role="status">Keine passende App gefunden.</p>
+                )}
               </nav>
             </div>
             <div className="alo-shell-search">

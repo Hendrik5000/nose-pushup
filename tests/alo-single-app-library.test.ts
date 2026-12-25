@@ -25,5 +25,6 @@ test("the private Leitstelle is no longer linked from the general app catalog", 
   const shell = read("components/alo/AloMobileShell.tsx");
   const admin = read("routes/_authenticated/admin.tsx");
   assert.doesNotMatch(shell, /id: "leitstelle"|alo-leitstelle\.steadymast129\.chatgpt\.site/);
-  assert.match(admin, /<AloLeitstellePanel key=\{user.id\} userId=\{user.id\} \/>/);
+  assert.match(admin, /<AloLeitstellePanel\s+key=\{user.id\}\s+userId=\{user.id\}/);
+  assert.match(admin, /canAccessAgentMail=\{roleAccess\?\.canManage === true\}/);
 });

@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LeitstelleChatPanel } from "@/components/admin/LeitstelleChatPanel";
+import { StudioInbox } from "@/components/mira/StudioInbox";
+import "./leitstelle-inbox.css";
+import { getLeitstelleChatAvailability } from "@/lib/leitstelle-chat.functions";
 import { getAdminLeitstelleDocument } from "@/lib/admin-leitstelle.functions";
 import { browserGta6Storage } from "@/lib/gta6-progress";
 import {
@@ -9,11 +13,22 @@ import {
 
 const PLAN_KEY = "admin-leitstelle-plan-v1";
 
-export function AloLeitstellePanel({ userId }: { userId: string }) {
+export function AloLeitstellePanel({
+  userId,
+  canAccessAgentMail = false,
+}: {
+  userId: string;
+  canAccessAgentMail?: boolean;
+}) {
   const [document, setDocument] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [agentMailOpen, setAgentMailOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatAvailable, setChatAvailable] = useState(false);
+  const showAgentMail = canAccessAgentMail && agentMailOpen;
   const frame = useRef<HTMLIFrameElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const token = useRef("");
   const storageAvailable = useRef(false);
   const generation = useRef(0);
@@ -23,6 +38,9 @@ export function AloLeitstellePanel({ userId }: { userId: string }) {
     token.current = "";
     storageAvailable.current = false;
     setDocument(null);
+    setAgentMailOpen(false);
+    setChatOpen(false);
+    setChatAvailable(false);
     setLoading(false);
   };
 
@@ -57,7 +75,7 @@ export function AloLeitstellePanel({ userId }: { userId: string }) {
     };
   }, [userId]);
 
-  async function open() {
+  const open = useCallback(async () => {
     const request = ++generation.current;
     setError(false);
     setLoading(true);
@@ -71,7 +89,41 @@ export function AloLeitstellePanel({ userId }: { userId: string }) {
     } finally {
       if (request === generation.current) setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    const openFromLink = () => {
+      if (window.location.hash === "#admin-leitstelle-title") void open();
+    };
+    openFromLink();
+    window.addEventListener("hashchange", openFromLink);
+    return () => window.removeEventListener("hashchange", openFromLink);
+  }, [open]);
+
+  useEffect(() => {
+    const modal = dialog.current;
+    if (!document || !modal) return;
+    if (!modal.open) modal.showModal();
+    return () => {
+      if (modal.open) modal.close();
+    };
+  }, [document]);
+
+  useEffect(() => {
+    let active = true;
+    setChatAvailable(false);
+    if (!document) return;
+    void getLeitstelleChatAvailability()
+      .then(({ available }) => {
+        if (active) setChatAvailable(available === true);
+      })
+      .catch(() => {
+        if (active) setChatAvailable(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [document, userId]);
 
   const initialize = () => {
     const current = frame.current?.contentWindow;
@@ -120,15 +172,79 @@ export function AloLeitstellePanel({ userId }: { userId: string }) {
         </p>
       )}
       {document && (
-        <iframe
-          ref={frame}
-          title="Alo Leitstelle"
-          sandbox="allow-scripts allow-forms allow-downloads allow-modals allow-popups"
-          referrerPolicy="no-referrer"
-          srcDoc={document}
-          onLoad={initialize}
-          className="h-[75dvh] min-h-[480px] w-full rounded-2xl border border-border bg-black"
-        />
+        <dialog
+          ref={dialog}
+          aria-label="Alo Leitstelle"
+          className="fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none border-0 bg-black p-0 text-white"
+          onCancel={(event) => {
+            event.preventDefault();
+            close();
+          }}
+        >
+          <div className="flex h-full min-h-0 flex-col">
+            <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+              <span className="text-sm font-semibold">Leitstelle</span>
+              {chatAvailable && (
+                <button
+                  type="button"
+                  className="ml-auto min-h-11 rounded-full bg-white/10 px-3 text-sm font-medium"
+                  aria-pressed={chatOpen}
+                  onClick={() => {
+                    setAgentMailOpen(false);
+                    setChatOpen(!chatOpen);
+                  }}
+                >
+                  {chatOpen ? "Zum Plan" : "Chat"}
+                </button>
+              )}
+              {canAccessAgentMail && (
+                <button
+                  type="button"
+                  className="min-h-11 rounded-full bg-white/10 px-3 text-sm font-medium"
+                  aria-pressed={showAgentMail}
+                  aria-label={showAgentMail ? "Zum Aufgabenplan" : "Agentenpostfach öffnen"}
+                  onClick={() => {
+                    setChatOpen(false);
+                    setAgentMailOpen(!agentMailOpen);
+                  }}
+                >
+                  {showAgentMail ? "Zum Plan" : "Postfach"}
+                </button>
+              )}
+              <button
+                type="button"
+                className="min-h-11 rounded-full bg-white/10 px-4 text-sm font-medium"
+                onClick={close}
+              >
+                Schließen
+              </button>
+            </header>
+            <iframe
+              ref={frame}
+              title="Alo Leitstelle"
+              sandbox="allow-scripts allow-forms allow-downloads allow-modals allow-popups"
+              referrerPolicy="no-referrer"
+              srcDoc={document}
+              onLoad={initialize}
+              hidden={showAgentMail || (chatAvailable && chatOpen)}
+              className="min-h-0 w-full flex-1 border-0 bg-black"
+            />
+            {chatAvailable && chatOpen && (
+              <div className="min-h-0 flex-1">
+                <LeitstelleChatPanel key={userId} canManage={canAccessAgentMail} />
+              </div>
+            )}
+            {showAgentMail && (
+              <div className="leitstelle-agent-mail min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+                <p className="my-3 text-sm text-neutral-300">
+                  Nur freigegebene Agenten und Aufträge. Eine Zuweisung im Plan sendet noch keinen
+                  Auftrag.
+                </p>
+                <StudioInbox key={userId} />
+              </div>
+            )}
+          </div>
+        </dialog>
       )}
     </section>
   );
