@@ -32,3 +32,15 @@ test("agent view is a planning-only feature, not an external dispatch", () => {
   assert.match(source, /assigned.filter\(open\).length/);
   assert.match(source, /\['#agenten','agents'\]/);
 });
+
+
+test("Leitstelle opens directly and fills the viewport without the Admin card", () => {
+  const panel = readFileSync("src/components/admin/AloLeitstellePanel.tsx", "utf8");
+  assert.match(panel, /window.location.hash === "#admin-leitstelle-title"/);
+  assert.match(panel, /getAdminLeitstelleDocument\(\)/);
+  assert.match(panel, /modal.showModal\(\)/);
+  assert.match(panel, /h-\[100dvh\] max-h-none w-screen max-w-none border-0 bg-black/);
+  assert.match(panel, /className="min-h-0 w-full flex-1 border-0 bg-black"/);
+  assert.match(panel, /event.preventDefault\(\);\s*close\(\)/);
+  assert.doesNotMatch(panel, /h-\[75dvh\]|allow-same-origin/);
+});
