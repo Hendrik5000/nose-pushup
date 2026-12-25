@@ -286,7 +286,6 @@ export async function loadRoomPreview(userId: string, roomId: string, since?: st
   };
 }
 
-
 /** One latest direct message and its own unread count, restricted by existing message RLS. */
 export async function loadDmPreview(userId: string, conversationId: string, since?: string) {
   const ownsSession = async () => {

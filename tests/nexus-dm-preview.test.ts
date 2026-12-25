@@ -81,7 +81,13 @@ function setup(options: Fixture = {}) {
                 : {
                     data: options.empty
                       ? []
-                      : [{ content: "Latest", created_at: "2026-12-25T18:00:00Z", user_id: "peer" }],
+                      : [
+                        {
+                          content: "Latest",
+                          created_at: "2026-12-25T18:00:00Z",
+                          user_id: "peer",
+                        },
+                      ],
                     error: options.error || null,
                   },
             ),

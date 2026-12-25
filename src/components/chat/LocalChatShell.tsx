@@ -125,10 +125,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const [roomLoadError, setRoomLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [dmBatch, setDmBatch] = useState<{ owner: string; entries: LocalDm[] } | null>(null);
-  const dms = useMemo(
-    () => (dmBatch?.owner === userId ? dmBatch.entries : []),
-    [dmBatch, userId],
-  );
+  const dms = useMemo(() => (dmBatch?.owner === userId ? dmBatch.entries : []), [dmBatch, userId]);
   const [dmPreviews, setDmPreviews] = useState<{
     owner: string;
     entries: Record<string, Awaited<ReturnType<typeof loadDmPreview>>>;
