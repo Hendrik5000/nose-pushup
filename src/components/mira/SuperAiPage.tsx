@@ -3,6 +3,7 @@ import "@/mira-attachments.css";
 import "@/mira-chat-design.css";
 import "@/mira-pr52-design.css";
 import "@/mira-inline-dictation.css";
+import "@/mira-history-polish.css";
 // PR52 (95da77c) is a visual opt-in only; current chat, voice and privacy logic stays intact.
 import {
   MiraAttachmentPicker,
@@ -2827,6 +2828,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       </DesignView>
       <DesignView variant="sport">
         <main
+          data-mira-history={sportAiView === "history" || undefined}
           className={`sport-only sport-ai-page alo-tablet-mira mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col gap-5 px-5 py-6 pb-28 sm:px-8 ${sportAiView === "chat" ? "sport-ai-chat-mode" : ""} ${sketchLayout && sportAiView === "chat" ? "alo-mira-sketch-page" : ""}`}
         >
           {sketchLayout && sportAiView === "chat" && (
@@ -2856,17 +2858,27 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           )}
           {sportAiView !== "chat" && (
             <>
-              <SportPageIntro
-                eyebrow="DEINE KI"
-                title="Mira"
-                description="Eine vielseitige KI für Alltag, Wissen, Schreiben, Ideen und Fragen. Trainingskontext ist optional."
-              >
-                <AloPageSidebarTrigger />
-                <Link to="/" className="sport-back-link">
-                  ← Startseite
-                </Link>
-                <AppSettingsGear appId="mira" className="ml-auto" />
-              </SportPageIntro>
+              {sportAiView === "history" ? (
+                <header className="alo-mira-history-header">
+                  <AloPageSidebarTrigger />
+                  <button type="button" onClick={() => setSportAiView("chat")}>
+                    ← Mira
+                  </button>
+                  <AppSettingsGear appId="mira" className="ml-auto" />
+                </header>
+              ) : (
+                <SportPageIntro
+                  eyebrow="DEINE KI"
+                  title="Mira"
+                  description="Eine vielseitige KI für Alltag, Wissen, Schreiben, Ideen und Fragen. Trainingskontext ist optional."
+                >
+                  <AloPageSidebarTrigger />
+                  <Link to="/" className="sport-back-link">
+                    ← Startseite
+                  </Link>
+                  <AppSettingsGear appId="mira" className="ml-auto" />
+                </SportPageIntro>
+              )}
               <section className="sport-ai-hub" aria-label="Mira-Navigation">
                 <div className="sport-ai-provider-status">
                   <div>
@@ -3083,12 +3095,12 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             </section>
           )}
           {sportAiView === "history" && (
-            <section className="sport-ai-history rounded-[1.5rem] border border-border/70 bg-card/75 p-5">
+            <section className="sport-ai-history alo-mira-history-list">
               <div className="sport-ai-history-head">
                 <div>
                   <h2>Deine Chats</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Zuletzt auf diesem Gerät gespeichert.
+                    Auf diesem Gerät gespeichert.
                   </p>
                 </div>
                 <button type="button" onClick={startNewSession} className="sport-ai-new-chat">
