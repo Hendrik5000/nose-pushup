@@ -1,3 +1,4 @@
+import "@/alo-sports-compact.css";
 import "@/studio-details.css";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/football")({
       { rel: "dns-prefetch", href: "https://api.openligadb.de" },
     ],
     meta: [
-      { title: "Alo Fußball" },
+      { title: "Alo Sports – Spieltage & Tabelle" },
       {
         name: "description",
         content:
@@ -519,7 +520,7 @@ function FootballPage() {
         data-alo-menu-surface="true"
         aria-labelledby="football-title"
         data-studio-football=""
-        className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6 lg:max-w-5xl"
+        className="alo-sports-compact alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6 lg:max-w-5xl"
       >
         {favoriteMessage && (
           <p role="status" className="px-3 py-2 text-sm text-muted-foreground">
@@ -535,16 +536,17 @@ function FootballPage() {
               id="football-title"
               className="mt-0.5 text-2xl font-bold tracking-tight sm:text-3xl"
             >
-              Fußball
+              Spieltage & Tabelle
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">{competition.note}</p>
           </div>
           <AloHomeLink className="shrink-0 border-border/70 bg-card/70 px-3" />
         </header>
         <div
-          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+          className="alo-sports-leagues"
           role="group"
           aria-label="Wettbewerb wählen"
+          tabIndex={0}
         >
           {FOOTBALL_OPENLIGADB_COMPETITIONS.map((entry) => {
             const active = entry.id === competitionId;
@@ -554,11 +556,7 @@ function FootballPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => selectCompetition(entry.id)}
-                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${
-                  active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-foreground hover:border-primary/50"
-                }`}
+                className="alo-sports-league-chip"
               >
                 {entry.label}
               </button>
@@ -582,7 +580,7 @@ function FootballPage() {
               Lieblingsteams
             </h2>
             <p className="text-xs text-muted-foreground">
-              Spiele deiner gemerkten Teams im aktuellen Wettbewerb — gemeinsam mit Sports, in
+              Spiele deiner gemerkten Teams im aktuellen Wettbewerb — in Alo Sports, in
               deinem Konto auf diesem Gerät gespeichert.
             </p>
             {favoriteMatches.length > 0 ? (

@@ -83,7 +83,7 @@ const APP_HITS: Hit[] = MARKETPLACE_CATALOG.map((plugin) => ({
         : "/",
   gameId: plugin.action.type === "open-game" ? plugin.action.gameId : undefined,
   toolId: plugin.action.type === "open-tool" ? plugin.action.toolId : undefined,
-}));
+})).filter((hit) => hit.id !== "alo-football");
 const FOOTBALL_LEAGUE_HITS: Hit[] = FOOTBALL_LEAGUES.map((league) => ({
   id: league.id,
   title: league.name,

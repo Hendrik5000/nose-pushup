@@ -40,5 +40,9 @@ export function marketplaceInstalledApps(
   plugins: readonly MarketplacePluginManifest[],
   installed: ReadonlySet<string>,
 ): MarketplacePluginManifest[] {
-  return plugins.filter((plugin) => installed.has(plugin.id) || isBuiltInMarketplaceApp(plugin));
+  return plugins.filter((plugin) => {
+    // Preserve previously installed Football links, but never offer a second built-in Sports app.
+    if (plugin.id === "alo-football") return installed.has(plugin.id);
+    return installed.has(plugin.id) || isBuiltInMarketplaceApp(plugin);
+  });
 }
