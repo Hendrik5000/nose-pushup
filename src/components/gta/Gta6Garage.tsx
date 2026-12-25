@@ -150,9 +150,7 @@ export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
           </div>
           {duplicates.length > 0 && (
             <div className="mt-2 space-y-1 rounded-xl bg-muted/50 p-3 text-xs" role="status">
-              <p>
-                Namensgleiche Einträge: {duplicates.length}. Ein weiteres Exemplar ist möglich.
-              </p>
+              <p>Namensgleiche Einträge: {duplicates.length}. Ein weiteres Exemplar ist möglich.</p>
               <ul className="text-muted-foreground">
                 {duplicates.slice(0, 3).map((vehicle) => (
                   <li key={vehicle.id} className="break-words">

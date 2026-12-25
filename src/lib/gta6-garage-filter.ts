@@ -5,12 +5,7 @@ import { GTA6_TUNING_AREAS } from "./gta6-progress";
 export type GarageTuningFilter = "all" | "open" | "complete";
 
 function searchKey(value: string) {
-  return value
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .trim()
-    .replace(/\s+/g, " ")
-    .toLowerCase();
+  return value.normalize("NFKD").replace(/\p{M}/gu, "").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 export function sameGarageName(vehicles: readonly Gta6OwnedVehicle[], name: string) {
