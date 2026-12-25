@@ -857,3 +857,170 @@ html:root
     font-size: 0.79rem;
   }
 }
+
+/* Nexus owns the full dock-above viewport, including the sidebar content wrapper.
+   Keep the composer in normal flow directly above the dock, not in the middle. */
+html:root body .alo-mobile-shell[data-alo-nexus] {
+  --alo-nexus-viewport-height: 100dvh;
+  --alo-nexus-content-height: max(
+    0px,
+    calc(
+      var(--alo-nexus-viewport-height) - env(safe-area-inset-top, 0px) - var(--alo-shell-dock-height)
+    )
+  );
+  --alo-shell-surface: light-dark(#fff, #000);
+  --alo-shell-control: light-dark(#f1f1f1, #181818);
+  height: calc(var(--alo-nexus-viewport-height) - env(safe-area-inset-top, 0px));
+  grid-template-rows: minmax(0, 1fr) var(--alo-shell-dock-height);
+}
+
+html:root body .alo-mobile-shell[data-alo-nexus]:has(:is(textarea, input[type="search"], input[type="text"]):focus) {
+  --alo-nexus-viewport-height: clamp(min(270px, 100dvh), var(--app-viewport-height, 100dvh), 100dvh);
+}
+
+html:root body .alo-mobile-shell[data-alo-nexus] .alo-page-sidebar-content {
+  height: 100%;
+  min-height: 0 !important;
+  min-width: 0;
+}
+
+html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell[data-alo-nexus] .app-chat-shell.alo-tablet-nexus {
+  height: var(--alo-nexus-content-height) !important;
+  min-height: 0 !important;
+  max-height: none;
+  width: 100%;
+  min-width: 0;
+  background: var(--alo-shell-surface) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style] body .alo-mobile-shell[data-alo-nexus] .community-conversation {
+  min-height: 0 !important;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--alo-shell-surface) !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style] body .alo-mobile-shell[data-alo-nexus] .sport-chat-message-list {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  background: var(--alo-shell-surface) !important;
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style] body .alo-mobile-shell[data-alo-nexus] .alo-nexus-thread-topbar {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 4px 8px !important;
+  min-height: 52px;
+  background: var(--alo-shell-surface) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+
+  & .community-conversation-heading {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 3px;
+  }
+
+  & .alo-nexus-thread-title :is(h1, p) {
+    max-width: 100%;
+    color: var(--alo-shell-ink);
+  }
+
+  & .alo-nexus-thread-title p {
+    color: var(--alo-shell-muted);
+  }
+
+  & .alo-nexus-thread-tools {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  & :is(button, a, summary) {
+    color: var(--alo-shell-ink) !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style] body .alo-mobile-shell[data-alo-nexus] .alo-nexus-status {
+  min-height: 24px;
+  flex: 0 0 auto;
+  padding: 2px 12px;
+  background: var(--alo-shell-surface) !important;
+  border: 0 !important;
+  color: var(--alo-shell-muted);
+
+  & .alo-nexus-status-dot {
+    background: currentColor !important;
+    box-shadow: none !important;
+  }
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style] body .alo-mobile-shell[data-alo-nexus] .alo-chat-quick-options {
+  padding: 0 10px !important;
+  border: 0 !important;
+  background: transparent !important;
+
+  & > summary {
+    min-height: 44px;
+    width: fit-content;
+    padding: 0 6px !important;
+    color: var(--alo-shell-muted) !important;
+    font-weight: 500;
+  }
+
+  & > summary::before {
+    content: none !important;
+  }
+
+  & > summary svg {
+    color: currentColor !important;
+  }
+}
+
+html:root[data-alo-mobile-shell="true"][data-design-style] body .alo-mobile-shell[data-alo-nexus] .community-conversation > :is(.sport-chat-composer, .community-chat-composer) {
+  position: static !important;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: calc(100% - 16px);
+  min-width: 0;
+  margin: 0 8px 8px !important;
+  padding: 4px 6px !important;
+  gap: 4px !important;
+  border-radius: 24px !important;
+  border: 0 !important;
+  background: var(--alo-shell-control) !important;
+  box-shadow: none !important;
+
+  & textarea {
+    min-height: 44px !important;
+    padding: 6px 8px !important;
+    background: transparent !important;
+    color: var(--alo-shell-ink) !important;
+    box-shadow: none !important;
+  }
+
+  & button {
+    background: transparent !important;
+    border: 0 !important;
+    color: var(--alo-shell-ink) !important;
+    box-shadow: none !important;
+  }
+
+  & button[type="submit"] {
+    background: var(--alo-shell-ink) !important;
+    color: var(--alo-shell-surface) !important;
+  }
+}
+
+@media (max-width: 520px) {
+  html:root[data-alo-mobile-shell="true"][data-design-style] body .alo-mobile-shell[data-alo-nexus] .alo-nexus-thread-topbar .community-conversation-heading {
+    flex-basis: 0;
+  }
+}
