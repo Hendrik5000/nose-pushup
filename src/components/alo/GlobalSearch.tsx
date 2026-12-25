@@ -70,7 +70,7 @@ const APP_CATEGORY_LABELS = {
   area: "Bereich",
   tool: "Werkzeug",
 } satisfies Record<MarketplaceCategory, string>;
-const APP_HITS: Hit[] = MARKETPLACE_CATALOG.map((plugin) => ({
+const APP_HITS: Hit[] = MARKETPLACE_CATALOG.map<Hit>((plugin) => ({
   id: plugin.id,
   title: plugin.name,
   text: `${plugin.description} (${APP_CATEGORY_LABELS[plugin.category]} · ${plugin.publisher})`,
@@ -83,7 +83,7 @@ const APP_HITS: Hit[] = MARKETPLACE_CATALOG.map((plugin) => ({
         : "/",
   gameId: plugin.action.type === "open-game" ? plugin.action.gameId : undefined,
   toolId: plugin.action.type === "open-tool" ? plugin.action.toolId : undefined,
-}));
+})).filter((hit) => hit.id !== "alo-football");
 const FOOTBALL_LEAGUE_HITS: Hit[] = FOOTBALL_LEAGUES.map((league) => ({
   id: league.id,
   title: league.name,

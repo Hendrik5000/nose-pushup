@@ -291,7 +291,6 @@ function buildHomeHubTiles(
       to: "/mira-devices",
     },
     { kind: "standard", id: "sports", title: "Alo Sports", artwork: "training", to: "/sports" },
-    { kind: "standard", id: "football", title: "Fußball", artwork: "training", to: "/football" },
     { kind: "standard", id: "coach", title: "Coach", artwork: "mira", to: "/coach" },
     {
       kind: "game",
@@ -326,6 +325,8 @@ function buildHomeHubTiles(
     tiles.filter((tile) => tile.kind === "standard").map((tile) => tile.to),
   );
   for (const plugin of MARKETPLACE_CATALOG) {
+    // The existing Football route is a view of Alo Sports, not another app tile.
+    if (plugin.id === "alo-football") continue;
     if (!pluginState.installedPluginIds.includes(plugin.id)) continue;
     if (!pluginState.enabledPluginIds.includes(plugin.id)) continue;
     if (plugin.action.type === "navigate" && standardRoutes.has(plugin.action.to)) continue;

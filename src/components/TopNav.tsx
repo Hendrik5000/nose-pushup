@@ -94,13 +94,16 @@ function getAppTabs(pathname: string): AppTabConfig | null {
       ],
     };
 
-  if (["/sports", "/football", "/clubs", "/leaderboard", "/season"].includes(pathname))
+  if (
+    ["/sports", "/football", "/clubs", "/leaderboard", "/season"].includes(pathname) ||
+    pathname.startsWith("/match/")
+  )
     return {
       id: "sports",
       label: "Alo Sports",
       tabs: [
-        tab("live", "Spiele", Activity, { to: "/sports" }),
-        tab("football", "Fußball", Trophy, { to: "/football" }),
+        tab("live", "Übersicht", Activity, { to: "/sports" }),
+        tab("football", "Spieltage", Trophy, { to: "/football" }),
         tab("clubs", "Teams", Users, { to: "/clubs" }),
         tab("ranking", "Rangliste", BarChart3, { to: "/leaderboard" }),
         tab("season", "Saison", CalendarDays, { to: "/season" }),
@@ -327,7 +330,9 @@ export function AppNavigation() {
           {context.tabs.map((item) => {
             const targetHash = item.hash;
             const active = item.to
-              ? pathname === item.to || pathname.startsWith(`${item.to}/`)
+              ? pathname === item.to ||
+                pathname.startsWith(`${item.to}/`) ||
+                (item.to === "/football" && pathname.startsWith("/match/"))
               : targetHash
                 ? hash === targetHash
                 : false;
