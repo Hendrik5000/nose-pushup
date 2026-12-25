@@ -298,10 +298,10 @@ export function AloMobileShell({
               <nav className="alo-shell-grid" aria-label="Alle Alo-Apps">
                 {visible.map((app) => (
                   <article
-                  key={app.id}
-                  className="alo-shell-tile"
-                  data-pinned={pins.includes(app.id) || undefined}
-                >
+                    key={app.id}
+                    className="alo-shell-tile"
+                    data-pinned={pins.includes(app.id) || undefined}
+                  >
                     <a href={app.href} title={app.description} {...externalAppAttributes(app)}>
                       <span>
                         {app.label}
