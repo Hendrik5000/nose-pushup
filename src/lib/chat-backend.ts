@@ -285,3 +285,40 @@ export async function loadRoomPreview(userId: string, roomId: string, since?: st
     error: Boolean(latest.error || unread.error),
   };
 }
+
+
+/** One latest direct message and its own unread count, restricted by existing message RLS. */
+export async function loadDmPreview(userId: string, conversationId: string, since?: string) {
+  const ownsSession = async () => {
+    const { data, error } = await supabase.auth.getSession();
+    return !error && data.session?.user.id === userId;
+  };
+  if (!(await ownsSession())) return { latest: null, unread: null, error: true };
+
+  const latestQuery = supabase
+    .from("messages" as never)
+    .select("content,created_at,user_id" as never)
+    .eq("conversation_id" as never, conversationId as never)
+    .order("created_at" as never, { ascending: false })
+    .limit(1);
+  let unreadQuery = supabase
+    .from("messages" as never)
+    .select("id" as never, { count: "exact", head: true })
+    .eq("conversation_id" as never, conversationId as never)
+    .neq("user_id" as never, userId as never);
+  if (since && Number.isFinite(Date.parse(since)))
+    unreadQuery = unreadQuery.gt("created_at" as never, since as never);
+  const [latest, unread] = await Promise.all([latestQuery, unreadQuery]);
+  if (!(await ownsSession())) return { latest: null, unread: null, error: true };
+  return {
+    latest: latest.error
+      ? null
+      : ((latest.data?.[0] ?? null) as {
+          content: string;
+          created_at: string;
+          user_id: string;
+        } | null),
+    unread: unread.error ? null : (unread.count ?? 0),
+    error: Boolean(latest.error || unread.error),
+  };
+}
