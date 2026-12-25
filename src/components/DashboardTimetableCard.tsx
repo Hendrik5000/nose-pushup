@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Pencil, Plus, Trash2 } from "lucide-react";
 import { duplicateTimetableEntry } from "@/lib/timetable-duplicate";
 import { searchTimetableTitles } from "@/lib/timetable-search";
+import { timetableDraftConflicts, upcomingTimetableDates } from "@/lib/timetable-preview";
 import {
   addTimetableEntry,
   editTimetableEntry,
@@ -448,6 +449,8 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
             <TimetableEditor
               key={editing.id}
               entry={editing}
+              entries={entries}
+              now={now}
               onCancel={() => {
                 focusEditId.current = editing.id;
                 setEditing(null);
@@ -645,6 +648,14 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
             />
           </label>
         </div>
+        <TimetablePreview
+          title={title}
+          day={day}
+          start={start}
+          end={end}
+          now={now}
+          entries={entries}
+        />
         {formError && (
           <p role="alert" className="mt-2 text-xs text-destructive">
             {formError}
@@ -673,12 +684,80 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
   );
 }
 
+function TimetablePreview({
+  title,
+  day,
+  start,
+  end,
+  now,
+  entries,
+  excludeId,
+}: {
+  title: string;
+  day: number;
+  start: string;
+  end: string;
+  now: Date;
+  entries: TimetableEntry[];
+  excludeId?: string;
+}) {
+  const dates = title.trim() ? upcomingTimetableDates(day, start, end, now) : [];
+  const conflicts = title.trim() ? timetableDraftConflicts(entries, day, start, end, excludeId) : [];
+  return (
+    <details className="mt-2 text-xs">
+      <summary className="cursor-pointer rounded-lg py-2 font-medium">
+        Nächste drei mögliche Termine
+        {conflicts.length > 0 && (
+          <span className="ml-1 text-destructive">· {conflicts.length} Überschneidungen</span>
+        )}
+      </summary>
+      {conflicts.length > 0 && (
+        <div className="mb-2 rounded-xl bg-background/60 p-2">
+          <p className="font-medium">Überschneidungen im Wochenplan</p>
+          <ul className="mt-1 space-y-1 text-muted-foreground">
+            {conflicts.map((item) => (
+              <li key={item.id} className="break-words [overflow-wrap:anywhere]">
+                {item.title} · {item.overlapStart}–{item.overlapEnd}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {dates.length > 0 ? (
+        <ul className="space-y-1 text-muted-foreground">
+          {dates.map((date) => (
+            <li key={date.toISOString()} className="break-words tabular-nums">
+              {date.toLocaleDateString("de-DE", {
+                weekday: "short",
+                day: "numeric",
+                month: "numeric",
+                year: "numeric",
+              })}{" "}
+              · {start}–{end}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground">Bitte einen Titel und gültige Zeiten eingeben.</p>
+      )}
+      <p className="mt-1 text-muted-foreground">
+        Nach Wochenvorlage und lokaler Gerätezeit. Ferien und Ausfälle sind nicht berücksichtigt.
+        Noch nicht gespeichert.
+      </p>
+    </details>
+  );
+}
+
 function TimetableEditor({
   entry,
+  entries,
+  now,
   onCancel,
   onSave,
 }: {
   entry: TimetableEntry;
+  entries: TimetableEntry[];
+  now: Date;
   onCancel: () => void;
   onSave: (input: Omit<TimetableEntry, "id">, mode: "edit" | "copy") => string | null;
 }) {
@@ -798,6 +877,15 @@ function TimetableEditor({
           />
         </label>
       </div>
+      <TimetablePreview
+        title={draft.title}
+        day={draft.day}
+        start={draft.start}
+        end={draft.end}
+        now={now}
+        entries={entries}
+        excludeId={mode === "edit" ? entry.id : undefined}
+      />
       {error && (
         <p role="alert" className="mt-2 text-xs text-destructive">
           {error}

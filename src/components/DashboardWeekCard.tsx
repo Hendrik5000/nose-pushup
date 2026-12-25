@@ -3,7 +3,7 @@
 // keine Cloud-Synchronisation und keine erfundenen Termine oder Zahlen.
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarRange, ListTodo } from "lucide-react";
+import { CalendarRange, ChevronDown, ListTodo } from "lucide-react";
 import {
   currentTimetableSlot,
   describeTimetableEntry,
@@ -355,31 +355,58 @@ function AccountWeekCard({ userId }: { userId: string }) {
                       : "angezeigt"}
                   </p>
                   <ul className="mt-1 flex flex-col gap-2">
-                    {group.map(({ entry, status }) => (
+                    {group.map(({ entry, status, date }) => (
                       <li
-                        key={`${entry.id}-${label}`}
+                        key={`${entry.id}-${formatDayKey(date)}`}
                         className={
                           status === "running"
-                            ? "rounded-xl border border-primary bg-primary/10 p-3"
-                            : "rounded-xl border border-border/70 bg-background/40 p-3"
+                            ? "rounded-xl border border-primary bg-primary/10"
+                            : "rounded-xl border border-border/70 bg-background/40"
                         }
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="min-w-0 text-sm">
-                            <span className="block break-words font-semibold">{entry.title}</span>
-                            <span className="block break-words text-xs tabular-nums text-muted-foreground">
-                              {entry.start}–{entry.end}
-                              {entry.room ? ` · ${entry.room}` : ""}
-                              {entry.teacher ? ` · ${entry.teacher}` : ""}
+                        <details className="group">
+                          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                            <span className="min-w-0 flex-1 text-sm">
+                              <span className="block break-words font-semibold [overflow-wrap:anywhere]">
+                                {entry.title}
+                              </span>
+                              <span className="block text-xs tabular-nums text-muted-foreground">
+                                {entry.start}–{entry.end}
+                              </span>
                             </span>
-                            <span className="sr-only">{describeTimetableEntry(entry)}</span>
-                          </span>
-                          {status === "running" ? (
-                            <span className="inline-flex shrink-0 items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
-                              Jetzt
-                            </span>
-                          ) : null}
-                        </div>
+                            {status === "running" ? (
+                              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                                Jetzt
+                              </span>
+                            ) : null}
+                            <ChevronDown
+                              aria-hidden="true"
+                              className="size-4 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180"
+                            />
+                          </summary>
+                          <div className="space-y-1 px-3 pb-3 text-xs text-muted-foreground">
+                            <p>
+                              {date.toLocaleDateString("de-DE", {
+                                weekday: "long",
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric",
+                              })}
+                            </p>
+                            {entry.room ? (
+                              <p className="break-words [overflow-wrap:anywhere]">
+                                Raum / Ort: {entry.room}
+                              </p>
+                            ) : null}
+                            {entry.teacher ? (
+                              <p className="break-words [overflow-wrap:anywhere]">
+                                Lehrkraft: {entry.teacher}
+                              </p>
+                            ) : null}
+                            <p className="sr-only">{describeTimetableEntry(entry)}</p>
+                            <p>Wöchentliche Stundenplanvorlage</p>
+                          </div>
+                        </details>
                       </li>
                     ))}
                   </ul>
