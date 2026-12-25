@@ -1,6 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { downloadMiraAppFile } from "@/lib/mira-app-file";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { MarketplaceAppSurface } from "@/components/marketplace/MarketplaceAppSurface";
@@ -107,6 +109,16 @@ export function MiraPersonalAppsPanel({
     }
   };
 
+  const exportApp = (appId: string) => {
+    try {
+      const app = getMiraPersonalApp(userId, appId);
+      if (!app) throw new Error("App wurde nicht gefunden oder entfernt.");
+      downloadMiraAppFile(app.manifest);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Download fehlgeschlagen.");
+    }
+  };
+
   const remove = (appId: string) => {
     try {
       clearMarketplaceEntryLogRecords(window.localStorage, `mira-personal:${userId}:${appId}`);
@@ -142,7 +154,8 @@ export function MiraPersonalAppsPanel({
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               Deine persönlichen Apps werden unter deinem Alo-Konto gespeichert. Ist Workspace-Sync
               aktiviert, können sie auf deine anderen eigenen Geräte übertragen werden. Hier wird
-              nichts im öffentlichen Marketplace veröffentlicht.
+              nichts im öffentlichen Marketplace veröffentlicht. Eine App-Datei enthält nur den
+              Bauplan mit seinen Texten, keine Kontodaten, Freigaben oder gespeicherten Eingaben.
             </p>
           </div>
         </header>
@@ -190,6 +203,14 @@ export function MiraPersonalAppsPanel({
                     className="min-h-11 flex-1 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
                     Öffnen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportApp(app.appId)}
+                    aria-label={`${app.name} als App-Datei herunterladen`}
+                    className="min-h-11 rounded-xl border border-border px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Datei
                   </button>
                   {confirmingId === app.appId ? (
                     <span className="flex w-full flex-wrap gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-3">

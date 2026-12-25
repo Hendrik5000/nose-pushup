@@ -123,6 +123,50 @@ export function removeMiraMarketplaceDraft(userId: string, draftId: string): voi
   removeAlo(miraMarketplaceDraftRecordId(draftId), userId);
 }
 
+/** Import a validated blueprint as a new private draft, never as an installation. */
+export function createImportedMiraMarketplaceDraft(
+  userId: string,
+  input: unknown,
+): MiraMarketplaceDraftRecord {
+  if (!userId) throw new Error("Bitte zuerst anmelden.");
+  const manifest = validateMarketplaceAuthoredManifest(input);
+  const existing = listAlo("draft", userId);
+  if (existing.filter((row) => row.body.target === "mira-marketplace").length >= 100) {
+    throw new Error("Zu viele App-Entwürfe. Entferne zuerst einen eigenen Entwurf.");
+  }
+  const draftId = crypto.randomUUID();
+  const sessionId = crypto.randomUUID();
+  const recordId = miraMarketplaceDraftRecordId(draftId);
+  if (existing.some((row) => row.id === recordId)) {
+    throw new Error(
+      "Dieser Entwurf konnte nicht eindeutig gespeichert werden. Versuche es erneut.",
+    );
+  }
+  const row = putAlo(
+    "draft",
+    {
+      target: "mira-marketplace",
+      draftId,
+      sessionId,
+      targetApp: null,
+      manifest,
+      providerLabel: "App-Datei",
+      versions: [],
+    },
+    recordId,
+    userId,
+  );
+  return {
+    draftId,
+    sessionId,
+    manifest,
+    targetApp: null,
+    versions: [],
+    providerLabel: "App-Datei",
+    updatedAt: row.updatedAt,
+  };
+}
+
 /** Validate restored data just like new app manifests, and bound total account-storage usage. */
 export function validateMiraDraftHistory(raw: unknown): readonly MiraDraftVersion[] {
   if (!Array.isArray(raw)) return [];
