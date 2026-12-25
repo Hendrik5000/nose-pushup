@@ -12,15 +12,28 @@ function setup(t) {
   const file = join(dir, "draft.sqlite");
   const a = new DatabaseSync(file);
   const b = new DatabaseSync(file);
-  const grants = new Set(["owner/task-one/agent-one", "owner/task-one/agent-two", "owner/task-two/agent-two"]);
+  const grants = new Set([
+    "owner/task-one/agent-one",
+    "owner/task-one/agent-two",
+    "owner/task-two/agent-two",
+  ]);
   const auth = {
     ownerAllowed: (owner) => owner === "owner",
     grantAllowed: (owner, task, agent) => grants.has([owner, task, agent].join("/")),
   };
-  t.after(() => { a.close(); b.close(); rmSync(dir, { recursive: true, force: true }); });
+  t.after(() => {
+    a.close();
+    b.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
   return { first: createDraftQueue(a, auth), second: createDraftQueue(b, auth), grants, file };
 }
-const offer = { task: "task-one", agent: "agent-one", instructions: "Prüfe die Darstellung.", approved: true };
+const offer = {
+  task: "task-one",
+  agent: "agent-one",
+  instructions: "Prüfe die Darstellung.",
+  approved: true,
+};
 test("owner approves a single offer; exact replay is idempotent", (t) => {
   const { first } = setup(t);
   assert.equal(first.offer("other", offer), "denied");
@@ -35,23 +48,48 @@ test("owner approves a single offer; exact replay is idempotent", (t) => {
 test("atomic claim across two connections; no content on duplicate or wrong agent", (t) => {
   const { first, second } = setup(t);
   first.offer("owner", offer);
-  assert.deepEqual(second.claim("owner", "task-one", "agent-two", "claim-two"), { state: "unavailable" });
-  assert.deepEqual(first.claim("owner", "task-one", "agent-one", "claim-one"), { state: "claimed", instructions: offer.instructions });
-  assert.deepEqual(second.claim("owner", "task-one", "agent-one", "claim-one"), { state: "already-claimed" });
-  assert.deepEqual(second.claim("owner", "task-one", "agent-one", "claim-two"), { state: "unavailable" });
-  assert.deepEqual(second.claim("other", "task-one", "agent-one", "claim-one"), { state: "denied" });
+  assert.deepEqual(second.claim("owner", "task-one", "agent-two", "claim-two"), {
+    state: "unavailable",
+  });
+  assert.deepEqual(first.claim("owner", "task-one", "agent-one", "claim-one"), {
+    state: "claimed",
+    instructions: offer.instructions,
+  });
+  assert.deepEqual(second.claim("owner", "task-one", "agent-one", "claim-one"), {
+    state: "already-claimed",
+  });
+  assert.deepEqual(second.claim("owner", "task-one", "agent-one", "claim-two"), {
+    state: "unavailable",
+  });
+  assert.deepEqual(second.claim("other", "task-one", "agent-one", "claim-one"), {
+    state: "denied",
+  });
 });
 test("only the correct claim may finish, and result replay cannot overwrite", (t) => {
   const { first, second } = setup(t);
   first.offer("owner", offer);
-  assert.equal(second.finish("owner", "task-one", "agent-one", "claim-one", "Fertig"), "unavailable");
+  assert.equal(
+    second.finish("owner", "task-one", "agent-one", "claim-one", "Fertig"),
+    "unavailable",
+  );
   first.claim("owner", "task-one", "agent-one", "claim-one");
-  assert.equal(second.finish("owner", "task-one", "agent-one", "wrong-claim", "Fertig"), "unavailable");
-  assert.equal(second.finish("owner", "task-one", "agent-two", "claim-one", "Fertig"), "unavailable");
+  assert.equal(
+    second.finish("owner", "task-one", "agent-one", "wrong-claim", "Fertig"),
+    "unavailable",
+  );
+  assert.equal(
+    second.finish("owner", "task-one", "agent-two", "claim-one", "Fertig"),
+    "unavailable",
+  );
   assert.equal(second.finish("owner", "task-one", "agent-one", "claim-one", "Fertig"), "done");
   assert.equal(first.finish("owner", "task-one", "agent-one", "claim-one", "Fertig"), "duplicate");
-  assert.equal(first.finish("owner", "task-one", "agent-one", "claim-one", "Geändert"), "unavailable");
-  assert.deepEqual(first.list("owner"), [{ task: "task-one", agent: "agent-one", status: "done", result: "Fertig" }]);
+  assert.equal(
+    first.finish("owner", "task-one", "agent-one", "claim-one", "Geändert"),
+    "unavailable",
+  );
+  assert.deepEqual(first.list("owner"), [
+    { task: "task-one", agent: "agent-one", status: "done", result: "Fertig" },
+  ]);
 });
 test("revoked grant immediately denies dispatch and claim/finish", (t) => {
   const { first, second, grants } = setup(t);
@@ -59,7 +97,9 @@ test("revoked grant immediately denies dispatch and claim/finish", (t) => {
   first.claim("owner", "task-one", "agent-one", "claim-one");
   grants.delete("owner/task-one/agent-one");
   assert.equal(first.offer("owner", offer), "denied");
-  assert.deepEqual(second.claim("owner", "task-one", "agent-one", "claim-one"), { state: "denied" });
+  assert.deepEqual(second.claim("owner", "task-one", "agent-one", "claim-one"), {
+    state: "denied",
+  });
   assert.equal(second.finish("owner", "task-one", "agent-one", "claim-one", "Fertig"), "denied");
   assert.equal(first.list("owner")[0].status, "claimed");
 });
@@ -70,7 +110,9 @@ test("owner may cancel an unclaimed offer, never silently cancel or reassign a r
   assert.equal(first.cancel("other", "task-one", true), "denied");
   assert.equal(first.cancel("owner", "task-one", false), "denied");
   assert.equal(first.cancel("owner", "task-one", true), "cancelled");
-  assert.deepEqual(second.claim("owner", "task-one", "agent-one", "claim-one"), { state: "unavailable" });
+  assert.deepEqual(second.claim("owner", "task-one", "agent-one", "claim-one"), {
+    state: "unavailable",
+  });
   assert.equal(second.cancel("owner", "task-one", true), "duplicate");
   assert.equal(second.offer("owner", offer), "duplicate");
   const secondOffer = { ...offer, task: "task-two", agent: "agent-two" };
@@ -85,31 +127,35 @@ test("simultaneously released independent workers have exactly one winning claim
   first.offer("owner", offer);
   const gate = new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT);
   let ready = 0;
-  const workers = ["claim-one", "claim-two"].map((claimId) =>
-    new Worker(new URL("./claim-worker.mjs", import.meta.url), {
-      workerData: { file, gate, claimId },
-    }),
+  const workers = ["claim-one", "claim-two"].map(
+    (claimId) =>
+      new Worker(new URL("./claim-worker.mjs", import.meta.url), {
+        workerData: { file, gate, claimId },
+      }),
   );
   t.after(() => Promise.all(workers.map((worker) => worker.terminate())));
-  const results = await Promise.all(workers.map((worker) =>
-    new Promise((resolve, reject) => {
-      worker.on("error", reject);
-      worker.on("message", (message) => {
-        if (message.ready) {
-          if (++ready === 2) {
-            const view = new Int32Array(gate);
-            Atomics.store(view, 0, 1);
-            Atomics.notify(view, 0, 2);
-          }
-        } else if (message.result) {
-          resolve(message.result);
-        }
-      });
-      worker.on("exit", (code) => {
-        if (code !== 0) reject(new Error("worker exited " + code));
-      });
-    }),
-  ));
+  const results = await Promise.all(
+    workers.map(
+      (worker) =>
+        new Promise((resolve, reject) => {
+          worker.on("error", reject);
+          worker.on("message", (message) => {
+            if (message.ready) {
+              if (++ready === 2) {
+                const view = new Int32Array(gate);
+                Atomics.store(view, 0, 1);
+                Atomics.notify(view, 0, 2);
+              }
+            } else if (message.result) {
+              resolve(message.result);
+            }
+          });
+          worker.on("exit", (code) => {
+            if (code !== 0) reject(new Error("worker exited " + code));
+          });
+        }),
+    ),
+  );
   assert.equal(ready, 2);
   assert.deepEqual(results.map((result) => result.state).sort(), ["claimed", "unavailable"]);
   assert.equal(results.filter((result) => "instructions" in result).length, 1);
