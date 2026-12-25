@@ -61,11 +61,34 @@ function updatePhotos(
 }
 export function addGaragePhoto(userId: string, vehicleId: string, photo: GaragePhoto) {
   return updatePhotos(userId, vehicleId, (rows) =>
-    rows.length < GARAGE_PHOTO_LIMIT ? [...rows, photo] : rows,
+    rows.length < GARAGE_PHOTO_LIMIT && !rows.some((row) => row.id === photo.id)
+      ? [...rows, photo]
+      : rows,
   );
 }
 export function removeGaragePhoto(userId: string, vehicleId: string, id: string) {
   return updatePhotos(userId, vehicleId, (rows) => rows.filter((row) => row.id !== id));
+}
+/** Reorder by stable photo identity without touching the image or another vehicle. */
+export function reorderGaragePhotos(
+  rows: GaragePhoto[],
+  id: string,
+  position: number,
+): GaragePhoto[] {
+  const from = rows.findIndex((row) => row.id === id);
+  if (!Number.isInteger(position) || position < 0 || position >= rows.length || from < 0) {
+    return rows;
+  }
+  if (from === position) return rows;
+  const next = [...rows];
+  const [photo] = next.splice(from, 1);
+  next.splice(position, 0, photo);
+  return next;
+}
+
+/** First position is the title image used by the shelf and the next poster. */
+export function moveGaragePhoto(userId: string, vehicleId: string, id: string, position: number) {
+  return updatePhotos(userId, vehicleId, (rows) => reorderGaragePhotos(rows, id, position));
 }
 export function clearGaragePhotos(userId: string, vehicleIds: string[]) {
   if (!vehicleIds.length) return Promise.resolve();
