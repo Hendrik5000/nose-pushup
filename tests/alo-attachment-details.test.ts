@@ -98,23 +98,52 @@ test("file types separate valid documents, pictures, audio and unavailable attac
     { name: "Ton.wav", type: "audio/wav", data: "data:audio/wav;base64,AAAA" },
     { name: "Unbekannt.svg", type: "image/svg+xml", data: "data:image/svg+xml;base64,AAAA" },
   ];
-  assert.deepEqual(values.map(getAttachmentKind), ["none", "document", "image", "audio", "unavailable"]);
+  assert.deepEqual(values.map(getAttachmentKind), [
+    "none",
+    "document",
+    "image",
+    "audio",
+    "unavailable",
+  ]);
   const records = values.map((attachment, id) => ({ id, body: { attachment } }));
-  assert.deepEqual(filterAttachmentRecords(records, "unavailable").map((record) => record.id), [4]);
-  assert.deepEqual(filterAttachmentRecords(records, "document").map((record) => record.id), [1]);
+  assert.deepEqual(
+    filterAttachmentRecords(records, "unavailable").map((record) => record.id),
+    [4],
+  );
+  assert.deepEqual(
+    filterAttachmentRecords(records, "document").map((record) => record.id),
+    [1],
+  );
 });
 
 test("byte sorting is numeric, stable on ties and keeps missing files last", () => {
-  const values = [null, textAttachment(""), textAttachment("a".repeat(100)), textAttachment("a".repeat(12)), textAttachment("b".repeat(12)), {}];
+  const values = [
+    null,
+    textAttachment(""),
+    textAttachment("a".repeat(100)),
+    textAttachment("a".repeat(12)),
+    textAttachment("b".repeat(12)),
+    {},
+  ];
   const records = values.map((attachment, id) => ({ id, body: { attachment } }));
-  assert.deepEqual(sortAttachmentRecords(records, "smallest").map((record) => record.id), [1, 3, 4, 2, 0, 5]);
-  assert.deepEqual(sortAttachmentRecords(records, "largest").map((record) => record.id), [2, 3, 4, 1, 0, 5]);
-  assert.deepEqual(records.map((record) => record.id), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(
+    sortAttachmentRecords(records, "smallest").map((record) => record.id),
+    [1, 3, 4, 2, 0, 5],
+  );
+  assert.deepEqual(
+    sortAttachmentRecords(records, "largest").map((record) => record.id),
+    [2, 3, 4, 1, 0, 5],
+  );
+  assert.deepEqual(
+    records.map((record) => record.id),
+    [0, 1, 2, 3, 4, 5],
+  );
 });
 
 test("100 synthetic records stay in the supplied selection", () => {
   const rows = Array.from({ length: 100 }, (_, id) => ({
-    id, body: { attachment: id % 2 ? textAttachment("x".repeat(id)) : null },
+    id,
+    body: { attachment: id % 2 ? textAttachment("x".repeat(id)) : null },
   }));
   const shown = sortAttachmentRecords(filterAttachmentRecords(rows, "document"), "largest");
   assert.equal(shown.length, 50);
