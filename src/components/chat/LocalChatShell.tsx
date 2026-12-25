@@ -95,6 +95,7 @@ import {
 import { recordMiraUsage } from "@/lib/mira-usage";
 
 import { MessageLinkEmbeds } from "@/components/chat/MessageLinkEmbeds";
+import { onlyTikTokLinks } from "@/lib/link-embeds";
 import { NexusReplyPreview } from "@/components/chat/NexusReplyPreview";
 import { NexusMessageEditor } from "@/components/chat/NexusMessageEditor";
 import {
@@ -1437,6 +1438,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                   return acc;
                 }, {});
                 const isPinned = prefs?.pinnedMessageIds.includes(m.id);
+                const embedsOnly = onlyTikTokLinks(m.content);
 
                 return (
                   <Fragment key={m.id}>
@@ -1461,57 +1463,59 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                           {isPinned && <span>📌</span>}
                         </div>
                       )}
-                      <div
-                        className={`sport-chat-bubble max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
-                          own
-                            ? "rounded-br-sm bg-primary text-primary-foreground"
-                            : m.user_id === "system"
-                              ? "rounded-bl-sm border border-border bg-card/60 text-muted-foreground"
-                              : "rounded-bl-sm border border-border/50 bg-secondary/90 text-secondary-foreground"
-                        } ${isPinned ? "ring-1 ring-primary/40" : ""}`}
-                      >
-                        {m.reply_to_id && (
-                          <NexusReplyPreview
-                            original={reply}
-                            answerCreatedAt={m.created_at}
-                            onOpen={(id) => {
-                              const original = document.getElementById(`msg-${id}`);
-                              original?.focus({ preventScroll: true });
-                              original?.scrollIntoView({
-                                behavior: chatScrollBehavior(),
-                                block: "center",
-                              });
-                            }}
-                          />
-                        )}
-                        {m.attachment_url && (
-                          <MessageImage
-                            url={imageUrls[m.attachment_url]}
-                            name={m.attachment_name}
-                            onOpen={(url, name, origin) => {
-                              if (userId && active && m.attachment_url)
-                                setLightbox({
-                                  url,
-                                  name,
-                                  origin,
-                                  owner: userId,
-                                  target: active,
-                                  messageId: m.id,
-                                  attachmentPath: m.attachment_url,
+                      {(!embedsOnly || m.reply_to_id || m.attachment_url) && (
+                        <div
+                          className={`sport-chat-bubble max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
+                            own
+                              ? "rounded-br-sm bg-primary text-primary-foreground"
+                              : m.user_id === "system"
+                                ? "rounded-bl-sm border border-border bg-card/60 text-muted-foreground"
+                                : "rounded-bl-sm border border-border/50 bg-secondary/90 text-secondary-foreground"
+                          } ${isPinned ? "ring-1 ring-primary/40" : ""}`}
+                        >
+                          {m.reply_to_id && (
+                            <NexusReplyPreview
+                              original={reply}
+                              answerCreatedAt={m.created_at}
+                              onOpen={(id) => {
+                                const original = document.getElementById(`msg-${id}`);
+                                original?.focus({ preventScroll: true });
+                                original?.scrollIntoView({
+                                  behavior: chatScrollBehavior(),
+                                  block: "center",
                                 });
-                            }}
-                          />
-                        )}
-                        {m.content && (
-                          <div className="whitespace-pre-wrap break-words select-text">
-                            {m.content}
-                          </div>
-                        )}
-                        <MessageLinkEmbeds content={m.content} />
-                        {m.edited_at && (
-                          <div className="mt-0.5 text-[10px] opacity-60">Bearbeitet</div>
-                        )}
-                      </div>
+                              }}
+                            />
+                          )}
+                          {m.attachment_url && (
+                            <MessageImage
+                              url={imageUrls[m.attachment_url]}
+                              name={m.attachment_name}
+                              onOpen={(url, name, origin) => {
+                                if (userId && active && m.attachment_url)
+                                  setLightbox({
+                                    url,
+                                    name,
+                                    origin,
+                                    owner: userId,
+                                    target: active,
+                                    messageId: m.id,
+                                    attachmentPath: m.attachment_url,
+                                  });
+                              }}
+                            />
+                          )}
+                          {m.content && !embedsOnly && (
+                            <div className="whitespace-pre-wrap break-words select-text">
+                              {m.content}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      <MessageLinkEmbeds content={m.content} />
+                      {m.edited_at && (
+                        <div className="mt-0.5 text-[10px] opacity-60">Bearbeitet</div>
+                      )}
 
                       {Object.keys(grouped).length > 0 && (
                         <div className={`flex flex-wrap gap-1 px-1 ${own ? "justify-end" : ""}`}>

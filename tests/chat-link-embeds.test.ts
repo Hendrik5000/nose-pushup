@@ -1,69 +1,136 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { extractTikTokLinks, tiktokEmbedSrc, tiktokOEmbedUrl } from "../src/lib/link-embeds";
+import { readFileSync } from "node:fs";
+import {
+  extractTikTokLinks,
+  onlyTikTokLinks,
+  parseTikTokLink,
+  tiktokEmbedSrc,
+  tiktokOEmbedUrl,
+  videoIdFromOEmbed,
+} from "../src/lib/link-embeds";
+import { resolveTikTokPostId } from "../src/lib/tiktok-preview.server";
 
-test("extrahiert mehrere TikTok-Links aus einer Nachricht", () => {
-  const text = [
-    "Schau mal:",
-    "https://www.tiktok.com/@fussball/video/7301234567890123456",
-    "und der hier https://vm.tiktok.com/ZMabcdef123/ ist auch gut.",
-  ].join("\n");
-  const links = extractTikTokLinks(text);
-  assert.equal(links.length, 2);
-  assert.equal(links[0].url, "https://www.tiktok.com/@fussball/video/7301234567890123456");
-  assert.equal(links[0].videoId, "7301234567890123456");
-  assert.equal(links[1].url, "https://vm.tiktok.com/ZMabcdef123/");
-  assert.equal(links[1].videoId, null);
-});
+const id = "7301234567890123456";
+const direct = `https://www.tiktok.com/@fussball/video/${id}`;
+const share = "https://vm.tiktok.com/ZMabcdef123/";
 
-test("dedupliziert identische Links und entfernt Satzzeichen am Ende", () => {
-  const text =
-    "https://www.tiktok.com/@user/video/7301234567890123456. Und nochmal: https://www.tiktok.com/@user/video/7301234567890123456,";
-  const links = extractTikTokLinks(text);
-  assert.equal(links.length, 1);
-  assert.equal(links[0].url, "https://www.tiktok.com/@user/video/7301234567890123456");
-});
-
-test("ignoriert Nicht-TikTok-URLs und leere Texte", () => {
-  assert.deepEqual(extractTikTokLinks(""), []);
-  assert.deepEqual(extractTikTokLinks("Kein Link hier."), []);
+test("multiple URLs preserve order; exact IDs deduplicate across mobile and tracking links", () => {
   const links = extractTikTokLinks(
-    "https://www.youtube.com/watch?v=abc und https://example.com/tiktok-clone",
+    `Schau mal: ${direct}?_t=tracking, ${share} und https://m.tiktok.com/v/${id}.html`,
   );
-  assert.deepEqual(links, []);
+  assert.deepEqual(links, [
+    { url: direct, videoId: id },
+    { url: share, videoId: null },
+  ]);
 });
 
-test("m- und www-Varianten werden erkannt, Embed-URL korrekt", () => {
+test("vm, vt, /t/ and pro share formats are recognized with tracking removed", () => {
   const links = extractTikTokLinks(
-    "https://m.tiktok.com/v/7301234567890123456.html https://www.tiktok.com/@a/video/7309999999999999999",
+    "https://vm.tiktok.com/abc/ https://vt.tiktok.com/XYZ/ https://www.tiktok.com/t/abc/?foo=bar https://pro.tiktok.com/t/ZGd4ofcHC/",
   );
-  assert.equal(links.length, 2);
-  assert.equal(links[0].videoId, "7301234567890123456");
+  assert.equal(links.length, 4);
+  assert.ok(links.every((link) => link.videoId === null));
+  assert.equal(links[2].url, "https://www.tiktok.com/t/abc/");
+});
+
+test("video and photo post paths, not profiles or fake query IDs", () => {
+  assert.equal(parseTikTokLink(`https://www.tiktok.com/@abc/photo/${id}`)?.videoId, id);
+  assert.equal(parseTikTokLink(`https://www.tiktok.com/player/v1/${id}`)?.videoId, id);
+  for (const url of [
+    "https://www.tiktok.com/@creator",
+    "https://www.tiktok.com/search?q=/video/7301234567890123456",
+    "https://www.tiktok.com.evil.example/t/abc/",
+    "https://www.tiktok.com@evil.example/t/abc/",
+    "https://evil@www.tiktok.com/t/abc/",
+    "https://www.tiktok.com:9000/t/abc/",
+    "https://evil.example/https://www.tiktok.com/t/abc/",
+    "https://example.com/tiktok",
+  ])
+    assert.equal(parseTikTokLink(url), null, url);
+  assert.deepEqual(extractTikTokLinks("Kein Link oder https://example.com/tiktok"), []);
+});
+
+test("only link messages can omit the chat bubble without losing accompanying text", () => {
+  assert.ok(onlyTikTokLinks(`${direct}.\n${share}`));
+  assert.equal(onlyTikTokLinks(`Guck mal ${direct}`), false);
+  assert.equal(onlyTikTokLinks(`${direct} https://example.com`), false);
+  assert.equal(onlyTikTokLinks(""), false);
+});
+
+test("official embed has controls, description and no autoplay; invalid URLs are rejected", () => {
+  const src = new URL(tiktokEmbedSrc(id));
+  assert.equal(src.origin, "https://www.tiktok.com");
+  assert.equal(src.pathname, `/player/v1/${id}`);
+  assert.equal(src.searchParams.get("autoplay"), "0");
+  assert.equal(src.searchParams.get("controls"), "1");
+  assert.throws(() => tiktokEmbedSrc("123456?autoplay=1"));
+  assert.equal(new URL(tiktokOEmbedUrl(share)).searchParams.get("url"), share);
+});
+
+test("oEmbed extracts only the numeric ID, never the supplied code or non-TikTok iframe", () => {
+  assert.equal(videoIdFromOEmbed({ embed_product_id: id }), id);
   assert.equal(
-    tiktokEmbedSrc("7301234567890123456"),
-    "https://www.tiktok.com/embed/v2/7301234567890123456",
+    videoIdFromOEmbed({ html: `<iframe src="https://www.tiktok.com/player/v1/${id}?a=1"></iframe>` }),
+    id,
   );
-  assert.ok(
-    tiktokOEmbedUrl("https://vm.tiktok.com/abc/").includes(
-      "url=https%3A%2F%2Fvm.tiktok.com%2Fabc%2F",
-    ),
-  );
+  assert.equal(videoIdFromOEmbed({ html: `<iframe src="https://evil.example/player/v1/${id}">` }), null);
+  assert.equal(videoIdFromOEmbed({ embed_product_id: "1?evil=true" }), null);
 });
 
-test("LocalChatShell bindet MessageLinkEmbeds ein (Regressionsschutz)", () => {
+test("manual short-link redirect stops at canonical ID without requesting video", async () => {
+  const requested: string[] = [];
+  const mock: typeof fetch = async (input, init) => {
+    requested.push(String(input));
+    assert.equal(init?.method, "HEAD");
+    assert.equal(init?.redirect, "manual");
+    assert.equal(init?.credentials, "omit");
+    return new Response(null, { status: 302, headers: { location: direct } });
+  };
+  assert.equal(await resolveTikTokPostId(share, mock), id);
+  assert.deepEqual(requested, [share]);
+});
+
+test("redirects outside TikTok are blocked before any destination request", async () => {
+  const requested: string[] = [];
+  const mock: typeof fetch = async (input) => {
+    requested.push(String(input));
+    return new Response(null, { status: 302, headers: { location: "http://127.0.0.1/private" } });
+  };
+  assert.equal(await resolveTikTokPostId(share, mock), null);
+  assert.deepEqual(requested, [share]);
+  assert.equal(await resolveTikTokPostId("https://evil.example/t/abc/", mock), null);
+  assert.deepEqual(requested, [share]);
+});
+
+test("fixed oEmbed fallback returns a verified ID and refuses oversized response", async () => {
+  const mock: typeof fetch = async (input, init) => {
+    if (init?.method === "HEAD") return new Response(null, { status: 405 });
+    assert.equal(String(input), tiktokOEmbedUrl(share));
+    assert.equal(init?.redirect, "error");
+    return Response.json({ embed_product_id: id });
+  };
+  assert.equal(await resolveTikTokPostId(share, mock), id);
+  const oversized: typeof fetch = async (_input, init) =>
+    init?.method === "HEAD"
+      ? new Response(null, { status: 405 })
+      : Response.json({ embed_product_id: id, filler: "x".repeat(70000) });
+  assert.equal(await resolveTikTokPostId(share, oversized), null);
+});
+
+test("embeds render outside the chat bubble, borderless, with a working fallback and lazy short-link load", () => {
   const shell = readFileSync("src/components/chat/LocalChatShell.tsx", "utf8");
-  assert.ok(shell.includes("MessageLinkEmbeds"), "LocalChatShell muss MessageLinkEmbeds rendern");
-  assert.ok(
-    /MessageLinkEmbeds content=\{m\.content\}/.test(shell),
-    "Embeds müssen mit dem Nachrichteninhalt gerendert werden",
-  );
-});
-
-test("Komponente und Logikdatei existieren", () => {
-  assert.ok(existsSync("src/lib/link-embeds.ts"));
-  assert.ok(existsSync("src/components/chat/MessageLinkEmbeds.tsx"));
   const component = readFileSync("src/components/chat/MessageLinkEmbeds.tsx", "utf8");
-  assert.ok(component.includes("tiktokEmbedSrc"), "iFrame-Embed für Video-IDs erwartet");
-  assert.ok(component.includes("ShortTikTokCard"), "Kurzlink-Fallback erwartet");
+  const fn = readFileSync("src/lib/tiktok-preview.functions.ts", "utf8");
+  assert.match(shell, /\{\(!embedsOnly \|\| m.reply_to_id \|\| m.attachment_url\) && \(/);
+  assert.match(shell, /<\/div>\s*\)\}\s*<MessageLinkEmbeds content=\{m.content\}/);
+  assert.match(shell, /m.content && !embedsOnly/);
+  assert.match(component, /aspect-\[9\/16\].*border-0/);
+  assert.doesNotMatch(component, /dangerouslySetInnerHTML|autoplay=1|-top-/);
+  assert.match(component, /event.origin !== "https:\/\/www.tiktok.com"/);
+  assert.match(component, /event.source !== frame.current\?\.contentWindow/);
+  assert.match(component, /href=\{link.url\}/);
+  assert.match(component, /new IntersectionObserver/);
+  assert.match(component, /entry.isIntersecting/);
+  assert.match(fn, /middleware\(\[requireSupabaseAuth\]\)/);
 });

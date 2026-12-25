@@ -1,38 +1,93 @@
 export type TikTokLink = { url: string; videoId: string | null };
 
-export type TikTokOEmbed = {
-  title?: string;
-  thumbnail_url?: string;
-  author_name?: string;
-};
-
-const TIKTOK_URL_RE = /https?:\/\/(?:www\.|vm\.|m\.)?tiktok\.com\/[^\s<>"')\]]+/gi;
-const VIDEO_ID_RE = /\/video\/(\d+)/;
-const MOBILE_VIDEO_ID_RE = /\/v\/(\d+)(?:\.html)?/;
+const TIKTOK_HOSTS = new Set([
+  "tiktok.com",
+  "www.tiktok.com",
+  "m.tiktok.com",
+  "vm.tiktok.com",
+  "vt.tiktok.com",
+  "pro.tiktok.com",
+]);
+const URL_RE = /https?:\/\/[^\s<>"'\)\]]+/gi;
 const TRAILING_PUNCT_RE = /[.,;:!?)\]]+$/;
+const VALID_ID = /^\d{6,25}$/;
 
-/** Extrahiert alle TikTok-Links aus einem Nachrichtentext (dedupliziert, Reihenfolge bleibt erhalten). */
+/** Accept only actual TikTok post or share-link paths, never arbitrary hostnames. */
+export function parseTikTokLink(raw: string): TikTokLink | null {
+  if (raw.length > 2000) return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (
+    !["https:", "http:"].includes(url.protocol) ||
+    !TIKTOK_HOSTS.has(url.hostname) ||
+    url.username ||
+    url.password ||
+    url.port
+  )
+    return null;
+
+  const id =
+    /^\/@[^/]+\/(?:video|photo)\/(\d{6,25})\/?$/.exec(url.pathname)?.[1] ??
+    /^\/v\/(\d{6,25})(?:\.html)?\/?$/.exec(url.pathname)?.[1] ??
+    /^\/(?:player\/v1|embed\/v2)\/(\d{6,25})\/?$/.exec(url.pathname)?.[1] ??
+    null;
+  const isShort =
+    /^\/t\/[\w-]{2,100}\/?$/.test(url.pathname) ||
+    (["vm.tiktok.com", "vt.tiktok.com", "pro.tiktok.com"].includes(url.hostname) &&
+      /^\/[\w-]{2,100}\/?$/.test(url.pathname));
+  if (!id && !isShort) return null;
+  // Share tracking parameters and fragments are not sent to the player or resolver.
+  url.protocol = "https:";
+  url.search = "";
+  url.hash = "";
+  return { url: url.toString(), videoId: id };
+}
+
+/** Deduplicate post IDs and exact share links without changing the order. */
 export function extractTikTokLinks(content: string): TikTokLink[] {
   if (!content) return [];
   const seen = new Set<string>();
   const links: TikTokLink[] = [];
-  for (const match of content.matchAll(TIKTOK_URL_RE)) {
-    const url = match[0].replace(TRAILING_PUNCT_RE, "");
-    const key = url.toLowerCase();
+  for (const match of content.matchAll(URL_RE)) {
+    const link = parseTikTokLink(match[0].replace(TRAILING_PUNCT_RE, ""));
+    if (!link) continue;
+    const key = link.videoId ? "post:" + link.videoId : link.url;
     if (seen.has(key)) continue;
     seen.add(key);
-    const id = VIDEO_ID_RE.exec(url) ?? MOBILE_VIDEO_ID_RE.exec(url);
-    links.push({ url, videoId: id ? id[1] : null });
+    links.push(link);
   }
   return links;
 }
 
-/** Offizielle TikTok-Embed-URL für ein Video (ohne externes Skript, CSP-freundlich). */
-export function tiktokEmbedSrc(videoId: string): string {
-  return `https://www.tiktok.com/embed/v2/${videoId}`;
+export function onlyTikTokLinks(content: string): boolean {
+  if (!extractTikTokLinks(content).length) return false;
+  return !content
+    .replace(URL_RE, (raw) => (parseTikTokLink(raw.replace(TRAILING_PUNCT_RE, "")) ? "" : raw))
+    .replace(/[\s.,;:!?()[\]]/g, "");
 }
 
-/** oEmbed-Endpunkt für Kurzlinks (vm.tiktok.com) ohne API-Key. */
+/** Documented native player; no injected script, autoplay or cropped controls. */
+export function tiktokEmbedSrc(videoId: string): string {
+  if (!VALID_ID.test(videoId)) throw new Error("Ungültige TikTok-ID");
+  return `https://www.tiktok.com/player/v1/${videoId}?autoplay=0&controls=1&description=1&music_info=1`;
+}
+
 export function tiktokOEmbedUrl(url: string): string {
   return `https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`;
+}
+
+/** Read only an ID from known metadata fields, never execute provider HTML. */
+export function videoIdFromOEmbed(value: unknown): string | null {
+  if (typeof value !== "object" || value === null) return null;
+  const meta = value as Record<string, unknown>;
+  if (typeof meta.embed_product_id === "string" && VALID_ID.test(meta.embed_product_id))
+    return meta.embed_product_id;
+  if (typeof meta.html !== "string") return null;
+  return /https:\/\/www\.tiktok\.com\/(?:player\/v1|embed\/v2)\/(\d{6,25})(?=[?"/'&\s<]|$)/.exec(
+    meta.html,
+  )?.[1] ?? null;
 }
