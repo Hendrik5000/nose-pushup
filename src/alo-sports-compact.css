@@ -1,8 +1,14 @@
 html:root body main.alo-sports-compact {
   width: min(100%, 56rem);
+  gap: clamp(12px, 2vw, 18px);
+  padding-block-start: max(12px, env(safe-area-inset-top, 0px));
+  padding-block-end: max(6rem, var(--homebar-bottom-space, 0px));
+  color: var(--foreground);
 }
 html:root body main.alo-sports-compact > header {
   gap: 8px;
+  flex-direction: row;
+  align-items: center;
   padding-block: 4px 8px;
   border: 0;
   box-shadow: none;
@@ -14,31 +20,35 @@ html:root body main.alo-sports-compact > header h1 {
   line-height: 1.2;
 }
 html:root body main.alo-sports-compact .alo-sports-leagues {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6.75rem, 1fr));
-  gap: 4px;
-  padding: 3px;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 2px 0 5px;
   min-width: 0;
-  border-radius: 0.875rem;
-  background: var(--alo-chrome-panel, var(--card));
-}
-html:root body main.alo-sports-compact .alo-sports-leagues button {
-  min-height: 44px;
-  min-width: 0;
-  border: 0;
-  border-radius: 0.65rem;
-  padding: 4px 5px;
-  font-size: 0.8125rem;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  box-shadow: none;
-}
-html:root body main.alo-sports-compact .alo-sports-leagues button[aria-pressed="false"] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
   background: transparent;
 }
+html:root body main.alo-sports-compact .alo-sports-leagues button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 0;
+  border: 0 !important;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+html:root body main.alo-sports-compact .alo-sports-leagues button[aria-pressed="false"] {
+  background: transparent !important;
+  color: var(--muted-foreground) !important;
+}
 html:root body main.alo-sports-compact .alo-sports-leagues button[aria-pressed="true"] {
-  background: var(--secondary);
-  color: var(--secondary-foreground);
+  background: light-dark(#e8e8e8, #242424) !important;
+  color: var(--foreground) !important;
 }
 html:root body main.alo-sports-compact .alo-sports-leagues button:focus-visible,
 .alo-sports-error button:focus-visible {
@@ -232,4 +242,46 @@ html:root body main.alo-sports-compact .alo-sports-highlight {
   background: var(--secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Standalone Sports and Football use the same neutral app navigation. */
+html:root body .alo-public-app-shell:has(main:is(.alo-sports-compact, [data-studio-football], [data-studio-match])) .app-homebar.alo-context-tabbar {
+  background: light-dark(#fff, #000) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+html:root body .alo-public-app-shell:has(main:is(.alo-sports-compact, [data-studio-football], [data-studio-match])) .app-homebar .homebar-link:is(.is-active, [aria-current="page"]) {
+  background: light-dark(#e8e8e8, #242424) !important;
+  color: var(--foreground) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html:root body .alo-public-app-shell:has(main:is(.alo-sports-compact, [data-studio-football], [data-studio-match])) .app-homebar .homebar-link:is(.is-active, [aria-current="page"]) .homebar-icon {
+  color: currentColor !important;
+}
+html:root body main.alo-sports-compact .alo-sports-live-empty {
+  padding: 8px 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+html:root body main.alo-sports-compact :is(.alo-sports-live-empty, .alo-sports-source-notes) summary {
+  display: list-item;
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+html:root body main.alo-sports-compact .alo-sports-matchday-summary strong {
+  color: var(--foreground) !important;
+  font-variant-numeric: tabular-nums;
+}
+html:root body main.alo-sports-compact .alo-sports-matchday-summary {
+  gap: clamp(4px, 2vw, 12px);
+}
+html:root body main.alo-sports-compact :is(.alo-sports-leagues, .alo-sports-live-empty summary, .alo-sports-source-notes summary):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }

@@ -816,7 +816,7 @@ function SportsAccountPage() {
           <AloHomeLink className="shrink-0 border-border/70 bg-card/70 px-3" />
         </header>
 
-        <nav className="alo-sports-leagues" aria-label="Ligaauswahl">
+        <nav className="alo-sports-leagues" aria-label="Ligaauswahl" tabIndex={0}>
           {FOOTBALL_LEAGUES.map((entry: FootballLeague) => (
             <button
               key={entry.id}
@@ -824,7 +824,7 @@ function SportsAccountPage() {
               onClick={() => setLeagueId(entry.id)}
               aria-pressed={entry.id === league.id}
               aria-label={entry.name}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${entry.id === league.id ? "bg-primary text-primary-foreground" : "border border-border/70 bg-card/60 text-muted-foreground"}`}
+              className="alo-sports-league-chip"
             >
               {entry.id === "deutschland" ? "DFB-Team" : entry.name}
             </button>
@@ -867,7 +867,7 @@ function SportsAccountPage() {
               </div>
               {highlight ? (
                 <>
-                  <h2 id="matchday-title" className="mt-5 text-xl font-bold sm:text-2xl">
+                  <h2 id="matchday-title" className="mt-3 text-xl font-bold sm:text-2xl">
                     {highlightHref ? (
                       <Link
                         to={highlightHref as never}
@@ -908,7 +908,7 @@ function SportsAccountPage() {
                   Noch kein Spiel beendet
                 </h2>
               )}
-              <div className="mt-5 grid grid-cols-3 gap-3 text-center text-sm text-muted-foreground">
+              <div className="alo-sports-matchday-summary mt-3 grid grid-cols-3 gap-3 text-center text-sm text-muted-foreground">
                 <div>
                   <strong className="block text-lg text-foreground">
                     {matchdayMatches.length}
@@ -922,7 +922,7 @@ function SportsAccountPage() {
                   Beendet
                 </div>
                 <div>
-                  <strong className="block text-lg text-white">{goalsCount}</strong>
+                  <strong className="block text-lg text-foreground">{goalsCount}</strong>
                   Tore
                 </div>
               </div>
@@ -943,10 +943,16 @@ function SportsAccountPage() {
                 </button>
               </div>
               {liveMatches.length === 0 ? (
-                <p className="rounded-2xl border border-border/70 bg-card/70 p-4 text-sm text-muted-foreground">
-                  Gerade kein Live-Spiel in den geladenen Daten. Der Status wird beim Aktualisieren
-                  neu geladen; laufende Spielminuten bietet die Quelle nicht an.
-                </p>
+                <div className="alo-sports-live-empty">
+                  <p className="text-sm text-foreground">Kein Live-Spiel in den geladenen Daten.</p>
+                  <details>
+                    <summary>Datenhinweis</summary>
+                    <p className="text-xs text-muted-foreground">
+                      Der Status wird beim Aktualisieren neu geladen; laufende Spielminuten bietet
+                      die Quelle nicht an.
+                    </p>
+                  </details>
+                </div>
               ) : (
                 <div className="space-y-2">
                   {liveMatches.map((match) => (
@@ -1072,7 +1078,7 @@ function SportsAccountPage() {
                       to="/football"
                       className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                     >
-                      Gesamte Tabelle in Alo Fußball <ArrowUpRight className="h-3.5 w-3.5" />
+                      Alle Spieltage & Tabelle <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   )}
                 </section>
@@ -1217,16 +1223,19 @@ function SportsAccountPage() {
           )}
         </section>
 
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Diese Seite zeigt echte Fußball-Daten von OpenLigaDB und TheSportsDB. Der Live-Status und
-          die Spielstände werden beim Aktualisieren neu geladen; laufende Spielminuten oder
-          Zwischenstände während laufender Spiele bieten die Quellen nicht an; angezeigt werden
-          Ergebnisse beendeter Spiele und die aktuellen Ansetzungen. Lieblingsteams werden für dein
-          Alo-Konto auf diesem Gerät gespeichert und in Sports und Fußball gemeinsam genutzt. Keine
-          Cloud-Synchronisierung. Unter „Mehr zum Spiel“ stehen die Details, die die jeweilige
-          Quelle liefert. Mira erhält diese Spieldaten erst, wenn du den zugehörigen Button
-          antippst, und nutzt den Anbieter, den du in Mira eingerichtet hast.
-        </p>
+        <details className="alo-sports-source-notes text-xs leading-relaxed text-muted-foreground">
+          <summary>Quellen, Datenstand und Datenschutz</summary>
+          <p>
+            Diese Seite zeigt echte Fußball-Daten von OpenLigaDB und TheSportsDB. Der Live-Status
+            und die Spielstände werden beim Aktualisieren neu geladen; laufende Spielminuten oder
+            Zwischenstände während laufender Spiele bieten die Quellen nicht an; angezeigt werden
+            Ergebnisse beendeter Spiele und die aktuellen Ansetzungen. Lieblingsteams werden für
+            dein Alo-Konto auf diesem Gerät gespeichert und in Sports und Fußball gemeinsam genutzt.
+            Keine Cloud-Synchronisierung. Unter „Mehr zum Spiel“ stehen die Details, die die
+            jeweilige Quelle liefert. Mira erhält diese Spieldaten erst, wenn du den zugehörigen
+            Button antippst, und nutzt den Anbieter, den du in Mira eingerichtet hast.
+          </p>
+        </details>
       </main>
     </StandaloneAppShell>
   );

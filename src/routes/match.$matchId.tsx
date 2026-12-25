@@ -1,3 +1,4 @@
+import "@/alo-sports-compact.css";
 import "@/studio-details.css";
 import { FootballMatchStats } from "@/components/FootballMatchStats";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/match/$matchId")({
       { rel: "dns-prefetch", href: "https://api.openligadb.de" },
     ],
     meta: [
-      { title: "Alo Fußball — Spieldetails" },
+      { title: "Alo Sports — Spieldetails" },
       {
         name: "description",
         content:
