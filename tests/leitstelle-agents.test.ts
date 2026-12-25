@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { parseLeitstellePlan } from "../src/lib/admin-leitstelle-policy.ts";
+const task = { id: "1", title: "Test", kind: "Aufgabe", priority: "Normal", status: "Geplant", due: "", note: "" };
+const source = readFileSync("private-admin-preview/leitstelle.html", "utf8");
+test("optional assignment preserves existing plans and all five agent IDs", () => {
+  assert.deepEqual(parseLeitstellePlan([task]), [task]);
+  for (const assignee of ["mira", "codex", "jarvis", "cue", "lovable"]) {
+    assert.deepEqual(parseLeitstellePlan([{ ...task, assignee }]), [{ ...task, assignee }]);
+  }
+  for (const assignee of [null, {}, "unknown", "https://evil.example"]) {
+    assert.equal(parseLeitstellePlan([{ ...task, assignee }]), null);
+  }
+});
+test("isolated HTML importer preserves assignment and leaves old tasks unassigned", () => {
+  const clean = source.slice(source.indexOf("function cleanPlan(input)"), source.indexOf("let frameToken"));
+  const result = runInNewContext(clean + ";cleanPlan(input)", {
+    input: [{ ...task, assignee: "codex" }, { ...task, id: "2" }, { ...task, id: "3", assignee: "unknown" }],
+    kinds: ["Aufgabe"], priorities: ["Normal"], statusList: ["Geplant"], agentIds: new Set(["codex"]),
+  });
+  assert.equal(result[0].assignee, "codex");
+  assert.equal(result[1].assignee, undefined);
+  assert.equal(result[2].assignee, undefined);
+});
+test("agent view is a planning-only feature, not an external dispatch", () => {
+  assert.match(source, /Lokale Zuständigkeiten · noch keine direkte Verbindung/);
+  assert.match(source, /sendet keine Daten oder Befehle an externe Dienste/);
+  assert.match(source, /agentMatch\(x\)/);
+  assert.match(source, /form.elements.assignee.value=x.assignee\|\|''/);
+  assert.match(source, /assigned.filter\(open\).length/);
+  assert.match(source, /\['#agenten','agents'\]/);
+});
