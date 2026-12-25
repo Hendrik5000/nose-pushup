@@ -3,7 +3,8 @@
 // keine Cloud-Synchronisation und keine erfundenen Termine oder Zahlen.
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarRange, ChevronDown, ListTodo } from "lucide-react";
+import { CalendarRange, ChevronDown, Download, ListTodo } from "lucide-react";
+import { downloadTimetableCalendarFile } from "@/lib/timetable-calendar-file";
 import {
   currentTimetableSlot,
   describeTimetableEntry,
@@ -71,6 +72,7 @@ function AccountWeekCard({ userId }: { userId: string }) {
   // kein stiller Schnitt; standardmäßig geklappt (8 sichtbar).
   const [showAll, setShowAll] = useState(false);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [calendarMessage, setCalendarMessage] = useState<string | null>(null);
 
   const slots = useMemo(() => upcomingTimetableSlots(entries, now), [entries, now]);
   const counts = useMemo(() => taskCounts(tasks), [tasks]);
@@ -125,6 +127,7 @@ function AccountWeekCard({ userId }: { userId: string }) {
   const selectDay = (day: string | null) => {
     setSelectedDay(day);
     setShowAll(false);
+    setCalendarMessage(null);
   };
   const groups = useMemo(() => {
     const byLabel = new Map<string, typeof visible>();
@@ -340,6 +343,12 @@ function AccountWeekCard({ userId }: { userId: string }) {
             </p>
           )}
 
+          {calendarMessage && (
+            <p role="status" className="mt-2 text-xs text-muted-foreground">
+              {calendarMessage}
+            </p>
+          )}
+
           {groups.length > 0 && (
             <div className="mt-3 flex flex-col gap-3">
               {groups.map(([label, group]) => (
@@ -405,6 +414,29 @@ function AccountWeekCard({ userId }: { userId: string }) {
                             ) : null}
                             <p className="sr-only">{describeTimetableEntry(entry)}</p>
                             <p>Wöchentliche Stundenplanvorlage</p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                try {
+                                  downloadTimetableCalendarFile({ entry, date }, new Date());
+                                  setCalendarMessage("Kalenderdatei zum Download vorbereitet.");
+                                } catch (error) {
+                                  setCalendarMessage(
+                                    error instanceof Error
+                                      ? error.message
+                                      : "Export fehlgeschlagen.",
+                                  );
+                                }
+                              }}
+                              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-3 font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <Download aria-hidden="true" className="size-4" />
+                              Termin als Kalenderdatei
+                            </button>
+                            <p>
+                              Nur dieses Datum, Titel, Uhrzeit und ggf. Raum. Keine Lehrkraft.
+                              Ferien und Ausfälle sind nicht berücksichtigt.
+                            </p>
                           </div>
                         </details>
                       </li>
