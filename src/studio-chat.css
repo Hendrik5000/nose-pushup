@@ -802,3 +802,126 @@ html:root[data-design-style][data-theme-mode="dark"]
     color: #f5f5f5;
   }
 }
+
+/* Nexus-only monochrome theme, including the portalled area menu and call controls.
+   Respect the chosen light/contrast modes; no color token leaks to the other apps. */
+html:root[data-theme-mode]:not([data-theme="contrast"]):has(.app-chat-shell.alo-tablet-nexus) {
+  --studio-paper: light-dark(#fff, #000);
+  --studio-panel: light-dark(#fff, #000);
+  --studio-ink: light-dark(#171717, #f5f5f5);
+  --studio-muted: light-dark(#5c5c5c, #a3a3a3);
+  --studio-accent: var(--studio-ink);
+  --studio-line: light-dark(#dedede, #262626);
+  --studio-lift: none;
+  --background: var(--studio-paper);
+  --foreground: var(--studio-ink);
+  --card: var(--studio-paper);
+  --card-foreground: var(--studio-ink);
+  --popover: var(--studio-paper);
+  --popover-foreground: var(--studio-ink);
+  --secondary: light-dark(#f0f0f0, #181818);
+  --secondary-foreground: var(--studio-ink);
+  --muted: var(--secondary);
+  --muted-foreground: var(--studio-muted);
+  --accent: light-dark(#e8e8e8, #262626);
+  --accent-foreground: var(--studio-ink);
+  --primary: var(--studio-ink);
+  --primary-foreground: var(--studio-paper);
+  --border: var(--studio-line);
+  --input: var(--studio-line);
+  --ring: var(--studio-ink);
+  --sidebar: var(--studio-paper);
+  --sidebar-foreground: var(--studio-ink);
+  --sidebar-primary: var(--studio-ink);
+  --sidebar-primary-foreground: var(--studio-paper);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--studio-ink);
+  --sidebar-border: var(--studio-line);
+  --sidebar-ring: var(--studio-ink);
+  --alo-site-panel: var(--studio-paper);
+  --alo-site-glass: var(--studio-paper);
+  --alo-site-data-surface: var(--studio-paper);
+  --alo-site-panel-raised: var(--secondary);
+  --alo-site-border: var(--studio-line);
+  --alo-ambient-image: none;
+  --alo-site-shadow-soft: none;
+  --alo-site-shadow: none;
+
+  & body {
+    background: var(--studio-paper) !important;
+  }
+
+  & .alo-mobile-shell[data-alo-nexus] {
+    --alo-shell-surface: var(--studio-paper);
+    --alo-shell-control: var(--secondary);
+    --alo-shell-active: var(--accent);
+    --alo-shell-ink: var(--studio-ink);
+    --alo-shell-muted: var(--studio-muted);
+    --alo-shell-line: var(--studio-line);
+  }
+
+  & :is(
+    .app-chat-shell.alo-tablet-nexus,
+    .app-chat-shell.alo-tablet-nexus > aside,
+    .app-chat-shell.alo-tablet-nexus .community-conversation,
+    .app-chat-shell.alo-tablet-nexus .sport-chat-topbar,
+    .app-chat-shell.alo-tablet-nexus .community-conversation > header,
+    .app-chat-shell.alo-tablet-nexus .community-list-heading,
+    .app-chat-shell.alo-tablet-nexus .community-list-controls,
+    .app-chat-shell.alo-tablet-nexus .community-list-scroll,
+    .app-chat-shell.alo-tablet-nexus .community-account,
+    .app-chat-shell.alo-tablet-nexus .alo-nexus-status,
+    .app-chat-shell.alo-tablet-nexus .sport-chat-message-list,
+    .app-chat-shell.alo-tablet-nexus .alo-chat-quick-options,
+    .app-chat-shell.alo-tablet-nexus .community-conversation-actions,
+    .alo-page-sidebar-nav[data-app="nexus"],
+    .alo-page-sidebar-drawer:has(.alo-page-sidebar-nav[data-app="nexus"]),
+    .alo-mobile-shell[data-alo-nexus] .alo-shell-dock
+  ) {
+    background: var(--studio-paper) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    border-color: var(--studio-line) !important;
+    color: var(--studio-ink);
+  }
+
+  & .app-chat-shell.alo-tablet-nexus .studio-nexus-empty {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  & .app-chat-shell.alo-tablet-nexus .community-list-scroll button.w-full[aria-current="true"],
+  & .app-chat-shell.alo-tablet-nexus .community-filter-chips button[aria-pressed="true"] {
+    background: var(--accent) !important;
+    color: var(--studio-ink) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  & .app-chat-shell.alo-tablet-nexus :is(.community-chat-composer, .sport-chat-composer) {
+    background: var(--secondary) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
+  }
+
+  & .app-chat-shell.alo-tablet-nexus :is(.community-chat-composer, .sport-chat-composer) button[type="submit"] {
+    background: var(--studio-ink) !important;
+    color: var(--studio-paper) !important;
+    box-shadow: none !important;
+  }
+
+  & .app-chat-shell.alo-tablet-nexus .alo-nexus-message .sport-chat-bubble {
+    background: var(--secondary) !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    color: var(--studio-ink) !important;
+    box-shadow: none !important;
+  }
+
+  & .app-chat-shell.alo-tablet-nexus .alo-nexus-message.items-end .sport-chat-bubble {
+    background: var(--accent) !important;
+    color: var(--studio-ink) !important;
+  }
+}
