@@ -1,7 +1,13 @@
 import { NeonhainSaveControls } from "@/components/NeonhainSaveControls";
 import { NeonhainPhotoExport } from "@/components/NeonhainPhotoExport";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
-import { ALO_GAMES } from "@/lib/games-catalog";
+import {
+  ALO_GAMES,
+  filterGamesByInput,
+  GAME_INPUT_OPTIONS,
+  gameInputLabel,
+  type GameInputFilter,
+} from "@/lib/games-catalog";
 import { getPrivateGameDocument } from "@/lib/private-game.functions";
 import { isCurrentPrivateGameDocument } from "@/lib/private-game-access-policy";
 import { usePrivateGameAccess } from "@/lib/use-private-game-access";
@@ -19,6 +25,7 @@ import {
   Gamepad2,
   Grid2X2,
   Home,
+  Info,
   Maximize2,
   Menu,
   Minimize2,
@@ -94,9 +101,11 @@ function GamesCatalog() {
   const available = GAMES.map((entry) => entry.game);
   const [gameExtras, setGameExtras] = useState(() => readEngagement("game-extras", accountId));
   const [favoriteMessage, setFavoriteMessage] = useState("");
+  const [inputFilter, setInputFilter] = useState<GameInputFilter>("all");
+  const [detailsGame, setDetailsGame] = useState<PrivateGameId | null>(null);
   const latest = lastAvailableGame(gameExtras, available);
   const latestEntry = GAMES.find((entry) => entry.game === latest);
-  const ordered = [...GAMES].sort(
+  const ordered = filterGamesByInput(GAMES, inputFilter).sort(
     (a, b) =>
       Number((gameExtras.favorites ?? []).includes(b.game)) -
       Number((gameExtras.favorites ?? []).includes(a.game)),
@@ -150,6 +159,34 @@ function GamesCatalog() {
         )}
         <section aria-labelledby="alo-games-library-title">
           <h2 id="alo-games-library-title">Alo-Spiele</h2>
+          <div
+            className="flex flex-wrap gap-2 px-2 py-2"
+            role="group"
+            aria-label="Steuerung filtern"
+          >
+            {GAME_INPUT_OPTIONS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={option.id === inputFilter}
+                onClick={() => {
+                  setInputFilter(option.id);
+                  setDetailsGame(null);
+                }}
+                className={
+                  "min-h-11 rounded-full px-3 text-xs font-medium focus-visible:outline focus-visible:outline-2 " +
+                  (option.id === inputFilter
+                    ? "bg-foreground text-background"
+                    : "bg-muted text-muted-foreground")
+                }
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
+            {ordered.length} {ordered.length === 1 ? "Spiel" : "Spiele"}
+          </p>
           {favoriteMessage && (
             <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
               {favoriteMessage}
@@ -165,40 +202,64 @@ function GamesCatalog() {
                 .filter(Boolean)
                 .join(" · ");
               return (
-                <li key={entry.game} className="flex items-center gap-1">
-                  <Link
-                    className="alo-compact-list-row min-w-0 flex-1"
-                    to="/games"
-                    search={{ game: entry.game }}
-                  >
-                    <AloArtwork id={entry.game} fallback={<Icon aria-hidden="true" />} />
-                    <span>
-                      <strong>{entry.title}</strong>
-                      <small>{entry.description}</small>
-                      {history && <small>{history}</small>}
-                    </span>
-                    <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
-                  </Link>
-                  <button
-                    type="button"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2"
-                    aria-label={
-                      (gameExtras.favorites ?? []).includes(entry.game)
-                        ? `${entry.title} aus Spielfavoriten entfernen`
-                        : `${entry.title} als Spielfavorit merken`
-                    }
-                    aria-pressed={(gameExtras.favorites ?? []).includes(entry.game)}
-                    onClick={() => toggleFavorite(entry.game)}
-                  >
-                    <Star
-                      className={
-                        (gameExtras.favorites ?? []).includes(entry.game)
-                          ? "h-5 w-5 fill-current text-foreground"
-                          : "h-5 w-5"
+                <li key={entry.game}>
+                  <div className="flex items-center gap-1">
+                    <Link
+                      className="alo-compact-list-row min-w-0 flex-1"
+                      to="/games"
+                      search={{ game: entry.game }}
+                    >
+                      <AloArtwork id={entry.game} fallback={<Icon aria-hidden="true" />} />
+                      <span>
+                        <strong>{entry.title}</strong>
+                        <small>{entry.description}</small>
+                        {history && <small>{history}</small>}
+                      </span>
+                      <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+                    </Link>
+                    <button
+                      type="button"
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2"
+                      aria-label={`Infos zu ${entry.title}`}
+                      aria-expanded={detailsGame === entry.game}
+                      aria-controls={`alo-game-info-${entry.game}`}
+                      onClick={() =>
+                        setDetailsGame(detailsGame === entry.game ? null : entry.game)
                       }
-                      aria-hidden="true"
-                    />
-                  </button>
+                    >
+                      <Info className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2"
+                      aria-label={
+                        (gameExtras.favorites ?? []).includes(entry.game)
+                          ? `${entry.title} aus Spielfavoriten entfernen`
+                          : `${entry.title} als Spielfavorit merken`
+                      }
+                      aria-pressed={(gameExtras.favorites ?? []).includes(entry.game)}
+                      onClick={() => toggleFavorite(entry.game)}
+                    >
+                      <Star
+                        className={
+                          (gameExtras.favorites ?? []).includes(entry.game)
+                            ? "h-5 w-5 fill-current text-foreground"
+                            : "h-5 w-5"
+                        }
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                  <section
+                    id={`alo-game-info-${entry.game}`}
+                    aria-label={`Steuerung und Spielmodi für ${entry.title}`}
+                    hidden={detailsGame !== entry.game}
+                    className="space-y-2 px-3 pb-4 pt-1 text-sm"
+                  >
+                    <p className="font-medium">{entry.inputs.map(gameInputLabel).join(" · ")}</p>
+                    <p className="text-muted-foreground">{entry.instructions}</p>
+                    <p>{entry.modes}</p>
+                  </section>
                 </li>
               );
             })}
