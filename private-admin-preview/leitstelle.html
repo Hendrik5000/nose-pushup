@@ -161,7 +161,7 @@ body { padding-bottom: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px
 .taskbar {
   position: fixed; z-index: 4; left: 50%; bottom: max(8px, env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%); width: min(calc(100% - 24px), 420px);
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 5px;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 5px;
   min-height: 58px; border-radius: 17px; background: var(--rail);
   box-shadow: 0 6px 24px #0005, inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
 }
@@ -298,16 +298,21 @@ main {
 
 <div class="tools"><label class="find"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Plan durchsuchen" id="search" type="search" placeholder="Aufgaben suchen"></label>
 <button class="secondary icon" aria-label="Filter" aria-expanded="false" aria-controls="options"><svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button></div>
-<div class="tray filters" id="options" hidden><label>Typ filtern<select id="type-filter"><option value="">Alle Typen</option><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Auswahl<select id="scope" aria-label="Aufgaben eingrenzen"><option value="">Alle Einträge</option><option value="open">Offen</option><option value="urgent">Heute fällig oder überfällig</option><option value="high">Offen · hohe Priorität</option></select></label><button class="secondary" id="clear">Zurücksetzen</button></div>
+<div class="tray filters" id="options" hidden><label>Typ filtern<select id="type-filter"><option value="">Alle Typen</option><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Auswahl<select id="scope" aria-label="Aufgaben eingrenzen"><option value="">Alle Einträge</option><option value="open">Offen</option><option value="urgent">Heute fällig oder überfällig</option><option value="high">Offen · hohe Priorität</option></select></label><label>Agent<select id="agent-filter"><option value="">Alle Agenten</option><option value="unassigned">Nicht zugewiesen</option><option value="mira">Mira</option><option value="codex">Codex</option><option value="jarvis">Jarvis</option><option value="cue">Jarvis 2.0 (Cue)</option><option value="lovable">Lovable</option></select></label><button class="secondary" id="clear">Zurücksetzen</button></div>
 <div class="board" id="board"></div></section>
+<section class="panel view-window" id="agenten" data-window="agents" aria-labelledby="agents-title" hidden>
+<div class="section-head"><div><h2 id="agents-title" tabindex="-1">Agenten</h2><p class="muted">Lokale Zuständigkeiten · noch keine direkte Verbindung</p></div></div>
+<p class="fine">Ordne Aufgaben zu und behalte offene Arbeit im Blick. Die Auswahl sendet keine Daten oder Befehle an externe Dienste.</p>
+<div id="agent-board" class="board"></div></section>
 <section class="panel view-window editor-window" id="editor" data-window="editor" aria-labelledby="editor-title" hidden>
 <div class="section-head"><div><h2 id="editor-title" tabindex="-1">Neuer Plan-Eintrag</h2><p class="muted">Aufgabe, Feature oder Idee hinzufügen.</p></div></div>
-<form id="neu"><div class="form-grid"><label>Titel<input name="title" maxlength="100" placeholder="z. B. Alo Glass auf dem Handy prüfen" required></label><label>Typ<select name="kind"><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Priorität<select name="priority"><option>Normal</option><option>Hoch</option><option>Niedrig</option></select></label><label>Termin<input name="due" type="date"></label></div><label>Notiz<textarea name="note" rows="2" maxlength="350" placeholder="Was soll am Ende funktionieren?"></textarea></label><div class="actions"><button id="save" class="primary" type="submit">Hinzufügen</button><button id="cancel" class="secondary" type="button">Abbrechen</button></div></form><p id="editor-feedback" role="status"></p></section>
+<form id="neu"><div class="form-grid"><label>Titel<input name="title" maxlength="100" placeholder="z. B. Alo Glass auf dem Handy prüfen" required></label><label>Typ<select name="kind"><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Priorität<select name="priority"><option>Normal</option><option>Hoch</option><option>Niedrig</option></select></label><label>Termin<input name="due" type="date"></label><label>Agent<select name="assignee"><option value="">Nicht zugewiesen</option><option value="mira">Mira</option><option value="codex">Codex</option><option value="jarvis">Jarvis</option><option value="cue">Jarvis 2.0 (Cue)</option><option value="lovable">Lovable</option></select></label></div><label>Notiz<textarea name="note" rows="2" maxlength="350" placeholder="Was soll am Ende funktionieren?"></textarea></label><div class="actions"><button id="save" class="primary" type="submit">Hinzufügen</button><button id="cancel" class="secondary" type="button">Abbrechen</button></div></form><p id="editor-feedback" role="status"></p></section>
 </main></div>
 <nav class="taskbar" aria-label="Schnellzugriff">
   <a href="#main" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></svg><span>Übersicht</span></a>
   <a href="#github"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="5" r="2"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="5" r="2"/><path d="M7 7v10m10-10v2a4 4 0 0 1-4 4H7"/></svg><span>GitHub</span></a>
   <a href="#planung"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg><span>Aufgaben</span></a>
+  <a href="#agenten"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="19" cy="17" r="2"/><path d="m11 7-5 8m7-8 5 8M7 17h10"/></svg><span>Agenten</span></a>
   <a href="#editor" data-open-editor class="taskbar-new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg><span>Neu</span></a>
 </nav>
 <script>
@@ -370,6 +375,9 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.te
 const repo="Hendrik5000/nose-pushup";
 const seed=[];
 const fmt=t=>t?new Intl.DateTimeFormat("de-DE",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Berlin"}).format(new Date(t)):"";
+const agents=[["mira","Mira","Alo-Apps und Nutzeraufgaben"],["codex","Codex","Code, Tests und Pull Requests"],["jarvis","Jarvis","Koordination und Qualität"],["cue","Jarvis 2.0 (Cue)","Parallele Arbeitsaufträge"],["lovable","Lovable","App-Entwicklung und Vorschau"]];
+const agentIds=new Set(agents.map(a=>a[0]));
+const agentName=id=>agents.find(a=>a[0]===id)?.[1]||'Nicht zugewiesen';
 const statusList=["Geplant","In Arbeit","Erledigt"];
 const kinds=["Aufgabe","Feature","Idee"], priorities=["Normal","Hoch","Niedrig"];
 const feedback=$('#feedback'), editorFeedback=$('#editor-feedback'), form=$('#neu'), taskKey='alo-leitstelle-plan-v1';
@@ -382,7 +390,7 @@ function cleanPlan(input){
     if(!x||typeof x.title!=='string'||!x.title.trim()||!kinds.includes(x.kind)||!priorities.includes(x.priority)||!statusList.includes(x.status))throw Error('Die Datei enthält ungültige Einträge.');
     let id=typeof x.id==='string'&&x.id.length<90?x.id:crypto.randomUUID();
     if(!id||ids.has(id))id=crypto.randomUUID();ids.add(id);
-    return {id,title:x.title.trim().slice(0,100),kind:x.kind,priority:x.priority,status:x.status,due:typeof x.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.due)?x.due:"",note:typeof x.note==='string'?x.note.slice(0,350):""};
+    return {id,title:x.title.trim().slice(0,100),kind:x.kind,priority:x.priority,status:x.status,due:typeof x.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.due)?x.due:"",note:typeof x.note==='string'?x.note.slice(0,350):"",...(agentIds.has(x.assignee)?{assignee:x.assignee}:{})};
   });
 }
 let frameToken=null, revision=0, initialized=false;
@@ -419,7 +427,7 @@ for(const toggle of document.querySelectorAll('.icon[aria-controls]')){
   };
 }
 const expanded=new Set();
-function resetFilters(){scope.value='';$('#search').value='';$('#type-filter').value='';}
+function resetFilters(){scope.value='';$('#search').value='';$('#type-filter').value='';$('#agent-filter').value='';}
 scope.onchange=render;
 $('#clear').onclick=()=>{resetFilters();render()};
 for(const key of ['urgent','high','all'])$('#'+key).onclick=()=>{
@@ -450,11 +458,19 @@ function render(){
 
   $('#metric-doing').textContent=tasks.filter(x=>x.status==='In Arbeit').length;
   $('#metric-plan').textContent=tasks.filter(x=>x.status==='Geplant').length;
-  const needle=$('#search').value.toLocaleLowerCase().trim(),kind=$('#type-filter').value;
-  const shown=sorted.filter(x=>match(x)&&(!kind||x.kind===kind)&&(!needle||[x.title,x.note].some(s=>s.toLocaleLowerCase().includes(needle))));
+  const needle=$('#search').value.toLocaleLowerCase().trim(),kind=$('#type-filter').value,agent=$('#agent-filter').value;
+  const agentMatch=x=>!agent||(agent==='unassigned'?!x.assignee:x.assignee===agent);
+  $('#agent-board').replaceChildren(...[['unassigned','Nicht zugewiesen','Aufgaben ohne Zuständigkeit'],...agents].map(([id,name,detail])=>{
+    const assigned=tasks.filter(x=>id==='unassigned'?!x.assignee:x.assignee===id);
+    const card=el('button',null,'next-row');
+    card.append(el('strong',name),el('span',detail),el('b',assigned.filter(open).length+' offen · '+assigned.filter(x=>x.status==='Erledigt').length+' erledigt'));
+    card.onclick=()=>{resetFilters();$('#agent-filter').value=id;$('#options').hidden=false;$('[aria-controls="options"]').setAttribute('aria-expanded','true');render();showWindow('#planung',true)};
+    return card;
+  }));
+  const shown=sorted.filter(x=>match(x)&&agentMatch(x)&&(!kind||x.kind===kind)&&(!needle||[x.title,x.note].some(s=>s.toLocaleLowerCase().includes(needle))));
 
   $('#count').textContent=shown.length===tasks.length?done+' von '+tasks.length+' erledigt':shown.length+' von '+tasks.length+' angezeigt';
-  $('[aria-controls="options"]').classList.toggle('active',Boolean(scope.value||kind));
+  $('[aria-controls="options"]').classList.toggle('active',Boolean(scope.value||kind||agent));
   $('#board').replaceChildren(...statusList.map(s=>{
     const col=el('section',null,'lane'), items=shown.filter(x=>x.status===s), h=el('h3',s);
     h.append(el('span',items.length));col.append(h);
@@ -468,7 +484,7 @@ function render(){
       };
       const summary=el('summary'), copy=el('span',null,'copy');
       const meta=el('span',null,'meta');
-      meta.append(el('span',x.kind));
+      meta.append(el('span',x.kind),el('span',agentName(x.assignee)));
       if(x.priority!=='Normal')meta.append(el('span',x.priority,'tag'));
       if(x.due)meta.append(el('span',deadline(x,today)));
       copy.append(el('strong',x.title),meta);
@@ -496,11 +512,11 @@ form.addEventListener('submit',e=>{
   e.preventDefault();const title=form.elements.title.value.trim();if(!title){form.elements.title.focus();return;}
   if(tasks.length>=500&&!editId){editorFeedback.textContent='Maximal 500 Einträge.';return;}
   const rec=tasks.find(x=>x.id===editId);
-  const x={id:rec?.id??crypto.randomUUID(),title,kind:form.elements.kind.value,priority:form.elements.priority.value,due:form.elements.due.value,note:form.elements.note.value.trim(),status:rec?.status??'Geplant'};
+  const x={id:rec?.id??crypto.randomUUID(),title,kind:form.elements.kind.value,priority:form.elements.priority.value,due:form.elements.due.value,note:form.elements.note.value.trim(),status:rec?.status??'Geplant',...(agentIds.has(form.elements.assignee.value)?{assignee:form.elements.assignee.value}:{})};
   resetEditor();resetFilters();save(rec?tasks.map(t=>t.id===x.id?x:t):[x,...tasks],rec?'Änderung gespeichert.':'Eintrag geplant.');showWindow('#planung',true);
 });
 const shortcuts=[...document.querySelectorAll('.taskbar a')];
-const windows=new Map([['#main','overview'],['#github','github'],['#planung','tasks'],['#editor','editor']]);
+const windows=new Map([['#main','overview'],['#github','github'],['#planung','tasks'],['#agenten','agents'],['#editor','editor']]);
 const panes=[...document.querySelectorAll('[data-window]')];
 function showWindow(hash, focus=false) {
   const valid=windows.has(hash)?hash:'#main';
@@ -527,7 +543,7 @@ document.querySelectorAll('a[href^="#"]:not(.skip)').forEach(link=>link.addEvent
 }));
 showWindow('#main');
 $('#cancel').addEventListener('click',()=>{resetEditor();showWindow('#planung',true);});
-$('#search').addEventListener('input',render);$('#type-filter').addEventListener('change',render);
+$('#search').addEventListener('input',render);$('#type-filter').addEventListener('change',render);$('#agent-filter').addEventListener('change',render);
 $('#export').addEventListener('click',()=>{
   const id=URL.createObjectURL(new Blob([JSON.stringify({version:1,tasks},null,2)],{type:'application/json'}));const a=el('a');a.href=id;a.download='alo-plan.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(id),1000);
 });
@@ -588,7 +604,7 @@ function deadline(x,today){
   if(x.status==='Erledigt')return displayDue(x.due);
   return x.due===today?'Heute':(x.due<today?'Überfällig · ':'')+displayDue(x.due);
 }
-function edit(x){$('#editor-title').textContent='Plan-Eintrag bearbeiten';editorFeedback.textContent='';editId=x.id;for(const k of ['title','kind','priority','due','note'])form.elements[k].value=x[k];$('#save').textContent='Speichern';showWindow('#editor',true);}
+function edit(x){$('#editor-title').textContent='Plan-Eintrag bearbeiten';editorFeedback.textContent='';editId=x.id;for(const k of ['title','kind','priority','due','note'])form.elements[k].value=x[k];form.elements.assignee.value=x.assignee||'';$('#save').textContent='Speichern';showWindow('#editor',true);}
 
 $('#pull-now').onclick=()=>refresh(true);
 $('#merge-notes').onclick=()=>{try{importNotes($('#notes').value);$('#notes').value='';$('#note-result').textContent='Notion-Aufgaben lokal abgeglichen.'}catch(e){$('#note-result').textContent=e.message}};

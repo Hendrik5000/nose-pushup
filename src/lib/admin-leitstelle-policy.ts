@@ -1,3 +1,6 @@
+const AGENT_IDS = ["mira", "codex", "jarvis", "cue", "lovable"] as const;
+type LeitstelleAgent = (typeof AGENT_IDS)[number];
+
 export type LeitstelleTask = {
   id: string;
   title: string;
@@ -6,6 +9,7 @@ export type LeitstelleTask = {
   status: "Geplant" | "In Arbeit" | "Erledigt";
   due: string;
   note: string;
+  assignee?: LeitstelleAgent;
 };
 
 export async function withLeitstelleAdmin<T>(
@@ -27,7 +31,7 @@ export function parseLeitstellePlan(value: unknown): LeitstelleTask[] | null {
   const result: LeitstelleTask[] = [];
   for (const entry of value) {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
-    const { id, title, kind, priority, status, due, note } = entry;
+    const { id, title, kind, priority, status, due, note, assignee } = entry;
     if (
       typeof id !== "string" ||
       !id ||
@@ -42,11 +46,21 @@ export function parseLeitstellePlan(value: unknown): LeitstelleTask[] | null {
       typeof due !== "string" ||
       (due !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(due)) ||
       typeof note !== "string" ||
-      note.length > 350
+      note.length > 350 ||
+      (assignee !== undefined && !AGENT_IDS.includes(assignee))
     )
       return null;
     ids.add(id);
-    result.push({ id, title, kind, priority, status, due, note });
+    result.push({
+      id,
+      title,
+      kind,
+      priority,
+      status,
+      due,
+      note,
+      ...(assignee === undefined ? {} : { assignee }),
+    });
   }
   return result;
 }
