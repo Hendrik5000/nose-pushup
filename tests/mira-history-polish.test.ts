@@ -9,7 +9,10 @@ const style = readFileSync("src/mira-history-polish.css", "utf8");
 
 test("only the Mira history view locks the outer document and keeps the dock outside its scroller", () => {
   assert.match(page, /data-mira-history=\{sportAiView === "history" \|\| undefined\}/);
-  assert.match(style, /html:root:has\(\.alo-mobile-shell\[data-alo-mira\] main\[data-mira-history\]\)/);
+  assert.match(
+    style,
+    /html:root:has\(\.alo-mobile-shell\[data-alo-mira\] main\[data-mira-history\]\)/,
+  );
   assert.match(style, /height: var\(--alo-mira-history-height\) !important/);
   assert.match(style, /\.alo-module-surface \{[\s\S]*?overflow: hidden !important/);
   assert.match(style, /main\[data-mira-history\] \{[\s\S]*?overflow-y: auto !important/);
@@ -18,7 +21,10 @@ test("only the Mira history view locks the outer document and keeps the dock out
 });
 
 test("history keeps all actions, with no giant card or third-party color", () => {
-  const section = page.slice(page.indexOf('{sportAiView === "history" && ('), page.indexOf('{sportAiView === "chat" && (', page.indexOf('{sportAiView === "history" && (')));
+  const section = page.slice(
+    page.indexOf('{sportAiView === "history" && ('),
+    page.indexOf('{sportAiView === "chat" && (', page.indexOf('{sportAiView === "history" && (')),
+  );
   assert.match(section, /startNewSession/);
   assert.match(section, /switchSession\(session.id\)/);
   assert.match(section, /setSessionQuery/);
@@ -37,11 +43,17 @@ test("activity is a collapsed disclosure and truthful counts remain available", 
   assert.match(chart, /role="listitem"/);
   assert.match(chart, /bg-foreground/);
   const now = new Date(2026, 11, 25, 16);
-  const activity = summarizeMiraSessionActivity([
-    { updatedAt: new Date(2026, 11, 20, 12).toISOString() },
-    { updatedAt: new Date(2026, 11, 20, 14).toISOString() },
-    { updatedAt: new Date(2026, 11, 23, 12).toISOString() },
-  ], now);
+  const activity = summarizeMiraSessionActivity(
+    [
+      { updatedAt: new Date(2026, 11, 20, 12).toISOString() },
+      { updatedAt: new Date(2026, 11, 20, 14).toISOString() },
+      { updatedAt: new Date(2026, 11, 23, 12).toISOString() },
+    ],
+    now,
+  );
   assert.equal(activity.length, 7);
-  assert.deepEqual(activity.map((d) => d.count), [0, 2, 0, 0, 1, 0, 0]);
+  assert.deepEqual(
+    activity.map((d) => d.count),
+    [0, 2, 0, 0, 1, 0, 0],
+  );
 });

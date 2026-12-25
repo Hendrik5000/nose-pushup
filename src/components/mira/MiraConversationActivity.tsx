@@ -23,7 +23,9 @@ export function MiraConversationActivity({
       className="alo-mira-history-activity"
     >
       <summary className="flex items-center justify-between gap-3">
-        <span className="min-w-0 text-sm font-semibold text-foreground">Gesprächsaktivität · 7 Tage</span>
+        <span className="min-w-0 text-sm font-semibold text-foreground">
+          Gesprächsaktivität · 7 Tage
+        </span>
         <span className="shrink-0 rounded-full border border-border/70 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-foreground">
           {total} {total === 1 ? "Chat" : "Chats"}
         </span>
