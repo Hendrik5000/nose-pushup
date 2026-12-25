@@ -47,11 +47,10 @@ test("supports public Vimeo, but leaves private and unlisted URLs alone", () => 
 
 test("preserves order, deduplicates aliases and keeps mixed message text", () => {
   const content = `${tiktok} ${shorts} ${youtube} ${vimeo}.`;
-  assert.deepEqual(extractNexusEmbeds(content).map((link) => link.provider), [
-    "tiktok",
-    "youtube",
-    "vimeo",
-  ]);
+  assert.deepEqual(
+    extractNexusEmbeds(content).map((link) => link.provider),
+    ["tiktok", "youtube", "vimeo"],
+  );
   assert.equal(onlyNexusEmbedLinks(content), true);
   assert.equal(onlyNexusEmbedLinks("Schau mal: " + youtube), false);
   assert.equal(onlyNexusEmbedLinks(youtube + " https://example.com"), false);

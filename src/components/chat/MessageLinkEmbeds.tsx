@@ -127,7 +127,6 @@ function TikTokEmbed({ link }: { link: TikTokLink }) {
   );
 }
 
-
 function ExternalVideoEmbed({ link }: { link: ExternalVideoLink }) {
   const [enabled, setEnabled] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -198,7 +197,10 @@ export function MessageLinkEmbeds({ content }: { content: string }) {
         link.provider === "tiktok" ? (
           <TikTokEmbed key={link.link.url} link={link.link} />
         ) : (
-          <ExternalVideoEmbed key={link.provider + ":" + link.id + ":" + (link.startSeconds ?? 0)} link={link} />
+          <ExternalVideoEmbed
+            key={link.provider + ":" + link.id + ":" + (link.startSeconds ?? 0)}
+            link={link}
+          />
         ),
       )}
     </div>

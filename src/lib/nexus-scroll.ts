@@ -18,7 +18,8 @@ export function scrollNexusMessage(
   if (!pane || !message || !pane.contains(message)) return false;
   const paneBounds = pane.getBoundingClientRect();
   const bounds = message.getBoundingClientRect();
-  const top = pane.scrollTop + bounds.top - paneBounds.top - (pane.clientHeight - bounds.height) / 2;
+  const top =
+    pane.scrollTop + bounds.top - paneBounds.top - (pane.clientHeight - bounds.height) / 2;
   pane.scrollTo({ top: Math.max(0, top), behavior });
   return true;
 }

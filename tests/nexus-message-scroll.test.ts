@@ -26,9 +26,15 @@ test("search and reply scrolling stays in the pane and cannot target another con
     getBoundingClientRect: () => ({ top: 100 }),
     scrollTo: (options: ScrollToOptions) => calls.push(options),
   };
-  assert.equal(scrollNexusMessage(pane as unknown as HTMLElement, message as unknown as HTMLElement), true);
+  assert.equal(
+    scrollNexusMessage(pane as unknown as HTMLElement, message as unknown as HTMLElement),
+    true,
+  );
   assert.deepEqual(calls, [{ top: 850, behavior: "instant" }]);
-  assert.equal(scrollNexusMessage(pane as unknown as HTMLElement, {} as unknown as HTMLElement), false);
+  assert.equal(
+    scrollNexusMessage(pane as unknown as HTMLElement, {} as unknown as HTMLElement),
+    false,
+  );
   assert.equal(calls.length, 1);
 });
 

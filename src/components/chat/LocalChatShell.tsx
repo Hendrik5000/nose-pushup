@@ -1457,7 +1457,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                 {messages.map((m, i) => {
                   const own = m.user_id === userId;
                   const prev = messages[i - 1];
-                  const newDay = !prev || nexusDayKey(prev.created_at) !== nexusDayKey(m.created_at);
+                  const newDay =
+                    !prev || nexusDayKey(prev.created_at) !== nexusDayKey(m.created_at);
                   const showAuthor = newDay || prev?.user_id !== m.user_id;
                   const author =
                     m.user_id === "system"

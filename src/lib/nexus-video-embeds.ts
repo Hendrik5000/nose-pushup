@@ -50,10 +50,9 @@ export function parseExternalVideo(raw: string): ExternalVideoLink | null {
         ? /^\/([\w-]{11})\/?$/.exec(url.pathname)?.[1]
         : YOUTUBE_HOSTS.has(url.hostname) && url.pathname === "/watch"
           ? url.searchParams.get("v")
-          : (
-              YOUTUBE_PLAYER_HOSTS.has(url.hostname)
-                ? /^\/embed\/([\w-]{11})\/?$/
-                : /^\/(?:shorts|embed|live)\/([\w-]{11})\/?$/
+          : (YOUTUBE_PLAYER_HOSTS.has(url.hostname)
+              ? /^\/embed\/([\w-]{11})\/?$/
+              : /^\/(?:shorts|embed|live)\/([\w-]{11})\/?$/
             ).exec(url.pathname)?.[1];
 
     if (!id || !YOUTUBE_ID.test(id)) return null;
@@ -65,9 +64,7 @@ export function parseExternalVideo(raw: string): ExternalVideoLink | null {
       provider: "youtube",
       id,
       portrait,
-      url: startSeconds
-        ? canonical + (portrait ? "?" : "&") + `t=${startSeconds}`
-        : canonical,
+      url: startSeconds ? canonical + (portrait ? "?" : "&") + `t=${startSeconds}` : canonical,
       ...(startSeconds ? { startSeconds } : {}),
     };
   }
