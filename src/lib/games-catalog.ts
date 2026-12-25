@@ -1,25 +1,83 @@
 import type { PrivateGameId } from "@/lib/private-game-policy";
 
+export const GAME_INPUT_OPTIONS = [
+  { id: "all", label: "Alle" },
+  { id: "touch", label: "Touch" },
+  { id: "keyboard", label: "Tastatur" },
+  { id: "controller", label: "Controller" },
+] as const;
+
+export type GameInputFilter = (typeof GAME_INPUT_OPTIONS)[number]["id"];
+export type GameInput = Exclude<GameInputFilter, "all">;
+
 /**
- * Zentrale Liste der Alo-eigenen Spiele (Private Games) — eine Quelle der
- * Wahrheit für die /games-Route und das Spiele-Widget auf dem Home-Dashboard.
- * Jeder Eintrag muss in PRIVATE_GAME_IDS (private-game-policy.ts) registriert
- * sein; die /games-Route validiert genau diese IDs.
+ * Zentrale Liste der Alo-eigenen Spiele. Eingabearten und Regeln beschreiben
+ * nur vorhandene, im Spiel implementierte Bedienmöglichkeiten.
  */
 export type AloGameEntry = Readonly<{
   game: PrivateGameId;
   title: string;
   description: string;
+  inputs: readonly GameInput[];
+  instructions: string;
+  modes: string;
 }>;
 
 export const ALO_GAMES: readonly AloGameEntry[] = Object.freeze([
-  { game: "grid-defense", title: "Grid Defense", description: "Tower Defense" },
-  { game: "kupferkern", title: "Kupferkern", description: "Energiepfad-Puzzle" },
-  { game: "neon-starfighter", title: "Neon Starfighter", description: "Arcade-Shooter" },
-  { game: "chess", title: "Alo Schach", description: "Schach" },
+  {
+    game: "grid-defense",
+    title: "Grid Defense",
+    description: "Tower Defense",
+    inputs: ["touch"],
+    instructions:
+      "Wähle einen Turm, tippe oder klicke auf ein freies Feld und starte die nächste Welle.",
+    modes: "Solo · Gegnerwellen und Verteidigung des Kerns.",
+  },
+  {
+    game: "kupferkern",
+    title: "Kupferkern",
+    description: "Energiepfad-Puzzle",
+    inputs: ["touch", "keyboard"],
+    instructions:
+      "Drehe Leitungen per Klick, Touch oder Tastatur (Tab und Enter), bis Generator und Kern verbunden sind.",
+    modes: "Solo · Leitungsrätsel.",
+  },
+  {
+    game: "neon-starfighter",
+    title: "Neon Starfighter",
+    description: "Arcade-Shooter",
+    inputs: ["touch", "keyboard"],
+    instructions:
+      "Wähle eine Schiffsklasse. Bewege mit Pfeiltasten oder WASD, feuere mit Leertaste; mobil per Ziehen.",
+    modes: "Solo · Missionen, Schiffsklassen und Hangar.",
+  },
+  {
+    game: "chess",
+    title: "Alo Schach",
+    description: "Schach",
+    inputs: ["touch", "keyboard"],
+    instructions:
+      "Wähle eine Figur und ein erlaubtes Zielfeld. Mit Pfeiltasten navigieren, mit Enter auswählen.",
+    modes: "Zwei Spieler am selben Gerät oder gegen den lokalen Mira-Bot.",
+  },
   {
     game: "neonhain-city-drive",
     title: "Neonhain City Drive",
     description: "3D-Stadterkundung",
+    inputs: ["touch", "keyboard", "controller"],
+    instructions:
+      "Fahre mit Touch, WASD/Pfeiltasten oder einem kompatiblen Controller. Das Spiel bietet eine Belegungsprüfung.",
+    modes: "Stadterkundung, Fahrzeuge und Missionen.",
   },
 ] as const satisfies readonly AloGameEntry[]);
+
+export function filterGamesByInput(
+  entries: readonly AloGameEntry[],
+  input: GameInputFilter,
+): AloGameEntry[] {
+  return entries.filter((entry) => input === "all" || entry.inputs.includes(input));
+}
+
+export function gameInputLabel(input: GameInput): string {
+  return GAME_INPUT_OPTIONS.find((option) => option.id === input)?.label ?? input;
+}
