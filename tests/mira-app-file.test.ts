@@ -90,7 +90,10 @@ test("import creates new private drafts without installing, reusing identity, or
 
 test("file selection is only a preview; explicit current-account confirmation saves the draft", () => {
   const panel = readFileSync("src/components/mira/MiraMarketplaceDraftsPanel.tsx", "utf8");
-  const reader = panel.slice(panel.indexOf("const readAppFile"), panel.indexOf("const importDraft"));
+  const reader = panel.slice(
+    panel.indexOf("const readAppFile"),
+    panel.indexOf("const importDraft"),
+  );
   assert.match(reader, /file.size > MIRA_APP_FILE_MAX_BYTES/);
   assert.match(reader, /parseMiraAppFile\(await file.text\(\)\)/);
   assert.match(reader, /if \(!stillCurrent\(\)\) return;/);

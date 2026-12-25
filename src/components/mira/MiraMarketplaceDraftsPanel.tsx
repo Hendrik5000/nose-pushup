@@ -208,7 +208,9 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenDraft }: Props) {
           <div className="mt-3 space-y-2 rounded-xl bg-secondary/60 p-3">
             <div className="flex items-center gap-2">
               <MarketplaceIcon icon={preview.icon} className="size-6 shrink-0" />
-              <strong className="min-w-0 break-words [overflow-wrap:anywhere]">{preview.name}</strong>
+              <strong className="min-w-0 break-words [overflow-wrap:anywhere]">
+                {preview.name}
+              </strong>
             </div>
             <p className="break-words [overflow-wrap:anywhere]">{preview.description}</p>
             <p className="text-muted-foreground">
@@ -220,8 +222,8 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenDraft }: Props) {
               </p>
             ))}
             <p className="text-muted-foreground">
-              Nur als neuer persönlicher Entwurf speichern. Bei aktivierter Synchronisierung kann
-              er auf deine eigenen Geräte übertragen werden. Bestehende Berechtigungen werden nicht
+              Nur als neuer persönlicher Entwurf speichern. Bei aktivierter Synchronisierung kann er
+              auf deine eigenen Geräte übertragen werden. Bestehende Berechtigungen werden nicht
               übernommen.
             </p>
             <div className="flex flex-wrap gap-2">

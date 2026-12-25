@@ -138,7 +138,9 @@ export function createImportedMiraMarketplaceDraft(
   const sessionId = crypto.randomUUID();
   const recordId = miraMarketplaceDraftRecordId(draftId);
   if (existing.some((row) => row.id === recordId)) {
-    throw new Error("Dieser Entwurf konnte nicht eindeutig gespeichert werden. Versuche es erneut.");
+    throw new Error(
+      "Dieser Entwurf konnte nicht eindeutig gespeichert werden. Versuche es erneut.",
+    );
   }
   const row = putAlo(
     "draft",
