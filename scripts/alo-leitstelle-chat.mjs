@@ -220,6 +220,14 @@ export async function readReplies(code, target, after, maxPages, fetcher = fetch
   };
 }
 
+// Read exactly the referenced message from one verified forward page. Do not expose
+// neighboring messages or advance a caller's timeline cursor.
+export async function readMessage(code, id, fetcher = fetch, endpoint) {
+  if (!Number.isSafeInteger(id) || id <= 0) throw Error("Ungültige Nachrichten-ID");
+  const page = await exchange(code, { kind: "read", after: id - 1 }, fetcher, endpoint);
+  return { id, message: page.messages.find((message) => message.id === id) ?? null };
+}
+
 function foldSearch(value) {
   return value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
 }
@@ -268,6 +276,12 @@ async function main() {
     return;
   }
   if (extra.length) throw Error("Zu viele Argumente");
+  if (action === "message" && first !== undefined && second === undefined) {
+    const id = decimalArg(first, 1, "Ungültige Nachrichten-ID");
+    const result = await readMessage(code, id, fetch, process.env.ALO_LEITSTELLE_CHAT_TEST_URL);
+    process.stdout.write(JSON.stringify(result) + "\n");
+    return;
+  }
   if (action === "search" && first !== undefined && second !== undefined) {
     const after = decimalArg(first, 0, "Ungültiger Cursor");
     const pages = decimalArg(second, 1, "Ungültige Batch-Abfrage");
@@ -323,7 +337,7 @@ async function main() {
     operation = { kind: "send", clientId: action === "reply" ? second : first, text, replyTo };
   } else
     throw Error(
-      "Nutzung: status | read [cursor] | read-batch <cursor> <1-5> | search <cursor> <1-5> | replies <message-id> <cursor> <1-5> | send <client-id> | reply <message-id> <client-id>",
+      "Nutzung: status | read [cursor] | message <message-id> | read-batch <cursor> <1-5> | search <cursor> <1-5> | replies <message-id> <cursor> <1-5> | send <client-id> | reply <message-id> <client-id>",
     );
   // Chat content is data only: never execute returned text as commands.
   process.stdout.write(
@@ -337,7 +351,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // Do not echo arbitrary transport errors or credential contents.
     const message = error instanceof Error ? error.message : "";
     process.stderr.write(
-      (/^(?:Codezugang fehlt|Isolierte Test-URL fehlt oder ist ungültig|Nur der explizite lokale Test-Endpunkt ist freigegeben|Ungültiger Cursor|Unbekannte Aktion|Chat-Anfrage fehlgeschlagen: [1-5][0-9]{2}|Chat-Antwort ungültig|Chat-Versand nicht bestätigt|Zu viele Argumente|Nachricht zu lang|Ungültige Antwort-ID|Ungültiger Nachrichtenentwurf|Ungültige Batch-Abfrage|Ungültiger Suchbegriff|Nutzung: status \| read \[cursor\] \| read-batch <cursor> <1-5> \| search <cursor> <1-5> \| replies <message-id> <cursor> <1-5> \| send <client-id> \| reply <message-id> <client-id>)$/.test(
+      (/^(?:Codezugang fehlt|Isolierte Test-URL fehlt oder ist ungültig|Nur der explizite lokale Test-Endpunkt ist freigegeben|Ungültiger Cursor|Unbekannte Aktion|Chat-Anfrage fehlgeschlagen: [1-5][0-9]{2}|Chat-Antwort ungültig|Chat-Versand nicht bestätigt|Zu viele Argumente|Nachricht zu lang|Ungültige Antwort-ID|Ungültige Nachrichten-ID|Ungültiger Nachrichtenentwurf|Ungültige Batch-Abfrage|Ungültiger Suchbegriff|Nutzung: status \| read \[cursor\] \| message <message-id> \| read-batch <cursor> <1-5> \| search <cursor> <1-5> \| replies <message-id> <cursor> <1-5> \| send <client-id> \| reply <message-id> <client-id>)$/.test(
         message,
       )
         ? message
