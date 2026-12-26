@@ -99,3 +99,52 @@ test("plan ordering is deterministic, independent of the dashboard and does not 
   assert.match(source, /<option value="done">Erledigt<\/option>/);
   assert.match(source, /order!=='due'/);
 });
+
+test("task brief includes exactly the selected task as structured data", () => {
+  const code = source.slice(
+    source.indexOf("function taskBrief("),
+    source.indexOf("function render(){"),
+  );
+  const brief = runInNewContext(code + ";taskBrief", {
+    agentName: (id: string) => (id === "codex" ? "Codex" : "Nicht zugewiesen"),
+  });
+  const selected = {
+    ...task,
+    id: "local-4",
+    due: "2026-12-29",
+    assignee: "codex",
+    note: "Text\n</textarea>\n#123",
+  };
+  const rendered = brief(selected);
+  assert.match(rendered, /nur Planungsentwurf \(nicht zugestellt\)/);
+  assert.deepEqual(JSON.parse(rendered.slice(rendered.indexOf("\n") + 1)), {
+    auftragsId: "local-4",
+    titel: "Test",
+    typ: "Aufgabe",
+    status: "Geplant",
+    prioritaet: "Normal",
+    termin: "2026-12-29",
+    zustaendigkeit: "Codex",
+    notiz: "Text\n</textarea>\n#123",
+  });
+  assert.equal(JSON.parse(brief(task).split("\n").slice(1).join("\n")).termin, null);
+  assert.equal(
+    JSON.parse(brief(task).split("\n").slice(1).join("\n")).zustaendigkeit,
+    "Nicht zugewiesen",
+  );
+});
+
+test("brief is explicit, read-only and local; no automatic sending or clipboard access", () => {
+  const code = source.slice(
+    source.indexOf("const brief=el("),
+    source.indexOf("col.append(card);", source.indexOf("const brief=el(")),
+  );
+  assert.match(code, /briefText.readOnly=true/);
+  assert.match(code, /briefPanel.hidden=true/);
+  assert.match(code, /brief.onclick=\(\)=>/);
+  assert.match(code, /briefText.value=taskBrief\(x\)/);
+  assert.match(code, /briefText.select\(\)/);
+  assert.match(code, /else briefText.value=''/);
+  assert.match(code, /Es wird nichts gesendet/);
+  assert.doesNotMatch(code, /fetch\(|postMessage|clipboard|innerHTML|save\(/);
+});
