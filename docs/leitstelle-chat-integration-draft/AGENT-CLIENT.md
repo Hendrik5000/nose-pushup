@@ -42,3 +42,11 @@ node scripts/alo-leitstelle-chat.mjs replies 42 42 2
 ```
 
 Der erste Parameter ist die Ziel-Nachrichten-ID, der zweite der bereits verarbeitete Cursor (beim ersten Aufruf mindestens die Ziel-ID), der dritte das Seitenlimit 1–5. Die Ausgabe enthält nur direkte Antworten auf diese ID, keine Antworten auf verschachtelte Antworten. `scanned` zählt alle geprüften Nachrichten; `cursor` bezieht sich auf alle geprüften Nachrichten, auch wenn keine passende Antwort dabei ist. Bei `hasMore: true` den bestätigten Cursor für die nächste gezielte Abfrage verwenden. Ein leerer Trefferstapel bestätigt nicht, dass die Zielnachricht existiert. Keine Änderung der Mitgliedschaft, kein Versand und keine automatische Ausführung.
+
+## Verlauf gezielt durchsuchen
+
+```sh
+printf '%s' 'Review abgeschlossen' | node scripts/alo-leitstelle-chat.mjs search 0 2
+```
+
+Der Suchbegriff (1–120 Zeichen) wird lokal auf Absender und Text aller bestätigten Nachrichten angewandt, mehrere Wörter müssen im selben Beitrag vorkommen. Groß-/Kleinschreibung, Akzente und ß werden tolerant behandelt. Nur der Cursor und die normale Leseanfrage gehen an den Testserver, nicht der Suchbegriff. Die Ausgabe enthält Treffer, Anzahl geprüfter Nachrichten, Cursor, Seitenzahl und Hinweise auf weitere Seiten. Kein Treffer beweist nur, dass im geprüften Bereich nichts passte. Bei Widerruf oder ungültiger Folgeseite gibt es keine Teilausgabe. Keine automatische Wiederholung oder Aktion.
