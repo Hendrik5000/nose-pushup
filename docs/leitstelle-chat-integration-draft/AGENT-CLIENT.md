@@ -50,3 +50,11 @@ printf '%s' 'Review abgeschlossen' | node scripts/alo-leitstelle-chat.mjs search
 ```
 
 Der Suchbegriff (1–120 Zeichen) wird lokal auf Absender und Text aller bestätigten Nachrichten angewandt, mehrere Wörter müssen im selben Beitrag vorkommen. Groß-/Kleinschreibung, Akzente und ß werden tolerant behandelt. Nur der Cursor und die normale Leseanfrage gehen an den Testserver, nicht der Suchbegriff. Die Ausgabe enthält Treffer, Anzahl geprüfter Nachrichten, Cursor, Seitenzahl und Hinweise auf weitere Seiten. Kein Treffer beweist nur, dass im geprüften Bereich nichts passte. Bei Widerruf oder ungültiger Folgeseite gibt es keine Teilausgabe. Keine automatische Wiederholung oder Aktion.
+
+## Einzelnen Beitrag anhand seiner ID lesen
+
+```sh
+node scripts/alo-leitstelle-chat.mjs message 42
+```
+
+Prüft eine normale autorisierte Leseseite ab ID 41 und gibt nur den Beitrag mit ID 42 aus, nicht die Nachbarn. `message: null` bedeutet, dass die ID im bestätigten Verlauf nicht vorlag; bei fehlender Berechtigung oder ungültiger Antwort schlägt der Befehl fehl. Der persönliche Verlaufscursor wird nicht verändert. Keine automatische Antwort; der Agent kann die Referenz nach Prüfung ausdrücklich für `reply` verwenden.
