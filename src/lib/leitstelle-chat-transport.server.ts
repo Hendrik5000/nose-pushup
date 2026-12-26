@@ -68,13 +68,44 @@ export function parseChatAction(input: unknown): ChatAction | null {
       return null;
   }
 }
+type AccountResult = AccountReply | { ok: false; status: 503 };
+async function executeAccountAction(
+  service: ChatServerService,
+  verified: VerifiedAccount,
+  action: ChatAction,
+): Promise<AccountReply> {
+  switch (action.action) {
+    case "read":
+      return service.accountRead(verified, action.after);
+    case "send":
+      return service.accountSend(verified, {
+        clientId: action.clientId,
+        text: action.text,
+        replyTo: action.replyTo,
+      });
+    case "members":
+      return service.listMembers(verified);
+    case "grantAccount":
+      return service.grantAccount(verified, action.subject, action.label, action.approved);
+    case "grantCode":
+      return service.grantCode(verified, action.label, action.approved);
+    case "revoke":
+      return service.revoke(verified, action.member, action.approved);
+  }
+}
 export async function accountChat(
   config: IsolatedChatConfig,
   ownerId: string,
   verified: VerifiedAccount,
   input: unknown,
-) {
-  return accountChatWith((work) => withIsolatedChat(config, ownerId, work), verified, input);
+): Promise<AccountResult> {
+  const action = parseChatAction(input);
+  if (!action) return { ok: false, status: 400 };
+  if (verified.isAnonymous !== false) return { ok: false, status: 403 };
+  // Retain the concrete existing server contract and SQLite-only deployment gate.
+  return withIsolatedChat<AccountReply>(config, ownerId, (service) =>
+    executeAccountAction(service, verified, action),
+  );
 }
 
 // The runner is supplied by trusted server/test code, never by request data.
@@ -82,30 +113,11 @@ export async function accountChatWith(
   run: IsolatedRunner,
   verified: VerifiedAccount,
   input: unknown,
-) {
+): Promise<AccountResult> {
   const action = parseChatAction(input);
-  if (!action) return { ok: false as const, status: 400 as const };
-  if (verified.isAnonymous !== false) return { ok: false as const, status: 403 as const };
-  return run<AccountReply>(async (service) => {
-    switch (action.action) {
-      case "read":
-        return service.accountRead(verified, action.after);
-      case "send":
-        return service.accountSend(verified, {
-          clientId: action.clientId,
-          text: action.text,
-          replyTo: action.replyTo,
-        });
-      case "members":
-        return service.listMembers(verified);
-      case "grantAccount":
-        return service.grantAccount(verified, action.subject, action.label, action.approved);
-      case "grantCode":
-        return service.grantCode(verified, action.label, action.approved);
-      case "revoke":
-        return service.revoke(verified, action.member, action.approved);
-    }
-  });
+  if (!action) return { ok: false, status: 400 };
+  if (verified.isAnonymous !== false) return { ok: false, status: 403 };
+  return run<AccountReply>((service) => executeAccountAction(service, verified, action));
 }
 function response(status: number, body: object) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
