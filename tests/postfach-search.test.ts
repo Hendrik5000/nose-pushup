@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { searchPostfachItems } from "../src/lib/postfach-search";
+import { countOtherPostfachMatches, searchPostfachItems } from "../src/lib/postfach-search";
 import type { PostfachItem } from "../src/lib/friends/postfach";
 
 const base: PostfachItem = {
@@ -52,4 +52,38 @@ test("search uses only locally filtered current-account items and resets indepen
   assert.ok(source.includes("!searchActive &&"));
   assert.ok(source.includes("setClearIntent(null)"));
   assert.ok(source.includes("owner, filter, searchQuery, ownerEpoch"));
+});
+
+test("search folds accent and sharp-s variants without using another item to match a term", () => {
+  const friend = { ...base, fromName: "Groß Jürgen" };
+  assert.deepEqual(searchPostfachItems([friend, update], "gross jurgen anruf"), [friend]);
+  assert.deepEqual(searchPostfachItems([friend, update], "mira entwurfe"), [update]);
+  assert.deepEqual(searchPostfachItems([friend, update], "jurgen mira"), []);
+});
+
+test("broaden count includes distinct loaded matches outside only the selected view", () => {
+  const another = { ...base, id: "another" };
+  assert.equal(countOtherPostfachMatches([base, another, another, update], [base], "jurgen"), 1);
+  assert.equal(countOtherPostfachMatches([base, update], [base], "jurgen"), 0);
+  assert.equal(countOtherPostfachMatches([update], [], "jurgen"), 0);
+  assert.equal(countOtherPostfachMatches([base, update], [], " "), 0);
+});
+
+test("broaden control preserves query, guards account epoch, and does not request more data", () => {
+  const source = readFileSync("src/components/postfach/PostfachPage.tsx", "utf8");
+  const count = source.slice(
+    source.indexOf("const otherMatches ="),
+    source.indexOf("const open = visible"),
+  );
+  assert.match(count, /owner === getAloOwner\(\)/);
+  assert.match(count, /!postfach\.isGuest/);
+  assert.match(count, /filter !== "tasks"/);
+  assert.match(count, /countOtherPostfachMatches\(postfach.items, visible, searchQuery\)/);
+  const control = source.slice(
+    source.indexOf("{otherMatches > 0"),
+    source.indexOf("Alle durchsuchen"),
+  );
+  assert.match(control, /ownerEpoch !== getAloOwnerEpoch\(\)/);
+  assert.match(control, /setFilter\("all"\)/);
+  assert.doesNotMatch(control, /changeSearch|reload|fetch|markRead/);
 });
