@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, type FormEvent } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { leitstelleAccountChat } from "@/lib/leitstelle-chat.functions";
 import type { LeitstelleChatMessage } from "@/lib/leitstelle-chat-core";
@@ -26,6 +26,9 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
   const [oneTimeCode, setOneTimeCode] = useState<string | null>(null);
   const [memberBusy, setMemberBusy] = useState(false);
   const cursor = useRef<number | null>(null);
+  const accessEpoch = useRef(0);
+  const byId = useMemo(() => new Map(messages.map((message) => [message.id, message])), [messages]);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const mounted = useRef(false);
   const refreshing = useRef(false);
   const sending = useRef(false);
@@ -47,21 +50,26 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
       viewport.current.scrollTop = viewport.current.scrollHeight;
   }, [messages]);
   const denyRead = useCallback(() => {
+    accessEpoch.current += 1;
     setConnected(false);
     setMessages([]);
     setText("");
     setReply(null);
     setRetry(null);
+    setMembers([]);
+    setOneTimeCode(null);
+    setMemberOpen(false);
     cursor.current = null;
   }, []);
   const refresh = useCallback(async () => {
     if (refreshing.current) return;
     refreshing.current = true;
+    const epoch = accessEpoch.current;
     try {
       let more: boolean;
       do {
         const result = await request({ data: { action: "read", after: cursor.current } });
-        if (!mounted.current) return;
+        if (!mounted.current || epoch !== accessEpoch.current) return;
         if (!result.ok) {
           if (result.status === 403) {
             denyRead();
@@ -81,12 +89,12 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
         cursor.current = result.cursor;
         more = result.hasMore;
       } while (more && mounted.current);
-      if (mounted.current) {
+      if (mounted.current && epoch === accessEpoch.current) {
         setConnected(true);
         setStatus("Verbunden · privater Chat");
       }
     } catch {
-      if (mounted.current) {
+      if (mounted.current && epoch === accessEpoch.current) {
         setConnected(false);
         setStatus("Chat nicht erreichbar. Erneut versuchen.");
       }
@@ -118,12 +126,13 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
       replyTo: reply?.id ?? null,
     };
     sending.current = true;
+    const epoch = accessEpoch.current;
     setBusy(true);
     setRetry(draft);
     setStatus("Wird gesendet …");
     try {
       const result = await request({ data: { action: "send", ...draft } });
-      if (!mounted.current) return;
+      if (!mounted.current || epoch !== accessEpoch.current) return;
       if (!result.ok) {
         if (result.status === 403) {
           denyRead();
@@ -146,7 +155,8 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
       setStatus("Nachricht bestätigt");
       void refresh();
     } catch {
-      if (mounted.current) setStatus("Versand nicht bestätigt. Du kannst erneut senden.");
+      if (mounted.current && epoch === accessEpoch.current)
+        setStatus("Versand nicht bestätigt. Du kannst erneut senden.");
     } finally {
       sending.current = false;
       if (mounted.current) setBusy(false);
@@ -155,13 +165,15 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
   async function management(action: ChatAction) {
     if (!canManage || managementBusy.current) return;
     managementBusy.current = true;
+    const epoch = accessEpoch.current;
     setMemberBusy(true);
     setMemberStatus("");
     setOneTimeCode(null);
     try {
       const result = await request({ data: action });
-      if (!mounted.current) return;
+      if (!mounted.current || epoch !== accessEpoch.current) return;
       if (!result.ok) {
+        if (result.status === 403) denyRead();
         setMemberStatus("Freigabe nicht bestätigt oder Test-Chat nicht eingerichtet.");
         return;
       }
@@ -175,10 +187,12 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
       setSubject("");
       setMemberStatus("Freigabe aktualisiert.");
       const list = await request({ data: { action: "members" } });
-      if (mounted.current && list.ok && "members" in list) setMembers(list.members);
-      if (mounted.current) void refresh();
+      if (mounted.current && epoch === accessEpoch.current && list.ok && "members" in list)
+        setMembers(list.members);
+      if (mounted.current && epoch === accessEpoch.current) void refresh();
     } catch {
-      if (mounted.current) setMemberStatus("Aktion nicht bestätigt.");
+      if (mounted.current && epoch === accessEpoch.current)
+        setMemberStatus("Aktion nicht bestätigt.");
     } finally {
       managementBusy.current = false;
       if (mounted.current) setMemberBusy(false);
@@ -344,34 +358,59 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
           <p className="py-4 text-sm text-neutral-400">Noch keine Nachrichten.</p>
         )}
         {messages.map((m) => {
-          const quoted = messages.find((x) => x.id === m.replyTo);
+          const quoted = m.replyTo === null ? undefined : byId.get(m.replyTo);
+          const date = new Date(m.created);
+          const validDate = Number.isFinite(date.getTime());
           return (
-            <article key={m.id} className="mb-3 grid justify-items-start gap-1">
+            <article
+              key={m.id}
+              id={`leitstelle-message-${m.id}`}
+              tabIndex={-1}
+              className="mb-3 grid min-w-0 justify-items-start gap-1 rounded-xl focus-visible:outline focus-visible:outline-white/60"
+            >
               <span className="flex flex-wrap gap-2 text-xs text-neutral-400">
                 <strong className="text-neutral-100">{m.sender}</strong>
                 {m.senderType === "code" ? "Code-Agent" : "Alo-Konto"}
-                <time>
-                  {new Date(m.created).toLocaleTimeString("de-DE", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                <span aria-label={`Nachrichten-ID ${m.id}`}>#{m.id}</span>
+                <time dateTime={validDate ? date.toISOString() : undefined}>
+                  {validDate
+                    ? date.toLocaleString("de-DE", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : "Zeit unbekannt"}
                 </time>
               </span>
               {m.replyTo !== null && (
-                <p className="max-w-full break-words rounded-xl bg-neutral-900 px-3 py-1 text-xs text-neutral-300">
+                <button
+                  type="button"
+                  disabled={!quoted}
+                  className="max-w-full break-words rounded-xl bg-neutral-900 px-3 py-2 text-left text-xs text-neutral-300 disabled:cursor-default"
+                  onClick={() => {
+                    const original = document.getElementById(`leitstelle-message-${m.replyTo}`);
+                    original?.focus({ preventScroll: true });
+                    original?.scrollIntoView({ block: "nearest" });
+                  }}
+                >
+                  Antwort auf #{m.replyTo}
                   {quoted
-                    ? quoted.sender + ": " + quoted.text.slice(0, 120)
-                    : "Antwort auf #" + m.replyTo}
-                </p>
+                    ? ` · ${quoted.sender}: ${quoted.text.slice(0, 120)}`
+                    : " · außerhalb des geladenen Verlaufs"}
+                </button>
               )}
               <p className="max-w-full whitespace-pre-wrap break-words rounded-2xl bg-neutral-900 px-3 py-2 text-sm">
                 {m.text}
               </p>
               <button
                 type="button"
-                disabled={busy || !!retry}
+                disabled={!connected || busy || !!retry}
                 className="min-h-11 rounded-full px-3 text-xs text-neutral-400"
-                onClick={() => setReply(m)}
+                onClick={() => {
+                  setReply(m);
+                  inputRef.current?.focus();
+                }}
               >
                 Antworten
               </button>
@@ -398,6 +437,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
         )}
         <div className="flex items-end gap-2">
           <textarea
+            ref={inputRef}
             aria-label="Nachricht"
             rows={2}
             maxLength={2000}
