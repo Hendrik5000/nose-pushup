@@ -14,6 +14,7 @@ import {
   readBatch,
   readReplies,
   readMessage,
+  readContext,
   searchBatch,
 } from "../scripts/alo-leitstelle-chat.mjs";
 
@@ -269,6 +270,31 @@ test("two actual CLI processes read and reply via the same isolated HTTP account
   assert.equal(badMessage.exit, 1);
   assert.equal(badMessage.stdout, "");
   assert.match(badMessage.stderr, /Ungültige Nachrichten-ID/);
+  const childId = JSON.parse(next.stdout).message.id;
+  const context = await cli(b.code, ["context", String(childId), "10"]);
+  assert.equal(context.exit, 0, context.stderr);
+  assert.deepEqual(JSON.parse(context.stdout), {
+    target: childId,
+    messages: all.messages,
+    stop: "root",
+    nextParent: null,
+  });
+  const limited = await cli(b.code, ["context", String(childId), "2"]);
+  assert.equal(limited.exit, 0, limited.stderr);
+  assert.deepEqual(JSON.parse(limited.stdout), {
+    target: childId,
+    messages: all.messages.slice(1),
+    stop: "limit",
+    nextParent: first.message.id,
+  });
+  const missingContext = await cli(b.code, ["context", String(Number.MAX_SAFE_INTEGER), "1"]);
+  assert.equal(missingContext.exit, 0, missingContext.stderr);
+  assert.deepEqual(JSON.parse(missingContext.stdout), {
+    target: Number.MAX_SAFE_INTEGER,
+    messages: [],
+    stop: "missing",
+    nextParent: Number.MAX_SAFE_INTEGER,
+  });
   const searched = await cli(b.code, ["search", "0", "2"], "AGENT A gepruft");
   assert.equal(searched.exit, 0, searched.stderr);
   const searchPage = JSON.parse(searched.stdout);
@@ -315,6 +341,10 @@ test("two actual CLI processes read and reply via the same isolated HTTP account
   assert.equal(deniedMessage.exit, 1);
   assert.equal(deniedMessage.stdout, "");
   assert.match(deniedMessage.stderr, /403/);
+  const deniedContext = await cli(a.code, ["context", String(childId), "10"]);
+  assert.equal(deniedContext.exit, 1);
+  assert.equal(deniedContext.stdout, "");
+  assert.match(deniedContext.stderr, /403/);
   const deniedSearch = await cli(a.code, ["search", "0", "2"], "Test");
   assert.equal(deniedSearch.exit, 1);
   assert.equal(deniedSearch.stdout, "");
@@ -761,4 +791,52 @@ test("malformed identities, message fields, dates and forward/self replies canno
     ),
     /ungültig/,
   );
+});
+
+test("context refuses invalid depth and never returns partial data on an ancestor access error", async () => {
+  const item = {
+    id: 8,
+    member: "00000000-0000-4000-8000-000000000003",
+    sender: "Test",
+    senderType: "account",
+    text: "Antwort",
+    replyTo: 4,
+    created: 100,
+  };
+  let calls = 0;
+  const revoked = async (req: Request) => {
+    calls++;
+    assert.equal(new URL(req.url).searchParams.get("after"), calls === 1 ? "7" : "3");
+    return calls === 1
+      ? Response.json({ messages: [item], cursor: 8, hasMore: false })
+      : new Response(null, { status: 403 });
+  };
+  await assert.rejects(readContext(fakeCode, 8, 11, revoked, endpoint), /Kontext-Tiefe/);
+  assert.equal(calls, 0);
+  await assert.rejects(readContext(fakeCode, 8, 10, revoked, endpoint), /403/);
+  assert.equal(calls, 2);
+});
+
+test("context distinguishes a missing parent from a verified root and discards neighbors", async () => {
+  const item = {
+    id: 8,
+    member: "00000000-0000-4000-8000-000000000003",
+    sender: "Test",
+    senderType: "account",
+    text: "Antwort",
+    replyTo: 4,
+    created: 100,
+  };
+  const fetcher = async (req: Request) => {
+    const after = new URL(req.url).searchParams.get("after");
+    return after === "7"
+      ? Response.json({ messages: [item, { ...item, id: 9 }], cursor: 9, hasMore: false })
+      : Response.json({ messages: [{ ...item, id: 5, replyTo: null }], cursor: 5, hasMore: true });
+  };
+  assert.deepEqual(await readContext(fakeCode, 8, 10, fetcher, endpoint), {
+    target: 8,
+    messages: [item],
+    stop: "missing",
+    nextParent: 4,
+  });
 });
