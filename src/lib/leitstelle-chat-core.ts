@@ -138,10 +138,23 @@ export function createLeitstelleChatService(query: ChatQuery, ownerId: string, n
   }
   async function listMembers(owner: VerifiedAccount) {
     if (!isOwner(owner)) return deny();
-    const rows = await query<Member & { active: number }>(
-      "SELECT member,label,kind,active FROM leitstelle_chat_members ORDER BY label,member",
+    const rows = await query<Member & { active: number; created: number | null }>(
+      "SELECT m.member,m.label,m.kind,m.active,MAX(msg.created) AS created FROM leitstelle_chat_members m LEFT JOIN leitstelle_chat_messages msg ON msg.member=m.member GROUP BY m.member,m.label,m.kind,m.active ORDER BY m.label,m.member",
     );
-    return { ok: true as const, members: rows }; // no account UUIDs, code hashes or secret
+    // Last committed contribution, not a presence indicator. Never expose account UUIDs or codes.
+    return {
+      ok: true as const,
+      members: rows.map(({ member, label, kind, active, created }) => ({
+        member,
+        label,
+        kind,
+        active,
+        lastContributionAt:
+          typeof created === "number" && Number.isSafeInteger(created) && created >= 0
+            ? created
+            : null,
+      })),
+    };
   }
   async function read(who: Member | null, after: unknown): Promise<ReadResult | Failure> {
     if (!who) return deny();
