@@ -93,7 +93,7 @@ test("mobile category cards and settings controls retain large touch targets and
   assert.match(categoryRow, /min-h-16/);
   assert.match(profile, /min-h-11 w-full/);
   assert.match(profile, /text-base outline-none/);
-  assert.match(profile, /<Switch id=\{switchId\} aria-label=\{label\} checked=\{on\}/);
+  assert.match(profile, /<Switch\s+id=\{switchId\}\s+aria-label=\{label\}\s+checked=\{on\}/);
   assert.match(read("components/ui/switch.tsx"), /size-\[44px\]/);
   assert.match(profile, /className=\{`settings-page-header/);
 });
@@ -102,7 +102,10 @@ test("feedback settings use one labelled controlled switch and the original hand
   const row = profile.slice(profile.indexOf("function ToggleRow("));
   assert.match(row, /const switchId = useId\(\)/);
   assert.match(row, /<label\s+htmlFor=\{switchId\}/);
-  assert.match(row, /aria-label=\{label\} checked=\{on\} onCheckedChange=\{onToggle\}/);
+  assert.match(
+    row,
+    /aria-label=\{label\}\s+checked=\{on\}(?:\s+aria-describedby=\{description \? descriptionId : undefined\})?\s+onCheckedChange=\{onToggle\}/,
+  );
   assert.equal((row.match(/<Switch\b/g) ?? []).length, 1);
   assert.doesNotMatch(row, /onClick=|role="switch"/);
   assert.match(profile, /onToggle=\{props\.onToggleSound\}/);
