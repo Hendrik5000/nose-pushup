@@ -95,6 +95,12 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const [workoutsLoading, setWorkoutsLoading] = useState(true);
   const [profileError, setProfileError] = useState(false);
   const [workoutsError, setWorkoutsError] = useState(false);
+  const [workoutDeleteMessage, setWorkoutDeleteMessage] = useState<string | null>(null);
+  const [deletingWorkout, setDeletingWorkout] = useState<string | null>(null);
+  const [showAllWorkouts, setShowAllWorkouts] = useState(false);
+  const [workoutSearch, setWorkoutSearch] = useState("");
+  const workoutScope = useRef(0);
+  const workoutDeleteLock = useRef(false);
   const [displayName, setDisplayName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [shareActivity, setShareActivity] = useState(true);
@@ -126,14 +132,16 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
 
   useEffect(() => {
     let cancelled = false;
+    workoutScope.current += 1;
+    setWorkoutDeleteMessage(null);
+    setShowAllWorkouts(false);
+    setWorkoutSearch("");
+    setWorkouts([]);
     setProfileLoading(true);
     setProfileError(false);
     setWorkoutsError(false);
     if (needsWorkouts) setWorkoutsLoading(true);
-    else {
-      setWorkouts([]);
-      setWorkoutsLoading(false);
-    }
+    else setWorkoutsLoading(false);
     (async () => {
       try {
         const { data: auth, error: authError } = await supabase.auth.getUser();
@@ -160,11 +168,21 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           ? supabase
               .from("workouts")
               .select("id, count, duration_ms, created_at, exercise_id")
+              .eq("user_id", auth.user.id)
               .order("created_at", { ascending: false })
               .limit(20)
           : Promise.resolve(null);
         const [profileResult, workoutResult] = await Promise.all([profileRequest, workoutRequest]);
         if (cancelled) return;
+        if (needsWorkouts) {
+          const { data: currentAuth, error: currentAuthError } = await supabase.auth.getUser();
+          if (cancelled) return;
+          if (currentAuthError || currentAuth.user?.id !== auth.user.id) {
+            setWorkoutsError(true);
+            setProfileError(true);
+            return;
+          }
+        }
 
         if (workoutResult?.error) setWorkoutsError(true);
         else if (workoutResult) setWorkouts((workoutResult.data ?? []) as Workout[]);
@@ -209,8 +227,9 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
     })();
     return () => {
       cancelled = true;
+      workoutScope.current += 1;
     };
-  }, [applyProfile, needsWorkouts]);
+  }, [applyProfile, needsWorkouts, sectionId]);
 
   const save = async () => {
     if (!profile) return;
@@ -263,8 +282,43 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   };
 
   const deleteWorkout = async (id: string) => {
-    await supabase.from("workouts").delete().eq("id", id);
-    setWorkouts((current) => current.filter((workout) => workout.id !== id));
+    const owner = profile?.id;
+    const workout = workouts.find((entry) => entry.id === id);
+    if (!owner || !workout || workoutDeleteLock.current || workoutsLoading || workoutsError) return;
+    if (!window.confirm("Dieses Training aus deinem Verlauf löschen?")) return;
+    const scope = workoutScope.current;
+    workoutDeleteLock.current = true;
+    setDeletingWorkout(id);
+    setWorkoutDeleteMessage(null);
+    try {
+      const { data: before, error: beforeError } = await supabase.auth.getUser();
+      if (beforeError || before.user?.id !== owner || workoutScope.current !== scope) return;
+      const { data, error } = await supabase
+        .from("workouts")
+        .delete()
+        .eq("id", id)
+        .eq("user_id", owner)
+        .select("id");
+      const { data: after, error: afterError } = await supabase.auth.getUser();
+      if (afterError || after.user?.id !== owner || workoutScope.current !== scope) return;
+      if (error || data?.length !== 1 || data[0].id !== id) {
+        setWorkoutDeleteMessage(
+          "Löschen konnte nicht bestätigt werden. Bitte lade den Verlauf erneut.",
+        );
+        return;
+      }
+      setWorkouts((current) => current.filter((entry) => entry.id !== id));
+      setWorkoutDeleteMessage("Training gelöscht.");
+    } catch {
+      if (workoutScope.current === scope) {
+        setWorkoutDeleteMessage(
+          "Löschen konnte nicht bestätigt werden. Bitte lade den Verlauf erneut.",
+        );
+      }
+    } finally {
+      workoutDeleteLock.current = false;
+      setDeletingWorkout(null);
+    }
   };
 
   const signOut = async () => {
@@ -335,6 +389,15 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
       hapticsOn={hapticsOn}
       onToggleHaptics={() => void toggleHaptics()}
       onDeleteWorkout={(id) => void deleteWorkout(id)}
+      workoutDeleteMessage={workoutDeleteMessage}
+      deletingWorkout={deletingWorkout}
+      showAllWorkouts={showAllWorkouts}
+      onShowAllWorkouts={() => setShowAllWorkouts((current) => !current)}
+      workoutSearch={workoutSearch}
+      onWorkoutSearch={(value) => {
+        setWorkoutSearch(value);
+        setShowAllWorkouts(false);
+      }}
       onStartTutorial={(id) => {
         if (!profile) return;
         window.dispatchEvent(new CustomEvent(MIRA_TUTORIAL_EVENT, { detail: { tutorialId: id } }));
@@ -757,8 +820,33 @@ type SettingsCategoryContentProps = {
   hapticsOn: boolean;
   onToggleHaptics: () => void;
   onDeleteWorkout: (id: string) => void;
+  workoutDeleteMessage: string | null;
+  deletingWorkout: string | null;
+  showAllWorkouts: boolean;
+  onShowAllWorkouts: () => void;
+  workoutSearch: string;
+  onWorkoutSearch: (value: string) => void;
   onStartTutorial: (id: string) => void;
 };
+
+function normalizedWorkoutSearch(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("de-DE")
+    .trim();
+}
+
+function filterRecentWorkouts(workouts: Workout[], query: string) {
+  const search = normalizedWorkoutSearch(query);
+  if (!search) return workouts;
+  return workouts.filter((workout) => {
+    const name = historyExercise(workout.exercise_id).name;
+    const date = new Date(workout.created_at).toLocaleDateString("de-DE");
+    const text = normalizedWorkoutSearch(name + " " + date);
+    return search.split(/\s+/).every((part) => text.includes(part));
+  });
+}
 
 function SettingsCategoryContent(props: SettingsCategoryContentProps) {
   const {
@@ -976,7 +1064,8 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
           </SettingsBlock>
         </SettingsFlow>
       );
-    case "history":
+    case "history": {
+      const filtered = filterRecentWorkouts(workouts, props.workoutSearch);
       return (
         <SettingsBlock title="Letzte Trainings">
           {workoutsLoading ? (
@@ -990,39 +1079,79 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
           ) : workouts.length === 0 ? (
             <p className="text-sm text-muted-foreground">Noch keine Trainings erfasst.</p>
           ) : (
-            <ul className="preferences-history space-y-2">
-              {workouts.slice(0, 8).map((workout) => (
-                <li
-                  key={workout.id}
-                  className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 text-sm"
-                >
-                  <span className="min-w-0 break-words">
-                    {workout.count}{" "}
-                    {historyExercise(workout.exercise_id)?.unit === "seconds"
-                      ? "Sekunden"
-                      : historyExercise(workout.exercise_id)?.unit === "reps"
-                        ? "Wiederholungen"
-                        : ""}{" "}
-                    · {new Date(workout.created_at).toLocaleDateString("de-DE")}
-                    {profile && readWorkoutMetadata(localStorage, profile.id, workout.id)?.partial
-                      ? " · Teiltraining"
-                      : ""}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => props.onDeleteWorkout(workout.id)}
-                    className="min-h-11 shrink-0 px-2 text-xs font-semibold text-muted-foreground hover:text-destructive"
-                    aria-label={`Training vom ${new Date(workout.created_at).toLocaleDateString("de-DE")} löschen`}
+            <>
+              <label className="block">
+                <span className="sr-only">Geladene Trainings durchsuchen</span>
+                <Input
+                  type="search"
+                  value={props.workoutSearch}
+                  onChange={(event) => props.onWorkoutSearch(event.target.value)}
+                  placeholder="Übung oder Datum suchen"
+                  className="min-h-11 rounded-xl"
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">
+                {filtered.length} von {workouts.length} geladenen Einheiten · maximal 20
+              </p>
+              {!filtered.length && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Keine passenden Einheiten in den geladenen Trainings.
+                </p>
+              )}
+              <ul className="preferences-history space-y-2">
+                {filtered.slice(0, props.showAllWorkouts ? 20 : 8).map((workout) => (
+                  <li
+                    key={workout.id}
+                    className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 text-sm"
                   >
-                    <Trash2 className="inline mr-1" size={15} aria-hidden="true" />
-                    Löschen
-                  </button>
-                </li>
-              ))}
-            </ul>
+                    <span className="min-w-0 break-words">
+                      <span className="block font-semibold">
+                        {historyExercise(workout.exercise_id)?.name ?? "Training"}
+                      </span>
+                      {workout.count}{" "}
+                      {historyExercise(workout.exercise_id)?.unit === "seconds"
+                        ? "Sekunden"
+                        : historyExercise(workout.exercise_id)?.unit === "reps"
+                          ? "Wiederholungen"
+                          : ""}{" "}
+                      · {new Date(workout.created_at).toLocaleDateString("de-DE")}
+                      {profile && readWorkoutMetadata(localStorage, profile.id, workout.id)?.partial
+                        ? " · Teiltraining"
+                        : ""}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => props.onDeleteWorkout(workout.id)}
+                      disabled={props.deletingWorkout !== null || !profile}
+                      className="min-h-11 shrink-0 px-2 text-xs font-semibold text-muted-foreground hover:text-destructive disabled:opacity-50"
+                      aria-label={`Training vom ${new Date(workout.created_at).toLocaleDateString("de-DE")} löschen`}
+                    >
+                      <Trash2 className="inline mr-1" size={15} aria-hidden="true" />
+                      {props.deletingWorkout === workout.id ? "Löscht…" : "Löschen"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {filtered.length > 8 && (
+                <button
+                  type="button"
+                  aria-expanded={props.showAllWorkouts}
+                  onClick={props.onShowAllWorkouts}
+                  className="min-h-11 w-full rounded-full border border-border px-3 text-sm font-medium"
+                >
+                  {props.showAllWorkouts ? "Weniger anzeigen" : "Alle passenden Einheiten anzeigen"}
+                </button>
+              )}
+            </>
+          )}
+          {props.workoutDeleteMessage && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {props.workoutDeleteMessage}
+            </p>
           )}
         </SettingsBlock>
       );
+    }
     case "security":
       return <SecurityCenterPanel userId={profile?.id ?? null} />;
     case "alo-lokal":
