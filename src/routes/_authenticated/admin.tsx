@@ -90,20 +90,25 @@ function AdminOverview() {
   return (
     <main className="alo-admin-page mx-auto w-full max-w-6xl space-y-6 px-4 pb-24 pt-5">
       <AloHomeLink />
-      <header className="rounded-3xl border border-border bg-card/70 p-5 shadow-sm sm:p-7">
-        <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
-            <ShieldCheck className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Alo</p>
-            <h1 className="text-2xl font-bold tracking-tight">Admin</h1>
-          </div>
+      <header className="flex items-start gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-border bg-background text-foreground">
+          <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">Admin</h1>
+          <p className="mt-1 text-sm leading-5 text-muted-foreground">
+            Leitstelle und Projektverwaltung.
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
+            {roleLoadError
+              ? "Zugriffsdetails konnten nicht geladen werden."
+              : roleAccess === null
+                ? "Zugriffsdetails werden geprüft …"
+                : roleAccess.canManage
+                  ? "Rollenverwaltung verfügbar"
+                  : "Adminzugriff · ohne Rollenverwaltung"}
+          </p>
         </div>
-        <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Prüfe die Vorschau und bestätige den Versand an alle registrierten Konten außer
-          Gastkonten.
-        </p>
       </header>
 
       <div
@@ -130,14 +135,14 @@ function AdminOverview() {
               </a>
               <a
                 href="#feature-release-digest-title"
-                className="inline-flex min-h-11 items-center rounded-xl border border-border/70 bg-background/50 px-4 py-2 text-sm font-semibold text-foreground transition hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 lg:w-full"
+                className="inline-flex min-h-11 items-center rounded-xl border border-border/70 bg-background/50 px-4 py-2 text-sm font-semibold text-foreground transition hover:border-foreground/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 lg:w-full"
               >
                 Feature-Digest
               </a>
               {roleAccess?.canManage && (
                 <a
                   href="#admin-role-management-title"
-                  className="inline-flex min-h-11 items-center rounded-xl border border-border/70 bg-background/50 px-4 py-2 text-sm font-semibold text-foreground transition hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 lg:w-full"
+                  className="inline-flex min-h-11 items-center rounded-xl border border-border/70 bg-background/50 px-4 py-2 text-sm font-semibold text-foreground transition hover:border-foreground/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 lg:w-full"
                 >
                   Adminzugriffe
                 </a>

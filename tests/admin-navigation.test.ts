@@ -18,7 +18,7 @@ test("Admin offers responsive links to existing sections without weakening its a
   assert.match(adminRoute, /mt-3 flex flex-wrap gap-2 lg:flex-col/);
   assert.match(
     adminRoute,
-    /focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/,
+    /focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2/,
   );
   assert.match(adminRoute, /href="#feature-release-digest-title"/);
   assert.match(releasePanel, /id="feature-release-digest-title"/);
