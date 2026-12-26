@@ -103,6 +103,7 @@ import "./alo-note-list.css";
 import {
   copyShortcutDraft,
   matchesShortcutTitle,
+  matchesShortcutTarget,
   shortcutFormBody,
   unchangedShortcut,
 } from "@/lib/alo-shortcut-edit";
@@ -1970,8 +1971,13 @@ function Shortcuts({
   const [editing, setEditing] = useState<AloRecord | null>(null);
   const [search, setSearch] = useState("");
   const draftOwnerEpoch = useRef(getAloOwnerEpoch());
+  const [targetFilter, setTargetFilter] = useState("all");
   const shortcuts = rows.filter((r) => r.kind === "shortcut");
-  const visible = shortcuts.filter((r) => matchesShortcutTitle(r.body.title, search));
+  const visible = shortcuts.filter(
+    (r) =>
+      matchesShortcutTitle(r.body.title, search) &&
+      matchesShortcutTarget(r.body.target, targetFilter),
+  );
   const resetForm = () => {
     setFormOpen(false);
     setEditing(null);
@@ -2023,7 +2029,12 @@ function Shortcuts({
         automatisch gesendet.
       </p>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">{shortcuts.length} Schnellaktionen</p>
+        <p className="text-xs text-muted-foreground" role="status">
+          {search.trim() || targetFilter !== "all"
+            ? `${visible.length} von ${shortcuts.length}`
+            : shortcuts.length}{" "}
+          Schnellaktionen
+        </p>
         <button
           type="button"
           className="inline-flex min-h-11 items-center gap-1 rounded-full bg-muted px-3 text-sm font-medium"
@@ -2129,14 +2140,45 @@ function Shortcuts({
           </div>
         </form>
       )}
-      {(shortcuts.length > 3 || !!search) && (
-        <input
-          type="search"
-          aria-label="Schnellaktionen durchsuchen"
-          placeholder="Schnellaktion finden"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      {(shortcuts.length > 3 || !!search || targetFilter !== "all") && (
+        <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <input
+            type="search"
+            aria-label="Schnellaktionen durchsuchen"
+            placeholder="Schnellaktion finden"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            maxLength={100}
+            className="min-h-11 min-w-0 w-full"
+          />
+          <select
+            aria-label="Schnellaktionen nach Ablauf filtern"
+            value={targetFilter}
+            onChange={(e) => setTargetFilter(e.target.value)}
+            className="min-h-11 min-w-0 w-full rounded-full"
+          >
+            <option value="all">Alle Abläufe</option>
+            <option value="today">Tagesübersicht</option>
+            <option value="capture">Schnell speichern</option>
+            <option value="search">Suche</option>
+            <option value="collections">Sammlungen</option>
+            <option value="training">Training</option>
+            <option value="mira">Mira-Entwürfe</option>
+            <option value="unknown">Unbekannte Abläufe</option>
+          </select>
+          {(search || targetFilter !== "all") && (
+            <button
+              type="button"
+              className="min-h-11 justify-self-start rounded-full bg-muted px-3 text-xs"
+              onClick={() => {
+                setSearch("");
+                setTargetFilter("all");
+              }}
+            >
+              Filter zurücksetzen
+            </button>
+          )}
+        </div>
       )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {visible.map((r) => (
