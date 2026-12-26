@@ -58,3 +58,5 @@ node scripts/alo-leitstelle-chat.mjs message 42
 ```
 
 Prüft eine normale autorisierte Leseseite ab ID 41 und gibt nur den Beitrag mit ID 42 aus, nicht die Nachbarn. `message: null` bedeutet, dass die ID im bestätigten Verlauf nicht vorlag; bei fehlender Berechtigung oder ungültiger Antwort schlägt der Befehl fehl. Der persönliche Verlaufscursor wird nicht verändert. Keine automatische Antwort; der Agent kann die Referenz nach Prüfung ausdrücklich für `reply` verwenden.
+
+Der Client prüft auch Nachrichten-ID, Mitglieds-ID, Namen, Textlänge, Zeitstempel und Antwortreihenfolge. Ungültige Beiträge oder Versandbestätigungen werden nicht als bestätigt ausgegeben. Ein neuer Beitrag kann nur auf eine frühere Nachrichten-ID verweisen.
