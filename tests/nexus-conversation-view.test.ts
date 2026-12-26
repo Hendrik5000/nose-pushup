@@ -5,6 +5,7 @@ import {
   canApplyNexusConversation,
   visibleNexusConversation,
 } from "../src/lib/nexus-conversation-view.ts";
+import { searchNexusMessages } from "../src/lib/nexus-message-search.ts";
 import type { LocalMessage } from "../src/lib/local-chat";
 const room = { kind: "room", id: "r1" } as const;
 const other = { kind: "room", id: "r2" } as const;
@@ -37,6 +38,12 @@ test("a snapshot is visible only to the same owner and exact room or DM", () => 
     ],
   };
   const own = visibleNexusConversation(batch, "a", room);
+  assert.equal(searchNexusMessages(own.messages, "wrong").total, 0);
+  assert.equal(searchNexusMessages(own.messages, "mine").total, 1);
+  assert.equal(
+    searchNexusMessages(visibleNexusConversation(batch, "b", room).messages, "mine").total,
+    0,
+  );
   assert.deepEqual(
     own.messages.map((m) => m.id),
     ["mine"],
@@ -70,7 +77,7 @@ test("Nexus scopes messages before rendering, searching, reactions and resolving
   assert.match(shell, /visibleNexusConversation\(conversationBatch, userId, active\)/);
   assert.match(shell, /if \(\s*!canApplyNexusConversation\(/);
   assert.match(shell, /resolveCloudExtras\(uid, current.messages\)/);
-  assert.match(shell, /searchMessages\(messages, search\)/);
+  assert.match(shell, /searchNexusMessages\(messages, search\)/);
   assert.match(shell, /const replyTo = messages.find/);
   assert.match(shell, /Suche in den geladenen Nachrichten dieses Gesprächs/);
   assert.doesNotMatch(shell, /setMessages\(msgs\)/);
