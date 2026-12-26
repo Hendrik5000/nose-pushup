@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { leitstelleAccountChat } from "@/lib/leitstelle-chat.functions";
 import type { LeitstelleChatMessage } from "@/lib/leitstelle-chat-core";
 import { findLeitstelleMessages, nextLeitstelleMatch } from "@/lib/leitstelle-chat-search";
+import { indexLeitstelleReplies } from "@/lib/leitstelle-chat-threads";
 import { confirmedLeitstelleSend } from "@/lib/leitstelle-chat-confirmation";
 import { copyLeitstelleMessageId } from "@/lib/leitstelle-chat-reference";
 import type { ChatAction } from "@/lib/leitstelle-chat-transport.server";
@@ -42,6 +43,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
   const cursor = useRef<number | null>(null);
   const accessEpoch = useRef(0);
   const byId = useMemo(() => new Map(messages.map((message) => [message.id, message])), [messages]);
+  const threads = useMemo(() => indexLeitstelleReplies(messages), [messages]);
   const matches = useMemo(() => findLeitstelleMessages(messages, query), [messages, query]);
   const searchRef = useRef<HTMLInputElement>(null);
   const searchToggleRef = useRef<HTMLButtonElement>(null);
@@ -547,6 +549,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
         )}
         {messages.map((m) => {
           const quoted = m.replyTo === null ? undefined : byId.get(m.replyTo);
+          const directReplies = threads.get(m.id);
           const date = new Date(m.created);
           const validDate = Number.isFinite(date.getTime());
           return (
@@ -598,17 +601,43 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
               <p className="max-w-full whitespace-pre-wrap break-words rounded-2xl bg-neutral-900 px-3 py-2 text-sm">
                 {m.text}
               </p>
-              <button
-                type="button"
-                disabled={!connected || busy || !!retry}
-                className="min-h-11 rounded-full px-3 text-xs text-neutral-400"
-                onClick={() => {
-                  setReply(m);
-                  inputRef.current?.focus();
-                }}
-              >
-                Antworten
-              </button>
+              <div className="flex max-w-full flex-wrap items-start gap-1">
+                <button
+                  type="button"
+                  disabled={!connected || busy || !!retry}
+                  className="min-h-11 rounded-full px-3 text-xs text-neutral-400"
+                  onClick={() => {
+                    setReply(m);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  Antworten
+                </button>
+                {connected && directReplies && directReplies.length > 0 && (
+                  <details className="min-w-0 max-w-full rounded-xl bg-neutral-900/80 text-xs text-neutral-300">
+                    <summary className="min-h-11 cursor-pointer px-3 py-3 focus-visible:outline focus-visible:outline-white">
+                      {directReplies.length}{" "}
+                      {directReplies.length === 1 ? "geladene Antwort" : "geladene Antworten"}
+                    </summary>
+                    <ul
+                      className="max-h-40 overflow-y-auto overscroll-contain px-1 pb-1"
+                      aria-label={`Direkte Antworten auf Nachricht ${m.id}`}
+                    >
+                      {directReplies.map((item) => (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            className="min-h-11 w-full break-words rounded-lg px-2 text-left hover:bg-white/10 focus-visible:outline focus-visible:outline-white"
+                            onClick={() => jumpToMessage(item.id)}
+                          >
+                            #{item.id} · {item.sender}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </div>
             </article>
           );
         })}
