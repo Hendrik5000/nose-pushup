@@ -256,6 +256,9 @@ main {
 .task p,.task label,.task .actions{padding:0 15px 12px;margin:0}
 .task .actions button{background:var(--panel);flex:1;color:var(--text)}
 .task .actions button:hover{background:var(--hover)}
+.task .brief-panel{padding:0 15px 15px}
+.task .brief-panel p{padding:0 0 8px}
+.task .brief-panel textarea{border-radius:13px;font-size:.875rem;line-height:1.45}
 .task select,.tray select,.editor-window :is(input,textarea,select){border-radius:13px;border-color:color-mix(in srgb,var(--text) 20%,transparent);padding-inline:12px}
 .taskbar{background:color-mix(in srgb,var(--rail) 91%,transparent);backdrop-filter:blur(20px)}
 .metrics article,.next-row{border-radius:18px;padding:15px}
@@ -443,6 +446,12 @@ function sortPlan(items,mode){
     return order||Number(b.status==='In Arbeit')-Number(a.status==='In Arbeit')||byTitle(a,b)||a.id.localeCompare(b.id);
   });
 }
+function taskBrief(task){
+  return 'Alo-Auftragsbrief · nur Planungsentwurf (nicht zugestellt)\n'+JSON.stringify({
+    auftragsId:task.id,titel:task.title,typ:task.kind,status:task.status,prioritaet:task.priority,
+    termin:task.due||null,zustaendigkeit:agentName(task.assignee),notiz:task.note||null
+  },null,2);
+}
 function render(){
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
   const open=x=>x.status!=='Erledigt';
@@ -513,7 +522,20 @@ function render(){
       const actions=el('div',null,'actions'),edt=el('button','Bearbeiten','secondary'),del=el('button','Löschen','secondary');edt.type=del.type='button';
       edt.onclick=()=>edit(x);
       del.addEventListener('click',()=>{if(confirm('„'+x.title+'“ aus diesem Plan löschen?')){if(editId===x.id)resetEditor();save(tasks.filter(t=>t.id!==x.id),'Eintrag gelöscht.');}});
-      actions.append(edt,del);card.append(actions);col.append(card);
+      const brief=el('button','Auftragsbrief','secondary');brief.type='button';
+      brief.setAttribute('aria-expanded','false');
+      const briefPanel=el('div',null,'brief-panel');briefPanel.hidden=true;
+      const briefHint=el('p','Nur diese Aufgabe als Text. Selbst kopieren und beim gewählten Agenten einfügen. Es wird nichts gesendet.','empty');
+      const briefText=el('textarea');briefText.readOnly=true;briefText.rows=9;
+      briefText.setAttribute('aria-label','Auftragsbrief für '+x.title);
+      briefPanel.append(briefHint,briefText);
+      brief.onclick=()=>{
+        briefPanel.hidden=!briefPanel.hidden;
+        brief.setAttribute('aria-expanded',String(!briefPanel.hidden));
+        if(!briefPanel.hidden){briefText.value=taskBrief(x);briefText.focus();briefText.select();}
+        else briefText.value='';
+      };
+      actions.append(edt,brief,del);card.append(actions,briefPanel);col.append(card);
     }
     return col;
   }));
