@@ -22,6 +22,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
   const [status, setStatus] = useState("Chat-Zugriff prüfen …");
   const [text, setText] = useState("");
   const [referenceStatus, setReferenceStatus] = useState("");
+  const [showLatest, setShowLatest] = useState(false);
   const [reply, setReply] = useState<LeitstelleChatMessage | null>(null);
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState<Draft | null>(null);
@@ -63,12 +64,29 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
     );
   }, []);
   useEffect(() => {
-    if (allowScroll.current && viewport.current)
-      viewport.current.scrollTop = viewport.current.scrollHeight;
+    const node = viewport.current;
+    if (!node) return;
+    if (allowScroll.current) node.scrollTop = node.scrollHeight;
+    setShowLatest(node.scrollHeight - node.scrollTop - node.clientHeight >= 140);
   }, [messages]);
+  function trackChatScroll() {
+    const node = viewport.current;
+    if (!node) return;
+    const away = node.scrollHeight - node.scrollTop - node.clientHeight >= 140;
+    allowScroll.current = !away && !searching.current;
+    setShowLatest(away);
+  }
+  function jumpToLatest() {
+    const node = viewport.current;
+    if (!connected || !node || searching.current) return;
+    allowScroll.current = true;
+    node.scrollTop = node.scrollHeight;
+    setShowLatest(false);
+  }
   const denyRead = useCallback(() => {
     accessEpoch.current += 1;
     setConnected(false);
+    setShowLatest(false);
     setReferenceStatus("");
     setMessages([]);
     setText("");
@@ -517,6 +535,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
       )}
       <div
         ref={viewport}
+        onScroll={trackChatScroll}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1"
         aria-label="Nachrichtenverlauf"
         role="log"
@@ -592,6 +611,15 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
           );
         })}
       </div>
+      {connected && showLatest && messages.length > 0 && !searchOpen && (
+        <button
+          type="button"
+          className="mx-auto min-h-11 shrink-0 rounded-full bg-neutral-900 px-4 text-sm text-neutral-100 focus-visible:outline focus-visible:outline-white"
+          onClick={jumpToLatest}
+        >
+          Neueste Nachrichten ↓
+        </button>
+      )}
       <form className="shrink-0 rounded-3xl bg-neutral-900 p-2" onSubmit={submit}>
         {reply && (
           <div className="flex items-center gap-2 px-2 text-xs text-neutral-300">
