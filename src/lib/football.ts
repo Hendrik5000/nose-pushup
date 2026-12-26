@@ -736,3 +736,38 @@ export function formatKickOff(
     ...(includeZone ? { timeZoneName: "short" } : {}),
   }).format(new Date(value));
 }
+
+// A missing score is not a 0:0, and a scheduled fixture has not scored yet.
+export function summarizeMatchdayGoals(
+  matches: readonly Pick<FootballMatch, "finished" | "status" | "homeGoals" | "awayGoals">[],
+  partial: boolean,
+): { goals: number | null; scoredMatches: number; startedMatches: number; incomplete: boolean } {
+  const started = matches.filter(
+    (match) =>
+      !isUnavailableMatchStatus(match.status) && (match.finished || isLiveStatus(match.status)),
+  );
+  let total = 0;
+  let scoredMatches = 0;
+  for (const match of started) {
+    const { homeGoals, awayGoals } = match;
+    if (
+      homeGoals === null ||
+      awayGoals === null ||
+      !Number.isSafeInteger(homeGoals) ||
+      !Number.isSafeInteger(awayGoals) ||
+      homeGoals < 0 ||
+      awayGoals < 0
+    )
+      continue;
+    const result = total + homeGoals + awayGoals;
+    if (!Number.isSafeInteger(result)) continue;
+    total = result;
+    scoredMatches++;
+  }
+  return {
+    goals: scoredMatches ? total : null,
+    scoredMatches,
+    startedMatches: started.length,
+    incomplete: partial || scoredMatches < started.length,
+  };
+}
