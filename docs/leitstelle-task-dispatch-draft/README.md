@@ -12,3 +12,5 @@ Dieser Entwurf ist nicht Teil des laufenden Alo-Servers. Er führt keine Produkt
 Lokaler Test: `node --test queue.test.mjs`.
 
 - Lesende Auftragsübersicht: Der bereits verifizierte Agent fragt seine individuell freigegebenen Auftrags-IDs und gespeicherten Zustände ab (maximal 50 je Seite, Cursor der letzten sichtbaren ID). Kein Freitext, kein Ergebnis, keine Annahmekennung, kein automatisches Beanspruchen. Widerrufene oder stornierte Aufträge und andere Agenten bleiben verborgen. Diese Ansicht ist eine Momentaufnahme, keine Online- oder Ausführungsbestätigung. Bei neuen Aufträgen kann die Abfrage vom Anfang wiederholt werden; der Cursor ist keine fortlaufende Ereignis-ID. Vor Remote-Integration ist die serverseitige Ableitung der Identität und ein angemessenes Abfragelimit zu prüfen.
+
+- Eigentümerübersicht: zählt gespeicherte Angebote, Annahmen, Abschlüsse und Stornierungen. Offene oder angenommene Aufträge mit widerrufenem Grant werden zusätzlich zur manuellen Prüfung ausgewiesen. Keine Freitexte, Annahmekennungen oder Online-Anzeige; keine automatische Wiederzuweisung. Abgeschlossene Ergebnisse bleiben unverändert.
