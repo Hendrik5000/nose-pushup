@@ -14,6 +14,7 @@ import {
   type MarketplaceCollectionId,
 } from "@/lib/marketplace-collections";
 import "./marketplace-compact.css";
+import { searchMarketplaceApps } from "@/lib/marketplace-search";
 import {
   isBuiltInMarketplaceApp,
   marketplaceDisplayApps,
@@ -215,15 +216,7 @@ function AccountMarketplaceAppCatalog({
         .filter((plugin) => plugin.category === selected.category && plugin.id !== selected.id)
         .slice(0, 6)
     : [];
-  const normalizedQuery = query.trim().toLowerCase();
-  const searchResults =
-    normalizedQuery.length > 0
-      ? availablePlugins.filter(
-          (plugin) =>
-            plugin.name.toLowerCase().includes(normalizedQuery) ||
-            plugin.description.toLowerCase().includes(normalizedQuery),
-        )
-      : null;
+  const searchResults = searchMarketplaceApps(availablePlugins, query);
 
   const AppIcon = ({
     plugin,
@@ -317,6 +310,7 @@ function AccountMarketplaceAppCatalog({
           ref={searchInput}
           type="search"
           autoComplete="off"
+          maxLength={160}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Apps und Spiele suchen"
@@ -395,12 +389,16 @@ function AccountMarketplaceAppCatalog({
           <h2 className="px-1 pb-1 text-base font-bold">
             {searchResults.length > 0 ? `${searchResults.length} Treffer` : "Keine Treffer"}
           </h2>
+          <p className="px-1 pb-1 text-xs text-muted-foreground">
+            {manageInstalled ? "Installierte und enthaltene Apps" : "Noch nicht installierte Apps"}
+          </p>
           {searchResults.map((plugin) => (
             <ListRow key={plugin.id} plugin={plugin} />
           ))}
           {searchResults.length === 0 && (
             <p className="rounded-2xl border border-dashed border-border bg-card/40 px-5 py-8 text-center text-sm text-muted-foreground">
-              Keine Alo-App passt zu „{query}“. Versuche einen anderen Begriff.
+              Keine Alo-App passt zu „{query}“. Versuche einen Namen, ein Stichwort oder den
+              Anbieter.
             </p>
           )}
         </section>
