@@ -12,6 +12,9 @@ type AccountReply =
   | Awaited<ReturnType<ChatServerService["grantCode"]>>
   | Awaited<ReturnType<ChatServerService["revoke"]>>
   | Awaited<ReturnType<ChatServerService["listMembers"]>>;
+type IsolatedRunner = <T>(
+  work: (service: ChatServerService) => Promise<T>,
+) => Promise<T | { ok: false; status: 503 }>;
 export type ChatAction =
   | { action: "read"; after: number | null }
   | { action: "send"; clientId: string; text: string; replyTo: number | null }
@@ -71,10 +74,19 @@ export async function accountChat(
   verified: VerifiedAccount,
   input: unknown,
 ) {
+  return accountChatWith((work) => withIsolatedChat(config, ownerId, work), verified, input);
+}
+
+// The runner is supplied by trusted server/test code, never by request data.
+export async function accountChatWith(
+  run: IsolatedRunner,
+  verified: VerifiedAccount,
+  input: unknown,
+) {
   const action = parseChatAction(input);
   if (!action) return { ok: false as const, status: 400 as const };
   if (verified.isAnonymous !== false) return { ok: false as const, status: 403 as const };
-  return withIsolatedChat<AccountReply>(config, ownerId, async (service) => {
+  return run<AccountReply>(async (service) => {
     switch (action.action) {
       case "read":
         return service.accountRead(verified, action.after);
@@ -105,6 +117,12 @@ export async function handleLeitstelleAgent(
   config: IsolatedChatConfig,
   ownerId: string,
 ) {
+  return handleLeitstelleAgentWith(request, (work) => withIsolatedChat(config, ownerId, work));
+}
+
+// Same route validation for both isolated storage implementations. The actual
+// deployed handler above still uses only the existing fail-closed SQLite adapter.
+export async function handleLeitstelleAgentWith(request: Request, run: IsolatedRunner) {
   if (request.method !== "GET" && request.method !== "POST") return rejected(405);
   if (request.headers.has("origin") || request.headers.has("cookie")) return rejected(403);
   const code = request.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
@@ -115,8 +133,9 @@ export async function handleLeitstelleAgent(
       if ([...params.keys()].some((k) => k !== "after") || params.getAll("after").length > 1)
         return rejected(400);
       const raw = params.get("after");
-      if (raw !== null && !/^\d{1,15}$/.test(raw)) return rejected(400);
-      const result = await withIsolatedChat(config, ownerId, (service) =>
+      if (raw !== null && (!/^\d{1,16}$/.test(raw) || !Number.isSafeInteger(Number(raw))))
+        return rejected(400);
+      const result = await run((service) =>
         service.agentRead(code, raw === null ? null : Number(raw)),
       );
       return result.ok
@@ -144,9 +163,7 @@ export async function handleLeitstelleAgent(
       raw += decoder.decode(value, { stream: true });
     }
     const input: unknown = JSON.parse(raw + decoder.decode());
-    const result = await withIsolatedChat(config, ownerId, (service) =>
-      service.agentSend(code, input),
-    );
+    const result = await run((service) => service.agentSend(code, input));
     return result.ok
       ? response(result.duplicate ? 200 : 201, {
           message: result.message,
