@@ -264,6 +264,32 @@ export function createDraftQueue(db, { ownerAllowed, grantAllowed }) {
     });
     return { agents, cursor: agents.at(-1)?.agent ?? after, hasMore };
   };
+  // Owner-only drill-down from the workload overview. Read at most 50 records,
+  // with an explicit optional state filter. No content or claim credentials.
+  const agentTasks = (owner, agent, status = "all", after = null) => {
+    if (
+      !ownerAllowed(owner) ||
+      !valid(agent) ||
+      !["all", "offered", "claimed", "done", "cancelled"].includes(status) ||
+      (after !== null && !valid(after))
+    )
+      return null;
+    const rows = db
+      .prepare(
+        `SELECT task,status FROM task_offers
+         WHERE owner=? AND agent=? AND task>? AND (?='all' OR status=?)
+         ORDER BY task LIMIT 51`,
+      )
+      .all(owner, agent, after ?? "", status, status);
+    const tasks = rows.slice(0, 50).map((row) => ({
+      task: row.task,
+      status: row.status,
+      needsReview:
+        (row.status === "offered" || row.status === "claimed") &&
+        !grantAllowed(owner, row.task, agent),
+    }));
+    return { tasks, cursor: tasks.at(-1)?.task ?? after, hasMore: rows.length > 50 };
+  };
   return {
     offer,
     claim,
@@ -275,5 +301,6 @@ export function createDraftQueue(db, { ownerAllowed, grantAllowed }) {
     discover,
     overview,
     workloads,
+    agentTasks,
   };
 }
