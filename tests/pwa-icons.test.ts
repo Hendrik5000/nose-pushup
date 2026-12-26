@@ -57,7 +57,6 @@ test("the manifest exposes Android home-screen shortcuts for every main Alo app"
     ["Training", "/training"],
     ["Mira", "/ai"],
     ["Nexus", "/chat"],
-    ["Fußball", "/football"],
     ["Alo Sports", "/sports"],
     ["Gesundheit", "/health"],
     ["Spiele", "/games"],
@@ -65,6 +64,7 @@ test("the manifest exposes Android home-screen shortcuts for every main Alo app"
     ["Browser", "/browser"],
   ] as const;
   assert.equal(manifest.shortcuts.length, expected.length);
+  assert.ok(!manifest.shortcuts.some((entry) => entry.url === "/football"));
   for (const [name, url] of expected) {
     const shortcut = manifest.shortcuts.find((entry) => entry.url === url);
     assert.ok(shortcut, `shortcut for ${url} should exist`);
@@ -93,6 +93,10 @@ test("the launcher manifest keeps stable identity and only serves caller-selecte
   assert.deepEqual(
     config.shortcuts.map((x) => x.url),
     ["/games", "/chat", "/browser", "/health"],
+  );
+  assert.deepEqual(
+    aloManifestForCookie("alo_launcher_shortcuts_v1=football,sports").shortcuts.map((x) => x.url),
+    ["/sports"],
   );
   assert.deepEqual(aloManifestForCookie("alo_launcher_shortcuts_v1=none").shortcuts, []);
   assert.equal(aloManifestForCookie("").shortcuts[0].url, "/training");
