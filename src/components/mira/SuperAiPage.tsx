@@ -19,6 +19,7 @@ import { miraMascotEmotion } from "@/lib/mira-mascot";
 import { MiraMascot } from "@/components/mira/MiraMascot";
 import { MiraAppTemplatePicker } from "@/components/mira/MiraAppTemplatePicker";
 import { MiraConversationActivity } from "@/components/mira/MiraConversationActivity";
+import { MiraHomeLeitstelleLink } from "@/components/mira/MiraHomeLeitstelleLink";
 import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
 import { MiraAnswerActions } from "@/components/mira/MiraAnswerActions";
 import { copyMiraText, type MiraCopyResult } from "@/apps/mira/mira-copy";
@@ -2205,6 +2206,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </>
             )}
           </div>
+          {sketchLayout && <MiraHomeLeitstelleLink key={userId} userId={userId} />}
           {/* Header */}
           <details
             id="mira-classic-options"
@@ -2855,6 +2857,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </Link>
               <AppSettingsGear appId="mira" className="alo-mira-sketch-control ml-auto" />
             </header>
+          )}
+          {sketchLayout && sportAiView === "chat" && (
+            <MiraHomeLeitstelleLink key={userId} userId={userId} />
           )}
           {sportAiView !== "chat" && (
             <>
