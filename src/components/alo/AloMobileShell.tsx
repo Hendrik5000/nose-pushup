@@ -23,7 +23,8 @@ import {
 } from "lucide-react";
 import { ALARM_SETTINGS_EVENT, readSavedAlarmSettings, type AlarmSettings } from "@/lib/alarm";
 import { browserGta6Storage } from "@/lib/gta6-progress";
-import { getAdminAreaAccess } from "@/lib/admin.functions";
+import { getAdminAreaAccessStatus } from "@/lib/admin.functions";
+import { resolveLibraryAdminAccess, type AdminAccessStatus } from "@/lib/admin-access-status";
 import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
 import {
   ALO_LIBRARY_QUERY_LIMIT,
@@ -134,22 +135,30 @@ export function AloMobileShell({
     setFilter(next);
     saveLibraryQuery(libraryQueryStorage(), userId, next);
   }
-  const [adminAccess, setAdminAccess] = useState<{ userId: string; granted: boolean } | null>(null);
+  const [adminAccess, setAdminAccess] = useState<{
+    userId: string;
+    status: AdminAccessStatus;
+  } | null>(null);
+  const [adminAccessAttempt, setAdminAccessAttempt] = useState(0);
   useEffect(() => {
     setAdminAccess(null);
     if (!library || !userId) return;
     let active = true;
-    void getAdminAreaAccess()
-      .then((granted) => {
-        if (active) setAdminAccess({ userId, granted: granted === true });
+    void getAdminAreaAccessStatus()
+      .then((status) => {
+        if (active) setAdminAccess({ userId, status });
       })
       .catch(() => {
-        if (active) setAdminAccess(null);
+        if (active) setAdminAccess({ userId, status: "unavailable" });
       });
     return () => {
       active = false;
     };
-  }, [library, userId]);
+  }, [library, userId, adminAccessAttempt]);
+  function retryAdminAccess() {
+    setAdminAccess(null);
+    setAdminAccessAttempt((attempt) => attempt + 1);
+  }
 
   const [savedAlarm, setSavedAlarm] = useState<AlarmSettings | null>(null);
   const [editing, setEditing] = useState(false);
@@ -273,7 +282,8 @@ export function AloMobileShell({
     matchesLibraryQuery(filter, label, description),
   );
 
-  const canSeeAdmin = library && adminAccess?.userId === userId && adminAccess.granted;
+  const libraryAccess = resolveLibraryAdminAccess(userId, adminAccess);
+  const canSeeAdmin = library && libraryAccess === "granted";
   const showAdmin =
     canSeeAdmin && matchesLibraryQuery(filter, "Admin", "Alo Verwaltung Adminzugriffe");
   const showLeitstelle =
@@ -348,6 +358,20 @@ export function AloMobileShell({
                   <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </a>
               )}
+              {libraryAccess === "unavailable" && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-sm">
+                  <p role="status" className="text-muted-foreground">
+                    Weitere Apps konnten nicht geprüft werden.
+                  </p>
+                  <button
+                    type="button"
+                    className="rounded-full border border-border px-3 py-2 text-sm"
+                    onClick={retryAdminAccess}
+                  >
+                    Erneut prüfen
+                  </button>
+                </div>
+              )}
               <nav className="alo-shell-grid" aria-label="Alle Alo-Apps">
                 {visible.map((app) => (
                   <article
@@ -402,7 +426,13 @@ export function AloMobileShell({
                   </article>
                 ))}
                 {visible.length === 0 && !showAdmin && !showLeitstelle && (
-                  <p role="status">Keine passende App gefunden.</p>
+                  <p role="status">
+                    {libraryAccess === "pending"
+                      ? "Weitere Apps werden geprüft …"
+                      : libraryAccess === "unavailable"
+                        ? "Keine passenden Apps in den verfügbaren Ergebnissen."
+                        : "Keine passende App gefunden."}
+                  </p>
                 )}
               </nav>
             </div>
