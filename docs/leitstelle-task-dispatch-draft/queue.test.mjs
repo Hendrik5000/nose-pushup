@@ -160,3 +160,65 @@ test("simultaneously released independent workers have exactly one winning claim
   assert.deepEqual(results.map((result) => result.state).sort(), ["claimed", "unavailable"]);
   assert.equal(results.filter((result) => "instructions" in result).length, 1);
 });
+
+test("agent discovery returns only its granted task identifiers and statuses, never content", (t) => {
+  const { first, second, grants } = setup(t);
+  first.offer("owner", offer);
+  first.offer("owner", { ...offer, task: "task-two", agent: "agent-two" });
+  assert.deepEqual(second.discover("owner", "agent-one"), {
+    state: "ok",
+    tasks: [{ task: "task-one", status: "offered" }],
+    cursor: "task-one",
+    hasMore: false,
+  });
+  assert.deepEqual(second.discover("owner", "agent-two").tasks, [
+    { task: "task-two", status: "offered" },
+  ]);
+  assert.deepEqual(second.discover("other", "agent-one").tasks, []);
+  assert.deepEqual(second.discover("owner", "agent-one", "invalid cursor"), { state: "denied" });
+  assert.equal(first.list("owner")[0].status, "offered");
+  first.claim("owner", "task-one", "agent-one", "claim-one");
+  assert.deepEqual(second.discover("owner", "agent-one").tasks, [
+    { task: "task-one", status: "claimed" },
+  ]);
+  first.finish("owner", "task-one", "agent-one", "claim-one", "Fertig");
+  assert.deepEqual(second.discover("owner", "agent-one").tasks, [
+    { task: "task-one", status: "done" },
+  ]);
+  grants.delete("owner/task-one/agent-one");
+  assert.deepEqual(second.discover("owner", "agent-one").tasks, []);
+  first.cancel("owner", "task-two", true);
+  assert.deepEqual(second.discover("owner", "agent-two").tasks, []);
+});
+
+test("discovery is bounded, cursor advances only over visible grants and skips revoked tasks", (t) => {
+  const { first, second, grants } = setup(t);
+  for (let i = 0; i < 55; i++) {
+    const task = "task-" + String(i).padStart(3, "0");
+    grants.add("owner/" + task + "/agent-one");
+    assert.equal(first.offer("owner", { ...offer, task }), "offered");
+  }
+  grants.delete("owner/task-010/agent-one");
+  const page = second.discover("owner", "agent-one");
+  assert.equal(page.tasks.length, 50);
+  assert.equal(page.hasMore, true);
+  assert.equal(page.cursor, "task-050");
+  assert.equal(
+    page.tasks.some((row) => row.task === "task-010"),
+    false,
+  );
+  grants.delete("owner/task-052/agent-one");
+  const rest = second.discover("owner", "agent-one", page.cursor);
+  assert.deepEqual(
+    rest.tasks.map((row) => row.task),
+    ["task-051", "task-053", "task-054"],
+  );
+  assert.equal(rest.hasMore, false);
+  assert.equal(rest.cursor, "task-054");
+  assert.deepEqual(second.discover("owner", "agent-one", rest.cursor), {
+    state: "ok",
+    tasks: [],
+    cursor: "task-054",
+    hasMore: false,
+  });
+});

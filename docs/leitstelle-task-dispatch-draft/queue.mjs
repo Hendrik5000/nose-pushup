@@ -17,6 +17,7 @@ export function createDraftQueue(db, { ownerAllowed, grantAllowed }) {
       instructions TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('offered','claimed','done','cancelled')),
       claim_id TEXT, result TEXT, PRIMARY KEY(owner, task)
     );
+    CREATE INDEX IF NOT EXISTS task_offers_agent_idx ON task_offers(owner,agent,task);
   `);
   const offer = (owner, { task, agent, instructions, approved }) => {
     if (
@@ -114,5 +115,26 @@ export function createDraftQueue(db, { ownerAllowed, grantAllowed }) {
           .all(owner)
           .map((row) => ({ ...row }))
       : null;
-  return { offer, claim, finish, cancel, list };
+  // Read-only discovery for a verified agent: no instructions, results or claim IDs.
+  // This prototype receives owner/agent exclusively from a trusted identity boundary.
+  // The exact task-specific grant is checked on every returned row.
+  const discover = (owner, agent, after = null) => {
+    if (!valid(owner, agent) || (after !== null && !valid(after))) return { state: "denied" };
+    const rows = db
+      .prepare(
+        `SELECT task,status FROM task_offers
+         WHERE owner=? AND agent=? AND task>? AND status IN ('offered','claimed','done')
+         ORDER BY task`,
+      )
+      .iterate(owner, agent, after ?? "");
+    const tasks = [];
+    for (const row of rows) {
+      if (!grantAllowed(owner, row.task, agent)) continue;
+      if (tasks.length === 50)
+        return { state: "ok", tasks, cursor: tasks.at(-1).task, hasMore: true };
+      tasks.push({ task: row.task, status: row.status });
+    }
+    return { state: "ok", tasks, cursor: tasks.at(-1)?.task ?? after, hasMore: false };
+  };
+  return { offer, claim, finish, cancel, list, discover };
 }
