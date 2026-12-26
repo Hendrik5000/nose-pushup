@@ -464,3 +464,55 @@ test("workload pages advance across 50 recipients without duplicates or leaking 
   });
   assert.equal(second.workloads("other"), null);
 });
+
+test("owner drill-down shows stored states and revoked grants for one agent without content", (t) => {
+  const { first, second, grants } = setup(t);
+  grants.add("owner/task-three/agent-one");
+  grants.add("owner/task-four/agent-one");
+  first.offer("owner", offer);
+  first.offer("owner", { ...offer, task: "task-two", agent: "agent-two" });
+  first.offer("owner", { ...offer, task: "task-three" });
+  first.offer("owner", { ...offer, task: "task-four" });
+  first.claim("owner", "task-one", "agent-one", "claim-one");
+  first.finish("owner", "task-one", "agent-one", "claim-one", "Fertig");
+  first.claim("owner", "task-three", "agent-one", "claim-three");
+  grants.delete("owner/task-three/agent-one");
+  grants.delete("owner/task-one/agent-one");
+  assert.deepEqual(second.agentTasks("owner", "agent-one"), {
+    tasks: [
+      { task: "task-four", status: "offered", needsReview: false },
+      { task: "task-one", status: "done", needsReview: false },
+      { task: "task-three", status: "claimed", needsReview: true },
+    ],
+    cursor: "task-three",
+    hasMore: false,
+  });
+  assert.deepEqual(second.agentTasks("owner", "agent-one", "claimed").tasks, [
+    { task: "task-three", status: "claimed", needsReview: true },
+  ]);
+  assert.equal(second.agentTasks("other", "agent-one"), null);
+  assert.equal(second.agentTasks("owner", "invalid/id"), null);
+  assert.equal(second.agentTasks("owner", "agent-one", "unknown"), null);
+  assert.equal(second.agentTasks("owner", "agent-one", "all", "invalid/id"), null);
+  assert.equal(first.overview("owner").counts.needsReview, 1);
+});
+
+test("owner drill-down pages only matching agent tasks, without changing any state", (t) => {
+  const { first, second, grants } = setup(t);
+  for (let i = 0; i < 55; i++) {
+    const task = "work-" + String(i).padStart(2, "0");
+    grants.add(`owner/${task}/agent-one`);
+    first.offer("owner", { ...offer, task });
+  }
+  first.offer("owner", { ...offer, task: "task-two", agent: "agent-two" });
+  const page = second.agentTasks("owner", "agent-one", "offered");
+  assert.equal(page.tasks.length, 50);
+  assert.equal(page.cursor, "work-49");
+  assert.equal(page.hasMore, true);
+  const rest = second.agentTasks("owner", "agent-one", "offered", page.cursor);
+  assert.equal(rest.tasks.length, 5);
+  assert.equal(rest.hasMore, false);
+  assert.equal(new Set([...page.tasks, ...rest.tasks].map((row) => row.task)).size, 55);
+  assert.equal(second.agentTasks("owner", "agent-one", "done").tasks.length, 0);
+  assert.equal(first.overview("owner").counts.offered, 56);
+});
