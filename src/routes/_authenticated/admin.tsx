@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { ShieldCheck } from "lucide-react";
+import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { FeatureReleaseDigestPanel } from "@/components/admin/FeatureReleaseDigestPanel";
@@ -151,12 +152,16 @@ function AdminOverview() {
           </HomeAppMenuSidebar>
         ) : null}
         <div className="min-w-0 space-y-6">
-          <AloLeitstellePanel
-            key={user.id}
-            userId={user.id}
-            canAccessAgentMail={roleAccess?.canManage === true}
-          />
-          <FeatureReleaseDigestPanel />
+          <AloErrorBoundary section="Leitstelle" key={`leitstelle-${user.id}`}>
+            <AloLeitstellePanel
+              key={user.id}
+              userId={user.id}
+              canAccessAgentMail={roleAccess?.canManage === true}
+            />
+          </AloErrorBoundary>
+          <AloErrorBoundary section="Feature-Digest" key={`digest-${user.id}`}>
+            <FeatureReleaseDigestPanel />
+          </AloErrorBoundary>
 
           {roleLoadError && (
             <p className="text-sm text-destructive" role="alert">
