@@ -13,6 +13,7 @@ import {
   isolatedEndpoint,
   readBatch,
   readReplies,
+  searchBatch,
 } from "../scripts/alo-leitstelle-chat.mjs";
 
 const owner = { userId: "00000000-0000-4000-8000-000000000001", isAnonymous: false };
@@ -257,6 +258,27 @@ test("two actual CLI processes read and reply via the same isolated HTTP account
   assert.deepEqual(JSON.parse(directRest.stdout).messages, []);
   assert.equal(JSON.parse(directRest.stdout).hasMore, false);
   assert.ok(JSON.parse(directRest.stdout).cursor > directPage.cursor);
+  const searched = await cli(b.code, ["search", "0", "2"], "AGENT A gepruft");
+  assert.equal(searched.exit, 0, searched.stderr);
+  const searchPage = JSON.parse(searched.stdout);
+  assert.deepEqual(
+    searchPage.messages.map((m: { id: number }) => m.id),
+    [replied.id],
+  );
+  assert.equal(searchPage.scanned, 53);
+  assert.equal(searchPage.hasMore, false);
+  assert.equal(searchPage.cursor, JSON.parse(complete.stdout).cursor);
+  const emptySearch = await cli(b.code, ["search", "0", "1"], "keine treffer");
+  assert.equal(emptySearch.exit, 0, emptySearch.stderr);
+  assert.deepEqual(JSON.parse(emptySearch.stdout).messages, []);
+  assert.equal(JSON.parse(emptySearch.stdout).cursor, batchFirst.cursor);
+  assert.equal(JSON.parse(emptySearch.stdout).hasMore, true);
+  for (const invalid of [" ", "x".repeat(121)]) {
+    const rejected = await cli(b.code, ["search", "0", "1"], invalid);
+    assert.equal(rejected.exit, 1);
+    assert.equal(rejected.stdout, "");
+    assert.match(rejected.stderr, /Ungültiger Suchbegriff/);
+  }
   const invalidCursor = await cli(b.code, ["replies", String(replied.id), "0", "1"]);
   assert.equal(invalidCursor.exit, 1);
   assert.match(invalidCursor.stderr, /Ungültiger Cursor/);
@@ -278,6 +300,10 @@ test("two actual CLI processes read and reply via the same isolated HTTP account
   assert.equal(deniedReplies.exit, 1);
   assert.equal(deniedReplies.stdout, "");
   assert.match(deniedReplies.stderr, /403/);
+  const deniedSearch = await cli(a.code, ["search", "0", "2"], "Test");
+  assert.equal(deniedSearch.exit, 1);
+  assert.equal(deniedSearch.stdout, "");
+  assert.match(deniedSearch.stderr, /403/);
   const denied = await cli(a.code, ["read"]);
   assert.equal(denied.exit, 1);
   assert.match(denied.stderr, /403/);
@@ -522,5 +548,90 @@ test("targeted replies advance across unrelated pages and reject a revoked later
       ),
     );
   }
+  assert.equal(calls, 0);
+});
+
+test("local search filters all scanned pages, rejects revoked batches and never transmits the query", async () => {
+  const fixtures = [
+    {
+      messages: [
+        {
+          id: 1,
+          member: "a",
+          sender: "Test",
+          senderType: "account",
+          text: "Grüße",
+          replyTo: null,
+          created: 1,
+        },
+      ],
+      cursor: 1,
+      hasMore: true,
+    },
+    {
+      messages: [
+        {
+          id: 2,
+          member: "b",
+          sender: "Straße",
+          senderType: "code",
+          text: "Grüße",
+          replyTo: 1,
+          created: 2,
+        },
+      ],
+      cursor: 2,
+      hasMore: false,
+    },
+  ];
+  let calls = 0;
+  const result = await searchBatch(
+    fakeCode,
+    "STRASSE grusse",
+    0,
+    2,
+    async (req: Request) => {
+      assert.equal(req.method, "GET");
+      assert.equal(new URL(req.url).search, calls === 0 ? "?after=0" : "?after=1");
+      assert.equal(req.body, null);
+      return Response.json(fixtures[calls++]);
+    },
+    endpoint,
+  );
+  assert.deepEqual(
+    result.messages.map((m: { id: number }) => m.id),
+    [2],
+  );
+  assert.equal(result.scanned, 2);
+  assert.equal(result.cursor, 2);
+  calls = 0;
+  await assert.rejects(
+    searchBatch(
+      fakeCode,
+      "grusse",
+      0,
+      2,
+      async () =>
+        ++calls === 1 ? Response.json(fixtures[0]) : new Response(null, { status: 403 }),
+      endpoint,
+    ),
+    /403/,
+  );
+  assert.equal(calls, 2);
+  calls = 0;
+  await assert.rejects(
+    searchBatch(
+      fakeCode,
+      " ",
+      0,
+      2,
+      async () => {
+        calls++;
+        throw Error("must not send");
+      },
+      endpoint,
+    ),
+    /Ungültiger Suchbegriff/,
+  );
   assert.equal(calls, 0);
 });
