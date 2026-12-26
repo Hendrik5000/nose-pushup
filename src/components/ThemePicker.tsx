@@ -149,9 +149,20 @@ export function ThemePicker({
         <h3 className="text-sm font-semibold">Komplette Looks</h3>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
           Wechsle Stil, Farben und Navigation zusammen. Deine Widgets und Trainingsdaten bleiben
-          erhalten.
+          erhalten. Hell-/Dunkelmodus, Menüfarbe und eigener Akzent bleiben separat.
         </p>
         <div className="studio-pair mt-3">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => selectPreset("hig", "mono", "floating")}
+            className="rounded-xl border border-border p-3 text-left disabled:opacity-50"
+          >
+            <span className="block text-sm font-semibold">Alo Monochrom</span>
+            <span className="mt-1 block text-xs text-muted-foreground">
+              Schwarz im Dunkelmodus · klare Flächen · schwebende Leiste unten
+            </span>
+          </button>
           <button
             type="button"
             disabled={saving}
