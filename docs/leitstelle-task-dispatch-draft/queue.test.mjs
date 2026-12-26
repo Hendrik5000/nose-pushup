@@ -222,3 +222,44 @@ test("discovery is bounded, cursor advances only over visible grants and skips r
     hasMore: false,
   });
 });
+
+test("owner overview separates revoked pending claims from actual stored completion", (t) => {
+  const { first, second, grants } = setup(t);
+  first.offer("owner", offer);
+  first.offer("owner", { ...offer, task: "task-two", agent: "agent-two" });
+  second.claim("owner", "task-one", "agent-one", "claim-one");
+  grants.delete("owner/task-one/agent-one");
+  grants.delete("owner/task-two/agent-two");
+  assert.equal(first.overview("other"), null);
+  const review = first.overview("owner");
+  assert.deepEqual(review, {
+    counts: { offered: 1, claimed: 1, done: 0, cancelled: 0, needsReview: 2 },
+    needsReview: [
+      { task: "task-one", agent: "agent-one", status: "claimed" },
+      { task: "task-two", agent: "agent-two", status: "offered" },
+    ],
+  });
+  assert.equal(first.list("owner")[0].status, "claimed");
+  assert.equal(first.cancel("owner", "task-one", true), "unavailable");
+  assert.equal(first.cancel("owner", "task-two", true), "cancelled");
+  assert.deepEqual(first.overview("owner").counts, {
+    offered: 0,
+    claimed: 1,
+    done: 0,
+    cancelled: 1,
+    needsReview: 1,
+  });
+});
+
+test("completed work remains recorded after grant revocation without claiming the agent is online", (t) => {
+  const { first, grants } = setup(t);
+  first.offer("owner", offer);
+  first.claim("owner", "task-one", "agent-one", "claim-one");
+  first.finish("owner", "task-one", "agent-one", "claim-one", "Fertig");
+  grants.delete("owner/task-one/agent-one");
+  assert.deepEqual(first.overview("owner"), {
+    counts: { offered: 0, claimed: 0, done: 1, cancelled: 0, needsReview: 0 },
+    needsReview: [],
+  });
+  assert.equal(first.list("owner")[0].result, "Fertig");
+});
