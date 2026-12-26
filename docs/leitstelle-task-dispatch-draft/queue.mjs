@@ -136,5 +136,25 @@ export function createDraftQueue(db, { ownerAllowed, grantAllowed }) {
     }
     return { state: "ok", tasks, cursor: tasks.at(-1)?.task ?? after, hasMore: false };
   };
-  return { offer, claim, finish, cancel, list, discover };
+  // Owner-only reconciliation view. A stored claim is not proof of ongoing activity.
+  // Never expose credentials, task content or claim IDs in overview summaries.
+  const overview = (owner) => {
+    if (!ownerAllowed(owner)) return null;
+    const counts = { offered: 0, claimed: 0, done: 0, cancelled: 0, needsReview: 0 };
+    const needsReview = [];
+    for (const row of db
+      .prepare("SELECT task,agent,status FROM task_offers WHERE owner=? ORDER BY task")
+      .iterate(owner)) {
+      counts[row.status]++;
+      if (
+        (row.status === "offered" || row.status === "claimed") &&
+        !grantAllowed(owner, row.task, row.agent)
+      ) {
+        counts.needsReview++;
+        needsReview.push({ task: row.task, agent: row.agent, status: row.status });
+      }
+    }
+    return { counts, needsReview };
+  };
+  return { offer, claim, finish, cancel, list, discover, overview };
 }
