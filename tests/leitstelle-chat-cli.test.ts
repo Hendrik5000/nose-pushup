@@ -332,3 +332,82 @@ test("read-batch rejects a revoked or malformed second page instead of returning
   );
   assert.equal(calls, 0);
 });
+
+test("client bounds streamed responses and rejects invalid UTF-8 without partial output", async () => {
+  const enc = new TextEncoder();
+  const limit = 1024 * 1024;
+  const headers = { "Content-Type": "application/json" };
+  let cancelled = false;
+  const oversized = () =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array(limit));
+          controller.enqueue(new Uint8Array(1));
+        },
+        cancel() {
+          cancelled = true;
+        },
+      }),
+      { headers },
+    );
+  await assert.rejects(
+    exchange(fakeCode, { kind: "read" }, async () => oversized(), endpoint),
+    /Chat-Antwort ungültig/,
+  );
+  assert.equal(cancelled, true);
+  const wrongLength = () =>
+    new Response("{}", { headers: { ...headers, "Content-Length": String(limit + 1) } });
+  await assert.rejects(
+    exchange(fakeCode, { kind: "read" }, async () => wrongLength(), endpoint),
+    /Chat-Antwort ungültig/,
+  );
+  const invalid = () => new Response(new Uint8Array([0x22, 0xff, 0x22]), { headers });
+  await assert.rejects(
+    exchange(fakeCode, { kind: "read" }, async () => invalid(), endpoint),
+    /Chat-Antwort ungültig/,
+  );
+  const expected = {
+    messages: [
+      {
+        id: 1,
+        member: "a",
+        sender: "Test",
+        senderType: "account",
+        text: "Grüße 🌍",
+        replyTo: null,
+        created: 1,
+      },
+    ],
+    cursor: 1,
+    hasMore: false,
+  };
+  const full = {
+    messages: Array.from({ length: 50 }, (_, index) => ({
+      ...expected.messages[0],
+      id: index + 1,
+      text: "🌍".repeat(1000),
+    })),
+    cursor: 50,
+    hasMore: true,
+  };
+  assert.deepEqual(
+    await exchange(fakeCode, { kind: "read" }, async () => Response.json(full), endpoint),
+    full,
+  );
+  const payload = enc.encode(JSON.stringify(expected));
+  const fragmented = () =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          for (const byte of payload) controller.enqueue(new Uint8Array([byte]));
+          controller.close();
+        },
+      }),
+      { headers },
+    );
+  assert.deepEqual(
+    await exchange(fakeCode, { kind: "read" }, async () => fragmented(), endpoint),
+    expected,
+  );
+});
