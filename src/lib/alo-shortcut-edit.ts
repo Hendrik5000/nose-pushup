@@ -53,12 +53,17 @@ function normalized(input: string): string {
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLocaleLowerCase("de-DE")
+    .replace(/ß/g, "ss")
     .trim();
 }
 
 export function matchesShortcutTitle(title: unknown, search: string): boolean {
   const query = normalized(search);
-  return !query || (typeof title === "string" && normalized(title).includes(query));
+  return (
+    !query ||
+    (typeof title === "string" &&
+      query.split(/\s+/u).every((term) => normalized(title).includes(term)))
+  );
 }
 
 export function copyShortcutDraft(original: AloRecord) {
@@ -75,4 +80,11 @@ export function copyShortcutDraft(original: AloRecord) {
     target: body.target,
     prompt: body.prompt,
   };
+}
+
+// Only the title and selected target are consulted; private prompt text is not searched.
+export function matchesShortcutTarget(target: unknown, filter: string): boolean {
+  if (filter === "all") return true;
+  if (filter === "unknown") return !SHORTCUT_TARGETS.some((value) => value === target);
+  return SHORTCUT_TARGETS.some((value) => value === filter) && target === filter;
 }
