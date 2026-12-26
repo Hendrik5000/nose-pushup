@@ -171,6 +171,23 @@ export function PostfachPage() {
   const open = visible.filter((item) => isActionable(item));
   const rest = visible.filter((item) => !isActionable(item));
   const unreadHistory = rest.filter((item) => isUnread(item)).map((item) => item.id);
+  // Badges describe the confirmed loaded items of this account, not unseen cloud history.
+  const confirmedItems =
+    owner &&
+    owner === getAloOwner() &&
+    !postfach.isGuest &&
+    postfach.available &&
+    !postfach.loading &&
+    !postfach.syncStatus.failed &&
+    postfach.syncStatus.lastConfirmed
+      ? filterAloNotifications(postfach.items, "unread")
+      : [];
+  const badgeCounts = {
+    invites: filterAloNotifications(confirmedItems, "invites").length,
+    calls: filterAloNotifications(confirmedItems, "calls").length,
+    updates: filterAloNotifications(confirmedItems, "updates").length,
+    tasks: reminderCurrent && !reminderError ? reminders.length : 0,
+  };
   const showInbox = filter !== "tasks";
   const showReminders = filter === "tasks" || (filter === "all" && !searchActive);
 
@@ -339,7 +356,12 @@ export function PostfachPage() {
     <main className="alo-postfach-page mx-auto w-full max-w-2xl px-4 pb-28 pt-6">
       {header}
 
-      <PostfachFilterBar filter={filter} unreadCount={postfach.unreadCount} onChange={setFilter} />
+      <PostfachFilterBar
+        filter={filter}
+        unreadCount={confirmedItems.length}
+        counts={badgeCounts}
+        onChange={setFilter}
+      />
       {showInbox && (
         <div
           data-postfach-compact-search=""
