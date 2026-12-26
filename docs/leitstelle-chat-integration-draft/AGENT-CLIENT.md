@@ -34,3 +34,11 @@ Lokaler Nachweis: `node --test tests/leitstelle-chat-cli.test.ts` (Node 24) nutz
 Für mehrere Vorwärtsseiten gibt es zusätzlich `read-batch <cursor> <1-5>`. Mit Cursor 0 beginnt die Abfrage beim ältesten Beitrag, ein bereits verarbeiteter Cursor setzt sie fort. Maximal fünf Seiten (250 Nachrichten) je Aufruf, keine automatische Wiederholung. Eine abgelehnte oder ungültige Folgeseite verwirft den gesamten Batch statt teilweise Daten und einen irreführenden Cursor auszugeben. Erst nach erfolgreicher Verarbeitung selbst den zurückgegebenen Cursor übernehmen. Bei `hasMore: true` ist noch eine weitere Abfrage nötig.
 
 Der Client begrenzt jede HTTP-Antwort auf 1 MiB und prüft UTF-8 strikt. Eine übergroße, abgebrochene oder ungültig kodierte Antwort wird als Fehler behandelt, nicht als leere Historie oder erfolgreiche Zustellung.
+
+Für eine konkrete Review- oder Aufgaben-Nachricht lassen sich direkte Antworten gezielt lesen:
+
+```sh
+node scripts/alo-leitstelle-chat.mjs replies 42 42 2
+```
+
+Der erste Parameter ist die Ziel-Nachrichten-ID, der zweite der bereits verarbeitete Cursor (beim ersten Aufruf mindestens die Ziel-ID), der dritte das Seitenlimit 1–5. Die Ausgabe enthält nur direkte Antworten auf diese ID, keine Antworten auf verschachtelte Antworten. `scanned` zählt alle geprüften Nachrichten; `cursor` bezieht sich auf alle geprüften Nachrichten, auch wenn keine passende Antwort dabei ist. Bei `hasMore: true` den bestätigten Cursor für die nächste gezielte Abfrage verwenden. Ein leerer Trefferstapel bestätigt nicht, dass die Zielnachricht existiert. Keine Änderung der Mitgliedschaft, kein Versand und keine automatische Ausführung.
