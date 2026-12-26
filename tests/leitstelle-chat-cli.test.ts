@@ -13,6 +13,7 @@ import {
   isolatedEndpoint,
   readBatch,
   readReplies,
+  readMessage,
   searchBatch,
 } from "../scripts/alo-leitstelle-chat.mjs";
 
@@ -258,6 +259,16 @@ test("two actual CLI processes read and reply via the same isolated HTTP account
   assert.deepEqual(JSON.parse(directRest.stdout).messages, []);
   assert.equal(JSON.parse(directRest.stdout).hasMore, false);
   assert.ok(JSON.parse(directRest.stdout).cursor > directPage.cursor);
+  const exact = await cli(b.code, ["message", String(replied.id)]);
+  assert.equal(exact.exit, 0, exact.stderr);
+  assert.deepEqual(JSON.parse(exact.stdout), { id: replied.id, message: replied });
+  const absent = await cli(b.code, ["message", String(Number.MAX_SAFE_INTEGER)]);
+  assert.equal(absent.exit, 0, absent.stderr);
+  assert.deepEqual(JSON.parse(absent.stdout), { id: Number.MAX_SAFE_INTEGER, message: null });
+  const badMessage = await cli(b.code, ["message", "0"]);
+  assert.equal(badMessage.exit, 1);
+  assert.equal(badMessage.stdout, "");
+  assert.match(badMessage.stderr, /Ungültige Nachrichten-ID/);
   const searched = await cli(b.code, ["search", "0", "2"], "AGENT A gepruft");
   assert.equal(searched.exit, 0, searched.stderr);
   const searchPage = JSON.parse(searched.stdout);
@@ -300,6 +311,10 @@ test("two actual CLI processes read and reply via the same isolated HTTP account
   assert.equal(deniedReplies.exit, 1);
   assert.equal(deniedReplies.stdout, "");
   assert.match(deniedReplies.stderr, /403/);
+  const deniedMessage = await cli(a.code, ["message", String(first.message.id)]);
+  assert.equal(deniedMessage.exit, 1);
+  assert.equal(deniedMessage.stdout, "");
+  assert.match(deniedMessage.stderr, /403/);
   const deniedSearch = await cli(a.code, ["search", "0", "2"], "Test");
   assert.equal(deniedSearch.exit, 1);
   assert.equal(deniedSearch.stdout, "");
@@ -634,4 +649,60 @@ test("local search filters all scanned pages, rejects revoked batches and never 
     /Ungültiger Suchbegriff/,
   );
   assert.equal(calls, 0);
+});
+
+test("exact lookup uses one verified page, strips neighboring records and rejects invalid input", async () => {
+  const one = {
+    id: 8,
+    member: "a",
+    sender: "Test",
+    senderType: "account",
+    text: "Reference",
+    replyTo: null,
+    created: 100,
+  };
+  const next = { ...one, id: 10, text: "neighbor" };
+  let calls = 0;
+  const found = await readMessage(
+    fakeCode,
+    8,
+    async (req: Request) => {
+      calls++;
+      assert.equal(req.method, "GET");
+      assert.equal(new URL(req.url).search, "?after=7");
+      return Response.json({ messages: [one, next], cursor: 10, hasMore: true });
+    },
+    endpoint,
+  );
+  assert.deepEqual(found, { id: 8, message: one });
+  assert.equal(calls, 1);
+  const missing = await readMessage(
+    fakeCode,
+    9,
+    async () => Response.json({ messages: [next], cursor: 10, hasMore: false }),
+    endpoint,
+  );
+  assert.deepEqual(missing, { id: 9, message: null });
+  await assert.rejects(
+    readMessage(
+      fakeCode,
+      8,
+      async () => Response.json({ messages: [one], cursor: 9, hasMore: false }),
+      endpoint,
+    ),
+    /ungültig/,
+  );
+  await assert.rejects(
+    readMessage(
+      fakeCode,
+      0,
+      async () => {
+        calls++;
+        throw Error("must not send");
+      },
+      endpoint,
+    ),
+    /Ungültige Nachrichten-ID/,
+  );
+  assert.equal(calls, 1);
 });
