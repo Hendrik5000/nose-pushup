@@ -119,3 +119,30 @@ test("revoked code/account deny read and writes, sender spoofing and conflicting
   assert.deepEqual(await second.agentRead(a.code, null), { ok: false, status: 403 });
   assert.deepEqual(await second.agentSend(a.code, payload("revoked")), { ok: false, status: 403 });
 });
+
+test("owner activity is a committed contribution, never inferred from permission or a read", async (t) => {
+  const { first, second, advance } = setup(t);
+  const code = await first.grantCode(owner, "Code agent", true);
+  const other = await first.grantCode(owner, "Other agent", true);
+  if (!code.ok || !other.ok) throw Error("grant");
+  assert.ok((await second.agentRead(code.code, null)).ok);
+  const before = await first.listMembers(owner);
+  assert.ok(before.ok);
+  assert.equal(before.members.find((x) => x.member === code.member)?.lastContributionAt, null);
+  advance();
+  assert.ok((await second.agentSend(code.code, payload("activity-check"))).ok);
+  advance();
+  assert.ok((await second.agentSend(code.code, payload("activity-check"))).ok);
+  assert.ok((await first.revoke(owner, code.member, true)).ok);
+  const history = await first.listMembers(owner);
+  assert.ok(history.ok);
+  assert.equal(history.members.find((x) => x.member === code.member)?.lastContributionAt, 60000);
+  assert.equal(history.members.find((x) => x.member === code.member)?.active, 0);
+  assert.equal(history.members.find((x) => x.member === other.member)?.lastContributionAt, null);
+  assert.ok(
+    history.members.every(
+      (x) => Object.keys(x).sort().join(",") === "active,kind,label,lastContributionAt,member",
+    ),
+  );
+  assert.deepEqual(await second.listMembers(jarvis), { ok: false, status: 403 });
+});
