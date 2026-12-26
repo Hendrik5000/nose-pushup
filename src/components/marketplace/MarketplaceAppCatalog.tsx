@@ -397,8 +397,7 @@ function AccountMarketplaceAppCatalog({
           ))}
           {searchResults.length === 0 && (
             <p className="rounded-2xl border border-dashed border-border bg-card/40 px-5 py-8 text-center text-sm text-muted-foreground">
-              Keine Alo-App passt zu „{query}“. Versuche einen Namen, ein Stichwort oder den
-              Anbieter.
+              Keine Alo-App passt zu „{query}“. Versuche einen anderen Begriff.
             </p>
           )}
         </section>
