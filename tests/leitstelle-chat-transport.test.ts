@@ -6,7 +6,9 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
   accountChat,
+  accountChatWith,
   handleLeitstelleAgent,
+  handleLeitstelleAgentWith,
   parseChatAction,
 } from "../src/lib/leitstelle-chat-transport.server.ts";
 const owner = { userId: "00000000-0000-4000-8000-000000000001", isAnonymous: false };
@@ -195,4 +197,61 @@ test("repository code client can reply to a verified account message without web
     history.messages.map((m) => m.replyTo),
     [null, first.message.id, reply.message.id],
   );
+});
+
+test("trusted runner is not invoked for malformed credentials or unauthorized account input", async () => {
+  let calls = 0;
+  const runner = async () => {
+    calls++;
+    return { ok: false as const, status: 503 as const };
+  };
+  const endpoint = "http://127.0.0.1/api/leitstelle/chat";
+  const authorization = { Authorization: "Bearer " + "A".repeat(43) };
+  assert.equal((await handleLeitstelleAgentWith(new Request(endpoint), runner)).status, 401);
+  assert.equal(
+    (
+      await handleLeitstelleAgentWith(
+        new Request(endpoint, { headers: { ...authorization, Origin: "https://example.invalid" } }),
+        runner,
+      )
+    ).status,
+    403,
+  );
+  for (const query of ["?after=9007199254740992", "?after=7&after=8", "?after=2.5", "?after=-1"]) {
+    assert.equal(
+      (
+        await handleLeitstelleAgentWith(
+          new Request(endpoint + query, { headers: authorization }),
+          runner,
+        )
+      ).status,
+      400,
+    );
+  }
+  assert.equal(
+    (
+      await accountChatWith(
+        runner,
+        { ...owner, isAnonymous: true },
+        { action: "read", after: null },
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await accountChatWith(runner, owner, { action: "read", after: null, runner: "external" }))
+      .status,
+    400,
+  );
+  assert.equal(calls, 0);
+  assert.equal(
+    (
+      await handleLeitstelleAgentWith(
+        new Request(endpoint + "?after=9007199254740991", { headers: authorization }),
+        runner,
+      )
+    ).status,
+    503,
+  );
+  assert.equal(calls, 1);
 });
