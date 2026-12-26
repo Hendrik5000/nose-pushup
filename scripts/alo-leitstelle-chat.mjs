@@ -33,17 +33,37 @@ function decimalArg(raw, minimum, error) {
   return value;
 }
 
+function validLabel(value) {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 48 &&
+    value === value.trim() &&
+    !/[\p{Cc}\p{Cf}]/u.test(value)
+  );
+}
+
 function validMessage(m) {
   return (
     m &&
+    typeof m === "object" &&
+    !Array.isArray(m) &&
     Number.isSafeInteger(m.id) &&
     m.id > 0 &&
     typeof m.member === "string" &&
-    typeof m.sender === "string" &&
+    uuid.test(m.member) &&
+    validLabel(m.sender) &&
     ["account", "code"].includes(m.senderType) &&
     typeof m.text === "string" &&
-    (m.replyTo === null || (Number.isSafeInteger(m.replyTo) && m.replyTo > 0)) &&
-    Number.isSafeInteger(m.created)
+    m.text.length > 0 &&
+    m.text.length <= 2000 &&
+    m.text === m.text.trim() &&
+    !/[\p{Cc}\p{Cf}]/u.test(m.text.replace(/[\n\t]/g, "")) &&
+    (m.replyTo === null ||
+      (Number.isSafeInteger(m.replyTo) && m.replyTo > 0 && m.replyTo < m.id)) &&
+    Number.isSafeInteger(m.created) &&
+    m.created >= 0 &&
+    Number.isFinite(new Date(m.created).getTime())
   );
 }
 
@@ -137,9 +157,7 @@ export async function exchange(code, operation, fetcher = fetch, endpoint) {
       !identity ||
       typeof identity.member !== "string" ||
       !uuid.test(identity.member) ||
-      typeof identity.label !== "string" ||
-      !identity.label.trim() ||
-      identity.label.length > 48 ||
+      !validLabel(identity.label) ||
       identity.kind !== "code"
     )
       throw Error("Chat-Antwort ungültig");
