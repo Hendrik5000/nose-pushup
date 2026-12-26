@@ -8,7 +8,12 @@ import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { accountChat, handleLeitstelleAgent } from "../src/lib/leitstelle-chat-transport.server.ts";
-import { exchange, isolatedEndpoint, readBatch } from "../scripts/alo-leitstelle-chat.mjs";
+import {
+  exchange,
+  isolatedEndpoint,
+  readBatch,
+  readReplies,
+} from "../scripts/alo-leitstelle-chat.mjs";
 
 const owner = { userId: "00000000-0000-4000-8000-000000000001", isAnonymous: false };
 const fakeCode = "A".repeat(43);
@@ -227,6 +232,34 @@ test("two actual CLI processes read and reply via the same isolated HTTP account
   const complete = await cli(b.code, ["read-batch", "0", "2"]);
   assert.equal(complete.exit, 0, complete.stderr);
   assert.equal(JSON.parse(complete.stdout).messages.length, 53);
+  const direct = await cli(b.code, [
+    "replies",
+    String(first.message.id),
+    String(first.message.id),
+    "1",
+  ]);
+  assert.equal(direct.exit, 0, direct.stderr);
+  const directPage = JSON.parse(direct.stdout);
+  assert.equal(directPage.target, first.message.id);
+  assert.deepEqual(
+    directPage.messages.map((m: { id: number }) => m.id),
+    [replied.id],
+  );
+  assert.equal(directPage.scanned, 50);
+  assert.equal(directPage.hasMore, true);
+  const directRest = await cli(b.code, [
+    "replies",
+    String(first.message.id),
+    String(directPage.cursor),
+    "2",
+  ]);
+  assert.equal(directRest.exit, 0, directRest.stderr);
+  assert.deepEqual(JSON.parse(directRest.stdout).messages, []);
+  assert.equal(JSON.parse(directRest.stdout).hasMore, false);
+  assert.ok(JSON.parse(directRest.stdout).cursor > directPage.cursor);
+  const invalidCursor = await cli(b.code, ["replies", String(replied.id), "0", "1"]);
+  assert.equal(invalidCursor.exit, 1);
+  assert.match(invalidCursor.stderr, /Ungültiger Cursor/);
   const badBatch = await cli(b.code, ["read-batch", "0", "6"]);
   assert.equal(badBatch.exit, 1);
   assert.match(badBatch.stderr, /Ungültige Batch-Abfrage/);
@@ -236,6 +269,15 @@ test("two actual CLI processes read and reply via the same isolated HTTP account
   assert.equal(deniedStatus.exit, 1);
   assert.match(deniedStatus.stderr, /403/);
   assert.equal((await cli(b.code, ["status"])).exit, 0);
+  const deniedReplies = await cli(a.code, [
+    "replies",
+    String(first.message.id),
+    String(first.message.id),
+    "1",
+  ]);
+  assert.equal(deniedReplies.exit, 1);
+  assert.equal(deniedReplies.stdout, "");
+  assert.match(deniedReplies.stderr, /403/);
   const denied = await cli(a.code, ["read"]);
   assert.equal(denied.exit, 1);
   assert.match(denied.stderr, /403/);
@@ -410,4 +452,75 @@ test("client bounds streamed responses and rejects invalid UTF-8 without partial
     await exchange(fakeCode, { kind: "read" }, async () => fragmented(), endpoint),
     expected,
   );
+});
+
+test("targeted replies advance across unrelated pages and reject a revoked later page", async () => {
+  const item = (id: number, replyTo: number | null) => ({
+    id,
+    member: "a",
+    sender: "Test",
+    senderType: "account",
+    text: "Test",
+    replyTo,
+    created: 100,
+  });
+  const fixtures = [
+    { messages: [item(43, null), item(44, 42)], cursor: 44, hasMore: true },
+    { messages: [item(45, 44), item(46, 42)], cursor: 46, hasMore: false },
+  ];
+  let calls = 0;
+  const fetched = await readReplies(
+    fakeCode,
+    42,
+    42,
+    2,
+    async (req: Request) => {
+      assert.equal(req.method, "GET");
+      assert.equal(new URL(req.url).search, calls === 0 ? "?after=42" : "?after=44");
+      return Response.json(fixtures[calls++]);
+    },
+    endpoint,
+  );
+  assert.deepEqual(
+    fetched.messages.map((m: { id: number }) => m.id),
+    [44, 46],
+  );
+  assert.equal(fetched.scanned, 4);
+  assert.equal(fetched.cursor, 46);
+  assert.equal(fetched.hasMore, false);
+  calls = 0;
+  await assert.rejects(
+    readReplies(
+      fakeCode,
+      42,
+      42,
+      2,
+      async () =>
+        ++calls === 1 ? Response.json(fixtures[0]) : new Response(null, { status: 403 }),
+      endpoint,
+    ),
+    /403/,
+  );
+  assert.equal(calls, 2);
+  calls = 0;
+  for (const [target, after, pages] of [
+    [0, 0, 1],
+    [42, 41, 1],
+    [42, 42, 6],
+  ]) {
+    await assert.rejects(
+      readReplies(
+        fakeCode,
+        target,
+        after,
+        pages,
+        async () => {
+          calls++;
+          throw Error("must not send");
+        },
+        endpoint,
+      ),
+    );
+  }
+  assert.equal(calls, 0);
 });
