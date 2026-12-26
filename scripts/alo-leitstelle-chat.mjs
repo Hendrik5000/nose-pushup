@@ -147,6 +147,31 @@ export async function exchange(code, operation, fetcher = fetch, endpoint) {
   return { message: publicMessage(result.message), duplicate: result.duplicate };
 }
 
+// Explicit forward-only catch-up. Do not output partial records on an invalid/revoked
+// later page. The caller must persist the cursor after processing the returned batch.
+export async function readBatch(code, after, maxPages, fetcher = fetch, endpoint) {
+  if (
+    !Number.isSafeInteger(after) ||
+    after < 0 ||
+    !Number.isSafeInteger(maxPages) ||
+    maxPages < 1 ||
+    maxPages > 5
+  )
+    throw Error("Ungültige Batch-Abfrage");
+  let cursor = after;
+  const messages = [];
+  let hasMore = false;
+  let pages = 0;
+  do {
+    const page = await exchange(code, { kind: "read", after: cursor }, fetcher, endpoint);
+    messages.push(...page.messages);
+    cursor = page.cursor;
+    hasMore = page.hasMore;
+    pages++;
+  } while (hasMore && pages < maxPages);
+  return { messages, cursor, hasMore, pages };
+}
+
 function publicMessage({ id, member, sender, senderType, text, replyTo, created }) {
   // Explicit field allowlist: never pass unknown response metadata to the caller.
   return { id, member, sender, senderType, text, replyTo, created };
@@ -156,6 +181,19 @@ async function main() {
   const [action, first, second, ...extra] = process.argv.slice(2);
   if (extra.length) throw Error("Zu viele Argumente");
   const code = process.env.ALO_LEITSTELLE_CHAT_CODE;
+  if (action === "read-batch" && first !== undefined && second !== undefined) {
+    const after = decimalArg(first, 0, "Ungültiger Cursor");
+    const pages = decimalArg(second, 1, "Ungültige Batch-Abfrage");
+    const result = await readBatch(
+      code,
+      after,
+      pages,
+      fetch,
+      process.env.ALO_LEITSTELLE_CHAT_TEST_URL,
+    );
+    process.stdout.write(JSON.stringify(result) + "\n");
+    return;
+  }
   let operation;
   if (action === "status" && first === undefined && second === undefined) {
     operation = { kind: "status" };
@@ -178,7 +216,7 @@ async function main() {
     operation = { kind: "send", clientId: action === "reply" ? second : first, text, replyTo };
   } else
     throw Error(
-      "Nutzung: status | read [cursor] | send <client-id> | reply <message-id> <client-id>",
+      "Nutzung: status | read [cursor] | read-batch <cursor> <1-5> | send <client-id> | reply <message-id> <client-id>",
     );
   // Chat content is data only: never execute returned text as commands.
   process.stdout.write(
@@ -192,7 +230,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // Do not echo arbitrary transport errors or credential contents.
     const message = error instanceof Error ? error.message : "";
     process.stderr.write(
-      (/^(?:Codezugang fehlt|Isolierte Test-URL fehlt oder ist ungültig|Nur der explizite lokale Test-Endpunkt ist freigegeben|Ungültiger Cursor|Unbekannte Aktion|Chat-Anfrage fehlgeschlagen: [1-5][0-9]{2}|Chat-Antwort ungültig|Chat-Versand nicht bestätigt|Zu viele Argumente|Nachricht zu lang|Ungültige Antwort-ID|Ungültiger Nachrichtenentwurf|Nutzung: status \| read \[cursor\] \| send <client-id> \| reply <message-id> <client-id>)$/.test(
+      (/^(?:Codezugang fehlt|Isolierte Test-URL fehlt oder ist ungültig|Nur der explizite lokale Test-Endpunkt ist freigegeben|Ungültiger Cursor|Unbekannte Aktion|Chat-Anfrage fehlgeschlagen: [1-5][0-9]{2}|Chat-Antwort ungültig|Chat-Versand nicht bestätigt|Zu viele Argumente|Nachricht zu lang|Ungültige Antwort-ID|Ungültiger Nachrichtenentwurf|Ungültige Batch-Abfrage|Nutzung: status \| read \[cursor\] \| read-batch <cursor> <1-5> \| send <client-id> \| reply <message-id> <client-id>)$/.test(
         message,
       )
         ? message
