@@ -47,6 +47,38 @@ function validMessage(m) {
   );
 }
 
+// A page contains at most 50 messages of up to 2,000 UTF-16 code units each.
+// This ceiling leaves room for JSON escaping and metadata, while rejecting an
+// unexpectedly large response before parsing or exposing it to an agent.
+const maxResponseBytes = 1024 * 1024;
+async function boundedJSON(response) {
+  const length = response.headers.get("content-length");
+  if (length !== null && (!/^\d+$/.test(length) || Number(length) > maxResponseBytes)) {
+    await response.body?.cancel();
+    throw Error("Chat-Antwort ungültig");
+  }
+  if (!response.body) throw Error("Chat-Antwort ungültig");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let bytes = 0;
+  let text = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > maxResponseBytes) throw Error("Chat-Antwort ungültig");
+      text += decoder.decode(value, { stream: true });
+    }
+    return JSON.parse(text + decoder.decode());
+  } catch {
+    await reader.cancel().catch(() => {});
+    throw Error("Chat-Antwort ungültig");
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export async function exchange(code, operation, fetcher = fetch, endpoint) {
   if (typeof code !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(code))
     throw Error("Codezugang fehlt");
@@ -95,7 +127,7 @@ export async function exchange(code, operation, fetcher = fetch, endpoint) {
     throw Error("Chat-Antwort ungültig");
   let result;
   try {
-    result = await response.json();
+    result = await boundedJSON(response);
   } catch {
     throw Error("Chat-Antwort ungültig");
   }
