@@ -239,6 +239,16 @@ export function createLeitstelleChatService(query: ChatQuery, ownerId: string, n
       read(await accountMember(account), after),
     accountSend: async (account: VerifiedAccount, input: unknown) =>
       send(await accountMember(account), input),
+    agentStatus: async (code: unknown) => {
+      const who = await codeMember(code);
+      if (!who) return deny();
+      const [active] = await query<Member>(members + "member=?", who.member);
+      if (!active) return deny();
+      return {
+        ok: true as const,
+        identity: { member: active.member, label: active.label, kind: "code" as const },
+      };
+    },
     agentRead: async (code: unknown, after: unknown) => read(await codeMember(code), after),
     agentSend: async (code: unknown, input: unknown) => send(await codeMember(code), input),
   };
