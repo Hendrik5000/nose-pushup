@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { leitstelleAccountChat } from "@/lib/leitstelle-chat.functions";
 import type { LeitstelleChatMessage } from "@/lib/leitstelle-chat-core";
 import { findLeitstelleMessages, nextLeitstelleMatch } from "@/lib/leitstelle-chat-search";
+import { copyLeitstelleMessageId } from "@/lib/leitstelle-chat-reference";
 import type { ChatAction } from "@/lib/leitstelle-chat-transport.server";
 
 type Member = {
@@ -20,6 +21,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState("Chat-Zugriff prüfen …");
   const [text, setText] = useState("");
+  const [referenceStatus, setReferenceStatus] = useState("");
   const [reply, setReply] = useState<LeitstelleChatMessage | null>(null);
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState<Draft | null>(null);
@@ -67,6 +69,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
   const denyRead = useCallback(() => {
     accessEpoch.current += 1;
     setConnected(false);
+    setReferenceStatus("");
     setMessages([]);
     setText("");
     setReply(null);
@@ -157,6 +160,16 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
     if (id === null) return;
     setMatch(id);
     jumpToMessage(id);
+  }
+
+  async function copyReference(id: number) {
+    if (!connected || !byId.has(id)) return;
+    const epoch = accessEpoch.current;
+    const success = await copyLeitstelleMessageId(id, navigator.clipboard);
+    if (!mounted.current || epoch !== accessEpoch.current) return;
+    setReferenceStatus(
+      success ? `Nachrichten-ID ${id} kopiert.` : "ID konnte nicht kopiert werden.",
+    );
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -297,6 +310,11 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
       <p role="status" className="px-1 text-xs text-neutral-300">
         {status}
       </p>
+      {referenceStatus && (
+        <p role="status" className="px-1 text-xs text-neutral-300">
+          {referenceStatus}
+        </p>
+      )}
       {searchOpen && (
         <div className="shrink-0 rounded-2xl bg-neutral-900 p-2 text-sm">
           <label className="sr-only" htmlFor="leitstelle-chat-search">
@@ -496,10 +514,19 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
               tabIndex={-1}
               className={`mb-3 grid min-w-0 justify-items-start gap-1 rounded-xl focus-visible:outline focus-visible:outline-white/60 ${searchOpen && match === m.id ? "outline outline-white/60" : ""}`}
             >
-              <span className="flex flex-wrap gap-2 text-xs text-neutral-400">
+              <span className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
                 <strong className="text-neutral-100">{m.sender}</strong>
                 {m.senderType === "code" ? "Code-Agent" : "Alo-Konto"}
-                <span aria-label={`Nachrichten-ID ${m.id}`}>#{m.id}</span>
+                <button
+                  type="button"
+                  disabled={!connected}
+                  aria-label={`Nachrichten-ID ${m.id} kopieren`}
+                  title="ID für Code-Antwort kopieren"
+                  className="min-h-8 rounded px-2 text-neutral-300 underline decoration-dotted underline-offset-2 focus-visible:outline focus-visible:outline-white disabled:no-underline"
+                  onClick={() => void copyReference(m.id)}
+                >
+                  #{m.id}
+                </button>
                 <time dateTime={validDate ? date.toISOString() : undefined}>
                   {validDate
                     ? date.toLocaleString("de-DE", {
