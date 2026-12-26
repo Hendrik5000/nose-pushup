@@ -7,7 +7,8 @@ import { stripTypeScriptTypes } from "node:module";
 const file = readFileSync("src/lib/alo-shortcut-edit.ts", "utf8");
 const js = stripTypeScriptTypes(file).replace(/^export /gm, "");
 const api = runInNewContext(
-  js + "\n({ shortcutFormBody, unchangedShortcut, matchesShortcutTitle, copyShortcutDraft });",
+  js +
+    "\n({ shortcutFormBody, unchangedShortcut, matchesShortcutTitle, copyShortcutDraft, matchesShortcutTarget });",
 );
 const record = {
   id: "action-a",
@@ -91,4 +92,23 @@ test("duplicate is an explicit unsaved draft and never copies a conflict or unre
   assert.match(block, /Noch nicht gespeichert/);
   assert.doesNotMatch(block, /putAlo|removeAlo|navigate\(/);
   assert.match(component, /r.conflict \? \(/);
+});
+
+test("multi-word title search and target filtering combine without scanning private prompts", () => {
+  assert.equal(api.matchesShortcutTitle("Große Übersicht", "ubersicht grosse"), true);
+  assert.equal(api.matchesShortcutTitle("Große Übersicht", "ubersicht fehlt"), false);
+  assert.equal(api.matchesShortcutTarget("mira", "mira"), true);
+  assert.equal(api.matchesShortcutTarget("today", "mira"), false);
+  assert.equal(api.matchesShortcutTarget("training", "all"), true);
+  assert.equal(api.matchesShortcutTarget("future", "unknown"), true);
+  assert.equal(api.matchesShortcutTarget(null, "unknown"), true);
+  assert.equal(api.matchesShortcutTarget("mira", "unknown"), false);
+  assert.equal(api.matchesShortcutTarget("future", "future"), false);
+  const source = readFileSync("src/components/alo/AloWorkspace.tsx", "utf8");
+  assert.match(
+    source,
+    /matchesShortcutTitle\(r.body.title, search\)\s*&&\s*matchesShortcutTarget\(r.body.target, targetFilter\)/,
+  );
+  assert.match(source, /setSearch\(""\);\s*setTargetFilter\("all"\);/);
+  assert.match(source, /visible.length} von \${shortcuts.length/);
 });
