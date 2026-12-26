@@ -100,6 +100,12 @@ import {
   sortNoteRecords,
 } from "@/lib/alo-note-list";
 import "./alo-note-list.css";
+import {
+  copyShortcutDraft,
+  matchesShortcutTitle,
+  shortcutFormBody,
+  unchangedShortcut,
+} from "@/lib/alo-shortcut-edit";
 import { QuickCapture } from "./QuickCapture";
 import { AloPrivacy } from "./AloPrivacy";
 import { ContentActions } from "./ContentActions";
@@ -427,6 +433,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
                 )}
                 {tab === "shortcuts" && (
                   <Shortcuts
+                    key={userId + ":" + getAloOwnerEpoch()}
                     userId={userId}
                     rows={rows}
                     onTab={setTab}
@@ -1959,8 +1966,50 @@ function Shortcuts({
   const [target, setTarget] = useState("today");
   const [prompt, setPrompt] = useState("");
   const [status, setStatus] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<AloRecord | null>(null);
+  const [search, setSearch] = useState("");
+  const draftOwnerEpoch = useRef(getAloOwnerEpoch());
   const shortcuts = rows.filter((r) => r.kind === "shortcut");
+  const visible = shortcuts.filter((r) => matchesShortcutTitle(r.body.title, search));
+  const resetForm = () => {
+    setFormOpen(false);
+    setEditing(null);
+    setTitle("");
+    setTarget("today");
+    setPrompt("");
+  };
+  const openForm = (row: AloRecord | null) => {
+    draftOwnerEpoch.current = getAloOwnerEpoch();
+    setEditing(row);
+    setTitle(row ? String(row.body.title ?? "") : "");
+    setTarget(row ? String(row.body.target ?? "today") : "today");
+    setPrompt(row ? String(row.body.prompt ?? "") : "");
+    setStatus("");
+    setFormOpen(true);
+  };
+  const duplicate = (row: AloRecord) => {
+    if (getAloOwner() !== userId) return;
+    const current = listAlo("shortcut", userId).find((entry) => entry.id === row.id);
+    if (!current || !unchangedShortcut(row, current)) {
+      setStatus("Die Schnellaktion wurde inzwischen geändert. Bitte öffne sie erneut.");
+      return;
+    }
+    const draft = copyShortcutDraft(current);
+    if (!draft) return;
+    openForm(null);
+    setTitle(String(draft.title));
+    setTarget(String(draft.target));
+    setPrompt(String(draft.prompt));
+    setStatus("Kopie als Entwurf geöffnet. Noch nicht gespeichert.");
+  };
   const execute = (r: AloRecord) => {
+    if (getAloOwner() !== userId) return;
+    const current = listAlo("shortcut", userId).find((entry) => entry.id === r.id);
+    if (!unchangedShortcut(r, current)) {
+      setStatus("Die Schnellaktion wurde inzwischen geändert. Bitte öffne sie erneut.");
+      return;
+    }
     if (r.body.target === "training") {
       onNavigate();
       void navigate({ to: "/programs" });
@@ -1973,10 +2022,130 @@ function Shortcuts({
         Deine häufigen Abläufe mit einem Tipp. Mira-Prompts werden als Entwurf geöffnet und nie
         automatisch gesendet.
       </p>
-      <div className="grid grid-cols-2 gap-2">
-        {shortcuts.map((r) => (
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">{shortcuts.length} Schnellaktionen</p>
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-1 rounded-full bg-muted px-3 text-sm font-medium"
+          onClick={() => openForm(null)}
+          disabled={formOpen}
+          aria-expanded={formOpen}
+        >
+          <Plus size={16} aria-hidden="true" /> Neue Aktion
+        </button>
+      </div>
+      {formOpen && (
+        <form
+          className="alo-card space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (getAloOwner() !== userId || draftOwnerEpoch.current !== getAloOwnerEpoch()) {
+              setStatus("Konto gewechselt. Die Aktion wurde nicht geändert.");
+              return;
+            }
+            const current = editing
+              ? listAlo("shortcut", userId).find((row) => row.id === editing.id)
+              : undefined;
+            if (editing && !unchangedShortcut(editing, current)) {
+              setStatus("Die Schnellaktion wurde inzwischen geändert. Bitte öffne sie erneut.");
+              return;
+            }
+            const body = shortcutFormBody(current?.body, title, target, prompt);
+            if (!body) return;
+            try {
+              putAlo("shortcut", body, editing?.id, userId);
+              setStatus(editing ? "Änderung gespeichert." : "Schnellaktion gespeichert.");
+              resetForm();
+            } catch {
+              setStatus("Nicht gespeichert.");
+            }
+          }}
+        >
+          <h3>{editing ? "Schnellaktion bearbeiten" : "Neue Schnellaktion"}</h3>
+          <div className="ws-preview">
+            <Zap size={18} />
+            {title.trim() || "Dein Kurzbefehl"}{" "}
+            <span>
+              →{" "}
+              {target === "mira"
+                ? "Mira"
+                : target === "training"
+                  ? "Training"
+                  : TABS.find((t) => t.id === target)?.label}
+            </span>
+          </div>
+          <label>
+            Name
+            <input
+              aria-label="Schnellaktion Name"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={100}
+            />
+          </label>
+          <label>
+            Ablauf
+            <select
+              aria-label="Schnellaktion Ablauf"
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+            >
+              <option value="today">Tagesübersicht öffnen</option>
+              <option value="capture">Schnell speichern</option>
+              <option value="search">Überall suchen</option>
+              <option value="collections">Sammlungen öffnen</option>
+              <option value="training">Trainingsplan öffnen</option>
+              <option value="mira">Mira-Frage vorbereiten</option>
+            </select>
+          </label>
+          {target === "mira" && (
+            <label>
+              Deine Frage
+              <textarea
+                aria-label="Schnellaktion Mira-Frage"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                maxLength={10000}
+              />
+            </label>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="alo-btn-primary"
+              disabled={!shortcutFormBody(editing?.body, title, target, prompt)}
+            >
+              {editing ? "Änderung speichern" : "Schnellaktion anlegen"}
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-full border border-border px-4 text-sm"
+              onClick={() => {
+                resetForm();
+                setStatus("");
+              }}
+            >
+              Abbrechen
+            </button>
+          </div>
+        </form>
+      )}
+      {(shortcuts.length > 3 || !!search) && (
+        <input
+          type="search"
+          aria-label="Schnellaktionen durchsuchen"
+          placeholder="Schnellaktion finden"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      )}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {visible.map((r) => (
           <div className="alo-card" key={r.id}>
-            {r.body.target === "mira" ? (
+            {r.conflict ? (
+              <button type="button" className="w-full text-left font-semibold opacity-60" disabled>
+                {String(r.body.title)} · Konflikt
+              </button>
+            ) : r.body.target === "mira" ? (
               <MiraHandoff
                 userId={userId}
                 text={String(r.body.prompt ?? "")}
@@ -1990,90 +2159,66 @@ function Shortcuts({
                 {String(r.body.title)} →
               </button>
             )}
-            <button
-              className="mt-3 text-xs text-muted-foreground"
-              onClick={() => {
-                if (window.confirm("Diese Schnellaktion löschen?")) removeAlo(r.id, userId);
-              }}
-            >
-              Entfernen
-            </button>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {r.body.target === "mira"
+                ? "Mira-Entwurf"
+                : r.body.target === "training"
+                  ? "Trainingsplan"
+                  : (TABS.find((tab) => tab.id === r.body.target)?.label ?? "Unbekannter Ablauf")}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-3">
+              <button
+                type="button"
+                className="min-h-11 text-xs font-medium text-muted-foreground"
+                disabled={formOpen || !!r.conflict}
+                onClick={() => openForm(r)}
+                aria-label={`Schnellaktion ${String(r.body.title)} bearbeiten`}
+              >
+                Bearbeiten
+              </button>
+              <button
+                type="button"
+                className="min-h-11 text-xs text-muted-foreground"
+                disabled={formOpen || !!r.conflict}
+                onClick={() => duplicate(r)}
+                aria-label={`Schnellaktion ${String(r.body.title)} duplizieren`}
+              >
+                Duplizieren
+              </button>
+              <button
+                type="button"
+                className="min-h-11 text-xs text-muted-foreground"
+                disabled={formOpen || !!r.conflict}
+                onClick={() => {
+                  if (!window.confirm("Diese Schnellaktion löschen?")) return;
+                  if (getAloOwner() !== userId) return;
+                  const current = listAlo("shortcut", userId).find((row) => row.id === r.id);
+                  if (!unchangedShortcut(r, current)) {
+                    setStatus("Schnellaktion wurde inzwischen geändert. Nicht entfernt.");
+                    return;
+                  }
+                  try {
+                    removeAlo(r.id, userId);
+                    setStatus("Schnellaktion entfernt.");
+                  } catch {
+                    setStatus("Nicht entfernt.");
+                  }
+                }}
+              >
+                Entfernen
+              </button>
+            </div>
           </div>
         ))}
       </div>
       {!shortcuts.length && (
         <p className="text-sm text-muted-foreground">Noch keine persönlichen Schnellaktionen.</p>
       )}
-      <form
-        className="alo-card space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!title.trim() || (target === "mira" && !prompt.trim())) return;
-          try {
-            putAlo("shortcut", { title: title.trim(), target, prompt }, undefined, userId);
-            setTitle("");
-            setPrompt("");
-            setStatus("Schnellaktion gespeichert.");
-          } catch {
-            setStatus("Nicht gespeichert.");
-          }
-        }}
-      >
-        <h3>Neue Schnellaktion</h3>
-        <div className="ws-preview">
-          <Zap size={18} />
-          {title.trim() || "Dein Kurzbefehl"}{" "}
-          <span>
-            →{" "}
-            {target === "mira"
-              ? "Mira"
-              : target === "training"
-                ? "Training"
-                : TABS.find((t) => t.id === target)?.label}
-          </span>
-        </div>
-        <label>
-          Name
-          <input
-            aria-label="Schnellaktion Name"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={100}
-          />
-        </label>
-        <label>
-          Ablauf
-          <select
-            aria-label="Schnellaktion Ablauf"
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-          >
-            <option value="today">Tagesübersicht öffnen</option>
-            <option value="capture">Schnell speichern</option>
-            <option value="search">Überall suchen</option>
-            <option value="collections">Sammlungen öffnen</option>
-            <option value="training">Trainingsplan öffnen</option>
-            <option value="mira">Mira-Frage vorbereiten</option>
-          </select>
-        </label>
-        {target === "mira" && (
-          <label>
-            Deine Frage
-            <textarea
-              aria-label="Schnellaktion Mira-Frage"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              maxLength={10000}
-            />
-          </label>
-        )}
-        <button
-          className="alo-btn-primary"
-          disabled={!title.trim() || (target === "mira" && !prompt.trim())}
-        >
-          Schnellaktion anlegen
-        </button>
-      </form>
+      {shortcuts.length > 0 && !visible.length && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Keine passende Schnellaktion.
+        </p>
+      )}
       <p role="status" className="text-xs">
         {status}
       </p>
