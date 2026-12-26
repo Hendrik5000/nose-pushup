@@ -23,6 +23,16 @@ export function isolatedEndpoint(raw) {
   return url;
 }
 
+const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+const clientIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$/;
+
+function decimalArg(raw, minimum, error) {
+  if (typeof raw !== "string" || !/^(?:0|[1-9][0-9]*)$/.test(raw)) throw Error(error);
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < minimum) throw Error(error);
+  return value;
+}
+
 function validMessage(m) {
   return (
     m &&
@@ -49,13 +59,25 @@ export async function exchange(code, operation, fetcher = fetch, endpoint) {
     cache: "no-store",
     signal: AbortSignal.timeout(10000),
   };
-  if (operation.kind === "read") {
+  if (operation.kind === "status") {
+    url.searchParams.set("status", "1");
+  } else if (operation.kind === "read") {
     if (operation.after !== undefined) {
       if (!Number.isSafeInteger(operation.after) || operation.after < 0)
         throw Error("Ungültiger Cursor");
       url.searchParams.set("after", String(operation.after));
     }
   } else if (operation.kind === "send") {
+    if (
+      typeof operation.clientId !== "string" ||
+      !clientIdPattern.test(operation.clientId) ||
+      typeof operation.text !== "string" ||
+      !operation.text.trim() ||
+      operation.text.length > 2000 ||
+      (operation.replyTo != null &&
+        (!Number.isSafeInteger(operation.replyTo) || operation.replyTo <= 0))
+    )
+      throw Error("Ungültiger Nachrichtenentwurf");
     options = {
       ...options,
       method: "POST",
@@ -76,6 +98,20 @@ export async function exchange(code, operation, fetcher = fetch, endpoint) {
     result = await response.json();
   } catch {
     throw Error("Chat-Antwort ungültig");
+  }
+  if (operation.kind === "status") {
+    const identity = result?.identity;
+    if (
+      !identity ||
+      typeof identity.member !== "string" ||
+      !uuid.test(identity.member) ||
+      typeof identity.label !== "string" ||
+      !identity.label.trim() ||
+      identity.label.length > 48 ||
+      identity.kind !== "code"
+    )
+      throw Error("Chat-Antwort ungültig");
+    return { identity: { member: identity.member, label: identity.label, kind: identity.kind } };
   }
   if (operation.kind === "read") {
     if (
@@ -121,8 +157,13 @@ async function main() {
   if (extra.length) throw Error("Zu viele Argumente");
   const code = process.env.ALO_LEITSTELLE_CHAT_CODE;
   let operation;
-  if (action === "read" && second === undefined) {
-    operation = { kind: "read", ...(first === undefined ? {} : { after: Number(first) }) };
+  if (action === "status" && first === undefined && second === undefined) {
+    operation = { kind: "status" };
+  } else if (action === "read" && second === undefined) {
+    operation = {
+      kind: "read",
+      ...(first === undefined ? {} : { after: decimalArg(first, 0, "Ungültiger Cursor") }),
+    };
   } else if (
     (action === "send" && first && second === undefined) ||
     (action === "reply" && first && second)
@@ -133,11 +174,12 @@ async function main() {
       text += chunk;
       if (text.length > 2000) throw Error("Nachricht zu lang");
     }
-    const replyTo = action === "reply" ? Number(first) : null;
-    if (replyTo !== null && (!Number.isSafeInteger(replyTo) || replyTo <= 0))
-      throw Error("Ungültige Antwort-ID");
+    const replyTo = action === "reply" ? decimalArg(first, 1, "Ungültige Antwort-ID") : null;
     operation = { kind: "send", clientId: action === "reply" ? second : first, text, replyTo };
-  } else throw Error("Nutzung: read [cursor] | send <client-id> | reply <message-id> <client-id>");
+  } else
+    throw Error(
+      "Nutzung: status | read [cursor] | send <client-id> | reply <message-id> <client-id>",
+    );
   // Chat content is data only: never execute returned text as commands.
   process.stdout.write(
     JSON.stringify(
@@ -150,7 +192,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // Do not echo arbitrary transport errors or credential contents.
     const message = error instanceof Error ? error.message : "";
     process.stderr.write(
-      (/^(?:Codezugang fehlt|Isolierte Test-URL fehlt oder ist ungültig|Nur der explizite lokale Test-Endpunkt ist freigegeben|Ungültiger Cursor|Unbekannte Aktion|Chat-Anfrage fehlgeschlagen: [1-5][0-9]{2}|Chat-Antwort ungültig|Chat-Versand nicht bestätigt|Zu viele Argumente|Nachricht zu lang|Ungültige Antwort-ID|Nutzung: read \[cursor\] \| send <client-id> \| reply <message-id> <client-id>)$/.test(
+      (/^(?:Codezugang fehlt|Isolierte Test-URL fehlt oder ist ungültig|Nur der explizite lokale Test-Endpunkt ist freigegeben|Ungültiger Cursor|Unbekannte Aktion|Chat-Anfrage fehlgeschlagen: [1-5][0-9]{2}|Chat-Antwort ungültig|Chat-Versand nicht bestätigt|Zu viele Argumente|Nachricht zu lang|Ungültige Antwort-ID|Ungültiger Nachrichtenentwurf|Nutzung: status \| read \[cursor\] \| send <client-id> \| reply <message-id> <client-id>)$/.test(
         message,
       )
         ? message
