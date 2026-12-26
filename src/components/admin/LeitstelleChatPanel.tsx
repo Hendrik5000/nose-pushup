@@ -188,8 +188,8 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
     original?.scrollIntoView({ block: "nearest" });
   }
   useEffect(() => {
-    if (searchOpen) searchRef.current?.focus();
-  }, [searchOpen]);
+    if (connected && searchOpen) searchRef.current?.focus();
+  }, [connected, searchOpen]);
   function closeSearch() {
     searching.current = false;
     setSearchOpen(false);
@@ -353,12 +353,12 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
       <p role="status" className="px-1 text-xs text-neutral-300">
         {status}
       </p>
-      {referenceStatus && (
+      {connected && referenceStatus && (
         <p role="status" className="px-1 text-xs text-neutral-300">
           {referenceStatus}
         </p>
       )}
-      {searchOpen && (
+      {connected && searchOpen && (
         <div className="shrink-0 rounded-2xl bg-neutral-900 p-2 text-sm">
           <label className="sr-only" htmlFor="leitstelle-chat-search">
             Nachrichten suchen
@@ -547,100 +547,107 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
         {messages.length === 0 && connected && (
           <p className="py-4 text-sm text-neutral-400">Noch keine Nachrichten.</p>
         )}
-        {messages.map((m) => {
-          const quoted = m.replyTo === null ? undefined : byId.get(m.replyTo);
-          const directReplies = threads.get(m.id);
-          const date = new Date(m.created);
-          const validDate = Number.isFinite(date.getTime());
-          return (
-            <article
-              key={m.id}
-              id={`leitstelle-message-${m.id}`}
-              tabIndex={-1}
-              className={`mb-3 grid min-w-0 justify-items-start gap-1 rounded-xl focus-visible:outline focus-visible:outline-white/60 ${searchOpen && match === m.id ? "outline outline-white/60" : ""}`}
-            >
-              <span className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
-                <strong className="text-neutral-100">{m.sender}</strong>
-                {m.senderType === "code" ? "Code-Agent" : "Alo-Konto"}
-                <button
-                  type="button"
-                  disabled={!connected}
-                  aria-label={`Nachrichten-ID ${m.id} kopieren`}
-                  title="ID für Code-Antwort kopieren"
-                  className="min-h-8 rounded px-2 text-neutral-300 underline decoration-dotted underline-offset-2 focus-visible:outline focus-visible:outline-white disabled:no-underline"
-                  onClick={() => void copyReference(m.id)}
-                >
-                  #{m.id}
-                </button>
-                <time dateTime={validDate ? date.toISOString() : undefined}>
-                  {validDate
-                    ? date.toLocaleString("de-DE", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
-                    : "Zeit unbekannt"}
-                </time>
-              </span>
-              {m.replyTo !== null && (
-                <button
-                  type="button"
-                  disabled={!quoted}
-                  className="max-w-full break-words rounded-xl bg-neutral-900 px-3 py-2 text-left text-xs text-neutral-300 disabled:cursor-default"
-                  onClick={() => {
-                    if (m.replyTo !== null) jumpToMessage(m.replyTo);
-                  }}
-                >
-                  Antwort auf #{m.replyTo}
-                  {quoted
-                    ? ` · ${quoted.sender}: ${quoted.text.slice(0, 120)}`
-                    : " · außerhalb des geladenen Verlaufs"}
-                </button>
-              )}
-              <p className="max-w-full whitespace-pre-wrap break-words rounded-2xl bg-neutral-900 px-3 py-2 text-sm">
-                {m.text}
-              </p>
-              <div className="flex max-w-full flex-wrap items-start gap-1">
-                <button
-                  type="button"
-                  disabled={!connected || busy || !!retry}
-                  className="min-h-11 rounded-full px-3 text-xs text-neutral-400"
-                  onClick={() => {
-                    setReply(m);
-                    inputRef.current?.focus();
-                  }}
-                >
-                  Antworten
-                </button>
-                {connected && directReplies && directReplies.length > 0 && (
-                  <details className="min-w-0 max-w-full rounded-xl bg-neutral-900/80 text-xs text-neutral-300">
-                    <summary className="min-h-11 cursor-pointer px-3 py-3 focus-visible:outline focus-visible:outline-white">
-                      {directReplies.length}{" "}
-                      {directReplies.length === 1 ? "geladene Antwort" : "geladene Antworten"}
-                    </summary>
-                    <ul
-                      className="max-h-40 overflow-y-auto overscroll-contain px-1 pb-1"
-                      aria-label={`Direkte Antworten auf Nachricht ${m.id}`}
-                    >
-                      {directReplies.map((item) => (
-                        <li key={item.id}>
-                          <button
-                            type="button"
-                            className="min-h-11 w-full break-words rounded-lg px-2 text-left hover:bg-white/10 focus-visible:outline focus-visible:outline-white"
-                            onClick={() => jumpToMessage(item.id)}
-                          >
-                            #{item.id} · {item.sender}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
+        {!connected && (
+          <p className="py-4 text-sm text-neutral-400">
+            Der private Verlauf wird erst nach bestätigtem Chat-Zugriff angezeigt. Aktualisiere den
+            Chat, um es erneut zu versuchen.
+          </p>
+        )}
+        {connected &&
+          messages.map((m) => {
+            const quoted = m.replyTo === null ? undefined : byId.get(m.replyTo);
+            const directReplies = threads.get(m.id);
+            const date = new Date(m.created);
+            const validDate = Number.isFinite(date.getTime());
+            return (
+              <article
+                key={m.id}
+                id={`leitstelle-message-${m.id}`}
+                tabIndex={-1}
+                className={`mb-3 grid min-w-0 justify-items-start gap-1 rounded-xl focus-visible:outline focus-visible:outline-white/60 ${searchOpen && match === m.id ? "outline outline-white/60" : ""}`}
+              >
+                <span className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
+                  <strong className="text-neutral-100">{m.sender}</strong>
+                  {m.senderType === "code" ? "Code-Agent" : "Alo-Konto"}
+                  <button
+                    type="button"
+                    disabled={!connected}
+                    aria-label={`Nachrichten-ID ${m.id} kopieren`}
+                    title="ID für Code-Antwort kopieren"
+                    className="min-h-8 rounded px-2 text-neutral-300 underline decoration-dotted underline-offset-2 focus-visible:outline focus-visible:outline-white disabled:no-underline"
+                    onClick={() => void copyReference(m.id)}
+                  >
+                    #{m.id}
+                  </button>
+                  <time dateTime={validDate ? date.toISOString() : undefined}>
+                    {validDate
+                      ? date.toLocaleString("de-DE", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : "Zeit unbekannt"}
+                  </time>
+                </span>
+                {m.replyTo !== null && (
+                  <button
+                    type="button"
+                    disabled={!quoted}
+                    className="max-w-full break-words rounded-xl bg-neutral-900 px-3 py-2 text-left text-xs text-neutral-300 disabled:cursor-default"
+                    onClick={() => {
+                      if (m.replyTo !== null) jumpToMessage(m.replyTo);
+                    }}
+                  >
+                    Antwort auf #{m.replyTo}
+                    {quoted
+                      ? ` · ${quoted.sender}: ${quoted.text.slice(0, 120)}`
+                      : " · außerhalb des geladenen Verlaufs"}
+                  </button>
                 )}
-              </div>
-            </article>
-          );
-        })}
+                <p className="max-w-full whitespace-pre-wrap break-words rounded-2xl bg-neutral-900 px-3 py-2 text-sm">
+                  {m.text}
+                </p>
+                <div className="flex max-w-full flex-wrap items-start gap-1">
+                  <button
+                    type="button"
+                    disabled={!connected || busy || !!retry}
+                    className="min-h-11 rounded-full px-3 text-xs text-neutral-400"
+                    onClick={() => {
+                      setReply(m);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    Antworten
+                  </button>
+                  {connected && directReplies && directReplies.length > 0 && (
+                    <details className="min-w-0 max-w-full rounded-xl bg-neutral-900/80 text-xs text-neutral-300">
+                      <summary className="min-h-11 cursor-pointer px-3 py-3 focus-visible:outline focus-visible:outline-white">
+                        {directReplies.length}{" "}
+                        {directReplies.length === 1 ? "geladene Antwort" : "geladene Antworten"}
+                      </summary>
+                      <ul
+                        className="max-h-40 overflow-y-auto overscroll-contain px-1 pb-1"
+                        aria-label={`Direkte Antworten auf Nachricht ${m.id}`}
+                      >
+                        {directReplies.map((item) => (
+                          <li key={item.id}>
+                            <button
+                              type="button"
+                              className="min-h-11 w-full break-words rounded-lg px-2 text-left hover:bg-white/10 focus-visible:outline focus-visible:outline-white"
+                              onClick={() => jumpToMessage(item.id)}
+                            >
+                              #{item.id} · {item.sender}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              </article>
+            );
+          })}
       </div>
       {connected && showLatest && messages.length > 0 && !searchOpen && (
         <button
@@ -651,45 +658,47 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
           Neueste Nachrichten ↓
         </button>
       )}
-      <form className="shrink-0 rounded-3xl bg-neutral-900 p-2" onSubmit={submit}>
-        {reply && (
-          <div className="flex items-center gap-2 px-2 text-xs text-neutral-300">
-            <span className="min-w-0 flex-1 break-words">
-              Antwort an {reply.sender}: {reply.text.slice(0, 100)}
-            </span>
+      {connected && (
+        <form className="shrink-0 rounded-3xl bg-neutral-900 p-2" onSubmit={submit}>
+          {reply && (
+            <div className="flex items-center gap-2 px-2 text-xs text-neutral-300">
+              <span className="min-w-0 flex-1 break-words">
+                Antwort an {reply.sender}: {reply.text.slice(0, 100)}
+              </span>
+              <button
+                type="button"
+                disabled={busy || !!retry}
+                onClick={() => setReply(null)}
+                className="min-h-11 px-2"
+                aria-label="Antwort abbrechen"
+              >
+                ×
+              </button>
+            </div>
+          )}
+          <div className="flex items-end gap-2">
+            <textarea
+              ref={inputRef}
+              aria-label="Nachricht"
+              rows={2}
+              maxLength={2000}
+              value={text}
+              disabled={!connected || busy || !!retry}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Nachricht an die Leitstelle …"
+              className="min-h-11 min-w-0 flex-1 resize-none bg-transparent p-2 text-base"
+            />
             <button
-              type="button"
-              disabled={busy || !!retry}
-              onClick={() => setReply(null)}
-              className="min-h-11 px-2"
-              aria-label="Antwort abbrechen"
+              type="submit"
+              aria-label={retry ? "Versand erneut versuchen" : "Nachricht senden"}
+              disabled={!connected || busy || (!retry && !text.trim())}
+              className="h-11 w-11 rounded-full bg-white text-lg text-black disabled:opacity-40"
             >
-              ×
+              ↑
             </button>
           </div>
-        )}
-        <div className="flex items-end gap-2">
-          <textarea
-            ref={inputRef}
-            aria-label="Nachricht"
-            rows={2}
-            maxLength={2000}
-            value={text}
-            disabled={!connected || busy || !!retry}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Nachricht an die Leitstelle …"
-            className="min-h-11 min-w-0 flex-1 resize-none bg-transparent p-2 text-base"
-          />
-          <button
-            type="submit"
-            aria-label={retry ? "Versand erneut versuchen" : "Nachricht senden"}
-            disabled={!connected || busy || (!retry && !text.trim())}
-            className="h-11 w-11 rounded-full bg-white text-lg text-black disabled:opacity-40"
-          >
-            ↑
-          </button>
-        </div>
-      </form>
+        </form>
+      )}
     </section>
   );
 }
