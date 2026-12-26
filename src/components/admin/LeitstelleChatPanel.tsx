@@ -88,9 +88,12 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
     refreshing.current = true;
     const epoch = accessEpoch.current;
     try {
-      let more: boolean;
+      let more = false;
+      let nextCursor = cursor.current;
+      const batch: LeitstelleChatMessage[] = [];
+      let pages = 0;
       do {
-        const result = await request({ data: { action: "read", after: cursor.current } });
+        const result = await request({ data: { action: "read", after: nextCursor } });
         if (!mounted.current || epoch !== accessEpoch.current) return;
         if (!result.ok) {
           if (result.status === 403) {
@@ -102,18 +105,36 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
           }
           return;
         }
-        if (!("messages" in result)) {
+        if (
+          !("messages" in result) ||
+          result.messages.length > 50 ||
+          !Number.isSafeInteger(result.cursor) ||
+          typeof result.hasMore !== "boolean" ||
+          result.messages.some(
+            (message, index) =>
+              !Number.isSafeInteger(message.id) ||
+              message.id <= (nextCursor ?? 0) ||
+              (index > 0 && message.id <= result.messages[index - 1].id),
+          ) ||
+          result.cursor !== (result.messages.at(-1)?.id ?? nextCursor ?? 0) ||
+          (result.hasMore && result.messages.length === 0)
+        ) {
           setConnected(false);
-          setStatus("Chat-Antwort ungültig.");
+          setStatus("Chat-Antwort ungültig. Erneut versuchen.");
           return;
         }
-        merge(result.messages);
-        cursor.current = result.cursor;
+        batch.push(...result.messages);
+        nextCursor = result.cursor;
         more = result.hasMore;
-      } while (more && mounted.current);
+        pages++;
+      } while (more && pages < 5 && mounted.current);
       if (mounted.current && epoch === accessEpoch.current) {
+        if (batch.length > 0) merge(batch);
+        cursor.current = nextCursor;
         setConnected(true);
-        setStatus("Verbunden · privater Chat");
+        setStatus(
+          more ? "Verbunden · Weitere Nachrichten werden geladen …" : "Verbunden · privater Chat",
+        );
       }
     } catch {
       if (mounted.current && epoch === accessEpoch.current) {
