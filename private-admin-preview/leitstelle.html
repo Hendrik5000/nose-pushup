@@ -238,6 +238,9 @@ main {
 .tray p{font-size:.875rem;color:var(--muted);margin:0 0 10px}
 .filters{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
 .filters button{grid-column:1/-1}
+.plan-filter-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;color:var(--muted);font-size:.875rem}
+.plan-filter-summary span{min-width:0;overflow-wrap:anywhere}
+.plan-filter-summary button{flex:none;min-height:44px}
 .board{gap:16px;margin-top:22px}
 .lane{padding:0;background:none}
 .lane h3{justify-content:flex-start;align-items:center;gap:8px;margin:0 0 10px 3px;font-size:1rem}
@@ -299,9 +302,10 @@ main {
 <button id="merge-notes" class="secondary">Lokal abgleichen</button><p id="note-result" role="status">Gleiche Titel oder PR-Nummern werden zusammengeführt. Der Notion-Status wird für importierte Aufgaben übernommen.</p></details>
 <p id="feedback" role="status"></p>
 
-<div class="tools"><label class="find"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Plan durchsuchen" id="search" type="search" placeholder="Aufgaben suchen"></label>
+<div class="tools"><label class="find"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Plan durchsuchen" id="search" type="search" maxlength="120" placeholder="Aufgaben suchen"></label>
 <button class="secondary icon" aria-label="Filter" aria-expanded="false" aria-controls="options"><svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button></div>
 <div class="tray filters" id="options" hidden><label>Typ filtern<select id="type-filter"><option value="">Alle Typen</option><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Auswahl<select id="scope" aria-label="Aufgaben eingrenzen"><option value="">Alle Einträge</option><option value="open">Offen</option><option value="doing">In Arbeit</option><option value="done">Erledigt</option><option value="urgent">Heute fällig oder überfällig</option><option value="high">Offen · hohe Priorität</option></select></label><label>Agent<select id="agent-filter"><option value="">Alle Agenten</option><option value="unassigned">Nicht zugewiesen</option><option value="mira">Mira</option><option value="codex">Codex</option><option value="jarvis">Jarvis</option><option value="cue">Jarvis 2.0 (Cue)</option><option value="lovable">Lovable</option></select></label><label>Sortierung<select id="sort-plan"><option value="due">Termin zuerst</option><option value="priority">Priorität zuerst</option><option value="title">Titel A–Z</option></select></label><button class="secondary" id="clear">Zurücksetzen</button></div>
+<div class="plan-filter-summary" id="filter-summary" hidden><span id="filter-summary-label"></span><button type="button" class="secondary" id="clear-visible">Zurücksetzen</button></div>
 <div class="board" id="board"></div></section>
 <section class="panel view-window" id="agenten" data-window="agents" aria-labelledby="agents-title" hidden>
 <div class="section-head"><div><h2 id="agents-title" tabindex="-1">Agenten</h2><p class="muted">Lokale Zuständigkeiten · noch keine direkte Verbindung</p></div></div>
@@ -433,6 +437,7 @@ const expanded=new Set();
 function resetFilters(){scope.value='';$('#search').value='';$('#type-filter').value='';$('#agent-filter').value='';$('#sort-plan').value='due';}
 scope.onchange=render;$('#sort-plan').onchange=render;
 $('#clear').onclick=()=>{resetFilters();render()};
+$('#clear-visible').onclick=()=>{resetFilters();render();$('#search').focus()};
 for(const key of ['urgent','high','all'])$('#'+key).onclick=()=>{
   resetFilters();scope.value=key==='all'?'':key;render();showWindow('#planung',true);
 };
@@ -451,6 +456,22 @@ function taskBrief(task){
     auftragsId:task.id,titel:task.title,typ:task.kind,status:task.status,prioritaet:task.priority,
     termin:task.due||null,zustaendigkeit:agentName(task.assignee),notiz:task.note||null
   },null,2);
+}
+function normalizePlanSearch(value){
+  return String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('de-DE').replace(/ß/g,'ss');
+}
+function planSearchMatches(task,query){
+  const words=normalizePlanSearch(query.slice(0,120)).trim().split(/\s+/).filter(Boolean);
+  return words.every(word=>[task.title,task.note].some(value=>normalizePlanSearch(value).includes(word)));
+}
+function describePlanView(search,scope,kind,agent,order){
+  const chips=[];
+  if(search.trim())chips.push('Suche');
+  if(scope)chips.push({open:'Offen',doing:'In Arbeit',done:'Erledigt',urgent:'Fällig',high:'Hohe Priorität'}[scope]);
+  if(kind)chips.push(kind);
+  if(agent)chips.push(agentName(agent));
+  if(order!=='due')chips.push(order==='priority'?'Priorität zuerst':'Titel A–Z');
+  return chips.filter(Boolean).join(' · ');
 }
 function render(){
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
@@ -476,7 +497,7 @@ function render(){
 
   $('#metric-doing').textContent=tasks.filter(x=>x.status==='In Arbeit').length;
   $('#metric-plan').textContent=tasks.filter(x=>x.status==='Geplant').length;
-  const needle=$('#search').value.toLocaleLowerCase().trim(),kind=$('#type-filter').value,agent=$('#agent-filter').value;
+  const needle=$('#search').value.slice(0,120),kind=$('#type-filter').value,agent=$('#agent-filter').value;
   const agentMatch=x=>!agent||(agent==='unassigned'?!x.assignee:x.assignee===agent);
   $('#agent-board').replaceChildren(...[['unassigned','Nicht zugewiesen','Aufgaben ohne Zuständigkeit'],...agents].map(([id,name,detail])=>{
     const assigned=tasks.filter(x=>id==='unassigned'?!x.assignee:x.assignee===id);
@@ -486,9 +507,12 @@ function render(){
     return card;
   }));
   const order=$('#sort-plan').value;
-  const shown=sortPlan(tasks,order).filter(x=>match(x)&&agentMatch(x)&&(!kind||x.kind===kind)&&(!needle||[x.title,x.note].some(s=>s.toLocaleLowerCase().includes(needle))));
+  const shown=sortPlan(tasks,order).filter(x=>match(x)&&agentMatch(x)&&(!kind||x.kind===kind)&&planSearchMatches(x,needle));
 
-  $('#count').textContent=shown.length===tasks.length?done+' von '+tasks.length+' erledigt':shown.length+' von '+tasks.length+' angezeigt';
+  const description=describePlanView(needle,scope.value,kind,agent,order);
+  $('#filter-summary').hidden=!description;
+  $('#filter-summary-label').textContent=description;
+  $('#count').textContent=description?shown.length+' von '+tasks.length+' angezeigt':done+' von '+tasks.length+' erledigt';
   $('[aria-controls="options"]').classList.toggle('active',Boolean(scope.value||kind||agent||order!=='due'));
   $('#board').replaceChildren(...statusList.map(s=>{
     const col=el('section',null,'lane'), items=shown.filter(x=>x.status===s), h=el('h3',s);
