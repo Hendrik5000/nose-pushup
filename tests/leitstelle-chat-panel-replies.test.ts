@@ -47,6 +47,7 @@ test("revocation clears visible private data and invalidates outstanding request
   assert.ok(body);
   const state: Record<string, unknown> = {
     Connected: true,
+    ReferenceStatus: "ID 13 kopiert",
     Messages: [1],
     Text: "secret",
     Reply: 1,
@@ -75,6 +76,7 @@ test("revocation clears visible private data and invalidates outstanding request
   assert.equal(ctx.accessEpoch.current, 1);
   assert.equal(ctx.cursor.current, null);
   assert.equal(state.Connected, false);
+  assert.equal(state.ReferenceStatus, "");
   assert.equal(state.Text, "");
   assert.equal(state.Reply, null);
   assert.equal(state.Retry, null);
@@ -109,6 +111,6 @@ test("revocation clears visible private data and invalidates outstanding request
   assert.equal(
     (source.match(/if \(!mounted.current \|\| epoch !== accessEpoch.current\) return;/g) ?? [])
       .length,
-    3,
+    4,
   );
 });
