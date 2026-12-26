@@ -4,7 +4,13 @@ import { leitstelleAccountChat } from "@/lib/leitstelle-chat.functions";
 import type { LeitstelleChatMessage } from "@/lib/leitstelle-chat-core";
 import type { ChatAction } from "@/lib/leitstelle-chat-transport.server";
 
-type Member = { member: string; label: string; kind: "account" | "code"; active: number };
+type Member = {
+  member: string;
+  label: string;
+  kind: "account" | "code";
+  active: number;
+  lastContributionAt: number | null;
+};
 type Draft = { clientId: string; text: string; replyTo: number | null };
 
 export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
@@ -243,18 +249,35 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
         <div className="max-h-[42dvh] shrink-0 overflow-auto rounded-2xl bg-neutral-900 p-3">
           <h3 className="text-sm font-semibold">Persönliche Chat-Zugänge</h3>
           <p className="text-xs text-neutral-300">
-            Nur explizit freigegebene Konten und Code-Agenten.
+            Nur explizit freigegebene Konten und Code-Agenten. Eine Freigabe ist kein
+            Online-Nachweis.
           </p>
+          <button
+            type="button"
+            className="mt-2 min-h-11 rounded-full bg-white/10 px-3 text-xs"
+            disabled={memberBusy || !!oneTimeCode}
+            onClick={() => void management({ action: "members" })}
+          >
+            Zugänge aktualisieren
+          </button>
           <p role="status" className="text-sm">
             {memberStatus}
           </p>
           <ul className="my-2 space-y-1">
             {members.map((m) => (
               <li key={m.member} className="flex items-center gap-2 text-sm">
-                <span className="flex-1">
-                  {m.label} · {m.kind === "account" ? "Konto" : "Code"}
-                </span>
-                <span>{m.active ? "Aktiv" : "Entzogen"}</span>
+                <div className="min-w-0 flex-1">
+                  <span className="block break-words">
+                    {m.label} · {m.kind === "account" ? "Konto" : "Code"}
+                  </span>
+                  <span className="block text-xs text-neutral-400">
+                    {m.lastContributionAt !== null &&
+                    Number.isFinite(new Date(m.lastContributionAt).getTime())
+                      ? `Letzter bestätigter Beitrag: ${new Date(m.lastContributionAt).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}`
+                      : "Noch kein bestätigter Beitrag"}
+                  </span>
+                </div>
+                <span>{m.active ? "Freigegeben" : "Entzogen"}</span>
                 {m.active === 1 && (
                   <button
                     type="button"

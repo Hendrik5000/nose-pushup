@@ -229,3 +229,24 @@ test("persistent postgres data survives close and reopen across independent engi
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("owner activity is an actual committed contribution on PostgreSQL", async (t) => {
+  const { call } = await setup(t);
+  const a = await call((s) => s.grantCode(owner, "Code test", true));
+  const b = await call((s) => s.grantCode(owner, "Unused test", true));
+  assert.ok(a.ok && b.ok);
+  assert.ok((await call((s) => s.agentRead(a.code, null))).ok);
+  const before = await call((s) => s.listMembers(owner));
+  assert.equal(before.members.find((x) => x.member === a.member).lastContributionAt, null);
+  assert.ok((await call((s) => s.agentSend(a.code, payload("activity-new", "Test")))).ok);
+  assert.ok((await call((s) => s.revoke(owner, a.member, true))).ok);
+  const after = await call((s) => s.listMembers(owner));
+  assert.equal(after.members.find((x) => x.member === a.member).lastContributionAt, 1000);
+  assert.equal(after.members.find((x) => x.member === a.member).active, 0);
+  assert.equal(after.members.find((x) => x.member === b.member).lastContributionAt, null);
+  assert.ok(
+    after.members.every(
+      (x) => Object.keys(x).sort().join(",") === "active,kind,label,lastContributionAt,member",
+    ),
+  );
+});
