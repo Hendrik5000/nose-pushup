@@ -398,3 +398,69 @@ test("owner can reconcile the recorded replacement after retries and revocation 
   });
   assert.equal(first.list("owner").length, 2);
 });
+
+test("owner can compare confirmed per-agent workloads without revealing task content or online state", (t) => {
+  const { first, second, grants } = setup(t);
+  grants.add("owner/task-three/agent-one");
+  grants.add("owner/task-four/agent-two");
+  assert.equal(first.offer("owner", offer), "offered");
+  assert.equal(first.offer("owner", { ...offer, task: "task-two", agent: "agent-two" }), "offered");
+  assert.equal(first.offer("owner", { ...offer, task: "task-three" }), "offered");
+  assert.equal(
+    first.offer("owner", { ...offer, task: "task-four", agent: "agent-two" }),
+    "offered",
+  );
+  assert.equal(first.claim("owner", "task-one", "agent-one", "claim-one").state, "claimed");
+  assert.equal(second.finish("owner", "task-one", "agent-one", "claim-one", "Fertig"), "done");
+  assert.equal(first.claim("owner", "task-two", "agent-two", "claim-two").state, "claimed");
+  assert.equal(first.cancel("owner", "task-four", true), "cancelled");
+  grants.delete("owner/task-two/agent-two");
+  assert.deepEqual(second.workloads("owner"), {
+    agents: [
+      {
+        agent: "agent-one",
+        counts: { offered: 1, claimed: 0, done: 1, cancelled: 0, needsReview: 0 },
+      },
+      {
+        agent: "agent-two",
+        counts: { offered: 0, claimed: 1, done: 0, cancelled: 1, needsReview: 1 },
+      },
+    ],
+    cursor: "agent-two",
+    hasMore: false,
+  });
+  assert.equal(second.workloads("other"), null);
+  assert.equal(second.workloads("owner", "invalid/id"), null);
+  assert.equal(first.overview("owner").counts.needsReview, 1);
+  assert.deepEqual(first.workloads("owner", "agent-two"), {
+    agents: [],
+    cursor: "agent-two",
+    hasMore: false,
+  });
+});
+
+test("workload pages advance across 50 recipients without duplicates or leaking other owners", (t) => {
+  const { first, second, grants } = setup(t);
+  for (let i = 0; i < 55; i++) {
+    const agent = "demo-" + String(i).padStart(2, "0");
+    const task = "work-" + String(i).padStart(2, "0");
+    grants.add(`owner/${task}/${agent}`);
+    assert.equal(first.offer("owner", { ...offer, task, agent }), "offered");
+  }
+  const page = second.workloads("owner");
+  assert.equal(page.agents.length, 50);
+  assert.equal(page.cursor, "demo-49");
+  assert.equal(page.hasMore, true);
+  const rest = second.workloads("owner", page.cursor);
+  assert.equal(rest.agents.length, 5);
+  assert.equal(rest.hasMore, false);
+  assert.equal(new Set([...page.agents, ...rest.agents].map((a) => a.agent)).size, 55);
+  assert.deepEqual(first.overview("owner").counts, {
+    offered: 55,
+    claimed: 0,
+    done: 0,
+    cancelled: 0,
+    needsReview: 0,
+  });
+  assert.equal(second.workloads("other"), null);
+});
