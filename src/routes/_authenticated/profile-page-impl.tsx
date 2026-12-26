@@ -1092,9 +1092,20 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       );
     case "controls":
       return (
-        <SettingsBlock title="Bedienung">
-          <ToggleRow label="Sound" on={props.soundOn} onToggle={props.onToggleSound} />
-          <ToggleRow label="Vibration" on={props.hapticsOn} onToggle={props.onToggleHaptics} />
+        <SettingsBlock title="Feedback">
+          <ToggleRow
+            label="Sound"
+            description="Kurze Signaltöne, zum Beispiel bei Wiederholungen und Erfolgen."
+            on={props.soundOn}
+            onToggle={props.onToggleSound}
+          />
+          <ToggleRow
+            label="Vibration"
+            description="Haptische Rückmeldung auf unterstützten Geräten."
+            on={props.hapticsOn}
+            onToggle={props.onToggleHaptics}
+          />
+          <FeedbackPreview enabled={props.soundOn || props.hapticsOn} />
         </SettingsBlock>
       );
     case "privacy":
@@ -1305,8 +1316,46 @@ function Field({
   );
 }
 
-function ToggleRow({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
+function FeedbackPreview({ enabled }: { enabled: boolean }) {
+  const [requested, setRequested] = useState(false);
+  return (
+    <div className="space-y-2 px-3 pt-1">
+      <button
+        type="button"
+        disabled={!enabled}
+        onClick={() => {
+          if (!enabled) return;
+          feedbackSuccess();
+          setRequested(true);
+        }}
+        className="min-h-11 rounded-full bg-foreground px-4 text-sm font-semibold text-background disabled:opacity-40"
+      >
+        Feedback testen
+      </button>
+      <p role="status" className="text-xs leading-relaxed text-muted-foreground">
+        {!enabled
+          ? "Aktiviere Sound oder Vibration, um das Feedback zu testen."
+          : requested
+            ? "Test angefordert. Ob du etwas hörst oder spürst, hängt von deinem Gerät ab."
+            : "Probiere die aktivierten Rückmeldungen aus, ohne Einstellungen zu ändern."}
+      </p>
+    </div>
+  );
+}
+
+function ToggleRow({
+  label,
+  description,
+  on,
+  onToggle,
+}: {
+  label: string;
+  description?: string;
+  on: boolean;
+  onToggle: () => void;
+}) {
   const switchId = useId();
+  const descriptionId = useId();
   return (
     <label
       htmlFor={switchId}
@@ -1321,12 +1370,25 @@ function ToggleRow({ label, on, onToggle }: { label: string; on: boolean; onTogg
         ) : (
           <Users aria-hidden="true" size={20} />
         )}
-        <span className="min-w-0 break-words">{label}</span>
+        <span className="min-w-0 space-y-0.5 break-words">
+          <span className="block">{label}</span>
+          {description && (
+            <span id={descriptionId} className="block text-xs font-normal text-muted-foreground">
+              {description}
+            </span>
+          )}
+        </span>
       </span>
       <span aria-hidden="true" className="shrink-0 text-xs text-muted-foreground">
         {on ? "Ein" : "Aus"}
       </span>
-      <Switch id={switchId} aria-label={label} checked={on} onCheckedChange={onToggle} />
+      <Switch
+        id={switchId}
+        aria-label={label}
+        checked={on}
+        aria-describedby={description ? descriptionId : undefined}
+        onCheckedChange={onToggle}
+      />
     </label>
   );
 }
