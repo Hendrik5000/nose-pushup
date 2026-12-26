@@ -227,7 +227,7 @@ export const APP_TUTORIALS: readonly Tutorial[] = [
   {
     id: "nexus",
     title: "Nexus-Chat-Tutorial",
-    description: "Räume, Direktnachrichten und Mira im Nexus.",
+    description: "Chats, Medien, Video-Links und Mira im Nexus.",
     route: "/chat",
     steps: [
       {
@@ -243,7 +243,20 @@ export const APP_TUTORIALS: readonly Tutorial[] = [
       {
         id: "actions",
         title: "Aktionen pro Raum",
-        text: "Über das Drei-Punkte-Menü favorisierst du Räume, stellst sie stumm, suchst im Verlauf oder exportierst ihn.",
+        text: "Über die Chat-Aktionen favorisierst du Räume, stellst sie stumm, suchst im Verlauf oder exportierst ihn.",
+      },
+      {
+        id: "history-scroll",
+        title: "Ältere Nachrichten lesen",
+        text: "Scrolle im Nachrichtenbereich nach oben, um ältere Beiträge zu lesen. Neue Nachrichten ändern deine Leseposition nicht.",
+        detail: "Mit „Neueste Nachrichten“ springst du zum aktuellen Ende des Chats.",
+      },
+      {
+        id: "video-links",
+        title: "Videos direkt im Chat",
+        text: "Teile einen öffentlichen TikTok-, YouTube- oder Vimeo-Link. Unterstützte Videos lassen sich direkt im Chat über den eingebetteten Player öffnen.",
+        detail:
+          "Die Wiedergabe startet nicht automatisch. Ist eine Einbettung nicht verfügbar, bleibt der Original-Link erreichbar.",
       },
     ],
   },
@@ -274,14 +287,14 @@ export const APP_TUTORIALS: readonly Tutorial[] = [
       {
         id: "sport",
         title: "Sport verbinden",
-        text: "In der Seitenleiste („Sport verbinden“) springst du direkt zu Alo Sports, Fußball, Training, Calisthenics, Übungen und Coach.",
+        text: "In der Seitenleiste („Sport verbinden“) erreichst du Alo Sports und die dazugehörigen Fußball-Spieltage sowie Training, Calisthenics, Übungen und Coach.",
       },
     ],
   },
   {
     id: "sports",
     title: "Alo-Sports-Tutorial",
-    description: "Live-Spiele, Tabellen und Lieblingsteams.",
+    description: "Fußball-Übersicht, Spieltage, Tabellen und Lieblingsteams.",
     route: "/sports",
     steps: [
       {
@@ -293,7 +306,12 @@ export const APP_TUTORIALS: readonly Tutorial[] = [
       {
         id: "live",
         title: "Spiele & Live",
-        text: "Du siehst live laufende Spiele mit Stand und Status, die Tabelle, Spieltage mit Ergebnissen und die nächsten Ansetzungen.",
+        text: "In der Übersicht siehst du die geladenen Spiele mit Stand und Status. Live-Informationen sind nur verfügbar, wenn die Datenquelle sie liefert.",
+      },
+      {
+        id: "matchdays",
+        title: "Spieltage und Tabellen öffnen",
+        text: "Wähle „Spieltage“ in der Sports-Navigation oder „Alle Spieltage & Tabelle“ in der Übersicht. So wechselst du innerhalb von Alo Sports zur Fußballansicht.",
       },
       {
         id: "favorites",
@@ -304,14 +322,14 @@ export const APP_TUTORIALS: readonly Tutorial[] = [
   },
   {
     id: "football",
-    title: "Alo-Fußball-Tutorial",
-    description: "Tabellen, Spieltage und Nationalmannschaft.",
+    title: "Alo Sports · Fußball-Spieltage",
+    description: "Vertiefung: Tabellen, Spieltage und Nationalmannschaft in Alo Sports.",
     route: "/football",
     steps: [
       {
         id: "table",
         title: "Tabelle und Spieltage",
-        text: "Die Fußball-App zeigt Bundesligatabellen, Spieltage mit Ergebnissen und Ansetzungen mit Blättern-Funktion — live von OpenLigaDB und TheSportsDB.",
+        text: "Im Fußballbereich von Alo Sports findest du die Bundesligatabellen, Spieltage und Ansetzungen. Daten stammen aus OpenLigaDB und TheSportsDB; fehlende Werte werden nicht erfunden.",
       },
       {
         id: "national",
@@ -321,25 +339,30 @@ export const APP_TUTORIALS: readonly Tutorial[] = [
       {
         id: "sidebar",
         title: "Seitenleiste",
-        text: "Über die App-Aktionen springst du zur Sports-Übersicht oder in den Marketplace.",
+        text: "Über „Übersicht“ wechselst du zurück zur gemeinsamen Sportübersicht. Gemerkte Lieblingsteams bleiben auf diesem Gerät und in deinem Konto in beiden Ansichten verfügbar.",
       },
     ],
   },
   {
     id: "games",
     title: "Spiele-Tutorial",
-    description: "Vier Alo-Spiele für alle angemeldeten Alo-Nutzer.",
+    description: "Grid Defense, Kupferkern, Neon Starfighter, Schach und Neonhain.",
     route: "/games",
     steps: [
       {
         id: "selection",
-        title: "Vier Alo-Spiele",
-        text: "Alle angemeldeten Alo-Nutzer können Grid Defense, Kupferkern, Neon Starfighter und Alo Schach spielen. Die Spiele laufen im Vollbild; Spielstände gelten nur für die Sitzung.",
+        title: "Fünf Alo-Spiele",
+        text: "In der Spiele-Übersicht findest du Grid Defense, Kupferkern, Neon Starfighter, Alo Schach und Neonhain. Was gespeichert wird, hängt vom jeweiligen Spiel ab.",
       },
       {
         id: "starfighter",
         title: "Neon Starfighter",
-        text: "Neon Starfighter kennst du aus Notion: Hangar mit Upgrades, Arsenal, Missionen, Bosskämpfe alle fünf Sektoren, Combos und Hacking-Minigame — Bedienfeld und Infos liegen als Overlay über dem Vollbild-Canvas.",
+        text: "Neon Starfighter bietet einen Hangar mit Upgrades, Missionen und Kämpfen. Im Spiel findest du die passenden Bedienelemente.",
+      },
+      {
+        id: "neonhain",
+        title: "Neonhain entdecken",
+        text: "Öffne Neonhain in der Spiele-Übersicht. Im Pausenmenü findest du unter anderem Spielziele, Karte und Einstellungen. Probiere die Steuerung aus, bevor du dich auf die Reise begibst.",
       },
       {
         id: "marketplace",
