@@ -7,3 +7,14 @@ Die native Alo-Oberfläche und der GitHub-Client teilen dieselbe Serverlogik. Al
 Vorgesehene Bedienung im freigegebenen Test: Alo → Admin → Leitstelle → Chat → Zugänge (nur Eigentümer). Persönliche Konto-ID oder Code-Agent bewusst einzeln freigeben. Nachrichten beantworten, ohne dass der Chat Inhalte ausführt. Repo-Skript scripts/alo-leitstelle-chat.mjs liest oder antwortet erst nach tatsächlich autorisiertem Code-Handshake; die URL allein ist keine Verbindung. Die Code-Zugänge werden im geschützten Laufzeitspeicher hinterlegt, nicht im Repository.
 
 Tests: node --test tests/leitstelle-chat-core.test.ts tests/leitstelle-chat-adapter.test.ts tests/leitstelle-chat-transport.test.ts in einer isolierten lokalen Umgebung. Die Tests erzeugen temporäre SQLite-Dateien, simulieren verifizierte Identitäten und testen die echte gemeinsame Speicher-/Transportlogik über neu geöffnete Verbindungen. Keine echten Konten oder Agenten eingebunden. Für die spätere echte Testabnahme ist ein erlaubter dauerhafter Test-Speicheradapter im vorhandenen Lovable-Testentwurf nötig. Keine neue Umgebung oder Produktivmigration ohne explizite Freigabe.
+
+## Code-Client im isolierten Test
+
+Der Client setzt jetzt keinen Produktionsendpunkt mehr voraus. Nur ein explizit konfigurierter HTTP-Loopback-Endpunkt unter `127.0.0.1:<Port>/api/leitstelle/chat` ist zugelassen. Erst nach echter Freigabe und Prüfung des bestehenden Testentwurfs kann eine separate Remote-Anbindung vorgesehen werden. Die URL wird in `ALO_LEITSTELLE_CHAT_TEST_URL`, der Testcode ausschließlich im geschützten Prozess-Environment `ALO_LEITSTELLE_CHAT_CODE` gesetzt. Niemals Code oder echte Nachrichten in Git, öffentliche Logs oder CI-Ausgaben schreiben.
+
+Beispiele für synthetische Nachrichten im lokalen Test:
+
+- `node scripts/alo-leitstelle-chat.mjs read 0` – Verlauf ab Cursor 0; den bestätigten letzten Cursor für die nächste Abfrage übernehmen.
+- `printf '%s' 'Geprüft' | node scripts/alo-leitstelle-chat.mjs reply 1 pruefung-test-001` – Antwort auf Nachrichten-ID 1 mit stabiler eigener ID. Bei unbestätigtem Versand dieselbe ID und denselben Text erneut verwenden, damit keine Duplikate entstehen.
+
+Der Client prüft Antwortformat, Reihenfolge, Cursor und Versandbestätigung; zusätzliche Serverfelder werden nicht weitergegeben. Der Test `tests/leitstelle-chat-cli.test.ts` startet einen echten lokalen HTTP-Server und zwei eigenständige CLI-Identitäten; die Kontoantwort und die zurückgegebenen Antwort-IDs werden im gemeinsamen persistenten Speicher geprüft. Der Test sendet keine externen Nachrichten.

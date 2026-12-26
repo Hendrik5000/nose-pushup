@@ -161,7 +161,8 @@ test("repository code client can reply to a verified account message without web
   })) as { ok: boolean; message: { id: number } };
   assert.ok(first.ok);
   const fetcher = (request: Request) => handleLeitstelleAgent(request, config, owner.userId);
-  const read = await exchange(a.code, { kind: "read" }, fetcher);
+  const testEndpoint = "http://127.0.0.1:4189/api/leitstelle/chat";
+  const read = await exchange(a.code, { kind: "read" }, fetcher, testEndpoint);
   assert.equal(read.messages[0].id, first.message.id);
   const reply = await exchange(
     a.code,
@@ -172,6 +173,7 @@ test("repository code client can reply to a verified account message without web
       replyTo: first.message.id,
     },
     fetcher,
+    testEndpoint,
   );
   await exchange(
     b.code,
@@ -182,6 +184,7 @@ test("repository code client can reply to a verified account message without web
       replyTo: reply.message.id,
     },
     fetcher,
+    testEndpoint,
   );
   const history = (await action({ action: "read", after: null })) as {
     ok: boolean;
