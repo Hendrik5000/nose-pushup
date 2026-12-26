@@ -2080,8 +2080,7 @@ type SpeechRec = {
   start: () => void;
   stop: () => void;
   onresult:
-    | ((ev: { results?: { [i: number]: { [j: number]: { transcript?: string } } } }) => void)
-    | null;
+    ((ev: { results?: { [i: number]: { [j: number]: { transcript?: string } } } }) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
 };
