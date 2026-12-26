@@ -24,6 +24,10 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { readWorkoutMetadata } from "@/lib/workout-session";
 import { historyExercise } from "@/lib/workout-history";
+import {
+  recentWorkoutExerciseFilter,
+  recentWorkoutExerciseOptions,
+} from "@/lib/recent-workout-filter";
 import { levelProgress } from "@/lib/level";
 import { setSoundEnabled, setHapticsEnabled, feedbackSuccess } from "@/lib/feedback";
 import { DesignView } from "@/components/DesignView";
@@ -99,6 +103,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const [deletingWorkout, setDeletingWorkout] = useState<string | null>(null);
   const [showAllWorkouts, setShowAllWorkouts] = useState(false);
   const [workoutSearch, setWorkoutSearch] = useState("");
+  const [workoutExercise, setWorkoutExercise] = useState("");
   const workoutScope = useRef(0);
   const workoutDeleteLock = useRef(false);
   const profileSaveScope = useRef<number | null>(null);
@@ -139,6 +144,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
     setWorkoutDeleteMessage(null);
     setShowAllWorkouts(false);
     setWorkoutSearch("");
+    setWorkoutExercise("");
     setWorkouts([]);
     setProfileLoading(true);
     setProfileError(false);
@@ -429,6 +435,11 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
       showAllWorkouts={showAllWorkouts}
       onShowAllWorkouts={() => setShowAllWorkouts((current) => !current)}
       workoutSearch={workoutSearch}
+      workoutExercise={workoutExercise}
+      onWorkoutExercise={(value) => {
+        setWorkoutExercise(value);
+        setShowAllWorkouts(false);
+      }}
       onWorkoutSearch={(value) => {
         setWorkoutSearch(value);
         setShowAllWorkouts(false);
@@ -860,6 +871,8 @@ type SettingsCategoryContentProps = {
   showAllWorkouts: boolean;
   onShowAllWorkouts: () => void;
   workoutSearch: string;
+  workoutExercise: string;
+  onWorkoutExercise: (value: string) => void;
   onWorkoutSearch: (value: string) => void;
   onStartTutorial: (id: string) => void;
 };
@@ -1144,7 +1157,13 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
         </SettingsFlow>
       );
     case "history": {
-      const filtered = filterRecentWorkouts(workouts, props.workoutSearch);
+      const exerciseName = (workout: Workout) =>
+        historyExercise(workout.exercise_id).name || "Training";
+      const exercises = recentWorkoutExerciseOptions(workouts, exerciseName);
+      const filtered = filterRecentWorkouts(
+        recentWorkoutExerciseFilter(workouts, props.workoutExercise, exerciseName),
+        props.workoutSearch,
+      );
       return (
         <SettingsBlock title="Letzte Trainings">
           {workoutsLoading ? (
@@ -1169,9 +1188,44 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
                   className="min-h-11 rounded-xl"
                 />
               </label>
-              <p className="text-xs text-muted-foreground">
-                {filtered.length} von {workouts.length} geladenen Einheiten · maximal 20
-              </p>
+              {(exercises.length > 1 || props.workoutExercise) && (
+                <label className="block">
+                  <span className="mb-1 block text-xs text-muted-foreground">Übung filtern</span>
+                  <select
+                    value={props.workoutExercise}
+                    onChange={(event) => props.onWorkoutExercise(event.target.value)}
+                    className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground"
+                  >
+                    <option value="">Alle Übungen ({workouts.length})</option>
+                    {props.workoutExercise &&
+                      !exercises.some((exercise) => exercise.name === props.workoutExercise) && (
+                        <option value={props.workoutExercise}>{props.workoutExercise} (0)</option>
+                      )}
+                    {exercises.map((exercise) => (
+                      <option key={exercise.name} value={exercise.name}>
+                        {exercise.name} ({exercise.sessions})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground" role="status">
+                  {filtered.length} von {workouts.length} geladenen Einheiten · maximal 20
+                </p>
+                {(props.workoutExercise || props.workoutSearch) && (
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-full border border-border px-3 text-xs font-medium"
+                    onClick={() => {
+                      props.onWorkoutExercise("");
+                      props.onWorkoutSearch("");
+                    }}
+                  >
+                    Filter zurücksetzen
+                  </button>
+                )}
+              </div>
               {!filtered.length && (
                 <p role="status" className="text-sm text-muted-foreground">
                   Keine passenden Einheiten in den geladenen Trainings.
