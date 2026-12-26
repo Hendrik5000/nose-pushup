@@ -132,6 +132,19 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   } | null>(null);
   const [active, setActive] = useState<Target | null>(null);
   const [conversationBatch, setConversationBatch] = useState<NexusConversationBatch | null>(null);
+  const [conversationUnavailable, setConversationUnavailable] = useState<{
+    owner: string;
+    target: Target;
+  } | null>(null);
+  const conversationReady =
+    conversationBatch !== null &&
+    conversationBatch.owner === userId &&
+    sameNexusConversation(conversationBatch.target, active);
+  const conversationFailed =
+    conversationUnavailable !== null &&
+    conversationUnavailable.owner === userId &&
+    sameNexusConversation(conversationUnavailable.target, active);
+
   const { messages, reactions } = useMemo(
     () => visibleNexusConversation(conversationBatch, userId, active),
     [conversationBatch, userId, active],
@@ -285,7 +298,16 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       }
       if (!sameNexusConversation(t, activeRef.current) || ownerRef.current !== uid) return;
       const request = ++messageRequest.current;
-      const { messages: msgs, reactions: reacts, available } = await loadMessages(uid, t);
+      setConversationUnavailable(null);
+      const {
+        messages: msgs,
+        reactions: reacts,
+        available,
+      } = await loadMessages(uid, t).catch(() => ({
+        messages: [],
+        reactions: [],
+        available: false,
+      }));
       if (
         !canApplyNexusConversation(
           request,
@@ -298,6 +320,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       )
         return;
       if (!available) {
+        setConversationUnavailable({ owner: uid, target: t });
         setConversationBatch(null);
         setToast("Nachrichten nicht verfügbar. Der Ungelesen-Status bleibt unverändert.");
         return;
@@ -1512,11 +1535,24 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                   <div className="studio-nexus-empty">
                     <Users aria-hidden="true" />
                     <h2>{active ? headerTitle : "Wähle einen Chat"}</h2>
-                    <p>
-                      {active
-                        ? "Schreib die erste Nachricht."
-                        : "Öffne einen Raum oder eine Direktnachricht."}
+                    <p role="status" aria-live="polite">
+                      {!active
+                        ? "Öffne einen Raum oder eine Direktnachricht."
+                        : conversationFailed
+                          ? "Nachrichten konnten nicht geladen werden."
+                          : conversationReady
+                            ? "Schreib die erste Nachricht."
+                            : "Nachrichten werden geladen …"}
                     </p>
+                    {active && conversationFailed && userId && (
+                      <button
+                        type="button"
+                        className="mt-3 min-h-11 rounded-full border border-border px-4 text-sm font-medium"
+                        onClick={() => void refresh(userId, active)}
+                      >
+                        Erneut versuchen
+                      </button>
+                    )}
                   </div>
                 )}
                 {messages.map((m, i) => {
@@ -2044,7 +2080,8 @@ type SpeechRec = {
   start: () => void;
   stop: () => void;
   onresult:
-    ((ev: { results?: { [i: number]: { [j: number]: { transcript?: string } } } }) => void) | null;
+    | ((ev: { results?: { [i: number]: { [j: number]: { transcript?: string } } } }) => void)
+    | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
 };
