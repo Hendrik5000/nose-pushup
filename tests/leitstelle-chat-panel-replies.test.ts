@@ -19,7 +19,7 @@ test("account and code participants show stable message IDs and reply navigation
 
 test("revocation clears visible private data and invalidates outstanding requests", () => {
   const body = source.match(
-    /const denyRead = useCallback\(\(\) => \{([\s\S]*?)\n  \}, \[\]\);/,
+    /const denyRead = useCallback\(\(\) => \{([\s\S]*?)\n {2}\}, \[\]\);/,
   )?.[1];
   assert.ok(body);
   const state: Record<string, unknown> = {
