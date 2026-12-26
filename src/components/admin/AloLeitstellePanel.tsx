@@ -13,19 +13,24 @@ import {
 
 const PLAN_KEY = "admin-leitstelle-plan-v1";
 
-export function AloLeitstellePanel({
-  userId,
-  canAccessAgentMail = false,
-}: {
-  userId: string;
-  canAccessAgentMail?: boolean;
-}) {
+type LeitstelleProps = { userId: string; canAccessAgentMail?: boolean };
+
+export function AloLeitstellePanel(props: LeitstelleProps) {
+  // Remount private documents and chat state before rendering another account.
+  return <AccountLeitstellePanel key={props.userId} {...props} />;
+}
+
+function AccountLeitstellePanel({ userId, canAccessAgentMail = false }: LeitstelleProps) {
   const [document, setDocument] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [agentMailOpen, setAgentMailOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatAvailable, setChatAvailable] = useState(false);
+  const [chatCheck, setChatCheck] = useState<"checking" | "ready" | "unavailable" | "error">(
+    "checking",
+  );
+  const [chatRetry, setChatRetry] = useState(0);
   const showAgentMail = canAccessAgentMail && agentMailOpen;
   const showChat = chatAvailable && chatOpen;
   const showPlan = !showAgentMail && !showChat;
@@ -49,6 +54,7 @@ export function AloLeitstellePanel({
     setAgentMailOpen(false);
     setChatOpen(false);
     setChatAvailable(false);
+    setChatCheck("checking");
     setLoading(false);
   };
 
@@ -120,18 +126,23 @@ export function AloLeitstellePanel({
   useEffect(() => {
     let active = true;
     setChatAvailable(false);
+    setChatCheck("checking");
     if (!document) return;
     void getLeitstelleChatAvailability()
       .then(({ available }) => {
-        if (active) setChatAvailable(available === true);
+        if (!active) return;
+        setChatAvailable(available === true);
+        setChatCheck(available === true ? "ready" : available === false ? "unavailable" : "error");
       })
       .catch(() => {
-        if (active) setChatAvailable(false);
+        if (!active) return;
+        setChatAvailable(false);
+        setChatCheck("error");
       });
     return () => {
       active = false;
     };
-  }, [document, userId]);
+  }, [document, userId, chatRetry]);
 
   useEffect(() => {
     if (!chatAvailable) setChatOpen(false);
@@ -229,6 +240,26 @@ export function AloLeitstellePanel({
                   Auftrag.
                 </p>
                 <StudioInbox key={userId} />
+              </div>
+            )}
+            {chatCheck !== "ready" && (
+              <div className="flex shrink-0 items-center justify-between gap-2 px-4 text-xs text-neutral-300">
+                <p role="status">
+                  {chatCheck === "checking"
+                    ? "Chat wird geprüft …"
+                    : chatCheck === "unavailable"
+                      ? "Chat in dieser Umgebung nicht verfügbar."
+                      : "Chat konnte nicht geprüft werden."}
+                </p>
+                {chatCheck !== "checking" && (
+                  <button
+                    type="button"
+                    className="min-h-11 shrink-0 rounded-full px-3 text-white focus-visible:outline focus-visible:outline-white"
+                    onClick={() => setChatRetry((value) => value + 1)}
+                  >
+                    Erneut prüfen
+                  </button>
+                )}
               </div>
             )}
             <nav
