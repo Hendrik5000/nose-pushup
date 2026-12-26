@@ -61,3 +61,41 @@ test("Leitstelle opens directly and fills the viewport without the Admin card", 
   assert.match(panel, /event.preventDefault\(\);\s*close\(\)/);
   assert.doesNotMatch(panel, /h-\[75dvh\]|allow-same-origin/);
 });
+
+test("plan ordering is deterministic, independent of the dashboard and does not mutate tasks", () => {
+  const code = source.slice(
+    source.indexOf("function sortPlan("),
+    source.indexOf("function render(){"),
+  );
+  const rows = [
+    { ...task, id: "a", title: "Zulu", due: "2026-12-27", priority: "Niedrig" },
+    { ...task, id: "b", title: "Äpfel", due: "", priority: "Hoch" },
+    { ...task, id: "c", title: "Item 10", due: "2026-12-28", priority: "Normal" },
+    { ...task, id: "d", title: "Item 2", due: "2026-12-28", priority: "Normal" },
+  ];
+  const sort = runInNewContext(code + ";sortPlan");
+  assert.equal(
+    sort(rows, "due")
+      .map((x: { id: string }) => x.id)
+      .join(","),
+    "a,d,c,b",
+  );
+  assert.equal(
+    sort(rows, "priority")
+      .map((x: { id: string }) => x.id)
+      .join(","),
+    "b,d,c,a",
+  );
+  assert.equal(
+    sort(rows, "title")
+      .map((x: { id: string }) => x.id)
+      .join(","),
+    "b,d,c,a",
+  );
+  assert.equal(rows.map((x: { id: string }) => x.id).join(","), "a,b,c,d");
+  assert.match(source, /const sorted=sortPlan\(tasks,'due'\)/);
+  assert.match(source, /const shown=sortPlan\(tasks,order\).filter/);
+  assert.match(source, /<option value="doing">In Arbeit<\/option>/);
+  assert.match(source, /<option value="done">Erledigt<\/option>/);
+  assert.match(source, /order!=='due'/);
+});
