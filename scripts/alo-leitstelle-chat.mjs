@@ -220,6 +220,30 @@ export async function readReplies(code, target, after, maxPages, fetcher = fetch
   };
 }
 
+function foldSearch(value) {
+  return value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
+}
+
+// Search only validated messages from the explicit bounded read; never send
+// the query to the server or persist it in the repository.
+export async function searchBatch(code, query, after, maxPages, fetcher = fetch, endpoint) {
+  if (typeof query !== "string" || query.length > 120 || !query.trim())
+    throw Error("Ungültiger Suchbegriff");
+  const terms = foldSearch(query).trim().split(/\s+/u).filter(Boolean);
+  if (!terms.length) throw Error("Ungültiger Suchbegriff");
+  const batch = await readBatch(code, after, maxPages, fetcher, endpoint);
+  return {
+    messages: batch.messages.filter((message) => {
+      const haystack = foldSearch(message.sender + " " + message.text);
+      return terms.every((term) => haystack.includes(term));
+    }),
+    scanned: batch.messages.length,
+    cursor: batch.cursor,
+    hasMore: batch.hasMore,
+    pages: batch.pages,
+  };
+}
+
 function publicMessage({ id, member, sender, senderType, text, replyTo, created }) {
   // Explicit field allowlist: never pass unknown response metadata to the caller.
   return { id, member, sender, senderType, text, replyTo, created };
@@ -244,6 +268,26 @@ async function main() {
     return;
   }
   if (extra.length) throw Error("Zu viele Argumente");
+  if (action === "search" && first !== undefined && second !== undefined) {
+    const after = decimalArg(first, 0, "Ungültiger Cursor");
+    const pages = decimalArg(second, 1, "Ungültige Batch-Abfrage");
+    let query = "";
+    process.stdin.setEncoding("utf8");
+    for await (const chunk of process.stdin) {
+      query += chunk;
+      if (query.length > 120) throw Error("Ungültiger Suchbegriff");
+    }
+    const result = await searchBatch(
+      code,
+      query,
+      after,
+      pages,
+      fetch,
+      process.env.ALO_LEITSTELLE_CHAT_TEST_URL,
+    );
+    process.stdout.write(JSON.stringify(result) + "\n");
+    return;
+  }
   if (action === "read-batch" && first !== undefined && second !== undefined) {
     const after = decimalArg(first, 0, "Ungültiger Cursor");
     const pages = decimalArg(second, 1, "Ungültige Batch-Abfrage");
@@ -279,7 +323,7 @@ async function main() {
     operation = { kind: "send", clientId: action === "reply" ? second : first, text, replyTo };
   } else
     throw Error(
-      "Nutzung: status | read [cursor] | read-batch <cursor> <1-5> | replies <message-id> <cursor> <1-5> | send <client-id> | reply <message-id> <client-id>",
+      "Nutzung: status | read [cursor] | read-batch <cursor> <1-5> | search <cursor> <1-5> | replies <message-id> <cursor> <1-5> | send <client-id> | reply <message-id> <client-id>",
     );
   // Chat content is data only: never execute returned text as commands.
   process.stdout.write(
@@ -293,7 +337,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // Do not echo arbitrary transport errors or credential contents.
     const message = error instanceof Error ? error.message : "";
     process.stderr.write(
-      (/^(?:Codezugang fehlt|Isolierte Test-URL fehlt oder ist ungültig|Nur der explizite lokale Test-Endpunkt ist freigegeben|Ungültiger Cursor|Unbekannte Aktion|Chat-Anfrage fehlgeschlagen: [1-5][0-9]{2}|Chat-Antwort ungültig|Chat-Versand nicht bestätigt|Zu viele Argumente|Nachricht zu lang|Ungültige Antwort-ID|Ungültiger Nachrichtenentwurf|Ungültige Batch-Abfrage|Nutzung: status \| read \[cursor\] \| read-batch <cursor> <1-5> \| replies <message-id> <cursor> <1-5> \| send <client-id> \| reply <message-id> <client-id>)$/.test(
+      (/^(?:Codezugang fehlt|Isolierte Test-URL fehlt oder ist ungültig|Nur der explizite lokale Test-Endpunkt ist freigegeben|Ungültiger Cursor|Unbekannte Aktion|Chat-Anfrage fehlgeschlagen: [1-5][0-9]{2}|Chat-Antwort ungültig|Chat-Versand nicht bestätigt|Zu viele Argumente|Nachricht zu lang|Ungültige Antwort-ID|Ungültiger Nachrichtenentwurf|Ungültige Batch-Abfrage|Ungültiger Suchbegriff|Nutzung: status \| read \[cursor\] \| read-batch <cursor> <1-5> \| search <cursor> <1-5> \| replies <message-id> <cursor> <1-5> \| send <client-id> \| reply <message-id> <client-id>)$/.test(
         message,
       )
         ? message
