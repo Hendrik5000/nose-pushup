@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { accountChat, handleLeitstelleAgent } from "../src/lib/leitstelle-chat-transport.server.ts";
-import { exchange, isolatedEndpoint } from "../scripts/alo-leitstelle-chat.mjs";
+import { exchange, isolatedEndpoint, readBatch } from "../scripts/alo-leitstelle-chat.mjs";
 
 const owner = { userId: "00000000-0000-4000-8000-000000000001", isAnonymous: false };
 const fakeCode = "A".repeat(43);
@@ -187,6 +187,50 @@ test("two actual CLI processes read and reply via the same isolated HTTP account
       ["Agent B", replied.id],
     ],
   );
+  // Populate a second real HTTP page with two authorized synthetic identities,
+  // each staying inside the existing per-member write limit.
+  for (let i = 0; i < 25; i++) {
+    assert.ok(
+      (
+        await account({
+          action: "send",
+          clientId: "owner-batch-" + i,
+          text: "Test " + i,
+          replyTo: null,
+        })
+      ).ok,
+    );
+    await exchange(
+      b.code,
+      {
+        kind: "send",
+        clientId: "agent-batch-" + i,
+        text: "Test " + i,
+        replyTo: null,
+      },
+      fetch,
+      url,
+    );
+  }
+  const bounded = await cli(b.code, ["read-batch", "0", "1"]);
+  assert.equal(bounded.exit, 0, bounded.stderr);
+  const batchFirst = JSON.parse(bounded.stdout);
+  assert.equal(batchFirst.messages.length, 50);
+  assert.equal(batchFirst.hasMore, true);
+  assert.equal(batchFirst.pages, 1);
+  const rest = await cli(b.code, ["read-batch", String(batchFirst.cursor), "2"]);
+  assert.equal(rest.exit, 0, rest.stderr);
+  const batchRest = JSON.parse(rest.stdout);
+  assert.equal(batchRest.messages.length, 3);
+  assert.equal(batchRest.hasMore, false);
+  assert.ok(batchRest.messages[0].id > batchFirst.cursor);
+  const complete = await cli(b.code, ["read-batch", "0", "2"]);
+  assert.equal(complete.exit, 0, complete.stderr);
+  assert.equal(JSON.parse(complete.stdout).messages.length, 53);
+  const badBatch = await cli(b.code, ["read-batch", "0", "6"]);
+  assert.equal(badBatch.exit, 1);
+  assert.match(badBatch.stderr, /Ungültige Batch-Abfrage/);
+  assert.equal(badBatch.stdout, "");
   assert.ok((await account({ action: "revoke", member: a.member, approved: true })).ok);
   const deniedStatus = await cli(a.code, ["status"]);
   assert.equal(deniedStatus.exit, 1);
@@ -231,4 +275,60 @@ test("status only returns the authenticated code identity and strips private res
         endpoint,
       ),
     );
+});
+
+test("read-batch rejects a revoked or malformed second page instead of returning partial data", async () => {
+  for (const response of [
+    () => new Response(null, { status: 403 }),
+    () => Response.json({ messages: [], cursor: 9, hasMore: true }),
+  ]) {
+    let calls = 0;
+    await assert.rejects(
+      readBatch(
+        fakeCode,
+        0,
+        2,
+        async (req: Request) => {
+          calls++;
+          assert.equal(req.method, "GET");
+          if (calls === 1) {
+            assert.equal(new URL(req.url).search, "?after=0");
+            return Response.json({
+              messages: [
+                {
+                  id: 8,
+                  member: "a",
+                  sender: "Test",
+                  senderType: "account",
+                  text: "Hallo",
+                  replyTo: null,
+                  created: 100,
+                },
+              ],
+              cursor: 8,
+              hasMore: true,
+            });
+          }
+          assert.equal(new URL(req.url).search, "?after=8");
+          return response();
+        },
+        endpoint,
+      ),
+    );
+    assert.equal(calls, 2);
+  }
+  let calls = 0;
+  await assert.rejects(
+    readBatch(
+      fakeCode,
+      0,
+      6,
+      async () => {
+        calls++;
+        throw Error("must not send");
+      },
+      endpoint,
+    ),
+  );
+  assert.equal(calls, 0);
 });
