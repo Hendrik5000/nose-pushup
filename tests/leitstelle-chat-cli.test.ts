@@ -45,7 +45,7 @@ test("client never transmits test credentials to production or an arbitrary host
 test("client rejects malformed responses and strips unexpected private metadata", async () => {
   const item = {
     id: 8,
-    member: "a",
+    member: "00000000-0000-4000-8000-000000000003",
     sender: "Test",
     senderType: "account",
     text: "Hallo",
@@ -380,7 +380,7 @@ test("read-batch rejects a revoked or malformed second page instead of returning
               messages: [
                 {
                   id: 8,
-                  member: "a",
+                  member: "00000000-0000-4000-8000-000000000003",
                   sender: "Test",
                   senderType: "account",
                   text: "Hallo",
@@ -454,7 +454,7 @@ test("client bounds streamed responses and rejects invalid UTF-8 without partial
     messages: [
       {
         id: 1,
-        member: "a",
+        member: "00000000-0000-4000-8000-000000000003",
         sender: "Test",
         senderType: "account",
         text: "Grüße 🌍",
@@ -498,7 +498,7 @@ test("client bounds streamed responses and rejects invalid UTF-8 without partial
 test("targeted replies advance across unrelated pages and reject a revoked later page", async () => {
   const item = (id: number, replyTo: number | null) => ({
     id,
-    member: "a",
+    member: "00000000-0000-4000-8000-000000000003",
     sender: "Test",
     senderType: "account",
     text: "Test",
@@ -572,7 +572,7 @@ test("local search filters all scanned pages, rejects revoked batches and never 
       messages: [
         {
           id: 1,
-          member: "a",
+          member: "00000000-0000-4000-8000-000000000003",
           sender: "Test",
           senderType: "account",
           text: "Grüße",
@@ -587,7 +587,7 @@ test("local search filters all scanned pages, rejects revoked batches and never 
       messages: [
         {
           id: 2,
-          member: "b",
+          member: "00000000-0000-4000-8000-000000000004",
           sender: "Straße",
           senderType: "code",
           text: "Grüße",
@@ -654,7 +654,7 @@ test("local search filters all scanned pages, rejects revoked batches and never 
 test("exact lookup uses one verified page, strips neighboring records and rejects invalid input", async () => {
   const one = {
     id: 8,
-    member: "a",
+    member: "00000000-0000-4000-8000-000000000003",
     sender: "Test",
     senderType: "account",
     text: "Reference",
@@ -705,4 +705,60 @@ test("exact lookup uses one verified page, strips neighboring records and reject
     /Ungültige Nachrichten-ID/,
   );
   assert.equal(calls, 1);
+});
+
+test("malformed identities, message fields, dates and forward/self replies cannot be returned", async () => {
+  const valid = {
+    id: 8,
+    member: "00000000-0000-4000-8000-000000000003",
+    sender: "Test",
+    senderType: "code",
+    text: "Gültig\nWeiter\tTest",
+    replyTo: 7,
+    created: 100,
+  };
+  const page = (item: unknown) => async () =>
+    Response.json({ messages: [item], cursor: 8, hasMore: false });
+  assert.equal(
+    (await exchange(fakeCode, { kind: "read" }, page(valid), endpoint)).messages[0].id,
+    8,
+  );
+  for (const patch of [
+    { member: "not-an-id" },
+    { sender: " " },
+    { sender: "x".repeat(49) },
+    { sender: "Test\u0000" },
+    { text: "" },
+    { text: "x".repeat(2001) },
+    { text: "bad\u001b" },
+    { replyTo: 8 },
+    { replyTo: 9 },
+    { created: -1 },
+    { created: Number.MAX_SAFE_INTEGER },
+  ]) {
+    await assert.rejects(
+      exchange(fakeCode, { kind: "read" }, page({ ...valid, ...patch }), endpoint),
+      /ungültig/,
+    );
+  }
+  const badAck = { ...valid, replyTo: 8 };
+  await assert.rejects(
+    exchange(
+      fakeCode,
+      { kind: "send", text: valid.text, clientId: "test-valid", replyTo: 8 },
+      async () => Response.json({ message: badAck, duplicate: false }),
+      endpoint,
+    ),
+    /nicht bestätigt/,
+  );
+  await assert.rejects(
+    exchange(
+      fakeCode,
+      { kind: "status" },
+      async () =>
+        Response.json({ identity: { member: valid.member, label: "Test\u0000", kind: "code" } }),
+      endpoint,
+    ),
+    /ungültig/,
+  );
 });
