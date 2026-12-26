@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { classifyAdminAccess, type AdminAccessStatus } from "@/lib/admin-access-status";
 import { canManageGlobalRoles, isValidAdminTargetUserId } from "@/lib/admin-policy";
 
 function isAnonymousClaim(value: unknown): boolean {
@@ -25,6 +26,18 @@ export const getAdminAreaAccess = createServerFn({ method: "GET" })
       { p_role_name: "admin" } as never,
     );
     return !error && data === true;
+  });
+
+/** Read-only status for library display; the protected route still checks its own role. */
+export const getAdminAreaAccessStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<AdminAccessStatus> => {
+    if (isAnonymousClaim(context.claims.is_anonymous)) return "denied";
+    const { data, error } = await context.supabase.rpc(
+      "has_global_role" as never,
+      { p_role_name: "admin" } as never,
+    );
+    return classifyAdminAccess(data, error);
   });
 
 export const getAdminRoleManagement = createServerFn({ method: "GET" })
