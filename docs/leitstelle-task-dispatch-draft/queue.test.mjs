@@ -263,3 +263,138 @@ test("completed work remains recorded after grant revocation without claiming th
   });
   assert.equal(first.list("owner")[0].result, "Fertig");
 });
+
+const replacement = {
+  task: "task-one",
+  expectedAgent: "agent-one",
+  replacementTask: "task-new",
+  replacementAgent: "agent-two",
+  approved: true,
+};
+test("owner may explicitly replace only an unclaimed offer with a fresh granted task", (t) => {
+  const { first, second, grants } = setup(t);
+  first.offer("owner", offer);
+  assert.equal(first.replaceOffer("owner", replacement), "denied");
+  grants.add("owner/task-new/agent-two");
+  assert.equal(first.replaceOffer("other", replacement), "denied");
+  assert.equal(first.replaceOffer("owner", { ...replacement, approved: false }), "denied");
+  assert.equal(
+    first.replaceOffer("owner", { ...replacement, replacementTask: "task-one" }),
+    "denied",
+  );
+  assert.equal(
+    first.replaceOffer("owner", { ...replacement, expectedAgent: "agent-three" }),
+    "unavailable",
+  );
+  assert.equal(first.replaceOffer("owner", replacement), "replaced");
+  assert.equal(second.replaceOffer("owner", replacement), "duplicate");
+  assert.deepEqual(second.claim("owner", "task-one", "agent-one", "claim-old"), {
+    state: "unavailable",
+  });
+  assert.deepEqual(second.claim("owner", "task-new", "agent-two", "claim-new"), {
+    state: "claimed",
+    instructions: offer.instructions,
+  });
+  assert.deepEqual(first.overview("owner").counts, {
+    offered: 0,
+    claimed: 1,
+    done: 0,
+    cancelled: 1,
+    needsReview: 0,
+  });
+});
+test("replacement collision rolls back and already claimed task cannot be moved", (t) => {
+  const { first, second, grants } = setup(t);
+  grants.add("owner/task-new/agent-two");
+  first.offer("owner", offer);
+  first.offer("owner", { ...offer, task: "task-new", agent: "agent-two" });
+  assert.equal(first.replaceOffer("owner", replacement), "conflict");
+  assert.equal(first.getReplacement("owner", "task-one"), null);
+  assert.equal(first.list("owner").find((row) => row.task === "task-one").status, "offered");
+  second.claim("owner", "task-one", "agent-one", "claim-one");
+  grants.add("owner/task-next/agent-two");
+  assert.equal(
+    first.replaceOffer("owner", { ...replacement, replacementTask: "task-next" }),
+    "unavailable",
+  );
+  assert.equal(
+    first.list("owner").some((row) => row.task === "task-next"),
+    false,
+  );
+});
+
+test("racing replacement and acceptance cannot both win across independent workers", async (t) => {
+  const { first, file, grants } = setup(t);
+  grants.add("owner/task-new/agent-two");
+  first.offer("owner", offer);
+  const gate = new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT);
+  let ready = 0;
+  const workers = [
+    new Worker(new URL("./claim-worker.mjs", import.meta.url), {
+      workerData: { file, gate, claimId: "claim-one" },
+    }),
+    new Worker(new URL("./claim-worker.mjs", import.meta.url), {
+      workerData: { file, gate, replacement },
+    }),
+  ];
+  t.after(() => Promise.all(workers.map((worker) => worker.terminate())));
+  const [claimResult, replaceResult] = await Promise.all(
+    workers.map(
+      (worker) =>
+        new Promise((resolve, reject) => {
+          worker.on("error", reject);
+          worker.on("message", (value) => {
+            if (value.ready) {
+              if (++ready === 2) {
+                Atomics.store(new Int32Array(gate), 0, 1);
+                Atomics.notify(new Int32Array(gate), 0, 2);
+              }
+            } else resolve(value.result);
+          });
+        }),
+    ),
+  );
+  assert.equal(Number(claimResult.state === "claimed") + Number(replaceResult === "replaced"), 1);
+  const counts = first.overview("owner").counts;
+  if (replaceResult === "replaced") {
+    assert.deepEqual(counts, { offered: 1, claimed: 0, done: 0, cancelled: 1, needsReview: 0 });
+    assert.equal(claimResult.state, "unavailable");
+    assert.deepEqual(first.getReplacement("owner", "task-one"), {
+      previousTask: "task-one",
+      replacementTask: "task-new",
+    });
+  } else {
+    assert.equal(replaceResult, "unavailable");
+    assert.equal(first.getReplacement("owner", "task-one"), null);
+    assert.deepEqual(counts, { offered: 0, claimed: 1, done: 0, cancelled: 0, needsReview: 0 });
+  }
+});
+
+test("owner can reconcile the recorded replacement after retries and revocation without exposing content", (t) => {
+  const { first, second, grants } = setup(t);
+  grants.add("owner/task-new/agent-two");
+  first.offer("owner", offer);
+  assert.equal(first.getReplacement("owner", "task-one"), null);
+  assert.equal(first.replaceOffer("owner", replacement), "replaced");
+  assert.deepEqual(second.getReplacement("owner", "task-one"), {
+    previousTask: "task-one",
+    replacementTask: "task-new",
+  });
+  assert.equal(second.getReplacement("other", "task-one"), null);
+  assert.equal(second.getReplacement("owner", "bad/id"), null);
+  assert.equal(second.getReplacement("owner", "task-two"), null);
+  second.claim("owner", "task-new", "agent-two", "claim-new");
+  assert.equal(first.replaceOffer("owner", replacement), "duplicate");
+  grants.add("owner/task-next/agent-two");
+  assert.equal(
+    first.replaceOffer("owner", { ...replacement, replacementTask: "task-next" }),
+    "unavailable",
+  );
+  grants.delete("owner/task-new/agent-two");
+  assert.equal(first.replaceOffer("owner", replacement), "denied");
+  assert.deepEqual(first.getReplacement("owner", "task-one"), {
+    previousTask: "task-one",
+    replacementTask: "task-new",
+  });
+  assert.equal(first.list("owner").length, 2);
+});
