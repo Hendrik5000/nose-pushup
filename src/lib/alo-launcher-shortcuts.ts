@@ -15,7 +15,14 @@ export const DEFAULT_ALO_LAUNCHER_SHORTCUTS = ["training", "mira", "nexus", "spo
 export function safeLauncherShortcutIds(value: string | null): string[] {
   if (value === "none") return [];
   if (!value || value.length > 200) return [...DEFAULT_ALO_LAUNCHER_SHORTCUTS];
-  const ids = [...new Set(value.split(",").filter((id) => allowed.has(id)))];
+  const ids = [
+    ...new Set(
+      value
+        .split(",")
+        .map((id) => (id === "football" ? "sports" : id))
+        .filter((id) => allowed.has(id)),
+    ),
+  ];
   return ids.length
     ? ids.slice(0, ALO_LAUNCHER_SHORTCUT_LIMIT)
     : [...DEFAULT_ALO_LAUNCHER_SHORTCUTS];

@@ -1,0 +1,168 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { accountChat, handleLeitstelleAgent } from "../src/lib/leitstelle-chat-transport.server.ts";
+import { exchange, isolatedEndpoint } from "../scripts/alo-leitstelle-chat.mjs";
+
+const owner = { userId: "00000000-0000-4000-8000-000000000001", isAnonymous: false };
+const fakeCode = "A".repeat(43);
+const endpoint = "http://127.0.0.1:4189/api/leitstelle/chat";
+
+test("client never transmits test credentials to production or an arbitrary host", async () => {
+  let calls = 0;
+  const fetcher = async () => {
+    calls++;
+    return Response.json({});
+  };
+  for (const url of [
+    undefined,
+    "https://alo-web.lovable.app/api/leitstelle/chat",
+    "http://127.0.0.1:4189@evil.invalid/api/leitstelle/chat",
+    "http://127.0.0.1:4189/api/leitstelle/chat?other=1",
+    "http://localhost:4189/api/leitstelle/chat",
+    "http://127.1:4189/api/leitstelle/chat",
+    "http://127.0.0.1:4189/elsewhere",
+  ]) {
+    await assert.rejects(exchange(fakeCode, { kind: "read" }, fetcher, url));
+  }
+  assert.equal(calls, 0);
+  assert.equal(isolatedEndpoint(endpoint).href, endpoint);
+});
+
+test("client rejects malformed responses and strips unexpected private metadata", async () => {
+  const item = {
+    id: 8,
+    member: "a",
+    sender: "Test",
+    senderType: "account",
+    text: "Hallo",
+    replyTo: null,
+    created: 100,
+    code_digest: "TEST-PRIVATE",
+  };
+  const make = (result: unknown) => async () => Response.json(result);
+  const read = await exchange(
+    fakeCode,
+    { kind: "read" },
+    make({ messages: [item], cursor: 8, hasMore: false, debug: "ignored" }),
+    endpoint,
+  );
+  assert.equal("code_digest" in read.messages[0], false);
+  assert.equal("debug" in read, false);
+  for (const wrong of [
+    { messages: [item], cursor: 9, hasMore: false },
+    { messages: [item, item], cursor: 8, hasMore: false },
+    { messages: [], cursor: 0, hasMore: true },
+    { messages: [{ ...item, senderType: "fake" }], cursor: 8, hasMore: false },
+  ])
+    await assert.rejects(exchange(fakeCode, { kind: "read" }, make(wrong), endpoint));
+  await assert.rejects(
+    exchange(
+      fakeCode,
+      { kind: "send", text: "Hi", clientId: "test-id", replyTo: null },
+      make({ message: item, duplicate: false }),
+      endpoint,
+    ),
+  );
+});
+
+test("two actual CLI processes read and reply via the same isolated HTTP account transport", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "alo-cli-http-"));
+  const path = join(dir, "leitstelle-chat-draft.sqlite");
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const db = new DatabaseSync(path);
+  db.exec(readFileSync("docs/leitstelle-chat-integration-draft/schema.sql", "utf8"));
+  db.close();
+  const config = { mode: "local-isolated-test", environment: "test", path };
+  const account = (input: unknown) => accountChat(config, owner.userId, owner, input);
+  assert.ok(
+    (
+      await account({
+        action: "grantAccount",
+        subject: owner.userId,
+        label: "Hendrik Test",
+        approved: true,
+      })
+    ).ok,
+  );
+  const a = await account({ action: "grantCode", label: "Agent A", approved: true });
+  const b = await account({ action: "grantCode", label: "Agent B", approved: true });
+  assert.ok(a.ok && "code" in a && b.ok && "code" in b);
+  const first = await account({
+    action: "send",
+    clientId: "owner-first",
+    text: "Bitte prüfen",
+    replyTo: null,
+  });
+  assert.ok(first.ok && "message" in first);
+  const server = createServer(async (req, res) => {
+    try {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const input = new Request("http://127.0.0.1" + req.url, {
+        method: req.method,
+        headers: req.headers as Record<string, string>,
+        ...(req.method === "POST" ? { body: Buffer.concat(chunks) } : {}),
+      });
+      const result = await handleLeitstelleAgent(input, config, owner.userId);
+      res.writeHead(result.status, Object.fromEntries(result.headers));
+      res.end(Buffer.from(await result.arrayBuffer()));
+    } catch {
+      res.writeHead(500).end();
+    }
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise<void>((resolve) => server.close(() => resolve())));
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const url = "http://127.0.0.1:" + address.port + "/api/leitstelle/chat";
+  const cli = async (code: string, args: string[], input = "") => {
+    const child = spawn(process.execPath, ["scripts/alo-leitstelle-chat.mjs", ...args], {
+      env: { ...process.env, ALO_LEITSTELLE_CHAT_CODE: code, ALO_LEITSTELLE_CHAT_TEST_URL: url },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    let stdout = "",
+      stderr = "";
+    child.stdout.on("data", (chunk) => (stdout += chunk));
+    child.stderr.on("data", (chunk) => (stderr += chunk));
+    child.stdin.end(input);
+    const [exit] = await once(child, "close");
+    assert.ok(!stdout.includes(code) && !stderr.includes(code));
+    return { exit, stdout, stderr };
+  };
+  const initial = await cli(a.code, ["read"]);
+  assert.equal(initial.exit, 0);
+  assert.equal(JSON.parse(initial.stdout).messages[0].id, first.message.id);
+  const replyArgs = ["reply", String(first.message.id), "agent-a-first"];
+  const answer = await cli(a.code, replyArgs, "Geprüft");
+  assert.equal(answer.exit, 0, answer.stderr);
+  const replied = JSON.parse(answer.stdout).message;
+  assert.equal(replied.replyTo, first.message.id);
+  const retry = await cli(a.code, replyArgs, "Geprüft");
+  assert.equal(JSON.parse(retry.stdout).duplicate, true);
+  const notice = await cli(b.code, ["read", String(first.message.id)]);
+  assert.equal(JSON.parse(notice.stdout).messages[0].id, replied.id);
+  const next = await cli(b.code, ["reply", String(replied.id), "agent-b-first"], "Danke");
+  assert.equal(next.exit, 0, next.stderr);
+  const all = await account({ action: "read", after: null });
+  assert.ok(all.ok && "messages" in all);
+  assert.deepEqual(
+    all.messages.map((x) => [x.sender, x.replyTo]),
+    [
+      ["Hendrik Test", null],
+      ["Agent A", first.message.id],
+      ["Agent B", replied.id],
+    ],
+  );
+  assert.ok((await account({ action: "revoke", member: a.member, approved: true })).ok);
+  const denied = await cli(a.code, ["read"]);
+  assert.equal(denied.exit, 1);
+  assert.match(denied.stderr, /403/);
+});

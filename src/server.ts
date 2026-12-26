@@ -48,6 +48,16 @@ export default {
         const { renderAloManifest } = await import("./lib/alo-launcher-shortcuts");
         return renderAloManifest(request);
       }
+      if (new URL(request.url).pathname === "/api/leitstelle/chat") {
+        const { handleLeitstelleAgent } = await import("./lib/leitstelle-chat-transport.server");
+        const { localIsolatedChatConfig } = await import("./lib/leitstelle-chat-adapter.server");
+        const { ADMIN_ROLE_MANAGER_USER_ID } = await import("./lib/admin-policy");
+        return handleLeitstelleAgent(
+          request,
+          localIsolatedChatConfig(),
+          ADMIN_ROLE_MANAGER_USER_ID,
+        );
+      }
       if (new URL(request.url).pathname === "/api/studio/mail") {
         const { agentMail } = await import("./lib/studio-mail.server");
         return agentMail(request);
