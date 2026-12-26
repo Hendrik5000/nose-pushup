@@ -8,7 +8,7 @@ const source = readFileSync(
   "utf8",
 );
 const effect = source.match(
-  /useEffect\(\(\) => \{\n {4}let active = true;([\s\S]*?)\n  \}, \[document, userId, chatRetry\]\);/,
+  /useEffect\(\(\) => \{\n {4}let active = true;([\s\S]*?)\n {2}\}, \[document, userId, chatRetry\]\);/,
 )?.[1];
 assert.ok(effect);
 
