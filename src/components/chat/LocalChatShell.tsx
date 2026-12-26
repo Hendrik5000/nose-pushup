@@ -76,7 +76,6 @@ import {
   markRead,
   QUICK_REPLIES,
   saveDraft,
-  searchMessages,
   toggleFavoriteRoom,
   toggleMute,
   togglePinMessage,
@@ -97,6 +96,7 @@ import { recordMiraUsage } from "@/lib/mira-usage";
 
 import { MessageLinkEmbeds } from "@/components/chat/MessageLinkEmbeds";
 import { onlyNexusEmbedLinks } from "@/lib/nexus-video-embeds";
+import { NEXUS_SEARCH_LIMIT, searchNexusMessages } from "@/lib/nexus-message-search";
 import { nexusNearLatest, scrollNexusLatest, scrollNexusMessage } from "@/lib/nexus-scroll";
 import { NexusReplyPreview } from "@/components/chat/NexusReplyPreview";
 import { NexusMessageEditor } from "@/components/chat/NexusMessageEditor";
@@ -653,7 +653,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     return messages.filter((m) => prefs.pinnedMessageIds.includes(m.id));
   }, [messages, prefs]);
 
-  const hits = useMemo(() => searchMessages(messages, search), [messages, search]);
+  const messageSearch = useMemo(() => searchNexusMessages(messages, search), [messages, search]);
+  const hits = messageSearch.hits;
 
   const onSend = async (text?: string, attachment?: UploadedChatImage) => {
     if (!userId || !active || sendingRef.current) return;
@@ -1470,14 +1471,21 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                 <input
                   autoFocus
                   value={search}
+                  maxLength={NEXUS_SEARCH_LIMIT}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Nachrichten durchsuchen…"
                   aria-label="Nachrichten durchsuchen"
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Suche in den geladenen Nachrichten dieses Gesprächs.
+                  Suche in den geladenen Nachrichten dieses Gesprächs. Mehrere Wörter sind möglich.
                 </p>
+                {search.trim() && (
+                  <p role="status" className="mt-1 text-xs text-muted-foreground">
+                    {messageSearch.total} Treffer
+                    {messageSearch.total > hits.length ? ` · letzte ${hits.length} angezeigt` : ""}
+                  </p>
+                )}
                 {search.trim() && (
                   <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto">
                     {hits.length === 0 && (
@@ -1495,7 +1503,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                           <span className="block text-muted-foreground">
                             {nexusDayLabel(h.created_at)} · {formatTime(h.created_at)}
                           </span>
-                          <span className="line-clamp-2">{h.content}</span>
+                          <span className="line-clamp-3 break-words">{h.excerpt}</span>
                         </button>
                       </li>
                     ))}
