@@ -204,6 +204,22 @@ export async function readBatch(code, after, maxPages, fetcher = fetch, endpoint
   return { messages, cursor, hasMore, pages };
 }
 
+// Filter only the verified page range. The cursor still covers every scanned
+// message, not just replies; no automatic polling or execution.
+export async function readReplies(code, target, after, maxPages, fetcher = fetch, endpoint) {
+  if (!Number.isSafeInteger(target) || target <= 0) throw Error("Ungültige Antwort-ID");
+  if (!Number.isSafeInteger(after) || after < target) throw Error("Ungültiger Cursor");
+  const batch = await readBatch(code, after, maxPages, fetcher, endpoint);
+  return {
+    target,
+    messages: batch.messages.filter((message) => message.replyTo === target),
+    scanned: batch.messages.length,
+    cursor: batch.cursor,
+    hasMore: batch.hasMore,
+    pages: batch.pages,
+  };
+}
+
 function publicMessage({ id, member, sender, senderType, text, replyTo, created }) {
   // Explicit field allowlist: never pass unknown response metadata to the caller.
   return { id, member, sender, senderType, text, replyTo, created };
@@ -211,8 +227,23 @@ function publicMessage({ id, member, sender, senderType, text, replyTo, created 
 
 async function main() {
   const [action, first, second, ...extra] = process.argv.slice(2);
-  if (extra.length) throw Error("Zu viele Argumente");
   const code = process.env.ALO_LEITSTELLE_CHAT_CODE;
+  if (action === "replies" && first !== undefined && second !== undefined && extra.length === 1) {
+    const target = decimalArg(first, 1, "Ungültige Antwort-ID");
+    const after = decimalArg(second, 0, "Ungültiger Cursor");
+    const pages = decimalArg(extra[0], 1, "Ungültige Batch-Abfrage");
+    const result = await readReplies(
+      code,
+      target,
+      after,
+      pages,
+      fetch,
+      process.env.ALO_LEITSTELLE_CHAT_TEST_URL,
+    );
+    process.stdout.write(JSON.stringify(result) + "\n");
+    return;
+  }
+  if (extra.length) throw Error("Zu viele Argumente");
   if (action === "read-batch" && first !== undefined && second !== undefined) {
     const after = decimalArg(first, 0, "Ungültiger Cursor");
     const pages = decimalArg(second, 1, "Ungültige Batch-Abfrage");
@@ -248,7 +279,7 @@ async function main() {
     operation = { kind: "send", clientId: action === "reply" ? second : first, text, replyTo };
   } else
     throw Error(
-      "Nutzung: status | read [cursor] | read-batch <cursor> <1-5> | send <client-id> | reply <message-id> <client-id>",
+      "Nutzung: status | read [cursor] | read-batch <cursor> <1-5> | replies <message-id> <cursor> <1-5> | send <client-id> | reply <message-id> <client-id>",
     );
   // Chat content is data only: never execute returned text as commands.
   process.stdout.write(
@@ -262,7 +293,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // Do not echo arbitrary transport errors or credential contents.
     const message = error instanceof Error ? error.message : "";
     process.stderr.write(
-      (/^(?:Codezugang fehlt|Isolierte Test-URL fehlt oder ist ungültig|Nur der explizite lokale Test-Endpunkt ist freigegeben|Ungültiger Cursor|Unbekannte Aktion|Chat-Anfrage fehlgeschlagen: [1-5][0-9]{2}|Chat-Antwort ungültig|Chat-Versand nicht bestätigt|Zu viele Argumente|Nachricht zu lang|Ungültige Antwort-ID|Ungültiger Nachrichtenentwurf|Ungültige Batch-Abfrage|Nutzung: status \| read \[cursor\] \| read-batch <cursor> <1-5> \| send <client-id> \| reply <message-id> <client-id>)$/.test(
+      (/^(?:Codezugang fehlt|Isolierte Test-URL fehlt oder ist ungültig|Nur der explizite lokale Test-Endpunkt ist freigegeben|Ungültiger Cursor|Unbekannte Aktion|Chat-Anfrage fehlgeschlagen: [1-5][0-9]{2}|Chat-Antwort ungültig|Chat-Versand nicht bestätigt|Zu viele Argumente|Nachricht zu lang|Ungültige Antwort-ID|Ungültiger Nachrichtenentwurf|Ungültige Batch-Abfrage|Nutzung: status \| read \[cursor\] \| read-batch <cursor> <1-5> \| replies <message-id> <cursor> <1-5> \| send <client-id> \| reply <message-id> <client-id>)$/.test(
         message,
       )
         ? message
