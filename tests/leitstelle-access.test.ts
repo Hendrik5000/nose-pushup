@@ -12,9 +12,10 @@ test("Leitstelle shortcut is separate from the public app catalog", () => {
   assert.match(shell, /visible.length === 0 && !showAdmin && !showLeitstelle/);
 });
 test("visibility requires a current account and a verified true role", () => {
-  assert.match(shell, /getAdminAreaAccess\(\)[\s\S]*?granted: granted === true/);
-  assert.match(shell, /if \(active\) setAdminAccess\(null\)/);
-  assert.match(shell, /adminAccess\?\.userId === userId &&\s*adminAccess.granted/);
-  assert.match(shell, /active = false;\s*\};\s*\}, \[library, userId\]\)/);
+  assert.match(shell, /getAdminAreaAccessStatus\(\)[\s\S]*?setAdminAccess\(\{ userId, status \}\)/);
+  assert.match(shell, /setAdminAccess\(\{ userId, status: "unavailable" \}\)/);
+  assert.match(shell, /resolveLibraryAdminAccess\(userId, adminAccess\)/);
+  assert.match(shell, /library && libraryAccess === "granted"/);
+  assert.match(shell, /active = false;\s*\};\s*\}, \[library, userId, adminAccessAttempt\]\)/);
   assert.match(route, /if \(!\(await getAdminAreaAccess\(\)\)\)/);
 });
