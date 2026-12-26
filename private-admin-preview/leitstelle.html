@@ -298,7 +298,7 @@ main {
 
 <div class="tools"><label class="find"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Plan durchsuchen" id="search" type="search" placeholder="Aufgaben suchen"></label>
 <button class="secondary icon" aria-label="Filter" aria-expanded="false" aria-controls="options"><svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button></div>
-<div class="tray filters" id="options" hidden><label>Typ filtern<select id="type-filter"><option value="">Alle Typen</option><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Auswahl<select id="scope" aria-label="Aufgaben eingrenzen"><option value="">Alle Einträge</option><option value="open">Offen</option><option value="urgent">Heute fällig oder überfällig</option><option value="high">Offen · hohe Priorität</option></select></label><label>Agent<select id="agent-filter"><option value="">Alle Agenten</option><option value="unassigned">Nicht zugewiesen</option><option value="mira">Mira</option><option value="codex">Codex</option><option value="jarvis">Jarvis</option><option value="cue">Jarvis 2.0 (Cue)</option><option value="lovable">Lovable</option></select></label><button class="secondary" id="clear">Zurücksetzen</button></div>
+<div class="tray filters" id="options" hidden><label>Typ filtern<select id="type-filter"><option value="">Alle Typen</option><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Auswahl<select id="scope" aria-label="Aufgaben eingrenzen"><option value="">Alle Einträge</option><option value="open">Offen</option><option value="doing">In Arbeit</option><option value="done">Erledigt</option><option value="urgent">Heute fällig oder überfällig</option><option value="high">Offen · hohe Priorität</option></select></label><label>Agent<select id="agent-filter"><option value="">Alle Agenten</option><option value="unassigned">Nicht zugewiesen</option><option value="mira">Mira</option><option value="codex">Codex</option><option value="jarvis">Jarvis</option><option value="cue">Jarvis 2.0 (Cue)</option><option value="lovable">Lovable</option></select></label><label>Sortierung<select id="sort-plan"><option value="due">Termin zuerst</option><option value="priority">Priorität zuerst</option><option value="title">Titel A–Z</option></select></label><button class="secondary" id="clear">Zurücksetzen</button></div>
 <div class="board" id="board"></div></section>
 <section class="panel view-window" id="agenten" data-window="agents" aria-labelledby="agents-title" hidden>
 <div class="section-head"><div><h2 id="agents-title" tabindex="-1">Agenten</h2><p class="muted">Lokale Zuständigkeiten · noch keine direkte Verbindung</p></div></div>
@@ -427,20 +427,29 @@ for(const toggle of document.querySelectorAll('.icon[aria-controls]')){
   };
 }
 const expanded=new Set();
-function resetFilters(){scope.value='';$('#search').value='';$('#type-filter').value='';$('#agent-filter').value='';}
-scope.onchange=render;
+function resetFilters(){scope.value='';$('#search').value='';$('#type-filter').value='';$('#agent-filter').value='';$('#sort-plan').value='due';}
+scope.onchange=render;$('#sort-plan').onchange=render;
 $('#clear').onclick=()=>{resetFilters();render()};
 for(const key of ['urgent','high','all'])$('#'+key).onclick=()=>{
   resetFilters();scope.value=key==='all'?'':key;render();showWindow('#planung',true);
 };
+function sortPlan(items,mode){
+  const rank={Hoch:0,Normal:1,Niedrig:2};
+  const byDue=(a,b)=>(a.due||'z').localeCompare(b.due||'z');
+  const byPriority=(a,b)=>rank[a.priority]-rank[b.priority];
+  const byTitle=(a,b)=>a.title.localeCompare(b.title,'de',{sensitivity:'base',numeric:true});
+  return items.slice().sort((a,b)=>{
+    const order=mode==='title'?byTitle(a,b):mode==='priority'?byPriority(a,b)||byDue(a,b):byDue(a,b)||byPriority(a,b);
+    return order||Number(b.status==='In Arbeit')-Number(a.status==='In Arbeit')||byTitle(a,b)||a.id.localeCompare(b.id);
+  });
+}
 function render(){
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
   const open=x=>x.status!=='Erledigt';
   const urgent=x=>open(x)&&x.due&&x.due<=today;
   const high=x=>open(x)&&x.priority==='Hoch';
-  const match={urgent,high,open}[scope.value]||(()=>true);
-  const rank={Hoch:0,Normal:1,Niedrig:2};
-  const sorted=tasks.slice().sort((a,b)=>(a.due||'z').localeCompare(b.due||'z')||rank[a.priority]-rank[b.priority]||Number(b.status==='In Arbeit')-Number(a.status==='In Arbeit'));
+  const match={urgent,high,open,doing:x=>x.status==='In Arbeit',done:x=>x.status==='Erledigt'}[scope.value]||(()=>true);
+  const sorted=sortPlan(tasks,'due');
   const pending=sorted.filter(open), done=tasks.length-pending.length;
   const pct=Math.round(done*100/(tasks.length||1));
   $('#ring').style.setProperty('--fill',pct+'%');
@@ -467,10 +476,11 @@ function render(){
     card.onclick=()=>{resetFilters();$('#agent-filter').value=id;$('#options').hidden=false;$('[aria-controls="options"]').setAttribute('aria-expanded','true');render();showWindow('#planung',true)};
     return card;
   }));
-  const shown=sorted.filter(x=>match(x)&&agentMatch(x)&&(!kind||x.kind===kind)&&(!needle||[x.title,x.note].some(s=>s.toLocaleLowerCase().includes(needle))));
+  const order=$('#sort-plan').value;
+  const shown=sortPlan(tasks,order).filter(x=>match(x)&&agentMatch(x)&&(!kind||x.kind===kind)&&(!needle||[x.title,x.note].some(s=>s.toLocaleLowerCase().includes(needle))));
 
   $('#count').textContent=shown.length===tasks.length?done+' von '+tasks.length+' erledigt':shown.length+' von '+tasks.length+' angezeigt';
-  $('[aria-controls="options"]').classList.toggle('active',Boolean(scope.value||kind||agent));
+  $('[aria-controls="options"]').classList.toggle('active',Boolean(scope.value||kind||agent||order!=='due'));
   $('#board').replaceChildren(...statusList.map(s=>{
     const col=el('section',null,'lane'), items=shown.filter(x=>x.status===s), h=el('h3',s);
     h.append(el('span',items.length));col.append(h);
