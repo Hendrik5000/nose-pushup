@@ -17,18 +17,23 @@ const ICONS = {
 export function PostfachFilterBar({
   filter,
   unreadCount,
+  counts = {},
   onChange,
 }: {
   filter: AloNotificationFilter;
   unreadCount: number;
+  counts?: Partial<Record<AloNotificationFilter, number>>;
   onChange: (filter: AloNotificationFilter) => void;
 }) {
-  const count = Number.isFinite(unreadCount) ? Math.max(0, Math.floor(unreadCount)) : 0;
   return (
     <nav aria-label="Benachrichtigungen filtern" className="alo-postfach-filter-grid">
       {ALO_NOTIFICATION_FILTERS.map(({ id, label }) => {
         const Icon = ICONS[id];
-        const badge = id === "unread" && count > 0;
+        const rawCount = id === "unread" ? unreadCount : (counts[id] ?? 0);
+        const count = Number.isFinite(rawCount) ? Math.max(0, Math.floor(rawCount)) : 0;
+        const badge = id !== "all" && count > 0;
+        const badgeMeaning =
+          id === "tasks" ? "fällige oder bald fällige Aufgaben" : "ungelesene Meldungen";
         return (
           <button
             key={id}
@@ -36,7 +41,7 @@ export function PostfachFilterBar({
             aria-pressed={filter === id}
             onClick={() => onChange(id)}
             className="alo-postfach-filter-button"
-            aria-label={badge ? `${label} (${count})` : label}
+            aria-label={badge ? `${label} (${count} ${badgeMeaning})` : label}
           >
             <Icon size={18} aria-hidden="true" />
             <span>{label}</span>
