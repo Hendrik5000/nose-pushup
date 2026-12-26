@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { leitstelleAccountChat } from "@/lib/leitstelle-chat.functions";
 import type { LeitstelleChatMessage } from "@/lib/leitstelle-chat-core";
 import { findLeitstelleMessages, nextLeitstelleMatch } from "@/lib/leitstelle-chat-search";
+import { confirmedLeitstelleSend } from "@/lib/leitstelle-chat-confirmation";
 import { copyLeitstelleMessageId } from "@/lib/leitstelle-chat-reference";
 import type { ChatAction } from "@/lib/leitstelle-chat-transport.server";
 
@@ -237,11 +238,12 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
         } else setStatus("Versand nicht bestätigt. Du kannst dieselbe Nachricht erneut senden.");
         return;
       }
-      if (!("message" in result)) {
-        setStatus("Versand nicht bestätigt.");
+      const confirmed = confirmedLeitstelleSend(result, draft);
+      if (!confirmed) {
+        setStatus("Versand nicht bestätigt. Du kannst dieselbe Nachricht erneut senden.");
         return;
       }
-      merge([result.message]);
+      merge([confirmed]);
       allowScroll.current = true;
       setRetry(null);
       setText("");
