@@ -14,8 +14,7 @@ export type AdminRoleAssignment = {
 };
 
 export type AdminRoleManagementResult =
-  | { canManage: false; assignments: [] }
-  | { canManage: true; assignments: AdminRoleAssignment[] };
+  { canManage: false; assignments: [] } | { canManage: true; assignments: AdminRoleAssignment[] };
 
 export const getAdminAreaAccess = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
