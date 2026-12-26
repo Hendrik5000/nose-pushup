@@ -18,6 +18,11 @@ export function createDraftQueue(db, { ownerAllowed, grantAllowed }) {
       claim_id TEXT, result TEXT, PRIMARY KEY(owner, task)
     );
     CREATE INDEX IF NOT EXISTS task_offers_agent_idx ON task_offers(owner,agent,task);
+    CREATE TABLE IF NOT EXISTS task_replacements (
+      owner TEXT NOT NULL, previous_task TEXT NOT NULL, replacement_task TEXT NOT NULL,
+      PRIMARY KEY(owner, previous_task), UNIQUE(owner, replacement_task),
+      CHECK(previous_task <> replacement_task)
+    );
   `);
   const offer = (owner, { task, agent, instructions, approved }) => {
     if (
@@ -108,6 +113,83 @@ export function createDraftQueue(db, { ownerAllowed, grantAllowed }) {
     if (existing?.status === "cancelled") return "duplicate";
     return "unavailable";
   };
+  // Explicit replacement of an unclaimed offer, never an automatic retry.
+  // New task ID + exact grant avoid stale clients claiming an old assignment.
+  // Approval must cover the replacement recipient and the unchanged instructions.
+  const replaceOffer = (
+    owner,
+    { task, expectedAgent, replacementTask, replacementAgent, approved },
+  ) => {
+    if (
+      !ownerAllowed(owner) ||
+      !valid(task, expectedAgent, replacementTask, replacementAgent) ||
+      task === replacementTask ||
+      expectedAgent === replacementAgent ||
+      approved !== true ||
+      !grantAllowed(owner, replacementTask, replacementAgent)
+    )
+      return "denied";
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const current = db
+        .prepare("SELECT agent,instructions,status FROM task_offers WHERE owner=? AND task=?")
+        .get(owner, task);
+      if (current?.agent !== expectedAgent || current.status !== "offered") {
+        // Exact acknowledged replacement replay returns no content and never reruns.
+        const replay =
+          current?.agent === expectedAgent &&
+          current.status === "cancelled" &&
+          db
+            .prepare(
+              `SELECT 1 FROM task_replacements r JOIN task_offers o
+            ON o.owner=r.owner AND o.task=r.replacement_task
+            WHERE r.owner=? AND r.previous_task=? AND r.replacement_task=? AND o.agent=?`,
+            )
+            .get(owner, task, replacementTask, replacementAgent);
+        db.exec("ROLLBACK");
+        return replay ? "duplicate" : "unavailable";
+      }
+      const created = db
+        .prepare(
+          `INSERT INTO task_offers(owner,task,agent,instructions,status)
+          VALUES(?,?,?,?,'offered') ON CONFLICT(owner,task) DO NOTHING RETURNING task`,
+        )
+        .get(owner, replacementTask, replacementAgent, current.instructions);
+      if (!created) {
+        db.exec("ROLLBACK");
+        return "conflict";
+      }
+      const cancelled = db
+        .prepare(
+          `UPDATE task_offers SET status='cancelled'
+          WHERE owner=? AND task=? AND agent=? AND status='offered' RETURNING task`,
+        )
+        .get(owner, task, expectedAgent);
+      if (!cancelled) {
+        db.exec("ROLLBACK");
+        return "unavailable";
+      }
+      db.prepare(
+        `INSERT INTO task_replacements(owner,previous_task,replacement_task) VALUES(?,?,?)`,
+      ).run(owner, task, replacementTask);
+      db.exec("COMMIT");
+      return "replaced";
+    } catch (error) {
+      if (db.isTransaction) db.exec("ROLLBACK");
+      throw error;
+    }
+  };
+  // Private owner reconciliation: one exact reference lookup, no content or claim keys.
+  const getReplacement = (owner, previousTask) => {
+    if (!ownerAllowed(owner) || !valid(previousTask)) return null;
+    const row = db
+      .prepare(
+        `SELECT previous_task AS previousTask, replacement_task AS replacementTask
+      FROM task_replacements WHERE owner=? AND previous_task=?`,
+      )
+      .get(owner, previousTask);
+    return row ? { ...row } : null;
+  };
   const list = (owner) =>
     ownerAllowed(owner)
       ? db
@@ -156,5 +238,5 @@ export function createDraftQueue(db, { ownerAllowed, grantAllowed }) {
     }
     return { counts, needsReview };
   };
-  return { offer, claim, finish, cancel, list, discover, overview };
+  return { offer, claim, finish, cancel, replaceOffer, getReplacement, list, discover, overview };
 }
