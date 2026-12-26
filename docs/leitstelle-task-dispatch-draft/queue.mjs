@@ -238,5 +238,42 @@ export function createDraftQueue(db, { ownerAllowed, grantAllowed }) {
     }
     return { counts, needsReview };
   };
-  return { offer, claim, finish, cancel, replaceOffer, getReplacement, list, discover, overview };
+  // Private owner workload summary (not agent presence or a claim to be working).
+  // Page by distinct recorded recipients, never include content or claim keys.
+  const workloads = (owner, after = null) => {
+    if (!ownerAllowed(owner) || (after !== null && !valid(after))) return null;
+    const recipients = db
+      .prepare(
+        "SELECT DISTINCT agent FROM task_offers WHERE owner=? AND agent>? ORDER BY agent LIMIT 51",
+      )
+      .all(owner, after ?? "");
+    const hasMore = recipients.length > 50;
+    const agents = recipients.slice(0, 50).map(({ agent }) => {
+      const counts = { offered: 0, claimed: 0, done: 0, cancelled: 0, needsReview: 0 };
+      for (const row of db
+        .prepare("SELECT task,status FROM task_offers WHERE owner=? AND agent=?")
+        .iterate(owner, agent)) {
+        counts[row.status]++;
+        if (
+          (row.status === "offered" || row.status === "claimed") &&
+          !grantAllowed(owner, row.task, agent)
+        )
+          counts.needsReview++;
+      }
+      return { agent, counts };
+    });
+    return { agents, cursor: agents.at(-1)?.agent ?? after, hasMore };
+  };
+  return {
+    offer,
+    claim,
+    finish,
+    cancel,
+    replaceOffer,
+    getReplacement,
+    list,
+    discover,
+    overview,
+    workloads,
+  };
 }
