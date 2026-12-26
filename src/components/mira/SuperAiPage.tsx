@@ -19,6 +19,7 @@ import { miraMascotEmotion } from "@/lib/mira-mascot";
 import { MiraMascot } from "@/components/mira/MiraMascot";
 import { MiraAppTemplatePicker } from "@/components/mira/MiraAppTemplatePicker";
 import { MiraConversationActivity } from "@/components/mira/MiraConversationActivity";
+import { miraHistoryPreview, searchMiraHistory } from "@/lib/mira-history-search";
 import { MiraHomeLeitstelleLink } from "@/components/mira/MiraHomeLeitstelleLink";
 import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
 import { MiraAnswerActions } from "@/components/mira/MiraAnswerActions";
@@ -811,17 +812,10 @@ export function SuperAiPage({
     return firstUser ? createMiraChatTitle(firstUser.content) : "Neuer Chat";
   }, [sessions, activeId, messages]);
 
-  const filteredSessions = useMemo(() => {
-    const query = sessionQuery.trim().toLocaleLowerCase("de-DE");
-    return sessions.filter((session) => {
-      const hasPlan = session.messages.some((message) => message.plan);
-      const lastMessage = session.messages[session.messages.length - 1]?.content ?? "";
-      const matchesFilter = sessionFilter === "all" || hasPlan;
-      const matchesQuery =
-        !query || `${session.title} ${lastMessage}`.toLocaleLowerCase("de-DE").includes(query);
-      return matchesFilter && matchesQuery;
-    });
-  }, [sessions, sessionQuery, sessionFilter]);
+  const filteredSessions = useMemo(
+    () => searchMiraHistory(sessions, sessionQuery, sessionFilter),
+    [sessions, sessionQuery, sessionFilter],
+  );
 
   useEffect(() => {
     if (!userId || !contextAllowed) {
@@ -3119,6 +3113,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   type="search"
                   autoComplete="off"
                   value={sessionQuery}
+                  maxLength={120}
                   onChange={(event) => setSessionQuery(event.target.value)}
                   placeholder="Chats durchsuchen"
                   aria-label="Gespeicherte Chats durchsuchen"
@@ -3145,12 +3140,14 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   </button>
                 ))}
               </div>
+              {sessionQuery.trim() && (
+                <p role="status" className="px-1 text-xs text-muted-foreground">
+                  {filteredSessions.length} Treffer in gespeicherten Chats
+                </p>
+              )}
               <div className="sport-ai-session-list">
                 {filteredSessions.map((session) => {
-                  const latest = session.messages[session.messages.length - 1];
-                  const preview = latest
-                    ? `${latest.role === "user" ? "Du: " : "Mira: "}${latest.content}`
-                    : "Noch keine Nachrichten";
+                  const preview = miraHistoryPreview(session, sessionQuery);
                   return (
                     <button
                       key={session.id}
