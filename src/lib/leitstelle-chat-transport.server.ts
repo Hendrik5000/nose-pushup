@@ -12,6 +12,9 @@ type AccountReply =
   | Awaited<ReturnType<ChatServerService["grantCode"]>>
   | Awaited<ReturnType<ChatServerService["revoke"]>>
   | Awaited<ReturnType<ChatServerService["listMembers"]>>;
+type IsolatedRunner = <T>(
+  work: (service: ChatServerService) => Promise<T>,
+) => Promise<T | { ok: false; status: 503 }>;
 export type ChatAction =
   | { action: "read"; after: number | null }
   | { action: "send"; clientId: string; text: string; replyTo: number | null }
@@ -65,35 +68,56 @@ export function parseChatAction(input: unknown): ChatAction | null {
       return null;
   }
 }
+type AccountResult = AccountReply | { ok: false; status: 503 };
+async function executeAccountAction(
+  service: ChatServerService,
+  verified: VerifiedAccount,
+  action: ChatAction,
+): Promise<AccountReply> {
+  switch (action.action) {
+    case "read":
+      return service.accountRead(verified, action.after);
+    case "send":
+      return service.accountSend(verified, {
+        clientId: action.clientId,
+        text: action.text,
+        replyTo: action.replyTo,
+      });
+    case "members":
+      return service.listMembers(verified);
+    case "grantAccount":
+      return service.grantAccount(verified, action.subject, action.label, action.approved);
+    case "grantCode":
+      return service.grantCode(verified, action.label, action.approved);
+    case "revoke":
+      return service.revoke(verified, action.member, action.approved);
+  }
+}
 export async function accountChat(
   config: IsolatedChatConfig,
   ownerId: string,
   verified: VerifiedAccount,
   input: unknown,
-) {
+): Promise<AccountResult> {
   const action = parseChatAction(input);
-  if (!action) return { ok: false as const, status: 400 as const };
-  if (verified.isAnonymous !== false) return { ok: false as const, status: 403 as const };
-  return withIsolatedChat<AccountReply>(config, ownerId, async (service) => {
-    switch (action.action) {
-      case "read":
-        return service.accountRead(verified, action.after);
-      case "send":
-        return service.accountSend(verified, {
-          clientId: action.clientId,
-          text: action.text,
-          replyTo: action.replyTo,
-        });
-      case "members":
-        return service.listMembers(verified);
-      case "grantAccount":
-        return service.grantAccount(verified, action.subject, action.label, action.approved);
-      case "grantCode":
-        return service.grantCode(verified, action.label, action.approved);
-      case "revoke":
-        return service.revoke(verified, action.member, action.approved);
-    }
-  });
+  if (!action) return { ok: false, status: 400 };
+  if (verified.isAnonymous !== false) return { ok: false, status: 403 };
+  // Retain the concrete existing server contract and SQLite-only deployment gate.
+  return withIsolatedChat<AccountReply>(config, ownerId, (service) =>
+    executeAccountAction(service, verified, action),
+  );
+}
+
+// The runner is supplied by trusted server/test code, never by request data.
+export async function accountChatWith(
+  run: IsolatedRunner,
+  verified: VerifiedAccount,
+  input: unknown,
+): Promise<AccountResult> {
+  const action = parseChatAction(input);
+  if (!action) return { ok: false, status: 400 };
+  if (verified.isAnonymous !== false) return { ok: false, status: 403 };
+  return run<AccountReply>((service) => executeAccountAction(service, verified, action));
 }
 function response(status: number, body: object) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -105,6 +129,12 @@ export async function handleLeitstelleAgent(
   config: IsolatedChatConfig,
   ownerId: string,
 ) {
+  return handleLeitstelleAgentWith(request, (work) => withIsolatedChat(config, ownerId, work));
+}
+
+// Same route validation for both isolated storage implementations. The actual
+// deployed handler above still uses only the existing fail-closed SQLite adapter.
+export async function handleLeitstelleAgentWith(request: Request, run: IsolatedRunner) {
   if (request.method !== "GET" && request.method !== "POST") return rejected(405);
   if (request.headers.has("origin") || request.headers.has("cookie")) return rejected(403);
   const code = request.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
@@ -115,8 +145,9 @@ export async function handleLeitstelleAgent(
       if ([...params.keys()].some((k) => k !== "after") || params.getAll("after").length > 1)
         return rejected(400);
       const raw = params.get("after");
-      if (raw !== null && !/^\d{1,15}$/.test(raw)) return rejected(400);
-      const result = await withIsolatedChat(config, ownerId, (service) =>
+      if (raw !== null && (!/^\d{1,16}$/.test(raw) || !Number.isSafeInteger(Number(raw))))
+        return rejected(400);
+      const result = await run((service) =>
         service.agentRead(code, raw === null ? null : Number(raw)),
       );
       return result.ok
@@ -144,9 +175,7 @@ export async function handleLeitstelleAgent(
       raw += decoder.decode(value, { stream: true });
     }
     const input: unknown = JSON.parse(raw + decoder.decode());
-    const result = await withIsolatedChat(config, ownerId, (service) =>
-      service.agentSend(code, input),
-    );
+    const result = await run((service) => service.agentSend(code, input));
     return result.ok
       ? response(result.duplicate ? 200 : 201, {
           message: result.message,
