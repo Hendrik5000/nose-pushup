@@ -8,7 +8,7 @@ const source = readFileSync(
   "utf8",
 );
 const body = source.match(
-  /const refresh = useCallback\(async \(\) => \{([\s\S]*?)\n  \}, \[request, merge, denyRead\]\);/,
+  /const refresh = useCallback\(async \(\) => \{([\s\S]*?)\n {2}\}, \[request, merge, denyRead\]\);/,
 )?.[1];
 assert.ok(body);
 const executable = body.replace("const batch: LeitstelleChatMessage[] = [];", "const batch = [];");
