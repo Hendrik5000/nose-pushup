@@ -42,6 +42,7 @@ import {
   sportsDbLeagueResultsPath,
   sportsDbSeason,
   sportsDbTablePath,
+  summarizeMatchdayGoals,
   type FootballLeague,
   type FootballMatch,
   type FootballTableRow,
@@ -639,10 +640,10 @@ function SportsAccountPage() {
   const upcoming = nextMatches(matches, matchday);
   const matchdayMatches = matches.filter((match) => match.groupOrder === matchday);
   const finishedCount = matchdayMatches.filter((match) => match.finished).length;
-  const goalsCount = matchdayMatches.reduce(
-    (sum, match) => sum + (match.homeGoals ?? 0) + (match.awayGoals ?? 0),
-    0,
-  );
+  const goalsSummary = summarizeMatchdayGoals(matchdayMatches, partial);
+  const goalsCount = goalsSummary.goals ?? "–";
+  const goalsLabel = goalsSummary.incomplete ? "Bekannte Tore" : "Tore";
+  const goalsCoverage = `${goalsSummary.scoredMatches}/${goalsSummary.startedMatches} gestartete Spiele mit vollständigem Spielstand`;
   const favoriteMatches = matches.filter(
     (match) => favorites.includes(match.home) || favorites.includes(match.away),
   );
@@ -859,7 +860,7 @@ function SportsAccountPage() {
             >
               <div className="flex items-center justify-between gap-3">
                 <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary">
-                  <CircleDot className="h-3.5 w-3.5" /> {matchdayLabel || "Bundesliga"}
+                  <CircleDot className="h-3.5 w-3.5" /> {matchdayLabel || "Spielübersicht"}
                 </p>
                 <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
                   {league.name}
@@ -923,7 +924,10 @@ function SportsAccountPage() {
                 </div>
                 <div>
                   <strong className="block text-lg text-foreground">{goalsCount}</strong>
-                  Tore
+                  <span>{goalsLabel}</span>
+                  <span className="block text-[10px]" title={goalsCoverage}>
+                    {goalsSummary.scoredMatches}/{goalsSummary.startedMatches} mit Stand
+                  </span>
                 </div>
               </div>
             </section>
@@ -1096,7 +1100,8 @@ function SportsAccountPage() {
                     <div className="rounded-xl bg-primary/10 p-3">
                       <strong className="block text-2xl">{goalsCount}</strong>
                       <span className="text-xs text-muted-foreground">
-                        {matchday > 0 ? "Tore am Spieltag" : "Tore in den geladenen Spielen"}
+                        {goalsLabel} {matchday > 0 ? "am Spieltag" : "in den geladenen Spielen"}
+                        <span className="block">{goalsCoverage}</span>
                       </span>
                     </div>
                     <div className="rounded-xl bg-primary/10 p-3">
