@@ -101,6 +101,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const [workoutSearch, setWorkoutSearch] = useState("");
   const workoutScope = useRef(0);
   const workoutDeleteLock = useRef(false);
+  const profileSaveScope = useRef<number | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [shareActivity, setShareActivity] = useState(true);
@@ -133,6 +134,8 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   useEffect(() => {
     let cancelled = false;
     workoutScope.current += 1;
+    setSaving(false);
+    setMsg(null);
     setWorkoutDeleteMessage(null);
     setShowAllWorkouts(false);
     setWorkoutSearch("");
@@ -232,23 +235,55 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   }, [applyProfile, needsWorkouts, sectionId]);
 
   const save = async () => {
-    if (!profile) return;
+    if (!profile || profileLoading || profileError) return;
+    const owner = profile.id;
+    const scope = workoutScope.current;
+    if (profileSaveScope.current === scope) return;
+    const patch = {
+      display_name: displayName.trim() || null,
+      avatar_url: avatarUrl.trim() || null,
+    };
+    if (
+      patch.display_name === ((profile.display_name ?? "").trim() || null) &&
+      patch.avatar_url === ((profile.avatar_url ?? "").trim() || null)
+    )
+      return;
+    profileSaveScope.current = scope;
     setSaving(true);
     setMsg(null);
-    const { data, error } = await supabase
-      .from("profiles")
-      .update({
-        display_name: displayName.trim() || null,
-        avatar_url: avatarUrl.trim() || null,
-      })
-      .eq("id", profile.id)
-      .select(PROFILE_SETTINGS_COLS)
-      .single();
-    setSaving(false);
-    if (error) setMsg("Speichern fehlgeschlagen");
-    else {
+    try {
+      const { data: before, error: beforeError } = await supabase.auth.getUser();
+      if (workoutScope.current !== scope) return;
+      if (beforeError || before.user?.id !== owner) {
+        setMsg("Profilzugriff konnte nicht bestätigt werden.");
+        return;
+      }
+      const { data, error } = await supabase
+        .from("profiles")
+        .update(patch)
+        .eq("id", owner)
+        .select(PROFILE_SETTINGS_COLS)
+        .single();
+      const { data: after, error: afterError } = await supabase.auth.getUser();
+      if (workoutScope.current !== scope || afterError || after.user?.id !== owner) return;
+      if (
+        error ||
+        !data ||
+        data.id !== owner ||
+        data.display_name !== patch.display_name ||
+        data.avatar_url !== patch.avatar_url
+      ) {
+        setMsg("Speichern konnte nicht bestätigt werden. Deine Änderungen bleiben verfügbar.");
+        return;
+      }
       applyProfile(data as Profile);
       setMsg("Profil aktualisiert");
+    } catch {
+      if (workoutScope.current === scope)
+        setMsg("Speichern fehlgeschlagen. Deine Änderungen bleiben verfügbar.");
+    } finally {
+      if (profileSaveScope.current === scope) profileSaveScope.current = null;
+      if (workoutScope.current === scope) setSaving(false);
     }
   };
 
@@ -860,7 +895,12 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
   } = props;
 
   switch (categoryId) {
-    case "profile":
+    case "profile": {
+      const changed = Boolean(
+        profile &&
+        (props.displayName.trim() !== (profile.display_name ?? "").trim() ||
+          props.avatarUrl.trim() !== (profile.avatar_url ?? "").trim()),
+      );
       return (
         <SettingsFlow>
           <SettingsBlock title="Profil bearbeiten">
@@ -869,6 +909,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               value={props.displayName}
               onChange={props.setDisplayName}
               maxLength={60}
+              disabled={props.saving || !profile}
             />
             <Field
               label="Avatar-URL"
@@ -876,20 +917,46 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               onChange={props.setAvatarUrl}
               placeholder="https://…"
               maxLength={500}
+              disabled={props.saving || !profile}
             />
             {props.message && (
               <p role="status" className="text-sm text-muted-foreground">
                 {props.message}
               </p>
             )}
-            <button
-              type="button"
-              onClick={props.onSave}
-              disabled={props.saving || !profile}
-              className="min-h-11 w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
-            >
-              {props.saving ? "Speichere…" : "Profil speichern"}
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground" aria-live="polite">
+                {!profile
+                  ? "Profil nicht verfügbar"
+                  : changed
+                    ? "Ungespeicherte Änderungen"
+                    : "Keine Änderungen"}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {changed && (
+                  <button
+                    type="button"
+                    disabled={props.saving || !profile}
+                    onClick={() => {
+                      if (!profile) return;
+                      props.setDisplayName(profile.display_name ?? "");
+                      props.setAvatarUrl(profile.avatar_url ?? "");
+                    }}
+                    className="min-h-11 rounded-full border border-border px-4 text-sm font-medium disabled:opacity-60"
+                  >
+                    Verwerfen
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={props.onSave}
+                  disabled={props.saving || !profile || !changed}
+                  className="min-h-11 rounded-full bg-foreground px-5 text-sm font-semibold text-background disabled:opacity-40"
+                >
+                  {props.saving ? "Speichere…" : "Profil speichern"}
+                </button>
+              </div>
+            </div>
           </SettingsBlock>
           {props.isAnonymous && (
             <SettingsBlock title="Fortschritt sichern">
@@ -950,6 +1017,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
           </SettingsBlock>
         </SettingsFlow>
       );
+    }
     case "apps":
       return (
         <SettingsBlock title="Apps mit eigenen Einstellungen">
@@ -1211,6 +1279,7 @@ function Field({
   placeholder,
   maxLength,
   autoComplete,
+  disabled,
 }: {
   label: string;
   value: string;
@@ -1218,6 +1287,7 @@ function Field({
   placeholder?: string;
   maxLength?: number;
   autoComplete?: string;
+  disabled?: boolean;
 }) {
   return (
     <label className="block">
@@ -1228,6 +1298,7 @@ function Field({
         placeholder={placeholder}
         maxLength={maxLength}
         autoComplete={autoComplete}
+        disabled={disabled}
         className="w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-base outline-none focus:border-primary"
       />
     </label>
