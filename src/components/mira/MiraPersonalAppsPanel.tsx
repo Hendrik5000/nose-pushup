@@ -1,8 +1,13 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Sparkles } from "lucide-react";
+import { ChevronDown, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { downloadMiraAppFile } from "@/lib/mira-app-file";
+import {
+  personalAppInstalledDate,
+  personalAppView,
+  type PersonalAppSort,
+} from "@/lib/mira-personal-app-view";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { MarketplaceAppSurface } from "@/components/marketplace/MarketplaceAppSurface";
@@ -35,6 +40,14 @@ export function MiraPersonalAppsPanel({
     items: [],
   });
   const apps = appsState.userId === userId ? appsState.items : [];
+  const [view, setView] = useState<{ userId: string; query: string; sort: PersonalAppSort }>({
+    userId,
+    query: "",
+    sort: "recent",
+  });
+  const query = view.userId === userId ? view.query : "";
+  const sort = view.userId === userId ? view.sort : "recent";
+  const displayedApps = personalAppView(apps, query, sort);
   const [openAppId, setOpenAppId] = useState<string | null>(null);
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
@@ -46,6 +59,7 @@ export function MiraPersonalAppsPanel({
   useEffect(() => {
     const nextApps = listMiraPersonalApps(userId);
     setAppsState({ userId, items: nextApps });
+    setView({ userId, query: "", sort: "recent" });
     setOpenAppId(
       initialOpenAppId && nextApps.some((app) => app.appId === initialOpenAppId)
         ? initialOpenAppId
@@ -142,50 +156,104 @@ export function MiraPersonalAppsPanel({
   return (
     <>
       <section
-        className="mt-6 rounded-[1.75rem] border border-primary/15 bg-gradient-to-br from-card/90 via-card/75 to-primary/5 p-4 shadow-lg shadow-primary/5 backdrop-blur-xl sm:p-6"
+        className="mt-6 rounded-3xl border border-border bg-background p-4 sm:p-6"
         aria-label="Meine Mira-Apps"
       >
         <header className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-sm">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-foreground">
             <Sparkles aria-hidden="true" className="h-5 w-5" />
           </span>
           <div className="min-w-0">
             <h2 className="text-base font-semibold">Meine Mira-Apps</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Deine persönlichen Apps werden unter deinem Alo-Konto gespeichert. Ist Workspace-Sync
-              aktiviert, können sie auf deine anderen eigenen Geräte übertragen werden. Hier wird
-              nichts im öffentlichen Marketplace veröffentlicht. Eine App-Datei enthält nur den
-              Bauplan mit seinen Texten, keine Kontodaten, Freigaben oder gespeicherten Eingaben.
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{apps.length} persönliche Apps</p>
+            <details className="group mt-1 text-xs text-muted-foreground">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-1">
+                Speicherung & App-Dateien
+                <ChevronDown aria-hidden="true" size={14} className="group-open:rotate-180" />
+              </summary>
+              <p className="max-w-2xl leading-relaxed">
+                Deine persönlichen Apps werden unter deinem Alo-Konto gespeichert. Ist
+                Workspace-Sync aktiviert, können sie auf deine anderen eigenen Geräte übertragen
+                werden. Hier wird nichts im öffentlichen Marketplace veröffentlicht. Eine App-Datei
+                enthält nur den Bauplan mit seinen Texten, keine Kontodaten, Freigaben oder
+                gespeicherten Eingaben.
+              </p>
+            </details>
           </div>
         </header>
+        {(apps.length > 3 || query || sort !== "recent") && (
+          <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <label>
+              <span className="sr-only">Meine Apps durchsuchen</span>
+              <input
+                type="search"
+                value={query}
+                maxLength={120}
+                onChange={(event) => {
+                  setConfirmingId(null);
+                  setRemovalError("");
+                  setView({ userId, query: event.target.value, sort });
+                }}
+                placeholder="App-Namen suchen"
+                className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
+              />
+            </label>
+            <label>
+              <span className="sr-only">Apps sortieren</span>
+              <select
+                value={sort}
+                onChange={(event) =>
+                  setView({
+                    userId,
+                    query,
+                    sort: event.target.value === "name" ? "name" : "recent",
+                  })
+                }
+                className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm sm:w-auto"
+              >
+                <option value="recent">Neueste zuerst</option>
+                <option value="name">Name A–Z</option>
+              </select>
+            </label>
+            <p role="status" className="text-xs text-muted-foreground">
+              {displayedApps.length} von {apps.length} Apps
+            </p>
+            {(query || sort !== "recent") && (
+              <button
+                type="button"
+                onClick={() => setView({ userId, query: "", sort: "recent" })}
+                className="min-h-11 justify-self-start rounded-full border border-border px-3 text-xs"
+              >
+                Zurücksetzen
+              </button>
+            )}
+          </div>
+        )}
         {apps.length === 0 ? (
           <p className="mt-4 rounded-2xl border border-dashed border-border/70 bg-background/40 px-4 py-5 text-sm leading-relaxed text-muted-foreground">
             Noch keine installierten Apps. Sag Mira im normalen Chat, was sie bauen soll, prüfe die
             Vorschau und wähle „Persönlich installieren“.
           </p>
+        ) : displayedApps.length === 0 ? (
+          <p role="status" className="mt-4 text-sm text-muted-foreground">
+            Keine persönlichen Apps passen zur Suche.
+          </p>
         ) : (
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-            {apps.map((app) => (
+            {displayedApps.map((app) => (
               <li
                 key={app.appId}
                 ref={app.appId === initialOpenAppId ? requestedAppRef : undefined}
-                className="group rounded-2xl border border-border/60 bg-background/45 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-background/70 hover:shadow-md hover:shadow-primary/5 sm:p-4"
+                className="group min-w-0 rounded-2xl border border-border bg-card p-3 sm:p-4"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 to-primary/5 text-primary ring-1 ring-primary/10">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-foreground">
                     <MarketplaceIcon icon={app.icon} className="h-5 w-5" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{app.name}</span>
                     <span className="mt-1 block text-[11px] text-muted-foreground">
-                      Installiert am{" "}
-                      {new Date(app.installedAt).toLocaleString("de-DE", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      Installiert · {personalAppInstalledDate(app.installedAt)}
                     </span>
                     <span className="mt-0.5 block text-[11px] text-muted-foreground">
                       {app.actionCount > 0 ? `${app.actionCount} Alo-Ziele` : "Ohne Alo-Ziele"}
@@ -200,7 +268,7 @@ export function MiraPersonalAppsPanel({
                       setOpenAppId(app.appId);
                     }}
                     aria-label={`${app.name} öffnen`}
-                    className="min-h-11 flex-1 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    className="min-h-11 flex-1 rounded-xl bg-foreground px-4 text-sm font-semibold text-background transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
                     Öffnen
                   </button>
