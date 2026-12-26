@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo, type FormEvent } fro
 import { useServerFn } from "@tanstack/react-start";
 import { leitstelleAccountChat } from "@/lib/leitstelle-chat.functions";
 import type { LeitstelleChatMessage } from "@/lib/leitstelle-chat-core";
+import { findLeitstelleMessages, nextLeitstelleMatch } from "@/lib/leitstelle-chat-search";
 import type { ChatAction } from "@/lib/leitstelle-chat-transport.server";
 
 type Member = {
@@ -22,6 +23,9 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
   const [reply, setReply] = useState<LeitstelleChatMessage | null>(null);
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState<Draft | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [match, setMatch] = useState<number | null>(null);
   const [memberOpen, setMemberOpen] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
   const [memberStatus, setMemberStatus] = useState("");
@@ -34,6 +38,9 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
   const cursor = useRef<number | null>(null);
   const accessEpoch = useRef(0);
   const byId = useMemo(() => new Map(messages.map((message) => [message.id, message])), [messages]);
+  const matches = useMemo(() => findLeitstelleMessages(messages, query), [messages, query]);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const searchToggleRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const mounted = useRef(false);
   const refreshing = useRef(false);
@@ -41,10 +48,12 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
   const managementBusy = useRef(false);
   const viewport = useRef<HTMLDivElement>(null);
   const allowScroll = useRef(true);
+  const searching = useRef(false);
 
   const merge = useCallback((incoming: LeitstelleChatMessage[]) => {
     const node = viewport.current;
-    allowScroll.current = !node || node.scrollHeight - node.scrollTop - node.clientHeight < 140;
+    allowScroll.current =
+      !searching.current && (!node || node.scrollHeight - node.scrollTop - node.clientHeight < 140);
     setMessages((old) =>
       Array.from(new Map([...old, ...incoming].map((m) => [m.id, m])).values()).sort(
         (a, b) => a.id - b.id,
@@ -65,6 +74,10 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
     setMembers([]);
     setOneTimeCode(null);
     setMemberOpen(false);
+    searching.current = false;
+    setSearchOpen(false);
+    setQuery("");
+    setMatch(null);
     cursor.current = null;
   }, []);
   const refresh = useCallback(async () => {
@@ -122,6 +135,29 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
     }, 4000);
     return () => window.clearInterval(id);
   }, [connected, refresh]);
+
+  function jumpToMessage(id: number) {
+    allowScroll.current = false;
+    const original = document.getElementById(`leitstelle-message-${id}`);
+    original?.focus({ preventScroll: true });
+    original?.scrollIntoView({ block: "nearest" });
+  }
+  useEffect(() => {
+    if (searchOpen) searchRef.current?.focus();
+  }, [searchOpen]);
+  function closeSearch() {
+    searching.current = false;
+    setSearchOpen(false);
+    setQuery("");
+    setMatch(null);
+    searchToggleRef.current?.focus();
+  }
+  function stepMatch(direction: 1 | -1) {
+    const id = nextLeitstelleMatch(matches, match, direction);
+    if (id === null) return;
+    setMatch(id);
+    jumpToMessage(id);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -218,8 +254,24 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
       className="flex h-full min-h-0 flex-col gap-2 bg-black px-3 pb-3 text-white"
       aria-label="Leitstelle Agentenchat"
     >
-      <header className="flex min-h-11 shrink-0 items-center gap-2 px-1">
+      <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-1 px-1">
         <h2 className="min-w-0 flex-1 text-base font-semibold">Agentenchat</h2>
+        <button
+          type="button"
+          className="min-h-11 rounded-full bg-white/10 px-3 text-sm"
+          ref={searchToggleRef}
+          aria-expanded={searchOpen}
+          disabled={!connected}
+          onClick={() => {
+            if (searchOpen) closeSearch();
+            else {
+              searching.current = true;
+              setSearchOpen(true);
+            }
+          }}
+        >
+          Suche
+        </button>
         <button
           type="button"
           className="min-h-11 rounded-full bg-white/10 px-3 text-sm"
@@ -245,6 +297,59 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
       <p role="status" className="px-1 text-xs text-neutral-300">
         {status}
       </p>
+      {searchOpen && (
+        <div className="shrink-0 rounded-2xl bg-neutral-900 p-2 text-sm">
+          <label className="sr-only" htmlFor="leitstelle-chat-search">
+            Nachrichten suchen
+          </label>
+          <div className="flex flex-wrap items-center gap-1">
+            <input
+              ref={searchRef}
+              id="leitstelle-chat-search"
+              maxLength={120}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setMatch(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  closeSearch();
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  stepMatch(e.shiftKey ? -1 : 1);
+                }
+              }}
+              placeholder="Text, Name oder #ID"
+              className="min-h-11 min-w-0 flex-1 rounded-xl bg-black px-3 text-sm"
+            />
+            <button
+              type="button"
+              className="min-h-11 rounded-full bg-white/10 px-3"
+              disabled={!matches.length}
+              onClick={() => stepMatch(-1)}
+              aria-label="Vorheriger Treffer"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-full bg-white/10 px-3"
+              disabled={!matches.length}
+              onClick={() => stepMatch(1)}
+              aria-label="Nächster Treffer"
+            >
+              ↓
+            </button>
+          </div>
+          <p role="status" className="px-1 pt-1 text-xs text-neutral-300">
+            {query.trim()
+              ? `${matches.length} Treffer im geladenen Verlauf${match !== null && matches.includes(match) ? ` · ${matches.indexOf(match) + 1} von ${matches.length}` : ""}`
+              : "Suche nur in bereits geladenen Nachrichten."}
+          </p>
+        </div>
+      )}
       {canManage && memberOpen && (
         <div className="max-h-[42dvh] shrink-0 overflow-auto rounded-2xl bg-neutral-900 p-3">
           <h3 className="text-sm font-semibold">Persönliche Chat-Zugänge</h3>
@@ -389,7 +494,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
               key={m.id}
               id={`leitstelle-message-${m.id}`}
               tabIndex={-1}
-              className="mb-3 grid min-w-0 justify-items-start gap-1 rounded-xl focus-visible:outline focus-visible:outline-white/60"
+              className={`mb-3 grid min-w-0 justify-items-start gap-1 rounded-xl focus-visible:outline focus-visible:outline-white/60 ${searchOpen && match === m.id ? "outline outline-white/60" : ""}`}
             >
               <span className="flex flex-wrap gap-2 text-xs text-neutral-400">
                 <strong className="text-neutral-100">{m.sender}</strong>
@@ -412,9 +517,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
                   disabled={!quoted}
                   className="max-w-full break-words rounded-xl bg-neutral-900 px-3 py-2 text-left text-xs text-neutral-300 disabled:cursor-default"
                   onClick={() => {
-                    const original = document.getElementById(`leitstelle-message-${m.replyTo}`);
-                    original?.focus({ preventScroll: true });
-                    original?.scrollIntoView({ block: "nearest" });
+                    if (m.replyTo !== null) jumpToMessage(m.replyTo);
                   }}
                 >
                   Antwort auf #{m.replyTo}
