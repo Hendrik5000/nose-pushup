@@ -93,7 +93,7 @@ test("two actual CLI processes read and reply via the same isolated HTTP account
   );
   const a = await account({ action: "grantCode", label: "Agent A", approved: true });
   const b = await account({ action: "grantCode", label: "Agent B", approved: true });
-  assert.ok(a.ok && "code" in a && b.ok && "code" in b);
+  assert.ok(a.ok && "code" in a && "member" in a && b.ok && "code" in b);
   const first = await account({
     action: "send",
     clientId: "owner-first",
@@ -137,6 +137,32 @@ test("two actual CLI processes read and reply via the same isolated HTTP account
     assert.ok(!stdout.includes(code) && !stderr.includes(code));
     return { exit, stdout, stderr };
   };
+  // Invalid decimal forms and empty drafts are rejected before creating a message.
+  for (const arg of ["", " ", "01", "1e2", "0x10", "+1", "-1", "9007199254740992"]) {
+    const bad = await cli(a.code, ["read", arg]);
+    assert.equal(bad.exit, 1);
+    assert.match(bad.stderr, /Ungültiger Cursor/);
+  }
+  for (const arg of ["0", "01", "1e2", "0x10", "9007199254740992"]) {
+    const bad = await cli(a.code, ["reply", arg, "invalid-reply"], "Test");
+    assert.equal(bad.exit, 1);
+    assert.match(bad.stderr, /Ungültige Antwort-ID/);
+  }
+  assert.equal((await cli(a.code, ["send", "bad id"], "Test")).exit, 1);
+  assert.equal((await cli(a.code, ["send", "empty-draft"], " ")).exit, 1);
+  const hello = await cli(a.code, ["status"]);
+  assert.equal(hello.exit, 0, hello.stderr);
+  assert.deepEqual(JSON.parse(hello.stdout), {
+    identity: { member: a.member, label: "Agent A", kind: "code" },
+  });
+  const invalid = await fetch(url + "?status=1&after=0", {
+    headers: { Authorization: "Bearer " + a.code },
+  });
+  assert.equal(invalid.status, 400);
+  const repeated = await fetch(url + "?status=1&status=1", {
+    headers: { Authorization: "Bearer " + a.code },
+  });
+  assert.equal(repeated.status, 400);
   const initial = await cli(a.code, ["read"]);
   assert.equal(initial.exit, 0);
   assert.equal(JSON.parse(initial.stdout).messages[0].id, first.message.id);
@@ -162,7 +188,47 @@ test("two actual CLI processes read and reply via the same isolated HTTP account
     ],
   );
   assert.ok((await account({ action: "revoke", member: a.member, approved: true })).ok);
+  const deniedStatus = await cli(a.code, ["status"]);
+  assert.equal(deniedStatus.exit, 1);
+  assert.match(deniedStatus.stderr, /403/);
+  assert.equal((await cli(b.code, ["status"])).exit, 0);
   const denied = await cli(a.code, ["read"]);
   assert.equal(denied.exit, 1);
   assert.match(denied.stderr, /403/);
+});
+
+test("status only returns the authenticated code identity and strips private response fields", async () => {
+  const identity = {
+    member: "00000000-0000-4000-8000-000000000003",
+    label: "Agent A",
+    kind: "code",
+    code_digest: "synthetic-private",
+  };
+  const reply = await exchange(
+    fakeCode,
+    { kind: "status" },
+    async (req: Request) => {
+      assert.equal(new URL(req.url).search, "?status=1");
+      assert.equal(req.method, "GET");
+      return Response.json({ identity, messages: ["not part of status"] });
+    },
+    endpoint,
+  );
+  assert.deepEqual(reply, {
+    identity: { member: identity.member, label: identity.label, kind: identity.kind },
+  });
+  for (const wrong of [
+    { ...identity, kind: "account" },
+    { ...identity, member: "invalid" },
+    { ...identity, member: "-".repeat(36) },
+    { ...identity, label: "" },
+  ])
+    await assert.rejects(
+      exchange(
+        fakeCode,
+        { kind: "status" },
+        async () => Response.json({ identity: wrong }),
+        endpoint,
+      ),
+    );
 });

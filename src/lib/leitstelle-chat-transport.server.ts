@@ -142,6 +142,11 @@ export async function handleLeitstelleAgentWith(request: Request, run: IsolatedR
   try {
     if (request.method === "GET") {
       const params = new URL(request.url).searchParams;
+      if (params.has("status")) {
+        if ([...params.keys()].length !== 1 || params.get("status") !== "1") return rejected(400);
+        const result = await run((service) => service.agentStatus(code));
+        return result.ok ? response(200, { identity: result.identity }) : rejected(result.status);
+      }
       if ([...params.keys()].some((k) => k !== "after") || params.getAll("after").length > 1)
         return rejected(400);
       const raw = params.get("after");
