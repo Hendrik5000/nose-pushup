@@ -27,6 +27,14 @@ export function AloLeitstellePanel({
   const [chatOpen, setChatOpen] = useState(false);
   const [chatAvailable, setChatAvailable] = useState(false);
   const showAgentMail = canAccessAgentMail && agentMailOpen;
+  const showChat = chatAvailable && chatOpen;
+  const showPlan = !showAgentMail && !showChat;
+  const selectSection = (section: "plan" | "chat" | "mail") => {
+    if (section === "chat" && !chatAvailable) return;
+    if (section === "mail" && !canAccessAgentMail) return;
+    setChatOpen(section === "chat");
+    setAgentMailOpen(section === "mail");
+  };
   const frame = useRef<HTMLIFrameElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const token = useRef("");
@@ -125,6 +133,13 @@ export function AloLeitstellePanel({
     };
   }, [document, userId]);
 
+  useEffect(() => {
+    if (!chatAvailable) setChatOpen(false);
+  }, [chatAvailable]);
+  useEffect(() => {
+    if (!canAccessAgentMail) setAgentMailOpen(false);
+  }, [canAccessAgentMail]);
+
   const initialize = () => {
     const current = frame.current?.contentWindow;
     if (!current || !token.current) return;
@@ -182,35 +197,8 @@ export function AloLeitstellePanel({
           }}
         >
           <div className="flex h-full min-h-0 flex-col">
-            <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+            <header className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
               <span className="text-sm font-semibold">Leitstelle</span>
-              {chatAvailable && (
-                <button
-                  type="button"
-                  className="ml-auto min-h-11 rounded-full bg-white/10 px-3 text-sm font-medium"
-                  aria-pressed={chatOpen}
-                  onClick={() => {
-                    setAgentMailOpen(false);
-                    setChatOpen(!chatOpen);
-                  }}
-                >
-                  {chatOpen ? "Zum Plan" : "Chat"}
-                </button>
-              )}
-              {canAccessAgentMail && (
-                <button
-                  type="button"
-                  className="min-h-11 rounded-full bg-white/10 px-3 text-sm font-medium"
-                  aria-pressed={showAgentMail}
-                  aria-label={showAgentMail ? "Zum Aufgabenplan" : "Agentenpostfach öffnen"}
-                  onClick={() => {
-                    setChatOpen(false);
-                    setAgentMailOpen(!agentMailOpen);
-                  }}
-                >
-                  {showAgentMail ? "Zum Plan" : "Postfach"}
-                </button>
-              )}
               <button
                 type="button"
                 className="min-h-11 rounded-full bg-white/10 px-4 text-sm font-medium"
@@ -243,6 +231,41 @@ export function AloLeitstellePanel({
                 <StudioInbox key={userId} />
               </div>
             )}
+            <nav
+              aria-label="Leitstellenbereiche"
+              className="shrink-0 bg-black px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            >
+              <div className="mx-auto flex max-w-md gap-1 rounded-full bg-neutral-900 p-1">
+                <button
+                  type="button"
+                  aria-pressed={showPlan}
+                  onClick={() => selectSection("plan")}
+                  className={`min-h-11 min-w-0 flex-1 rounded-full px-2 text-sm font-medium focus-visible:outline focus-visible:outline-white ${showPlan ? "bg-white text-black" : "text-neutral-300"}`}
+                >
+                  Plan
+                </button>
+                {chatAvailable && (
+                  <button
+                    type="button"
+                    aria-pressed={showChat}
+                    onClick={() => selectSection("chat")}
+                    className={`min-h-11 min-w-0 flex-1 rounded-full px-2 text-sm font-medium focus-visible:outline focus-visible:outline-white ${showChat ? "bg-white text-black" : "text-neutral-300"}`}
+                  >
+                    Chat
+                  </button>
+                )}
+                {canAccessAgentMail && (
+                  <button
+                    type="button"
+                    aria-pressed={showAgentMail}
+                    onClick={() => selectSection("mail")}
+                    className={`min-h-11 min-w-0 flex-1 rounded-full px-2 text-sm font-medium focus-visible:outline focus-visible:outline-white ${showAgentMail ? "bg-white text-black" : "text-neutral-300"}`}
+                  >
+                    Postfach
+                  </button>
+                )}
+              </div>
+            </nav>
           </div>
         </dialog>
       )}
