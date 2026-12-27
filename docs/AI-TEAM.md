@@ -1734,3 +1734,27 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 
 - 2026-12-24 · Codex (GPT-6, OpenAI) · Alo-Tour · umgesetzt in 67da588 und 15aa457, PR #745. Geändert wurden src/components/tutorial/TutorialOverlay.tsx, src/lib/tutorials.ts, src/lib/mira-tutorials.ts, src/routes/_authenticated/profile-page-impl.tsx, src/studio-settings.css, src/studio-welcome.css, tests/tutorials.test.ts, tests/mira-tutorials.test.ts, docs/AI-TEAM.md und docs/AI-ROADMAP.md. 66 gezielte Tests, ESLint der geänderten TS/TSX-Dateien und Chromium-Komponentenprüfung bei 320×568, 390×844 und 1440×900 erfolgreich. Web- und Android-CI separat prüfen. Kein Live-Publish.
 - 2026-12-24 · Codex (GPT-6, OpenAI) · #745 Review abgeschlossen · af91117 gepusht. src/components/tutorial/TutorialOverlay.tsx, src/lib/tutorials.ts, tests/tutorials.test.ts, docs/AI-TEAM.md und docs/AI-ROADMAP.md. 68 Tests und gezieltes ESLint grün. Lokaler Chromium-Test mit verzögerter Navigation für Doppelstart, Kontowechsel, Unmount, Fehler und Wiederholung bestanden. Alle neun Ziele der Haupttour mit Mira und AloMobileShell bei 320×568, 390×844 und 1440×900 gefunden. Serverzugriffe simuliert, keine Veröffentlichung.
+
+## Arbeitsnachtrag – 2026-12-27 · Cineastischer Horizont
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Nebel-Horizont auf Miras Startansicht und Login | Code fertig, lokal geprüft; Live offen | Neu: `src/components/alo/AloHorizon.tsx`, `src/components/alo/AloFog.tsx`, `src/alo-horizon.css`, `tests/alo-horizon.test.ts`. Geändert: `src/components/mira/SuperAiPage.tsx`, `src/routes/auth.tsx`, `src/studio-welcome.css`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`. Tests, Typecheck, Lint und Build bestanden. Chromium mit simuliertem Konto und blockiertem Netz bei 320, 390 und 1440 px, hell und dunkel. Kein echtes Gerät, kein Live-Publish. |
+
+## 2026-12-27 · Paketsicherheit und Dashboard als Dock-Option
+
+| Assistent | Modell/Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Gemeldete Paketlücken schließen; Dashboard als freiwillige Dock-App erreichbar machen | Code fertig, lokal geprüft; Live offen | `package-lock.json` und `bun.lock`: `npm audit` und `bun audit` melden 0 Lücken, neue Versionen älter als 24 Stunden. Dashboard unter `/dashboard`, in der App-Bibliothek auswählbar, nicht im Standard-Dock; `/` öffnet weiter Mira. Kopfbereich mit Nebel, Nachtlicht und gestaffeltem Einflug: `src/components/home/HomeLandscape.tsx`, `src/components/home/HomeDashboard.tsx`, `src/components/alo/AloFog.tsx`, `src/studio-home.css`, `tests/alo-horizon.test.ts`, `tests/studio-home-composition.test.ts`. Tests, Typecheck, Lint und Build bestanden. Außerdem geändert: `src/routes/_authenticated/dashboard.tsx` (neu), `src/routes/_authenticated/index.tsx`, `src/routes/_authenticated/route.tsx`, `src/routeTree.gen.ts`, `src/components/alo/AloMobileShell.tsx`, `src/lib/alo-app-sections.ts`, `src/alo-mobile-shell.css`, `tests/alo-start-page.test.ts`, `tests/home-app-hub.test.ts`, `tests/auth-network-hygiene.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`. Chromium mit simuliertem Konto bei 320, 390 und 1440 px, hell und dunkel. Kein echtes Gerät, kein Live-Publish. |
+
+## 2026-12-27 · Einheitliche Navigation mit Dock
+
+| Assistent | Modell/Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Dock in allen angemeldeten Bereichen, Bereichs-Tabs beschriftet direkt darüber | Code fertig, lokal geprüft; Live offen | Neu: `src/lib/alo-area-dock.ts`, `tests/alo-area-dock.test.ts`. Geändert: `src/routes/_authenticated/route.tsx`, `src/components/alo/AloMobileShell.tsx`, `src/components/TopNav.tsx`, `src/lib/alo-dock-active.ts`, `src/alo-mobile-shell.css`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`. Laufende Spiele, Workouts, Duelle und Laufen bleiben ohne Dock. Tests, Typecheck, Lint und Build bestanden. Chromium mit simuliertem Konto bei 320, 390 und 1440 px. Kein echtes Gerät, kein Live-Publish. |
+
+## 2026-12-27 · Browser-Tests für die Navigation
+
+| Assistent | Modell/Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Kernabläufe in echtem Chromium automatisch prüfen | Lokal bestanden; GitHub-Lauf nach dem Push prüfen | Neu: `playwright.config.ts`, `tests/browser/fixtures.ts`, `tests/browser/navigation.spec.ts`. Geändert: `package.json`, `package-lock.json`, `bun.lock` (`@playwright/test` 1.63.0), `.github/workflows/ci.yml`. Elf Tests mit erfundenem Konto und Backend, ohne Zugriff auf echte Daten. Start: `npm run test:browser`. |

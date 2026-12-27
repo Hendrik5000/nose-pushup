@@ -1,3 +1,4 @@
+import { AloFog } from "@/components/alo/AloFog";
 import { Dawn } from "@/components/tutorial/Dawn";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -149,6 +150,7 @@ function AuthPage() {
       <div className="studio-entry">
         <div className="studio-cover">
           <Dawn />
+          <AloFog tone="night" />
           <span>Alo</span>
           <p>
             Dein Tag.

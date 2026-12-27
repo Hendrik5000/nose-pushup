@@ -15,6 +15,7 @@ import {
   MiraCompanionStatus,
   useMiraMascotPreference,
 } from "@/components/mira/MiraCompanion";
+import { AloHorizon } from "@/components/alo/AloHorizon";
 import { miraMascotEmotion } from "@/lib/mira-mascot";
 import { MiraMascot } from "@/components/mira/MiraMascot";
 import { MiraAppTemplatePicker } from "@/components/mira/MiraAppTemplatePicker";
@@ -2146,6 +2147,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         <main
           className={`classic-only alo-classic-mira alo-tablet-mira mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-4 pt-5 pb-3 ${sketchLayout ? "alo-mira-sketch-page" : ""}`}
         >
+          {sketchLayout && !local && messages.length === 0 && !activePendingUserMessage && (
+            <AloHorizon />
+          )}
           <div
             className={
               sketchLayout ? "alo-mira-sketch-header" : "mb-2 flex w-full items-center gap-2"

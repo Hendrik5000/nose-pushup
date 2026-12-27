@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Dumbbell, LayoutGrid, Sparkles } from "lucide-react";
+import { AloFog } from "@/components/alo/AloFog";
 import { HomeLandscape } from "./HomeLandscape";
 import { useEffect, useState } from "react";
 
@@ -92,6 +93,7 @@ function HomeDashboardHero({
   return (
     <div className="studio-hero">
       <HomeLandscape sky={heroImageForToday(now)} />
+      <AloFog />
       <div className="studio-intro">
         <p>{dateLabel(now)}</p>
         <h2 id="home-dashboard-heading">

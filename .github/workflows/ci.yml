@@ -45,6 +45,26 @@ jobs:
         env:
           REQUIRE_PRIVATE_GAME_BUILD: "1"
 
+  browser:
+    name: Browser Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: npm run test:browser
+
   android-agent:
     name: Android Agent Build
     runs-on: ubuntu-latest

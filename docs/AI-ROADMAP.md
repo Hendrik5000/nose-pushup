@@ -2815,6 +2815,33 @@ tests/theme.test.ts
 ### 2026-12-24 · Korrektur zum Tour-Einstieg in #745
 - [x] Der Einstieg über / leitet nach /ai weiter. Die Haupttour folgt jetzt Mira → App-Bibliothek → Dock. af91117 schützt den Tourstart bei parallelen Anfragen, Kontowechsel und Navigationsfehlern. 68 Tests, ESLint und lokale Chromium-Prüfung mit simuliertem Backend bestanden. Web- und Android-CI separat prüfen.
 
+### 2026-12-27 · Cineastischer Horizont auf Miras Startansicht und Login
+
+- [x] Dekorative Szene hinter Miras leerer Startansicht: Horizont steigt aus WebGL-Nebel auf, Morgenlicht im hellen und Nachtlicht im dunklen Modus. Nebelschicht auch über dem Login-Bild. Aufbau, Texte, Navigation und Abläufe unverändert; die Szene verschwindet mit der ersten Nachricht. Gestaltungsidee nach der freien MotionSites-Vorlage „Solar Fog“, ohne fremde Medien oder externe Aufrufe.
+- [x] Standbild bei reduzierter Bewegung, Pause bei verdeckter Seite, ausgeblendet bei Farbwelt „Kontrast“ und hohem Kontrast. Tests, Typecheck, Lint und Build lokal bestanden; Chromium bei 320, 390 und 1440 px in beiden Modi.
+- [ ] Bildrate und Akkuverbrauch auf echten Smartphones prüfen. Kein Live-Publish.
+
+### 2026-12-27 · Paketsicherheit und Dashboard als Dock-Option
+
+- [x] Gemeldete Paketlücken in `package-lock.json` und `bun.lock` geschlossen; beide Audits melden 0. `package.json` unverändert.
+- [x] Dashboard als freiwillige App unter `/dashboard`: in der Bibliothek auswählbar, ins Dock ablegbar, endet über dem Dock. Standard-Dock und Startseite Mira unverändert.
+- [x] Dashboard-Kopf mit lebendem Nebel, eigenem Nachtlicht, aufsteigenden Bergen und nacheinander einfliegenden Karten; Standbild bei reduzierter Bewegung, Nebel pausiert außerhalb des Sichtbereichs.
+- [ ] Lovable-Build mit dem neuen `bun.lock` und Dashboard auf echtem Gerät prüfen. Kein Live-Publish.
+
+### 2026-12-27 · Einheitliche Navigation mit Dock
+
+- [x] Dock bleibt in Training, Health, Werkzeugen, Postfach, Battle, Ranglisten, Clubs, Spieleübersicht und Einstellungen sichtbar. Bereichs-Tabs stehen beschriftet direkt darüber, der aktive Tab ist immer im Bild.
+- [x] Laufende Spiele, Workouts, Duelle und Laufen bewusst ohne Dock, damit ein Fehltipp nichts beendet.
+- [x] Titel „Gesundheit“ bricht auf schmalen Bildschirmen nicht mehr in Silben um. Die Health-Tabs erscheinen nur noch einmal.
+- [ ] Öffentliche Seiten (Alo Sports, Fußball, Marketplace) nutzen weiter die eigene Leiste, weil sie ohne Anmeldung funktionieren.
+- [ ] Auf echtem Smartphone prüfen. Kein Live-Publish.
+
+### 2026-12-27 · Browser-Tests für die Navigation
+
+- [x] Chromium prüft Login-Weiterleitung, Bereichs-Tabs, Dock-Wechsel, optionales Dashboard, Vollbild-Aktivitäten ohne Dock und das Layout bei 320, 390 und 1440 px (`npm run test:browser`).
+- [ ] Weitere Abläufe ergänzen: Mira-Eingabe, Aufgabe speichern, Training abschließen.
+- [ ] CSS schrittweise vereinfachen, abgesichert durch diese Tests.
+
 ### 2026-12-27 · Admin-only-Dart-Duell (PR #862)
 - [x] Auf `origin/main` `c0bd57498fc4063e5cabbff9baff8b978791279a` rebased; lokales Dart-301-Match mit adaptiver KI, Admin-only-Kachel und fail-closed Direktaufruf in `/tools`. Die ursprüngliche +20-XP-Serverfunktion mit Migration war ungeeignet für die Prüfung von Spielleistungen; ihr Server- und Migrationspfad ist im Sicherheitsfolgeentwurf vollständig entfernt. Kein Shared-XP oder Wettbewerbspunkt durch private Matches. PR: https://github.com/Hendrik5000/nose-pushup/pull/862.
 - [x] Auf dem ursprünglichen Head nach Rebase 12/12 Dart-Tests, TypeScript, Produktionsbuild, Prettier für geänderte TS-Dateien und Diff-Check bestanden; ESLint 0 Fehler / 29 Warnungen. `npm test` bestand auf dem Feature-Stand vor Rebase mit 2.740/2.740. Auf dem vorherigen PR-Head waren 2× `Lint & Build` und 2× Android-Build erfolgreich; der aktuelle Head braucht nach dem Rebase einen neuen CI-Lauf.

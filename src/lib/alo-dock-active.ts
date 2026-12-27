@@ -4,6 +4,11 @@ type DockFolderLink = { id: string; apps: readonly string[] };
 const parentApp = new Map([
   ["gta6", "games"],
   ["settings", "settings"],
+  ["exercises", "training"],
+  ["programs", "training"],
+  ["calisthenics", "training"],
+  ["coach", "training"],
+  ["mira-devices", "mira"],
   ["match", "sport"],
   ["football", "sport"],
 ]);
