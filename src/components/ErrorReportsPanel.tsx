@@ -169,9 +169,9 @@ export function ErrorReportsPanel() {
         </div>
       )}
       <p role="note" className="text-xs leading-relaxed text-muted-foreground">
-        Kurzbericht: nur Anzahl, Bereich, Quelle, Art und Status der Treffer auf allen Seiten. Keine
-        Meldungstexte, Kontokennungen, URLs, Zeitstempel oder technischen Details. Kopieren sendet
-        nichts automatisch.
+        Kurzbericht: nur Anzahl, Bereich, Quelle, Art, Status und erkannte Fehlerkategorie der
+        Treffer. Keine Meldungstexte, Kontokennungen, URLs, Zeitstempel oder technischen Details.
+        Kopieren sendet nichts automatisch.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <button

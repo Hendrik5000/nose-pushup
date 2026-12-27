@@ -1,3 +1,4 @@
+import { PrivateGameSettingsBridge } from "@/components/settings/PrivateGameSettingsBridge";
 import { NeonhainSaveControls } from "@/components/NeonhainSaveControls";
 import { NeonhainPhotoExport } from "@/components/NeonhainPhotoExport";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
@@ -487,7 +488,8 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
   );
   const player = (
     <main
-      data-game-full-bleed={edgeToEdge ? "true" : undefined}
+      data-game-full-bleed="true"
+      data-alo-game-settings-shell="true"
       ref={gameShellRef}
       onKeyDown={(event) => {
         if (menuOpen && event.key === "Escape") closeMenu();
@@ -550,6 +552,15 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
         >
           Spielinhalt wird geladen …
         </p>
+      )}
+      {currentDocument && hasAccess && currentLoad?.status === "loaded" && (
+        <PrivateGameSettingsBridge
+          key={user.id + ":" + selectedGame + ":" + currentLoad.revision}
+          userId={user.id}
+          game={selectedGame}
+          title={title}
+          frame={gameFrameRef}
+        />
       )}
       {edgeToEdge && currentDocument && hasAccess && (
         <NeonhainPhotoExport key={user.id} frame={gameFrameRef} />
@@ -701,5 +712,5 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
     </main>
   );
   // A transformed Alo card can otherwise turn a fixed game into an inset viewport.
-  return edgeToEdge && viewportHost ? createPortal(player, viewportHost) : player;
+  return viewportHost ? createPortal(player, viewportHost) : player;
 }
