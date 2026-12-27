@@ -7,6 +7,8 @@ import {
   dartsProfileStorageKey,
   defaultDartsProfile,
   finishDartsProfile,
+  isValidDartsVisitScore,
+  possibleDartsFinish,
   readDartsProfile,
   sampleAiDarts,
   saveDartsProfile,
@@ -198,4 +200,66 @@ test("score input exposes validation errors and result announcements are atomic"
   assert.match(source, /scoreInputRef\.current\?\.focus\(\)/);
   assert.match(source, /aria-invalid=\{Boolean\(entryError\)\}/);
   assert.match(source, /role="status"\s+aria-live="polite"\s+aria-atomic="true"/);
+});
+
+test("real darts allow only reachable totals and consistent individual throws", () => {
+  assert.equal(isValidDartsVisitScore(180), true);
+  assert.equal(isValidDartsVisitScore(179), false);
+  assert.equal(isValidDartsVisitScore(178), false);
+  assert.equal(isValidDartsVisitScore(170), true);
+  assert.throws(() => scoreDartsVisit(createDartsMatch(), "player", 179));
+  assert.throws(() => scoreDartsVisit(createDartsMatch(), "player", 59, [59, 0, 0]));
+  assert.throws(() => scoreDartsVisit(createDartsMatch(), "player", 60, [20, 20, 19]));
+});
+
+test("the simulated AI never throws an impossible individual dart score", () => {
+  const legal = new Set([
+    0,
+    25,
+    50,
+    ...Array.from({ length: 20 }, (_, i) => i + 1).flatMap((n) => [n, 2 * n, 3 * n]),
+  ]);
+  for (let skill = 12; skill <= 78; skill++)
+    for (let step = 0; step <= 20; step++) {
+      const darts = sampleAiDarts(skill, () => step / 20);
+      assert.ok(darts.every((n) => legal.has(n)));
+      assert.ok(isValidDartsVisitScore(darts.reduce((a, b) => a + b, 0)));
+    }
+});
+
+test("straight-out finish suggestions use one to three real nonzero scores and exactly the target", () => {
+  assert.deepEqual(possibleDartsFinish(50), [50]);
+  assert.deepEqual(possibleDartsFinish(120), [60, 60]);
+  assert.deepEqual(possibleDartsFinish(180), [60, 60, 60]);
+  assert.equal(possibleDartsFinish(179), null);
+  assert.equal(possibleDartsFinish(301), null);
+  for (let n = 1; n <= 180; n++) {
+    const finish = possibleDartsFinish(n);
+    if (isValidDartsVisitScore(n)) {
+      assert.ok(finish && finish.length <= 3 && finish.every((v) => v > 0));
+      assert.equal(
+        finish.reduce((a, b) => a + b, 0),
+        n,
+      );
+      assert.ok(isValidDartsVisitScore(n));
+    } else assert.equal(finish, null);
+  }
+});
+
+test("darts pause guards AI and input and requests confirmation before discarding a round", () => {
+  const component = readFileSync(
+    new URL("../src/components/DartsMiniGame.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    component,
+    /if \(paused \|\| match\.status !== "playing" \|\| match\.turn !== "ai"\) return/,
+  );
+  assert.match(component, /if \(pausedRef\.current \|\| epoch !== roundEpoch\.current\) return/);
+  assert.match(
+    component,
+    /if \(match\.status === "playing" && \(!pausedRef\.current \|\| !confirmRestart\)\) return/,
+  );
+  assert.match(component, /dialog\.showModal\(\)/);
+  assert.match(component, /value=\{DARTS_START_SCORE - remaining\}/);
 });

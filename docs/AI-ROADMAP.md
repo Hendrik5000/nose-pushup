@@ -2903,3 +2903,10 @@ tests/theme.test.ts
 - [ ] Vollsuite, echte Mobilgeräte, Leistung unter Last und Abnahme mit angemeldeter Alo-Sitzung offen. Lokaler Stand ohne Push, PR, Merge oder Live-Veröffentlichung.
 
 - [x] 27.12. · Jarvis-Korrektur: bestehender Kamera-Regressionstest prüft jetzt die drei tatsächlichen Zweige (VECTOR, Fußweg, Fahrzeug) statt der alten starren Textform. Zwei gezielte lokale Tests grün. Unveränderte Spiellogik; vollständige CI und Live-Abnahme weiterhin separat.
+
+
+### 2026-12-27 · Alo Darts HUD und Pausenmenü
+
+- [x] Eigene Admin-Spielrunde live bis zum ersten Gegenzug geprüft (60 Punkte, KI 40 Punkte), kein Sieg oder XP-Claim. Live noch ältere XP-Anzeige.
+- [x] Lokal kompaktes Zweispieler-HUD mit tatsächlichem Rest/erzielten Punkten, ruhiger Kopfzeile, Pause friert KI-Timer und Eingabe ein, bestätigter Neustart, keine Spielbilanz vor Abschluss. Echte erreichbare Dreipfeilwerte, Straight-out-Finish-Hinweise und gültige KI-Punktwerte. Admin-Gate und kein gemeinsamer XP-Claim unverändert. 17 lokale Tests, simulierte Komponentenausführung und Prettier grün.
+- [ ] CI, tatsächliche UI der neuen Version, Live-Release nach Sicherheit separat.
