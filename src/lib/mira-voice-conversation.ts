@@ -32,12 +32,7 @@ export type MiraSpeechRecognitionLike = {
   stop: () => void;
   abort?: () => void;
   onstart: (() => void) | null;
-  onresult:
-    | ((event: {
-        resultIndex: number;
-        results: RecognitionResultsLike;
-      }) => void)
-    | null;
+  onresult: ((event: { resultIndex: number; results: RecognitionResultsLike }) => void) | null;
   onerror: ((event?: RecognitionErrorLike) => void) | null;
   onend: (() => void) | null;
 };
@@ -73,14 +68,7 @@ export type MiraVoiceConversationControllerOptions = {
 const RECOGNITION_RESTART_MS = 250;
 const END_OF_UTTERANCE_MS = 550;
 const BROWSER_START_TIMEOUT_MS = 10_000;
-const INTERRUPTION_COMMANDS = new Set([
-  "halt",
-  "nein",
-  "stopp",
-  "stop",
-  "warte",
-  "moment",
-]);
+const INTERRUPTION_COMMANDS = new Set(["halt", "nein", "stopp", "stop", "warte", "moment"]);
 
 function normalizeSpeech(value: string): string {
   return value
@@ -93,28 +81,17 @@ function normalizeSpeech(value: string): string {
 }
 
 /** True for a recognized phrase that is probably a contiguous fragment of Mira's current audio. */
-export function isLikelyMiraSpeechEcho(
-  candidate: string,
-  spokenText: string,
-): boolean {
+export function isLikelyMiraSpeechEcho(candidate: string, spokenText: string): boolean {
   const candidateWords = normalizeSpeech(candidate).split(" ").filter(Boolean);
   const spokenWords = normalizeSpeech(spokenText).split(" ").filter(Boolean);
   if (!candidateWords.length || !spokenWords.length) return false;
-  if (
-    candidateWords.length === 1 &&
-    INTERRUPTION_COMMANDS.has(candidateWords[0])
-  )
-    return false;
+  if (candidateWords.length === 1 && INTERRUPTION_COMMANDS.has(candidateWords[0])) return false;
   if (candidateWords.length === 1) {
-    return (
-      candidateWords[0].length >= 5 && spokenWords.includes(candidateWords[0])
-    );
+    return candidateWords[0].length >= 5 && spokenWords.includes(candidateWords[0]);
   }
   if (candidateWords.length > spokenWords.length) return false;
   return spokenWords.some((_, start) =>
-    candidateWords.every(
-      (word, offset) => spokenWords[start + offset] === word,
-    ),
+    candidateWords.every((word, offset) => spokenWords[start + offset] === word),
   );
 }
 
@@ -141,9 +118,7 @@ export class MiraVoiceConversationController {
   private speechStartTimer: ReturnType<typeof setTimeout> | null = null;
   private finalTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(
-    private readonly options: MiraVoiceConversationControllerOptions,
-  ) {}
+  constructor(private readonly options: MiraVoiceConversationControllerOptions) {}
 
   start(): void {
     if (this.active) return;
@@ -192,11 +167,7 @@ export class MiraVoiceConversationController {
 
   /** Stop the current answer but keep the explicitly started session listening for an interruption. */
   interruptSpeech(): void {
-    if (
-      !this.active ||
-      (this.phase !== "speaking" && this.phase !== "preparing")
-    )
-      return;
+    if (!this.active || (this.phase !== "speaking" && this.phase !== "preparing")) return;
     this.cancelSpeech();
     this.setPhase(this.recognitionReady ? "listening" : "connecting");
     if (!this.recognition) this.startRecognition(this.session);
@@ -237,11 +208,9 @@ export class MiraVoiceConversationController {
     this.recognition = recognition;
     this.recognitionReady = false;
     const markReady = () => {
-      if (!this.isCurrentSession(session) || this.recognition !== recognition)
-        return;
+      if (!this.isCurrentSession(session) || this.recognition !== recognition) return;
       this.recognitionReady = true;
-      if (this.recognitionStartTimer !== null)
-        clearTimeout(this.recognitionStartTimer);
+      if (this.recognitionStartTimer !== null) clearTimeout(this.recognitionStartTimer);
       this.recognitionStartTimer = null;
       if (this.phase === "connecting") this.setPhase("listening");
     };
@@ -258,15 +227,10 @@ export class MiraVoiceConversationController {
     }, BROWSER_START_TIMEOUT_MS);
 
     recognition.onresult = (event) => {
-      if (!this.isCurrentSession(session) || this.recognition !== recognition)
-        return;
+      if (!this.isCurrentSession(session) || this.recognition !== recognition) return;
       markReady();
       const newFinals: string[] = [];
-      for (
-        let index = event.resultIndex;
-        index < event.results.length;
-        index += 1
-      ) {
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
         const result = event.results[index];
         const transcript = result?.[0]?.transcript?.trim() ?? "";
         if (!transcript) continue;
@@ -283,25 +247,19 @@ export class MiraVoiceConversationController {
             }
           }
           if (this.phase === "listening")
-            this.options.onTranscriptChange?.(
-              joinTranscript([...this.pendingFinals, transcript]),
-            );
+            this.options.onTranscriptChange?.(joinTranscript([...this.pendingFinals, transcript]));
           continue;
         }
 
         if (processedFinals.has(index)) continue;
         processedFinals.add(index);
-        const isInterruptionCommand = INTERRUPTION_COMMANDS.has(
-          normalizeSpeech(transcript),
-        );
+        const isInterruptionCommand = INTERRUPTION_COMMANDS.has(normalizeSpeech(transcript));
         if (this.phase === "speaking") {
           if (isLikelyMiraSpeechEcho(transcript, this.spokenText)) continue;
           this.cancelSpeech();
           this.setPhase("listening");
           if (isInterruptionCommand) {
-            this.options.onTranscriptChange?.(
-              joinTranscript(this.pendingFinals),
-            );
+            this.options.onTranscriptChange?.(joinTranscript(this.pendingFinals));
             continue;
           }
         }
@@ -324,13 +282,10 @@ export class MiraVoiceConversationController {
     };
 
     recognition.onerror = (event) => {
-      if (!this.isCurrentSession(session) || this.recognition !== recognition)
-        return;
+      if (!this.isCurrentSession(session) || this.recognition !== recognition) return;
       const code = event?.error;
       if (code === "no-speech") {
-        this.options.onErrorChange?.(
-          "Keine Sprache erkannt – ich höre weiter zu.",
-        );
+        this.options.onErrorChange?.("Keine Sprache erkannt – ich höre weiter zu.");
         return;
       }
       if (code === "aborted") return;
@@ -344,18 +299,14 @@ export class MiraVoiceConversationController {
     };
 
     recognition.onend = () => {
-      if (!this.isCurrentSession(session) || this.recognition !== recognition)
-        return;
+      if (!this.isCurrentSession(session) || this.recognition !== recognition) return;
       const wasReady = this.recognitionReady;
       this.recognition = null;
       this.recognitionReady = false;
-      if (this.recognitionStartTimer !== null)
-        clearTimeout(this.recognitionStartTimer);
+      if (this.recognitionStartTimer !== null) clearTimeout(this.recognitionStartTimer);
       this.recognitionStartTimer = null;
       if (!wasReady && this.phase === "connecting") {
-        this.fail(
-          "Das Mikrofon wurde nicht gestartet. Bitte versuche es erneut.",
-        );
+        this.fail("Das Mikrofon wurde nicht gestartet. Bitte versuche es erneut.");
         return;
       }
       if (this.pendingFinals.length && this.phase === "listening") {
@@ -363,11 +314,7 @@ export class MiraVoiceConversationController {
         return;
       }
       if (this.phase === "listening") this.setPhase("connecting");
-      if (
-        this.phase === "connecting" ||
-        this.phase === "speaking" ||
-        this.phase === "preparing"
-      )
+      if (this.phase === "connecting" || this.phase === "speaking" || this.phase === "preparing")
         this.scheduleRecognitionRestart(session);
     };
 
@@ -387,9 +334,7 @@ export class MiraVoiceConversationController {
       this.restartTimer = null;
       if (
         !this.isCurrentSession(session) ||
-        (this.phase !== "connecting" &&
-          this.phase !== "speaking" &&
-          this.phase !== "preparing")
+        (this.phase !== "connecting" && this.phase !== "speaking" && this.phase !== "preparing")
       )
         return;
       this.startRecognition(session);
@@ -405,11 +350,7 @@ export class MiraVoiceConversationController {
   }
 
   private finalizeTurn(session: number): void {
-    if (
-      !this.isCurrentSession(session) ||
-      this.phase !== "listening" ||
-      !this.pendingFinals.length
-    )
+    if (!this.isCurrentSession(session) || this.phase !== "listening" || !this.pendingFinals.length)
       return;
     if (this.finalTimer !== null) clearTimeout(this.finalTimer);
     this.finalTimer = null;
@@ -430,8 +371,7 @@ export class MiraVoiceConversationController {
           : null,
       )
       .then((reply) => {
-        if (!this.isCurrentSession(session) || this.phase !== "thinking")
-          return;
+        if (!this.isCurrentSession(session) || this.phase !== "thinking") return;
         if (!reply?.trim()) {
           this.fail(
             "Mira konnte keine Antwort erstellen. Prüfe den Anbieter oder nutze den Textchat.",
@@ -452,9 +392,7 @@ export class MiraVoiceConversationController {
     const synthesis = this.options.speechSynthesis;
     const text = prepareMiraSpeechText(reply);
     if (!synthesis || !text) {
-      this.fail(
-        "Miras Antwort enthält keinen vorlesbaren Text. Nutze bitte den Textchat.",
-      );
+      this.fail("Miras Antwort enthält keinen vorlesbaren Text. Nutze bitte den Textchat.");
       return;
     }
 
@@ -468,9 +406,7 @@ export class MiraVoiceConversationController {
       utterance.volume = settings.volume;
       utterance.voice = settings.voice;
     } catch {
-      this.fail(
-        "Miras Sprachausgabe konnte nicht vorbereitet werden. Nutze bitte den Textchat.",
-      );
+      this.fail("Miras Sprachausgabe konnte nicht vorbereitet werden. Nutze bitte den Textchat.");
       return;
     }
 
@@ -482,27 +418,21 @@ export class MiraVoiceConversationController {
       this.speechStartTimer = null;
     };
     utterance.onstart = () => {
-      if (this.utterance !== utterance || !this.isCurrentSession(session))
-        return;
+      if (this.utterance !== utterance || !this.isCurrentSession(session)) return;
       clearSpeechStart();
       this.setPhase("speaking");
     };
     this.speechStartTimer = setTimeout(() => {
       if (this.utterance === utterance && this.isCurrentSession(session))
-        this.fail(
-          "Die Sprachausgabe startet nicht. Bitte prüfe die Audioausgabe.",
-        );
+        this.fail("Die Sprachausgabe startet nicht. Bitte prüfe die Audioausgabe.");
     }, BROWSER_START_TIMEOUT_MS);
     const finish = (error?: string) => {
-      if (this.utterance !== utterance || !this.isCurrentSession(session))
-        return;
+      if (this.utterance !== utterance || !this.isCurrentSession(session)) return;
       clearSpeechStart();
       this.utterance = null;
       this.spokenText = "";
       if (error)
-        this.options.onErrorChange?.(
-          "Die Sprachausgabe wurde unterbrochen; ich höre weiter zu.",
-        );
+        this.options.onErrorChange?.("Die Sprachausgabe wurde unterbrochen; ich höre weiter zu.");
       else this.options.onErrorChange?.(null);
       this.setPhase(this.recognitionReady ? "listening" : "connecting");
       if (!this.recognition) this.startRecognition(session);
@@ -523,8 +453,7 @@ export class MiraVoiceConversationController {
     const recognition = this.recognition;
     this.recognition = null;
     this.recognitionReady = false;
-    if (this.recognitionStartTimer !== null)
-      clearTimeout(this.recognitionStartTimer);
+    if (this.recognitionStartTimer !== null) clearTimeout(this.recognitionStartTimer);
     this.recognitionStartTimer = null;
     if (!recognition) return;
     recognition.onstart = null;
@@ -584,7 +513,6 @@ export function createBrowserSpeechRecognitionFactory():
     SpeechRecognition?: new () => MiraSpeechRecognitionLike;
     webkitSpeechRecognition?: new () => MiraSpeechRecognitionLike;
   };
-  const Constructor =
-    browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
+  const Constructor = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
   return Constructor ? () => new Constructor() : null;
 }
