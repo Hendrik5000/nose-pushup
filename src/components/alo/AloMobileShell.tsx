@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Sparkles,
   Store,
+  Target,
   Wrench,
   X,
   type LucideIcon,
@@ -34,7 +35,7 @@ import {
   readLibraryQuery,
   saveLibraryQuery,
 } from "@/lib/alo-library-search";
-import { aloAppSection, groupAloApps } from "@/lib/alo-app-sections";
+import { aloAppSection, filterAloAppsForAccess, groupAloApps } from "@/lib/alo-app-sections";
 import { activeAloDockPin } from "@/lib/alo-dock-active";
 import { hasAloAreaDock, hasAloAreaTabs } from "@/lib/alo-area-dock";
 import { AppNavigation } from "@/components/TopNav";
@@ -68,6 +69,7 @@ type App = {
   Icon: LucideIcon;
   description?: string;
   external?: true;
+  adminOnly?: boolean;
 };
 /** Mira's own monochrome ribbon mark, deliberately kept independent of the Alo logo. */
 function MiraDockMark() {
@@ -128,6 +130,14 @@ const apps: readonly App[] = [
   },
   { id: "marketplace", label: "Marketplace", href: "/marketplace", Icon: Store },
   { id: "games", label: "Spiele", href: "/games", Icon: Gamepad2 },
+  {
+    id: "darts",
+    label: "Dart-Duell",
+    href: "/tools?game=darts",
+    Icon: Target,
+    description: "Admin-Testspiel gegen Alo-KI",
+    adminOnly: true,
+  },
   { id: "tools", label: "Werkzeuge", href: "/tools", Icon: Wrench },
   { id: "postfach", label: "Postfach", href: "/postfach", Icon: Mail },
   { id: "settings", label: "Einstellungen", href: "/profile", Icon: Settings2 },
@@ -355,7 +365,9 @@ export function AloMobileShell({
     drag.current = null;
     setDragged(null);
   }
-  const visible = apps.filter(({ id, label, description }) =>
+  const libraryAccess = resolveLibraryAdminAccess(userId, adminAccess);
+  const canSeeAdmin = library && libraryAccess === "granted";
+  const visible = filterAloAppsForAccess(apps, canSeeAdmin).filter(({ id, label, description }) =>
     matchesLibraryQuery(
       filter,
       label,
@@ -363,9 +375,6 @@ export function AloMobileShell({
     ),
   );
   const sections = groupAloApps(visible);
-
-  const libraryAccess = resolveLibraryAdminAccess(userId, adminAccess);
-  const canSeeAdmin = library && libraryAccess === "granted";
   const showAdmin =
     canSeeAdmin && matchesLibraryQuery(filter, "Admin", "Alo Verwaltung Adminzugriffe");
   const showLeitstelle =
@@ -678,7 +687,7 @@ export function AloMobileShell({
             Standard-Dock wiederherstellen
           </button>
           <AloDockFolderEditor
-            apps={[...byId.values()]}
+            apps={filterAloAppsForAccess([...byId.values()], canSeeAdmin)}
             folders={folders}
             pins={pins}
             onSave={saveFolder}
