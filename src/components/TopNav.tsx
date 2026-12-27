@@ -36,6 +36,8 @@ import {
   type NavigationLayoutId,
 } from "@/lib/navigation-layout";
 
+import { getMountedPostfachSections, samePostfachSections } from "@/lib/postfach-navigation";
+
 type ContextTab = {
   id: string;
   label: string;
@@ -185,6 +187,7 @@ function getAppTabs(pathname: string): AppTabConfig | null {
       label: "Postfach",
       tabs: [
         tab("open", "Offen", MessageCircle, { hash: "postfach-open" }),
+        tab("reminders", "Aufgaben", ClipboardList, { hash: "postfach-reminders" }),
         tab("history", "Verlauf", History, { hash: "postfach-history" }),
         tab("add", "Freunde", Users, { hash: "postfach-add" }),
       ],
@@ -258,7 +261,36 @@ const GLOBAL_ITEMS = [
 /** App-specific glass tab bar. Home and fullscreen gameplay intentionally keep their own canvas/navigation. */
 export function AppNavigation() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const context = getAppTabs(pathname);
+  const appContext = getAppTabs(pathname);
+  const [postfachSections, setPostfachSections] = useState<readonly string[]>([]);
+  useEffect(() => {
+    if (pathname !== "/postfach") {
+      setPostfachSections((previous) => (previous.length ? [] : previous));
+      return;
+    }
+    const sync = () => {
+      const current = getMountedPostfachSections(document);
+      setPostfachSections((previous) =>
+        samePostfachSections(previous, current) ? previous : current,
+      );
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
+    return () => observer.disconnect();
+  }, [pathname]);
+  const context =
+    appContext?.id === "postfach"
+      ? {
+          ...appContext,
+          tabs: appContext.tabs.filter((item) => item.hash && postfachSections.includes(item.hash)),
+        }
+      : appContext;
   const [hash, setHash] = useState("");
   const [enabled, setEnabled] = useState(getNavigationVisible);
   const [layout, setLayout] = useState<NavigationLayoutId>(getStoredNavigationLayout);
@@ -307,7 +339,8 @@ export function AppNavigation() {
     pathname === "/" ||
     pathname.startsWith("/games") ||
     (pathname.startsWith("/battle/") && pathname !== "/battle/");
-  const contextVisible = enabled && Boolean(context) && !hideModuleChrome && !hideRouteChrome;
+  const contextVisible =
+    enabled && Boolean(context?.tabs.length) && !hideModuleChrome && !hideRouteChrome;
   const bottomLayout = layout === "bottom" || layout === "floating";
   const barVisible = enabled && bottomLayout && scrollVisible && !hideModuleChrome;
   const globalVisible = barVisible && !context && !hideRouteChrome;
