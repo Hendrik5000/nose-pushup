@@ -12429,113 +12429,118 @@
         }
         pushBox(a, x, 0.034, z, 1.85, 0.017, 0.19, "#e5dacc");
       }
-      function helicopterBody(a) {
-        const x = 0,
-          z = 0;
-        for (const side of [-1, 1]) {
-          pushBox(a, x + side * 1.18, 0.05, z, 0.17, 0.19, 5.19, "#343d41");
-          for (const dz of [-1.6, 1.6])
-            pushBox(a, x + side * 1.15, 0.17, z + dz, 0.2, 0.58, 0.21, "#b2b4a3");
-          pushBox(a, x + side * 1.42, 1.34, z - 0.5, 0.1, 0.81, 2.63, "#385d68", 5);
+      /** Smooth hull along z: stations [z, half width, half height, centre height]; `paint` picks colour and material. */
+      function hull(a, x, z, stations, sides, paint, inward = 1) {
+        const at = (i, k) => { const [dz, rx, ry, cy] = stations[i], t = (k / sides) * Math.PI * 2; return [x + Math.cos(t) * rx, cy + Math.sin(t) * ry, z + dz]; };
+        const n = (i, k) => {
+          const [, rx, ry] = stations[i], t = (k / sides) * Math.PI * 2, p = stations[Math.max(0, i - 1)], q = stations[Math.min(stations.length - 1, i + 1)];
+          const v = [Math.cos(t) * ry, Math.sin(t) * rx], l = Math.hypot(...v) || 1, lean = -(q[1] + q[2] - p[1] - p[2]) / 2 / (Math.abs(q[0] - p[0]) + 0.02) * Math.sign(q[0] - p[0] || 1), m = Math.hypot(1, lean);
+          return [(v[0] / l / m) * inward, (v[1] / l / m) * inward, (lean / m) * inward];
+        };
+        for (let i = 1; i < stations.length; i++) for (let k = 0; k < sides; k++) {
+          const [tone, material = 0] = paint((stations[i - 1][0] + stations[i][0]) / 2, Math.sin(((k + 0.5) / sides) * Math.PI * 2), i);
+          softQuad(a, [at(i - 1, k), at(i - 1, k + 1), at(i, k + 1), at(i, k)], [n(i - 1, k), n(i - 1, k + 1), n(i, k + 1), n(i, k)], tone, material);
         }
-        const ring = (dz, rx, ry) =>
-          Array.from({ length: 10 }, (_, j) => {
-            const t = (j * Math.PI) / 5;
-            return [x + Math.cos(t) * rx, 1.64 + Math.sin(t) * ry, z + dz];
-          });
-        const tiers = [
-          ring(-3.45, 0.53, 0.53),
-          ring(-2.51, 1.42, 1.11),
-          ring(0.9, 1.42, 1.13),
-          ring(2.23, 0.61, 0.52),
-          ring(6.7, 0.22, 0.22),
-        ];
-        for (let k = 1; k < tiers.length; k++)
-          for (let j = 0; j < 10; j++) {
-            const n = (j + 1) % 10,
-              t = ((j + 0.5) * Math.PI) / 5;
-            const glaze = k === 1 && j < 5;
-            pushQuad(
-              a,
-              tiers[k - 1][j],
-              tiers[k - 1][n],
-              tiers[k][n],
-              tiers[k][j],
-              [Math.cos(t), Math.sin(t), 0],
-              hexToRgb(glaze ? "#365662" : "#b9d1c8"),
-              glaze ? 5 : 0,
-            );
-          }
-        pushBox(a, x, 2.53, z, 0.55, 0.55, 0.52, "#47595a");
-
-        pushBox(a, x, 1.35, z + 6.37, 0.12, 1.65, 0.82, "#567f80");
-        pushBox(a, x + 0.23, 2.01, z + 6.59, 0.06, 1.47, 0.15, "#3e5052");
+      }
+      /** Wing, fin or blade: sections { p: leading edge, chord, thick, along, up } joined by smooth skins. */
+      function foil(a, sections, tone, edge = tone) {
+        const shape = [[0, 0], [0.04, 0.45], [0.18, 0.95], [0.42, 1], [0.75, 0.5], [1, 0], [0.75, -0.28], [0.42, -0.6], [0.14, -0.6], [0.03, -0.32]], m = shape.length;
+        const at = ({ p, chord, thick, along = [0, 0, 1], up = [0, 1, 0] }, k) => p.map((v, i) => v + along[i] * shape[k % m][0] * chord + up[i] * shape[k % m][1] * thick);
+        const n = ({ along = [0, 0, 1], up = [0, 1, 0] }, k) => { const [u, v] = shape[k % m], front = u < 0.1 ? -1 : 0, w = v || (u ? 0.2 : 0), l = Math.hypot(front, w) || 1; return up.map((t, i) => (t * Math.sign(w) * Math.abs(w) + along[i] * front) / l); };
+        for (let i = 1; i < sections.length; i++) for (let k = 0; k < m; k++) {
+          const s = sections[i - 1], e = sections[i], below = k >= 5 && k < 9;
+          const normals = [n(s, k), n(s, k + 1), n(e, k + 1), n(e, k)].map((v) => (below && v[1] * (s.up?.[1] ?? 1) > 0 ? v.map((t) => -t) : v));
+          softQuad(a, [at(s, k), at(s, k + 1), at(e, k + 1), at(e, k)], normals, k === 9 || k === 0 ? edge : tone);
+        }
+      }
+      function planeWheel(a, x, y, z, r, w) {
+        bar(a, [x - w / 2, y, z], [x + w / 2, y, z], r, "#26292b", 14);
+        for (const s of [-1, 1]) for (const [q, tone, o] of [[r, "#26292b", 0], [r * 0.55, "#a9b0ac", 0.01]])
+          for (let k = 0; k < 14; k++) { const at = (e, d) => [x + s * (w / 2 + o), y + Math.sin((e / 14) * 6.2832) * d, z + Math.cos((e / 14) * 6.2832) * d]; facingQuad(a, [at(k, 0), at(k, q), at(k + 1, q), at(k + 1, q)], [s, 0, 0], hexToRgb(tone)); }
+      }
+      function helicopterBody(a) {
+        const white = hexToRgb("#e3e6dd"), teal = hexToRgb("#2f7078"), amber = hexToRgb("#d99a4a"), glass = hexToRgb("#365662"), metal = "#a9b0ac";
+        const cabin = [[-3.5, 0.05, 0.05, 1.33], [-3.42, 0.3, 0.27, 1.35], [-3.2, 0.58, 0.52, 1.39], [-2.8, 0.88, 0.8, 1.46], [-2.2, 1.17, 1.03, 1.54], [-1.5, 1.33, 1.15, 1.6], [-0.9, 1.39, 1.17, 1.63], [-0.1, 1.4, 1.17, 1.65], [0.7, 1.32, 1.12, 1.68], [1.4, 1.08, 0.95, 1.78], [2.1, 0.7, 0.66, 1.92], [2.8, 0.42, 0.42, 2.02], [4.2, 0.31, 0.32, 2.1], [5.6, 0.23, 0.24, 2.18], [6.7, 0.16, 0.17, 2.25], [6.95, 0.03, 0.04, 2.27]];
+        const pane = (z, h) => (z < -0.95 ? h > -0.42 && z > -3.45 : z < 0.6 && h > -0.05 && h < 0.8 && Math.abs(z + 0.5) > 0.03);
+        hull(a, 0, 0, cabin, 24, (z, h) => pane(z, h) ? [glass, 5] : [h < -0.45 || (z > 1 && h < 0.1 + (z - 1) * 0.12) ? teal : h < -0.3 ? amber : white]);
+        const rib = (i, from, to, r = 0.028) => { const [z, rx, ry, cy] = cabin[i]; for (let k = 0; k < 10; k++) { const at = (e) => { const t = from + ((to - from) * e) / 10; return [Math.cos(t) * rx * 1.006, cy + Math.sin(t) * ry * 1.006, z]; }; bar(a, at(k), at(k + 1), r, "#dfe3da", 5); } };
+        rib(6, -0.42, Math.PI + 0.42, 0.04);
+        for (const s of [-1, 1]) {
+          const side = (t) => (s > 0 ? t : Math.PI - t);
+          for (const i of [7, 8]) rib(i, side(-0.05), side(0.92));
+          for (const t of [0.05, 0.95, Math.PI / 2 - 0.02]) for (let i = 1; i < 8; i++) { if (t < 0.9 && i < 6) continue; const at = ([z, rx, ry, cy]) => [Math.cos(side(t)) * rx * 1.006, cy + Math.sin(side(t)) * ry * 1.006, z]; bar(a, at(cabin[i]), at(cabin[i + 1]), 0.024, "#dfe3da", 5); }
+          // Round skids that curl up in front, on bowed cross tubes.
+          const skid = [[-3, 0.42], [-2.8, 0.2], [-2.45, 0.09], [2.35, 0.09], [2.55, 0.14]];
+          for (let i = 1; i < skid.length; i++) bar(a, [s * 1.28, skid[i - 1][1], skid[i - 1][0]], [s * 1.28, skid[i][1], skid[i][0]], 0.065, "#39424a", 7);
+          for (const z of [-1.5, 1]) { bar(a, [s * 0.6, 0.62, z], [s * 1.08, 0.46, z], 0.05, metal, 6); bar(a, [s * 1.08, 0.46, z], [s * 1.28, 0.1, z], 0.05, metal, 6); }
+          bar(a, [s * 1.2, 0.36, -1.5], [s * 1.2, 0.36, 0.2], 0.06, "#4c5558", 5);
+          bar(a, [s * 1.42, 1.42, -0.3], [s * 1.43, 1.42, -0.12], 0.025, "#39424a", 5);
+          foil(a, [{ p: [s * 0.2, 2.12, 5.1], chord: 0.75, thick: 0.05 }, { p: [s * 1.25, 2.16, 5.25], chord: 0.5, thick: 0.03 }], white, teal);
+          foil(a, [{ p: [s * 1.25, 1.8, 5.35], chord: 0.45, thick: 0.02, up: [1, 0, 0] }, { p: [s * 1.25, 2.6, 5.5], chord: 0.4, thick: 0.02, up: [1, 0, 0] }], teal);
+          roundThing(a, s * 1.25, 2.6, 5.7, [[0, 0], [0.05, -0.01], [0.08, -0.03]], 0.04, s < 0 ? "#ff5a45" : "#5de08a", 7, 1);
+        }
+        // Engine cowling with exhausts, mast and a swept tail with its own small rotor.
+        hull(a, 0, 0, [[-0.95, 0.06, 0.04, 2.76], [-0.7, 0.4, 0.14, 2.77], [0, 0.56, 0.2, 2.76], [1, 0.5, 0.22, 2.7], [1.9, 0.3, 0.2, 2.5], [2.6, 0.08, 0.08, 2.35]], 16, (z) => [z < 0.4 ? white : teal]);
+        for (const s of [-1, 1]) bar(a, [s * 0.36, 2.72, 1.35], [s * 0.5, 2.8, 1.95], 0.1, "#4b4f50", 9, 0.12);
+        bar(a, [0, 2.85, 0], [0, 3.06, 0], 0.1, metal, 9);
+        foil(a, [{ p: [0, 2.2, 5.9], chord: 1.1, thick: 0.07, up: [1, 0, 0] }, { p: [0, 3.75, 6.85], chord: 0.62, thick: 0.04, up: [1, 0, 0] }], teal, amber);
+        foil(a, [{ p: [0, 2.2, 6], chord: 0.8, thick: 0.06, up: [1, 0, 0] }, { p: [0, 1.35, 6.5], chord: 0.42, thick: 0.03, up: [1, 0, 0] }], teal);
+        bar(a, [0, 2.9, 6.85], [0.34, 2.9, 6.85], 0.05, metal, 7);
+        for (let k = 0; k < 4; k++) { const t = k * 1.571 + 0.5, d = [0, Math.sin(t), Math.cos(t)]; foil(a, [0.06, 0.72].map((q) => ({ p: [0.32, 2.9 + d[1] * q + d[2] * 0.06, 6.85 + d[2] * q - d[1] * 0.06], along: [0, -d[2], d[1]], up: [1, 0, 0], chord: 0.13, thick: 0.015 })), hexToRgb("#3a4242"), hexToRgb("#d9dcd2")); }
+        roundThing(a, 0, 0.36, -0.6, [[0, -0.05], [0.08, 0]], 0.09, "#ff5a45", 7, 2);
+      }
+      function helicopterRotor(a) {
+        roundThing(a, 0, 2.98, 0, [[0, 0], [0.1, 0.02], [0.18, -0.04], [0.24, -0.14]], 0.24, "#4b5557", 0, 4);
+        for (let k = 0; k < 4; k++) {
+          const t = k * 1.571, d = [Math.cos(t), Math.sin(t)], along = [-d[1], 0.05, d[0]];
+          foil(a, [[0.2, 0.16, 0.05], [0.7, 0.2, 0.05], [1, 0.3, 0.04], [3.4, 0.3, 0.03], [5.5, 0.27, 0.02], [5.72, 0.16, 0.01]].map(([q, chord, thick]) => ({ p: [d[0] * q + d[1] * chord * 0.4, 3.08 - Math.max(0, q - 2) ** 2 * 0.006, d[1] * q - d[0] * chord * 0.4], along, chord, thick })), hexToRgb("#2c3a3d"), hexToRgb("#59676a"));
+          bar(a, [d[0] * 5.35, 3.03, d[1] * 5.35], [d[0] * 5.6, 3.03, d[1] * 5.6], 0.05, "#e3b14c", 4);
+        }
       }
       function buildApronPlane(a, x, z, id, livery) {
-        const paint = planePaint(id, livery);
-        const surface = hexToRgb(paint.body), trim = hexToRgb(paint.trim);
+        const paint = planePaint(id, livery), surface = hexToRgb(paint.body), trim = hexToRgb(paint.trim), glass = hexToRgb("#2d4a55"), metal = hexToRgb("#b9c0bc"), grey = "#a6ada3";
         const p = (dx, y, dz) => [x + dx, y, z + dz];
-        const rings = [
-          [-11.2, 0.12, 0.18, 2.67],
-          [-10.2, 0.91, 0.81, 2.56],
-          [-8.35, 1.53, 1.21, 2.46],
-          [4.6, 1.53, 1.21, 2.46],
-          [7.85, 0.91, 0.82, 2.61],
-          [10.45, 0.08, 0.12, 2.91],
-        ];
-        for (let i = 1; i < rings.length; i++) {
-          const at = (ring, angle) =>
-            p(Math.cos(angle) * ring[1], ring[3] + Math.sin(angle) * ring[2], ring[0]);
-          for (let f = 0; f < 14; f++) {
-            const t0 = (f * Math.PI) / 7,
-              t1 = ((f + 1) * Math.PI) / 7,
-              mid = (t0 + t1) / 2;
-            pushQuad(
-              a,
-              at(rings[i - 1], t0),
-              at(rings[i - 1], t1),
-              at(rings[i], t1),
-              at(rings[i], t0),
-              [Math.cos(mid), Math.sin(mid), 0],
-              f === 0 || f === 6 ? trim : surface,
-            );
-          }
+        const nose = [[-11.3, 0.04, 0.04, 2.3], [-11.22, 0.22, 0.19, 2.32], [-11, 0.46, 0.41, 2.35], [-10.6, 0.75, 0.68, 2.4], [-10.1, 0.99, 0.92, 2.46], [-9.5, 1.2, 1.15, 2.53], [-8.7, 1.38, 1.33, 2.58], [-7.7, 1.5, 1.44, 2.6]];
+        const cabin = Array.from({ length: 9 }, (_, i) => [-6.4 + i * 1.35, 1.53, 1.46, 2.6]);
+        const tail = [[5.7, 1.43, 1.37, 2.67], [6.9, 1.22, 1.17, 2.8], [8.1, 0.92, 0.9, 2.98], [9.2, 0.6, 0.62, 3.16], [10.1, 0.33, 0.36, 3.31], [10.7, 0.14, 0.16, 3.4], [10.85, 0.03, 0.04, 3.42]];
+        const body = [...nose, ...cabin, ...tail];
+        // The livery sweeps from the belly up into the tail; the flight deck wraps around the nose.
+        hull(a, x, z, body, 28, (dz, h) => dz > -10.15 && dz < -9.45 && h > 0.42 ? [glass, 5] : [h < -0.62 + Math.max(0, dz + 1) ** 1.6 * 0.055 ? trim : surface]);
+        for (const t of [0.44, 0.88, 1.33, 1.81, 2.26, 2.7]) { const at = ([dz, rx, ry, cy]) => p(Math.cos(t) * rx * 1.004, cy + Math.sin(t) * ry * 1.004, dz); bar(a, at(body[4]), at(body[5]), 0.035, paint.body, 5); }
+        const skin = (dz, y) => { let i = 1; while (i < body.length - 1 && body[i][0] < dz) i++; const [p0, q0] = [body[i - 1], body[i]], t = (dz - p0[0]) / (q0[0] - p0[0]), [rx, ry, cy] = [1, 2, 3].map((k) => p0[k] + (q0[k] - p0[k]) * t); return Math.cos(Math.asin(Math.max(-1, Math.min(1, (y - cy) / ry)))) * rx; };
+        for (const s of [-1, 1]) {
+          const patch = (dz, y, w, h, tone, material = 0, o = 0.012) => { // rounded shape lying on the skin
+            const ring = Array.from({ length: 10 }, (_, k) => { const t = (k / 10) * 6.2832, c = Math.cos(t), e = Math.sin(t); return [dz + Math.sign(c) * Math.abs(c) ** 0.6 * w / 2, y + Math.sign(e) * Math.abs(e) ** 0.6 * h / 2]; }), on = ([u, v]) => p(s * (skin(u, v) + o), v, u);
+            for (let k = 0; k < 10; k++) facingQuad(a, [on([dz, y]), on(ring[k]), on(ring[(k + 1) % 10]), on(ring[(k + 1) % 10])], [s, 0.2, 0], tone, material);
+          };
+          for (let j = 0; j < 15; j++) { const dz = -6.9 + j * 0.82; if (j === 7) continue; patch(dz, 2.98, 0.33, 0.44, metal); patch(dz, 2.98, 0.25, 0.36, glass, 5, 0.02); }
+          for (const dz of [-8.15, 6.05]) { 
+            const seam = (k) => { const t = (k / 22) * 6.2832, c = Math.cos(t), e = Math.sin(t), y = 2.55 + Math.sign(e) * Math.abs(e) ** 0.4 * 0.8, u = dz + Math.sign(c) * Math.abs(c) ** 0.4 * 0.41; return p(s * skin(u, y), y, u); };
+            for (let k = 0; k < 22; k++) bar(a, seam(k), seam(k + 1), 0.02, paint.trim, 4);
+            patch(dz, 3, 0.2, 0.26, glass, 5, 0.024); patch(dz + 0.26, 2.5, 0.12, 0.06, metal, 0, 0.024); }
+          // Swept wing with a bright leading edge, turned-up tip and flap track fairings.
+          foil(a, [[0.9, 1.72, -3.3, 6, 0.34], [1.9, 1.78, -2.6, 5, 0.32], [4.4, 1.96, -0.9, 3.6, 0.22], [9, 2.28, 2, 2.1, 0.13], [11.8, 2.5, 3.75, 1.35, 0.08], [12.35, 2.72, 4.15, 1.12, 0.06], [12.62, 3.25, 4.6, 0.85, 0.045], [12.8, 3.95, 5.1, 0.45, 0.02]].map(([dx, y, dz, chord, thick], i) => ({ p: p(s * dx, y, dz), chord, thick, up: i > 5 ? [-s * 0.9, 0.44, 0] : [0, 1, 0] })), surface, metal);
+          for (const [dx, y, dz] of [[2.9, 1.74, 1.6], [6, 1.99, 2.2], [8.4, 2.16, 2.9]]) hull(a, x + s * dx, z, [[dz - 0.9, 0.02, 0.02, y], [dz - 0.4, 0.1, 0.13, y - 0.06], [dz + 0.5, 0.09, 0.11, y - 0.04], [dz + 1.2, 0.02, 0.02, y + 0.02]], 8, () => [surface]);
+          foil(a, [[0.35, 3.3, 7.7, 2.5, 0.16], [2.4, 3.42, 8.75, 1.7, 0.1], [4.3, 3.54, 9.75, 0.95, 0.05], [4.45, 3.55, 10, 0.6, 0.01]].map(([dx, y, dz, chord, thick]) => ({ p: p(s * dx, y, dz), chord, thick })), surface, metal);
+          // Turbofan: polished lip, fan with spinner, nacelle in the livery and a hot core behind.
+          const ex = x + s * 4.42, ey = 1.12;
+          hull(a, ex, z, [[-2.95, 0.6, 0.6, ey], [-2.98, 0.65, 0.65, ey], [-2.9, 0.71, 0.71, ey], [-2.6, 0.77, 0.77, ey], [-1.8, 0.82, 0.82, ey], [-0.8, 0.79, 0.79, ey], [0.1, 0.68, 0.68, ey], [0.35, 0.62, 0.62, ey]], 22, (dz) => [dz < -2.7 ? metal : dz > -2.3 && dz < -1.2 ? trim : surface]);
+          hull(a, ex, z, [[-2.95, 0.6, 0.6, ey], [-2.45, 0.63, 0.63, ey]], 22, () => [hexToRgb("#59636a")], -1);
+          for (let k = 0; k < 20; k++) { const at = (e, q, o) => [ex + Math.cos((e / 20) * 6.2832) * q, ey + Math.sin((e / 20) * 6.2832) * q, z - 2.46 - o]; facingQuad(a, [at(k, 0.16, 0.05), at(k + 0.55, 0.16, 0), at(k + 1.1, 0.62, 0), at(k + 0.35, 0.62, 0.06)], [0, 0, -1], hexToRgb(k % 2 ? "#6e7a80" : "#4a545a")); facingQuad(a, [at(k, 0, -0.02), at(k, 0.63, -0.02), at(k + 1, 0.63, -0.02), at(k + 1, 0.63, -0.02)], [0, 0, -1], hexToRgb("#1d2528")); }
+          hull(a, ex, z, [[-2.9, 0.01, 0.01, ey], [-2.75, 0.09, 0.09, ey], [-2.45, 0.18, 0.18, ey]], 12, () => [hexToRgb("#d7dbd5")]);
+          hull(a, ex, z, [[0.2, 0.47, 0.47, ey], [0.8, 0.36, 0.36, ey], [0.86, 0.3, 0.3, ey], [1.45, 0.03, 0.03, ey]], 16, (dz) => [hexToRgb(dz < 0.8 ? "#8a8c88" : "#4b4a48")]);
+          foil(a, [{ p: [ex, 1.8, z - 2.1], chord: 2.9, thick: 0.1, up: [1, 0, 0] }, { p: [ex, 2, z - 1.1], chord: 2.4, thick: 0.08, up: [1, 0, 0] }], surface);
+          bar(a, p(s * 1.55, 1.75, 1.5), p(s * 1.62, 0.42, 1.62), 0.09, grey, 8); bar(a, p(s * 0.9, 1.5, 1.6), p(s * 1.6, 0.8, 1.6), 0.05, grey, 6);
+          for (const dz of [1.28, 1.98]) { planeWheel(a, x + s * 1.42, 0.33, z + dz, 0.33, 0.24); planeWheel(a, x + s * 1.82, 0.33, z + dz, 0.33, 0.24); }
+          bar(a, p(s * 1.62, 0.36, 1.2), p(s * 1.62, 0.36, 2.06), 0.06, grey, 6);
+          planeWheel(a, x + s * 0.17, 0.27, z - 7.8, 0.27, 0.17);
+          const lamp = p(s * 12.8, 3.9, 5.2); roundThing(a, ...lamp, [[0, 0], [0.06, 0], [0.1, -0.03]], 0.05, s < 0 ? "#ff5a45" : "#5de08a", 7, 1);
         }
-        const wing = (side, y, rootZ, tipZ, span, chord) => {
-          const q = [
-            p(0, y, rootZ),
-            p(0, y, rootZ + chord),
-            p(side * span, y + 0.35, tipZ + 0.8),
-            p(side * span, y + 0.35, tipZ),
-          ];
-          if (side < 0) q.reverse();
-          pushQuad(a, ...q, [0, 1, 0], surface);
-          q.reverse();
-          pushQuad(a, ...q, [0, -1, 0], trim);
-        };
-        for (const side of [-1, 1]) {
-          wing(side, 2.03, -2.6, 3.2, 12.5, 6);
-          wing(side, 4.12, 6.35, 8.6, 4.4, 2.28);
-          pushBox(a, x + side * 4.42, 0.98, z - 0.63, 1.21, 1.11, 3.2, "#7b9b9e");
-          pushBox(a, x + side * 4.42, 1.16, z - 2.25, 0.96, 0.78, 0.16, "#293f47");
-          pushBox(a, x + side * 0.78, 0.4, z + 1.84, 0.19, 0.93, 0.19, "#a6ada3");
-          pushBox(a, x + side * 0.87, 0, z + 1.84, 0.41, 0.59, 0.69, "#31383b");
-          for (let j = -5; j <= 4; j++)
-            pushBox(a, x + side * 1.46, 2.64, z + j * 0.88, 0.11, 0.24, 0.31, "#385963", 5);
-          pushBox(a, x + side * 1.08, 2.91, z - 9.02, 0.16, 0.36, 1.11, "#446b76", 5);
-        }
-        const tail = [
-          p(0.13, 3.18, 4.84),
-          p(0.13, 3.17, 9.8),
-          p(0.13, 6.35, 9.48),
-          p(0.13, 6.32, 8.64),
-        ];
-        pushQuad(a, ...tail, [1, 0, 0], trim);
-        tail.reverse();
-        pushQuad(a, ...tail, [-1, 0, 0], trim);
-        pushBox(a, x, 0.36, z - 7.8, 0.17, 1.1, 0.16, "#a6ada3");
-        pushBox(a, x, 0, z - 7.8, 0.33, 0.58, 0.61, "#31383b");
-
+        foil(a, [[3.75, 5.2, 4.6, 0.14], [4.35, 6.15, 3.7, 0.14], [6.6, 8.35, 2.1, 0.08], [7, 8.85, 1.5, 0.04], [7.05, 9.1, 1.1, 0.01]].map(([y, dz, chord, thick]) => ({ p: p(0, y, dz), chord, thick, up: [1, 0, 0] })), trim, surface);
+        for (const s of [-1, 1]) for (let k = 0; k < 14; k++) { const at = (e, q) => p(s * 0.15, 5.35 + Math.sin((e / 14) * 6.2832) * q, 8.75 + Math.cos((e / 14) * 6.2832) * q); facingQuad(a, [at(k, 0), at(k, 0.52), at(k + 1, 0.52), at(k + 1, 0.52)], [s, 0, 0], surface); facingQuad(a, [at(k, 0.16), at(k, 0.34), at(k + 1, 0.34), at(k + 1, 0.16)].map(([u, v, w]) => [u + s * 0.01, v, w]), [s, 0, 0], trim); }
+        bar(a, p(0, 1.3, -7.8), p(0, 0.3, -7.8), 0.075, grey, 8); bar(a, p(0, 1.35, -7), p(0, 0.62, -7.75), 0.04, grey, 6);
+        for (const [dz, y] of [[-4.6, 4.04], [1.6, 4.04]]) foil(a, [{ p: p(0, y, dz), chord: 0.42, thick: 0.03, up: [1, 0, 0] }, { p: p(0, y + 0.36, dz + 0.24), chord: 0.2, thick: 0.015, up: [1, 0, 0] }], metal);
+        for (const [y, dz] of [[4.06, -1.5], [1.12, -1]]) roundThing(a, x, y - (y < 2 ? 0.07 : 0), z + dz, [[0, -0.02], [0.05, 0.01], [0.1, -0.05]], 0.08, "#ff5a45", 7, 2);
       }
       function buildQuayWayfinding(a, paintMaterial) {
         const { x, z } = NORTH_QUAY;
@@ -15652,8 +15657,7 @@
         ? makeBuffer(
             (() => {
               const a = [];
-              pushBox(a, 0, 3.04, 0, 11.46, 0.073, 0.22, "#253638");
-              pushBox(a, 0, 3.05, 0, 0.2, 0.067, 10.96, "#3a4242");
+              helicopterRotor(a);
               return a;
             })(),
           )
