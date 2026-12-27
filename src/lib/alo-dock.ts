@@ -48,3 +48,26 @@ export function placeInAloDock(
   next.splice(Math.max(0, Math.min(index, next.length)), 0, id);
   return next;
 }
+
+/** Explicit replacement of one occupied optional slot. The fixed library is not a pin.
+ * A stale choice or invalid state must never change a different slot.
+ */
+export function replaceAloDockPin(
+  pins: readonly string[],
+  expectedPins: readonly string[],
+  incoming: string,
+  outgoing: string,
+  allowed: ReadonlySet<string>,
+): string[] | null {
+  if (
+    pins.length !== ALO_DOCK_LIMIT ||
+    expectedPins.length !== pins.length ||
+    !pins.every((id, index) => id === expectedPins[index] && allowed.has(id)) ||
+    new Set(pins).size !== pins.length ||
+    !allowed.has(incoming) ||
+    pins.includes(incoming) ||
+    !pins.includes(outgoing)
+  )
+    return null;
+  return pins.map((id) => (id === outgoing ? incoming : id));
+}

@@ -39,6 +39,7 @@ import {
   ALO_DOCK_LIMIT,
   aloDockLibraryAfterIndex,
   placeInAloDock,
+  replaceAloDockPin,
 } from "@/lib/alo-dock";
 import {
   ALO_DOCK_FOLDERS_KEY,
@@ -163,6 +164,22 @@ export function AloMobileShell({
   const [savedAlarm, setSavedAlarm] = useState<AlarmSettings | null>(null);
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
+  const [replacement, setReplacement] = useState<{
+    userId: string;
+    incoming: string;
+    pins: string[];
+  } | null>(null);
+  const replacementRef = useRef<HTMLHeadingElement>(null);
+  const dockEditRef = useRef<HTMLButtonElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const currentReplacement =
+    library && editing && replacement?.userId === userId ? replacement : null;
+  useEffect(() => {
+    setReplacement(null);
+  }, [library, userId]);
+  useEffect(() => {
+    if (currentReplacement) replacementRef.current?.focus();
+  }, [currentReplacement]);
   const [dragged, setDragged] = useState<string | null>(null);
   const drag = useRef<{
     id: string;
@@ -217,11 +234,34 @@ export function AloMobileShell({
   function place(id: string, index: number) {
     if (!pinAllowed.has(id)) return;
     if (!pins.includes(id) && pins.length >= ALO_DOCK_LIMIT) {
-      setNotice("Dock ist voll. Entferne zuerst einen Eintrag unter Dock bearbeiten.");
+      if (library && byId.has(id)) {
+        setReplacement({ userId, incoming: id, pins: [...pins] });
+        setEditing(true);
+      } else {
+        setNotice("Dock ist voll. Entferne zuerst einen Eintrag unter Dock bearbeiten.");
+      }
       return;
     }
     const next = placeInAloDock(pins, id, index, pinAllowed);
     save({ ...layout, pins: next }, getLabel(id) + " ist im Dock.");
+  }
+
+  function confirmReplacement(outgoing: string) {
+    if (!currentReplacement || !byId.has(currentReplacement.incoming)) return;
+    const next = replaceAloDockPin(
+      pins,
+      currentReplacement.pins,
+      currentReplacement.incoming,
+      outgoing,
+      pinAllowed,
+    );
+    setReplacement(null);
+    dockEditRef.current?.focus();
+    if (!next) {
+      setNotice("Das Dock hat sich geändert. Wähle die App erneut.");
+      return;
+    }
+    save({ ...layout, pins: next }, getLabel(currentReplacement.incoming) + " ist im Dock.");
   }
 
   function saveFolder(draft: Omit<AloDockFolder, "id"> & { id?: string }) {
@@ -398,9 +438,17 @@ export function AloMobileShell({
                       aria-label={
                         pins.includes(app.id)
                           ? app.label + " ist bereits im Dock; zum Verschieben ziehen"
-                          : app.label + " ins Dock ziehen oder hinzufügen"
+                          : pins.length >= ALO_DOCK_LIMIT
+                            ? "Dock-Platz für " + app.label + " auswählen"
+                            : app.label + " ins Dock ziehen oder hinzufügen"
                       }
-                      title={pins.includes(app.id) ? "Bereits im Dock" : app.label + " ins Dock"}
+                      title={
+                        pins.includes(app.id)
+                          ? "Bereits im Dock"
+                          : pins.length >= ALO_DOCK_LIMIT
+                            ? "Dock-Platz auswählen"
+                            : app.label + " ins Dock"
+                      }
                       onPointerDown={(e) => grab(e, app.id)}
                       onPointerMove={move}
                       onPointerUp={release}
@@ -440,18 +488,35 @@ export function AloMobileShell({
               <Search aria-hidden="true" />
               <input
                 type="search"
+                ref={searchInputRef}
                 aria-label="Apps suchen"
                 placeholder="Apps suchen"
                 value={filter}
                 maxLength={ALO_LIBRARY_QUERY_LIMIT}
                 onChange={(e) => updateFilter(e.target.value)}
               />
+              {filter && (
+                <button
+                  type="button"
+                  aria-label="App-Suche zurücksetzen"
+                  onClick={() => {
+                    updateFilter("");
+                    searchInputRef.current?.focus();
+                  }}
+                >
+                  <X aria-hidden="true" size={18} />
+                </button>
+              )}
               <button
                 type="button"
+                ref={dockEditRef}
                 aria-label="Dock bearbeiten"
                 title={`${pins.length} von ${ALO_DOCK_LIMIT} belegten Plätzen`}
                 aria-expanded={editing}
-                onClick={() => setEditing(!editing)}
+                onClick={() => {
+                  setReplacement(null);
+                  setEditing(!editing);
+                }}
               >
                 Dock
               </button>
@@ -463,6 +528,39 @@ export function AloMobileShell({
       )}
       {library && editing && (
         <section className="alo-shell-edit" aria-label="Dock bearbeiten">
+          {currentReplacement && (
+            <section className="mb-3 space-y-2 rounded-2xl border border-border p-3">
+              <h2 ref={replacementRef} tabIndex={-1} className="text-sm font-semibold">
+                {getLabel(currentReplacement.incoming)} ins Dock
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Alle Plätze sind belegt. Wähle bewusst einen Eintrag zum Ersetzen. Apps und Ordner
+                bleiben erhalten.
+              </p>
+              <div className="grid gap-1">
+                {currentReplacement.pins.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="min-h-11 w-full rounded-xl px-3 text-sm"
+                    onClick={() => confirmReplacement(id)}
+                  >
+                    {getLabel(id)} ersetzen
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="min-h-11 w-full rounded-xl px-3 text-sm"
+                onClick={() => {
+                  setReplacement(null);
+                  dockEditRef.current?.focus();
+                }}
+              >
+                Abbrechen
+              </button>
+            </section>
+          )}
           {pins.length === 0 && <p>Das Dock ist leer. Wähle eine App aus der Bibliothek.</p>}
           {pins.map((id, i) => (
             <div key={id}>
