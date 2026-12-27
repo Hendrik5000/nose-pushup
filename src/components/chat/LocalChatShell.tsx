@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   ArrowLeft,
   House,
+  HardDrive,
   MessageCircle,
   MoreVertical,
   Search,
@@ -17,6 +18,7 @@ import {
   MessageCirclePlus,
 } from "lucide-react";
 import { NexusConversationActions } from "@/components/chat/NexusConversationActions";
+import { NexusMediaInventory } from "@/components/chat/NexusMediaInventory";
 import { MiraNexusPanel } from "@/components/chat/MiraNexusPanel";
 import { Link } from "@tanstack/react-router";
 import { PostfachBell } from "@/components/postfach/PostfachBell";
@@ -195,6 +197,11 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const [prefs, setPrefs] = useState<ChatPrefs | null>(null);
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mediaScope, setMediaScope] = useState("");
+  const [deletingMessage, setDeletingMessage] = useState<{ scope: string; id: string } | null>(
+    null,
+  );
+  const deletionRef = useRef<{ scope: string; id: string } | null>(null);
   const [listening, setListening] = useState(false);
   const [dmPickerOpen, setDmPickerOpen] = useState(false);
   const [miraOpen, setMiraOpen] = useState(false);
@@ -208,6 +215,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const [awayFromLatest, setAwayFromLatest] = useState(false);
   const scrollScope = userId && active ? JSON.stringify([userId, active.kind, active.id]) : "";
   const latestMessageId = messages.at(-1)?.id;
+  const mediaOpen = !!scrollScope && mediaScope === scrollScope && conversationReady && !searchOpen;
 
   function jumpToLatest() {
     followsLatest.current = true;
@@ -396,6 +404,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     setDraft(savedDraft);
     setSearch("");
     setSearchOpen(false);
+    setMediaScope("");
   }, [userId, active?.kind, active?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -656,6 +665,44 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const messageSearch = useMemo(() => searchNexusMessages(messages, search), [messages, search]);
   const hits = messageSearch.hits;
 
+  const confirmAndDeleteMessage = async (messageId: string) => {
+    if (!userId || !active || !conversationReady || deletionRef.current || !scrollScope) return;
+    if (ownerRef.current !== userId || !sameNexusConversation(activeRef.current, active)) return;
+    const message = messages.find((candidate) => candidate.id === messageId);
+    if (!message || message.user_id !== userId || message.user_id === "system") return;
+    if (
+      !window.confirm(
+        `Diese Nachricht einschließlich Text ${mode === "supabase" ? "in der Cloud für alle Teilnehmer" : "auf diesem Gerät"} löschen?${message.attachment_url ? " Das eigene Bild kann dabei ebenfalls entfernt werden." : ""} Gespeicherte Kopien in Sammlungen bleiben erhalten.`,
+      )
+    )
+      return;
+    if (ownerRef.current !== userId || !sameNexusConversation(activeRef.current, active)) return;
+    const ticket = { scope: scrollScope, id: message.id };
+    deletionRef.current = ticket;
+    setDeletingMessage(ticket);
+    try {
+      const deleted = await deleteChatMessage(userId, message.id, active, mode, message);
+      if (ownerRef.current !== userId || !sameNexusConversation(activeRef.current, active)) return;
+      if (!deleted) {
+        flash("Löschen konnte nicht bestätigt werden.");
+        return;
+      }
+      flash("Nachricht gelöscht.");
+      await refresh(userId, active).catch(() => {
+        if (ownerRef.current === userId && sameNexusConversation(activeRef.current, active))
+          flash("Gelöscht. Die Ansicht konnte nicht aktualisiert werden.");
+      });
+    } catch {
+      if (ownerRef.current === userId && sameNexusConversation(activeRef.current, active))
+        flash("Löschen konnte nicht bestätigt werden.");
+    } finally {
+      if (deletionRef.current === ticket) {
+        deletionRef.current = null;
+        setDeletingMessage(null);
+      }
+    }
+  };
+
   const onSend = async (text?: string, attachment?: UploadedChatImage) => {
     if (!userId || !active || sendingRef.current) return;
     const content = (text ?? draft).trim();
@@ -883,10 +930,12 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const sidebarCommands = useMemo<AloPageSidebarCommands>(
     () => ({
       "nexus-open-list": () => {
+        setMediaScope("");
         setSearchOpen(false);
         setMobileListOpen(true);
       },
       "nexus-new-room": () => {
+        setMediaScope("");
         setSearchOpen(false);
         newRoomTriggerRef.current = document.querySelector<HTMLButtonElement>(
           '[data-alo-sidebar-action="nexus-new-room"]',
@@ -894,11 +943,13 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         setNewRoomOpen(true);
       },
       "nexus-new-dm": () => {
+        setMediaScope("");
         setSearchOpen(false);
         setDmPickerOpen(true);
         setMobileListOpen(true);
       },
       "nexus-open-search": () => {
+        setMediaScope("");
         if (miraOpen || !active) {
           setSearchOpen(false);
           setMobileListOpen(true);
@@ -1323,7 +1374,10 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           : undefined
       }
       searchOpen={searchOpen}
-      onSearch={() => setSearchOpen((v) => !v)}
+      onSearch={() => {
+        setMediaScope("");
+        setSearchOpen((v) => !v);
+      }}
       onExport={() => void exportActive()}
     />
   );
@@ -1465,7 +1519,45 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               <span className="alo-nexus-status-draft">
                 Entwurf: {cloudEnabled(userId) ? getSyncState().message : "nur auf diesem Gerät"}
               </span>
+              {conversationReady && scrollScope && (
+                <button
+                  type="button"
+                  aria-label="Nexus Cleaner: Medien & Speicher"
+                  aria-expanded={mediaOpen}
+                  aria-controls={mediaOpen ? "nexus-media-inventory" : undefined}
+                  className="ml-auto flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  onClick={() => {
+                    setSearchOpen(false);
+                    setMediaScope((scope) => (scope === scrollScope ? "" : scrollScope));
+                  }}
+                >
+                  <HardDrive size={14} aria-hidden="true" />
+                  <span>Medien</span>
+                </button>
+              )}
             </div>
+            {mediaOpen && userId && active && (
+              <NexusMediaInventory
+                key={scrollScope}
+                messages={messages}
+                owner={userId}
+                target={active}
+                chatTitle={headerTitle}
+                cloud={mode === "supabase"}
+                onClose={() => setMediaScope("")}
+                deletingId={deletingMessage?.scope === scrollScope ? deletingMessage.id : null}
+                deletionBusy={!!deletingMessage}
+                onDeleteMessage={(id) => void confirmAndDeleteMessage(id)}
+                onOpenMessage={(id) => {
+                  if (
+                    ownerRef.current === userId &&
+                    sameNexusConversation(activeRef.current, active) &&
+                    messages.some((message) => message.id === id)
+                  )
+                    scrollToMessage(id);
+                }}
+              />
+            )}
             {searchOpen && (
               <div className="border-b border-border bg-card/40 px-3 py-2">
                 <input
@@ -1750,19 +1842,9 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                                 </button>
                                 <button
                                   type="button"
-                                  className="text-[10px] text-destructive"
-                                  onClick={() => {
-                                    if (!userId || !active) return;
-                                    if (
-                                      !window.confirm(
-                                        `Diese Nachricht ${mode === "supabase" ? "in der Cloud für alle Raumteilnehmer" : "auf diesem Gerät"} löschen? Gespeicherte Kopien in Sammlungen bleiben erhalten.`,
-                                      )
-                                    )
-                                      return;
-                                    void deleteChatMessage(userId, m.id).then(() =>
-                                      refresh(userId, active),
-                                    );
-                                  }}
+                                  className="text-[10px] text-destructive disabled:opacity-50"
+                                  disabled={!!deletingMessage}
+                                  onClick={() => void confirmAndDeleteMessage(m.id)}
                                 >
                                   Löschen
                                 </button>
@@ -2082,13 +2164,14 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   );
 }
 
+type SpeechResultEvent = { results?: { [i: number]: { [j: number]: { transcript?: string } } } };
+
 type SpeechRec = {
   lang: string;
   interimResults: boolean;
   start: () => void;
   stop: () => void;
-  onresult:
-    ((ev: { results?: { [i: number]: { [j: number]: { transcript?: string } } } }) => void) | null;
+  onresult: ((ev: SpeechResultEvent) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
 };

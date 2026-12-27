@@ -17,6 +17,7 @@ import {
   callsSupported,
   createBrowserPeer,
   createSupabaseCallTransport,
+  prepareBrowserPeer,
   getCallMedia,
 } from "@/lib/calls/supabase-calls";
 import { BackendNotReadyError } from "@/lib/friends/rpc";
@@ -122,6 +123,8 @@ function AccountCallProvider({
         myUserId: userId,
         transport: createSupabaseCallTransport(userId),
         createPeer: () => createBrowserPeer() as never,
+        preparePeer: (peer) =>
+          prepareBrowserPeer(peer as unknown as RTCPeerConnection, call.callId),
         getMedia: (kind) => getCallMedia(kind) as never,
         createRemoteStream: (tracks) => new MediaStream([...tracks] as MediaStreamTrack[]),
       });

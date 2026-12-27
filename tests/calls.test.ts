@@ -490,3 +490,62 @@ test("nonpositive, fractional and unsafe signaling cursors are not accepted", ()
     [2],
   );
 });
+
+test("relay preparation happens only once after acceptance, before caller SDP", async () => {
+  let prepareCount = 0;
+  let release: (() => void) | undefined;
+  const t = setup("caller", {
+    preparePeer: async () => {
+      prepareCount++;
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    },
+  });
+  await t.session.start();
+  assert.equal(prepareCount, 0);
+  t.state.status = "accepted";
+  const pulling = t.session.pull();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(prepareCount, 1);
+  assert.deepEqual(t.sent, []);
+  release?.();
+  await pulling;
+  await t.session.pull();
+  assert.equal(prepareCount, 1);
+  assert.equal(t.sent[0].type, "offer");
+});
+
+test("callee prepares before answer and continues without optional relay on network error", async () => {
+  let prepared = false;
+  const t = setup("callee", {
+    preparePeer: async () => {
+      prepared = true;
+      throw new Error("relay unavailable");
+    },
+  });
+  t.state.status = "accepted";
+  t.state.signals = [sig(1, "offer", { type: "offer", sdp: "remote" })];
+  await t.session.start();
+  assert.equal(prepared, true);
+  assert.equal(t.sent[0].type, "answer");
+});
+
+test("hangup while relay setup pending prevents late offer", async () => {
+  let release: (() => void) | undefined;
+  const t = setup("caller", {
+    preparePeer: () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+  });
+  await t.session.start();
+  t.state.status = "accepted";
+  const pull = t.session.pull();
+  await new Promise((resolve) => setImmediate(resolve));
+  await t.session.hangup();
+  release?.();
+  await pull;
+  assert.equal(t.sent.length, 0);
+  assert.equal(t.media.stopped, 2);
+});

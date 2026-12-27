@@ -3,6 +3,52 @@ export const DARTS_DEFAULT_AI_SKILL = 38;
 const MIN_AI_SKILL = 12;
 const MAX_AI_SKILL = 78;
 
+const legalDarts = Array.from(
+  new Set([
+    0,
+    25,
+    50,
+    ...Array.from({ length: 20 }, (_, i) => i + 1).flatMap((n) => [n, n * 2, n * 3]),
+  ]),
+).sort((a, b) => a - b);
+const legalDartSet = new Set(legalDarts);
+const legalVisits = new Set<number>();
+for (const a of legalDarts) {
+  for (const b of legalDarts) {
+    for (const c of legalDarts) legalVisits.add(a + b + c);
+  }
+}
+const finishDarts = legalDarts.filter((n) => n > 0).sort((a, b) => b - a);
+
+export function isValidDartsVisitScore(points: number): boolean {
+  return Number.isInteger(points) && legalVisits.has(points);
+}
+
+/** Straight-out training variant: a legal one-, two- or three-dart finish, not double-out. */
+export function possibleDartsFinish(score: number): number[] | null {
+  if (!isValidDartsVisitScore(score) || score <= 0) return null;
+  if (legalDartSet.has(score)) return [score];
+  for (const a of finishDarts) {
+    const b = score - a;
+    if (b > 0 && legalDartSet.has(b)) return [a, b];
+  }
+  for (const a of finishDarts) {
+    for (const b of finishDarts) {
+      const c = score - a - b;
+      if (c > 0 && legalDartSet.has(c)) return [a, b, c];
+    }
+  }
+  return null;
+}
+
+function nearestLegalDart(value: number): number {
+  let nearest = 0;
+  for (const score of legalDarts) {
+    if (Math.abs(score - value) < Math.abs(nearest - value)) nearest = score;
+  }
+  return nearest;
+}
+
 export type DartsSide = "player" | "ai";
 export type DartsMatchStatus = "playing" | "finished";
 export type DartsVisit = {
@@ -120,7 +166,9 @@ export function sampleAiDarts(
   const dart = () => {
     const randomValue = random();
     const safeRandom = Number.isFinite(randomValue) ? clamp(randomValue, 0, 1) : 0.5;
-    return clamp(Math.round(expectedDartPoints + (safeRandom - 0.5) * spread), 0, 60);
+    return nearestLegalDart(
+      clamp(Math.round(expectedDartPoints + (safeRandom - 0.5) * spread), 0, 60),
+    );
   };
   return [dart(), dart(), dart()];
 }
@@ -134,8 +182,16 @@ export function scoreDartsVisit(
   if (match.status !== "playing" || match.turn !== side) {
     throw new Error("This side cannot throw right now.");
   }
-  if (!Number.isInteger(points) || points < 0 || points > 180) {
-    throw new RangeError("A visit must score between 0 and 180 points.");
+  if (!isValidDartsVisitScore(points)) {
+    throw new RangeError("A visit must be possible with three real darts.");
+  }
+  if (
+    darts &&
+    (darts.length !== 3 ||
+      darts.some((value) => !legalDartSet.has(value)) ||
+      darts.reduce((sum, value) => sum + value, 0) !== points)
+  ) {
+    throw new RangeError("Each dart and the visit total must agree.");
   }
   const before = side === "player" ? match.playerRemaining : match.aiRemaining;
   const bust = points > before;

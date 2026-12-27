@@ -216,16 +216,45 @@ export function editMessage(
   return row;
 }
 
-export function deleteMessage(userId: string, messageId: string) {
-  const store = loadChatStore(userId);
-  const target = store.messages.find((m) => m.id === messageId && m.user_id === userId);
-  if (!target) return;
-
+export function deleteMessage(
+  userId: string,
+  messageId: string,
+  scope?: { kind: "room" | "dm"; id: string },
+  expected?: Pick<LocalMessage, "id" | "user_id" | "content" | "edited_at" | "attachment_url">,
+): boolean {
+  const store = readChatStoreForSearch(userId);
+  if (!store || !Array.isArray(store.reactions)) return false;
+  if (store.messages.filter((m) => m.id === messageId).length !== 1) return false;
+  const target = store.messages.find(
+    (m) =>
+      m.id === messageId &&
+      m.user_id === userId &&
+      (!scope ||
+        (scope.kind === "room"
+          ? m.room_id === scope.id && m.conversation_id === null
+          : m.conversation_id === scope.id && m.room_id === null)),
+  );
+  if (!target) return false;
+  if (
+    expected &&
+    (expected.id !== target.id ||
+      expected.user_id !== target.user_id ||
+      expected.content !== target.content ||
+      expected.edited_at !== target.edited_at ||
+      (expected.attachment_url ?? null) !== (target.attachment_url ?? null))
+  )
+    return false;
   store.messages = store.messages
     .filter((m) => m.id !== messageId)
     .map((m) => (m.reply_to_id === messageId ? { ...m, reply_to_id: null } : m));
   store.reactions = store.reactions.filter((r) => r.message_id !== messageId);
-  saveChatStore(userId, store);
+  try {
+    saveChatStore(userId, store);
+    const confirmed = readChatStoreForSearch(userId);
+    return !!confirmed && !confirmed.messages.some((m) => m.id === messageId);
+  } catch {
+    return false;
+  }
 }
 
 export function toggleReaction(userId: string, messageId: string, emoji: string): LocalReaction[] {

@@ -4,7 +4,8 @@ import {
   type MiraVoiceOption,
 } from "@/lib/mira-voice";
 
-export type MiraVoiceConversationPhase = "idle" | "listening" | "thinking" | "speaking" | "error";
+export type MiraVoiceConversationPhase =
+  "idle" | "connecting" | "listening" | "thinking" | "preparing" | "speaking" | "error";
 
 type RecognitionAlternativeLike = { transcript?: string };
 type RecognitionResultLike = {
@@ -24,6 +25,7 @@ export type MiraSpeechRecognitionLike = {
   start: () => void;
   stop: () => void;
   abort?: () => void;
+  onstart: (() => void) | null;
   onresult: ((event: { resultIndex: number; results: RecognitionResultsLike }) => void) | null;
   onerror: ((event?: RecognitionErrorLike) => void) | null;
   onend: (() => void) | null;
@@ -35,6 +37,7 @@ export type MiraSpeechUtteranceLike = {
   pitch: number;
   volume: number;
   voice: MiraVoiceOption | null;
+  onstart: (() => void) | null;
   onend: (() => void) | null;
   onerror: ((event?: { error?: string }) => void) | null;
 };
@@ -58,6 +61,7 @@ export type MiraVoiceConversationControllerOptions = {
 
 const RECOGNITION_RESTART_MS = 250;
 const END_OF_UTTERANCE_MS = 550;
+const BROWSER_START_TIMEOUT_MS = 10_000;
 const INTERRUPTION_COMMANDS = new Set(["halt", "nein", "stopp", "stop", "warte", "moment"]);
 
 function normalizeSpeech(value: string): string {
@@ -103,6 +107,9 @@ export class MiraVoiceConversationController {
   private spokenText = "";
   private pendingFinals: string[] = [];
   private restartTimer: ReturnType<typeof setTimeout> | null = null;
+  private recognitionReady = false;
+  private recognitionStartTimer: ReturnType<typeof setTimeout> | null = null;
+  private speechStartTimer: ReturnType<typeof setTimeout> | null = null;
   private finalTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly options: MiraVoiceConversationControllerOptions) {}
@@ -124,7 +131,7 @@ export class MiraVoiceConversationController {
       return;
     }
 
-    this.setPhase("listening");
+    this.setPhase("connecting");
     this.startRecognition(session);
   }
 
@@ -154,9 +161,9 @@ export class MiraVoiceConversationController {
 
   /** Stop the current answer but keep the explicitly started session listening for an interruption. */
   interruptSpeech(): void {
-    if (!this.active || this.phase !== "speaking") return;
+    if (!this.active || (this.phase !== "speaking" && this.phase !== "preparing")) return;
     this.cancelSpeech();
-    this.setPhase("listening");
+    this.setPhase(this.recognitionReady ? "listening" : "connecting");
     if (!this.recognition) this.startRecognition(this.session);
   }
 
@@ -193,9 +200,29 @@ export class MiraVoiceConversationController {
     const processedFinals = new Set<number>();
     const interruptionCommandIndices = new Set<number>();
     this.recognition = recognition;
+    this.recognitionReady = false;
+    const markReady = () => {
+      if (!this.isCurrentSession(session) || this.recognition !== recognition) return;
+      this.recognitionReady = true;
+      if (this.recognitionStartTimer !== null) clearTimeout(this.recognitionStartTimer);
+      this.recognitionStartTimer = null;
+      if (this.phase === "connecting") this.setPhase("listening");
+    };
+    recognition.onstart = markReady;
+    this.recognitionStartTimer = setTimeout(() => {
+      if (
+        this.isCurrentSession(session) &&
+        this.recognition === recognition &&
+        !this.recognitionReady
+      )
+        this.fail(
+          "Das Mikrofon antwortet nicht. Bitte prüfe die Berechtigungen und versuche es erneut.",
+        );
+    }, BROWSER_START_TIMEOUT_MS);
 
     recognition.onresult = (event) => {
       if (!this.isCurrentSession(session) || this.recognition !== recognition) return;
+      markReady();
       const newFinals: string[] = [];
       for (let index = event.resultIndex; index < event.results.length; index += 1) {
         const result = event.results[index];
@@ -267,12 +294,21 @@ export class MiraVoiceConversationController {
 
     recognition.onend = () => {
       if (!this.isCurrentSession(session) || this.recognition !== recognition) return;
+      const wasReady = this.recognitionReady;
       this.recognition = null;
+      this.recognitionReady = false;
+      if (this.recognitionStartTimer !== null) clearTimeout(this.recognitionStartTimer);
+      this.recognitionStartTimer = null;
+      if (!wasReady && this.phase === "connecting") {
+        this.fail("Das Mikrofon wurde nicht gestartet. Bitte versuche es erneut.");
+        return;
+      }
       if (this.pendingFinals.length && this.phase === "listening") {
         this.finalizeTurn(session);
         return;
       }
-      if (this.phase === "listening" || this.phase === "speaking")
+      if (this.phase === "listening") this.setPhase("connecting");
+      if (this.phase === "connecting" || this.phase === "speaking" || this.phase === "preparing")
         this.scheduleRecognitionRestart(session);
     };
 
@@ -292,7 +328,7 @@ export class MiraVoiceConversationController {
       this.restartTimer = null;
       if (
         !this.isCurrentSession(session) ||
-        (this.phase !== "listening" && this.phase !== "speaking")
+        (this.phase !== "connecting" && this.phase !== "speaking" && this.phase !== "preparing")
       )
         return;
       this.startRecognition(session);
@@ -323,7 +359,11 @@ export class MiraVoiceConversationController {
     this.setPhase("thinking");
 
     void Promise.resolve()
-      .then(() => this.options.sendTranscript(transcript))
+      .then(() =>
+        this.isCurrentSession(session) && this.phase === "thinking"
+          ? this.options.sendTranscript(transcript)
+          : null,
+      )
       .then((reply) => {
         if (!this.isCurrentSession(session) || this.phase !== "thinking") return;
         if (!reply?.trim()) {
@@ -366,15 +406,29 @@ export class MiraVoiceConversationController {
 
     this.utterance = utterance;
     this.spokenText = text;
-    this.setPhase("speaking");
+    this.setPhase("preparing");
+    const clearSpeechStart = () => {
+      if (this.speechStartTimer !== null) clearTimeout(this.speechStartTimer);
+      this.speechStartTimer = null;
+    };
+    utterance.onstart = () => {
+      if (this.utterance !== utterance || !this.isCurrentSession(session)) return;
+      clearSpeechStart();
+      this.setPhase("speaking");
+    };
+    this.speechStartTimer = setTimeout(() => {
+      if (this.utterance === utterance && this.isCurrentSession(session))
+        this.fail("Die Sprachausgabe startet nicht. Bitte prüfe die Audioausgabe.");
+    }, BROWSER_START_TIMEOUT_MS);
     const finish = (error?: string) => {
       if (this.utterance !== utterance || !this.isCurrentSession(session)) return;
+      clearSpeechStart();
       this.utterance = null;
       this.spokenText = "";
       if (error)
         this.options.onErrorChange?.("Die Sprachausgabe wurde unterbrochen; ich höre weiter zu.");
       else this.options.onErrorChange?.(null);
-      this.setPhase("listening");
+      this.setPhase(this.recognitionReady ? "listening" : "connecting");
       if (!this.recognition) this.startRecognition(session);
     };
     utterance.onend = () => finish();
@@ -392,7 +446,11 @@ export class MiraVoiceConversationController {
   private stopRecognition(): void {
     const recognition = this.recognition;
     this.recognition = null;
+    this.recognitionReady = false;
+    if (this.recognitionStartTimer !== null) clearTimeout(this.recognitionStartTimer);
+    this.recognitionStartTimer = null;
     if (!recognition) return;
+    recognition.onstart = null;
     recognition.onresult = null;
     recognition.onerror = null;
     recognition.onend = null;
@@ -407,7 +465,10 @@ export class MiraVoiceConversationController {
   private cancelSpeech(): void {
     const utterance = this.utterance;
     this.utterance = null;
+    if (this.speechStartTimer !== null) clearTimeout(this.speechStartTimer);
+    this.speechStartTimer = null;
     if (!utterance) return;
+    utterance.onstart = null;
     utterance.onend = null;
     utterance.onerror = null;
     this.spokenText = "";
