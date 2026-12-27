@@ -22,6 +22,14 @@ h1{margin:2px 0 0;font-size:clamp(15px,2.5vw,20px);letter-spacing:-.01em}
 .hud{position:absolute;z-index:2;inset:88px 14px 14px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;align-items:flex-start}
 .bars{display:flex;flex-direction:column;gap:8px;width:min(46%,240px)}
 .bar{pointer-events:auto;cursor:pointer}
+#shield-bar{cursor:default}
+#emp-click{appearance:none;display:block;width:100%;border:0;background:transparent;color:inherit;text-align:left;font:inherit;min-height:44px;padding:4px 0}
+#emp-click .track,#emp-click .fill{display:block}
+#emp-click:disabled{cursor:default;opacity:.72}
+#emp-click:focus-visible,.button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.pause-notice{position:absolute;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);max-width:90%;padding:12px 20px;border:1px solid #555;background:#000e;border-radius:16px;text-align:center;pointer-events:none;color:#fff}
+.pause-notice[hidden]{display:none}
+.pause-notice strong{display:block;font-size:18px}.pause-notice span{display:block;font-size:12px;color:#ccc;margin-top:3px}
 .bar .lbl{display:flex;justify-content:space-between;font-size:11px;color:#a7b6d5;margin-bottom:3px}
 .bar .lbl b{color:#e9f2ff}
 .track{height:5px;border-radius:999px;background:#0b1228cc;border:1px solid #ffffff22;overflow:hidden}
@@ -64,6 +72,7 @@ h1{margin:2px 0 0;font-size:clamp(15px,2.5vw,20px);letter-spacing:-.01em}
 .profile-row label{font-size:11px;color:#a7b6d5;text-transform:uppercase;letter-spacing:.1em}
 .profile-row input{background:#0b1228aa;border:1px solid #263458;border-radius:999px;color:#fff;font:inherit;font-size:13px;padding:9px 14px;outline:none;text-align:center;width:100%}
 .profile-row input:focus{border-color:#67e8f9}
+.profile-row input{-webkit-user-select:text;user-select:text}
 .avatars{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .avatar-option{border:1px solid #263458;background:#0b122866;border-radius:12px;font-size:20px;padding:8px 0;cursor:pointer;text-align:center}
 .avatar-option.sel{border-color:#67e8f9;background:#67e8f914}
@@ -134,21 +143,22 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--alo-text);outli
   </div>
   <p class="statusline" id="status" role="status" aria-live="polite">Bereit im Hangar — Klasse wählen und Mission starten.</p>
   <section class="panel">
-    <canvas id="stage" class="stage" aria-label="Spielfeld"></canvas>
+    <canvas id="stage" class="stage" aria-label="Spielfeld" tabindex="-1"></canvas>
     <div class="hud">
       <div class="bars">
         <div class="bar" id="shield-bar">
           <div class="lbl"><span>Schild</span><b id="shield-txt">100%</b></div>
           <div class="track"><div class="fill shield" id="shield-fill" style="width:100%"></div></div>
         </div>
-        <div class="bar" id="emp-click" title="EMP entladen">
-          <div class="lbl"><span>EMP (E / Tippen)</span><b id="emp-txt">0%</b></div>
-          <div class="track"><div class="fill emp" id="emp-fill" style="width:0%"></div></div>
-        </div>
+        <button type="button" class="bar" id="emp-click" title="EMP entladen" aria-label="EMP entladen" disabled>
+          <span class="lbl"><span>EMP (E / Tippen)</span><b id="emp-txt">0%</b></span>
+          <span class="track"><span class="fill emp" id="emp-fill" style="width:0%"></span></span>
+        </button>
       </div>
       <span class="tag" id="mission-tag">Mission <b>Bereit</b></span>
     </div>
     <div class="combo" id="combo">x1 Combo</div>
+    <div class="pause-notice" id="pause-notice" hidden><strong>Pause</strong><span>Weiter mit P oder der Schaltfläche</span></div>
     <div class="toast" id="toast">
       <span class="ic" id="toast-ic">🏅</span>
       <span><span class="cat" id="toast-cat">Mission</span><br><span class="ti" id="toast-ti">Ziel erreicht</span><br><span class="rw" id="toast-rw">+50 C</span></span>
@@ -162,17 +172,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--alo-text);outli
         <button class="class-tab sel" id="class-interceptor" aria-pressed="true"><span class="name">Interceptor</span><span class="desc">Wendig & ausgewogen</span></button>
         <button class="class-tab" id="class-valkyrie" aria-pressed="false"><span class="name">Valkyrie Heavy</span><span class="desc">Panzerung & Wucht</span></button>
       </div>
-      <div class="tabs" role="tablist">
-        <button role="tab" aria-selected="true" id="tab-status">Status</button>
-        <button role="tab" aria-selected="false" id="tab-arsenal">Arsenal</button>
-        <button role="tab" aria-selected="false" id="tab-missions">Missionen</button>
-        <button role="tab" aria-selected="false" id="tab-profile">Profil</button>
-        <button role="tab" aria-selected="false" id="tab-ai">KI-Kern</button>
+      <div class="tabs" role="tablist" aria-label="Hangar-Bereiche">
+        <button type="button" role="tab" aria-selected="true" aria-controls="pane-status" tabindex="0" id="tab-status">Status</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="pane-arsenal" tabindex="-1" id="tab-arsenal">Arsenal</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="pane-missions" tabindex="-1" id="tab-missions">Missionen</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="pane-profile" tabindex="-1" id="tab-profile">Profil</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="pane-ai" tabindex="-1" id="tab-ai">KI-Kern</button>
       </div>
-      <div class="tabpane" id="pane-status"></div>
-      <div class="tabpane hidden" id="pane-arsenal"></div>
-      <div class="tabpane hidden" id="pane-missions"></div>
-      <div class="tabpane hidden" id="pane-profile">
+      <div class="tabpane" role="tabpanel" aria-labelledby="tab-status" tabindex="0" id="pane-status"></div>
+      <div class="tabpane hidden" role="tabpanel" aria-labelledby="tab-arsenal" tabindex="0" id="pane-arsenal" hidden></div>
+      <div class="tabpane hidden" role="tabpanel" aria-labelledby="tab-missions" tabindex="0" id="pane-missions" hidden></div>
+      <div class="tabpane hidden" role="tabpanel" aria-labelledby="tab-profile" tabindex="0" id="pane-profile" hidden>
         <div class="profile-row">
           <label for="pilot-name">Pilotenname</label>
           <input id="pilot-name" maxlength="18" placeholder="Pilot" autocomplete="off">
@@ -182,7 +192,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--alo-text);outli
           <div class="avatars" role="group" aria-labelledby="avatar-label" id="avatar-list"></div>
         </div>
       </div>
-      <div class="tabpane hidden" id="pane-ai">
+      <div class="tabpane hidden" role="tabpanel" aria-labelledby="tab-ai" tabindex="0" id="pane-ai" hidden>
         <div class="ai-tip" id="ai-tip"><b>KI-Kern:</b> Starte eine Mission — ich analysiere deine Lage und gebe dir während des Flugs Rat.</div>
       </div>
       <div class="actions">
@@ -210,7 +220,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--alo-text);outli
     </div>
   </section>
   <div class="actions">
-    <button class="button" id="pause" hidden>Pause</button>
+    <button type="button" class="button" id="pause" aria-pressed="false" hidden>Pause</button>
     <button class="button ghost" id="reset" hidden>Sitzungsbest zurücksetzen</button>
   </div>
 </main>
@@ -223,6 +233,7 @@ const shieldTxt=q("#shield-txt"),shieldFill=q("#shield-fill"),empTxt=q("#emp-txt
 const missionTag=q("#mission-tag"),comboEl=q("#combo"),statusEl=q("#status");
 const screenStart=q("#screen-start"),screenOver=q("#screen-over");
 const startBtn=q("#start"),againBtn=q("#again"),hangarBtn=q("#to-hangar"),pauseBtn=q("#pause"),resetBtn=q("#reset");
+const pauseNotice=q("#pause-notice"),empBtn=q("#emp-click");
 const toast=q("#toast"),toastIc=q("#toast-ic"),toastCat=q("#toast-cat"),toastTi=q("#toast-ti"),toastRw=q("#toast-rw");
 
 const session={best:0,credits:0,pilot:"",avatar:"🌌",cls:"interceptor",weapon:"blaster",owned:{blaster:true,scatter:false,railgun:false},up:{shield:1,weapon:1,combo:1},missions:{}};
@@ -271,11 +282,14 @@ function fmt(n){return String(n).padStart(2,"0")}
 function size(){const r=c.getBoundingClientRect();dpr=Math.max(1,window.devicePixelRatio||1);c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}
 function starsInit(){stars=[];for(let i=0;i<46;i++)stars.push({x:Math.random(),y:Math.random(),s:Math.random()*1.8+.6,a:.2+Math.random()*.5,v:.02+Math.random()*.06})}
 
+function repairShield(){const before=shield;shield=Math.min(maxShield,shield+26);setStatus("Schild repariert (+"+Math.round(shield-before)+" Schildpunkte).");}
 function updateHud(){
-  pointsEl.textContent=score;waveEl.textContent=fmt(wave);creditsEl.textContent=session.credits;bestEl.textContent=session.best;
-  shieldTxt.textContent=Math.round(shield)+"%";shieldFill.style.width=(maxShield?shield/maxShield*100:0)+"%";
+  pointsEl.textContent=score;waveEl.textContent=fmt(wave);creditsEl.textContent=session.credits;bestEl.textContent=state==="playing"||state==="hacking"?Math.max(session.best,score):session.best;
+  const shieldPercent=maxShield?Math.max(0,Math.min(100,shield/maxShield*100)):0;
+  shieldTxt.textContent=Math.round(shieldPercent)+"%";shieldFill.style.width=shieldPercent+"%";
   empTxt.textContent=Math.round(emp)+"%";empFill.style.width=emp+"%";empFill.classList.toggle("ready",emp>=100);
-  missionTag.innerHTML="Mission <b>"+(state==="playing"?"Sektor "+fmt(wave):state==="hacking"?"Hack läuft":state==="gameover"?"Beendet":"Bereit")+"</b>";
+  empBtn.disabled=state!=="playing"||paused||emp<100;
+  missionTag.innerHTML="Mission <b>"+(paused?"Pause":state==="playing"?"Sektor "+fmt(wave):state==="hacking"?"Hack läuft":state==="gameover"?"Beendet":"Bereit")+"</b>";
   if(combo>1){comboEl.textContent="x"+combo+" Combo";comboEl.classList.add("on")}else comboEl.classList.remove("on");
   q("#credits-hangar").textContent=session.credits;q("#rank").textContent=rank();
 }
@@ -351,7 +365,7 @@ function renderHangar(){
 
 function aiAdvice(){
   if(state==="playing"&&boss)return "Boss im Anflug — halte die Mitte, weiche den Plasma-Kugeln seitlich aus und feure in die HP-Leiste.";
-  if(state==="playing"&&shield<maxShield*.35)return "Schild kritisch ("+Math.round(shield)+"%) — weich aus, sammle grüne Reparatur-Würfel.";
+  if(state==="playing"&&shield<maxShield*.35)return "Schild kritisch ("+Math.round(maxShield?shield/maxShield*100:0)+"%) — weich aus, sammle grüne Reparatur-Würfel.";
   if(state==="playing"&&emp>=100)return "EMP voll geladen — tippe die violette Leiste oder drücke E, um alle Geschosse zu löschen.";
   if(state==="playing"&&combo>=5)return "Combo x"+combo+" läuft — nicht getroffen werden, sonst ist die Kette weg.";
   if(session.credits>=600&&!session.owned.scatter)return "600 Credits reichen für das Streu-Feuer-Array — deutlich mehr Flächenschaden.";
@@ -373,7 +387,7 @@ function spawnWave(){
 }
 
 function startHack(){
-  state="hacking";paused=false;
+  state="hacking";paused=false;clearControls();syncPauseUi();
   const span=Math.max(.42,.85-wave*.03);
   const start=Math.random()*(Math.PI*2);
   hack={angle:0,speed:.05+wave*.004,targetStart:start,targetEnd:start+span,left:300,done:false};
@@ -386,14 +400,15 @@ function beginRun(){
   score=0;wave=1;kills=0;bossKills=0;maxCombo=0;combo=0;comboTimer=0;emp=0;
   shield=maxShield;shots=[];eShots=[];enemies=[];boss=null;powerups=[];particles=[];
   tripleTimer=0;stunTimer=0;cooldown=0;shake=0;flash=0;
-  ship.x=.5;state="playing";paused=false;
+  ship.x=.5;ship.y=.84;state="playing";paused=false;clearControls();syncPauseUi();
   screenStart.classList.add("hidden");screenOver.classList.add("hidden");pauseBtn.hidden=false;resetBtn.hidden=true;
-  spawnWave();setStatus("Mission gestartet — Sektor 1.");updateHud();
+  spawnWave();setStatus("Mission gestartet — Sektor 1.");updateHud();c.focus({preventScroll:true});
   cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame);
 }
 
 function endRun(){
-  state="gameover";pauseBtn.hidden=true;resetBtn.hidden=false;
+  if(state!=="playing")return;
+  state="gameover";paused=false;clearControls();syncPauseUi();pauseBtn.hidden=true;resetBtn.hidden=false;
   const earned=Math.floor(score/10);session.credits+=earned;
   const record=score>session.best;if(record)session.best=score;
   q("#final-points").textContent=score;q("#final-wave").textContent=fmt(wave);
@@ -401,20 +416,20 @@ function endRun(){
   q("#record").classList.toggle("hidden",!record);
   screenOver.classList.remove("hidden");
   setStatus("Mission beendet — "+earned+" Credits verdient.");
-  updateHud();renderHangar();
+  updateHud();renderHangar();againBtn.focus({preventScroll:true});
 }
 
 function toHangar(){
-  state="menu";screenOver.classList.add("hidden");screenStart.classList.remove("hidden");
+  state="menu";paused=false;clearControls();syncPauseUi();screenOver.classList.add("hidden");screenStart.classList.remove("hidden");
   pauseBtn.hidden=true;resetBtn.hidden=false;renderHangar();updateHud();
-  setStatus("Zurück im Hangar — Upgrades prüfen und erneut starten.");
+  setStatus("Zurück im Hangar — Upgrades prüfen und erneut starten.");startBtn.focus({preventScroll:true});
 }
 
 function boom(xn,yn,color,n){
   for(let i=0;i<n*8;i++)particles.push({x:xn,y:yn,dx:(Math.random()-.5)*.9,dy:(Math.random()-.5)*.9,r:Math.random()*2.2+.6,c:color,a:.85,dk:.03});
 }
 function fireEmp(){
-  if(state!=="playing"||emp<100)return;
+  if(state!=="playing"||paused||emp<100)return;
   emp=0;stunTimer=190;flash=.7;shake=8;
   eShots=[];
   for(const e of enemies)e.hp-=3;
@@ -423,11 +438,21 @@ function fireEmp(){
   setStatus("EMP entladen — alle Geschosse gelöscht, Feinde gestunnt.");
   updateHud();
 }
-function togglePause(){
-  if(state!=="playing"&&state!=="hacking")return;
-  paused=!paused;pauseBtn.textContent=paused?"Weiter":"Pause";
-  setStatus(paused?"Pause":"Weiter geht's.");
+function syncPauseUi(){
+  const active=state==="playing"||state==="hacking";
+  pauseBtn.textContent=paused&&active?"Weiter":"Pause";
+  pauseBtn.setAttribute("aria-pressed",String(paused&&active));
+  pauseNotice.hidden=!active||!paused;
+  empBtn.disabled=state!=="playing"||paused||emp<100;
 }
+function setPaused(value,reason){
+  if(state!=="playing"&&state!=="hacking")return;
+  if(paused===value)return;
+  paused=value;clearControls();syncPauseUi();last=performance.now();
+  setStatus(paused?(reason||"Pause — weiter mit P oder der Schaltfläche."):(state==="hacking"?"Hack den Sektortransfer: Tippe, wenn die Nadel im grünen Sektor ist.":"Weiter geht's."));
+  updateHud();
+}
+function togglePause(){setPaused(!paused);if(!paused&&(state==="playing"||state==="hacking"))c.focus({preventScroll:true})}
 
 function update(dt){
   for(const s of stars){s.y+=s.v*dt*60/1000;if(s.y>1){s.y=0;s.x=Math.random()}}
@@ -531,7 +556,7 @@ function update(dt){
     if(p.y>1.05){powerups.splice(i,1);continue}
     if(Math.abs(p.x-ship.x)<.05&&Math.abs(p.y-ship.y)<.06){
       if(p.type==="triple"){tripleTimer=420;setStatus("3x-Feuer für kurze Zeit!")}
-      else{shield=Math.min(maxShield,shield+26);setStatus("Schild repariert (+26%).")}
+      else{repairShield()}
       powerups.splice(i,1);updateHud();
     }
   }
@@ -643,11 +668,10 @@ function hackTick(dt){
   }
 }
 function tryHack(){
-  if(state!=="hacking"||!hack||hack.done)return;
-  let a=hack.angle%(Math.PI*2);if(a<0)a+=Math.PI*2;
-  let s=hack.targetStart%(Math.PI*2);if(s<0)s+=Math.PI*2;
-  const e=s+(hack.targetEnd-hack.targetStart);
-  const inZone=s<e?(a>=s&&a<=e):(a>=s||a<=e);
+  if(state!=="hacking"||paused||!hack||hack.done)return;
+  const circle=Math.PI*2;
+  const offset=((hack.angle-hack.targetStart)%circle+circle)%circle;
+  const inZone=offset<=hack.targetEnd-hack.targetStart;
   if(inZone){
     hack.done=true;hack.left=50;
     const bonus=25*wave;session.credits+=bonus;
@@ -666,36 +690,95 @@ function spawnNextAfterHack(){
 }
 
 function frame(t){
-  const dt=Math.min(32,t-last)/1000;last=t;
-  if(state==="hacking"&&!paused)hackTick(dt);
-  update(dt);
+  const dt=Math.max(0,Math.min(32,t-last))/1000;last=t;
+  if(!paused){
+    if(state==="hacking")hackTick(dt);
+    update(dt);
+  }
   draw();
   raf=requestAnimationFrame(frame);
 }
 
 const keys=new Set();
+let activePointerId=null;
+function keyName(key){return key.length===1?key.toLowerCase():key}
+function clearControls(){
+  keys.clear();
+  if(activePointerId!==null){
+    const id=activePointerId;activePointerId=null;
+    try{if(c.hasPointerCapture?.(id))c.releasePointerCapture(id)}catch{}
+  }
+}
+function pauseForBackground(){
+  clearControls();
+  setPaused(true,"Automatisch pausiert — zum Fortsetzen bewusst Weiter wählen.");
+}
+addEventListener("blur",pauseForBackground);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseForBackground()});
 addEventListener("keydown",(e)=>{
-  if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key))e.preventDefault();
-  if(e.key===" "){e.preventDefault();if(state==="hacking")tryHack();else if(state==="playing"&&!paused)cooldown=Math.min(cooldown,0)}
-  if(e.key==="Enter"&&(state==="menu"||state==="gameover"))beginRun();
-  if(e.key==="e"||e.key==="E")fireEmp();
-  if(e.key==="p"||e.key==="P")togglePause();
-  keys.add(e.key);
+  if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+  if(e.target?.closest?.("input,textarea,select,[contenteditable=true]"))return;
+  const key=keyName(e.key);
+  if((key===" "||key==="Enter")&&e.target?.closest?.("button,a,[role=button]"))return;
+  const active=state==="playing"||state==="hacking";
+  if(!active){
+    if(key==="Enter"&&!e.repeat&&(state==="menu"||state==="gameover")){e.preventDefault();beginRun()}
+    return;
+  }
+  if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","w","a","s","d"," ","e","p"].includes(key))e.preventDefault();
+  if(key==="p"){if(!e.repeat)togglePause();return}
+  if(paused)return;
+  if(key===" "){if(state==="hacking"&&!e.repeat)tryHack();else if(state==="playing")cooldown=Math.min(cooldown,0);return}
+  if(key==="e"){if(!e.repeat)fireEmp();return}
+  if(state==="playing"&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","w","a","s","d"].includes(key))keys.add(key);
 });
-addEventListener("keyup",(e)=>keys.delete(e.key));
-c.addEventListener("pointerdown",(e)=>{if(state==="hacking")tryHack();else if(state==="playing"&&!paused)cooldown=Math.min(cooldown,0);trackPointer(e)});
-c.addEventListener("pointermove",(e)=>{if(e.buttons)trackPointer(e)});
+addEventListener("keyup",(e)=>keys.delete(keyName(e.key)));
+c.addEventListener("pointerdown",(e)=>{
+  if(paused||activePointerId!==null)return;
+  if(state==="hacking"){tryHack();return}
+  if(state!=="playing"||e.button>0)return;
+  activePointerId=e.pointerId;
+  try{c.setPointerCapture?.(e.pointerId)}catch{}
+  cooldown=Math.min(cooldown,0);trackPointer(e);
+});
+c.addEventListener("pointermove",(e)=>{if(activePointerId!==null&&e.pointerId===activePointerId)trackPointer(e)});
+function finishPointer(e){
+  if(activePointerId!==e.pointerId)return;
+  activePointerId=null;
+  try{if(c.hasPointerCapture?.(e.pointerId))c.releasePointerCapture(e.pointerId)}catch{}
+}
+c.addEventListener("pointerup",finishPointer);
+c.addEventListener("pointercancel",finishPointer);
+c.addEventListener("lostpointercapture",finishPointer);
+addEventListener("pointerup",finishPointer);
+addEventListener("pointercancel",finishPointer);
 function trackPointer(e){
   if(state!=="playing"||paused)return;
   const r=c.getBoundingClientRect();
+  if(!(r.width>0&&r.height>0)||!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY))return;
   ship.x=Math.max(.05,Math.min(.95,(e.clientX-r.left)/r.width));
   ship.y=Math.max(.18,Math.min(.92,(e.clientY-r.top)/r.height));
 }
 
 const TABS=[["tab-status","pane-status"],["tab-arsenal","pane-arsenal"],["tab-missions","pane-missions"],["tab-profile","pane-profile"],["tab-ai","pane-ai"]];
-for(const[tab,pane]of TABS){
-  q("#"+tab).addEventListener("click",()=>{
-    for(const[t2,p2]of TABS){q("#"+t2).setAttribute("aria-selected",String(t2===tab));q("#"+p2).classList.toggle("hidden",p2!==pane)}
+function activateHangarTab(index,focus){
+  const pair=TABS[index];
+  if(!pair)return;
+  for(let i=0;i<TABS.length;i++){
+    const [tab,pane]=TABS[i],active=i===index,button=q("#"+tab),panel=q("#"+pane);
+    button.setAttribute("aria-selected",String(active));button.setAttribute("tabindex",active?"0":"-1");
+    panel.classList.toggle("hidden",!active);panel.hidden=!active;
+  }
+  if(focus)q("#"+pair[0]).focus();
+}
+for(let i=0;i<TABS.length;i++){
+  const button=q("#"+TABS[i][0]);
+  button.addEventListener("click",()=>activateHangarTab(i,false));
+  button.addEventListener("keydown",event=>{
+    if(event.ctrlKey||event.altKey||event.metaKey||event.isComposing)return;
+    const target=event.key==="ArrowRight"?(i+1)%TABS.length:event.key==="ArrowLeft"?(i+TABS.length-1)%TABS.length:event.key==="Home"?0:event.key==="End"?TABS.length-1:-1;
+    if(target<0)return;
+    event.preventDefault();event.stopPropagation();activateHangarTab(target,true);
   });
 }
 q("#class-interceptor").addEventListener("click",()=>setClass("interceptor"));

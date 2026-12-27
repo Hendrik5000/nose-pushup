@@ -1,5 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import {
+  GameMenuPreferencesPanel,
+  useGameMenuPreferences,
+} from "@/components/settings/GameMenuPreferencesPanel";
 import { ArrowLeft, Bot, RotateCcw, Target, Trophy, UserRound } from "lucide-react";
 import {
   averageDartsVisit,
@@ -27,6 +31,10 @@ export function DartsMiniGame({ userId }: Props) {
   const [localSaveStatus, setLocalSaveStatus] = useState<LocalSaveStatus>("idle");
   const [paused, setPaused] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
+  const [pauseSettingsOpen, setPauseSettingsOpen] = useState(false);
+  const gamePreferences = useGameMenuPreferences(userId, "darts");
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const settingsBackRef = useRef<HTMLButtonElement>(null);
   const pausedRef = useRef(false);
   const roundEpoch = useRef(0);
   const pauseDialogRef = useRef<HTMLDialogElement>(null);
@@ -74,17 +82,30 @@ export function DartsMiniGame({ userId }: Props) {
     }
   }, [paused]);
 
+  useEffect(() => {
+    if (!paused) return;
+    if (pauseSettingsOpen) settingsBackRef.current?.focus();
+  }, [paused, pauseSettingsOpen]);
+
+  const closePauseSettings = () => {
+    setPauseSettingsOpen(false);
+    // The original button is remounted after the state change.
+    requestAnimationFrame(() => settingsButtonRef.current?.focus());
+  };
+
   const openPause = () => {
     if (match.status !== "playing") return;
     pausedRef.current = true;
     roundEpoch.current++;
     setConfirmRestart(false);
+    setPauseSettingsOpen(false);
     setPaused(true);
   };
 
   const resumeMatch = () => {
     pausedRef.current = false;
     setConfirmRestart(false);
+    setPauseSettingsOpen(false);
     setPaused(false);
   };
 
@@ -121,14 +142,14 @@ export function DartsMiniGame({ userId }: Props) {
 
   const active = match.status === "playing";
   const finish =
-    active && !paused && match.turn === "player"
+    gamePreferences.value.showHints && active && !paused && match.turn === "player"
       ? possibleDartsFinish(match.playerRemaining)
       : null;
   const playerAverage = averageDartsVisit(match.playerVisits);
   const aiAverage = averageDartsVisit(match.aiVisits);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-4 text-foreground sm:px-6 sm:pt-8">
+    <main className="alo-darts-game w-full min-w-0 px-3 pb-10 pt-4 text-foreground sm:px-6 sm:pt-8">
       <nav className="mb-5">
         <Link
           to="/tools"
@@ -328,67 +349,101 @@ export function DartsMiniGame({ userId }: Props) {
         aria-labelledby="darts-pause-title"
         onCancel={(event) => {
           event.preventDefault();
-          if (confirmRestart) setConfirmRestart(false);
+          if (pauseSettingsOpen) closePauseSettings();
+          else if (confirmRestart) setConfirmRestart(false);
           else resumeMatch();
         }}
-        className="m-auto max-h-[calc(100dvh_-_24px)] w-[calc(100%_-_24px)] max-w-sm overflow-y-auto rounded-3xl border border-border bg-background p-5 text-foreground backdrop:bg-black/80"
+        data-reduced-menu-motion={gamePreferences.value.reduceMenuMotion}
+        className="alo-native-game-pause m-0 h-dvh max-h-dvh w-full max-w-none overflow-y-auto bg-background p-4 text-foreground backdrop:bg-black/80 sm:p-6"
       >
-        <p className="text-xs font-semibold tracking-wide text-muted-foreground">ALO DARTS · 301</p>
-        <h2 id="darts-pause-title" className="mt-1 text-2xl font-bold tracking-tight">
-          {confirmRestart ? "Match neu starten?" : "Match pausiert"}
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {confirmRestart
-            ? "Die laufende Runde wird verworfen. Deine bisherige persönliche Bilanz bleibt erhalten."
-            : "Der nächste Wurf wartet, bis du fortsetzt."}
-        </p>
-        <dl className="mt-4 grid grid-cols-2 gap-2">
-          <div className="rounded-xl bg-muted p-3">
-            <dt className="text-xs text-muted-foreground">Du · Rest</dt>
-            <dd className="text-2xl font-bold tabular-nums">{match.playerRemaining}</dd>
-          </div>
-          <div className="rounded-xl bg-muted p-3">
-            <dt className="text-xs text-muted-foreground">KI · Rest</dt>
-            <dd className="text-2xl font-bold tabular-nums">{match.aiRemaining}</dd>
-          </div>
-        </dl>
-        <div className="mt-5 grid gap-2">
-          {confirmRestart ? (
-            <>
+        {pauseSettingsOpen ? (
+          <>
+            <header className="mb-5 flex items-center gap-3">
               <button
+                ref={settingsBackRef}
                 type="button"
-                onClick={() => setConfirmRestart(false)}
-                className="min-h-12 rounded-full bg-foreground px-4 font-semibold text-background"
+                onClick={closePauseSettings}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-muted"
+                aria-label="Zurück zum Pausenmenü"
               >
-                Abbrechen
+                <ArrowLeft size={20} aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                onClick={startNewMatch}
-                className="min-h-12 rounded-full border border-border px-4 font-semibold"
-              >
-                Neu starten
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={resumeMatch}
-                className="min-h-12 rounded-full bg-foreground px-4 font-semibold text-background"
-              >
-                Fortsetzen
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmRestart(true)}
-                className="min-h-12 rounded-full border border-border px-4 font-semibold"
-              >
-                Neu starten …
-              </button>
-            </>
-          )}
-        </div>
+              <h2 id="darts-pause-title" className="text-xl font-semibold">
+                Einstellungen
+              </h2>
+            </header>
+            <GameMenuPreferencesPanel game="darts" {...gamePreferences} />
+          </>
+        ) : (
+          <>
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground">
+              ALO DARTS · 301
+            </p>
+            <h2 id="darts-pause-title" className="mt-1 text-2xl font-bold tracking-tight">
+              {confirmRestart ? "Match neu starten?" : "Match pausiert"}
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {confirmRestart
+                ? "Die laufende Runde wird verworfen. Deine bisherige persönliche Bilanz bleibt erhalten."
+                : "Der nächste Wurf wartet, bis du fortsetzt."}
+            </p>
+            <dl className="mt-4 grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-muted p-3">
+                <dt className="text-xs text-muted-foreground">Du · Rest</dt>
+                <dd className="text-2xl font-bold tabular-nums">{match.playerRemaining}</dd>
+              </div>
+              <div className="rounded-xl bg-muted p-3">
+                <dt className="text-xs text-muted-foreground">KI · Rest</dt>
+                <dd className="text-2xl font-bold tabular-nums">{match.aiRemaining}</dd>
+              </div>
+            </dl>
+            <div className="mt-5 grid gap-2">
+              {confirmRestart ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRestart(false)}
+                    className="min-h-12 rounded-full bg-foreground px-4 font-semibold text-background"
+                  >
+                    Abbrechen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={startNewMatch}
+                    className="min-h-12 rounded-full border border-border px-4 font-semibold"
+                  >
+                    Neu starten
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={resumeMatch}
+                    className="min-h-12 rounded-full bg-foreground px-4 font-semibold text-background"
+                  >
+                    Fortsetzen
+                  </button>
+                  <button
+                    ref={settingsButtonRef}
+                    type="button"
+                    onClick={() => setPauseSettingsOpen(true)}
+                    className="min-h-12 rounded-full border border-border px-4 font-semibold"
+                  >
+                    Einstellungen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRestart(true)}
+                    className="min-h-12 rounded-full border border-border px-4 font-semibold"
+                  >
+                    Neu starten …
+                  </button>
+                </>
+              )}
+            </div>
+          </>
+        )}
       </dialog>
     </main>
   );
