@@ -7166,3 +7166,34 @@ test("Neonhain: natural beaches connect visible walkable coast, mountains and wa
   }
   assert.ok(g.NATURAL_COAST.some((s) => s.id === "north-west"));
 });
+
+test("Neonhain: four new premium vehicle types retain distinctive geometry, physics and parked discovery", () => {
+  const g = runGameSandbox();
+  const ids = ["porscheTaycan", "porscheCayenne", "mercedesC", "mercedesG"] as const;
+  const { buildCar, CARS, VERTEX_FLOATS } = g;
+  const roof = (mesh: number[]) =>
+    mesh.reduce((top, y, i) => (i % VERTEX_FLOATS === 1 ? Math.max(top, y) : top), 0);
+  const meshes = ids.map((id) => buildCar(CARS[id].color, id, false));
+  for (const [i, id] of ids.entries()) {
+    assert.match(html, new RegExp(`<option value="${id}">`));
+    assert.ok(meshes[i].length > 2000 && meshes[i].every(Number.isFinite));
+    const withWheels = buildCar(CARS[id].color, id, true);
+    assert.ok(withWheels.length > meshes[i].length && withWheels.every(Number.isFinite));
+    assert.ok(Number.isFinite(CARS[id].accel) && Number.isFinite(CARS[id].grip));
+    assert.ok(g.parkedCars.some((car) => car.model === id));
+  }
+  assert.ok(roof(meshes[0]) < roof(meshes[2]));
+  assert.ok(roof(meshes[2]) < roof(meshes[1]));
+  assert.ok(roof(meshes[1]) < roof(meshes[3]));
+  const helpers = g as unknown as {
+    drivetrainClass(id: string): string;
+    cockpitProfile(id: string): string;
+    cockpitInteriorArrays(kind: string): number[];
+  };
+  assert.deepEqual(ids.map(helpers.drivetrainClass), ["all", "all", "rear", "all"]);
+  assert.deepEqual(ids.map(helpers.cockpitProfile), ["sport", "premiumSUV", "sport", "offroad"]);
+  for (const kind of ["premiumSUV", "offroad"])
+    assert.ok(helpers.cockpitInteriorArrays(kind).every(Number.isFinite));
+  const save = readFileSync("src/lib/neonhain-local-saves.ts", "utf8");
+  for (const id of ids) assert.match(save, new RegExp(`"${id}"`));
+});
