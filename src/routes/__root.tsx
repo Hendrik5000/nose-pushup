@@ -45,6 +45,7 @@ import { clearProviderMemory } from "@/lib/ai-provider-memory";
 import { observeAloAuthSession } from "@/lib/alo-auth-session";
 import { getAloOwner } from "@/lib/alo-store";
 import { isDynamicImportFetchError } from "@/lib/module-load-error";
+import { runReportedTask } from "@/lib/reported-task";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -71,6 +72,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   const moduleLoadError = isDynamicImportFetchError(error);
+  const [retrying, setRetrying] = useState(false);
+  const [retryFailed, setRetryFailed] = useState(false);
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
@@ -98,12 +101,28 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
                 window.location.reload();
                 return;
               }
-              router.invalidate();
-              reset();
+              if (retrying) return;
+              setRetrying(true);
+              setRetryFailed(false);
+              void runReportedTask(
+                async () => {
+                  await router.invalidate();
+                  reset();
+                },
+                (failure) => {
+                  setRetryFailed(true);
+                  reportLovableError(failure, { boundary: "route_recovery" });
+                },
+              ).then(() => setRetrying(false));
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            disabled={retrying}
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
           >
-            {moduleLoadError ? "App aktualisieren" : "Erneut versuchen"}
+            {moduleLoadError
+              ? "App aktualisieren"
+              : retrying
+                ? "Wird erneut geladen …"
+                : "Erneut versuchen"}
           </button>
           <a
             href="/"
@@ -112,6 +131,11 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             Zur Startseite
           </a>
         </div>
+        {retryFailed && (
+          <p role="status" className="mt-3 text-sm text-muted-foreground">
+            Erneutes Laden fehlgeschlagen. Prüfe deine Verbindung oder versuche es später erneut.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -218,6 +242,7 @@ function RootComponent() {
   const [standalone, setStandalone] = useState(false);
   const routeKey = swipeScreenFromPath(pathname) ? "alo-swipe-screens" : pathname;
   const [fullscreenRequested, setFullscreenRequested] = useState(false);
+  const [accountRefreshFailed, setAccountRefreshFailed] = useState(false);
 
   const updateViewportHeight = () => {
     const height = getUsableViewportHeight(window.visualViewport?.height, window.innerHeight);
@@ -385,7 +410,12 @@ function RootComponent() {
     let unsub: { unsubscribe: () => void } | undefined;
     let active = true;
     let currentUserId: string | null = getAloOwner();
-    (async () => {
+    const reportRefreshFailure = (failure: unknown) => {
+      if (!active) return;
+      setAccountRefreshFailed(true);
+      reportLovableError(failure, { boundary: "account_refresh" });
+    };
+    void runReportedTask(async () => {
       const { supabase } = await import("@/integrations/supabase/client");
       if (!active) return;
       const { data } = supabase.auth.onAuthStateChange((event, session) => {
@@ -407,11 +437,12 @@ function RootComponent() {
           event !== "USER_UPDATED"
         )
           return;
-        router.invalidate();
-        if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+        void runReportedTask(() => router.invalidate(), reportRefreshFailure);
+        if (event !== "SIGNED_OUT")
+          void runReportedTask(() => queryClient.invalidateQueries(), reportRefreshFailure);
       });
       unsub = data.subscription;
-    })();
+    }, reportRefreshFailure);
     return () => {
       active = false;
       unsub?.unsubscribe();
@@ -461,6 +492,22 @@ function RootComponent() {
         </aside>
       )}
       <OfflineBanner />
+      {accountRefreshFailed && (
+        <aside
+          role="alert"
+          className="fixed inset-x-3 bottom-24 z-40 mx-auto max-w-sm rounded-xl border border-border bg-background p-3 text-sm text-foreground shadow-lg"
+        >
+          Kontosynchronisierung unterbrochen. Bitte lade Alo neu, bevor du weiterarbeitest. Nicht
+          gespeicherte Eingaben können dabei verloren gehen.
+          <button
+            type="button"
+            className="mt-2 block min-h-11 font-semibold underline"
+            onClick={() => window.location.reload()}
+          >
+            Alo neu laden
+          </button>
+        </aside>
+      )}
       <Toaster position="top-center" richColors />
     </QueryClientProvider>
   );
