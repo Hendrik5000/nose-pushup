@@ -2882,3 +2882,10 @@ tests/theme.test.ts
 - [x] UI-Skills-Katalog durchsucht (1027 öffentlich gelistete Einträge); Root, Baseline, Improve UI und Create DESIGN.md als passende Volltexte gelesen. Gemeinsame Alo-Praxis mit kleinem Skill-Routing, Beweisgate, vorhandenen UI-Eigentümern, Mobil-/Theme-/Fokusprüfungen und ehrlicher PR-Definition-of-Done formuliert.
 - [x] Team-Einstiege AGENTS.md und CLAUDE.md verweisen auf eine gemeinsame Anleitung; eigener lokaler Alo-UI-Skill validiert. Bestehende DESIGN.md und AI-HANDOFF-Entscheidungen erhalten; keine neuen Runtime-Rechte, keine Daten-/App-Änderung.
 - [ ] Neue vertrauenswürdige Projekt-Sitzung nach GitHub-Merge prüfen. Keine Behauptung, dass alle externen Agenten bereits gelesen oder daraus trainiert wurden.
+
+
+### 2026-12-27 · Leitstelle: Zuständigkeiten und mögliche Doppelarbeit
+
+- [x] Claude als weitere rein manuelle Planungsoption, bisherige IDs bleiben erhalten. Optionaler Arbeitsbereich (max. 80 Zeichen) im Formular, Import/Export und privaten Plan sichtbar. Suche umfasst Arbeitsbereich.
+- [x] Hinweise auf gleich normalisierte Titel/Arbeitsbereiche ausdrücklich aktiver Aufgaben verschiedener registrierter Planungsagenten, kein behaupteter Git-Konflikt. Aktion führt zur exakten Menge betroffener Aufgaben, ohne Duplikate; bestehende Filter zurücksetzbar. 20 lokale Tests und JS-Syntax bestanden.
+- [ ] Erst neue CI und tatsächliche UI prüfen; reale Agentenkommunikation, Freigaben und Live-Abnahme separat offen. Keine automatische Zuteilung, Nachrichten oder neuen Rollen.
