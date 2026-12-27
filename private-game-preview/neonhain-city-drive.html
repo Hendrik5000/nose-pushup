@@ -3545,7 +3545,7 @@
         "    vNormal = normalize(vec3(aNormal.x-aGround.x,aNormal.y,aNormal.z-aGround.y));",
         "    if(aPatch.w > 0.9) vNormal.xz = spin*vNormal.xz;",
         "    vColor = mix(aColor,aColor*vec3(1.26,1.06,0.82),aGround.w);",
-        "  } else if (aMaterial > 39.5) {",
+        "  } else if (aMaterial > 39.5 && aMaterial < 40.5) {",
         "    // Window parts lie flat again before they leave the detailed range.",
         "    float c = cos(aPatch.w), s = sin(aPatch.w);",
         "    float relief = aPos.z*(1.0-smoothstep(aGround.w*0.72,aGround.w,distance(aPatch.xyz,uEyeSpot)))+0.004;",
@@ -3899,7 +3899,62 @@
         "  if(vDist<24.0 && ((vMaterial>2.5 && vMaterial<5.5) || (vMaterial>13.5 && vMaterial<14.5) || vMaterial>40.5)){",
         "    environment = mix(streetReflection(bounce),environment,smoothstep(13.0,24.0,vDist));",
         "  }",
-        "  if (vMaterial > 40.5) {",
+        "  if (vMaterial > 41.5) {",
+        "    // Lamp units: a moulded housing seen through a clear cover, shifted a little with the view.",
+        "    vec3 lampSide = normalize(vec3(n.z,0.0,-n.x)+vec3(0.0001));",
+        "    vec2 depth = vec2(dot(eyeRay,lampSide)*(vLocal.x*vLocal.z>0.0?1.0:-1.0),eyeRay.y);",
+        "    bool roundLamp = vColor.z > 0.9;",
+        "    vec2 q = roundLamp ? (vColor.xy-0.5)*2.0 : vec2(vColor.x*4.4,vColor.y);",
+        "    float edge = roundLamp ? 1.0-length(q) : min(min(q.x,4.4-q.x),min(q.y,1.0-q.y)*1.3);",
+        "    float cover = pow(1.0-clamp(abs(dot(eyeRay,n)),0.0,1.0),3.0);",
+        "    float dark = 1.0-uDaylight;",
+        "    vec3 inside;",
+        "    if (vMaterial < 42.5) {",
+        "      vec2 back = q+depth*(roundLamp?0.20:0.24);",
+        "      float steps = 0.5+0.5*sin((roundLamp?length(back)*46.0:back.y*52.0));",
+        "      inside = vec3(0.020,0.023,0.028)*(0.65+0.7*steps)+environment*0.035;",
+        "      float reach = roundLamp ? 0.60 : 0.40;",
+        "      for (int k=0;k<2;k++) {",
+        "        if (roundLamp && k>0) break;",
+        "        vec2 centre = roundLamp ? vec2(0.0) : vec2(1.0+1.12*float(k),0.53);",
+        "        vec2 bowl = (back-centre)/reach;",
+        "        float d = length(bowl);",
+        "        float turn = atan(bowl.y,bowl.x);",
+        "        float facets = 0.78+0.22*sin(turn*18.0+d*9.0);",
+        "        float chrome = smoothstep(1.04,0.97,d)*smoothstep(0.55,0.62,d);",
+        "        vec3 metalInside = mix(vec3(0.10,0.11,0.13),vec3(0.80,0.84,0.88),0.5+0.5*bowl.y*(1.6-d))*facets*(0.30+0.75*uDaylight);",
+        "        inside = mix(inside,metalInside,chrome);",
+        "        // Projector lens: dark glass ball with a bright rim and a small lit core.",
+        "        float ball = smoothstep(0.58,0.54,d);",
+        "        vec3 optic = mix(vec3(0.035,0.050,0.075),vec3(0.24,0.33,0.44),smoothstep(-0.35,0.55,bowl.y-0.3*bowl.x))*(0.35+0.65*uDaylight);",
+        "        optic += vec3(1.0,0.97,0.90)*(0.30+2.2*dark)*(1.0-smoothstep(0.05,0.34,length(bowl-vec2(0.0,-0.06))));",
+        "        inside = mix(inside,optic,ball);",
+        "      }",
+        "      // Daytime running light: a slim light guide along the lower edge and around the corner.",
+        "      float guide = roundLamp ? 1.0-smoothstep(0.022,0.040,abs(length(back)-0.80))",
+        "        : max((1.0-smoothstep(0.035,0.065,abs(back.y-0.135)))*step(0.22,back.x)*step(back.x,4.18),",
+        "              (1.0-smoothstep(0.05,0.085,abs(back.x-4.10)))*step(0.12,back.y)*step(back.y,0.82));",
+        "      inside = mix(inside,vec3(0.93,0.97,1.0)*(0.86+0.9*dark),guide);",
+        "      if (!roundLamp) {",
+        "        float amber = step(3.10,back.x)*step(back.x,3.88)*step(0.36,back.y)*step(back.y,0.66);",
+        "        inside = mix(inside,vec3(0.50,0.24,0.055)*(0.65+0.35*sin(back.x*60.0))*(0.35+0.65*uDaylight),amber*0.85);",
+        "      }",
+        "    } else {",
+        "      vec2 back = q+depth*0.14;",
+        "      float stop = uRearSignal.x;",
+        "      float ribs = 0.72+0.28*sin((roundLamp?atan(back.y,back.x)*22.0:back.x*58.0));",
+        "      float prism = 0.8+0.2*sin(back.y*70.0);",
+        "      inside = vec3(0.155,0.010,0.014)*ribs*prism*(0.35+0.85*uDaylight);",
+        "      float tube = roundLamp ? max(1.0-smoothstep(0.06,0.11,abs(length(back)-0.66)),1.0-smoothstep(0.16,0.26,length(back)))",
+        "        : 1.0-smoothstep(0.09,0.17,abs(abs(back.y-0.5)-0.17));",
+        "      float field = roundLamp ? 1.0-smoothstep(0.55,0.95,length(back)) : 1.0-smoothstep(0.10,0.52,abs(back.y-0.5));",
+        "      inside += vec3(1.0,0.085,0.050)*(tube*(0.34+0.72*dark+1.0*stop)+field*(0.05+0.13*dark+0.55*stop)*ribs);",
+        "      inside *= 1.0-0.58*(vLocal.x<0.0?uBodyWear.x:uBodyWear.y);",
+        "    }",
+        "    inside *= smoothstep(0.0,roundLamp?0.07:0.055,edge);",
+        "    color = mix(inside,environment,0.055+0.62*cover);",
+        "    color += vec3(1.0,0.97,0.91)*direct*0.75*pow(max(0.0,dot(n,normalize(lightDir-eyeRay))),240.0);",
+        "  } else if (vMaterial > 40.5) {",
         "    // Bright trim and rims are mirrors: sky above, street and facades below.",
         "    float rimLight = pow(1.0-max(0.0,dot(-eyeRay,n)),3.0);",
         "    vec3 mirror = mix(environment,mix(vec3(0.10,0.10,0.105)*(0.25+0.75*uDaylight),atmosphere(bounce),smoothstep(-0.12,0.30,bounce.y)),0.45);",
@@ -4343,15 +4398,15 @@
         "    vec3 street = mix(vec3(0.060,0.060,0.064),uFogColor*0.34,smoothstep(-0.55,0.0,bounce.y))*(0.22+0.78*uDaylight);",
         "    vec3 coatEnv = mix(environment,mix(street,atmosphere(bounce),horizon),0.55);",
         "    // Metallic base coat falls off towards the edge and sparkles up close.",
-        "    float flake = materialNoise(vLocal.xz*420.0+vLocal.yy*310.0)-0.5;",
+        "    float flake = materialNoise(vLocal.xz*vec2(260.0,240.0)+vLocal.yy*vec2(190.0,-170.0))-0.5;",
         "    float close = 1.0-smoothstep(3.0,9.0,vDist);",
-        "    vec3 substrate = color*lowerBody*(0.70+0.24*direct)*(0.80+0.26*facing)*(1.0+0.10*flake*close*(0.35+direct));",
+        "    vec3 substrate = color*lowerBody*(0.70+0.24*direct)*(0.80+0.26*facing)*(1.0+0.05*flake*close*(0.35+direct));",
         "    color = substrate*(1.0-0.55*grazing)+coatEnv*(0.115+0.62*grazing);",
         "    float nh = max(0.0,dot(n,halfVector));",
         "    float undercoat = pow(nh,17.0);",
         "    float glint = pow(nh,mix(190.0,260.0,uWet));",
         "    vec3 coatSun = mix(vec3(1.0,0.98,0.94),vec3(1.0,0.68,0.40),0.78*uTwilight);",
-        "    color += coatSun*direct*(0.92*glint+0.10*undercoat*(1.0+1.2*flake*close))*(0.66+0.34*uDaylight);",
+        "    color += coatSun*direct*(0.92*glint+0.10*undercoat*(1.0+0.5*flake*close))*(0.66+0.34*uDaylight);",
         "    color += uFogColor*undercoat*0.09*(0.32+0.68*uDaylight);",
         "  }",
         "  if (vWorld.y < 7.0 && vDist < 95.0 && vMaterial >= 0.0 && (vMaterial < 7.0 || (vMaterial > 14.5 && vMaterial < 31.5))) {",
@@ -4365,7 +4420,7 @@
         "    float distance2 = min(dot(lamp,lamp)+100.0*(1.0-inner),dot(post,post));",
         "    float pool = (1.0-smoothstep(0.0,96.0,distance2))*(1.0-step(201.0,max(abs(vWorld.x),abs(vWorld.z))));",
         "    float night = (1.0-smoothstep(0.22,0.74,uDaylight))*(1.0-smoothstep(55.0,95.0,vDist));",
-        "    color += vec3(1.0,0.61,0.28)*pool*pool*night*(0.15+vColor*0.55)*(1.0-smoothstep(2.0,6.0,vWorld.y));",
+        "    color += vec3(1.0,0.61,0.28)*pool*pool*night*(vMaterial>2.5&&vMaterial<5.5?0.26:1.0)*(0.15+vColor*0.55)*(1.0-smoothstep(2.0,6.0,vWorld.y));",
         "    vec2 offset = vWorld.xz-uCar.xz;",
         "    float ahead = dot(offset,uForward);",
         "    float across = abs(dot(offset,vec2(-uForward.y,uForward.x)));",
@@ -12607,7 +12662,7 @@
             const n = normals[j][i], order = face[0] * n[0] + face[1] * n[1] + face[2] * n[2] < 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
             for (const k of order) {
               const [r, c] = ids[k];
-              emit(grid[r][c], normals[r][c], uv && look[1] === 14 ? uv(r, c) : look[0], look[1]);
+              emit(grid[r][c], normals[r][c], uv && (look[1] === 14 || look[1] > 41) ? uv(r, c) : look[0], look[1]);
             }
           }
         };
@@ -12631,6 +12686,9 @@
               return [sign * px, py, shear(px, py, end[0])];
             }));
             skin(cap, () => [0, 0, Math.sign(end[0])], (j, i) => i < sideRows + bendRows && [line[i][1] < 0.33 ? carbon : paint, 3]);
+            // Close the shallow dome between that cap and the crowned deck.
+            const dome = line.slice(sideRows + bendRows), rimY = dome[0][1];
+            skin([0, 1].map((k) => dome.map(([x, y]) => [sign * x, k ? y : rimY, shear(x, k ? y : rimY, end[0])])), () => [0, 0, Math.sign(end[0])], () => [paint, 3]);
           }
           // Wheel housings are real cavities behind the rounded arch lip.
           for (const axle of [-hub, hub]) {
@@ -12681,6 +12739,20 @@
         const sheet = (columns, rows, point, outward, color, material = 3) =>
           skin(Array.from({ length: rows + 1 }, (_, j) => Array.from({ length: columns + 1 }, (_, i) => point(i / columns, j / rows))),
             () => outward, () => [color, material]);
+        /** Lamp glass: colour channels carry lens coordinates for the shader. */
+        const lampSheet = (columns, rows, point, outward, material) =>
+          skin(Array.from({ length: rows + 1 }, (_, j) => Array.from({ length: columns + 1 }, (_, i) => point(i / columns, j / rows))),
+            () => outward, () => [[0, 0, 0], material], (j, i) => [i / columns, j / rows, 0]);
+        const lampDisc = (map, x, y, r, outward, material) => {
+          const parts = low ? 12 : 28, rings = low ? 2 : 5;
+          skin(Array.from({ length: rings + 1 }, (_, j) => Array.from({ length: parts + 1 }, (_, i) => {
+            const t = (i / parts) * Math.PI * 2;
+            return map(x + (Math.cos(t) * r * j) / rings, y + (Math.sin(t) * r * j) / rings);
+          })), () => outward, () => [[0, 0, 0], material], (j, i) => {
+            const t = (i / parts) * Math.PI * 2;
+            return [0.5 + (Math.cos(t) * 0.5 * j) / rings, 0.5 + (Math.sin(t) * 0.5 * j) / rings, 1];
+          });
+        };
         /** Draws a line of constant width on a surface map. */
         const stroke = (map, points, width, outward, color, material = 0) => {
           for (let i = 0; i < points.length - 1; i++) {
@@ -12893,7 +12965,7 @@
         }
         // ---- Front
         const lampY = Math.min(edge(1.95) - 0.07, 0.86) - (shape.lamp === "round" ? 0.02 : 0), ahead = [0, 0, 1], astern = [0, 0, -1];
-        const face = onEnd(1, 0.004), over = onEnd(1, 0.009), glow = hexToRgb("#dfe8ee"), lens = hexToRgb("#1a2128");
+        const face = onEnd(1, 0.004), over = onEnd(1, 0.009), glow = hexToRgb("#dfe8ee");
         mirrored((sign) => {
           const s = (x) => sign * x, wideOut = [sign * 0.5, 0.1, 1];
           const lampShape = {
@@ -12904,31 +12976,22 @@
           }[shape.lamp];
           if (lampShape) {
             const [x0, x1, bottom, upper] = lampShape;
-            sheet(low ? 5 : 12, low ? 2 : 5, (u, v) => face(s(x0 + (x1 - x0) * u), bottom(u) + (upper(u) - bottom(u)) * v), wideOut, lens, 5);
-            const line = (f, d) => Array.from({ length: 7 }, (_, i) => { const u = 0.04 + (i / 6) * 0.92; return [s(x0 + (x1 - x0) * u), f(u) + d]; });
-            stroke(over, line(shape.lamp === "wide" ? upper : bottom, shape.lamp === "wide" ? -0.012 : 0.01), 0.0075, wideOut, glow, 7);
-            if (shape.lamp === "quad") for (const [u, v] of [[0.2, 0.3], [0.2, 0.75], [0.48, 0.3], [0.48, 0.75]]) {
-              disc(over, s(x0 + (x1 - x0) * u), bottom(u) + (upper(u) - bottom(u)) * v, 0.017, wideOut, chrome, 41, 0.72);
-              disc(over, s(x0 + (x1 - x0) * u), bottom(u) + (upper(u) - bottom(u)) * v, 0.0115, wideOut, glow, 7);
-            } else for (const u of low ? [0.4] : [0.2, 0.5]) {
-              // Projector: chrome bezel, dark optic, small light source in the middle.
-              const x = s(x0 + (x1 - x0) * u), y = (bottom(u) + upper(u)) / 2 + 0.002, r = Math.min(0.036, (upper(u) - bottom(u)) * 0.4);
-              disc(over, x, y, r, wideOut, chrome, 41, 0.78);
-              disc(over, x, y, r * 0.78, wideOut, hexToRgb("#33424e"), 5);
-              disc(onEnd(1, 0.011), x, y, r * 0.34, wideOut, glow, 7);
-            }
+            const at = (map) => (u, v) => map(s(x0 + (x1 - x0) * u), bottom(u) + (upper(u) - bottom(u)) * v);
+            sheet(low ? 5 : 14, low ? 2 : 5, (u, v) => at(face)(-0.02 + u * 1.04, -0.07 + v * 1.14), wideOut, gloss, 3);
+            lampSheet(low ? 6 : 16, low ? 2 : 6, at(onEnd(1, 0.008)), wideOut, 42);
+            stroke(onEnd(1, 0.0105), Array.from({ length: 7 }, (_, i) => {
+              const u = 0.06 + (i / 6) * 0.86;
+              return [s(x0 + (x1 - x0) * u), bottom(u) + (upper(u) - bottom(u)) * 0.13];
+            }), 0.0045, wideOut, glow, 7);
           } else {
             const r = shape.lamp === "round" ? 0.125 : 0.118, x = shape.lamp === "round" ? 0.68 : 0.655, y = lampY - (shape.lamp === "round" ? 0.08 : 0.01);
-            disc(face, s(x), y, r, wideOut, shape.lamp === "round" ? chrome : gloss, shape.lamp === "round" ? 41 : 3, 0.86);
-            disc(face, s(x), y, r * 0.87, wideOut, lens, 5);
-            disc(over, s(x), y, r * 0.76, wideOut, glow, 7, 0.92);
-            disc(over, s(x), y, r * 0.5, wideOut, chrome, 41, 0.8);
-            disc(over, s(x), y, r * 0.4, wideOut, hexToRgb("#33424e"), 5);
-            disc(onEnd(1, 0.012), s(x), y, r * 0.17, wideOut, glow, 7);
+            disc(over, s(x), y, r, wideOut, shape.lamp === "round" ? chrome : gloss, shape.lamp === "round" ? 41 : 3, 0.88);
+            lampDisc(onEnd(1, 0.007), s(x), y, r * 0.92, wideOut, 42);
+            disc(onEnd(1, 0.0105), s(x), y, r * 0.75, wideOut, glow, 7, 0.96);
           }
           if (!low) {
             // Outer intakes with fine horizontal vanes.
-            const x0 = 0.5, x1 = 0.83, y0 = 0.35, y1 = shape.grille === "upright" ? 0.44 : 0.49;
+            const x0 = 0.49, x1 = 0.745, y0 = 0.35, y1 = shape.grille === "upright" ? 0.44 : 0.49;
             sheet(8, 3, (u, v) => face(s(x0 + (x1 - x0) * u), y0 + (y1 - y0) * (v * (1 - 0.25 * (1 - u)))), wideOut, black, 0);
             for (const v of [0.3, 0.62]) stroke(over, [[s(x0 + 0.03), y0 + (y1 - y0) * v], [s(x1 - 0.02), y0 + (y1 - y0) * v]], 0.012, wideOut, carbon, 3);
           }
@@ -12955,31 +13018,30 @@
         }
         // ---- Rear
         const back = onEnd(-1, 0.004), backOver = onEnd(-1, 0.01), tailY = edge(-2.0) - (shape.corner ? 0.17 : 0.105);
-        const red = hexToRgb("#ff3a33"), ruby = hexToRgb("#4a1016");
+        const red = hexToRgb("#ff3a33");
         mirrored((sign) => {
           const s = (x) => sign * x, out = [sign * 0.4, 0.1, -1];
           const tail = (x0, x1, y0, y1, tilt = 0) => {
-            sheet(low ? 5 : 12, 3, (u, v) => back(s(x0 + (x1 - x0) * u), y0 + (y1 - y0) * v + tilt * u), out, ruby, 5);
+            lampSheet(low ? 5 : 14, low ? 2 : 4, (u, v) => back(s(x0 + (x1 - x0) * u), y0 + (y1 - y0) * v + tilt * u), out, 43);
             const m = (y0 + y1) / 2;
-            stroke(backOver, [[s(x0 + 0.015), m + tilt * 0.05], [s(x1 - 0.02), m + tilt * 0.95]], Math.min(0.026, (y1 - y0) * 0.42), out, red, 8);
+            stroke(backOver, [[s(x0 ? x0 + 0.015 : 0), m + tilt * 0.05], [s(x1 - 0.02), m + tilt * 0.95]], Math.min(0.009, (y1 - y0) * 0.15), out, red, 8);
           };
           if (shape.tail === "bar") {
             tail(0, 0.84, tailY - 0.032, tailY + 0.03, 0.012);
-            if (!low) for (let i = 0; i < 4; i++) disc(onEnd(-1, 0.013), s(0.56 + i * 0.07), tailY - 0.018, 0.012, out, red, 8);
           } else if (shape.tail === "round") {
             for (const x of [0.5, 0.71]) {
-              disc(back, s(x), tailY - 0.02, 0.074, out, ruby, 5);
-              disc(backOver, s(x), tailY - 0.02, 0.062, out, red, 8, 0.62);
-              disc(backOver, s(x), tailY - 0.02, 0.022, out, red, 8);
+              disc(backOver, s(x), tailY - 0.02, 0.08, out, gloss, 3, 0.86);
+              lampDisc(back, s(x), tailY - 0.02, 0.074, out, 43);
+              disc(backOver, s(x), tailY - 0.02, 0.05, out, red, 8, 0.9);
             }
           } else if (shape.tail === "stack") {
-            sheet(4, 8, (u, v) => back(s(0.72 + u * 0.15), 0.62 + v * (edge(-2) - 0.72)), out, ruby, 5);
-            for (const y of [0.68, 0.76, 0.84, 0.92]) if (y < edge(-2) - 0.12) stroke(backOver, [[s(0.735), y], [s(0.855), y]], 0.03, out, red, 8);
+            lampSheet(4, 8, (u, v) => back(s(0.72 + u * 0.15), 0.62 + v * (edge(-2) - 0.72)), out, 43);
+            for (const y of [0.68, 0.76, 0.84, 0.92]) if (y < edge(-2) - 0.12) stroke(backOver, [[s(0.735), y], [s(0.855), y]], 0.012, out, red, 8);
           } else if (shape.tail === "small") {
-            sheet(4, 3, (u, v) => back(s(0.66 + u * 0.22), 0.56 + v * 0.1), out, ruby, 5);
-            stroke(backOver, [[s(0.68), 0.625], [s(0.86), 0.625]], 0.035, out, red, 8);
+            lampSheet(4, 3, (u, v) => back(s(0.66 + u * 0.22), 0.56 + v * 0.1), out, 43);
+            stroke(backOver, [[s(0.68), 0.625], [s(0.86), 0.625]], 0.012, out, red, 8);
           } else tail(0.42, 0.85, tailY - 0.055, tailY + 0.04, 0.02);
-          const reverseY = shape.tail === "stack" ? 0.6 : shape.tail === "small" ? 0.58 : tailY - 0.045;
+          const reverseY = shape.tail === "stack" ? 0.6 : shape.tail === "small" ? 0.58 : shape.tail === "round" ? 0.42 : tailY - 0.045;
           stroke(backOver, [[s(0.43), reverseY], [s(0.53), reverseY]], 0.018, out, hexToRgb("#e9ecdf"), 9);
           if (!low) stroke(backOver, [[s(0.62), 0.41], [s(0.8), 0.42]], 0.022, out, hexToRgb("#7c1a1e"), 3);
           for (const x of shape.exhaust ?? []) tube(s(x), 0.315, rear + 0.05, 0.042, -1);
@@ -13004,15 +13066,15 @@
           const y = 1.075, wing = (x, k) => [x, y + 0.03 * x * x + [0, 0.032, 0.026, 0, -0.012, 0][k], -1.78 - [0, 0.05, 0.16, 0.28, 0.14, 0][k] - 0.03 * x * x];
           skin(Array.from({ length: 6 }, (_, k) => Array.from({ length: 19 }, (_, i) => wing(-0.95 + (i / 18) * 1.9, k))), (p) => [0, p[1] - y - 0.012, 0.01], () => [carbon, 3]);
           mirrored((sign) => {
-            pushBox(a, sign * 0.95, y - 0.045, -1.92, 0.016, 0.12, 0.3, "#171b20", 3);
-            for (const z of [-1.86]) pushBox(a, sign * 0.52, topY(0.52, z) - 0.02, z, 0.02, y + 0.02 - topY(0.52, z), 0.12, "#171b20", 3);
+            pushBox(a, sign * 0.95, y - 0.03, -1.92, 0.014, 0.09, 0.26, "#171b20", 3);
+            for (const z of [-1.86]) pushBox(a, sign * 0.52, topY(0.52, z) - 0.02, z, 0.018, y + 0.02 - topY(0.52, z), 0.075, "#171b20", 3);
           });
         }
         if (shape.spare) {
           for (const [r, d, c] of [[0.36, 0.03, "#15191d"], [0.35, 0.05, "#1d2227"]]) disc((x, q) => [x, q, -2.135 - d + 0.02], 0.02, 0.96, r, astern, hexToRgb(c), 3);
           disc((x, q) => [x, q, -2.168], 0.02, 0.96, 0.24, astern, paint, 3);
           disc((x, q) => [x, q, -2.169], 0.02, 0.96, 0.245, astern, chrome, 41, 0.93);
-          mirrored((sign) => pushBox(a, sign * 0.83, edge(1.6) + 0.0, 1.72, 0.09, 0.07, 0.16, "#d9791f", 7));
+          mirrored((sign) => pushBox(a, sign * 0.83, edge(1.6) - 0.015, 1.72, 0.07, 0.04, 0.12, "#d9791f", 7));
         }
         if (shape.corner && id === "transit") mirrored((sign) =>
           stroke(onSide(sign, 0.006), [[-1.8, 0.86], [0.9, 0.86]], 0.05, [sign, 0, 0], carbon, 0));
@@ -24295,7 +24357,8 @@
           );
           gl.depthMask(false);
           gl.uniform1f(uniforms.uAlpha, 0.8);
-          drawMesh(headlightMesh, vehicle);
+          // Sculpted cars light their own lenses.
+          if (!Object.hasOwn(CAR_SHAPES, state.vehicleProfile || state.carId)) drawMesh(headlightMesh, vehicle);
           gl.depthMask(true);
           gl.disable(gl.BLEND);
         }
