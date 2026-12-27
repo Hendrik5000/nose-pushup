@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { buildErrorReportSummary } from "@/lib/error-report-summary";
 import {
   clearFixedReports,
   exportErrorReportsJson,
@@ -22,6 +23,8 @@ const FILTERS = [
 export function ErrorReportsPanel() {
   const [reports, setReports] = useState(getErrorReports);
   const [copyStatus, setCopyStatus] = useState("");
+  const [copying, setCopying] = useState(false);
+  const copyLock = useRef(false);
   const [filter, setFilter] = useState<ErrorReportFilter>("open");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
@@ -32,12 +35,36 @@ export function ErrorReportsPanel() {
 
   const refresh = () => setReports(getErrorReports());
 
-  const copyAll = async () => {
+  const copySummary = async () => {
+    if (copyLock.current || !visible.length) return;
+    copyLock.current = true;
+    setCopying(true);
+    setCopyStatus("");
+    const summary = buildErrorReportSummary(visible);
     try {
-      await navigator.clipboard.writeText(exportErrorReportsJson());
-      setCopyStatus("Fehlerberichte kopiert. Prüfe den Inhalt, bevor du ihn teilst.");
+      await navigator.clipboard.writeText(JSON.stringify(summary, null, 2));
+      setCopyStatus(`Kurzbericht für ${summary.total} ausgewählte Berichte kopiert.`);
     } catch {
       setCopyStatus("Kopieren nicht möglich. Erlaube die Zwischenablage und versuche es erneut.");
+    } finally {
+      copyLock.current = false;
+      setCopying(false);
+    }
+  };
+
+  const copyAll = async () => {
+    if (copyLock.current) return;
+    copyLock.current = true;
+    setCopying(true);
+    setCopyStatus("");
+    try {
+      await navigator.clipboard.writeText(exportErrorReportsJson());
+      setCopyStatus("Vollständige Fehlerberichte kopiert. Prüfe den Inhalt, bevor du ihn teilst.");
+    } catch {
+      setCopyStatus("Kopieren nicht möglich. Erlaube die Zwischenablage und versuche es erneut.");
+    } finally {
+      copyLock.current = false;
+      setCopying(false);
     }
   };
 
@@ -142,16 +169,18 @@ export function ErrorReportsPanel() {
         </div>
       )}
       <p role="note" className="text-xs leading-relaxed text-muted-foreground">
-        Kopieren sendet nichts automatisch. Prüfe persönliche Inhalte, bevor du Berichte manuell
-        teilst. Kopiert werden alle auf diesem Gerät gespeicherten Berichte, unabhängig vom Filter.
+        Kurzbericht: nur Anzahl, Bereich, Quelle, Art und Status der Treffer auf allen Seiten. Keine
+        Meldungstexte, Kontokennungen, URLs, Zeitstempel oder technischen Details. Kopieren sendet
+        nichts automatisch.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={copyAll}
-          className="min-h-11 rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background"
+          disabled={copying || !visible.length}
+          onClick={copySummary}
+          className="min-h-11 rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background disabled:opacity-40"
         >
-          Alle Fehlerberichte kopieren
+          Kurzbericht kopieren ({visible.length})
         </button>
         <button
           type="button"
@@ -165,6 +194,23 @@ export function ErrorReportsPanel() {
           Behobene löschen
         </button>
       </div>
+      <details className="rounded-xl border border-border px-3 py-1 text-xs text-muted-foreground">
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold text-foreground">
+          Vollständiger Export
+        </summary>
+        <p className="mb-2 leading-relaxed">
+          Kann persönliche Inhalte enthalten. Kopiert werden alle auf diesem Gerät gespeicherten
+          Berichte, unabhängig vom Filter. Prüfe den Inhalt vor jedem manuellen Teilen.
+        </p>
+        <button
+          type="button"
+          disabled={copying}
+          onClick={copyAll}
+          className="mb-2 min-h-11 rounded-full border border-border px-4 py-2 font-semibold text-foreground disabled:opacity-40"
+        >
+          Alle Fehlerberichte kopieren
+        </button>
+      </details>
       {copyStatus && (
         <p role="status" className="text-xs font-medium text-foreground">
           {copyStatus}
