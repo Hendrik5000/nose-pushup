@@ -31,7 +31,8 @@ test("reference header restores sidebar, topic, provider, profile and accessible
   for (const expected of [
     "<AloPageSidebarTrigger",
     "{activeTitle}",
-    "activeProvider?.label",
+    "{activeProvider.label}",
+    "KI-Zugang einrichten",
     'to="/profile"',
     '<AppSettingsGear appId="mira"',
   ])
