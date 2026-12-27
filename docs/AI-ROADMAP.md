@@ -2863,6 +2863,13 @@ tests/theme.test.ts
 - [ ] Projekt-Installation nach Merge in einer neuen Codex-Sitzung prüfen; keine globale Installation oder Veröffentlichung behaupten.
 
 
+### 2026-12-27 · Darts: Schutz vor unverifizierter XP-Vergabe
+
+- [x] Spiel und vorhandene Historie erhalten; alte Serverfunktion verweigert Belohnung statt RPC aufzurufen. Sichtbarer Hinweis auf privates Training. 13 gezielte lokale Tests und Prettier bestanden.
+- [x] Inaktiven SQL-Entwurf mit isolierten erfundenen PGlite-Konten geprüft: anonym/authentifiziert kein RPC-Zugriff, Eigentümer-Funktion verweigert Belohnung; Profil und Claim-Historie unverändert.
+- [ ] Datenbankentwurf separat freigeben, bestehende RPC-Rechte und tatsächliche Live-Version prüfen. Kein Remote-SQL, kein Live-Publish; bestehende Migration nicht geändert.
+
+
 ### 2026-12-27 · Leitstelle: Zuständigkeiten und mögliche Doppelarbeit
 
 - [x] Claude als weitere rein manuelle Planungsoption, bisherige IDs bleiben erhalten. Optionaler Arbeitsbereich (max. 80 Zeichen) im Formular, Import/Export und privaten Plan sichtbar. Suche umfasst Arbeitsbereich.
