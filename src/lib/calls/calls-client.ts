@@ -9,13 +9,25 @@ import {
 
 export type CallKind = "audio" | "video";
 export type CallStatus =
-  "ringing" | "accepted" | "declined" | "cancelled" | "missed" | "ended" | "failed";
+  | "ringing"
+  | "accepted"
+  | "declined"
+  | "cancelled"
+  | "missed"
+  | "ended"
+  | "failed";
 
 export type StartCallStatus =
-  "ringing" | "callee_busy" | "already_in_call" | "not_friends" | "invalid_kind" | "unavailable";
+  | "ringing"
+  | "callee_busy"
+  | "already_in_call"
+  | "not_friends"
+  | "invalid_kind"
+  | "unavailable";
 
 export type StartCallResult =
-  { ok: true; callId: string } | { ok: false; status: StartCallStatus; message: string };
+  | { ok: true; callId: string }
+  | { ok: false; status: StartCallStatus; message: string };
 
 export const START_CALL_MESSAGES: Record<Exclude<StartCallStatus, "ringing">, string> = {
   callee_busy: "Dein Freund ist gerade in einem anderen Anruf.",
@@ -71,7 +83,8 @@ export function parseCallSignals(rows: unknown): CallSignal[] {
     const r = asRecord(row);
     const id =
       typeof r.id === "number" ? r.id : typeof r.id === "string" ? Number(r.id) : Number.NaN;
-    if (!Number.isFinite(id) || !isUuid(r.call_id) || !isUuid(r.sender_id)) return [];
+    if (!Number.isSafeInteger(id) || id <= 0 || !isUuid(r.call_id) || !isUuid(r.sender_id))
+      return [];
     if (!SIGNAL_TYPES.includes(String(r.type))) return [];
     return [
       {
