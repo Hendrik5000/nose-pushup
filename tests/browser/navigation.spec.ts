@@ -19,6 +19,21 @@ test("section tabs switch pages while the dock stays", async ({ member: page }) 
   await expect(tabs(page).locator('[aria-current="page"]')).toHaveText("Programme");
 });
 
+test("health shows one set of tabs and switches its sections", async ({ member: page }) => {
+  await page.goto("/health");
+  await expect(tabs(page).locator('[aria-current="page"]')).toHaveText("Heute");
+  await expect(page.locator(".health-category-nav:visible")).toHaveCount(0);
+  for (const [name, panel] of [
+    ["Schlaf", "schlaf"],
+    ["Quellen", "quellen"],
+    ["Heute", "heute"],
+  ]) {
+    await tabs(page).getByRole("link", { name }).click();
+    await expect(page.locator(`#health-panel-${panel}:visible`)).toHaveCount(1);
+    await expect(tabs(page).locator('[aria-current="page"]')).toHaveText(name);
+  }
+});
+
 test("the dock leads from an area to the library and settings", async ({ member: page }) => {
   await page.goto("/health");
   await dock(page).getByRole("link", { name: "App-Bibliothek" }).click();

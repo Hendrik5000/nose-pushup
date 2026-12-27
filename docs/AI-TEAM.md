@@ -1756,4 +1756,4 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 
 | Assistent | Modell/Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
-| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Kernabl채ufe in echtem Chromium automatisch pr체fen | Lokal bestanden; GitHub-Lauf nach dem Push pr체fen | Neu: `playwright.config.ts`, `tests/browser/fixtures.ts`, `tests/browser/navigation.spec.ts`. Ge채ndert: `package.json`, `package-lock.json`, `bun.lock` (`@playwright/test` 1.63.0), `.github/workflows/ci.yml`. Zehn Tests mit erfundenem Konto und Backend, ohne Zugriff auf echte Daten. Start: `npm run test:browser`. |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Kernabl채ufe in echtem Chromium automatisch pr체fen | Lokal bestanden; GitHub-Lauf nach dem Push pr체fen | Neu: `playwright.config.ts`, `tests/browser/fixtures.ts`, `tests/browser/navigation.spec.ts`. Ge채ndert: `package.json`, `package-lock.json`, `bun.lock` (`@playwright/test` 1.63.0), `.github/workflows/ci.yml`. Elf Tests mit erfundenem Konto und Backend, ohne Zugriff auf echte Daten. Start: `npm run test:browser`. |

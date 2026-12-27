@@ -1262,3 +1262,7 @@ html:root[data-context-navigation="true"] .app-homebar.alo-context-tabbar[data-d
   box-shadow: 0 0 0 100vmax var(--alo-shell-surface);
   clip-path: inset(0 -100vmax);
 }
+/* Health's own tab row repeats the docked tabs, so only one of them is shown. */
+html:root[data-context-app="health"] body main.alo-health-compact .health-category-nav {
+  display: none !important;
+}

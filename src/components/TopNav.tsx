@@ -382,7 +382,7 @@ export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
                 pathname.startsWith(`${item.to}/`) ||
                 (item.to === "/football" && pathname.startsWith("/match/"))
               : targetHash
-                ? hash === targetHash
+                ? hash === targetHash || (!hash && item.id === "today")
                 : false;
             const className = `homebar-link ${active ? "is-active" : ""}`;
             const content = (
