@@ -2164,14 +2164,14 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   );
 }
 
+type SpeechResultEvent = { results?: { [i: number]: { [j: number]: { transcript?: string } } } };
+
 type SpeechRec = {
   lang: string;
   interimResults: boolean;
   start: () => void;
   stop: () => void;
-  onresult:
-    | ((ev: { results?: { [i: number]: { [j: number]: { transcript?: string } } } }) => void)
-    | null;
+  onresult: ((ev: SpeechResultEvent) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
 };
