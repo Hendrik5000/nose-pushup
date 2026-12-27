@@ -2,6 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Treat old string-shaped anonymous claims defensively without widening the JWT type.
+function isAnonymousClaim(value: unknown): boolean {
+  return value === true || value === "true";
+}
+
 export const getCallRelay = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((raw: unknown) => {
@@ -20,8 +25,7 @@ export const getCallRelay = createServerFn({ method: "POST" })
     };
     if (
       (turnixEnv.ALO_TURNIX_ENABLED === "true" ? !hasTurnix(turnixEnv) : !relayConfig(env)) ||
-      context.claims.is_anonymous === true ||
-      context.claims.is_anonymous === "true"
+      isAnonymousClaim(context.claims.is_anonymous)
     )
       return [];
     // The participant's own JWT and RLS (never the service-role client).
@@ -63,8 +67,7 @@ function readTurnixEnv() {
 export const getCallRelayAvailability = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    if (context.claims.is_anonymous === true || context.claims.is_anonymous === "true")
-      return false;
+    if (isAnonymousClaim(context.claims.is_anonymous)) return false;
     const { relayConfig } = await import("./turn-credentials.server");
     const { hasTurnix } = await import("./turnix-turn.server");
     return readTurnixEnv().ALO_TURNIX_ENABLED === "true"
