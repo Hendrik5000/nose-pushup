@@ -1,4 +1,5 @@
 import "@/studio-details.css";
+import "@/components/settings/alo-settings-surface.css";
 import { SettingsFlow } from "@/components/settings/SettingsFlow";
 import {
   ArrowLeft,
@@ -47,7 +48,6 @@ import { MenuAccentPicker } from "@/components/settings/MenuAccentPicker";
 import { SettingsCategoryRow } from "@/components/settings/SettingsCategoryRow";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { SettingsActionsSidebar } from "@/components/settings/SettingsActionsSidebar";
 import { LocalDataPanel } from "@/components/settings/LocalDataPanel";
 import { SecurityCenterPanel } from "@/components/settings/SecurityCenterPanel";
 import { ALL_TUTORIALS } from "@/lib/tutorials";
@@ -58,7 +58,6 @@ import {
   getProfileSettingsCategory,
   type ProfileSettingsCategoryId,
 } from "@/lib/profile-settings";
-import { AloPageSidebarTrigger, useAloPageSidebarCommands } from "@/components/alo/AloPageSidebar";
 import { formatAloVersionLabel } from "@/lib/alo-version";
 
 type Profile = {
@@ -120,8 +119,6 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const [upgradePassword, setUpgradePassword] = useState("");
   const [upgrading, setUpgrading] = useState(false);
   const [upgradeMsg, setUpgradeMsg] = useState<string | null>(null);
-  const sidebarCommands = useMemo(() => ({}), []);
-  useAloPageSidebarCommands(sidebarCommands, sectionId ? undefined : "settings-home");
   const needsWorkouts = sectionId === "training" || sectionId === "history";
 
   const applyProfile = useCallback((prof: Profile) => {
@@ -457,29 +454,20 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
       <DesignView variant="classic">
         <main
           data-preferences={sectionId ?? "overview"}
-          className="classic-only mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col gap-4 px-4 pt-5 pb-28 sm:px-8 alo-profile-page"
+          className="classic-only mx-auto flex min-h-[100dvh] w-full flex-col gap-4 px-4 pt-5 pb-28 sm:px-8 alo-profile-page"
         >
-          <SettingsPageHeader
-            sectionId={sectionId}
-            title={category?.title ?? "Einstellungen"}
-            profile={profile}
-          />
+          <SettingsPageHeader sectionId={sectionId} title={category?.title ?? "Einstellungen"} />
           <div
             className={
               sectionId && category
-                ? "grid min-w-0 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start"
+                ? "settings-detail flex min-w-0 flex-col gap-4"
                 : "settings-overview flex min-w-0 flex-col gap-4"
             }
           >
             {sectionId && category ? (
-              <>
-                <SettingsActionsSidebar activeCategoryId={sectionId} />
-                <div className="flex min-w-0 flex-col gap-4">
-                  <SettingsCategoryScreen subtitle={category.subtitle}>
-                    {categoryContent}
-                  </SettingsCategoryScreen>
-                </div>
-              </>
+              <SettingsCategoryScreen subtitle={category.subtitle}>
+                {categoryContent}
+              </SettingsCategoryScreen>
             ) : (
               <>
                 <ProfileSummaryCard
@@ -504,30 +492,24 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
       <DesignView variant="sport">
         <main
           data-preferences={sectionId ?? "overview"}
-          className="sport-only mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col gap-5 px-5 py-6 pb-28 sm:px-8 alo-profile-page"
+          className="sport-only mx-auto flex min-h-[100dvh] w-full flex-col gap-5 px-5 py-6 pb-28 sm:px-8 alo-profile-page"
         >
           <SettingsPageHeader
             sectionId={sectionId}
             title={category?.title ?? "Einstellungen"}
-            profile={profile}
             sport
           />
           <div
             className={
               sectionId && category
-                ? "grid min-w-0 gap-5 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start"
+                ? "settings-detail flex min-w-0 flex-col gap-5"
                 : "settings-overview flex min-w-0 flex-col gap-5"
             }
           >
             {sectionId && category ? (
-              <>
-                <SettingsActionsSidebar activeCategoryId={sectionId} />
-                <div className="flex min-w-0 flex-col gap-5">
-                  <SettingsCategoryScreen subtitle={category.subtitle}>
-                    {categoryContent}
-                  </SettingsCategoryScreen>
-                </div>
-              </>
+              <SettingsCategoryScreen subtitle={category.subtitle}>
+                {categoryContent}
+              </SettingsCategoryScreen>
             ) : (
               <>
                 <ProfileSummaryCard
@@ -556,12 +538,10 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
 function SettingsPageHeader({
   sectionId,
   title,
-  profile,
   sport = false,
 }: {
   sectionId?: ProfileSettingsCategoryId;
   title: string;
-  profile: Profile | null;
   sport?: boolean;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -584,32 +564,19 @@ function SettingsPageHeader({
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
         ) : (
-          <AloPageSidebarTrigger />
+          <Link
+            to="/"
+            aria-label="Zur Alo-Startseite"
+            className="settings-header-back inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
+          >
+            <House size={18} aria-hidden="true" />
+          </Link>
         )}
       </div>
       <h1 ref={titleRef} tabIndex={sectionId ? -1 : undefined}>
         {title}
       </h1>
-      <div className="settings-nav-trailing flex shrink-0 items-center justify-end gap-1">
-        <Link
-          to="/"
-          aria-label="Zur Alo-Startseite"
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card/70 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
-        >
-          <House size={18} aria-hidden="true" />
-        </Link>
-        {sectionId !== "profile" && (
-          <Link
-            to="/settings/$category"
-            params={{ category: "profile" }}
-            aria-label="Profil & Konto öffnen"
-            title="Profil & Konto"
-            className="settings-header-profile-shortcut inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--menu-accent-border)] bg-[var(--menu-accent-soft)] text-sm font-bold text-[var(--menu-accent)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
-          >
-            <ProfileAvatar profile={profile} />
-          </Link>
-        )}
-      </div>
+      <div className="settings-nav-trailing" aria-hidden="true" />
     </header>
   );
 }

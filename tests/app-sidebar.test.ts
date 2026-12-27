@@ -65,25 +65,20 @@ test("the games catalog offers app-specific sidebar actions outside fullscreen g
   assert.match(route, /setMenuOpen\(\(open\) => !open\)/);
 });
 
-test("settings keep the existing hub and add a compact sidebar to category pages", () => {
+test("settings have a single category hub and no repeated sidebar on detail pages", () => {
   const root = process.cwd();
   const page = readFileSync(
     resolve(root, "src/routes/_authenticated/profile-page-impl.tsx"),
     "utf8",
   );
-  const sidebar = readFileSync(
-    resolve(root, "src/components/settings/SettingsActionsSidebar.tsx"),
-    "utf8",
-  );
+  const flow = readFileSync(resolve(root, "src/components/settings/SettingsFlow.tsx"), "utf8");
+  assert.doesNotMatch(page, /SettingsActionsSidebar|AloPageSidebarTrigger/);
+  assert.doesNotMatch(flow, /<nav|scrollIntoView/);
+  assert.match(page, /to="\/profile"[\s\S]*?aria-label="Zurück zu Einstellungen"/);
   assert.equal(
-    (page.match(/<SettingsActionsSidebar activeCategoryId=\{sectionId\} \/>/g) ?? []).length,
+    (page.match(/<SettingsCategoryScreen subtitle=\{category\.subtitle\}>/g) ?? []).length,
     2,
   );
-  assert.match(sidebar, /PROFILE_SETTINGS_CATEGORIES\.map/);
-  assert.match(sidebar, /to="\/settings\/\$category"/);
-  assert.match(sidebar, /params=\{\{ category: category\.id \}\}/);
-  assert.match(sidebar, /aria-current=\{activeCategoryId === category\.id \? "page" : undefined\}/);
-  assert.match(sidebar, /grid-cols-2 gap-1 lg:grid-cols-1/);
   assert.match(page, /const groups = filterProfileSettingsGroups\(query\)/);
   assert.equal((page.match(/groups\.map\(\(group, index\) =>/g) ?? []).length, 1);
   assert.match(page, /data-settings-category-list="true"/);

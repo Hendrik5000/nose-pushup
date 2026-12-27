@@ -8,9 +8,12 @@ const profileRoute = read("routes/_authenticated/profile.tsx");
 const sidebar = read("components/alo/AloPageSidebar.tsx");
 const topNav = read("components/TopNav.tsx");
 
-test("settings hub has a top-left menu and the shared Alo sidebar includes direct app destinations", () => {
-  assert.match(profile, /<AloPageSidebarTrigger \/>/);
-  assert.match(profileRoute, /<AloPageSidebar active="settings">/);
+test("settings hub uses direct home and back actions while shared Alo sidebar retains its destinations", () => {
+  assert.doesNotMatch(profile, /AloPageSidebarTrigger|SettingsActionsSidebar/);
+  assert.match(profile, /aria-label="Zur Alo-Startseite"/);
+  assert.match(profile, /aria-label="Zurück zu Einstellungen"/);
+  assert.match(profileRoute, /return <ProfilePage \/>/);
+  assert.doesNotMatch(profileRoute, /AloPageSidebar/);
   const sections = sidebar.match(/export type AloPageSection = ([^;]+);/)?.[1] ?? "";
   for (const section of ["mira", "nexus", "health", "gta6", "settings"]) {
     assert.ok(sections.includes(`"${section}"`), `missing sidebar section: ${section}`);
