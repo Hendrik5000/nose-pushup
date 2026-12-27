@@ -55,7 +55,13 @@ main.alo-mira-sketch-page:has(.alo-horizon) {
 }
 html:root[data-design-style]
   main.alo-tablet-mira.alo-mira-sketch-page:has(.alo-horizon)
-  :is(.sport-chat-stage, .alo-classic-mira-messages) {
+  :is(
+    .sport-ai-chat-grid,
+    .sport-ai-chat-main,
+    .sport-chat-stage,
+    .alo-classic-mira-messages,
+    .mira-chat-welcome
+  ) {
   background: none !important;
 }
 

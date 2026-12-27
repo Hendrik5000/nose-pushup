@@ -21,7 +21,6 @@ import { MiraMascot } from "@/components/mira/MiraMascot";
 import { MiraAppTemplatePicker } from "@/components/mira/MiraAppTemplatePicker";
 import { MiraConversationActivity } from "@/components/mira/MiraConversationActivity";
 import { miraHistoryPreview, searchMiraHistory } from "@/lib/mira-history-search";
-import { MiraHomeLeitstelleLink } from "@/components/mira/MiraHomeLeitstelleLink";
 import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
 import { MiraAnswerActions } from "@/components/mira/MiraAnswerActions";
 import { copyMiraText, type MiraCopyResult } from "@/apps/mira/mira-copy";
@@ -2141,15 +2140,16 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       </div>
     );
 
+  const showStartHorizon =
+    sketchLayout && !local && messages.length === 0 && !activePendingUserMessage;
+
   const chatViews = (
     <>
       <DesignView variant="classic">
         <main
           className={`classic-only alo-classic-mira alo-tablet-mira mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-4 pt-5 pb-3 ${sketchLayout ? "alo-mira-sketch-page" : ""}`}
         >
-          {sketchLayout && !local && messages.length === 0 && !activePendingUserMessage && (
-            <AloHorizon />
-          )}
+          {showStartHorizon && <AloHorizon />}
           <div
             className={
               sketchLayout ? "alo-mira-sketch-header" : "mb-2 flex w-full items-center gap-2"
@@ -2215,7 +2215,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </>
             )}
           </div>
-          {sketchLayout && <MiraHomeLeitstelleLink key={userId} userId={userId} />}
           {/* Header */}
           <details
             id="mira-classic-options"
@@ -2404,7 +2403,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     className="mira-inline-dictation-trigger flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/40 text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     aria-label="Spracheingabe"
                     aria-pressed={false}
-                    title="Spracheingabe starten"
+                    title"Spracheingabe starten"
                   >
                     <Mic className="h-5 w-5" aria-hidden="true" />
                   </button>
@@ -2842,6 +2841,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           data-mira-history={sportAiView === "history" || undefined}
           className={`sport-only sport-ai-page alo-tablet-mira mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col gap-5 px-5 py-6 pb-28 sm:px-8 ${sportAiView === "chat" ? "sport-ai-chat-mode" : ""} ${sketchLayout && sportAiView === "chat" ? "alo-mira-sketch-page" : ""}`}
         >
+          {showStartHorizon && sportAiView === "chat" && <AloHorizon />}
           {sketchLayout && sportAiView === "chat" && (
             <header className="alo-mira-sketch-header">
               <AloPageSidebarTrigger />
@@ -2877,9 +2877,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </Link>
               <AppSettingsGear appId="mira" className="alo-mira-sketch-control ml-auto" />
             </header>
-          )}
-          {sketchLayout && sportAiView === "chat" && (
-            <MiraHomeLeitstelleLink key={userId} userId={userId} />
           )}
           {sportAiView !== "chat" && (
             <>
@@ -3428,7 +3425,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         setPendingUserMessage(null);
                         setLoading(false);
                         removeAlo(`mira:${activeId}`);
-                        setSessions(loadSessions());
+                      setSessions(loadSessions());
                         setActiveId(newSessionId());
                         setMessages([]);
                         setError(null);
