@@ -1733,3 +1733,9 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 
 - 2026-12-24 · Codex (GPT-6, OpenAI) · Alo-Tour · umgesetzt in 67da588 und 15aa457, PR #745. Geändert wurden src/components/tutorial/TutorialOverlay.tsx, src/lib/tutorials.ts, src/lib/mira-tutorials.ts, src/routes/_authenticated/profile-page-impl.tsx, src/studio-settings.css, src/studio-welcome.css, tests/tutorials.test.ts, tests/mira-tutorials.test.ts, docs/AI-TEAM.md und docs/AI-ROADMAP.md. 66 gezielte Tests, ESLint der geänderten TS/TSX-Dateien und Chromium-Komponentenprüfung bei 320×568, 390×844 und 1440×900 erfolgreich. Web- und Android-CI separat prüfen. Kein Live-Publish.
 - 2026-12-24 · Codex (GPT-6, OpenAI) · #745 Review abgeschlossen · af91117 gepusht. src/components/tutorial/TutorialOverlay.tsx, src/lib/tutorials.ts, tests/tutorials.test.ts, docs/AI-TEAM.md und docs/AI-ROADMAP.md. 68 Tests und gezieltes ESLint grün. Lokaler Chromium-Test mit verzögerter Navigation für Doppelstart, Kontowechsel, Unmount, Fehler und Wiederholung bestanden. Alle neun Ziele der Haupttour mit Mira und AloMobileShell bei 320×568, 390×844 und 1440×900 gefunden. Serverzugriffe simuliert, keine Veröffentlichung.
+
+## Arbeitsnachtrag – 2026-12-27 · Cineastischer Horizont
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Nebel-Horizont auf Miras Startansicht und Login | Code fertig, lokal geprüft; Live offen | Neu: `src/components/alo/AloHorizon.tsx`, `src/components/alo/AloFog.tsx`, `src/alo-horizon.css`, `tests/alo-horizon.test.ts`. Geändert: `src/components/mira/SuperAiPage.tsx`, `src/routes/auth.tsx`, `src/studio-welcome.css`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`. Tests, Typecheck, Lint und Build bestanden. Chromium mit simuliertem Konto und blockiertem Netz bei 320, 390 und 1440 px, hell und dunkel. Kein echtes Gerät, kein Live-Publish. |

@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+const fog = read("components/alo/AloFog.tsx");
+const horizon = read("components/alo/AloHorizon.tsx");
+const css = read("alo-horizon.css");
+
+test("the horizon only decorates Mira's empty start view", () => {
+  const page = read("components/mira/SuperAiPage.tsx");
+  assert.match(
+    page,
+    /sketchLayout && !local && messages\.length === 0 && !activePendingUserMessage && \(\s*<AloHorizon \/>/,
+  );
+  assert.equal(page.match(/<AloHorizon \/>/g)?.length, 1);
+  assert.match(horizon, /className="alo-horizon" aria-hidden="true"/);
+  assert.match(css, /\.alo-horizon \{[^}]*z-index: -1;[^}]*pointer-events: none;/s);
+});
+
+test("the horizon loads nothing from other hosts", () => {
+  for (const source of [fog, horizon, css]) assert.doesNotMatch(source, /https?:\/\/|url\(["']?\//);
+});
+
+test("fog respects reduced motion, hidden pages and unmounting", () => {
+  assert.match(fog, /prefers-reduced-motion: reduce/);
+  assert.match(fog, /dataset\.aloMotion === "reduced"/);
+  assert.match(fog, /!document\.hidden && !prefersStillness\(\)/);
+  assert.match(fog, /cancelAnimationFrame\(frame\)/);
+  assert.match(fog, /if \(!canvas \|\| !gl\) return;/);
+});
+
+test("maximum contrast keeps the plain surface", () => {
+  assert.match(
+    css,
+    /html:is\(\[data-theme="contrast"\], \[data-alo-contrast\]\) \.alo-horizon \{\s*display: none;/,
+  );
+});
+
+test("fog follows the colour scheme Alo's themes actually set", () => {
+  assert.match(fog, /getComputedStyle\(element\)\.colorScheme/);
+  assert.match(fog, /"data-theme", "data-theme-mode", "data-alo-motion"/);
+  assert.doesNotMatch(fog, /classList/);
+});

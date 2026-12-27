@@ -2814,3 +2814,9 @@ tests/theme.test.ts
 
 ### 2026-12-24 · Korrektur zum Tour-Einstieg in #745
 - [x] Der Einstieg über / leitet nach /ai weiter. Die Haupttour folgt jetzt Mira → App-Bibliothek → Dock. af91117 schützt den Tourstart bei parallelen Anfragen, Kontowechsel und Navigationsfehlern. 68 Tests, ESLint und lokale Chromium-Prüfung mit simuliertem Backend bestanden. Web- und Android-CI separat prüfen.
+
+### 2026-12-27 · Cineastischer Horizont auf Miras Startansicht und Login
+
+- [x] Dekorative Szene hinter Miras leerer Startansicht: Horizont steigt aus WebGL-Nebel auf, Morgenlicht im hellen und Nachtlicht im dunklen Modus. Nebelschicht auch über dem Login-Bild. Aufbau, Texte, Navigation und Abläufe unverändert; die Szene verschwindet mit der ersten Nachricht. Gestaltungsidee nach der freien MotionSites-Vorlage „Solar Fog“, ohne fremde Medien oder externe Aufrufe.
+- [x] Standbild bei reduzierter Bewegung, Pause bei verdeckter Seite, ausgeblendet bei Farbwelt „Kontrast“ und hohem Kontrast. Tests, Typecheck, Lint und Build lokal bestanden; Chromium bei 320, 390 und 1440 px in beiden Modi.
+- [ ] Bildrate und Akkuverbrauch auf echten Smartphones prüfen. Kein Live-Publish.
