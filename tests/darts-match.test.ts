@@ -60,7 +60,9 @@ test("the adaptive AI emits three bounded dart values near its expected strength
   const darts = sampleAiDarts(48, () => 0.5);
   assert.deepEqual(darts, [16, 16, 16]);
   assert.ok(darts.every((value) => value >= 0 && value <= 60));
-  assert.ok(sampleAiDarts(48, () => 0).reduce((sum, value) => sum + value, 0) <= 48);
+  assert.ok(
+    sampleAiDarts(48, () => 0).reduce((sum, value) => sum + value, 0) <= 48,
+  );
 });
 
 test("AI skill follows player performance and remains within its bounds", () => {
@@ -102,9 +104,18 @@ test("the Dart game is visible only to admins and direct game URLs fail closed",
   );
   assert.match(source, /beforeLoad:\s*async\s*\(\{ search, context \}\)/);
   assert.match(source, /getAdminAreaAccess\(\)\.catch\(\(\) => false\)/);
-  assert.match(source, /search\.game === "darts" && !canPlayDarts[\s\S]*?throw redirect/);
-  assert.match(source, /dartsAdminAccountId: canPlayDarts \? context.user.id : null/);
-  assert.match(source, /const dartsAllowed = canPlayDarts && dartsAdminAccountId === user.id/);
+  assert.match(
+    source,
+    /search\.game === "darts" && !canPlayDarts[\s\S]*?throw redirect/,
+  );
+  assert.match(
+    source,
+    /dartsAdminAccountId: canPlayDarts \? context.user.id : null/,
+  );
+  assert.match(
+    source,
+    /const dartsAllowed = canPlayDarts && dartsAdminAccountId === user.id/,
+  );
   assert.match(
     source,
     /const showDarts = dartsAllowed && matchesWorkspaceTool\(DARTS_TOOL, query\)/,
@@ -115,40 +126,30 @@ test("the Dart game is visible only to admins and direct game URLs fail closed",
   );
 });
 
-test("client-reported player wins use an admin-only XP claim and a code-only cooldown migration", () => {
+test("private darts records personal results but cannot request shared XP", () => {
   const component = readFileSync(
     new URL("../src/components/DartsMiniGame.tsx", import.meta.url),
     "utf8",
   );
-  const server = readFileSync(new URL("../src/lib/darts-xp.functions.ts", import.meta.url), "utf8");
-  const migration = readFileSync(
-    new URL("../supabase/migrations/20261227134700_darts_match_xp_claim.sql", import.meta.url),
+  const server = readFileSync(
+    new URL("../src/lib/darts-xp.functions.ts", import.meta.url),
     "utf8",
   );
-  assert.match(component, /claimDartsMatchXp\(\)/);
-  assert.match(component, /if \(playerWon\) void awardWinXp\(\)/);
-  assert.match(component, /\+\{DARTS_XP_REWARD\} XP pro Sieg/);
-  assert.match(component, /DARTS_XP_REWARD = 20/);
-  assert.match(component, /nicht unabhängig, ob ein vom Client gemeldeter Sieg/);
+  assert.doesNotMatch(component, /claimDartsMatchXp|awardWinXp|XP_REWARD/);
+  assert.match(component, /keine gemeinsamen XP/);
   assert.match(component, /saveDartsProfile\(userId, updatedProfile\)/);
   assert.match(server, /\.middleware\(\[requireSupabaseAuth\]\)/);
-  assert.match(server, /context\.claims\.is_anonymous/);
-  assert.match(server, /has_global_role/);
-  assert.match(server, /claim_darts_match_xp/);
-  assert.match(server, /xp_awarded === 20/);
-  assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
-  assert.match(migration, /SECURITY DEFINER/);
-  assert.match(migration, /has_global_role\('admin'\)/);
-  assert.match(migration, /INTERVAL '24 hours'/);
-  assert.match(migration, /profiles\.xp, 0\) \+ 20/);
+  assert.doesNotMatch(server, /\.rpc\(|supabase\.from\(/);
   assert.match(
-    migration,
-    /REVOKE ALL ON FUNCTION[\s\S]*?GRANT EXECUTE ON FUNCTION[\s\S]*?TO authenticated/,
+    server,
+    /throw new Error\("Dart XP rewards are temporarily unavailable"\)/,
   );
-  assert.equal(existsSync(new URL("../src/lib/darts-xp.functions.ts", import.meta.url)), true);
   assert.equal(
     existsSync(
-      new URL("../supabase/migrations/20261227134700_darts_match_xp_claim.sql", import.meta.url),
+      new URL(
+        "../supabase/migrations/20261227134700_darts_match_xp_claim.sql",
+        import.meta.url,
+      ),
     ),
     true,
   );
@@ -216,5 +217,8 @@ test("score input exposes validation errors and result announcements are atomic"
   );
   assert.match(source, /scoreInputRef\.current\?\.focus\(\)/);
   assert.match(source, /aria-invalid=\{Boolean\(entryError\)\}/);
-  assert.match(source, /role="status"\s+aria-live="polite"\s+aria-atomic="true"/);
+  assert.match(
+    source,
+    /role="status"\s+aria-live="polite"\s+aria-atomic="true"/,
+  );
 });

@@ -2861,3 +2861,10 @@ tests/theme.test.ts
 
 - [x] Lokalen projektbezogenen Skill mit original formulierter Anleitung für hochwertige App-UI, Landingpages, Scrollgeschichten und räumliche Vorschau erstellt; Skill-Validator bestanden. Reduzierte Bewegung, Touch/Tastatur, reale UI-Prüfung, keine fremden Medien oder übernommene Skripte. Keine Änderungen an der Laufzeit.
 - [ ] Projekt-Installation nach Merge in einer neuen Codex-Sitzung prüfen; keine globale Installation oder Veröffentlichung behaupten.
+
+
+### 2026-12-27 · Darts: Schutz vor unverifizierter XP-Vergabe
+
+- [x] Spiel und vorhandene Historie erhalten; alte Serverfunktion verweigert Belohnung statt RPC aufzurufen. Sichtbarer Hinweis auf privates Training. 13 gezielte lokale Tests und Prettier bestanden.
+- [x] Inaktiven SQL-Entwurf mit isolierten erfundenen PGlite-Konten geprüft: anonym/authentifiziert kein RPC-Zugriff, Eigentümer-Funktion verweigert Belohnung; Profil und Claim-Historie unverändert.
+- [ ] Datenbankentwurf separat freigeben, bestehende RPC-Rechte und tatsächliche Live-Version prüfen. Kein Remote-SQL, kein Live-Publish; bestehende Migration nicht geändert.
