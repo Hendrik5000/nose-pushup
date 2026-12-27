@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from "lucide-react";
+import type { AudioPacketCheck, AudioPacketFlow } from "@/lib/calls/audio-packet-check";
 import type { CallState } from "@/lib/calls/call-session";
 import {
   createRemotePlaybackController,
@@ -11,6 +12,17 @@ function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function packetLabel(flow: AudioPacketFlow) {
+  switch (flow) {
+    case "moving":
+      return "Neue Tonpakete";
+    case "quiet":
+      return "Keine neuen Pakete im Messfenster";
+    case "unknown":
+      return "Nicht messbar";
+  }
 }
 
 function phaseLabel(state: CallState): string {
@@ -36,6 +48,28 @@ export function ActiveCallOverlay({ call, state }: { call: ActiveCall; state: Ca
   const [playback] = useState(() => createRemotePlaybackController(setPlaybackState));
   const video = call.kind === "video";
   const over = state.phase === "ended" || state.phase === "failed";
+  const [audioCheck, setAudioCheck] = useState<AudioPacketCheck | null>(null);
+  const [checkingAudio, setCheckingAudio] = useState(false);
+  const checkTicket = useRef(0);
+
+  useEffect(() => {
+    checkTicket.current++;
+    setAudioCheck(null);
+    setCheckingAudio(false);
+    return () => {
+      checkTicket.current++;
+    };
+  }, [call.session, state.phase]);
+  async function checkAudio() {
+    if (checkingAudio || state.phase !== "connected") return;
+    const ticket = ++checkTicket.current;
+    setAudioCheck(null);
+    setCheckingAudio(true);
+    const result = await call.session.checkAudioPackets();
+    if (ticket !== checkTicket.current || call.session.getState().phase !== "connected") return;
+    setAudioCheck(result);
+    setCheckingAudio(false);
+  }
 
   useEffect(() => {
     playback.connect(
@@ -115,6 +149,9 @@ export function ActiveCallOverlay({ call, state }: { call: ActiveCall; state: Ca
           className="absolute right-4 top-20 h-36 w-24 rounded-xl border border-white/30 bg-black object-cover [transform:scaleX(-1)]"
         />
       )}
+      {video && Boolean(state.remoteStream) && (
+        <div className="min-h-0 flex-1" aria-hidden="true" />
+      )}
       {!over &&
         Boolean(state.remoteStream) &&
         (playbackState === "starting" ||
@@ -137,7 +174,44 @@ export function ActiveCallOverlay({ call, state }: { call: ActiveCall; state: Ca
             </button>
           </div>
         )}
-      <div className="relative z-10 flex items-center justify-center gap-4 bg-gradient-to-t from-black/80 to-transparent p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      {state.phase === "connected" && (
+        <details className="relative z-10 mx-auto w-[min(90%,24rem)] max-h-[42dvh] shrink-0 overflow-y-auto rounded-2xl bg-black/80 px-3 py-1 text-center text-sm text-white/85">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+            Kein Ton?
+          </summary>
+          <div className="space-y-2 pb-2">
+            {state.muted && <p>Dein Mikrofon ist stummgeschaltet.</p>}
+            <button
+              type="button"
+              disabled={checkingAudio}
+              onClick={() => void checkAudio()}
+              className="min-h-11 rounded-full bg-white px-4 font-medium text-black disabled:opacity-50"
+            >
+              {checkingAudio ? "Tonpakete werden geprüft …" : "Tonverbindung prüfen"}
+            </button>
+            {audioCheck && (
+              <div role="status" className="space-y-1 text-left">
+                <p>Empfang: {packetLabel(audioCheck.inbound)}</p>
+                <p>Versand: {packetLabel(audioCheck.outbound)}</p>
+                <p className="text-xs text-white/70">
+                  Das prüft nur Datenverkehr. Stille ist möglich; hörbarer Ton wird dadurch nicht
+                  bestätigt.
+                </p>
+              </div>
+            )}
+            {Boolean(state.remoteStream) && (
+              <button
+                type="button"
+                className="min-h-11 rounded-full px-4 text-white/90 underline"
+                onClick={() => playback.retry()}
+              >
+                Wiedergabe erneut starten
+              </button>
+            )}
+          </div>
+        </details>
+      )}
+      <div className="relative z-10 flex shrink-0 items-center justify-center gap-4 bg-gradient-to-t from-black/80 to-transparent p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
           disabled={over}

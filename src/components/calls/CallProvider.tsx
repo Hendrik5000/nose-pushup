@@ -120,7 +120,7 @@ function AccountCallProvider({
         role: call.role,
         kind: call.kind,
         myUserId: userId,
-        transport: createSupabaseCallTransport(),
+        transport: createSupabaseCallTransport(userId),
         createPeer: () => createBrowserPeer() as never,
         getMedia: (kind) => getCallMedia(kind) as never,
         createRemoteStream: (tracks) => new MediaStream([...tracks] as MediaStreamTrack[]),

@@ -454,3 +454,39 @@ test("brief disconnection is shown as reconnecting and preserves duration on rec
   assert.equal(timer.cleared, true);
   assert.deepEqual(t.ended, []);
 });
+
+test("late peer signal is not skipped after seeing a newer own or wrong-call row", async () => {
+  const t = setup("callee");
+  t.state.status = "accepted";
+  t.state.signals = [
+    sig(20, "candidate", { own: true }, ME),
+    { ...sig(30, "offer", {}), callId: "different-call" },
+  ];
+  await t.session.start();
+  assert.equal(t.sent.length, 0);
+  t.state.signals = [
+    sig(10, "offer", { type: "offer", sdp: "late" }),
+    sig(11, "candidate", { peer: true }),
+    ...t.state.signals,
+  ];
+  await t.session.pull();
+  assert.deepEqual(t.peer.remoteDescription, { type: "offer", sdp: "late" });
+  assert.deepEqual(t.peer.candidates, [{ peer: true }]);
+  assert.equal(t.sent.filter((s) => s.type === "answer").length, 1);
+  await t.session.pull();
+  assert.equal(t.peer.candidates.length, 1);
+});
+
+test("nonpositive, fractional and unsafe signaling cursors are not accepted", () => {
+  const rows = [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, "2"].map((id) => ({
+    id,
+    call_id: CALL,
+    sender_id: OTHER,
+    type: "candidate",
+    payload: {},
+  }));
+  assert.deepEqual(
+    parseCallSignals(rows).map((s) => s.id),
+    [2],
+  );
+});
