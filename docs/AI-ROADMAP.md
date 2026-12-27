@@ -2868,3 +2868,9 @@ tests/theme.test.ts
 - [x] Spiel und vorhandene Historie erhalten; alte Serverfunktion verweigert Belohnung statt RPC aufzurufen. Sichtbarer Hinweis auf privates Training. 13 gezielte lokale Tests und Prettier bestanden.
 - [x] Inaktiven SQL-Entwurf mit isolierten erfundenen PGlite-Konten geprüft: anonym/authentifiziert kein RPC-Zugriff, Eigentümer-Funktion verweigert Belohnung; Profil und Claim-Historie unverändert.
 - [ ] Datenbankentwurf separat freigeben, bestehende RPC-Rechte und tatsächliche Live-Version prüfen. Kein Remote-SQL, kein Live-Publish; bestehende Migration nicht geändert.
+
+
+### 2026-12-27 · Nexus Cleaner
+
+- [x] Lokal implementierte Speicherübersicht je aktivem Chat: sichtbare Dateiverweise, Größen unbekannt bei widersprüchlichen Metadaten, Suche und Größen-/Richtungsfilter mit Rücksetzen und Fokus, Nachrichtensprung; Löschung erst nach ausdrücklicher Bestätigung und nur eigene Nachricht. Kein automatischer Eingriff, keine zusätzlichen Abfragen. 11 gezielte Tests, strikte Helper-TS und zwei simulierte Proben erfolgreich.
+- [ ] CI, tatsächliches Mobil-/Desktop-UI-Verhalten und Live-Abnahme separat prüfen. Keine echten Nutzerdateien gelöscht, keine gemessene Speicherfreigabe behauptet.

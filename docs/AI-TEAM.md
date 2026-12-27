@@ -1772,3 +1772,10 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Unverifizierte Darts-XP vorübergehend absichern | Lokal geprüft; PR/CI offen | `src/components/DartsMiniGame.tsx`, `src/lib/darts-xp.functions.ts`, `tests/darts-match.test.ts`, `docs/security/darts-reward-hold/verified-only-draft.sql`, dieses Register und Roadmap. Spiel bleibt privat nutzbar; kein aufrufbarer XP-RPC im alten Server-Endpunkt. 13 lokal fokussierte Tests, Prettier; isoliertes PGlite prüft verweigerte RPC-Aufrufe und unveränderte Historie. Kein Remote-Datenbankzugriff, kein Live-Publish. |
+
+
+## 2026-12-27 · Nexus Cleaner: Medien und Speicher
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Hendriks Nexus-Cleaner-Wunsch | Lokal geprüft; PR/CI offen | `src/components/chat/LocalChatShell.tsx`, `src/components/chat/NexusMediaInventory.tsx`, `src/lib/nexus-media-inventory.ts`, `src/lib/chat-backend.ts`, `src/lib/local-chat.ts`, `tests/nexus-media-inventory.test.ts`, `tests/nexus-media-delete.test.ts`. Nur aktuell geladene Nachrichten; Dateigrößen-Metadaten, Filter, sichtbare Mehrfachverweise, Nachrichtensprung und ausdrücklich bestätigte eigene Nachrichtenlöschung. 11 lokale Tests, strikte Helper-TS und zwei simulierte Proben grün. Keine echten Dateien oder Kontodaten gelöscht, keine Migration, keine Geräte- oder Live-Abnahme. |
