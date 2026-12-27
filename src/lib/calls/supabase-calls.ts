@@ -9,6 +9,8 @@ import {
 } from "./calls-client";
 import type { CallTransport } from "./call-session";
 import { buildIceServers } from "./ice";
+import { getCallRelay } from "./turn-credentials.functions";
+import { withRelay } from "./turn-browser";
 
 export const callsClient = createCallsClient(supabase as unknown as RpcGateway);
 
@@ -94,6 +96,13 @@ export function createSupabaseCallTransport(myUserId: string): CallTransport {
 
 export function createBrowserPeer(): RTCPeerConnection {
   return new RTCPeerConnection({ iceServers: buildIceServers(import.meta.env as never) });
+}
+
+export async function prepareBrowserPeer(peer: RTCPeerConnection, callId: string) {
+  const base = buildIceServers(import.meta.env as never);
+  const servers = await withRelay(base, () => getCallRelay({ data: { callId } }));
+  if (peer.signalingState !== "closed")
+    peer.setConfiguration({ ...peer.getConfiguration(), iceServers: servers });
 }
 
 export function getCallMedia(kind: "audio" | "video"): Promise<MediaStream> {
