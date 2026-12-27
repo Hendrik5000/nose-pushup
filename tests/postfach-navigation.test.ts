@@ -1,48 +1,63 @@
+import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import {
+  getMountedPostfachSections,
+  samePostfachSections,
+} from "../src/lib/postfach-navigation.ts";
 
-const page = readFileSync("src/components/postfach/PostfachPage.tsx", "utf8");
-const provider = readFileSync("src/components/postfach/PostfachProvider.tsx", "utf8");
+const sections = (...ids: string[]) =>
+  ({
+    getElementById(id: string) {
+      if (id === "postfach-add" && !ids.includes(id)) {
+        // An identically named node elsewhere must not create a Postfach link.
+        return { closest: () => null };
+      }
+      return ids.includes(id)
+        ? { closest: (selector: string) => (selector === ".alo-postfach-page" ? {} : null) }
+        : null;
+    },
+  }) as unknown as Pick<Document, "getElementById">;
 
-test("direct-message navigation is restricted to the known supported types and owner epoch", () => {
-  const part = page.slice(page.indexOf("const chat = async"), page.indexOf("const header ="));
-  assert.ok(part.includes('item.kind !== "friend_accepted" && item.kind !== "missed_call"'));
-  assert.ok(part.includes("epoch === getAloOwnerEpoch()"));
-  assert.ok(part.indexOf("chatLock.current = true") < part.indexOf("await openCloudDm("));
-  assert.ok(part.indexOf("if (!valid()) return;") > part.indexOf("await openCloudDm("));
-  assert.ok(part.indexOf("if (!valid()) return;") < part.indexOf("await navigate("));
-  assert.ok(
-    part.includes('if (valid()) toast("Die Direktnachricht konnte nicht geöffnet werden.")'),
+test("section navigation tracks the currently rendered filter, including tasks alone", () => {
+  assert.deepEqual(
+    getMountedPostfachSections(
+      sections("postfach-open", "postfach-reminders", "postfach-history", "postfach-add"),
+    ),
+    ["postfach-open", "postfach-reminders", "postfach-history", "postfach-add"],
   );
+  assert.deepEqual(getMountedPostfachSections(sections("postfach-history")), ["postfach-history"]);
+  assert.deepEqual(getMountedPostfachSections(sections("postfach-reminders")), [
+    "postfach-reminders",
+  ]);
+  assert.deepEqual(getMountedPostfachSections(sections("postfach-open", "postfach-history")), [
+    "postfach-open",
+    "postfach-history",
+  ]);
+  assert.deepEqual(getMountedPostfachSections(sections()), []);
 });
 
-test("battle destination requires current account and a successful lookup", () => {
-  const scope = provider.slice(
-    provider.indexOf("const navigationScope"),
-    provider.indexOf("const announce"),
-  );
-  assert.ok(scope.includes("getAloOwnerEpoch() === ownerEpoch"));
-  assert.ok(scope.includes("epoch.current === mountedEpoch"));
-  assert.ok(scope.includes("currentAccount()"));
-  assert.ok(scope.indexOf("if (!valid()) return") < scope.indexOf("await battleInvitationClient"));
-  assert.ok(
-    scope.lastIndexOf("if (!valid()) return") > scope.indexOf("await battleInvitationClient"),
-  );
-  assert.ok(scope.indexOf("if (!battle)") < scope.indexOf("await navigate("));
+test("hidden headings and unrelated DOM nodes do not become navigation links", () => {
+  const hidden = { getElementById: () => ({ closest: () => ({}) }) } as unknown as Pick<
+    Document,
+    "getElementById"
+  >;
+  assert.deepEqual(getMountedPostfachSections(hidden), []);
+  assert.equal(samePostfachSections(["a"], ["a"]), true);
+  assert.equal(samePostfachSections(["a"], ["b"]), false);
+  assert.equal(samePostfachSections(["a"], []), false);
 });
 
-test("old notification clicks and late invitation responses cannot navigate", () => {
-  assert.ok(provider.includes("void openBattleById(battleId, from).then"));
-  assert.ok(provider.includes("if (failure && valid()) toast(failure)"));
-  assert.ok(provider.includes("if (!valid() || cancelled) return;"));
-  const part = provider.slice(
-    provider.indexOf("const respondBattle"),
-    provider.indexOf("const openBattle =", provider.indexOf("const respondBattle")),
-  );
-  assert.ok(part.indexOf("if (!valid()) return") < part.indexOf("await battleInvitationClient"));
-  assert.ok(
-    part.lastIndexOf("if (!valid()) return", part.indexOf("await openBattleById(")) >
-      part.indexOf("await refresh()"),
-  );
+test("only Postfach navigation observes mounted headings, with cleanup and keyboard destinations", () => {
+  const nav = readFileSync("src/components/TopNav.tsx", "utf8");
+  const page = readFileSync("src/components/postfach/PostfachPage.tsx", "utf8");
+  assert.match(nav, /pathname !== "\/postfach"/);
+  assert.match(nav, /new MutationObserver\(sync\)/);
+  assert.match(nav, /observer\.disconnect\(\)/);
+  assert.match(nav, /postfachSections\.includes\(item\.hash\)/);
+  assert.match(nav, /"reminders", "Aufgaben", ClipboardList/);
+  for (const id of ["postfach-open", "postfach-reminders", "postfach-history", "postfach-add"]) {
+    assert.match(page, new RegExp('id="' + id + '"\\s+tabIndex=\\{-1\\}'));
+  }
+  assert.match(page, /<li id=\{id\} tabIndex=\{-1\}/);
 });

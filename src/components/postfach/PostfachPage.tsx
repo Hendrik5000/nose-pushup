@@ -488,6 +488,7 @@ export function PostfachPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
               id="postfach-open"
+              tabIndex={-1}
               className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
             >
               Offen {open.length > 0 && `(${open.length})`}
@@ -575,7 +576,7 @@ export function PostfachPage() {
           }
           className="mt-6"
         >
-          <h2 id="postfach-reminders" className="text-sm font-semibold">
+          <h2 id="postfach-reminders" tabIndex={-1} className="text-sm font-semibold">
             Aufgaben-Erinnerungen {reminders.length > 0 && `(${reminders.length})`}
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -639,6 +640,7 @@ export function PostfachPage() {
           <div className="flex items-center justify-between gap-2">
             <h2
               id="postfach-history"
+              tabIndex={-1}
               className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
             >
               Verlauf
@@ -806,6 +808,7 @@ export function PostfachPage() {
         <section aria-labelledby="postfach-add" className="mt-8">
           <h2
             id="postfach-add"
+            tabIndex={-1}
             className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
           >
             Freunde hinzufügen
@@ -855,7 +858,7 @@ function PostfachGuestOverview() {
       </div>
       <ul className="mt-5 divide-y divide-border" aria-label="Funktionen mit Konto">
         {guestSections.map(({ id, label, description }) => (
-          <li id={id} key={id} className="scroll-mt-5 px-2 py-3">
+          <li id={id} tabIndex={-1} key={id} className="scroll-mt-5 px-2 py-3">
             <h2 className="text-sm font-semibold">{label}</h2>
             <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
           </li>
