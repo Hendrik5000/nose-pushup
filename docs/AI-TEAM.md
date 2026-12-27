@@ -1790,7 +1790,7 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 
 | Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
-| Claude Code | claude-opus-5-6 / Anthropic | Himmel, Licht, Gras, Fassaden und alle Fahrzeugmodelle deutlich detaillierter | In Arbeit | `private-game-preview/neonhain-city-drive.html`; Prüfungen folgen. |
+| Claude Code | claude-opus-5-6 / Anthropic | Neonhain City Drive und VECTOR zu einem Spiel verbunden; Grafik, Figuren, Fahrzeuge, Stadtform, Karte, Steuerung zu Fuß und feste Häuser im Flug | Lokal geprüft, PR #868 offen; echtes Handy und Live offen | `private-game-preview/neonhain-city-drive.html`, `src/assets/neonhain/city-art.bin`, `src/routes/_authenticated/games.tsx`, `src/lib/neonhain-art.ts`, `src/lib/games-catalog.ts`, `tests/neonhain-city-drive.test.ts`, `tests/neonhain-art.test.ts`, `docs/neonhain-art-sources.md`, Register und Roadmap. Code-Commit `0d0fbee0ef`. 266 Spieltests, 2.573 übrige Tests (2 übersprungen), 15 Browsertests, TypeScript und Produktions-Build bestanden. Spiel und Figurenpaket in der Alo-Spieleseite mit simuliertem Konto geöffnet (Chromium, hoch und quer). Bildrate und Speicher auf echten Geräten nicht gemessen. |
 
 ## 2026-12-27 · UI Skills MCP und Context-Taste-Designreferenz
 
