@@ -6,6 +6,7 @@ import {
   type IceDiagnosticPeer,
 } from "@/lib/calls/ice-diagnostic";
 import { hasTurn, type IceEnv } from "@/lib/calls/ice";
+import { getCallRelayAvailability } from "@/lib/calls/turn-credentials.functions";
 import "./call-network-check.css";
 
 export function CallNetworkCheck() {
@@ -15,10 +16,18 @@ export function CallNetworkCheck() {
   const [supported, setSupported] = useState(false);
   const env = import.meta.env as IceEnv;
   const relayConfigured = hasTurn(env);
+  const [serverRelay, setServerRelay] = useState<boolean | null>(null);
 
   useEffect(() => {
     setSupported(typeof RTCPeerConnection !== "undefined" && window.isSecureContext);
+    let active = true;
+    void getCallRelayAvailability()
+      .then((value) => {
+        if (active) setServerRelay(value);
+      })
+      .catch(() => undefined);
     return () => {
+      active = false;
       busy.current?.abort();
       busy.current = null;
     };
@@ -55,7 +64,15 @@ export function CallNetworkCheck() {
         </div>
         <div className="alo-call-check-row">
           <dt className="text-muted-foreground">TURN-Relay</dt>
-          <dd>{relayConfigured ? "Konfiguriert" : "Nicht konfiguriert"}</dd>
+          <dd>
+            {relayConfigured
+              ? "Konfiguriert"
+              : serverRelay === true
+                ? "Serverzugang konfiguriert"
+                : serverRelay === false
+                  ? "Nicht konfiguriert"
+                  : "Noch nicht bestätigt"}
+          </dd>
         </div>
       </dl>
       <p className="alo-call-check-hint">
@@ -101,9 +118,11 @@ export function CallNetworkCheck() {
           <p className="text-xs text-muted-foreground">
             {result.found.relay
               ? "Ein Relay-Kandidat wurde ermittelt. Ein echter Anruf muss dennoch separat geprüft werden."
-              : !result.turnConfigured
-                ? "Ein TURN-Relay ist nicht konfiguriert. In manchen Netzen ist es für Anrufe erforderlich."
-                : "Kein Relay-Kandidat ermittelt. Verbindung oder TURN-Konfiguration prüfen. Ein direkter Weg kann trotzdem funktionieren."}
+              : serverRelay === true && !result.turnConfigured
+                ? "Server-Relay wird erst bei einem angenommenen Anruf geprüft; dieser Test prüft nur direkte Verbindungswege."
+                : !result.turnConfigured
+                  ? "Ein TURN-Relay ist nicht konfiguriert. In manchen Netzen ist es für Anrufe erforderlich."
+                  : "Kein Relay-Kandidat ermittelt. Verbindung oder TURN-Konfiguration prüfen. Ein direkter Weg kann trotzdem funktionieren."}
           </p>
         </div>
       )}

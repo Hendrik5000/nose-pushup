@@ -63,6 +63,7 @@ export type CallSessionOptions = {
   transport: CallTransport;
   createPeer: () => PeerLike;
   getMedia: (kind: CallKind) => Promise<MediaLike>;
+  preparePeer?: (peer: PeerLike) => Promise<void>;
   createRemoteStream?: (tracks: readonly unknown[]) => unknown;
   pollMs?: number;
   ringTimeoutMs?: number;
@@ -92,6 +93,7 @@ export class CallSession {
   private offerSent = false;
   private answerSent = false;
   private finished = false;
+  private prepared = false;
   private pulling = false;
   private pullAgain = false;
 
@@ -264,6 +266,8 @@ export class CallSession {
     this.startConnectionTimeout();
     this.update({ phase: "connecting" });
     try {
+      await this.preparePeerOnce(peer);
+      if (this.finished) return;
       const offer = await peer.createOffer();
       if (this.finished) return;
       await peer.setLocalDescription(offer);
@@ -280,6 +284,8 @@ export class CallSession {
     try {
       if (signal.type === "offer" && this.opts.role === "callee" && !this.answerSent) {
         this.answerSent = true;
+        await this.preparePeerOnce(peer);
+        if (this.finished) return;
         await peer.setRemoteDescription(signal.payload);
         if (this.finished) return;
         await this.flushCandidates();
@@ -304,6 +310,12 @@ export class CallSession {
     } catch {
       await this.finish("failed", "Die Verbindung konnte nicht aufgebaut werden.", true);
     }
+  }
+
+  private async preparePeerOnce(peer: PeerLike): Promise<void> {
+    if (this.prepared) return;
+    this.prepared = true;
+    await this.opts.preparePeer?.(peer).catch(() => undefined);
   }
 
   private async flushCandidates(): Promise<void> {
