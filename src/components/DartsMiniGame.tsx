@@ -1,19 +1,6 @@
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Bot,
-  RotateCcw,
-  Target,
-  Trophy,
-  UserRound,
-} from "lucide-react";
+import { ArrowLeft, Bot, RotateCcw, Target, Trophy, UserRound } from "lucide-react";
 import {
   averageDartsVisit,
   createDartsMatch,
@@ -30,14 +17,11 @@ type Props = { userId: string };
 type LocalSaveStatus = "idle" | "saved" | "failed";
 
 export function DartsMiniGame({ userId }: Props) {
-  const [profile, setProfile] = useState<DartsProfile>(() =>
-    readDartsProfile(userId),
-  );
+  const [profile, setProfile] = useState<DartsProfile>(() => readDartsProfile(userId));
   const [match, setMatch] = useState<DartsMatch>(() => createDartsMatch());
   const [entry, setEntry] = useState("");
   const [entryError, setEntryError] = useState("");
-  const [localSaveStatus, setLocalSaveStatus] =
-    useState<LocalSaveStatus>("idle");
+  const [localSaveStatus, setLocalSaveStatus] = useState<LocalSaveStatus>("idle");
   const handledFinish = useRef(false);
   const scoreInputRef = useRef<HTMLInputElement>(null);
 
@@ -52,9 +36,7 @@ export function DartsMiniGame({ userId }: Props) {
         playerWon,
       );
       setProfile(updatedProfile);
-      setLocalSaveStatus(
-        saveDartsProfile(userId, updatedProfile) ? "saved" : "failed",
-      );
+      setLocalSaveStatus(saveDartsProfile(userId, updatedProfile) ? "saved" : "failed");
     },
     [profile, userId],
   );
@@ -81,12 +63,7 @@ export function DartsMiniGame({ userId }: Props) {
 
   const submitVisit = () => {
     const points = Number(entry);
-    if (
-      !entry.trim() ||
-      !Number.isInteger(points) ||
-      points < 0 ||
-      points > 180
-    ) {
+    if (!entry.trim() || !Number.isInteger(points) || points < 0 || points > 180) {
       setEntryError("Gib eine ganze Zahl zwischen 0 und 180 ein.");
       scoreInputRef.current?.focus();
       return;
@@ -122,12 +99,9 @@ export function DartsMiniGame({ userId }: Props) {
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
                 Alo · Minispiel
               </p>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                Dart-Duell
-              </h1>
+              <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Dart-Duell</h1>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                301 Punkte, drei Pfeile pro Aufnahme, exakt auf null. Wer zuerst
-                ausmacht, gewinnt.
+                301 Punkte, drei Pfeile pro Aufnahme, exakt auf null. Wer zuerst ausmacht, gewinnt.
               </p>
             </div>
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
@@ -171,15 +145,10 @@ export function DartsMiniGame({ userId }: Props) {
           >
             {match.status === "finished" ? (
               <div className="flex items-start gap-3">
-                <Trophy
-                  className="mt-0.5 h-5 w-5 shrink-0 text-primary"
-                  aria-hidden="true"
-                />
+                <Trophy className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 <div>
                   <p className="font-semibold">
-                    {match.winner === "player"
-                      ? "Du hast gewonnen!"
-                      : "Die Alo-KI gewinnt."}
+                    {match.winner === "player" ? "Du hast gewonnen!" : "Die Alo-KI gewinnt."}
                   </p>
                   <p className="mt-1 text-muted-foreground">
                     Die KI hat ihr Niveau für dein nächstes Match angepasst.
@@ -198,14 +167,11 @@ export function DartsMiniGame({ userId }: Props) {
             ) : match.turn === "ai" ? (
               <p>Die Alo-KI wirft …</p>
             ) : (
-              <p>
-                Du bist dran. Trage die Gesamtpunkte deiner drei Pfeile ein.
-              </p>
+              <p>Du bist dran. Trage die Gesamtpunkte deiner drei Pfeile ein.</p>
             )}
             {match.lastVisit && (
               <p className="mt-2 text-xs text-muted-foreground">
-                Letzte Aufnahme:{" "}
-                {match.lastVisit.side === "player" ? "Du" : "KI"} warf{" "}
+                Letzte Aufnahme: {match.lastVisit.side === "player" ? "Du" : "KI"} warf{" "}
                 {match.lastVisit.darts
                   ? ` ${match.lastVisit.darts.join(" + ")} = ${match.lastVisit.points}`
                   : ` ${match.lastVisit.points} Punkte`}
@@ -218,10 +184,7 @@ export function DartsMiniGame({ userId }: Props) {
 
           {active && match.turn === "player" ? (
             <div className="mt-4">
-              <label
-                htmlFor="darts-score"
-                className="mb-2 block text-sm font-semibold"
-              >
+              <label htmlFor="darts-score" className="mb-2 block text-sm font-semibold">
                 Deine Punkte (0–180)
               </label>
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -239,9 +202,7 @@ export function DartsMiniGame({ userId }: Props) {
                     if (event.key === "Enter") submitVisit();
                   }}
                   aria-invalid={Boolean(entryError)}
-                  aria-describedby={
-                    entryError ? "darts-score-error" : undefined
-                  }
+                  aria-describedby={entryError ? "darts-score-error" : undefined}
                   className="min-h-12 w-full rounded-xl border border-border bg-background px-4 text-base tabular-nums outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:flex-1"
                   placeholder="z. B. 85"
                 />
@@ -254,18 +215,11 @@ export function DartsMiniGame({ userId }: Props) {
                 </button>
               </div>
               {entryError && (
-                <p
-                  id="darts-score-error"
-                  className="mt-2 text-sm text-destructive"
-                  role="alert"
-                >
+                <p id="darts-score-error" className="mt-2 text-sm text-destructive" role="alert">
                   {entryError}
                 </p>
               )}
-              <div
-                className="mt-3 flex flex-wrap gap-2"
-                aria-label="Schnellwerte für den Wurf"
-              >
+              <div className="mt-3 flex flex-wrap gap-2" aria-label="Schnellwerte für den Wurf">
                 {[20, 40, 60, 100, 140, 180].map((points) => (
                   <button
                     key={points}
@@ -289,17 +243,14 @@ export function DartsMiniGame({ userId }: Props) {
               className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-background/60 px-4 text-sm font-semibold transition hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              {match.status === "finished"
-                ? "Neues Match"
-                : "Match zurücksetzen"}
+              {match.status === "finished" ? "Neues Match" : "Match zurücksetzen"}
             </button>
           )}
 
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            Die KI passt sich an deine Aufnahmen und Siege/Niederlagen an. Ihr
-            Lernstand bleibt nur auf diesem Gerät gespeichert, sofern lokaler
-            Speicher verfügbar ist. Alo sendet keine Matchdaten an externe
-            Dienste. Admin-Training: gemeinsame XP bleiben pausiert, bis
+            Die KI passt sich an deine Aufnahmen und Siege/Niederlagen an. Ihr Lernstand bleibt nur
+            auf diesem Gerät gespeichert, sofern lokaler Speicher verfügbar ist. Alo sendet keine
+            Matchdaten an externe Dienste. Admin-Training: gemeinsame XP bleiben pausiert, bis
             Spielsiege unabhängig bestätigt werden können.
           </p>
         </div>
@@ -327,9 +278,7 @@ function ScoreCard({
     <section
       aria-label={`${label}: ${remaining} Punkte verbleibend`}
       className={`rounded-2xl border p-4 transition ${
-        active
-          ? "border-primary/50 bg-primary/5 shadow-sm"
-          : "border-border bg-background/40"
+        active ? "border-primary/50 bg-primary/5 shadow-sm" : "border-border bg-background/40"
       }`}
     >
       <div className="flex items-center justify-between gap-3">
@@ -343,9 +292,7 @@ function ScoreCard({
           </span>
         )}
       </div>
-      <p className="mt-3 text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">
-        {remaining}
-      </p>
+      <p className="mt-3 text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">{remaining}</p>
       <p className="mt-2 text-xs text-muted-foreground">
         {visits} Aufnahmen · Ø {average.toFixed(1)} Punkte
       </p>
