@@ -33,6 +33,7 @@ import {
   readLibraryQuery,
   saveLibraryQuery,
 } from "@/lib/alo-library-search";
+import { aloAppSection, groupAloApps } from "@/lib/alo-app-sections";
 import { activeAloDockPin } from "@/lib/alo-dock-active";
 import {
   ALO_DOCK_DEFAULTS,
@@ -65,6 +66,32 @@ type App = {
   description?: string;
   external?: true;
 };
+/** Mira's own monochrome ribbon mark, deliberately kept independent of the Alo logo. */
+function MiraDockMark() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      data-mira-dock-mark
+    >
+      <path d="M12 12C8 12 4.2 9.5 6 6.5S12 5.3 12 12s4.2 8.5 6 5.5S16 12 12 12Z" />
+      <path d="M12 12c0-4 2.5-7.8 5.5-6S18.7 12 12 12s-8.5 4.2-5.5 6S12 16 12 12Z" />
+      <circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function DockAppIcon({ app }: { app: App }) {
+  return app.id === "mira" ? <MiraDockMark /> : <app.Icon aria-hidden="true" />;
+}
+
 function externalAppAttributes(app: App) {
   return app.external ? { target: "_blank", rel: "noopener noreferrer" } : {};
 }
@@ -318,9 +345,14 @@ export function AloMobileShell({
     drag.current = null;
     setDragged(null);
   }
-  const visible = apps.filter(({ label, description }) =>
-    matchesLibraryQuery(filter, label, description),
+  const visible = apps.filter(({ id, label, description }) =>
+    matchesLibraryQuery(
+      filter,
+      label,
+      [description, aloAppSection(id).label].filter(Boolean).join(" "),
+    ),
   );
+  const sections = groupAloApps(visible);
 
   const libraryAccess = resolveLibraryAdminAccess(userId, adminAccess);
   const canSeeAdmin = library && libraryAccess === "granted";
@@ -412,66 +444,91 @@ export function AloMobileShell({
                   </button>
                 </div>
               )}
-              <nav className="alo-shell-grid" aria-label="Alle Alo-Apps">
-                {visible.map((app) => (
-                  <article
-                    key={app.id}
-                    className="alo-shell-tile"
-                    data-pinned={pins.includes(app.id) || undefined}
+              <nav className="alo-shell-groups" aria-label="Alle Alo-Apps">
+                {sections.map((section) => (
+                  <section
+                    key={section.id}
+                    aria-labelledby={`alo-library-section-${section.id}`}
+                    className="alo-shell-group"
                   >
-                    <a href={app.href} title={app.description} {...externalAppAttributes(app)}>
-                      <span>
-                        {app.label}
-                        {app.external && (
-                          <small className="alo-shell-app-detail">{app.description}</small>
-                        )}
-                        {app.id === "alarm" && savedAlarm && (
-                          <small className="alo-shell-app-detail">
-                            Täglich {savedAlarm.time} · {savedAlarm.enabled ? "Ein" : "Aus"}
-                          </small>
-                        )}
-                      </span>
-                      <AloArtwork id={app.id} fallback={<app.Icon aria-hidden="true" />} />
-                    </a>
-                    <button
-                      type="button"
-                      aria-label={
-                        pins.includes(app.id)
-                          ? app.label + " ist bereits im Dock; zum Verschieben ziehen"
-                          : pins.length >= ALO_DOCK_LIMIT
-                            ? "Dock-Platz für " + app.label + " auswählen"
-                            : app.label + " ins Dock ziehen oder hinzufügen"
-                      }
-                      title={
-                        pins.includes(app.id)
-                          ? "Bereits im Dock"
-                          : pins.length >= ALO_DOCK_LIMIT
-                            ? "Dock-Platz auswählen"
-                            : app.label + " ins Dock"
-                      }
-                      onPointerDown={(e) => grab(e, app.id)}
-                      onPointerMove={move}
-                      onPointerUp={release}
-                      onPointerCancel={cancelDrag}
-                      onLostPointerCapture={cancelDrag}
-                      onClick={(e) => {
-                        const touchTap =
-                          (e.nativeEvent as globalThis.PointerEvent).pointerType === "touch";
-                        if (pins.includes(app.id)) {
-                          if (e.detail === 0 || touchTap)
-                            setNotice(app.label + " ist bereits im Dock.");
-                          return;
-                        }
-                        if (e.detail === 0 || (touchTap && !editing)) place(app.id, pins.length);
-                      }}
+                    <h2
+                      id={`alo-library-section-${section.id}`}
+                      className="alo-shell-group-heading"
                     >
-                      {pins.includes(app.id) ? (
-                        <Check aria-hidden="true" />
-                      ) : (
-                        <CirclePlus aria-hidden="true" />
-                      )}
-                    </button>
-                  </article>
+                      {section.label} <span>{section.apps.length}</span>
+                    </h2>
+                    <div className="alo-shell-grid">
+                      {section.apps.map((app) => (
+                        <article
+                          key={app.id}
+                          className="alo-shell-tile"
+                          data-pinned={pins.includes(app.id) || undefined}
+                        >
+                          <a
+                            href={app.href}
+                            title={app.description}
+                            {...externalAppAttributes(app)}
+                          >
+                            <span>
+                              {app.label}
+                              {app.external && (
+                                <small className="alo-shell-app-detail">{app.description}</small>
+                              )}
+                              {app.id === "alarm" && savedAlarm && (
+                                <small className="alo-shell-app-detail">
+                                  Täglich {savedAlarm.time} · {savedAlarm.enabled ? "Ein" : "Aus"}
+                                </small>
+                              )}
+                            </span>
+                            {app.id === "mira" ? (
+                              <MiraDockMark />
+                            ) : (
+                              <AloArtwork id={app.id} fallback={<app.Icon aria-hidden="true" />} />
+                            )}
+                          </a>
+                          <button
+                            type="button"
+                            aria-label={
+                              pins.includes(app.id)
+                                ? app.label + " ist bereits im Dock; zum Verschieben ziehen"
+                                : pins.length >= ALO_DOCK_LIMIT
+                                  ? "Dock-Platz für " + app.label + " auswählen"
+                                  : app.label + " ins Dock ziehen oder hinzufügen"
+                            }
+                            title={
+                              pins.includes(app.id)
+                                ? "Bereits im Dock"
+                                : pins.length >= ALO_DOCK_LIMIT
+                                  ? "Dock-Platz auswählen"
+                                  : app.label + " ins Dock"
+                            }
+                            onPointerDown={(e) => grab(e, app.id)}
+                            onPointerMove={move}
+                            onPointerUp={release}
+                            onPointerCancel={cancelDrag}
+                            onLostPointerCapture={cancelDrag}
+                            onClick={(e) => {
+                              const touchTap =
+                                (e.nativeEvent as globalThis.PointerEvent).pointerType === "touch";
+                              if (pins.includes(app.id)) {
+                                if (e.detail === 0 || touchTap)
+                                  setNotice(app.label + " ist bereits im Dock.");
+                                return;
+                              }
+                              if (e.detail === 0 || (touchTap && !editing))
+                                place(app.id, pins.length);
+                            }}
+                          >
+                            {pins.includes(app.id) ? (
+                              <Check aria-hidden="true" />
+                            ) : (
+                              <CirclePlus aria-hidden="true" />
+                            )}
+                          </button>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
                 ))}
                 {visible.length === 0 && !showAdmin && !showLeitstelle && (
                   <p role="status">
@@ -645,7 +702,7 @@ export function AloMobileShell({
                     title={app.label}
                     aria-current={activePin === id ? "page" : undefined}
                   >
-                    <app.Icon aria-hidden="true" />
+                    <DockAppIcon app={app} />
                   </a>
                 ) : (
                   <button
@@ -709,7 +766,7 @@ export function AloMobileShell({
                       {...externalAppAttributes(app)}
                       onClick={() => folderDialog.current?.close()}
                     >
-                      <app.Icon aria-hidden="true" />
+                      <DockAppIcon app={app} />
                       {app.label}
                     </a>
                   </li>

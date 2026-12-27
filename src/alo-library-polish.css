@@ -26,3 +26,66 @@ html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile > button:focu
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Quiet, clearly separated sections in the dock's app library and folder chooser. */
+.alo-shell-groups {
+  display: grid;
+  gap: 1.2rem;
+  min-width: 0;
+}
+.alo-shell-group {
+  min-width: 0;
+}
+.alo-shell-group-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0 0 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--alo-shell-ink);
+}
+.alo-shell-group-heading span {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--alo-shell-muted);
+  font-variant-numeric: tabular-nums;
+}
+.alo-folder-category {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.alo-folder-category-heading {
+  margin: 0.65rem 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--alo-shell-ink);
+}
+.alo-folder-suggestions {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.3rem 0;
+  color: var(--alo-shell-ink);
+  font-size: 0.8rem;
+}
+.alo-folder-suggestions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.alo-folder-suggestions button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  background: var(--alo-shell-control);
+}
+.alo-folder-suggestions button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.alo-folder-suggestions small {
+  color: var(--alo-shell-muted);
+}

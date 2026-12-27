@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { groupAloApps, suggestAloDockFolders } from "@/lib/alo-app-sections";
 import { Folder, Pencil, Plus } from "lucide-react";
 import {
   ALO_FOLDER_LIMIT,
@@ -25,6 +26,7 @@ export function AloDockFolderEditor({
 }) {
   const [draft, setDraft] = useState<{ id?: string; label: string; apps: string[] } | null>(null);
   const [removing, setRemoving] = useState(false);
+  const suggestions = folders.length < ALO_FOLDER_LIMIT ? suggestAloDockFolders(apps, folders) : [];
 
   return (
     <details className="alo-folder-editor">
@@ -54,6 +56,19 @@ export function AloDockFolderEditor({
               </button>
             </div>
           ))}
+          {suggestions.length > 0 && (
+            <div className="alo-folder-suggestions">
+              <p>Vorgeschlagene Themenordner</p>
+              <div>
+                {suggestions.map((suggestion) => (
+                  <button type="button" key={suggestion.label} onClick={() => setDraft(suggestion)}>
+                    <Folder aria-hidden="true" size={16} /> {suggestion.label}
+                  </button>
+                ))}
+              </div>
+              <small>Auswählen, bei Bedarf anpassen und speichern.</small>
+            </div>
+          )}
           {folders.length < ALO_FOLDER_LIMIT && (
             <button type="button" onClick={() => setDraft({ label: "", apps: [] })}>
               Ordner erstellen
@@ -81,22 +96,32 @@ export function AloDockFolderEditor({
           </label>
           <fieldset>
             <legend>Apps auswählen</legend>
-            {apps.map((app) => (
-              <label className="alo-folder-option" key={app.id}>
-                <input
-                  type="checkbox"
-                  checked={draft.apps.includes(app.id)}
-                  onChange={(event) => {
-                    setDraft({
-                      ...draft,
-                      apps: event.target.checked
-                        ? [...draft.apps, app.id]
-                        : draft.apps.filter((id) => id !== app.id),
-                    });
-                  }}
-                />
-                {app.label}
-              </label>
+            {groupAloApps(apps).map((section) => (
+              <div
+                className="alo-folder-category"
+                role="group"
+                key={section.id}
+                aria-label={section.label}
+              >
+                <p className="alo-folder-category-heading">{section.label}</p>
+                {section.apps.map((app) => (
+                  <label className="alo-folder-option" key={app.id}>
+                    <input
+                      type="checkbox"
+                      checked={draft.apps.includes(app.id)}
+                      onChange={(event) => {
+                        setDraft({
+                          ...draft,
+                          apps: event.target.checked
+                            ? [...draft.apps, app.id]
+                            : draft.apps.filter((id) => id !== app.id),
+                        });
+                      }}
+                    />
+                    {app.label}
+                  </label>
+                ))}
+              </div>
             ))}
           </fieldset>
           <div className="alo-folder-action">
