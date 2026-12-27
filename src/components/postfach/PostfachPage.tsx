@@ -36,7 +36,7 @@ import {
   groupPostfachByDate,
   millisecondsUntilNextLocalDay,
 } from "@/lib/postfach-date";
-import { searchPostfachItems } from "@/lib/postfach-search";
+import { countOtherPostfachMatches, searchPostfachItems } from "@/lib/postfach-search";
 import { formatPostfachCopy } from "@/lib/postfach-copy";
 import { PostfachItemTitle } from "./PostfachItemTitle";
 import { PostfachItemBody } from "./PostfachItemBody";
@@ -168,6 +168,17 @@ export function PostfachPage() {
     filterAloNotifications(owner === getAloOwner() ? postfach.items : [], filter),
     searchQuery,
   );
+  const otherMatches =
+    searchActive &&
+    filter !== "all" &&
+    filter !== "tasks" &&
+    owner &&
+    owner === getAloOwner() &&
+    !postfach.isGuest &&
+    postfach.available &&
+    !postfach.loading
+      ? countOtherPostfachMatches(postfach.items, visible, searchQuery)
+      : 0;
   const open = visible.filter((item) => isActionable(item));
   const rest = visible.filter((item) => !isActionable(item));
   const unreadHistory = rest.filter((item) => isUnread(item)).map((item) => item.id);
@@ -395,11 +406,26 @@ export function PostfachPage() {
         </div>
       )}
       {showInbox && searchActive && (
-        <p role="status" className="mt-2 text-xs text-muted-foreground">
-          {postfach.loading
-            ? "Meldungen werden geladen…"
-            : `${postfach.syncStatus?.failed ? "Bereits geladene Treffer" : "Treffer in dieser Auswahl"}: ${visible.length}`}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p role="status" className="text-xs text-muted-foreground">
+            {postfach.loading
+              ? "Meldungen werden geladen…"
+              : `${postfach.syncStatus?.failed ? "Bereits geladene Treffer" : "Treffer in dieser Auswahl"}: ${visible.length}`}
+          </p>
+          {otherMatches > 0 && (
+            <button
+              type="button"
+              className="min-h-11 rounded-full px-3 text-xs font-medium text-foreground hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => {
+                if (owner !== getAloOwner() || ownerEpoch !== getAloOwnerEpoch()) return;
+                setFilter("all");
+                searchInput.current?.focus();
+              }}
+            >
+              Alle durchsuchen · +{otherMatches} geladene Treffer
+            </button>
+          )}
+        </div>
       )}
       {showInbox && postfach.syncStatus && (
         <section
