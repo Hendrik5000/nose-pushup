@@ -2403,7 +2403,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     className="mira-inline-dictation-trigger flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/40 text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     aria-label="Spracheingabe"
                     aria-pressed={false}
-                    title"Spracheingabe starten"
+                    title="Spracheingabe starten"
                   >
                     <Mic className="h-5 w-5" aria-hidden="true" />
                   </button>
@@ -3425,7 +3425,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         setPendingUserMessage(null);
                         setLoading(false);
                         removeAlo(`mira:${activeId}`);
-                      setSessions(loadSessions());
+                        setSessions(loadSessions());
                         setActiveId(newSessionId());
                         setMessages([]);
                         setError(null);
