@@ -2814,3 +2814,17 @@ tests/theme.test.ts
 
 ### 2026-12-24 · Korrektur zum Tour-Einstieg in #745
 - [x] Der Einstieg über / leitet nach /ai weiter. Die Haupttour folgt jetzt Mira → App-Bibliothek → Dock. af91117 schützt den Tourstart bei parallelen Anfragen, Kontowechsel und Navigationsfehlern. 68 Tests, ESLint und lokale Chromium-Prüfung mit simuliertem Backend bestanden. Web- und Android-CI separat prüfen.
+
+### 2026-12-27 · Admin-only-Dart-Duell (PR #862)
+- [x] Auf `origin/main` `c0bd57498fc4063e5cabbff9baff8b978791279a` rebased; lokales Dart-301-Match mit adaptiver KI, Admin-only-Kachel und fail-closed Direktaufruf in `/tools`. Die ursprüngliche +20-XP-Serverfunktion mit Migration war ungeeignet für die Prüfung von Spielleistungen; ihr Server- und Migrationspfad ist im Sicherheitsfolgeentwurf vollständig entfernt. Kein Shared-XP oder Wettbewerbspunkt durch private Matches. PR: https://github.com/Hendrik5000/nose-pushup/pull/862.
+- [x] Auf dem ursprünglichen Head nach Rebase 12/12 Dart-Tests, TypeScript, Produktionsbuild, Prettier für geänderte TS-Dateien und Diff-Check bestanden; ESLint 0 Fehler / 29 Warnungen. `npm test` bestand auf dem Feature-Stand vor Rebase mit 2.740/2.740. Auf dem vorherigen PR-Head waren 2× `Lint & Build` und 2× Android-Build erfolgreich; der aktuelle Head braucht nach dem Rebase einen neuen CI-Lauf.
+- [x] Lokaler Sicherheitsfolgeentwurf: Admin-Zugang bleibt erhalten, Bilanz und adaptive KI sind kontogebunden und auf diesem Gerät gespeichert. Keine XP-Versprechen, keine serverseitigen Claim-Aufrufe und keine aktive Darts-XP-Migration. 13/13 gezielte Tests, strenge TypeScript-Prüfung der Spielregeln, Prettier; lokale Route mit simuliertem Admin-Zugang, Fehlerfall und Accountwechsel geprüft.
+- [ ] Neue vollständige Pflichtchecks, Build und echte Browser-Abnahme nach der Korrektur ausführen. Die Vercel-Vorschauen scheiterten zuvor am Build-Rate-Limit; Supabase Preview wurde übersprungen. Kein Live-Publish.
+
+
+### Nachtrag · 2026-12-27 – +20-XP-Dartbonus wieder aufgenommen (PR #862 offen)
+
+- [x] Auf ausdrückliche erneute Nutzeranweisung wird nach einem im Admin-only-Spiel clientseitig gemeldeten Spielersieg wieder ein +20-XP-Claim ausgelöst. Die authentifizierte Serverfunktion und die SQL-RPC verlangen Adminrolle und begrenzen die Gutschrift atomar auf einmal pro 24 Stunden und Nutzerkonto. Die bestehende lokale, kontogebundene KI-Bilanz und der fail-closed Admin-Routenschutz bleiben erhalten.
+- [x] SQL-Migration `supabase/migrations/20261227134700_darts_match_xp_claim.sql` und Serverfunktion `src/lib/darts-xp.functions.ts` liegen wieder als Repository-Code vor. Die Migration wurde nicht remote angewendet. Das Spielergebnis wird serverseitig nicht unabhängig geprüft; die Spieloberfläche weist darauf hin. Der Bonus ist daher kein manipulationssicherer Matchnachweis.
+- [x] `tests/darts-match.test.ts`: 13/13; `npx tsc --noEmit`, ESLint der geänderten TS/TSX-Dateien, Prettier und `npm run build` bestanden. Unabhängiger Read-only-Sicherheitsreview ohne zusätzliche Befunde.
+- [ ] Für den Code-Head `e23baefc` wurde `npm test` nach mehr als 13 Minuten im CPU-intensiven Fremdtest `neonhain-city-drive.test.ts` gestoppt; ein vollständiges Ergebnis liegt nicht vor. PR-CI für diesen Head: 6 Checks erfolgreich, Vercel-Deployment-Check wegen Rate-Limit fehlgeschlagen, Supabase Preview übersprungen. PR #862 bleibt offen und ist nicht gemergt; kein Live-Publish. Die Migration liegt ausschließlich im Repository-Code und wurde nicht remote angewandt.
