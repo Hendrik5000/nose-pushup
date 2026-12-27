@@ -5,13 +5,7 @@ import {
 } from "@/lib/mira-voice";
 
 export type MiraVoiceConversationPhase =
-  | "idle"
-  | "connecting"
-  | "listening"
-  | "thinking"
-  | "preparing"
-  | "speaking"
-  | "error";
+  "idle" | "connecting" | "listening" | "thinking" | "preparing" | "speaking" | "error";
 
 type RecognitionAlternativeLike = { transcript?: string };
 type RecognitionResultLike = {
@@ -506,8 +500,7 @@ export class MiraVoiceConversationController {
 }
 
 export function createBrowserSpeechRecognitionFactory():
-  | (() => MiraSpeechRecognitionLike | null)
-  | null {
+  (() => MiraSpeechRecognitionLike | null) | null {
   if (typeof window === "undefined") return null;
   const browser = window as unknown as {
     SpeechRecognition?: new () => MiraSpeechRecognitionLike;
