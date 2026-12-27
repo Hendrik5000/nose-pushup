@@ -120,3 +120,59 @@ html:root body main.alo-alarm-page.alo-alarm-compact {
   color: var(--muted-foreground);
   background: var(--background);
 }
+
+/* Native, keyboard-operable switch with neutral theme colors. */
+.alo-alarm-switch {
+  appearance: none;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 28px;
+  border: 1px solid var(--muted-foreground);
+  border-radius: 999px;
+  background: var(--background);
+  display: grid;
+  align-items: center;
+  padding-inline: 3px;
+  cursor: pointer;
+}
+.alo-alarm-switch::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  transition: transform 140ms ease;
+}
+.alo-alarm-switch:checked {
+  background: var(--foreground);
+  border-color: var(--foreground);
+}
+.alo-alarm-switch:checked::before {
+  transform: translateX(17px);
+  background: var(--background);
+}
+@media (prefers-reduced-motion: reduce) {
+  .alo-alarm-switch::before {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .alo-alarm-switch {
+    appearance: auto;
+  }
+  .alo-alarm-switch::before {
+    display: none;
+  }
+}
+.alo-alarm-discard {
+  min-height: 44px;
+  font-size: 0.875rem;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.alo-alarm-saved {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px;
+}
