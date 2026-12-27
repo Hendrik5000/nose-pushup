@@ -1,3 +1,4 @@
+import { searchTutorials } from "../src/lib/tutorial-search";
 import { getAloStartRedirect } from "../src/lib/alo-start-page";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -157,7 +158,13 @@ test("the overlay is wired into the shell and settings list every tutorial", () 
   assert.doesNotMatch(shell, /WelcomeTour/);
 
   const profile = read("routes/_authenticated/profile-page-impl.tsx");
-  assert.match(profile, /ALL_TUTORIALS\.map/);
+  assert.match(profile, /searchTutorials\(ALL_TUTORIALS, query\)/);
+  assert.match(profile, /matches\.map\(/);
+  assert.deepEqual(
+    searchTutorials(ALL_TUTORIALS, "").map(({ tutorial }) => tutorial.id),
+    ALL_TUTORIALS.map((tutorial) => tutorial.id),
+    "every tutorial appears in the original order when the directory is unfiltered",
+  );
   assert.match(profile, /onStartTutorial/);
   assert.match(profile, /new CustomEvent\(MIRA_TUTORIAL_EVENT/);
   assert.match(profile, /title="Tutorials"/);
