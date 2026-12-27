@@ -1,4 +1,9 @@
 import {
+  sampleAudioPacketFlow,
+  type AudioPacketCheck,
+  type AudioStatsReport,
+} from "./audio-packet-check";
+import {
   describeEndReason,
   isFinalStatus,
   type CallKind,
@@ -23,6 +28,7 @@ export interface PeerLike {
   setLocalDescription(description: { type: string; sdp?: string }): Promise<void>;
   setRemoteDescription(description: unknown): Promise<void>;
   addIceCandidate(candidate: unknown): Promise<void>;
+  getStats?: () => Promise<AudioStatsReport>;
   close(): void;
 }
 
@@ -231,9 +237,17 @@ export class CallSession {
           .catch(() => [] as CallSignal[]);
         for (const signal of signals) {
           if (this.finished) return;
-          if (signal.id <= this.lastSignalId) continue;
+          // Only a valid remote signal may advance the read cursor. Database IDs
+          // can be reserved before commit: seeing our own newer row must not hide
+          // the peer's earlier still-committing offer, answer or candidate.
+          if (
+            signal.callId !== this.opts.callId ||
+            signal.senderId === this.opts.myUserId ||
+            !Number.isSafeInteger(signal.id) ||
+            signal.id <= this.lastSignalId
+          )
+            continue;
           this.lastSignalId = signal.id;
-          if (signal.senderId === this.opts.myUserId) continue;
           await this.applySignal(signal);
         }
       } while (this.pullAgain && !this.finished);
@@ -401,6 +415,17 @@ export class CallSession {
       if (track.kind === "video") track.enabled = !cameraOff;
     }
     this.update({ cameraOff });
+  }
+
+  /** Local, manual media check. No audio capture, backend call or stored result. */
+  async checkAudioPackets(): Promise<AudioPacketCheck> {
+    const peer = this.peer;
+    if (!peer?.getStats || this.finished || this.state.phase !== "connected")
+      return { inbound: "unknown", outbound: "unknown" };
+    return sampleAudioPacketFlow(
+      () => peer.getStats!(),
+      () => !this.finished && this.peer === peer && this.state.phase === "connected",
+    );
   }
 
   /** User ends the call (or the ring timeout fires). */
