@@ -191,3 +191,89 @@ test("plan view always exposes active filters and sort, even when all tasks matc
   assert.match(source, /textContent=description\?shown\.length/);
   assert.match(source, /maxlength="120" placeholder="Aufgaben suchen"/);
 });
+
+test("GitHub activity shows eight rows initially and can reveal every loaded PR without claiming a complete fetch", () => {
+  const code = source.slice(
+    source.indexOf("function getFeedView("),
+    source.indexOf("function feed("),
+  );
+  const view = runInNewContext(code + ";getFeedView");
+  const items = Array.from({ length: 12 }, (_, i) => ({ number: i + 1 }));
+  const compact = view(items, 45, false);
+  assert.equal(compact.shown.length, 8);
+  assert.equal(compact.expandable, true);
+  assert.equal(compact.label, "8 von 12 geladenen Einträgen · 45 insgesamt");
+  const expanded = view(items, 45, true);
+  assert.equal(expanded.shown.length, 12);
+  assert.equal(expanded.shown[11].number, 12);
+  assert.equal(expanded.label, "12 von 12 geladenen Einträgen · 45 insgesamt");
+  assert.equal(view([], null, false).label, "Keine bestätigte Gesamtzahl");
+  assert.equal(view(items.slice(0, 3), 3, false).expandable, false);
+  assert.equal(items.length, 12);
+});
+
+test("both activity feeds have independently expandable controls and honest imported coverage", () => {
+  for (const id of ["merged", "opened"]) {
+    assert.match(
+      source,
+      new RegExp('id="' + id + '-more" aria-controls="' + id + '" aria-expanded="false" hidden'),
+    );
+    assert.match(source, new RegExp('id="' + id + '-count"'));
+  }
+  assert.match(source, /const feedExpanded=new Set\(\)/);
+  assert.match(source, /view\.shown\.forEach/);
+  assert.match(source, /data\.openCount>data\.open\.length/);
+  assert.match(source, /mergedCount:merged\.total/);
+});
+
+test("activity controls reveal loaded entries and retain independent expansion on refresh", () => {
+  class Element {
+    children: (Element | string)[] = [];
+    hidden = false;
+    textContent = "";
+    attrs: Record<string, string> = {};
+    onclick = () => {};
+    focused = false;
+    replaceChildren() {
+      this.children = [];
+    }
+    append(...children: (Element | string)[]) {
+      this.children.push(...children);
+    }
+    setAttribute(key: string, value: string) {
+      this.attrs[key] = value;
+    }
+    focus() {
+      this.focused = true;
+    }
+  }
+  const elements = new Map<string, Element>();
+  const get = (sel: string) => {
+    if (!elements.has(sel)) elements.set(sel, new Element());
+    return elements.get(sel)!;
+  };
+  const code = source.slice(
+    source.indexOf("const feedExpanded="),
+    source.indexOf("function applyGitHub(data)"),
+  );
+  const feed = runInNewContext(code + ";feed", {
+    $: get,
+    el: (_tag: string, label = "") => Object.assign(new Element(), { textContent: label }),
+    repo: "example/project",
+    fmt: () => "date",
+  });
+  const items = Array.from({ length: 10 }, (_, i) => ({ number: i + 1, title: "PR " + i }));
+  feed("#opened", items, "empty", 23);
+  feed("#merged", items, "empty", 20);
+  assert.equal(get("#opened").children.length, 8);
+  get("#opened-more").onclick();
+  assert.equal(get("#opened").children.length, 10);
+  assert.equal(get("#opened-more").attrs["aria-expanded"], "true");
+  assert.equal(get("#merged").children.length, 8);
+  feed("#opened", items, "empty", 24);
+  assert.equal(get("#opened").children.length, 10);
+  assert.equal(get("#opened-count").textContent, "10 von 10 geladenen Einträgen · 24 insgesamt");
+  get("#opened-more").onclick();
+  assert.equal(get("#opened").children.length, 8);
+  assert.equal(get("#opened-more").focused, true);
+});
