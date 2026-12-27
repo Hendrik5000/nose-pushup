@@ -26,3 +26,26 @@ export function notificationPermissionStatus(permission: DeviceNotificationPermi
       return { label: "Wird geprüft …", hint: "Berechtigung wird auf diesem Gerät ermittelt." };
   }
 }
+
+/** A saved preference or registered endpoint is not a delivery receipt. */
+export function activeNotificationHint(
+  permission: DeviceNotificationPermission,
+  active: boolean,
+  channel: "local" | "push",
+): string | null {
+  if (!active) return null;
+  switch (permission) {
+    case "denied":
+      return "Aktiviert, aber Browser-Berechtigung blockiert.";
+    case "default":
+      return "Aktiviert, aber Browser-Berechtigung fehlt.";
+    case "unsupported":
+      return "Aktiviert, auf diesem Browser nicht verfügbar.";
+    case "checking":
+      return "Aktiviert, Browser-Berechtigung wird geprüft.";
+    case "granted":
+      return channel === "local"
+        ? "Aktiviert · Erinnerungen nur, solange Alo läuft."
+        : "Registriert · Zustellung nicht bestätigt.";
+  }
+}
