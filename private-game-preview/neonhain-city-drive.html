@@ -1580,6 +1580,47 @@
       #street-shop button { flex: none; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 12px; background: #f2ead9; color: #17171b; font: 700 13px/1.2 system-ui, sans-serif; cursor: pointer; }
       #street-shop button:disabled { background: #33333b; color: #a5a3ab; cursor: default; }
       #street-shop button:focus-visible, #street-prompt:focus-visible { outline: 2px solid #f5dc9e; outline-offset: 2px; }
+      #city-map { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #1c4557; color: #f7f7f9; font: 14px/1.35 system-ui, sans-serif; }
+      #city-map-view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: none; }
+      #city-map-view:active { cursor: grabbing; }
+      #city-map-view[data-map-style="mono"] { filter: grayscale(1); }
+      #city-map-view[data-map-style="contrast"] { filter: grayscale(1) contrast(1.38); }
+      #city-map header { position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: flex; align-items: flex-start; gap: 10px; pointer-events: none; }
+      #city-map header > * { pointer-events: auto; }
+      #city-map h2 { margin: 0; padding: 11px 16px; border-radius: 14px; background: #17171bf0; font-size: 16px; line-height: 22px; }
+      #city-map button { min-height: 44px; min-width: 44px; padding: 8px 14px; border: 0; border-radius: 14px; background: #17171bf0; color: inherit; font: 650 14px/1.2 system-ui, sans-serif; cursor: pointer; }
+      #city-map button:focus-visible { outline: 2px solid #f5dc9e; outline-offset: 2px; }
+      #city-map-view:focus-visible { box-shadow: inset 0 0 0 2px #f5dc9e; }
+      #city-map-filters { display: flex; flex: 1 1 auto; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+      #city-map-filters button { flex: none; padding-inline: 11px; color: #b9b7bf; }
+      #city-map-filters button::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; border: 2px solid var(--tint); box-sizing: border-box; }
+      #city-map-filters button[aria-pressed="true"] { color: #fff; }
+      #city-map-filters button[aria-pressed="true"]::before { background: var(--tint); }
+      #city-map #city-map-close, #city-map #city-map-route { background: #f2ead9; color: #17171b; }
+      #city-map-tools { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+      #city-map-tools button { font-size: 19px; }
+      #city-map-side { position: absolute; top: 72px; bottom: 16px; left: max(12px, env(safe-area-inset-left)); width: 270px; overflow: auto; border-radius: 16px; background: #17171be8; scrollbar-width: thin; }
+      #city-map-list { margin: 0; padding: 6px; list-style: none; }
+      #city-map-list button { display: block; width: 100%; padding: 9px 12px; border-radius: 11px; background: none; text-align: left; }
+      #city-map-list button:hover { background: #2b2b33; }
+      #city-map-list strong, #city-map-list span { display: block; }
+      #city-map-list span { margin-top: 2px; color: var(--tint); font-weight: 500; font-size: 12.5px; }
+      #city-map-card { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 16px; max-width: calc(100% - 150px); padding: 12px 12px 12px 18px; box-sizing: border-box; border-radius: 18px; background: #17171bf5; }
+      #city-map-card[hidden] { display: none; }
+      #city-map-card strong { display: block; font-size: 16px; }
+      #city-map-card span { color: #c9c5cf; font-size: 13px; }
+      #city-map-card button { flex: none; }
+      #city-map-places { display: none; }
+      @media (max-width: 760px), (max-height: 460px) {
+        #city-map header { flex-wrap: wrap; justify-content: space-between; }
+        #city-map h2 { order: 0; }
+        #city-map #city-map-places { display: block; margin-left: auto; }
+        #city-map-filters { order: 3; flex-basis: 100%; }
+        #city-map-side { display: none; top: 122px; width: auto; right: 72px; }
+        #city-map.listed #city-map-side { display: block; }
+        #city-map.listed #city-map-card { display: none; }
+        #city-map-card { left: 12px; right: 68px; max-width: none; translate: none; gap: 10px; padding: 10px 10px 10px 14px; justify-content: space-between; }
+      }
       #destination-dialog {
         width: min(390px, calc(100% - 32px));
         max-height: 84%;
@@ -2297,10 +2338,10 @@
           <button
             id="map-view-toggle"
             type="button"
-            aria-label="Zwischen Minikarte und Gesamtkarte wechseln"
-            aria-keyshortcuts="K"
-            aria-pressed="false"
-            title="Kartenübersicht"
+            aria-label="Karte im Vollbild öffnen"
+            aria-keyshortcuts="K M"
+            aria-haspopup="dialog"
+            title="Karte im Vollbild · K"
           >
             <span class="map-corner-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           </button>
@@ -2340,6 +2381,25 @@
           <span class="map-key-sample own" aria-hidden="true"></span>Gestrichelt + Raute: eigene Route.<br />
           Pfeil: du. A im Kasten: markiertes Auto.</p>
         <p>Ausblenden löscht keine eigenen Wegpunkte oder Automarkierungen.</p>
+      </dialog>
+      <dialog id="city-map" aria-labelledby="city-map-title">
+        <canvas id="city-map-view" tabindex="0" role="img" aria-label="Stadtkarte. Pfeiltasten verschieben, Plus und Minus zoomen."></canvas>
+        <header>
+          <h2 id="city-map-title">Karte</h2>
+          <div id="city-map-filters" role="group" aria-label="Orte ein- und ausblenden"></div>
+          <button id="city-map-places" type="button">Liste</button>
+          <button id="city-map-close" type="button">Schließen</button>
+        </header>
+        <nav id="city-map-side" aria-label="Orte nach Entfernung"><ul id="city-map-list"></ul></nav>
+        <section id="city-map-card" aria-live="polite" hidden>
+          <p style="margin: 0"><strong id="city-map-name"></strong><span id="city-map-detail"></span></p>
+          <button id="city-map-route" type="button">Route setzen</button>
+        </section>
+        <div id="city-map-tools">
+          <button id="city-map-me" type="button" aria-label="Zu meinem Standort">◎</button>
+          <button id="city-map-in" type="button" aria-label="Näher">+</button>
+          <button id="city-map-out" type="button" aria-label="Weiter weg">−</button>
+        </div>
       </dialog>
       <div id="street-pain" aria-hidden="true"></div>
       <div id="street-talk" aria-hidden="true"></div>
@@ -6042,10 +6102,10 @@
         }
       }
       /** Pavement with round street corners and single kerb stones: chipped, sunken, some of them gone. */
-      function pushPavement(a, cx, cz, w, d, tone = SIDEWALK) {
-        const R = 2, ring = footprint(cx, cz, w - 0.5, d - 0.5, R - 0.25, 7), color = hexToRgb(tone);
-        skirt(a, ring, [[0, 0], [0.28, 0]], color.map((v) => v * 0.7), 6, true);
-        const edge = footprint(cx, cz, w, d, R, 7);
+      function pushPavement(a, cx, cz, w, d, tone = SIDEWALK, R = 2, rise = 0.28) {
+        const inner = Math.min(0.25, d * 0.12), ring = footprint(cx, cz, w - inner * 2, d - inner * 2, R - inner, 7), color = hexToRgb(tone);
+        skirt(a, ring, [[0, 0], [rise, 0]], color.map((v) => v * 0.7), 6, true);
+        const edge = footprint(cx, cz, w, d, R, 7), low = Math.min(1, rise / 0.2);
         let run = 0;
         for (let i = 0; i < edge.length; i++) {
           const p = edge[i], q = edge[(i + 1) % edge.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -6055,7 +6115,7 @@
             const h = (n) => greenHash(cx * 0.37 + i * 3.1 + k * 1.7 + n * 5.3, cz * 0.53 + k * 0.9 + n);
             const gap = straight || i % 2 ? 0.012 / (l / parts) : 0, t0 = (k + gap) / parts, t1 = (k + 1 - gap) / parts;
             const spot = (t) => { const nx = p[2] + (q[2] - p[2]) * t, nz = p[3] + (q[3] - p[3]) * t; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, nx, nz]; };
-            const s = spot(t0), e = spot(t1), broken = straight && h(1) > 0.965, chip = h(2) > 0.72 ? 0.03 + h(3) * 0.075 : 0, sink = -h(4) * 0.022, push = (h(5) - 0.5) * 0.024, tilt = (h(6) - 0.5) * 0.02;
+            const s = spot(t0), e = spot(t1), broken = straight && h(1) > 0.965, chip = h(2) > 0.72 ? 0.03 + h(3) * 0.075 : 0, sink = -h(4) * 0.022 * low, push = (h(5) - 0.5) * 0.024, tilt = (h(6) - 0.5) * 0.02;
             const shade = hexToRgb(["#8b8981", "#7d7b73", "#94918a", "#85807a", "#777671"][Math.floor(h(7) * 5)]).map((v) => v * (0.9 + h(8) * 0.18));
             if (broken) {
               // A lost stone: gravel bed and the crumbled remains.
@@ -6063,8 +6123,8 @@
               continue;
             }
             const cut = [chip * h(9), chip, chip * h(10)], along = [0, 0.3 + h(11) * 0.4, 1], section = (t, c) => {
-              const b = [s[0] + (e[0] - s[0]) * t, s[1] + (e[1] - s[1]) * t, s[2] + (e[2] - s[2]) * t, s[3] + (e[3] - s[3]) * t], lift = 0.3 + sink + tilt * (t - 0.5);
-              return [[0, 0], [0.004, lift - 0.075 - c], [-0.022 - c * 0.35, lift - 0.02 - c * 0.6], [-0.075 - c, lift + 0.004], [-0.27, lift], [-0.3, lift - 0.03]].map(([o, y]) => [b[0] + b[2] * (o + push), y, b[1] + b[3] * (o + push)]);
+              const b = [s[0] + (e[0] - s[0]) * t, s[1] + (e[1] - s[1]) * t, s[2] + (e[2] - s[2]) * t, s[3] + (e[3] - s[3]) * t], lift = rise + 0.02 * low + sink + tilt * low * (t - 0.5);
+              return [[0, 0], [0.004, lift - (0.075 + c) * low], [-0.022 - c * 0.35, lift - (0.02 + c * 0.6) * low], [-0.075 - c, lift + 0.004 * low], [-0.02 - inner, lift], [-0.05 - inner, lift - 0.03 * low]].map(([o, y]) => [b[0] + b[2] * (o + push), y, b[1] + b[3] * (o + push)]);
             };
             const cuts = along.map((t, n) => section(t, cut[n])), out = [s[2], s[3]], tilts = [[1, 0], [0.95, 0.3], [0.7, 0.7], [0.22, 0.97], [0, 1], [-0.5, 0.86]];
             for (let n = 1; n < 3; n++) for (let m = 1; m < 6; m++) {
@@ -6148,6 +6208,133 @@
             for (let k = 0; k < rim.length; k++) triangle(a, mid, put(...rim[k]), put(...rim[(k + 1) % rim.length]), c, out, 0);
           }
         });
+      }
+      const facingQuad = (a, points, n, color, material = 0) => {
+        // Points may come in either order; the visible side always follows the normal.
+        const [p, q, r] = points, u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        pushQuad(a, ...(c[0] * n[0] + c[1] * n[1] + c[2] * n[2] < 0 ? [...points].reverse() : points), n, color, material);
+      };
+      /** A window with a deep moulded frame; `head` 0 straight, 1 shallow arch, 2 round arch. */
+      function framedWindow(a, base, right, out, { w, h, head, lit, frame, stone, glass, bars, plain = false }) {
+        const at = (u, v, o) => [base[0] + right[0] * u + out[0] * o, base[1] + v, base[2] + right[1] * u + out[1] * o], n3 = (u, v, o) => [right[0] * u + out[0] * o, v, right[1] * u + out[1] * o];
+        const rise = [0, 0.16, w / 2][head], steps = [0, plain ? 2 : 3, LEAN || plain ? 4 : 6][head], half = w / 2;
+        const outline = (grow) => {
+          const b = half + grow, top = h - rise, list = [[-b, -grow * 0.4]];
+          if (!steps) list.push([-b, h + grow], [b, h + grow]);
+          else for (let i = 0; i <= steps; i++) {
+            const t = head === 2 ? Math.PI * (1 - i / steps) : 0, u = head === 2 ? Math.cos(t) : (i / steps) * 2 - 1, v = head === 2 ? Math.sin(t) : 1 - u * u;
+            list.push([u * b, top + v * (rise + grow) + (head === 1 ? grow * (1 - v) : 0)]);
+          }
+          return [...list, [b, -grow * 0.4]];
+        };
+        const inner = outline(0), outer = outline(0.13), pane = hexToRgb(lit ? "#61808b" : glass), rim = hexToRgb(stone), wood = hexToRgb(frame), front = n3(0, 0, 1);
+        for (let i = 1; i < inner.length; i++) {
+          const p = inner[i - 1], q = inner[i], P = outer[i - 1], Q = outer[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, side = n3(-(q[1] - p[1]) / l, (q[0] - p[0]) / l, 0);
+          facingQuad(a, [at(...P, 0.1), at(...Q, 0.1), at(...q, 0.075), at(...p, 0.075)], front, rim);
+          if (!plain) facingQuad(a, [at(...P, 0), at(...Q, 0), at(...Q, 0.1), at(...P, 0.1)], side, rim);
+          facingQuad(a, [at(...p, 0.012), at(...q, 0.012), at(...q, 0.075), at(...p, 0.075)], side.map((v) => -v), rim.map((v) => v * 0.7));
+          if (i > 1 && i < inner.length) facingQuad(a, [at(...inner[0], 0.014), at(...p, 0.014), at(...q, 0.014), at(...q, 0.014)], front, pane, lit ? 30 : 5);
+        }
+        facingQuad(a, [at(...inner[0], 0.014), at(...inner[1], 0.014), at(...inner[inner.length - 1], 0.014), at(...inner[inner.length - 1], 0.014)], front, pane, lit ? 30 : 5);
+        const bar = (u0, v0, u1, v1) => facingQuad(a, [at(u0, v0, 0.04), at(u1, v0, 0.04), at(u1, v1, 0.04), at(u0, v1, 0.04)], front, wood);
+        bar(-half, 0, half, 0.07); bar(-0.03, 0, 0.03, h - 0.02);
+        for (let k = 1; k <= bars; k++) { const v = ((h - rise) * k) / (bars + 1); bar(-half, v - 0.022, half, v + 0.022); }
+        if (!plain) for (const s of [-1, 1]) bar(s * half, 0, s * (half - 0.06), h - rise);
+        const o = 0.24, b = half + 0.2;
+        facingQuad(a, [at(-b, -0.05, 0), at(-b, -0.09, o), at(b, -0.09, o), at(b, -0.05, 0)], [0, 1, 0], rim);
+        facingQuad(a, [at(-b, -0.09, o), at(b, -0.09, o), at(b * 0.98, -0.2, o - 0.05), at(-b * 0.98, -0.2, o - 0.05)], front, rim);
+        facingQuad(a, [at(-b * 0.98, -0.2, o - 0.05), at(b * 0.98, -0.2, o - 0.05), at(b * 0.96, -0.24, 0), at(-b * 0.96, -0.24, 0)], [0, -1, 0], rim.map((v) => v * 0.7));
+        for (const s of [-1, 1]) facingQuad(a, [at(s * b, -0.05, 0), at(s * b, -0.09, o), at(s * b, -0.2, o - 0.05), at(s * b, -0.24, 0)], n3(s, 0, 0), rim);
+      }
+      /** Climbing plant: grows from one corner in a widening, uneven patch of single leaves. */
+      function ivyPatch(a, base, right, out, width, height, seed) {
+        const greens = ["#3f5f33", "#587a3d", "#2f4a2b", "#76853f"].map(hexToRgb), count = LEAN ? 100 : 210;
+        for (let i = 0; i < count; i++) {
+          const h = (n) => greenHash(seed * 1.7 + i * 0.73 + n * 3.1, i * 0.19 + n), v = h(1) ** 1.35, reach = 0.25 + 0.75 * Math.sin(Math.min(1, v * 1.15) * Math.PI * 0.62 + 0.45);
+          const u = width * reach * (h(2) - 0.5) + Math.sin(v * 5 + seed) * width * 0.16, size = 0.09 + h(3) * 0.13, turn = h(4) * 6.3, o = 0.05 + h(5) * 0.13;
+          const at = (t, r, lift) => [base[0] + right[0] * (u + Math.cos(t) * r) + out[0] * (o + lift), base[1] + v * height + Math.sin(t) * r, base[2] + right[1] * (u + Math.cos(t) * r) + out[1] * (o + lift)];
+          const n = [out[0] * 0.8 + right[0] * (h(6) - 0.5), 0.35, out[1] * 0.8 + right[1] * (h(6) - 0.5)];
+          facingQuad(a, [at(turn, size, 0.05), at(turn + 1.7, size * 0.75, 0), at(turn + 3.1, size * 0.85, 0.02), at(turn + 4.6, size * 0.75, 0)], n, greens[i % 4], 12);
+        }
+      }
+      /** One eastern house: round corners, own masonry, own windows and traces of the people inside. */
+      function buildEastHouse(a, { x, z, width: w, depth: d, h, facing, open, seed, coastal, base }) {
+        const dice = (n) => greenHash(seed * 0.71 + n * 2.3, x * 0.13 + n), full = hexToRgb(base), grey = (full[0] + full[1] + full[2]) / 3, tint = full.map((v) => (v * 0.68 + grey * 0.32) * (0.86 + dice(17) * 0.18)), style = 1 + Math.floor(dice(1) * 9), wall = masonry(style), from = open ? 3.15 : 0;
+        const r = Math.min(open ? 0.55 : [0.45, 0.9, 1.5, 2.1][Math.floor(dice(2) * 4)], w * 0.2), ring = footprint(x, z, w, d, r, r > 1.2 ? curveSteps(r) : 3), stone = ["#cfc3ac", "#b9b2a3", "#d8cdb8", "#a99c88"][Math.floor(dice(3) * 4)], trim = ["#4b5a57", "#6d4a3a", "#e4ded0", "#3b4c63", "#5c3a3f", "#7b7f5b"][Math.floor(dice(4) * 6)], rgb = hexToRgb(stone);
+        const glass = coastal ? "#597e88" : "#657e7c", head = Math.floor(dice(5) * 3), bars = Math.floor(dice(6) * 3), tall = 1.36 + dice(7) * 0.3, storey = 2.55;
+        skirt(a, ring, [[from, 0], [h, 0]], tint, wall);
+        // A worn paved strip keeps the lawn off the walls.
+        skirt(a, footprint(x, z, w + 1.9, d + 1.9, r + 0.7, 4), [[0, 0], [0.022, -0.02]], hexToRgb(coastal ? "#7c807c" : "#8d8070"), 6, true);
+        const belt = (y, out = 0.11) => skirt(a, ring, [[y - 0.09, 0], [y - 0.02, out], [y + 0.05, out], [y + 0.1, 0]], rgb);
+        if (open) {
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) skirt(a, roundRing(x + sx * (w / 2 - 0.12), z + sz * (d / 2 - 0.12), 0.27, 3), [[0, 0.1], [0.34, 0.1], [0.42, 0], [2.86, 0], [2.95, 0.09], [3.15, 0.13]], rgb);
+          for (const s of [-1, 1]) facingQuad(a, [[x + s * (w / 2 + 0.02), 0, z - d / 2], [x + s * (w / 2 + 0.02), 0, z + d / 2], [x + s * (w / 2 + 0.02), 3.15, z + d / 2], [x + s * (w / 2 + 0.02), 3.15, z - d / 2]], [s, 0, 0], tint, wall);
+          facingQuad(a, [[x - w / 2, 0, z - facing * (d / 2 + 0.15)], [x + w / 2, 0, z - facing * (d / 2 + 0.15)], [x + w / 2, 3.15, z - facing * (d / 2 + 0.15)], [x - w / 2, 3.15, z - facing * (d / 2 + 0.15)]], [0, 0, -facing], tint, wall);
+          belt(3.2, 0.2);
+        } else {
+          skirt(a, ring, [[0, 0.09], [0.5 + dice(8) * 0.35, 0.09], [0.62 + dice(8) * 0.35, 0]], tint.map((v) => v * 0.62), 17);
+          if (h > 7) belt(3.35 + dice(9) * 0.2, 0.13);
+        }
+        const sides = [
+          { base: (u, y) => [x + u, y, z + facing * (d / 2)], right: [1, 0], out: [0, facing], span: w, front: true },
+          { base: (u, y) => [x + u, y, z - facing * (d / 2 + (open ? 0.15 : 0))], right: [1, 0], out: [0, -facing], span: w, back: true },
+          { base: (u, y) => [x + w / 2 + (open ? 0.02 : 0), y, z + u], right: [0, 1], out: [1, 0], span: d },
+          { base: (u, y) => [x - w / 2 - (open ? 0.02 : 0), y, z + u], right: [0, 1], out: [-1, 0], span: d },
+        ];
+        for (const [n, side] of sides.entries()) {
+          const room = side.span - 2 * r - 0.4, count = side.front ? 3 : side.back ? 2 : 2, step = room / count, size = Math.min(1.5, step - 0.75), shift = side.front ? 0 : (dice(20 + n) - 0.5) * 0.5;
+          let level = 0;
+          // Shops show their glass front to the street and ordinary windows to the sides.
+          for (let y = open ? (side.front ? 4.18 : 1.12) : 1.35; y + tall < h - 0.45; y += open && y < 2 ? 3.06 : storey, level++)
+            for (let i = 0; i < count; i++) {
+              const u = (i - (count - 1) / 2) * step + shift, luck = greenHash(seed + level * 5.3 + n * 11.7, i * 3.9 + x);
+              if (!level && !open && side.front && i === 1) continue; // the house door
+              if (!side.front && luck > 0.88) continue; // bricked up long ago
+              framedWindow(a, side.base(u, y), side.right, side.out, { w: size, h: tall, head: head === 2 && level % 2 ? 1 : head, lit: luck < 0.2, frame: trim, stone, glass, bars, plain: !side.front });
+              const p = (o, v = 0, along = 0) => { const b = side.base(u + along, y + v); return [b[0] + side.out[0] * o, b[1], b[2] + side.out[1] * o]; };
+              if (luck > 0.62 && luck < 0.72 && level) {
+                // Flower box with something spilling over the edge.
+                const c = p(0.3, -0.1); pushBox(a, c[0], c[1], c[2], side.right[0] ? size : 0.24, 0.2, side.right[0] ? 0.24 : size, "#7a4a35");
+                for (const s of [-0.3, 0.3]) { const f = p(0.3, 0.08, s * size); fanPlant(a, ...f, 0.3); }
+              } else if (luck > 0.8 && !side.front) {
+                const c = p(0.26, -0.5, size * 0.2); pushBox(a, ...c, side.right[0] ? 0.8 : 0.42, 0.5, side.right[0] ? 0.42 : 0.8, "#b5b3aa");
+              } else if (luck > 0.42 && luck < 0.56 && step > size + 1) {
+                for (const s of [-1, 1]) { const c = p(0.06, 0, s * (size / 2 + 0.33)); pushBox(a, ...c, side.right[0] ? 0.36 : 0.06, tall, side.right[0] ? 0.06 : 0.36, trim); }
+              }
+            }
+        }
+        for (let y = (open ? 4.18 : 1.35) + storey, k = 0; y + tall < h - 0.45; y += storey, k++) if ((k + seed) % 2 === 0) belt(y - 0.36, 0.07);
+        const front = z + facing * (d / 2);
+        if (open && h < 6.2) {
+          // A low shop carries a row of round vents instead of upper windows.
+          for (let i = -3; i <= 3; i++) for (const [t, size, tone] of [[0.03, 0.34, rgb], [0.05, 0.25, hexToRgb("#33454e")]]) for (let k = 0; k < 10; k++) {
+            const spot = (q) => [x + i * w * 0.12 + Math.cos(q) * size, 4.35 + Math.sin(q) * size, front + facing * t], a0 = (k / 10) * Math.PI * 2, a1 = ((k + 1) / 10) * Math.PI * 2, c = [x + i * w * 0.12, 4.35, front + facing * t];
+            facingQuad(a, [c, spot(a0), spot(a1), spot(a1)], [0, 0, facing], tone, tone === rgb ? 0 : 5);
+          }
+        }
+        if (!open) {
+          framedWindow(a, [x, 0.12, front], [1, 0], [0, facing], { w: 1.15, h: 2.15, head: dice(10) > 0.5 ? 2 : 1, lit: false, frame: trim, stone, glass: trim, bars: 2 });
+          skirt(a, roundRing(x, front + facing * 0.1, 0.95, 4), [[0.02, 0.18], [0.12, 0.2], [0.13, 0.05], [0.2, 0.05]], rgb, 0, true);
+          pushBox(a, x - 0.92, 2.05, front + facing * 0.12, 0.14, 0.27, 0.2, "#efe1b7", 7);
+        }
+        if (h > 6.5 && dice(11) > 0.3) roundBalcony(a, x, (open ? 4.18 : 1.35) + storey - 0.2, front, facing, Math.min(3.6, w * 0.3), 1.15, trim, stone);
+        const s = dice(12) > 0.5 ? 1 : -1, corner = z - facing * d * 0.3;
+        if (dice(13) > 0.45) ivyPatch(a, [x + s * (w / 2 + 0.02), 0, corner], [0, 1], [s, 0], 1.5 + dice(14) * 1.5, Math.min(h - 1, 3 + dice(15) * 4.5), seed);
+        // Rain pipe with collars, and a washing line on every third house.
+        const px = x - s * (w / 2 + 0.08), pz = z - facing * d * 0.33;
+        skirt(a, roundRing(px, pz, 0.075, 2), [[0.06, 0], [h - 0.35, 0], [h - 0.25, 0.08], [h - 0.05, 0.1]], hexToRgb("#6b6f6a"));
+        for (let y = 0.8; y < h - 0.6; y += 2.3) pushBox(a, px, y, pz, 0.2, 0.06, 0.2, "#565b57");
+        if (dice(16) > 0.62 && h > 6.5) {
+          const y = 5.95, line = z - facing * (d / 2 + 0.75);
+          for (const e of [-1, 1]) pushBox(a, x + e * 2.4, y, z - facing * (d / 2 + 0.4), 0.05, 0.05, 0.85, "#5d625f");
+          pushBox(a, x, y + 0.01, line, 4.8, 0.02, 0.02, "#d9d6cc");
+          for (let i = 0; i < 7; i++) {
+            const cx = x - 2 + i * 0.66, cw = 0.2 + dice(30 + i) * 0.14, long = 0.45 + dice(40 + i) * 0.45, tone = hexToRgb(["#c65a4a", "#e6e0d2", "#4c6d8c", "#d9b45a", "#6f8f6a", "#e6e0d2", "#8a5d7f"][(i + seed) % 7]), sway = (dice(50 + i) - 0.5) * 0.16;
+            for (const f of [1, -1]) facingQuad(a, [[cx - cw, y, line], [cx + cw, y, line], [cx + cw * 0.92, y - long, line + sway], [cx - cw * 0.96, y - long * 0.94, line + sway]], [0, 0, f], tone);
+          }
+        }
+        pushBox(a, x + w * 0.23, h + 0.42, z - facing * 1.19, 1.1, 0.75, 1.2, stone);
+        for (const k of [-0.25, 0.25]) skirt(a, roundRing(x + w * 0.23 + k, z - facing * 1.19, 0.13, 2), [[h + 1.1, 0], [h + 1.6, -0.02], [h + 1.62, 0.04], [h + 1.72, 0.03]], hexToRgb("#8a5a44"), 0, true);
       }
       /** Roofs of the eastern towns: tiled bells, barrels, mansards and flat terraces with a moulded edge. */
       function eastRoof(a, x, z, w, d, h, facing, seed, wall, tone) {
@@ -8984,83 +9171,9 @@
         }
       }
       const EAST_STREET_PALETTES = [
-        ["#819e9f", "#a9ad9e", "#657e85", "#a69a87", "#7d9291"],
-        ["#bb9179", "#c5a77f", "#9e7162", "#ac967c", "#b99266"],
+        ["#9fb0a8", "#c9bfa4", "#6f8a92", "#b3806a", "#8f9f86", "#d2cbb9", "#a86a55", "#7f8fa3", "#c2a36f"],
+        ["#c98f6c", "#d9bd8a", "#a8604c", "#b9a585", "#cfa05c", "#8f9a72", "#d8c8ae", "#b5766a", "#a98a5c"],
       ];
-      function detailEastFacade(a, { x, z, width, depth, h, facing, open, seed, coastal, roof }) {
-        const front = z + facing * (depth / 2 + 0.035);
-        const trim = coastal ? "#53646b" : "#795e52";
-        const sill = coastal ? "#aeb7a7" : "#cfb498";
-        const glass = coastal ? "#597e88" : "#657e7c";
-        const dxs = [-width * 0.29, 0, width * 0.29];
-        const groundFloor = open ? 4.18 : 1.58;
-        const strip = (dx, y, along, w, height, d, tone, mat = 0) =>
-          pushBox(a, x + dx, y, front + facing * along, w, height, d, tone, mat);
-        for (const pos of [-width * 0.48, width * 0.48])
-          strip(pos, 0.12, 0.025, 0.25, Math.max(2.2, h - 0.8), 0.13, sill);
-        for (let floor = 0, y = groundFloor; y < h - 1; floor++, y += 2.55) {
-          strip(0, y - 0.24, 0.03, width - 0.22, 0.09, 0.19, sill);
-          for (let i = 0; i < dxs.length; i++) {
-            const dx = dxs[i],
-              lit = (seed + floor * 3 + i * 7) % 4 === 1;
-            strip(dx, y, 0.022, 1.82, 1.32, 0.14, trim);
-            strip(dx, y + 0.12, 0.085, 1.53, 1.06, 0.09, lit ? "#61808b" : glass, lit ? 30 : 5);
-            strip(dx, y + 0.12, 0.15, 0.061, 1.07, 0.051, trim);
-            strip(dx, y + 0.62, 0.15, 1.56, 0.06, 0.049, trim);
-            strip(dx, y - 0.03, 0.16, 1.96, 0.13, 0.34, sill);
-          }
-          if (y > 3 && (seed + floor) % 3 === 1) {
-            const dx = dxs[(seed + floor * 2) % 3];
-            const edge = 0.93;
-            strip(dx, y - 0.2, 0.57, 2.44, 0.14, 1.24, sill);
-            for (let k = -2; k <= 2; k++)
-              strip(dx + k * 0.48, y - 0.08, edge, 0.046, 0.8, 0.05, trim);
-            strip(dx, y + 0.72, edge, 2.43, 0.067, 0.093, trim);
-          }
-        }
-        // Treat approach-facing side walls as facades too, not blank end caps.
-        for (const edge of [-1, 1]) {
-          const wallX = x + edge * (width / 2 + 0.043);
-          pushBox(a, wallX, 0.15, z - facing * depth * 0.38, 0.16, h - 0.42, 0.16, trim);
-          for (let floor = 0, y = groundFloor; y < h - 1; floor++, y += 2.55) {
-            pushBox(a, wallX, y - 0.24, z, 0.22, 0.088, depth - 0.27, sill);
-            for (const f of [-0.28, 0.25]) {
-              const along = z + depth * f;
-              const lit = (seed + floor + edge + Number(f > 0) * 2) % 4 === 1;
-              pushBox(a, wallX, y, along, 0.15, 1.28, 1.74, trim);
-              pushBox(
-                a,
-                wallX + edge * 0.07,
-                y + 0.12,
-                along,
-                0.092,
-                1.03,
-                1.5,
-                lit ? "#61808b" : glass,
-                lit ? 30 : 5,
-              );
-              pushBox(a, wallX + edge * 0.14, y + 0.14, along, 0.07, 0.96, 0.066, trim);
-              pushBox(a, wallX + edge * 0.13, y - 0.03, along, 0.32, 0.116, 1.87, sill);
-            }
-          }
-        }
-        strip(0, h - 0.46, 0.08, width - 0.1, 0.13, 0.27, sill);
-        if (!open) {
-          const off = (seed % 2 ? 1 : -1) * width * 0.17;
-          strip(off, 0.02, 0.11, 1.44, 2.03, 0.23, trim);
-          strip(off + 0.42, 0.99, 0.242, 0.06, 0.14, 0.08, "#c8a47a");
-          strip(off - 0.85, 2.06, 0.222, 0.12, 0.26, 0.18, "#efe1b7", 7);
-        } else {
-          for (const side of [-1, 1])
-            strip(side * 1.22, 1.87, 0.2, 0.097, 0.44, 0.17, "#f4d8a5", 7);
-          for (let k = -4; k <= 4; k++)
-            if (k % 2 === 0) strip(k * width * 0.087, 2.6, 0.72, width * 0.078, 0.033, 0.9, sill);
-        }
-        // Roof vents and low trim catch the sun from the flight camera.
-        pushBox(a, x + width * 0.23, h + 0.42, z - facing * 1.19, 1.48, 0.68, 1.61, sill);
-        pushBox(a, x + width * 0.23, h + 1.09, z - facing * 1.19, 1.62, 0.09, 1.76, trim);
-        if (seed % 3 === 0) pushBox(a, x - width * 0.21, h + 0.42, z, 2.21, 0.19, 1.44, roof, 5);
-      }
       const EAST_STREET_WALKERS = [
         [594, 614, -119.18, 0.3, 0],
         [643, 685, -119.18, 1.6, 1],
@@ -9232,7 +9345,7 @@
         }
       }
       function buildEastWalkway(a, colliders, side) {
-        const pavement = side < 0 ? "#a5a9a6" : "#b2a08a";
+        const pavement = side < 0 ? "#85877f" : "#93836e";
         for (const [from, to] of [
           [574.5, 616.8],
           [637.2, 736.8],
@@ -9244,9 +9357,8 @@
             [104.0, 0.83],
             [119.13, 2.88],
           ]) {
-            pushBox(a, x, 0.024, side * dz, w, 0.043, width, pavement, 6);
+            pushPavement(a, x, side * dz, w, width, pavement, Math.min(1.35, width * 0.46), 0.07);
             const edge = side * (dz < 111 ? dz + width / 2 : dz - width / 2);
-            pushBox(a, x, 0.03, edge, w, 0.082, 0.135, "#c8bdab");
             for (let at = from + 4.8; at < to - 2; at += 6.37)
               pushBox(
                 a,
@@ -11113,6 +11225,8 @@
             colliders.push({ x0: x - 0.19, x1: x + 0.19, z0: z - 0.19, z1: z + 0.19 });
           }
         }
+        // Bedding below the marked bays, so that the lawn stops at the parking places.
+        for (const [x, z] of [...SUN_PARKING.main, ...SUN_PARKING.overflow]) pushBox(a, x, 0.002, z, 3.9, 0.012, 6.6, "#403e40", 1);
         buildScenicHills(chunks);
         buildFishVillage(colliders,chunks);
         buildFreightYard(colliders,chunks);
@@ -11190,9 +11304,7 @@
                   { x, z, width, depth, facing, kind, layout, id: town.name + "-" + x },
                   town.roof,
                 );
-                pushBox(facades, x, 3.15, z, width, h - 3.15, depth, base, 31);
               } else {
-                pushBox(facades, x, 0, z, width, h, depth, base, 31);
                 colliders.push({
                   x0: x - width / 2,
                   x1: x + width / 2,
@@ -11201,18 +11313,7 @@
                 });
               }
               eastRoof(facades, x, z, width, depth, h, facing, seed, base, town.roof);
-              detailEastFacade(facades, {
-                x,
-                z,
-                width,
-                depth,
-                h,
-                facing,
-                open,
-                seed,
-                coastal: side < 0,
-                roof: town.roof,
-              });
+              buildEastHouse(facades, { x, z, width, depth, h, facing, open, seed, coastal: side < 0, base });
               if (band === 98 || band === 149) {
                 chunks.push({ x, z: side * (band === 98 ? 90 : 139), arrays: facades, scope:"east-facade" });
                 facades = [];
@@ -18988,6 +19089,10 @@
               home: "haus wohnung", arcade: "laden shop", lounge: "kaffee restaurant airport terminal" }[venue.kind],
           });
         }
+        for (const place of streetPlaces()) {
+          const [note, tags] = STREET_TAGS[place.kind];
+          result.push({ id: "street-" + place.id, kind: place.kind, name: place.name, note, tags, x: place.x, z: place.z });
+        }
         return result;
       }
       function normalizeDestination(value) {
@@ -19393,7 +19498,6 @@
       const minimap = document.getElementById("minimap");
       const mapCtx = minimap.getContext("2d");
       const mapViewToggle = document.getElementById("map-view-toggle");
-      let mapOverview = false;
       const mapLayerStyles = {
         transit: { tint: "#8bdffc", glyph: "F" },
         activities: { tint: "#ffc0e4", glyph: "★" },
@@ -19454,15 +19558,7 @@
         }
         mapLayersReturnToGame = false;
       });
-      mapViewToggle.addEventListener("click", () => {
-        mapOverview = !mapOverview;
-        mapViewToggle.setAttribute("aria-pressed", String(mapOverview));
-        minimap.setAttribute(
-          "aria-label",
-          mapOverview ? "Gesamtkarte von Neonhain" : "Minikarte · aktueller Standort im Mittelpunkt",
-        );
-        drawMinimap();
-      });
+      mapViewToggle.addEventListener("click", openCityMap);
 
       const destinationOpen = document.getElementById("destination-open");
       const destinationDialog = document.getElementById("destination-dialog");
@@ -21400,7 +21496,8 @@
       function keyboardMenuAction(key, inGameSurface) {
         if (!inGameSurface || typeof key !== "string") return null;
         switch (key.toLowerCase()) {
-          case "k": return "overview";
+          case "k":
+          case "m": return "overview";
           case "z": return "destination";
           case "b": return "layers";
           case "o": return "options";
@@ -21423,7 +21520,7 @@
       }
       window.addEventListener("keydown", (event) => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
-        const openMapDialog = destinationDialog.open ? destinationDialog : mapLayersDialog.open ? mapLayersDialog : streetShop.open ? streetShop : null;
+        const openMapDialog = destinationDialog.open ? destinationDialog : mapLayersDialog.open ? mapLayersDialog : streetShop.open ? streetShop : cityMap.open ? cityMap : null;
         if (openMapDialog) {
           if (event.code === "Escape") {
             event.preventDefault();
@@ -21455,8 +21552,7 @@
           if (menuAction) {
             clearInputs();
             if (menuAction === "overview") {
-              mapViewToggle.click();
-              destinationFeedback.textContent = mapOverview ? "Gesamtkarte geöffnet." : "Minikarte geöffnet.";
+              openCityMap();
             } else if (menuAction === "destination") {
               destinationOpen.click();
               destinationResumePlay = destinationDialog.open;
@@ -25314,6 +25410,7 @@
           state.phase = "paused";
           if (destinationDialog.open) destinationDialog.close();
           if (mapLayersDialog.open) mapLayersDialog.close();
+          if (cityMap.open) cityMap.close();
           showOverlay("paused");
         } else if (state.phase === "paused") {
           startGame();
@@ -26075,7 +26172,7 @@
         ctx.font = "bold 12px sans-serif";
         ctx.fillText("A", x, y + 4);
       }
-      function drawMinimap(overview = mapOverview) {
+      function drawMinimap(overview = false) {
         const boat = state.cruise ? currentCruisePose() : null;
         const pose = boat ?? airFlight ?? state;
         const heading = boat?.yaw ?? airFlight?.heading ?? state.heading;
@@ -26122,6 +26219,11 @@
           mapCtx.textAlign = "center";
           mapCtx.fillText({ fuel: "T", workshop: "W", home: "H" }[place.kind], x, y + 4);
         }
+        if (mapLayerState.activities)
+          for (const place of streetPlaces()) {
+            const x = toMap(place.x), y = toMapZ(place.z);
+            if (mapPointInFrame(x, y)) drawPlaceIcon(mapCtx, place.kind, x, y, overview ? 8 : 12);
+          }
         const dot = (worldX, worldZ, radius, color) => {
           const x = toMap(worldX);
           const y = toMapZ(worldZ);
@@ -28441,6 +28543,13 @@
         streetPropMeshes.set("pack", mesh);
         return mesh;
       };
+      /** Whoever comes close is looked at, from whichever side. */
+      function keeperTurn(place, actor, dt) {
+        const near = flatDistance(place, state) < 6, goal = near ? Math.atan2(state.x - place.x, state.z - place.z) : place.heading;
+        actor.turn ??= place.heading;
+        const gap = Math.atan2(Math.sin(goal - actor.turn), Math.cos(goal - actor.turn));
+        return (actor.turn += gap * Math.min(1, dt * 5));
+      }
       function drawStreetPlaces(dt) {
         for (const place of streetPlaces()) {
           if (!inSight(place.x, place.z, 85)) continue;
@@ -28451,7 +28560,7 @@
             continue;
           }
           const back = place.kind === "guns" ? 0.85 : 0.75, k = (place.actor ??= { seed: place.seed });
-          drawFigure({ body: place.keeper }, poseOf(animate(k, flatDistance(place, state) < 7 ? actClip("talk", place.keeper) : figureIdle(place.keeper), dt)), place.x - fx * back, y, place.z - fz * back, place.heading);
+          drawFigure({ body: place.keeper }, poseOf(animate(k, flatDistance(place, state) < 7 ? actClip("talk", place.keeper) : figureIdle(place.keeper), dt)), place.x - fx * back, y, place.z - fz * back, keeperTurn(place, k, dt));
           if (place.kind === "guns") {
             const lay = (kind, x, z, turn, size, tint) => drawGun(kind, mat4Mul(base, mat4Mul(mat4Transform(x, 0.87, z, turn, 1), mat4Mul(mat4Tilt(0, 0, 0, 0, Math.PI / 2, 0, 1), [size[0], 0, 0, 0, 0, size[1], 0, 0, 0, 0, size[2], 0, 0, 0, 0, 1]))), tint);
             lay("shotgun", -0.65, -0.2, 1.5, WEAPONS.shotgun.size);
@@ -28480,7 +28589,16 @@
           quad([m.x + m.normal[0] * 0.012, m.y + m.normal[1] * (0.014 + m.seed * 0.004), m.z + m.normal[2] * 0.012], r, u, m.size, m.kind + m.seed);
         }
         const tones = { blood: "#6d0808", glass: "#bfe0e4", shell: "#d0a545", spark: "#ffd27a", stone: "#a79c8c" };
-        for (const d of street.drops) pushBox(a, d.x, d.y, d.z, d.size, d.size * (d.kind === "blood" ? 1.7 : 1), d.size, tones[d.kind], d.kind === "spark" ? 7 : 0);
+        for (const d of street.drops) {
+          if (d.kind !== "blood") { pushBox(a, d.x, d.y, d.z, d.size, d.size, d.size, tones[d.kind], d.kind === "spark" ? 7 : 0); continue; }
+          // A drop is a small spindle along its flight: thick in front, thin behind.
+          const v = [d.vx, d.vy, d.vz], speed = Math.hypot(...v) || 1, f = v.map((n) => n / speed), s = vecUnit(vecCross(f, [0.13, 0.97, 0.2])), u = vecCross(f, s), size = d.size * 0.55;
+          const head = [d.x, d.y, d.z].map((n, i) => n + f[i] * size), tail = [d.x, d.y, d.z].map((n, i) => n - f[i] * size * (1.6 + Math.min(4, speed * 0.7))), color = hexToRgb(tones.blood);
+          for (let i = 0; i < 6; i++) {
+            const ring = (n) => { const t = (n / 6) * Math.PI * 2; return [d.x, d.y, d.z].map((c, m) => c + (s[m] * Math.cos(t) + u[m] * Math.sin(t)) * size); }, p = ring(i), q = ring(i + 1), out = vecUnit(vecSub(p, [d.x, d.y, d.z]));
+            triangle(a, p, q, head, color, out); triangle(a, q, p, tail, color, out);
+          }
+        }
         for (const g of street.bullets) pushBox(a, g.x, g.y, g.z, 0.09, 0.12, 0.09, "#3e4a35");
         for (const s of street.shots) {
           const d = vecSub(s.to, s.from), l = Math.hypot(...d), f = d.map((v) => v / (l || 1)), side = vecUnit(vecCross(f, [0, 1, 0.01])), start = s.from.map((v, i) => v + f[i] * l * 0.25);
@@ -28593,12 +28711,316 @@
         state.bruises = null;
       }
 
+      // ---------- Vollbildkarte ----------
+      // Pausiert das Spiel, zeigt Läden und Orte mit Namen und setzt auf Tippen eine Route.
+      const PLACE_KINDS = {
+        guns: { label: "Waffen", tint: "#ff8f7a", icon: "M2 7h19v5h-3l-1 2h-5l-2 7H4l2-7H4l-2-2z" },
+        clothes: { label: "Kleidung", tint: "#f2b8e0", icon: "M8 3L2 7l2 5 3-1v10h10V11l3 1 2-5-6-4c-1 3-7 3-8 0z" },
+        pets: { label: "Tiere", tint: "#f4c783", icon: "M12 11c3 0 6 3 6 6s-3 4-6 3c-3 1-6 0-6-3s3-6 6-6zM5 7a2 2.6 0 1 0 .02 0zM9.6 3a2 2.6 0 1 0 .02 0zM14.6 3a2 2.6 0 1 0 .02 0zM19 7a2 2.6 0 1 0 .02 0z" },
+        stash: { label: "Ware", tint: "#c9e39a", icon: "M12 2l9 5v10l-9 5-9-5V7zM12 5L7 7.500l5 2.500 5-2.500zM5 9.500v6l6 3.300v-6.300zM19 9.500l-6 3v6.300l6-3.300z" },
+        fuel: { label: "Tanken", tint: "#ffd591", icon: "M4 3h10v18H4zM6 5v5h6V5zM15 8l3 2v7a1.600 1.600 0 0 0 3 0V8l-3-3-1 1 2 2z" },
+        workshop: { label: "Werkstatt", tint: "#ffac80", icon: "M21 7a5.500 5.500 0 0 1-7.500 5L6 21l-3-3 9-7.500A5.500 5.500 0 0 1 17 3l-3 3 1 3 3 1z" },
+        food: { label: "Essen", tint: "#b6e8ac", icon: "M5 2v7a3 3 0 0 0 2 2.800V22h2V11.800A3 3 0 0 0 11 9V2H9.500v6h-1V2h-1v6h-1V2zM14 2c4 1 5 6 5 11h-2.500v9H14z" },
+        transit: { label: "Verkehr", tint: "#8bdffc", icon: "M4 3h16v15h-2v3h-3v-3H9v3H6v-3H4zM6.500 6v5h11V6z" },
+        home: { label: "Zuhause", tint: "#c6dcff", icon: "M12 2l10 9h-3v10h-5v-6h-4v6H5V11H2z" },
+        place: { label: "Orte", tint: "#dcd5c6", icon: "M12 2l3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600l-6.200 3.500 1.400-7L2 9.300l7-.8z" },
+      };
+      const STREET_TAGS = {
+        guns: ["Waffen und Munition", "waffen waffenladen pistole gewehr munition händler schießen"],
+        clothes: ["Kleidung und Spielfigur", "kleidung mode outfit laden shop anziehen"],
+        pets: ["Hunde zum Mitnehmen", "tiere haustier hund beagle schäferhund"],
+        stash: ["Schmuggelware, bewacht", "ware kokain schmuggel lager versteck pakete"],
+      };
+      function placeKind(place) {
+        if (PLACE_KINDS[place.kind]) return place.kind;
+        const tags = place.tags ?? "";
+        if (/mode|kleidung/.test(tags)) return "clothes";
+        if (/essen|kaffee|restaurant/.test(tags)) return "food";
+        if (/\bbus\b|zug|bahn|fähre|flug|hubschrauber|hafen anleger/.test(tags)) return "transit";
+        return "place";
+      }
+      const placeIcons = new Map();
+      /** Round pin with a drawn symbol; `size` is its radius in canvas pixels. */
+      function drawPlaceIcon(ctx, kind, x, y, size, chosen = false) {
+        if (typeof Path2D !== "function") return;
+        const { icon, tint } = PLACE_KINDS[kind];
+        if (!placeIcons.has(kind)) placeIcons.set(kind, new Path2D(icon));
+        ctx.beginPath();
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+        ctx.fillStyle = chosen ? "#fff6df" : tint;
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.5, size * 0.16);
+        ctx.strokeStyle = "#11161d";
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(size / 19, size / 19);
+        ctx.translate(-12, -12);
+        ctx.fillStyle = "#11161d";
+        ctx.fill(placeIcons.get(kind), "evenodd");
+        ctx.restore();
+      }
+      const cityMap = document.getElementById("city-map"), cityMapView = document.getElementById("city-map-view"), cityMapCard = document.getElementById("city-map-card");
+      const cityMapList = document.getElementById("city-map-list"), cityMapFilters = document.getElementById("city-map-filters"), cityMapRoute = document.getElementById("city-map-route");
+      const bigMap = { x: 0, z: 0, scale: 1.4, places: [], hidden: new Set(["transit", "place"]), chosen: null, touches: new Map(), moved: 0, spread: 0, asked: false };
+      const bigMapPose = () => (state.cruise ? currentCruisePose() : airFlight ?? state);
+      const bigMapSize = () => [cityMapView.clientWidth || 300, cityMapView.clientHeight || 300];
+      // The list covers the left edge on wide screens, so the middle lies in the free part.
+      const bigMapMiddle = () => { const [w, h] = bigMapSize(); return [w > 760 && h > 460 ? (w + 282) / 2 : w / 2, h / 2]; };
+      const bigMapFit = () => { const [, h] = bigMapSize(), w = 2 * (bigMapSize()[0] - bigMapMiddle()[0]); return Math.min(w / (EAST_REGION.edge + WORLD_HALF + 90), h / 470); };
+      const bigMapToWorld = (px, py) => { const [mx, my] = bigMapMiddle(); return { x: bigMap.x + (px - mx) / bigMap.scale, z: bigMap.z + (py - my) / bigMap.scale }; };
+      function moveBigMap(x, z) {
+        bigMap.x = Math.max(-WORLD_HALF - 40, Math.min(EAST_REGION.edge + 30, x));
+        bigMap.z = Math.max(-WORLD_HALF - 60, Math.min(WORLD_HALF + 60, z));
+        askBigMap();
+      }
+      function zoomBigMap(factor, px = bigMapMiddle()[0], py = bigMapMiddle()[1]) {
+        const at = bigMapToWorld(px, py), [mx, my] = bigMapMiddle();
+        bigMap.scale = Math.max(bigMapFit(), Math.min(7, bigMap.scale * factor));
+        moveBigMap(at.x - (px - mx) / bigMap.scale, at.z - (py - my) / bigMap.scale);
+      }
+      function askBigMap() {
+        if (bigMap.asked) return;
+        bigMap.asked = true;
+        requestAnimationFrame(() => { bigMap.asked = false; if (cityMap.open) paintBigMap(); });
+      }
+      function paintBigMap() {
+        const [w, h] = bigMapSize(), dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (cityMapView.width !== Math.round(w * dpr) || cityMapView.height !== Math.round(h * dpr)) {
+          cityMapView.width = Math.round(w * dpr);
+          cityMapView.height = Math.round(h * dpr);
+        }
+        const ctx = cityMapView.getContext("2d"), k = bigMap.scale, [mx, my] = bigMapMiddle();
+        const X = (x) => mx + (x - bigMap.x) * k, Z = (z) => my + (z - bigMap.z) * k;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = "#1c4557";
+        ctx.fillRect(0, 0, w, h);
+        const plate = (x0, z0, x1, z1, color, round = 0) => {
+          const l = X(x0), t = Z(z0), r = X(x1), b = Z(z1);
+          if (l > w || r < 0 || t > h || b < 0) return;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          if (round && ctx.roundRect) ctx.roundRect(l, t, r - l, b - t, Math.min(round * k, (r - l) / 2, (b - t) / 2));
+          else ctx.rect(l, t, r - l, b - t);
+          ctx.fill();
+        };
+        // Coast with a paler shallow edge.
+        for (const [grow, land] of [[9, "#2f6474"], [0, null]])
+          for (const side of NATURAL_COAST) {
+            const segments = Math.max(1, Math.ceil((side.to - side.from) / 8));
+            ctx.beginPath();
+            for (let i = 0; i <= segments; i++) {
+              const p = coastPoint(side, side.from + ((side.to - side.from) * i) / segments, 0.94);
+              ctx.lineTo(X(p[0]), Z(p[2]));
+            }
+            for (const end of [side.to, side.from]) { const p = coastPoint(side, end, 0); ctx.lineTo(X(p[0]), Z(p[2])); }
+            ctx.closePath();
+            ctx.fillStyle = land ?? (side.peak > 9 ? "#5d7350" : "#c0ab83");
+            if (grow) { ctx.lineJoin = "round"; ctx.lineWidth = grow * 2 * k; ctx.strokeStyle = land; ctx.stroke(); }
+            ctx.fill();
+          }
+        const { coast, edge, halfDepth, bridgeHalf } = EAST_REGION, road = "#59626b", land = "#3a4a45", block = "#2d3942";
+        plate(-WORLD_HALF, -WORLD_HALF, WORLD_HALF, WORLD_HALF, road, 6);
+        plate(coast - 7, -halfDepth - 7, edge + 7, halfDepth + 7, "#2f6474", 22);
+        plate(coast, -halfDepth, edge, halfDepth, land, 16);
+        plate(SKYLINE.west - 8, SKYLINE.north - 8, SKYLINE.east + 8, SKYLINE.south + 8, "#2f6474", 20);
+        for (const [z0, z1] of [[SKYLINE.north, -SKYLINE.a1], [SKYLINE.l2, SKYLINE.south]]) plate(SKYLINE.west, z0, SKYLINE.east, z1, road, 10);
+        plate(WORLD_HALF - 2, -bridgeHalf, coast + 2, bridgeHalf, "#717a80");
+        plate(WORLD_HALF - 2, NEON_SECOND_BRIDGE.z - NEON_SECOND_BRIDGE.half, NEON_SECOND_BRIDGE.east.x, NEON_SECOND_BRIDGE.z + NEON_SECOND_BRIDGE.half, "#717a80");
+        plate(NORTH_QUAY.x - 27, NORTH_QUAY.z - 8, NORTH_QUAY.x + 27, NORTH_QUAY.z, "#b3a992", 1);
+        for (const { offset, length } of QUAY_PIERS) plate(NORTH_QUAY.x + offset - 0.9, NORTH_QUAY.z - 8 - length, NORTH_QUAY.x + offset + 0.9, NORTH_QUAY.z - 8, "#b3a992");
+        for (let i = 0; i < BLOCKS; i++)
+          for (let j = 0; j < BLOCKS; j++) plate(blockOrigin(i), blockOrigin(j), blockOrigin(i) + BLOCK_W, blockOrigin(j) + BLOCK_W, block, 3);
+        for (const cx of [275, 325, 375, 425])
+          for (const [cz, depth] of SKYLINE.rows) plate(cx - 18, cz - depth / 2, cx + 18, cz + depth / 2, cx === SKYLINE.plaza.x && cz === SKYLINE.plaza.z ? "#54785a" : block, 3);
+        for (const [x, z, sx, sz, color] of EAST_MAP_SURFACES) plate(x - sx / 2, z - sz / 2, x + sx / 2, z + sz / 2, color === "#405460" ? "#5c6d78" : color, 1);
+        for (const { cx, cz, half } of city.parkPatches?.values?.() ?? []) plate(cx - half, cz - half, cx + half, cz + half, "#54785a", 3);
+        if (k > 0.55)
+          for (const b of city.colliders) {
+            if (b.x1 - b.x0 < 4 || b.z1 - b.z0 < 4) continue;
+            plate(b.x0, b.z0, b.x1, b.z1, "#64727e", 0.9);
+          }
+        if (k > 1.1) {
+          ctx.strokeStyle = "#d9c98a";
+          ctx.lineWidth = Math.max(1, 0.22 * k);
+          ctx.setLineDash([2.6 * k, 3.4 * k]);
+          ctx.beginPath();
+          for (const c of roadCenters) { ctx.moveTo(X(c), Z(-WORLD_HALF)); ctx.lineTo(X(c), Z(WORLD_HALF)); ctx.moveTo(X(-WORLD_HALF), Z(c)); ctx.lineTo(X(WORLD_HALF), Z(c)); }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        drawMapRoute(ctx, missionRoute, X, Z);
+        if (personalDestination) {
+          if (!personalRoute.length) updatePersonalRoute(0, bigMapPose());
+          drawMapRoute(ctx, personalRoute, X, Z, true);
+        }
+        const taken = [], text = (value, x, y, size, color, force) => {
+          ctx.font = "700 " + size + "px system-ui, sans-serif";
+          const half = ctx.measureText(value).width / 2 + 5, box = [x - half, y - size, x + half, y + 5];
+          if (!force && taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) return;
+          taken.push(box);
+          ctx.textAlign = "center";
+          ctx.lineJoin = "round";
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "#10161dd9";
+          ctx.strokeText(value, x, y);
+          ctx.fillStyle = color;
+          ctx.fillText(value, x, y);
+        };
+        const pins = bigMap.places.filter((p) => !bigMap.hidden.has(p.type) || p === bigMap.chosen).map((p) => ({ p, x: X(p.x), y: Z(p.z) })).filter(({ x, y }) => x > -30 && y > -30 && x < w + 30 && y < h + 30);
+        const rank = Object.keys(PLACE_KINDS), r = k < 0.6 ? 9 : 13;
+        pins.sort((a, b) => (a.p === bigMap.chosen ? -1 : b.p === bigMap.chosen ? 1 : rank.indexOf(a.p.type) - rank.indexOf(b.p.type)));
+        bigMap.pins = [];
+        for (const pin of pins) {
+          // Close neighbours wait for a nearer zoom; the chosen one and the shops come first.
+          if (bigMap.pins.some((q) => Math.hypot(q.x - pin.x, q.y - pin.y) < r * 1.7)) continue;
+          bigMap.pins.push(pin);
+          taken.push([pin.x - r, pin.y - r, pin.x + r, pin.y + r]);
+        }
+        for (const { p, x, y } of [...bigMap.pins].reverse()) drawPlaceIcon(ctx, p.type, x, y, p === bigMap.chosen ? r + 4 : r, p === bigMap.chosen);
+        if (k > 0.85) for (const { p, x, y } of bigMap.pins) text(p.name.split(" · ")[0], x, y + r + 17, 12, "#f4f1ea", p === bigMap.chosen);
+        for (const [name, x, z] of [["Neonhain", -15, -28], ["Skyline", 350, -170], ["Wellenstadt", 667, -131], ["Sonnenfeld", 667, 146], ["Flughafen Ost", 1025, 95]]) if (k < 2.2) text(name, X(x), Z(z), 16, "#ffffff");
+        const last = trackedFinderVehicle() ?? state.lastVehicle;
+        if (last && state.onFoot) {
+          ctx.beginPath(); ctx.arc(X(last.x), Z(last.z), 8, 0, Math.PI * 2); ctx.fillStyle = "#8ff2e6"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#11161d"; ctx.stroke();
+          text("Dein Auto", X(last.x), Z(last.z) + 23, 12, "#bdf7ef");
+        }
+        const goal = airFlight || airportDelivery === "waiting" ? airportDestination() : storyTarget() ?? quayTourTarget() ?? state.marker;
+        for (const [color, width] of [["#101e27", 7], ["#8ff2e6", 3]]) { ctx.beginPath(); ctx.arc(X(goal.x), Z(goal.z), 11, 0, Math.PI * 2); ctx.lineWidth = width; ctx.strokeStyle = color; ctx.stroke(); }
+        text("Mission", X(goal.x), Z(goal.z) - 18, 12, "#8ff2e6", true);
+        const pose = bigMapPose(), [fx, fz] = forwardVector(pose.yaw ?? pose.heading ?? 0);
+        ctx.save();
+        ctx.translate(X(pose.x), Z(pose.z));
+        ctx.rotate(Math.atan2(fx, -fz));
+        for (const [size, color] of [[17, "#11161d"], [12.5, "#f3cf85"]]) { ctx.beginPath(); ctx.moveTo(0, -size); ctx.lineTo(size * 0.72, size * 0.75); ctx.lineTo(0, size * 0.4); ctx.lineTo(-size * 0.72, size * 0.75); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); }
+        ctx.restore();
+      }
+      const bigMapMetres = (place) => { const d = Math.hypot(place.x - bigMapPose().x, place.z - bigMapPose().z); return d < 995 ? Math.round(d / 5) * 5 + " m" : (d / 1000).toFixed(1).replace(".", ",") + " km"; };
+      function chooseBigMap(place, centre = false) {
+        bigMap.chosen = place;
+        cityMapCard.hidden = !place;
+        if (place) {
+          document.getElementById("city-map-name").textContent = place.name;
+          document.getElementById("city-map-detail").textContent = (place.note ?? PLACE_KINDS[place.type].label) + " · " + bigMapMetres(place) + " Luftlinie";
+          cityMapRoute.textContent = personalDestination?.id === place.id ? "Route löschen" : "Route setzen";
+          if (centre) { bigMap.scale = Math.max(bigMap.scale, 1.7); moveBigMap(place.x, place.z); }
+        }
+        askBigMap();
+      }
+      function listBigMap() {
+        cityMapList.replaceChildren(...bigMap.places.filter((p) => !bigMap.hidden.has(p.type)).sort((a, b) => flatDistance(a, bigMapPose()) - flatDistance(b, bigMapPose())).map((place) => {
+          const item = document.createElement("li"), button = document.createElement("button"), name = document.createElement("strong"), detail = document.createElement("span");
+          button.type = "button";
+          button.style.setProperty("--tint", PLACE_KINDS[place.type].tint);
+          name.textContent = place.name;
+          detail.textContent = PLACE_KINDS[place.type].label + " · " + bigMapMetres(place);
+          button.append(name, detail);
+          button.addEventListener("click", () => { cityMap.classList.remove("listed"); chooseBigMap(place, true); });
+          item.append(button);
+          return item;
+        }));
+      }
+      function openCityMap() {
+        if (state.phase !== "running" || cityMap.open) return;
+        clearInputs();
+        bigMap.places = destinationCatalog().map((place) => ({ ...place, type: placeKind(place) }));
+        if (!cityMapFilters.childElementCount)
+          for (const [type, { label, tint }] of Object.entries(PLACE_KINDS)) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = label;
+            button.style.setProperty("--tint", tint);
+            button.setAttribute("aria-pressed", String(!bigMap.hidden.has(type)));
+            button.addEventListener("click", () => {
+              if (!bigMap.hidden.delete(type)) bigMap.hidden.add(type);
+              button.setAttribute("aria-pressed", String(!bigMap.hidden.has(type)));
+              listBigMap();
+              askBigMap();
+            });
+            cityMapFilters.append(button);
+          }
+        cityMapView.dataset.mapStyle = mapStyle;
+        cityMap.showModal?.();
+        chooseBigMap(null);
+        listBigMap();
+        bigMap.touches.clear();
+        bigMap.scale = Math.max(bigMapFit(), bigMapSize()[0] < 760 ? 1 : 1.35);
+        moveBigMap(bigMapPose().x, bigMapPose().z);
+        cityMapView.focus({ preventScroll: true });
+      }
+      cityMapRoute.addEventListener("click", () => {
+        const place = bigMap.chosen;
+        if (!place) return;
+        setPersonalDestination(personalDestination?.id === place.id ? null : place);
+        chooseBigMap(place);
+      });
+      document.getElementById("city-map-close").addEventListener("click", () => cityMap.close());
+      document.getElementById("city-map-in").addEventListener("click", () => zoomBigMap(1.5));
+      document.getElementById("city-map-out").addEventListener("click", () => zoomBigMap(1 / 1.5));
+      document.getElementById("city-map-me").addEventListener("click", () => moveBigMap(bigMapPose().x, bigMapPose().z));
+      document.getElementById("city-map-places").addEventListener("click", () => cityMap.classList.toggle("listed"));
+      cityMap.addEventListener("close", () => {
+        clearInputs();
+        drawMinimap();
+        if (state.phase === "running") canvas.focus({ preventScroll: true });
+      });
+      minimap.addEventListener("click", openCityMap);
+      window.addEventListener("resize", askBigMap);
+      cityMapView.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        zoomBigMap(Math.exp(-Math.max(-120, Math.min(120, event.deltaY)) * 0.0022), event.offsetX, event.offsetY);
+      }, { passive: false });
+      cityMapView.addEventListener("pointerdown", (event) => {
+        cityMapView.setPointerCapture?.(event.pointerId);
+        bigMap.touches.set(event.pointerId, [event.offsetX, event.offsetY]);
+        if (bigMap.touches.size === 1) bigMap.moved = 0;
+        bigMap.spread = 0;
+      });
+      cityMapView.addEventListener("pointermove", (event) => {
+        const old = bigMap.touches.get(event.pointerId);
+        if (!old) return;
+        const now = [event.offsetX, event.offsetY];
+        bigMap.touches.set(event.pointerId, now);
+        const share = bigMap.touches.size, dx = (now[0] - old[0]) / share, dy = (now[1] - old[1]) / share;
+        bigMap.moved += Math.hypot(dx, dy);
+        moveBigMap(bigMap.x - dx / bigMap.scale, bigMap.z - dy / bigMap.scale);
+        if (share !== 2) return;
+        const [a, b] = [...bigMap.touches.values()], spread = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (bigMap.spread > 0) zoomBigMap(spread / bigMap.spread, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        bigMap.spread = spread;
+        bigMap.moved += 9;
+      });
+      const endBigMapTouch = (event) => {
+        const known = bigMap.touches.delete(event.pointerId);
+        bigMap.spread = 0;
+        if (!known || event.type !== "pointerup" || bigMap.touches.size || bigMap.moved > 8) return;
+        const near = (bigMap.pins ?? []).map((pin) => [Math.hypot(pin.x - event.offsetX, pin.y - event.offsetY), pin.p]).sort((a, b) => a[0] - b[0])[0];
+        if (near && near[0] < 26) return chooseBigMap(near[1]);
+        // An empty spot becomes an own marker wherever a person can stand.
+        const at = bigMapToWorld(event.offsetX, event.offsetY), spot = streetSpot(at.x, at.z);
+        chooseBigMap(spot && { id: "map-pin-" + Math.round(spot.x) + "-" + Math.round(spot.z), name: "Eigener Punkt", note: "Frei gewählt", type: "place", tags: "", ...spot });
+      };
+      cityMapView.addEventListener("pointerup", endBigMapTouch);
+      cityMapView.addEventListener("pointercancel", endBigMapTouch);
+      cityMap.addEventListener("keydown", (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        const key = event.key.toLowerCase(), step = 60 / bigMap.scale;
+        if (key === "k" || key === "m") cityMap.close();
+        else if (key === "+" || key === "=") zoomBigMap(1.35);
+        else if (key === "-") zoomBigMap(1 / 1.35);
+        else if (event.target === cityMapView && key.startsWith("arrow"))
+          moveBigMap(bigMap.x + step * ((key === "arrowright") - (key === "arrowleft")), bigMap.z + step * ((key === "arrowdown") - (key === "arrowup")));
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+      });
+
       function frame(now) {
         if (!gl || graphicsLost) return;
         renderFrameRequest = requestAnimationFrame(frame);
         const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000 || 0));
         lastTime = now;
-        const mapModalOpen = destinationDialog.open || mapLayersDialog.open || streetShop.open === true;
+        const mapModalOpen = destinationDialog.open || mapLayersDialog.open || streetShop.open === true || cityMap.open === true;
         if (!mapModalOpen) pollGamepad();
         if (state.phase === "running" && !mapModalOpen) {
           if (vectorFlight) stepVector(dt);
@@ -29500,6 +29922,7 @@
         stopBasketball();
         if (destinationDialog.open) destinationDialog.close();
         if (mapLayersDialog.open) mapLayersDialog.close();
+        if (cityMap.open) cityMap.close();
         state.phase = graphicsResumePhase(state.phase);
         showOverlay(state.phase);
         startButton.disabled = resumeButton.disabled = restartButton.disabled = true;

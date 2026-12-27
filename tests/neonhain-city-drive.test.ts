@@ -3516,8 +3516,8 @@ test("Neonhain: zwanzig Ost-Fassadenabschnitte halten Fenster, Innenräume und F
   const materials = new Set<number>();
   for (const chunk of grouped) {
     assert.ok(
-      // Curved gables, mansards and round eaves replaced the flat box roofs.
-      chunk.arrays.length / g.VERTEX_FLOATS < 24000,
+      // Two whole houses each: round corners, moulded window frames, ivy and curved gables.
+      chunk.arrays.length / g.VERTEX_FLOATS < 38000,
       "Begrenzte Geometrie pro Gruppe: " + chunk.arrays.length / g.VERTEX_FLOATS,
     );
     for (let i = 9; i < chunk.arrays.length; i += g.VERTEX_FLOATS) materials.add(chunk.arrays[i]);
@@ -4412,6 +4412,7 @@ test("Neonhain: Bewegungsoptionen sind unabhängig und respektieren das Gerät",
 test("Neonhain: Tasten für Karte, Zielsuche und Optionen sind auf die Spielfläche begrenzt", () => {
   const { keyboardMenuAction } = runGameSandbox();
   assert.equal(keyboardMenuAction("K", true), "overview");
+  assert.equal(keyboardMenuAction("m", true), "overview");
   assert.equal(keyboardMenuAction("z", true), "destination");
   assert.equal(keyboardMenuAction("b", true), "layers");
   assert.equal(keyboardMenuAction("o", true), "options");
@@ -7538,4 +7539,27 @@ test("Neonhain: Kleidung, Waffen und Hunde im Spiel passen zu den geprüften Spi
     assert.ok(weapon.damage > 0 && (weapon.price ?? 0) > 0);
   }
   assert.deepEqual(Object.keys(DOGS), Object.keys(cast.dogs));
+});
+
+test("Neonhain: Vollbildkarte und Zielsuche kennen Waffenhändler, Kleidung, Tiere und Ware", () => {
+  const g = runGameSandbox();
+  const catalog = g.destinationCatalog() as unknown as Array<{
+    id: string;
+    name: string;
+    kind?: string;
+    tags: string;
+    x: number;
+    z: number;
+  }>;
+  assert.equal(new Set(catalog.map((place) => place.id)).size, catalog.length, "Eindeutige Orte");
+  for (const kind of ["guns", "clothes", "pets", "stash"]) {
+    const places = catalog.filter((place) => place.kind === kind);
+    assert.ok(places.length >= 2, kind + " ist auf der Karte");
+    for (const place of places) assert.ok(g.walkCanStand(place.x, place.z), place.name);
+  }
+  assert.ok(g.findDestinations("Waffen").some((place) => /Viktor/.test(place.name)));
+  // The map is a real modal dialog: it stops the game loop and closes with pause or lost graphics.
+  assert.match(html, /<dialog id="city-map" aria-labelledby="city-map-title">/);
+  assert.match(html, /const mapModalOpen = [^;]*cityMap\.open === true;/);
+  assert.equal(html.split("if (cityMap.open) cityMap.close();").length - 1, 2);
 });
