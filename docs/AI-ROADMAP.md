@@ -2882,3 +2882,9 @@ tests/theme.test.ts
 - [x] UI-Skills-Katalog durchsucht (1027 öffentlich gelistete Einträge); Root, Baseline, Improve UI und Create DESIGN.md als passende Volltexte gelesen. Gemeinsame Alo-Praxis mit kleinem Skill-Routing, Beweisgate, vorhandenen UI-Eigentümern, Mobil-/Theme-/Fokusprüfungen und ehrlicher PR-Definition-of-Done formuliert.
 - [x] Team-Einstiege AGENTS.md und CLAUDE.md verweisen auf eine gemeinsame Anleitung; eigener lokaler Alo-UI-Skill validiert. Bestehende DESIGN.md und AI-HANDOFF-Entscheidungen erhalten; keine neuen Runtime-Rechte, keine Daten-/App-Änderung.
 - [ ] Neue vertrauenswürdige Projekt-Sitzung nach GitHub-Merge prüfen. Keine Behauptung, dass alle externen Agenten bereits gelesen oder daraus trainiert wurden.
+
+### 2026-12-27 · Neonhain City Drive · VECTOR
+
+- [x] Lokal auf `feature/neonhain-vector` mit Code-Commit `e59e40132758a3e0dbb8958f75549e7a3cd6928f`. Das bestehende Spiel enthält den Freiflug mit vier aus VECTOR portierten Anzügen, den Wechsel zwischen Fahrzeug, Flug und Fußweg und den Einsatz „Nachtstrom“. Mira gibt lokale, ereignisabhängige Funksprüche. Der Spielekatalog nennt den Einstieg. Routen, Sandbox und Zugriffsprüfung bleiben unverändert.
+- [x] 7 gezielte Neonhain-Tests einschließlich eines simulierten Missionsdurchlaufs mit Wiedereinstieg, 16 Katalog-, Audio-, Registrierungs- und Zugriffstests sowie 1 Schutztest für die öffentlichen Build-Dateien bestanden. Vier endliche Anzugmeshes mit je 39.672 Dreiecken geprüft. Produktionsbuild, TypeScript und ESLint der beiden geänderten TS-Dateien bestanden. Chromium mit WebGL im lokalen Sandbox-iframe bei 320, 390 und 1140 Pixeln geprüft.
+- [ ] Vollsuite, echte Mobilgeräte, Leistung unter Last und Abnahme mit angemeldeter Alo-Sitzung offen. Lokaler Stand ohne Push, PR, Merge oder Live-Veröffentlichung.
