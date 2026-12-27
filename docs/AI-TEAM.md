@@ -1791,3 +1791,23 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
 | Claude Code | claude-opus-5-6 / Anthropic | Himmel, Licht, Gras, Fassaden und alle Fahrzeugmodelle deutlich detaillierter | In Arbeit | `private-game-preview/neonhain-city-drive.html`; Prüfungen folgen. |
+
+## 2026-12-27 · UI Skills MCP und Context-Taste-Designreferenz
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Nutzerwunsch: UI Skills MCP einrichten, Context.dev-Taste-Skill und Linear DESIGN.md speichern | Lokal validiert; PR/CI offen | `.agents/skills/context-dev-taste/SKILL.md`, `.codex/config.toml`, `docs/design/linear/DESIGN.md`, Register und Roadmap. Offizieller öffentlicher MCP-Handschlag sowie list/find-Aufruf grün; nur zwei Katalog-Lesetools, kein Token. Globales Codex-Verzeichnis schreibgeschützt, projektbezogene Konfiguration im isolierten Codex-Profil gelesen; neuer vertrauenswürdiger Projektsitzungstest offen. Context.dev keyless HTML HTTP 401; direkte öffentliche Webseite und Browser-KS-Werte als Ersatz für Designreferenz. Skill validator grün; keine fremden Medien oder neuen Abhängigkeiten; keine App-/Live-Änderung. |
+
+
+## 2026-12-27 · Gemeinsamer UI-Lernstandard für alle Alo-Mitentwickler
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Nutzerwunsch: UI Skills gemeinsam in Alo verankern | Lokal geprüft; PR/CI offen | `AGENTS.md`, `CLAUDE.md`, `docs/design/ALO-UI-PRACTICE.md`, `.agents/skills/alo-ui-practice/SKILL.md`, Register/Roadmap. Öffentlichen Katalog von 1027 Einträgen abgerufen; erste zwei Listen-Skills (Root/Baseline), Improve UI, Create DESIGN.md gelesen. Eigene gemeinsame Anleitung mit Router, prüfbaren Baseline-Regeln, Nachweiskette und PR-Checkliste erstellt. Skill-Validator bestanden; keine fremden Skripte oder App-Laufzeitänderungen. Andere Agenten müssen neue Projektanleitung in ihrer Sitzung laden; nicht als Modelltraining ausgegeben. |
+
+
+## 2026-12-27 · Leitstelle: manuelle Zuständigkeiten und Doppelarbeit
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Private Leitstelle: Arbeitsbereiche und möglichen Überschneidungen gezielt nachgehen | Lokal getestet; PR/CI offen | `private-admin-preview/leitstelle.html`, `src/lib/admin-leitstelle-policy.ts`, `tests/leitstelle-agents.test.ts`, Register und Roadmap. Claude als manuelle Planungsoption, optionaler Arbeitsbereich, Filter für exakt betroffene aktive Aufgaben; keine automatische Agentenverbindung oder Befehle. 20 lokale Tests einschließlich Import, Suche, alter Pläne, PR-Status und Überschneidungen; Inline-JS-Syntax und Repository-Format geprüft. Kein produktiver Datenbankzugriff, kein Live-Publish. |

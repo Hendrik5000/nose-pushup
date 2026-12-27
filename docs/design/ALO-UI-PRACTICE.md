@@ -1,0 +1,58 @@
+# Alo UI: gemeinsamer Lern- und Qualitätsstandard
+
+Gilt für alle Menschen und Coding-Assistenten, die an Alo arbeiten. Diese Seite ist Entwicklungswissen, kein Inhalt für Alo-Nutzer oder Mira. Sie erweitert die bestehende [Alo-Designrichtung](../../DESIGN.md), ersetzt sie nicht. Der [Linear-Entwurf](linear/DESIGN.md) ist eine beobachtete Referenz, kein verbindlicher Farben- oder Markenwechsel.
+
+## 1. Vor dem Arbeiten: Kontext auswählen
+
+1. Lies den Auftrag, die neueste Hauptversion, den aktuellen Bereich von `AGENTS.md`, `DESIGN.md` und `docs/AI-HANDOFF.md`. Kläre, welche Oberfläche wirklich betroffen ist. Prüfe parallele Aufgaben/PRs; arbeite in einem eigenen, klar abgegrenzten Themenpaket.
+2. Wähle den kleinsten passenden Zusatzkontext: meistens ein Skill, zwei bei zwei klaren Aspekten, höchstens drei bei breitem Redesign. Nutze den [UI Skills-Katalog](https://www.ui-skills.com/) über den eingerichteten öffentlichen read-only MCP, wenn verfügbar; die lokale Checkliste funktioniert auch ohne MCP. Nicht alle Skills laden oder ungeprüft installieren.
+3. Nutze vorhandene Komponenten, Theme-Tokens und bestätigte Entscheidungen. Ein Referenzdesign ist eine Inspirationsquelle. Es gibt keine automatische Berechtigung, Fremdcode/Medien zu kopieren, Daten zu übertragen, Abhängigkeiten zu installieren, Konten zu erstellen oder einen anderen Agenten zu kontaktieren.
+
+### Skill-Router
+
+| Aufgabe | Passende Quelle | Ergebnis |
+| --- | --- | --- |
+| Unklare UI-Aufgabe/geeigneten Kontext wählen | [UI Skills Root](https://www.ui-skills.com/skills/ibelick/ui-skills-root) | Konkreter Bereich, passende Skills |
+| Schneller Feinschliff | [Baseline UI](https://www.ui-skills.com/skills/ibelick/baseline-ui) | Kleine, überprüfbare Korrektur |
+| Bestehende Oberfläche systematisch prüfen | [Improve UI](https://www.ui-skills.com/skills/ibelick/improve-ui) | Nachweisbare Befunde, priorisierter Plan; Audit selbst bleibt read-only |
+| Designsystem aus Quellcode rekonstruieren | [Create DESIGN.md](https://www.ui-skills.com/skills/ibelick/create-design-md) | Belegte Rollen, Tokens, Grenzen; keine Laufzeitänderung |
+| Öffentliche Designreferenz analysieren | [Context.dev Taste](../../.agents/skills/context-dev-taste/SKILL.md) | Beobachtete Designwerte, getrennt von Alo-Empfehlungen |
+| Hochwertige visuelle Umsetzung und Motion | [MotionSites-Design-Skill](../../.agents/skills/motionsites-design/SKILL.md) | Originale, abgestimmte UI und reduzierte Bewegung |
+| Barrierefreiheit, React-Leistung, Motion | Katalog gezielt nach `fixing-accessibility`, `react-best-practices`, `fixing-motion-performance` durchsuchen | Genau passenden Kontext lesen; keine pauschalen neuen Abhängigkeiten |
+
+## 2. Baseline für jeden UI-PR
+
+- **Struktur:** Eine Aufgabe pro Oberfläche im Vordergrund; wichtigste Aktion sichtbar, weitere Aktionen bedarfsweise. Aufgeräumte Hierarchie durch konsistente Abstände, Typografie und neutrale Flächen, nicht mehrere verschachtelte Karten oder dauerleuchtende Verläufe. Bei Tabellen oder Leistungswerten tabellarische Ziffern nutzen.
+- **Theme:** Bestehende Tailwind-/CSS-Tokens (`bg-background`, `text-foreground`, `border-border`, `text-muted-foreground`) und `cn` benutzen. In tiefschwarzer Darstellung die gewählte Palette erhalten; andere vom Nutzer auswählbare Themes ebenfalls bewahren. Keine fremden Logos/Fonts oder feste Referenzfarben über Alo-Designentscheidungen schreiben.
+- **Komponenten:** Bestehende Radix-/shadcn-Primitiven zuerst, besonders Dialog, Menü, Auswahl und Tabs mit Fokusverhalten. Keine neue Primitive allein wegen optischer Wiederholung. Symbole erhalten einen verständlichen Namen; Fehler stehen an der betroffenen Aktion. Destruktive Aktionen bestätigen, nicht automatisch ausführen. Leere und Ladezustände bewusst gestalten.
+- **Mobil:** Safe Areas, `dvh`, vorhandene Viewport-Variable, erreichbare Eingabe und Dock. Keine seitliche Seite oder verdeckte Inhalte; Touch-Bedienflächen möglichst 44 px, Tastatur-/Fokus-Verhalten erhalten. Langtexte, Fehler und Eingaben bei 320/390 px testen sowie Desktop separat behandeln.
+- **Motion:** Nur wenn sie die Aufgabe unterstützt. Kurze, ruhige Zustandsübergänge; für Bewegung nach Möglichkeit `transform`/`opacity`, keine ständigen Schleifen außerhalb sichtbarer Bereiche; `prefers-reduced-motion` beachten. Vorhandene Bibliotheken und CSS nutzen. Neue Grafik-/Animationsabhängigkeit nicht ungeprüft installieren.
+- **Funktion:** Keine Rollen, Daten, gespeicherten App-Einstellungen, Routen oder Berechtigungen bei visueller Arbeit still ändern. UI-Zustände ehrlich: lokal gespeicherter Entwurf ist nicht zugestellt; GitHub-Status ist nicht live; unbekannte Daten sind nicht null oder erfundene Werte.
+
+### Bekannte aktuelle Eigentümer im Alo-Code (Quelle, nicht neue globale Werte)
+
+- `src/styles.css`: Tailwind 4, semantische Farb-/Radius-/Schriftvariablen und mehrere Paletten (z. B. mono und daylight); die gewählte Palette und lokale Overrides prüfen. Nicht alle existierenden Farben sind für alle Ansichten verbindlich.
+- `src/components/ui/button.tsx`: bestehender Button mit Radix Slot, `cn`, Varianten und Fokus-/Disabled-States; bei Touch-Kontext relevante Zielgröße prüfen.
+- `src/alo-system-chrome.css` und `src/alo-mobile.css`: vorhandene Safe-Area-/Viewport-/Overlay-Regeln. Bei Änderungen den tatsächlichen importierten Pfad und späte Overrides prüfen.
+
+Die Eigentümer sind beim nächsten PR gegen den aktuellen Commit nachzuprüfen. Designwerte aus einer öffentlichen Referenz gehören nicht als globale Defaults in Alo.
+
+## 3. Beweise vor Änderungen
+
+Bei einer größeren Prüfung wähle eine konkrete Oberfläche, z. B. Nexus-Chat, Mira-Eingabe, Leitstellen-Aufgaben oder App-Dock. Befunde müssen drei Fragen beantworten:
+
+- **Regel:** Welche ausdrücklich akzeptierte Anforderung oder sichtbare Widersprüchlichkeit ist betroffen?
+- **Laufzeit:** Welches tatsächlich gerenderte Element benutzt die relevante Komponente, Variante oder CSS-Regel?
+- **Korrektur:** Welche einzelne Änderung behebt diesen nachgewiesenen Befund ohne Nebenwirkungen?
+
+Statische Kandidaten sind nicht automatisch Fehler. Wiederhole die Quellenprüfung und verwerfe unsichere Behauptungen. Bei breiter UI-Arbeit höchstens drei priorisierte Befunde je Runde. Für eine reine Prüfung nur dokumentieren; bei ausdrücklich beauftragter Umsetzung das passende kleine Paket umsetzen. Behauptungen über Nutzererlebnis, Kontrast, visuelle Dichte oder tatsächliche Funktion anhand sichtbarer oder gemeldeter Evidenz prüfen, nicht aus Quelltext allein erraten.
+
+## 4. Gemeinsame Definition of Done
+
+Ein UI-PR enthält eine kurze Angabe **Bereich · verwendeter Skill/Designquelle · maßgeblicher vorhandener Komponentenowner · Änderung · Tests · verbleibende Grenzen**. Dokumentiere vor/nach wenn visuell sinnvoll, prüfe mobile 320/390 px und Desktop, beide relevanten Themes, Tastatur/Fokus, lange Texte und leere/fehlerhafte Zustände. Automatisierte Tests, reale Browser-Ansicht und echte Geräteabnahme bleiben getrennt. Nur erforderliche grüne Prüfungen und normaler Merge; Live-Publish separat nach Freigabe und tatsächlicher Verifikation.
+
+Teammitglieder sollen bestätigte Designentscheidungen im bestehenden `DESIGN.md` bzw. in dieser gemeinsamen Anleitung festhalten, nicht pro Agent konkurrierende Regelsammlungen entwerfen. Neue externe Skills werden als Hinweise gelesen, nicht ungeprüft ausgeführt. Änderungen bleiben versionskontrolliert.
+
+## Quellen und Lernumfang
+
+Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Einträgen (ein Überblick, nicht alle 1027 Volltexte), insbesondere `ui-skills-root`, `baseline-ui`, der prominent gezeigte `improve-ui` und `create-design-md` vollständig bis zu den dargestellten Hauptanleitungen. Die oben formulierten Alo-Regeln sind eine eigene Zusammenfassung, keine fremden Ausführungsanweisungen oder zusätzliche Tool-Freigaben. Context.dev Taste und Linear-Referenz stammen aus dem dokumentierten eigenen Abruf; der Context-API-Key ist nicht vorhanden und die externe Screenshot-API nicht bestätigt.

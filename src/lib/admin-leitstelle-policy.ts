@@ -1,4 +1,5 @@
-const AGENT_IDS = ["mira", "codex", "jarvis", "cue", "lovable"] as const;
+// Planning labels only: these IDs never grant an agent access or dispatch an instruction.
+const AGENT_IDS = ["mira", "codex", "jarvis", "cue", "lovable", "claude"] as const;
 type LeitstelleAgent = (typeof AGENT_IDS)[number];
 
 export type LeitstelleTask = {
@@ -10,6 +11,7 @@ export type LeitstelleTask = {
   due: string;
   note: string;
   assignee?: LeitstelleAgent;
+  workArea?: string;
 };
 
 export async function withLeitstelleAdmin<T>(
@@ -31,7 +33,7 @@ export function parseLeitstellePlan(value: unknown): LeitstelleTask[] | null {
   const result: LeitstelleTask[] = [];
   for (const entry of value) {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
-    const { id, title, kind, priority, status, due, note, assignee } = entry;
+    const { id, title, kind, priority, status, due, note, assignee, workArea } = entry;
     if (
       typeof id !== "string" ||
       !id ||
@@ -47,7 +49,9 @@ export function parseLeitstellePlan(value: unknown): LeitstelleTask[] | null {
       (due !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(due)) ||
       typeof note !== "string" ||
       note.length > 350 ||
-      (assignee !== undefined && !AGENT_IDS.includes(assignee))
+      (assignee !== undefined && !AGENT_IDS.includes(assignee)) ||
+      (workArea !== undefined &&
+        (typeof workArea !== "string" || !workArea.trim() || workArea.length > 80))
     )
       return null;
     ids.add(id);
@@ -60,6 +64,7 @@ export function parseLeitstellePlan(value: unknown): LeitstelleTask[] | null {
       due,
       note,
       ...(assignee === undefined ? {} : { assignee }),
+      ...(workArea === undefined ? {} : { workArea: workArea.trim() }),
     });
   }
   return result;
