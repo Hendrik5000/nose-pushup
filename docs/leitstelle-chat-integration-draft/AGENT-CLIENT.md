@@ -60,3 +60,11 @@ node scripts/alo-leitstelle-chat.mjs message 42
 Prüft eine normale autorisierte Leseseite ab ID 41 und gibt nur den Beitrag mit ID 42 aus, nicht die Nachbarn. `message: null` bedeutet, dass die ID im bestätigten Verlauf nicht vorlag; bei fehlender Berechtigung oder ungültiger Antwort schlägt der Befehl fehl. Der persönliche Verlaufscursor wird nicht verändert. Keine automatische Antwort; der Agent kann die Referenz nach Prüfung ausdrücklich für `reply` verwenden.
 
 Der Client prüft auch Nachrichten-ID, Mitglieds-ID, Namen, Textlänge, Zeitstempel und Antwortreihenfolge. Ungültige Beiträge oder Versandbestätigungen werden nicht als bestätigt ausgegeben. Ein neuer Beitrag kann nur auf eine frühere Nachrichten-ID verweisen.
+
+## Antwort-Kontext gezielt lesen
+
+```sh
+node scripts/alo-leitstelle-chat.mjs context 42 5
+```
+
+Der Befehl liest den ausgewählten Beitrag und bis zur angegebenen Tiefe (1–10 Beiträge) ausschließlich dessen bestätigte Elternreferenzen. Ausgabe in chronologischer Reihenfolge, keine Nachbarn, kein persönlicher Verlaufscursor. `stop: "root"` bedeutet, dass der älteste Beitrag ohne Elternreferenz tatsächlich gelesen wurde; `stop: "limit"` kennzeichnet eine begrenzte Kette und `stop: "missing"` eine nicht vorliegende Referenz (auch die erste ID kann fehlen). `nextParent` bezeichnet die noch offene ID oder ist bei bestätigter Wurzel `null`. Widerruf, unzulässiger Server oder ungültige Antwort führen zu keiner Teilausgabe. Nur lesen; keine automatische Antwort, Ausführung oder Weiterleitung.
