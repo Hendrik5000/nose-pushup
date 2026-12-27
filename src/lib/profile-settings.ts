@@ -3,6 +3,7 @@ export const PROFILE_SETTINGS_CATEGORIES = [
     id: "profile",
     title: "Profil & Konto",
     subtitle: "Name, Foto, Konto und Fortschritt",
+    keywords: ["Anzeigename", "Avatar", "E-Mail", "Fortschritt sichern"],
   },
   {
     id: "apps",
@@ -13,7 +14,17 @@ export const PROFILE_SETTINGS_CATEGORIES = [
     id: "appearance",
     title: "Darstellung & Menüfarbe",
     subtitle: "Farbwelt, Stil, Navigation und Menü-Akzent",
-    keywords: ["Erscheinungsbild", "Dunkelmodus", "Hellmodus", "Dark Mode", "Light Mode"],
+    keywords: [
+      "Erscheinungsbild",
+      "Dunkelmodus",
+      "Hellmodus",
+      "Dark Mode",
+      "Light Mode",
+      "Schwarz",
+      "Homebar",
+      "Dock",
+      "Designstil",
+    ],
   },
   {
     id: "training",
@@ -29,11 +40,13 @@ export const PROFILE_SETTINGS_CATEGORIES = [
     id: "notifications",
     title: "Benachrichtigungen",
     subtitle: "Erinnerungen und Push-Einstellungen",
+    keywords: ["Push", "Mitteilungen", "Alo-Fernbedienung"],
   },
   {
     id: "controls",
     title: "Bedienung",
     subtitle: "Sound und haptisches Feedback",
+    keywords: ["Vibration", "Haptik", "Ton", "Töne", "Feedback testen"],
   },
   {
     id: "privacy",
@@ -59,6 +72,7 @@ export const PROFILE_SETTINGS_CATEGORIES = [
     id: "alo-lokal",
     title: "Meine Alo-Daten",
     subtitle: "Backup, Barrierefreiheit und lokale Nutzungszähler",
+    keywords: ["Sicherung", "Lokale Daten", "Nutzungszähler"],
   },
 ] as const;
 
@@ -89,19 +103,31 @@ export function getProfileSettingsCategory(value: unknown) {
   return PROFILE_SETTINGS_CATEGORIES.find((category) => category.id === value) ?? null;
 }
 
-/** Filter existing settings categories by title, subtitle, and common search terms. */
+function normalizeSettingsSearch(value: string, germanTransliteration = false) {
+  const lower = value.toLocaleLowerCase("de-DE").replace(/ß/g, "ss");
+  const expanded = germanTransliteration
+    ? lower.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue")
+    : lower;
+  return expanded.normalize("NFKD").replace(/\p{M}/gu, "");
+}
+
+/** Match every term against one existing category, regardless of word order. */
 export function filterProfileSettingsGroups(query: string) {
-  const normalizedQuery = query.trim().toLocaleLowerCase("de-DE");
+  if (query.length > 200) return [];
+  const terms = query.trim().split(/\s+/).filter(Boolean);
+  const normalizedTerms = terms.map((term) => [
+    normalizeSettingsSearch(term),
+    normalizeSettingsSearch(term, true),
+  ]);
   const groups = PROFILE_SETTINGS_GROUPS.map((group) => ({
     title: group.title,
     categories: group.categories.filter((categoryId) => {
       const category = getProfileSettingsCategory(categoryId);
-      return (
-        !normalizedQuery ||
-        (category !== null &&
-          `${category.title} ${category.subtitle} ${"keywords" in category ? category.keywords.join(" ") : ""}`
-            .toLocaleLowerCase("de-DE")
-            .includes(normalizedQuery))
+      if (!category) return false;
+      const text = `${category.title} ${category.subtitle} ${"keywords" in category ? category.keywords.join(" ") : ""}`;
+      const variants = [normalizeSettingsSearch(text), normalizeSettingsSearch(text, true)];
+      return normalizedTerms.every((termVariants) =>
+        termVariants.some((term) => variants.some((variant) => variant.includes(term))),
       );
     }),
   }));
