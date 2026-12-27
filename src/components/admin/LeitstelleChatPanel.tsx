@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { leitstelleAccountChat } from "@/lib/leitstelle-chat.functions";
 import type { LeitstelleChatMessage } from "@/lib/leitstelle-chat-core";
 import { findLeitstelleMessages, nextLeitstelleMatch } from "@/lib/leitstelle-chat-search";
-import { indexLeitstelleReplies } from "@/lib/leitstelle-chat-threads";
+import { indexLeitstelleReplies, loadedLeitstelleContext } from "@/lib/leitstelle-chat-threads";
 import { confirmedLeitstelleSend } from "@/lib/leitstelle-chat-confirmation";
 import { copyLeitstelleMessageId } from "@/lib/leitstelle-chat-reference";
 import type { ChatAction } from "@/lib/leitstelle-chat-transport.server";
@@ -557,6 +557,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
           messages.map((m) => {
             const quoted = m.replyTo === null ? undefined : byId.get(m.replyTo);
             const directReplies = threads.get(m.id);
+            const context = quoted?.replyTo != null ? loadedLeitstelleContext(m, byId) : null;
             const date = new Date(m.created);
             const validDate = Number.isFinite(date.getTime());
             return (
@@ -620,6 +621,38 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
                   >
                     Antworten
                   </button>
+                  {connected && context && context.ancestors.length > 0 && (
+                    <details className="min-w-0 max-w-full rounded-xl bg-neutral-900/80 text-xs text-neutral-300">
+                      <summary className="min-h-11 cursor-pointer px-3 py-3 focus-visible:outline focus-visible:outline-white">
+                        Antwortkontext · {context.ancestors.length}
+                      </summary>
+                      {context.stop !== "root" && (
+                        <p className="px-3 pb-2 text-neutral-400">
+                          {context.stop === "limit"
+                            ? "Auf zehn geladene Beiträge begrenzt."
+                            : context.stop === "missing"
+                              ? "Früherer Beitrag noch nicht geladen."
+                              : "Frühere Referenz ungültig."}
+                        </p>
+                      )}
+                      <ol
+                        className="max-h-40 overflow-y-auto overscroll-contain px-1 pb-1"
+                        aria-label={`Geladener Antwortkontext zu Nachricht ${m.id}`}
+                      >
+                        {context.ancestors.map((item) => (
+                          <li key={item.id}>
+                            <button
+                              type="button"
+                              className="min-h-11 w-full break-words rounded-lg px-2 text-left hover:bg-white/10 focus-visible:outline focus-visible:outline-white"
+                              onClick={() => jumpToMessage(item.id)}
+                            >
+                              #{item.id} · {item.sender}: {item.text.slice(0, 100)}
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  )}
                   {connected && directReplies && directReplies.length > 0 && (
                     <details className="min-w-0 max-w-full rounded-xl bg-neutral-900/80 text-xs text-neutral-300">
                       <summary className="min-h-11 cursor-pointer px-3 py-3 focus-visible:outline focus-visible:outline-white">
