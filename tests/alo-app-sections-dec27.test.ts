@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { aloAppSection, groupAloApps, suggestAloDockFolders } from "../src/lib/alo-app-sections.ts";
+import {
+  aloAppSection,
+  filterAloAppsForAccess,
+  groupAloApps,
+  suggestAloDockFolders,
+} from "../src/lib/alo-app-sections.ts";
 
 test("groups actual visible apps by clear categories without adding, removing or reordering within a section", () => {
   const apps = [
@@ -14,6 +19,7 @@ test("groups actual visible apps by clear categories without adding, removing or
     "sport",
     "marketplace",
     "games",
+    "darts",
     "tools",
     "postfach",
     "settings",
@@ -35,7 +41,7 @@ test("groups actual visible apps by clear categories without adding, removing or
   );
   assert.deepEqual(
     groups[2].apps.map((a) => a.id),
-    ["neonhain-city-drive", "gta6", "games"],
+    ["neonhain-city-drive", "gta6", "games", "darts"],
   );
   assert.equal(groups[1].apps.length, 12);
   assert.deepEqual(
@@ -54,13 +60,29 @@ test("filtered results never invent entries, empty sections disappear and unknow
   );
   assert.equal(aloAppSection("health").id, "sports");
   assert.equal(aloAppSection("games").id, "games");
+  assert.equal(aloAppSection("darts").id, "games");
   assert.equal(aloAppSection("future-app").id, "other");
+});
+
+test("admin-only apps stay hidden until the authenticated role check grants library access", () => {
+  const apps = [{ id: "games" }, { id: "darts", adminOnly: true }];
+  assert.deepEqual(
+    filterAloAppsForAccess(apps, false).map((app) => app.id),
+    ["games"],
+  );
+  assert.deepEqual(
+    filterAloAppsForAccess(apps, true).map((app) => app.id),
+    ["games", "darts"],
+  );
 });
 
 test("grouped app library and dock folder chooser preserve original access guards and pin/save actions", () => {
   const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
   const editor = readFileSync("src/components/alo/AloDockFolderEditor.tsx", "utf8");
   assert.match(shell, /groupAloApps\(visible\)/);
+  assert.match(shell, /filterAloAppsForAccess\(apps, canSeeAdmin\)/);
+  assert.match(shell, /href: "\/tools\?game=darts"/);
+  assert.match(shell, /adminOnly: true/);
   assert.match(shell, /aloAppSection\(id\).label/);
   assert.match(shell, /aria-labelledby=\{\x60alo-library-section-\$\{section.id\}\x60\}/);
   assert.match(shell, /section.apps.map\(\(app\)/);
