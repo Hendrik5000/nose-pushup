@@ -115,37 +115,18 @@ test("the Dart game is visible only to admins and direct game URLs fail closed",
   );
 });
 
-test("client-reported player wins use an admin-only XP claim and a code-only cooldown migration", () => {
+test("private darts records personal results but cannot request shared XP", () => {
   const component = readFileSync(
     new URL("../src/components/DartsMiniGame.tsx", import.meta.url),
     "utf8",
   );
   const server = readFileSync(new URL("../src/lib/darts-xp.functions.ts", import.meta.url), "utf8");
-  const migration = readFileSync(
-    new URL("../supabase/migrations/20261227134700_darts_match_xp_claim.sql", import.meta.url),
-    "utf8",
-  );
-  assert.match(component, /claimDartsMatchXp\(\)/);
-  assert.match(component, /if \(playerWon\) void awardWinXp\(\)/);
-  assert.match(component, /\+\{DARTS_XP_REWARD\} XP pro Sieg/);
-  assert.match(component, /DARTS_XP_REWARD = 20/);
-  assert.match(component, /nicht unabhängig, ob ein vom Client gemeldeter Sieg/);
+  assert.doesNotMatch(component, /claimDartsMatchXp|awardWinXp|XP_REWARD/);
+  assert.match(component, /keine gemeinsamen XP/);
   assert.match(component, /saveDartsProfile\(userId, updatedProfile\)/);
   assert.match(server, /\.middleware\(\[requireSupabaseAuth\]\)/);
-  assert.match(server, /context\.claims\.is_anonymous/);
-  assert.match(server, /has_global_role/);
-  assert.match(server, /claim_darts_match_xp/);
-  assert.match(server, /xp_awarded === 20/);
-  assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
-  assert.match(migration, /SECURITY DEFINER/);
-  assert.match(migration, /has_global_role\('admin'\)/);
-  assert.match(migration, /INTERVAL '24 hours'/);
-  assert.match(migration, /profiles\.xp, 0\) \+ 20/);
-  assert.match(
-    migration,
-    /REVOKE ALL ON FUNCTION[\s\S]*?GRANT EXECUTE ON FUNCTION[\s\S]*?TO authenticated/,
-  );
-  assert.equal(existsSync(new URL("../src/lib/darts-xp.functions.ts", import.meta.url)), true);
+  assert.doesNotMatch(server, /\.rpc\(|supabase\.from\(/);
+  assert.match(server, /throw new Error\("Dart XP rewards are temporarily unavailable"\)/);
   assert.equal(
     existsSync(
       new URL("../supabase/migrations/20261227134700_darts_match_xp_claim.sql", import.meta.url),
