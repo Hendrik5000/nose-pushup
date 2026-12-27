@@ -55,7 +55,10 @@ test("home hub exposes accessible tools, search and area navigation without the 
   assert.match(home, /to="\/tools"/);
   assert.match(home, /to="\/areas"/);
   assert.match(areas, /<nav[^>]*aria-label="Alle Alo-Apps"/);
-  assert.match(areas, /<a href=\{app.href\}/);
+  const libraryStart = areas.indexOf('aria-label="Alle Alo-Apps"');
+  const library = areas.slice(libraryStart, areas.indexOf("</nav>", libraryStart));
+  assert.match(library, /section.apps.map\(\(app\)/);
+  assert.match(library, /<a\s+href=\{app.href\}/);
   assert.match(tools, /<nav[^>]*aria-label="Alo-Werkzeuge"/);
   assert.match(tools, /aria-label=\{`\$\{label\} öffnen`\}/);
   assert.match(tools, /className="alo-compact-list-row"/);

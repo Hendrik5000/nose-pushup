@@ -26,12 +26,17 @@ test("Alo artwork is decorative, original inline vector content without external
   }
 });
 
-test("artwork is limited to library, app catalog and tool navigation without changing dock", () => {
+test("library artwork and the separate Mira dock mark preserve app navigation", () => {
   const shell = read("src/components/alo/AloMobileShell.tsx");
   const games = read("src/routes/_authenticated/games.tsx");
   const tools = read("src/routes/_authenticated/tools.tsx");
   assert.equal((shell.match(/<AloArtwork\b/g) ?? []).length, 1);
-  assert.match(shell, /<a href=\{app.href\}/);
+  const libraryStart = shell.indexOf('aria-label="Alle Alo-Apps"');
+  const library = shell.slice(libraryStart, shell.indexOf("</nav>", libraryStart));
+  assert.match(library, /section.apps.map\(\(app\)/);
+  assert.match(library, /<a\s+href=\{app.href\}/);
+  assert.match(library, /<AloArtwork id=\{app.id\}/);
+  assert.match(shell, /app.id === "mira" \? <MiraDockMark \/> : <app.Icon/);
   assert.match(
     shell,
     /aria-label=\{\s*pins.includes\(app.id\)[\s\S]*?app.label \+ " ist bereits im Dock; zum Verschieben ziehen"[\s\S]*?app.label \+ " ins Dock ziehen oder hinzufügen"/,
