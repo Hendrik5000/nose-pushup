@@ -184,3 +184,25 @@ html:root body main.alo-games-catalog .alo-artwork[data-artwork="kupferkern"] {
 html:root body main.alo-games-catalog .alo-artwork[data-artwork="neon-starfighter"] {
   color: light-dark(#54466c, #c6bbd9);
 }
+
+html:root body main.alo-compact-list .alo-tools-search-clear {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 44px;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+}
+.alo-tools-search-result {
+  display: block;
+  padding: 4px 12px 0;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+html:root
+  body
+  main.alo-compact-list:has(.alo-tools-search-clear)
+  input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}
