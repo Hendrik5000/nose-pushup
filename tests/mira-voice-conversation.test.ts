@@ -15,14 +15,17 @@ class FakeRecognition implements MiraSpeechRecognitionLike {
   continuous = false;
   interimResults = false;
   startCount = 0;
+  autoStart = true;
   stopCount = 0;
   abortCount = 0;
+  onstart: MiraSpeechRecognitionLike["onstart"] = null;
   onresult: MiraSpeechRecognitionLike["onresult"] = null;
   onerror: MiraSpeechRecognitionLike["onerror"] = null;
   onend: MiraSpeechRecognitionLike["onend"] = null;
 
   start() {
     this.startCount += 1;
+    if (this.autoStart) this.onstart?.();
   }
 
   stop() {
@@ -56,7 +59,10 @@ type Harness = {
   cancellations: number;
 };
 
-function createHarness(responses: string[] = ["Hallo! Ich höre dich."]): Harness {
+function createHarness(
+  responses: string[] = ["Hallo! Ich höre dich."],
+  autoStart = true,
+): Harness {
   const harness = {
     controller: null as unknown as MiraVoiceConversationController,
     recognitions: [] as FakeRecognition[],
@@ -70,7 +76,10 @@ function createHarness(responses: string[] = ["Hallo! Ich höre dich."]): Harnes
   };
   const synthesis: MiraSpeechSynthesisLike = {
     getVoices: () => [],
-    speak: (utterance) => harness.utterances.push(utterance),
+    speak: (utterance) => {
+      harness.utterances.push(utterance);
+      if (autoStart) utterance.onstart?.();
+    },
     cancel: () => {
       harness.cancellations += 1;
     },
@@ -79,6 +88,7 @@ function createHarness(responses: string[] = ["Hallo! Ich höre dich."]): Harnes
   harness.controller = new MiraVoiceConversationController({
     createRecognition: () => {
       const recognition = new FakeRecognition();
+      recognition.autoStart = autoStart;
       harness.recognitions.push(recognition);
       return recognition;
     },
@@ -91,6 +101,7 @@ function createHarness(responses: string[] = ["Hallo! Ich höre dich."]): Harnes
         pitch: 1,
         volume: 1,
         voice: null,
+        onstart: null,
         onend: null,
         onerror: null,
       };
@@ -157,24 +168,42 @@ test("Freisprechen startet nur nach Tipp, sendet erkannten Text und liest die An
 });
 
 test("Nutzer kann Mira während der Antwort per Sprache unterbrechen; Mira-Echo wird gefiltert", async () => {
-  const harness = createHarness(["Die nächste Antwort.", "Und noch eine Antwort."]);
+  const harness = createHarness([
+    "Die nächste Antwort.",
+    "Und noch eine Antwort.",
+  ]);
   harness.controller.start();
   await sendOneTurn(harness, "Erzähl mir etwas");
 
   const listeningDuringSpeech = harness.recognitions.at(-1);
   assert.ok(listeningDuringSpeech);
   listeningDuringSpeech.emit("Die nächste Antwort", false);
-  assert.equal(harness.cancellations, 0, "a phrase matching the spoken answer is treated as echo");
+  assert.equal(
+    harness.cancellations,
+    0,
+    "a phrase matching the spoken answer is treated as echo",
+  );
   assert.equal(harness.phases.at(-1), "speaking");
 
   listeningDuringSpeech.emit("Warte bitte kurz", false);
-  assert.equal(harness.cancellations, 0, "interim speech cannot accidentally interrupt Mira");
+  assert.equal(
+    harness.cancellations,
+    0,
+    "interim speech cannot accidentally interrupt Mira",
+  );
   listeningDuringSpeech.emit("Warte bitte kurz", true);
-  assert.equal(harness.cancellations, 1, "confirmed non-echo speech interrupts Mira");
+  assert.equal(
+    harness.cancellations,
+    1,
+    "confirmed non-echo speech interrupts Mira",
+  );
   assert.equal(harness.phases.at(-1), "listening");
   await delay();
   assert.deepEqual(harness.sent, ["Erzähl mir etwas", "Warte bitte kurz"]);
-  assert.deepEqual(harness.spokenTexts, ["Die nächste Antwort.", "Und noch eine Antwort."]);
+  assert.deepEqual(harness.spokenTexts, [
+    "Die nächste Antwort.",
+    "Und noch eine Antwort.",
+  ]);
   assert.equal(harness.phases.at(-1), "speaking");
   harness.controller.stop();
 });
@@ -189,7 +218,11 @@ test("explizites Stopp-Kommando unterbricht Mira bereits als Zwischenresultat", 
   assert.equal(harness.cancellations, 1);
   assert.equal(harness.phases.at(-1), "listening");
   recognition.emit("stopp", true);
-  assert.deepEqual(harness.sent, ["Sag etwas"], "the stop command is not sent as a new Mira turn");
+  assert.deepEqual(
+    harness.sent,
+    ["Sag etwas"],
+    "the stop command is not sent as a new Mira turn",
+  );
   assert.equal(harness.transcripts.at(-1), "");
   harness.controller.stop();
 });
@@ -204,7 +237,11 @@ test("Stop und Dispose entwerten verspätete Recognition- und Speech-Ereignisse"
   assert.equal(harness.phases.at(-1), "idle");
   lateEnd?.();
   await delay(300);
-  assert.equal(harness.recognitions.length, 1, "late onend cannot restart the microphone");
+  assert.equal(
+    harness.recognitions.length,
+    1,
+    "late onend cannot restart the microphone",
+  );
   assert.equal(harness.sent.length, 0);
 
   harness.controller.start();
@@ -215,7 +252,11 @@ test("Stop und Dispose entwerten verspätete Recognition- und Speech-Ereignisse"
   assert.ok((speakingRecognition?.abortCount ?? 0) > 0);
   lateSpeechEnd?.();
   await delay(300);
-  assert.equal(harness.recognitions.length, 3, "disposed sessions cannot restart listening");
+  assert.equal(
+    harness.recognitions.length,
+    3,
+    "disposed sessions cannot restart listening",
+  );
   assert.equal(
     harness.phases.at(-1),
     "speaking",
@@ -228,13 +269,18 @@ test("unsupported recognition fails closed without sending anything", () => {
   const errors: Array<string | null> = [];
   const controller = new MiraVoiceConversationController({
     createRecognition: () => null,
-    speechSynthesis: { getVoices: () => [], speak: () => undefined, cancel: () => undefined },
+    speechSynthesis: {
+      getVoices: () => [],
+      speak: () => undefined,
+      cancel: () => undefined,
+    },
     createUtterance: () => ({
       lang: "",
       rate: 1,
       pitch: 1,
       volume: 1,
       voice: null,
+      onstart: null,
       onend: null,
       onerror: null,
     }),
@@ -252,9 +298,18 @@ test("unsupported recognition fails closed without sending anything", () => {
 });
 
 test("Echo-Heuristik erlaubt ausdrückliche kurze Unterbrechungen", () => {
-  assert.equal(isLikelyMiraSpeechEcho("Mira hilft dir dabei", "Mira hilft dir dabei."), true);
-  assert.equal(isLikelyMiraSpeechEcho("stopp", "Mira sagt jetzt stopp nicht"), false);
-  assert.equal(isLikelyMiraSpeechEcho("eine neue Frage", "Mira hilft dir dabei"), false);
+  assert.equal(
+    isLikelyMiraSpeechEcho("Mira hilft dir dabei", "Mira hilft dir dabei."),
+    true,
+  );
+  assert.equal(
+    isLikelyMiraSpeechEcho("stopp", "Mira sagt jetzt stopp nicht"),
+    false,
+  );
+  assert.equal(
+    isLikelyMiraSpeechEcho("eine neue Frage", "Mira hilft dir dabei"),
+    false,
+  );
 });
 
 test("Integration behält bearbeitbares Diktat und sendet Sprachturns text-only über submit", () => {
@@ -264,12 +319,21 @@ test("Integration behält bearbeitbares Diktat und sendet Sprachturns text-only 
   );
   const voiceStyles = readFileSync("src/mira-voice.css", "utf8");
   const page = readFileSync("src/components/mira/SuperAiPage.tsx", "utf8");
-  const settingsControls = readFileSync("src/components/mira/MiraAppSettingsControls.tsx", "utf8");
-  const speechSettings = readFileSync("src/components/mira/MiraSpeechPrivacySettings.tsx", "utf8");
+  const settingsControls = readFileSync(
+    "src/components/mira/MiraAppSettingsControls.tsx",
+    "utf8",
+  );
+  const speechSettings = readFileSync(
+    "src/components/mira/MiraSpeechPrivacySettings.tsx",
+    "utf8",
+  );
 
   assert.match(conversationDialog, /mira-voice-dialog !fixed !inset-0/);
   assert.match(conversationDialog, /!translate-x-0 !translate-y-0/);
-  assert.match(voiceStyles, /\.mira-voice-dialog[\s\S]*?transform:\s*none !important/);
+  assert.match(
+    voiceStyles,
+    /\.mira-voice-dialog[\s\S]*?transform:\s*none !important/,
+  );
   assert.match(conversationDialog, /mira-voice-orb/);
   assert.doesNotMatch(conversationDialog, /ChatGPT/);
   assert.match(conversationDialog, /onClick=\{micAction\}/);
@@ -281,8 +345,53 @@ test("Integration behält bearbeitbares Diktat und sendet Sprachturns text-only 
   assert.match(page, /<MiraVoiceConversationDialog/);
   assert.equal((page.match(/<MiraAppSettingsControls\b/g) ?? []).length, 2);
   assert.match(settingsControls, /<MiraSpeechPrivacySettings \/>/);
-  assert.match(speechSettings, /Mira erhält erkannten Text, keine rohe Mikrofonaufnahme/);
-  assert.doesNotMatch(conversationDialog, /mira-voice-info|Browser-Spracherkennungsdienst/);
+  assert.match(
+    speechSettings,
+    /Mira erhält erkannten Text, keine rohe Mikrofonaufnahme/,
+  );
+  assert.doesNotMatch(
+    conversationDialog,
+    /mira-voice-info|Browser-Spracherkennungsdienst/,
+  );
   assert.match(conversationDialog, /onClick=\{\(\) => onOpenChange\(false\)\}/);
-  assert.match(conversationDialog, /Sprachgespräch beenden und Mikrofon ausschalten/);
+  assert.match(
+    conversationDialog,
+    /Sprachgespräch beenden und Mikrofon ausschalten/,
+  );
+});
+
+test("browser events confirm microphone and speech output before the visual state changes", async () => {
+  const harness = createHarness(["Gesprochen"], false);
+  harness.controller.start();
+  assert.equal(harness.phases.at(-1), "connecting");
+  harness.recognitions[0].onstart?.();
+  assert.equal(harness.phases.at(-1), "listening");
+  await sendOneTurn(harness, "Hallo");
+  assert.equal(harness.phases.at(-1), "preparing");
+  harness.utterances[0].onstart?.();
+  assert.equal(harness.phases.at(-1), "speaking");
+  harness.utterances[0].onend?.();
+  assert.equal(harness.phases.at(-1), "connecting");
+  harness.recognitions.at(-1)?.onstart?.();
+  assert.equal(harness.phases.at(-1), "listening");
+  harness.controller.stop();
+});
+test("stop before queued send prevents transcript transmission", async () => {
+  const harness = createHarness();
+  harness.controller.start();
+  harness.recognitions[0].emit("Nicht senden", true);
+  harness.recognitions[0].onend?.();
+  harness.controller.stop();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(harness.sent, []);
+});
+test("permission denial and stale startup callback do not activate or send", () => {
+  const harness = createHarness([], false);
+  harness.controller.start();
+  const lateStart = harness.recognitions[0].onstart;
+  harness.recognitions[0].onerror?.({ error: "not-allowed" });
+  lateStart?.();
+  assert.equal(harness.phases.at(-1), "error");
+  assert.deepEqual(harness.sent, []);
 });

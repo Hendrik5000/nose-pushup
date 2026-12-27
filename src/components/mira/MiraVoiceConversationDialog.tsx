@@ -1,7 +1,13 @@
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { MiraSpark } from "@/components/mira/MiraSpark";
 import type { MiraVoiceConversationPhase } from "@/lib/mira-voice-conversation";
-import { ArrowLeft, MessageCircle, Mic, MicOff, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Captions, Mic, MicOff, VolumeX, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import "@/mira-voice.css";
 
 type MiraVoiceConversationDialogProps = {
@@ -17,6 +23,10 @@ type MiraVoiceConversationDialogProps = {
 
 function getStatus(phase: MiraVoiceConversationPhase): string {
   switch (phase) {
+    case "connecting":
+      return "Mikrofon wird verbunden …";
+    case "preparing":
+      return "Sprachausgabe wird vorbereitet …";
     case "listening":
       return "Ich höre zu. Sprich einfach los.";
     case "thinking":
@@ -40,14 +50,23 @@ export function MiraVoiceConversationDialog({
   onStop,
   onInterruptSpeech,
 }: MiraVoiceConversationDialogProps) {
-  const active = phase === "listening" || phase === "thinking" || phase === "speaking";
-  const orbState =
-    phase === "listening"
-      ? "is-listening"
-      : phase === "thinking" || phase === "speaking"
-        ? `is-${phase}`
-        : "";
-  const micAction = phase === "speaking" ? onInterruptSpeech : active ? onStop : onStart;
+  const [captionsVisible, setCaptionsVisible] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const stopWhenHidden = () => {
+      if (document.visibilityState === "hidden") onStop();
+    };
+    document.addEventListener("visibilitychange", stopWhenHidden);
+    window.addEventListener("pagehide", onStop);
+    return () => {
+      document.removeEventListener("visibilitychange", stopWhenHidden);
+      window.removeEventListener("pagehide", onStop);
+    };
+  }, [open, onStop]);
+  const active = phase !== "idle" && phase !== "error";
+  const orbState = `is-${phase}`;
+  const micAction =
+    phase === "speaking" ? onInterruptSpeech : active ? onStop : onStart;
   const micLabel =
     phase === "speaking"
       ? "Mira unterbrechen und weiter zuhören"
@@ -60,8 +79,9 @@ export function MiraVoiceConversationDialog({
       <DialogContent className="mira-voice-dialog !fixed !inset-0 !z-50 !m-0 !grid !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !grid-rows-[auto_minmax(0,1fr)_auto] !gap-0 !overflow-hidden !rounded-none !border-0 !p-0 !text-white !shadow-none">
         <DialogTitle className="sr-only">Sprachgespräch mit Mira</DialogTitle>
         <DialogDescription className="sr-only">
-          Ein bewusst gestartetes Sprachgespräch mit Mira. Du kannst Mira jederzeit unterbrechen
-          oder die Ansicht schließen, um zum Textchat zurückzukehren.
+          Ein bewusst gestartetes Sprachgespräch mit Mira. Du kannst Mira
+          jederzeit unterbrechen oder die Ansicht schließen, um zum Textchat
+          zurückzukehren.
         </DialogDescription>
 
         <header className="mira-voice-header flex items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -83,8 +103,12 @@ export function MiraVoiceConversationDialog({
               <MiraSpark />
             </span>
             <div className="min-w-0 text-left">
-              <p className="truncate text-sm font-semibold tracking-wide">Mira</p>
-              <p className="truncate text-[11px] text-white/55">Sprachgespräch</p>
+              <p className="truncate text-sm font-semibold tracking-wide">
+                Mira
+              </p>
+              <p className="truncate text-[11px] text-white/55">
+                Sprachgespräch
+              </p>
             </div>
           </div>
         </header>
@@ -94,21 +118,25 @@ export function MiraVoiceConversationDialog({
             <div
               className={`mira-voice-orb ${orbState}`}
               role="img"
-              aria-label="Miras blau leuchtendes, animiertes Orb"
+              aria-label="Mira Statusvisualisierung"
             />
 
             <div className="w-full max-w-xl px-2">
-              <p className="text-base font-medium text-white" aria-live="polite">
+              <p
+                className="text-base font-medium text-white"
+                aria-live="polite"
+              >
                 {getStatus(phase)}
               </p>
               {phase === "idle" && (
                 <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/55">
-                  Dein Mikrofon bleibt aus, bis du das Gespräch bewusst startest.
+                  Dein Mikrofon bleibt aus, bis du das Gespräch bewusst
+                  startest.
                 </p>
               )}
             </div>
 
-            {transcript && (
+            {captionsVisible && transcript && (
               <section
                 className="mira-voice-transcript w-full max-w-xl"
                 aria-label="Zuletzt erkannter Text"
@@ -136,22 +164,15 @@ export function MiraVoiceConversationDialog({
 
         <footer className="mira-voice-footer px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3">
           <div className="mira-voice-controls mx-auto flex w-full max-w-3xl items-center gap-2.5">
-            <div
-              className="mira-voice-conversation-pill"
-              role="group"
-              aria-label="Status des Sprachgesprächs"
+            <button
+              type="button"
+              onClick={() => setCaptionsVisible((visible) => !visible)}
+              aria-label="Erkannten Text ein- oder ausblenden"
+              aria-pressed={captionsVisible}
+              className="mira-voice-icon-button"
             >
-              <MessageCircle className="h-5 w-5 shrink-0 text-white/75" aria-hidden="true" />
-              <div className="min-w-0 text-left">
-                <p className="truncate text-sm text-white/90">
-                  {transcript || (active ? getStatus(phase) : "Mit Mira sprechen")}
-                </p>
-                <p className="truncate text-[10px] text-white/50">
-                  {active ? "Sprachgespräch aktiv" : "Mira wartet auf deinen Start"}
-                </p>
-              </div>
-            </div>
-
+              <Captions className="h-5 w-5" aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={micAction}
@@ -168,6 +189,16 @@ export function MiraVoiceConversationDialog({
               )}
             </button>
 
+            {phase === "speaking" && (
+              <button
+                type="button"
+                onClick={onStop}
+                aria-label="Sprachgespräch beenden und Mikrofon ausschalten"
+                className="mira-voice-icon-button"
+              >
+                <MicOff className="h-5 w-5" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onOpenChange(false)}
