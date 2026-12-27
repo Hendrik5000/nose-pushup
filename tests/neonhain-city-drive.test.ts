@@ -3269,13 +3269,17 @@ test("Neonhain: zehn Häuser und Terminal haben echte Türen und Innenraum-Aktio
   assert.equal(g.getEastOutfit(), 2);
 });
 
-test("Neonhain: achtzehn Ostregion-Autos mit zehn Modellen, echter Einstieg und Wechsel", () => {
+test("Neonhain: achtzehn Ostregion-Autos mit vierzehn Modellen, echter Einstieg und Wechsel", () => {
   const g = runGameSandbox();
   g.trafficCars.length = 0;
   g.initParkedCars();
   const cars = g.parkedCars.filter((p) => p.x > g.WORLD_HALF);
   assert.equal(cars.length, 18);
-  assert.equal(new Set(cars.map((p) => p.model)).size, 10);
+  const models = new Set(cars.map((p) => p.model));
+  assert.equal(models.size, 14);
+  for (const id of ["porscheTaycan", "porscheCayenne", "mercedesC", "mercedesG"]) {
+    assert.ok(models.has(id));
+  }
   for (const pc of cars) {
     const rx = 2.25 * Math.abs(Math.sin(pc.heading)) + 1.05 * Math.abs(Math.cos(pc.heading));
     const rz = 2.25 * Math.abs(Math.cos(pc.heading)) + 1.05 * Math.abs(Math.sin(pc.heading));
