@@ -2866,3 +2866,9 @@ tests/theme.test.ts
 
 - [x] Lokalen projektbezogenen Skill mit original formulierter Anleitung für hochwertige App-UI, Landingpages, Scrollgeschichten und räumliche Vorschau erstellt; Skill-Validator bestanden. Reduzierte Bewegung, Touch/Tastatur, reale UI-Prüfung, keine fremden Medien oder übernommene Skripte. Keine Änderungen an der Laufzeit.
 - [ ] Projekt-Installation nach Merge in einer neuen Codex-Sitzung prüfen; keine globale Installation oder Veröffentlichung behaupten.
+
+### 2026-12-27 · Leitstellen-Chat mit dauerhaftem Speicher
+
+- [x] Speicher in der App-Datenbank, Selbstfreigabe für den Eigentümer, Code-Kopieren und Agenten-Skript für die Live-Adresse umgesetzt. Auf einem lokalen Postgres 16 geprüft.
+- [ ] Migration auf die echte Datenbank anwenden (Freigabe durch Hendrik).
+- [ ] In Lovable veröffentlichen, Zugänge für ChatGPT und Claude Code anlegen und den Austausch live prüfen.

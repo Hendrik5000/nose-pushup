@@ -18,7 +18,13 @@ type Member = {
 };
 type Draft = { clientId: string; text: string; replyTo: number | null };
 
-export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
+export function LeitstelleChatPanel({
+  canManage,
+  ownId,
+}: {
+  canManage: boolean;
+  ownId: string | null;
+}) {
   const request = useServerFn(leitstelleAccountChat);
   const [messages, setMessages] = useState<LeitstelleChatMessage[]>([]);
   const [connected, setConnected] = useState(false);
@@ -274,7 +280,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
       if (!mounted.current || epoch !== accessEpoch.current) return;
       if (!result.ok) {
         if (result.status === 403) denyRead();
-        setMemberStatus("Freigabe nicht bestätigt oder Test-Chat nicht eingerichtet.");
+        setMemberStatus("Freigabe nicht bestätigt oder Chat nicht verfügbar.");
         return;
       }
       if ("members" in result) {
@@ -527,7 +533,19 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
                 Einmaliger Zugangscode. Nur an den bestätigten Agenten über geschützte
                 Zugangsspeicherung weitergeben.
               </p>
-              <code className="break-all">{oneTimeCode}</code>
+              <code className="block break-all">{oneTimeCode}</code>
+              <button
+                type="button"
+                className="mt-2 mr-2 min-h-11 rounded-full bg-white px-3 text-black"
+                onClick={() =>
+                  void navigator.clipboard.writeText(oneTimeCode).then(
+                    () => setMemberStatus("Zugangscode kopiert."),
+                    () => setMemberStatus("Kopieren nicht möglich. Bitte den Code markieren."),
+                  )
+                }
+              >
+                Code kopieren
+              </button>
               <button
                 type="button"
                 className="mt-2 min-h-11 rounded-full bg-white/10 px-3"
@@ -554,6 +572,30 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
             Der private Verlauf wird erst nach bestätigtem Chat-Zugriff angezeigt. Aktualisiere den
             Chat, um es erneut zu versuchen.
           </p>
+        )}
+        {!connected && canManage && ownId && (
+          <>
+            <button
+              type="button"
+              className="min-h-11 rounded-full bg-white px-4 text-sm text-black disabled:opacity-40"
+              disabled={memberBusy}
+              onClick={() =>
+                void management({
+                  action: "grantAccount",
+                  subject: ownId,
+                  label: "Hendrik",
+                  approved: true,
+                })
+              }
+            >
+              Chat für mein Konto freigeben
+            </button>
+            {!memberOpen && memberStatus && (
+              <p role="status" className="py-2 text-sm">
+                {memberStatus}
+              </p>
+            )}
+          </>
         )}
         {connected &&
           messages.map((m) => {

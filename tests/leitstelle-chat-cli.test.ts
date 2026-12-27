@@ -11,6 +11,8 @@ import { accountChat, handleLeitstelleAgent } from "../src/lib/leitstelle-chat-t
 import {
   exchange,
   isolatedEndpoint,
+  chatEndpoint,
+  liveEndpoint,
   readBatch,
   readReplies,
   readMessage,
@@ -22,7 +24,7 @@ const owner = { userId: "00000000-0000-4000-8000-000000000001", isAnonymous: fal
 const fakeCode = "A".repeat(43);
 const endpoint = "http://127.0.0.1:4189/api/leitstelle/chat";
 
-test("client never transmits test credentials to production or an arbitrary host", async () => {
+test("client only ever sends an access code to loopback or the exact live address", async () => {
   let calls = 0;
   const fetcher = async () => {
     calls++;
@@ -30,7 +32,10 @@ test("client never transmits test credentials to production or an arbitrary host
   };
   for (const url of [
     undefined,
-    "https://alo-web.lovable.app/api/leitstelle/chat",
+    "https://alo-web.lovable.app/api/leitstelle/chat?other=1",
+    "http://alo-web.lovable.app/api/leitstelle/chat",
+    "https://alo-web.lovable.app.evil.invalid/api/leitstelle/chat",
+    "https://alo-web.lovable.app/api/studio/mail",
     "http://127.0.0.1:4189@evil.invalid/api/leitstelle/chat",
     "http://127.0.0.1:4189/api/leitstelle/chat?other=1",
     "http://localhost:4189/api/leitstelle/chat",
@@ -41,6 +46,8 @@ test("client never transmits test credentials to production or an arbitrary host
   }
   assert.equal(calls, 0);
   assert.equal(isolatedEndpoint(endpoint).href, endpoint);
+  assert.equal(chatEndpoint(liveEndpoint).href, liveEndpoint);
+  assert.throws(() => isolatedEndpoint(liveEndpoint));
 });
 
 test("client rejects malformed responses and strips unexpected private metadata", async () => {

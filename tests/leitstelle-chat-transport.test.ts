@@ -106,12 +106,12 @@ test("Alo server function uses verified auth, not client-submitted user identity
   assert.match(source, /ADMIN_ROLE_MANAGER_USER_ID/);
   assert.match(source, /private, no-store/);
 });
-test("machine endpoint uses only the explicitly isolated store and configured owner", () => {
+test("machine endpoint uses the shared store selection and configured owner", () => {
   const source = readFileSync("src/server.ts", "utf8");
   assert.match(source, /pathname === "\/api\/leitstelle\/chat"/);
   assert.match(
     source,
-    /handleLeitstelleAgent\(\s*request,\s*localIsolatedChatConfig\(\),\s*ADMIN_ROLE_MANAGER_USER_ID,?\s*\)/,
+    /handleLeitstelleAgentWith\(\s*request,\s*leitstelleChatRunner\(localIsolatedChatConfig\(\), ADMIN_ROLE_MANAGER_USER_ID\),?\s*\)/,
   );
 });
 test("native chat visible only inside the protected Leitstelle, plan frame retained", () => {
@@ -121,7 +121,7 @@ test("native chat visible only inside the protected Leitstelle, plan frame retai
   assert.match(panel, /hidden=\{showAgentMail \|\| \(chatAvailable && chatOpen\)\}/);
   assert.match(
     panel,
-    /\{chatAvailable && chatOpen && \([\s\S]*?<LeitstelleChatPanel key=\{userId\} canManage=\{canAccessAgentMail\}/,
+    /\{chatAvailable && chatOpen && \([\s\S]*?<LeitstelleChatPanel key=\{userId\} ownId=\{userId\} canManage=\{canAccessAgentMail\}/,
   );
   assert.match(chat, /canManage\s*&&\s*memberOpen/);
   assert.match(chat, /role="log"/);

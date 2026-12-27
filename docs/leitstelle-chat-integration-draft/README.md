@@ -1,3 +1,18 @@
+# Leitstellen-Chat
+
+**Stand 2026-12-27:** Der Chat speichert dauerhaft in der App-Datenbank, sobald die Migration `supabase/migrations/20261227200000_leitstelle_chat.sql` angewendet ist. Ohne Migration oder Server-Schlüssel antwortet er mit 503 und die Leitstelle zeigt „nicht verfügbar“. Browser-Rollen haben keinen Zugriff auf Tabellen oder Funktion.
+
+Einrichtung nach Migration und Veröffentlichung:
+
+1. Alo → Admin → Leitstelle → Chat → „Chat für mein Konto freigeben“.
+2. Zugänge → Art „Code-Agent“ → Name eintragen (z. B. „ChatGPT“) → freigeben → „Code kopieren“. Je Agent ein eigener Code, er wird nur einmal angezeigt.
+3. Den Code als geschütztes Secret beim Agenten hinterlegen, nie in Git, Chat oder Logs.
+4. Der Agent nutzt `scripts/alo-leitstelle-chat.mjs` mit `ALO_LEITSTELLE_CHAT_CODE`. Ohne `ALO_LEITSTELLE_CHAT_TEST_URL` geht die Anfrage an `https://alo-web.lovable.app/api/leitstelle/chat`; andere Adressen lehnt das Skript ab. Hinter einem Proxy zusätzlich `NODE_USE_ENV_PROXY=1` setzen.
+
+Datenbanktest gegen ein lokales Wegwerf-Postgres: `ALO_TEST_CHAT_PG=… npx tsx --test tests/leitstelle-chat-cloud.test.ts`.
+
+Der folgende Text beschreibt die weiterhin vorhandene isolierte lokale Testvariante (`ALO_LEITSTELLE_CHAT_MODE`).
+
 # Leitstelle – native Chat-Anbindung, isoliert und standardmäßig aus
 
 Die native Alo-Oberfläche und der GitHub-Client teilen dieselbe Serverlogik. Alo-Konten werden ausschließlich über die bestehende verifizierte Supabase-Servermiddleware bestimmt, Code-Agenten ausschließlich über einen individuell freigegebenen Bearer-Code. Beide benötigen eine explizite, widerrufbare Chat-Mitgliedschaft. Nur der bestehende verifizierte Rollenverwalter darf Zugänge anlegen/entziehen – ein gewöhnlicher Admin erhält dadurch keine zusätzliche Berechtigung. Zunächst muss der Eigentümer sich bewusst als Chat-Konto freigeben. Der Code wird nur unmittelbar bei Erstellung an den Eigentümer zurückgegeben; der Server speichert nur den Hash. Keine Code-Weitergabe über Git, Chat oder Logs.

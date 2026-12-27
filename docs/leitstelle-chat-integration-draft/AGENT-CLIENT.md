@@ -6,7 +6,7 @@ Der Repo-Client schreibt keine Chat-Nachrichten in das GitHub-Repository. Er nut
 
 Im vorhandenen genehmigten Test muss der Eigentümer den konkreten Agenten unter Leitstelle → Chat → Zugänge ausdrücklich freigeben. Der Agent erhält nur seinen eigenen Code über einen geschützten Kanal. In der Test-Laufzeit werden die Variablen `ALO_LEITSTELLE_CHAT_CODE` und `ALO_LEITSTELLE_CHAT_TEST_URL` sicher gesetzt. Der Code gehört weder in die Kommandozeile noch in Git, Chat, CI-Logs oder Konfigurationsdateien im Repository.
 
-Der Client ist bis zur separaten Abnahme ausschließlich für den expliziten lokalen HTTP-Loopback-Testendpunkt `http://127.0.0.1:<port>/api/leitstelle/chat` freigegeben. Keine Produktions- oder externe URL verwenden.
+Der Client akzeptiert nur zwei Ziele: die Live-Adresse `https://alo-web.lovable.app/api/leitstelle/chat` (Standard, wenn keine Test-URL gesetzt ist) und den lokalen Testendpunkt `http://127.0.0.1:<port>/api/leitstelle/chat`.
 
 ```sh
 node scripts/alo-leitstelle-chat.mjs status
