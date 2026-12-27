@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Bell, BellOff, Smartphone, Clock } from "lucide-react";
+import { Bell, BellOff, Smartphone, Clock, RefreshCw } from "lucide-react";
 import {
   DEFAULT_REMINDER_TIME,
   getReminderPreferences,
@@ -16,6 +16,7 @@ import {
 } from "@/lib/notifications";
 import {
   notificationPermissionStatus,
+  activeNotificationHint,
   type DeviceNotificationPermission,
 } from "@/lib/notification-permission-status";
 import { supabase } from "@/integrations/supabase/client";
@@ -115,6 +116,7 @@ export function NotificationSettings() {
   const generation = useRef(0);
   const mounted = useRef(false);
   const pending = useRef(false);
+  const refreshStatus = useRef<(() => void) | null>(null);
   const observedOwner = useRef<string | null | undefined>(undefined);
   const [time, setTime] = useState(DEFAULT_REMINDER_TIME);
   const [permission, setPermission] = useState<DeviceNotificationPermission>("checking");
@@ -190,10 +192,12 @@ export function NotificationSettings() {
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") onFocus();
     };
+    refreshStatus.current = onFocus;
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       mounted.current = false;
+      refreshStatus.current = null;
       localChange.current++;
       localPending.current = false;
       localOwnerRef.current = undefined;
@@ -402,14 +406,28 @@ export function NotificationSettings() {
                 : "VAPID-Schlüssel fehlt oder ist ungültig";
 
   const devicePermission = notificationPermissionStatus(permission);
+  const localHint = activeNotificationHint(permission, Boolean(localOwner && enabled), "local");
+  const taskHint = activeNotificationHint(permission, Boolean(taskOwner && taskEnabled), "local");
+  const pushDeliveryHint = activeNotificationHint(permission, pushEnabled, "push");
   return (
     <div className="space-y-3">
-      <div role="status" className="space-y-1 rounded-xl bg-muted/40 px-3 py-2">
-        <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-medium">
-          <span>Browser-Berechtigung</span>
-          <span>{devicePermission.label}</span>
-        </p>
-        <p className="text-xs leading-relaxed text-muted-foreground">{devicePermission.hint}</p>
+      <div className="space-y-2 rounded-2xl bg-muted/40 px-3 py-3">
+        <div role="status" className="space-y-1">
+          <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-medium">
+            <span>Browser-Berechtigung</span>
+            <span>{devicePermission.label}</span>
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">{devicePermission.hint}</p>
+        </div>
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-3 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground disabled:opacity-50"
+          disabled={loading || pushStatus === "checking"}
+          onClick={() => refreshStatus.current?.()}
+        >
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Status erneut prüfen
+        </button>
       </div>
       <button
         type="button"
@@ -427,6 +445,9 @@ export function NotificationSettings() {
             <p className="text-xs leading-relaxed text-muted-foreground">
               {localOwner ? "Nur für dieses Alo-Konto auf diesem Gerät" : "Melde dich zuerst an"}
             </p>
+            {localHint && (
+              <p className="text-xs leading-relaxed text-muted-foreground">{localHint}</p>
+            )}
             {!supported && (
               <p className="text-xs leading-relaxed text-muted-foreground">Nicht unterstützt</p>
             )}
@@ -481,6 +502,9 @@ export function NotificationSettings() {
           <div className="min-w-0 break-words">
             <p className="text-sm font-medium text-foreground">Cloud Push</p>
             <p className="text-xs leading-relaxed text-muted-foreground">{pushHint}</p>
+            {pushDeliveryHint && (
+              <p className="text-xs leading-relaxed text-muted-foreground">{pushDeliveryHint}</p>
+            )}
           </div>
         </div>
         <NotificationToggleState
@@ -513,6 +537,9 @@ export function NotificationSettings() {
                 ? "Fällige Aufgaben, solange Alo läuft"
                 : "Nur mit einem registrierten Alo-Konto"}
             </p>
+            {taskHint && (
+              <p className="text-xs leading-relaxed text-muted-foreground">{taskHint}</p>
+            )}
           </div>
         </div>
         <NotificationToggleState
