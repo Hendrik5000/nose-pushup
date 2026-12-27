@@ -15,15 +15,21 @@ import { SettingsFlow } from "./SettingsFlow";
  * Ehrlich: Geräte-/Sitzungsverwaltung am Konto und Account-Löschung sind
  * Datenbank-/Auth-Phase-Punkte und werden hier bewusst nicht angeboten.
  */
-import { useEffect, useState } from "react";
-import { ALO_EVENT, ALO_REMOTE_EVENT, getAloOwner } from "@/lib/alo-store";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ALO_EVENT,
+  ALO_REMOTE_EVENT,
+  getAloOwner,
+  getAloOwnerEpoch,
+  subscribeAloOwner,
+} from "@/lib/alo-store";
 import {
   readAloSecuritySummary,
   revokeAloMiraContext,
   type AloSecuritySummary,
 } from "@/lib/alo-security-summary";
 import { Link } from "@tanstack/react-router";
-import { Download, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Download, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   accountDataFileName,
@@ -31,6 +37,8 @@ import {
   type AccountDataExport,
   type AccountExportClient,
 } from "@/lib/account-data-export";
+
+import { accountExportFeedback, createAccountExportGate } from "@/lib/account-export-feedback";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -84,43 +92,56 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
       setNotice(error instanceof Error ? error.message : "Widerruf nicht bestätigt.");
     }
   };
+  const exportGate = useMemo(() => createAccountExportGate(getAloOwner, getAloOwnerEpoch), []);
   const [exportState, setExportState] = useState<
     | { status: "idle" }
     | { status: "loading" }
-    | { status: "done"; summary: string }
+    | { status: "done"; summary: string; partial: boolean }
     | { status: "error"; message: string }
   >({ status: "idle" });
+  useEffect(() => {
+    const unsubscribe = subscribeAloOwner(() => {
+      exportGate.invalidate();
+      setExportState({ status: "idle" });
+    });
+    return () => {
+      unsubscribe();
+      exportGate.invalidate();
+    };
+  }, [exportGate]);
 
   const handleExport = async () => {
-    if (!userId || getAloOwner() !== userId || exportState.status === "loading") return;
+    if (!userId) return;
+    const ticket = exportGate.begin(userId);
+    if (!ticket) return;
     setExportState({ status: "loading" });
     try {
       const data = await collectAccountData(supabase as unknown as AccountExportClient, userId);
-      if (getAloOwner() !== userId)
-        throw Error("Konto geändert. Export wurde nicht heruntergeladen.");
+      if (!exportGate.current(ticket, userId)) return;
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       link.download = accountDataFileName();
-      link.click();
-      URL.revokeObjectURL(url);
-      const rows = data.tables.reduce((sum, entry) => sum + entry.count, 0);
-      setExportState({
-        status: "done",
-        summary:
-          data.errors.length > 0
-            ? `Export erstellt: ${data.tables.length} Bereiche, ${rows} Einträge. ${data.errors.length} Bereich(e) konnten nicht gelesen werden — siehe JSON unter "errors".`
-            : `Export erstellt: ${data.tables.length} Bereiche, ${rows} Einträge.`,
-      });
-    } catch (error) {
-      setExportState({
-        status: "error",
-        message:
-          error instanceof Error
-            ? `Konto-Daten konnten nicht exportiert werden: ${error.message}`
-            : "Konto-Daten konnten nicht exportiert werden.",
-      });
+      if (!exportGate.current(ticket, userId)) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      try {
+        link.click();
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+      setExportState({ status: "done", ...accountExportFeedback(data) });
+    } catch {
+      if (exportGate.current(ticket, userId)) {
+        setExportState({
+          status: "error",
+          message: "Konto-Daten konnten nicht exportiert werden.",
+        });
+      }
+    } finally {
+      exportGate.finish(ticket);
     }
   };
 
@@ -211,16 +232,18 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
             to="/settings/apps/$appId"
             params={{ appId: "mira" }}
             search={{ from: "/ai" }}
-            className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-3 text-sm font-semibold transition hover:border-[var(--menu-accent)]"
+            className="inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
           >
             Mira-Datenfreigaben öffnen
+            <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
           </Link>
           <Link
             to="/settings/$category"
             params={{ category: "privacy" }}
-            className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-3 text-sm font-semibold transition hover:border-[var(--menu-accent)]"
+            className="inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
           >
             Datenschutz &amp; Freigaben öffnen
+            <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
           </Link>
         </div>
       </Section>
@@ -228,21 +251,24 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
       <Section title="KI-Zugriffe & Protokoll">
         <p className="text-sm text-muted-foreground">
           Anbieter, Modell, Datenzugriffe und Aktionsstatus der KI sind transparent einsehbar;
-          KI-Aktionen und Datenzugriffe werden protokolliert.
+          KI-Aktionen und Datenzugriffe werden protokolliert. Öffne in Mira die KI-Einstellungen für
+          Anbieter und Protokoll.
         </p>
         <Link
           to="/ai"
-          className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-3 text-sm font-semibold transition hover:border-[var(--menu-accent)]"
+          className="inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
         >
-          KI-Einstellungen &amp; Aktivitätsprotokoll öffnen
+          Mira öffnen
+          <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
         </Link>
       </Section>
 
       <Section title="Datenhoheit: Konto-Daten exportieren">
         <p className="text-sm text-muted-foreground">
-          Lädt alle dein Konto betreffenden Daten (Profil, Trainings, Gesundheit, Tagesstatistiken,
-          Läufe, Erfolge, Programme, Coach-Ratschläge, Postfach) als JSON-Datei. Die Abfrage liest
-          nur deine eigenen Zeilen — es werden keine Daten weitergegeben.
+          Erstellt eine JSON-Datei mit den gelesenen Daten aus Profil, Training, Gesundheit,
+          Tagesstatistiken, Läufen, Erfolgen, Programmen, Coach-Ratschlägen und Postfach. Der Export
+          ist keine vollständige Kontosicherung; nicht gelesene Bereiche oder Einträge können
+          fehlen. Die Datei enthält persönliche Daten. Bewahre sie sicher auf.
         </p>
         <p className="text-xs text-muted-foreground">
           Ehrlich: Übertragen in ein anderes Konto und die endgültige Konto-Löschung gehören in die
@@ -254,15 +280,21 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
             void handleExport();
           }}
           disabled={!userId || exportState.status === "loading"}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-semibold transition hover:border-[var(--menu-accent)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Download className="size-4" aria-hidden="true" />
           {exportState.status === "loading" ? "Export läuft…" : "Konto-Daten exportieren"}
         </button>
         {exportState.status === "done" ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {exportState.summary}
-          </p>
+          <div role="status" className="rounded-xl border border-border p-3 text-sm">
+            <p className="font-semibold">
+              {exportState.partial ? "Teilweiser Export angestoßen" : "Download angestoßen"}
+            </p>
+            <p className="mt-1 text-muted-foreground">{exportState.summary}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Ob die Datei gespeichert wurde, prüfst du in deinen Downloads.
+            </p>
+          </div>
         ) : null}
         {exportState.status === "error" ? (
           <p role="alert" className="text-sm text-destructive">
@@ -284,9 +316,10 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
         <Link
           to="/settings/$category"
           params={{ category: "alo-lokal" }}
-          className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-3 text-sm font-semibold transition hover:border-[var(--menu-accent)]"
+          className="inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
         >
           Meine Alo-Daten öffnen
+          <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
         </Link>
       </Section>
 
