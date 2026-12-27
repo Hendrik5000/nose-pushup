@@ -2045,6 +2045,57 @@
           bottom: calc(var(--single-bottom) + var(--single-stick) + 8px);
         }
       }
+      #vector-entry {
+        border-block: 1px solid var(--line); margin: 14px 0; padding: 12px 0;
+      }
+      #vector-entry .v-row {display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+      #vector-entry b {color:#ffd497;letter-spacing:.23em;font-size:15px;font-style:italic}
+      #vector-entry label {font-size:12px;color:var(--muted)}
+      #vector-entry select {color:var(--text);background:#192330;border:1px solid var(--line);padding:6px;border-radius:8px;min-height:44px}
+      #vector-entry button {flex:1 1 auto;padding:0 10px;margin-top:8px;font-size:13px}
+      #vector-entry #vector-launch {color:#ffe7c0;background:#673228;border-color:#c78258}
+      #vector-entry #vector-note {margin:9px 0 0;font-size:12px;line-height:1.45;color:var(--muted)}
+      .vector-mode #overlay .overlay-card > :is(details,#vector-entry,#keyboard-menu-hint),
+      .vector-mode #driving-hud > :not(#vector-hud),
+      #vector-hud[hidden],.vector-mode #driving-hud[inert] #vector-hud {display:none!important}
+      #driving-hud #vector-hud {position:absolute;inset:0;pointer-events:none;color:#f6fcff;text-shadow:0 1px 3px #010914;
+        --v-inset:max(10px,env(safe-area-inset-top)); --v-side:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));}
+      #vector-hud[data-hit=yes] {box-shadow:inset 0 0 36px #ff4327aa}
+      #vector-hud .v-top,#vector-readout {
+        background:#07111ee8;border-left:3px solid #80ecff;font-variant-numeric:tabular-nums;padding:9px 12px;border-radius:2px 9px 9px 2px;
+      }
+      #vector-hud .v-top {position:absolute;top:var(--v-inset);left:var(--v-side);width:min(310px,100% - 102px)}
+      #vector-telemetry {font-size:11px;letter-spacing:.09em;color:#a8e8f7}
+      #vector-goal {display:block;margin:4px 0;font-size:clamp(12px,2.6vw,16px);line-height:1.25}
+      #vector-hud .v-bars {display:flex;gap:6px;align-items:center;font-size:11px}
+      #vector-hud progress {accent-color:#ffc474;height:9px;min-width:0;flex:1}
+      #vector-hud #vector-energy {accent-color:#62e1ff}
+      #vector-pause {position:absolute;top:var(--v-inset);right:var(--v-side)}
+      #vector-lock {position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);font:26px sans-serif;color:#b1faff}
+      #vector-readout {position:absolute;left:50%;transform:translateX(-50%);bottom:calc(123px + env(safe-area-inset-bottom));width:max-content;max-width:92%;font-size:13px;text-align:center;border:1px solid #94bcc44d;border-radius:9px}
+      #vector-hud .v-bottom {position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:var(--v-side);right:var(--v-side);display:flex;gap:8px;justify-content:space-between;align-items:end}
+      #vector-hud .v-control {display:grid;grid-template-columns:repeat(2,minmax(45px,64px));gap:5px}
+      #vector-hud .v-control:last-child {grid-template-columns:repeat(3,minmax(45px,72px))}
+      #vector-hud button {touch-action:none;user-select:none;pointer-events:auto;background:#091621e6;border:1px solid #aacfd687;border-radius:12px;min-height:46px;color:#edfbff;font-weight:700;font-size:13px;padding:3px 6px}
+      #vector-hud #vector-power {grid-column:span 2;color:#ffdead}
+      #vector-hud #vector-Space {background:#96392e}
+      #vector-hud button:active {background:#297682}
+      #vector-hud button:disabled {opacity:.75}
+      @media (max-height:490px) and (min-width:560px){
+        #vector-readout {bottom:12px;width:calc(100% - 435px);font-size:12px}
+        #vector-hud .v-top {padding-block:5px}
+      }
+      #vector-view {position:absolute;top:calc(var(--v-inset) + 52px);right:var(--v-side)}
+      #vector-hud #vector-readout {top:var(--v-inset);bottom:auto;left:calc(var(--v-side) + 325px);transform:none;max-width:calc(100% - 445px)}
+      @media(max-width:850px) and (min-height:491px){
+        #vector-hud #vector-readout {top:calc(var(--v-inset) + 100px);left:50%;transform:translateX(-50%);max-width:94%;font-size:12px;padding:6px 9px}
+      }
+      @media(max-height:490px) {
+        #vector-hud #vector-readout {top:auto;bottom:10px;left:50%;transform:translateX(-50%);width:calc(100% - 405px);max-width:400px;padding:4px;}
+      }
+      @media(max-height:490px) and (max-width:560px){
+        #vector-hud #vector-readout {top:calc(var(--v-inset) + 96px);bottom:auto;width:94%;max-width:94%;font-size:11px}
+      }
     </style>
   </head>
   <body>
@@ -2052,6 +2103,32 @@
     <p id="keyboard-driving-help" class="sr-only">Tastatur im Spiel: K für Karte, Z für Zielsuche, E für Ein- oder Aussteigen, B für Kartenebenen, O für Spiel und Anzeige, Escape für Pause.</p>
 
     <div class="hud" id="driving-hud">
+      <section id="vector-hud" hidden aria-label="Flugsystem">
+        <div class="v-top">
+          <div id="vector-telemetry"></div>
+          <strong id="vector-goal"></strong>
+          <div class="v-bars">Hülle <progress id="vector-hp" aria-label="Hülle" max="1"></progress> Energie <progress id="vector-energy" aria-label="Energie" max="1"></progress></div>
+        </div>
+        <button id="vector-pause" type="button">Pause</button>
+        <button id="vector-view" type="button" aria-keyshortcuts="C">Ansicht</button>
+        <div id="vector-lock" aria-hidden="true"></div>
+        <div id="vector-readout" role="status"></div>
+        <div class="v-bottom">
+          <div class="v-control">
+            <button type="button" id="vector-KeyA" aria-label="Links drehen">←</button>
+            <button type="button" id="vector-KeyD" aria-label="Rechts drehen">→</button>
+            <button type="button" id="vector-KeyW" aria-label="Vorwärts">▲</button>
+            <button type="button" id="vector-KeyS" aria-label="Rückwärts">▼</button>
+          </div>
+          <div class="v-control">
+            <button type="button" id="vector-KeyU" aria-label="Steigen">+ m</button>
+            <button type="button" id="vector-KeyJ" aria-label="Sinken">− m</button>
+            <button type="button" id="vector-Space">Feuer</button>
+            <button type="button" id="vector-power"></button>
+            <button type="button" id="vector-land">Landen</button>
+          </div>
+        </div>
+      </section>
       <div class="hud-head">
         <div class="hud-actions">
           <div id="mission-panel" class="panel">
@@ -2361,6 +2438,20 @@
             Neu starten
           </button>
         </div>
+        <section id="vector-entry" aria-label="VECTOR Fluganzug">
+          <div class="v-row"><b>VECTOR</b><label>Anzug
+            <select id="vector-frame">
+              <option value="2">III · Helios — Lanze</option>
+              <option value="0">I · Atlas — Schild</option>
+              <option value="1">II · Stratos — Turbo</option>
+              <option value="3">IV · Nano — Reparatur</option>
+            </select></label></div>
+          <div class="v-row">
+            <button type="button" class="primary-button" id="vector-launch">Nachtstrom starten</button>
+            <button type="button" class="secondary-button" id="vector-free">Freiflug</button>
+          </div>
+          <p id="vector-note" role="status">Rette das Stromnetz über den Dächern. Im Stand wechselst du mit V vom Auto in den Anzug.</p>
+        </section>
         <details id="display-options" class="city-menu-section city-menu-main" name="neonhain-main-menu">
           <summary aria-keyshortcuts="O"><span>Einstellungen <small id="settings-summary">Grafik · Steuerung</small></span></summary>
           <div class="city-menu-settings settings-priority">
@@ -3899,7 +3990,29 @@
         "  if(vDist<24.0 && ((vMaterial>2.5 && vMaterial<5.5) || (vMaterial>13.5 && vMaterial<14.5) || vMaterial>40.5)){",
         "    environment = mix(streetReflection(bounce),environment,smoothstep(13.0,24.0,vDist));",
         "  }",
-        "  if (vMaterial > 41.5) {",
+        "  if (vMaterial > 49.5) {",
+        "    float frameId = floor((vMaterial-49.0)*.5);",
+        "    vec3 paint = frameId<.5 ? vec3(.49,.54,.62) : frameId<1.5 ? vec3(.79,.84,.9) : frameId<2.5 ? vec3(.64,.038,.081) : vec3(.42,.03,.13);",
+        "    vec3 metal = frameId<.5 ? vec3(.88,.64,.31) : frameId<1.5 ? vec3(.61,.08,.08) : frameId<2.5 ? vec3(.96,.69,.32) : vec3(.99,.84,.54);",
+        "    vec3 mask = smoothstep(vec3(-.0016),vec3(.0016),vColor);",
+        "    vec3 coat = mix(mix(paint,metal,mask.x),vec3(.09,.13,.18),mask.z);",
+        "    float seam = abs(vMaterial-50.-2.*frameId);",
+        "    float rim = pow(1.-clamp(dot(-eyeRay,n),0.,1.),3.);",
+        "    float glint = pow(max(0.,dot(bounce,normalize(vec3(.32,.54,.73)))),42.);",
+        "    float strip = pow(max(0.,1.-abs(bounce.x+.54)),32.)*smoothstep(-.8,.0,bounce.y);",
+        "    color = coat*(.42+.54*light+environment*.53)+environment*(.075+rim*.36);",
+        "    color += vec3(.78,.89,1.)*(glint+.54*strip+.36*rim);",
+        "    color *= .48+.52*smoothstep(.018,.087,seam);",
+        "    color = mix(color,frameId<.5?vec3(1.,.92,.63):vec3(.68,1.,1.),mask.y);",
+        "  } else if (vMaterial > 48.5) {",
+        "    color = vColor * 1.24 + vec3(.08);",
+        "  } else if (vMaterial > 47.5) {",
+        "    float rim = pow(1.0-clamp(dot(-eyeRay,n),0.,1.),3.);",
+        "    float glint = pow(max(0.,dot(bounce,normalize(vec3(.32,.54,.73)))),36.);",
+        "    float strip = pow(max(0.,1.-abs(bounce.x+.54)),32.)*smoothstep(-.8,.0,bounce.y);",
+        "    color = vColor*(.42+.54*light+environment*.58)+environment*(.12+rim*.45);",
+        "    color += vec3(.78,.89,1.)*(glint+.54*strip+.36*rim);",
+        "  } else if (vMaterial > 41.5) {",
         "    // Lamp units: a moulded housing seen through a clear cover, shifted a little with the view.",
         "    vec3 lampSide = normalize(vec3(n.z,0.0,-n.x)+vec3(0.0001));",
         "    vec2 depth = vec2(dot(eyeRay,lampSide)*(vLocal.x*vLocal.z>0.0?1.0:-1.0),eyeRay.y);",
@@ -16094,7 +16207,7 @@
             };
             const playerAhead =
               state.phase === "running" &&
-              !airFlight &&
+              !airFlight && !vectorFlight &&
               mustBrake(state, state.onFoot ? 0 : state.vx * forwardX + state.vz * forwardZ);
             const npcAhead =
               !playerAhead &&
@@ -17985,6 +18098,1001 @@
       });
 
       // ---------- Eingaben: Tastatur ----------
+      // VECTOR · continuous suit surfaces, adapted from armor.js for the native Neonhain vertex format.
+      function vectorShell(index) {
+        const { abs, sin, cos, min, max, exp, PI } = Math;
+        const fall = (d, w) => exp(-(d * d) / (w * w));
+        const strip = (x, r) => r - abs(x);
+        function loft(rows, coat, steps = 4, n = 48, shape = 0.9) {
+          steps = Math.max(2, Math.ceil(steps * 0.56));
+          n = Math.max(10, Math.round((n * 0.6) / 2) * 2);
+          const pts = [],
+            fields = [],
+            idx = [];
+          const last = (rows.length - 1) * steps;
+          const at = (i, k) => rows[max(0, min(i, rows.length - 1))][k] ?? 0;
+          for (let j = 0; j <= last; j++) {
+            const i = Math.floor(j / steps),
+              t = j / steps - i;
+            const [y, w, d, x, z] = [0, 1, 2, 3, 4].map((k) => {
+              const a = at(i - 1, k),
+                b = at(i, k),
+                c = at(i + 1, k),
+                e = at(i + 2, k);
+              return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - e + t * (3 * (b - c) + e - a)));
+            });
+            for (let l = 0; l < n; l++) {
+              const angle = (l * PI * 2) / n;
+              const curve = (u) => Math.sign(u) * abs(u) ** shape;
+              const u = curve(sin(angle)),
+                v = curve(cos(angle));
+              const [gold = -1, line = 1, glow = -1, dark = -1, r = 1, dy = 0] = coat(y, u, v);
+              pts.push(x + u * w * r, y + dy, z + v * d * r);
+              fields.push(gold, line, glow, dark);
+              if (j) {
+                const a = (j - 1) * n + l,
+                  b = (j - 1) * n + ((l + 1) % n);
+                idx.push(a, b, a + n, b, b + n, a + n);
+              }
+            }
+          }
+          for (let l = 1; l < n - 1; l++) idx.push(0, l + 1, l, last * n, last * n + l, last * n + l + 1);
+
+          return {
+            pts,
+            fields,
+            idx,
+            translate(x, y, z) {
+              for (let i = 0; i < pts.length; i += 3) {
+                pts[i] += x;
+                pts[i + 1] += y;
+                pts[i + 2] += z;
+              }
+              return this;
+            },
+          };
+        }
+        const heavy = index === 0,
+          jet = index === 1,
+          solar = index === 2,
+          nano = index === 3;
+        const top = [],
+          scale = heavy ? 1.13 : jet ? 0.95 : 1;
+        // Pelvis, waist, rib cage, trapezius and collar are a single rolled shell.
+        top.push(
+          loft(
+            [
+              [0.812, 0.055, 0.077],
+              [0.847, 0.146, 0.119],
+              [0.907, 0.209, 0.154],
+              [0.965, 0.237, 0.16],
+              [1.028, 0.228, 0.151],
+              [1.124, 0.195, 0.133],
+              [1.205, 0.19, 0.139],
+              [1.3, 0.214, 0.16],
+              [1.393, 0.255, 0.181],
+              [1.485, 0.287, 0.195, -0, -0.01],
+              [1.545, 0.309, 0.18],
+              [1.592, 0.29, 0.152],
+              [1.627, 0.222, 0.13],
+              [1.662, 0.132, 0.107],
+              [1.705, 0.101, 0.099],
+              [1.795, 0.096, 0.095],
+            ],
+            (y, u, v) => {
+              const a = abs(u),
+                front = v < 0;
+              const axis = y - (front ? 0.134 : 0.143) * a ** 1.65;
+              const belt = y - 0.11 * a * a;
+              const rail = 0.63 + 0.21 * fall(y - 1.42, 0.19) - 0.14 * fall(y - 1.14, 0.11);
+              const fillet = min(
+                strip((a - rail) * 0.22, 0.008 + 0.01 * fall(y - 1.22, 0.11)),
+                y - 1.015,
+                1.535 - y,
+              );
+              const gold = max(
+                min(0.18 * a - 0.112, strip(axis - 1.075, 0.009), -0.16 * v),
+                min(v * 0.17, fillet),
+              );
+              const ribs = sin((PI * (axis - 1.033)) / 0.075) * 0.019;
+              const seam =
+                axis < 0.98 ? belt - 0.92 : axis < 1.309 ? ribs : min(axis - 1.367, 1.575 + 0.061 * a - y);
+              const x = a * 0.295,
+                h = y - 1.484;
+              // Tapered ceramic aperture with clipped upper corners and a graphite bezel.
+              const core = min(
+                h + 0.058,
+                0.052 - h + 0.008 * min(1, x / 0.033),
+                0.044 + 0.39 * h - x,
+                0.102 - h - 0.85 * x,
+              );
+              const light = front
+                ? max(core, min(strip((a - 0.822) * 0.18, 0.006), strip(y - 1.116, 0.024)))
+                : min(strip((a - 0.34) * 0.2, 0.009), strip(y - 1.465, 0.093));
+              const shade = front
+                ? max(
+                    core + 0.013,
+                    min(0.16 * (a - 0.62), strip(axis - 1.28, 0.018), -0.16 * v),
+                    min(strip(axis - 1.352, 0.011), 0.19 * (a - 0.33), -0.16 * v),
+                  )
+                : min(strip((a - 0.34) * 0.2, 0.025), strip(y - 1.464, 0.109));
+              const r =
+                1 +
+                (scale - 1) * fall(y - 1.5, 0.25) +
+                0.12 * fall(y - 1.478, 0.103) * fall(a - 0.46, 0.36) +
+                0.047 * fall(y - 1.21, 0.163) * cos(3 * PI * a) -
+                0.025 * fall(axis - 1.358, 0.014) -
+                0.019 * fall(seam, 0.005) * fall(y - 1.18, 0.12) +
+                0.026 * fall(core + 0.009, 0.009);
+              return [gold, seam, light, max(shade, y - 1.667), r];
+            },
+            10,
+            128,
+            0.93,
+          ),
+        );
+        // Match the supplied face reference with a recessed brow, swept eye sockets,
+        // broad cheek planes and a chin guard, all on the same closed surface.
+        top.push(
+          loft(
+            [
+              [1.681, 0.036, 0.055, 0, -0.074],
+              [1.691, 0.068, 0.1, 0, -0.056],
+              [1.719, 0.087, 0.123, 0, -0.037],
+              [1.742, 0.089, 0.129, 0, -0.033],
+              [1.785, 0.108, 0.146, 0, -0.023],
+              [1.814, 0.115, 0.154, 0, -0.014],
+              [1.832, 0.118, 0.15, 0, -0.011],
+              [1.845, 0.119, 0.155, 0, -0.013],
+              [1.871, 0.12, 0.157, 0, -0.009],
+              [1.932, 0.115, 0.145],
+              [1.963, 0.107, 0.129],
+              [1.986, 0.079, 0.095],
+              [2.001, 0.041, 0.046],
+              [2.005, 0.008, 0.01],
+            ],
+            (y, u, v) => {
+              const a = abs(u),
+                x = a * 0.119;
+              const brow = 1.875 + min(0.064, max(0, (a - 0.16) * 0.16)) + 0.014 * a;
+              const jaw = 1.695 + max(0, (a - 0.52) * 0.25);
+              const temple = 0.094 + 0.013 * fall(y - 1.8, 0.062);
+              const gold = min(brow - y, temple - x, y - jaw, -0.1 * v);
+              const level = y - 1.816 - 0.35 * (x - 0.033);
+              const eye = min(
+                0.0077 + 0.009 * (x - 0.033) - abs(level),
+                x - 0.032 - level * 0.35,
+                0.088 - x + 0.37 * level,
+              );
+              const socket = max(eye + 0.005, min(strip(y - 1.823, 0.0028), 0.042 - x));
+              const mouth = y - 1.73 + max(0, x - 0.036) * 0.29;
+              const cheek = x - 0.053 - (y - 1.728) * 0.46;
+              const line = y < 1.754 ? mouth : max(-cheek, y - 1.833);
+              const seam = v < 0 ? max(line, x - 0.091) : y - 1.765;
+              const dark = max(
+                min(socket, -v),
+                min(strip(mouth, 0.0019), 0.066 - x, -v),
+                min(strip(x - 0.111, 0.003), strip(y - 1.835, 0.054)),
+              );
+              const r =
+                1 +
+                (v < 0
+                  ? 0.024 * fall(cheek, 0.009) * fall(y - 1.774, 0.053) -
+                    0.039 * fall(level, 0.009) * fall(x - 0.062, 0.04) -
+                    0.019 * fall(mouth, 0.004) * fall(x, 0.059)
+                  : 0);
+              return [gold, seam, min(eye, -v), dark, r];
+            },
+            8,
+            104,
+            0.77,
+          ),
+        );
+        for (let side of [-1, 1]) {
+          const armX = heavy ? 0.044 : 0;
+          const profile = [
+            [0.726, 0.028, 0.052, 0.435, -0.107],
+            [0.764, 0.047, 0.07, 0.45, -0.099],
+            [0.812, 0.055, 0.08, 0.457, -0.074],
+            [0.865, 0.054, 0.062, 0.451, -0.053],
+            [0.898, 0.057, 0.067, 0.448, -0.041],
+            [0.995, 0.073, 0.083, 0.433, -0.023],
+            [1.089, 0.091, 0.102, 0.416, 0.004],
+            [1.144, 0.087, 0.096, 0.406, 0.018],
+            [1.197, 0.073, 0.08, 0.393, 0.026],
+            [1.27, 0.086, 0.093, 0.376, 0.018],
+            [1.352, 0.098, 0.107, 0.357, 0.003],
+            [1.427, 0.096, 0.115, 0.342, 0.007],
+            [1.49, 0.117, 0.136, 0.328, 0.016],
+            [1.552, 0.115, 0.122, 0.319, 0.02],
+            [1.601, 0.091, 0.098, 0.307, 0.014],
+            [1.628, 0.049, 0.063, 0.291, 0.007],
+            [1.63, 0.011, 0.02, 0.28, 0],
+          ].map(([y, w, d, x, z]) => [y, w * scale, d * scale, (x + armX) * side, z]);
+          top.push(
+            loft(
+              profile,
+              (y, u, v) => {
+                const a = u * side,
+                  arc = y - 0.054 * a;
+                const crown = y + 0.04 * a - 0.016 * v;
+                const gold = max(
+                  min(arc - 1.194, 1.406 - arc, 0.05 + 0.11 * a),
+                  min(crown - 1.487, 1.623 - crown, 0.075 + 0.1 * a),
+                  min(strip(0.1 * v + 0.033, 0.01), a, arc - 0.876, 1.104 - arc),
+                );
+                const seam =
+                  y < 0.858 ? 0.085 * v : y < 0.986 ? arc - 0.9 : y < 1.32 ? 1.16 - arc : crown - 1.566;
+                const palm = min(0.027 - Math.hypot(v * 0.079, y - 0.808), -a);
+                const inset = min(strip(crown - 1.474, 0.008), a + 0.25);
+                return [
+                  gold,
+                  seam,
+                  max(palm, min(strip(v * 0.09 - 0.013, 0.006), strip(y - 1.041, 0.053), a)),
+                  max(palm + 0.006, inset, min(0.063 - abs(v) * 0.09, arc - 1.135, 1.18 - arc)),
+                  1 + 0.077 * fall(y - 1.36, 0.068) * -v + 0.03 * fall(crown - 1.504, 0.022),
+                ];
+              },
+              6,
+              48,
+            ),
+          );
+          for (let f = 0; f < 4; f++) {
+            const z = -0.136 + 0.035 * f;
+            top.push(
+              loft(
+                [
+                  [0.709 + abs(f - 1) * 0.008, 0.01, 0.011, 0.425, z],
+                  [0.725 + abs(f - 1) * 0.008, 0.022, 0.018, 0.438, z],
+                  [0.759, 0.024, 0.019, 0.461, z + 0.01],
+                  [0.789, 0.022, 0.018, 0.478, z + 0.017],
+                ].map(([y, w, d, x, z]) => [y, w, d, side * (x + armX), z]),
+                (y) => [-1, y - 0.751],
+                3,
+                12,
+              ),
+            );
+          }
+          top.push(
+            loft(
+              [
+                [0.75, 0.012, 0.014],
+                [0.772, 0.024, 0.029],
+                [0.811, 0.025, 0.033],
+                [0.842, 0.013, 0.019],
+              ],
+              (y) => [0.02, y - 0.785],
+              3,
+              16,
+            ).translate(side * (0.414 + armX), 0, -0.132),
+          );
+          // Recessed spinal exhausts and swept stabilizers blend into the back.
+          const wing = jet ? 0.49 : nano ? 0.128 : heavy ? 0.06 : 0.022;
+          top.push(
+            loft(
+              [
+                [1.17, 0.029, 0.026, 0.097, 0.119],
+                [1.233, 0.051, 0.054, 0.107, 0.128],
+                [1.34, 0.075, 0.069, 0.132, 0.15],
+                [1.435, 0.101, 0.084, 0.162, 0.151],
+                [1.525, 0.094, 0.084, 0.19 + wing * 0.17, 0.142],
+                [1.599, 0.079, 0.065, 0.201 + wing * 0.47, 0.122],
+                [1.645 + wing * 0.19, 0.047, 0.043, 0.202 + wing * 0.75, 0.112],
+                [1.655 + wing * 0.26, 0.008, 0.011, 0.211 + wing, 0.107],
+              ].map(([y, w, d, x, z]) => [y, w * scale, d * scale, x * side, z]),
+              (y, u, v) => {
+                const q = 0.09 * u * side + 0.01,
+                  channel = strip(q, 0.024);
+                const ribs = sin((y - 1.25) * (nano ? 231 : 139)) * 0.006;
+                return [
+                  min(strip(q, 0.039), v),
+                  y < 1.41 ? ribs : y - 1.587,
+                  min(strip(q, 0.009), strip(y - 1.484, 0.073), v),
+                  min(channel, v, 1.567 - y),
+                ];
+              },
+              6,
+              36,
+              0.78,
+            ),
+          );
+        }
+        for (const side of [-1, 1]) {
+          const foot = loft(
+            [
+              [0.008, 0.074, 0.144, 0.049, -0.065],
+              [0.02, 0.087, 0.164, 0.048, -0.072],
+              [0.055, 0.091, 0.164, 0.047, -0.072],
+              [0.087, 0.089, 0.147, 0.045, -0.06],
+              [0.116, 0.082, 0.116, 0.044, -0.035],
+              [0.157, 0.073, 0.09, 0.04, -0.006],
+              [0.215, 0.071, 0.084, 0.037, 0],
+              [0.314, 0.09, 0.112, 0.031, 0.013],
+              [0.39, 0.099, 0.12, 0.028, 0.018],
+              [0.449, 0.081, 0.099, 0.023, 0.002],
+              [0.505, 0.082, 0.103, 0.02, -0.018],
+              [0.548, 0.085, 0.097, 0.014, -0.012],
+              [0.625, 0.103, 0.124, 0.006, -0.007],
+              [0.719, 0.119, 0.14, -0.003, -0.002],
+              [0.802, 0.126, 0.15, -0.012, 0.003],
+              [0.89, 0.129, 0.15, -0.022, 0.008],
+              [0.95, 0.117, 0.14, -0.031, 0.006],
+              [1.005, 0.096, 0.117, -0.048, 0],
+              [1.043, 0.05, 0.058, -0.06, 0],
+              [1.05, 0.018, 0.021, -0.066, 0],
+            ].map(([y, w, d, x, z]) => [y, w * (heavy ? 1.07 : 1), d * scale, side * x, z]),
+            (y, u, v) => {
+              const a = side * u,
+                arc = y - 0.046 * a - 0.026 * v;
+              const tendon = 0.12 * (a - 0.53 - 0.22 * cos(y * 14));
+              const gold = max(
+                min(strip(tendon, 0.025), arc - 0.55, 0.855 - arc),
+                min(0.067 - abs(v) * 0.09, a, arc - 0.195, 0.406 - arc),
+              );
+              const seam =
+                y < 0.135
+                  ? y - 0.06
+                  : y < 0.39
+                    ? 0.222 - arc
+                    : y < 0.517
+                      ? arc - 0.446
+                      : y < 0.707
+                        ? 0.561 - arc
+                        : arc - 0.805;
+              const vent = min(strip(u * 0.085, 0.018), v, strip(y - 0.312, 0.104));
+              return [
+                gold,
+                seam,
+                min(strip(u * 0.085, 0.006), v, strip(y - 0.312, 0.081)),
+                max(vent, 0.033 - y, min(v * 0.05, strip(y - 0.491, 0.022))),
+                1 + 0.052 * fall(y - 0.498, 0.046) * max(0, -v),
+              ];
+            },
+            4,
+            48,
+            0.84,
+          ).translate(side * 0.155, 0, 0);
+          top.push(foot);
+        }
+
+        // Rotate from VECTOR's -Z to Neonhain's +Z, pivot at the waist.
+        const vertices = [];
+        for (const { pts, idx, fields } of top) {
+          const normals = new Float32Array(pts.length);
+          for (let i = 0; i < idx.length; i += 3) {
+            const a = idx[i] * 3,
+              b = idx[i + 1] * 3,
+              c = idx[i + 2] * 3;
+            const x = pts[b] - pts[a],
+              y = pts[b + 1] - pts[a + 1],
+              z = pts[b + 2] - pts[a + 2];
+            const u = pts[c] - pts[a],
+              v = pts[c + 1] - pts[a + 1],
+              w = pts[c + 2] - pts[a + 2];
+            for (const j of [a, b, c]) {
+              normals[j] += y * w - z * v;
+              normals[j + 1] += z * u - x * w;
+              normals[j + 2] += x * v - y * u;
+            }
+          }
+          for (const id of idx) {
+            const j = id * 3,
+              k = id * 4;
+            const nx = normals[j],
+              ny = normals[j + 1],
+              nz = normals[j + 2],
+              len = Math.hypot(nx, ny, nz) || 1;
+            vertices.push(
+              -pts[j],
+              pts[j + 1] - 1,
+              -pts[j + 2],
+              -nx / len,
+              ny / len,
+              -nz / len,
+              // Interpolate signed fields across triangles. The fractional material
+              // coordinate carries seam distance without adding a vertex attribute.
+              fields[k],
+              fields[k + 2],
+              fields[k + 3],
+              50 + index * 2 + min(0.42, max(-0.42, fields[k + 1] * 32)),
+            );
+          }
+        }
+        return vertices;
+      }
+      // VECTOR · local flight controller. The car stays in Neonhain's parkedCars.
+      const vectorFrames = [
+        { name: "Atlas", power: "Schild", cooldown: 12, speed: 43, armor: 150 },
+        { name: "Stratos", power: "Turbo", cooldown: 7, speed: 63, armor: 95 },
+        { name: "Helios", power: "Lanze", cooldown: 8, speed: 52, armor: 110 },
+        { name: "Nano", power: "Reparatur", cooldown: 10, speed: 54, armor: 100 },
+      ];
+      let vectorFlight = null,
+        vectorMesh = null,
+        vectorModel = -1,
+        vectorFX = null;
+      const vectorButtons = new Map();
+      const vectorEl = (id) => document.getElementById("vector-" + id);
+      const vectorHeld = (code) => heldKeys.has(code) || [...vectorButtons.values()].includes(code);
+      const vectorClamp = (v, min, max) => Math.min(max, Math.max(min, v));
+      function vectorBearing(p) {
+        const a = Math.atan2(p.x - state.x, p.z - state.z) - state.heading;
+        return Math.atan2(Math.sin(a), Math.cos(a));
+      }
+      function vectorDistance(p) {
+        return Math.hypot(p.x - state.x, p.z - state.z, p.y - vectorFlight.y);
+      }
+      function vectorHint(text, seconds = 3.5) {
+        const v = vectorFlight;
+        v.message = text;
+        v.messageTime = seconds;
+      }
+      function vectorReady() {
+        if (
+          state.cruise ||
+          airFlight ||
+          activeRoof ||
+          roofLift ||
+          cableDeck ||
+          hotelFloor ||
+          arcadeAbove ||
+          inHotel() ||
+          inSunArcade() ||
+          isCafeInterior(state.x, state.z) ||
+          eastVenueAt(state.x, state.z) ||
+          oldTownInteriorAt(state.x, state.z) ||
+          sportHallContains(state.x, state.z)
+        )
+          return "Zum Start auf eine freie Straße gehen.";
+        if (
+          isStoryActive() ||
+          state.parkingRun ||
+          state.quayTour.active ||
+          sportRun ||
+          [driveSchool, autocross, kitchenJob, portFreight, recoveryJob, cityChapter, stormRide, floodWatch].some(
+            (job) => job && !["idle", "done", "failed"].includes(job.stage),
+          ) ||
+          guestTarget() ||
+          customRoute ||
+          activeDistrictTour
+        )
+          return "Laufenden Auftrag zuerst beenden.";
+        if (
+          !state.onFoot &&
+          (Math.abs(state.speed) > VEHICLE_STOP_SPEED || state.fuelService || state.repairTime > 0)
+        )
+          return "Zum Anlegen anhalten und Service abwarten.";
+        return "";
+      }
+      function launchVector(mission) {
+        if (!gl || graphicsLost || vectorFlight || state.phase === "ended") return;
+        const block = vectorReady();
+        if (block) {
+          vectorEl("note").textContent = block;
+          if (state.phase === "running") travelHint(block);
+          return;
+        }
+        const intro = state.phase === "intro";
+        if (state.phase !== "running") startGame();
+        if (!state.onFoot) toggleVehicle();
+        if (!state.onFoot) return;
+        clearInputs();
+        const index = Number(vectorEl("frame").value || 2);
+        const frame = vectorFrames[index];
+        const home = {
+          x: state.x,
+          z: state.z,
+          y: groundHeight(state.x, state.z) + oldTownWalkHeight(state.x, state.z),
+          heading: state.heading,
+        };
+        const v = (vectorFlight = {
+          index,
+          frame,
+          home,
+          y: home.y + 1,
+          altitude: 43,
+          speed: 0,
+          bank: 0,
+          hp: frame.armor,
+          energy: 100,
+          stage: "rise",
+          mission: mission ? "signal" : "free",
+          gate: 0,
+          targets: [],
+          shots: [],
+          beam: null,
+          time: 0,
+          hit: 0,
+          portrait: false,
+          power: 0,
+          reload: 0,
+          gun: 0,
+          message: "",
+          messageTime: 0,
+
+          gatePoints: [
+            { x: 0, z: 85, y: 43 },
+            { x: 95, z: 140, y: 43 },
+          ],
+        });
+        if (mission) {
+          if (intro) state.timeOfDay = 0.21;
+          state.heading += vectorBearing(v.gatePoints[0]);
+          vectorHint("Mira · Zwei Relais sind ausgefallen. Flieg durch die Ringe.", 5);
+        } else vectorHint("Freiflug · V zum Landen über einer Straße");
+        state.pulse = null;
+        state.walkMoving = false;
+        document.body.classList.add("vector-mode");
+        vectorEl("hud").hidden = false;
+        vectorEl("note").textContent = vectorInstructions;
+        canvas.focus?.({ preventScroll: true });
+        if (vectorModel !== index) {
+          if (vectorMesh && vectorMesh.generation === graphicsGeneration) gl.deleteBuffer?.(vectorMesh.buffer);
+          vectorMesh = makeBuffer(vectorShell(index));
+          vectorModel = index;
+        }
+        if (!vectorFX) vectorFX = makeVectorFX();
+        updateVectorHud();
+      }
+      function clearVector() {
+        vectorFlight = null;
+        vectorButtons.clear();
+        document.body.classList.remove("vector-mode");
+        vectorEl("hud").hidden = true;
+      }
+      function finishVector(restore = false) {
+        const v = vectorFlight;
+        const won = v.mission === "return" && !restore && Math.hypot(state.x - v.home.x, state.z - v.home.z) < 22;
+        if (restore) {
+          state.x = v.home.x;
+          state.z = v.home.z;
+          state.heading = v.home.heading;
+        }
+        clearVector();
+        clearInputs();
+        if (restore && state.lastVehicle && parkedCars.includes(state.lastVehicle))
+          toggleVehicle(state.lastVehicle);
+        state.speed = state.vx = state.vz = 0;
+        if (won) {
+          state.score += 1200;
+          state.checkpoints++;
+        }
+        travelHint(
+          won
+            ? "Mira · Netz stabil. Nachtstrom abgeschlossen! +1200"
+            : restore
+              ? "Rückkehr zum Startpunkt"
+              : "Anzug abgelegt · E am Auto zum Einsteigen",
+        );
+        updateTravelMode();
+        updateHud(0.13);
+        canvas.focus?.({ preventScroll: true });
+      }
+      function vectorLanding() {
+        const v = vectorFlight;
+        if (!v || v.stage !== "flight") return;
+        if (v.mission === "return" && Math.hypot(state.x - v.home.x, state.z - v.home.z) > 20)
+          return vectorHint("Zurück zum Startsignal fliegen oder über Pause abbrechen.");
+        if (v.mission !== "return" && v.mission !== "free")
+          return vectorHint("Einsatz läuft · Abbruch über Pause");
+        const nearHome = Math.hypot(state.x - v.home.x, state.z - v.home.z) <= 20;
+        const x = nearHome ? v.home.x : state.x,
+          z = nearHome ? v.home.z : state.z;
+        // Only descend onto open street space, never into interiors or onto water.
+        for (let r = 0; r <= 12; r += 1.5)
+          for (let i = 0; i < (r ? 16 : 1); i++) {
+            const a = x + r * Math.sin((i * Math.PI) / 8),
+              b = z + r * Math.cos((i * Math.PI) / 8);
+            const street =
+              Math.abs(a) <= 204 &&
+              Math.abs(b) <= 204 &&
+              Math.min(Math.abs(a - 50 * Math.round(a / 50)), Math.abs(b - 50 * Math.round(b / 50))) < 6.4;
+            const eastRoad =
+              a > 200 &&
+              a < 1216 &&
+              (Math.abs(b) < 10 ||
+                (a < 626 && Math.abs(b - 50) < 5) ||
+                (a > 582 &&
+                  a < 744 &&
+                  Math.abs(b) > 62 &&
+                  Math.abs(b) < 112 &&
+                  (Math.abs(a - 584) < 3 ||
+                    Math.abs(a - 742) < 3 ||
+                    Math.abs(Math.abs(b) - 65) < 3 ||
+                    Math.abs(Math.abs(b) - 109) < 3)));
+            if ((street || (nearHome && r === 0) || eastRoad) && walkCanStand(a, b)) {
+              v.landing = { x: a, z: b, y: groundHeight(a, b) + oldTownWalkHeight(a, b) + 1 };
+              v.stage = "land";
+              v.portrait = false;
+              v.speed = 0;
+              vectorHint("Landung · Anzug wird abgelegt");
+              return;
+            }
+          }
+        vectorHint("Keine freie Straße. Richtung Zentrum oder zum Auto fliegen.");
+      }
+      function vectorEnemy(x, z, y, boss = false) {
+        return {
+          x,
+          z,
+          y,
+          ox: x,
+          oz: z,
+          oy: y,
+          hp: boss ? 24 : 4,
+          boss,
+          clock: boss ? 1.8 : 2.5 + (x % 3) * 0.3,
+          flash: 0,
+        };
+      }
+      function vectorTarget() {
+        const v = vectorFlight;
+        if (v.mission === "signal") return v.gatePoints[v.gate];
+        if (v.targets.length) {
+          const rank = (p) => Math.abs(vectorBearing(p)) * 50 + vectorDistance(p);
+          return v.targets.reduce((a, b) => (rank(a) < rank(b) ? a : b));
+        }
+        return { ...v.home, y: 43 };
+      }
+      function vectorPower() {
+        const v = vectorFlight;
+        if (!v || v.stage !== "flight" || v.reload > 0) return;
+        v.reload = v.frame.cooldown;
+        v.power = [5, 3, 2.4, 4][v.index];
+        vectorHint(v.frame.name + " · " + v.frame.power, 1.3);
+      }
+      function vectorCombat(v, dt) {
+        for (const e of v.targets) {
+          e.x = e.ox + Math.sin(v.time * 0.74 + e.oz) * (e.boss ? 14 : 6);
+          e.z = e.oz + Math.cos(v.time * 0.87 + e.ox) * 6;
+          e.y = e.oy + Math.sin(v.time * 1.6 + e.ox) * 2;
+          e.flash = Math.max(0, e.flash - dt);
+          const d = vectorDistance(e);
+          e.clock -= dt;
+          if (d < 100 && e.clock <= 0) {
+            const ratio = (e.boss ? 32 : 24) / Math.max(1, d);
+            v.shots.push({
+              x: e.x,
+              y: e.y,
+              z: e.z,
+              dx: (state.x - e.x) * ratio,
+              dy: (v.y - e.y) * ratio,
+              dz: (state.z - e.z) * ratio,
+              life: 5,
+            });
+            e.clock = e.boss ? 1.1 : 3.3;
+          }
+        }
+        for (const p of v.shots) {
+          p.life -= dt;
+          p.x += p.dx * dt;
+          p.y += p.dy * dt;
+          p.z += p.dz * dt;
+          if (vectorDistance(p) < 2.6) {
+            p.life = 0;
+            if (!(v.power > 0 && v.index === 0)) {
+              v.hp -= 12;
+              v.hit = 0.35;
+            }
+          }
+        }
+        v.shots = v.shots.filter((p) => p.life > 0);
+        if (v.hp <= 0) {
+          v.hp = v.frame.armor;
+          v.shots = [];
+          v.energy = 100;
+          state.x = v.gatePoints[1].x;
+          state.z = v.gatePoints[1].z;
+          v.speed = 0;
+          v.y = v.altitude = 43;
+          state.heading += vectorBearing(vectorTarget());
+          vectorHint("Mira · Neustart am Relais. Weiche den roten Salven aus.");
+          return;
+        }
+        const target = vectorTarget(),
+          d = vectorDistance(target);
+        v.lock = v.targets.length > 0 && d < 92 && (Math.abs(vectorBearing(target)) < 0.53 || d < 14);
+        const lance = v.index === 2 && v.power > 0;
+        if ((state.input.handbrake || vectorHeld("Space") || lance) && v.gun <= 0 && (v.energy >= 7 || lance)) {
+          v.gun = lance ? 0.11 : 0.19;
+          if (!lance) v.energy -= 7;
+          const [dx, dz] = forwardVector(state.heading);
+          if (v.lock) {
+            target.hp -= lance ? 2 : 1;
+            target.flash = 0.12;
+            if (target.hp <= 0) {
+              spawnParticles(target.x, target.y, target.z, 20, "spark");
+              v.targets = v.targets.filter((p) => p !== target);
+              if (!v.targets.length) {
+                if (v.mission === "drones") {
+                  v.mission = "boss";
+                  v.targets = [vectorEnemy(190, 62, 49, true)];
+                  vectorHint("Mira · Der Störsender sitzt im Kern. Jetzt die Spezialfähigkeit einsetzen!");
+                } else {
+                  v.mission = "return";
+                  v.shots = [];
+                  v.lock = false;
+                  vectorHint("Mira · Signal frei. Zurück zum Auto und mit V landen.", 5);
+                }
+              }
+            }
+          }
+          v.beam = { end: v.lock ? target : { x: state.x + dx * 82, y: v.y, z: state.z + dz * 82 }, life: 0.105 };
+        }
+      }
+      function stepVector(dt) {
+        const v = vectorFlight;
+        if (!v || state.phase !== "running") return;
+        v.time += dt;
+        state.stats.playTime += dt;
+        advanceWorldClock(dt);
+        v.messageTime -= dt;
+        v.hit -= dt;
+        v.gun -= dt;
+        v.reload = Math.max(0, v.reload - dt);
+        v.power -= dt;
+        if (v.beam) v.beam.life -= dt;
+        if (v.stage === "rise") {
+          v.y = Math.min(v.altitude, v.y + dt * 27);
+          if (v.y >= v.altitude) v.stage = "flight";
+        } else if (v.stage === "land") {
+          const p = v.landing;
+          state.x += (p.x - state.x) * Math.min(1, dt * 6);
+          state.z += (p.z - state.z) * Math.min(1, dt * 6);
+          v.y = Math.max(p.y, v.y - dt * 25);
+          if (v.y <= p.y) {
+            if (!walkCanStand(p.x, p.z)) {
+              v.stage = "rise";
+              vectorHint("Landefläche belegt. Neuer Anflug.");
+              return;
+            }
+            state.x = p.x;
+            state.z = p.z;
+            return finishVector();
+          }
+        } else {
+          const pressed = (k, action) => Number(vectorHeld(k) || state.input[action]);
+          const turn = pressed("KeyD", "right") - pressed("KeyA", "left") + (gamepadInput.x || 0);
+          const throttle = pressed("KeyW", "gas") - pressed("KeyS", "brake") - (gamepadInput.y || 0);
+          if (turn || throttle || state.input.handbrake || vectorHeld("Space")) v.portrait = false;
+          state.heading -= vectorClamp(turn, -1, 1) * dt * 1.78;
+          v.bank += (turn * 0.43 - v.bank) * Math.min(1, dt * 6);
+          v.altitude = vectorClamp(
+            v.altitude + (Number(vectorHeld("KeyU")) - Number(vectorHeld("KeyJ"))) * dt * 25,
+            38,
+            120,
+          );
+          v.y += (v.altitude - v.y) * Math.min(1, dt * 6);
+          if (v.index === 3 && v.power > 0) v.hp = Math.min(v.frame.armor, v.hp + dt * 14);
+          const turbo = v.index === 1 && v.power > 0;
+          const wanted = vectorClamp(throttle, -1, 1) * (throttle < 0 ? 22 : turbo ? 104 : v.frame.speed);
+          v.speed += (wanted - v.speed) * (1 - Math.exp(-dt * (throttle ? 3.5 : 6)));
+          const [fx, fz] = forwardVector(state.heading);
+          state.x = vectorClamp(state.x + fx * dt * v.speed, -235, 1235);
+          state.z = vectorClamp(state.z + fz * dt * v.speed, -285, 255);
+          v.energy = Math.min(100, v.energy + dt * 19);
+          if (v.mission === "signal" && vectorDistance(vectorTarget()) < 13) {
+            if (++v.gate === 2) {
+              v.mission = "drones";
+              v.targets = [vectorEnemy(149, 164, 43), vectorEnemy(161, 136, 47), vectorEnemy(131, 105, 44)];
+              vectorHint("Mira · Drei Drohnen. Ziele in Flugrichtung und halte Feuer.");
+            } else vectorHint("Mira · Erstes Relais online. Nach links zum zweiten.");
+          }
+          if (v.targets.length || v.mission === "free") {
+            if (v.targets.length) v.portrait = false;
+            vectorCombat(v, dt);
+          }
+        }
+        if (v.time >= (v.paintAt || 0)) {
+          updateVectorHud();
+          v.paintAt = v.time + 0.08;
+        }
+      }
+      function vectorCamera() {
+        const v = vectorFlight,
+          [fx, fz] = forwardVector(state.heading);
+        if (v.portrait) {
+          const dist = canvas.width < canvas.height ? 3.5 : 2.55;
+          return {
+            position: [state.x + fx * dist + fz * 0.68, v.y + 0.38, state.z + fz * dist - fx * 0.68],
+            look: [state.x, v.y + 0.17, state.z],
+          };
+        }
+        const d = (canvas.width < canvas.height ? 5.7 : 4.4) + Math.abs(v.speed) * 0.024;
+        const side = canvas.width < canvas.height ? 0.18 : 0.7;
+        // Shoulder camera looks down over rooftops without hiding the flight line.
+        return {
+          position: [state.x - fx * d + fz * side, v.y + 1.6, state.z - fz * d - fx * side],
+          look: [state.x + fx * 11, v.y - 0.95, state.z + fz * 11],
+        };
+      }
+      function makeVectorFX() {
+        const ring = [],
+          jet = [],
+          bolt = [],
+          bar = [],
+          core = [];
+        for (let i = 0; i < 64; i++) {
+          const p = (j, r) => [Math.cos((j * Math.PI) / 32) * r, Math.sin((j * Math.PI) / 32) * r, 0];
+          pushQuad(
+            ring,
+            p(i, 9),
+            p(i, 9.42),
+            p(i + 1, 9.42),
+            p(i + 1, 9),
+            [0, 0, 1],
+            hexToRgb(i % 8 === 0 ? "#ffe68b" : "#42eeff"),
+            49,
+          );
+          if (i % 2 === 0)
+            pushQuad(
+              ring,
+              p(i, 9.8),
+              p(i, 10.22),
+              p(i + 0.7, 10.22),
+              p(i + 0.7, 9.8),
+              [0, 0, 1],
+              [0.48, 0.93, 1],
+              49,
+            );
+        }
+        for (let i = 0; i < 12; i++) {
+          const p = (j, r, y) => [Math.cos((j * Math.PI) / 6) * r, y, Math.sin((j * Math.PI) / 6) * r];
+          pushQuad(
+            jet,
+            p(i, 0.077, 0),
+            p(i + 1, 0.077, 0),
+            p(i + 1, 0.006, -1),
+            p(i, 0.006, -1),
+            [0, 1, 0],
+            [0.35, 0.86, 1],
+            49,
+          );
+        }
+        pushBox(bar, 0, -0.045, 0.5, 0.09, 0.09, 1, "#86f9ff", 49);
+        pushBox(bolt, 0, -0.32, 0, 0.64, 0.64, 0.64, "#ff4722", 49);
+        pushBox(core, 0, -0.8, 0, 2.4, 1.6, 2.4, "#28344c", 48);
+        for (const side of [-1, 1]) {
+          pushBox(core, side * 2, 0, 0, 2.8, 0.56, 0.74, "#6d384d", 48);
+          pushBox(core, side * 3, 0.1, 0, 1.6, 0.9, 1.8, "#263546", 48);
+          pushBox(core, side * 3, 0.38, 0, 1.72, 0.21, 1.92, "#ff4930", 49);
+          pushBox(core, 0, -0.32, side * 1.21, 1.5, 0.65, 0.1, "#ff612b", 49);
+        }
+        return {
+          ring: makeBuffer(ring),
+          jet: makeBuffer(jet),
+          bolt: makeBuffer(bolt),
+          bar: makeBuffer(bar),
+          core: makeBuffer(core),
+        };
+      }
+      function drawVector() {
+        const v = vectorFlight,
+          f = vectorFX;
+        gl.disable(gl.CULL_FACE);
+        const lean = vectorClamp(v.speed / 40, -0.28, 1.29);
+        const bob = shouldReduceMotion("transition") ? 0 : 0.044 * Math.sin(v.time * 3);
+        const body = mat4Tilt(state.x, v.y + bob, state.z, state.heading, v.bank, lean, 1);
+        drawMesh(vectorMesh, body);
+        for (const s of [-1, 1]) {
+          const m = mat4Transform(s * 0.2, -0.97, 0.055, 0, 1);
+          m[5] = 0.47 + Math.abs(v.speed) * 0.022 + (reducedMotion.matches ? 0 : 0.045 * Math.sin(v.time * 30));
+          drawMesh(f.jet, mat4Mul(body, m));
+        }
+        if (!v.portrait && (v.mission === "signal" || v.mission === "return")) {
+          const p = vectorTarget();
+          drawMesh(f.ring, mat4Transform(p.x, p.y, p.z, state.heading, 1));
+        }
+        for (const e of v.targets) {
+          const yaw = Math.atan2(state.x - e.x, state.z - e.z);
+          drawMesh(e.boss ? f.core : storyDroneMesh, mat4Transform(e.x, e.y, e.z, yaw, e.boss ? 2 : 2.9));
+          if (e.boss)
+            for (const s of [-1, 1]) {
+              drawMesh(f.ring, mat4Tilt(e.x, e.y, e.z, yaw, s * v.time, s * 0.45, 0.68));
+            }
+          if (e.flash > 0 && !reducedMotion.matches) drawMesh(f.bolt, mat4Transform(e.x, e.y + 0.7, e.z, yaw, 5));
+        }
+        for (const p of v.shots) drawMesh(f.bolt, mat4Transform(p.x, p.y, p.z, v.time * 3, 1.4));
+        if (v.beam?.life > 0) {
+          const { x, y, z } = v.beam.end,
+            dx = x - state.x,
+            dy = y - v.y,
+            dz = z - state.z;
+          const m = mat4Tilt(
+            state.x,
+            v.y + 0.1,
+            state.z,
+            Math.atan2(dx, dz),
+            0,
+            -Math.atan2(dy, Math.hypot(dx, dz)),
+            v.power > 0 ? 2.3 : 1,
+          );
+          m[8] = dx;
+          m[9] = dy;
+          m[10] = dz;
+          drawMesh(f.bar, m);
+        }
+        gl.enable(gl.CULL_FACE);
+      }
+      function updateVectorHud() {
+        const v = vectorFlight,
+          p = vectorTarget(),
+          d = Math.round(vectorDistance(p));
+        const degrees = Math.round((-vectorBearing(p) * 180) / Math.PI);
+        const label = {
+          free: "Freiflug · Startpunkt",
+          signal: "Relais " + (v.gate + 1) + " / 2",
+          drones: "Drohnen × " + v.targets.length,
+          boss: "Störkern · " + Math.ceil((p.hp / 24) * 100) + " %",
+          return: "Rückflug",
+        }[v.mission];
+        const locked = v.targets.length && v.lock;
+        const close = v.mission === "return" && Math.hypot(p.x - state.x, p.z - state.z) <= 20;
+        const turn = Math.abs(degrees) < 9 ? "↑" : degrees < 0 ? "←" : "→";
+        const message = close
+          ? "Jetzt landen"
+          : locked
+            ? "Erfasst · Feuer"
+            : turn + " " + Math.abs(degrees) + "° · " + d + " m";
+        vectorEl("view").hidden = v.stage !== "flight" || !!v.targets.length;
+        vectorEl("view").textContent = v.portrait ? "Zurück" : "Ansicht";
+        vectorEl("lock").hidden = v.portrait;
+        vectorEl("goal").textContent = label + "   ·   " + message;
+        vectorEl("telemetry").textContent =
+          v.frame.name.toUpperCase() +
+          "   " +
+          Math.round(v.y) +
+          " m   /   " +
+          Math.round(Math.abs(v.speed) * 3.6) +
+          " km/h";
+        vectorEl("hp").value = v.hp / v.frame.armor;
+        vectorEl("energy").value = v.energy / 100;
+        vectorEl("power").textContent = v.frame.power + (v.reload > 0 ? " " + Math.ceil(v.reload) : "");
+        vectorEl("power").disabled = v.reload > 0;
+        const readout =
+          v.messageTime > 0
+            ? v.message
+            : v.targets.length
+              ? "Feuer halten · U / J ausweichen"
+              : v.mission === "signal"
+                ? "Zielhöhe 43 m · Durch die Ringe fliegen"
+                : "V · Auf einer Straße landen";
+        if (vectorEl("readout").textContent !== readout) vectorEl("readout").textContent = readout;
+        vectorEl("lock").textContent = locked ? "◎" : "＋";
+        vectorEl("hud").dataset.hit = v.hit > 0 ? "yes" : "no";
+      }
+      const vectorInstructions =
+        "V · Anzug starten oder landen   /   WASD · Steuern   /   U und J · Höhe   /   Leertaste · Feuer   /   Q · Fähigkeit   /   C · Ansicht";
+      vectorEl("launch").addEventListener("click", () => launchVector(true));
+      vectorEl("free").addEventListener("click", () => launchVector(false));
+      function vectorView() {
+        if (!vectorFlight || vectorFlight.stage !== "flight" || vectorFlight.targets.length) return;
+        vectorFlight.portrait = !vectorFlight.portrait;
+        updateVectorHud();
+        canvas.focus?.();
+      }
+      vectorEl("view").addEventListener("click", vectorView);
+      vectorEl("pause").addEventListener("click", togglePause);
+      vectorEl("power").addEventListener("click", () => {
+        vectorPower();
+        canvas.focus?.();
+      });
+      vectorEl("land").addEventListener("click", () => {
+        vectorLanding();
+        canvas.focus?.();
+      });
+      for (const code of ["KeyA", "KeyD", "KeyW", "KeyS", "KeyU", "KeyJ", "Space"]) {
+        const el = vectorEl(code);
+        el.addEventListener("pointerdown", (e) => {
+          if (!vectorFlight || state.phase !== "running" || e.button > 0) return;
+          e.preventDefault();
+          canvas.focus?.();
+          el.setPointerCapture?.(e.pointerId);
+          vectorButtons.set(e.pointerId, code);
+        });
+        for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+          el.addEventListener(type, (e) => vectorButtons.delete(e.pointerId));
+      }
       const KEY_MAP = {
         KeyW: "gas",
         ArrowUp: "gas",
@@ -18238,6 +19346,12 @@
           syncInput();
         }
         if (!gamepadArmed) return;
+        if (vectorFlight) {
+          if (next.resume && !previous.resume) togglePause();
+          if (state.phase === "running" && next.vehicle && !previous.vehicle) vectorLanding();
+          if (state.phase === "running" && next.park && !previous.park) vectorPower();
+          return;
+        }
         if (
           state.onFoot &&
           (state.story.stage === "fight" || state.dockJob.stage === "guards") &&
@@ -18285,7 +19399,7 @@
       }
       function syncInput() {
         for (const k of Object.keys(state.input)) state.input[k] = false;
-        for (const key of heldKeys) state.input[KEY_MAP[key]] = true;
+        for (const key of heldKeys) if (KEY_MAP[key]) state.input[KEY_MAP[key]] = true;
         const heldTouchActions = new Set(touchActions.values());
         const steeringOnKeyboard = [...heldKeys].some(
           (k) => KEY_MAP[k] === "left" || KEY_MAP[k] === "right",
@@ -18319,6 +19433,7 @@
         steerTrack.setAttribute?.("aria-valuenow", String(Math.round(-amount * 100)));
       }
       function clearInputs() {
+        vectorButtons.clear();
         footLookPointer = null;
         heldKeys.clear();
         planeHeightKeys.clear();
@@ -18381,6 +19496,20 @@
           return;
         }
         if (isInteractiveTarget(event.target) && event.code !== "Escape") return;
+        if (state.phase === "running" && event.code === "KeyV") {
+          event.preventDefault();
+          if (!event.repeat) vectorFlight ? vectorLanding() : launchVector(false);
+          return;
+        }
+        if (vectorFlight && state.phase === "running" && !["KeyP","Escape"].includes(event.code)) {
+          if (event.code === "KeyC" && !event.repeat) vectorView();
+          if (event.code === "KeyQ" && !event.repeat) vectorPower();
+          if (["KeyU","KeyJ"].includes(event.code)) heldKeys.add(event.code);
+          if (!KEY_MAP[event.code]) {
+            if (["KeyQ","KeyU","KeyJ"].includes(event.code)) event.preventDefault();
+            return;
+          }
+        }
         if (state.phase === "running" && !event.repeat) {
           const menuAction = keyboardMenuAction(event.key, event.target === canvas);
           if (menuAction) {
@@ -21004,6 +22133,7 @@
         canvas.focus({ preventScroll: true });
       }
       function recoverPlayer() {
+        if (vectorFlight) return finishVector(true);
         if (airFlight) return finishAirFlight(airFlight.from, false);
         if (state.cruise) return finishHarborCruise(false);
         if (state.onFoot && state.lastVehicle) {
@@ -21682,6 +22812,8 @@
         hud.inert = true;
         overlayStats.hidden = mode !== "ended";
         startButton.hidden = mode !== "intro";
+        vectorEl("entry").hidden = mode === "ended" || !!vectorFlight || graphicsLost;
+        vectorEl("note").textContent = vectorReady() || vectorInstructions;
         syncHomeFurnishMenu();
         syncHomeStartMenu();
         promenadeStart.hidden = mode !== "intro";
@@ -21722,6 +22854,11 @@
               : state.onFoot
                 ? "Weiter zu Fuß"
                 : "Weiterfahren";
+          if (vectorFlight) {
+            resumeButton.textContent = "Flug fortsetzen";
+            recoverButton.textContent = "Flug abbrechen";
+            pausedMission.textContent = vectorEl("goal").textContent + " · " + vectorInstructions;
+          }
           resumeButton.focus?.({ preventScroll: true });
         } else if (mode === "ended") {
           finalScore.textContent = String(state.score);
@@ -22231,6 +23368,7 @@
         }
       }
       function restartGame() {
+        clearVector();
         kitchenJob=null;portFreight=null;
         stopMuseumVoice();seenMuseumPieces.clear();currentMuseumPiece=openMuseumPiece=null;
         cityChapter={stage:"idle",choice:null};stormRide={stage:"idle",gate:0};recoveryJob=null;
@@ -23582,7 +24720,8 @@
         const mapModalOpen = destinationDialog.open || mapLayersDialog.open;
         if (!mapModalOpen) pollGamepad();
         if (state.phase === "running" && !mapModalOpen) {
-          if (airFlight) updateEastFlight(dt);
+          if (vectorFlight) stepVector(dt);
+          else if (airFlight) updateEastFlight(dt);
           else if (state.cruise) updateHarborCruise(dt);
           else if (state.onFoot) updateWalking(dt);
           else updateCar(dt);
@@ -23590,7 +24729,7 @@
           wheelAngle = rollWheel(wheelAngle, state.vx * fx + state.vz * fz, dt);
           if (!state.onFoot && !state.cruise && state.speed > 5)
             testPedestrianContact(state.x, state.z, 1.3);
-          updateArcadeAlert(dt);
+          if (!vectorFlight) updateArcadeAlert(dt);
           updateTraffic(dt);
           updatePedestrians(dt);
           for (let i = dismountedNpcs.length - 1; i >= 0; i -= 1) {
@@ -23608,20 +24747,22 @@
             if (npc.life <= 0) dismountedNpcs.splice(i, 1);
           }
           updateParticles(dt);
-          updateHarborStory(dt);
-          updateDockJob(dt);
-          updateFunkwerkStory(dt);
-          updateQuayTour();
-          updateMissionRoute(dt);
-          updateEmptyCarFerry(dt);
-          updateEmptyNeonTrain(dt);
-          updatePersonalRoute(dt, state.cruise ? currentCruisePose() : airFlight ?? state);
-          updateWorkshop(dt);
-          updateFuelService(dt);
-          updateGarageDoor(dt);
-          updateParkingChallenge(dt);
-          updateHud(dt);
-          drawMinimap();
+          if (!vectorFlight) {
+            updateHarborStory(dt);
+            updateDockJob(dt);
+            updateFunkwerkStory(dt);
+            updateQuayTour();
+            updateMissionRoute(dt);
+            updateEmptyCarFerry(dt);
+            updateEmptyNeonTrain(dt);
+            updatePersonalRoute(dt, state.cruise ? currentCruisePose() : airFlight ?? state);
+            updateWorkshop(dt);
+            updateFuelService(dt);
+            updateGarageDoor(dt);
+            updateParkingChallenge(dt);
+            updateHud(dt);
+            drawMinimap();
+          }
         } else if (state.phase === "intro") {
           drawMinimap();
         }
@@ -23647,7 +24788,7 @@
         gl.uniform1f(uniforms.uWet, wet);
         const aspect = canvas.width / Math.max(1, canvas.height);
         // Runde 17: dynamisches FOV (höheres Tempo = weiteres Sichtfeld) + Shake
-        const cameraActive=state.phase==="running"&&state.onFoot&&!state.cruise&&!airFlight&&activityGearEnabled("camera");
+        const cameraActive=!vectorFlight&&state.phase==="running"&&state.onFoot&&!state.cruise&&!airFlight&&activityGearEnabled("camera");
         activityCameraFrame.hidden=!cameraActive||!!benchmark;
         const fovDeg = benchmark ? 59 : state.onFoot ? activityCameraFov(true,cameraActive) : 59 + Math.min(11, Math.abs(state.speed) * 0.22);
         const shake = cameraShakeStrength(state.shake, !!benchmark || shouldReduceMotion("shake"));
@@ -23656,7 +24797,7 @@
         const proj = mat4Perspective((fovDeg * Math.PI) / 180, aspect, 0.5, 420);
         const fwd = forwardVector(state.heading);
         const boatPose = currentCruisePose();
-        const walkCamera = state.onFoot ? walkingCameraGoal(state.x, state.z, state.heading) : null;
+        const walkCamera = vectorFlight ? vectorCamera() : state.onFoot ? walkingCameraGoal(state.x, state.z, state.heading) : null;
         const airCamera = airFlight
           ? {
               position: [state.x - fwd[0] * (airFlight.kind === "plane" ? 32 : 14), airFlight.height + (airFlight.kind === "plane" ? 14 : 8.8), state.z - fwd[1] * (airFlight.kind === "plane" ? 32 : 14)],
@@ -23682,14 +24823,14 @@
           cameraHeight,
           state.z - fwd[1] * camDist,
         ];
-        const cameraMode = airFlight ? "air-" + airFlight.kind : state.cruise ? "ferry" : state.onFoot ? "walk" : cockpit ? "cockpit" : "drive";
+        const cameraMode = vectorFlight ? "vector" : airFlight ? "air-" + airFlight.kind : state.cruise ? "ferry" : state.onFoot ? "walk" : cockpit ? "cockpit" : "drive";
         const modeChanged = previousCameraMode !== null && previousCameraMode !== cameraMode;
         const originalCamera = camera.pos;
         if (benchmark) {
           camera.pos = benchmark.pose.position;
         } else {
           previousCameraMode = cameraMode;
-          const pan = cameraPanAmount(dt, !!modeCamera, modeChanged, shouldReduceMotion("transition"));
+          const pan = vectorFlight ? 1 : cameraPanAmount(dt, !!modeCamera, modeChanged, shouldReduceMotion("transition"));
           for (let i = 0; i < 3; i += 1) camera.pos[i] += (desired[i] - camera.pos[i]) * pan;
           const forwardSpeed = state.vx * fwd[0] + state.vz * fwd[1];
           camera.lookAhead = cameraLookAhead(camera.lookAhead, forwardSpeed, state.onFoot, dt);
@@ -24165,7 +25306,9 @@
         for (const pose of parkedPoses) drawMesh(shadowMesh, pose);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
-        if (state.onFoot && !state.cruise && !airFlight) {
+        if (vectorFlight) {
+          drawVector();
+        } else if (state.onFoot && !state.cruise && !airFlight) {
           const pose = walkFrame(state.walkPhase, state.walkMoving);
           const carryingFood=kitchenJob?.stage==="drop"&&state.dockJob.stage!=="drop";
           const carrying=carryingFood||state.dockJob.stage==="drop";

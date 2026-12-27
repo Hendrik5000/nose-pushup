@@ -284,7 +284,9 @@ function runGameSandbox(
     "\n;Object.assign(globalThis.__game, { stepArcadeFlight, setMapStyle, mapRouteInk, setPersonalRouteProfile, personalStops, addPersonalWaypoint, renamePersonalWaypoint, movePersonalWaypoint, removePersonalWaypoint, worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, setFinderFollow, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, getEastDesignSelection: () => eastDesignSelection, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   const lighting =
     "\n;Object.assign(globalThis.__game, { applyHudSize, hud, shadowView, chaseFraming, blockVisible, blockBounds, crossingKit, crossingBlocks, shopFront, rowHouse, playerPedestrianMesh, pedestrianMeshes });";
-  vm.runInNewContext(inlineJs + exposure + graphics + lighting, context, {
+  const flight =
+    "\n;Object.assign(globalThis.__game, {launchVector,stepVector,vectorPower,vectorLanding,vectorBearing,vectorTarget,vectorDistance,togglePause,flight:()=>vectorFlight});";
+  vm.runInNewContext(inlineJs + exposure + graphics + lighting + flight, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   type SunView = { x: number; z: number; dx: number; dz: number };
@@ -616,7 +618,19 @@ function runGameSandbox(
     buildTrafficCar: (color: string) => number[];
     VERTEX_FLOATS: number;
     updateCar: (dt: number) => void;
+    launchVector: (mission: boolean) => void;
+    stepVector: (dt: number) => void;
+    vectorPower: () => void;
+    vectorLanding: () => void;
+    vectorTarget: () => { x: number; z: number; y: number };
+    vectorBearing: (p: { x: number; z: number }) => number;
+    vectorDistance: (p: { x: number; z: number; y: number }) => number;
+    togglePause: () => void;
+    flight: () => { stage: string; time: number; mission: string } | null;
+    toggleVehicle: () => void;
     state: {
+      onFoot: boolean;
+      lastVehicle: unknown;
       phase: string;
       x: number;
       z: number;
@@ -1746,7 +1760,10 @@ test("Neonhain: vehicle glass and lamps have separate materials without clipping
   }
   assert.ok(html.includes("vMaterial > 3.5 && vMaterial < 4.5"));
   assert.match(html, /const camDist = 11\.6 \+ Math\.min/);
-  assert.match(html, /const walkCamera = state\.onFoot \? walkingCameraGoal/);
+  assert.match(
+    html,
+    /const walkCamera = vectorFlight \? vectorCamera\(\) : state\.onFoot \? walkingCameraGoal/,
+  );
 });
 
 test("Neonhain: touch steering has a neutral center and scales smoothly to full lock", () => {
@@ -7272,4 +7289,61 @@ test("Neonhain: Gras, Laub und Fensterdetails sind an die Qualität gebunden und
   assert.match(html, /function greenRange\(scale\) \{\s*if \(scale <= 0\.6\) return null;/);
   assert.match(html, /if \(!ext \|\| attribs\.aPatch < 0 \|\| attribs\.aGround < 0\) return null;/);
   assert.match(html, /nightGlow = greenery = undefined;/);
+});
+
+test("Neonhain VECTOR: launch, pause, aerial combat, landing and re-entry use one world", () => {
+  const g = runGameSandbox();
+  const { state: s } = g;
+  const tick = (n: number) => {
+    for (let i = 0; i < n; i++) g.stepVector(0.05);
+  };
+  s.speed = 14;
+  g.launchVector(true);
+  assert.equal(g.flight(), null);
+  s.speed = 0;
+  g.launchVector(true);
+  assert.equal(g.flight()?.stage, "rise");
+  const parked = s.lastVehicle;
+  assert.ok(parked && s.onFoot);
+  tick(34);
+  assert.equal(g.flight()?.stage, "flight");
+  g.togglePause();
+  const before = g.flight()?.time;
+  tick(20);
+  assert.equal(g.flight()?.time, before);
+  g.togglePause();
+  g.vectorLanding();
+  assert.equal(g.flight()?.stage, "flight");
+  const phases = new Set<string>();
+  for (let i = 0; i < 1500; i++) {
+    const v = g.flight();
+    if (!v) break;
+    phases.add(v.mission);
+    const target = g.vectorTarget();
+    const turn = g.vectorBearing(target);
+    const distance = g.vectorDistance(target);
+    const enemy = ["drones", "boss"].includes(v.mission);
+    s.input.left = turn > 0.05;
+    s.input.right = turn < -0.05;
+    s.input.gas = Math.abs(turn) < 0.22 && distance > (enemy ? 45 : 12);
+    s.input.handbrake = enemy;
+    if (v.mission === "boss" && distance < 75 && Math.abs(turn) < 0.3) g.vectorPower();
+    if (v.mission === "return" && distance <= 13) g.vectorLanding();
+    tick(1);
+  }
+  assert.deepEqual([...phases], ["signal", "drones", "boss", "return"]);
+  assert.equal(g.flight(), null);
+  assert.equal(s.score, 1200);
+  assert.equal(s.checkpoints, 1);
+  assert.ok(s.onFoot && s.lastVehicle === parked);
+  g.toggleVehicle();
+  assert.equal(s.onFoot, false);
+  assert.equal(s.lastVehicle, null);
+  g.launchVector(false);
+  tick(40);
+  assert.equal(g.flight()?.mission, "free");
+  g.recoverPlayer();
+  assert.equal(g.flight(), null);
+  assert.equal(s.onFoot, false);
+  assert.equal(s.score, 1200);
 });
