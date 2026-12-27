@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from "lucide-react";
 import type { CallState } from "@/lib/calls/call-session";
+import {
+  createRemotePlaybackController,
+  type RemotePlaybackState,
+} from "@/lib/calls/remote-playback";
 import type { ActiveCall } from "./CallProvider";
 
 function formatDuration(seconds: number): string {
@@ -14,9 +18,9 @@ function phaseLabel(state: CallState): string {
     case "ringing":
       return "Klingelt…";
     case "connecting":
-      return "Verbinde…";
+      return state.message ?? "Verbinde…";
     case "connected":
-      return "Verbunden";
+      return state.remoteStream ? "Verbunden" : "Verbunden · Warte auf Ton/Bild";
     case "failed":
     case "ended":
       return state.message ?? "Anruf beendet.";
@@ -24,14 +28,22 @@ function phaseLabel(state: CallState): string {
 }
 
 export function ActiveCallOverlay({ call, state }: { call: ActiveCall; state: CallState }) {
-  const remoteRef = useRef<HTMLVideoElement>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement>(null);
+  const remoteAudioRef = useRef<HTMLAudioElement>(null);
   const localRef = useRef<HTMLVideoElement>(null);
   const [seconds, setSeconds] = useState(0);
+  const [playbackState, setPlaybackState] = useState<RemotePlaybackState>("waiting");
+  const [playback] = useState(() => createRemotePlaybackController(setPlaybackState));
+  const video = call.kind === "video";
+  const over = state.phase === "ended" || state.phase === "failed";
 
   useEffect(() => {
-    if (remoteRef.current)
-      remoteRef.current.srcObject = (state.remoteStream as MediaStream | null) ?? null;
-  }, [state.remoteStream]);
+    playback.connect(
+      video ? remoteVideoRef.current : remoteAudioRef.current,
+      over ? null : ((state.remoteStream as MediaStream | null) ?? null),
+    );
+    return () => playback.disconnect();
+  }, [playback, video, over, state.remoteStream]);
   useEffect(() => {
     if (localRef.current)
       localRef.current.srcObject = (state.localStream as MediaStream | null) ?? null;
@@ -45,8 +57,6 @@ export function ActiveCallOverlay({ call, state }: { call: ActiveCall; state: Ca
     return () => clearInterval(timer);
   }, [state.startedAt]);
 
-  const over = state.phase === "ended" || state.phase === "failed";
-  const video = call.kind === "video";
   const initial = call.peer.name.slice(0, 1).toUpperCase() || "?";
 
   return (
@@ -57,15 +67,18 @@ export function ActiveCallOverlay({ call, state }: { call: ActiveCall; state: Ca
       data-no-module-swipe
       className="social-call fixed inset-0 z-[110] flex flex-col bg-black text-white"
     >
-      {/* The remote element always exists so audio plays in audio-only calls too. */}
-      <video
-        ref={remoteRef}
-        autoPlay
-        playsInline
-        className={
-          video && state.remoteStream ? "absolute inset-0 h-full w-full object-cover" : "hidden"
-        }
-      />
+      {/* Exactly one unmuted remote output: an audio element for voice calls, a video
+          element for video calls. Playback is checked explicitly instead of assuming autoplay. */}
+      {video ? (
+        <video
+          ref={remoteVideoRef}
+          autoPlay
+          playsInline
+          className={state.remoteStream ? "absolute inset-0 h-full w-full object-cover" : "hidden"}
+        />
+      ) : (
+        <audio ref={remoteAudioRef} autoPlay className="sr-only" aria-hidden="true" />
+      )}
       {!(video && state.remoteStream) && (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
           <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-white/10 text-4xl font-semibold">
@@ -102,6 +115,28 @@ export function ActiveCallOverlay({ call, state }: { call: ActiveCall; state: Ca
           className="absolute right-4 top-20 h-36 w-24 rounded-xl border border-white/30 bg-black object-cover [transform:scaleX(-1)]"
         />
       )}
+      {!over &&
+        Boolean(state.remoteStream) &&
+        (playbackState === "starting" ||
+          playbackState === "blocked" ||
+          playbackState === "failed") && (
+          <div className="relative z-10 mx-auto w-[min(90%,24rem)] rounded-2xl bg-black/80 p-3 text-center outline outline-1 outline-white/20">
+            <p role="status" className="text-sm text-white/85">
+              {playbackState === "starting"
+                ? "Wiedergabe wird gestartet …"
+                : playbackState === "blocked"
+                  ? "Der Browser hat die automatische Wiedergabe blockiert."
+                  : "Ton oder Bild konnte nicht gestartet werden."}
+            </p>
+            <button
+              type="button"
+              onClick={() => playback.retry()}
+              className="mt-2 min-h-11 rounded-full bg-white px-4 text-sm font-medium text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+            >
+              {video ? "Ton und Bild starten" : "Ton aktivieren"}
+            </button>
+          </div>
+        )}
       <div className="relative z-10 flex items-center justify-center gap-4 bg-gradient-to-t from-black/80 to-transparent p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <button
           type="button"

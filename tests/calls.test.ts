@@ -416,3 +416,41 @@ test("peer creation failure cleans already acquired media and reports failure", 
   assert.equal(t.media.stopped, 2);
   assert.deepEqual(t.ended, [true]);
 });
+
+test("streamless audio and separate video tracks are both collected without duplicates", async () => {
+  const t = setup("callee", { createRemoteStream: (tracks) => ({ tracks }) });
+  await t.session.start();
+  const audio = { kind: "audio" };
+  const video = { kind: "video" };
+  t.peer.ontrack?.({ streams: [], track: audio });
+  assert.deepEqual(t.session.getState().remoteStream, { tracks: [audio] });
+  t.peer.ontrack?.({ streams: [{ tracks: [video] }], track: video });
+  assert.deepEqual(t.session.getState().remoteStream, { tracks: [audio, video] });
+  const prior = t.session.getState().remoteStream;
+  t.peer.ontrack?.({ streams: [], track: audio });
+  assert.equal(t.session.getState().remoteStream, prior);
+  const staleTrack = t.peer.ontrack;
+  t.session.dispose();
+  staleTrack?.({ streams: [], track: { kind: "audio" } });
+  assert.equal(t.session.getState().remoteStream, null);
+});
+
+test("brief disconnection is shown as reconnecting and preserves duration on recovery", async () => {
+  let now = 100;
+  const t = setup("callee", { now: () => now, disconnectGraceMs: 2700 });
+  await t.session.start();
+  t.peer.setState("connected");
+  assert.equal(t.session.getState().startedAt, 100);
+  t.peer.setState("disconnected");
+  assert.equal(t.session.getState().phase, "connecting");
+  assert.match(t.session.getState().message ?? "", /wiederhergestellt/);
+  const timer = t.timers.find((x) => x.ms === 2700);
+  assert.ok(timer);
+  now = 500;
+  t.peer.setState("connected");
+  assert.equal(t.session.getState().phase, "connected");
+  assert.equal(t.session.getState().startedAt, 100);
+  assert.equal(t.session.getState().message, null);
+  assert.equal(timer.cleared, true);
+  assert.deepEqual(t.ended, []);
+});

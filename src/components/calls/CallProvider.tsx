@@ -123,6 +123,7 @@ function AccountCallProvider({
         transport: createSupabaseCallTransport(),
         createPeer: () => createBrowserPeer() as never,
         getMedia: (kind) => getCallMedia(kind) as never,
+        createRemoteStream: (tracks) => new MediaStream([...tracks] as MediaStreamTrack[]),
       });
       const next: ActiveCall = { ...call, session };
       activeRef.current = next;
