@@ -2,6 +2,7 @@ import { ALO_APP_REGISTRY } from "./app-registry";
 import { ALO_GAMES } from "./games-catalog";
 import { ALO_WORKSPACE_TOOLS } from "./home-app-menus";
 import { PROFILE_SETTINGS_CATEGORIES } from "./profile-settings";
+import { answerMiraSupportHelp } from "./mira-support-help";
 
 type ProductArea = Readonly<{
   id: string;
@@ -19,8 +20,9 @@ const details: Readonly<
 > = {
   settings: {
     features:
-      "Konto, Apps, Navigation, Design, Benachrichtigungen, Datenschutz, Sicherheit und Hilfe.",
-    limits: "Keine automatische Änderung oder Einsicht in Schlüssel.",
+      "Konto, Apps, Navigation, Design, Benachrichtigungen, Datenschutz, Sicherheit und Hilfe. Unter /settings/notifications: Browser-Berechtigung, tägliche Erinnerung, Cloud Push für Nexus/Anrufe/Battle und Aufgaben-Erinnerungen.",
+    limits:
+      "Keine automatische Änderung oder Einsicht in Schlüssel. Browser-Berechtigung und aktive Push-Registrierung beweisen keine Zustellung.",
     extraAliases: [
       "kontoeinstellungen",
       "dunkelmodus",
@@ -90,10 +92,19 @@ const details: Readonly<
       "Freie KI-Anfragen benötigen einen unterstützten verfügbaren Anbieter; lokale Produktübersicht und feste App-Vorlagen nicht. Persönliche Trainings-/Chat-Daten nur mit ausdrücklicher Freigabe; keine allgemeinen Produktionsrechte.",
   },
   nexus: {
-    features: "Räume, Direktnachrichten, Reaktionen, Suche, Nachrichten und Anhänge.",
+    features:
+      "Räume, Direktnachrichten, Reaktionen, Suche, Nachrichten, Anhänge sowie Sprach- und Videoanrufe zwischen Freunden.",
     limits:
-      "Cloud- oder lokaler Modus; lokales Speichern ist nicht gleich Zustellung, keine Kommunikation ohne Nutzeraktion.",
-    extraAliases: ["nachrichten", "direktnachrichten", "räume", "chatverlauf"],
+      "Cloud- oder lokaler Modus; lokales Speichern ist nicht gleich Zustellung. Verbindung und hörbarer Ton sind getrennt zu prüfen. Keine Kommunikation ohne Nutzeraktion.",
+    extraAliases: [
+      "nachrichten",
+      "direktnachrichten",
+      "räume",
+      "chatverlauf",
+      "nexus anruf",
+      "nexus anrufe",
+      "nexus tonprüfung",
+    ],
   },
   training: {
     features: "Trainingsübersicht, Gym, Tagesziele und Trainingsfortschritt.",
@@ -305,6 +316,8 @@ export function answerMiraProductQuestion(userMessage: string): MiraLocalProduct
   const clean = userMessage.normalize("NFKC").trim();
   // Never swallow multi-sentence requests, quoted text, attached instructions or commands.
   if (!clean || clean.length > 200 || /[\n;!]|[?]\s*\S/.test(clean)) return null;
+  const supportHelp = answerMiraSupportHelp(clean);
+  if (supportHelp) return supportHelp;
   const query = words(clean).trim();
   const overview =
     /^(?:bitte )?(?:welche apps (?:hat alo|gibt es in alo|gibt es bei alo|sind in alo verfügbar)|(?:welche|was für) funktionen hat alo|was ist alo|was kann alo|was kann mira in alo|was kannst du in alo|was gibt es in alo|was kann ich in alo machen)(?: bitte)?$/.test(

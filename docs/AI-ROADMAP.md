@@ -2903,3 +2903,9 @@ tests/theme.test.ts
 - [ ] Vollsuite, echte Mobilgeräte, Leistung unter Last und Abnahme mit angemeldeter Alo-Sitzung offen. Lokaler Stand ohne Push, PR, Merge oder Live-Veröffentlichung.
 
 - [x] 27.12. · Jarvis-Korrektur: bestehender Kamera-Regressionstest prüft jetzt die drei tatsächlichen Zweige (VECTOR, Fußweg, Fahrzeug) statt der alten starren Textform. Zwei gezielte lokale Tests grün. Unveränderte Spiellogik; vollständige CI und Live-Abnahme weiterhin separat.
+
+
+### 2026-12-27 · Mira: visuelle lokale Alo-Hilfe
+
+- [x] Lokal fünf passende Support-Checklisten für Zustellbereitschaft, Nexus-Ton, Leitstellenzugang, Dock-Ordner und Marketplace-Sichtbarkeit ergänzt. Eng begrenzte Fragen, Mischaufträge und mehrdeutige Befehle bleiben im normalen Ablauf. Keine automatische Zustellung, Installation, Rechteänderung oder Übermittlung. 7 gezielte lokale Tests und Produktantwort-Quellenprobe erfolgreich.
+- [ ] CI, tatsächliche UI- und Live-Abnahme separat nachweisen; kein neuer externer KI-Anbieter.
