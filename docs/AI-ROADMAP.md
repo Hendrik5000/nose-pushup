@@ -2820,3 +2820,10 @@ tests/theme.test.ts
 - [x] Dekorative Szene hinter Miras leerer Startansicht: Horizont steigt aus WebGL-Nebel auf, Morgenlicht im hellen und Nachtlicht im dunklen Modus. Nebelschicht auch über dem Login-Bild. Aufbau, Texte, Navigation und Abläufe unverändert; die Szene verschwindet mit der ersten Nachricht. Gestaltungsidee nach der freien MotionSites-Vorlage „Solar Fog“, ohne fremde Medien oder externe Aufrufe.
 - [x] Standbild bei reduzierter Bewegung, Pause bei verdeckter Seite, ausgeblendet bei Farbwelt „Kontrast“ und hohem Kontrast. Tests, Typecheck, Lint und Build lokal bestanden; Chromium bei 320, 390 und 1440 px in beiden Modi.
 - [ ] Bildrate und Akkuverbrauch auf echten Smartphones prüfen. Kein Live-Publish.
+
+### 2026-12-27 · Paketsicherheit und Dashboard als Dock-Option
+
+- [x] Gemeldete Paketlücken in `package-lock.json` und `bun.lock` geschlossen; beide Audits melden 0. `package.json` unverändert.
+- [x] Dashboard als freiwillige App unter `/dashboard`: in der Bibliothek auswählbar, ins Dock ablegbar, endet über dem Dock. Standard-Dock und Startseite Mira unverändert.
+- [x] Dashboard-Kopf mit lebendem Nebel, eigenem Nachtlicht, aufsteigenden Bergen und nacheinander einfliegenden Karten; Standbild bei reduzierter Bewegung, Nebel pausiert außerhalb des Sichtbereichs.
+- [ ] Lovable-Build mit dem neuen `bun.lock` und Dashboard auf echtem Gerät prüfen. Kein Live-Publish.

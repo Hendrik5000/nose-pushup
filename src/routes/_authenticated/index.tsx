@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import {
   useCallback,
   useEffect,
@@ -129,6 +129,9 @@ import {
 } from "@/lib/mira-inline-dictation";
 import { currentMiraSession, handoffToMira, readMiraDraft } from "@/lib/mira-handoff";
 import "@/mira-home-overlay.css";
+
+/** The view is also mounted at /dashboard, so it reads the shared layout route. */
+const authenticatedRoute = getRouteApi("/_authenticated");
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
@@ -403,7 +406,7 @@ function HomeAppHub({
   displayName: string | null | undefined;
   avatarUrl: string | null | undefined;
 }) {
-  const { user } = Route.useRouteContext();
+  const { user } = authenticatedRoute.useRouteContext();
   useHomeAppAccountSync(user.id);
   const activeUserIdRef = useRef<string | null>(user.id);
   activeUserIdRef.current = user.id;
@@ -2531,7 +2534,7 @@ function HubArtwork({ kind }: { kind: HubArtworkKind }) {
 }
 
 function MiraOverlayLauncher() {
-  const { user } = Route.useRouteContext();
+  const { user } = authenticatedRoute.useRouteContext();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -2890,7 +2893,7 @@ function MiraOverlayLauncher() {
 }
 
 function Dashboard() {
-  const { user } = Route.useRouteContext();
+  const { user } = authenticatedRoute.useRouteContext();
   const { displayName, avatarUrl } = useHomeDayData(user.id, {
     fallbackName:
       (user.user_metadata?.display_name as string | undefined) ??

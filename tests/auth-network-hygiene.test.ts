@@ -57,7 +57,7 @@ test("sign-in redirect and optional root theme do not force auth user fetches", 
 });
 
 test("Home and the training app reuse the authenticated route user without extra user fetches", () => {
-  assert.match(homeRoute, /const \{ user \} = Route\.useRouteContext\(\)/);
+  assert.match(homeRoute, /const \{ user \} = authenticatedRoute\.useRouteContext\(\)/);
   assert.doesNotMatch(homeRoute, /supabase\.auth\.getUser\(\)/);
   assert.match(trainingRoute, /const \{ user \} = Route\.useRouteContext\(\)/);
   assert.match(trainingRoute, /<TrainingDashboard user=\{user\} \/>/);

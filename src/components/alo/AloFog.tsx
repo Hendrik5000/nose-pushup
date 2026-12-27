@@ -66,7 +66,8 @@ function createProgram(gl: WebGL2RenderingContext) {
 /**
  * Decorative live fog. It lifts once on arrival and again when the colour mode
  * changes. Without WebGL2 the canvas stays transparent; reduced motion draws a
- * single still frame. Rendering pauses while the page is hidden.
+ * single still frame. Rendering pauses while the page is hidden
+ * or the canvas is scrolled out of view.
  */
 export function AloFog({ tone }: { tone?: "night" }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -89,6 +90,7 @@ export function AloFog({ tone }: { tone?: "night" }) {
     let liftStart = performance.now();
     let last = 0;
     let frame = 0;
+    let onScreen = true;
 
     const draw = (now: number) => {
       const still = prefersStillness();
@@ -109,7 +111,8 @@ export function AloFog({ tone }: { tone?: "night" }) {
       schedule();
     };
     const schedule = () => {
-      if (!frame && !document.hidden && !prefersStillness()) frame = requestAnimationFrame(loop);
+      if (frame || !onScreen || document.hidden || prefersStillness()) return;
+      frame = requestAnimationFrame(loop);
     };
     const refresh = () => {
       cancelAnimationFrame(frame);
@@ -140,6 +143,13 @@ export function AloFog({ tone }: { tone?: "night" }) {
 
     const sizes = new ResizeObserver(resize);
     sizes.observe(canvas);
+    const visibility = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      if (onScreen) return refresh();
+      cancelAnimationFrame(frame);
+      frame = 0;
+    });
+    visibility.observe(canvas);
     const modes = new MutationObserver(syncMode);
     modes.observe(root, {
       attributes: true,
@@ -155,6 +165,7 @@ export function AloFog({ tone }: { tone?: "night" }) {
     return () => {
       stop();
       sizes.disconnect();
+      visibility.disconnect();
       modes.disconnect();
       scheme.removeEventListener("change", syncMode);
       motion.removeEventListener("change", refresh);

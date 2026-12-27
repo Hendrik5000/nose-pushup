@@ -22,7 +22,7 @@ const sections = [
   {
     id: "tools",
     label: "Alltag & Einstellungen",
-    apps: ["tools", "alarm", "marketplace", "settings"],
+    apps: ["dashboard", "tools", "alarm", "marketplace", "settings"],
   },
   { id: "other", label: "Weitere Apps", apps: [] },
 ] as const;

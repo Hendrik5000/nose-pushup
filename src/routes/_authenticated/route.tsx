@@ -65,7 +65,8 @@ function CurrentAuthenticatedLayout() {
     pathname === "/chat" ||
     pathname === "/gta6" ||
     pathname === "/clubs" ||
-    pathname === "/alarm";
+    pathname === "/alarm" ||
+    pathname === "/dashboard";
   const content = (
     <div className="alo-module-surface">
       <AloErrorBoundary section="Diese Seite">

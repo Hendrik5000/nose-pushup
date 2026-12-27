@@ -10,6 +10,7 @@ import {
   Folder,
   Gamepad2,
   Grid2X2,
+  LayoutDashboard,
   Mail,
   MessageCircle,
   Search,
@@ -115,6 +116,13 @@ const apps: readonly App[] = [
     href: "/sports",
     Icon: Activity,
     description: "Fußball, Spieltage und Tabelle",
+  },
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    href: "/dashboard",
+    Icon: LayoutDashboard,
+    description: "Widgets, Tageswerte und Aufgaben",
   },
   { id: "marketplace", label: "Marketplace", href: "/marketplace", Icon: Store },
   { id: "games", label: "Spiele", href: "/games", Icon: Gamepad2 },
@@ -380,6 +388,7 @@ export function AloMobileShell({
       data-alo-library-editing={library && editing ? true : undefined}
       data-alo-nexus={pathname === "/chat" || undefined}
       data-alo-mira={pathname === "/ai" || undefined}
+      data-alo-dashboard={pathname === "/dashboard" || undefined}
       data-alo-app-dock={
         pathname === "/gta6" || pathname === "/clubs" || pathname === "/alarm" || undefined
       }

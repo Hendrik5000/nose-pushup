@@ -281,7 +281,7 @@ test("Home game tiles are visible to every signed-in account and the Admin tile 
 test("Home Marketplace entry is available to every signed-in account and remounts on account change", () => {
   const dashboard = home.slice(dashboardStart);
   assert.match(dashboard, /<HomeAppHub[\s\S]*?key=\{user\.id\}/);
-  assert.match(hub, /const \{ user \} = Route\.useRouteContext\(\)/);
+  assert.match(hub, /const \{ user \} = authenticatedRoute\.useRouteContext\(\)/);
   assert.match(hub, /setCanSeeAdmin\(false\)/);
   assert.match(tileBuilder, /id: "marketplace"[\s\S]*?to: "\/marketplace"/);
   assert.doesNotMatch(adminGateBlock(tileBuilder), /id: "marketplace"/);

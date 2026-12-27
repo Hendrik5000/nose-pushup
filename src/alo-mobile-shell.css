@@ -1156,3 +1156,24 @@ html:root[data-alo-mobile-shell="true"][data-design-style]
   overflow-wrap: anywhere;
   border-radius: 999px;
 }
+
+/* The optional Dashboard is a fullscreen surface. Here it ends above the dock. */
+html[data-alo-mobile-shell="true"] body .alo-mobile-shell[data-alo-dashboard] {
+  --alo-shell-surface: light-dark(#fff, #000);
+  width: 100%;
+}
+html[data-alo-mobile-shell="true"]
+  body
+  .alo-mobile-shell[data-alo-dashboard]
+  main.alo-oneui9-fullscreen-home {
+  bottom: auto !important;
+  max-width: none !important;
+  height: calc(100dvh - var(--alo-shell-dock-height)) !important;
+  min-height: 0 !important;
+}
+html[data-alo-mobile-shell="true"]
+  body
+  .alo-mobile-shell[data-alo-dashboard]
+  .alo-mira-home-launcher {
+  bottom: calc(var(--alo-shell-dock-height) + 0.75rem) !important;
+}
