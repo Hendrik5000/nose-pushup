@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { aloAppSection, groupAloApps, suggestAloDockFolders } from "../src/lib/alo-app-sections.ts";
+
+test("groups actual visible apps by clear categories without adding, removing or reordering within a section", () => {
+  const apps = [
+    "mira",
+    "nexus",
+    "neonhain-city-drive",
+    "training",
+    "exercises",
+    "gta6",
+    "sport",
+    "marketplace",
+    "games",
+    "tools",
+    "postfach",
+    "settings",
+    "health",
+    "programs",
+    "calisthenics",
+    "run",
+    "season",
+    "battle",
+    "battle-league",
+    "leaderboard",
+    "clubs",
+    "alarm",
+  ].map((id) => ({ id, label: id }));
+  const groups = groupAloApps(apps);
+  assert.deepEqual(
+    groups.map((g) => g.label),
+    ["KI & Kommunikation", "Sport & Gesundheit", "Spiele", "Alltag & Einstellungen"],
+  );
+  assert.deepEqual(
+    groups[2].apps.map((a) => a.id),
+    ["neonhain-city-drive", "gta6", "games"],
+  );
+  assert.equal(groups[1].apps.length, 12);
+  assert.deepEqual(
+    groups.flatMap((g) => g.apps.map((a) => a.id)).sort(),
+    apps.map((a) => a.id).sort(),
+  );
+  assert.equal(groups[0].apps[0], apps[0]);
+});
+
+test("filtered results never invent entries, empty sections disappear and unknown future apps remain findable", () => {
+  assert.deepEqual(groupAloApps([]), []);
+  const groups = groupAloApps([{ id: "sport" }, { id: "future-app" }]);
+  assert.deepEqual(
+    groups.map((g) => g.id),
+    ["sports", "other"],
+  );
+  assert.equal(aloAppSection("health").id, "sports");
+  assert.equal(aloAppSection("games").id, "games");
+  assert.equal(aloAppSection("future-app").id, "other");
+});
+
+test("grouped app library and dock folder chooser preserve original access guards and pin/save actions", () => {
+  const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
+  const editor = readFileSync("src/components/alo/AloDockFolderEditor.tsx", "utf8");
+  assert.match(shell, /groupAloApps\(visible\)/);
+  assert.match(shell, /aloAppSection\(id\).label/);
+  assert.match(shell, /aria-labelledby=\{\x60alo-library-section-\$\{section.id\}\x60\}/);
+  assert.match(shell, /section.apps.map\(\(app\)/);
+  assert.match(shell, /library && libraryAccess === "granted"/);
+  assert.match(shell, /visible.length === 0 && !showAdmin && !showLeitstelle/);
+  assert.match(shell, /onPointerDown=\{\(e\) => grab\(e, app.id\)\}/);
+  assert.match(editor, /groupAloApps\(apps\)/);
+  assert.match(editor, /onSave\(draft\)/);
+  assert.match(editor, /draft.apps.includes\(app.id\)/);
+});
+
+test("sport and game folder suggestions are editable drafts, not automatic changes to pins or existing folders", () => {
+  const apps = [{ id: "sport" }, { id: "games" }, { id: "mira" }, { id: "neonhain-city-drive" }];
+  const existing = [{ label: "Mein Spieleordner", apps: ["neonhain-city-drive", "games"] }];
+  const suggestions = suggestAloDockFolders(apps, existing);
+  assert.deepEqual(suggestions, [{ label: "Sport & Gesundheit", apps: ["sport"] }]);
+  suggestions[0].apps.push("test");
+  assert.deepEqual(existing, [
+    { label: "Mein Spieleordner", apps: ["neonhain-city-drive", "games"] },
+  ]);
+  assert.equal(apps.length, 4);
+  assert.deepEqual(
+    suggestAloDockFolders(apps, [...existing, { label: "Sport & Gesundheit", apps: ["mira"] }]),
+    [],
+  );
+  const editor = readFileSync("src/components/alo/AloDockFolderEditor.tsx", "utf8");
+  assert.match(editor, /onClick=\{\(\) => setDraft\(suggestion\)\}/);
+  assert.match(editor, /onSave\(draft\)/);
+});
