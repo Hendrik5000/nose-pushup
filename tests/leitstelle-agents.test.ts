@@ -148,3 +148,46 @@ test("brief is explicit, read-only and local; no automatic sending or clipboard 
   assert.match(code, /Es wird nichts gesendet/);
   assert.doesNotMatch(code, /fetch\(|postMessage|clipboard|innerHTML|save\(/);
 });
+
+test("plan search matches multiple folded terms within only the selected task fields", () => {
+  const code = source.slice(
+    source.indexOf("function normalizePlanSearch("),
+    source.indexOf("function render(){"),
+  );
+  const match = runInNewContext(code + ";planSearchMatches");
+  const item = { ...task, title: "Straße prüfen", note: "Änderung für Codex" };
+  assert.equal(match(item, "STRASSE anderung"), true);
+  assert.equal(match(item, "   prüfen   codex "), true);
+  assert.equal(match(item, "straße unbekannt"), false);
+  assert.equal(match({ ...item, note: "" }, "codex"), false);
+  assert.equal(match(item, ""), true);
+});
+
+test("plan view always exposes active filters and sort, even when all tasks match", () => {
+  const code = source.slice(
+    source.indexOf("function normalizePlanSearch("),
+    source.indexOf("function render(){"),
+  );
+  const describe = runInNewContext(code + ";describePlanView", {
+    agentName: (id: string) => (id === "codex" ? "Codex" : "Nicht zugewiesen"),
+  });
+  assert.equal(describe("", "", "", "", "due"), "");
+  assert.equal(describe("  ", "", "", "", "due"), "");
+  assert.equal(
+    describe("PR", "doing", "Aufgabe", "codex", "title"),
+    "Suche · In Arbeit · Aufgabe · Codex · Titel A–Z",
+  );
+  assert.equal(
+    describe("", "", "", "unassigned", "priority"),
+    "Nicht zugewiesen · Priorität zuerst",
+  );
+  assert.match(source, /id="filter-summary" hidden/);
+  assert.match(source, /id="clear-visible"/);
+  assert.match(
+    source,
+    /clear-visible'\)\.onclick=\(\)=>\{resetFilters\(\);render\(\);\$\('#search'\)\.focus\(\)\}/,
+  );
+  assert.match(source, /filter-summary-label'\)\.textContent=description/);
+  assert.match(source, /textContent=description\?shown\.length/);
+  assert.match(source, /maxlength="120" placeholder="Aufgaben suchen"/);
+});
