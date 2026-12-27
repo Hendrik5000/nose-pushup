@@ -1758,3 +1758,17 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell/Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Kernabläufe in echtem Chromium automatisch prüfen | Lokal bestanden; GitHub-Lauf nach dem Push prüfen | Neu: `playwright.config.ts`, `tests/browser/fixtures.ts`, `tests/browser/navigation.spec.ts`. Geändert: `package.json`, `package-lock.json`, `bun.lock` (`@playwright/test` 1.63.0), `.github/workflows/ci.yml`. Elf Tests mit erfundenem Konto und Backend, ohne Zugriff auf echte Daten. Start: `npm run test:browser`. |
+
+
+## 2026-12-27 · MotionSites-Design-Skill für Codex
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Nutzerdatei als projektbezogenen Design-Skill anpassen | Lokal validiert; PR/CI offen | `.agents/skills/motionsites-design/SKILL.md`, `.agents/skills/motionsites-design/references/design-modes.md`, dieses Register und Roadmap. Eigene Design-Anleitung, keine übernommenen Skripte oder Medien, keine neue Abhängigkeit. Skill-Validator bestanden; globale Installation auf Cloud-Rechner schreibgeschützt. Kein Live-Publish. |
+
+
+## 2026-12-27 · Darts: vorübergehender Schutz gemeinsamer XP
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Unverifizierte Darts-XP vorübergehend absichern | Lokal geprüft; PR/CI offen | `src/components/DartsMiniGame.tsx`, `src/lib/darts-xp.functions.ts`, `tests/darts-match.test.ts`, `docs/security/darts-reward-hold/verified-only-draft.sql`, dieses Register und Roadmap. Spiel bleibt privat nutzbar; kein aufrufbarer XP-RPC im alten Server-Endpunkt. 13 lokal fokussierte Tests, Prettier; isoliertes PGlite prüft verweigerte RPC-Aufrufe und unveränderte Historie. Kein Remote-Datenbankzugriff, kein Live-Publish. |
