@@ -6,6 +6,7 @@ import { AloHomeLink } from "@/components/AloHomeLink";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { FeatureReleaseDigestPanel } from "@/components/admin/FeatureReleaseDigestPanel";
 import { AloLeitstellePanel } from "@/components/admin/AloLeitstellePanel";
+import { SharedApinexPanel } from "@/components/admin/SharedApinexPanel";
 import { markAdminAccessDeniedNotice } from "@/lib/admin-access-notice";
 import {
   getAdminAreaAccess,
@@ -158,6 +159,9 @@ function AdminOverview() {
               userId={user.id}
               canAccessAgentMail={roleAccess?.canManage === true}
             />
+          </AloErrorBoundary>
+          <AloErrorBoundary section="Gemeinsamer KI-Zugang" key={`apinex-${user.id}`}>
+            <SharedApinexPanel key={user.id} />
           </AloErrorBoundary>
           <AloErrorBoundary section="Feature-Digest" key={`digest-${user.id}`}>
             <FeatureReleaseDigestPanel />
