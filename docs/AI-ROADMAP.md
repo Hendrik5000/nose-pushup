@@ -2883,8 +2883,23 @@ tests/theme.test.ts
 - [x] Team-Einstiege AGENTS.md und CLAUDE.md verweisen auf eine gemeinsame Anleitung; eigener lokaler Alo-UI-Skill validiert. Bestehende DESIGN.md und AI-HANDOFF-Entscheidungen erhalten; keine neuen Runtime-Rechte, keine Daten-/App-Änderung.
 - [ ] Neue vertrauenswürdige Projekt-Sitzung nach GitHub-Merge prüfen. Keine Behauptung, dass alle externen Agenten bereits gelesen oder daraus trainiert wurden.
 
+
+### 2026-12-27 · Leitstelle: Zuständigkeiten und mögliche Doppelarbeit
+
+- [x] Claude als weitere rein manuelle Planungsoption, bisherige IDs bleiben erhalten. Optionaler Arbeitsbereich (max. 80 Zeichen) im Formular, Import/Export und privaten Plan sichtbar. Suche umfasst Arbeitsbereich.
+- [x] Hinweise auf gleich normalisierte Titel/Arbeitsbereiche ausdrücklich aktiver Aufgaben verschiedener registrierter Planungsagenten, kein behaupteter Git-Konflikt. Aktion führt zur exakten Menge betroffener Aufgaben, ohne Duplikate; bestehende Filter zurücksetzbar. 20 lokale Tests und JS-Syntax bestanden.
+- [ ] Erst neue CI und tatsächliche UI prüfen; reale Agentenkommunikation, Freigaben und Live-Abnahme separat offen. Keine automatische Zuteilung, Nachrichten oder neuen Rollen.
+
+
+### 2026-12-27 · Nexus Cleaner
+
+- [x] Lokal implementierte Speicherübersicht je aktivem Chat: sichtbare Dateiverweise, Größen unbekannt bei widersprüchlichen Metadaten, Suche und Größen-/Richtungsfilter mit Rücksetzen und Fokus, Nachrichtensprung; Löschung erst nach ausdrücklicher Bestätigung und nur eigene Nachricht. Kein automatischer Eingriff, keine zusätzlichen Abfragen. 11 gezielte Tests, strikte Helper-TS und zwei simulierte Proben erfolgreich.
+- [ ] CI, tatsächliches Mobil-/Desktop-UI-Verhalten und Live-Abnahme separat prüfen. Keine echten Nutzerdateien gelöscht, keine gemessene Speicherfreigabe behauptet.
+
 ### 2026-12-27 · Neonhain City Drive · VECTOR
 
 - [x] Lokal auf `feature/neonhain-vector` mit Code-Commit `e59e40132758a3e0dbb8958f75549e7a3cd6928f`. Das bestehende Spiel enthält den Freiflug mit vier aus VECTOR portierten Anzügen, den Wechsel zwischen Fahrzeug, Flug und Fußweg und den Einsatz „Nachtstrom“. Mira gibt lokale, ereignisabhängige Funksprüche. Der Spielekatalog nennt den Einstieg. Routen, Sandbox und Zugriffsprüfung bleiben unverändert.
 - [x] 7 gezielte Neonhain-Tests einschließlich eines simulierten Missionsdurchlaufs mit Wiedereinstieg, 16 Katalog-, Audio-, Registrierungs- und Zugriffstests sowie 1 Schutztest für die öffentlichen Build-Dateien bestanden. Vier endliche Anzugmeshes mit je 39.672 Dreiecken geprüft. Produktionsbuild, TypeScript und ESLint der beiden geänderten TS-Dateien bestanden. Chromium mit WebGL im lokalen Sandbox-iframe bei 320, 390 und 1140 Pixeln geprüft.
 - [ ] Vollsuite, echte Mobilgeräte, Leistung unter Last und Abnahme mit angemeldeter Alo-Sitzung offen. Lokaler Stand ohne Push, PR, Merge oder Live-Veröffentlichung.
+
+- [x] 27.12. · Jarvis-Korrektur: bestehender Kamera-Regressionstest prüft jetzt die drei tatsächlichen Zweige (VECTOR, Fußweg, Fahrzeug) statt der alten starren Textform. Zwei gezielte lokale Tests grün. Unveränderte Spiellogik; vollständige CI und Live-Abnahme weiterhin separat.

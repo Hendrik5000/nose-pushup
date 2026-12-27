@@ -38,7 +38,7 @@ test("Mira cannot expose the previous chat's call, export or action controls", (
 test("opening Nexus search while Mira is shown returns to the list", () => {
   assert.match(
     shell,
-    /"nexus-open-search": \(\) => \{\s*if \(miraOpen \|\| !active\) \{\s*setSearchOpen\(false\);\s*setMobileListOpen\(true\);\s*return;/,
+    /"nexus-open-search": \(\) => \{\s*setMediaScope\(""\);\s*if \(miraOpen \|\| !active\) \{\s*setSearchOpen\(false\);\s*setMobileListOpen\(true\);\s*return;/,
   );
   assert.match(shell, /\[active, exportActive, miraOpen\]/);
 });

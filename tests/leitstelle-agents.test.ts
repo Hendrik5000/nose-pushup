@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { parseLeitstellePlan } from "../src/lib/admin-leitstelle-policy.ts";
+import { isLeitstelleSave, parseLeitstellePlan } from "../src/lib/admin-leitstelle-policy.ts";
 const task = {
   id: "1",
   title: "Test",
@@ -13,9 +13,9 @@ const task = {
   note: "",
 };
 const source = readFileSync("private-admin-preview/leitstelle.html", "utf8");
-test("optional assignment preserves existing plans and all five agent IDs", () => {
+test("optional assignment preserves existing plans and all six planning agent IDs", () => {
   assert.deepEqual(parseLeitstellePlan([task]), [task]);
-  for (const assignee of ["mira", "codex", "jarvis", "cue", "lovable"]) {
+  for (const assignee of ["mira", "codex", "jarvis", "cue", "lovable", "claude"]) {
     assert.deepEqual(parseLeitstellePlan([{ ...task, assignee }]), [{ ...task, assignee }]);
   }
   for (const assignee of [null, {}, "unknown", "https://evil.example"]) {
@@ -32,15 +32,17 @@ test("isolated HTML importer preserves assignment and leaves old tasks unassigne
       { ...task, assignee: "codex" },
       { ...task, id: "2" },
       { ...task, id: "3", assignee: "unknown" },
+      { ...task, id: "4", assignee: "claude" },
     ],
     kinds: ["Aufgabe"],
     priorities: ["Normal"],
     statusList: ["Geplant"],
-    agentIds: new Set(["codex"]),
+    agentIds: new Set(["codex", "claude"]),
   });
   assert.equal(result[0].assignee, "codex");
   assert.equal(result[1].assignee, undefined);
   assert.equal(result[2].assignee, undefined);
+  assert.equal(result[3].assignee, "claude");
 });
 test("agent view is a planning-only feature, not an external dispatch", () => {
   assert.match(source, /Lokale Zuständigkeiten · noch keine direkte Verbindung/);
@@ -278,4 +280,162 @@ test("activity controls reveal loaded entries and retain independent expansion o
   get("#opened-more").onclick();
   assert.equal(get("#opened").children.length, 8);
   assert.equal(get("#opened-more").focused, true);
+});
+
+test("Claude is an explicit manual planning agent without any connection or command", () => {
+  assert.equal((source.match(/<option value="claude">Claude \(Opus\)<\/option>/g) ?? []).length, 2);
+  assert.match(
+    source,
+    /\["claude","Claude \(Opus\)","Eigenständige Entwicklung & Gestaltung · manuell geplant"\]/,
+  );
+  assert.match(source, /kein Online-Indikator/);
+  assert.match(source, /sendet keine Daten oder Befehle an externe Dienste/);
+});
+
+test("possible overlaps require an exact normalized active title and two different assigned agents", () => {
+  const normalize = source.slice(
+    source.indexOf("function normalizePlanSearch("),
+    source.indexOf("function planSearchMatches("),
+  );
+  const code = source.slice(
+    source.indexOf("function findPlanOverlap("),
+    source.indexOf("function render(){"),
+  );
+  const find = runInNewContext(normalize + code + ";findPlanOverlap", {
+    agentIds: new Set(["codex", "claude", "jarvis"]),
+  });
+  const rows = [
+    { ...task, title: "Browser   Größe", status: "In Arbeit", assignee: "codex" },
+    { ...task, id: "2", title: "browser grosse", status: "In Arbeit", assignee: "claude" },
+    { ...task, id: "3", title: "Browser Größe", status: "Geplant", assignee: "jarvis" },
+    { ...task, id: "4", title: "Browser Größe", status: "Erledigt", assignee: "jarvis" },
+    { ...task, id: "5", title: "Browser Größe", status: "In Arbeit", assignee: "codex" },
+    { ...task, id: "6", title: "Browser Größe", status: "In Arbeit", assignee: "untrusted" },
+    { ...task, id: "7", title: "Andere Aufgabe", status: "In Arbeit", assignee: "claude" },
+    { ...task, id: "8", title: "Andere Aufgabe", status: "In Arbeit", assignee: "claude" },
+  ];
+  assert.deepEqual(JSON.parse(JSON.stringify(find(rows))), [
+    { title: "Browser   Größe", agents: ["claude", "codex"] },
+  ]);
+  assert.match(source, /Kein bestätigter Datei- oder Git-Konflikt/);
+  assert.match(source, /assigned.filter\(x=>x.status==='In Arbeit'\).length/);
+});
+
+test("optional manual work area is bounded, preserved and conflict detection ignores nonactive work", () => {
+  assert.deepEqual(parseLeitstellePlan([{ ...task, workArea: "  Nexus Chat  " }]), [
+    { ...task, workArea: "Nexus Chat" },
+  ]);
+  for (const workArea of [null, {}, " ", "x".repeat(81)])
+    assert.equal(parseLeitstellePlan([{ ...task, workArea }]), null);
+  const normalize = source.slice(
+    source.indexOf("function normalizePlanSearch("),
+    source.indexOf("function planSearchMatches("),
+  );
+  const code = source.slice(
+    source.indexOf("function findAreaOverlap("),
+    source.indexOf("function render(){"),
+  );
+  const find = runInNewContext(normalize + code + ";findAreaOverlap", {
+    agentIds: new Set(["codex", "claude", "jarvis"]),
+  });
+  const rows = [
+    { ...task, title: "A", workArea: "Nexus   Chat", status: "In Arbeit", assignee: "codex" },
+    {
+      ...task,
+      id: "2",
+      title: "B",
+      workArea: "nexus chat",
+      status: "In Arbeit",
+      assignee: "claude",
+    },
+    { ...task, id: "3", title: "A", workArea: "Nexus Chat", status: "Geplant", assignee: "jarvis" },
+    { ...task, id: "4", title: "C", workArea: "Mira", status: "In Arbeit", assignee: "jarvis" },
+    { ...task, id: "5", title: "D", workArea: "Mira", status: "In Arbeit", assignee: "jarvis" },
+  ];
+  assert.deepEqual(JSON.parse(JSON.stringify(find(rows))), [
+    { area: "Nexus   Chat", agents: ["claude", "codex"] },
+  ]);
+  assert.match(source, /name="workArea" maxlength="80"/);
+  assert.match(source, /form.elements.workArea.value=x.workArea\|\|''/);
+});
+
+test("isolated plan import, brief and save preserve work area without granting agent access", () => {
+  const clean = source.slice(
+    source.indexOf("function cleanPlan(input)"),
+    source.indexOf("let frameToken"),
+  );
+  const sample = { ...task, assignee: "claude", workArea: "  Mira   Einstellungen  " };
+  const imported = runInNewContext(clean + ";cleanPlan(input)", {
+    input: [sample, task],
+    kinds: ["Aufgabe"],
+    priorities: ["Normal"],
+    statusList: ["Geplant"],
+    agentIds: new Set(["claude"]),
+    crypto: { randomUUID: () => "synthetic" },
+  });
+  assert.equal(imported[0].workArea, "Mira   Einstellungen");
+  assert.equal(imported[0].assignee, "claude");
+  assert.equal(imported[1].workArea, undefined);
+  const briefCode = source.slice(
+    source.indexOf("function taskBrief("),
+    source.indexOf("function normalizePlanSearch("),
+  );
+  const brief = runInNewContext(briefCode + ";taskBrief", {
+    agentName: (id: string) => (id === "claude" ? "Claude (Opus)" : "Nicht zugewiesen"),
+  });
+  const payload = JSON.parse(brief(imported[0]).split("\n").slice(1).join("\n"));
+  assert.equal(payload.arbeitsbereich, "Mira   Einstellungen");
+  assert.equal(payload.zustaendigkeit, "Claude (Opus)");
+  const frame = {} as Window;
+  const data = {
+    type: "alo:leitstelle:save:v1",
+    token: "synthetic-token",
+    request: 1,
+    tasks: [sample],
+  };
+  assert.equal(
+    isLeitstelleSave({ origin: "null", source: frame, data }, frame, "wrong-token"),
+    null,
+  );
+  assert.equal(
+    isLeitstelleSave(
+      { origin: "https://unexpected.invalid", source: frame, data },
+      frame,
+      "synthetic-token",
+    ),
+    null,
+  );
+  assert.deepEqual(
+    isLeitstelleSave({ origin: "null", source: frame, data }, frame, "synthetic-token")?.tasks,
+    [{ ...sample, workArea: "Mira   Einstellungen" }],
+  );
+});
+
+test("overlap filter opens exactly active affected tasks, deduplicates titles and areas, and respects reset", () => {
+  const code = source.slice(
+    source.indexOf("function normalizePlanSearch("),
+    source.indexOf("function render(){"),
+  );
+  const ids = runInNewContext(code + ";findOverlappingPlanIds", {
+    agentIds: new Set(["codex", "claude", "jarvis"]),
+  });
+  const active = { ...task, status: "In Arbeit" };
+  const rows = [
+    { ...active, id: "1", title: "Nexus Chat", workArea: "Nexus", assignee: "codex" },
+    { ...active, id: "2", title: "nexus chat", workArea: "nexus", assignee: "claude" },
+    { ...active, id: "3", title: "Andere Aufgabe", workArea: "Nexus", assignee: "jarvis" },
+    { ...active, id: "4", title: "Nexus Chat", status: "Geplant", assignee: "jarvis" },
+    { ...active, id: "5", title: "Nexus Chat", assignee: "not-registered" },
+    { ...active, id: "6", title: "Mira", assignee: "codex" },
+  ];
+  assert.deepEqual(Array.from(ids(rows)), ["1", "2", "3"]);
+  assert.equal(ids(rows.slice(0, 1)).size, 0);
+  assert.match(source, /<option value="overlaps">Mögliche Doppelarbeit<\/option>/);
+  assert.match(source, /Betroffene Aufgaben anzeigen/);
+  assert.match(
+    source,
+    /resetFilters\(\);scope.value='overlaps';render\(\);showWindow\('#planung',true\)/,
+  );
+  assert.match(source, /overlaps:x=>overlapIds.has\(x.id\)/);
+  assert.match(source, /overlaps:'Mögliche Doppelarbeit'/);
 });

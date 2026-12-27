@@ -309,16 +309,17 @@ main {
 
 <div class="tools"><label class="find"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Plan durchsuchen" id="search" type="search" maxlength="120" placeholder="Aufgaben suchen"></label>
 <button class="secondary icon" aria-label="Filter" aria-expanded="false" aria-controls="options"><svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button></div>
-<div class="tray filters" id="options" hidden><label>Typ filtern<select id="type-filter"><option value="">Alle Typen</option><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Auswahl<select id="scope" aria-label="Aufgaben eingrenzen"><option value="">Alle Einträge</option><option value="open">Offen</option><option value="doing">In Arbeit</option><option value="done">Erledigt</option><option value="urgent">Heute fällig oder überfällig</option><option value="high">Offen · hohe Priorität</option></select></label><label>Agent<select id="agent-filter"><option value="">Alle Agenten</option><option value="unassigned">Nicht zugewiesen</option><option value="mira">Mira</option><option value="codex">Codex</option><option value="jarvis">Jarvis</option><option value="cue">Jarvis 2.0 (Cue)</option><option value="lovable">Lovable</option></select></label><label>Sortierung<select id="sort-plan"><option value="due">Termin zuerst</option><option value="priority">Priorität zuerst</option><option value="title">Titel A–Z</option></select></label><button class="secondary" id="clear">Zurücksetzen</button></div>
+<div class="tray filters" id="options" hidden><label>Typ filtern<select id="type-filter"><option value="">Alle Typen</option><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Auswahl<select id="scope" aria-label="Aufgaben eingrenzen"><option value="">Alle Einträge</option><option value="open">Offen</option><option value="doing">In Arbeit</option><option value="overlaps">Mögliche Doppelarbeit</option><option value="done">Erledigt</option><option value="urgent">Heute fällig oder überfällig</option><option value="high">Offen · hohe Priorität</option></select></label><label>Agent<select id="agent-filter"><option value="">Alle Agenten</option><option value="unassigned">Nicht zugewiesen</option><option value="mira">Mira</option><option value="codex">Codex</option><option value="jarvis">Jarvis</option><option value="cue">Jarvis 2.0 (Cue)</option><option value="lovable">Lovable</option><option value="claude">Claude (Opus)</option></select></label><label>Sortierung<select id="sort-plan"><option value="due">Termin zuerst</option><option value="priority">Priorität zuerst</option><option value="title">Titel A–Z</option></select></label><button class="secondary" id="clear">Zurücksetzen</button></div>
 <div class="plan-filter-summary" id="filter-summary" hidden><span id="filter-summary-label"></span><button type="button" class="secondary" id="clear-visible">Zurücksetzen</button></div>
 <div class="board" id="board"></div></section>
 <section class="panel view-window" id="agenten" data-window="agents" aria-labelledby="agents-title" hidden>
 <div class="section-head"><div><h2 id="agents-title" tabindex="-1">Agenten</h2><p class="muted">Lokale Zuständigkeiten · noch keine direkte Verbindung</p></div></div>
-<p class="fine">Ordne Aufgaben zu und behalte offene Arbeit im Blick. Die Auswahl sendet keine Daten oder Befehle an externe Dienste.</p>
+<p class="fine">Ordne Aufgaben zu und behalte offene Arbeit im Blick. Die Auswahl sendet keine Daten oder Befehle an externe Dienste. „In Arbeit“ ist ein manuell gepflegter Aufgabenstatus, kein Online-Indikator.</p>
+<div id="agent-overlap" class="tray" hidden aria-live="polite"></div>
 <div id="agent-board" class="board"></div></section>
 <section class="panel view-window editor-window" id="editor" data-window="editor" aria-labelledby="editor-title" hidden>
 <div class="section-head"><div><h2 id="editor-title" tabindex="-1">Neuer Plan-Eintrag</h2><p class="muted">Aufgabe, Feature oder Idee hinzufügen.</p></div></div>
-<form id="neu"><div class="form-grid"><label>Titel<input name="title" maxlength="100" placeholder="z. B. Alo Glass auf dem Handy prüfen" required></label><label>Typ<select name="kind"><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Priorität<select name="priority"><option>Normal</option><option>Hoch</option><option>Niedrig</option></select></label><label>Termin<input name="due" type="date"></label><label>Agent<select name="assignee"><option value="">Nicht zugewiesen</option><option value="mira">Mira</option><option value="codex">Codex</option><option value="jarvis">Jarvis</option><option value="cue">Jarvis 2.0 (Cue)</option><option value="lovable">Lovable</option></select></label></div><label>Notiz<textarea name="note" rows="2" maxlength="350" placeholder="Was soll am Ende funktionieren?"></textarea></label><div class="actions"><button id="save" class="primary" type="submit">Hinzufügen</button><button id="cancel" class="secondary" type="button">Abbrechen</button></div></form><p id="editor-feedback" role="status"></p></section>
+<form id="neu"><div class="form-grid"><label>Titel<input name="title" maxlength="100" placeholder="z. B. Alo Glass auf dem Handy prüfen" required></label><label>Typ<select name="kind"><option>Aufgabe</option><option>Feature</option><option>Idee</option></select></label><label>Priorität<select name="priority"><option>Normal</option><option>Hoch</option><option>Niedrig</option></select></label><label>Termin<input name="due" type="date"></label><label>Agent<select name="assignee"><option value="">Nicht zugewiesen</option><option value="mira">Mira</option><option value="codex">Codex</option><option value="jarvis">Jarvis</option><option value="cue">Jarvis 2.0 (Cue)</option><option value="lovable">Lovable</option><option value="claude">Claude (Opus)</option></select></label><label>Arbeitsbereich (optional)<input name="workArea" maxlength="80" placeholder="z. B. Nexus Chat / Anrufe"></label></div><label>Notiz<textarea name="note" rows="2" maxlength="350" placeholder="Was soll am Ende funktionieren?"></textarea></label><div class="actions"><button id="save" class="primary" type="submit">Hinzufügen</button><button id="cancel" class="secondary" type="button">Abbrechen</button></div></form><p id="editor-feedback" role="status"></p></section>
 </main></div>
 <nav class="taskbar" aria-label="Schnellzugriff">
   <a href="#main" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></svg><span>Übersicht</span></a>
@@ -387,7 +388,7 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.te
 const repo="Hendrik5000/nose-pushup";
 const seed=[];
 const fmt=t=>t?new Intl.DateTimeFormat("de-DE",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Berlin"}).format(new Date(t)):"";
-const agents=[["mira","Mira","Alo-Apps und Nutzeraufgaben"],["codex","Codex","Code, Tests und Pull Requests"],["jarvis","Jarvis","Koordination und Qualität"],["cue","Jarvis 2.0 (Cue)","Parallele Arbeitsaufträge"],["lovable","Lovable","App-Entwicklung und Vorschau"]];
+const agents=[["mira","Mira","Alo-Apps und Nutzeraufgaben"],["codex","Codex","Code, Tests und Pull Requests"],["jarvis","Jarvis","Koordination und Qualität"],["cue","Jarvis 2.0 (Cue)","Parallele Arbeitsaufträge"],["lovable","Lovable","App-Entwicklung und Vorschau"],["claude","Claude (Opus)","Eigenständige Entwicklung & Gestaltung · manuell geplant"]];
 const agentIds=new Set(agents.map(a=>a[0]));
 const agentName=id=>agents.find(a=>a[0]===id)?.[1]||'Nicht zugewiesen';
 const statusList=["Geplant","In Arbeit","Erledigt"];
@@ -402,7 +403,7 @@ function cleanPlan(input){
     if(!x||typeof x.title!=='string'||!x.title.trim()||!kinds.includes(x.kind)||!priorities.includes(x.priority)||!statusList.includes(x.status))throw Error('Die Datei enthält ungültige Einträge.');
     let id=typeof x.id==='string'&&x.id.length<90?x.id:crypto.randomUUID();
     if(!id||ids.has(id))id=crypto.randomUUID();ids.add(id);
-    return {id,title:x.title.trim().slice(0,100),kind:x.kind,priority:x.priority,status:x.status,due:typeof x.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.due)?x.due:"",note:typeof x.note==='string'?x.note.slice(0,350):"",...(agentIds.has(x.assignee)?{assignee:x.assignee}:{})};
+    return {id,title:x.title.trim().slice(0,100),kind:x.kind,priority:x.priority,status:x.status,due:typeof x.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.due)?x.due:"",note:typeof x.note==='string'?x.note.slice(0,350):"",...(agentIds.has(x.assignee)?{assignee:x.assignee}:{}),...(typeof x.workArea==='string'&&x.workArea.trim()?{workArea:x.workArea.trim().slice(0,80)}:{})};
   });
 }
 let frameToken=null, revision=0, initialized=false;
@@ -459,7 +460,7 @@ function sortPlan(items,mode){
 function taskBrief(task){
   return 'Alo-Auftragsbrief · nur Planungsentwurf (nicht zugestellt)\n'+JSON.stringify({
     auftragsId:task.id,titel:task.title,typ:task.kind,status:task.status,prioritaet:task.priority,
-    termin:task.due||null,zustaendigkeit:agentName(task.assignee),notiz:task.note||null
+    termin:task.due||null,zustaendigkeit:agentName(task.assignee),...(task.workArea?{arbeitsbereich:task.workArea}:{}),notiz:task.note||null
   },null,2);
 }
 function normalizePlanSearch(value){
@@ -467,12 +468,12 @@ function normalizePlanSearch(value){
 }
 function planSearchMatches(task,query){
   const words=normalizePlanSearch(query.slice(0,120)).trim().split(/\s+/).filter(Boolean);
-  return words.every(word=>[task.title,task.note].some(value=>normalizePlanSearch(value).includes(word)));
+  return words.every(word=>[task.title,task.note,task.workArea].some(value=>normalizePlanSearch(value).includes(word)));
 }
 function describePlanView(search,scope,kind,agent,order){
   const chips=[];
   if(search.trim())chips.push('Suche');
-  if(scope)chips.push({open:'Offen',doing:'In Arbeit',done:'Erledigt',urgent:'Fällig',high:'Hohe Priorität'}[scope]);
+  if(scope)chips.push({open:'Offen',doing:'In Arbeit',overlaps:'Mögliche Doppelarbeit',done:'Erledigt',urgent:'Fällig',high:'Hohe Priorität'}[scope]);
   if(kind)chips.push(kind);
   if(agent)chips.push(agentName(agent));
   if(order!=='due')chips.push(order==='priority'?'Priorität zuerst':'Titel A–Z');
@@ -496,12 +497,44 @@ function taskPullRequestStatus(task,snapshot){
   const label=Object.keys(counts).filter(key=>counts[key]).map(key=>counts[key]+' '+key).join(' · ');
   return {rows,label,time:snapshot?.time??null};
 }
+// Only a warning from the manual plan: exact normalized active titles across different assigned agents.
+// This neither detects Git/file conflicts nor connects to any agent.
+function findPlanOverlap(rows){
+  const groups=new Map();
+  for(const row of rows){
+    if(row.status!=='In Arbeit'||!row.assignee||!agentIds.has(row.assignee))continue;
+    const title=normalizePlanSearch(row.title).trim().replace(/\s+/g,' ');
+    if(!title)continue;
+    if(!groups.has(title))groups.set(title,{title:row.title,agents:new Set()});
+    groups.get(title).agents.add(row.assignee);
+  }
+  return Array.from(groups.values()).filter(group=>group.agents.size>1).map(group=>({title:group.title,agents:Array.from(group.agents).sort()})).sort((a,b)=>a.title.localeCompare(b.title,'de',{sensitivity:'base',numeric:true}));
+}
+function findAreaOverlap(rows){
+  const groups=new Map();
+  for(const row of rows){
+    if(row.status!=='In Arbeit'||!row.assignee||!agentIds.has(row.assignee)||typeof row.workArea!=='string')continue;
+    const area=normalizePlanSearch(row.workArea).trim().replace(/\s+/g,' ');
+    if(!area)continue;
+    if(!groups.has(area))groups.set(area,{area:row.workArea,agents:new Set()});
+    groups.get(area).agents.add(row.assignee);
+  }
+  return Array.from(groups.values()).filter(group=>group.agents.size>1).map(group=>({area:group.area,agents:Array.from(group.agents).sort()})).sort((a,b)=>a.area.localeCompare(b.area,'de',{sensitivity:'base',numeric:true}));
+}
+function findOverlappingPlanIds(rows){
+  const key=value=>normalizePlanSearch(value).trim().replace(/\s+/g,' ');
+  const titles=new Set(findPlanOverlap(rows).map(group=>key(group.title)));
+  const areas=new Set(findAreaOverlap(rows).map(group=>key(group.area)));
+  return new Set(rows.filter(row=>row.status==='In Arbeit'&&agentIds.has(row.assignee)&&
+    (titles.has(key(row.title))||areas.has(key(row.workArea)))).map(row=>row.id));
+}
 function render(){
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
   const open=x=>x.status!=='Erledigt';
   const urgent=x=>open(x)&&x.due&&x.due<=today;
   const high=x=>open(x)&&x.priority==='Hoch';
-  const match={urgent,high,open,doing:x=>x.status==='In Arbeit',done:x=>x.status==='Erledigt'}[scope.value]||(()=>true);
+  const overlapIds=scope.value==='overlaps'?findOverlappingPlanIds(tasks):new Set();
+  const match={urgent,high,open,doing:x=>x.status==='In Arbeit',overlaps:x=>overlapIds.has(x.id),done:x=>x.status==='Erledigt'}[scope.value]||(()=>true);
   const sorted=sortPlan(tasks,'due');
   const pending=sorted.filter(open), done=tasks.length-pending.length;
   const pct=Math.round(done*100/(tasks.length||1));
@@ -522,10 +555,22 @@ function render(){
   $('#metric-plan').textContent=tasks.filter(x=>x.status==='Geplant').length;
   const needle=$('#search').value.slice(0,120),kind=$('#type-filter').value,agent=$('#agent-filter').value;
   const agentMatch=x=>!agent||(agent==='unassigned'?!x.assignee:x.assignee===agent);
+  const overlaps=findPlanOverlap(tasks),areaOverlaps=findAreaOverlap(tasks),overlapPanel=$('#agent-overlap');
+  const overlapCount=overlaps.length+areaOverlaps.length;
+  overlapPanel.hidden=!overlapCount;
+  overlapPanel.replaceChildren();
+  if(overlapCount){
+    overlapPanel.append(el('strong','Mögliche Doppelarbeit · '+overlapCount+' Hinweise'),el('p','Nur manuell als In Arbeit markierte Aufgaben mit gleichem Titel oder Arbeitsbereich. Kein bestätigter Datei- oder Git-Konflikt.','fine'));
+    const descriptions=[...areaOverlaps.map(group=>'Bereich: '+group.area+' · '+group.agents.map(agentName).join(' / ')),...overlaps.map(group=>'Titel: '+group.title+' · '+group.agents.map(agentName).join(' / '))];
+    for(const description of descriptions.slice(0,5))overlapPanel.append(el('p',description,'fine'));
+    if(overlapCount>5)overlapPanel.append(el('p','Weitere: '+(overlapCount-5),'fine'));
+    const review=el('button','Betroffene Aufgaben anzeigen','secondary');review.type='button';
+    review.onclick=()=>{resetFilters();scope.value='overlaps';render();showWindow('#planung',true)};overlapPanel.append(review);
+  }
   $('#agent-board').replaceChildren(...[['unassigned','Nicht zugewiesen','Aufgaben ohne Zuständigkeit'],...agents].map(([id,name,detail])=>{
     const assigned=tasks.filter(x=>id==='unassigned'?!x.assignee:x.assignee===id);
     const card=el('button',null,'next-row');
-    card.append(el('strong',name),el('span',detail),el('b',assigned.filter(open).length+' offen · '+assigned.filter(x=>x.status==='Erledigt').length+' erledigt'));
+    card.append(el('strong',name),el('span',detail),el('b',assigned.filter(open).length+' offen · '+assigned.filter(x=>x.status==='In Arbeit').length+' in Arbeit · '+assigned.filter(x=>x.status==='Erledigt').length+' erledigt'));
     card.onclick=()=>{resetFilters();$('#agent-filter').value=id;$('#options').hidden=false;$('[aria-controls="options"]').setAttribute('aria-expanded','true');render();showWindow('#planung',true)};
     return card;
   }));
@@ -551,6 +596,7 @@ function render(){
       const summary=el('summary'), copy=el('span',null,'copy');
       const meta=el('span',null,'meta');
       meta.append(el('span',x.kind),el('span',agentName(x.assignee)));
+      if(x.workArea)meta.append(el('span',x.workArea));
       if(x.priority!=='Normal')meta.append(el('span',x.priority,'tag'));
       if(x.due)meta.append(el('span',deadline(x,today)));
       const prStatus=taskPullRequestStatus(x,cached);
@@ -605,7 +651,7 @@ form.addEventListener('submit',e=>{
   e.preventDefault();const title=form.elements.title.value.trim();if(!title){form.elements.title.focus();return;}
   if(tasks.length>=500&&!editId){editorFeedback.textContent='Maximal 500 Einträge.';return;}
   const rec=tasks.find(x=>x.id===editId);
-  const x={id:rec?.id??crypto.randomUUID(),title,kind:form.elements.kind.value,priority:form.elements.priority.value,due:form.elements.due.value,note:form.elements.note.value.trim(),status:rec?.status??'Geplant',...(agentIds.has(form.elements.assignee.value)?{assignee:form.elements.assignee.value}:{})};
+  const x={id:rec?.id??crypto.randomUUID(),title,kind:form.elements.kind.value,priority:form.elements.priority.value,due:form.elements.due.value,note:form.elements.note.value.trim(),status:rec?.status??'Geplant',...(agentIds.has(form.elements.assignee.value)?{assignee:form.elements.assignee.value}:{}),...(form.elements.workArea.value.trim()?{workArea:form.elements.workArea.value.trim().slice(0,80)}:{})};
   resetEditor();resetFilters();save(rec?tasks.map(t=>t.id===x.id?x:t):[x,...tasks],rec?'Änderung gespeichert.':'Eintrag geplant.');showWindow('#planung',true);
 });
 const shortcuts=[...document.querySelectorAll('.taskbar a')];
@@ -716,7 +762,7 @@ function deadline(x,today){
   if(x.status==='Erledigt')return displayDue(x.due);
   return x.due===today?'Heute':(x.due<today?'Überfällig · ':'')+displayDue(x.due);
 }
-function edit(x){$('#editor-title').textContent='Plan-Eintrag bearbeiten';editorFeedback.textContent='';editId=x.id;for(const k of ['title','kind','priority','due','note'])form.elements[k].value=x[k];form.elements.assignee.value=x.assignee||'';$('#save').textContent='Speichern';showWindow('#editor',true);}
+function edit(x){$('#editor-title').textContent='Plan-Eintrag bearbeiten';editorFeedback.textContent='';editId=x.id;for(const k of ['title','kind','priority','due','note'])form.elements[k].value=x[k];form.elements.assignee.value=x.assignee||'';form.elements.workArea.value=x.workArea||'';$('#save').textContent='Speichern';showWindow('#editor',true);}
 
 $('#pull-now').onclick=()=>refresh(true);
 $('#merge-notes').onclick=()=>{try{importNotes($('#notes').value);$('#notes').value='';$('#note-result').textContent='Notion-Aufgaben lokal abgeglichen.'}catch(e){$('#note-result').textContent=e.message}};

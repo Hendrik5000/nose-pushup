@@ -1757,7 +1757,18 @@ test("Neonhain: vehicle glass and lamps have separate materials without clipping
   }
   assert.ok(html.includes("vMaterial > 3.5 && vMaterial < 4.5"));
   assert.match(html, /const camDist = 11\.6 \+ Math\.min/);
-  assert.match(html, /const walkCamera = state\.onFoot \? walkingCameraGoal/);
+  const cameraSelection = /const walkCamera = ([^;]+);/.exec(html);
+  assert.ok(cameraSelection, "the render loop selects the movement camera");
+  const selectCamera = (vectorFlight: boolean, onFoot: boolean) =>
+    vm.runInNewContext(cameraSelection[1], {
+      vectorFlight,
+      state: { onFoot, x: 10, z: 20, heading: 0 },
+      vectorCamera: () => "vector",
+      walkingCameraGoal: (x: number, z: number, heading: number) => `walk:${x}:${z}:${heading}`,
+    });
+  assert.equal(selectCamera(false, true), "walk:10:20:0");
+  assert.equal(selectCamera(false, false), null);
+  assert.equal(selectCamera(true, true), "vector");
 });
 
 test("Neonhain: touch steering has a neutral center and scales smoothly to full lock", () => {

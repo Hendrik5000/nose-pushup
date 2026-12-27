@@ -1787,4 +1787,20 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | --- | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Nutzerwunsch: UI Skills gemeinsam in Alo verankern | Lokal geprüft; PR/CI offen | `AGENTS.md`, `CLAUDE.md`, `docs/design/ALO-UI-PRACTICE.md`, `.agents/skills/alo-ui-practice/SKILL.md`, Register/Roadmap. Öffentlichen Katalog von 1027 Einträgen abgerufen; erste zwei Listen-Skills (Root/Baseline), Improve UI, Create DESIGN.md gelesen. Eigene gemeinsame Anleitung mit Router, prüfbaren Baseline-Regeln, Nachweiskette und PR-Checkliste erstellt. Skill-Validator bestanden; keine fremden Skripte oder App-Laufzeitänderungen. Andere Agenten müssen neue Projektanleitung in ihrer Sitzung laden; nicht als Modelltraining ausgegeben. |
 
+
+## 2026-12-27 · Leitstelle: manuelle Zuständigkeiten und Doppelarbeit
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Private Leitstelle: Arbeitsbereiche und möglichen Überschneidungen gezielt nachgehen | Lokal getestet; PR/CI offen | `private-admin-preview/leitstelle.html`, `src/lib/admin-leitstelle-policy.ts`, `tests/leitstelle-agents.test.ts`, Register und Roadmap. Claude als manuelle Planungsoption, optionaler Arbeitsbereich, Filter für exakt betroffene aktive Aufgaben; keine automatische Agentenverbindung oder Befehle. 20 lokale Tests einschließlich Import, Suche, alter Pläne, PR-Status und Überschneidungen; Inline-JS-Syntax und Repository-Format geprüft. Kein produktiver Datenbankzugriff, kein Live-Publish. |
+
+
+## 2026-12-27 · Nexus Cleaner: Medien und Speicher
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Hendriks Nexus-Cleaner-Wunsch | Lokal geprüft; PR/CI offen | `src/components/chat/LocalChatShell.tsx`, `src/components/chat/NexusMediaInventory.tsx`, `src/lib/nexus-media-inventory.ts`, `src/lib/chat-backend.ts`, `src/lib/local-chat.ts`, `tests/nexus-media-inventory.test.ts`, `tests/nexus-media-delete.test.ts`. Nur aktuell geladene Nachrichten; Dateigrößen-Metadaten, Filter, sichtbare Mehrfachverweise, Nachrichtensprung und ausdrücklich bestätigte eigene Nachrichtenlöschung. 11 lokale Tests, strikte Helper-TS und zwei simulierte Proben grün. Keine echten Dateien oder Kontodaten gelöscht, keine Migration, keine Geräte- oder Live-Abnahme. |
+
 | 2026-12-27 | Codex | GPT-6 / OpenAI | VECTOR in Neonhain City Drive | Lokal umgesetzt, Code e59e40132758a3e0dbb8958f75549e7a3cd6928f | Flug, Anzüge, Fahrzeugwechsel, Nachtstrom und HUD in `private-game-preview/neonhain-city-drive.html`, `src/lib/games-catalog.ts`, `tests/neonhain-city-drive.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`. 24 gezielte Tests, Meshprüfung, TypeScript, ESLint der geänderten TS-Dateien, Build und diff --check bestanden. Lokaler Chromium mit SwiftShader und Sandbox, Desktop und simulierte Mobilbreiten. Vollsuite wegen Laufzeit ausgelassen. Kein Push oder Live-Publish, Geräteabnahme offen. |
+
+| 2026-12-27 | Jarvis | OpenAI | VECTOR-PR #872: Kamera-Regression | Lokal gezielt geprüft; CI offen | Bestehende Kamera-Auswahl wird in drei Zweigen ausgeführt und geprüft, statt eine veraltete Quelltextform zu erwarten. Zwei lokale Tests grün; Prettier geprüft. Alle Änderungen anderer PRs aus main erhalten. |
