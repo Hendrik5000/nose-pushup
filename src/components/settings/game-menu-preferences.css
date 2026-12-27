@@ -1,0 +1,82 @@
+.alo-game-settings-controls {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  color: var(--foreground);
+}
+.alo-game-settings-controls > h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.alo-game-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  padding: 10px 12px;
+  background: light-dark(#f5f5f5, #101010);
+  border-radius: 16px;
+}
+.alo-game-settings-row > label {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.alo-game-settings-row strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.alo-game-settings-row small {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.alo-game-settings-controls [role="switch"] {
+  flex-shrink: 0;
+}
+html:root:not([data-theme="contrast"]) .alo-native-game-pause {
+  background: light-dark(#fff, #000);
+  box-shadow: none;
+}
+.alo-native-game-pause[data-reduced-menu-motion="true"],
+.alo-native-game-pause[data-reduced-menu-motion="true"] * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .alo-native-game-pause,
+  .alo-native-game-pause * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+html:root body .alo-games-page[data-alo-game-settings-shell="true"] > .store-arcade {
+  background: #000;
+  border: 0;
+  box-shadow: none;
+}
+html:root body .alo-games-page[data-alo-game-settings-shell="true"] > .store-arcade h2 {
+  font-size: 1.375rem;
+  font-stretch: normal;
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
+html:root body .alo-darts-game {
+  width: 100%;
+  max-width: none;
+}
+
+.alo-game-settings-select {
+  min-height: 44px;
+  max-width: 46%;
+  min-width: 0;
+  padding-inline: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: light-dark(#fff, #171717);
+  color: var(--foreground);
+  font-size: 0.875rem;
+}

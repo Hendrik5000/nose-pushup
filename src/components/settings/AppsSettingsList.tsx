@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { Bell, ChevronRight, HeartPulse, Sparkles } from "lucide-react";
+import { Bell, ChevronRight, Gamepad2, HeartPulse, Sparkles } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { AndroidLauncherShortcuts } from "./AndroidLauncherShortcuts";
 import { APP_SETTINGS_ENTRIES } from "@/lib/app-settings";
@@ -72,6 +72,27 @@ export function AppsSettingsList() {
             </Fragment>
           );
         })}
+        <>
+          <div className="mx-3 h-px bg-border/70 sm:mx-4" aria-hidden="true" />
+          <Link
+            to="/settings/apps/$appId"
+            params={{ appId: "games" }}
+            search={{ from: "/settings/apps" }}
+            className="settings-app-row flex min-h-16 items-center gap-3 p-3 text-left"
+            aria-label="Spieleinstellungen öffnen"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
+              <Gamepad2 size={20} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Spiele</span>
+              <span className="block text-xs text-muted-foreground">
+                Individuelle Einstellungen
+              </span>
+            </span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </Link>
+        </>
       </nav>
       <AndroidLauncherShortcuts />
     </>
