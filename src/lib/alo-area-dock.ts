@@ -29,7 +29,12 @@ export function hasAloAreaTabs(pathname: string): boolean {
  * without a dock, so a stray tap cannot end them. Unknown routes are left alone too.
  */
 export function hasAloAreaDock(pathname: string, gameOpen = false): boolean {
+  if (gameOpen) return false;
   const path = cleanPath(pathname);
-  if (path === "/games") return !gameOpen;
-  return hasAloAreaTabs(path) || path === "/profile" || path.startsWith("/settings/");
+  return (
+    hasAloAreaTabs(path) ||
+    path === "/games" ||
+    path === "/profile" ||
+    path.startsWith("/settings/")
+  );
 }

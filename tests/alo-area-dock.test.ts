@@ -17,6 +17,7 @@ test("areas keep the dock, including settings and the games catalogue", () => {
 
 test("running activities and unknown routes never get a dock", () => {
   assert.equal(hasAloAreaDock("/games", true), false);
+  assert.equal(hasAloAreaDock("/tools", true), false, "Darts inside the tools area");
   for (const path of ["/run", "/workout/push-up", "/cali-workout/planche", "/battle/abc", "/"]) {
     assert.equal(hasAloAreaDock(path), false, path);
   }
