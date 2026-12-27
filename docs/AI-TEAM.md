@@ -1765,3 +1765,10 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Nutzerdatei als projektbezogenen Design-Skill anpassen | Lokal validiert; PR/CI offen | `.agents/skills/motionsites-design/SKILL.md`, `.agents/skills/motionsites-design/references/design-modes.md`, dieses Register und Roadmap. Eigene Design-Anleitung, keine übernommenen Skripte oder Medien, keine neue Abhängigkeit. Skill-Validator bestanden; globale Installation auf Cloud-Rechner schreibgeschützt. Kein Live-Publish. |
+
+
+## 2026-12-27 · Leitstelle: manuelle Zuständigkeiten und Doppelarbeit
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Private Leitstelle: Arbeitsbereiche und möglichen Überschneidungen gezielt nachgehen | Lokal getestet; PR/CI offen | `private-admin-preview/leitstelle.html`, `src/lib/admin-leitstelle-policy.ts`, `tests/leitstelle-agents.test.ts`, Register und Roadmap. Claude als manuelle Planungsoption, optionaler Arbeitsbereich, Filter für exakt betroffene aktive Aufgaben; keine automatische Agentenverbindung oder Befehle. 20 lokale Tests einschließlich Import, Suche, alter Pläne, PR-Status und Überschneidungen; Inline-JS-Syntax und Repository-Format geprüft. Kein produktiver Datenbankzugriff, kein Live-Publish. |
