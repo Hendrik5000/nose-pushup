@@ -2861,3 +2861,8 @@ tests/theme.test.ts
 
 - [x] „Trainingsplan“ und Spielnamen brechen bei 320 px nicht mehr mitten im Wort. Startseite-Knopf in Rangliste und Battle-Liga ragt nicht mehr über den Rand. Große Leerräume in Programme und Übungen entfernt.
 - [ ] Auf echtem Smartphone prüfen. Kein Live-Publish.
+
+### 2026-12-27 · MotionSites-Design-Skill für Codex
+
+- [x] Lokalen projektbezogenen Skill mit original formulierter Anleitung für hochwertige App-UI, Landingpages, Scrollgeschichten und räumliche Vorschau erstellt; Skill-Validator bestanden. Reduzierte Bewegung, Touch/Tastatur, reale UI-Prüfung, keine fremden Medien oder übernommene Skripte. Keine Änderungen an der Laufzeit.
+- [ ] Projekt-Installation nach Merge in einer neuen Codex-Sitzung prüfen; keine globale Installation oder Veröffentlichung behaupten.
