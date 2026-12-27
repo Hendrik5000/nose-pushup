@@ -6,6 +6,7 @@
 
 import { sendSanitizedErrorReport } from "./error-reporting.functions";
 import { buildSanitizedErrorReport } from "./error-report-payload";
+import { hasRecentIdenticalReport } from "./error-report-dedup";
 
 export type ErrorReport = {
   id: string;
@@ -94,16 +95,19 @@ export function reportError(
   if (typeof window === "undefined") return;
 
   const ser = serializeError(error);
-  // Deduplicate identical message+route within 30s (local-only values).
+  // Deduplicate the exact local report, including query route and diagnostic source.
   const existing = getErrorReports();
-  const now = Date.now();
-  const dup = existing.find(
-    (r) =>
-      r.message === ser.message &&
-      r.route === window.location.pathname &&
-      now - new Date(r.ts).getTime() < 30_000,
-  );
-  if (dup) return;
+  const route = window.location.pathname + window.location.search;
+  const source = context.source ?? "manual";
+  const severity = context.severity ?? "error";
+  if (
+    hasRecentIdenticalReport(
+      existing,
+      { message: ser.message, route, source, severity },
+      Date.now(),
+    )
+  )
+    return;
 
   const report: ErrorReport = {
     id: uid(),
@@ -111,9 +115,9 @@ export function reportError(
     message: ser.message,
     name: ser.name,
     stack: ser.stack,
-    route: window.location.pathname + window.location.search,
-    source: context.source ?? "manual",
-    severity: context.severity ?? "error",
+    route,
+    source,
+    severity,
     userAgent: typeof navigator !== "undefined" ? navigator.userAgent : undefined,
     extra: context.extra,
     fixed: false,
