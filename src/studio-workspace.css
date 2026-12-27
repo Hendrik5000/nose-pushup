@@ -27,7 +27,6 @@ html body .alo-dialog.alo-workspace {
   grid-column: 2;
 }
 .ws-header h2,
-.ws-results h2,
 .ws-reader h2,
 .ws-date p {
   font-size: clamp(21px, 4vw, 28px);
@@ -38,7 +37,6 @@ html body .alo-dialog.alo-workspace {
 }
 .ws-header p,
 .ws-count,
-.ws-library small,
 .alo-command-list small {
   display: block;
   color: var(--studio-muted);
@@ -46,7 +44,6 @@ html body .alo-dialog.alo-workspace {
   font-weight: 450;
   margin-top: 4px;
 }
-.ws-find,
 .ws-preview,
 .ws-jumps {
   display: flex;
@@ -54,7 +51,6 @@ html body .alo-dialog.alo-workspace {
   align-items: center;
   flex-wrap: wrap;
 }
-.ws-find,
 .ws-preview {
   padding: 14px 18px;
   background: var(--studio-panel);
@@ -64,21 +60,12 @@ html body .alo-dialog.alo-workspace {
   color: var(--studio-accent);
   font-weight: 650;
 }
-.ws-find input {
-  flex: 1;
-  min-width: 0;
-  color: var(--studio-ink);
-  background: transparent;
-  font-size: 16px;
-}
-.ws-find span,
 .ws-preview span,
 .ws-date span {
   margin-left: auto;
   font-size: 12px;
   color: var(--studio-muted);
 }
-.ws-directory [data-tool],
 .alo-workspace [data-tool] {
   --tone: var(--studio-accent);
 }
@@ -103,7 +90,6 @@ html body :is(.ws-directory nav, .alo-workspace .alo-command-list) button[data-t
   font-size: 16px;
   letter-spacing: -0.02em;
 }
-.ws-directory button[data-tool] > span:first-child,
 .alo-command-list button[data-tool] > svg {
   background: color-mix(in srgb, var(--tone) 12%, transparent);
   color: var(--tone);
@@ -115,18 +101,13 @@ html body :is(.ws-directory nav, .alo-workspace .alo-command-list) button[data-t
 .alo-command-list button[data-tool] > svg {
   padding: 11px;
 }
-.ws-directory button:hover > svg {
-  color: var(--studio-accent);
-}
 .alo-workspace .alo-card h3 {
   font-weight: 720;
   letter-spacing: -0.025em;
   font-size: 18px;
 }
 .alo-workspace .alo-card,
-.ws-preview,
-.ws-library,
-.ws-results {
+.ws-preview {
   overflow-wrap: anywhere;
 }
 .alo-workspace :is(.alo-btn, .alo-btn-primary, summary),
@@ -152,8 +133,7 @@ html body :is(.ws-directory nav, .alo-workspace .alo-command-list) button[data-t
   padding-block: 6px;
 }
 html body .ws-day .alo-priority-cards article:first-child,
-.ws-preview,
-.ws-results > div:first-of-type:not(.space-y-2\.5) {
+.ws-preview {
   background: color-mix(in srgb, var(--studio-accent) 9%, var(--studio-panel));
 }
 .ws-time {
@@ -169,8 +149,7 @@ html body .ws-day .alo-priority-cards article:first-child,
 }
 .alo-workspace .ws-sheet,
 .alo-workspace aside[aria-label="Notiz-Sammlungen"],
-.alo-workspace[data-view="collections"] article,
-.ws-library > .grid > div {
+.alo-workspace[data-view="collections"] article {
   border: 1px solid var(--studio-line);
   border-radius: 24px;
   background: var(--studio-panel);
@@ -224,62 +203,16 @@ html body .ws-day .alo-priority-cards article:first-child,
 .alo-workspace[data-view="capture"] .alo-btn-primary {
   width: 100%;
 }
-.alo-browser .alo-browser-toolbar form,
 .ws-google form,
 .alo-browser .studio-web form {
   border-radius: 24px;
   background: var(--studio-panel);
   box-shadow: 0 4px 16px #1324490a;
 }
-.ws-modes,
-.ws-library {
-  flex: none;
-  background: var(--studio-paper);
-}
-.ws-modes {
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.ws-modes :is(a, button),
-.ws-library li button,
-.alo-browser-mira-panel button {
-  min-height: 38px;
-  min-width: 34px;
-}
-.ws-modes [aria-pressed="true"],
 .ws-type[aria-pressed="true"] {
   background: var(--studio-accent);
   color: var(--primary-foreground);
   border-radius: 14px;
-}
-.ws-library {
-  max-height: 46dvh;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 16px;
-}
-.ws-library > .grid > div > p {
-  font-size: 18px;
-  letter-spacing: -0.03em;
-}
-.ws-library p span {
-  color: var(--studio-accent);
-}
-.ws-library li {
-  border-top: 1px solid var(--studio-line);
-  padding-block: 5px;
-  font-size: 14px;
-}
-.ws-results button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border-radius: 20px;
-}
-.ws-results button p,
-.alo-browser-mira-panel .overflow-y-auto {
-  font-size: 14px;
-  line-height: 1.6;
 }
 .ws-reader article {
   font-family: Georgia, serif;
@@ -291,27 +224,12 @@ html body .ws-day .alo-priority-cards article:first-child,
   border-radius: 24px;
   box-shadow: 0 12px 30px #08153614;
 }
-.alo-browser .alo-browser-mira-activity {
-  max-height: 22dvh;
-  overflow: auto;
-  background: var(--studio-paper);
-}
-.alo-browser-mira-panel form input {
-  min-width: 0;
-  font-size: 16px;
-}
 @media (min-width: 660px) {
   .alo-workspace .alo-command-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 540px) {
-  .alo-browser-toolbar form > svg {
-    display: none;
-  }
-  .alo-browser-toolbar form input {
-    font-size: 16px;
-  }
   .ws-date span {
     float: none;
     display: block;

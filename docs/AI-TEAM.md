@@ -1758,3 +1758,11 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell/Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Kernabläufe in echtem Chromium automatisch prüfen | Lokal bestanden; GitHub-Lauf nach dem Push prüfen | Neu: `playwright.config.ts`, `tests/browser/fixtures.ts`, `tests/browser/navigation.spec.ts`. Geändert: `package.json`, `package-lock.json`, `bun.lock` (`@playwright/test` 1.63.0), `.github/workflows/ci.yml`. Elf Tests mit erfundenem Konto und Backend, ohne Zugriff auf echte Daten. Start: `npm run test:browser`. |
+
+## 2026-12-27 · Schmale Handys, weitere Browser-Tests und CSS-Abbau
+
+| Assistent | Modell/Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Layoutfehler auf schmalen Handys, Abläufe für Mira, Aufgaben und Training testen, ungenutztes CSS entfernen | Lokal geprüft; Live offen | Neu: `tests/browser/flows.spec.ts` (Aufgabe speichern, Training speichern und Fehlerfall, Mira-Eingabe). CSS von 28.236 auf 25.963 Zeilen verkleinert, nur Regeln für nicht mehr erzeugte Klassen. Layout: `src/routes/_authenticated/programs.tsx`, `src/routes/_authenticated/exercises.tsx`, `src/alo-rank-compact.css`, `src/alo-battle-league-compact.css`, `src/alo-compact-list.css`, `src/alo-visual-refresh.css`. Veraltete Quelltext-Prüfungen für entfernte Elemente aus fünf Testdateien gestrichen. Regressionstests, Typecheck, Lint, Build und Browser-Tests bestanden; Bildvergleich von 145 Ansichten ohne sichtbare Abweichung durch den CSS-Abbau. Kein echtes Gerät, kein Live-Publish. |
+
+**Abstimmung mit ChatGPT/Codex (2026-12-27):** Von Claude Code gerade belegt: alle `src/*.css`, `src/lib/alo-area-dock.ts`, `src/components/TopNav.tsx`, `tests/browser/`, `playwright.config.ts`. Nicht angefasst, weil bei ChatGPT in Arbeit: Neonhain (#864: `private-game-preview/`, `src/lib/neonhain-local-saves.ts` und zugehörige Tests) und der Design-Skill (#866: `.agents/skills/motionsites-design/`). Bitte neue Regeln in den belegten CSS-Dateien erst nach dem Merge ergänzen. Der Leitstellen-Chat in Alo ist in Produktion noch gesperrt (503), daher läuft die Abstimmung hier.

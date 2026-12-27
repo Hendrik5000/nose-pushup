@@ -2839,8 +2839,9 @@ tests/theme.test.ts
 ### 2026-12-27 · Browser-Tests für die Navigation
 
 - [x] Chromium prüft Login-Weiterleitung, Bereichs-Tabs, Dock-Wechsel, optionales Dashboard, Vollbild-Aktivitäten ohne Dock und das Layout bei 320, 390 und 1440 px (`npm run test:browser`).
-- [ ] Weitere Abläufe ergänzen: Mira-Eingabe, Aufgabe speichern, Training abschließen.
-- [ ] CSS schrittweise vereinfachen, abgesichert durch diese Tests.
+- [x] Weitere Abläufe ergänzt: Mira-Eingabe, Aufgabe speichern, Training speichern samt Fehlerfall.
+- [x] Regeln für nicht mehr vorhandene Elemente entfernt: 28.236 auf 25.963 Zeilen, `!important` von 1.151 auf 1.067.
+- [ ] Verbleibende CSS-Überlagerungen schrittweise zusammenführen.
 
 ### 2026-12-27 · Admin-only-Dart-Duell (PR #862)
 - [x] Auf `origin/main` `c0bd57498fc4063e5cabbff9baff8b978791279a` rebased; lokales Dart-301-Match mit adaptiver KI, Admin-only-Kachel und fail-closed Direktaufruf in `/tools`. Die ursprüngliche +20-XP-Serverfunktion mit Migration war ungeeignet für die Prüfung von Spielleistungen; ihr Server- und Migrationspfad ist im Sicherheitsfolgeentwurf vollständig entfernt. Kein Shared-XP oder Wettbewerbspunkt durch private Matches. PR: https://github.com/Hendrik5000/nose-pushup/pull/862.
@@ -2855,3 +2856,8 @@ tests/theme.test.ts
 - [x] SQL-Migration `supabase/migrations/20261227134700_darts_match_xp_claim.sql` und Serverfunktion `src/lib/darts-xp.functions.ts` liegen wieder als Repository-Code vor. Die Migration wurde nicht remote angewendet. Das Spielergebnis wird serverseitig nicht unabhängig geprüft; die Spieloberfläche weist darauf hin. Der Bonus ist daher kein manipulationssicherer Matchnachweis.
 - [x] `tests/darts-match.test.ts`: 13/13; `npx tsc --noEmit`, ESLint der geänderten TS/TSX-Dateien, Prettier und `npm run build` bestanden. Unabhängiger Read-only-Sicherheitsreview ohne zusätzliche Befunde.
 - [ ] Für den Code-Head `e23baefc` wurde `npm test` nach mehr als 13 Minuten im CPU-intensiven Fremdtest `neonhain-city-drive.test.ts` gestoppt; ein vollständiges Ergebnis liegt nicht vor. PR-CI für diesen Head: 6 Checks erfolgreich, Vercel-Deployment-Check wegen Rate-Limit fehlgeschlagen, Supabase Preview übersprungen. PR #862 bleibt offen und ist nicht gemergt; kein Live-Publish. Die Migration liegt ausschließlich im Repository-Code und wurde nicht remote angewandt.
+
+### 2026-12-27 · Layout auf schmalen Handys
+
+- [x] „Trainingsplan“ und Spielnamen brechen bei 320 px nicht mehr mitten im Wort. Startseite-Knopf in Rangliste und Battle-Liga ragt nicht mehr über den Rand. Große Leerräume in Programme und Übungen entfernt.
+- [ ] Auf echtem Smartphone prüfen. Kein Live-Publish.

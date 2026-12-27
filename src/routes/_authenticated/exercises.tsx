@@ -106,7 +106,7 @@ function ExercisesPage() {
   return (
     <>
       <DesignView variant="sport">
-        <main className="sport-only alo-tablet-training alo-exercises-page mx-auto grid min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-7 px-5 py-6 sm:px-8 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
+        <main className="sport-only alo-tablet-training alo-exercises-page mx-auto grid min-h-[100dvh] content-start w-full max-w-6xl grid-cols-1 gap-7 px-5 py-6 sm:px-8 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
           <HomeAppMenuSidebar
             ariaLabel="Training"
             className="min-w-0 rounded-2xl border border-border/60 bg-card/60 p-4 lg:sticky lg:top-6"
@@ -303,11 +303,11 @@ function ExercisesPage() {
         </main>
       </DesignView>
       <DesignView variant="classic">
-        <main className="classic-only alo-tablet-training alo-exercises-page mx-auto grid min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
+        <main className="classic-only alo-tablet-training alo-exercises-page mx-auto grid min-h-[100dvh] content-start w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
           <header className="flex items-center justify-between lg:col-span-2">
             <Link
               to="/"
-              className="text-xs uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground transition"
+              className="inline-flex items-center whitespace-nowrap text-xs uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground transition"
             >
               ← Startseite
             </Link>

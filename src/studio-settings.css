@@ -56,18 +56,6 @@ main[data-preferences] [data-profile-summary-card] {
 [data-preferences] [role="progressbar"] {
   height: 7px;
 }
-.preferences-search {
-  max-width: none;
-  margin-block: 12px 26px;
-}
-.preferences-search input[type="search"] {
-  padding-left: 46px;
-  min-height: 52px;
-  font-size: 1rem;
-  background: var(--studio-panel);
-  border: 1px solid var(--studio-line);
-  border-radius: 18px;
-}
 main[data-preferences] [data-settings-category-list] h2,
 .preferences-sidebar h2 {
   font-size: 1rem;

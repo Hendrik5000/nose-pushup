@@ -1,26 +1,4 @@
 /* Reference refinements apply only to the current Performance interface. */
-html[data-design-style="performance"] .reference-interior-header {
-  border-bottom: 0;
-  background: transparent;
-}
-html[data-design-style="performance"] .reference-interior-header .reference-page-title {
-  font-size: 1.35rem;
-  font-weight: 650;
-  letter-spacing: -0.035em;
-}
-html[data-design-style="performance"] .reference-interior-header .sport-menu-trigger {
-  border: 0;
-  background: transparent;
-  border-radius: 50%;
-  width: 44px;
-  padding: 0;
-}
-html[data-design-style="performance"] .reference-interior-header .sport-menu-trigger > span {
-  display: none;
-}
-html[data-design-style="performance"] .reference-interior-header .sport-design-shortcut {
-  background: transparent;
-}
 /* Default dark Nexus palette is now neutral OLED, not the old cyan/violet reference. */
 html[data-design-style="performance"][data-theme-mode="dark"][data-theme="glacier"]:has(
     .sport-chat-app

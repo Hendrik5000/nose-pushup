@@ -407,15 +407,6 @@ html:root[data-design-style]
 
 html:root[data-design-style]
   .alo-mira-sketch-page
-  .alo-mira-capsule-composer
-  .alo-mira-composer-action
-  svg {
-  width: 1.1rem;
-  height: 1.1rem;
-}
-
-html:root[data-design-style]
-  .alo-mira-sketch-page
   .sport-chat-composer.alo-mira-capsule-composer
   > button[type="submit"],
 html:root[data-design-style]
