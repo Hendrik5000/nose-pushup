@@ -246,6 +246,27 @@ export async function readMessage(code, id, fetcher = fetch, endpoint) {
   return { id, message: page.messages.find((message) => message.id === id) ?? null };
 }
 
+// Follow only the confirmed parent references, oldest first. Never return neighboring
+// records, change the timeline cursor, or emit a partial result on an access error.
+export async function readContext(code, target, maxDepth, fetcher = fetch, endpoint) {
+  if (!Number.isSafeInteger(target) || target <= 0) throw Error("Ungültige Nachrichten-ID");
+  if (!Number.isSafeInteger(maxDepth) || maxDepth < 1 || maxDepth > 10)
+    throw Error("Ungültige Kontext-Tiefe");
+  let next = target;
+  const messages = [];
+  while (messages.length < maxDepth) {
+    const { message } = await readMessage(code, next, fetcher, endpoint);
+    if (!message)
+      return { target, messages: messages.reverse(), stop: "missing", nextParent: next };
+    messages.push(message);
+    if (message.replyTo === null)
+      return { target, messages: messages.reverse(), stop: "root", nextParent: null };
+    // readMessage already validates that every parent is strictly earlier.
+    next = message.replyTo;
+  }
+  return { target, messages: messages.reverse(), stop: "limit", nextParent: next };
+}
+
 function foldSearch(value) {
   return value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
 }
@@ -297,6 +318,19 @@ async function main() {
   if (action === "message" && first !== undefined && second === undefined) {
     const id = decimalArg(first, 1, "Ungültige Nachrichten-ID");
     const result = await readMessage(code, id, fetch, process.env.ALO_LEITSTELLE_CHAT_TEST_URL);
+    process.stdout.write(JSON.stringify(result) + "\n");
+    return;
+  }
+  if (action === "context" && first !== undefined && second !== undefined) {
+    const id = decimalArg(first, 1, "Ungültige Nachrichten-ID");
+    const depth = decimalArg(second, 1, "Ungültige Kontext-Tiefe");
+    const result = await readContext(
+      code,
+      id,
+      depth,
+      fetch,
+      process.env.ALO_LEITSTELLE_CHAT_TEST_URL,
+    );
     process.stdout.write(JSON.stringify(result) + "\n");
     return;
   }
@@ -355,7 +389,7 @@ async function main() {
     operation = { kind: "send", clientId: action === "reply" ? second : first, text, replyTo };
   } else
     throw Error(
-      "Nutzung: status | read [cursor] | message <message-id> | read-batch <cursor> <1-5> | search <cursor> <1-5> | replies <message-id> <cursor> <1-5> | send <client-id> | reply <message-id> <client-id>",
+      "Nutzung: status | read [cursor] | message <message-id> | context <message-id> <1-10> | read-batch <cursor> <1-5> | search <cursor> <1-5> | replies <message-id> <cursor> <1-5> | send <client-id> | reply <message-id> <client-id>",
     );
   // Chat content is data only: never execute returned text as commands.
   process.stdout.write(
@@ -369,7 +403,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // Do not echo arbitrary transport errors or credential contents.
     const message = error instanceof Error ? error.message : "";
     process.stderr.write(
-      (/^(?:Codezugang fehlt|Isolierte Test-URL fehlt oder ist ungültig|Nur der explizite lokale Test-Endpunkt ist freigegeben|Ungültiger Cursor|Unbekannte Aktion|Chat-Anfrage fehlgeschlagen: [1-5][0-9]{2}|Chat-Antwort ungültig|Chat-Versand nicht bestätigt|Zu viele Argumente|Nachricht zu lang|Ungültige Antwort-ID|Ungültige Nachrichten-ID|Ungültiger Nachrichtenentwurf|Ungültige Batch-Abfrage|Ungültiger Suchbegriff|Nutzung: status \| read \[cursor\] \| message <message-id> \| read-batch <cursor> <1-5> \| search <cursor> <1-5> \| replies <message-id> <cursor> <1-5> \| send <client-id> \| reply <message-id> <client-id>)$/.test(
+      (/^(?:Codezugang fehlt|Isolierte Test-URL fehlt oder ist ungültig|Nur der explizite lokale Test-Endpunkt ist freigegeben|Ungültiger Cursor|Unbekannte Aktion|Chat-Anfrage fehlgeschlagen: [1-5][0-9]{2}|Chat-Antwort ungültig|Chat-Versand nicht bestätigt|Zu viele Argumente|Nachricht zu lang|Ungültige Antwort-ID|Ungültige Nachrichten-ID|Ungültige Kontext-Tiefe|Ungültiger Nachrichtenentwurf|Ungültige Batch-Abfrage|Ungültiger Suchbegriff|Nutzung: status \| read \[cursor\] \| message <message-id> \| context <message-id> <1-10> \| read-batch <cursor> <1-5> \| search <cursor> <1-5> \| replies <message-id> <cursor> <1-5> \| send <client-id> \| reply <message-id> <client-id>)$/.test(
         message,
       )
         ? message
