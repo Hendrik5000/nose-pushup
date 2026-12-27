@@ -109,6 +109,8 @@ h3 { font-size: 1rem; margin-bottom: 4px; }
 .disclosure > summary::after { content: ''; width: 7px; height: 7px; flex: none; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin: -4px 4px 0; transition: transform 160ms ease; }
 .disclosure[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
 .disclosure > summary:hover { background: var(--hover); border-radius: 8px; }
+.feed-count { margin: 0 6px 6px; color: var(--muted); font-size: .8125rem; }
+.feed-more { width: 100%; min-height: 44px; margin-top: 6px; }
 .feed-help { margin-top: 4px; color: var(--muted); }
 .editor { margin: 10px 0 6px; background: var(--surface); }
 .editor > summary { padding-inline: 12px; font-weight: 680; }
@@ -291,7 +293,7 @@ main {
 <div class="quick"><button id="urgent"></button><button id="high"></button></div>
 <div id="next"></div>
 </section>
-<section class="panel view-window" id="github" data-window="github" aria-labelledby="github-title" hidden><div class="section-head"><div><h2 id="github-title" tabindex="-1">GitHub-Aktivität</h2><p id="sync-status" class="muted" role="status">GitHub wird geladen …</p></div><button id="refresh" class="secondary" type="button">Aktualisieren</button></div><div class="feed"><section><h3>Letzte Merges</h3><ul id="merged"></ul></section><section><h3>Offene Pull Requests</h3><ul id="opened"></ul></section></div><details class="disclosure feed-help"><summary>Was bedeutet „gemergt“?</summary><p class="fine">Die Leitstelle liest GitHub nur. Ein Merge sagt nichts darüber aus, welche Version bei Lovable live ist.</p></details></section>
+<section class="panel view-window" id="github" data-window="github" aria-labelledby="github-title" hidden><div class="section-head"><div><h2 id="github-title" tabindex="-1">GitHub-Aktivität</h2><p id="sync-status" class="muted" role="status">GitHub wird geladen …</p></div><button id="refresh" class="secondary" type="button">Aktualisieren</button></div><div class="feed"><section><h3>Letzte Merges</h3><p id="merged-count" class="feed-count"></p><ul id="merged"></ul><button type="button" class="secondary feed-more" id="merged-more" aria-controls="merged" aria-expanded="false" hidden>Mehr anzeigen</button></section><section><h3>Offene Pull Requests</h3><p id="opened-count" class="feed-count"></p><ul id="opened"></ul><button type="button" class="secondary feed-more" id="opened-more" aria-controls="opened" aria-expanded="false" hidden>Mehr anzeigen</button></section></div><details class="disclosure feed-help"><summary>Was bedeutet „gemergt“?</summary><p class="fine">Die Leitstelle liest GitHub nur. Ein Merge sagt nichts darüber aus, welche Version bei Lovable live ist.</p></details></section>
 <section class="panel view-window" id="planung" data-window="tasks" aria-labelledby="plan-title" hidden><div class="plan-head"><div><h2 id="plan-title" tabindex="-1">Aufgaben</h2><span id="count" role="status"></span></div>
 <button class="secondary icon" aria-label="Import und Export" aria-expanded="false" aria-controls="files"><svg viewBox="0 0 24 24"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3.5"/></svg></button></div>
 <div class="tray" id="files" hidden><p>Dein Plan ist je Admin-Konto in diesem Browser gespeichert. Import und Export sind freiwillig.</p><div class="actions"><button id="export" class="secondary" type="button">Export</button><button id="import-button" class="secondary" type="button">Import</button><input id="import" type="file" accept=".json,application/json" hidden></div></div>
@@ -358,7 +360,7 @@ function syncPR(data){
     rows.push({n:p.number,title:p.title,info:'gemergt · Live-Prüfung offen'});
  }
  combine(rows,'GitHub');
- document.querySelector('#pr-info').textContent=new Set(data.open.map(p=>groupPR(p.number,p.title)[0])).size+' Aufgaben aus '+data.open.length+' offenen PRs · '+fmt(data.time);
+ document.querySelector('#pr-info').textContent=new Set(data.open.map(p=>groupPR(p.number,p.title)[0])).size+' Aufgaben aus '+data.open.length+' geladenen offenen PRs'+(data.openCount>data.open.length?' · '+data.openCount+' insgesamt':'')+' · '+fmt(data.time);
 }
 function importNotes(raw){
  const rows=[];
@@ -613,10 +615,28 @@ $('#import').addEventListener('change',async e=>{
     if(confirm(next.length+' Einträge importieren? Das ersetzt den aktuellen Plan in diesem Browser.')){resetEditor();resetFilters();save(next,'Plan importiert.');}
   }catch(err){feedback.textContent='Import nicht möglich. '+(err.message||'Ungültige Datei.');}
 });
-function feed(sel,items,empty){
-  const list=$(sel);list.replaceChildren();
+const feedExpanded=new Set();
+function getFeedView(items,total,expanded){
+  const shown=expanded?items:items.slice(0,8);
+  const loaded=items.length;
+  const count=Number.isSafeInteger(total)&&total>=loaded?total:null;
+  return {shown,expandable:loaded>8,label:count===null?'Keine bestätigte Gesamtzahl':shown.length+' von '+loaded+' geladenen Einträgen'+(count>loaded?' · '+count+' insgesamt':'')};
+}
+function feed(sel,items,empty,total=null){
+  const list=$(sel),button=$(sel+'-more'),count=$(sel+'-count');
+  const view=getFeedView(items,total,feedExpanded.has(sel));
+  list.replaceChildren();
+  count.textContent=view.label;
+  button.hidden=!view.expandable;
+  button.setAttribute('aria-expanded',String(view.expandable&&feedExpanded.has(sel)));
+  button.textContent=feedExpanded.has(sel)?'Weniger anzeigen':'Alle '+items.length+' geladenen anzeigen';
+  button.onclick=()=>{
+    if(feedExpanded.has(sel))feedExpanded.delete(sel);else feedExpanded.add(sel);
+    feed(sel,items,empty,total);
+    if(!feedExpanded.has(sel))button.focus();
+  };
   if(!items.length){const li=el('li');li.append(el('p',empty));list.append(li);return;}
-  items.slice(0,8).forEach(item=>{
+  view.shown.forEach(item=>{
     const a=el('a');a.href='https://github.com/'+repo+'/pull/'+item.number;a.target='_blank';a.rel='noopener';
     a.append(el('small','#'+item.number+(item.closed_at?' · '+fmt(item.closed_at):'')),el('strong',item.title));
     const li=el('li');li.append(a);list.append(li);
@@ -625,7 +645,7 @@ function feed(sel,items,empty){
 function applyGitHub(data){
   try{syncPR(data)}catch{$('#pr-info').textContent='Abgleich nicht möglich. Plan prüfen.'}
   $('#fresh').textContent='Abruf '+fmt(data.time);
-  feed('#merged',data.merged,'Keine gemergten Pull Requests.');feed('#opened',data.open,'Keine offenen Pull Requests.');
+  feed('#merged',data.merged,'Keine gemergten Pull Requests.',data.mergedCount);feed('#opened',data.open,'Keine offenen Pull Requests.',data.openCount);
   $('#metric-merge').textContent=data.merged.length?'#'+data.merged[0].number:'–';
   $('#metric-pr').textContent=data.openCount;
 }
@@ -644,7 +664,7 @@ async function refresh(force=false){
   $('#refresh').disabled=true;$('#sync-status').textContent='GitHub wird geladen …';
   try{
     const [merged,open]=await Promise.all([requestGitHub('is:merged base:main'),requestGitHub('is:open')]);
-    cached={merged:merged.items.sort((a,b)=>Date.parse(b.closed_at)-Date.parse(a.closed_at)),open:open.items,openCount:open.total,time:Date.now()};
+    cached={merged:merged.items.sort((a,b)=>Date.parse(b.closed_at)-Date.parse(a.closed_at)),open:open.items,openCount:open.total,mergedCount:merged.total,time:Date.now()};
     applyGitHub(cached);
     $('#sync-status').textContent='GitHub abgerufen: '+fmt(cached.time)+' (Berlin)';
   }catch{
