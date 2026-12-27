@@ -63,11 +63,12 @@ export const ALO_GAMES: readonly AloGameEntry[] = Object.freeze([
   {
     game: "neonhain-city-drive",
     title: "Neonhain City Drive",
-    description: "3D-Stadterkundung",
+    description: "3D-Stadt · Fahren und Fliegen",
     inputs: ["touch", "keyboard", "controller"],
     instructions:
-      "Fahre mit Touch, WASD/Pfeiltasten oder einem kompatiblen Controller. Das Spiel bietet eine Belegungsprüfung.",
-    modes: "Stadterkundung, Fahrzeuge und Missionen.",
+      "Fahre mit Touch, WASD/Pfeiltasten oder einem kompatiblen Controller. Starte VECTOR im Spielmenü oder drücke im Stand V für den Freiflug. Mit U und J änderst du die Höhe.",
+    modes:
+      "Stadterkundung, Fahrzeuge und Missionen. Im VECTOR-Einsatz „Nachtstrom“ verteidigst du zwei Relais im Fluganzug.",
   },
 ] as const satisfies readonly AloGameEntry[]);
 

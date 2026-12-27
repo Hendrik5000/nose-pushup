@@ -2895,3 +2895,11 @@ tests/theme.test.ts
 
 - [x] Lokal implementierte Speicherübersicht je aktivem Chat: sichtbare Dateiverweise, Größen unbekannt bei widersprüchlichen Metadaten, Suche und Größen-/Richtungsfilter mit Rücksetzen und Fokus, Nachrichtensprung; Löschung erst nach ausdrücklicher Bestätigung und nur eigene Nachricht. Kein automatischer Eingriff, keine zusätzlichen Abfragen. 11 gezielte Tests, strikte Helper-TS und zwei simulierte Proben erfolgreich.
 - [ ] CI, tatsächliches Mobil-/Desktop-UI-Verhalten und Live-Abnahme separat prüfen. Keine echten Nutzerdateien gelöscht, keine gemessene Speicherfreigabe behauptet.
+
+### 2026-12-27 · Neonhain City Drive · VECTOR
+
+- [x] Lokal auf `feature/neonhain-vector` mit Code-Commit `e59e40132758a3e0dbb8958f75549e7a3cd6928f`. Das bestehende Spiel enthält den Freiflug mit vier aus VECTOR portierten Anzügen, den Wechsel zwischen Fahrzeug, Flug und Fußweg und den Einsatz „Nachtstrom“. Mira gibt lokale, ereignisabhängige Funksprüche. Der Spielekatalog nennt den Einstieg. Routen, Sandbox und Zugriffsprüfung bleiben unverändert.
+- [x] 7 gezielte Neonhain-Tests einschließlich eines simulierten Missionsdurchlaufs mit Wiedereinstieg, 16 Katalog-, Audio-, Registrierungs- und Zugriffstests sowie 1 Schutztest für die öffentlichen Build-Dateien bestanden. Vier endliche Anzugmeshes mit je 39.672 Dreiecken geprüft. Produktionsbuild, TypeScript und ESLint der beiden geänderten TS-Dateien bestanden. Chromium mit WebGL im lokalen Sandbox-iframe bei 320, 390 und 1140 Pixeln geprüft.
+- [ ] Vollsuite, echte Mobilgeräte, Leistung unter Last und Abnahme mit angemeldeter Alo-Sitzung offen. Lokaler Stand ohne Push, PR, Merge oder Live-Veröffentlichung.
+
+- [x] 27.12. · Jarvis-Korrektur: bestehender Kamera-Regressionstest prüft jetzt die drei tatsächlichen Zweige (VECTOR, Fußweg, Fahrzeug) statt der alten starren Textform. Zwei gezielte lokale Tests grün. Unveränderte Spiellogik; vollständige CI und Live-Abnahme weiterhin separat.
