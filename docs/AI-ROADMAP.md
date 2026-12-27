@@ -2855,3 +2855,9 @@ tests/theme.test.ts
 - [x] SQL-Migration `supabase/migrations/20261227134700_darts_match_xp_claim.sql` und Serverfunktion `src/lib/darts-xp.functions.ts` liegen wieder als Repository-Code vor. Die Migration wurde nicht remote angewendet. Das Spielergebnis wird serverseitig nicht unabhängig geprüft; die Spieloberfläche weist darauf hin. Der Bonus ist daher kein manipulationssicherer Matchnachweis.
 - [x] `tests/darts-match.test.ts`: 13/13; `npx tsc --noEmit`, ESLint der geänderten TS/TSX-Dateien, Prettier und `npm run build` bestanden. Unabhängiger Read-only-Sicherheitsreview ohne zusätzliche Befunde.
 - [ ] Für den Code-Head `e23baefc` wurde `npm test` nach mehr als 13 Minuten im CPU-intensiven Fremdtest `neonhain-city-drive.test.ts` gestoppt; ein vollständiges Ergebnis liegt nicht vor. PR-CI für diesen Head: 6 Checks erfolgreich, Vercel-Deployment-Check wegen Rate-Limit fehlgeschlagen, Supabase Preview übersprungen. PR #862 bleibt offen und ist nicht gemergt; kein Live-Publish. Die Migration liegt ausschließlich im Repository-Code und wurde nicht remote angewandt.
+
+
+### 2026-12-27 · MotionSites-Design-Skill für Codex
+
+- [x] Lokalen projektbezogenen Skill mit original formulierter Anleitung für hochwertige App-UI, Landingpages, Scrollgeschichten und räumliche Vorschau erstellt; Skill-Validator bestanden. Reduzierte Bewegung, Touch/Tastatur, reale UI-Prüfung, keine fremden Medien oder übernommene Skripte. Keine Änderungen an der Laufzeit.
+- [ ] Projekt-Installation nach Merge in einer neuen Codex-Sitzung prüfen; keine globale Installation oder Veröffentlichung behaupten.
