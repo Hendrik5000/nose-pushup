@@ -1,7 +1,5 @@
 .mira-voice-dialog {
-  background:
-    radial-gradient(ellipse at 50% 47%, rgba(29, 57, 135, 0.17), transparent 42%),
-    linear-gradient(180deg, #030407 0%, #020306 55%, #05060b 100%);
+  background: #000;
   inset: 0 !important;
   width: 100vw !important;
   height: 100dvh !important;
@@ -151,7 +149,11 @@
       rgba(229, 237, 255, 0.6) 24%,
       transparent 52%
     ),
-    radial-gradient(ellipse at 66% 45%, rgba(173, 192, 255, 0.55) 0%, transparent 54%);
+    radial-gradient(
+      ellipse at 66% 45%,
+      rgba(173, 192, 255, 0.55) 0%,
+      transparent 54%
+    );
   content: "";
   filter: blur(12px);
   opacity: 0.86;
@@ -213,7 +215,11 @@
 
 .mira-voice-footer {
   padding-top: 0.9rem;
-  background: linear-gradient(180deg, rgba(5, 6, 11, 0.12), rgba(5, 6, 11, 0.9));
+  background: linear-gradient(
+    180deg,
+    rgba(5, 6, 11, 0.12),
+    rgba(5, 6, 11, 0.9)
+  );
 }
 
 .mira-voice-controls {
@@ -342,5 +348,48 @@
   .mira-voice-close-button {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* State glow represents browser events, not measured audio levels. */
+.mira-voice-controls {
+  justify-content: center;
+}
+.mira-voice-orb {
+  width: clamp(10rem, 52vw, 21rem);
+  animation: none;
+}
+.mira-voice-orb.is-connecting,
+.mira-voice-orb.is-preparing {
+  opacity: 0.8;
+  animation: mira-voice-orb-idle 2s ease-in-out infinite;
+}
+.mira-voice-orb.is-listening {
+  animation: mira-voice-orb-idle 4s ease-in-out infinite;
+}
+.mira-voice-orb.is-thinking {
+  animation: mira-voice-orb-idle 3s ease-in-out infinite;
+}
+.mira-voice-orb.is-speaking {
+  animation: mira-voice-orb-idle 1.8s ease-in-out infinite;
+}
+.mira-voice-orb.is-idle::before,
+.mira-voice-orb.is-error::before {
+  animation: none;
+}
+.mira-voice-orb.is-error {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+.mira-voice-icon-button[aria-pressed="true"] {
+  background: white;
+  color: black;
+}
+.mira-voice-footer {
+  background: #000;
+}
+@media (max-height: 640px) {
+  .mira-voice-orb {
+    width: clamp(7rem, 31vh, 12rem);
   }
 }
