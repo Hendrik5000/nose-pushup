@@ -4,7 +4,10 @@ import { ArrowLeft, Bot, RotateCcw, Target, Trophy, UserRound } from "lucide-rea
 import {
   averageDartsVisit,
   createDartsMatch,
+  DARTS_START_SCORE,
   finishDartsProfile,
+  isValidDartsVisitScore,
+  possibleDartsFinish,
   readDartsProfile,
   sampleAiDarts,
   saveDartsProfile,
@@ -22,6 +25,12 @@ export function DartsMiniGame({ userId }: Props) {
   const [entry, setEntry] = useState("");
   const [entryError, setEntryError] = useState("");
   const [localSaveStatus, setLocalSaveStatus] = useState<LocalSaveStatus>("idle");
+  const [paused, setPaused] = useState(false);
+  const [confirmRestart, setConfirmRestart] = useState(false);
+  const pausedRef = useRef(false);
+  const roundEpoch = useRef(0);
+  const pauseDialogRef = useRef<HTMLDialogElement>(null);
+  const pauseButtonRef = useRef<HTMLButtonElement>(null);
   const handledFinish = useRef(false);
   const scoreInputRef = useRef<HTMLInputElement>(null);
 
@@ -42,8 +51,10 @@ export function DartsMiniGame({ userId }: Props) {
   );
 
   useEffect(() => {
-    if (match.status !== "playing" || match.turn !== "ai") return;
+    if (paused || match.status !== "playing" || match.turn !== "ai") return;
+    const epoch = roundEpoch.current;
     const timer = window.setTimeout(() => {
+      if (pausedRef.current || epoch !== roundEpoch.current) return;
       const darts = sampleAiDarts(profile.aiSkill);
       const points = darts.reduce((sum, value) => sum + value, 0);
       const next = scoreDartsVisit(match, "ai", points, darts);
@@ -51,9 +62,36 @@ export function DartsMiniGame({ userId }: Props) {
       if (next.status === "finished") finishMatch(next);
     }, 550);
     return () => window.clearTimeout(timer);
-  }, [finishMatch, match, profile.aiSkill]);
+  }, [finishMatch, match, paused, profile.aiSkill]);
+
+  useEffect(() => {
+    const dialog = pauseDialogRef.current;
+    if (!dialog) return;
+    if (paused && !dialog.open) dialog.showModal();
+    else if (!paused && dialog.open) {
+      dialog.close();
+      pauseButtonRef.current?.focus();
+    }
+  }, [paused]);
+
+  const openPause = () => {
+    if (match.status !== "playing") return;
+    pausedRef.current = true;
+    roundEpoch.current++;
+    setConfirmRestart(false);
+    setPaused(true);
+  };
+
+  const resumeMatch = () => {
+    pausedRef.current = false;
+    setConfirmRestart(false);
+    setPaused(false);
+  };
 
   const startNewMatch = () => {
+    if (match.status === "playing" && (!pausedRef.current || !confirmRestart)) return;
+    roundEpoch.current++;
+    resumeMatch();
     handledFinish.current = false;
     setLocalSaveStatus("idle");
     setEntry("");
@@ -62,13 +100,18 @@ export function DartsMiniGame({ userId }: Props) {
   };
 
   const submitVisit = () => {
+    if (pausedRef.current || match.status !== "playing" || match.turn !== "player") return;
     const points = Number(entry);
     if (!entry.trim() || !Number.isInteger(points) || points < 0 || points > 180) {
       setEntryError("Gib eine ganze Zahl zwischen 0 und 180 ein.");
       scoreInputRef.current?.focus();
       return;
     }
-    if (match.status !== "playing" || match.turn !== "player") return;
+    if (!isValidDartsVisitScore(points)) {
+      setEntryError("Dieser Gesamtwert ist mit drei echten Dartpfeilen nicht möglich.");
+      scoreInputRef.current?.focus();
+      return;
+    }
     const next = scoreDartsVisit(match, "player", points);
     setMatch(next);
     setEntry("");
@@ -77,6 +120,10 @@ export function DartsMiniGame({ userId }: Props) {
   };
 
   const active = match.status === "playing";
+  const finish =
+    active && !paused && match.turn === "player"
+      ? possibleDartsFinish(match.playerRemaining)
+      : null;
   const playerAverage = averageDartsVisit(match.playerVisits);
   const aiAverage = averageDartsVisit(match.aiVisits);
 
@@ -93,7 +140,7 @@ export function DartsMiniGame({ userId }: Props) {
       </nav>
 
       <section className="overflow-hidden rounded-3xl border border-border bg-card/70 shadow-sm">
-        <div className="border-b border-border/70 bg-gradient-to-br from-cyan-400/10 via-transparent to-blue-500/10 p-5 sm:p-7">
+        <div className="border-b border-border p-4 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
@@ -101,12 +148,25 @@ export function DartsMiniGame({ userId }: Props) {
               </p>
               <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Dart-Duell</h1>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                301 Punkte, drei Pfeile pro Aufnahme, exakt auf null. Wer zuerst ausmacht, gewinnt.
+                301 Punkte, drei Pfeile pro Aufnahme, exakt auf null (Straight-out-Training).
               </p>
             </div>
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
-              <Target className="h-6 w-6" aria-hidden="true" />
-            </span>
+            {active ? (
+              <button
+                ref={pauseButtonRef}
+                type="button"
+                onClick={openPause}
+                aria-haspopup="dialog"
+                aria-controls="darts-pause-dialog"
+                className="min-h-11 shrink-0 rounded-full bg-muted px-4 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Pause
+              </button>
+            ) : (
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-muted text-foreground">
+                <Target className="h-6 w-6" aria-hidden="true" />
+              </span>
+            )}
           </div>
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
             <span>KI-Schnitt: ca. {profile.aiSkill} Punkte pro Aufnahme</span>
@@ -117,13 +177,13 @@ export function DartsMiniGame({ userId }: Props) {
           </div>
         </div>
 
-        <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6">
+        <div className="grid grid-cols-2 gap-2 p-3 sm:gap-3 sm:p-6">
           <ScoreCard
             label="Du"
             remaining={match.playerRemaining}
             average={playerAverage}
             visits={match.playerVisits.length}
-            active={active && match.turn === "player"}
+            active={active && !paused && match.turn === "player"}
             icon={<UserRound className="h-5 w-5" aria-hidden="true" />}
           />
           <ScoreCard
@@ -131,7 +191,7 @@ export function DartsMiniGame({ userId }: Props) {
             remaining={match.aiRemaining}
             average={aiAverage}
             visits={match.aiVisits.length}
-            active={active && match.turn === "ai"}
+            active={active && !paused && match.turn === "ai"}
             icon={<Bot className="h-5 w-5" aria-hidden="true" />}
           />
         </div>
@@ -164,6 +224,8 @@ export function DartsMiniGame({ userId }: Props) {
                   </p>
                 </div>
               </div>
+            ) : paused ? (
+              <p>Match pausiert. Dein Spielstand bleibt erhalten.</p>
             ) : match.turn === "ai" ? (
               <p>Die Alo-KI wirft …</p>
             ) : (
@@ -182,7 +244,7 @@ export function DartsMiniGame({ userId }: Props) {
             )}
           </div>
 
-          {active && match.turn === "player" ? (
+          {active && !paused && match.turn === "player" ? (
             <div className="mt-4">
               <label htmlFor="darts-score" className="mb-2 block text-sm font-semibold">
                 Deine Punkte (0–180)
@@ -219,6 +281,11 @@ export function DartsMiniGame({ userId }: Props) {
                   {entryError}
                 </p>
               )}
+              {finish && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Möglicher Finish: {finish.join(" + ")} = {match.playerRemaining} Punkte.
+                </p>
+              )}
               <div className="mt-3 flex flex-wrap gap-2" aria-label="Schnellwerte für den Wurf">
                 {[20, 40, 60, 100, 140, 180].map((points) => (
                   <button
@@ -236,16 +303,16 @@ export function DartsMiniGame({ userId }: Props) {
                 ))}
               </div>
             </div>
-          ) : (
+          ) : !active ? (
             <button
               type="button"
               onClick={startNewMatch}
               className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-background/60 px-4 text-sm font-semibold transition hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              {match.status === "finished" ? "Neues Match" : "Match zurücksetzen"}
+              Neues Match
             </button>
-          )}
+          ) : null}
 
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
             Die KI passt sich an deine Aufnahmen und Siege/Niederlagen an. Ihr Lernstand bleibt nur
@@ -255,6 +322,74 @@ export function DartsMiniGame({ userId }: Props) {
           </p>
         </div>
       </section>
+      <dialog
+        ref={pauseDialogRef}
+        id="darts-pause-dialog"
+        aria-labelledby="darts-pause-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          if (confirmRestart) setConfirmRestart(false);
+          else resumeMatch();
+        }}
+        className="m-auto max-h-[calc(100dvh_-_24px)] w-[calc(100%_-_24px)] max-w-sm overflow-y-auto rounded-3xl border border-border bg-background p-5 text-foreground backdrop:bg-black/80"
+      >
+        <p className="text-xs font-semibold tracking-wide text-muted-foreground">ALO DARTS · 301</p>
+        <h2 id="darts-pause-title" className="mt-1 text-2xl font-bold tracking-tight">
+          {confirmRestart ? "Match neu starten?" : "Match pausiert"}
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {confirmRestart
+            ? "Die laufende Runde wird verworfen. Deine bisherige persönliche Bilanz bleibt erhalten."
+            : "Der nächste Wurf wartet, bis du fortsetzt."}
+        </p>
+        <dl className="mt-4 grid grid-cols-2 gap-2">
+          <div className="rounded-xl bg-muted p-3">
+            <dt className="text-xs text-muted-foreground">Du · Rest</dt>
+            <dd className="text-2xl font-bold tabular-nums">{match.playerRemaining}</dd>
+          </div>
+          <div className="rounded-xl bg-muted p-3">
+            <dt className="text-xs text-muted-foreground">KI · Rest</dt>
+            <dd className="text-2xl font-bold tabular-nums">{match.aiRemaining}</dd>
+          </div>
+        </dl>
+        <div className="mt-5 grid gap-2">
+          {confirmRestart ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setConfirmRestart(false)}
+                className="min-h-12 rounded-full bg-foreground px-4 font-semibold text-background"
+              >
+                Abbrechen
+              </button>
+              <button
+                type="button"
+                onClick={startNewMatch}
+                className="min-h-12 rounded-full border border-border px-4 font-semibold"
+              >
+                Neu starten
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={resumeMatch}
+                className="min-h-12 rounded-full bg-foreground px-4 font-semibold text-background"
+              >
+                Fortsetzen
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmRestart(true)}
+                className="min-h-12 rounded-full border border-border px-4 font-semibold"
+              >
+                Neu starten …
+              </button>
+            </>
+          )}
+        </div>
+      </dialog>
     </main>
   );
 }
@@ -277,11 +412,11 @@ function ScoreCard({
   return (
     <section
       aria-label={`${label}: ${remaining} Punkte verbleibend`}
-      className={`rounded-2xl border p-4 transition ${
+      className={`min-w-0 rounded-2xl border p-3 transition sm:p-4 ${
         active ? "border-primary/50 bg-primary/5 shadow-sm" : "border-border bg-background/40"
       }`}
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-1">
         <span className="inline-flex items-center gap-2 text-sm font-semibold">
           <span className="text-primary">{icon}</span>
           {label}
@@ -292,7 +427,13 @@ function ScoreCard({
           </span>
         )}
       </div>
-      <p className="mt-3 text-5xl font-bold tabular-nums tracking-tight sm:text-6xl">{remaining}</p>
+      <p className="mt-2 text-4xl font-bold tabular-nums tracking-tight sm:text-6xl">{remaining}</p>
+      <progress
+        className="mt-2 block h-1.5 w-full accent-foreground"
+        max={DARTS_START_SCORE}
+        value={DARTS_START_SCORE - remaining}
+        aria-label={`${label}: erzielte Punkte bis zum Ziel`}
+      />
       <p className="mt-2 text-xs text-muted-foreground">
         {visits} Aufnahmen · Ø {average.toFixed(1)} Punkte
       </p>

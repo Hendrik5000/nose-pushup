@@ -2909,3 +2909,10 @@ tests/theme.test.ts
 
 - [x] Lokal fünf passende Support-Checklisten für Zustellbereitschaft, Nexus-Ton, Leitstellenzugang, Dock-Ordner und Marketplace-Sichtbarkeit ergänzt. Eng begrenzte Fragen, Mischaufträge und mehrdeutige Befehle bleiben im normalen Ablauf. Keine automatische Zustellung, Installation, Rechteänderung oder Übermittlung. 7 gezielte lokale Tests und Produktantwort-Quellenprobe erfolgreich.
 - [ ] CI, tatsächliche UI- und Live-Abnahme separat nachweisen; kein neuer externer KI-Anbieter.
+
+
+### 2026-12-27 · Alo Darts HUD und Pausenmenü
+
+- [x] Eigene Admin-Spielrunde live bis zum ersten Gegenzug geprüft (60 Punkte, KI 40 Punkte), kein Sieg oder XP-Claim. Live noch ältere XP-Anzeige.
+- [x] Lokal kompaktes Zweispieler-HUD mit tatsächlichem Rest/erzielten Punkten, ruhiger Kopfzeile, Pause friert KI-Timer und Eingabe ein, bestätigter Neustart, keine Spielbilanz vor Abschluss. Echte erreichbare Dreipfeilwerte, Straight-out-Finish-Hinweise und gültige KI-Punktwerte. Admin-Gate und kein gemeinsamer XP-Claim unverändert. 17 lokale Tests, simulierte Komponentenausführung und Prettier grün.
+- [ ] CI, tatsächliche UI der neuen Version, Live-Release nach Sicherheit separat.
