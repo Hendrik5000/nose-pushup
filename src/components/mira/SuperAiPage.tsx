@@ -2167,10 +2167,21 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   >
                     {activeTitle}
                   </h1>
-                  <span className="alo-mira-sketch-provider">
-                    <span className="sr-only">Vorschau für die nächste Anfrage: </span>
-                    {activeProvider?.label ?? "Kein Anbieter"}
-                  </span>
+                  {activeProvider ? (
+                    <span className="alo-mira-sketch-provider">
+                      <span className="sr-only">Vorschau für die nächste Anfrage: </span>
+                      {activeProvider.label}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="alo-mira-sketch-provider min-h-11 max-w-full rounded-lg text-left underline decoration-current underline-offset-2 focus-visible:outline focus-visible:outline-current"
+                      aria-label="Kein KI-Anbieter für diese Anfrage verfügbar. KI-Zugang einrichten"
+                      onClick={() => setSettingsOpen(true)}
+                    >
+                      KI-Zugang einrichten
+                    </button>
+                  )}
                 </div>
                 <Link to="/profile" aria-label="Profil öffnen" className="alo-mira-sketch-control">
                   <UserRound aria-hidden="true" />
@@ -2841,10 +2852,21 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 <h1 className={activeTitle === "Neuer Chat" ? "sr-only" : "alo-mira-sketch-title"}>
                   {activeTitle}
                 </h1>
-                <span className="alo-mira-sketch-provider">
-                  <span className="sr-only">Vorschau für die nächste Anfrage: </span>
-                  {activeProvider?.label ?? "Kein Anbieter"}
-                </span>
+                {activeProvider ? (
+                  <span className="alo-mira-sketch-provider">
+                    <span className="sr-only">Vorschau für die nächste Anfrage: </span>
+                    {activeProvider.label}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="alo-mira-sketch-provider min-h-11 max-w-full rounded-lg text-left underline decoration-current underline-offset-2 focus-visible:outline focus-visible:outline-current"
+                    aria-label="Kein KI-Anbieter für diese Anfrage verfügbar. KI-Zugang einrichten"
+                    onClick={() => setSettingsOpen(true)}
+                  >
+                    KI-Zugang einrichten
+                  </button>
+                )}
               </div>
               <Link to="/profile" aria-label="Profil öffnen" className="alo-mira-sketch-control">
                 <UserRound aria-hidden="true" />
