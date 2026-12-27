@@ -1805,4 +1805,11 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 
 | 2026-12-27 | Jarvis | OpenAI | VECTOR-PR #872: Kamera-Regression | Lokal gezielt geprüft; CI offen | Bestehende Kamera-Auswahl wird in drei Zweigen ausgeführt und geprüft, statt eine veraltete Quelltextform zu erwarten. Zwei lokale Tests grün; Prettier geprüft. Alle Änderungen anderer PRs aus main erhalten. |
 
+
+## 2026-12-27 · Mira: lokale visuelle Alo-Hilfe
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Visuelle Alo-Hilfe ohne Anbieteraufruf | Lokal geprüft; PR/CI offen | `src/lib/mira-product-knowledge.ts`, `src/lib/mira-support-help.ts`, `tests/mira-support-help-dec27.test.ts`, Register und Roadmap. Fünf lokale Checklisten für Benachrichtigungen, Nexus-Ton, Leitstellenzugang, Dock-Ordner und Marketplace-Sichtbarkeit; keine persönlichen Einstellungen, Daten oder Rechte hergeleitet oder geändert. 7 gezielte lokale Tests und Produktantwort-Quellenprobe mit simulierten Registern bestanden; keine externen Anbieteraufrufe, Live-Abnahme offen. |
+
 | 2026-12-27 | Jarvis | OpenAI | Alo Darts: HUD, Pause und echte Punktwerte | Lokal geprüft; CI offen | Kompaktes Du/KI-HUD, echter Fortschritt, Pause und Reset-Bestätigung, gültige Dreipfeilwerte und Finish-Hinweise. 17 Tests und simulierte Komponentenausführung; vorhandenes Admin-Gate und XP-Sperre erhalten. Alte Live-Version: erster Gegenzug geprüft, kein Sieg/XP ausgelöst. |

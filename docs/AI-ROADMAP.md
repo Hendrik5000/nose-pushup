@@ -2905,6 +2905,12 @@ tests/theme.test.ts
 - [x] 27.12. · Jarvis-Korrektur: bestehender Kamera-Regressionstest prüft jetzt die drei tatsächlichen Zweige (VECTOR, Fußweg, Fahrzeug) statt der alten starren Textform. Zwei gezielte lokale Tests grün. Unveränderte Spiellogik; vollständige CI und Live-Abnahme weiterhin separat.
 
 
+### 2026-12-27 · Mira: visuelle lokale Alo-Hilfe
+
+- [x] Lokal fünf passende Support-Checklisten für Zustellbereitschaft, Nexus-Ton, Leitstellenzugang, Dock-Ordner und Marketplace-Sichtbarkeit ergänzt. Eng begrenzte Fragen, Mischaufträge und mehrdeutige Befehle bleiben im normalen Ablauf. Keine automatische Zustellung, Installation, Rechteänderung oder Übermittlung. 7 gezielte lokale Tests und Produktantwort-Quellenprobe erfolgreich.
+- [ ] CI, tatsächliche UI- und Live-Abnahme separat nachweisen; kein neuer externer KI-Anbieter.
+
+
 ### 2026-12-27 · Alo Darts HUD und Pausenmenü
 
 - [x] Eigene Admin-Spielrunde live bis zum ersten Gegenzug geprüft (60 Punkte, KI 40 Punkte), kein Sieg oder XP-Claim. Live noch ältere XP-Anzeige.
