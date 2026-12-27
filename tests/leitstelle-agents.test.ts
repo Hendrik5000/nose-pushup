@@ -56,8 +56,10 @@ test("Leitstelle opens directly and fills the viewport without the Admin card", 
   assert.match(panel, /window.location.hash === "#admin-leitstelle-title"/);
   assert.match(panel, /getAdminLeitstelleDocument\(\)/);
   assert.match(panel, /modal.showModal\(\)/);
-  assert.match(panel, /h-\[100dvh\] max-h-none w-screen max-w-none border-0 bg-black/);
-  assert.match(panel, /className="min-h-0 w-full flex-1 border-0 bg-black"/);
+  assert.match(panel, /h-\[100dvh\] max-h-none w-screen max-w-none border-0 p-0/);
+  assert.match(panel, /lightPlan \? "bg-white text-black" : "bg-black text-white"/);
+  assert.match(panel, /min-h-0 w-full flex-1 border-0/);
+  assert.match(panel, /planTheme === "light" \? "bg-white" : "bg-black"/);
   assert.match(panel, /event.preventDefault\(\);\s*close\(\)/);
   assert.doesNotMatch(panel, /h-\[75dvh\]|allow-same-origin/);
 });

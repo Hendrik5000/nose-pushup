@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { leitstelleAccountChat } from "@/lib/leitstelle-chat.functions";
 import type { LeitstelleChatMessage } from "@/lib/leitstelle-chat-core";
 import { findLeitstelleMessages, nextLeitstelleMatch } from "@/lib/leitstelle-chat-search";
+import { leitstelleChatDayLabels } from "@/lib/leitstelle-chat-dates";
 import { indexLeitstelleReplies, loadedLeitstelleContext } from "@/lib/leitstelle-chat-threads";
 import { confirmedLeitstelleSend } from "@/lib/leitstelle-chat-confirmation";
 import { copyLeitstelleMessageId } from "@/lib/leitstelle-chat-reference";
@@ -43,6 +44,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
   const cursor = useRef<number | null>(null);
   const accessEpoch = useRef(0);
   const byId = useMemo(() => new Map(messages.map((message) => [message.id, message])), [messages]);
+  const dayLabels = useMemo(() => leitstelleChatDayLabels(messages), [messages]);
   const threads = useMemo(() => indexLeitstelleReplies(messages), [messages]);
   const matches = useMemo(() => findLeitstelleMessages(messages, query), [messages, query]);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -558,6 +560,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
             const quoted = m.replyTo === null ? undefined : byId.get(m.replyTo);
             const directReplies = threads.get(m.id);
             const context = quoted?.replyTo != null ? loadedLeitstelleContext(m, byId) : null;
+            const dayLabel = dayLabels.get(m.id);
             const date = new Date(m.created);
             const validDate = Number.isFinite(date.getTime());
             return (
@@ -567,6 +570,13 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
                 tabIndex={-1}
                 className={`mb-3 grid min-w-0 justify-items-start gap-1 rounded-xl focus-visible:outline focus-visible:outline-white/60 ${searchOpen && match === m.id ? "outline outline-white/60" : ""}`}
               >
+                {dayLabel && (
+                  <div className="my-2 flex w-full items-center gap-2 text-xs text-neutral-400">
+                    <span aria-hidden="true" className="h-px min-w-2 flex-1 bg-white/10" />
+                    <span className="min-w-0 text-center">{dayLabel}</span>
+                    <span aria-hidden="true" className="h-px min-w-2 flex-1 bg-white/10" />
+                  </div>
+                )}
                 <span className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
                   <strong className="text-neutral-100">{m.sender}</strong>
                   {m.senderType === "code" ? "Code-Agent" : "Alo-Konto"}
@@ -580,11 +590,12 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
                   >
                     #{m.id}
                   </button>
-                  <time dateTime={validDate ? date.toISOString() : undefined}>
+                  <time
+                    dateTime={validDate ? date.toISOString() : undefined}
+                    aria-label={validDate ? date.toLocaleString("de-DE") : "Zeit unbekannt"}
+                  >
                     {validDate
                       ? date.toLocaleString("de-DE", {
-                          day: "2-digit",
-                          month: "2-digit",
                           hour: "2-digit",
                           minute: "2-digit",
                         })
