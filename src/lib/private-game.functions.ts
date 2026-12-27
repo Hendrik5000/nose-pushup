@@ -8,6 +8,7 @@ import neonhainCityDriveDocument from "../../private-game-preview/neonhain-city-
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { PRIVATE_GAME_IDS, withAuthenticatedGameAccess } from "@/lib/private-game-policy";
+import { preparePrivateGameMenuDocument } from "@/lib/private-game-menu-bridge";
 
 const gameRequestSchema = z.object({ game: z.enum(PRIVATE_GAME_IDS) }).strict();
 
@@ -25,8 +26,7 @@ export const getPrivateGameDocument = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     setResponseHeader("X-Content-Type-Options", "nosniff");
-    return withAuthenticatedGameAccess(
-      context.claims.is_anonymous,
-      () => privateGameDocuments[data.game],
+    return withAuthenticatedGameAccess(context.claims.is_anonymous, () =>
+      preparePrivateGameMenuDocument(data.game, privateGameDocuments[data.game]),
     );
   });

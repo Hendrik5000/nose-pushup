@@ -1,0 +1,153 @@
+import { useCallback, useId, useState, useSyncExternalStore } from "react";
+import { Switch } from "@/components/ui/switch";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
+import {
+  DEFAULT_GAME_MENU_PREFERENCES,
+  isNeonhainQuality,
+  isNeonhainSteering,
+  readGameMenuPreferences,
+  writeGameMenuPreferences,
+  type GameMenuPreferences,
+  type GameMenuSettingsId,
+} from "@/lib/game-menu-preferences";
+import "./game-menu-preferences.css";
+
+export function useGameMenuPreferences(userId: string, game: GameMenuSettingsId) {
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, () => 0);
+  const scope = getAloOwner() === userId ? { userId, game, epoch } : null;
+  const [stored, setStored] = useState<{
+    userId: string;
+    game: GameMenuSettingsId;
+    epoch: number;
+    value: GameMenuPreferences;
+    status: "saved" | "failed";
+  } | null>(null);
+  const current =
+    scope && stored?.userId === userId && stored.game === game && stored.epoch === epoch
+      ? stored
+      : null;
+  const value =
+    current?.value ??
+    (scope ? readGameMenuPreferences(userId, game) : DEFAULT_GAME_MENU_PREFERENCES);
+
+  const update = useCallback(
+    <K extends keyof GameMenuPreferences>(key: K, checked: GameMenuPreferences[K]) => {
+      if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
+      const value = readGameMenuPreferences(userId, game);
+      const next = { ...value, [key]: checked };
+      const saved = writeGameMenuPreferences(userId, game, next);
+      setStored({
+        userId,
+        game,
+        epoch,
+        value: saved ? next : { ...value },
+        status: saved ? "saved" : "failed",
+      });
+    },
+    [userId, game, epoch],
+  );
+  return { value, update, status: current?.status ?? "idle", available: Boolean(scope) };
+}
+
+type PanelProps = ReturnType<typeof useGameMenuPreferences> & {
+  game: GameMenuSettingsId;
+};
+
+/** Same actual controls in the app settings and the native paused game menu. */
+export function GameMenuPreferencesPanel({ game, value, update, status, available }: PanelProps) {
+  const id = useId();
+  return (
+    <section className="alo-game-settings-controls" aria-label="Spieleinstellungen">
+      <h3>Darstellung &amp; Hilfen</h3>
+      <div className="alo-game-settings-row">
+        <label htmlFor={id + "-hints"}>
+          <strong>{game === "darts" ? "Finish-Hinweise" : "Steuerungshinweise"}</strong>
+          <small>
+            {game === "darts"
+              ? "Mögliche Restpunkt-Kombinationen anzeigen."
+              : "Optionale Bedienungshinweise im Spiel anzeigen."}
+          </small>
+        </label>
+        <Switch
+          id={id + "-hints"}
+          checked={value.showHints}
+          disabled={!available}
+          onCheckedChange={(checked) => update("showHints", checked)}
+        />
+      </div>
+      <div className="alo-game-settings-row">
+        <label htmlFor={id + "-motion"}>
+          <strong>Menübewegungen reduzieren</strong>
+          <small>Weniger Animationen und Übergänge in Menüs; Spieltempo bleibt gleich.</small>
+        </label>
+        <Switch
+          id={id + "-motion"}
+          checked={value.reduceMenuMotion}
+          disabled={!available}
+          onCheckedChange={(checked) => update("reduceMenuMotion", checked)}
+        />
+      </div>
+      {game === "neonhain-city-drive" && (
+        <>
+          <h3>Grafik &amp; Lenkung</h3>
+          <div className="alo-game-settings-row">
+            <label htmlFor={id + "-quality"}>
+              <strong>Grafikqualität</strong>
+              <small>Die tatsächliche Grafikqualität des Spiels.</small>
+            </label>
+            <select
+              id={id + "-quality"}
+              value={value.neonhainQuality ?? ""}
+              disabled={!available}
+              className="alo-game-settings-select"
+              onChange={(event) => {
+                if (isNeonhainQuality(event.target.value))
+                  update("neonhainQuality", event.target.value);
+              }}
+            >
+              <option value="" disabled>
+                Spielstandard
+              </option>
+              <option value="auto">Auto</option>
+              <option value="0.6">Leicht</option>
+              <option value="0.85">Mittel</option>
+              <option value="1.25">Detailreich</option>
+            </select>
+          </div>
+          <div className="alo-game-settings-row">
+            <label htmlFor={id + "-steering"}>
+              <strong>Lenkung</strong>
+              <small>Empfindlichkeit der echten Fahrsteuerung.</small>
+            </label>
+            <select
+              id={id + "-steering"}
+              value={value.neonhainSteering ?? ""}
+              disabled={!available}
+              className="alo-game-settings-select"
+              onChange={(event) => {
+                if (isNeonhainSteering(event.target.value))
+                  update("neonhainSteering", event.target.value);
+              }}
+            >
+              <option value="" disabled>
+                Spielstandard
+              </option>
+              <option value="precise">Präzise</option>
+              <option value="balanced">Ausgeglichen</option>
+              <option value="direct">Direkt</option>
+            </select>
+          </div>
+        </>
+      )}
+      <p className="text-xs text-muted-foreground" role="status">
+        {!available
+          ? "Einstellungen warten auf dein Konto."
+          : status === "failed"
+            ? "Nicht gespeichert. Prüfe den lokalen Speicher und versuche es erneut."
+            : status === "saved"
+              ? "Auf diesem Gerät gespeichert."
+              : "Gilt für dieses Spiel und dein Konto auf diesem Gerät."}
+      </p>
+    </section>
+  );
+}

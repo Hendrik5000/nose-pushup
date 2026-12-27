@@ -15,6 +15,8 @@ function boot() {
     hidden = false;
     disabled = false;
     open = false;
+    value = 0;
+    max = 0;
     width = 832;
     height = 576;
     dataset: Record<string, string> = {};
@@ -142,4 +144,78 @@ test("completed wave updates best exactly once and next roster matches upcoming 
   el("resetButton").fire();
   el("confirmReset").fire();
   assert.match(el("runStats").textContent, /Geschaffte Wellen: 0 · Sitzungsbestwert: 1/);
+});
+
+test("the tactical HUD displays actual kernel energy and wave progress without double counting", () => {
+  const { el, advance } = boot();
+  assert.equal(el("coreValue").textContent, "100");
+  assert.equal(el("coreMeter").value, 100);
+  assert.equal(el("waveProgressText").textContent, "0 / 8");
+  assert.equal(el("waveMeter").max, 8);
+  el("startWave").fire();
+  advance(30);
+  assert.equal(el("waveProgressText").textContent, "0 / 8");
+  assert.equal(el("enemyValue").textContent, "8");
+  advance(800);
+  assert.equal(el("coreMeter").value, Number(el("coreValue").textContent));
+  assert.equal(
+    el("waveProgressText").textContent,
+    8 - Number(el("enemyValue").textContent) + " / 8",
+  );
+  assert.equal(el("waveMeter").value, 8 - Number(el("enemyValue").textContent));
+  assert.ok(el("waveMeter").value > 0 && el("waveMeter").value < 8);
+});
+
+test("pause is a real modal that freezes the wave and protects credits and tower placement", () => {
+  const { el, towers, advance } = boot();
+  towers[0].fire();
+  el("startWave").fire();
+  advance(30);
+  el("pauseButton").fire();
+  assert.equal(el("pauseDialog").open, true);
+  assert.equal(el("pauseCore").textContent, "100%");
+  assert.equal(el("pauseWave").textContent, "1");
+  assert.equal(el("pauseEnemies").textContent, "8");
+  const values = ["waveValue", "coreValue", "creditsValue", "enemyValue"].map(
+    (id) => el(id).textContent,
+  );
+  towers[1].fire();
+  el("board").fire("pointerdown", { clientX: 32, clientY: 32, preventDefault() {} });
+  el("sellButton").fire();
+  advance(4000);
+  assert.deepEqual(
+    ["waveValue", "coreValue", "creditsValue", "enemyValue"].map((id) => el(id).textContent),
+    values,
+  );
+  el("resumeButton").fire();
+  assert.equal(el("pauseDialog").open, false);
+  assert.equal(el("pauseButton").textContent, "Pause");
+  advance(4000);
+  assert.notEqual(el("coreValue").textContent, "100");
+});
+
+test("restart from pause is confirmed, cancel returns to pause, Escape resumes", () => {
+  const { el, towers, advance } = boot();
+  towers[0].fire();
+  el("board").fire("pointerdown", { clientX: 32, clientY: 32, preventDefault() {} });
+  el("pauseButton").fire();
+  el("pauseRestart").fire();
+  assert.equal(el("pauseDialog").open, false);
+  assert.equal(el("resetDialog").open, true);
+  el("resetDialog").fire("cancel", { preventDefault() {} });
+  assert.equal(el("resetDialog").open, false);
+  assert.equal(el("pauseDialog").open, true);
+  assert.equal(el("creditsValue").textContent, "250");
+  advance(100);
+  el("pauseDialog").fire("cancel", { preventDefault() {} });
+  assert.equal(el("pauseDialog").open, false);
+  assert.equal(el("creditsValue").textContent, "250");
+  el("pauseButton").fire();
+  el("pauseRestart").fire();
+  el("confirmReset").fire();
+  assert.equal(el("pauseDialog").open, false);
+  assert.equal(el("resetDialog").open, false);
+  assert.equal(el("creditsValue").textContent, "320");
+  assert.match(el("runStats").textContent, /Abgebrochen: 1/);
+  assert.match(html, /<dialog id="pauseDialog"[^>]*aria-labelledby="pauseTitle"/);
 });

@@ -97,6 +97,10 @@ function bootChessPage() {
     "board",
     "status",
     "turn",
+    "move-count",
+    "pause",
+    "pause-dialog",
+    "resume",
     "history",
     "history-select",
     "history-review",
@@ -343,4 +347,41 @@ test("historical view stays pinned when Mira finishes a scheduled move", () => {
       .attributes.get("aria-label"),
     "e4 weiß Bauer",
   );
+});
+
+test("compact HUD keeps status, actual move count and pause together", () => {
+  assert.match(chess, /class="chess-hud"><span class="pill" id="turn"/);
+  assert.match(chess, /class="chess-hud-count" id="move-count"/);
+  assert.match(chess, /\.top\{justify-content:flex-start;align-items:flex-start;flex-wrap:wrap/);
+  const { elements } = bootChessPage();
+  assert.equal(elements.get("move-count")!.textContent, "0 Halbzüge");
+  const board = elements.get("board")!;
+  board.children.find((b) => b.attributes.get("aria-label")?.startsWith("e2 "))!.dispatch("click");
+  board.children.find((b) => b.attributes.get("aria-label")?.startsWith("e4 "))!.dispatch("click");
+  assert.equal(elements.get("move-count")!.textContent, "1 Halbzug");
+  elements.get("pause")!.dispatch("click");
+  assert.equal(elements.get("turn")!.textContent, "PAUSIERT");
+  assert.ok(board.children.every((b) => b.disabled));
+  elements.get("resume")!.dispatch("click");
+  assert.equal(elements.get("move-count")!.textContent, "1 Halbzug");
+  assert.ok(board.children.every((b) => !b.disabled));
+});
+
+test("pause invalidates the queued Mira turn and resumes exactly once", () => {
+  const { elements, timers } = bootChessPage();
+  const opponent = elements.get("opponent")!;
+  opponent.value = "mira";
+  opponent.dispatch("change");
+  const board = elements.get("board")!;
+  board.children.find((b) => b.attributes.get("aria-label")?.startsWith("e2 "))!.dispatch("click");
+  board.children.find((b) => b.attributes.get("aria-label")?.startsWith("e4 "))!.dispatch("click");
+  assert.equal(timers.length, 1);
+  elements.get("pause")!.dispatch("click");
+  timers.shift()!();
+  assert.equal(elements.get("move-count")!.textContent, "1 Halbzug");
+  elements.get("resume")!.dispatch("click");
+  assert.equal(timers.length, 1);
+  timers.shift()!();
+  assert.equal(elements.get("move-count")!.textContent, "2 Halbzüge");
+  assert.equal(timers.length, 0);
 });
