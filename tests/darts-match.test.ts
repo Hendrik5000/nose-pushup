@@ -115,28 +115,46 @@ test("the Dart game is visible only to admins and direct game URLs fail closed",
   );
 });
 
-test("client-observed results stay personal; no shared reward path is bundled", () => {
+test("client-reported player wins use an admin-only XP claim and a code-only cooldown migration", () => {
   const component = readFileSync(
     new URL("../src/components/DartsMiniGame.tsx", import.meta.url),
     "utf8",
   );
-  const rules = readFileSync(new URL("../src/lib/darts-match.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(
-    component + rules,
-    /claimDartsMatchXp|claim_darts_match_xp|DARTS_XP_REWARD|awardWinXp|rewardStatus|darts-xp\.functions|\bsupabase\b|\bfetch\(/,
+  const server = readFileSync(new URL("../src/lib/darts-xp.functions.ts", import.meta.url), "utf8");
+  const migration = readFileSync(
+    new URL("../supabase/migrations/20261227134700_darts_match_xp_claim.sql", import.meta.url),
+    "utf8",
   );
+  assert.match(component, /claimDartsMatchXp\(\)/);
+  assert.match(component, /if \(playerWon\) void awardWinXp\(\)/);
+  assert.match(component, /\+\{DARTS_XP_REWARD\} XP pro Sieg/);
+  assert.match(component, /DARTS_XP_REWARD = 20/);
+  assert.match(component, /nicht unabhängig, ob ein vom Client gemeldeter Sieg/);
   assert.match(component, /saveDartsProfile\(userId, updatedProfile\)/);
-  assert.match(component, /keine XP oder Wettbewerbspunkte/);
-  assert.equal(existsSync(new URL("../src/lib/darts-xp.functions.ts", import.meta.url)), false);
+  assert.match(server, /\.middleware\(\[requireSupabaseAuth\]\)/);
+  assert.match(server, /context\.claims\.is_anonymous/);
+  assert.match(server, /has_global_role/);
+  assert.match(server, /claim_darts_match_xp/);
+  assert.match(server, /xp_awarded === 20/);
+  assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /SECURITY DEFINER/);
+  assert.match(migration, /has_global_role\('admin'\)/);
+  assert.match(migration, /INTERVAL '24 hours'/);
+  assert.match(migration, /profiles\.xp, 0\) \+ 20/);
+  assert.match(
+    migration,
+    /REVOKE ALL ON FUNCTION[\s\S]*?GRANT EXECUTE ON FUNCTION[\s\S]*?TO authenticated/,
+  );
+  assert.equal(existsSync(new URL("../src/lib/darts-xp.functions.ts", import.meta.url)), true);
   assert.equal(
     existsSync(
       new URL("../supabase/migrations/20261227134700_darts_match_xp_claim.sql", import.meta.url),
     ),
-    false,
+    true,
   );
 });
 
-test("a complete player win updates only the current account's local personal balance", () => {
+test("a complete player win updates the current account's local training profile", () => {
   const storage = new MemoryStorage();
   let match = createDartsMatch();
   match = scoreDartsVisit(match, "player", 180);

@@ -12,9 +12,12 @@ import {
   type DartsMatch,
   type DartsProfile,
 } from "@/lib/darts-match";
+import { claimDartsMatchXp } from "@/lib/darts-xp.functions";
 
 type Props = { userId: string };
 type LocalSaveStatus = "idle" | "saved" | "failed";
+type RewardStatus = "idle" | "saving" | "saved" | "failed" | "limit";
+const DARTS_XP_REWARD = 20;
 
 export function DartsMiniGame({ userId }: Props) {
   const [profile, setProfile] = useState<DartsProfile>(() => readDartsProfile(userId));
@@ -22,8 +25,19 @@ export function DartsMiniGame({ userId }: Props) {
   const [entry, setEntry] = useState("");
   const [entryError, setEntryError] = useState("");
   const [localSaveStatus, setLocalSaveStatus] = useState<LocalSaveStatus>("idle");
+  const [rewardStatus, setRewardStatus] = useState<RewardStatus>("idle");
   const handledFinish = useRef(false);
   const scoreInputRef = useRef<HTMLInputElement>(null);
+
+  const awardWinXp = useCallback(async () => {
+    setRewardStatus("saving");
+    try {
+      const result = await claimDartsMatchXp();
+      setRewardStatus(result.status === "awarded" ? "saved" : "limit");
+    } catch {
+      setRewardStatus("failed");
+    }
+  }, []);
 
   const finishMatch = useCallback(
     (completed: DartsMatch) => {
@@ -37,8 +51,9 @@ export function DartsMiniGame({ userId }: Props) {
       );
       setProfile(updatedProfile);
       setLocalSaveStatus(saveDartsProfile(userId, updatedProfile) ? "saved" : "failed");
+      if (playerWon) void awardWinXp();
     },
-    [profile, userId],
+    [awardWinXp, profile, userId],
   );
 
   useEffect(() => {
@@ -56,6 +71,7 @@ export function DartsMiniGame({ userId }: Props) {
   const startNewMatch = () => {
     handledFinish.current = false;
     setLocalSaveStatus("idle");
+    setRewardStatus("idle");
     setEntry("");
     setEntryError("");
     setMatch(createDartsMatch());
@@ -113,7 +129,7 @@ export function DartsMiniGame({ userId }: Props) {
             <span>
               Bilanz auf diesem Gerät: {profile.wins}–{profile.losses}
             </span>
-            <span>Privates Training · keine XP oder Wettbewerbspunkte</span>
+            <span>Admin-Test · +{DARTS_XP_REWARD} XP pro Sieg · höchstens 1× in 24 Stunden</span>
           </div>
         </div>
 
@@ -159,9 +175,19 @@ export function DartsMiniGame({ userId }: Props) {
                     {localSaveStatus === "failed" &&
                       "Deine persönliche Bilanz konnte auf diesem Gerät nicht gespeichert werden."}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Dieses private Trainingsmatch zählt nicht für XP oder Wettbewerbe.
-                  </p>
+                  {match.winner === "player" && (
+                    <p className="mt-1 font-semibold text-primary">
+                      {rewardStatus === "saving" && "Sieg gemeldet · XP werden gespeichert …"}
+                      {rewardStatus === "saved" && `+${DARTS_XP_REWARD} XP gutgeschrieben`}
+                      {rewardStatus === "limit" &&
+                        "Der 24-Stunden-XP-Bonus für dieses Admin-Konto wurde bereits eingesammelt."}
+                      {rewardStatus === "failed" &&
+                        "Sieg gemeldet · der XP-Status konnte nicht bestätigt werden."}
+                    </p>
+                  )}
+                  {match.winner === "ai" && (
+                    <p className="mt-1 text-muted-foreground">Dieses Match gibt keine XP.</p>
+                  )}
                 </div>
               </div>
             ) : match.turn === "ai" ? (
@@ -250,7 +276,9 @@ export function DartsMiniGame({ userId }: Props) {
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
             Die KI passt sich an deine Aufnahmen und Siege/Niederlagen an. Ihr Lernstand bleibt nur
             auf diesem Gerät gespeichert, sofern lokaler Speicher verfügbar ist. Alo sendet keine
-            Matchdaten an externe Dienste.
+            Matchdaten an externe Dienste. Admin-Test: Der Server prüft Adminrolle und 24-Stunden-
+            Abstand, aber nicht unabhängig, ob ein vom Client gemeldeter Sieg tatsächlich
+            stattgefunden hat.
           </p>
         </div>
       </section>
