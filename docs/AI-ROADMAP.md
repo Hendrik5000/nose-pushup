@@ -2912,6 +2912,14 @@ tests/theme.test.ts
 - [x] Anzug: feste Häuser, Fassadenklettern, begehbare Dächer, Magnetseil (E halten), Freiflug bis 260 m, vier eigenständige Designs mit beweglichen Armen und Beinen. Mission „Nachtstrom“ hat jetzt sechs Abschnitte; im Freiflug kommen Drohnenalarme und Dachrettungen. Triebwerk, Wind und sieben Effekte klingen über den vorhandenen Ton-Schalter.
 - [x] Grafik: Vorhangfassaden mit Spiegelung und nächtlichen Büros, Videowände, vier eingebettete CC0-Wandfotos, größere Weitsicht aus der Luft.
 - [x] Menschen, Straße und runde Formen: 17 Figuren und zwei Hunde mit Skelett (Microsoft Rocketbox, MIT) in `src/assets/neonhain/city-art.bin`, das die Spieleseite lädt und dem abgeschotteten Rahmen übergibt. Spielfigur Kai mit mittellangem Haar und kräftigem Körper, Lina als zweite Figur, Kleidung, Waffen, Händler, Schmuggelware, Fahndung, schrittweiser Blechschaden, Hunde. Hausecken, Dächer, Erker, Balkone und Gehwege sind gerundet, Bordsteine einzeln und teils gebrochen; Regen, Neon, Lichtkegel und Spiegelung bei Nacht.
-- [ ] Wände und Gehwege der Oststädte sind noch geradliniger als im Westen.
+- [x] Karte: Vollbild mit Zoom, Filtern und Liste (Waffen, Kleidung, Tiere, Ware, Tanken, Werkstatt, Essen, Zuhause); Tippen setzt eine Route.
+- [x] Oststädte neu gebaut: runde Fassaden, Balkone, Innenhöfe, Läden, Dächer mit Schwung.
+- [x] Grundstücke: Garagen, Gärten mit Pool, Liegen, Schirmen und Beeten, fünf Zaunarten, Treppentürme; Flachdächer mit Solarfeldern, Terrassen, Wasserfässern und Wäscheleinen.
+- [x] Krumme Straßen überall: `bendPoint` biegt die ganze Welt auf dem Weg ins Bild. Spielregeln, Kollision und Verkehr rechnen weiter auf dem einfachen Raster; Kamera, Zielen, Sprechblasen, Minikarte und Vollbildkarte rechnen um. Kurven müssen gelenkt werden (`keepCourse`). Flugplatz und Landebahnen bleiben gerade.
+- [x] Zu Fuß: eigene Steuerung und Kamera. Laufen in jede Richtung relativ zum Blick (WASD, Stick), Umsehen mit Maus, Pfeiltasten, rechtem Stick oder Wischen, Rennen mit Umschalt oder ganz ausgelenktem Stick. Pedale und Lenkfeld sind zu Fuß ausgeblendet.
+- [x] Anzug: Häuser, Türme, Läden und Hallen sind im Flug fest (`measureRoofs`, `withinBody`, `flyVector` in Teilschritten); Sinken geht überall bis auf den Boden oder knapp über das Wasser.
+- [x] Sonderbauten ohne Kastenform: Funkwerk als Gittermast, Musikpavillon, Kupfermuseum mit Kuppel, Flughafen mit Wellendach und rundem Tower, Lesehalle und Töpferei, Gewerbehallen mit Tonnendach, Fischerdorf Silberwiek mit Reetdächern.
+- [x] Lange Wände geben Fenstern und Schildern beim Zeichnen einige Zentimeter Vorrang, weil sie den Kurven nur stückweise folgen.
+- [x] Speicher: Stadtblöcke liegen mit 24 statt 40 Byte je Eckpunkt im Grafikspeicher und werden nur in der Nähe geladen.
 - [ ] Prüfung auf echten Handys (Bildrate, Speicher, Seil per Daumen) und Abnahme in einer angemeldeten Alo-Sitzung offen. Merge und Veröffentlichung in Lovable macht Hendrik.
 - [ ] Mögliche nächste Schritte: weitere Geschichten auf der Insel, Seil und Höhe auch am Controller, Innenräume in den Türmen.
