@@ -1,12 +1,29 @@
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight, Search, Target, X } from "lucide-react";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import "@/alo-compact-list.css";
 import { AloArtwork } from "@/components/alo/AloArtwork";
+import { DartsMiniGame } from "@/components/DartsMiniGame";
 import { ALO_WORKSPACE_MENU_ORDER, ALO_WORKSPACE_TOOLS } from "@/lib/home-app-menus";
+import { getAdminAreaAccess } from "@/lib/admin.functions";
 import { matchesWorkspaceTool } from "@/lib/workspace-tool-search";
 
+const DARTS_TOOL = {
+  id: "darts",
+  label: "Dart-Duell",
+  description: "Admin-Testspiel gegen eine adaptive Alo-KI",
+};
+
 export const Route = createFileRoute("/_authenticated/tools")({
+  validateSearch: (search: Record<string, unknown>): { game?: "darts" } =>
+    search.game === "darts" ? { game: "darts" } : {},
+  beforeLoad: async ({ search }) => {
+    const canPlayDarts = await getAdminAreaAccess().catch(() => false);
+    if (search.game === "darts" && !canPlayDarts) {
+      throw redirect({ to: "/tools", search: {} });
+    }
+    return { canPlayDarts };
+  },
   head: () => ({
     meta: [
       { title: "Alo-Werkzeuge — Alo" },
@@ -21,6 +38,8 @@ const orderedTools = ALO_WORKSPACE_MENU_ORDER.map((id) =>
 );
 
 function AloToolsPage() {
+  const { user, canPlayDarts } = Route.useRouteContext();
+  const { game } = Route.useSearch();
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const clearSearch = () => {
@@ -31,7 +50,11 @@ function AloToolsPage() {
     window.dispatchEvent(new CustomEvent("alo-open", { detail: toolId }));
   };
 
+  if (game === "darts") return <DartsMiniGame userId={user.id} />;
+
   const filtered = orderedTools.filter((tool) => matchesWorkspaceTool(tool, query));
+  const showDarts = canPlayDarts && matchesWorkspaceTool(DARTS_TOOL, query);
+  const resultCount = filtered.length + (showDarts ? 1 : 0);
   return (
     <main className="alo-compact-list" aria-labelledby="alo-tools-title">
       <header className="alo-compact-list-header">
@@ -69,11 +92,11 @@ function AloToolsPage() {
         </div>
         {query.trim() && (
           <output aria-live="polite" className="alo-tools-search-result">
-            {filtered.length} Treffer
+            {resultCount} Treffer
           </output>
         )}
       </form>
-      {filtered.length === 0 && (
+      {resultCount === 0 && (
         <div className="alo-compact-list-empty">
           <p>Keine passenden Werkzeuge.</p>
           <button type="button" onClick={clearSearch}>
@@ -83,6 +106,25 @@ function AloToolsPage() {
       )}
       <nav className="alo-compact-list-content" aria-label="Alo-Werkzeuge">
         <ul>
+          {showDarts && (
+            <li>
+              <Link
+                to="/tools"
+                search={{ game: "darts" }}
+                className="alo-compact-list-row"
+                aria-label="Dart-Duell öffnen"
+              >
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
+                  <Target aria-hidden="true" />
+                </span>
+                <span>
+                  <strong>{DARTS_TOOL.label}</strong>
+                  <small>{DARTS_TOOL.description}</small>
+                </span>
+                <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+              </Link>
+            </li>
+          )}
           {orderedTools.map((tool) => {
             if (!filtered.includes(tool)) return null;
             const { id, label, icon: Icon, description } = tool;

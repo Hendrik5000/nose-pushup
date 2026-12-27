@@ -2814,3 +2814,7 @@ tests/theme.test.ts
 
 ### 2026-12-24 · Korrektur zum Tour-Einstieg in #745
 - [x] Der Einstieg über / leitet nach /ai weiter. Die Haupttour folgt jetzt Mira → App-Bibliothek → Dock. af91117 schützt den Tourstart bei parallelen Anfragen, Kontowechsel und Navigationsfehlern. 68 Tests, ESLint und lokale Chromium-Prüfung mit simuliertem Backend bestanden. Web- und Android-CI separat prüfen.
+
+### 2026-12-27 · Admin-only-Dart-Duell (Main-Branch, PR-Erstellung ausstehend)
+- [x] Feature-Branch rebased auf `origin/main` `dcfa0af063d3fbfeb7e9791dbb07ade7bbeffc3f` (PR #859); Dart-Match mit lokaler, adaptiver KI; Admin-only-Kachel und fail-closed Direktaufruf in `/tools`; feste 20-XP-Serverfunktion mit Auth-/Admin-Prüfung und kontobasierter 24-Stunden-Sperre. Migration ist nur im Code und wurde nicht remote angewendet.
+- [ ] 12/12 gezielte Tests, TypeScript, Produktionsbuild, Prettier und Diff-Check bestanden; ESLint 0 Fehler / 29 Warnungen. Volltest läuft noch. Das Spielergebnis wird clientseitig ermittelt; der Admin-Claim begrenzt Betrag und Häufigkeit, verifiziert aber keinen serverseitigen Matchverlauf. Kein Merge oder Live-Publish.
