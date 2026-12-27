@@ -4,7 +4,6 @@ import { ArrowLeft, Bot, RotateCcw, Target, Trophy, UserRound } from "lucide-rea
 import {
   averageDartsVisit,
   createDartsMatch,
-  DARTS_XP_REWARD,
   finishDartsProfile,
   readDartsProfile,
   sampleAiDarts,
@@ -13,29 +12,18 @@ import {
   type DartsMatch,
   type DartsProfile,
 } from "@/lib/darts-match";
-import { claimDartsMatchXp } from "@/lib/darts-xp.functions";
 
 type Props = { userId: string };
-type RewardStatus = "idle" | "saving" | "saved" | "failed" | "limit";
+type LocalSaveStatus = "idle" | "saved" | "failed";
 
 export function DartsMiniGame({ userId }: Props) {
   const [profile, setProfile] = useState<DartsProfile>(() => readDartsProfile(userId));
   const [match, setMatch] = useState<DartsMatch>(() => createDartsMatch());
   const [entry, setEntry] = useState("");
   const [entryError, setEntryError] = useState("");
-  const [rewardStatus, setRewardStatus] = useState<RewardStatus>("idle");
+  const [localSaveStatus, setLocalSaveStatus] = useState<LocalSaveStatus>("idle");
   const handledFinish = useRef(false);
   const scoreInputRef = useRef<HTMLInputElement>(null);
-
-  const awardWinXp = useCallback(async () => {
-    setRewardStatus("saving");
-    try {
-      const result = await claimDartsMatchXp();
-      setRewardStatus(result.status === "awarded" ? "saved" : "limit");
-    } catch {
-      setRewardStatus("failed");
-    }
-  }, []);
 
   const finishMatch = useCallback(
     (completed: DartsMatch) => {
@@ -48,12 +36,9 @@ export function DartsMiniGame({ userId }: Props) {
         playerWon,
       );
       setProfile(updatedProfile);
-      saveDartsProfile(userId, updatedProfile);
-      if (playerWon) {
-        void awardWinXp();
-      }
+      setLocalSaveStatus(saveDartsProfile(userId, updatedProfile) ? "saved" : "failed");
     },
-    [awardWinXp, profile, userId],
+    [profile, userId],
   );
 
   useEffect(() => {
@@ -70,7 +55,7 @@ export function DartsMiniGame({ userId }: Props) {
 
   const startNewMatch = () => {
     handledFinish.current = false;
-    setRewardStatus("idle");
+    setLocalSaveStatus("idle");
     setEntry("");
     setEntryError("");
     setMatch(createDartsMatch());
@@ -128,7 +113,7 @@ export function DartsMiniGame({ userId }: Props) {
             <span>
               Bilanz auf diesem Gerät: {profile.wins}–{profile.losses}
             </span>
-            <span>+{DARTS_XP_REWARD} XP pro Sieg · höchstens einmal in 24 Stunden</span>
+            <span>Privates Training · keine XP oder Wettbewerbspunkte</span>
           </div>
         </div>
 
@@ -168,19 +153,15 @@ export function DartsMiniGame({ userId }: Props) {
                   <p className="mt-1 text-muted-foreground">
                     Die KI hat ihr Niveau für dein nächstes Match angepasst.
                   </p>
-                  {match.winner === "player" && (
-                    <p className="mt-1 font-semibold text-primary">
-                      {rewardStatus === "saving" && "Sieg bestätigt · XP werden gespeichert …"}
-                      {rewardStatus === "saved" && `+${DARTS_XP_REWARD} XP gutgeschrieben`}
-                      {rewardStatus === "limit" &&
-                        "Der 24-Stunden-XP-Bonus für dieses Admin-Konto wurde bereits eingesammelt."}
-                      {rewardStatus === "failed" &&
-                        "Sieg bestätigt · der XP-Status konnte nicht bestätigt werden."}
-                    </p>
-                  )}
-                  {match.winner === "ai" && (
-                    <p className="mt-1 text-muted-foreground">Dieses Match gibt keine XP.</p>
-                  )}
+                  <p className="mt-1 text-muted-foreground">
+                    {localSaveStatus === "saved" &&
+                      "Deine persönliche Bilanz wurde auf diesem Gerät gespeichert."}
+                    {localSaveStatus === "failed" &&
+                      "Deine persönliche Bilanz konnte auf diesem Gerät nicht gespeichert werden."}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Dieses private Trainingsmatch zählt nicht für XP oder Wettbewerbe.
+                  </p>
                 </div>
               </div>
             ) : match.turn === "ai" ? (
@@ -268,7 +249,8 @@ export function DartsMiniGame({ userId }: Props) {
 
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
             Die KI passt sich an deine Aufnahmen und Siege/Niederlagen an. Ihr Lernstand bleibt nur
-            auf diesem Gerät gespeichert; Alo sendet keine Matchdaten an einen KI-Dienst.
+            auf diesem Gerät gespeichert, sofern lokaler Speicher verfügbar ist. Alo sendet keine
+            Matchdaten an externe Dienste.
           </p>
         </div>
       </section>

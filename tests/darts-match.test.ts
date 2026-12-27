@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   averageDartsVisit,
@@ -100,46 +100,95 @@ test("the Dart game is visible only to admins and direct game URLs fail closed",
     new URL("../src/routes/_authenticated/tools.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(source, /beforeLoad:\s*async\s*\(\{ search \}\)/);
+  assert.match(source, /beforeLoad:\s*async\s*\(\{ search, context \}\)/);
   assert.match(source, /getAdminAreaAccess\(\)\.catch\(\(\) => false\)/);
   assert.match(source, /search\.game === "darts" && !canPlayDarts[\s\S]*?throw redirect/);
+  assert.match(source, /dartsAdminAccountId: canPlayDarts \? context.user.id : null/);
+  assert.match(source, /const dartsAllowed = canPlayDarts && dartsAdminAccountId === user.id/);
   assert.match(
     source,
-    /const showDarts = canPlayDarts && matchesWorkspaceTool\(DARTS_TOOL, query\)/,
+    /const showDarts = dartsAllowed && matchesWorkspaceTool\(DARTS_TOOL, query\)/,
   );
-  assert.match(source, /if \(game === "darts"\) return <DartsMiniGame userId=\{user\.id\} \/>/);
+  assert.match(
+    source,
+    /if \(game === "darts" && dartsAllowed\)\s*return <DartsMiniGame key=\{user\.id\} userId=\{user\.id\} \/>/,
+  );
 });
 
-test("win XP uses an admin-checked server call with no client-supplied user or reward", () => {
-  const server = readFileSync(new URL("../src/lib/darts-xp.functions.ts", import.meta.url), "utf8");
+test("client-observed results stay personal; no shared reward path is bundled", () => {
   const component = readFileSync(
     new URL("../src/components/DartsMiniGame.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(server, /requireSupabaseAuth/);
-  assert.match(server, /has_global_role/);
-  assert.match(server, /claim_darts_match_xp/);
-  assert.match(server, /xpAwarded: 20/);
-  assert.match(component, /if \(playerWon\)\s*\{\s*void awardWinXp\(\);/);
-  assert.doesNotMatch(component, /\.from\("profiles"\)\.update\(\{\s*xp/);
+  const rules = readFileSync(new URL("../src/lib/darts-match.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(
+    component + rules,
+    /claimDartsMatchXp|claim_darts_match_xp|DARTS_XP_REWARD|awardWinXp|rewardStatus|darts-xp\.functions|\bsupabase\b|\bfetch\(/,
+  );
+  assert.match(component, /saveDartsProfile\(userId, updatedProfile\)/);
+  assert.match(component, /keine XP oder Wettbewerbspunkte/);
+  assert.equal(existsSync(new URL("../src/lib/darts-xp.functions.ts", import.meta.url)), false);
+  assert.equal(
+    existsSync(
+      new URL("../supabase/migrations/20261227134700_darts_match_xp_claim.sql", import.meta.url),
+    ),
+    false,
+  );
 });
 
-test("the prepared migration fixes XP, admin identity, RLS and an atomic 24-hour cooldown", () => {
-  const sql = readFileSync(
-    new URL("../supabase/migrations/20261227134700_darts_match_xp_claim.sql", import.meta.url),
-    "utf8",
+test("a complete player win updates only the current account's local personal balance", () => {
+  const storage = new MemoryStorage();
+  let match = createDartsMatch();
+  match = scoreDartsVisit(match, "player", 180);
+  match = scoreDartsVisit(match, "ai", 0);
+  match = scoreDartsVisit(match, "player", 121);
+  assert.equal(match.winner, "player");
+  const a = finishDartsProfile(
+    readDartsProfile("a", storage),
+    averageDartsVisit(match.playerVisits),
+    true,
   );
-  assert.match(sql, /user_id uuid PRIMARY KEY REFERENCES auth\.users\(id\) ON DELETE CASCADE/);
-  assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
-  assert.match(sql, /REVOKE ALL ON TABLE public\.darts_xp_claims FROM PUBLIC, anon, authenticated/);
-  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.claim_darts_match_xp\(\)/);
-  assert.match(sql, /_user_id uuid := auth\.uid\(\)/);
-  assert.match(sql, /public\.has_global_role\('admin'\)/);
-  assert.match(sql, /ON CONFLICT \(user_id\) DO UPDATE[\s\S]*?INTERVAL '24 hours'/);
-  assert.match(sql, /COALESCE\(profiles\.xp, 0\) \+ 20/);
-  assert.match(sql, /public\.calc_level\(COALESCE\(profiles\.xp, 0\) \+ 20\)/);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.claim_darts_match_xp\(\) TO authenticated/);
-  assert.doesNotMatch(sql, /p_user_id|p_xp|service_role/);
+  assert.equal(saveDartsProfile("a", a, storage), true);
+  assert.equal(readDartsProfile("a", storage).wins, 1);
+  assert.equal(readDartsProfile("a", storage).matchesPlayed, 1);
+  assert.deepEqual(readDartsProfile("b", storage), defaultDartsProfile());
+  assert.deepEqual(Object.keys(readDartsProfile("a", storage)).sort(), [
+    "aiSkill",
+    "losses",
+    "matchesPlayed",
+    "wins",
+  ]);
+});
+
+test("a complete AI win and unavailable storage keep personal results safe", () => {
+  const first = scoreDartsVisit(createDartsMatch(), "player", 0);
+  const a = scoreDartsVisit(first, "ai", 180);
+  const b = scoreDartsVisit(a, "player", 0);
+  const done = scoreDartsVisit(b, "ai", 121);
+  assert.equal(done.winner, "ai");
+  const profile = finishDartsProfile(
+    defaultDartsProfile(),
+    averageDartsVisit(done.playerVisits),
+    false,
+  );
+  assert.equal(profile.losses, 1);
+  assert.equal(profile.wins, 0);
+  assert.equal(
+    saveDartsProfile("a", profile, {
+      setItem() {
+        throw new Error("storage unavailable");
+      },
+    }),
+    false,
+  );
+  assert.deepEqual(
+    readDartsProfile("a", {
+      getItem() {
+        throw new Error("storage unavailable");
+      },
+    }),
+    defaultDartsProfile(),
+  );
 });
 
 test("score input exposes validation errors and result announcements are atomic", () => {

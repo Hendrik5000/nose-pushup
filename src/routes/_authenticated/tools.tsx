@@ -17,12 +17,12 @@ const DARTS_TOOL = {
 export const Route = createFileRoute("/_authenticated/tools")({
   validateSearch: (search: Record<string, unknown>): { game?: "darts" } =>
     search.game === "darts" ? { game: "darts" } : {},
-  beforeLoad: async ({ search }) => {
+  beforeLoad: async ({ search, context }) => {
     const canPlayDarts = await getAdminAreaAccess().catch(() => false);
     if (search.game === "darts" && !canPlayDarts) {
       throw redirect({ to: "/tools", search: {} });
     }
-    return { canPlayDarts };
+    return { canPlayDarts, dartsAdminAccountId: canPlayDarts ? context.user.id : null };
   },
   head: () => ({
     meta: [
@@ -33,12 +33,12 @@ export const Route = createFileRoute("/_authenticated/tools")({
   component: AloToolsPage,
 });
 
-const orderedTools = ALO_WORKSPACE_MENU_ORDER.map((id) =>
-  ALO_WORKSPACE_TOOLS.find((tool) => tool.id === id)!,
+const orderedTools = ALO_WORKSPACE_MENU_ORDER.map(
+  (id) => ALO_WORKSPACE_TOOLS.find((tool) => tool.id === id)!,
 );
 
 function AloToolsPage() {
-  const { user, canPlayDarts } = Route.useRouteContext();
+  const { user, canPlayDarts, dartsAdminAccountId } = Route.useRouteContext();
   const { game } = Route.useSearch();
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
@@ -50,10 +50,11 @@ function AloToolsPage() {
     window.dispatchEvent(new CustomEvent("alo-open", { detail: toolId }));
   };
 
-  if (game === "darts") return <DartsMiniGame userId={user.id} />;
+  const dartsAllowed = canPlayDarts && dartsAdminAccountId === user.id;
+  if (game === "darts" && dartsAllowed) return <DartsMiniGame key={user.id} userId={user.id} />;
 
   const filtered = orderedTools.filter((tool) => matchesWorkspaceTool(tool, query));
-  const showDarts = canPlayDarts && matchesWorkspaceTool(DARTS_TOOL, query);
+  const showDarts = dartsAllowed && matchesWorkspaceTool(DARTS_TOOL, query);
   const resultCount = filtered.length + (showDarts ? 1 : 0);
   return (
     <main className="alo-compact-list" aria-labelledby="alo-tools-title">

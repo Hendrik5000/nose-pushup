@@ -1,5 +1,4 @@
 export const DARTS_START_SCORE = 301;
-export const DARTS_XP_REWARD = 20;
 export const DARTS_DEFAULT_AI_SKILL = 38;
 const MIN_AI_SKILL = 12;
 const MAX_AI_SKILL = 78;
@@ -59,9 +58,10 @@ export function defaultDartsProfile(): DartsProfile {
 }
 
 export function readDartsProfile(userId: string, storage?: Pick<Storage, "getItem">): DartsProfile {
-  const target = storage ?? (typeof window === "undefined" ? undefined : window.localStorage);
-  if (!target || !userId) return defaultDartsProfile();
+  if (!userId) return defaultDartsProfile();
   try {
+    const target = storage ?? (typeof window === "undefined" ? undefined : window.localStorage);
+    if (!target) return defaultDartsProfile();
     const raw = target.getItem(dartsProfileStorageKey(userId));
     if (!raw) return defaultDartsProfile();
     const value: unknown = JSON.parse(raw);
@@ -82,9 +82,10 @@ export function saveDartsProfile(
   profile: DartsProfile,
   storage?: Pick<Storage, "setItem">,
 ): boolean {
-  const target = storage ?? (typeof window === "undefined" ? undefined : window.localStorage);
-  if (!target || !userId) return false;
+  if (!userId) return false;
   try {
+    const target = storage ?? (typeof window === "undefined" ? undefined : window.localStorage);
+    if (!target) return false;
     target.setItem(dartsProfileStorageKey(userId), JSON.stringify(profile));
     return true;
   } catch {
