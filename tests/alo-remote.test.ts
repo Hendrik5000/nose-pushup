@@ -59,11 +59,11 @@ test("Alle Fernbedienungs-Serverfunktionen sind auth-pflichtig und entgracen feh
   assert.match(fns, /url: data\.route/);
 });
 
-test("Das Panel erklärt die Grenze und zeigt den Hinweis, solange die Tabelle fehlt", () => {
+test("Das Panel erklärt die Grenze und zeigt den Hinweis bei nicht bestätigter Verfügbarkeit", () => {
   const panel = read("src/components/alo/RemoteControlPanel.tsx");
   assert.match(panel, /RemoteControlPanel/);
-  assert.match(panel, /device_commands existiert noch nicht/);
-  assert.match(panel, /docs\/alo-fernbedienung\.md/);
+  assert.match(panel, /Alo-Fernbedienung ist gerade nicht verfügbar/);
+  assert.doesNotMatch(panel, /device_commands existiert noch nicht/);
   // Ehrliche Beschreibung: Alo wird gesteuert, nicht das Betriebssystem
   assert.match(panel, /Betriebssystem/);
   // Fehlzustand als Status, nicht als stummer Leerzustand
