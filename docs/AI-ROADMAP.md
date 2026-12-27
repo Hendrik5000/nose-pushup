@@ -2884,6 +2884,13 @@ tests/theme.test.ts
 - [ ] Neue vertrauenswürdige Projekt-Sitzung nach GitHub-Merge prüfen. Keine Behauptung, dass alle externen Agenten bereits gelesen oder daraus trainiert wurden.
 
 
+### 2026-12-27 · Leitstelle: Zuständigkeiten und mögliche Doppelarbeit
+
+- [x] Claude als weitere rein manuelle Planungsoption, bisherige IDs bleiben erhalten. Optionaler Arbeitsbereich (max. 80 Zeichen) im Formular, Import/Export und privaten Plan sichtbar. Suche umfasst Arbeitsbereich.
+- [x] Hinweise auf gleich normalisierte Titel/Arbeitsbereiche ausdrücklich aktiver Aufgaben verschiedener registrierter Planungsagenten, kein behaupteter Git-Konflikt. Aktion führt zur exakten Menge betroffener Aufgaben, ohne Duplikate; bestehende Filter zurücksetzbar. 20 lokale Tests und JS-Syntax bestanden.
+- [ ] Erst neue CI und tatsächliche UI prüfen; reale Agentenkommunikation, Freigaben und Live-Abnahme separat offen. Keine automatische Zuteilung, Nachrichten oder neuen Rollen.
+
+
 ### 2026-12-27 · Nexus Cleaner
 
 - [x] Lokal implementierte Speicherübersicht je aktivem Chat: sichtbare Dateiverweise, Größen unbekannt bei widersprüchlichen Metadaten, Suche und Größen-/Richtungsfilter mit Rücksetzen und Fokus, Nachrichtensprung; Löschung erst nach ausdrücklicher Bestätigung und nur eigene Nachricht. Kein automatischer Eingriff, keine zusätzlichen Abfragen. 11 gezielte Tests, strikte Helper-TS und zwei simulierte Proben erfolgreich.
