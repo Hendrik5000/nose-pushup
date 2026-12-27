@@ -57,6 +57,7 @@ export type CallSessionOptions = {
   transport: CallTransport;
   createPeer: () => PeerLike;
   getMedia: (kind: CallKind) => Promise<MediaLike>;
+  createRemoteStream?: (tracks: readonly unknown[]) => unknown;
   pollMs?: number;
   ringTimeoutMs?: number;
   disconnectGraceMs?: number;
@@ -81,6 +82,7 @@ export class CallSession {
   private started = false;
   private lastSignalId = 0;
   private pendingCandidates: unknown[] = [];
+  private remoteTracks: unknown[] = [];
   private offerSent = false;
   private answerSent = false;
   private finished = false;
@@ -171,8 +173,17 @@ export class CallSession {
         }
       };
       peer.ontrack = (event) => {
-        const stream = event.streams[0];
-        if (stream && !this.finished) this.update({ remoteStream: stream });
+        if (this.finished) return;
+        // A track may arrive with no associated stream. Aggregate all remote tracks,
+        // including separate audio/video streams, without dropping previously received audio.
+        if (this.opts.createRemoteStream && event.track) {
+          if (this.remoteTracks.includes(event.track)) return;
+          this.remoteTracks.push(event.track);
+          this.update({ remoteStream: this.opts.createRemoteStream([...this.remoteTracks]) });
+        } else {
+          const stream = event.streams[0];
+          if (stream) this.update({ remoteStream: stream });
+        }
       };
       peer.onconnectionstatechange = () => this.onConnectionState(peer.connectionState);
       this.unsubscribe = this.opts.transport.subscribe(this.opts.callId, () => void this.pull());
@@ -349,8 +360,12 @@ export class CallSession {
       this.clearRing();
       if (this.connectionHandle !== null) this.clearTimer(this.connectionHandle);
       this.connectionHandle = null;
-      if (this.state.phase !== "connected")
-        this.update({ phase: "connected", startedAt: this.now() });
+      if (this.state.phase !== "connected" || this.state.message)
+        this.update({
+          phase: "connected",
+          startedAt: this.state.startedAt ?? this.now(),
+          message: null,
+        });
     } else if (connection === "failed") {
       void this.finish(
         "failed",
@@ -358,6 +373,8 @@ export class CallSession {
         true,
       );
     } else if (connection === "disconnected" && !this.disconnectHandle) {
+      if (this.state.phase === "connected")
+        this.update({ phase: "connecting", message: "Verbindung wird wiederhergestellt …" });
       this.disconnectHandle = this.setTimer(() => {
         this.disconnectHandle = null;
         if (this.peer?.connectionState !== "connected") {
@@ -417,6 +434,7 @@ export class CallSession {
     this.pollHandle = this.disconnectHandle = this.connectionHandle = null;
     this.localCandidates = [];
     this.pendingCandidates = [];
+    this.remoteTracks = [];
     this.unsubscribe?.();
     this.unsubscribe = null;
     for (const track of this.state.localStream?.getTracks() ?? []) track.stop();
