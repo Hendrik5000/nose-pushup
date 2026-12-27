@@ -1100,3 +1100,59 @@ html:root body .alo-mobile-shell[data-alo-nexus] .alo-nexus-latest {
   border: 0 !important;
   box-shadow: none !important;
 }
+
+/* Keep the quick replies compact and independently scrollable, above the
+   existing in-flow composer. The collapsed header never consumes extra space. */
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-nexus]
+  .alo-chat-quick-options {
+  flex: 0 0 auto;
+  min-height: 44px;
+  max-height: 44px;
+  overflow: hidden;
+}
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-nexus]
+  .alo-chat-quick-options[open] {
+  max-height: min(14rem, max(88px, 30dvh));
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scroll-padding-block-start: 44px;
+}
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-nexus]
+  .alo-chat-quick-options[open]
+  > summary {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  width: 100%;
+  background: var(--alo-shell-surface);
+}
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-nexus]
+  .alo-chat-quick-options
+  .community-quick-replies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 6px;
+  padding: 2px 0 8px;
+  min-width: 0;
+}
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-nexus]
+  .alo-chat-quick-options
+  .community-quick-replies
+  > button {
+  min-width: 0;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-radius: 999px;
+}
