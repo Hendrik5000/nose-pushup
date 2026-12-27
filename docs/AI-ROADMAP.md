@@ -2889,3 +2889,9 @@ tests/theme.test.ts
 - [x] Claude als weitere rein manuelle Planungsoption, bisherige IDs bleiben erhalten. Optionaler Arbeitsbereich (max. 80 Zeichen) im Formular, Import/Export und privaten Plan sichtbar. Suche umfasst Arbeitsbereich.
 - [x] Hinweise auf gleich normalisierte Titel/Arbeitsbereiche ausdrücklich aktiver Aufgaben verschiedener registrierter Planungsagenten, kein behaupteter Git-Konflikt. Aktion führt zur exakten Menge betroffener Aufgaben, ohne Duplikate; bestehende Filter zurücksetzbar. 20 lokale Tests und JS-Syntax bestanden.
 - [ ] Erst neue CI und tatsächliche UI prüfen; reale Agentenkommunikation, Freigaben und Live-Abnahme separat offen. Keine automatische Zuteilung, Nachrichten oder neuen Rollen.
+
+
+### 2026-12-27 · Mira: visuelle lokale Alo-Hilfe
+
+- [x] Lokal fünf passende Support-Checklisten für Zustellbereitschaft, Nexus-Ton, Leitstellenzugang, Dock-Ordner und Marketplace-Sichtbarkeit ergänzt. Eng begrenzte Fragen, Mischaufträge und mehrdeutige Befehle bleiben im normalen Ablauf. Keine automatische Zustellung, Installation, Rechteänderung oder Übermittlung. 7 gezielte lokale Tests und Produktantwort-Quellenprobe erfolgreich.
+- [ ] CI, tatsächliche UI- und Live-Abnahme separat nachweisen; kein neuer externer KI-Anbieter.

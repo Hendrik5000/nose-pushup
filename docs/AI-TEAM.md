@@ -1793,3 +1793,10 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Private Leitstelle: Arbeitsbereiche und möglichen Überschneidungen gezielt nachgehen | Lokal getestet; PR/CI offen | `private-admin-preview/leitstelle.html`, `src/lib/admin-leitstelle-policy.ts`, `tests/leitstelle-agents.test.ts`, Register und Roadmap. Claude als manuelle Planungsoption, optionaler Arbeitsbereich, Filter für exakt betroffene aktive Aufgaben; keine automatische Agentenverbindung oder Befehle. 20 lokale Tests einschließlich Import, Suche, alter Pläne, PR-Status und Überschneidungen; Inline-JS-Syntax und Repository-Format geprüft. Kein produktiver Datenbankzugriff, kein Live-Publish. |
+
+
+## 2026-12-27 · Mira: lokale visuelle Alo-Hilfe
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Visuelle Alo-Hilfe ohne Anbieteraufruf | Lokal geprüft; PR/CI offen | `src/lib/mira-product-knowledge.ts`, `src/lib/mira-support-help.ts`, `tests/mira-support-help-dec27.test.ts`, Register und Roadmap. Fünf lokale Checklisten für Benachrichtigungen, Nexus-Ton, Leitstellenzugang, Dock-Ordner und Marketplace-Sichtbarkeit; keine persönlichen Einstellungen, Daten oder Rechte hergeleitet oder geändert. 7 gezielte lokale Tests und Produktantwort-Quellenprobe mit simulierten Registern bestanden; keine externen Anbieteraufrufe, Live-Abnahme offen. |
