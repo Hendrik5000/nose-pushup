@@ -1793,3 +1793,10 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Private Leitstelle: Arbeitsbereiche und möglichen Überschneidungen gezielt nachgehen | Lokal getestet; PR/CI offen | `private-admin-preview/leitstelle.html`, `src/lib/admin-leitstelle-policy.ts`, `tests/leitstelle-agents.test.ts`, Register und Roadmap. Claude als manuelle Planungsoption, optionaler Arbeitsbereich, Filter für exakt betroffene aktive Aufgaben; keine automatische Agentenverbindung oder Befehle. 20 lokale Tests einschließlich Import, Suche, alter Pläne, PR-Status und Überschneidungen; Inline-JS-Syntax und Repository-Format geprüft. Kein produktiver Datenbankzugriff, kein Live-Publish. |
+
+
+## 2026-12-27 · Nexus Cleaner: Medien und Speicher
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Hendriks Nexus-Cleaner-Wunsch | Lokal geprüft; PR/CI offen | `src/components/chat/LocalChatShell.tsx`, `src/components/chat/NexusMediaInventory.tsx`, `src/lib/nexus-media-inventory.ts`, `src/lib/chat-backend.ts`, `src/lib/local-chat.ts`, `tests/nexus-media-inventory.test.ts`, `tests/nexus-media-delete.test.ts`. Nur aktuell geladene Nachrichten; Dateigrößen-Metadaten, Filter, sichtbare Mehrfachverweise, Nachrichtensprung und ausdrücklich bestätigte eigene Nachrichtenlöschung. 11 lokale Tests, strikte Helper-TS und zwei simulierte Proben grün. Keine echten Dateien oder Kontodaten gelöscht, keine Migration, keine Geräte- oder Live-Abnahme. |
