@@ -1785,3 +1785,9 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Unverifizierte Darts-XP vorübergehend absichern | Lokal geprüft; PR/CI offen | `src/components/DartsMiniGame.tsx`, `src/lib/darts-xp.functions.ts`, `tests/darts-match.test.ts`, `docs/security/darts-reward-hold/verified-only-draft.sql`, dieses Register und Roadmap. Spiel bleibt privat nutzbar; kein aufrufbarer XP-RPC im alten Server-Endpunkt. 13 lokal fokussierte Tests, Prettier; isoliertes PGlite prüft verweigerte RPC-Aufrufe und unveränderte Historie. Kein Remote-Datenbankzugriff, kein Live-Publish. |
+
+## 2026-12-27 · Neonhain: Grafik-Ausbau und neue Fahrzeugkarosserien
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Claude Code | claude-opus-5-6 / Anthropic | Himmel, Licht, Gras, Fassaden und alle Fahrzeugmodelle deutlich detaillierter | In Arbeit | `private-game-preview/neonhain-city-drive.html`; Prüfungen folgen. |

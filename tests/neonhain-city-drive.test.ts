@@ -1546,7 +1546,10 @@ test("Neonhain City Drive: Auto-Qualität erkennt Geräte ehrlich und Regen folg
   // Fehlende Kern-Zahl bleibt ehrlich beim konservativen Standard
   assert.equal(g.pickAutoScale(2, NaN), 0.6, "ohne Kern-Zahl konservativ");
   // Regen-Spawn folgt der Qualität
-  assert.ok(g.rainSpawnCount() >= 1 && g.rainSpawnCount() <= 2, "Regen-Spawn ist 1 oder 2");
+  assert.ok(
+    g.rainSpawnCount() >= 2 && g.rainSpawnCount() <= 7,
+    "feine Regenstreifen bleiben begrenzt",
+  );
 });
 
 test("Neonhain City Drive: Ausbau-Stand und ehrliche Grenzen sind im Spiel sichtbar", () => {
@@ -7200,4 +7203,73 @@ test("Neonhain: four new premium vehicle types retain distinctive geometry, phys
     assert.ok(helpers.cockpitInteriorArrays(kind).every(Number.isFinite));
   const save = readFileSync("src/lib/neonhain-local-saves.ts", "utf8");
   for (const id of ids) assert.match(save, new RegExp(`"${id}"`));
+});
+
+const SCULPTED_CARS = [
+  "kaito",
+  "comet",
+  "transit",
+  "chiron",
+  "porsche911",
+  "marinaSpyder",
+  "kammSUV",
+  "vortexEV",
+  "porscheTaycan",
+  "porscheCayenne",
+  "mercedesC",
+  "mercedesG",
+];
+
+test("Neonhain: geformte Karosserien bleiben im Kollisionsmaß, sind rund schattiert und symmetrisch", () => {
+  const { buildCar, VERTEX_FLOATS: stride } = runGameSandbox();
+  const shapes = new Set<string>();
+  for (const id of SCULPTED_CARS) {
+    const body = buildCar("#58d8cb", id, false);
+    let left = 0;
+    let right = 0;
+    let top = 0;
+    let smooth = 0;
+    for (let i = 0; i < body.length; i += stride) {
+      const [x, y, z, nx, ny, nz] = body.slice(i, i + 6);
+      assert.ok(Math.abs(x) <= 1.08 && Math.abs(z) <= 2.18 && y > 0.1, id + " Außenmaß");
+      assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 0.01, id + " Normale");
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.max(top, y);
+      // Shared normals make neighbouring faces read as one curved panel.
+      if (i % (3 * stride) === 0 && body[i + 9] === 3 && body[i + stride + 3] !== nx) smooth++;
+    }
+    assert.ok(Math.abs(left + right) < 0.02, id + " ist links und rechts gleich breit");
+    assert.ok(smooth > 3000, id + " hat runde Flächen");
+    shapes.add([top.toFixed(2), body.length].join());
+  }
+  assert.equal(shapes.size, SCULPTED_CARS.length, "jedes Modell hat eine eigene Form");
+});
+
+test("Neonhain: ferne geparkte Autos sind leicht, Räder sitzen bündig in der Karosserie", () => {
+  const { buildCar, VERTEX_FLOATS: stride } = runGameSandbox();
+  const light = buildCar as unknown as (
+    color: string,
+    id: string,
+    wheels: boolean,
+    visual: null,
+    light: boolean,
+  ) => number[];
+  for (const id of ["comet", "marinaSpyder", "mercedesG"]) {
+    const near = light("#58d8cb", id, true, null, false);
+    const far = light("#58d8cb", id, true, null, true);
+    assert.ok(far.length < near.length * 0.45, id);
+    assert.ok(far.every(Number.isFinite));
+    const wheels = near.slice(light("#58d8cb", id, false, null, false).length);
+    for (let i = 0; i < wheels.length; i += stride)
+      assert.ok(Math.abs(wheels[i]) < 0.97 && wheels[i + 1] > 0, id + " Rad");
+  }
+  assert.match(html, /carBuilds = 2;/);
+  assert.match(html, /closeCars\.size >= 6/);
+});
+
+test("Neonhain: Gras, Laub und Fensterdetails sind an die Qualität gebunden und haben einen Rückweg", () => {
+  assert.match(html, /function greenRange\(scale\) \{\s*if \(scale <= 0\.6\) return null;/);
+  assert.match(html, /if \(!ext \|\| attribs\.aPatch < 0 \|\| attribs\.aGround < 0\) return null;/);
+  assert.match(html, /nightGlow = greenery = undefined;/);
 });
