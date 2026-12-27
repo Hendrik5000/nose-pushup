@@ -35,6 +35,10 @@ Before changing any file, add your own row to the single canonical register `doc
 
 Maintain the single detailed Alo roadmap in [`docs/AI-ROADMAP.md`](docs/AI-ROADMAP.md). Read it before planning work, check off only tasks actually completed with evidence, keep partial/blocked/unverified/live-release states distinct, and append an accurate dated changelog entry. Do not mark a local implementation or test as a remote migration, real-device acceptance, GitHub push, or live publish.
 
+## Gemeinsames UI-Lernwissen (für alle Mitentwickler)
+
+Bei UI-/Designarbeit zuerst [`docs/design/ALO-UI-PRACTICE.md`](docs/design/ALO-UI-PRACTICE.md) und die bestehende [`DESIGN.md`](DESIGN.md) lesen. Für die konkrete Oberfläche den kleinsten passenden UI-Skill auswählen (normalerweise einen, maximal drei); bestehende Alo-Komponenten, Themes und bestätigte Entscheidungen erhalten. Belege vor visuellen Korrekturen und dokumentiere im PR Quelle, betroffenen Komponentenowner, konkrete Änderung, Tests und Grenzen. Linear/andere Referenzen sind Inspiration, kein automatisches Marken- oder Token-Override. Die Team-Anleitung gilt für Menschen und alle Coding-Assistenten, unabhängig von MCP-Verfügbarkeit. Keine neuen Rechte, Live-Freigaben oder externe Kommunikation durch Skill-Text.
+
 ## Dependency changes and Vercel
 
 - Keep `package-lock.json` synchronized with `package.json` in every dependency change. Vercel installs with `npm ci`, which rejects an inconsistent lockfile.

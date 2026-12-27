@@ -1,0 +1,4 @@
+# Read-only public UI design skill catalog. No tokens or command execution.
+[mcp_servers.ui-skills]
+url = "https://www.ui-skills.com/mcp"
+enabled_tools = ["list_skills", "get_skill"]
