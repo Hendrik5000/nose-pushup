@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import "@/alo-compact-list.css";
 import { AloArtwork } from "@/components/alo/AloArtwork";
 import { ALO_WORKSPACE_MENU_ORDER, ALO_WORKSPACE_TOOLS } from "@/lib/home-app-menus";
+import { matchesWorkspaceTool } from "@/lib/workspace-tool-search";
 
 export const Route = createFileRoute("/_authenticated/tools")({
   head: () => ({
@@ -15,22 +16,22 @@ export const Route = createFileRoute("/_authenticated/tools")({
   component: AloToolsPage,
 });
 
-const orderedTools = ALO_WORKSPACE_MENU_ORDER.map((id) =>
-  ALO_WORKSPACE_TOOLS.find((tool) => tool.id === id)!,
+const orderedTools = ALO_WORKSPACE_MENU_ORDER.map(
+  (id) => ALO_WORKSPACE_TOOLS.find((tool) => tool.id === id)!,
 );
 
 function AloToolsPage() {
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
-  const matches = (tool: (typeof orderedTools)[number]) =>
-    (tool.label + " " + tool.description)
-      .toLocaleLowerCase("de")
-      .includes(query.trim().toLocaleLowerCase("de"));
+  const clearSearch = () => {
+    setQuery("");
+    search.current?.focus();
+  };
   const openTool = (toolId: (typeof orderedTools)[number]["id"]) => {
     window.dispatchEvent(new CustomEvent("alo-open", { detail: toolId }));
   };
 
-  const filtered = orderedTools.filter(matches);
+  const filtered = orderedTools.filter((tool) => matchesWorkspaceTool(tool, query));
   return (
     <main className="alo-compact-list" aria-labelledby="alo-tools-title">
       <header className="alo-compact-list-header">
@@ -44,7 +45,7 @@ function AloToolsPage() {
         aria-label="Werkzeuge suchen"
         onSubmit={(event) => event.preventDefault()}
       >
-        <label className="alo-compact-list-search">
+        <div className="alo-compact-list-search">
           <Search aria-hidden="true" />
           <input
             ref={search}
@@ -52,21 +53,30 @@ function AloToolsPage() {
             aria-label="Werkzeuge filtern"
             placeholder="Werkzeug finden"
             value={query}
+            maxLength={120}
             onChange={(event) => setQuery(event.target.value)}
           />
-          {query.trim() && <output aria-live="polite">{filtered.length} Treffer</output>}
-        </label>
+          {query.length > 0 && (
+            <button
+              type="button"
+              className="alo-tools-search-clear"
+              aria-label="Suche löschen"
+              onClick={clearSearch}
+            >
+              <X aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {query.trim() && (
+          <output aria-live="polite" className="alo-tools-search-result">
+            {filtered.length} Treffer
+          </output>
+        )}
       </form>
       {filtered.length === 0 && (
         <div className="alo-compact-list-empty">
           <p>Keine passenden Werkzeuge.</p>
-          <button
-            type="button"
-            onClick={() => {
-              setQuery("");
-              search.current?.focus();
-            }}
-          >
+          <button type="button" onClick={clearSearch}>
             Alle anzeigen
           </button>
         </div>
@@ -74,7 +84,7 @@ function AloToolsPage() {
       <nav className="alo-compact-list-content" aria-label="Alo-Werkzeuge">
         <ul>
           {orderedTools.map((tool) => {
-            if (!matches(tool)) return null;
+            if (!filtered.includes(tool)) return null;
             const { id, label, icon: Icon, description } = tool;
             return (
               <li key={id}>
