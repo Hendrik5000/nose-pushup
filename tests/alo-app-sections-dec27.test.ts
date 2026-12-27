@@ -90,3 +90,18 @@ test("sport and game folder suggestions are editable drafts, not automatic chang
   assert.match(editor, /onClick=\{\(\) => setDraft\(suggestion\)\}/);
   assert.match(editor, /onSave\(draft\)/);
 });
+
+test("Mira uses an original theme-colored ribbon mark only in Dock and its library", () => {
+  const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
+  const mark = shell.slice(
+    shell.indexOf("function MiraDockMark"),
+    shell.indexOf("function DockAppIcon"),
+  );
+  assert.match(mark, /viewBox="0 0 24 24"/);
+  assert.match(mark, /stroke="currentColor"/);
+  assert.match(mark, /aria-hidden="true"/);
+  assert.doesNotMatch(mark, /https?:|<image|<script/);
+  assert.match(shell, /app.id === "mira" \? <MiraDockMark/);
+  assert.equal((shell.match(/<DockAppIcon app=\{app\}/g) ?? []).length, 2);
+  assert.match(shell, /<AloArtwork id=\{app.id\} fallback=/);
+});

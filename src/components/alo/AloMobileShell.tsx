@@ -66,6 +66,32 @@ type App = {
   description?: string;
   external?: true;
 };
+/** Mira's own monochrome ribbon mark, deliberately kept independent of the Alo logo. */
+function MiraDockMark() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      data-mira-dock-mark
+    >
+      <path d="M12 12C8 12 4.2 9.5 6 6.5S12 5.3 12 12s4.2 8.5 6 5.5S16 12 12 12Z" />
+      <path d="M12 12c0-4 2.5-7.8 5.5-6S18.7 12 12 12s-8.5 4.2-5.5 6S12 16 12 12Z" />
+      <circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function DockAppIcon({ app }: { app: App }) {
+  return app.id === "mira" ? <MiraDockMark /> : <app.Icon aria-hidden="true" />;
+}
+
 function externalAppAttributes(app: App) {
   return app.external ? { target: "_blank", rel: "noopener noreferrer" } : {};
 }
@@ -454,7 +480,11 @@ export function AloMobileShell({
                                 </small>
                               )}
                             </span>
-                            <AloArtwork id={app.id} fallback={<app.Icon aria-hidden="true" />} />
+                            {app.id === "mira" ? (
+                              <MiraDockMark />
+                            ) : (
+                              <AloArtwork id={app.id} fallback={<app.Icon aria-hidden="true" />} />
+                            )}
                           </a>
                           <button
                             type="button"
@@ -672,7 +702,7 @@ export function AloMobileShell({
                     title={app.label}
                     aria-current={activePin === id ? "page" : undefined}
                   >
-                    <app.Icon aria-hidden="true" />
+                    <DockAppIcon app={app} />
                   </a>
                 ) : (
                   <button
@@ -736,7 +766,7 @@ export function AloMobileShell({
                       {...externalAppAttributes(app)}
                       onClick={() => folderDialog.current?.close()}
                     >
-                      <app.Icon aria-hidden="true" />
+                      <DockAppIcon app={app} />
                       {app.label}
                     </a>
                   </li>
