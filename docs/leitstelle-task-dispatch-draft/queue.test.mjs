@@ -516,3 +516,105 @@ test("owner drill-down pages only matching agent tasks, without changing any sta
   assert.equal(second.agentTasks("owner", "agent-one", "done").tasks.length, 0);
   assert.equal(first.overview("owner").counts.offered, 56);
 });
+
+test("owner journal records actual transitions in order, never duplicate acknowledgments", (t) => {
+  const { first, second } = setup(t);
+  assert.equal(first.offer("owner", offer), "offered");
+  assert.equal(first.offer("owner", offer), "duplicate");
+  assert.equal(first.claim("owner", "task-one", "agent-one", "claim-one").state, "claimed");
+  assert.equal(
+    second.claim("owner", "task-one", "agent-one", "claim-one").state,
+    "already-claimed",
+  );
+  assert.equal(second.finish("owner", "task-one", "agent-one", "claim-one", "Fertig"), "done");
+  assert.equal(first.finish("owner", "task-one", "agent-one", "claim-one", "Fertig"), "duplicate");
+  assert.deepEqual(second.activity("owner"), {
+    events: ["offered", "claimed", "done"].map((status, i) => ({
+      seq: i + 1,
+      task: "task-one",
+      agent: "agent-one",
+      status,
+    })),
+    cursor: 3,
+    hasMore: false,
+  });
+  assert.deepEqual(first.activity("owner", 3), { events: [], cursor: 3, hasMore: false });
+  assert.equal(first.activity("other"), null);
+  assert.equal(first.activity("owner", -1), null);
+  assert.equal(first.activity("owner", 1.5), null);
+});
+
+test("failed replacement creates no events; successful replacement records both state changes", (t) => {
+  const { first, second, grants } = setup(t);
+  first.offer("owner", offer);
+  first.offer("owner", { ...offer, task: "task-two", agent: "agent-two" });
+  const replacement = {
+    task: "task-one",
+    expectedAgent: "agent-one",
+    replacementTask: "task-two",
+    replacementAgent: "agent-two",
+    approved: true,
+  };
+  assert.equal(second.replaceOffer("owner", replacement), "conflict");
+  assert.equal(first.activity("owner").events.length, 2);
+  grants.add("owner/task-three/agent-two");
+  const valid = { ...replacement, replacementTask: "task-three" };
+  assert.equal(second.replaceOffer("owner", valid), "replaced");
+  assert.equal(first.replaceOffer("owner", valid), "duplicate");
+  assert.deepEqual(first.activity("owner", 2), {
+    events: [
+      { seq: 3, task: "task-three", agent: "agent-two", status: "offered" },
+      { seq: 4, task: "task-one", agent: "agent-one", status: "cancelled" },
+    ],
+    cursor: 4,
+    hasMore: false,
+  });
+});
+
+test("journal pages are owner-local and omit all instructions, results and claim IDs", (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  const q = createDraftQueue(db, {
+    ownerAllowed: (owner) => ["owner-one", "owner-two"].includes(owner),
+    grantAllowed: () => true,
+  });
+  for (let i = 0; i < 55; i++) {
+    q.offer("owner-one", { ...offer, task: "task-" + i });
+    q.offer("owner-two", { ...offer, task: "other-" + i });
+  }
+  const first = q.activity("owner-one");
+  const second = q.activity("owner-one", first.cursor);
+  assert.equal(first.events.length, 50);
+  assert.equal(first.hasMore, true);
+  assert.equal(second.events.length, 5);
+  assert.equal(second.cursor, 55);
+  assert.equal(second.hasMore, false);
+  assert.equal(q.activity("owner-two").events[0].seq, 1);
+  assert.ok(
+    [...first.events, ...second.events].every(
+      (e) =>
+        e.task.startsWith("task-") && Object.keys(e).sort().join(",") === "agent,seq,status,task",
+    ),
+  );
+  assert.equal(q.activity("other"), null);
+});
+
+test("preexisting task state is not backfilled as fabricated activity", (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`CREATE TABLE task_offers (
+    owner TEXT NOT NULL, task TEXT NOT NULL, agent TEXT NOT NULL,
+    instructions TEXT NOT NULL, status TEXT NOT NULL, claim_id TEXT, result TEXT,
+    PRIMARY KEY(owner, task)
+  );
+  INSERT INTO task_offers VALUES ('owner','task-one','agent-one','Review','claimed','claim-one',NULL);`);
+  const q = createDraftQueue(db, {
+    ownerAllowed: (owner) => owner === "owner",
+    grantAllowed: () => true,
+  });
+  assert.deepEqual(q.activity("owner"), { events: [], cursor: 0, hasMore: false });
+  assert.equal(q.finish("owner", "task-one", "agent-one", "claim-one", "Fertig"), "done");
+  assert.deepEqual(q.activity("owner").events, [
+    { seq: 1, task: "task-one", agent: "agent-one", status: "done" },
+  ]);
+});
