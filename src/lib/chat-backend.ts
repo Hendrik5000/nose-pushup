@@ -2,6 +2,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { removeChatImage } from "@/lib/nexus-cloud";
+import { isChatImagePath, type ChatTarget } from "@/lib/nexus-images";
 import {
   createRoom as localCreateRoom,
   deleteMessage as localDelete,
@@ -234,24 +235,89 @@ export async function editChatMessage(
   return saved;
 }
 
-export async function deleteChatMessage(userId: string, messageId: string): Promise<void> {
-  if ((await detectChatMode()) === "local") {
-    localDelete(userId, messageId);
-    return;
+export async function deleteChatMessage(
+  userId: string,
+  messageId: string,
+  target?: ChatTarget,
+  mode?: ChatMode,
+  expected?: Pick<LocalMessage, "id" | "user_id" | "content" | "edited_at" | "attachment_url">,
+): Promise<boolean> {
+  if (!userId || !messageId || (target && !target.id)) return false;
+  if (expected && (expected.id !== messageId || expected.user_id !== userId)) return false;
+  if ((mode ?? (await detectChatMode())) === "local")
+    return localDelete(userId, messageId, target, expected);
+  try {
+    const { data: session, error: accountError } = await supabase.auth.getUser();
+    if (accountError || session.user?.id !== userId) return false;
+    let query = supabase
+      .from("messages" as never)
+      .delete()
+      .eq("id" as never, messageId as never)
+      .eq("user_id" as never, userId as never);
+    if (target) {
+      query =
+        target.kind === "room"
+          ? query.eq("room_id" as never, target.id as never).is("conversation_id" as never, null)
+          : query.eq("conversation_id" as never, target.id as never).is("room_id" as never, null);
+    }
+    if (expected) {
+      query = query.eq("content" as never, expected.content as never);
+      query = expected.edited_at
+        ? query.eq("edited_at" as never, expected.edited_at as never)
+        : query.is("edited_at" as never, null);
+      query = expected.attachment_url
+        ? query.eq("attachment_url" as never, expected.attachment_url as never)
+        : query.is("attachment_url" as never, null);
+    }
+    const { data, error } = await query
+      .select("id, user_id, room_id, conversation_id, attachment_url" as never)
+      .maybeSingle();
+    const deleted = data as Pick<
+      LocalMessage,
+      "id" | "user_id" | "room_id" | "conversation_id" | "attachment_url"
+    > | null;
+    if (
+      error ||
+      !deleted ||
+      deleted.id !== messageId ||
+      deleted.user_id !== userId ||
+      (expected && (deleted.attachment_url ?? null) !== (expected.attachment_url ?? null)) ||
+      (target &&
+        (target.kind === "room"
+          ? deleted.room_id !== target.id || deleted.conversation_id !== null
+          : deleted.conversation_id !== target.id || deleted.room_id !== null))
+    )
+      return false;
+    // Only an acknowledged delete can trigger cleanup. Shared references, unknown
+    // access or differently scoped paths are retained; do not claim freed bytes.
+    const path = deleted.attachment_url;
+    if (
+      target &&
+      isChatImagePath(path) &&
+      path.startsWith(
+        `${userId}/${target.kind === "room" ? "room" : "conv"}-${target.id}/`.toLowerCase(),
+      )
+    ) {
+      try {
+        const { data: current, error: currentError } = await supabase.auth.getUser();
+        if (currentError || current.user?.id !== userId) return true;
+        const { data: references, error: referenceError } = await supabase
+          .from("messages" as never)
+          .select("id" as never)
+          .eq("attachment_url" as never, path as never)
+          .limit(1);
+        if (!referenceError && Array.isArray(references) && references.length === 0) {
+          const { data: finalAccount, error: finalError } = await supabase.auth.getUser();
+          if (!finalError && finalAccount.user?.id === userId) await removeChatImage(path);
+        }
+      } catch {
+        // The message deletion is confirmed even if optional attachment cleanup fails.
+      }
+    }
+    return true;
+  } catch {
+    return false;
   }
-  const { data: existing } = await supabase
-    .from("messages" as never)
-    .select("attachment_url" as never)
-    .eq("id" as never, messageId as never)
-    .eq("user_id" as never, userId as never)
-    .maybeSingle();
-  const { error } = await supabase
-    .from("messages" as never)
-    .delete()
-    .eq("id" as never, messageId as never)
-    .eq("user_id" as never, userId as never);
-  const path = (existing as { attachment_url?: string | null } | null)?.attachment_url;
-  if (!error && path) await removeChatImage(path).catch(() => undefined);
 }
 
 export type { LocalDm, LocalMessage, LocalReaction, LocalRoom };
