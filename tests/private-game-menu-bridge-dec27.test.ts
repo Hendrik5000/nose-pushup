@@ -11,6 +11,11 @@ import {
   readNeonhainMenuOption,
 } from "../src/lib/private-game-menu-bridge";
 
+type TestMessage = { type: string; game: string; [key: string]: unknown };
+type TestMessageEvent = { source: object; data: unknown };
+type TestMessageListener = (event: TestMessageEvent) => void;
+type TestButton = { textContent: string; click: () => void };
+
 test("the parent only accepts ready/open from the current opaque authenticated game frame", () => {
   const frame = {} as Window;
   const other = {} as Window;
@@ -52,18 +57,20 @@ for (const game of PRIVATE_GAME_IDS) {
       assert.equal(preparePrivateGameMenuDocument(game, rendered), rendered);
       const script = rendered.match(/<script id="alo-game-menu-bridge">([\s\S]*?)<\/script>/)?.[1];
       assert.ok(script);
-      const children: any[] = [];
+      const children: TestButton[] = [];
       const dataset: Record<string, string> = {};
       let focus = 0;
       let resume = 0;
       let marked = 0;
-      let listener: any;
-      const posts: any[] = [];
-      const parent = { postMessage: (msg: any) => posts.push(msg) };
+      let listener: TestMessageListener = () => {
+        throw new Error("message listener was not installed");
+      };
+      const posts: TestMessage[] = [];
+      const parent = { postMessage: (msg: TestMessage) => posts.push(msg) };
       const surface = {
         hidden: false,
         classList: { add: () => {} },
-        appendChild: (node: any) => children.push(node),
+        appendChild: (node: TestButton) => children.push(node),
       };
       const document = {
         querySelector: (selector: string) =>
@@ -97,7 +104,7 @@ for (const game of PRIVATE_GAME_IDS) {
       };
       const window = {
         parent,
-        addEventListener: (_type: string, fn: any) => {
+        addEventListener: (_type: string, fn: TestMessageListener) => {
           listener = fn;
         },
       };
@@ -122,7 +129,9 @@ for (const game of PRIVATE_GAME_IDS) {
       assert.equal(focus, 1);
       assert.equal(resume, 0);
       if (game === "neon-starfighter") {
-        children.find((node) => node.textContent === "Fortsetzen").click();
+        const resumeButton = children.find((node) => node.textContent === "Fortsetzen");
+        assert.ok(resumeButton);
+        resumeButton.click();
         assert.equal(resume, 1);
       }
     },
@@ -148,15 +157,15 @@ test("Neonhain uses actual supported graphics/steering selectors in both directi
     /<script id="alo-game-menu-bridge">([\s\S]*?)<\/script>/,
   )?.[1];
   assert.ok(script);
-  const posts: any[] = [];
-  const parent = { postMessage: (msg: any) => posts.push(msg) };
+  const posts: TestMessage[] = [];
+  const parent = { postMessage: (msg: TestMessage) => posts.push(msg) };
   const makeSelect = (value: string, values: string[]) => ({
     value,
     options: values.map((value) => ({ value })),
     tagName: "SELECT",
     changes: 0,
     onChange: (_e: { isTrusted: boolean }) => {},
-    addEventListener(_type: string, fn: any) {
+    addEventListener(_type: string, fn: (event: { isTrusted: boolean }) => void) {
       this.onChange = fn;
     },
     dispatchEvent() {
@@ -166,7 +175,9 @@ test("Neonhain uses actual supported graphics/steering selectors in both directi
   });
   const quality = makeSelect("0.85", ["auto", "0.6", "0.85", "1.25"]);
   const steering = makeSelect("balanced", ["precise", "balanced", "direct"]);
-  let listener: any;
+  let listener: TestMessageListener = () => {
+    throw new Error("message listener was not installed");
+  };
   const surface = { classList: { add: () => {} }, appendChild: () => {} };
   const document = {
     querySelector: (selector: string) =>
@@ -183,7 +194,7 @@ test("Neonhain uses actual supported graphics/steering selectors in both directi
     document,
     window: {
       parent,
-      addEventListener: (_type: string, fn: any) => {
+      addEventListener: (_type: string, fn: TestMessageListener) => {
         listener = fn;
       },
     },
@@ -210,7 +221,9 @@ test("Neonhain uses actual supported graphics/steering selectors in both directi
   steering.value = "precise";
   steering.onChange({ isTrusted: true });
   const frame = {} as Window;
-  const event = { source: frame, origin: "null", data: posts.at(-1) };
+  const last = posts.at(-1);
+  assert.ok(last);
+  const event = { source: frame, origin: "null", data: last };
   assert.deepEqual(readNeonhainMenuOption(event, frame, game), {
     key: "neonhainSteering",
     value: "precise",

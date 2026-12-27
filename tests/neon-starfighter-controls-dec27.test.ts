@@ -34,7 +34,7 @@ function sandbox() {
     const attrs = new Map<string, string>();
     const classes = new Set<string>();
     const listeners = new Map<string, Handler[]>();
-    return {
+    const node = {
       textContent: "",
       innerHTML: "",
       className: "",
@@ -42,7 +42,7 @@ function sandbox() {
       disabled: false,
       value: "",
       focus() {
-        focused = this;
+        focused = node;
       },
       width: 0,
       height: 0,
@@ -91,6 +91,7 @@ function sandbox() {
         return captures.has(id);
       },
     };
+    return node;
   }
   function get(id: string) {
     if (!elements.has(id)) elements.set(id, element());
