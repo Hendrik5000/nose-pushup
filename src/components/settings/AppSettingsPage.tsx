@@ -9,6 +9,7 @@ import { AiProviderSettings } from "@/components/AiProviderSettings";
 import { MiraPetSettings } from "@/components/mira/MiraCompanion";
 import { MiraSpeechPrivacySettings } from "@/components/mira/MiraSpeechPrivacySettings";
 import "./mira-settings-route.css";
+import "./alo-settings-surface.css";
 import {
   getAppSettingsEntry,
   type AppSettingsReturnTarget,
@@ -53,7 +54,7 @@ export function AppSettingsPage({
       <DesignView variant="classic">
         <main
           data-preferences={appId}
-          className="classic-only mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col gap-4 px-4 pt-5 pb-28 sm:px-8"
+          className="classic-only mx-auto flex min-h-[100dvh] w-full flex-col gap-4 px-4 pt-5 pb-28 sm:px-8"
         >
           <AppSettingsHeader
             appTitle={app.title}
@@ -67,7 +68,7 @@ export function AppSettingsPage({
       <DesignView variant="sport">
         <main
           data-preferences={appId}
-          className="sport-only mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col gap-4 px-5 py-6 pb-28 sm:px-8"
+          className="sport-only mx-auto flex min-h-[100dvh] w-full flex-col gap-4 px-5 py-6 pb-28 sm:px-8"
         >
           <AppSettingsHeader
             appTitle={app.title}
