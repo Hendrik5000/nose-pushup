@@ -107,3 +107,24 @@ test("optional face is saved per account, old saves remain valid and photos are 
   assert.equal(readNeonhainSlot(store, "user-b", 0), null);
   assert.ok([...values.values()].every((text) => !text.includes("secret")));
 });
+
+test("the four new road models are preserved in active car, garage bay, tuning and export", () => {
+  for (const model of ["porscheTaycan", "porscheCayenne", "mercedesC", "mercedesG"]) {
+    const snapshot = file();
+    const car = { ...snapshot.active, model };
+    const game = {
+      ...snapshot,
+      active: car,
+      garage: [car, null, null],
+      activeBay: 0,
+      tuning: [[model, "track"]],
+    };
+    const normalized = normalizeNeonhainSave(game);
+    assert.deepEqual(normalized, game);
+    assert.deepEqual(parseNeonhainExport(JSON.stringify(game)), game);
+  }
+  assert.equal(
+    normalizeNeonhainSave({ ...file(), active: { ...file().active, model: "fake" } }),
+    null,
+  );
+});
