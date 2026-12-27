@@ -298,7 +298,7 @@ function buildHomeHubTiles(
     {
       kind: "game",
       id: "neonhain-city-drive",
-      title: "Neonhain City Drive",
+      title: "Neonhain Vector",
       artwork: "neonStarfighter",
       game: "neonhain-city-drive",
     },

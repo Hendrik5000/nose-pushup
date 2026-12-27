@@ -316,7 +316,8 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       if (!audio.current || document.hidden) return;
       const cue = readNeonhainAudio(event, gameFrameRef.current?.contentWindow ?? null);
       const now = performance.now();
-      if (!cue || now - audioLastCue.current < 50) return;
+      // One-shot effects may follow a steady cue at once; the frame cannot flood either.
+      if (!cue || now - audioLastCue.current < (cue.fx ? 20 : 50)) return;
       audioLastCue.current = now;
       audio.current.update(cue, audioVolume.current);
     }

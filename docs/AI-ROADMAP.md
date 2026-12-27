@@ -2893,17 +2893,23 @@ tests/theme.test.ts
 - [x] Team-Einstiege AGENTS.md und CLAUDE.md verweisen auf eine gemeinsame Anleitung; eigener lokaler Alo-UI-Skill validiert. Bestehende DESIGN.md und AI-HANDOFF-Entscheidungen erhalten; keine neuen Runtime-Rechte, keine Daten-/App-Änderung.
 - [ ] Neue vertrauenswürdige Projekt-Sitzung nach GitHub-Merge prüfen. Keine Behauptung, dass alle externen Agenten bereits gelesen oder daraus trainiert wurden.
 
-<<<<<<< HEAD
 
 ### 2026-12-27 · Leitstelle: Zuständigkeiten und mögliche Doppelarbeit
 
 - [x] Claude als weitere rein manuelle Planungsoption, bisherige IDs bleiben erhalten. Optionaler Arbeitsbereich (max. 80 Zeichen) im Formular, Import/Export und privaten Plan sichtbar. Suche umfasst Arbeitsbereich.
 - [x] Hinweise auf gleich normalisierte Titel/Arbeitsbereiche ausdrücklich aktiver Aufgaben verschiedener registrierter Planungsagenten, kein behaupteter Git-Konflikt. Aktion führt zur exakten Menge betroffener Aufgaben, ohne Duplikate; bestehende Filter zurücksetzbar. 20 lokale Tests und JS-Syntax bestanden.
 - [ ] Erst neue CI und tatsächliche UI prüfen; reale Agentenkommunikation, Freigaben und Live-Abnahme separat offen. Keine automatische Zuteilung, Nachrichten oder neuen Rollen.
-=======
+
 ### 2026-12-27 · Neonhain City Drive · VECTOR
 
 - [x] Lokal auf `feature/neonhain-vector` mit Code-Commit `e59e40132758a3e0dbb8958f75549e7a3cd6928f`. Das bestehende Spiel enthält den Freiflug mit vier aus VECTOR portierten Anzügen, den Wechsel zwischen Fahrzeug, Flug und Fußweg und den Einsatz „Nachtstrom“. Mira gibt lokale, ereignisabhängige Funksprüche. Der Spielekatalog nennt den Einstieg. Routen, Sandbox und Zugriffsprüfung bleiben unverändert.
 - [x] 7 gezielte Neonhain-Tests einschließlich eines simulierten Missionsdurchlaufs mit Wiedereinstieg, 16 Katalog-, Audio-, Registrierungs- und Zugriffstests sowie 1 Schutztest für die öffentlichen Build-Dateien bestanden. Vier endliche Anzugmeshes mit je 39.672 Dreiecken geprüft. Produktionsbuild, TypeScript und ESLint der beiden geänderten TS-Dateien bestanden. Chromium mit WebGL im lokalen Sandbox-iframe bei 320, 390 und 1140 Pixeln geprüft.
 - [ ] Vollsuite, echte Mobilgeräte, Leistung unter Last und Abnahme mit angemeldeter Alo-Sitzung offen. Lokaler Stand ohne Push, PR, Merge oder Live-Veröffentlichung.
->>>>>>> origin/feature/neonhain-vector
+
+### 2026-12-27 · Neonhain Vector · Eine Stadt, ein Anzug, neue Grafik
+
+- [x] Neonhain City Drive und VECTOR sind ein Spiel mit dem Anzeigenamen „Neonhain Vector“; Kennung, Datei und Spielstände heißen weiter `neonhain-city-drive`. Eine neue Skyline-Insel (rund 20 Blöcke, Türme bis 168 m) verbindet Weststadt und Ostküste über A1 und L2; der Fährkanal bleibt frei. Verkehr, Parkautos, Fußgänger, Läden, Karte und Zebrastreifen gelten auch dort.
+- [x] Anzug: feste Häuser, Fassadenklettern, begehbare Dächer, Magnetseil (E halten), Freiflug bis 260 m, vier eigenständige Designs mit beweglichen Armen und Beinen. Mission „Nachtstrom“ hat jetzt sechs Abschnitte; im Freiflug kommen Drohnenalarme und Dachrettungen. Triebwerk, Wind und sieben Effekte klingen über den vorhandenen Ton-Schalter.
+- [x] Grafik: Vorhangfassaden mit Spiegelung und nächtlichen Büros, Videowände, vier eingebettete CC0-Wandfotos, größere Weitsicht aus der Luft.
+- [ ] Prüfung auf echten Handys (Bildrate, Speicher, Seil per Daumen) und Abnahme in einer angemeldeten Alo-Sitzung offen. Merge und Veröffentlichung in Lovable macht Hendrik.
+- [ ] Mögliche nächste Schritte: weitere Geschichten auf der Insel, Seil und Höhe auch am Controller, Innenräume in den Türmen.

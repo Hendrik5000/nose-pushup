@@ -73,7 +73,7 @@ test("the five game documents are listed and only rendered in a sandboxed frame"
     ["kupferkern", "Kupferkern"],
     ["neon-starfighter", "Neon Starfighter"],
     ["chess", "Alo Schach"],
-    ["neonhain-city-drive", "Neonhain City Drive"],
+    ["neonhain-city-drive", "Neonhain Vector"],
   ] as const) {
     // Die Spiele-Liste lebt zentral in games-catalog.ts (Route + Home-Widget)
     assert.match(catalog, new RegExp(`game: "${id}"`));
