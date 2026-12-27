@@ -11,7 +11,7 @@ export function validatedRelay(value: unknown): RelayDescriptor[] {
       (x) =>
         typeof x === "string" &&
         x.length <= 300 &&
-        /^turns?:[a-zA-Z0-9\[\]:.-]+(?::\d+)?(?:\?transport=(?:udp|tcp))?$/.test(x),
+        /^turns?:[a-zA-Z0-9[\]:.-]+(?::\d+)?(?:\?transport=(?:udp|tcp))?$/.test(x),
     ) ||
     typeof row.username !== "string" ||
     row.username.length < 1 ||
