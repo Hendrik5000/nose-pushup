@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   AlarmClock,
@@ -259,7 +259,8 @@ const GLOBAL_ITEMS = [
 ] as const;
 
 /** App-specific glass tab bar. Home and fullscreen gameplay intentionally keep their own canvas/navigation. */
-export function AppNavigation() {
+/** `docked`: only the area's own tabs, placed above the Alo dock. */
+export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const appContext = getAppTabs(pathname);
   const [postfachSections, setPostfachSections] = useState<readonly string[]>([]);
@@ -343,7 +344,7 @@ export function AppNavigation() {
     enabled && Boolean(context?.tabs.length) && !hideModuleChrome && !hideRouteChrome;
   const bottomLayout = layout === "bottom" || layout === "floating";
   const barVisible = enabled && bottomLayout && scrollVisible && !hideModuleChrome;
-  const globalVisible = barVisible && !context && !hideRouteChrome;
+  const globalVisible = !docked && barVisible && !context && !hideRouteChrome;
   const navigationVisible = contextVisible || globalVisible;
 
   useEffect(() => {
@@ -356,10 +357,24 @@ export function AppNavigation() {
     };
   }, [navigationVisible, contextVisible, context?.id]);
 
+  const tabsRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    // Only the row itself scrolls, so the page never jumps.
+    const row = tabsRef.current;
+    const current = row?.querySelector<HTMLElement>("[aria-current]");
+    if (!docked || !row || !current) return;
+    const offset = current.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    row.scrollLeft += offset - (row.clientWidth - current.offsetWidth) / 2;
+  }, [docked, pathname, hash, contextVisible]);
+
   if (contextVisible && context) {
     return (
-      <nav className="app-homebar alo-context-tabbar" aria-label={`${context.label} – Bereiche`}>
-        <ul className="ah-segment homebar-items alo-context-tab-items">
+      <nav
+        className="app-homebar alo-context-tabbar"
+        data-docked={docked || undefined}
+        aria-label={`${context.label} – Bereiche`}
+      >
+        <ul ref={tabsRef} className="ah-segment homebar-items alo-context-tab-items">
           {context.tabs.map((item) => {
             const targetHash = item.hash;
             const active = item.to
@@ -449,6 +464,8 @@ export function AppNavigation() {
       </nav>
     );
   }
+
+  if (docked) return null;
 
   return (
     <nav

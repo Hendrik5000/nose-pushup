@@ -1177,3 +1177,88 @@ html[data-alo-mobile-shell="true"]
   .alo-mira-home-launcher {
   bottom: calc(var(--alo-shell-dock-height) + 0.75rem) !important;
 }
+
+/* Areas such as Training or Health keep the dock; their own labelled tabs sit in
+   one compact row directly above it. */
+html:root .authenticated-shell:has(> .alo-mobile-shell[data-alo-area-dock]) {
+  --homebar-top-space: 0px !important;
+  --homebar-bottom-space: calc(60px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: 0 !important;
+}
+html:root .authenticated-shell:has(> .alo-mobile-shell > .alo-context-tabbar[data-docked]) {
+  --homebar-bottom-space: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.alo-mobile-shell[data-alo-area-dock] > .alo-module-surface {
+  padding-bottom: calc(var(--homebar-bottom-space) + 12px);
+}
+html:root[data-context-navigation="true"] .app-homebar.alo-context-tabbar[data-docked] {
+  inset: auto 0 var(--alo-shell-dock-height) !important;
+  width: min(100%, 46rem);
+  height: 52px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 0;
+  background: var(--alo-shell-surface);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html:root[data-context-navigation="true"] [data-docked] .alo-context-tab-items {
+  gap: 4px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+}
+html:root[data-context-navigation="true"] [data-docked] .alo-context-tab-item {
+  flex: 1 0 auto;
+}
+html:root[data-context-navigation="true"] [data-docked] .alo-context-tab-item > :is(a, button) {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  color: var(--alo-shell-muted);
+  font-size: 0.8125rem;
+}
+html:root[data-context-navigation="true"]
+  [data-docked]
+  .alo-context-tab-item
+  > :is(a, button):is(.is-active, [aria-current="page"]) {
+  background: var(--alo-shell-active);
+  color: var(--alo-shell-ink);
+}
+html:root[data-context-navigation="true"] [data-docked] .alo-context-tab-item .homebar-icon {
+  display: none;
+}
+html:root[data-context-navigation="true"]
+  [data-docked]
+  .alo-context-tab-item
+  > :is(a, button)
+  > span {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+}
+/* The sidebar trigger is hidden beside area tabs; without it the title moved into
+   the 44px icon column and broke into syllables. */
+html:root[data-context-navigation="true"] .alo-health-compact-header > h1 {
+  grid-column: 2;
+}
+html:root[data-context-navigation="true"] .alo-health-compact-header {
+  grid-template-columns: 0 minmax(0, 1fr) auto auto !important;
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  html:root[data-context-navigation="true"] .alo-health-compact-header {
+    grid-template-columns: 44px minmax(0, 1fr) auto auto !important;
+  }
+}
+/* Wide pages must not peek out beside the centred dock. */
+.alo-mobile-shell[data-alo-area-dock] > .alo-shell-dock,
+html:root[data-context-navigation="true"] .app-homebar.alo-context-tabbar[data-docked] {
+  box-shadow: 0 0 0 100vmax var(--alo-shell-surface);
+  clip-path: inset(0 -100vmax);
+}

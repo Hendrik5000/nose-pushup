@@ -36,6 +36,8 @@ import {
 } from "@/lib/alo-library-search";
 import { aloAppSection, groupAloApps } from "@/lib/alo-app-sections";
 import { activeAloDockPin } from "@/lib/alo-dock-active";
+import { hasAloAreaDock, hasAloAreaTabs } from "@/lib/alo-area-dock";
+import { AppNavigation } from "@/components/TopNav";
 import {
   ALO_DOCK_DEFAULTS,
   ALO_DOCK_LIMIT,
@@ -389,8 +391,13 @@ export function AloMobileShell({
       data-alo-nexus={pathname === "/chat" || undefined}
       data-alo-mira={pathname === "/ai" || undefined}
       data-alo-dashboard={pathname === "/dashboard" || undefined}
+      data-alo-area-dock={hasAloAreaDock(pathname) || undefined}
       data-alo-app-dock={
-        pathname === "/gta6" || pathname === "/clubs" || pathname === "/alarm" || undefined
+        pathname === "/gta6" ||
+        pathname === "/clubs" ||
+        pathname === "/alarm" ||
+        hasAloAreaDock(pathname) ||
+        undefined
       }
     >
       {library ? (
@@ -688,6 +695,7 @@ export function AloMobileShell({
           />
         </section>
       )}
+      {hasAloAreaTabs(pathname) && <AppNavigation docked />}
       <nav
         className="alo-shell-dock alo-shell-dock-folders"
         aria-label="Alo-Dock"

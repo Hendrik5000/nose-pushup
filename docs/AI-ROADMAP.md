@@ -2827,3 +2827,11 @@ tests/theme.test.ts
 - [x] Dashboard als freiwillige App unter `/dashboard`: in der Bibliothek auswählbar, ins Dock ablegbar, endet über dem Dock. Standard-Dock und Startseite Mira unverändert.
 - [x] Dashboard-Kopf mit lebendem Nebel, eigenem Nachtlicht, aufsteigenden Bergen und nacheinander einfliegenden Karten; Standbild bei reduzierter Bewegung, Nebel pausiert außerhalb des Sichtbereichs.
 - [ ] Lovable-Build mit dem neuen `bun.lock` und Dashboard auf echtem Gerät prüfen. Kein Live-Publish.
+
+### 2026-12-27 · Einheitliche Navigation mit Dock
+
+- [x] Dock bleibt in Training, Health, Werkzeugen, Postfach, Battle, Ranglisten, Clubs, Spieleübersicht und Einstellungen sichtbar. Bereichs-Tabs stehen beschriftet direkt darüber, der aktive Tab ist immer im Bild.
+- [x] Laufende Spiele, Workouts, Duelle und Laufen bewusst ohne Dock, damit ein Fehltipp nichts beendet.
+- [x] Titel „Gesundheit“ bricht auf schmalen Bildschirmen nicht mehr in Silben um.
+- [ ] Öffentliche Seiten (Alo Sports, Fußball, Marketplace) nutzen weiter die eigene Leiste, weil sie ohne Anmeldung funktionieren.
+- [ ] Auf echtem Smartphone prüfen. Kein Live-Publish.
