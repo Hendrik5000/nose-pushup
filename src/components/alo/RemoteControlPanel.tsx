@@ -2,8 +2,8 @@
 // Alo-Geräte sehen und ihnen einen echten Alo-Bereich zuweisen.
 // Ehrliche Grenze: Das steuert Alo (Deep-Link), nicht das Betriebssystem.
 
-import { useCallback, useEffect, useState } from "react";
-import { MonitorSmartphone, Send } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { MonitorSmartphone, RefreshCw, Send } from "lucide-react";
 import { toast } from "sonner";
 import {
   ALO_REMOTE_ROUTES,
@@ -14,9 +14,10 @@ import {
   type RemoteDeviceSummary,
 } from "@/lib/alo-remote";
 import { listRemoteDevices, registerRemoteDevice, sendRemoteCommand } from "@/lib/remote.functions";
+import { canSendRemoteCommand, retainRemoteTarget } from "@/lib/remote-device-selection";
 
 const unavailableHint =
-  "Die Tabelle device_commands existiert noch nicht. Lege sie einmal manuell in Lovable/Supabase an — die fertige SQL-Definition steht in docs/alo-fernbedienung.md im Repo.";
+  "Die Alo-Fernbedienung ist gerade nicht verfügbar. Aktualisiere die Geräteliste später erneut.";
 
 export function RemoteControlPanel() {
   const [deviceId, setDeviceId] = useState("");
@@ -28,6 +29,8 @@ export function RemoteControlPanel() {
   const [targetId, setTargetId] = useState("");
   const [route, setRoute] = useState<string>(ALO_REMOTE_ROUTES[0]?.route ?? "/training");
   const [sending, setSending] = useState(false);
+  const refreshEpoch = useRef(0);
+  const canSend = canSendRemoteCommand(targetId, devices, { available, loading, sending });
 
   useEffect(() => {
     const id = getRemoteDeviceId();
@@ -39,28 +42,51 @@ export function RemoteControlPanel() {
 
   const refresh = useCallback(async () => {
     if (!deviceId) return;
+    const epoch = ++refreshEpoch.current;
     setLoading(true);
-    const result = await listRemoteDevices();
-    setAvailable(result.available);
-    const others = result.devices.filter((entry) => entry.deviceId !== deviceId);
-    setDevices(others);
-    setTargetId((current) => current || others[0]?.deviceId || "");
-    setLoading(false);
+    try {
+      const result = await listRemoteDevices();
+      if (epoch !== refreshEpoch.current) return;
+      const others = result.available
+        ? result.devices.filter((entry) => entry.deviceId !== deviceId)
+        : [];
+      setAvailable(result.available);
+      setDevices(others);
+      setTargetId((current) => retainRemoteTarget(current, others));
+    } catch {
+      if (epoch !== refreshEpoch.current) return;
+      setAvailable(false);
+      setDevices([]);
+      setTargetId("");
+    } finally {
+      if (epoch === refreshEpoch.current) setLoading(false);
+    }
   }, [deviceId]);
 
   useEffect(() => {
     void refresh();
+    return () => {
+      refreshEpoch.current += 1;
+    };
   }, [refresh]);
 
   const announceDevice = useCallback(
     async (label: string) => {
       if (!deviceId || !label) return;
-      const result = await registerRemoteDevice({ data: { deviceId, label } });
-      if (!result.available) {
-        setAvailable(false);
-        return;
+      try {
+        const result = await registerRemoteDevice({ data: { deviceId, label } });
+        if (!result.available || !result.ok) {
+          if (!result.available) {
+            setAvailable(false);
+            setTargetId("");
+          }
+          return false;
+        }
+        await refresh();
+        return true;
+      } catch {
+        return false;
       }
-      await refresh();
     },
     [deviceId, refresh],
   );
@@ -70,17 +96,19 @@ export function RemoteControlPanel() {
     const name = saved || remoteDeviceDisplayName();
     setLabelDraft(name);
     setDeviceName(name);
-    await announceDevice(name);
-    toast.success("Geräte-Name gespeichert");
+    const registered = await announceDevice(name);
+    if (registered) toast.success("Geräte-Name lokal gespeichert und bei Alo angemeldet.");
+    else toast.info("Name lokal gespeichert. Die Alo-Anmeldung konnte nicht bestätigt werden.");
   };
 
   const sendCommand = async () => {
-    if (!targetId || !route || sending) return;
+    if (!canSend || !route) return;
     setSending(true);
     try {
       const result = await sendRemoteCommand({ data: { deviceId: targetId, route } });
       if (!result.available) {
         setAvailable(false);
+        setTargetId("");
         toast.error(unavailableHint);
         return;
       }
@@ -91,8 +119,12 @@ export function RemoteControlPanel() {
       const label = ALO_REMOTE_ROUTES.find((entry) => entry.route === route)?.label ?? route;
       toast.success(
         result.pushed
-          ? `Befehl gesendet: ${label} öffnen (Push + Befehl hinterlegt)`
-          : `Befehl hinterlegt: ${label} öffnen — das Zielgerät führt ihn aus, sobald Alo dort geöffnet ist`,
+          ? `Befehl hinterlegt: ${label} öffnen. Push angestoßen; Ausführung noch nicht bestätigt.`
+          : `Befehl hinterlegt: ${label} öffnen. Ausführung noch nicht bestätigt.`,
+      );
+    } catch {
+      toast.error(
+        "Übertragung konnte nicht bestätigt werden. Bitte prüfe den Zustand vor einer Wiederholung.",
       );
     } finally {
       setSending(false);
@@ -102,10 +134,9 @@ export function RemoteControlPanel() {
   return (
     <div data-studio-detail="remote" className="flex flex-col gap-4 text-sm">
       <p className="text-muted-foreground">
-        Steuere Alo geräteübergreifend: Sende einem anderen Gerät einen Befehl, einen Alo-Bereich zu
-        öffnen. Das Zielgerät führt ihn aus, sobald Alo dort im Vordergrund läuft; zusätzlich kommt
-        eine Push-Benachrichtigung mit dem Deep-Link. Das Betriebssystem selbst kann eine Web-App
-        ehrlicherweise nicht fernsteuern.
+        Öffne einen Alo-Bereich auf einem anderen angemeldeten Gerät. Alo muss dort im Vordergrund
+        laufen. Eine Push-Mitteilung kann zusätzlich auf weiteren Geräten deines Kontos erscheinen.
+        Das Betriebssystem selbst wird nicht gesteuert.
       </p>
 
       <div className="rounded-xl border border-border/70 bg-background/50 p-3">
@@ -126,28 +157,45 @@ export function RemoteControlPanel() {
             onChange={(event) => setLabelDraft(event.target.value)}
             maxLength={40}
             placeholder="z. B. Handels-Handy"
-            className="min-h-11 flex-1 rounded-lg border border-border/70 bg-card/70 px-3"
+            className="min-h-11 min-w-0 flex-1 rounded-2xl border border-border/70 bg-card/70 px-3"
           />
           <button
             type="button"
             onClick={() => void saveLabel()}
-            className="min-h-11 rounded-lg border border-border/70 bg-card/70 px-4 font-medium hover:bg-accent"
+            className="min-h-11 rounded-full border border-border/70 bg-card/70 px-4 font-medium hover:bg-accent"
           >
             Namen speichern
           </button>
         </div>
       </div>
 
-      {!available ? (
-        <p
-          role="status"
-          className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs"
-        >
-          {unavailableHint}
-        </p>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <div>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-medium">Andere Geräte</span>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            disabled={loading || sending || !deviceId}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border/70 px-3 text-xs font-medium disabled:opacity-50"
+          >
+            <RefreshCw className="size-4" aria-hidden="true" /> Aktualisieren
+          </button>
+        </div>
+        {loading ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            Geräte werden geprüft…
+          </p>
+        ) : !available ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            {unavailableHint}
+          </p>
+        ) : devices.length === 0 ? (
+          <p role="status" className="text-xs leading-relaxed text-muted-foreground">
+            Keine weiteren Geräte gefunden. Öffne Alo auf einem anderen Gerät mit demselben Konto
+            und aktualisiere diese Liste.
+          </p>
+        ) : (
+          <>
             <label
               className="text-xs font-medium text-muted-foreground"
               htmlFor="alo-remote-target"
@@ -158,54 +206,54 @@ export function RemoteControlPanel() {
               id="alo-remote-target"
               value={targetId}
               onChange={(event) => setTargetId(event.target.value)}
-              className="mt-1 min-h-11 w-full rounded-lg border border-border/70 bg-card/70 px-3"
+              disabled={sending}
+              className="min-h-11 w-full rounded-2xl border border-border/70 bg-background px-3"
             >
-              {devices.length === 0 ? (
-                <option value="">
-                  {loading ? "Lade Geräte…" : "Noch keine anderen Geräte angemeldet"}
-                </option>
-              ) : (
-                devices.map((entry) => (
-                  <option key={entry.deviceId} value={entry.deviceId}>
-                    {entry.label}
-                  </option>
-                ))
-              )}
-            </select>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Andere Geräte melden sich automatisch, sobald Alo dort geöffnet wurde.
-            </p>
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-muted-foreground" htmlFor="alo-remote-route">
-              Bereich, der geöffnet werden soll
-            </label>
-            <select
-              id="alo-remote-route"
-              value={route}
-              onChange={(event) => setRoute(event.target.value)}
-              className="mt-1 min-h-11 w-full rounded-lg border border-border/70 bg-card/70 px-3"
-            >
-              {ALO_REMOTE_ROUTES.map((entry) => (
-                <option key={entry.route} value={entry.route}>
-                  {entry.label}
+              <option value="">Gerät auswählen</option>
+              {devices.map((entry) => (
+                <option key={entry.deviceId} value={entry.deviceId}>
+                  {entry.label} · {shortRemoteDeviceId(entry.deviceId)}
                 </option>
               ))}
             </select>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => void sendCommand()}
-            disabled={!targetId || sending}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 font-medium text-primary-foreground disabled:opacity-50"
-          >
-            <Send aria-hidden="true" className="size-4" />
-            Befehl senden
-          </button>
-        </div>
-      )}
+            <p className="text-xs text-muted-foreground">
+              Angemeldete Geräte, nicht zwingend online.
+            </p>
+            {retainRemoteTarget(targetId, devices) && (
+              <>
+                <label
+                  className="text-xs font-medium text-muted-foreground"
+                  htmlFor="alo-remote-route"
+                >
+                  Bereich, der geöffnet werden soll
+                </label>
+                <select
+                  id="alo-remote-route"
+                  value={route}
+                  onChange={(event) => setRoute(event.target.value)}
+                  disabled={sending}
+                  className="min-h-11 w-full rounded-2xl border border-border/70 bg-background px-3"
+                >
+                  {ALO_REMOTE_ROUTES.map((entry) => (
+                    <option key={entry.route} value={entry.route}>
+                      {entry.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void sendCommand()}
+                  disabled={!canSend}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 font-medium text-primary-foreground disabled:opacity-50"
+                >
+                  <Send aria-hidden="true" className="size-4" />{" "}
+                  {sending ? "Befehl wird hinterlegt…" : "Befehl hinterlegen"}
+                </button>
+              </>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
