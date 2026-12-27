@@ -15,6 +15,12 @@ Rebuild the embedded data offline with Blender (factory startup and autoexec dis
 
 **Wall photographs** from [Poly Haven](https://polyhaven.com/license), all CC0 1.0: Large Red Bricks and Marble 01 by Rob Tuytel, Concrete Slab Wall by Dimitrios Savva, Whitewashed Brick by Charlotte Baglioni. The 512 px colour images come from the CC0 npm package `fitout-assets`. Neonhain converts them to greyscale WebP (about 100 KB in total), evens out their brightness, embeds them as base64 and packs them into the four channels of one texture at start. Local wall colours stay in the vertices. If a browser cannot decode them, the drawn walls remain. The package itself is not a dependency.
 
+**People and dogs** from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (commit 0943055db6ec570bcef9f2c8b41c9e5467c808f9), Copyright (c) 2020 Microsoft, MIT License. 17 adult figures, a beagle and a German shepherd are listed with their source folders in scripts/neonhain-people.json. scripts/pack-neonhain-people.mjs reduces meshes, skeletons and motion clips; scripts/pack-neonhain-art.py resizes the pictures and writes src/assets/neonhain/city-art.bin (8.4 MB, format NHA1). The player figure Kai combines the body of Male_Adult_09 with the head of Male_Adult_06; the scripts add stronger arms and shoulders, a short beard, a matching skin tone and a shirt without print. The licence text lies next to it in src/assets/neonhain/LICENSE-microsoft-rocketbox.txt.
+
+**Large wall and ground surfaces** in the same package are Poly Haven pictures, all CC0 1.0, taken from the CC0 npm package fitout-assets 1.2.0: Large Red Bricks, Marble 01 and White Plaster 02 (Rob Tuytel), Whitewashed Brick, Marble Tiles and Interior Tiles (Charlotte Baglioni), Terrazzo (Amal Kumar), Smooth Concrete Floor, Concrete Slab Wall and Oak Planks (Dimitrios Savva), Clay Plaster and Dark Wooden Planks.
+
+The package is not part of the game document. The Alo games page loads it and hands it to the sandboxed frame by message; without it the game keeps its drawn figures and plain walls.
+
 ## Audited, not integrated
 
 - [Kenney Car Kit](https://kenney.nl/assets/car-kit), CC0. Stylized, rather than a candidate for the detailed player-car model.

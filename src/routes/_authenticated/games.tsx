@@ -13,6 +13,8 @@ import { isCurrentPrivateGameDocument } from "@/lib/private-game-access-policy";
 import { usePrivateGameAccess } from "@/lib/use-private-game-access";
 import { PRIVATE_GAME_IDS, type PrivateGameId } from "@/lib/private-game-policy";
 import { toggleGameFullscreen } from "@/lib/game-fullscreen";
+import cityArtUrl from "@/assets/neonhain/city-art.bin?url";
+import { isNeonhainArtRequest } from "@/lib/neonhain-art";
 import { createNeonhainAudio, readNeonhainAudio } from "@/lib/neonhain-audio";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -333,6 +335,31 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       audio.current = null;
       if (sound) void sound.context.close().catch(() => {});
       setSoundOn(false);
+    };
+  }, [edgeToEdge, currentDocument]);
+
+  // Figures and wall pictures are too large for the game document. The sandboxed frame has
+  // no network access of its own, so this page fetches the package and hands it over.
+  useEffect(() => {
+    if (!edgeToEdge || !currentDocument) return;
+    const loading = new AbortController();
+    async function receive(event: MessageEvent) {
+      const frame = gameFrameRef.current?.contentWindow ?? null;
+      if (!isNeonhainArtRequest(event, frame)) return;
+      try {
+        const response = await fetch(cityArtUrl, { signal: loading.signal });
+        if (!response.ok) return;
+        const buffer = await response.arrayBuffer();
+        if (gameFrameRef.current?.contentWindow !== frame) return;
+        frame?.postMessage({ type: "alo:neonhain:art:v1", buffer }, "*", [buffer]);
+      } catch {
+        // Without the package the game keeps its drawn figures and plain walls.
+      }
+    }
+    window.addEventListener("message", receive);
+    return () => {
+      loading.abort();
+      window.removeEventListener("message", receive);
     };
   }, [edgeToEdge, currentDocument]);
 

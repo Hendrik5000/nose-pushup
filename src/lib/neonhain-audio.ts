@@ -9,7 +9,22 @@ const terrainTone = {
 
 type Zone = keyof typeof terrainTone;
 const motors = ["off", "electric", "combustion", "jet", "wind"] as const;
-const effects = ["shot", "hit", "boom", "rope", "ring", "land", "jet"] as const;
+const effects = [
+  "shot",
+  "hit",
+  "boom",
+  "rope",
+  "ring",
+  "land",
+  "jet",
+  "pistol",
+  "smg",
+  "shotgun",
+  "rifle",
+  "reload",
+  "bark",
+  "crash",
+] as const;
 type Motor = (typeof motors)[number];
 export type NeonhainEffect = (typeof effects)[number];
 export type NeonhainAudio = { zone: Zone; motor: Motor; drive: number; fx?: NeonhainEffect };
@@ -65,6 +80,13 @@ const effectShape: Record<
   ring: ["sine", 660, 1320, 0.42, 0.13, 0, 0],
   land: ["sine", 82, 34, 0.28, 0.3, 0.2, 520],
   jet: ["sine", 110, 260, 0.5, 0.08, 0.24, 1500],
+  pistol: ["square", 210, 46, 0.2, 0.16, 0.5, 4200],
+  smg: ["square", 260, 62, 0.11, 0.12, 0.38, 4800],
+  shotgun: ["sawtooth", 130, 30, 0.42, 0.24, 0.62, 2600],
+  rifle: ["square", 180, 36, 0.28, 0.2, 0.6, 5200],
+  reload: ["triangle", 1450, 520, 0.09, 0.07, 0.1, 6000],
+  bark: ["sawtooth", 520, 190, 0.16, 0.2, 0.07, 1500],
+  crash: ["square", 120, 32, 0.6, 0.18, 0.6, 3400],
 };
 
 export function createNeonhainAudio(ctx: AudioContext) {

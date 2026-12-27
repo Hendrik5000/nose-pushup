@@ -191,6 +191,7 @@ function runGameSandbox(
     enableVertexAttribArray: () => {},
     vertexAttribPointer: () => {},
     useProgram: () => {},
+    uniform1i: () => {},
     uniform1f: () => {},
     uniform2f: () => {},
     uniform3f: () => {},
@@ -1785,7 +1786,7 @@ test("Neonhain: vehicle glass and lamps have separate materials without clipping
   assert.match(html, /const camDist = 11\.6 \+ Math\.min/);
   assert.match(
     html,
-    /const walkCamera = vectorFlight \? vectorCamera\(\) : state\.onFoot \? walkingCameraGoal/,
+    /const walkCamera = vectorFlight \? vectorCamera\(\) : state\.onFoot \? clearCamera\(weaponOut\(\) \? armedCamera\(\) : walkingCameraGoal\(/,
   );
 });
 
@@ -3515,7 +3516,8 @@ test("Neonhain: zwanzig Ost-Fassadenabschnitte halten Fenster, Innenräume und F
   const materials = new Set<number>();
   for (const chunk of grouped) {
     assert.ok(
-      chunk.arrays.length / g.VERTEX_FLOATS < 15000,
+      // Curved gables, mansards and round eaves replaced the flat box roofs.
+      chunk.arrays.length / g.VERTEX_FLOATS < 24000,
       "Begrenzte Geometrie pro Gruppe: " + chunk.arrays.length / g.VERTEX_FLOATS,
     );
     for (let i = 9; i < chunk.arrays.length; i += g.VERTEX_FLOATS) materials.add(chunk.arrays[i]);
@@ -4748,8 +4750,8 @@ test("Neonhain: spät sichtbar bleibende Markierungen ändern nicht das Tageslic
 test("Neonhain: Straßenflicken, Betonporen und metallene Leuchten sind getrennte Materialien", () => {
   assert.match(html, /patchSeal = patch\*smoothstep/);
   assert.match(html, /concretePores = materialNoise/);
-  assert.match(html, /brick = step\(0\.47,materialHash/);
-  assert.match(html, /"#606975", 19\)/);
+  assert.match(html, /brick = step\(0\.47,houseStyle\(materialHash/);
+  assert.match(html, /hexToRgb\("#606975"\), 19, true\)/);
 });
 
 test("Neonhain: nasse Reflexe bleiben in Pfützen und richten sich nach den Lampen", () => {
@@ -7507,4 +7509,33 @@ test("Neonhain Vector: Navigation führt über die richtige Brücke in beide Ins
           assert.ok(!g.vectorInside(p.x, 2, p.z), `${label} im Haus`);
         }
   }
+});
+
+test("Neonhain: Kleidung, Waffen und Hunde im Spiel passen zu den geprüften Spielständen", () => {
+  const cast = JSON.parse(
+    readFileSync(resolve(process.cwd(), "scripts/neonhain-people.json"), "utf8"),
+  ) as { people: Record<string, unknown>; dogs: Record<string, unknown> };
+  const from = inlineJs.indexOf("      const WEAPONS = {");
+  const { WEAPONS, OUTFITS, DOGS } = vm.runInNewContext(
+    inlineJs.slice(from, inlineJs.indexOf("      const HEROES = {", from)) +
+      /const DOGS = \{.*\};/.exec(inlineJs)?.[0] +
+      "\n;({ WEAPONS, OUTFITS, DOGS })",
+  ) as {
+    WEAPONS: Record<string, { mag?: number; damage: number; price?: number }>;
+    OUTFITS: Record<string, [string, string, number][]>;
+    DOGS: Record<string, unknown>;
+  };
+  const saves = readFileSync(resolve(process.cwd(), "src/lib/neonhain-local-saves.ts"), "utf8");
+  for (const [look, list] of Object.entries(OUTFITS)) {
+    const ids = list.map(([id]) => id);
+    assert.ok(saves.includes(`${look}: ${JSON.stringify(ids).replaceAll(",", ", ")}`), look);
+    for (const id of ids) assert.ok(cast.people[id], id + " fehlt im Bildpaket");
+    assert.equal(list[0][2], 0, "die erste Kleidung ist frei");
+  }
+  for (const [id, weapon] of Object.entries(WEAPONS)) {
+    if (id === "fist") continue;
+    assert.ok(new RegExp(`  ${id}: ${weapon.mag ?? 0},`).test(saves), id);
+    assert.ok(weapon.damage > 0 && (weapon.price ?? 0) > 0);
+  }
+  assert.deepEqual(Object.keys(DOGS), Object.keys(cast.dogs));
 });
