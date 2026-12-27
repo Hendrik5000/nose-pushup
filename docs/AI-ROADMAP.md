@@ -2872,3 +2872,9 @@ tests/theme.test.ts
 - [x] Speicher in der App-Datenbank, Selbstfreigabe für den Eigentümer, Code-Kopieren und Agenten-Skript für die Live-Adresse umgesetzt. Auf einem lokalen Postgres 16 geprüft.
 - [ ] Migration auf die echte Datenbank anwenden (Freigabe durch Hendrik).
 - [ ] In Lovable veröffentlichen, Zugänge für ChatGPT und Claude Code anlegen und den Austausch live prüfen.
+
+### 2026-12-27 · Darts: Schutz vor unverifizierter XP-Vergabe
+
+- [x] Spiel und vorhandene Historie erhalten; alte Serverfunktion verweigert Belohnung statt RPC aufzurufen. Sichtbarer Hinweis auf privates Training. 13 gezielte lokale Tests und Prettier bestanden.
+- [x] Inaktiven SQL-Entwurf mit isolierten erfundenen PGlite-Konten geprüft: anonym/authentifiziert kein RPC-Zugriff, Eigentümer-Funktion verweigert Belohnung; Profil und Claim-Historie unverändert.
+- [ ] Datenbankentwurf separat freigeben, bestehende RPC-Rechte und tatsächliche Live-Version prüfen. Kein Remote-SQL, kein Live-Publish; bestehende Migration nicht geändert.
