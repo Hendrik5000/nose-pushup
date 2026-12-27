@@ -23,6 +23,24 @@ export function createDraftQueue(db, { ownerAllowed, grantAllowed }) {
       PRIMARY KEY(owner, previous_task), UNIQUE(owner, replacement_task),
       CHECK(previous_task <> replacement_task)
     );
+    CREATE TABLE IF NOT EXISTS task_state_events (
+      owner TEXT NOT NULL, seq INTEGER NOT NULL, task TEXT NOT NULL,
+      agent TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('offered','claimed','done','cancelled')),
+      PRIMARY KEY(owner, seq), UNIQUE(owner, task, status)
+    );
+    CREATE TRIGGER IF NOT EXISTS task_state_insert AFTER INSERT ON task_offers
+    BEGIN
+      INSERT INTO task_state_events(owner,seq,task,agent,status)
+      SELECT NEW.owner, COALESCE(MAX(seq),0)+1, NEW.task, NEW.agent, NEW.status
+      FROM task_state_events WHERE owner=NEW.owner;
+    END;
+    CREATE TRIGGER IF NOT EXISTS task_state_update AFTER UPDATE OF status ON task_offers
+    WHEN OLD.status <> NEW.status
+    BEGIN
+      INSERT INTO task_state_events(owner,seq,task,agent,status)
+      SELECT NEW.owner, COALESCE(MAX(seq),0)+1, NEW.task, NEW.agent, NEW.status
+      FROM task_state_events WHERE owner=NEW.owner;
+    END;
   `);
   const offer = (owner, { task, agent, instructions, approved }) => {
     if (
@@ -290,6 +308,24 @@ export function createDraftQueue(db, { ownerAllowed, grantAllowed }) {
     }));
     return { tasks, cursor: tasks.at(-1)?.task ?? after, hasMore: rows.length > 50 };
   };
+  // Owner-only chronological status journal. Sequence values are owner-local,
+  // and are inserted atomically with the observed state transition.
+  // Existing offers before this journal was installed are not backfilled.
+  const activity = (owner, after = 0) => {
+    if (!ownerAllowed(owner) || !Number.isSafeInteger(after) || after < 0) return null;
+    const rows = db
+      .prepare(
+        `SELECT seq,task,agent,status FROM task_state_events
+         WHERE owner=? AND seq>? ORDER BY seq LIMIT 51`,
+      )
+      .all(owner, after);
+    const events = rows.slice(0, 50).map((row) => ({ ...row }));
+    return {
+      events,
+      cursor: events.at(-1)?.seq ?? after,
+      hasMore: rows.length > 50,
+    };
+  };
   return {
     offer,
     claim,
@@ -302,5 +338,6 @@ export function createDraftQueue(db, { ownerAllowed, grantAllowed }) {
     overview,
     workloads,
     agentTasks,
+    activity,
   };
 }
