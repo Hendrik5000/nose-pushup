@@ -2835,3 +2835,9 @@ tests/theme.test.ts
 - [x] Titel „Gesundheit“ bricht auf schmalen Bildschirmen nicht mehr in Silben um.
 - [ ] Öffentliche Seiten (Alo Sports, Fußball, Marketplace) nutzen weiter die eigene Leiste, weil sie ohne Anmeldung funktionieren.
 - [ ] Auf echtem Smartphone prüfen. Kein Live-Publish.
+
+### 2026-12-27 · Browser-Tests für die Navigation
+
+- [x] Chromium prüft Login-Weiterleitung, Bereichs-Tabs, Dock-Wechsel, optionales Dashboard, Vollbild-Aktivitäten ohne Dock und das Layout bei 320, 390 und 1440 px (`npm run test:browser`).
+- [ ] Weitere Abläufe ergänzen: Mira-Eingabe, Aufgabe speichern, Training abschließen.
+- [ ] CSS schrittweise vereinfachen, abgesichert durch diese Tests.

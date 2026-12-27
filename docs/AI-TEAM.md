@@ -1751,3 +1751,9 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell/Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Dock in allen angemeldeten Bereichen, Bereichs-Tabs beschriftet direkt darüber | Code fertig, lokal geprüft; Live offen | Neu: `src/lib/alo-area-dock.ts`, `tests/alo-area-dock.test.ts`. Geändert: `src/routes/_authenticated/route.tsx`, `src/components/alo/AloMobileShell.tsx`, `src/components/TopNav.tsx`, `src/lib/alo-dock-active.ts`, `src/alo-mobile-shell.css`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`. Laufende Spiele, Workouts, Duelle und Laufen bleiben ohne Dock. Tests, Typecheck, Lint und Build bestanden. Chromium mit simuliertem Konto bei 320, 390 und 1440 px. Kein echtes Gerät, kein Live-Publish. |
+
+## 2026-12-27 · Browser-Tests für die Navigation
+
+| Assistent | Modell/Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Kernabläufe in echtem Chromium automatisch prüfen | Lokal bestanden; GitHub-Lauf nach dem Push prüfen | Neu: `playwright.config.ts`, `tests/browser/fixtures.ts`, `tests/browser/navigation.spec.ts`. Geändert: `package.json`, `package-lock.json`, `bun.lock` (`@playwright/test` 1.63.0), `.github/workflows/ci.yml`. Zehn Tests mit erfundenem Konto und Backend, ohne Zugriff auf echte Daten. Start: `npm run test:browser`. |

@@ -1,0 +1,76 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+const dock = (page: Page) => page.getByRole("navigation", { name: "Alo-Dock" });
+const tabs = (page: Page) => page.locator("nav.alo-context-tabbar");
+
+test("signed-out visitors land on the login page", async ({ guest: page }) => {
+  await page.goto("/training");
+  await expect(page).toHaveURL(/\/auth/);
+  await expect(dock(page)).toHaveCount(0);
+});
+
+test("section tabs switch pages while the dock stays", async ({ member: page }) => {
+  await page.goto("/training");
+  await expect(dock(page)).toBeVisible();
+  await tabs(page).getByRole("link", { name: "Programme" }).click();
+  await expect(page).toHaveURL(/\/programs$/);
+  await expect(dock(page)).toBeVisible();
+  await expect(tabs(page).locator('[aria-current="page"]')).toHaveText("Programme");
+});
+
+test("the dock leads from an area to the library and settings", async ({ member: page }) => {
+  await page.goto("/health");
+  await dock(page).getByRole("link", { name: "App-Bibliothek" }).click();
+  await expect(page).toHaveURL(/\/areas$/);
+  await dock(page).getByRole("link", { name: "Einstellungen" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(dock(page).locator('[aria-current="page"]')).toHaveAttribute(
+    "aria-label",
+    "Einstellungen",
+  );
+});
+
+for (const path of ["/run", "/games?game=chess", "/workout/push-up"]) {
+  test(`${path} runs without a dock`, async ({ member: page }) => {
+    await page.goto(path);
+    await expect(page.locator("main").first()).toBeVisible();
+    await expect(dock(page)).toHaveCount(0);
+  });
+}
+
+test("the dashboard is optional and can be added to the dock", async ({ member: page }) => {
+  await page.goto("/areas");
+  await expect(dock(page).getByRole("link", { name: "Dashboard" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Dock-Platz für Dashboard auswählen" }).press("Enter");
+  await page.getByRole("button", { name: "Neonhain ersetzen" }).click();
+  await page.reload();
+  await dock(page).getByRole("link", { name: "Dashboard" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+for (const width of [320, 390, 1440]) {
+  test(`areas fit ${width}px and end above the bars`, async ({ member: page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of ["/training", "/health", "/postfach", "/games", "/profile"]) {
+      await page.goto(path);
+      await expect(dock(page)).toBeVisible();
+      await expect(page.locator("main").first()).toBeVisible();
+      const layout = await page.evaluate(() => {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+        const bar =
+          document.querySelector("nav.alo-context-tabbar") ??
+          document.querySelector("nav.alo-shell-dock")!;
+        const surface = document.querySelector(".alo-mobile-shell > .alo-module-surface")!;
+        const reserved = parseFloat(getComputedStyle(surface).paddingBottom);
+        return {
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+          contentEnd: surface.getBoundingClientRect().bottom - reserved,
+          barTop: bar.getBoundingClientRect().top,
+        };
+      });
+      expect(layout.overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
+      expect(layout.contentEnd, `${path} ends behind a bar`).toBeLessThanOrEqual(layout.barTop);
+    }
+  });
+}
