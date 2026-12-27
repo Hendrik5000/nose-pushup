@@ -3069,6 +3069,10 @@
                 <option value="transit">Transit 5 — träge &amp; griffig</option>
                 <option value="chiron">Bugatti Chiron — Silber</option>
                 <option value="porsche911">Porsche 911 — Gelb / Schwarz</option>
+                <option value="porscheTaycan">Porsche Taycan — inspiriertes Elektro-Coupé</option>
+                <option value="porscheCayenne">Porsche Cayenne — inspiriertes Sport-SUV</option>
+                <option value="mercedesC">Mercedes C-Klasse — inspirierte Limousine</option>
+                <option value="mercedesG">Mercedes G-Klasse — inspirierter Geländewagen</option>
                 <option value="lindenSedan">Linden Sedan — detailliertes Modell</option>
                 <option value="tevySedan">Tevy Sedan — Glas und Lichtmodule</option>
                 <option value="marinaSpyder">Marina Spyder — offener Roadster</option>
@@ -10870,8 +10874,8 @@
       });
       function drivetrainClass(id){
         if(["lindenSedan","tevySedan"].includes(id))return "front";
-        if(["comet","marinaSpyder","porsche911"].includes(id))return "rear";
-        if(["kammSUV","chiron","vortexEV"].includes(id))return "all";
+        if(["comet","marinaSpyder","porsche911","mercedesC"].includes(id))return "rear";
+        if(["kammSUV","chiron","vortexEV","porscheTaycan","porscheCayenne","mercedesG"].includes(id))return "all";
         return "balanced";
       }
       function drivetrainResponse(id,wet,throttle,steer,speed){
@@ -10890,8 +10894,8 @@
         utility:{spring:48,damping:9.6,travel:.195},
       });
       function suspensionClass(id){
-        return ["transit","kammSUV","lindenBus","coastCamper"].includes(id)?"utility":
-          ["chiron","porsche911","marinaSpyder","comet"].includes(id)?"sport":"comfort";
+        return ["transit","kammSUV","lindenBus","coastCamper","porscheCayenne","mercedesG"].includes(id)?"utility":
+          ["chiron","porsche911","marinaSpyder","comet","porscheTaycan"].includes(id)?"sport":"comfort";
       }
       function makeWheelTravel(){
         return {offset:[0,0,0,0],rate:[0,0,0,0],body:0,velocity:0,shock:0};
@@ -10927,6 +10931,12 @@
       // ---------- Auto-Modell (eigene Form,Front zeigt +Z) ----------
       // The collision hull stays unchanged. These profiles are for the rendered mesh only.
       const VEHICLE_PROFILES = {
+        // Original procedural shapes inspired by broad real-world vehicle classes.
+        // Arcade values and proportions, not licensed meshes or OEM specifications.
+        porscheTaycan:{roof:1.28,hood:.77,far:1.12,rear:-1.64,rearRake:.83,frontRake:.78,cabinWidth:.81,topWidth:.58,radius:.52,short:false},
+        porscheCayenne:{roof:1.69,hood:.99,far:.92,rear:-1.82,rearRake:.48,frontRake:.49,cabinWidth:.88,topWidth:.68,radius:.39,short:false},
+        mercedesC:{roof:1.46,hood:.89,far:.91,rear:-1.66,rearRake:.79,frontRake:.59,cabinWidth:.83,topWidth:.62,radius:.45,short:false},
+        mercedesG:{roof:1.91,hood:1.14,far:.74,rear:-1.89,rearRake:.17,frontRake:.22,cabinWidth:.90,topWidth:.77,radius:.23,short:false},
         marinaSpyder: {
           roof: 1.31,
           hood: 0.827,
@@ -13030,7 +13040,64 @@
         pushBox(a, 0, 0.94, 0.03, 0.182, 0.085, 0.69, "#33313a");
         pushBox(a, -0.37, 1.01, 0.44, 0.31, 0.22, 0.065, "#292930");
       }
+      const NEON_PREMIUM_MODELS = Object.freeze(["porscheTaycan","porscheCayenne","mercedesC","mercedesG"]);
+      function premiumCoachDetails(a,id,p,paint){
+        const offroad=id==="mercedesG";
+        const electric=id==="porscheTaycan";
+        const suv=offroad||id==="porscheCayenne";
+        const dark="#26313b",chrome="#aeb6bc";
+        const frontZ=2.14,rearZ=-2.14;
+        // Individual lamp modules; keep all details within the existing body footprint.
+        for(const sign of [-1,1]){
+          const x=sign*(offroad?.65:.63), y=p.hood-(offroad?.30:.23);
+          if(offroad){
+            // Sculpted circular headlamp lens, without brand emblem or imported assets.
+            for(let i=0;i<24;i++){
+              const t=i*Math.PI/12, n=(i+1)*Math.PI/12;
+              const pt=(r,k)=>[x+Math.cos(k)*r,y+Math.sin(k)*r,frontZ];
+              surface(a,pt(.132,t),pt(.132,n),pt(.094,n),pt(.094,t),hexToRgb(chrome),3);
+              triangle(a,[x,y,frontZ+.012],pt(.092,t),pt(.092,n),hexToRgb("#e6f4f3"),[0,0,1],7);
+            }
+          }else{
+            const depth=electric?.14:.075;
+            curvedPatch(a,10,3,(u,v)=>[sign*(.39+u*.44),y+u*u*.06+v*.082,frontZ-u*u*depth],hexToRgb(dark),3);
+            curvedPatch(a,10,2,(u,v)=>[sign*(.41+u*.41),y+.022+u*u*.06+v*.035,frontZ+.018-u*u*depth],hexToRgb("#f0f7ef"),7);
+            if(electric)for(let k=0;k<4;k++)pushBox(a,sign*(.45+k*.073),y+.014,frontZ+.019-k*k*.006,.044,.032,.018,"#d1ecf5",7);
+          }
+          if(electric||id==="porscheCayenne"){
+            curvedPatch(a,10,2,(u,v)=>[sign*(.05+u*.8),p.hood-.21+v*.046,rearZ+u*u*.065],hexToRgb("#f85251"),8);
+          }else{
+            pushBox(a,sign*.67,p.hood-.30,rearZ,.29,offroad?.19:.115,.029,"#84272c",3);
+            pushBox(a,sign*.67,p.hood-.28,rearZ-.023,.26,.04,.019,"#fb5755",8);
+          }
+          pushBox(a,sign*.38,p.hood-.34,rearZ-.013,.075,.035,.02,"#e7e4c9",9);
+          if(suv){
+            pushBox(a,sign*.93,.37,0,.13,.105,1.67,dark,3);
+            pushBox(a,sign*.60,p.roof+.03,-.39,.06,.073,1.52,chrome,3);
+          }
+          if(offroad)for(const axle of [-1.31,1.31]){
+            // Low, extra squared wheel arch trim around the existing tire.
+            pushBox(a,sign*.965,p.hood-.18,axle,.078,.115,.80,"#31363d",3);
+            pushBox(a,sign*.965,.60,axle-.39,.068,.40,.09,"#31363d",3);
+          }
+        }
+        // Differentiated front fascia: closed EV, sport intake, sedan grille or upright utility grille.
+        const grilleY=offroad?.84:electric?.46:.54;
+        const grilleW=offroad?.79:electric?.64:id==="porscheCayenne"?1.12:.84;
+        const grilleH=offroad?.25:electric?.10:.17;
+        pushBox(a,0,grilleY,frontZ,grilleW,grilleH,.024,dark,3);
+        if(!electric)for(let i=1;i<=(offroad?3:2);i++)
+          pushBox(a,0,grilleY-grilleH*.5+(i/(offroad?4:3))*grilleH,frontZ+.019,grilleW*.91,.014,.017,chrome,3);
+        if(offroad){
+          pushBox(a,0,.39,frontZ,1.61,.12,.028,"#454b50",3);
+        }else if(!electric){
+          for(const d of [-1,1])pushBox(a,d*.63,.36,frontZ,.36,.11,.025,dark,3);
+        }
+        pushBox(a,0,.48,rearZ,.50,.105,.032,"#bfc4bd",3);
+        if(!electric)for(const d of [-1,1])pushBox(a,d*.52,.29,-2.083,.16,.07,.095,chrome,3);
+      }
       function decorateOriginalCar(a, id, p, paint) {
+        if(NEON_PREMIUM_MODELS.includes(id))premiumCoachDetails(a,id,p,paint);
         if (id === "marinaSpyder") {
           for (const sign of [-1, 1]) {
             curvedPatch(
@@ -13089,13 +13156,15 @@
       }
       const NEON_COCKPITS=Object.freeze({
         sport:{x:-.32,y:1.16,z:.19,dash: .99,glass:1.55,width:.86,fov:1.02,trim:"#403536",accent:"#aa7563",label:"SPORT"},
+        premiumSUV:{x:-.40,y:1.44,z:.22,dash:.99,glass:1.55,width:.88,fov:1.07,trim:"#343b3c",accent:"#a2a19a",label:"SUV"},
+        offroad:{x:-.42,y:1.61,z:.25,dash:1.03,glass:1.55,width:.93,fov:1.12,trim:"#323c3d",accent:"#9b9e8a",label:"4X4"},
         van:{x:-.45,y:1.57,z:.34,dash:1.15,glass:1.69,width:1.01,fov:1.10,trim:"#464c4c",accent:"#91a9a2",label:"TRANSIT"},
         bus:{x:-.52,y:1.94,z:1.88,dash:2.68,glass:3.09,width:1.12,fov:1.17,trim:"#3b4949",accent:"#8bad9a",label:"LINIE"},
         camper:{x:-.47,y:1.76,z:.83,dash:1.60,glass:2.28,width:1.15,fov:1.10,trim:"#56514a",accent:"#c6a783",label:"KÜSTE"},
       });
       let selectedCockpit="chase";
       function cockpitProfile(id){
-        return id==="transit"?"van":id==="lindenBus"?"bus":id==="coastCamper"?"camper":"sport";
+        return id==="transit"?"van":id==="lindenBus"?"bus":id==="coastCamper"?"camper":id==="porscheCayenne"?"premiumSUV":id==="mercedesG"?"offroad":"sport";
       }
       function changeCockpit(mode){
         if(!["seat","chase"].includes(mode))return false;
@@ -13294,6 +13363,7 @@
               hoodRidge,
             ];
         const sports = ["chiron", "porsche911", "comet", "kaito", "vortexEV"].includes(id);
+        const premium = NEON_PREMIUM_MODELS.includes(id);
         if (sports)
           for (const contour of contours)
             for (const vertex of contour) {
@@ -13486,11 +13556,11 @@
             );
           }
           // Lamps and reflectors sit flush in the bumper; mirrors follow the A-pillars.
-          if (!sports) {
+          if (!sports && !premium) {
             pushBox(a, sign * 0.59, p.hood - 0.34, 2.112, 0.36, 0.115, 0.039, "#30363b");
             pushBox(a, sign * 0.59, p.hood - 0.3, 2.135, 0.33, 0.046, 0.025, "#fff0cb", 7);
           }
-          if (!sports && !p.short) {
+          if (!sports && !premium && !p.short) {
             pushBox(a, sign * 0.56, p.hood - 0.31, -2.119, 0.43, 0.112, 0.038, "#6e212a");
             pushBox(a, sign * 0.56, p.hood - 0.287, -2.142, 0.38, 0.039, 0.02, "#fa4d51", 8);
             pushBox(a, sign * 0.33, p.hood - 0.287, -2.142, 0.073, 0.037, 0.018, "#83909b", 9);
@@ -13514,9 +13584,9 @@
         }
         if (id === "chiron" || id === "porsche911") referenceCarDetails(a, id, p, paint);
         else if (sports && id !== "vortexEV") sportNose(a, id, p, paint);
-        else pushBox(a, 0, 0.51, 2.149, 0.78, 0.14, 0.025, "#151b21");
+        else if (!premium) pushBox(a, 0, 0.51, 2.149, 0.78, 0.14, 0.025, "#151b21");
         if (sports && id !== "vortexEV") sportTail(a, id, p, paint);
-        else if (!p.short) {
+        else if (!premium && !p.short) {
           pushBox(a, 0, 0.5, -2.127, 0.83, 0.16, 0.025, "#1a2026");
           pushBox(a, 0, 0.54, -2.144, 0.34, 0.09, 0.015, "#dce2dc");
         }
@@ -15855,9 +15925,9 @@
       const EAST_PARKING = [
         [615, -115.1, "marinaSpyder"],
         [699, -105.8, "kammSUV"],
-        [613, 115.1, "vortexEV"],
-        [699, 105.8, "marinaSpyder"],
-        [974, 72.5, "kammSUV"],
+        [613, 115.1, "porscheTaycan"],
+        [699, 105.8, "porscheCayenne"],
+        [974, 72.5, "mercedesG"],
         [1121, 72.5, "vortexEV"],
         [605, -114.8, "lindenSedan"],
         [657, -106.7, "porsche911"],
@@ -15868,7 +15938,7 @@
         [...SUN_PARKING.main[1], "kaito", 0],
         [716, 105.8, "porsche911"],
         [901, 72.5, "transit"],
-        [931, 72.5, "kaito"],
+        [931, 72.5, "mercedesC"],
         [1046, 72.5, "chiron"],
         [1093, 72.5, "lindenSedan"],
       ];
@@ -16569,6 +16639,10 @@
       // Garage: Modelle mit eigenen Arcade-Fahrwerten.
       // Fahrwerten; die Basiskonstanten bleiben, aktiv ist die Fahrzeugwahl.
       const CARS = {
+        porscheTaycan:{name:"Porsche Taycan (inspiriert)",accel:43.5,turn:2.08,grip:8.15,color:"#91a3aa"},
+        porscheCayenne:{name:"Porsche Cayenne (inspiriert)",accel:33.4,turn:1.72,grip:8.38,color:"#394850"},
+        mercedesC:{name:"Mercedes C-Klasse (inspiriert)",accel:35.8,turn:1.92,grip:7.36,color:"#9da4aa"},
+        mercedesG:{name:"Mercedes G-Klasse (inspiriert)",accel:28.6,turn:1.57,grip:8.79,color:"#4e5e4d"},
         lindenBus:{name:"Lindenbus",accel:19,turn:1.04,grip:7.6,color:"#568d88"},
         coastCamper:{name:"Küsten-Camper",accel:22,turn:1.27,grip:6.9,color:"#b28b6e"},
         cityBike:{name:"Stadtrad",accel:8.7,turn:2.61,grip:7.8,color:"#999f76"},
@@ -22393,6 +22467,7 @@
                 ? 33
                 : state.carId === "porsche911" ||
                     state.carId === "comet" ||
+                    state.carId === "porscheTaycan" ||
                     state.carId === "vortexEV"
                   ? 27
                   : 17)) *
