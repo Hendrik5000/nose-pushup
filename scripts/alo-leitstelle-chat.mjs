@@ -1,6 +1,12 @@
 import { pathToFileURL } from "node:url";
 
-// Only loopback is supported until the existing isolated draft has an authorized remote endpoint.
+/** The only remote address that may ever receive an access code. */
+export const liveEndpoint = "https://alo-web.lovable.app/api/leitstelle/chat";
+export function chatEndpoint(raw) {
+  return raw === liveEndpoint ? new URL(liveEndpoint) : isolatedEndpoint(raw);
+}
+
+// Local tests: the explicit loopback address only.
 export function isolatedEndpoint(raw) {
   let url;
   try {
@@ -102,7 +108,7 @@ async function boundedJSON(response) {
 export async function exchange(code, operation, fetcher = fetch, endpoint) {
   if (typeof code !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(code))
     throw Error("Codezugang fehlt");
-  const url = isolatedEndpoint(endpoint);
+  const url = chatEndpoint(endpoint);
   const headers = { Authorization: "Bearer " + code };
   let options = {
     method: "GET",
@@ -299,38 +305,26 @@ function publicMessage({ id, member, sender, senderType, text, replyTo, created 
 async function main() {
   const [action, first, second, ...extra] = process.argv.slice(2);
   const code = process.env.ALO_LEITSTELLE_CHAT_CODE;
+  const endpoint = process.env.ALO_LEITSTELLE_CHAT_TEST_URL ?? liveEndpoint;
   if (action === "replies" && first !== undefined && second !== undefined && extra.length === 1) {
     const target = decimalArg(first, 1, "Ungültige Antwort-ID");
     const after = decimalArg(second, 0, "Ungültiger Cursor");
     const pages = decimalArg(extra[0], 1, "Ungültige Batch-Abfrage");
-    const result = await readReplies(
-      code,
-      target,
-      after,
-      pages,
-      fetch,
-      process.env.ALO_LEITSTELLE_CHAT_TEST_URL,
-    );
+    const result = await readReplies(code, target, after, pages, fetch, endpoint);
     process.stdout.write(JSON.stringify(result) + "\n");
     return;
   }
   if (extra.length) throw Error("Zu viele Argumente");
   if (action === "message" && first !== undefined && second === undefined) {
     const id = decimalArg(first, 1, "Ungültige Nachrichten-ID");
-    const result = await readMessage(code, id, fetch, process.env.ALO_LEITSTELLE_CHAT_TEST_URL);
+    const result = await readMessage(code, id, fetch, endpoint);
     process.stdout.write(JSON.stringify(result) + "\n");
     return;
   }
   if (action === "context" && first !== undefined && second !== undefined) {
     const id = decimalArg(first, 1, "Ungültige Nachrichten-ID");
     const depth = decimalArg(second, 1, "Ungültige Kontext-Tiefe");
-    const result = await readContext(
-      code,
-      id,
-      depth,
-      fetch,
-      process.env.ALO_LEITSTELLE_CHAT_TEST_URL,
-    );
+    const result = await readContext(code, id, depth, fetch, endpoint);
     process.stdout.write(JSON.stringify(result) + "\n");
     return;
   }
@@ -343,27 +337,14 @@ async function main() {
       query += chunk;
       if (query.length > 120) throw Error("Ungültiger Suchbegriff");
     }
-    const result = await searchBatch(
-      code,
-      query,
-      after,
-      pages,
-      fetch,
-      process.env.ALO_LEITSTELLE_CHAT_TEST_URL,
-    );
+    const result = await searchBatch(code, query, after, pages, fetch, endpoint);
     process.stdout.write(JSON.stringify(result) + "\n");
     return;
   }
   if (action === "read-batch" && first !== undefined && second !== undefined) {
     const after = decimalArg(first, 0, "Ungültiger Cursor");
     const pages = decimalArg(second, 1, "Ungültige Batch-Abfrage");
-    const result = await readBatch(
-      code,
-      after,
-      pages,
-      fetch,
-      process.env.ALO_LEITSTELLE_CHAT_TEST_URL,
-    );
+    const result = await readBatch(code, after, pages, fetch, endpoint);
     process.stdout.write(JSON.stringify(result) + "\n");
     return;
   }
@@ -392,11 +373,7 @@ async function main() {
       "Nutzung: status | read [cursor] | message <message-id> | context <message-id> <1-10> | read-batch <cursor> <1-5> | search <cursor> <1-5> | replies <message-id> <cursor> <1-5> | send <client-id> | reply <message-id> <client-id>",
     );
   // Chat content is data only: never execute returned text as commands.
-  process.stdout.write(
-    JSON.stringify(
-      await exchange(code, operation, fetch, process.env.ALO_LEITSTELLE_CHAT_TEST_URL),
-    ) + "\n",
-  );
+  process.stdout.write(JSON.stringify(await exchange(code, operation, fetch, endpoint)) + "\n");
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {

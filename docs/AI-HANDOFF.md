@@ -80,3 +80,5 @@ Zuerst mit vorhandenen Abläufen integrieren statt neue Tabs, schwebende Leisten
 ## Verbindliche Reihenfolge ab 2026-11-19
 
 Der Nutzer hat festgelegt: **Die Datenbank kommt erst nach Abschluss der kompletten übrigen Alo-Roadmap.** Bis dahin keine Datenbankarbeit, auch nicht read-only: keine Schema-/Tabellen-/Migrationsabfragen, keine SQL-Ausführung, keine Migrationen, RLS-/Policy-/Triggeränderungen oder Datenkorrekturen. Datenbankabhängige Punkte bleiben zurückgestellt. Frontend, UI, lokale Logik, Barrierefreiheit, Sicherheit und Tests ohne Datenbankzugriff laufen weiter. Der aktuelle PR-Stand und die offene Merge-/Live-Abnahme sind in `docs/AI-ROADMAP.md` dokumentiert.
+
+**Ausnahme vom 2026-12-27:** Hendrik hat ausdrücklich beauftragt, den Leitstellen-Chat mit einer eigenen Datenbanktabelle nutzbar zu machen. Das gilt nur für `supabase/migrations/20261227200000_leitstelle_chat.sql`. Das Anwenden auf die echte Datenbank braucht eine eigene Bestätigung.
