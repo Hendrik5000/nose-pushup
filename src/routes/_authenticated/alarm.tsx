@@ -13,6 +13,7 @@ import {
   type AlarmSettings,
 } from "@/lib/alarm";
 import { previewAlarmSound, primeAlarmAudio } from "@/lib/alarm-sound";
+import { createAlarmPreviewGuard, getAlarmDraftFeedback } from "@/lib/alarm-draft-feedback";
 
 export const Route = createFileRoute("/_authenticated/alarm")({
   head: () => ({
@@ -36,7 +37,7 @@ function AlarmPage() {
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState("");
   const [previewing, setPreviewing] = useState(false);
-  const stopPreviewRef = useRef<(() => void) | null>(null);
+  const previewGuard = useRef(createAlarmPreviewGuard()).current;
   const previewUiTimer = useRef<number | null>(null);
 
   useEffect(() => {
@@ -58,13 +59,14 @@ function AlarmPage() {
     };
   }, [userId]);
 
-  useEffect(
-    () => () => {
-      stopPreviewRef.current?.();
+  useEffect(() => {
+    setPreviewing(false);
+    return () => {
+      previewGuard.finish();
       if (previewUiTimer.current !== null) window.clearTimeout(previewUiTimer.current);
-    },
-    [],
-  );
+      previewUiTimer.current = null;
+    };
+  }, [userId, previewGuard]);
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -95,32 +97,35 @@ function AlarmPage() {
   };
 
   const togglePreview = async () => {
-    if (previewing) {
-      stopPreviewRef.current?.();
-      stopPreviewRef.current = null;
+    if (previewGuard.isActive()) {
+      previewGuard.finish();
       if (previewUiTimer.current !== null) window.clearTimeout(previewUiTimer.current);
       previewUiTimer.current = null;
       setPreviewing(false);
       return;
     }
+    const ticket = previewGuard.begin();
+    if (ticket === null) return;
     try {
       setMessage("");
       setPreviewing(true);
       const stop = await previewAlarmSound(9_000);
       if (!stop) {
+        if (!previewGuard.finish(ticket)) return;
         setPreviewing(false);
         setMessage(
           "Dieser Browser unterstützt die Weckton-Wiedergabe nicht oder blockiert sie gerade.",
         );
         return;
       }
-      stopPreviewRef.current = stop;
+      if (!previewGuard.accept(ticket, stop)) return;
       previewUiTimer.current = window.setTimeout(() => {
-        stopPreviewRef.current = null;
+        if (!previewGuard.finish(ticket)) return;
         previewUiTimer.current = null;
         setPreviewing(false);
       }, 9_000);
     } catch {
+      if (!previewGuard.finish(ticket)) return;
       setPreviewing(false);
       setMessage(
         "Der Ton konnte nicht gestartet werden. Prüfe die Lautstärke und erlaube Alo die Audiowiedergabe.",
@@ -128,6 +133,7 @@ function AlarmPage() {
     }
   };
 
+  const draft = getAlarmDraftFeedback(settings, { time, enabled }, hasSavedAlarm);
   const nextAlarm = enabled ? getNextAlarmDate(time) : null;
   const nextAlarmLabel = nextAlarm
     ? nextAlarm.toLocaleString("de-DE", {
@@ -135,7 +141,13 @@ function AlarmPage() {
         hour: "2-digit",
         minute: "2-digit",
       })
-    : "ausgeschaltet";
+    : null;
+
+  const discardChanges = () => {
+    setTime(settings.time);
+    setEnabled(settings.enabled);
+    setMessage("");
+  };
 
   return (
     <main
@@ -164,7 +176,10 @@ function AlarmPage() {
               type="time"
               required
               value={time}
-              onChange={(event) => setTime(event.target.value)}
+              onChange={(event) => {
+                setTime(event.target.value);
+                setMessage("");
+              }}
               className="min-h-14 w-full rounded-2xl border border-border bg-background px-4 text-2xl font-semibold tabular-nums text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             />
           </label>
@@ -173,15 +188,23 @@ function AlarmPage() {
             <input
               type="checkbox"
               checked={enabled}
-              onChange={(event) => setEnabled(event.target.checked)}
-              className="h-5 w-5 accent-primary"
+              onChange={(event) => {
+                setEnabled(event.target.checked);
+                setMessage("");
+              }}
+              role="switch"
+              className="alo-alarm-switch"
             />
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">Wecker einschalten</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
                 {enabled
-                  ? `Nächster Alarm: ${nextAlarmLabel}`
-                  : "Deine Uhrzeit bleibt gespeichert, der Alarm ist aber aus."}
+                  ? nextAlarmLabel
+                    ? `${draft.pending ? "Geplant nach dem Speichern" : "Nächste reguläre Weckzeit"}: ${nextAlarmLabel}`
+                    : "Bitte eine gültige Weckzeit auswählen."
+                  : draft.pending
+                    ? "Nach dem Speichern bleibt der Wecker aus."
+                    : "Der Wecker ist aus."}
               </span>
             </span>
           </label>
@@ -208,14 +231,19 @@ function AlarmPage() {
                 : "Noch kein Wecker gespeichert."}
             </p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              {time !== settings.time || enabled !== settings.enabled
+              {draft.changed
                 ? "Deine Änderungen sind noch nicht gespeichert. Tippe auf „Wecker speichern“."
                 : hasSavedAlarm
                   ? "Bleibt auf diesem Gerät und in der App-Bibliothek gespeichert, auch nach dem Neuladen."
                   : "Wähle die Uhrzeit und tippe auf „Wecker speichern“."}
             </p>
+            {draft.changed && (
+              <button type="button" className="alo-alarm-discard" onClick={discardChanges}>
+                Änderungen verwerfen
+              </button>
+            )}
           </div>
-          <p aria-live="polite" className="min-h-5 text-sm text-muted-foreground">
+          <p aria-live="polite" className="text-sm text-muted-foreground">
             {message}
           </p>
         </form>
