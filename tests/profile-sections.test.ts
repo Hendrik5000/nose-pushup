@@ -86,7 +86,8 @@ test("keeps the existing profile summary and real settings features available", 
   assert.match(profile, /Fortschritt zum nächsten Level/);
   assert.match(profile, /best_count: profile\.best_count \?\? 0/);
   assert.match(profile, /longest_streak: profile\.longest_streak \?\? 0/);
-  assert.match(profileRoute, /<AloPageSidebar active="settings">/);
+  assert.match(profileRoute, /return <ProfilePage \/>/);
+  assert.doesNotMatch(profileRoute, /AloPageSidebar/);
 });
 
 test("mobile category cards and settings controls retain large touch targets and readable inputs", () => {

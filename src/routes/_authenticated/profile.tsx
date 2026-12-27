@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AloPageSidebar } from "@/components/alo/AloPageSidebar";
 import { ProfilePage } from "./profile-page-impl";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -10,9 +9,5 @@ export const Route = createFileRoute("/_authenticated/profile")({
 });
 
 function ProfileSettingsHubRoute() {
-  return (
-    <AloPageSidebar active="settings">
-      <ProfilePage />
-    </AloPageSidebar>
-  );
+  return <ProfilePage />;
 }
