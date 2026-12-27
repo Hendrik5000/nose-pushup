@@ -10,6 +10,7 @@ import {
   Folder,
   Gamepad2,
   Grid2X2,
+  LayoutDashboard,
   Mail,
   MessageCircle,
   Search,
@@ -35,6 +36,8 @@ import {
 } from "@/lib/alo-library-search";
 import { aloAppSection, groupAloApps } from "@/lib/alo-app-sections";
 import { activeAloDockPin } from "@/lib/alo-dock-active";
+import { hasAloAreaDock, hasAloAreaTabs } from "@/lib/alo-area-dock";
+import { AppNavigation } from "@/components/TopNav";
 import {
   ALO_DOCK_DEFAULTS,
   ALO_DOCK_LIMIT,
@@ -115,6 +118,13 @@ const apps: readonly App[] = [
     href: "/sports",
     Icon: Activity,
     description: "Fußball, Spieltage und Tabelle",
+  },
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    href: "/dashboard",
+    Icon: LayoutDashboard,
+    description: "Widgets, Tageswerte und Aufgaben",
   },
   { id: "marketplace", label: "Marketplace", href: "/marketplace", Icon: Store },
   { id: "games", label: "Spiele", href: "/games", Icon: Gamepad2 },
@@ -380,8 +390,14 @@ export function AloMobileShell({
       data-alo-library-editing={library && editing ? true : undefined}
       data-alo-nexus={pathname === "/chat" || undefined}
       data-alo-mira={pathname === "/ai" || undefined}
+      data-alo-dashboard={pathname === "/dashboard" || undefined}
+      data-alo-area-dock={hasAloAreaDock(pathname) || undefined}
       data-alo-app-dock={
-        pathname === "/gta6" || pathname === "/clubs" || pathname === "/alarm" || undefined
+        pathname === "/gta6" ||
+        pathname === "/clubs" ||
+        pathname === "/alarm" ||
+        hasAloAreaDock(pathname) ||
+        undefined
       }
     >
       {library ? (
@@ -679,6 +695,7 @@ export function AloMobileShell({
           />
         </section>
       )}
+      {hasAloAreaTabs(pathname) && <AppNavigation docked />}
       <nav
         className="alo-shell-dock alo-shell-dock-folders"
         aria-label="Alo-Dock"

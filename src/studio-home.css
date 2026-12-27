@@ -52,6 +52,20 @@ main[data-studio-home].alo-oneui9-fullscreen-home .alo-oneui9-home > .relative.z
 }
 .studio-hero {
   --mist: color-mix(in srgb, var(--studio-panel) 92%, #73aaff);
+  --land-sky: light-dark(#85bbff, #050d1c);
+  --land-haze: light-dark(#ffe2c3, #2c5278);
+  --land-lake: light-dark(#a5daff, #234a70);
+  --land-deep: light-dark(#387af7, #07162b);
+  --land-glow: light-dark(#ffefdb, #a9d2ff);
+  --land-disc: light-dark(#fff5ce, #e9f4ff);
+  --land-cloud: light-dark(#fff, #3c5f86);
+  --land-far: light-dark(#98a9ef, #2a4a6e);
+  --land-mid: light-dark(#577cde, #1c3857);
+  --land-snow: light-dark(#dbeaff, #7fa6cc);
+  --land-shore: light-dark(#2656c3, #122a46);
+  --land-near: light-dark(#1544b8, #0c1f38);
+  --land-front: light-dark(#102d79, #081628);
+  --land-fir: light-dark(#071d50, #030a15);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -64,19 +78,28 @@ main[data-studio-home].alo-oneui9-fullscreen-home .alo-oneui9-home > .relative.z
   pointer-events: none;
   right: 0;
   top: 0;
-  width: 65%;
+  width: 86%;
   height: calc(100% - var(--studio-home-actions-height, 64px));
   mask-image: linear-gradient(90deg, transparent, black 62%);
-  filter: brightness(0.98);
   z-index: -1;
 }
-.dark .studio-landscape {
-  filter: brightness(0.74) saturate(1.15);
+.studio-hero .alo-fog {
+  position: absolute;
+  inset: 0 0 var(--studio-home-actions-height, 64px);
+  display: block;
+  width: 100%;
+  height: calc(100% - var(--studio-home-actions-height, 64px));
+  pointer-events: none;
+  opacity: 0.8;
+  z-index: -1;
+}
+html:is([data-theme="contrast"], [data-alo-contrast]) .studio-hero .alo-fog {
+  display: none;
 }
 .studio-intro {
   display: grid;
   align-content: center;
-  min-height: clamp(150px, 20cqw, 230px);
+  min-height: clamp(210px, 27cqw, 340px);
   padding: clamp(20px, 3.5cqw, 44px);
 }
 .studio-intro p {
@@ -88,7 +111,7 @@ main[data-studio-home].alo-oneui9-fullscreen-home .alo-oneui9-home > .relative.z
 .studio-intro h2 {
   width: min(60%, 26ch);
   margin: 8px 0 0;
-  font-size: clamp(1.9rem, 4.2cqw, 3.8rem);
+  font-size: clamp(1.9rem, 4.2cqw, 3.8rem) !important;
   line-height: 1.08;
   font-weight: 780;
   letter-spacing: -0.05em;
@@ -101,6 +124,7 @@ main[data-studio-home].alo-oneui9-fullscreen-home .alo-oneui9-home > .relative.z
   padding: 9px clamp(12px, 3.5cqw, 44px);
   border-top: 1px solid var(--studio-line);
   background: var(--studio-panel);
+  border-radius: 0 0 21px 21px;
 }
 .studio-actions :is(a, button) {
   display: inline-flex;
@@ -207,18 +231,18 @@ main[data-studio-home].alo-oneui9-fullscreen-home .alo-oneui9-home > .relative.z
   }
   .studio-intro {
     min-height: 0;
-    padding: 18px 16px max(86px, 26cqw);
+    padding: 18px 16px max(150px, 46cqw);
   }
   .studio-intro h2 {
     width: 100%;
-    font-size: clamp(1.7rem, 7cqw, 2.65rem);
+    font-size: clamp(1.7rem, 7cqw, 2.65rem) !important;
   }
   .studio-landscape {
     width: 100%;
-    height: min(154px, 38cqw);
+    height: min(260px, 60cqw);
     top: auto;
     bottom: var(--studio-home-actions-height, 64px);
-    mask-image: linear-gradient(transparent, black 65%);
+    mask-image: linear-gradient(transparent, black 48%);
   }
 }
 @container (max-width: 480px) {
@@ -250,6 +274,55 @@ main[data-studio-home].alo-oneui9-fullscreen-home .alo-oneui9-home > .relative.z
   }
   .studio-horizon-light {
     animation: studio-horizon-arrival 1.3s var(--studio-ease) both;
+  }
+  html:not([data-alo-motion="reduced"]) {
+    .studio-ridge-far,
+    .studio-ridge-mid,
+    .studio-ridge-near {
+      animation: studio-ridge-rise 1.5s var(--studio-ease) backwards;
+    }
+    .studio-ridge-mid {
+      --rise: 74px;
+      animation-delay: 0.08s;
+    }
+    .studio-ridge-near {
+      --rise: 120px;
+      animation-delay: 0.16s;
+    }
+    .studio-intro > * {
+      animation: studio-widget-arrival 0.9s var(--studio-ease) backwards;
+    }
+    .studio-intro > h2 {
+      animation-delay: 0.12s;
+    }
+    /* Cards arrive one after another; never while the layout is being edited. */
+    .studio-dashboard .dashboard-widget-grid > [draggable="false"] {
+      animation: studio-widget-arrival 0.75s var(--studio-ease) backwards;
+      animation-delay: calc(0.22s + var(--card, 5) * 0.07s);
+    }
+    .dashboard-widget-grid > :nth-child(1) {
+      --card: 0;
+    }
+    .dashboard-widget-grid > :nth-child(2) {
+      --card: 1;
+    }
+    .dashboard-widget-grid > :nth-child(3) {
+      --card: 2;
+    }
+    .dashboard-widget-grid > :nth-child(4) {
+      --card: 3;
+    }
+  }
+}
+@keyframes studio-ridge-rise {
+  from {
+    transform: translateY(var(--rise, 40px));
+  }
+}
+@keyframes studio-widget-arrival {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
   }
 }
 @keyframes studio-flight {

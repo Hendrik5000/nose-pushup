@@ -6,6 +6,7 @@ import { getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { isAloRouteSessionCurrent, resolveAloRouteSession } from "@/lib/alo-auth-session";
 import { recordAccountAppVisit } from "@/lib/account-app-usage";
 import { getAloStartRedirect } from "@/lib/alo-start-page";
+import { hasAloAreaDock } from "@/lib/alo-area-dock";
 import { authRedirectHref } from "@/lib/safe-next";
 import { AloWorkspace } from "@/components/alo/AloWorkspace";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
@@ -58,6 +59,9 @@ function CurrentAuthenticatedLayout() {
   useEffect(() => {
     lastUsageVisit.current = recordAccountAppVisit(lastUsageVisit.current, user.id, pathname);
   }, [user.id, pathname]);
+  const gameOpen = useRouterState({
+    select: (s) => Boolean((s.location.search as { game?: unknown }).game),
+  });
   const library = pathname === "/areas";
   const useAloDock =
     pathname === "/ai" ||
@@ -65,7 +69,9 @@ function CurrentAuthenticatedLayout() {
     pathname === "/chat" ||
     pathname === "/gta6" ||
     pathname === "/clubs" ||
-    pathname === "/alarm";
+    pathname === "/alarm" ||
+    pathname === "/dashboard" ||
+    hasAloAreaDock(pathname, gameOpen);
   const content = (
     <div className="alo-module-surface">
       <AloErrorBoundary section="Diese Seite">

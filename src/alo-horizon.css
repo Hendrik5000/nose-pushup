@@ -1,0 +1,89 @@
+/* Cinematic horizon behind Mira's empty start view. Decoration only: it sits
+   behind the existing layout and never takes space, focus or pointer events. */
+.alo-horizon {
+  --horizon-light: light-dark(
+    color-mix(in srgb, var(--primary) 8%, #ffc27a),
+    color-mix(in srgb, var(--primary) 45%, #cfe6ff)
+  );
+  --horizon-disc: light-dark(#fff6df, #f4faff);
+  --horizon-far: light-dark(#b9cdea, #24405f);
+  --horizon-mid: light-dark(#93b0dc, #152c48);
+  --horizon-near: light-dark(#6f92c9, #0b1b30);
+  --horizon-ground: light-dark(#dfe9f7, #03070d);
+  position: absolute;
+  inset-block: 0;
+  inset-inline: calc(50% - 50vw - 2.5rem);
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 78%, transparent);
+  mask-image: linear-gradient(#000 78%, transparent);
+}
+.alo-horizon > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.alo-horizon-sky {
+  background: linear-gradient(
+    transparent 8%,
+    light-dark(#e3edfb, #0a1626) 42%,
+    light-dark(#ffe9d3, #17304c) 68%
+  );
+}
+.alo-horizon .alo-horizon-land {
+  top: auto;
+  height: 56%;
+  overflow: visible;
+}
+/* Wide screens: the disc moves beside the centred greeting instead of behind it. */
+@media (min-width: 760px) {
+  .alo-horizon .alo-horizon-disc {
+    transform: translate(300px, -30px);
+  }
+}
+.alo-fog {
+  display: block;
+  pointer-events: none;
+}
+
+/* The page is the positioning context, so the scene spans header to composer. */
+main.alo-mira-sketch-page:has(.alo-horizon) {
+  position: relative;
+  isolation: isolate;
+}
+html:root[data-design-style]
+  main.alo-tablet-mira.alo-mira-sketch-page:has(.alo-horizon)
+  :is(.sport-chat-stage, .alo-classic-mira-messages) {
+  background: none !important;
+}
+
+/* The page column is narrow on wide screens; let the scene reach the edges. */
+html:root body .alo-mobile-shell:has(.alo-horizon) {
+  overflow-x: clip;
+}
+html:root body main.alo-tablet-mira.alo-mira-sketch-page:has(> .alo-horizon) {
+  overflow: visible clip !important;
+}
+
+/* Maximum-contrast users keep the plain surface. */
+html:is([data-theme="contrast"], [data-alo-contrast]) .alo-horizon {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-horizon-land {
+    animation: alo-horizon-rise 1.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+@keyframes alo-horizon-rise {
+  from {
+    transform: translateY(26%);
+  }
+}
+@media (forced-colors: active) {
+  .alo-horizon {
+    display: none;
+  }
+}

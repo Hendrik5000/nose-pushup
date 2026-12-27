@@ -28,3 +28,11 @@ test("Alo horizon is decorative, with a finite entrance only when reduced motion
   );
   assert.doesNotMatch(css, /\binfinite\b/);
 });
+
+test("Dashboard fog and night light follow the colour scheme and respect stillness", () => {
+  assert.match(hero, /<HomeLandscape[^>]*\/>\s*<AloFog \/>/);
+  assert.match(css, /--land-disc: light-dark\(/);
+  assert.match(css, /\[data-theme="contrast"\][^{]*\.studio-hero \.alo-fog \{\s*display: none;/);
+  assert.match(css, /html:not\(\[data-alo-motion="reduced"\]\) \{[\s\S]*?studio-ridge-rise/);
+  assert.match(css, /> \[draggable="false"\] \{\s*animation: studio-widget-arrival/);
+});
