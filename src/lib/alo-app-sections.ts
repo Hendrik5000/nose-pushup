@@ -18,7 +18,7 @@ const sections = [
       "clubs",
     ],
   },
-  { id: "games", label: "Spiele", apps: ["games", "neonhain-city-drive", "gta6"] },
+  { id: "games", label: "Spiele", apps: ["games", "neonhain-city-drive", "gta6", "darts"] },
   {
     id: "tools",
     label: "Alltag & Einstellungen",
@@ -34,6 +34,14 @@ export function aloAppSection(id: string) {
     sections.find((section) => (section.apps as readonly string[]).includes(id)) ??
     sections[sections.length - 1]
   );
+}
+
+/** Keep admin-only apps out of the library until the server role check grants access. */
+export function filterAloAppsForAccess<T extends { id: string; adminOnly?: boolean }>(
+  apps: readonly T[],
+  canSeeAdmin: boolean,
+) {
+  return apps.filter((app) => !app.adminOnly || canSeeAdmin);
 }
 
 /** Organize already visible apps; never add apps or grant access. */

@@ -44,13 +44,23 @@ test("does not turn ordinary auth, network or application errors into reloads", 
 
 test("the root boundary refreshes the document only after the module-recovery button is clicked", () => {
   const root = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
-  assert.match(root, /const moduleLoadError = isDynamicImportFetchError\(error\);/);
+  const boundaryStart = root.indexOf("function ErrorComponent(");
+  const boundary = root.slice(boundaryStart, root.indexOf("\n}\n", boundaryStart));
+  assert.match(boundary, /const moduleLoadError = isDynamicImportFetchError\(error\);/);
+  assert.match(
+    boundary,
+    /onClick=\{\(\) => \{\s*if \(moduleLoadError\) \{\s*window\.location\.reload\(\);\s*return;\s*\}\s*if \(retrying\) return;\s*setRetrying\(true\);\s*setRetryFailed\(false\);\s*void runReportedTask\(\s*async \(\) => \{\s*await router\.invalidate\(\);\s*reset\(\);/,
+  );
+  assert.match(
+    boundary,
+    /\{moduleLoadError\s*\?\s*"App aktualisieren"\s*:\s*retrying\s*\?\s*"Wird erneut geladen …"\s*:\s*"Erneut versuchen"\}/,
+  );
+  assert.equal((boundary.match(/window\.location\.reload\(\)/g) ?? []).length, 1);
   assert.match(
     root,
-    /onClick=\{\(\) => \{\s*if \(moduleLoadError\) \{\s*window\.location\.reload\(\);\s*return;\s*\}\s*router\.invalidate\(\);\s*reset\(\);/,
+    /accountRefreshFailed && \([\s\S]*?onClick=\{\(\) => window\.location\.reload\(\)\}/,
   );
-  assert.match(root, /\{moduleLoadError \? "App aktualisieren" : "Erneut versuchen"\}/);
-  assert.equal((root.match(/window\.location\.reload\(\)/g) ?? []).length, 1);
+  assert.equal((root.match(/window\.location\.reload\(\)/g) ?? []).length, 2);
 });
 
 test("retries a dynamic-import fetch failure only once while online", () => {
