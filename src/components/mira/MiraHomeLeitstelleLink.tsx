@@ -1,46 +1,46 @@
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { getAdminAreaAccess } from "@/lib/admin.functions";
+import { getAdminAreaAccessStatus } from "@/lib/admin.functions";
+import { resolveLibraryAdminAccess, type AdminAccessStatus } from "@/lib/admin-access-status";
+import { createMiraHomeAccessCheck } from "@/lib/mira-home-admin-access";
 
-type ConfirmedAccess = { userId: string; granted: true };
+type ConfirmedAccess = { userId: string; status: AdminAccessStatus };
 
 /** A convenience link, not an authorization boundary; the destination checks again. */
 export function MiraHomeLeitstelleLink({ userId }: { userId: string }) {
   const [access, setAccess] = useState<ConfirmedAccess | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    let generation = 0;
-    let active = true;
-    const check = () => {
-      const request = ++generation;
-      setAccess(null);
-      if (!userId) return;
-      void getAdminAreaAccess()
-        .then((granted) => {
-          if (active && request === generation && granted === true) {
-            setAccess({ userId, granted: true });
-          }
-        })
-        .catch(() => {
-          // Fail closed; the Mira conversation remains usable.
-        });
-    };
+    const controller = createMiraHomeAccessCheck(userId, getAdminAreaAccessStatus, setAccess);
     const visibilityChanged = () => {
-      if (document.visibilityState === "visible") check();
-      else {
-        generation++;
-        setAccess(null);
-      }
+      if (document.visibilityState === "visible") void controller.check();
+      else controller.invalidate();
     };
-    check();
+    visibilityChanged();
     document.addEventListener("visibilitychange", visibilityChanged);
     return () => {
-      active = false;
+      controller.dispose();
       document.removeEventListener("visibilitychange", visibilityChanged);
     };
-  }, [userId]);
+  }, [userId, attempt]);
 
-  if (access?.userId !== userId || access.granted !== true) return null;
+  const status = resolveLibraryAdminAccess(userId, access);
+  if (status === "unavailable") {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setAccess(null);
+          setAttempt((previous) => previous + 1);
+        }}
+        className="mx-auto min-h-11 max-w-full rounded-full border border-border px-4 text-xs text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        Weitere Apps konnten nicht geprüft werden · Erneut prüfen
+      </button>
+    );
+  }
+  if (status !== "granted") return null;
 
   return (
     <a

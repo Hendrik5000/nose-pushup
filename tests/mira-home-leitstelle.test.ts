@@ -15,14 +15,20 @@ test("home gives administrators a one-step existing fullscreen Leitstelle link i
   assert.match(mira, /sketchLayout && sportAiView === "chat" && \(\s*<MiraHomeLeitstelleLink/);
 });
 test("home link fails closed with account scope, strict server confirmation and stale response guards", () => {
-  assert.match(component, /getAdminAreaAccess\(\)/);
-  assert.match(component, /active && request === generation && granted === true/);
   assert.match(
     component,
-    /access\?\.userId !== userId \|\| access\.granted !== true\) return null/,
+    /createMiraHomeAccessCheck\(userId, getAdminAreaAccessStatus, setAccess\)/,
   );
-  assert.match(component, /setAccess\(null\)/);
-  assert.match(component, /active = false/);
+  assert.match(component, /resolveLibraryAdminAccess\(userId, access\)/);
+  assert.match(component, /if \(status !== "granted"\) return null/);
+  assert.match(component, /document.visibilityState === "visible"/);
+  assert.match(component, /controller.invalidate\(\)/);
+  assert.match(component, /controller.dispose\(\)/);
   assert.match(component, /removeEventListener\("visibilitychange", visibilityChanged\)/);
+  assert.match(
+    component,
+    /if \(status === "unavailable"\)[\s\S]*?Weitere Apps konnten nicht geprüft werden/,
+  );
+  assert.match(component, /setAccess\(null\);[\s\S]*?setAttempt\(/);
   assert.doesNotMatch(component, /localStorage|sessionStorage|grantAdminAccess|revokeAdminAccess/);
 });
