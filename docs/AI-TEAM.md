@@ -1772,3 +1772,10 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
 | --- | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Unverifizierte Darts-XP vorübergehend absichern | Lokal geprüft; PR/CI offen | `src/components/DartsMiniGame.tsx`, `src/lib/darts-xp.functions.ts`, `tests/darts-match.test.ts`, `docs/security/darts-reward-hold/verified-only-draft.sql`, dieses Register und Roadmap. Spiel bleibt privat nutzbar; kein aufrufbarer XP-RPC im alten Server-Endpunkt. 13 lokal fokussierte Tests, Prettier; isoliertes PGlite prüft verweigerte RPC-Aufrufe und unveränderte Historie. Kein Remote-Datenbankzugriff, kein Live-Publish. |
+
+
+## 2026-12-27 · UI Skills MCP und Context-Taste-Designreferenz
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Nutzerwunsch: UI Skills MCP einrichten, Context.dev-Taste-Skill und Linear DESIGN.md speichern | Lokal validiert; PR/CI offen | `.agents/skills/context-dev-taste/SKILL.md`, `.codex/config.toml`, `docs/design/linear/DESIGN.md`, Register und Roadmap. Offizieller öffentlicher MCP-Handschlag sowie list/find-Aufruf grün; nur zwei Katalog-Lesetools, kein Token. Globales Codex-Verzeichnis schreibgeschützt, projektbezogene Konfiguration im isolierten Codex-Profil gelesen; neuer vertrauenswürdiger Projektsitzungstest offen. Context.dev keyless HTML HTTP 401; direkte öffentliche Webseite und Browser-KS-Werte als Ersatz für Designreferenz. Skill validator grün; keine fremden Medien oder neuen Abhängigkeiten; keine App-/Live-Änderung. |

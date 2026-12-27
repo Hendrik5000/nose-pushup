@@ -2868,3 +2868,10 @@ tests/theme.test.ts
 - [x] Spiel und vorhandene Historie erhalten; alte Serverfunktion verweigert Belohnung statt RPC aufzurufen. Sichtbarer Hinweis auf privates Training. 13 gezielte lokale Tests und Prettier bestanden.
 - [x] Inaktiven SQL-Entwurf mit isolierten erfundenen PGlite-Konten geprüft: anonym/authentifiziert kein RPC-Zugriff, Eigentümer-Funktion verweigert Belohnung; Profil und Claim-Historie unverändert.
 - [ ] Datenbankentwurf separat freigeben, bestehende RPC-Rechte und tatsächliche Live-Version prüfen. Kein Remote-SQL, kein Live-Publish; bestehende Migration nicht geändert.
+
+
+### 2026-12-27 · Designreferenzen und UI Skills MCP
+
+- [x] Context.dev Taste-Anleitung über curl gelesen, sicher angepasster projektspezifischer Skill erstellt und validiert. API-Abruf ohne Key 401; daher öffentliche Linear-Homepage, visuelle Desktop-Inspektion und berechnete CSS-Werte verwendet. DESIGN.md trennt beobachtete Werte von Alo-Empfehlungen und unbestätigten Mobil-/App-Werten.
+- [x] UI Skills MCP offiziell geprüft: Streamable HTTP, Tool-Katalog `list_skills`, `get_skill`; öffentliche Suche nach Context-Taste liefert einen Eintrag. Keine Zugangsdaten, nur read-only Tool-Liste. Projekt-Codex-Konfiguration in isoliertem Profil durch CLI erkannt.
+- [ ] Neue vertrauenswürdige Codex-Projektsitzung nach Merge prüfen; globale Konfiguration schreibgeschützt. Keine automatische Kontoerstellung oder Credits, kein App-Live-Publish.
