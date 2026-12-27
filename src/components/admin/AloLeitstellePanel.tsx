@@ -5,6 +5,7 @@ import "./leitstelle-inbox.css";
 import { getLeitstelleChatAvailability } from "@/lib/leitstelle-chat.functions";
 import { getAdminLeitstelleDocument } from "@/lib/admin-leitstelle.functions";
 import { browserGta6Storage } from "@/lib/gta6-progress";
+import { resolveLeitstellePlanTheme } from "@/lib/leitstelle-plan-theme";
 import {
   isLeitstelleSave,
   parseLeitstellePlan,
@@ -31,9 +32,35 @@ function AccountLeitstellePanel({ userId, canAccessAgentMail = false }: Leitstel
     "checking",
   );
   const [chatRetry, setChatRetry] = useState(0);
+  const [planTheme, setPlanTheme] = useState<"light" | "dark">("dark");
+  useEffect(() => {
+    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const sync = () => {
+      const current = window.getComputedStyle(window.document.documentElement).colorScheme;
+      setPlanTheme(resolveLeitstellePlanTheme(current, media?.matches ?? true));
+    };
+    sync();
+    window.addEventListener("np-theme-change", sync);
+    media?.addEventListener?.("change", sync);
+    return () => {
+      window.removeEventListener("np-theme-change", sync);
+      media?.removeEventListener?.("change", sync);
+    };
+  }, []);
   const showAgentMail = canAccessAgentMail && agentMailOpen;
   const showChat = chatAvailable && chatOpen;
   const showPlan = !showAgentMail && !showChat;
+  // Chat and StudioInbox retain their existing dark surfaces. The isolated plan
+  // follows the app's selected scheme without exposing or remounting its document.
+  const lightPlan = showPlan && planTheme === "light";
+  const navButtonTone = (selected: boolean) =>
+    lightPlan
+      ? selected
+        ? "bg-black text-white"
+        : "text-neutral-700"
+      : selected
+        ? "bg-white text-black"
+        : "text-neutral-300";
   const selectSection = (section: "plan" | "chat" | "mail") => {
     if (section === "chat" && !chatAvailable) return;
     if (section === "mail" && !canAccessAgentMail) return;
@@ -201,7 +228,8 @@ function AccountLeitstellePanel({ userId, canAccessAgentMail = false }: Leitstel
         <dialog
           ref={dialog}
           aria-label="Alo Leitstelle"
-          className="fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none border-0 bg-black p-0 text-white"
+          style={{ colorScheme: lightPlan ? "light" : "dark" }}
+          className={`fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none border-0 p-0 ${lightPlan ? "bg-white text-black" : "bg-black text-white"}`}
           onCancel={(event) => {
             event.preventDefault();
             close();
@@ -212,7 +240,7 @@ function AccountLeitstellePanel({ userId, canAccessAgentMail = false }: Leitstel
               <span className="text-sm font-semibold">Leitstelle</span>
               <button
                 type="button"
-                className="min-h-11 rounded-full bg-white/10 px-4 text-sm font-medium"
+                className={`min-h-11 rounded-full px-4 text-sm font-medium ${lightPlan ? "bg-black/10" : "bg-white/10"}`}
                 onClick={close}
               >
                 Schließen
@@ -226,7 +254,8 @@ function AccountLeitstellePanel({ userId, canAccessAgentMail = false }: Leitstel
               srcDoc={document}
               onLoad={initialize}
               hidden={showAgentMail || (chatAvailable && chatOpen)}
-              className="min-h-0 w-full flex-1 border-0 bg-black"
+              style={{ colorScheme: planTheme }}
+              className={`min-h-0 w-full flex-1 border-0 ${planTheme === "light" ? "bg-white" : "bg-black"}`}
             />
             {chatAvailable && chatOpen && (
               <div className="min-h-0 flex-1">
@@ -243,7 +272,9 @@ function AccountLeitstellePanel({ userId, canAccessAgentMail = false }: Leitstel
               </div>
             )}
             {chatCheck !== "ready" && (
-              <div className="flex shrink-0 items-center justify-between gap-2 px-4 text-xs text-neutral-300">
+              <div
+                className={`flex shrink-0 items-center justify-between gap-2 px-4 text-xs ${lightPlan ? "text-neutral-700" : "text-neutral-300"}`}
+              >
                 <p role="status">
                   {chatCheck === "checking"
                     ? "Chat wird geprüft …"
@@ -254,7 +285,7 @@ function AccountLeitstellePanel({ userId, canAccessAgentMail = false }: Leitstel
                 {chatCheck !== "checking" && (
                   <button
                     type="button"
-                    className="min-h-11 shrink-0 rounded-full px-3 text-white focus-visible:outline focus-visible:outline-white"
+                    className="min-h-11 shrink-0 rounded-full px-3 text-current focus-visible:outline focus-visible:outline-current"
                     onClick={() => setChatRetry((value) => value + 1)}
                   >
                     Erneut prüfen
@@ -264,14 +295,16 @@ function AccountLeitstellePanel({ userId, canAccessAgentMail = false }: Leitstel
             )}
             <nav
               aria-label="Leitstellenbereiche"
-              className="shrink-0 bg-black px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+              className="shrink-0 bg-inherit px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
             >
-              <div className="mx-auto flex max-w-md gap-1 rounded-full bg-neutral-900 p-1">
+              <div
+                className={`mx-auto flex max-w-md gap-1 rounded-full p-1 ${lightPlan ? "bg-neutral-100" : "bg-neutral-900"}`}
+              >
                 <button
                   type="button"
                   aria-pressed={showPlan}
                   onClick={() => selectSection("plan")}
-                  className={`min-h-11 min-w-0 flex-1 rounded-full px-2 text-sm font-medium focus-visible:outline focus-visible:outline-white ${showPlan ? "bg-white text-black" : "text-neutral-300"}`}
+                  className={`min-h-11 min-w-0 flex-1 rounded-full px-2 text-sm font-medium focus-visible:outline focus-visible:outline-current ${navButtonTone(showPlan)}`}
                 >
                   Plan
                 </button>
@@ -280,7 +313,7 @@ function AccountLeitstellePanel({ userId, canAccessAgentMail = false }: Leitstel
                     type="button"
                     aria-pressed={showChat}
                     onClick={() => selectSection("chat")}
-                    className={`min-h-11 min-w-0 flex-1 rounded-full px-2 text-sm font-medium focus-visible:outline focus-visible:outline-white ${showChat ? "bg-white text-black" : "text-neutral-300"}`}
+                    className={`min-h-11 min-w-0 flex-1 rounded-full px-2 text-sm font-medium focus-visible:outline focus-visible:outline-current ${navButtonTone(showChat)}`}
                   >
                     Chat
                   </button>
@@ -290,7 +323,7 @@ function AccountLeitstellePanel({ userId, canAccessAgentMail = false }: Leitstel
                     type="button"
                     aria-pressed={showAgentMail}
                     onClick={() => selectSection("mail")}
-                    className={`min-h-11 min-w-0 flex-1 rounded-full px-2 text-sm font-medium focus-visible:outline focus-visible:outline-white ${showAgentMail ? "bg-white text-black" : "text-neutral-300"}`}
+                    className={`min-h-11 min-w-0 flex-1 rounded-full px-2 text-sm font-medium focus-visible:outline focus-visible:outline-current ${navButtonTone(showAgentMail)}`}
                   >
                     Postfach
                   </button>
