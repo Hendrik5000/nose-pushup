@@ -23,10 +23,15 @@ type LooseQuery = {
           column: string,
           value: unknown,
         ): {
-          order(
+          neq(
             column: string,
-            opts: { ascending: boolean },
-          ): PromiseLike<{ data: unknown; error: unknown }>;
+            value: unknown,
+          ): {
+            order(
+              column: string,
+              opts: { ascending: boolean },
+            ): PromiseLike<{ data: unknown; error: unknown }>;
+          };
         };
         maybeSingle(): PromiseLike<{ data: unknown; error: unknown }>;
       };
@@ -35,7 +40,7 @@ type LooseQuery = {
 };
 const loose = supabase as unknown as LooseQuery;
 
-export function createSupabaseCallTransport(): CallTransport {
+export function createSupabaseCallTransport(myUserId: string): CallTransport {
   return {
     sendSignal: (callId: string, type: CallSignalType, payload: unknown) =>
       callsClient.sendSignal(callId, type, payload),
@@ -45,6 +50,7 @@ export function createSupabaseCallTransport(): CallTransport {
         .select("id, call_id, sender_id, type, payload")
         .eq("call_id", callId)
         .gt("id", afterId)
+        .neq("sender_id", myUserId)
         .order("id", { ascending: true });
       if (error) return [];
       return parseCallSignals(data);

@@ -71,7 +71,8 @@ export function parseCallSignals(rows: unknown): CallSignal[] {
     const r = asRecord(row);
     const id =
       typeof r.id === "number" ? r.id : typeof r.id === "string" ? Number(r.id) : Number.NaN;
-    if (!Number.isFinite(id) || !isUuid(r.call_id) || !isUuid(r.sender_id)) return [];
+    if (!Number.isSafeInteger(id) || id <= 0 || !isUuid(r.call_id) || !isUuid(r.sender_id))
+      return [];
     if (!SIGNAL_TYPES.includes(String(r.type))) return [];
     return [
       {
