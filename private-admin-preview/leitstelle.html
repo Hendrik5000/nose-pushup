@@ -43,6 +43,9 @@
     --alert: #814900;
   }
 }
+.pr-status-details { margin: 0 0 12px; }
+.pr-status-details ul { display: grid; gap: 4px; padding-left: 18px; font-size: .82rem; }
+.pr-status-details a { text-decoration: underline; text-underline-offset: 3px; }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 16px; }
 body { margin: 0; background: var(--canvas); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
@@ -475,6 +478,24 @@ function describePlanView(search,scope,kind,agent,order){
   if(order!=='due')chips.push(order==='priority'?'Priorität zuerst':'Titel A–Z');
   return chips.filter(Boolean).join(' · ');
 }
+function taskPullRequestStatus(task,snapshot){
+  // Only explicit recorded GitHub references, never infer from a title or a note's status text.
+  const numbers=new Set();
+  const id=typeof task.id==='string'&&task.id.match(/^sync-pr(\d+)$/);
+  for(const raw of [...(id?[id[1]]:[]),...Array.from(String(task.note??'').matchAll(/^GitHub #(\d+)(?: |$)/gm),m=>m[1])]){
+    const number=Number(raw);
+    if(Number.isSafeInteger(number)&&number>0)numbers.add(number);
+  }
+  const open=new Map((snapshot?.open??[]).map(pr=>[pr.number,pr]));
+  const merged=new Set((snapshot?.merged??[]).map(pr=>pr.number));
+  const rows=Array.from(numbers).sort((a,b)=>a-b).map(number=>({
+    number,status:open.has(number)===merged.has(number)?'unbekannt':merged.has(number)?'gemergt':open.get(number).draft?'Entwurf':'offen'
+  }));
+  const counts={offen:0,Entwurf:0,gemergt:0,unbekannt:0};
+  rows.forEach(row=>counts[row.status]++);
+  const label=Object.keys(counts).filter(key=>counts[key]).map(key=>counts[key]+' '+key).join(' · ');
+  return {rows,label,time:snapshot?.time??null};
+}
 function render(){
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
   const open=x=>x.status!=='Erledigt';
@@ -532,6 +553,8 @@ function render(){
       meta.append(el('span',x.kind),el('span',agentName(x.assignee)));
       if(x.priority!=='Normal')meta.append(el('span',x.priority,'tag'));
       if(x.due)meta.append(el('span',deadline(x,today)));
+      const prStatus=taskPullRequestStatus(x,cached);
+      if(prStatus.rows.length)meta.append(el('span',prStatus.label,'tag'));
       copy.append(el('strong',x.title),meta);
       summary.append(el('span',s==='Erledigt'?'✓':'','state'),copy);
       card.append(summary);
@@ -541,6 +564,18 @@ function render(){
  if(/^#\d+$/.test(part)){const a=el('a',part);a.href='https://github.com/'+repo+'/pull/'+part.slice(1);a.target='_blank';a.rel='noopener noreferrer';note.append(a)}else note.append(part)
  }card.append(note)
  }
+      if(prStatus.rows.length){
+        const details=el('div',null,'pr-status-details');
+        details.append(el('p',prStatus.time?'GitHub · letzter Abruf '+fmt(prStatus.time):'GitHub · noch kein bestätigter Abruf','fine'));
+        const list=el('ul');
+        for(const row of prStatus.rows){
+          const li=el('li'),link=el('a','#'+row.number);
+          link.href='https://github.com/'+repo+'/pull/'+row.number;link.target='_blank';link.rel='noopener noreferrer';
+          li.append(link,' · '+row.status+(row.status==='gemergt'?' · Live-Prüfung offen':''));list.append(li);
+        }
+        details.append(list,el('p','Nicht geladene PRs bleiben unbekannt. GitHub-Status ändert nicht den Aufgabenstatus.','fine'));
+        card.append(details);
+      }
       const label=el('label','Status'),sel=el('select');sel.setAttribute('aria-label','Status für '+x.title);
       for(const value of statusList){const opt=el('option',value);opt.selected=value===s;sel.append(opt);}
       sel.addEventListener('change',()=>save(tasks.map(t=>t.id===x.id?{...t,status:sel.value}:t),'Status gespeichert.'));
@@ -648,6 +683,7 @@ function applyGitHub(data){
   feed('#merged',data.merged,'Keine gemergten Pull Requests.',data.mergedCount);feed('#opened',data.open,'Keine offenen Pull Requests.',data.openCount);
   $('#metric-merge').textContent=data.merged.length?'#'+data.merged[0].number:'–';
   $('#metric-pr').textContent=data.openCount;
+  render();
 }
 async function requestGitHub(filter){
   const q=new URLSearchParams({q:'repo:'+repo+' is:pr '+filter,sort:'updated',order:'desc',per_page:filter==='is:open'?'100':'12'});
