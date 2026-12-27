@@ -51,6 +51,7 @@ import { SettingsActionsSidebar } from "@/components/settings/SettingsActionsSid
 import { LocalDataPanel } from "@/components/settings/LocalDataPanel";
 import { SecurityCenterPanel } from "@/components/settings/SecurityCenterPanel";
 import { ALL_TUTORIALS } from "@/lib/tutorials";
+import { searchTutorials } from "@/lib/tutorial-search";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import {
   filterProfileSettingsGroups,
@@ -1293,30 +1294,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       return (
         <SettingsFlow>
           <SettingsBlock title="Tutorials">
-            <p className="text-sm text-muted-foreground">
-              Wähle ein Thema. Du kannst jeden Schritt nachlesen oder die Tour jederzeit beenden.
-            </p>
-            <ul className="preferences-tours flex flex-col gap-2">
-              {ALL_TUTORIALS.map((tutorial) => (
-                <li key={tutorial.id}>
-                  <button
-                    type="button"
-                    onClick={() => props.onStartTutorial(tutorial.id)}
-                    className="min-h-11 w-full rounded-xl border border-border px-4 py-3 text-left hover:border-[var(--menu-accent)]"
-                  >
-                    <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-                      <span className="text-sm font-semibold">{tutorial.title}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {tutorial.steps.length} Schritte →
-                      </span>
-                    </span>
-                    <span className="mt-1 block text-sm leading-5 text-muted-foreground">
-                      {tutorial.description}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <TutorialDirectory onStartTutorial={props.onStartTutorial} />
           </SettingsBlock>
           <SettingsBlock title="Kurzanleitung">
             <AloWebAppGuide />
@@ -1335,6 +1313,81 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
         </SettingsFlow>
       );
   }
+}
+
+function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) => void }) {
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const matches = useMemo(() => searchTutorials(ALL_TUTORIALS, query), [query]);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        Wähle ein Thema. Du kannst jeden Schritt nachlesen oder die Tour jederzeit beenden.
+      </p>
+      <div className="flex min-h-11 items-center gap-2 rounded-full border border-border px-3 focus-within:ring-2 focus-within:ring-foreground/30">
+        <Search className="shrink-0 text-muted-foreground" size={18} aria-hidden="true" />
+        <input
+          ref={inputRef}
+          type="search"
+          aria-label="Tutorials durchsuchen"
+          placeholder="Thema oder Schritt suchen"
+          value={query}
+          maxLength={120}
+          onChange={(event) => setQuery(event.target.value)}
+          className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none"
+        />
+        {query && (
+          <button
+            type="button"
+            aria-label="Tutorialsuche löschen"
+            onClick={() => {
+              setQuery("");
+              inputRef.current?.focus();
+            }}
+            className="min-h-11 shrink-0 rounded-full px-2 text-xs font-medium text-muted-foreground"
+          >
+            Löschen
+          </button>
+        )}
+      </div>
+      {query.trim() && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {matches.length} von {ALL_TUTORIALS.length} Tutorials
+        </p>
+      )}
+      {!matches.length && (
+        <p className="px-2 py-3 text-sm text-muted-foreground">
+          Keine passende Tour. Probiere einen anderen Begriff.
+        </p>
+      )}
+      <ul className="preferences-tours flex flex-col gap-2">
+        {matches.map(({ tutorial, stepTitle }) => (
+          <li key={tutorial.id}>
+            <button
+              type="button"
+              onClick={() => onStartTutorial(tutorial.id)}
+              className="min-h-11 w-full rounded-xl border border-border px-4 py-3 text-left hover:border-[var(--menu-accent)]"
+            >
+              <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                <span className="text-sm font-semibold">{tutorial.title}</span>
+                <span className="text-xs text-muted-foreground">
+                  {tutorial.steps.length} Schritte →
+                </span>
+              </span>
+              <span className="mt-1 block text-sm leading-5 text-muted-foreground">
+                {tutorial.description}
+              </span>
+              {stepTitle && (
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  Passender Schritt: {stepTitle}
+                </span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 function Field({
