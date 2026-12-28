@@ -102,6 +102,18 @@ test("isolated PostgreSQL: role, chat, profile and battle boundaries", async () 
     assert.deepEqual((await action("finish")).rows, expected);
     await sql("reset role");
     assert.equal((await db.query("select * from settlements")).rows.length, 1);
+
+    // Advance only the synthetic match clock. A late rep must never change settlement.
+    await sql(`update battles set status='active',mode='timed',started_at=now()-interval '65 seconds',
+      ends_at=now()-interval '5 seconds' where id='${match}'`);
+    await asUser(a);
+    await assert.rejects(action("tap"), /Invalid tap/);
+    assert.deepEqual((await action("finish")).rows, [
+      { result: { host_count: 0, guest_count: 0, winner_id: null } },
+    ]);
+    await sql("reset role; set role anon");
+    await assert.rejects(action("finish"), { code: "42501" });
+    await denied("select * from leitstelle_chat_messages");
   } finally {
     await db.close();
   }

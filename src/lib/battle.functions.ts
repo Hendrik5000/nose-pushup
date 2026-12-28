@@ -166,7 +166,7 @@ export const leaveQueue = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { userId } = context;
     const { supabaseAdmin: supabase } = await import("@/integrations/supabase/client.server");
-    const { data: joined, error } = await supabase
+    const { error } = await supabase
       .from("battles")
       .delete()
       .eq("id", data.id)
