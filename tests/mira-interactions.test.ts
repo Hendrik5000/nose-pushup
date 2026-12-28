@@ -172,10 +172,8 @@ test("Mira keeps the Markdown and Nexus paths separate; card changes remain loca
   assert.equal((page.match(/<MiraInteractiveCard/g) ?? []).length, 2);
   assert.ok(page.includes("<MiraProgressiveAnswer"));
   assert.ok(page.includes('enableNexusDraft={m.role === "assistant"}'));
-  assert.match(
-    page,
-    /messages:\s*nextMsgs\.map\(\(\{ role, content \}\) => \(\{ role, content \}\)\)/,
-  );
+  // Only role and text travel; what fits is decided in mira-context-window.ts.
+  assert.match(page, /messages:\s*fitMiraHistory\(nextMsgs, fileChars\)/);
   assert.match(
     page,
     /\.\.\.\(parsed\.interaction \? \{ interaction: parsed\.interaction \} : \{\}\)/,

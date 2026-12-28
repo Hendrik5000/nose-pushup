@@ -37,7 +37,7 @@ test("restored chat motion respects reduced-motion preferences and preserves mod
 test("session titles use the short German topic title rather than truncating mid-sentence", () => {
   assert.match(page, /createMiraChatTitle\(s\.title\)/);
   assert.match(
-    page,
-    /createMiraChatTitle\(messages\.find\(\(m\) => m\.role === "user"\)\?\.content \?\? ""\)/,
+    readFileSync(new URL("../src/lib/mira-runs.ts", import.meta.url), "utf8"),
+    /createMiraChatTitle\(messages\.find\(\(message\) => message\.role === "user"\)\?\.content \?\? ""\)/,
   );
 });
