@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { MessageCircle, Phone, Swords, UserMinus, Video } from "lucide-react";
 import { toast } from "sonner";
+import { PrivateFriendGroups } from "@/components/friends/PrivateFriendGroups";
+import { filterConfirmedFriends, type FriendGroupFilter } from "@/lib/private-friend-groups";
 import { FriendCodeCard } from "@/components/friends/FriendCodeCard";
 import { useCalls } from "@/components/calls/CallProvider";
 import { usePostfach } from "@/components/postfach/PostfachProvider";
@@ -18,6 +20,7 @@ export function FriendsPanel({ userId }: { userId: string }) {
   const postfach = usePostfach();
   const [tab, setTab] = useState<Tab>("friends");
   const [query, setQuery] = useState("");
+  const [friendGroupFilter, setFriendGroupFilter] = useState<FriendGroupFilter>(null);
   const [friends, setFriends] = useState<FriendEntry[]>([]);
   const [friendsError, setFriendsError] = useState<string | null>(null);
   const [sent, setSent] = useState<SentFriendRequest[]>([]);
@@ -130,6 +133,18 @@ export function FriendsPanel({ userId }: { userId: string }) {
 
       <div className="mt-4 space-y-2">
         {tab === "code" && <FriendCodeCard onSent={() => void load()} />}
+        {tab === "friends" && !loading && !friendsError && (
+          <PrivateFriendGroups userId={userId} friends={friends} onFilter={setFriendGroupFilter} />
+        )}
+        {tab === "friends" &&
+          !loading &&
+          !friendsError &&
+          friends.length > 0 &&
+          filterConfirmedFriends(friends, userId, friendGroupFilter).length === 0 && (
+            <p className="text-xs text-muted-foreground">
+              Keine bestätigten Freunde in dieser Gruppe.
+            </p>
+          )}
         {tab === "friends" && friends.length > 0 && (friends.length > 4 || query) && (
           <input
             className="social-search"
@@ -158,7 +173,7 @@ export function FriendsPanel({ userId }: { userId: string }) {
               </button>
             </>
           ) : (
-            friends
+            filterConfirmedFriends(friends, userId, friendGroupFilter)
               .filter((friend) =>
                 friend.displayName
                   .toLocaleLowerCase("de-DE")

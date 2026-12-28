@@ -1,4 +1,6 @@
 import { canConfirmBattleInvite } from "@/lib/battle-invite-preview";
+import { PrivateFriendGroups } from "@/components/friends/PrivateFriendGroups";
+import { filterConfirmedFriends, type FriendGroupFilter } from "@/lib/private-friend-groups";
 import { PrivateTournamentPanel } from "./PrivateTournamentPanel";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { useCallback, useEffect, useState, useRef, useSyncExternalStore } from "react";
@@ -64,6 +66,7 @@ function AccountBattleFriendInvitationPanel({
   epoch,
 }: BattleFriendInvitationPanelProps & { owner: string; epoch: number }) {
   const [dashboard, setDashboard] = useState<BattleInvitationDashboard | null>(null);
+  const [friendGroupFilter, setFriendGroupFilter] = useState<FriendGroupFilter>(null);
   const [notReady, setNotReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -337,12 +340,26 @@ function AccountBattleFriendInvitationPanel({
         <p id="battle-friend-picker-title" className="text-xs font-medium text-muted-foreground">
           Freund anklicken, um ihn einzuladen
         </p>
+        {dashboard && !loading && (
+          <PrivateFriendGroups
+            userId={owner}
+            friends={dashboard.friends}
+            onFilter={setFriendGroupFilter}
+          />
+        )}
+        {dashboard &&
+          dashboard.friends.length > 0 &&
+          filterConfirmedFriends(dashboard.friends, owner, friendGroupFilter).length === 0 && (
+            <p className="text-xs text-muted-foreground">
+              Keine bestätigten Freunde in dieser Gruppe.
+            </p>
+          )}
         {dashboard && dashboard.friends.length > 0 ? (
           <ul
             aria-labelledby="battle-friend-picker-title"
             className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2"
           >
-            {dashboard.friends.map((friend) => (
+            {filterConfirmedFriends(dashboard.friends, owner, friendGroupFilter).map((friend) => (
               <li key={friend.id}>
                 <button
                   type="button"
