@@ -1,4 +1,5 @@
 import { prefersReducedMotion } from "./alo-motion";
+
 export type ModuleSwipeDirection = "left" | "right";
 
 /** Settle the finger's actual position while routing, without a second full-screen entrance. */

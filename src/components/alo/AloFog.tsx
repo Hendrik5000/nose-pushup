@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { prefersReducedMotion } from "@/lib/alo-motion";
 
 const VERTEX = `#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
@@ -36,11 +37,8 @@ const DRIFT_FRAME_MS = 1000 / 15;
 const MAX_WIDTH = 210;
 
 function prefersStillness() {
-  return (
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    document.documentElement.dataset.aloMotion === "reduced" ||
-    document.documentElement.dataset.aloMotion === "subtle"
-  );
+  const { aloEffects, aloMotion } = document.documentElement.dataset;
+  return prefersReducedMotion() || aloEffects === "reduced" || aloMotion === "subtle";
 }
 
 /** Alo's themes express light and dark through `color-scheme`, not a class. */
@@ -168,7 +166,7 @@ export function AloFog({ tone }: { tone?: "night" }) {
     const modes = new MutationObserver(syncMode);
     modes.observe(root, {
       attributes: true,
-      attributeFilter: ["data-theme", "data-theme-mode", "data-alo-motion"],
+      attributeFilter: ["data-theme", "data-theme-mode", "data-alo-motion", "data-alo-effects"],
     });
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const scheme = window.matchMedia("(prefers-color-scheme: dark)");

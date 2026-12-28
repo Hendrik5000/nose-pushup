@@ -4,8 +4,10 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import {
   ACCOUNT_EXPORT_TABLES,
+  accountExportOwners,
   accountDataFileName,
   collectAccountData,
   type AccountExportClient,
@@ -14,10 +16,12 @@ import {
 type FakeTable = { data: unknown[]; error: { message: string } | null };
 
 function respond<T>(res: { data: T; error: { message: string } | null }) {
-  const promise = Promise.resolve(res);
-  return Object.assign(promise, {
-    maybeSingle: () => promise,
-  });
+  const page = (from: number, to: number) =>
+    Promise.resolve({
+      data: Array.isArray(res.data) ? res.data.slice(from, to + 1) : res.data,
+      error: res.error,
+    });
+  return { maybeSingle: () => Promise.resolve(res), order: () => ({ range: page }) };
 }
 
 function fakeClient(
@@ -87,4 +91,25 @@ test("Alo 1.233: Export-Dateiname enthält das Datum", () => {
     accountDataFileName(new Date("2026-12-01T10:00:00Z")),
     "alo-konto-export-2026-12-01.json",
   );
+});
+
+test("ALO-196: mehr als 1.000 Einträge kommen vollständig in den Export", async () => {
+  const workouts = Array.from({ length: 2_345 }, (_, id) => ({ id }));
+  const client = fakeClient(
+    { workouts: { data: workouts, error: null } },
+    { data: {}, error: null },
+  );
+  const result = await collectAccountData(client, "u1");
+  assert.deepEqual(result.tables.find((entry) => entry.table === "workouts")?.rows, workouts);
+});
+
+test("ALO-196: jeder Bereich hat id und Besitzerspalte, Geräteschlüssel bleiben draußen", () => {
+  const types = readFileSync("src/integrations/supabase/types.ts", "utf8");
+  for (const table of ACCOUNT_EXPORT_TABLES) {
+    const row = types.split(`\n      ${table}: {\n        Row: {`)[1]?.split("}")[0];
+    assert.ok(row, table);
+    for (const column of ["id", ...accountExportOwners(table)])
+      assert.match(row, new RegExp(`^ {10}${column}: `, "m"), `${table}.${column}`);
+  }
+  assert.ok(!(ACCOUNT_EXPORT_TABLES as string[]).includes("push_subscriptions"));
 });

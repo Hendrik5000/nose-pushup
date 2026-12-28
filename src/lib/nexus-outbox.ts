@@ -1,6 +1,6 @@
 import type { LocalMessage } from "./local-chat";
 import { sameNexusConversation, type NexusConversation } from "./nexus-conversation-view";
-import type { ChatImageType } from "./nexus-images";
+import type { ChatUploadType } from "./nexus-images";
 
 export const NEXUS_MESSAGE_LIMIT = 4000;
 
@@ -11,7 +11,7 @@ export type NexusOutgoing = {
   target: NexusConversation;
   status: "sending" | "failed";
   /** Only in memory: a picture cannot survive a reload. */
-  image?: { blob: Blob; type: ChatImageType; name: string; url: string; path?: string };
+  image?: { blob: Blob; type: ChatUploadType; name: string; url: string; path?: string };
 };
 
 const storageKey = (owner: string) => `np-chat-outbox:${owner}`;

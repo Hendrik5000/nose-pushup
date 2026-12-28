@@ -7,3 +7,8 @@ export function prefersReducedMotion(): boolean {
     typeof document !== "undefined" && document.documentElement?.dataset?.aloMotion === "reduced"
   );
 }
+
+/** For `scrollIntoView` and `scrollTo`, whose smooth movement no stylesheet can switch off. */
+export function scrollMotion(): ScrollBehavior {
+  return prefersReducedMotion() ? "instant" : "smooth";
+}

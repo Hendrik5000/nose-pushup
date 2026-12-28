@@ -21,7 +21,7 @@ import { readNeonhainScreen, type NeonhainScreen } from "@/lib/neonhain-screen";
 import { AloMobileShell } from "@/components/alo/AloMobileShell";
 import { createNeonhainAudio, readNeonhainAudio } from "@/lib/neonhain-audio";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   CarFront,
@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import "@/alo-compact-list.css";
 import "@/alo-game-page.css";
+import { GameChallenges } from "@/components/GameChallenges";
 import { AloArtwork } from "@/components/alo/AloArtwork";
 import {
   emptyGameExtras,
@@ -75,6 +76,11 @@ type GameLoadState =
 // Spiele-Liste jetzt zentral in games-catalog.ts (eine Quelle der Wahrheit
 // für Route und Home-Widget) — Verhalten unverändert.
 const GAMES = ALO_GAMES;
+const ChessPhotoAnalysis = lazy(() =>
+  import("@/components/chess/ChessPhotoAnalysis").then((module) => ({
+    default: module.ChessPhotoAnalysis,
+  })),
+);
 export const Route = createFileRoute("/_authenticated/games")({
   ssr: false,
   validateSearch: parseGamesSearch,
@@ -284,6 +290,17 @@ function GamesCatalog() {
             })}
           </ul>
         </section>
+        {accountId && (
+          <section aria-labelledby="alo-games-challenges-title">
+            <h2 id="alo-games-challenges-title">Eigene Challenges</h2>
+            <GameChallenges
+              key={accountId}
+              accountId={accountId}
+              games={GAMES}
+              counts={gameExtras.sessionCounts}
+            />
+          </section>
+        )}
       </nav>
     </main>
   );
@@ -303,6 +320,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const gameShellRef = useRef<HTMLElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [analysisOpen, setAnalysisOpen] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const closeMenu = () => {
     setMenuOpen(false);
@@ -636,8 +654,34 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
         >
           {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>
+        {selectedGame === "chess" && showsDocument && hasAccess && (
+          <button
+            type="button"
+            className="alo-game-tool"
+            aria-label="Stockfish Fotoanalyse öffnen"
+            onClick={() => setAnalysisOpen(true)}
+          >
+            <Crown aria-hidden="true" />
+            <span>Analyse</span>
+          </button>
+        )}
         {!edgeToEdge && navigationActions}
       </div>
+      {selectedGame === "chess" && showsDocument && hasAccess && analysisOpen && (
+        <Suspense
+          fallback={
+            <div role="status" className="alo-game-notice">
+              Analyse wird geladen …
+            </div>
+          }
+        >
+          <ChessPhotoAnalysis
+            key={user.id}
+            userId={user.id}
+            onClose={() => setAnalysisOpen(false)}
+          />
+        </Suspense>
+      )}
       {fullscreenFailed && (
         <p
           role="alert"

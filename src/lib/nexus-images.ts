@@ -80,10 +80,12 @@ export function chatImagePath(
   userId: string,
   target: ChatTarget,
   fileId: string,
-  type: ChatImageType,
+  type: ChatUploadType,
 ): string {
   const scope = `${target.kind === "room" ? "room" : "conv"}-${target.id}`;
-  return `${userId}/${scope}/${fileId}.${chatImageExtension(type)}`.toLowerCase();
+  const extension =
+    type === "application/pdf" ? "pdf" : type === "text/plain" ? "txt" : chatImageExtension(type);
+  return `${userId}/${scope}/${fileId}.${extension}`.toLowerCase();
 }
 
 const PATH_PATTERN =
@@ -91,6 +93,32 @@ const PATH_PATTERN =
 
 export function isChatImagePath(path: unknown): path is string {
   return typeof path === "string" && PATH_PATTERN.test(path);
+}
+
+/** Other files. They are only offered once the database accepts them, too. */
+export const CHAT_FILE_TYPES = ["application/pdf", "text/plain"] as const;
+export type ChatFileType = (typeof CHAT_FILE_TYPES)[number];
+export type ChatUploadType = ChatImageType | ChatFileType;
+
+const FILE_PATH_PATTERN = /^[0-9a-f-]{36}\/(conv|room)-[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|txt)$/;
+
+export function isChatUploadPath(path: unknown): path is string {
+  return isChatImagePath(path) || (typeof path === "string" && FILE_PATH_PATTERN.test(path));
+}
+
+/** Goes by the content, not by the name: a renamed file is not sent as something else. */
+export function checkChatFile(
+  file: { name: string; size: number },
+  start: Uint8Array,
+): { ok: true; type: ChatFileType } | { ok: false; message: string } {
+  if (!(file.size > 0)) return { ok: false, message: "Die Datei ist leer." };
+  if (file.size > CHAT_IMAGE_MAX_BYTES)
+    return { ok: false, message: "Die Datei ist größer als 5 MB." };
+  const pdf = String.fromCharCode(...start.slice(0, 5)) === "%PDF-";
+  if (/\.pdf$/i.test(file.name) && pdf) return { ok: true, type: "application/pdf" };
+  if (/\.txt$/i.test(file.name) && !pdf && !start.includes(0))
+    return { ok: true, type: "text/plain" };
+  return { ok: false, message: "Nur PDF- und Textdateien (.txt) sind erlaubt." };
 }
 
 export function safeImageName(name: string): string {

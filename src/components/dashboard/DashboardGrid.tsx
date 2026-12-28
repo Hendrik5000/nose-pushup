@@ -1,3 +1,4 @@
+import { LayoutBackup } from "./LayoutBackup";
 import { SportSectionLabel } from "@/components/SportPageIntro";
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
@@ -104,8 +105,8 @@ export function DashboardGrid({
     persist(next);
   };
 
-  const restoreDefaultLayout = () => {
-    const next = resetLayout(defaultLayout);
+  /** A deliberate fresh start also replaces a stored layout that could not be read. */
+  const replaceLayout = (next: LayoutItem[]) => {
     setLayout(next);
     const result = persistLayoutIfReadable(next, false, layoutScopeId);
     if (result === "saved") {
@@ -114,6 +115,10 @@ export function DashboardGrid({
     } else {
       setStorageStatus(LAYOUT_STORAGE_WARNING);
     }
+  };
+
+  const restoreDefaultLayout = () => {
+    replaceLayout(resetLayout(defaultLayout));
   };
 
   const move = (id: WidgetId, dir: -1 | 1) => {
@@ -246,6 +251,12 @@ export function DashboardGrid({
             >
               Standard
             </button>
+            <LayoutBackup
+              layout={layout}
+              scope={layoutScopeId}
+              onRestore={replaceLayout}
+              onMessage={setStorageStatus}
+            />
           </>
         )}
       </div>

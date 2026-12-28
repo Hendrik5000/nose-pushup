@@ -3,11 +3,19 @@ import {
   NEONHAIN_SAVE_MAX,
   NEONHAIN_SAVE_SLOTS,
   neonhainSaveReply,
+  normalizeNeonhainSave,
   parseNeonhainExport,
   readNeonhainSlot,
   writeNeonhainSlot,
   type NeonhainSaveSlot,
 } from "@/lib/neonhain-local-saves";
+
+import { lazyPart } from "@/components/alo/lazy-part";
+import { useSocialReady } from "@/components/social/useSocialReady";
+
+const GameCloudSave = lazyPart(() =>
+  import("@/components/social/GameCloudSave").then((part) => part.GameCloudSave),
+);
 
 type Pending = {
   token: string;
@@ -30,6 +38,7 @@ export function NeonhainSaveControls({
   userId: string;
   frame: RefObject<HTMLIFrameElement | null>;
 }) {
+  const cloud = useSocialReady();
   const [slot, setSlot] = useState<NeonhainSaveSlot>(0);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -175,9 +184,10 @@ export function NeonhainSaveControls({
     <details data-revision={version}>
       <summary>Spielstände</summary>
       <p className="alo-game-menu-note">
-        Lokal in diesem Browser, getrennt pro Alo-Konto. Keine Cloud-Synchronisierung. Speichert
-        Garage, aktives Auto, Fahrprofile, Punkte und Budget. Beim Laden beginnt die Fahrt am
-        normalen Startort; laufende Missionen werden nicht gespeichert.
+        Lokal in diesem Browser, getrennt pro Alo-Konto.{" "}
+        {cloud ? "Im Konto nur, wenn du es unten sicherst." : "Keine Cloud-Synchronisierung."}{" "}
+        Speichert Garage, aktives Auto, Fahrprofile, Punkte und Budget. Beim Laden beginnt die Fahrt
+        am normalen Startort; laufende Missionen werden nicht gespeichert.
       </p>
       <label>
         Speicherplatz
@@ -244,6 +254,22 @@ export function NeonhainSaveControls({
         }}
       />
       <p role="status">{message}</p>
+      {cloud && (
+        <GameCloudSave
+          key={`${userId}:${slot}`}
+          userId={userId}
+          game="neonhain-city-drive"
+          slot={slot}
+          local={() => lookup(slot)?.game ?? null}
+          onFetched={(data) => {
+            const target = storage();
+            const game = normalizeNeonhainSave(data);
+            const saved = !!game && !!target && writeNeonhainSlot(target, userId, slot, game);
+            if (saved) setVersion((count) => count + 1);
+            return !!saved;
+          }}
+        />
+      )}
     </details>
   );
 }

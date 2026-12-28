@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUp, Dumbbell, Mic, Plus, Sparkles, X } from "lucide-react";
-import { AttachImageButton } from "@/components/chat/NexusFriendFeatures";
+import { AttachFileButton, AttachImageButton } from "@/components/chat/NexusFriendFeatures";
 import { QUICK_REPLIES, workoutShareTemplate } from "@/lib/chat-extras";
 import type { LocalMessage } from "@/lib/local-chat";
 import { nexusHue } from "@/lib/nexus-bubbles";
@@ -23,6 +23,8 @@ type Props = Readonly<{
   onVoice: () => void;
   onAskMira: () => void;
   onAttach: (file: File) => void;
+  /** Missing as long as only pictures can be sent. */
+  onAttachFile?: (file: File) => void;
   onCancelReply: () => void;
 }>;
 
@@ -43,6 +45,7 @@ export function NexusComposer({
   onVoice,
   onAskMira,
   onAttach,
+  onAttachFile,
   onCancelReply,
 }: Props) {
   const trayId = useId();
@@ -157,6 +160,15 @@ export function NexusComposer({
                 onAttach(file);
               }}
             />
+            {onAttachFile && (
+              <AttachFileButton
+                busy={uploading}
+                onPick={(file) => {
+                  closeTray();
+                  onAttachFile(file);
+                }}
+              />
+            )}
             <button
               type="button"
               className="nx-tile"

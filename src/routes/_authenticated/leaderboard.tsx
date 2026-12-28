@@ -3,7 +3,7 @@ import "@/alo-rank-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { recallPage, rememberPage } from "@/lib/page-memory";
+import { pageKeeper, recallPage } from "@/lib/page-memory";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { Medal } from "lucide-react";
 
@@ -80,6 +80,7 @@ function LeaderboardPage() {
   useEffect(() => {
     if (!userId) return;
     let current = true;
+    const keep = pageKeeper(memorySlot);
     const load = async () => {
       try {
         let ids: string[] | null = null;
@@ -109,7 +110,7 @@ function LeaderboardPage() {
         const { data, error } = await query;
         if (error) throw error;
         const rows = (data ?? []) as unknown as PublicProfile[];
-        rememberPage(memorySlot, rows);
+        keep(rows);
         if (current) setResult({ key: requestKey, rows, error: false });
       } catch {
         if (current) setResult({ key: requestKey, rows: [], error: true });

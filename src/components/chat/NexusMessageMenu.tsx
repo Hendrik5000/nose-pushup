@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState, type CSSProperties } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Copy, Pencil, Pin, PinOff, Reply, Trash2 } from "lucide-react";
+import { Copy, Flag, Pencil, Pin, PinOff, Reply, Trash2, Undo2 } from "lucide-react";
 import { ContentActions } from "@/components/alo/ContentActions";
 import type { NexusMenuAnchor } from "@/components/chat/NexusMessageRow";
 import { formatTime, QUICK_EMOJIS } from "@/components/chat/types";
@@ -25,6 +25,8 @@ type Props = Readonly<{
   onPin: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onWithdraw?: () => void;
+  onReport?: () => void;
 }>;
 
 const MARGIN = 12;
@@ -48,6 +50,8 @@ export function NexusMessageMenu({
   onPin,
   onEdit,
   onDelete,
+  onWithdraw,
+  onReport,
 }: Props) {
   // The dialog mounts its portal one pass later, so the element is state, not a ref.
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
@@ -155,6 +159,16 @@ export function NexusMessageMenu({
                 withIcon
               />
             </div>
+            {onReport && (
+              <button type="button" onClick={act(onReport)}>
+                Melden <Flag aria-hidden="true" />
+              </button>
+            )}
+            {onWithdraw && (
+              <button type="button" onClick={act(onWithdraw)}>
+                Zurückziehen <Undo2 aria-hidden="true" />
+              </button>
+            )}
             {canDelete && (
               <button type="button" className="nx-menu-danger" onClick={act(onDelete)}>
                 Löschen <Trash2 aria-hidden="true" />

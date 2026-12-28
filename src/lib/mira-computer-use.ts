@@ -10,6 +10,7 @@
 
 import { ALO_APP_REGISTRY } from "@/lib/app-registry";
 import { findSensitiveActionLabel } from "@/lib/alo-permissions";
+import { scrollMotion } from "./alo-motion";
 
 export type MiraPointerStep =
   | { kind: "open"; label: string; route: string; hash?: string }
@@ -323,7 +324,7 @@ function fireMouse(el: HTMLElement, type: string, x: number, y: number) {
 
 export function clickElementLikePointer(el: HTMLElement) {
   const { x, y } = centerOfElement(el);
-  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  el.scrollIntoView({ block: "center", behavior: scrollMotion() });
   fireMouse(el, "pointerover", x, y);
   fireMouse(el, "pointermove", x, y);
   fireMouse(el, "pointerdown", x, y);
@@ -333,7 +334,7 @@ export function clickElementLikePointer(el: HTMLElement) {
 }
 
 export function typeIntoElement(el: HTMLElement, text: string) {
-  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  el.scrollIntoView({ block: "center", behavior: scrollMotion() });
   el.focus();
   if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
     const proto =
@@ -447,7 +448,7 @@ export async function performMiraPointerStep(
       });
       window.scrollBy({
         top: step.direction === "down" ? window.innerHeight * 0.8 : -window.innerHeight * 0.8,
-        behavior: "smooth",
+        behavior: scrollMotion(),
       });
       return step.direction === "down" ? "Nach unten gescrollt" : "Nach oben gescrollt";
     }
