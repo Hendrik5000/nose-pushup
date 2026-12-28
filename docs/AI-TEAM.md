@@ -1768,6 +1768,12 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 - **Tests:** Vollsuite **1719 Tests: 1719 pass, 0 fail** (Spiel-Tests jetzt 34: von 16 vor Runde 7 auf 34 gewachsen). Prüfungen: `node --check` Inline-JS bestanden, `npx tsc --noEmit` Exit 0, eslint/prettier Exit 0, `npm run build` Exit 0, `.output/public` 11 Einträge.
 - **Grenzen unverändert ehrlich:** keine Musik (CSP), Spielstand sitzungsbasiert, keine Federung/3D-rigid-body; Notion-Claims Runden 1–26 nicht möglich (keine Notion-Tools in dieser Session). Kein manueller Publish/Deploy.
 
+## Arbeitsnachtrag – 2026-12-28 · Marketplace-Startansicht und Fokus nach Dialogen
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Marketplace-Startansicht nutzbar machen; Tastaturfokus nach dem Schließen von Dialogen | Lokal geprüft; CI, echtes Handy und Live offen. Baut auf dem PR „Alo reagiert schneller“ auf. Neue Tests: `tests/browser/marketplace.spec.ts`, `tests/marketplace-start-view.test.ts`. Keine Datenbankänderung, kein Merge. |
+
 ## Arbeitsnachtrag – 2026-12-19 · Nexus-Aktionsleiste
 
 | Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |

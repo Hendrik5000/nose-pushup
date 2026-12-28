@@ -70,7 +70,7 @@ test("Marketplace, Browser, Settings, Profile, Postfach and Training retain app-
   for (const hook of [
     "alo-marketplace-search",
     "alo-marketplace-categories",
-    "alo-marketplace-browse",
+    "alo-marketplace-title",
   ]) {
     assert.ok(marketplace.includes(hook), `missing Marketplace hook: ${hook}`);
   }

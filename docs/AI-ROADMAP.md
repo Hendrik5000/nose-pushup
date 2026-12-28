@@ -604,6 +604,16 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Offen: CI-Ergebnis abwarten, die noch offenen Einzelrouten visuell prüfen und Animationen auf echten Geräten hinsichtlich Performance und Bewegungsgefühl validieren. Dieser Durchgang ist ein gemeinsames Fundament und noch kein abgeschlossener Redesign-Abschluss aller 47 Routen.
 
 
+## 2026-12-28 · Marketplace-Startansicht · Claude Code
+
+- [x] **„Empfohlen“ war immer leer:** Alle empfohlenen Apps sind schon in Alo enthalten und wurden deshalb ausgeblendet. Jetzt stehen sie dort mit „Öffnen“.
+- [x] **Suche:** Findet auch Apps, die Alo schon hat, in einer eigenen Gruppe „Schon in Alo“. Vorher hieß es zum Beispiel bei „Nexus“: „Keine Treffer“. Ein Klick auf eine Kategorie beendet die Suche jetzt auch am Computer.
+- [x] **Liste:** Spiele und Werkzeuge getrennt, je App eine Zeile, wozu sie da ist. Aktivierte Apps öffnen sich direkt aus der Liste. Installieren geht weiterhin nur in den Details, nach den Berechtigungen.
+- [x] **„Beliebte Apps“ entfernt:** Dafür gab es keine Daten.
+- [x] **Meine Mira-Apps:** Knopf „App bauen“ führt in den Playground; leerer Kasten behoben.
+- [x] **Tastatur, alle Dialoge in Alo:** Nach dem Schließen steht der Fokus wieder dort, wo er vorher war (`src/components/ui/use-return-focus.ts`).
+- [ ] **Offen:** Installierte Apps gelten weiter nur in diesem Browser.
+
 ## Statusupdate 2026-11-18 – Alo Modern: einheitliches Premium-Redesign
 
 - Die bisherigen sieben auswählbaren Designvarianten werden durch ein einheitliches Designsystem ersetzt. Bereits gespeicherte Altwerte werden beim Laden auf hig / Alo Modern migriert; alte Kennungen bleiben für Kompatibilität lesbar.

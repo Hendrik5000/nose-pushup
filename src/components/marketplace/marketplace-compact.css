@@ -9,6 +9,19 @@ html:root body .alo-marketplace-search[data-alo-marketplace-compact] input {
   box-shadow: none !important;
   font-size: 0.95rem;
 }
+/* The form has its own clear button and shows the focus for the whole field. */
+.alo-marketplace-search input::-webkit-search-cancel-button {
+  display: none;
+}
+html:root body main.alo-marketplace-main .alo-marketplace-search input:focus-visible {
+  /* The base layer paints this colour with !important, which no rule out here can undo. */
+  --color-ring: transparent;
+  outline: none !important;
+}
+html:root body main.alo-marketplace-main .alo-marketplace-search:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 @media (max-width: 1023px) {
   html:root body nav.alo-marketplace-categories {
     display: grid !important;
@@ -35,58 +48,24 @@ html:root body nav.alo-marketplace-categories button[aria-pressed="true"] {
   background: light-dark(#e8e8e8, #242424) !important;
   color: light-dark(#181818, #f8f8f8) !important;
 }
-.alo-marketplace-browse {
-  display: grid;
-  gap: 0.36rem;
-  min-width: 0;
-  color: light-dark(#191919, #f6f6f6);
-}
-.alo-marketplace-intro {
+html:root body .alo-marketplace-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.55rem;
-  padding: 0.28rem 0.1rem;
+  gap: 0.75rem;
+  padding-inline: 0.25rem;
 }
-.alo-marketplace-intro h2 {
+html:root body .alo-marketplace-title h1 {
   margin: 0;
-  font-size: clamp(1.05rem, 3.8vw, 1.35rem);
-  font-weight: 690;
+  font-size: clamp(1.5rem, 6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: normal;
 }
-.alo-marketplace-intro p {
+.alo-marketplace-title p {
   margin: 0.15rem 0 0;
   color: light-dark(#595959, #b1b1b1);
-  font-size: 0.75rem;
-}
-.alo-marketplace-intro button,
-.alo-marketplace-group summary {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.4rem 0.58rem;
-  border: 0;
-  border-radius: 0.68rem;
-  background: light-dark(#f2f2f2, #181818);
-  color: inherit;
   font-size: 0.85rem;
-  cursor: pointer;
-}
-.alo-marketplace-intro button {
-  flex-shrink: 0;
-}
-.alo-marketplace-group summary {
-  list-style: none;
-}
-.alo-marketplace-group summary::-webkit-details-marker {
-  display: none;
-}
-.alo-marketplace-group summary > span {
-  margin-inline-start: auto;
-  color: light-dark(#595959, #b1b1b1);
-}
-.alo-marketplace-group[open] summary > svg {
-  rotate: 90deg;
 }
 .alo-marketplace-list-row {
   min-width: 0;
@@ -135,7 +114,7 @@ html:root body main.alo-marketplace-main .alo-marketplace-list-row {
 html:root body main.alo-marketplace-main .alo-marketplace-list-row:hover {
   background: light-dark(#f7f7f7, #111);
 }
-html:root body main.alo-marketplace-main .alo-marketplace-list-row > button:last-child {
+html:root body main.alo-marketplace-main .alo-marketplace-list-row > :last-child {
   min-height: 44px;
   min-width: 44px;
   padding-inline: 0.78rem;
@@ -145,11 +124,7 @@ html:root body main.alo-marketplace-main .alo-marketplace-list-row > button:last
   box-shadow: none;
   font-size: 0.82rem;
 }
-html:root
-  body
-  main.alo-marketplace-main
-  .alo-marketplace-list-row
-  > button:last-child:hover:not(:disabled) {
+html:root body main.alo-marketplace-main .alo-marketplace-list-row > :last-child:hover {
   background: light-dark(#dfdfdf, #323232) !important;
 }
 html:root body .store-detail.store-app-detail .store-actions .bg-primary {
@@ -165,25 +140,27 @@ html:root
   box-shadow: none !important;
 }
 
-.alo-marketplace-install-filter {
-  display: flex;
-  justify-content: flex-end;
-}
-html:root body main.alo-marketplace-main .alo-marketplace-install-filter button {
+html:root body main.alo-marketplace-main .alo-marketplace-install-filter {
+  flex-shrink: 0;
+  width: min-content;
   min-height: 44px;
-  padding-inline: 0.62rem;
-  border-radius: 0.7rem;
-  color: light-dark(#525252, #bdbdbd);
-  background: transparent;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.8rem;
+  color: light-dark(#191919, #f5f5f5);
+  background: light-dark(#f2f2f2, #181818);
   font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
-html:root
-  body
-  main.alo-marketplace-main
-  .alo-marketplace-install-filter
-  button[aria-pressed="true"] {
-  color: var(--studio-ink);
-  background: var(--studio-panel);
+html:root body main.alo-marketplace-main .alo-marketplace-install-filter[aria-pressed="true"] {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+@media (min-width: 480px) {
+  html:root body main.alo-marketplace-main .alo-marketplace-install-filter {
+    width: max-content;
+  }
 }
 
 /* One artwork surface, without the previous gradient/ring layered on the icon. */

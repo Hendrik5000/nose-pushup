@@ -52,8 +52,10 @@ test("Alo 1.220 + 1.221: Marketplace zählt echte Öffnungen und führt eine Mer
   const src = read("src/components/marketplace/MarketplaceAppCatalog.tsx");
   assert.match(
     src,
-    /countAppOpen\(\s*readEngagement\("marketplace-extras", userId\),\s*selected\.id,?\s*\)/,
+    /countAppOpen\(\s*readEngagement\("marketplace-extras", userId\),\s*pluginId,?\s*\)/,
   );
+  assert.match(src, /onClick=\{\(\) => openInstalled\(selected\.id\)\}/);
+  assert.match(src, /onClick=\{\(\) => openInstalled\(plugin\.id\)\}/);
   assert.match(src, /aria-pressed=\{isOnWatchlist\(mpExtras, selected\.id\)\}/);
   assert.match(src, /aria-label="Merkliste"/);
   assert.match(src, /formatOpenCount\(mpExtras, selected\.id\)/);

@@ -69,6 +69,11 @@ Statische Kandidaten sind nicht automatisch Fehler. Wiederhole die Quellenprüfu
 - Besser: Klasse oder `data-`Attribut an das Element, das den Zustand kennt, z. B. `main.alo-marketplace-main` statt `main:has(.alo-marketplace-search)` oder `html[data-context-app="training"]` statt `body:has(…)`.
 - **Prüfen:** `npm run test:browser -- style-cost.spec.ts`.
 
+### Dialoge
+
+- Dialoge aus `src/components/ui/` geben den Fokus nach dem Schließen selbst zurück. Eigenes `onCloseAutoFocus` nur, wenn das auslösende Element dann nicht mehr da ist.
+- Zeilen und Knöpfe nie als Komponente innerhalb einer Komponente definieren: Sie entstehen bei jeder Änderung neu und verlieren den Fokus.
+
 ## 4. Gemeinsame Definition of Done
 
 Ein UI-PR enthält eine kurze Angabe **Bereich · verwendeter Skill/Designquelle · maßgeblicher vorhandener Komponentenowner · Änderung · Tests · verbleibende Grenzen**. Dokumentiere vor/nach wenn visuell sinnvoll, prüfe mobile 320/390 px und Desktop, beide relevanten Themes, Tastatur/Fokus, lange Texte und leere/fehlerhafte Zustände. Automatisierte Tests, reale Browser-Ansicht und echte Geräteabnahme bleiben getrennt. Nur erforderliche grüne Prüfungen und normaler Merge; Live-Publish separat nach Freigabe und tatsächlicher Verifikation.

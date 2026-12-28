@@ -143,7 +143,7 @@ const marketplaceQuestions = [
 function marketplaceSupport(): MiraLocalProductAnswer {
   return {
     reply:
-      "Der Marketplace zeigt im Entdecken-Bereich noch nicht installierte Apps. Bereits installierte oder in Alo enthaltene Apps können deshalb dort fehlen. Wähle im Marketplace 'Installierte verwalten', um die installierten und enthaltenen Apps zu sehen; die Suche gilt für den aktuell gewählten Bereich. Zum Starten von Alo-Apps steht dir auch die App-Bibliothek zur Verfügung. Ich kenne deine aktuelle App-Auswahl nicht und installiere oder entferne aus dieser Hilfe nichts.",
+      "Der Marketplace zeigt im Entdecken-Bereich noch nicht installierte Apps. Bereits installierte oder in Alo enthaltene Apps können deshalb dort fehlen. Wähle im Marketplace 'Installierte verwalten', um die installierten und enthaltenen Apps zu sehen; die Suche findet zuerst Apps im aktuell gewählten Bereich, darunter auch Apps, die schon in Alo sind. Zum Starten von Alo-Apps steht dir auch die App-Bibliothek zur Verfügung. Ich kenne deine aktuelle App-Auswahl nicht und installiere oder entferne aus dieser Hilfe nichts.",
     visual: {
       type: "list",
       schemaVersion: 1,
@@ -151,7 +151,7 @@ function marketplaceSupport(): MiraLocalProductAnswer {
       items: [
         { label: "Apps entdecken", detail: "Neue, noch nicht installierte Apps." },
         { label: "Installierte verwalten", detail: "Installierte und enthaltene Apps ansehen." },
-        { label: "Suche", detail: "Durchsucht den gewählten Bereich, nicht beide gleichzeitig." },
+        { label: "Suche", detail: "Findet neue Apps und darunter die, die schon in Alo sind." },
         { label: "App-Bibliothek", detail: "Vorhandene Alo-Apps öffnen und ins Dock aufnehmen." },
       ],
     },

@@ -103,11 +103,12 @@ test("Fußball-Ergebniskarten: Teams und Spielstand zuerst, Zusatzinfos ruhig da
   assert.match(footballRoute, /id="football-tabelle"/);
 });
 
-test("Marketplace: categories fit without swiping and discovery rows can expand", () => {
+test("Marketplace: categories fit without swiping and discovery is split into games and tools", () => {
   const compact = read("components/marketplace/marketplace-compact.css");
   assert.match(catalog, /alo-marketplace-card/); // Similar apps inside the details dialog.
   assert.match(catalog, /alo-marketplace-categories grid grid-cols-2/);
-  assert.match(catalog, /<details className="alo-marketplace-group">/);
+  assert.match(catalog, /title: "Spiele"/);
+  assert.match(catalog, /title: "Werkzeuge"/);
   assert.doesNotMatch(catalog, /Kategorien: seitlich wischen/);
   assert.match(compact, /nav\.alo-marketplace-categories \{[\s\S]*?mask-image: none/);
 });
