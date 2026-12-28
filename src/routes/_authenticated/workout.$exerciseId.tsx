@@ -2446,11 +2446,11 @@ function WorkoutScreen() {
                 </div>
               )}
               {/* The rings belong to the number. Around the whole block they lay behind the hint. */}
-              <span className="relative grid min-h-40 min-w-40 place-items-center">
+              <span className="relative grid min-h-36 min-w-36 place-items-center">
                 {count === 0 && !active && !useCamera && (
                   <>
-                    <span className="pointer-events-none absolute h-40 w-40 rounded-full bg-primary/20 animate-pulse-ring" />
-                    <span className="pointer-events-none absolute h-40 w-40 rounded-full bg-primary/10 animate-pulse-ring [animation-delay:0.7s]" />
+                    <span className="pointer-events-none absolute h-36 w-36 rounded-full bg-primary/20 animate-pulse-ring" />
+                    <span className="pointer-events-none absolute h-36 w-36 rounded-full bg-primary/10 animate-pulse-ring [animation-delay:0.7s]" />
                   </>
                 )}
                 <span
@@ -2460,7 +2460,7 @@ function WorkoutScreen() {
                   {count}
                 </span>
               </span>
-              <span className="mt-4 max-w-[16rem] text-sm text-muted-foreground">
+              <span className="max-w-[16rem] text-sm text-muted-foreground">
                 {motivation ??
                   (useCamera
                     ? "Handy seitlich aufstellen: Der ganze Körper muss gut beleuchtet sichtbar sein. Die Erkennung kann Wiederholungen übersehen."
