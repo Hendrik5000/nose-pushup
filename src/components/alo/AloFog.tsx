@@ -29,8 +29,11 @@ void main(){
 }`;
 
 const RISE_MS = 1500;
-const FRAME_MS = 1000 / 30;
-const MAX_WIDTH = 420;
+// Every new picture makes the whole page wait for the canvas. The fog drifts about one pixel per
+// step at this pace, and it is so soft that a small canvas, enlarged by the browser, looks the same.
+const LIFT_FRAME_MS = 1000 / 30;
+const DRIFT_FRAME_MS = 1000 / 15;
+const MAX_WIDTH = 210;
 
 function prefersStillness() {
   return (
@@ -88,9 +91,10 @@ export function AloFog({ tone }: { tone?: "night" }) {
     let target = isNight() ? 1 : 0;
     let mix = target;
     let liftStart = performance.now();
-    let last = 0;
     let frame = 0;
+    let timer = 0;
     let onScreen = true;
+    let stopped = false;
 
     const draw = (now: number) => {
       const still = prefersStillness();
@@ -102,21 +106,32 @@ export function AloFog({ tone }: { tone?: "night" }) {
       gl.uniform1f(night, mix);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
+    const pause = () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      frame = timer = 0;
+    };
     const loop = (now: number) => {
       frame = 0;
-      if (now - last >= FRAME_MS - 2) {
-        last = now;
-        draw(now);
-      }
+      draw(now);
       schedule();
     };
+    // Waits with a timer, not with empty animation frames: those alone keep a page busy.
     const schedule = () => {
       if (frame || !onScreen || document.hidden || prefersStillness()) return;
-      frame = requestAnimationFrame(loop);
+      window.clearTimeout(timer);
+      const moving = performance.now() - liftStart < RISE_MS || Math.abs(target - mix) > 0.01;
+      timer = window.setTimeout(
+        () => {
+          timer = 0;
+          frame = requestAnimationFrame(loop);
+        },
+        (moving ? LIFT_FRAME_MS : DRIFT_FRAME_MS) - 8,
+      );
     };
     const refresh = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
+      if (stopped) return;
+      pause();
       draw(performance.now());
       schedule();
     };
@@ -137,8 +152,8 @@ export function AloFog({ tone }: { tone?: "night" }) {
       refresh();
     };
     const stop = () => {
-      cancelAnimationFrame(frame);
-      frame = -1; // keeps schedule() from restarting on a lost context
+      pause();
+      stopped = true; // nothing restarts on a lost context
     };
 
     const sizes = new ResizeObserver(resize);
@@ -146,8 +161,7 @@ export function AloFog({ tone }: { tone?: "night" }) {
     const visibility = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
       if (onScreen) return refresh();
-      cancelAnimationFrame(frame);
-      frame = 0;
+      pause();
     });
     visibility.observe(canvas);
     const modes = new MutationObserver(syncMode);

@@ -3914,13 +3914,20 @@
         try { return draw(); } finally { bendAnchor = null; }
       }
       const drawStiff = (mesh, model) => withAnchor(model, () => drawMesh(mesh, model));
+      // WebGL consumes the matrix synchronously. Reuse its 16-float upload buffer
+      // rather than allocating one for every car, window, prop and shadow draw.
+      const matrixUpload = new Float32Array(16);
+      function uploadMatrix(location, values) {
+        matrixUpload.set(values);
+        gl.uniformMatrix4fv(location, false, matrixUpload);
+      }
       function placeModel(model) {
-        gl.uniformMatrix4fv(uniforms.uModel, false, new Float32Array(model));
+        uploadMatrix(uniforms.uModel, model);
         const want = worldView ? bendAnchor ?? "flex" : "plain";
         if (want === bendNow) return;
         bendNow = want;
         gl.uniform1f(uniforms.uFlex, want === "flex" ? 1 : 0);
-        if (worldView) gl.uniformMatrix4fv(uniforms.uView, false, new Float32Array(bendAnchor ? mat4Mul(worldView, bendAnchor) : worldView));
+        if (worldView) uploadMatrix(uniforms.uView, bendAnchor ? mat4Mul(worldView, bendAnchor) : worldView);
       }
       const bentBounds = new WeakMap();
       /** Where a box of the grid really stands, for the test against the edges of the picture. */
@@ -15568,13 +15575,17 @@
         }
         return v;
       }
-      function makeBuffer(arrays) {
+      function makeBuffer(arrays, takeOwnership = false) {
         if (!gl) return null;
-        const vertices = new Float32Array(arrays);
+        // Only explicitly transferred, complete typed arrays can be retained as
+        // the immutable restoration source. Ordinary callers still get an independent copy.
+        const vertices = takeOwnership === true && arrays instanceof Float32Array &&
+          arrays.byteOffset === 0 && arrays.byteLength === arrays.buffer.byteLength
+          ? arrays : new Float32Array(arrays);
         return { buffer: uploadMeshVertices(vertices), count: vertices.length / VERTEX_FLOATS,
           vertices, generation: graphicsGeneration };
       }
-      const cityMesh = gl ? Object.assign(makeBuffer(fitBend(new Float32Array(city.arrays), 9, 0.16)), { fitted: true }) : null;
+      const cityMesh = gl ? Object.assign(makeBuffer(fitBend(new Float32Array(city.arrays), 9, 0.16), true), { fitted: true }) : null;
       const sportGateMesh=gl?makeBuffer((()=>{
         const a=[];
         pushBox(a,0,0.086,0,2.02,0.032,2.02,"#cbeeba",7);
@@ -15907,7 +15918,7 @@
       function crossingBlocks() {
         const kits = [0, 1, 2, 3].map((variant) => {
           const a = crossingKit(variant);
-          return { mesh: makeBuffer(fitBend(softenBoxes(new Float32Array(a)), 3.4, -1)), bounds: blockBounds(a) };
+          return { mesh: makeBuffer(fitBend(softenBoxes(new Float32Array(a)), 3.4, -1), true), bounds: blockBounds(a) };
         });
         const blocks = [];
         const crossings = [];
@@ -16244,6 +16255,23 @@
         if (scale <= 0.6) return null;
         return scale < 1 ? { near: 6.5, mid: 14, far: 30, density: 0.55, trees: 60, windows: 46 } : { near: 10, mid: 22, far: 46, density: 1, trees: 105, windows: 80 };
       }
+      // Bounds are static for the lifetime of a generated tile or tree. The
+      // existing seenBounds WeakMap can only help if its input identity is stable.
+      function greenTileBounds(tx, tz) {
+        return {
+          lo: [tx * GREEN_TILE - 0.6, -3, tz * GREEN_TILE - 0.6],
+          hi: [(tx + 1) * GREEN_TILE + 0.6, 40, (tz + 1) * GREEN_TILE + 0.6],
+        };
+      }
+      function greenTreeBounds(tree, cache) {
+        let bounds = cache.get(tree);
+        if (!bounds) {
+          const [x, y, z, width] = tree;
+          bounds = { lo: [x - width, y, z - width], hi: [x + width, y + 6, z + width] };
+          cache.set(tree, bounds);
+        }
+        return bounds;
+      }
       let greenery;
       function createGreenery() {
         const ext = gl.getExtension?.("ANGLE_instanced_arrays");
@@ -16265,7 +16293,7 @@
             base.bins.get(key).push(s);
           }
         }
-        const blockTops = new Map(), blockWindows = new Map();
+        const blockTops = new Map(), blockWindows = new Map(), treeBounds = new WeakMap();
         const tile = (tx, tz) => {
           const x0 = tx * GREEN_TILE, z0 = tz * GREEN_TILE;
           sources.length = 0;
@@ -16288,7 +16316,7 @@
           for (const [x, z] of turf)
             pushQuad(a, [x - 0.125, 0.322, z + 0.125], [x + 0.125, 0.322, z + 0.125], [x + 0.125, 0.322, z - 0.125],
               [x - 0.125, 0.322, z - 0.125], [0, 1, 0], soil, 38);
-          return { patches, turf: a.length ? makeBuffer(a) : null };
+          return { patches, turf: a.length ? makeBuffer(a) : null, bounds: greenTileBounds(tx, tz) };
         };
         const lists = meshes.map((set) => set.map(() => []));
         return (eye, clip, range) => {
@@ -16321,8 +16349,7 @@
           for (const [, x, z] of wanted) {
             const found = tiles.get(x + ":" + z);
             if (!found) continue;
-            const lo = [x * GREEN_TILE - 0.6, -3, z * GREEN_TILE - 0.6], hi = [(x + 1) * GREEN_TILE + 0.6, 40, (z + 1) * GREEN_TILE + 0.6];
-            if (!blockVisible(seenBounds({ lo, hi }), clip)) continue;
+            if (!blockVisible(seenBounds(found.bounds), clip)) continue;
             if (found.turf) drawMesh(found.turf, identity);
             for (const p of found.patches) {
               const distance = Math.hypot(p[1] - eye[0], p[2] - eye[1], p[3] - eye[2]);
@@ -16336,10 +16363,11 @@
               lists[set][kind].push(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8]);
             }
           }
-          for (const [x, y, z, width, tint] of streetTrees) {
+          for (const tree of streetTrees) {
+            const [x, y, z, width, tint] = tree;
             const distance = Math.hypot(x - eye[0], z - eye[2]);
             if (distance > range.trees) continue;
-            if (!blockVisible(seenBounds({ lo: [x - width, y, z - width], hi: [x + width, y + 6, z + width] }), clip)) continue;
+            if (!blockVisible(seenBounds(greenTreeBounds(tree, treeBounds)), clip)) continue;
             const kind = distance < range.trees * 0.3 ? GREEN_KINDS.crown : GREEN_KINDS.crownFar;
             lists[0][kind].push(x, y + 1.72, z, width * 1.3, 0, 0, 2.95 + width * 0.36, tint);
           }
@@ -16759,7 +16787,7 @@
         [WORLD_HALF, 0, 0],
         16,
       );
-      const oceanMesh = Object.assign(makeBuffer(gl ? fitBend(new Float32Array(oceanVertices), 14, 0.7) : oceanVertices), { fitted: true });
+      const oceanMesh = Object.assign(makeBuffer(gl ? fitBend(new Float32Array(oceanVertices), 14, 0.7) : oceanVertices, true), { fitted: true });
       const CHANNEL_BUOYS = [
         [276, -18.4, 0],
         [346, -19.2, 0],
@@ -27288,6 +27316,20 @@
       function mapPointInFrame(x, y, padding = 8) {
         return x >= -padding && y >= -padding && x <= 264 + padding && y <= 264 + padding;
       }
+      // The coast shape never changes with player position or map zoom. Cache
+      // precisely the old world-coordinate path, applying the current projection
+      // at draw time so the minimap still tracks every movement and zoom level.
+      let minimapCoastPaths;
+      function getMinimapCoastPaths() {
+        return minimapCoastPaths ??= NATURAL_COAST.map((side) => {
+          const segments = Math.max(1, Math.ceil((side.to - side.from) / 12));
+          const points = [bendSpot(coastPoint(side, side.from, 0))];
+          for (let i = 0; i <= segments; i++)
+            points.push(bendSpot(coastPoint(side, side.from + (side.to - side.from) * i / segments, .94)));
+          points.push(bendSpot(coastPoint(side, side.to, 0)));
+          return { color: side.peak > 9 ? "#72835b" : "#b9a585", points };
+        });
+      }
       function drawWorldMap(ctx, toMap, toMapZ, overview) {
         ctx.fillStyle = "#153744";
         ctx.fillRect(0, 0, 264, 264);
@@ -27302,19 +27344,13 @@
         if (cityLeft < 264 && cityTop < 264 && cityRight > 0 && cityBottom > 0) {
           ctx.drawImage(mapBase, cityLeft, cityTop, cityRight - cityLeft, cityBottom - cityTop);
         }
-        for(const side of NATURAL_COAST){
-          const segments=Math.max(1,Math.ceil((side.to-side.from)/12));
-          ctx.fillStyle=side.peak>9?"#72835b":"#b9a585";
+        for (const { color, points } of getMinimapCoastPaths()) {
+          ctx.fillStyle = color;
           ctx.beginPath();
-          const start=bendSpot(coastPoint(side,side.from,0));
-          ctx.moveTo(toMap(start[0]),toMapZ(start[2]));
-          for(let i=0;i<=segments;i++){
-            const p=bendSpot(coastPoint(side,side.from+(side.to-side.from)*i/segments,.94));
-            ctx.lineTo(toMap(p[0]),toMapZ(p[2]));
-          }
-          const end=bendSpot(coastPoint(side,side.to,0));
-          ctx.lineTo(toMap(end[0]),toMapZ(end[2]));
-          ctx.closePath();ctx.fill();
+          ctx.moveTo(toMap(points[0][0]), toMapZ(points[0][2]));
+          for (let i = 1; i < points.length; i++)
+            ctx.lineTo(toMap(points[i][0]), toMapZ(points[i][2]));
+          ctx.closePath(); ctx.fill();
         }
         const { coast, edge, halfDepth, bridgeHalf } = EAST_REGION;
         box((coast + edge) / 2, 0, edge - coast, 2 * halfDepth, "#31464a");
@@ -30540,8 +30576,8 @@
         if (!streetAim.hidden) streetAim.style.transform = document.body.classList.contains("touch") ? `translate(${canvas.clientWidth / 2}px, ${canvas.clientHeight / 2}px)`
           : `translate(${(street.aim[0] * 0.5 + 0.5) * canvas.clientWidth}px, ${(0.5 - street.aim[1] * 0.5) * canvas.clientHeight}px)`;
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        gl.uniformMatrix4fv(uniforms.uProj, false, new Float32Array(proj));
-        gl.uniformMatrix4fv(uniforms.uView, false, new Float32Array(view));
+        uploadMatrix(uniforms.uProj, proj);
+        uploadMatrix(uniforms.uView, view);
         gl.uniform1f(uniforms.uFlex, 1);
         gl.uniform1f(uniforms.uAlpha, 1);
         gl.uniform1f(uniforms.uTexel, renderScale > 0.6 ? cityTexel : 0);

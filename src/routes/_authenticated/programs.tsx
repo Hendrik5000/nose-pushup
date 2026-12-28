@@ -124,7 +124,7 @@ function ProgramsPage() {
   const navigate = useNavigate();
   const { user } = Route.useRouteContext();
   const userId = user.id;
-  const { data, failed, reload } = usePageData(userId, () => readPrograms(userId));
+  const { data, failed, reload } = usePageData(userId, () => readPrograms(userId), "programs");
   const { programs, days, active, doneDays } = data ?? NO_PROGRAMS;
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);

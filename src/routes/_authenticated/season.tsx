@@ -1,8 +1,9 @@
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import "@/alo-season-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { ShareCard } from "@/components/ShareCard";
 import { Coins, Medal, ShoppingBag, Trophy } from "lucide-react";
@@ -46,90 +47,83 @@ const LEAGUES = [
   { id: "elite", label: "Elite", icon: "💎", min: 3000 },
 ];
 
+type SeasonData = {
+  season: Season | null;
+  scores: Score[];
+  names: Record<string, string>;
+  coins: number;
+  items: ShopItem[];
+  owned: string[];
+};
+
+const NO_SEASON: SeasonData = {
+  season: null,
+  scores: [],
+  names: {},
+  coins: 0,
+  items: [],
+  owned: [],
+};
+
+async function readSeason(userId: string): Promise<SeasonData> {
+  const today = new Date().toISOString().slice(0, 10);
+  const [season, shop, profile, mine] = await Promise.all([
+    supabase
+      .from("seasons")
+      .select("id, name, starts_on, ends_on")
+      .eq("active", true)
+      .lte("starts_on", today)
+      .gte("ends_on", today)
+      .order("starts_on", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(rowsOrThrow),
+    supabase.from("shop_items").select("*").order("sort_order").then(rowsOrThrow),
+    supabase.from("profiles").select("coins").eq("id", userId).maybeSingle().then(rowsOrThrow),
+    supabase.from("user_items").select("item_id").eq("user_id", userId).then(rowsOrThrow),
+  ]);
+  const data: SeasonData = {
+    ...NO_SEASON,
+    season: season as Season | null,
+    items: (shop ?? []) as ShopItem[],
+    coins: profile?.coins ?? 0,
+    owned: (mine ?? []).map((row) => row.item_id as string),
+  };
+  if (!season) return data;
+  data.scores = (rowsOrThrow(
+    await supabase
+      .from("season_scores")
+      .select("user_id, points, league")
+      .eq("season_id", season.id)
+      .order("points", { ascending: false })
+      .limit(50),
+  ) ?? []) as Score[];
+  if (data.scores.length > 0) {
+    const { data: people } = await supabase.rpc("competition_names", {
+      p_ids: data.scores.map((row) => row.user_id),
+    });
+    data.names = Object.fromEntries(
+      (people ?? []).map((row) => [row.id as string, (row.display_name as string) ?? "Athlet"]),
+    );
+  }
+  return data;
+}
+
 function SeasonPage() {
+  const { user } = Route.useRouteContext();
+  const userId = user.id;
+  const {
+    data,
+    failed: loadError,
+    loading: reading,
+    reload,
+  } = usePageData(userId, () => readSeason(userId), "season");
+  const { season, scores, names, coins, items, owned } = data ?? NO_SEASON;
+  const loading = reading && !data;
   const [affordable, setAffordable] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [season, setSeason] = useState<Season | null>(null);
-  const [scores, setScores] = useState<Score[]>([]);
-  const [names, setNames] = useState<Record<string, string>>({});
-  const [coins, setCoins] = useState(0);
-  const [items, setItems] = useState<ShopItem[]>([]);
-  const [owned, setOwned] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
-
-  const load = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true);
-    setLoadError(false);
-    setNeedsSignIn(false);
-    try {
-      const session = await supabase.auth.getUser();
-      if (session.error) throw session.error;
-      const u = session.data;
-      if (!u.user) {
-        setNeedsSignIn(true);
-        return;
-      }
-      setUserId(u.user.id);
-      const today = new Date().toISOString().slice(0, 10);
-
-      const results = await Promise.all([
-        supabase
-          .from("seasons")
-          .select("id, name, starts_on, ends_on")
-          .eq("active", true)
-          .lte("starts_on", today)
-          .gte("ends_on", today)
-          .order("starts_on", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase.from("shop_items").select("*").order("sort_order"),
-        supabase.from("profiles").select("coins").eq("id", u.user.id).maybeSingle(),
-        supabase.from("user_items").select("item_id").eq("user_id", u.user.id),
-      ]);
-
-      if (results.some((result) => result.error)) throw new Error("Season data unavailable");
-      const [{ data: s }, { data: shop }, { data: prof }, { data: mine }] = results;
-      setScores([]);
-      setNames({});
-      setSeason((s ?? null) as Season | null);
-      setItems((shop ?? []) as ShopItem[]);
-      setCoins(((prof as { coins?: number } | null)?.coins ?? 0) as number);
-      setOwned((mine ?? []).map((r) => r.item_id as string));
-
-      if (s) {
-        const { data: sc, error: scoresError } = await supabase
-          .from("season_scores")
-          .select("user_id, points, league")
-          .eq("season_id", s.id)
-          .order("points", { ascending: false })
-          .limit(50);
-        if (scoresError) throw scoresError;
-        const rows = (sc ?? []) as Score[];
-        setScores(rows);
-        if (rows.length > 0) {
-          const { data: profs } = await supabase.rpc("competition_names", {
-            p_ids: rows.map((r) => r.user_id),
-          });
-          const map: Record<string, string> = {};
-          for (const p of profs ?? []) map[p.id as string] = (p.display_name as string) ?? "Athlet";
-          setNames(map);
-        }
-      }
-    } catch {
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const buy = async (item: ShopItem) => {
     if (busy) return;
@@ -146,7 +140,7 @@ function SeasonPage() {
         setHint(error.message.includes("Münzen") ? "Nicht genug Münzen" : "Kauf nicht möglich");
       } else {
         setHint(`${item.name} freigeschaltet`);
-        await load(true);
+        await reload();
       }
     } catch {
       setHint("Freischalten gerade nicht möglich.");
@@ -187,19 +181,18 @@ function SeasonPage() {
       {!loading && loadError && (
         <div className="alo-season-status">
           <p role="alert">Saison-Daten konnten nicht geladen werden.</p>
-          <button type="button" onClick={() => void load()}>
+          <button type="button" onClick={() => void reload()}>
             Erneut versuchen
           </button>
         </div>
       )}
-      {!loading && needsSignIn && <p>Melde dich an, um deinen Saisonstand zu sehen.</p>}
-      {!loading && !loadError && !needsSignIn && !season && (
+      {!loading && !loadError && !season && (
         <div className="mt-6 rounded-2xl border border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">
           Gerade läuft keine Saison.
         </div>
       )}
 
-      {!loading && !loadError && !needsSignIn && season && (
+      {!loading && !loadError && season && (
         <>
           {/* Eigener Stand */}
           <section className="alo-season-progress">

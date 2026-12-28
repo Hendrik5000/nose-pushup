@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
 import { saveOrQueue } from "@/lib/offline-queue";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { Footprints, MapPin, Pause, Play, Square } from "lucide-react";
@@ -63,6 +64,19 @@ function fmtTime(ms: number) {
 /** A finished run that could not be saved, neither online nor on the device. */
 type UnsavedRun = Record<string, unknown> & { id: string; distance_m: number };
 
+const NO_RUNS: RunRow[] = [];
+
+async function readRuns() {
+  const rows = rowsOrThrow(
+    await supabase
+      .from("runs")
+      .select("id, distance_m, duration_ms, calories, created_at")
+      .order("created_at", { ascending: false })
+      .limit(10),
+  );
+  return (rows ?? []) as RunRow[];
+}
+
 function RunPage() {
   // Known without asking the server: a run mostly ends outdoors, often without a connection.
   const { user } = Route.useRouteContext();
@@ -74,9 +88,14 @@ function RunPage() {
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [gpsFix, setGpsFix] = useState(false);
-  const [runs, setRuns] = useState<RunRow[]>([]);
-  const [runsLoading, setRunsLoading] = useState(true);
-  const [runsError, setRunsError] = useState(false);
+  const {
+    data: knownRuns,
+    failed: runsError,
+    loading: runsReading,
+    reload: loadRuns,
+  } = usePageData(user.id, readRuns, "runs");
+  const runs = knownRuns ?? NO_RUNS;
+  const runsLoading = runsReading && !knownRuns;
   const [saving, setSaving] = useState(false);
   const [unsavedRun, setUnsavedRun] = useState<UnsavedRun | null>(null);
   const [saveNote, setSaveNote] = useState<string | null>(null);
@@ -103,26 +122,7 @@ function RunPage() {
     };
   }, [active]);
 
-  const loadRuns = async () => {
-    setRunsLoading(true);
-    setRunsError(false);
-    try {
-      const { data, error } = await supabase
-        .from("runs")
-        .select("id, distance_m, duration_ms, calories, created_at")
-        .order("created_at", { ascending: false })
-        .limit(10);
-      if (error) throw error;
-      setRuns((data ?? []) as RunRow[]);
-    } catch {
-      setRunsError(true);
-    } finally {
-      setRunsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    void loadRuns();
     (async () => {
       const { data: p } = await supabase
         .from("profiles")

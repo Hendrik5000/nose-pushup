@@ -108,10 +108,13 @@ export function flushQueue(): Promise<number> {
 }
 async function flush(): Promise<number> {
   if (!SUPABASE_BACKEND_SCOPE || (typeof navigator !== "undefined" && !navigator.onLine)) return 0;
+  const waiting = await pendingItems();
+  // Nearly every start: nothing waits, so there is nothing to ask the server for.
+  if (!waiting.length) return 0;
   const { data } = await supabase.auth.getUser();
   if (!data.user) return 0;
   let sent = 0;
-  for (const item of await pendingItems()) {
+  for (const item of waiting) {
     // Never send another account's locally buffered data under the current login.
     if (item.backend_scope !== SUPABASE_BACKEND_SCOPE || item.row.user_id !== data.user.id)
       continue;

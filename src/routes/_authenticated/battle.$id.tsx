@@ -59,8 +59,8 @@ function BattleArena() {
   // Load user + battle
   useEffect(() => {
     (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (u.user) setUserId(u.user.id);
+      const { data: auth } = await supabase.auth.getSession();
+      if (auth.session) setUserId(auth.session.user.id);
       const { data: b } = await supabase.from("battles").select("*").eq("id", id).maybeSingle();
       if (b) {
         const row = b as Battle;

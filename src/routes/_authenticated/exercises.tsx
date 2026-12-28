@@ -58,7 +58,7 @@ async function readExercises(user: { id: string }) {
 
 function ExercisesPage() {
   const { user } = Route.useRouteContext();
-  const { data, failed, reload } = usePageData(user.id, () => readExercises(user));
+  const { data, failed, reload } = usePageData(user.id, () => readExercises(user), "exercises");
   const exercises = data?.exercises ?? NO_EXERCISES;
   /** null while the bests are unknown: then the page claims none. */
   const knownBests = data?.bests ?? null;
