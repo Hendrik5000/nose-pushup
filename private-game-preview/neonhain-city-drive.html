@@ -2901,6 +2901,14 @@
           </details>
           <details class="journal-submission" id="journal-district-tours" name="journal-activities">
             <summary>Vier Bezirkstouren</summary>
+            <label>Fahrweise
+              <select id="district-rule">
+                <option value="classic">Rundfahrt</option>
+                <option value="courier">Paketdienst · an jedem Ziel anhalten</option>
+                <option value="precision">Präzision · Zielmitte treffen</option>
+              </select>
+            </label>
+            <p>Wähle die Fahrweise und danach den Bezirk. Beim Paketdienst zählt ein Halt im Zielkreis, bei Präzision nur die Mitte im Umkreis von zwei Metern.</p>
             <p id="district-tour-progress" role="status">0 von 4 Rundfahrten abgeschlossen.</p>
             <div class="journal-actions">
               <button type="button" class="secondary-button" data-neighborhood-tour="funk">Funkwerk</button>
@@ -11722,7 +11730,7 @@
       function districtTourTarget(){
         if(!activeDistrictTour)return null;
         const {id,index}=activeDistrictTour,c=NEON_DISTRICT_TOURS[id],p=c.path[index];
-        return p?{id:"district-stop-"+id+"-"+index,name:c.name+" · Runde "+(index+1)+"/"+c.path.length,x:p[0],z:p[1]}:null;
+        return p?{id:"district-stop-"+id+"-"+index,name:c.name+(activeDistrictTour.rule==="courier"?" · Anhalten ":activeDistrictTour.rule==="precision"?" · Mitte ":" · Runde ")+(index+1)+"/"+c.path.length,x:p[0],z:p[1]}:null;
       }
       function paintDistrictTour(){
         const label=document.getElementById("district-tour-progress"),t=districtTourTarget();
@@ -11734,15 +11742,18 @@
           if(b.textContent!==value)b.textContent=value;
         }
       }
-      function startDistrictTour(id){
+      function startDistrictTour(id,rule="classic"){
+        if(!["classic","courier","precision"].includes(rule))return false;
         if(!Object.hasOwn(NEON_DISTRICT_TOURS,id)||state.phase==="ended"||state.cruise||airFlight)return false;
-        activeDistrictTour={id,index:0};
+        activeDistrictTour={id,index:0,rule};
         setPersonalDestination(districtTourTarget());paintDistrictTour();return true;
       }
       function stepDistrictTour(){
         if(state.phase!=="running"||state.onFoot||state.cruise||airFlight||!activeDistrictTour)return false;
         const t=districtTourTarget();
-        if(Math.hypot(state.x-t.x,state.z-t.z)>5.1)return false;
+        const radius=activeDistrictTour.rule==="precision"?2:5.1;
+        if(Math.hypot(state.x-t.x,state.z-t.z)>radius)return false;
+        if(activeDistrictTour.rule==="courier"&&Math.abs(state.speed)>.35)return false;
         const keep=personalDestination?.id===t.id,f=activeDistrictTour;
         f.index++;
         if(!districtTourTarget()){
@@ -20852,7 +20863,7 @@
       document.getElementById("route-editor-run").addEventListener("click",startCustomRoute);
       document.getElementById("route-editor-stop").addEventListener("click",()=>stopCustomRoute());
       for(const b of document.getElementById("journal-district-tours").querySelectorAll("[data-neighborhood-tour]"))
-        b.addEventListener("click",()=>startDistrictTour(b.dataset.neighborhoodTour));
+        b.addEventListener("click",()=>startDistrictTour(b.dataset.neighborhoodTour,document.getElementById("district-rule").value));
       document.getElementById("journal-weekend-calendar").addEventListener("toggle",e=>{
         if(e.currentTarget.open)paintWeekendCalendar();
       });

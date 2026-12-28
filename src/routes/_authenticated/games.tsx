@@ -504,7 +504,8 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       active = false;
     };
   }, [accessState.revision, hasAccess, loadAttempt, selectedGame, user.id]);
-  const title = GAMES.find((entry) => entry.game === selectedGame)?.title ?? "Alo-Spiel";
+  const currentEntry = GAMES.find((entry) => entry.game === selectedGame);
+  const title = currentEntry?.title ?? "Alo-Spiel";
   const navigationActions = (
     <div className="alo-game-tools-group">
       <Link
@@ -669,6 +670,14 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
                 <X aria-hidden="true" />
               </button>
             </header>
+            {currentEntry && currentDocument && hasAccess && (
+              <details className="mx-3 my-2 rounded-xl border p-3 text-sm">
+                <summary className="cursor-pointer">Steuerung · {currentEntry.title}</summary>
+                <p className="my-2">{currentEntry.inputs.map(gameInputLabel).join(" · ")}</p>
+                <p>{currentEntry.instructions}</p>
+                <p className="mt-2">{currentEntry.modes}</p>
+              </details>
+            )}
             {edgeToEdge && (
               <div className="alo-game-menu-actions">
                 {currentDocument && hasAccess && (
