@@ -266,10 +266,11 @@ html:root .mira-voice-dialog .mira-voice-header {
 [data-studio-detail="app-missing"] {
   justify-content: center;
   text-align: center;
-  background: radial-gradient(ellipse at 50% 40%, var(--studio-wash), transparent 65%);
 }
 [data-studio-detail="app-missing"] a {
   display: flex;
+  align-self: center;
+  padding-inline: 1.5rem;
   align-items: center;
   justify-content: center;
   min-height: 44px;

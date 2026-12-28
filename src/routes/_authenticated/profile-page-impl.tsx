@@ -811,11 +811,7 @@ function SettingsCategoryScreen({ children }: { children: ReactNode }) {
 
 function SettingsBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section
-      tabIndex={-1}
-      data-preference={title}
-      className="rounded-2xl border border-border/70 bg-card/70 p-4 sm:p-5"
-    >
+    <section tabIndex={-1} data-preference={title}>
       <h2 className="text-sm font-bold">{title}</h2>
       <div className="mt-3 space-y-3">{children}</div>
     </section>
@@ -1421,7 +1417,7 @@ function Field({
 function FeedbackPreview({ enabled }: { enabled: boolean }) {
   const [requested, setRequested] = useState(false);
   return (
-    <div className="space-y-2 px-3 pt-1">
+    <div className="space-y-2 pt-1">
       <button
         type="button"
         disabled={!enabled}
@@ -1447,7 +1443,7 @@ function FeedbackPreview({ enabled }: { enabled: boolean }) {
 
 function SettingProblem({ text }: { text: string | null }) {
   return (
-    <p role="alert" className="px-3 text-sm text-[color:var(--danger-text)] empty:hidden">
+    <p role="alert" className="text-sm text-[color:var(--danger-text)] empty:hidden">
       {text}
     </p>
   );

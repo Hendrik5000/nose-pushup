@@ -30,7 +30,7 @@ import aloSitewideRedesignCss from "../alo-sitewide-redesign.css?url";
 import studioCss from "../studio.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { installGlobalErrorReporting } from "@/lib/error-reports";
-import { applyTheme, getStoredTheme, getStoredThemeMode, isThemeId } from "@/lib/theme";
+import { applyTheme, CANVAS, getStoredTheme, getStoredThemeMode, isThemeId } from "@/lib/theme";
 import {
   applyA11yPrefsToDocument,
   DEFAULT_A11Y_PREFS,
@@ -160,7 +160,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "description",
         content: "Alo vereint Training, Mira für Alltag und Wissen sowie Nexus Chat.",
       },
-      { name: "theme-color", content: "#0b0b0f" },
+      { name: "theme-color", content: CANVAS.dark },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Alo" },

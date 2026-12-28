@@ -265,18 +265,16 @@ export function themeStartValues(): Record<ThemeId, Record<string, string>> {
   ) as Record<ThemeId, Record<string, string>>;
 }
 
+/** What every page is painted on. Status bar and system edges use the same, so nothing frames Alo. */
+export const CANVAS = { light: "#ffffff", dark: "#000000" } as const;
+
 /** Background color for browser/system UI metadata, following the active appearance mode. */
 function updateThemeColorMeta(theme: ThemeId, modeOverride?: ThemeMode) {
   if (typeof document === "undefined") return;
   const definition = THEMES.find((item) => item.id === theme);
   if (!definition) return;
   const mode = modeOverride ?? getStoredThemeMode();
-  const color =
-    mode === "system" && typeof window !== "undefined" && typeof window.matchMedia !== "function"
-      ? definition.background
-      : effectiveMode(mode, definition.mode) === "light"
-        ? "#f4f8ff"
-        : "#14181e";
+  const color = CANVAS[effectiveMode(mode, definition.mode)];
   document.querySelectorAll('meta[name="theme-color"]').forEach((element) => element.remove());
   const meta = document.createElement("meta");
   meta.setAttribute("name", "theme-color");
