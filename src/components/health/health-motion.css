@@ -83,6 +83,37 @@ html:root
   background: none;
   box-shadow: none;
 }
+/* All widgets wear the same calm surface as the readiness card. */
+html:root body main.alo-health-compact .health-classic-widget-card {
+  border-color: transparent;
+  background: var(--health-panel);
+  box-shadow: none;
+}
+/* The page keeps one colour up to the edge of a wide screen. */
+html:root[data-context-app="health"] body .alo-module-surface {
+  background: light-dark(#fff, #000);
+}
+@media (min-width: 740px) {
+  /* Widgets of different length stack without holes instead of stretching to the tallest. */
+  .health-classic-widgets-grid {
+    display: block;
+    columns: 2;
+    column-gap: 0.85rem;
+  }
+  /* Four joints side by side would cut their names off in a narrow column. */
+  .health-classic-widgets-grid .alo-joint-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .health-classic-widgets-grid > * {
+    break-inside: avoid;
+    margin-bottom: 0.85rem;
+  }
+}
+@media (min-width: 1100px) {
+  .health-classic-widgets-grid {
+    columns: 3;
+  }
+}
 .health-classic-section-sub {
   margin-block: 0.35rem 1rem;
   color: var(--muted-foreground);
