@@ -81,7 +81,7 @@ function SkillCard({
   return (
     <div
       data-fit-status={status}
-      className={`cali-skill-card relative flex items-start gap-3 rounded-2xl border p-4 transition ${
+      className={`cali-skill-card relative rounded-2xl border p-4 transition ${
         isLocked
           ? "border-dashed border-border bg-card/20"
           : isMastered
@@ -91,7 +91,7 @@ function SkillCard({
               : "border-border bg-card/50"
       } backdrop-blur`}
     >
-      <div className="flex min-w-0 flex-1 items-start gap-3">
+      <div className="flex min-w-0 flex-1 flex-wrap items-start gap-3">
         {/* Icon + status */}
         <div
           className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border text-2xl ${
@@ -107,7 +107,7 @@ function SkillCard({
           </span>
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 grow basis-28">
           {isRecommended && !isMastered && !isLocked && (
             <p className="mb-1 w-fit rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
               Heute empfohlen
