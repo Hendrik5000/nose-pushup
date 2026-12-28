@@ -2,7 +2,14 @@ import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 
 export const ALO_CALENDAR_CHANGED = "alo-calendar-changed";
-export type CalendarDraft = { title: string; date: string; time: string };
+export const CALENDAR_CATEGORIES = ["appointment", "training", "free-time", "task"] as const;
+export type CalendarCategory = (typeof CALENDAR_CATEGORIES)[number];
+export type CalendarDraft = {
+  title: string;
+  date: string;
+  time: string;
+  category?: CalendarCategory;
+};
 export type CalendarEntry = CalendarDraft & { id: string };
 export const calendarKey = (userId: string) => scopedStorageKey("alo-personal-calendar-v1", userId);
 
@@ -11,7 +18,7 @@ export function calendarDate(now = new Date()): string {
 }
 export function validateCalendarDraft(value: unknown): CalendarDraft | null {
   if (!value || typeof value !== "object") return null;
-  const { title, date, time } = value as Partial<CalendarDraft>;
+  const { title, date, time, category } = value as Partial<CalendarDraft>;
   if (
     typeof title !== "string" ||
     !title.trim() ||
@@ -25,7 +32,8 @@ export function validateCalendarDraft(value: unknown): CalendarDraft | null {
     return null;
   const parsed = new Date(date + "T00:00:00Z");
   if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return null;
-  return { title: title.trim(), date, time };
+  if (category !== undefined && !CALENDAR_CATEGORIES.includes(category)) return null;
+  return { title: title.trim(), date, time, ...(category ? { category } : {}) };
 }
 function requireOwner(userId: string, epoch: number) {
   if (!userId || getAloOwner() !== userId || getAloOwnerEpoch() !== epoch)
@@ -64,6 +72,7 @@ export function saveCalendarEntry(
       entry.title === valid.title &&
       entry.date === valid.date &&
       entry.time === valid.time &&
+      (entry.category ?? "appointment") === (valid.category ?? "appointment") &&
       entry.id !== id,
   );
   if (same) {
@@ -101,4 +110,37 @@ export function isCalendarCommand(input: string) {
   return /^(?:(?:bitte )?(?:erstelle|speichere) (?:einen )?termin|termin|(?:please )?create (?:an )?event|event):/i.test(
     input.trim(),
   );
+}
+
+export function calendarWeekDates(date: string): string[] {
+  const valid = validateCalendarDraft({ title: "Tag", date, time: "00:00" });
+  if (!valid) return [];
+  const [year, month, day] = date.split("-").map(Number);
+  const local = new Date(year, month - 1, day, 12);
+  const mondayOffset = (local.getDay() + 6) % 7;
+  local.setDate(local.getDate() - mondayOffset);
+  return Array.from({ length: 7 }, (_, i) => {
+    const next = new Date(local);
+    next.setDate(next.getDate() + i);
+    return calendarDate(next);
+  });
+}
+
+export function calendarWeekSummary(
+  date: string,
+  entries: readonly CalendarEntry[],
+  tasks: readonly { body: Record<string, unknown>; kind: string; deleted: boolean }[],
+) {
+  return calendarWeekDates(date).map((day) => ({
+    date: day,
+    appointments: entries.filter(
+      (e) => e.date === day && (e.category ?? "appointment") === "appointment",
+    ).length,
+    training: entries.filter((e) => e.date === day && e.category === "training").length,
+    freeTime: entries.filter((e) => e.date === day && e.category === "free-time").length,
+    plannedTasks: entries.filter((e) => e.date === day && e.category === "task").length,
+    dueTasks: tasks.filter(
+      (t) => t.kind === "task" && !t.deleted && !t.body.done && t.body.due === day,
+    ).length,
+  }));
 }

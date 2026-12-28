@@ -4,6 +4,7 @@ import { parseLocalMiraEntry, validateMiraActionCard } from "../src/lib/mira-act
 import { getAloOwner, setAloOwner, getAloOwnerEpoch } from "../src/lib/alo-store.ts";
 import {
   validateCalendarDraft,
+  calendarWeekSummary,
   parseCalendarCommand,
   readCalendar,
   saveCalendarEntry,
@@ -66,4 +67,30 @@ test("Mira calendar proposal is explicit and validated, including exact persiste
   assert.deepEqual(validateMiraActionCard(card), card);
   assert.equal(validateMiraActionCard({ ...card, extra: "x" }), null);
   assert.equal(parseLocalMiraEntry("Termin: Training morgen"), null);
+});
+
+test("weekly plan separates explicit training/free time from due tasks and handles year boundary", () => {
+  const week = calendarWeekSummary(
+    "2027-01-01",
+    [
+      { id: "a", title: "Training", date: "2027-01-01", time: "16:00", category: "training" },
+      { id: "b", title: "Freizeit", date: "2027-01-01", time: "17:00", category: "free-time" },
+      { id: "c", title: "Termin", date: "2027-01-01", time: "18:00" },
+    ],
+    [
+      { kind: "task", deleted: false, body: { title: "task", due: "2027-01-01", done: false } },
+      { kind: "task", deleted: false, body: { due: "2027-01-01", done: true } },
+    ],
+  );
+  assert.equal(week[0].date, "2026-12-28");
+  assert.equal(week[6].date, "2027-01-03");
+  assert.deepEqual(week[4], {
+    date: "2027-01-01",
+    appointments: 1,
+    training: 1,
+    freeTime: 1,
+    plannedTasks: 0,
+    dueTasks: 1,
+  });
+  assert.equal(week[0].freeTime, 0);
 });

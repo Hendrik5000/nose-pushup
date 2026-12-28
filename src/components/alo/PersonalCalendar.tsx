@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
-import { getAloOwner, getAloOwnerEpoch, type AloRecord } from "@/lib/alo-store";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner, type AloRecord } from "@/lib/alo-store";
 import {
   ALO_CALENDAR_CHANGED,
+  calendarWeekSummary,
+  type CalendarCategory,
   calendarDate,
   calendarKey,
   deleteCalendarEntry,
@@ -11,13 +13,22 @@ import {
 } from "@/lib/alo-calendar";
 
 export function PersonalCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[] }) {
-  return <AccountCalendar key={userId + ":" + getAloOwnerEpoch()} userId={userId} tasks={tasks} />;
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  if (getAloOwner() !== userId) return null;
+  return <AccountCalendar key={userId + ":" + epoch} userId={userId} tasks={tasks} />;
 }
 function AccountCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[] }) {
   const [epoch] = useState(getAloOwnerEpoch);
   const [date, setDate] = useState(calendarDate);
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("09:00");
+  const [category, setCategory] = useState<CalendarCategory>("appointment");
+  const categoryLabels: Record<CalendarCategory, string> = {
+    appointment: "Termin",
+    training: "Training",
+    "free-time": "Freizeit",
+    task: "Aufgabenzeit",
+  };
   const [editing, setEditing] = useState<string | undefined>();
   const [deleting, setDeleting] = useState<string | null>(null);
   const [entries, setEntries] = useState<CalendarEntry[]>([]);
@@ -51,6 +62,7 @@ function AccountCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[]
   }, [userId, epoch]);
   if (!current()) return null;
   const dayEntries = entries.filter((entry) => entry.date === date);
+  const week = calendarWeekSummary(date, entries, tasks);
   const dayTasks = tasks.filter(
     (row) => row.kind === "task" && !row.deleted && !row.body.done && row.body.due === date,
   );
@@ -73,6 +85,7 @@ function AccountCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[]
             setEditing(undefined);
             setDeleting(null);
             setTitle("");
+            setCategory("appointment");
             setStatus("");
           }}
         />
@@ -81,6 +94,46 @@ function AccountCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[]
         <p className="text-sm text-muted-foreground">Kalender momentan nicht verfügbar.</p>
       ) : (
         <>
+          <details className="border-b border-border pb-2">
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
+              Wochenplanung
+            </summary>
+            <p className="text-xs text-muted-foreground">
+              Geplante Einträge und echte fällige Aufgaben. Nicht eingetragene Zeiten gelten nicht
+              automatisch als frei.
+            </p>
+            <ul className="mt-2 divide-y divide-border">
+              {week.map((day) => (
+                <li key={day.date}>
+                  <button
+                    type="button"
+                    className="flex min-h-11 w-full items-center justify-between gap-2 py-2 text-left"
+                    aria-pressed={day.date === date}
+                    onClick={() => {
+                      setDate(day.date);
+                      setEditing(undefined);
+                      setDeleting(null);
+                      setTitle("");
+                      setCategory("appointment");
+                      setStatus("");
+                    }}
+                  >
+                    <span className="shrink-0 text-sm font-medium">
+                      {new Date(day.date + "T12:00:00").toLocaleDateString("de-DE", {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "numeric",
+                      })}
+                    </span>
+                    <span className="text-right text-xs text-muted-foreground">
+                      {day.appointments} Termine · {day.training} Training · {day.freeTime} Freizeit
+                      · {day.plannedTasks} Aufgabenzeit · {day.dueTasks} fällig
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
           {dayEntries.length === 0 && dayTasks.length === 0 && (
             <p className="text-sm text-muted-foreground">
               Keine Termine oder fälligen Aufgaben an diesem Tag.
@@ -92,6 +145,9 @@ function AccountCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[]
                 <div className="flex items-center justify-between gap-2">
                   <span className="min-w-0 break-words text-sm">
                     <strong>{entry.time}</strong> · {entry.title}
+                    <span className="block text-xs text-muted-foreground">
+                      {categoryLabels[entry.category ?? "appointment"]}
+                    </span>
                   </span>
                   <button
                     type="button"
@@ -100,6 +156,7 @@ function AccountCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[]
                       setEditing(entry.id);
                       setTitle(entry.title);
                       setTime(entry.time);
+                      setCategory(entry.category ?? "appointment");
                       setDeleting(null);
                     }}
                   >
@@ -157,9 +214,10 @@ function AccountCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[]
             onSubmit={(e) => {
               e.preventDefault();
               try {
-                saveCalendarEntry(userId, epoch, { title, date, time }, editing);
+                saveCalendarEntry(userId, epoch, { title, date, time, category }, editing);
                 setTitle("");
                 setEditing(undefined);
+                setCategory("appointment");
                 setStatus("Termin gespeichert.");
               } catch (error) {
                 setStatus(error instanceof Error ? error.message : "Nicht gespeichert.");
@@ -177,6 +235,20 @@ function AccountCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[]
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
+            </label>
+            <label className="block text-xs">
+              Art
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as CalendarCategory)}
+                className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
+              >
+                {Object.entries(categoryLabels).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="block text-xs">
               Uhrzeit
