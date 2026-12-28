@@ -7,8 +7,6 @@ const css = read("studio-details.css");
 
 test("Studio routes load scoped styles with keyboard and reduced motion support", () => {
   for (const [file, hook] of [
-    ["football", "data-studio-football"],
-    ["match.$matchId", "data-studio-match"],
     ["_authenticated/coach", "data-studio-coach"],
     ["[.]lovable.oauth.consent", "data-studio-consent"],
     ["_authenticated/profile-page-impl", "data-preferences"],
@@ -19,9 +17,10 @@ test("Studio routes load scoped styles with keyboard and reduced motion support"
   }
   assert.match(css, /:focus-visible\s*\{\s*outline: 2px solid/);
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*transition: none/);
+  // Waagerecht scrollende Tabellen bleiben mit der Tastatur erreichbar.
   assert.match(
-    read("routes/football.tsx"),
-    /role="region"\s+aria-labelledby="football-table-title"\s+tabIndex=\{0\}/,
+    read("components/sports/StandingsTable.tsx"),
+    /className="alo-sports-table-scroll" tabIndex=\{0\} role="region" aria-label="Tabelle"/,
   );
 });
 

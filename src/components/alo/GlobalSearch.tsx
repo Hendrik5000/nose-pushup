@@ -37,6 +37,7 @@ type Hit = {
   gameId?: PrivateGameId;
   toolId?: AloWorkspaceToolId;
   exerciseId?: string;
+  leagueId?: string;
   settingsCategory?: string;
   appSettingsId?: "mira" | "health";
 };
@@ -86,6 +87,7 @@ const APP_HITS: Hit[] = MARKETPLACE_CATALOG.map<Hit>((plugin) => ({
 })).filter((hit) => hit.id !== "alo-football");
 const FOOTBALL_LEAGUE_HITS: Hit[] = FOOTBALL_LEAGUES.map((league) => ({
   id: league.id,
+  leagueId: league.id,
   title: league.name,
   text:
     league.id === "deutschland"
@@ -547,6 +549,15 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
                 onClick={onNavigate}
               >
                 Spiel öffnen
+              </Link>
+            ) : h.leagueId ? (
+              <Link
+                to="/football"
+                search={{ liga: h.leagueId }}
+                className="text-sm font-semibold text-primary"
+                onClick={onNavigate}
+              >
+                Liga öffnen
               </Link>
             ) : (
               <Link

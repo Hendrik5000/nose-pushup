@@ -16,16 +16,17 @@ test("HomeAppMenuLayout renders an app action sidebar when provided (Alo 1.157)"
   assert.doesNotMatch(layout, /className="alo-launcher"|className="alo-tabs"/);
 });
 
-test("Alo Sports zeigt den Fotmob-artigen Kopf ohne veraltete Navigationsfelder (Alo 1.250)", () => {
+test("Alo Sports wählt Tag und Liga im Inhalt statt in Navigationsfeldern (Alo 1.250)", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/sports.tsx"), "utf8");
-  // Sidebar-Navigationsfelder sind komplett entfernt (Alo 1.250) — Ligawahl laeuft ueber die Tab-Leiste.
+  const parts = readFileSync(resolve(root, "src/components/sports/SportsParts.tsx"), "utf8");
+  // Sidebar-Navigationsfelder sind komplett entfernt (Alo 1.250).
   assert.doesNotMatch(route, /sidebar=\{/);
   assert.doesNotMatch(route, /Alo Fu\u00dfball \u00f6ffnen/);
-  assert.match(route, /FOOTBALL_LEAGUES\.map/);
-  assert.match(route, /onClick=\{\(\) => setLeagueId\(entry\.id\)\}/);
-  assert.match(route, /aria-label="Ligaauswahl"/);
-  assert.match(route, /AloHomeLink/);
+  assert.match(route, /aria-label="Tage"/);
+  assert.match(route, /<CompetitionNav competitions=\{competitions\} title="Ligen" \/>/);
+  assert.match(parts, /to="\/football"\s+search=\{\{ liga: competition\.id \}\}/);
+  assert.match(route, /<AppPageHeader/);
 });
 
 test("Alo Fußball verzichtet auf Sidebar-Navigation (Alo 1.250)", () => {

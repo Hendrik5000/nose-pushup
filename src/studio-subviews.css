@@ -385,24 +385,6 @@ html:root .mira-voice-dialog .mira-voice-header {
   background: var(--studio-ink);
   color: var(--studio-panel);
 }
-[aria-labelledby="table-title"] {
-  font-variant-numeric: tabular-nums;
-  overflow-x: auto;
-}
-[aria-labelledby="table-title"] > div:nth-child(2) > div + div {
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--studio-line);
-}
-button[aria-label*="Lieblingsteam"] {
-  min-width: 44px;
-  min-height: 44px;
-  display: inline-grid;
-  place-items: center;
-}
-button[aria-label*="Lieblingsteam"][aria-pressed="true"] {
-  color: light-dark(#824e00, #ffe3a3);
-  background: light-dark(#fff0cc, #4a320d);
-}
 .alo-context label {
   padding: 0.75rem;
   border-radius: 0.9rem;

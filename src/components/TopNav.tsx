@@ -106,8 +106,8 @@ function getAppTabs(pathname: string): AppTabConfig | null {
       id: "sports",
       label: "Alo Sports",
       tabs: [
-        tab("live", "Übersicht", Activity, { to: "/sports" }),
-        tab("football", "Spieltage", Trophy, { to: "/football" }),
+        tab("live", "Spiele", CalendarDays, { to: "/sports" }),
+        tab("football", "Ligen", Trophy, { to: "/football" }),
         tab("clubs", "Teams", Users, { to: "/clubs" }),
         tab("ranking", "Rangliste", BarChart3, { to: "/leaderboard" }),
         tab("season", "Saison", CalendarDays, { to: "/season" }),

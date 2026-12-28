@@ -55,10 +55,13 @@ test("source parser keeps unknown kickoff and does not append duplicate timezone
   assert.equal(events[0].finished, true);
 });
 
-test("sports labels home and away and exposes additional loaded favorite matches", () => {
+test("every favorite match of the day is listed and kickoffs name their time zone", () => {
   const route = readFileSync("src/routes/sports.tsx", "utf8");
-  assert.match(route, />Heim<\//);
-  assert.match(route, />Auswärts<\//);
-  assert.match(route, /favoriteMatches.slice\(5\)/);
-  assert.match(route, /formatKickOff\(match.kickOffUtc, undefined, true\)/);
+  const parts = readFileSync("src/components/sports/SportsParts.tsx", "utf8");
+  const match = readFileSync("src/routes/match.$matchId.tsx", "utf8");
+  // Heim steht immer links, Auswärts rechts; keine stille Obergrenze für Lieblingsteams.
+  assert.ok(parts.indexOf("match.homeShort") < parts.indexOf("match.awayShort"));
+  assert.match(route, /const favoriteMatches = visible\.filter\(isFavorite\);/);
+  assert.doesNotMatch(route, /favoriteMatches\.slice/);
+  assert.match(match, /formatKickOff\(match\.kickOffUtc, undefined, true\)/);
 });

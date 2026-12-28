@@ -1,4 +1,4 @@
-export type SportsResponseShape = "array" | "events" | "table";
+export type SportsResponseShape = "array" | "events" | "table" | "teams";
 
 /** Distinguish a known empty collection from a network or malformed response. */
 export function isSportsResponseValid(value: unknown, shape: SportsResponseShape): boolean {
