@@ -59,17 +59,15 @@ import {
   type ProfileSettingsCategoryId,
 } from "@/lib/profile-settings";
 import { formatAloVersionLabel } from "@/lib/alo-version";
+import { liveStreak, STREAK_COLUMNS, type StreakColumns } from "@/lib/training-streak";
 
-type Profile = {
+type Profile = StreakColumns & {
   id: string;
   display_name: string | null;
   avatar_url: string | null;
   xp: number;
-  current_streak: number;
   longest_streak?: number;
   best_count?: number;
-  last_workout_date: string | null;
-  streak_freezes?: number;
   share_activity: boolean;
   theme: string | null;
   sound_enabled: boolean;
@@ -84,10 +82,8 @@ type Workout = {
   exercise_id: string | null;
 };
 
-const PROFILE_SETTINGS_COLS =
-  "id, display_name, avatar_url, xp, current_streak, last_workout_date, share_activity, theme, sound_enabled, haptics_enabled";
-const PROFILE_TRAINING_COLS =
-  "id, display_name, avatar_url, xp, current_streak, last_workout_date, share_activity, theme, sound_enabled, haptics_enabled, best_count, longest_streak, streak_freezes";
+const PROFILE_SETTINGS_COLS = `id, display_name, avatar_url, xp, share_activity, theme, sound_enabled, haptics_enabled, ${STREAK_COLUMNS}`;
+const PROFILE_TRAINING_COLS = `${PROFILE_SETTINGS_COLS}, best_count, longest_streak`;
 
 export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategoryId } = {}) {
   const navigate = useNavigate();
@@ -387,13 +383,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   };
 
   const lp = levelProgress(profile?.xp ?? 0);
-  const streak = profile?.current_streak ?? 0;
-  const streakActive = (() => {
-    if (!profile?.last_workout_date) return false;
-    const today = new Date().toISOString().slice(0, 10);
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    return profile.last_workout_date === today || profile.last_workout_date === yesterday;
-  })();
+  const streak = liveStreak(profile).days;
   const category = sectionId ? getProfileSettingsCategory(sectionId) : null;
 
   const categoryContent = sectionId ? (
@@ -481,7 +471,6 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   workoutsError={workoutsError}
                   lp={lp}
                   streak={streak}
-                  streakActive={streakActive}
                 />
                 <SettingsCategoryGroups query={settingsSearch} onQueryChange={setSettingsSearch} />
               </>
@@ -523,7 +512,6 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   workoutsError={workoutsError}
                   lp={lp}
                   streak={streak}
-                  streakActive={streakActive}
                 />
                 <SettingsCategoryGroups query={settingsSearch} onQueryChange={setSettingsSearch} />
               </>
@@ -607,7 +595,6 @@ function ProfileSummaryCard({
   workoutsError,
   lp,
   streak,
-  streakActive,
 }: {
   variant: "classic" | "sport";
   profile: Profile | null;
@@ -619,7 +606,6 @@ function ProfileSummaryCard({
   workoutsError: boolean;
   lp: ReturnType<typeof levelProgress>;
   streak: number;
-  streakActive: boolean;
 }) {
   const sport = variant === "sport";
   return (
@@ -665,9 +651,9 @@ function ProfileSummaryCard({
                   ? "Trainings werden geladen…"
                   : workoutsError
                     ? "Serie nicht verfügbar"
-                    : streak > 0 && streakActive
-                      ? `${streak} Tage Serie`
-                      : "Noch keine Trainingsserie"}
+                    : streak > 0
+                      ? `${streak} ${streak === 1 ? "Tag" : "Tage"} Serie`
+                      : "Gerade keine Trainingsserie"}
               </p>
               <div className="mt-3 flex justify-between gap-3">
                 <span>Zum nächsten Level</span>
@@ -1031,7 +1017,6 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
                 ...profile,
                 best_count: profile.best_count ?? 0,
                 longest_streak: profile.longest_streak ?? 0,
-                streak_freezes: profile.streak_freezes ?? 0,
               }}
               workouts={workouts}
             />

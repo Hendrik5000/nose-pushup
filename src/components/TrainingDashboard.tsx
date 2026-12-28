@@ -13,6 +13,7 @@ import {
   getWeeklyProgress,
 } from "@/lib/workout-plans";
 import {
+  countTrainingDayReps,
   countTrainingWeekSessions,
   getTrainingWeekBounds,
   localDateKey,
@@ -27,7 +28,9 @@ import { ReadinessSummary } from "@/components/ReadinessCard";
 import { GymPartnerPanel } from "@/components/GymPartnerPanel";
 import { useReadiness } from "@/hooks/useReadiness";
 import { MicroChallengeCard } from "@/components/MicroChallengeCard";
+import { DailyGoalEditor } from "@/components/DailyGoalEditor";
 import { StreakFreezeCard } from "@/components/StreakFreezeCard";
+import { liveStreak, STREAK_COLUMNS, type StreakColumns } from "@/lib/training-streak";
 import { RecoveryCalendar } from "@/components/RecoveryCalendar";
 import { WeeklyReview } from "@/components/WeeklyReview";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
@@ -69,7 +72,7 @@ import type { User } from "@supabase/supabase-js";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
 
-type Profile = {
+type Profile = StreakColumns & {
   id: string;
   display_name: string | null;
   avatar_url: string | null;
@@ -77,16 +80,13 @@ type Profile = {
   personal_bests: Record<string, number>;
   xp: number;
   level: number;
-  current_streak: number;
   longest_streak: number;
-  last_workout_date: string | null;
   daily_goal: number;
 };
 
 type PushMode = "nose" | "manual" | "camera";
 
-const PROFILE_COLS =
-  "id, display_name, avatar_url, best_count, personal_bests, xp, level, current_streak, longest_streak, last_workout_date, daily_goal";
+const PROFILE_COLS = `id, display_name, avatar_url, best_count, personal_bests, xp, level, longest_streak, daily_goal, ${STREAK_COLUMNS}`;
 
 export function TrainingDashboard({ user }: { user: User }) {
   const [exercises, setExercises] = useState<ExerciseMeta[]>([]);
@@ -171,15 +171,7 @@ export function TrainingDashboard({ user }: { user: User }) {
           ),
       );
       setHasWorkoutData(!workouts.error && (workouts.data?.length ?? 0) > 0);
-      setTodayReps(
-        (workouts.data ?? []).reduce(
-          (sum, row) =>
-            row.created_at && localDateKey(new Date(row.created_at)) === today
-              ? sum + (row.count ?? 0)
-              : sum,
-          0,
-        ),
-      );
+      setTodayReps(countTrainingDayReps(workouts.data ?? [], now));
       if (he) setTodaySteps(he.steps ?? 0);
       setWeekReps(workouts.error ? null : sumTrainingWeekReps(workouts.data ?? [], now));
       setWeekSessions(workouts.error ? 0 : countTrainingWeekSessions(workouts.data ?? [], now));
@@ -191,7 +183,8 @@ export function TrainingDashboard({ user }: { user: User }) {
   }, [user]);
 
   const lp = useMemo(() => levelProgress(profile?.xp ?? 0), [profile?.xp]);
-  const streak = profile?.current_streak ?? 0;
+  const runningStreak = liveStreak(profile);
+  const streak = runningStreak.days;
   const readinessData = useReadiness({ userId: user.id, streak });
   const { readiness } = readinessData;
   const goal = profile?.daily_goal || 50;
@@ -232,6 +225,16 @@ export function TrainingDashboard({ user }: { user: User }) {
     mobility: { label: "Mobilitätstraining", sets: 2, reps: 30, rest: 35 },
   } as const;
   const routine = routineConfig[routineMode];
+
+  const goalEditor = profile && (
+    <DailyGoalEditor
+      userId={user.id}
+      goal={goal}
+      onSaved={(daily_goal) =>
+        setProfile((current) => (current ? { ...current, daily_goal } : current))
+      }
+    />
+  );
 
   const wrap = (node: ReactNode, size: WidgetSize) => (
     <div className={size === "sm" ? "[&>section]:mt-0 [&>div]:mt-0" : "[&>section]:mt-0"}>
@@ -352,7 +355,7 @@ export function TrainingDashboard({ user }: { user: User }) {
           size,
         );
       case "streakFreeze":
-        return wrap(<StreakFreezeCard streak={streak} />, size);
+        return wrap(<StreakFreezeCard streak={runningStreak} />, size);
       case "recoveryCal":
         return wrap(<RecoveryCalendar userId={userId} />, size);
       case "statsRing":
@@ -635,6 +638,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                 {recommendation.title}
               </div>
               <h2 id="sport-today-plan-title">{recommendation.headline}</h2>
+              {goalEditor}
               <p>
                 Dein Fokus: Liegestütze. Ein klarer Plan, saubere Wiederholungen, echter
                 Fortschritt.
@@ -760,6 +764,7 @@ export function TrainingDashboard({ user }: { user: User }) {
             <h2 id="today-plan-title" className="mt-2 text-2xl font-bold">
               {recommendation.headline}
             </h2>
+            {goalEditor}
             <div className="training-plan-metrics mt-4 grid grid-cols-3 gap-2 text-center">
               <PlanMetric label="Sätze" value={recommendation.sets} />
               <PlanMetric label="Wdh. je Satz" value={recommendation.reps} />
@@ -930,7 +935,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                   ? "Wird geladen …"
                   : !workoutAvailable
                     ? "Gerade nicht verfügbar"
-                    : `${weekSessions} ${weekSessions === 1 ? "Einheit" : "Einheiten"} diese Woche`}
+                    : `Liegestütze diese Woche: ${weekSessions}×`}
               </span>
             </summary>
             <DashboardGrid

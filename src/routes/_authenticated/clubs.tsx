@@ -414,7 +414,8 @@ function ClubsPage() {
               </p>
             </div>
             <strong>
-              {totalReps} <span>/ {club.weekly_goal}</span>
+              {totalReps.toLocaleString("de-DE")}{" "}
+              <span>/ {club.weekly_goal.toLocaleString("de-DE")}</span>
             </strong>
             <progress aria-label="Anteil am Wochenziel" value={goalPct} max={100} />
             {goalPct === 100 && <p>Wochenziel erreicht!</p>}

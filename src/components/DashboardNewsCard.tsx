@@ -116,6 +116,7 @@ export function DashboardNewsCard({ userId }: { userId: string }) {
                   <span className="text-sm font-semibold">
                     {isUnread(item) && (
                       <span
+                        role="img"
                         aria-label="ungelesen"
                         className="mr-1 inline-block size-2 rounded-full bg-primary align-middle"
                       />

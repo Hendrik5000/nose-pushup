@@ -285,7 +285,7 @@ export function BattleFriendInvitationPanel({
         {dashboard && dashboard.friends.length > 0 ? (
           <ul
             aria-labelledby="battle-friend-picker-title"
-            className="mt-2 grid gap-2 sm:grid-cols-2"
+            className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2"
           >
             {dashboard.friends.map((friend) => (
               <li key={friend.id}>

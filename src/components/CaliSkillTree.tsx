@@ -91,13 +91,6 @@ function SkillCard({
               : "border-border bg-card/50"
       } backdrop-blur`}
     >
-      {/* Recommended badge */}
-      {isRecommended && !isMastered && !isLocked && (
-        <div className="absolute -top-2 left-4 rounded-full bg-primary px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.15em] text-primary-foreground">
-          Heute empfohlen
-        </div>
-      )}
-
       <div className="flex min-w-0 flex-1 items-start gap-3">
         {/* Icon + status */}
         <div
@@ -115,6 +108,11 @@ function SkillCard({
         </div>
 
         <div className="min-w-0 flex-1">
+          {isRecommended && !isMastered && !isLocked && (
+            <p className="mb-1 w-fit rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+              Heute empfohlen
+            </p>
+          )}
           <div className="flex items-center gap-2 flex-wrap">
             <span
               className={`text-sm font-semibold ${isLocked ? "text-muted-foreground" : "text-foreground"}`}

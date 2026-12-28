@@ -135,8 +135,8 @@ export function getSmartReminder({
   }
   if (streak > 0) {
     return {
-      title: `${streak} Tage Serie`,
-      text: `Noch ${goal - todayReps} Wiederholungen, damit die Serie weiterläuft.`,
+      title: streak === 1 ? "1 Tag Serie" : `${streak} Tage Serie`,
+      text: `Noch ${goal - todayReps} Wiederholungen bis zum Tagesziel. Deine Serie hält schon ein einziges Training am Tag.`,
     };
   }
   return { title: "Heute starten", text: `${goal} Wiederholungen sind dein Ziel – leg los!` };

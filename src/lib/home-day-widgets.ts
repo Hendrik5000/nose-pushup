@@ -84,7 +84,7 @@ export function formatDailyGoalLine(reps: number | null, goal: number): string |
   const safeReps = Math.max(0, Math.floor(reps));
   const safeGoal = Math.floor(goal);
   if (safeReps >= safeGoal) return `Tagesziel erreicht: ${safeReps} / ${safeGoal}`;
-  return `Heute ${safeReps} / ${safeGoal} Wiederholungen`;
+  return `Heute ${safeReps} / ${safeGoal} Liegestütze`;
 }
 
 export function formatPostfachContextLine(

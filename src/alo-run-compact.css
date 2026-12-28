@@ -7,11 +7,14 @@ html:root body main.alo-run-page .alo-run-console {
 }
 html:root body main.alo-run-page .alo-run-header {
   display: grid;
-  grid-template-columns: minmax(0, 5rem) minmax(0, 1fr) minmax(0, 5rem);
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   min-height: 48px;
   min-width: 0;
   gap: 4px;
+}
+html:root body main.alo-run-page .alo-run-header > a {
+  justify-self: start;
 }
 html:root body main.alo-run-page .alo-run-header h1 {
   margin: 0;

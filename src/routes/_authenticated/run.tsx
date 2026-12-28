@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { saveOrQueue } from "@/lib/offline-queue";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { Footprints, MapPin, Pause, Play, Square } from "lucide-react";
+import { formatDecimal } from "@/lib/format-number";
 
 export const Route = createFileRoute("/_authenticated/run")({
   head: () => ({
@@ -310,7 +311,7 @@ function RunPage() {
             {runs.map((r) => (
               <li key={r.id}>
                 <span>
-                  <strong>{(r.distance_m / 1000).toFixed(2)} km</strong>
+                  <strong>{formatDecimal(r.distance_m / 1000, 2)} km</strong>
                   <small>{new Date(r.created_at).toLocaleString("de-DE")}</small>
                 </span>
                 <span>
@@ -350,7 +351,7 @@ function RunPage() {
                 <Footprints size={15} /> Distanz
               </div>
               <div className="alo-run-distance-number font-display font-bold tabular-nums tracking-tight">
-                {km.toFixed(2)}
+                {formatDecimal(km, 2)}
                 <span className="ml-2 text-xl font-semibold text-muted-foreground">km</span>
               </div>
             </div>
@@ -433,7 +434,7 @@ function RunPage() {
               Distanz
             </div>
             <div className="alo-run-distance-number font-display font-bold tabular-nums">
-              {km.toFixed(2)}
+              {formatDecimal(km, 2)}
               <span className="ml-1 text-lg font-medium text-muted-foreground">km</span>
             </div>
 

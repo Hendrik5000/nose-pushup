@@ -4,15 +4,21 @@ import { ShareCard } from "@/components/ShareCard";
 import { isNotifyEnabled, showNotification } from "@/lib/notifications";
 import { getAloOwner } from "@/lib/alo-store";
 import { weeklyReminderKey } from "@/lib/reminder-preferences";
+import { localDateKey } from "@/lib/training-dates";
+import { historyExercise } from "@/lib/workout-history";
 
-type DayStat = { day: string; total_reps: number; sessions: number };
-type WorkoutRow = { count: number; form_score: number | null; created_at: string };
+type WorkoutRow = {
+  exercise_id: string | null;
+  count: number;
+  form_score: number | null;
+  created_at: string;
+};
 
 function mondayOf(offsetWeeks = 0): string {
   const d = new Date();
   const dow = (d.getDay() + 6) % 7;
   d.setDate(d.getDate() - dow - offsetWeeks * 7);
-  return d.toISOString().slice(0, 10);
+  return localDateKey(d);
 }
 
 function addDays(iso: string, n: number): string {
@@ -32,15 +38,14 @@ type WeekSummary = {
 };
 
 /**
- * Wochenrückblick: aggregiert daily_stats + workouts, zeigt diese Woche vs.
- * Vorwoche, teilbar als Bild-Karte. Sonntags optionale Benachrichtigung.
+ * Wochenrückblick aus den gespeicherten Trainings: diese Woche vs. Vorwoche,
+ * teilbar als Bild-Karte. Haltezeiten (Plank) zählen nicht als Wiederholungen. Sonntags optionale Benachrichtigung.
  */
 export function WeeklyReview({ userId, streak }: { userId: string | null; streak: number }) {
   return userId ? <WeeklyReviewForAccount key={userId} userId={userId} streak={streak} /> : null;
 }
 
 function WeeklyReviewForAccount({ userId, streak }: { userId: string; streak: number }) {
-  const [stats, setStats] = useState<DayStat[]>([]);
   const [workouts, setWorkouts] = useState<WorkoutRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
@@ -48,23 +53,14 @@ function WeeklyReviewForAccount({ userId, streak }: { userId: string; streak: nu
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const from = addDays(mondayOf(0), -28); // 4 Wochen + aktuelle
-      const [{ data: ds, error: dsError }, { data: ws, error: wsError }] = await Promise.all([
-        supabase
-          .from("daily_stats")
-          .select("day, total_reps, sessions")
-          .eq("user_id", userId)
-          .gte("day", from)
-          .order("day"),
-        supabase
-          .from("workouts")
-          .select("count, form_score, created_at")
-          .eq("user_id", userId)
-          .gte("created_at", from)
-          .order("created_at"),
-      ]);
-      if (cancelled || getAloOwner() !== userId || dsError || wsError) return;
-      setStats((ds ?? []) as DayStat[]);
+      const { data: ws, error } = await supabase
+        .from("workouts")
+        .select("exercise_id, count, form_score, created_at")
+        .eq("user_id", userId)
+        // A day earlier than the first Monday, because the filter compares in UTC.
+        .gte("created_at", addDays(mondayOf(3), -1))
+        .order("created_at");
+      if (cancelled || getAloOwner() !== userId || error) return;
       setWorkouts((ws ?? []) as WorkoutRow[]);
       setLoaded(true);
     })().catch(() => undefined);
@@ -108,14 +104,15 @@ function WeeklyReviewForAccount({ userId, streak }: { userId: string; streak: nu
     for (let w = 3; w >= 0; w--) {
       const start = mondayOf(w);
       const end = addDays(start, 7);
-      const days = stats.filter((d) => d.day >= start && d.day < end);
-      const wos = workouts.filter(
-        (x) => x.created_at.slice(0, 10) >= start && x.created_at.slice(0, 10) < end,
-      );
-      const reps = days.reduce((s, d) => s + d.total_reps, 0);
-      const sessions = days.reduce((s, d) => s + d.sessions, 0);
-      const activeDays = days.filter((d) => d.total_reps > 0).length;
-      const bestSet = wos.reduce((m, x) => Math.max(m, x.count), 0);
+      const wos = workouts.filter((x) => {
+        const day = localDateKey(new Date(x.created_at));
+        return day >= start && day < end;
+      });
+      const counted = wos.filter((x) => historyExercise(x.exercise_id).unit !== "seconds");
+      const reps = counted.reduce((s, x) => s + x.count, 0);
+      const sessions = wos.length;
+      const activeDays = new Set(wos.map((x) => localDateKey(new Date(x.created_at)))).size;
+      const bestSet = counted.reduce((m, x) => Math.max(m, x.count), 0);
       const forms = wos.map((x) => x.form_score).filter((f): f is number => f != null);
       const avgForm = forms.length
         ? Math.round((forms.reduce((s, f) => s + f, 0) / forms.length) * 10) / 10
@@ -127,11 +124,11 @@ function WeeklyReviewForAccount({ userId, streak }: { userId: string; streak: nu
       out[i].deltaPct = prev > 0 ? Math.round(((out[i].reps - prev) / prev) * 100) : null;
     }
     return out;
-  }, [stats, workouts]);
+  }, [workouts]);
 
   if (!userId || !loaded) return null;
   const current = weeks[weeks.length - 1];
-  if (!current || current.reps === 0) return null;
+  if (!current || current.sessions === 0) return null;
 
   const deltaLabel =
     current.deltaPct == null

@@ -10,6 +10,7 @@ import { DesignView } from "@/components/DesignView";
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { forgetCachedReads } from "@/lib/cached-read";
 import { allSkills } from "@/lib/calisthenics";
 import type { CaliSkill } from "@/lib/calisthenics";
 import { feedbackRep, feedbackSuccess } from "@/lib/feedback";
@@ -167,6 +168,7 @@ function CaliWorkoutScreen() {
     }));
 
     const { error } = await supabase.from("workouts").insert(inserts);
+    if (!error) forgetCachedReads("alo-home-");
     if (!error) {
       feedbackSuccess();
       // Client-side PB update

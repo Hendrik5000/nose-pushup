@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { levelProgress, XP_PER_REP } from "@/lib/level";
+import { historyExercise } from "@/lib/workout-history";
+import { liveStreak, type StreakColumns } from "@/lib/training-streak";
 
 type Workout = {
   id: string;
@@ -10,13 +12,10 @@ type Workout = {
   exercise_id?: string | null;
 };
 
-type ProfileLike = {
+type ProfileLike = StreakColumns & {
   xp: number;
-  current_streak: number;
   longest_streak: number;
-  last_workout_date: string | null;
   best_count: number;
-  streak_freezes: number;
 };
 
 type Props = { profile: ProfileLike; workouts: Workout[] };
@@ -35,13 +34,10 @@ function daysBetween(a: string, b: string) {
 
 export function CoachPanel({ profile, workouts }: Props) {
   const today = new Date().toISOString().slice(0, 10);
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 
   const lp = levelProgress(profile.xp ?? 0);
-  const streak = profile.current_streak ?? 0;
-  const streakActive =
-    profile.last_workout_date === today || profile.last_workout_date === yesterday;
-  const workedOutToday = profile.last_workout_date === today;
+  const { days: streak, trainedToday: workedOutToday, bridged, freezes } = liveStreak(profile);
+  const streakActive = streak > 0;
 
   // Suggested target for today: push best_count by ~10%, min +2, capped for sanity.
   const repsPerSet = Math.max(3, Math.min(20, Math.round((profile.best_count || 9) / 3)));
@@ -61,7 +57,10 @@ export function CoachPanel({ profile, workouts }: Props) {
   const weekWiederholungen = useMemo(() => {
     const cutoff = Date.now() - 7 * 86400000;
     return workouts
-      .filter((w) => +new Date(w.created_at) >= cutoff)
+      .filter(
+        (w) =>
+          +new Date(w.created_at) >= cutoff && historyExercise(w.exercise_id).unit !== "seconds",
+      )
       .reduce((s, w) => s + w.count, 0);
   }, [workouts]);
 
@@ -84,7 +83,9 @@ export function CoachPanel({ profile, workouts }: Props) {
       return {
         tone: "warn" as const,
         title: "Streak in Gefahr",
-        text: `Trainiere heute, sonst reißt deine Serie von ${streak}.`,
+        text: bridged
+          ? `Gestern fehlt. Trainierst du heute, hält ein Schutz deine Serie von ${streak}.`
+          : `Trainiere heute, sonst reißt deine Serie von ${streak}.`,
       };
     }
     const gap = daysBetween(today, profile.last_workout_date);
@@ -93,7 +94,7 @@ export function CoachPanel({ profile, workouts }: Props) {
       title: "Zurück auf die Matte",
       text: `${gap} Tage Pause – ein kurzer Satz reicht, um neu zu starten.`,
     };
-  }, [profile.last_workout_date, workedOutToday, streakActive, streak, lp, today]);
+  }, [profile.last_workout_date, workedOutToday, streakActive, streak, bridged, lp, today]);
 
   if (workouts.length === 0) {
     return (
@@ -148,8 +149,8 @@ export function CoachPanel({ profile, workouts }: Props) {
 
       <div className="mt-4 grid grid-cols-1 gap-2 text-center sm:grid-cols-3">
         <MiniStat label="Streak" value={`${streak}${streakActive ? "🔥" : ""}`} />
-        <MiniStat label="7 Tage" value={String(weekWiederholungen)} />
-        <MiniStat label="Serien-Schutz" value={String(profile.streak_freezes ?? 0)} />
+        <MiniStat label="Wdh. in 7 Tagen" value={String(weekWiederholungen)} />
+        <MiniStat label="Serien-Schutz" value={String(freezes)} />
       </div>
 
       <div className="mt-5">

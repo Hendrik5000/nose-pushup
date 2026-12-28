@@ -19,7 +19,7 @@ export function PostfachItemTitle({ title }: { title: string }) {
     <div className="min-w-0 flex-1">
       <h3
         ref={headingRef}
-        className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]"
+        className="min-w-0 text-sm font-semibold hyphens-auto [overflow-wrap:anywhere]"
         style={
           expanded
             ? undefined
