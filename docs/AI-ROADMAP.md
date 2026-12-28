@@ -3107,3 +3107,5 @@ tests/theme.test.ts
 
 - [x] Lokal geprüft (8b3b9a45, 9ec3977d, 43981c1c) · Battle-Abrechnung, Profilprojektion, Schreibrechte und getrennte Saisonbuchungen. Synthetische PostgreSQL-Rollen einschließlich Fremdkonto, anonymer Rolle und Leitstelle in tests/reward-boundaries.test.ts. Keine echten Konten oder Datenmigration.
 - [ ] Offen vor Freigabe · alle 14 Lovable-Details zuordnen, vertrauenswürdige Quelle für Saison und Micro-Bonus anbinden, weitere XP-Quellen prüfen, vollständige CI und isolierte Integrationsabnahme. Keine Live-Freigabe.
+
+- **2026-12-28 · Codex, GPT-6 / OpenAI · #913** — Bewegungssteuerung und Tagesansichten (255db9c3), Mira-Ordner, Nexus-Hintergründe und Spielesammlungen (aac620cf), Widgets, Trainingsvergleich, Jahresexport und Vitrine (89bdb61e). #909 über 1ea961fa integriert. Lint, TypeScript, Build, fünf Chromium-Fälle und gezielte Node-Tests bestanden. [Nachweise und offene Abnahmen pro ALO-ID](roadmap/ALO-2027-CLAUDE.md). Draft, keine Veröffentlichung.

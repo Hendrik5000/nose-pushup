@@ -100,3 +100,38 @@ Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Ge
 - Prüfbare kleine Commits, alles in diesem großen Draft-PR bündeln. Vor Änderungen an gemeinsamem Code den anderen Branch abgleichen und kommunizieren; keine Force-Pushes.
 - Sicherheitskritische, produktive Datenbankänderungen bleiben getrennt prüfbar, ausdrücklich nicht aktiviert.
 - Pro ID Nachweis, Tests, verbleibende Risiken im Arbeitsregister. Erst nach vollständiger CI und Prüfung freigeben. Keine Veröffentlichung ohne erforderliche Freigabe.
+
+## Arbeitsregister für #913 am 28.12.2026
+
+Hendrik hat Codex die bestehende PR #913 zugewiesen. Jarvis prüft den Merge. Alle Nummern beziehen sich auf die ALO-IDs oben. Die Kontrollkästchen bleiben bis zur jeweiligen vollständigen Abnahme offen.
+
+| IDs | Stand und Nachweis | Verbleibende Prüfung |
+| --- | --- | --- |
+| 001, 004, 006, 007 | 255db9c3 bündelt Zeiten, Dock und Druckreaktionen in alo-interaction.css und alo-motion.css. | Weitere Karten, Buttons und Zusammenspiel mit #908 auf Geräten prüfen. |
+| 002, 003, 005 | alo-page-transition.ts ordnet Startpunkt und Richtung dem Verlauf zu. motion-2027.test.ts und alo-motion.spec.ts prüfen Hin- und Rückweg. | Echte Geräte und verschachtelte Navigation. |
+| 008–010, 121, 122 | #908 enthält Zahlen, Balken, Diagramme, Ringe und Wasserglas. | Nach Integration mit den gemeinsamen Zeiten prüfen. |
+| 011–013, 015, 016 | Bestehende Komponenten bleiben erhalten. | Ladezustände, Menüs, Dialoge, Benachrichtigungen und einmalige Zielrückmeldung offen. |
+| 014 | Gemeinsame Bewegungspräferenz für beide Swipe-Module, module-swipe-gesture und module-swipe-transition getestet. | Horizontal scrollbare Unterseiten auf Touchgeräten prüfen. |
+| 017, 029 | Dock-Ordner öffnen vom Auslöser aus. feedback-safety.test.ts prüft Vibration mit Ein- und Ausschalten. | Physisches Gerät und weitere Rasterordner. |
+| 022, 024, 031–033 | AloDay zeigt eine Begrüßung und wählbare App-Gruppen. alo-day.test.ts und Browserlauf mit Training, Rückkehr und Löschen des Verlaufs. | Tagesmodi sind Verknüpfungen. Persönliche Zusammenfassungen für Schlaf und offene Aufgaben fehlen. |
+| 026–028 | DashboardGrid behält Größen und Inhalte und kann sichtbare Widgets stapeln. dashboard-layout.test.ts prüft unsichtbare Platzhalter. | Größen und direkte Aufgaben-/Zielbedienung auf allen Breiten prüfen. |
+| 035 | Offen | Lange Druckgeste und Tastaturalternative. |
+| 045, 046 | aac620cf ergänzt MiraFolders für beide Verlaufsansichten. alo-day.test.ts prüft Sortierung, entfernte Sitzungen und ungültige Daten. | Lokale Ordnung, keine Gerätesynchronisierung. Mehrere Tabs prüfen. |
+| 050, 087 | Offen | Tatsächliche Audiopegel bei Sprache und Aufnahme prüfen. |
+| 053, 072 | Bestehende Fragenbearbeitung und Aktionskarten, mira-question-flow und mira-action-cards getestet. | Vollständige Vorschau je Aktion und Bearbeiten mit Anhängen prüfen. |
+| 078, 079 | Offen | Appübergreifenden Dialog mit Zustandserhalt prüfen. |
+| 081, 083 | Bestehende NexusMessageRow und NexusReplyPreview, nexus-bubbles und nexus-reply-preview getestet. | Verlaufssprünge bei nachgeladenen Nachrichten. |
+| 092 | Lokale Auswahl aus vier Hintergründen. alo-day.test.ts prüft Kontoschlüssel und Ablehnung freier CSS-Werte. | Kontowechsel im Browser prüfen. |
+| 101–103, 107, 111 | Offen | Freigaben, Banner, Rahmen, Reaktionen und echte Jubiläen. |
+| 123, 129, 131, 132 | Offen | Zeitstrahl, Planänderung, Pausentimer im Hintergrund und Liveansicht. |
+| 127, 135, 140 | 89bdb61e führt TrainingReview ein. alo-training-review.test.ts prüft fünf Grundübungen exemplarisch, Einheiten, Schaltjahr und Datumsgrenzen. | Schätzwerte für Muskeln. Export umfasst das aktuelle Kalenderjahr bis heute bei Auswahl von 366 Tagen. |
+| 141, 142 | Offen | Verifizierten Levelverlauf und einmalige Darstellung prüfen. |
+| 143, 144 | BadgeGallery kombiniert Kategorie und Freischaltstatus. Maximal drei bestätigte Erfolge pro lokaler Vitrine. | Interaktion mit synthetischen Konten und fehlendem Speicher prüfen. |
+| 152, 154, 157 | Offen | Battle-Lobby, bestätigtes Endergebnis und Ranglistenfilter. |
+| 162, 169, 172, 179 | Offen | App-Vorschauen, Editor, Symbole und Reisetagebuch. |
+| 181 | Spiele nach Sammlung und Steuerung filtern. alo-day.test.ts prüft Zukunftsdaten, Sortierung und Verfügbarkeit. | Leere Sammlung und Tastatur am Gerät. |
+| 183, 184 | #909 über main 02a81f53 übernommen. 15 Tests für Neonhain bestanden. | Neue Aktivitäten und vergleichbare Messung auf Referenzgerät offen. |
+| 185, 189 | #910 separat in Arbeit. Grafikoptionen bleiben erhalten. | 3D-Steuerung nach Integration sowie einheitlicher Spielmodus. |
+| 190 | Offen | Freiwilliger, pausierbarer Gesamtrückblick über Training hinaus. |
+
+#911 bleibt separat. Keine produktive Änderung, keine Änderung der Ausnahme #902 und keine Freigabe für #897. Der aktuelle Lovable-Detailbericht liegt nicht verifiziert vor.
