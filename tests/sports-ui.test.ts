@@ -76,7 +76,7 @@ test("Alo Sports is one app entry with days and leagues, preserving legacy links
   const catalog = read("lib/marketplace.ts");
   assert.match(pages[1], /createFileRoute\("\/football"\)/);
   assert.match(pages[1], /Spieltage & Tabelle/);
-  assert.match(navigation, /tab\("live", "Spiele", CalendarDays, \{ to: "\/sports" \}\)/);
+  assert.match(navigation, /tab\("live", "Spiele", Activity, \{ to: "\/sports" \}\)/);
   assert.match(navigation, /tab\("football", "Ligen", Trophy, \{ to: "\/football" \}\)/);
   assert.match(navigation, /pathname.startsWith\("\/match\/"\)/);
   assert.match(home, /id: "sports", title: "Alo Sports"/);
