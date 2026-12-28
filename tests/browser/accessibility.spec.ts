@@ -57,6 +57,9 @@ for (const [scheme, theme] of [
       for (const path of pages.filter((_, index) => index % 2 === half)) {
         let found: string[] = [];
         await open(page, path, async () => {
+          // Loaded on demand, so without waiting the page behind it might be checked instead.
+          if (path.endsWith("#playground"))
+            await expect(page.getByRole("dialog", { name: "Playground" })).toBeVisible();
           found = await problems(page);
         });
         expect.soft(found, path).toEqual([]);

@@ -2,6 +2,20 @@ import { shouldAutoRetryDynamicImport } from "./module-load-error";
 
 const RETRY_KEY = "alo:dynamic-import-recovery-attempted";
 const installed = new WeakSet<Window>();
+let backgroundLoads = 0;
+
+/**
+ * Loads something nobody has asked for yet. If that fails, the open page must not be reloaded
+ * for it, and the one automatic reload stays available for a page that really needs it.
+ */
+export async function loadInBackground<T>(load: () => Promise<T>): Promise<T> {
+  backgroundLoads += 1;
+  try {
+    return await load();
+  } finally {
+    backgroundLoads -= 1;
+  }
+}
 
 /**
  * Vite emits this event when a lazy route chunk or its stylesheet cannot be fetched. A single
@@ -23,7 +37,7 @@ export function installDynamicImportRecovery(): void {
   const onPreloadError = (event: Event) => {
     // The failed lazy route may have been opened while editing another view.
     // Avoid reloading the document without a deliberate choice after interaction.
-    if (interacted) return;
+    if (interacted || backgroundLoads > 0) return;
     const error = (event as Event & { payload?: unknown }).payload;
     let alreadyRetried = false;
 

@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/dialog";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { MarketplaceAppSurface } from "@/components/marketplace/MarketplaceAppSurface";
-import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
+import { MarketplaceManifestView } from "@/components/marketplace/lazy-manifest-view";
 import { reviewMarketplaceDraft } from "@/lib/marketplace-draft-quality";
 import { describeMarketplaceFunctionality } from "@/lib/marketplace-runtime";
 import {

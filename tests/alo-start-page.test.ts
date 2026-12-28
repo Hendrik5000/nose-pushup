@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { hasAloDock } from "../src/lib/alo-area-dock";
 import { getAloStartRedirect } from "../src/lib/alo-start-page";
 import { ALO_DOCK_DEFAULTS } from "../src/lib/alo-dock";
 import { activeAloDockPin } from "../src/lib/alo-dock-active";
@@ -39,10 +40,7 @@ test("the Dashboard is an opt-in dock app and never a default pin", () => {
     activeAloDockPin("/dashboard", [{ id: "dashboard", href: "/dashboard" }], ["dashboard"], []),
     "dashboard",
   );
-  assert.match(
-    read("src/routes/_authenticated/route.tsx"),
-    /useAloDock =[\s\S]*?pathname === "\/dashboard"/,
-  );
+  assert.ok(hasAloDock("/dashboard"));
   // Outside "/" the index match is absent, so the view must read the layout context.
   assert.doesNotMatch(
     read("src/routes/_authenticated/index.tsx"),
