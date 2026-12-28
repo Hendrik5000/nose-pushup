@@ -122,6 +122,16 @@ export function isActionable(item: PostfachItem, now: number = Date.now()): bool
   return false;
 }
 
+/**
+ * Pages on which a window must not open by itself: during a training, a run, a battle or a game the
+ * next tap belongs to that. Push-ups are counted with the nose, which would answer the window.
+ */
+export function holdsPopupsBack(href: string): boolean {
+  return /^\/(workout\/|cali-workout\/|run(?=[?#]|$)|battle\/.|match\/|games\?.*\bgame=)/.test(
+    href,
+  );
+}
+
 export function isUnread(item: PostfachItem, now: number = Date.now()): boolean {
   if (item.readAt) return false;
   if (item.kind === "friend_request" || item.kind === "battle_invitation")

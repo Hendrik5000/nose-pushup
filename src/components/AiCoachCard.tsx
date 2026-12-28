@@ -4,6 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { getCoachAdvice } from "@/lib/coach.functions";
 import { createCoachRequestGuard, isAnonymousCoachIdentity } from "@/lib/coach-safety";
+import { getTrainingWeekBounds, sumTrainingWeekReps } from "@/lib/training-dates";
+import { liveStreak, STREAK_COLUMNS } from "@/lib/training-streak";
 import { getCoachFocus } from "@/lib/workout-plans";
 
 type Advice = {
@@ -88,32 +90,35 @@ export function AiCoachCard() {
           setLoading(false);
           return;
         }
-        const today = new Date().toISOString().slice(0, 10);
-        const [{ data: profile, error: profileError }, { data: stats, error: statsError }] =
+        const week = getTrainingWeekBounds();
+        const [{ data: profile, error: profileError }, { data: workouts, error: workoutsError }] =
           await Promise.all([
             supabase
               .from("profiles")
-              .select("best_count, current_streak")
+              .select(`best_count, ${STREAK_COLUMNS}`)
               .eq("id", u.user.id)
               .maybeSingle(),
             supabase
-              .from("daily_stats")
-              .select("total_reps")
+              .from("workouts")
+              .select("count, created_at")
               .eq("user_id", u.user.id)
-              .eq("day", today)
-              .maybeSingle(),
+              .eq("exercise_id", "pushup")
+              .gte("created_at", week.startInclusive)
+              .lt("created_at", week.endExclusive),
           ]);
         if (!isActive()) return;
-        if (profileError || statsError) {
+        if (profileError || workoutsError) {
           setError("Coach-Daten konnten nicht sicher geladen werden.");
           setLoading(false);
           return;
         }
-        const best = (profile as { best_count?: number } | null)?.best_count ?? 0;
-        const streak = (profile as { current_streak?: number } | null)?.current_streak ?? 0;
-        const todayReps = (stats as { total_reps?: number } | null)?.total_reps ?? 0;
-        const weekReps = todayReps;
-        setFocus(getCoachFocus(best, weekReps, streak));
+        setFocus(
+          getCoachFocus(
+            profile?.best_count ?? 0,
+            sumTrainingWeekReps(workouts ?? []),
+            liveStreak(profile).days,
+          ),
+        );
         await load(false);
       } catch {
         if (!isActive()) return;

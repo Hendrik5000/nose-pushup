@@ -12,6 +12,7 @@ import {
   syncHealthConnect,
   type HealthConnectSummary,
 } from "@/lib/health-connect";
+import { formatDecimal } from "@/lib/format-number";
 
 export function HealthConnectPanel() {
   const [status, setStatus] = useState(() => getHealthConnectStatus());
@@ -160,7 +161,7 @@ export function HealthConnectPanel() {
             <Metric
               label="Schlaf"
               value={
-                summary.sleepMin === undefined ? "—" : `${(summary.sleepMin / 60).toFixed(1)}h`
+                summary.sleepMin === undefined ? "—" : `${formatDecimal(summary.sleepMin / 60)}h`
               }
             />
           </div>

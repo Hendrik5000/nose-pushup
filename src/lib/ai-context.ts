@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { loadMessages, loadRoomsForUser } from "@/lib/chat-backend";
 import { getMiraGrants, type MiraGrants } from "@/lib/alo-store";
 import { getTrainingWeekBounds, sumTrainingWeekReps } from "@/lib/training-dates";
+import { liveStreak, STREAK_COLUMNS } from "@/lib/training-streak";
 
 import type { AppContextPack } from "./mira-context-presentation";
 export type { AppContextPack } from "./mira-context-presentation";
@@ -18,7 +19,7 @@ async function buildTrainingContext(userId: string): Promise<AppContextPack> {
       supabase
         .from("profiles")
         .select(
-          "display_name, level, xp, current_streak, longest_streak, best_count, last_workout_date, birth_year, height_cm, weight_kg, sex, daily_goal",
+          `display_name, level, xp, longest_streak, best_count, birth_year, height_cm, weight_kg, sex, daily_goal, ${STREAK_COLUMNS}`,
         )
         .eq("id", userId)
         .maybeSingle(),
@@ -72,7 +73,7 @@ async function buildTrainingContext(userId: string): Promise<AppContextPack> {
   return {
     trainingIncluded: true,
     roomsIncluded: false,
-    profile: (profile as Record<string, unknown> | null) ?? null,
+    profile: profile ? { ...profile, current_streak: liveStreak(profile).days } : null,
     weekReps,
     weeklyWorkoutCount: weeklyWorkouts.error ? null : (weeklyWorkouts.data?.length ?? 0),
     dailyStatsDays: days.length,

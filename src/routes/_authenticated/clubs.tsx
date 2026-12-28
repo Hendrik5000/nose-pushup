@@ -414,7 +414,8 @@ function ClubsPage() {
               </p>
             </div>
             <strong>
-              {totalReps} <span>/ {club.weekly_goal}</span>
+              {totalReps.toLocaleString("de-DE")}{" "}
+              <span>/ {club.weekly_goal.toLocaleString("de-DE")}</span>
             </strong>
             <progress aria-label="Anteil am Wochenziel" value={goalPct} max={100} />
             {goalPct === 100 && <p>Wochenziel erreicht!</p>}
@@ -455,7 +456,7 @@ function ClubsPage() {
                       </strong>
                       {m.level !== null && <p>Level {m.level}</p>}
                     </div>
-                    <strong>{m.reps}</strong>
+                    <strong>{m.reps.toLocaleString("de-DE")}</strong>
                   </li>
                 ))}
               </ol>
@@ -652,7 +653,7 @@ function ClubsPage() {
                       {row.members} Mitglieder · {tierFor(row.week_reps).label}
                     </p>
                   </div>
-                  <strong>{row.week_reps}</strong>
+                  <strong>{row.week_reps.toLocaleString("de-DE")}</strong>
                 </li>
               ))}
             </ol>

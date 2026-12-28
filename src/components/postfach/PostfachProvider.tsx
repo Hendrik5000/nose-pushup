@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { showNotification } from "@/lib/notifications";
@@ -26,6 +26,7 @@ import {
   countActionable,
   countUnread,
   describePostfachItem,
+  holdsPopupsBack,
   isActionable,
   shouldAnnouncePostfachItem,
   type PostfachItem,
@@ -107,6 +108,7 @@ export function PostfachProvider({
   const [mutationPending, setMutationPending] = useState(false);
   const writeLock = useRef<object | null>(null);
   const [popup, setPopup] = useState<PostfachItem | null>(null);
+  const heldBack = useRouterState({ select: ({ location }) => holdsPopupsBack(location.href) });
   const known = useRef<Set<string> | null>(null);
   const popupSeen = useRef<Set<string>>(new Set());
   const itemsRef = useRef<PostfachItem[]>([]);
@@ -527,18 +529,18 @@ export function PostfachProvider({
     }
   }, [items, popup]);
 
-  // Drop the popup when the invitation was answered elsewhere.
+  // Drop the popup when the invitation was answered elsewhere or ran out while it was held back.
   useEffect(() => {
     if (!popup) return;
-    const latest = items.find((item) => item.id === popup.id);
-    if (latest && !isActionable(latest)) setPopup(null);
-  }, [items, popup]);
+    const latest = items.find((item) => item.id === popup.id) ?? popup;
+    if (!isActionable(latest)) setPopup(null);
+  }, [heldBack, items, popup]);
 
   return (
     <PostfachContext.Provider value={value}>
       {children}
       <BattleInvitationPopup
-        item={popup}
+        item={heldBack ? null : popup}
         onAnswer={async (accept) => {
           if (!popup) return "";
           const item = popup;

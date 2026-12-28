@@ -477,7 +477,7 @@ function ExercisesPage() {
                     {ex.icon}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="text-base font-semibold text-foreground">{ex.name}</span>
                       <span className="rounded-full border border-border bg-secondary/60 px-2 py-0.5 text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
                         {DETECTION_LABEL[ex.detection_type]}

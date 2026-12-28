@@ -531,6 +531,15 @@ Keine DB-/SQL-/DDL-/Migrations-/Schema-/RLS-/Seed-Änderung, keine SQL-Ausführu
 - Offen: Marketplace, Browser, Profil, Einstellungen, Spiele, Sport/Fußball und weitere Werkzeuge einzeln verfeinern; anschließend visuelle Prüfung auf Smartphone, Tablet, Laptop und großen Displays sowie in allen bestehenden Designstilen und Farbwelten.
 
 
+## 2026-12-28 · Alo mit gefülltem Konto · Claude Code
+
+- [x] **Tagesziel:** Startseite, Training und Erinnerung zählen jetzt dasselbe, nämlich die Liegestütze des Tages. Vorher rechnete die Startseite alle Übungen samt Plank-Sekunden zusammen und wechselte den Tag nach UTC. Das Ziel lässt sich auf der Trainingsseite ändern (5 bis 500); offene Karten folgen sofort.
+- [x] **Trainingsserie:** Eine beendete Serie wird nicht mehr als laufend gezeigt (`liveStreak`, gleiche Regel wie der Datenbank-Trigger). Der Knopf „Serie heute schützen“ speicherte nur auf dem Gerät und wirkte nie; die Karte zeigt nun den echten Vorrat und führt zum Shop.
+- [x] **Training:** Die Zählfläche nennt ihren Stand, reagiert auf Enter und Leertaste und beginnt den Countdown bei weiteren Berührungen nicht von vorn. Battle-Einladungen warten, bis Training, Lauf, Battle oder Spiel vorbei sind.
+- [x] **Darstellung:** Fehler mit langen Namen und vollen Listen bei Battle, Programmen, Postfach, Laufen, Clubs, Calisthenics und Wochen-Volumen; Zahlen in deutscher Schreibweise.
+- [x] **Browser-Tests:** `tests/browser/filled-account.ts` liefert ein Konto mit Trainings, Freunden, Battles, Club, Saison und Postfach. Neue Tests prüfen damit Zahlen, Bedienung, Breite (320 und 390 px) und Lesbarkeit.
+- [ ] **Offen:** Rangliste, Freundesliste und öffentliches Profil zeigen weiter die gespeicherte Serie, weil die öffentliche Sicht das letzte Trainingsdatum nicht enthält; das braucht eine Datenbankänderung. „Heute live“ bei Freunden und die Wochensummen in den Coach-Texten nutzen noch `daily_stats`. Echtes Handy, Screenreader und Live-Veröffentlichung nicht geprüft.
+
 ## Phase 1.2 – Vollständiges Alo-Website-Redesign (2026-11-18)
 
 **Code-Durchgang umgesetzt; GitHub-CI vollständig erfolgreich; manuelle visuelle Abnahme noch offen.** Dieser Umfang gilt ausdrücklich für die komplette Website – öffentliche und angemeldete Routen, nicht nur die drei Haupt-Apps oder die Bildschirmgrößen.

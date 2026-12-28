@@ -112,10 +112,11 @@ export function DashboardNewsCard({ userId }: { userId: string }) {
             const { title, body } = describePostfachItem(item);
             return (
               <li key={item.id} className="rounded-xl border border-border/70 bg-background/40 p-3">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm font-semibold">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                  <span className="max-w-full flex-1 basis-32 break-words text-sm font-semibold">
                     {isUnread(item) && (
                       <span
+                        role="img"
                         aria-label="ungelesen"
                         className="mr-1 inline-block size-2 rounded-full bg-primary align-middle"
                       />

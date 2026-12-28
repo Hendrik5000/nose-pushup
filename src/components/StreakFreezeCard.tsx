@@ -1,66 +1,52 @@
-import { useState } from "react";
-import {
-  activateFreezeToday,
-  freezesRemaining,
-  isTodayFrozen,
-  FREEZES_PER_MONTH,
-} from "@/lib/streak-freeze";
-import { feedbackSuccess } from "@/lib/feedback";
+import { Link } from "@tanstack/react-router";
+import { Flame, Snowflake } from "lucide-react";
+import type { LiveStreak } from "@/lib/training-streak";
 
-export function StreakFreezeCard({ streak }: { streak: number }) {
-  const [remaining, setRemaining] = useState(freezesRemaining);
-  const [frozen, setFrozen] = useState(isTodayFrozen);
-  const [msg, setMsg] = useState<string | null>(null);
+function status({ days, trainedToday, bridged, freezes }: LiveStreak): string {
+  if (days === 0) return "Gerade läuft keine Serie. Dein nächstes Training startet eine neue.";
+  if (trainedToday) return "Heute ist erledigt – deine Serie steht.";
+  if (bridged) return "Gestern fehlt. Trainierst du heute, hält ein Schutz deine Serie.";
+  return freezes > 0
+    ? "Trainiere heute, damit deine Serie weiterläuft. Einen verpassten Tag fängt ein Schutz ab."
+    : "Trainiere heute, sonst beginnt deine Serie von vorn.";
+}
 
-  const useFreeze = () => {
-    if (frozen) {
-      setMsg("Deine Trainingsserie ist heute bereits geschützt.");
-      return;
-    }
-    if (remaining <= 0) {
-      setMsg("Diesen Monat sind keine Serien-Schutz-Tage mehr verfügbar.");
-      return;
-    }
-    const ok = activateFreezeToday();
-    if (ok) {
-      feedbackSuccess();
-      setFrozen(true);
-      setRemaining(freezesRemaining());
-      setMsg("Trainingsserie heute geschützt ❄️");
-    }
-  };
-
+/**
+ * The database uses a protection by itself when the next workout is saved, so there is nothing to
+ * switch on here: the card only tells what is stored in the account.
+ */
+export function StreakFreezeCard({ streak }: { streak: LiveStreak }) {
+  const Icon = streak.bridged ? Snowflake : Flame;
   return (
     <section className="mt-4 rounded-3xl border border-border bg-card/60 p-4 backdrop-blur">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            Serien-Schutz
-          </div>
-          <h2 className="mt-1 text-sm font-semibold text-foreground">
-            {frozen ? "Heute geschützt" : "Trainingsserie absichern"}
-          </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {FREEZES_PER_MONTH} Schutz-Tage pro Monat. Deine Serie: {streak} Tage.
-          </p>
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold">Serien-Schutz</h2>
+          <p className="mt-1 text-xs text-muted-foreground">{status(streak)}</p>
         </div>
-        <div className="text-right">
-          <div className="text-2xl">{frozen ? "❄️" : "🔥"}</div>
-          <div className="mt-1 text-[11px] font-semibold tabular-nums text-primary">
-            {remaining} übrig
-          </div>
-        </div>
+        <Icon className="size-6 shrink-0 text-primary" aria-hidden="true" />
       </div>
-
-      <button
-        type="button"
-        onClick={useFreeze}
-        disabled={frozen || remaining <= 0}
-        className="mt-3 w-full rounded-2xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-40"
+      <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+        <div className="rounded-xl bg-background/50 p-3">
+          <dt className="text-muted-foreground">Serie</dt>
+          <dd className="mt-1 text-lg font-bold tabular-nums">
+            {streak.days} {streak.days === 1 ? "Tag" : "Tage"}
+          </dd>
+        </div>
+        <div className="rounded-xl bg-background/50 p-3">
+          <dt className="text-muted-foreground">Schutz übrig</dt>
+          <dd className="mt-1 text-lg font-bold tabular-nums">{streak.freezes}</dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Ein Schutz springt von selbst ein, wenn genau ein Tag fehlt – höchstens einmal pro Woche.
+      </p>
+      <Link
+        to="/season"
+        className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-primary underline-offset-4 hover:underline"
       >
-        {frozen ? "Heute geschützt" : "Serie heute schützen"}
-      </button>
-      {msg && <p className="mt-2 text-center text-[11px] text-muted-foreground">{msg}</p>}
+        Schutz im Belohnungs-Shop holen
+      </Link>
     </section>
   );
 }

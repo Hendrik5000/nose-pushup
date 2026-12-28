@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { STREAK_COLUMNS } from "../src/lib/training-streak.ts";
 import { test } from "node:test";
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
@@ -41,11 +42,15 @@ test("failed or pending workout reads are not presented as an empty history", ()
 test("settings profile queries do not load unrelated health and body-measurement fields", () => {
   assert.match(
     profile,
-    /const PROFILE_SETTINGS_COLS =\s*"id, display_name, avatar_url, xp, current_streak, last_workout_date, share_activity, theme, sound_enabled, haptics_enabled"/,
+    /const PROFILE_SETTINGS_COLS =\s*`id, display_name, avatar_url, xp, share_activity, theme, sound_enabled, haptics_enabled, \$\{STREAK_COLUMNS\}`/,
   );
   assert.match(
     profile,
-    /const PROFILE_TRAINING_COLS =\s*"id, display_name, avatar_url, xp, current_streak, last_workout_date, share_activity, theme, sound_enabled, haptics_enabled, best_count, longest_streak, streak_freezes"/,
+    /const PROFILE_TRAINING_COLS =\s*`\$\{PROFILE_SETTINGS_COLS\}, best_count, longest_streak`/,
+  );
+  assert.equal(
+    STREAK_COLUMNS,
+    "current_streak, last_workout_date, streak_freezes, streak_freeze_week",
   );
   assert.doesNotMatch(profile, /birth_year|height_cm|weight_kg|daily_goal/);
 });

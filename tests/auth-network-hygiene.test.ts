@@ -79,7 +79,10 @@ test("Home and the training app reuse the authenticated route user without extra
 test("background notifications reuse the authenticated user id and contain transient request failures", () => {
   assert.match(notificationsHook, /useNotifications\(userId: string\)/);
   assert.doesNotMatch(notificationsHook, /supabase\.auth\.getUser\(\)/);
-  assert.match(notificationsHook, /profileRead\.error \|\| statsRead\.error/);
+  // Both readers throw on a failed request, and the hook catches that.
+  for (const reader of ["home-profile", "daily-goal"])
+    assert.match(readFileSync(`src/lib/${reader}.ts`, "utf8"), /if \(error\) throw error;/);
+  assert.match(notificationsHook, /\} catch \{\s*\/\/ The reminder is best-effort/);
   assert.match(notificationsHook, /best-effort/);
 });
 
