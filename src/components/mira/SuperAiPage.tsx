@@ -34,7 +34,7 @@ import { copyMiraText, type MiraCopyResult } from "@/apps/mira/mira-copy";
 import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
 import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversationDialog";
 import { MiraVisualAnswerCard } from "@/components/mira/MiraVisualAnswerCard";
-import { MIRA_ACTION_INSTRUCTIONS } from "@/lib/mira-action-cards";
+import { MIRA_ACTION_INSTRUCTIONS, parseLocalMiraTask } from "@/lib/mira-action-cards";
 import { MIRA_VISUAL_INSTRUCTIONS } from "@/lib/mira-visual-answer";
 import {
   MIRA_CHAT_DEADLINE_MS,
@@ -96,6 +96,7 @@ import {
 import {
   ALO_EVENT,
   ALO_REMOTE_EVENT,
+  getAloOwner,
   getAloOwnerEpoch,
   getMiraGrants,
   listAlo,
@@ -1225,14 +1226,25 @@ export function SuperAiPage({
       );
       return null;
     }
+    const localTask =
+      userId &&
+      getAloOwner() === userId &&
+      !options.skipMarketplaceAuthoring &&
+      !options.marketplaceIntent &&
+      submittedAttachments.length === 0
+        ? parseLocalMiraTask(text)
+        : null;
     const productAnswer =
       !options.skipMarketplaceAuthoring &&
       !options.marketplaceIntent &&
       submittedAttachments.length === 0
         ? answerMiraProductQuestion(text)
         : null;
-    if (productAnswer) {
-      // Static installed product catalogue: do not call a model, read private context, or run actions.
+    if (localTask || productAnswer) {
+      // Local product answers and explicit task proposals never execute an action automatically.
+      const reply = localTask
+        ? "Deine Aufgabe ist vorbereitet. Bestätige unten, um sie zu speichern."
+        : productAnswer!.reply;
       setLocal(null);
       setError(null);
       setLastTask("general");
@@ -1245,7 +1257,11 @@ export function SuperAiPage({
       setReplyAnimation({ sessionId: activeId, index: nextMessages.length });
       setMessages([
         ...nextMessages,
-        { role: "assistant", content: productAnswer.reply, visual: productAnswer.visual },
+        {
+          role: "assistant",
+          content: reply,
+          ...(localTask ? { action: localTask } : { visual: productAnswer?.visual }),
+        },
       ]);
       const submittedComposerText = captureMiraComposerTextForSubmission(
         input,
@@ -1260,7 +1276,7 @@ export function SuperAiPage({
           setError("Antwort erstellt, aber Eingabe-Entwurf konnte nicht lokal gespeichert werden.");
         }
       }
-      return productAnswer.reply;
+      return reply;
     }
     const localTemplate =
       options.skipMarketplaceAuthoring || options.marketplaceIntent === "edit-draft"

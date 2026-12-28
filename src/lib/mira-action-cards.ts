@@ -1,6 +1,6 @@
 /** Versionierte, streng validierte Aktionskarten, die Mira im Chat vorschlagen darf. */
 
-import { putAlo, type AloRecord } from "./alo-store";
+import { getAloOwner, getAloOwnerEpoch, putAlo, type AloRecord } from "./alo-store";
 import { ALL_TUTORIALS } from "./tutorials";
 
 export const MIRA_ACTION_SCHEMA_VERSION = 1 as const;
@@ -34,6 +34,28 @@ export type MiraTourActionCard = {
 };
 
 export type MiraActionCard = MiraEntryActionCard | MiraDocumentActionCard | MiraTourActionCard;
+
+/** Explicit local task requests need neither a model nor a network connection. */
+export function parseLocalMiraTask(input: string): MiraEntryActionCard | null {
+  const match = input
+    .trim()
+    .match(
+      /^(?:(?:bitte )?(?:erstelle|erstelle mir|erzeuge|lege an|speichere) (?:eine )?aufgabe|(?:please )?create (?:a )?task|aufgabe|task):[ ]*(.+)$/i,
+    );
+  if (!match) return null;
+  const body = match[1].trim();
+  const date = body.match(/^(.*?) +(?:bis|am|by|on) +(\d{4}-\d{2}-\d{2})$/i);
+  const title = (date ? date[1] : body).trim();
+  const candidate = validateMiraActionCard({
+    type: "createAloEntry",
+    schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
+    kind: "task",
+    title,
+    text: title,
+    ...(date ? { due: date[2] } : {}),
+  });
+  return candidate?.type === "createAloEntry" && candidate.kind === "task" ? candidate : null;
+}
 
 /** Nur endliche, versionierte Formen; alles andere wird verworfen statt geraten. */
 export function validateMiraActionCard(value: unknown): MiraActionCard | null {
@@ -142,8 +164,16 @@ function safeCurrency(value: unknown): string | null {
  * Schreibt den Eintrag nur, wenn diese Funktion durch einen ausdruecklichen
  * Nutzerklick in der UI laeuft. Niemals aus automatischen Antwortpfaden aufrufen.
  */
-export function saveMiraActionEntry(action: MiraActionCard, userId: string): AloRecord {
-  if (!userId) throw new Error("Bitte zuerst anmelden.");
+export function saveMiraActionEntry(
+  action: MiraActionCard,
+  userId: string,
+  expectedEpoch = getAloOwnerEpoch(),
+): AloRecord {
+  if (!userId || getAloOwner() !== userId || expectedEpoch !== getAloOwnerEpoch())
+    throw new Error("Bitte zuerst anmelden oder den Vorschlag erneut öffnen.");
+  const validated = validateMiraActionCard(action);
+  if (!validated) throw new Error("Ungültiger Vorschlag.");
+  action = validated;
   if (action.type === "startTour") {
     throw new Error("Touren werden nicht gespeichert; sie starten nur per Klick im Chat.");
   }

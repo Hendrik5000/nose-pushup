@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { getAloOwnerEpoch } from "@/lib/alo-store";
 import { saveMiraActionEntry, validateMiraActionCard } from "@/lib/mira-action-cards";
 import {
   formatMiraActionAmount,
@@ -38,6 +39,7 @@ type MiraEntry = Exclude<
 function MiraEntryCard({ parsed, userId }: { parsed: MiraEntry; userId: string }) {
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
   const [message, setMessage] = useState("");
+  const ownerEpoch = useRef(getAloOwnerEpoch());
   const writeGate = useRef<"ready" | "saving" | "saved">("ready");
 
   const kindLabel = KIND_LABELS[parsed.kind] ?? "Eintrag";
@@ -46,7 +48,7 @@ function MiraEntryCard({ parsed, userId }: { parsed: MiraEntry; userId: string }
   const save = () => {
     const result = confirmMiraAction(
       writeGate,
-      () => saveMiraActionEntry(parsed, userId),
+      () => saveMiraActionEntry(parsed, userId, ownerEpoch.current),
       () => recordMiraActivity({ userId, kind: "entry", label: activityLabel }),
     );
     if (result === "ignored") return;
