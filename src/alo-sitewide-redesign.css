@@ -276,7 +276,7 @@ html[data-design-style] .alo-module-surface table {
   border-spacing: 0;
 }
 
-html[data-design-style] .alo-module-surface :is(th, [role="columnheader"]) {
+html[data-design-style] .alo-module-surface :is(th:not([scope="row"]), [role="columnheader"]) {
   color: var(--muted-foreground);
   font-size: 0.72rem;
   font-weight: 650;

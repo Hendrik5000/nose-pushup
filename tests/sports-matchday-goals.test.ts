@@ -63,12 +63,11 @@ test("partial source keeps coverage incomplete even with valid loaded scores", (
   assert.equal(result.incomplete, true);
 });
 
-test("Both overview and detail show the same verified count and coverage", async () => {
+test("the matchday header counts goals from this round only and marks an incomplete sum", async () => {
   const { readFileSync } = await import("node:fs");
-  const source = readFileSync("src/routes/sports.tsx", "utf8");
-  assert.match(source, /const goalsCount = goalsSummary.goals \?\? "–";/);
-  assert.equal((source.match(/\{goalsCount\}/g) ?? []).length, 2);
-  assert.match(source, /\{goalsSummary.scoredMatches\}\/\{goalsSummary.startedMatches\} mit Stand/);
-  assert.match(source, /\{goalsCoverage\}/);
-  assert.doesNotMatch(source, /matchdayLabel \|\| "Bundesliga"/);
+  const source = readFileSync("src/routes/football.tsx", "utf8");
+  assert.match(source, /summarizeMatchdayGoals\(round\.matches, partial\)/);
+  assert.match(source, /goals\.goals !== null &&/);
+  assert.match(source, /goals\.incomplete \? "mindestens " : ""/);
+  assert.match(source, /\{finished\} von \{round\.matches\.length\} beendet/);
 });

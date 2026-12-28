@@ -8,6 +8,8 @@ export type FootballTableRow = {
   goals: number;
   opponentGoals: number;
   points: number;
+  icon?: string | null;
+  short?: string | null;
 };
 
 export type FootballMatch = {
@@ -26,6 +28,9 @@ export type FootballMatch = {
   round?: string | null;
   homeIcon?: string | null;
   awayIcon?: string | null;
+  /** Kurzname der Quelle für schmale Zeilen, zum Beispiel „Dortmund“. */
+  homeShort?: string | null;
+  awayShort?: string | null;
   halfTime?: { home: number; away: number } | null;
   scorers?: FootballMatchScorer[];
 };
@@ -377,6 +382,16 @@ function numericOf(value: unknown): number {
   return 0;
 }
 
+/** Ältere Einträge der Quellen beginnen mit http; angezeigt wird immer nur die sichere Adresse. */
+function httpsUrl(value: unknown): string | null {
+  const url = typeof value === "string" ? value.trim().replace(/^http:\/\//i, "https://") : "";
+  return url.startsWith("https://") ? url : null;
+}
+
+function reportedName(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
 function goalsOf(entry: Record<string, unknown>): { home: number; away: number } | null {
   const results = Array.isArray(entry.matchResults) ? entry.matchResults : [];
   if (results.length === 0) return null;
@@ -405,6 +420,8 @@ export function parseFootballTable(value: unknown): FootballTableRow[] {
         goals: numberOf(entry.goals),
         opponentGoals: numberOf(entry.opponentGoals),
         points: numberOf(entry.points),
+        icon: httpsUrl(entry.teamIconUrl),
+        short: reportedName(entry.shortName),
       };
     })
     .filter((row) => row.name.trim().length > 0)
@@ -438,10 +455,6 @@ export function parseFootballMatches(value: unknown): FootballMatch[] {
       const halfAway = reportedNonnegativeInteger(halfTimeEntry.pointsTeam2);
       const halfTime =
         halfHome !== null && halfAway !== null ? { home: halfHome, away: halfAway } : null;
-      const iconOf = (team: Record<string, unknown>): string | null => {
-        const url = team.teamIconUrl;
-        return typeof url === "string" && url.startsWith("https://") ? url : null;
-      };
       const scorers = Array.isArray(entry.goals)
         ? entry.goals
             .flatMap((rawGoal): FootballMatchScorer[] => {
@@ -491,8 +504,10 @@ export function parseFootballMatches(value: unknown): FootballMatch[] {
           status: null,
           venue: null,
           round: null,
-          homeIcon: iconOf(home),
-          awayIcon: iconOf(away),
+          homeIcon: httpsUrl(home.teamIconUrl),
+          awayIcon: httpsUrl(away.teamIconUrl),
+          homeShort: reportedName(home.shortName),
+          awayShort: reportedName(away.shortName),
           halfTime,
           scorers,
         },
@@ -547,6 +562,8 @@ export function parseNationalEvents(value: unknown): FootballMatch[] {
           typeof entry.intRound === "string" && entry.intRound.trim().length > 0
             ? entry.intRound
             : null,
+        homeIcon: httpsUrl(entry.strHomeTeamBadge),
+        awayIcon: httpsUrl(entry.strAwayTeamBadge),
       } satisfies FootballMatch;
     })
     .filter((match): match is FootballMatch => match !== null)
@@ -573,6 +590,7 @@ export function parseSportsDbTable(value: unknown): FootballTableRow[] {
         goals: numericOf(entry.intGoalsFor),
         opponentGoals: numericOf(entry.intGoalsAgainst),
         points: numericOf(entry.intPoints),
+        icon: httpsUrl(entry.strBadge),
       };
     })
     .filter((row) => row.name.trim().length > 0)

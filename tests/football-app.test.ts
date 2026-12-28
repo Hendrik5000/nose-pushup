@@ -330,21 +330,17 @@ test("formatKickOff formats German kick-off times and stays honest without data"
 test("the Alo football route exists and loads real competition data", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/football.tsx"), "utf8");
+  const store = readFileSync(resolve(root, "src/lib/sports-store.ts"), "utf8");
+  const standings = readFileSync(resolve(root, "src/components/sports/StandingsTable.tsx"), "utf8");
   assert.match(route, /createFileRoute\("\/football"\)/);
-  assert.match(
-    route,
-    /footballCompetitionMatchPath\(dataset\.shortcut, resolvedSeasons\[index\]\)/,
-  );
-  assert.match(
-    route,
-    /footballCompetitionTablePath\(competition\.datasets\[0\]\.shortcut, resolvedSeasons\[0\]\)/,
-  );
-  assert.match(route, /parseFootballTable/);
-  assert.match(route, /parseFootballMatches/);
+  assert.match(store, /footballCompetitionMatchPath\(dataset\.shortcut, dataset\.season\)/);
+  assert.match(store, /footballCompetitionTablePath\(dataset\.shortcut, dataset\.season\)/);
+  assert.match(store, /parseFootballTable/);
+  assert.match(store, /parseFootballMatches/);
   assert.match(route, /aria-label="Vorheriger Spieltag"/);
   assert.match(route, /aria-label="Nächster Spieltag"/);
-  assert.match(route, /Keine Tabellendaten verfügbar\./);
-  assert.match(route, /aria-pressed=\{active\}/);
+  assert.match(standings, /Keine Tabellendaten verfügbar\./);
+  assert.match(standings, /aria-pressed=\{view === id\}/);
 });
 
 test("the football app is registered as a declarative Marketplace app", () => {

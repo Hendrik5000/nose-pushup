@@ -170,17 +170,19 @@ test("parseFootballMatches extracts scorers with own-goal and overtime honesty",
   assert.equal(formatFootballScorer(ownGoalMatch[0].scorers![0]), "X. Yver 12'. (Eigentor)");
 });
 
-test("the football route renders the Fotmob-like competition switcher and national view", () => {
+test("the football route switches competitions by link and shows table, matchdays and zones", () => {
   const root = process.cwd();
-  const route = readFileSync(resolve(root, "src/routes/football.tsx"), "utf8");
-  assert.match(route, /FOOTBALL_OPENLIGADB_COMPETITIONS\.map/);
-  assert.match(route, /aria-label="Wettbewerb w\u00e4hlen"/);
-  assert.match(route, /aria-pressed=\{active\}/);
-  assert.match(route, /formatFootballScorer/);
-  assert.match(route, /nationalView/);
-  assert.match(route, /grid-cols-\[1fr_auto_1fr\]/);
-  assert.match(route, /FootballTable competition=\{competition\}/);
-  assert.match(route, /footballTableZone\(competition\.id, row\.position\)/);
+  const read = (file: string) => readFileSync(resolve(root, "src/" + file), "utf8");
+  const route = read("routes/football.tsx");
+  const parts = read("components/sports/SportsParts.tsx");
+  const standings = read("components/sports/StandingsTable.tsx");
+  assert.match(route, /<CompetitionNav competitions=\{competitions\} current=\{competition\.id\}/);
+  assert.match(parts, /aria-current=\{competition\.id === current \? "page" : undefined\}/);
+  assert.match(route, /<StandingsTable/);
+  assert.match(route, /<Matchdays/);
+  assert.match(standings, /footballTableZone\(competition\.id, row\.position\)/);
+  assert.match(standings, /footballTableZoneLabel\(zone\)/);
+  assert.match(read("routes/match.$matchId.tsx"), /formatFootballScorer\(scorer, false\)/);
 });
 
 test("the lib keeps the global-search league names (La Liga, Serie A, Ligue 1 honestly absent from OpenLigaDB catalog)", () => {

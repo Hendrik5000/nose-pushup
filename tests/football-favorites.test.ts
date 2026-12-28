@@ -55,23 +55,28 @@ test("toggleFootballFavorite adds and removes without duplicates", () => {
   assert.equal(isFavoriteTeam(["BVB", "FC Bayern"], "Schalke"), false);
 });
 
-test("the football route wires favorites locally with honest labels and storage", () => {
+test("the sports pages wire favorites to the account with honest labels and storage", () => {
   const root = process.cwd();
-  const route = readFileSync(resolve(root, "src/routes/football.tsx"), "utf8");
-  assert.match(route, /Lieblingsteams/);
-  assert.match(route, /useAccountFootballFavorites\(\)/);
-  assert.doesNotMatch(
-    route,
-    /readFootballFavorites\(window\.localStorage\)|writeFootballFavorites\(/,
-  );
-  const hook = readFileSync(resolve(root, "src/hooks/useAccountFootballFavorites.ts"), "utf8");
+  const read = (file: string) => readFileSync(resolve(root, "src/" + file), "utf8");
+  for (const file of ["routes/sports.tsx", "routes/football.tsx", "routes/match.$matchId.tsx"]) {
+    const route = read(file);
+    assert.match(route, /useAccountFootballFavorites\(\)/);
+    assert.match(route, /favoriteMessage && \(\s*<p role="status"/);
+    assert.doesNotMatch(
+      route,
+      /readFootballFavorites\(window\.localStorage\)|writeFootballFavorites\(/,
+    );
+  }
+  assert.match(read("routes/sports.tsx"), /title="Lieblingsteams"/);
+  const hook = read("hooks/useAccountFootballFavorites.ts");
   assert.match(hook, /toggleAccountFootballFavorite\(current.owner, epoch, team, storage\(\)\)/);
-  assert.match(route, /aus Lieblingsteams entfernen/);
-  assert.match(route, /als Lieblingsteam merken/);
-  assert.match(route, /deinem Konto\s+auf diesem Ger/);
-  assert.match(route, /gespeichert/);
-  assert.match(route, /aria-pressed=\{active\}/);
-  const lib = readFileSync(resolve(root, "src/lib/football-favorites.ts"), "utf8");
+  const parts = read("components/sports/SportsParts.tsx");
+  assert.match(parts, /aus Lieblingsteams entfernen/);
+  assert.match(parts, /als Lieblingsteam merken/);
+  assert.match(parts, /deinem Konto\s+auf diesem Ger/);
+  assert.match(parts, /gespeichert, ohne Cloud-Synchronisierung/);
+  assert.match(parts, /aria-pressed=\{active\}/);
+  const lib = read("lib/football-favorites.ts");
   assert.match(lib, /REIN LOKAL/);
   assert.match(lib, /Kein Cloud-Sync/);
 });

@@ -294,29 +294,29 @@ export const APP_TUTORIALS: readonly Tutorial[] = [
   {
     id: "sports",
     title: "Alo-Sports-Tutorial",
-    description: "Fußball-Übersicht, Spieltage, Tabellen und Lieblingsteams.",
+    description: "Spiele nach Tagen, Ligen, Tabellen und Lieblingsteams.",
     route: "/sports",
     steps: [
       {
-        id: "leagues",
-        title: "Ligen wechseln",
-        text: "Über die Liga-Chips (oder die Seitenleiste) wechselst du zwischen Bundesliga, 2. und 3. Liga, Premier League, La Liga, Serie A, Ligue 1 und der Nationalmannschaft.",
-        selector: 'nav[aria-label="Ligaauswahl"]',
+        id: "days",
+        title: "Tag wählen",
+        text: "Tippe oben auf Gestern, Heute, Morgen oder einen anderen Tag. Über das Kalendersymbol springst du zu einem beliebigen Datum.",
+        selector: 'nav[aria-label="Tage"]',
       },
       {
         id: "live",
         title: "Spiele & Live",
-        text: "In der Übersicht siehst du die geladenen Spiele mit Stand und Status. Live-Informationen sind nur verfügbar, wenn die Datenquelle sie liefert.",
+        text: "Die Spiele stehen nach Liga geordnet, mit Anstoßzeit, Stand und Status. Ein Spiel ist nur dann grün als laufend markiert, wenn die Datenquelle das meldet.",
       },
       {
-        id: "matchdays",
-        title: "Spieltage und Tabellen öffnen",
-        text: "Wähle „Spieltage“ in der Sports-Navigation oder „Alle Spieltage & Tabelle“ in der Übersicht. So wechselst du innerhalb von Alo Sports zur Fußballansicht.",
+        id: "leagues",
+        title: "Ligen, Spieltage und Tabellen öffnen",
+        text: "Tippe auf den Namen einer Liga oder unten auf „Ligen“. Dort findest du Tabelle, Form der Teams und alle Spieltage.",
       },
       {
         id: "favorites",
         title: "Lieblingsteams",
-        text: "Markiere Lieblingsteams — deren Spiele werden dir hervorgehoben zusammengestellt.",
+        text: "Tippe in einer Tabelle oder bei einem Spiel auf den Stern. Die Spiele deiner Lieblingsteams stehen dann ganz oben.",
       },
     ],
   },
@@ -329,7 +329,8 @@ export const APP_TUTORIALS: readonly Tutorial[] = [
       {
         id: "table",
         title: "Tabelle und Spieltage",
-        text: "Im Fußballbereich von Alo Sports findest du die Bundesligatabellen, Spieltage und Ansetzungen. Daten stammen aus OpenLigaDB und TheSportsDB; fehlende Werte werden nicht erfunden.",
+        text: "Wähle oben eine Liga und wechsle zwischen Tabelle und Spielen. Die Tabelle gibt es kurz, vollständig und als Form der letzten Spiele. Daten stammen aus OpenLigaDB und TheSportsDB; fehlende Werte werden nicht erfunden.",
+        selector: 'nav[aria-label="Ligen"]',
       },
       {
         id: "national",
@@ -338,8 +339,8 @@ export const APP_TUTORIALS: readonly Tutorial[] = [
       },
       {
         id: "sidebar",
-        title: "Seitenleiste",
-        text: "Über „Übersicht“ wechselst du zurück zur gemeinsamen Sportübersicht. Gemerkte Lieblingsteams bleiben auf diesem Gerät und in deinem Konto in beiden Ansichten verfügbar.",
+        title: "Zurück zu allen Spielen",
+        text: "Unten bringt dich „Spiele“ zurück zur Tagesansicht. Gemerkte Lieblingsteams bleiben auf diesem Gerät und in deinem Konto in beiden Ansichten verfügbar.",
       },
     ],
   },

@@ -10,7 +10,6 @@ html
     .alo-leaderboard-page,
     .alo-season-page,
     .alo-health-page,
-    .s3-sports,
     .alo-training-focus,
     .alo-calisthenics-page,
     .s3-cali-session,
@@ -80,14 +79,13 @@ html
     :is(
       [data-path],
       [data-format],
-      nav[aria-label="Ligaauswahl"] button,
       .health-category-nav [role="tab"],
       .alo-workout-actions button
     ) {
     min-height: 44px;
     font-weight: 650;
   }
-  & :is([data-path], [data-format], nav[aria-label="Ligaauswahl"] button)[aria-pressed="true"],
+  & :is([data-path], [data-format])[aria-pressed="true"],
   & .health-category-nav [aria-selected="true"],
   & [data-format][aria-pressed="true"] > div {
     background: var(--studio-accent);
@@ -175,58 +173,6 @@ html body main.alo-health-page {
   }
   & .health-category-nav [role="tab"] {
     border-radius: 15px;
-  }
-}
-
-html body main.s3-sports {
-  & > nav {
-    scroll-snap-type: x proximity;
-    scrollbar-width: thin;
-    margin-top: 0;
-  }
-  & > nav button {
-    scroll-snap-align: start;
-  }
-  & .s3-match {
-    padding-block: 0.9rem;
-    border-radius: 16px;
-    overflow-wrap: anywhere;
-  }
-  & .s3-match > p {
-    text-align: center;
-    margin-top: 0.55rem;
-  }
-  & [data-score] {
-    padding: 0.4rem 0.65rem;
-    border-radius: 10px;
-    background: var(--s3-wash);
-  }
-  & [data-score="final"] {
-    background: var(--studio-ink);
-    color: var(--studio-panel);
-  }
-  & [data-score="live"] {
-    background: #067555;
-    color: white;
-  }
-  & tbody tr:hover {
-    background-color: var(--s3-wash);
-  }
-  @media (max-width: 480px) {
-    & .alo-glass-card {
-      padding: 0.85rem;
-    }
-    & .s3-match > .grid > div {
-      flex-direction: column;
-      text-align: center;
-    }
-    & .s3-match .grid p {
-      text-align: center;
-    }
-    & .s3-match button {
-      order: 1;
-      padding: 0.5rem;
-    }
   }
 }
 

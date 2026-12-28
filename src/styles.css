@@ -931,18 +931,6 @@ html[data-design-style="hig"] [role="progressbar"] > div {
   background-color: var(--design-hig-tint);
 }
 
-html[data-design-style="hig"] nav[aria-label="Ligaauswahl"] button {
-  border-color: transparent;
-  background-color: var(--design-hig-fill);
-  color: var(--muted-foreground);
-  box-shadow: none;
-}
-
-html[data-design-style="hig"] nav[aria-label="Ligaauswahl"] button[aria-pressed="true"] {
-  background-color: color-mix(in srgb, var(--design-hig-tint) 16%, transparent);
-  color: var(--design-hig-tint);
-}
-
 html[data-design-style] body {
   font-family: var(--design-body-font);
 }

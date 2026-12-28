@@ -90,7 +90,8 @@ test("parseFootballMatches stays honest when icons, half-time or scores are miss
     },
   ]);
   assert.ok(sparse);
-  assert.equal(sparse.homeIcon, null);
+  // Unsichere Adressen werden nur verschlüsselt geladen, nie über http.
+  assert.equal(sparse.homeIcon, "https://insecure.test/x.png");
   assert.equal(sparse.awayIcon, null);
   assert.equal(sparse.halfTime, null);
   // Laufscore wird auch aus Zeichenketten ehrlich abgeleitet.
@@ -100,46 +101,42 @@ test("parseFootballMatches stays honest when icons, half-time or scores are miss
 
 test("the match detail route renders real data with honest limits", () => {
   const route = readFileSync(resolve(root(), "src/routes/match.$matchId.tsx"), "utf8");
+  const days = readFileSync(resolve(root(), "src/lib/sports-days.ts"), "utf8");
   assert.match(route, /createFileRoute\("\/match\/\$matchId"\)/);
   assert.match(route, /ssr: false/);
-  assert.match(route, /get\("comp"\)/);
-  assert.match(route, /get\("season"\)/);
-  assert.match(route, /FOOTBALL_OPENLIGADB_COMPETITIONS/);
-  assert.match(route, /parseFootballMatches/);
+  assert.match(route, /comp: search\.comp/);
+  assert.match(route, /Number\.isInteger\(season\)/);
+  assert.match(route, /sportsCompetition\(comp\)/);
   assert.match(route, /halfTime/);
   assert.match(route, /formatFootballScorer/);
-  assert.match(route, /footballMatchProgress/);
+  assert.match(route, /sportsMatchState\(match\)/);
+  assert.match(days, /footballMatchProgress/);
   assert.doesNotMatch(route, /Aus Ansetzungszeit abgeleitet/);
   assert.match(route, /Status nicht bestätigt/);
-  assert.match(route, /Aufstellungen, Ballbesitz und Schüsse gibt es dort nicht/);
-  assert.match(route, /Datensatz nicht gefunden/);
+  assert.match(route, /Spielstand nicht gemeldet/);
+  assert.match(route, /Aufstellungen, Ballbesitz und Schüsse gibt es bei OpenLigaDB nicht/);
+  assert.match(route, /Spiel nicht gefunden/);
   assert.match(route, /role="alert"/);
 });
 
-test("sports and football link matches to the detail route", () => {
-  const rootDir = root();
-  const sports = readFileSync(resolve(rootDir, "src/routes/sports.tsx"), "utf8");
-  assert.match(sports, /function MatchRow/);
-  assert.match(sports, /`\/match\/\$\{match\.id\}\?comp=\$\{league\.id\}&season=\$\{season\}`/);
-  // Detail-Links nur für OpenLigaDB-Wettbewerbe — TheSportsDB hat keine Detaildaten.
-  assert.match(sports, /league\.source === "openligadb" && league\.id !== "deutschland"/);
-  assert.match(sports, /footballTableZone\(league\.id, row\.position\)/);
-  assert.match(sports, /ZONE_TEXT_STYLES/);
-  const football = readFileSync(resolve(rootDir, "src/routes/football.tsx"), "utf8");
-  assert.match(football, /function matchDetailHref/);
-  assert.match(football, /detailHref/);
-  assert.match(football, /Spieldetails: \$\{match\.home\} gegen \$\{match\.away\}/);
+test("every match row uses the one guarded link to the detail route", () => {
+  const read = (file: string) => readFileSync(resolve(root(), "src/" + file), "utf8");
+  const parts = read("components/sports/SportsParts.tsx");
+  assert.match(parts, /const link = sportsMatchLink\(match\);/);
+  assert.match(parts, /\{link \? \(\s*<Link \{\.\.\.link\}/);
+  assert.match(read("lib/sports-catalog.ts"), /isClickableFootballMatch\(match\)/);
+  for (const route of ["routes/sports.tsx", "routes/football.tsx"]) {
+    assert.match(read(route), /<SportsMatchCard/);
+    assert.doesNotMatch(read(route), /`\/match\//);
+  }
 });
 
 function root(): string {
   return process.cwd();
 }
-test("the match detail page auto-refreshes only visibly and only while the match is undecided", () => {
+test("the match detail page shares the visible-only refresh and keeps loaded statistics", () => {
   const route = readFileSync(resolve(root(), "src/routes/match.$matchId.tsx"), "utf8");
-  assert.match(route, /FOOTBALL_MATCH_REFRESH_INTERVAL_MS = 60_000/);
-  assert.match(route, /document\.visibilityState !== "visible"\) return;/);
-  // Beendete Spiele werden nicht weiter abgefragt — kein Hintergrund-Polling.
-  assert.match(route, /footballMatchProgress\(current\) === "finished"\) return;/);
-  assert.match(route, /window\.clearInterval\(timer\)/);
-  assert.match(route, /Aktualisiert sich jede Minute, solange du hier bist/);
+  assert.match(route, /useSportsAutoRefresh\(\[planId\]\);/);
+  assert.doesNotMatch(route, /setInterval/);
+  assert.match(route, /snapshot=\{statistics\} onLoaded=\{setStatistics\}/);
 });

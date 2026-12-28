@@ -19,8 +19,8 @@ test("merged Sports and football are one app but both existing tutorial IDs rema
   assert.match(section, /id: "sports",/);
   assert.match(section, /id: "football",/);
   assert.match(section, /Alo Sports · Fußball-Spieltage/);
-  assert.match(section, /Alle Spieltage & Tabelle/);
-  assert.match(section, /wenn die Datenquelle sie liefert/);
+  assert.match(section, /Dort findest du Tabelle, Form der Teams und alle Spieltage/);
+  assert.match(section, /wenn die Datenquelle das meldet/);
   assert.doesNotMatch(section, /Die Fußball-App/);
 });
 
