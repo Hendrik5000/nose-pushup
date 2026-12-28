@@ -91,9 +91,7 @@ function Consent() {
       <div className="w-full max-w-sm rounded-3xl border border-border bg-card/60 p-6 backdrop-blur">
         <div className="mb-6 flex items-center justify-center gap-2">
           <div className="h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_12px_var(--color-primary)]" />
-          <span className="text-sm font-medium tracking-widest uppercase text-muted-foreground">
-            Alo · Kontozugriff
-          </span>
+          <span className="text-sm font-medium text-muted-foreground">Alo · Kontozugriff</span>
         </div>
         <h1 className="text-xl font-semibold tracking-tight">
           Darf <bdi>{clientName}</bdi> auf dein Konto zugreifen?

@@ -26,10 +26,7 @@ export function ReadinessSummary({
       data-health-compact-card={compact || undefined}
     >
       <div className="alo-health-card-head flex items-center justify-between gap-3">
-        <div
-          className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground"
-          id="readiness-title"
-        >
+        <div className="text-xs text-muted-foreground" id="readiness-title">
           {compact ? "Tagesform" : "Tagesform (Readiness)"}
         </div>
         {(!compact || readiness.available) && (
@@ -102,7 +99,7 @@ export function ReadinessSummary({
       </details>
       {history.length > 1 && (
         <div className="mt-4 border-t border-border pt-3">
-          <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
+          <div className="text-xs text-muted-foreground">
             Letzte {history.length} berechnete Tage (Wert / 100)
           </div>
           <ol className="mt-2 flex h-10 items-end gap-1" aria-label="Readiness-Verlauf">

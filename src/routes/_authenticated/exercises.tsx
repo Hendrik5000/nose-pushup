@@ -1,10 +1,14 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { DesignView } from "@/components/DesignView";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { ExerciseMeta } from "@/lib/exercises";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
 import { searchExerciseCatalog } from "@/lib/exercise-catalog";
 import { CALI_PATHS, getSkillStatus } from "@/lib/calisthenics";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
@@ -38,36 +42,29 @@ const DETECTION_LABEL: Record<ExerciseMeta["detection_type"], string> = {
   combo: "Kombi",
 };
 
+const NO_EXERCISES: ExerciseMeta[] = [];
+
+async function readExercises(user: { id: string }) {
+  const [exercises, profile] = await Promise.all([
+    supabase.from("exercises").select("*").order("sort_order").then(rowsOrThrow),
+    // The list is useful without the bests, so a failure here does not take it away.
+    supabase.from("profiles").select("personal_bests, best_count").eq("id", user.id).maybeSingle(),
+  ]);
+  const { personal_bests, best_count } = (profile.data ?? {}) as Partial<Profile>;
+  const bests = { ...personal_bests };
+  if (best_count && !bests.pushup) bests.pushup = best_count;
+  return { exercises: (exercises ?? []) as ExerciseMeta[], bests: profile.error ? null : bests };
+}
+
 function ExercisesPage() {
   const { user } = Route.useRouteContext();
-  const [exercises, setExercises] = useState<ExerciseMeta[]>([]);
-  const [bests, setBests] = useState<Record<string, number>>({});
-  const [loading, setLoading] = useState(true);
+  const { data, failed, reload } = usePageData(user.id, () => readExercises(user));
+  const exercises = data?.exercises ?? NO_EXERCISES;
+  /** null while the bests are unknown: then the page claims none. */
+  const knownBests = data?.bests ?? null;
+  const bests = knownBests ?? {};
   const [exerciseSearch, setExerciseSearch] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-
-  useEffect(() => {
-    (async () => {
-      const [{ data: ex }, profileRes] = await Promise.all([
-        supabase.from("exercises").select("*").order("sort_order"),
-        user
-          ? supabase
-              .from("profiles")
-              .select("personal_bests, best_count")
-              .eq("id", user.id)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
-      ]);
-      if (ex) setExercises(ex as ExerciseMeta[]);
-      const p = (profileRes as { data: Profile | null }).data;
-      if (p) {
-        const pb = { ...(p.personal_bests ?? {}) };
-        if (p.best_count && !pb.pushup) pb.pushup = p.best_count;
-        setBests(pb);
-      }
-      setLoading(false);
-    })();
-  }, [user]);
 
   // ── Cali summary stats ──────────────────────────────────────────────────────
   const totalCaliSkills = CALI_PATHS.flatMap((p) => p.skills).length;
@@ -82,7 +79,8 @@ function ExercisesPage() {
     exercises.filter((ex) => !ex.id.startsWith("cali_")),
     exerciseSearch,
   ).filter((ex) => !favoriteIds || favoriteIds.includes(ex.id));
-  const results = !loading && (
+  const hasExercises = exercises.some((ex) => !ex.id.startsWith("cali_"));
+  const results = hasExercises && (
     <div className="fit-results">
       <span role="status">{standardExercises.length} Treffer</span>
       {(exerciseSearch || favoritesOnly) && (
@@ -102,6 +100,19 @@ function ExercisesPage() {
     favoritesOnly && (favoriteIds?.length ?? 0) === 0
       ? "Noch keine Favoriten markiert - tippe in einer Übung auf den Stern."
       : "Keine passende Übung gefunden.";
+
+  /** In place of the exercises: on their way, not loaded, or really none. */
+  const listState =
+    !hasExercises &&
+    (failed ? (
+      <LoadProblem onRetry={() => void reload()}>
+        Die Übungen konnten nicht geladen werden.
+      </LoadProblem>
+    ) : !data ? (
+      <LoadWaiting onRetry={() => void reload()}>Übungen werden geladen …</LoadWaiting>
+    ) : (
+      <p className="py-7 text-center text-sm text-muted-foreground">Keine Übungen verfügbar.</p>
+    ));
 
   return (
     <>
@@ -132,7 +143,7 @@ function ExercisesPage() {
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-primary">
                     <Activity size={16} /> Progression System{" "}
                     <span className="rounded-full bg-primary/15 px-2 py-1 text-[9px]">NEU</span>
                   </div>
@@ -163,7 +174,7 @@ function ExercisesPage() {
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold">{path.name}</span>
                         <span className="text-xs text-muted-foreground">
-                          {mastered}/{path.skills.length} Skills
+                          {knownBests ? mastered : "–"}/{path.skills.length} Skills
                         </span>
                       </span>
                     </div>
@@ -174,7 +185,7 @@ function ExercisesPage() {
                 <div className="mb-2 flex justify-between text-xs text-muted-foreground">
                   <span>Skills gemeistert</span>
                   <span className="font-semibold tabular-nums text-foreground">
-                    {masteredCaliSkills} / {totalCaliSkills}
+                    {knownBests ? masteredCaliSkills : "–"} / {totalCaliSkills}
                   </span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-secondary">
@@ -185,7 +196,7 @@ function ExercisesPage() {
                     }}
                   />
                 </div>
-                {activeCaliSkill && (
+                {knownBests && activeCaliSkill && (
                   <p className="mt-2 text-xs text-muted-foreground">
                     Nächster Skill:{" "}
                     <span className="font-semibold text-foreground">{activeCaliSkill.name}</span>
@@ -226,26 +237,12 @@ function ExercisesPage() {
               </button>
             </div>
             {results}
-            {loading && (
-              <div
-                aria-live="polite"
-                className="rounded-3xl border border-border bg-card/50 p-8 text-center text-sm text-muted-foreground"
-              >
-                Übungen werden geladen …
+            {listState}
+            {hasExercises && standardExercises.length === 0 && (
+              <div className="rounded-3xl border border-border bg-card/50 p-5 text-center text-sm text-muted-foreground">
+                {standardEmptyMessage}
               </div>
             )}
-            {!loading && exercises.filter((ex) => !ex.id.startsWith("cali_")).length === 0 && (
-              <div className="rounded-3xl border border-border bg-card/50 p-8 text-center text-sm text-muted-foreground">
-                Keine Übungen verfügbar.
-              </div>
-            )}
-            {!loading &&
-              exercises.some((ex) => !ex.id.startsWith("cali_")) &&
-              standardExercises.length === 0 && (
-                <div className="rounded-3xl border border-border bg-card/50 p-5 text-center text-sm text-muted-foreground">
-                  {standardEmptyMessage}
-                </div>
-              )}
             <div className="grid gap-3 sm:grid-cols-2">
               {standardExercises.map((ex) => {
                 const best = bests[ex.id] ?? 0;
@@ -270,7 +267,7 @@ function ExercisesPage() {
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="text-lg font-bold">{ex.name}</span>
-                        <span className="rounded-full border border-border bg-secondary/60 px-2 py-1 text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+                        <span className="rounded-full border border-border bg-secondary/60 px-2 py-1 text-xs text-muted-foreground">
                           {DETECTION_LABEL[ex.detection_type]}
                         </span>
                       </span>
@@ -279,14 +276,16 @@ function ExercisesPage() {
                           {ex.description}
                         </span>
                       )}
-                      <span className="mt-3 block text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                      <span className="mt-3 block text-xs text-muted-foreground">
                         {best > 0 ? (
                           <>
                             Best{" "}
                             <b className="ml-1 tabular-nums text-foreground">{`${best}${ex.unit === "seconds" ? "s" : ""}`}</b>
                           </>
-                        ) : (
+                        ) : knownBests ? (
                           "Noch kein Bestwert"
+                        ) : (
+                          "Bestwert nicht geladen"
                         )}
                       </span>
                     </span>
@@ -299,23 +298,15 @@ function ExercisesPage() {
               })}
             </div>
           </section>
-          <div className="lg:col-start-2"></div>
         </main>
       </DesignView>
       <DesignView variant="classic">
         <main className="classic-only alo-tablet-training alo-exercises-page mx-auto grid fit-layout min-h-[100dvh] content-start w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
-          <header className="flex flex-wrap items-center justify-between lg:col-span-2">
-            <Link
-              to="/"
-              className="inline-flex items-center whitespace-nowrap text-xs uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground transition"
-            >
-              ← Startseite
-            </Link>
-            <span className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
-              Übungen
-            </span>
-            <span className="w-12" />
-          </header>
+          <AppPageHeader
+            title="Übungen"
+            subtitle="Gezählt per Nase, Bewegungssensor oder Timer"
+            className="lg:col-span-2"
+          />
 
           <HomeAppMenuSidebar
             ariaLabel="Training"
@@ -323,13 +314,6 @@ function ExercisesPage() {
           >
             <TrainingActionsSidebar activePage="exercises" />
           </HomeAppMenuSidebar>
-          <section className="mt-6 lg:col-start-2">
-            <h1 className="text-2xl font-bold tracking-tight text-balance">Wähle deine Übung</h1>
-            <p className="mt-1 text-sm text-muted-foreground text-pretty">
-              Jede Übung zählt automatisch — per Nase, Bewegungssensor oder Timer.
-            </p>
-          </section>
-
           {/* ── Calisthenics Hero Card ──────────────────────────────────────────── */}
           <section className="mt-5 lg:col-start-2">
             <Link
@@ -342,14 +326,12 @@ function ExercisesPage() {
               <div className="relative flex items-start justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-primary">
-                      Skill Progression
-                    </span>
-                    <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-primary">
-                      NEU
+                    <span className="text-xs font-semibold text-primary">Skill Progression</span>
+                    <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold text-primary">
+                      Neu
                     </span>
                   </div>
-                  <h2 className="mt-1.5 text-3xl font-bold tracking-tight">Calisthenics 🤸</h2>
+                  <h2 className="mt-1.5 text-3xl font-bold tracking-tight">Calisthenics</h2>
                   <p className="mt-1.5 text-sm text-muted-foreground text-pretty leading-relaxed">
                     Planche · Front Lever · Handstand — strukturiertes Skill-Training mit
                     Progression Gates, Belastungssteuerung und täglichem Check-in.
@@ -368,10 +350,10 @@ function ExercisesPage() {
                       key={path.id}
                       className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/40 px-3 py-1.5"
                     >
-                      <span className="text-base leading-none">{path.icon}</span>
+                      <EmojiIcon value={path.icon} className="h-4 w-4" />
                       <span className="text-xs font-medium text-foreground">{path.name}</span>
                       <span className="text-[10px] tabular-nums text-muted-foreground">
-                        {mastered}/{path.skills.length}
+                        {knownBests ? mastered : "–"}/{path.skills.length}
                       </span>
                     </div>
                   );
@@ -381,10 +363,10 @@ function ExercisesPage() {
               {/* Progress row */}
               <div className="relative mt-4 flex items-center gap-3">
                 <div className="flex-1">
-                  <div className="mb-1 flex justify-between text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                  <div className="mb-1 flex justify-between text-xs text-muted-foreground">
                     <span>Skills gemeistert</span>
                     <span className="font-semibold text-foreground tabular-nums">
-                      {masteredCaliSkills} / {totalCaliSkills}
+                      {knownBests ? masteredCaliSkills : "–"} / {totalCaliSkills}
                     </span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
@@ -395,7 +377,7 @@ function ExercisesPage() {
                       }}
                     />
                   </div>
-                  {activeCaliSkill && (
+                  {knownBests && activeCaliSkill && (
                     <p className="mt-1 text-[11px] text-muted-foreground">
                       Nächster Skill:{" "}
                       <span className="font-medium text-foreground">{activeCaliSkill.name}</span>
@@ -411,9 +393,7 @@ function ExercisesPage() {
 
           {/* ── Standard Exercises ─────────────────────────────────────────────── */}
           <section className="mt-5 flex-1 space-y-3 lg:col-start-2">
-            <h2 className="text-[10px] font-semibold uppercase tracking-[0.25em] text-muted-foreground">
-              Klassische Übungen
-            </h2>
+            <h2 className="text-xs font-semibold text-muted-foreground">Klassische Übungen</h2>
             <div className="flex flex-wrap items-center gap-2">
               <label className="min-w-0 flex-1">
                 <span className="sr-only">Übungen durchsuchen</span>
@@ -445,24 +425,12 @@ function ExercisesPage() {
             </div>
             {results}
 
-            {loading && (
-              <div className="rounded-2xl border border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">
-                Lade…
+            {listState}
+            {hasExercises && standardExercises.length === 0 && (
+              <div className="rounded-2xl border border-border bg-card/40 p-5 text-center text-sm text-muted-foreground">
+                {standardEmptyMessage}
               </div>
             )}
-
-            {!loading && exercises.length === 0 && (
-              <div className="rounded-2xl border border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">
-                Keine Übungen verfügbar.
-              </div>
-            )}
-            {!loading &&
-              exercises.some((ex) => !ex.id.startsWith("cali_")) &&
-              standardExercises.length === 0 && (
-                <div className="rounded-2xl border border-border bg-card/40 p-5 text-center text-sm text-muted-foreground">
-                  {standardEmptyMessage}
-                </div>
-              )}
 
             {standardExercises.map((ex) => {
               const best = bests[ex.id] ?? 0;
@@ -473,13 +441,13 @@ function ExercisesPage() {
                   params={{ exerciseId: ex.id }}
                   className="group flex items-center gap-4 rounded-3xl border border-border bg-card/50 p-4 backdrop-blur transition active:scale-[0.98] hover:border-primary/40"
                 >
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-border bg-background/50 text-3xl">
-                    {ex.icon}
-                  </div>
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-muted">
+                    <EmojiIcon value={ex.icon} />
+                  </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="text-base font-semibold text-foreground">{ex.name}</span>
-                      <span className="rounded-full border border-border bg-secondary/60 px-2 py-0.5 text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+                      <span className="rounded-full border border-border bg-secondary/60 px-2 py-0.5 text-xs text-muted-foreground">
                         {DETECTION_LABEL[ex.detection_type]}
                       </span>
                     </div>
@@ -488,7 +456,7 @@ function ExercisesPage() {
                         {ex.description}
                       </p>
                     )}
-                    <div className="mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                    <div className="mt-1 text-xs text-muted-foreground">
                       Best:{" "}
                       <span className="tabular-nums text-foreground">
                         {best > 0 ? `${best}${ex.unit === "seconds" ? "s" : ""}` : "—"}
@@ -502,8 +470,6 @@ function ExercisesPage() {
               );
             })}
           </section>
-
-          <div className="lg:col-start-2"></div>
         </main>
       </DesignView>
     </>

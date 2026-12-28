@@ -172,14 +172,14 @@ export function NeonhainSaveControls({
   }
 
   return (
-    <details className="grid gap-2 text-sm" data-revision={version}>
+    <details data-revision={version}>
       <summary>Spielstände</summary>
-      <p className="text-xs text-slate-400">
+      <p className="alo-game-menu-note">
         Lokal in diesem Browser, getrennt pro Alo-Konto. Keine Cloud-Synchronisierung. Speichert
         Garage, aktives Auto, Fahrprofile, Punkte und Budget. Beim Laden beginnt die Fahrt am
         normalen Startort; laufende Missionen werden nicht gespeichert.
       </p>
-      <label className="grid gap-1">
+      <label>
         Speicherplatz
         <select
           value={slot}
@@ -198,9 +198,9 @@ export function NeonhainSaveControls({
           ))}
         </select>
       </label>
-      <div className="grid gap-1">
+      <div className="grid gap-2">
         <button
-          className="neonhain-pause-action"
+          className="alo-game-action"
           type="button"
           disabled={busy}
           onClick={() => begin("capture")}
@@ -208,7 +208,7 @@ export function NeonhainSaveControls({
           {overwrite === "capture" ? "Platz überschreiben" : "Spielstand sichern"}
         </button>
         <button
-          className="neonhain-pause-action"
+          className="alo-game-action"
           type="button"
           disabled={busy || !lookup(slot)}
           onClick={() => request("restore")}
@@ -216,7 +216,7 @@ export function NeonhainSaveControls({
           Vor Spielstart laden
         </button>
         <button
-          className="neonhain-pause-action"
+          className="alo-game-action"
           type="button"
           disabled={busy || !lookup(slot)}
           onClick={exportFile}
@@ -224,7 +224,7 @@ export function NeonhainSaveControls({
           Datei exportieren
         </button>
         <button
-          className="neonhain-pause-action"
+          className="alo-game-action"
           type="button"
           disabled={busy}
           onClick={() => begin("import")}

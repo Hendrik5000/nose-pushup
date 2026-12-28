@@ -12,7 +12,8 @@ html
     .social-pass,
     .social-friends,
     .social-ring,
-    .social-gym) {
+    .social-gym
+  ) {
   color: var(--studio-ink);
   & :is(h2, h3:not(article h3)) {
     font-size: 1.22rem !important;
@@ -35,7 +36,6 @@ html
   }
   & :is([data-self="true"], #social-my-rank, article[data-unread="true"]) {
     background: color-mix(in srgb, var(--studio-accent) 9%, var(--studio-panel)) !important;
-    box-shadow: inset 4px 0 var(--studio-accent) !important;
   }
   & :is(section, h2, div)[id] {
     scroll-margin-top: 7rem;
@@ -62,7 +62,7 @@ html
     color: var(--accent-text);
   }
   & .social-chip[aria-pressed="true"],
-  & .social-contact button:first-child,
+  & .social-contact button[data-tone="primary"],
   &.social-gym button[aria-expanded="true"] {
     background: var(--studio-accent);
     color: var(--primary-foreground);
@@ -89,8 +89,42 @@ html body :is(.social-friends [role="tablist"], .social-metrics > div) {
 .social-contact {
   padding: 1rem;
 }
-.social-contact > div:last-child > div {
-  justify-content: flex-start;
+/* Freunde: eine Reihe je Person. Die Nachricht nimmt den Platz, der Rest sind runde Symbole. */
+.social-contact {
+  container-type: inline-size;
+}
+.social-contact-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.social-contact-question {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+html body .social-friends .social-contact .social-contact-button {
+  gap: 0.45rem;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+}
+html body .social-friends .social-contact .social-contact-button[data-icon] {
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+html body .social-friends .social-contact .social-contact-button[data-tone="primary"] {
+  flex: 1;
+  border-color: transparent;
+}
+html body .social-friends .social-contact .social-contact-button[data-tone="danger"] {
+  color: var(--danger-text);
+}
+@container (max-width: 17.5rem) {
+  .social-contact-button[data-tone="primary"] > span {
+    display: none;
+  }
 }
 .social-contact [title] {
   font-size: 1rem;
@@ -149,9 +183,6 @@ html body #battle-ranking {
     var(--studio-panel) 35%,
     color-mix(in srgb, var(--studio-accent) 15%, var(--studio-panel))
   ) !important;
-}
-#social-rivals li {
-  border-inline-start: 3px solid var(--studio-accent);
 }
 #social-rounds > div {
   flex-wrap: wrap;
@@ -309,7 +340,8 @@ html body .social-call {
       .alo-season-page,
       .alo-battle-league-page,
       .alo-clubs-page,
-      .social-gym)
+      .social-gym
+    )
     button:enabled {
     transition:
       scale 0.16s ease,
@@ -336,7 +368,8 @@ html body .social-call {
       .alo-season-page,
       .alo-battle-league-page,
       .alo-clubs-page,
-      .social-gym)
+      .social-gym
+    )
     * {
     animation: none !important;
     transition: none !important;

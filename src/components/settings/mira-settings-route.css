@@ -11,39 +11,6 @@ html body main.alo-mira-preferences[data-preferences="mira"] {
   background: var(--mira-pref-paper);
   color: var(--mira-pref-ink);
 }
-html body main.alo-mira-preferences[data-preferences="mira"] > header {
-  display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0 0 0.85rem;
-}
-html body main.alo-mira-preferences[data-preferences="mira"] > header h1 {
-  margin: 0;
-  color: var(--mira-pref-ink);
-  font-size: clamp(1.16rem, 4vw, 1.7rem);
-  line-height: 1.18;
-  font-weight: 720;
-  letter-spacing: -0.035em;
-}
-html body main.alo-mira-preferences[data-preferences="mira"] > header a {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--mira-pref-panel);
-  color: var(--mira-pref-ink);
-}
-.alo-mira-preferences-header a > span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 .alo-mira-preferences .alo-provider-settings[data-provider-compact] {
   --provider-ink: var(--mira-pref-ink);
   --provider-muted: var(--mira-pref-muted);

@@ -99,9 +99,7 @@ export function MarketplaceManifestView({
                   key={`stats-${index}-item-${itemIndex}`}
                   className="min-w-0 rounded-2xl bg-card px-4 py-3"
                 >
-                  <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                    {item.label}
-                  </dt>
+                  <dt className="text-xs text-muted-foreground">{item.label}</dt>
                   <dd className="mt-0.5 break-words text-sm font-bold">{item.value}</dd>
                 </div>
               ))}

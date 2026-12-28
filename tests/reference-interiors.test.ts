@@ -104,9 +104,8 @@ test("importing into a full history does not silently discard a prior session", 
   );
 });
 
-test("performance coach shares the AI workspace while classic remains selectable", () => {
-  assert.match(read("routes/_authenticated/coach.tsx"), /<SuperAiPage userId=\{user\.id\} \/>/);
-  assert.match(read("routes/_authenticated/coach.tsx"), /<DesignView variant="classic">/);
+test("the coach is its own page and leads into the AI workspace", () => {
+  assert.match(read("routes/_authenticated/coach.tsx"), /Health Coach direkt in Mira öffnen/);
   assert.match(read("components/AiCoachCard.tsx"), /to="\/ai"/);
   assert.match(read("components/mira/SuperAiPage.tsx"), /useState<SportAiView>\("chat"\)/);
   assert.match(read("components/mira/SuperAiPage.tsx"), /sport-ai-chat-options/);

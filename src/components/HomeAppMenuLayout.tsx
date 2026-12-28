@@ -49,9 +49,7 @@ export function HomeAppMenuLayout({
         <header className="flex items-start justify-between gap-6 border-b border-border/60 pb-6">
           <div className="min-w-0">
             {eyebrow && (
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--menu-accent-text)]">
-                {eyebrow}
-              </p>
+              <p className="text-xs font-semibold text-[var(--menu-accent-text)]">{eyebrow}</p>
             )}
             <h1
               id="home-app-menu-title"

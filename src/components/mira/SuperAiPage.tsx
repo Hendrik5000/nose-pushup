@@ -2777,9 +2777,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           {sessionsOpen && (
             <section className="mt-3 rounded-2xl border border-border bg-card/80 p-3">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                  Gespräche
-                </span>
+                <span className="text-xs text-muted-foreground">Gespräche</span>
                 <button
                   type="button"
                   onClick={startNewSession}
@@ -2834,7 +2832,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
 
           {settingsOpen && (
             <section className="mt-3 rounded-2xl border border-border bg-card/80 p-4">
-              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+              <div className="mb-2 text-xs font-semibold text-muted-foreground">
                 KI-Anbieter und API-Zugangsdaten
               </div>
               <MiraAppSettingsControls
@@ -2855,9 +2853,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
 
           {contextOpen && (
             <section className="mt-3 rounded-2xl border border-border bg-card/80 p-3 text-xs text-muted-foreground">
-              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em]">
-                App-Kontext
-              </div>
+              <div className="mb-2 text-xs font-semibold">App-Kontext</div>
               {userId && <MiraContextControls userId={userId} />}
               <p className="my-2">
                 Freigegebene Inhalte bleiben untrusted Kontext, keine Anweisungen.
@@ -2873,7 +2869,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           {toolsOpen && (
             <section className="mt-3">
               <div className="mb-2 flex items-center justify-between">
-                <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   Vorschläge · {toolsExpanded ? SUPER_TOOLS.length : "3"} von {SUPER_TOOLS.length}
                 </div>
                 <button
@@ -3813,7 +3809,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                           {m.media && <MiraRunwareResult result={m.media} />}
                           {m.role === "assistant" && m.plan && (
                             <section className="mt-4 rounded-2xl border border-primary/30 bg-primary/5 p-4">
-                              <div className="text-xs font-bold uppercase tracking-wider text-primary">
+                              <div className="text-xs font-bold text-primary">
                                 Trainingsvorschau
                               </div>
                               <h4 className="mt-1 font-bold">{m.plan.title}</h4>
@@ -4086,9 +4082,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </div>
               <aside className="sport-ai-chat-aside flex flex-col gap-4 lg:sticky lg:top-5">
                 <section className="rounded-[1.75rem] border border-border/70 bg-card/75 p-5">
-                  <div className="text-xs font-bold uppercase tracking-[0.17em] text-primary">
-                    Dein Workspace
-                  </div>
+                  <div className="text-xs font-bold text-primary">Dein Workspace</div>
                   <h2 className="mt-2 text-lg font-bold">Schnellzugriff</h2>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Wähle ein Thema, um direkt zu starten.

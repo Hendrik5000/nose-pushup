@@ -1,48 +1,64 @@
-import { useEffect, useState } from "react";
+import { getRouteApi } from "@tanstack/react-router";
+import { useState } from "react";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
+import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
+
+const authenticatedRoute = getRouteApi("/_authenticated");
 
 /** Schalter für das öffentliche Profil + Einladungslink. */
 export function PublicProfileSettings() {
-  const [userId, setUserId] = useState<string | null>(null);
-  const [slug, setSlug] = useState("");
-  const [enabled, setEnabled] = useState(false);
-  const [hint, setHint] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-      setUserId(u.user.id);
-      const { data } = await supabase
+  const { user } = authenticatedRoute.useRouteContext();
+  const {
+    data: stored,
+    failed,
+    reload,
+  } = usePageData(user.id, async () =>
+    rowsOrThrow(
+      await supabase
         .from("profiles")
         .select("public_slug, public_enabled, display_name")
-        .eq("id", u.user.id)
-        .maybeSingle();
-      const row = data as {
-        public_slug: string | null;
-        public_enabled: boolean;
-        display_name: string | null;
-      } | null;
-      setEnabled(row?.public_enabled ?? false);
-      setSlug(
-        row?.public_slug ??
-          (row?.display_name ?? "athlet")
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .slice(0, 24) +
-            "-" +
-            u.user.id.slice(0, 4),
-      );
-    })();
-  }, []);
+        .eq("id", user.id)
+        .maybeSingle(),
+    ),
+  );
+  if (stored) return <PublicProfileForm userId={user.id} stored={stored} />;
+  // Never a guess here: saving a guessed address would replace the one people already know.
+  return failed ? (
+    <LoadProblem onRetry={() => void reload()}>
+      Dein öffentliches Profil konnte nicht geladen werden.
+    </LoadProblem>
+  ) : (
+    <LoadWaiting onRetry={() => void reload()}>Dein öffentliches Profil wird geladen …</LoadWaiting>
+  );
+}
+
+type StoredProfile = {
+  public_slug: string | null;
+  public_enabled: boolean | null;
+  display_name: string | null;
+};
+
+const suggestedSlug = (name: string | null, userId: string) =>
+  `${(name ?? "athlet")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 24)}-${userId.slice(0, 4)}`;
+
+function PublicProfileForm({ userId, stored }: { userId: string; stored: StoredProfile }) {
+  const [slug, setSlug] = useState(
+    () => stored.public_slug ?? suggestedSlug(stored.display_name, userId),
+  );
+  const [enabled, setEnabled] = useState(stored.public_enabled ?? false);
+  const [hint, setHint] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const profileUrl = `${origin}/u/${slug}`;
   const inviteUrl = `${origin}/auth?ref=${encodeURIComponent(slug)}`;
 
   const save = async (nextEnabled: boolean) => {
-    if (!userId) return;
     const clean = slug
       .toLowerCase()
       .replace(/[^a-z0-9-]/g, "")
@@ -89,19 +105,12 @@ export function PublicProfileSettings() {
           </strong>
           Name, Level, Streak und Bestwert teilen
         </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          onClick={() => save(!enabled)}
+        <Switch
+          checked={enabled}
+          onCheckedChange={(next) => void save(next)}
           disabled={saving}
-          className={`h-7 w-12 shrink-0 rounded-full p-0.5 transition ${enabled ? "bg-primary" : "bg-secondary"}`}
           aria-label="Öffentliches Profil umschalten"
-        >
-          <span
-            className={`block h-6 w-6 rounded-full bg-background transition ${enabled ? "translate-x-5" : ""}`}
-          />
-        </button>
+        />
       </div>
 
       <p className="text-xs text-muted-foreground break-all">Profiladresse · /u/{slug}</p>

@@ -1,29 +1,4 @@
-/* Mira: quiet navy canvas, compact controls, editable starters.
-   Route-scoped tokens leave Alo branding and other app areas unchanged. */
-html[data-design-style="performance"][data-theme="glacier"] main.sport-ai-page {
-  color-scheme: dark;
-  --background: #070a14;
-  --foreground: #e8edf5;
-  --card: #10172a;
-  --card-foreground: #e8edf5;
-  --secondary: #18223b;
-  --muted: #18223b;
-  --muted-foreground: #aab8d1;
-  --primary: #56c9ff;
-  --accent-text: var(--primary);
-  --primary-foreground: #081629;
-  --accent: #a78bfa;
-  --accent-foreground: #17102c;
-  --border: #91b7f12b;
-  --input: #91b7f145;
-  --ring: #63d8ff;
-  --destructive: #ff9299;
-  color: var(--foreground);
-  background:
-    radial-gradient(ellipse at 88% 0%, #703de64a, transparent 36%),
-    radial-gradient(ellipse at 50% 108%, #173f9b70, #142d6b38 38%, transparent 72%),
-    linear-gradient(180deg, #05070c 0%, #070a12 58%, #0a1122 100%);
-}
+/* Mira: compact controls, editable starters. Colors come from the chosen look and mode. */
 html[data-design-style="performance"] main.sport-ai-page.sport-ai-chat-mode {
   width: 100%;
   max-width: 72rem;
@@ -354,20 +329,6 @@ html[data-design-style="performance"] .sport-chat-composer :is(button, textarea)
     min-height: 44px;
     flex-shrink: 1;
   }
-}
-
-/* Glacier defaults echo the deep navy, cyan and violet visual references. */
-html[data-design-style="performance"][data-theme="glacier"]
-  .sport-ai-page
-  :is(.sport-ai-chat-toolbar, .sport-chat-stage, .sport-ai-settings-card) {
-  border-color: rgba(109, 159, 233, 0.24);
-  border-radius: 1.55rem;
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(126, 79, 236, 0.12), transparent 46%),
-    linear-gradient(145deg, rgba(17, 29, 52, 0.9), rgba(10, 16, 31, 0.94));
-  box-shadow:
-    0 16px 42px rgba(2, 7, 22, 0.28),
-    inset 0 0 24px rgba(62, 157, 255, 0.035);
 }
 
 /* Safari and responsive refinements from the later restoration. */

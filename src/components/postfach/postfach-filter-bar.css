@@ -63,18 +63,6 @@
 }
 
 /* Scoped compact inbox: leave actionable and failed states visibly expanded. */
-html[data-design-style] main.alo-postfach-page > header[data-postfach-compact-header] {
-  margin-bottom: 0;
-  padding: 0 0 8px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-html[data-design-style] main.alo-postfach-page > header[data-postfach-compact-header] h1 {
-  font-size: clamp(1.65rem, 3.5vw, 2rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-}
 .alo-postfach-page .alo-postfach-filter-grid {
   display: flex;
   flex-wrap: nowrap;

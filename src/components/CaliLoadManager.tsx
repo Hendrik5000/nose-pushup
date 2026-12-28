@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { getFatigueAdvice, getFatigueLevel, type FatigueLevel } from "@/lib/calisthenics";
 import { formatDecimal } from "@/lib/format-number";
 
@@ -31,7 +32,7 @@ export function CaliLoadManager({ workoutsLast7Days, avgSoreness }: Props) {
     >
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-xl">⚡</span>
+          <EmojiIcon value="⚡" className="h-5 w-5" />
           <span className="text-sm font-semibold">Belastungssteuerung</span>
         </div>
         <div className="flex items-center gap-2">
@@ -56,7 +57,7 @@ export function CaliLoadManager({ workoutsLast7Days, avgSoreness }: Props) {
 function StatPill({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-background/50 px-3 py-2">
-      <div className="text-[9px] uppercase tracking-[0.15em] text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-0.5 text-sm font-bold tabular-nums">{value}</div>
     </div>
   );

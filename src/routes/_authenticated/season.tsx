@@ -1,8 +1,9 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import "@/alo-season-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { ShareCard } from "@/components/ShareCard";
 import { Coins, Medal, ShoppingBag, Trophy } from "lucide-react";
 
@@ -111,13 +112,9 @@ function SeasonPage() {
         const rows = (sc ?? []) as Score[];
         setScores(rows);
         if (rows.length > 0) {
-          const { data: profs } = await supabase
-            .from("profiles")
-            .select("id, display_name")
-            .in(
-              "id",
-              rows.map((r) => r.user_id),
-            );
+          const { data: profs } = await supabase.rpc("competition_names", {
+            p_ids: rows.map((r) => r.user_id),
+          });
           const map: Record<string, string> = {};
           for (const p of profs ?? []) map[p.id as string] = (p.display_name as string) ?? "Athlet";
           setNames(map);
@@ -176,13 +173,11 @@ function SeasonPage() {
       data-alo-menu-surface="true"
       aria-labelledby="season-title"
     >
-      <header className="alo-season-header">
-        <div>
-          <h1 id="season-title">Saison &amp; Belohnungen</h1>
-          <p>{!loading && !loadError && season ? season.name : "Training und Liga"}</p>
-        </div>
-        <AloHomeLink />
-      </header>
+      <AppPageHeader
+        titleId="season-title"
+        title="Saison"
+        subtitle={!loading && !loadError && season ? season.name : "Training und Liga"}
+      />
       {loading && (
         <div className="mt-6 rounded-2xl border border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">
           Lade…
@@ -209,7 +204,7 @@ function SeasonPage() {
           {/* Eigener Stand */}
           <section className="alo-season-progress">
             <div className="flex items-center gap-4">
-              <span className="classic-only text-5xl">{LEAGUES[myLeagueIdx]?.icon}</span>
+              <EmojiIcon value={LEAGUES[myLeagueIdx]?.icon} className="classic-only h-10 w-10" />
               <Medal className="sport-only h-10 w-10 text-primary" />
               <div className="min-w-0 flex-1">
                 <div className="text-lg font-bold">
@@ -225,21 +220,17 @@ function SeasonPage() {
                   </span>
                 </div>
               </div>
-              <div className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                <>
-                  <span className="classic-only">🪙 </span>
-                  <Coins className="sport-only mr-1 inline h-3.5 w-3.5" />
-                  {coins}
-                </>
-              </div>
+              <a
+                className="alo-season-open-shop"
+                href="#social-rewards"
+                onClick={() => setRewardsOpen(true)}
+                aria-label={`${coins} Münzen, Belohnungen ansehen`}
+                title="Belohnungen ansehen"
+              >
+                <Coins size={16} aria-hidden="true" />
+                {coins}
+              </a>
             </div>
-            <a
-              className="alo-season-open-shop"
-              href="#social-rewards"
-              onClick={() => setRewardsOpen(true)}
-            >
-              Belohnungen ansehen
-            </a>
             {myScore && nextLeague && (
               <>
                 <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-secondary">
@@ -250,7 +241,7 @@ function SeasonPage() {
                     }}
                   />
                 </div>
-                <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                <div className="mt-1 text-xs text-muted-foreground">
                   Noch {Math.max(0, nextLeague.min - myPoints).toLocaleString("de-DE")} Punkte bis{" "}
                   {nextLeague.label}
                 </div>
@@ -287,9 +278,7 @@ function SeasonPage() {
                     className={`rounded-2xl border p-4 ${s.user_id === userId ? "border-primary/50 bg-primary/10" : "border-border bg-card/60"}`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
-                        Platz {i + 1}
-                      </span>
+                      <span className="text-xs font-bold text-muted-foreground">Platz {i + 1}</span>
                       <Trophy className="h-5 w-5 text-primary" />
                     </div>
                     <div
@@ -313,7 +302,7 @@ function SeasonPage() {
             <div className="space-y-2">
               {scores.length === 0 && (
                 <div className="rounded-2xl border border-border bg-card/40 p-4 text-center text-sm text-muted-foreground">
-                  Noch keine Punkte. Trainiere und eröffne die Saison.
+                  Noch keine bestätigten Saisonpunkte.
                 </div>
               )}
               {scores.map((s, i) => (
@@ -329,9 +318,10 @@ function SeasonPage() {
                   <span className="w-6 text-sm font-bold tabular-nums text-muted-foreground">
                     {i + 1}
                   </span>
-                  <span className="classic-only text-lg">
-                    {LEAGUES.find((l) => l.id === s.league)?.icon ?? "🥉"}
-                  </span>
+                  <EmojiIcon
+                    value={LEAGUES.find((l) => l.id === s.league)?.icon ?? "🥉"}
+                    className="classic-only h-5 w-5"
+                  />
                   <Medal className="sport-only h-4 w-4 text-primary" />
                   <span
                     className="min-w-0 flex-1 truncate text-sm font-medium"
@@ -384,7 +374,7 @@ function SeasonPage() {
                     data-owned={has}
                     className="flex items-center gap-3 rounded-2xl border border-border bg-card/50 p-3"
                   >
-                    <span className="classic-only text-2xl">{item.icon}</span>
+                    <EmojiIcon value={item.icon} className="h-6 w-6 classic-only" />
                     <ShoppingBag className="sport-only h-6 w-6 text-primary" />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-semibold">{item.name}</div>
@@ -408,7 +398,7 @@ function SeasonPage() {
                         "…"
                       ) : (
                         <>
-                          <span className="classic-only">🪙 </span>
+                          <EmojiIcon value="🪙" className="h-4 w-4 classic-only" />
                           <Coins className="sport-only mr-1 inline h-3.5 w-3.5" />
                           {item.cost}
                         </>
@@ -419,7 +409,7 @@ function SeasonPage() {
               })}
             </div>
             <p className="mt-2 text-center text-[11px] text-muted-foreground">
-              Münzen bekommst du automatisch für jedes Training.
+              Nur bestätigte Saisonleistungen zählen für Punkte und Münzen.
             </p>
           </details>
         </>

@@ -38,14 +38,13 @@ test("the game uses only its original canvas drawing with no external assets, au
   assert.doesNotMatch(game, /localStorage|sessionStorage/i);
 });
 
-test("the game keeps responsive controls and clearly requires an Alo account", () => {
+test("the game keeps responsive controls and shows no delivery details", () => {
   assert.match(game, /@media \(max-width:\s*1000px\)/);
   assert.match(game, /@media \(max-width:\s*600px\)/);
   assert.match(game, /aria-live="polite"/);
   assert.match(game, /pointerdown/);
-  assert.match(game, /Alo-Spiel · Alo-Konto erforderlich/);
-  assert.match(game, /Geschützte Auslieferung/);
+  // The account requirement is enforced by the server (private-game-route.test.ts).
+  assert.doesNotMatch(game, /Alo-Konto erforderlich|Geschützte Auslieferung/);
   assert.doesNotMatch(game, /ohne Anmeldung|Öffentliche Alo-Spielauslieferung/);
-  assert.match(game, /Spielstand nur für diese Sitzung/);
   assert.match(game, /Spielstand nur für diese Sitzung/);
 });

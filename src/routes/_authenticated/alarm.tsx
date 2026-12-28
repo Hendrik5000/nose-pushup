@@ -2,7 +2,8 @@ import "@/alo-alarm-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
+import { Switch } from "@/components/ui/switch";
 import {
   ALARM_SETTINGS_EVENT,
   DEFAULT_ALARM_SETTINGS,
@@ -155,13 +156,11 @@ function AlarmPage() {
       data-alo-menu-surface="true"
       aria-labelledby="alarm-title"
     >
-      <header className="alo-alarm-compact-head">
-        <div>
-          <h1 id="alarm-title">Wecker</h1>
-          <p>Täglich · nur auf diesem Gerät</p>
-        </div>
-        <AloHomeLink />
-      </header>
+      <AppPageHeader
+        titleId="alarm-title"
+        title="Wecker"
+        subtitle="Täglich · nur auf diesem Gerät"
+      />
 
       <section
         id="alarm-settings"
@@ -184,20 +183,12 @@ function AlarmPage() {
             />
           </label>
 
-          <label className="alo-alarm-toggle">
-            <input
-              type="checkbox"
-              checked={enabled}
-              onChange={(event) => {
-                setEnabled(event.target.checked);
-                setMessage("");
-              }}
-              role="switch"
-              className="alo-alarm-switch"
-            />
+          <div className="alo-alarm-toggle">
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">Wecker einschalten</span>
-              <span className="mt-0.5 block text-xs text-muted-foreground">
+              <label htmlFor="alarm-enabled" className="block text-sm font-semibold">
+                Wecker einschalten
+              </label>
+              <span id="alarm-enabled-hint" className="mt-0.5 block text-xs text-muted-foreground">
                 {enabled
                   ? nextAlarmLabel
                     ? `${draft.pending ? "Geplant nach dem Speichern" : "Nächste reguläre Weckzeit"}: ${nextAlarmLabel}`
@@ -207,7 +198,16 @@ function AlarmPage() {
                     : "Der Wecker ist aus."}
               </span>
             </span>
-          </label>
+            <Switch
+              id="alarm-enabled"
+              aria-describedby="alarm-enabled-hint"
+              checked={enabled}
+              onCheckedChange={(next) => {
+                setEnabled(next);
+                setMessage("");
+              }}
+            />
+          </div>
 
           <div className="alo-alarm-actions">
             <button type="submit" className="alo-alarm-save">

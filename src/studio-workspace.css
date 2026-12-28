@@ -183,14 +183,17 @@ html body .ws-day .alo-priority-cards article:first-child,
 .alo-workspace .alo-search-form {
   position: sticky;
   top: 0;
-  background: var(--studio-paper);
-  padding-bottom: 8px;
   z-index: 1;
+  padding: 4px 4px 4px 16px;
+  border-radius: 999px;
+  /* The scrolling sheet would cut a ring that lies outside. */
+  --alo-field-ring-offset: -2px;
+  background: var(--secondary);
 }
 .alo-workspace .alo-search-form input:not([type="checkbox"]) {
   margin: 0;
+  min-height: 44px;
   font-size: 16px;
-  border-radius: 16px;
 }
 .alo-workspace[data-view="privacy"] section > button {
   margin-inline-end: 6px;

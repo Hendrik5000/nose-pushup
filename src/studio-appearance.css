@@ -58,9 +58,7 @@
 }
 
 .studio-sample small {
-  font-weight: 750;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-weight: 600;
 }
 
 .studio-sample strong {
@@ -376,7 +374,7 @@ main[data-preferences] .settings-flow > nav button {
 
 html:root [data-settings-sidebar-category][aria-current="page"] {
   color: var(--studio-ink);
-  box-shadow: inset 3px 0 var(--menu-accent);
+  background: var(--studio-wash);
 }
 
 .alo-theme-grid .alo-theme-option {

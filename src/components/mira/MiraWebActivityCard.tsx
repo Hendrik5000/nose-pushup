@@ -28,7 +28,7 @@ export function MiraWebActivityCard({
       aria-label="Mira nutzt den Alo-Browser"
       className="mx-auto mt-2 w-[92%] rounded-2xl border border-border bg-card/80 p-3 text-xs"
     >
-      <div className="mb-1.5 flex items-center gap-1.5 font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-muted-foreground">
         <Globe className="h-3.5 w-3.5" aria-hidden="true" /> Mira nutzt den Alo-Browser
       </div>
       <ul className="space-y-1 text-foreground">

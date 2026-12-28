@@ -13,10 +13,7 @@ const APP_ICONS = {
 export function AppsSettingsList() {
   return (
     <>
-      <nav
-        aria-label="Apps mit eigenen Einstellungen"
-        className="overflow-hidden rounded-2xl border border-border/70 bg-card/70"
-      >
+      <nav aria-label="Apps mit eigenen Einstellungen">
         {APP_SETTINGS_ENTRIES.map((entry, index) => {
           const Icon = APP_ICONS[entry.id];
           const content = (
@@ -81,16 +78,22 @@ export function AppsSettingsList() {
             className="settings-app-row flex min-h-16 items-center gap-3 p-3 text-left"
             aria-label="Spieleinstellungen öffnen"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
-              <Gamepad2 size={20} aria-hidden="true" />
+            <span
+              data-app-icon="games"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.7rem] bg-[var(--menu-accent-soft)] text-[var(--menu-accent-text)]"
+            >
+              <Gamepad2 className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">Spiele</span>
-              <span className="block text-xs text-muted-foreground">
-                Individuelle Einstellungen
+              <span className="block text-sm font-semibold text-foreground">Spiele</span>
+              <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+                Darstellung und Steuerung je Spiel
               </span>
             </span>
-            <ChevronRight size={18} aria-hidden="true" />
+            <ChevronRight
+              className="h-4 w-4 shrink-0 text-muted-foreground/70"
+              aria-hidden="true"
+            />
           </Link>
         </>
       </nav>

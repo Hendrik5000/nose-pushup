@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
 import {
   ALO_LAUNCHER_SHORTCUT_LIMIT,
   ALO_LAUNCHER_SHORTCUTS,
@@ -29,13 +30,15 @@ export function AndroidLauncherShortcuts() {
   }
 
   return (
-    <details className="mt-4 rounded-2xl bg-card/60 px-3">
-      <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold">
-        Android-Verknüpfungen
-        <span className="ml-auto text-xs font-medium text-muted-foreground">
-          {picked.length} / {ALO_LAUNCHER_SHORTCUT_LIMIT}
-        </span>
-      </summary>
+    <details className="border-t border-border">
+      <AloDisclosureSummary
+        title="Android-Verknüpfungen"
+        meta={
+          <>
+            {picked.length} / {ALO_LAUNCHER_SHORTCUT_LIMIT}
+          </>
+        }
+      />
       <p className="mb-2 text-xs text-muted-foreground">
         Wähle bis zu vier Apps für das Menü beim langen Drücken auf das Alo-Symbol. Android kann
         weniger Plätze anzeigen und Änderungen später übernehmen.

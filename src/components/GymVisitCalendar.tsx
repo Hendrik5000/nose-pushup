@@ -212,9 +212,7 @@ function GymVisitCalendarForAccount({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Dein privater Verlauf
-          </p>
+          <p className="text-xs font-semibold text-primary">Dein privater Verlauf</p>
           <h3 id="gym-visit-calendar-title" className="mt-1 text-lg font-bold">
             Gym-Besuche
           </h3>

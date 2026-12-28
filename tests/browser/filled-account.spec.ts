@@ -200,25 +200,48 @@ for (const width of [320, 390])
     }
   });
 
+/** Pages that the sport look shows in its own way. */
+const sportPages = [
+  "/training",
+  "/programs",
+  "/exercises",
+  "/calisthenics",
+  "/coach",
+  "/run",
+  "/health",
+  "/battle",
+  "/clubs",
+];
+
 for (const scheme of ["light", "dark"] as const)
-  test(`pages full of data stay readable and named (${scheme})`, async ({ member: page }) => {
-    test.setTimeout(150_000);
-    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-    await page.addInitScript((mode) => {
-      localStorage.setItem("alo-theme-mode", mode);
-      localStorage.setItem("np-theme", "glacier");
-    }, scheme);
-    await fill(page);
-    for (const path of pages) {
-      let found: string[] = [];
-      await open(page, path, async () => {
-        await page.evaluate(() =>
-          document
-            .querySelectorAll("main details")
-            .forEach((part) => part.setAttribute("open", "")),
-        );
-        found = await problems(page);
-      });
-      expect.soft(found, path).toEqual([]);
-    }
-  });
+  for (const { look, style, list } of [
+    { look: "", style: "hig", list: pages },
+    { look: " in the sport look", style: "performance", list: sportPages },
+  ])
+    test(`pages full of data stay readable and named${look} (${scheme})`, async ({
+      member: page,
+    }) => {
+      test.setTimeout(150_000);
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.addInitScript(
+        ([mode, design]) => {
+          localStorage.setItem("alo-theme-mode", mode);
+          localStorage.setItem("np-theme", "glacier");
+          localStorage.setItem("np-design-style", design);
+        },
+        [scheme, style],
+      );
+      await fill(page);
+      for (const path of list) {
+        let found: string[] = [];
+        await open(page, path, async () => {
+          await page.evaluate(() =>
+            document
+              .querySelectorAll("main details")
+              .forEach((part) => part.setAttribute("open", "")),
+          );
+          found = await problems(page);
+        });
+        expect.soft(found, path).toEqual([]);
+      }
+    });

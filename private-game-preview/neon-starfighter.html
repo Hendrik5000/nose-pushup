@@ -126,6 +126,28 @@ body{background:var(--alo-canvas);touch-action:auto}
 button:focus-visible,input:focus-visible{outline:2px solid var(--alo-text);outline-offset:2px}
 @media(max-height:520px){.overlay{justify-content:flex-start}.tabpane{max-height:34dvh}}
 @media(prefers-reduced-motion:reduce){.button,.fill,.class-tab,.card{transition:none}.button:active{transform:none}}
+
+/* Hangar: one readable column in Alo's type, each upgrade with its own second line. */
+button,input{font-family:inherit}
+.overlay h2{font-size:clamp(26px,5vw,34px);font-weight:700;letter-spacing:-.03em}
+.overlay .sub{font-size:15px;text-transform:none;margin-bottom:18px}
+.meta{font-size:14px;margin-bottom:8px;padding-bottom:4px}
+.class-tab,.card{border-radius:14px;padding:12px 14px}
+.class-tab .name{font-size:15px}
+.class-tab .desc{font-size:13px}
+.card .t,.card .d{display:block}
+.card .t{font-size:14px}
+.card .d{font-size:13px}
+.card .price{font-size:14px}
+.tabs button{font-size:13px}
+.tabpane{max-height:min(40vh,320px)}
+.overlay .actions{width:100%;max-width:420px}
+.overlay .button{flex:1;min-height:50px;font-size:16px}
+.help{font-size:13px;text-wrap:balance}
+.overlay .help .pub{font-size:12px}
+.by-touch{display:none}
+@media(pointer:coarse){.by-keys{display:none}.by-touch{display:inline}}
+@media(max-width:360px){.tabs button{font-size:11px}}
 </style></head>
 <body>
 <main class="shell">
@@ -151,7 +173,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--alo-text);outli
           <div class="track"><div class="fill shield" id="shield-fill" style="width:100%"></div></div>
         </div>
         <button type="button" class="bar" id="emp-click" title="EMP entladen" aria-label="EMP entladen" disabled>
-          <span class="lbl"><span>EMP (E / Tippen)</span><b id="emp-txt">0%</b></span>
+          <span class="lbl"><span>EMP</span><b id="emp-txt">0%</b></span>
           <span class="track"><span class="fill emp" id="emp-fill" style="width:0%"></span></span>
         </button>
       </div>
@@ -166,8 +188,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--alo-text);outli
 
     <div class="overlay" id="screen-start">
       <h2>Neon Starfighter</h2>
-      <p class="sub">Alo Arcade Command Center</p>
-      <div class="meta"><span>🪙 Credits: <b id="credits-hangar">0</b></span><span>Rang: <b id="rank" style="color:#fff">Rekrut</b></span></div>
+      <p class="sub">Wähle dein Schiff und rüste es auf.</p>
+      <div class="meta"><span>Credits <b id="credits-hangar">0</b></span><span>Rang <b id="rank" style="color:#fff">Rekrut</b></span></div>
       <div class="classes">
         <button class="class-tab sel" id="class-interceptor" aria-pressed="true"><span class="name">Interceptor</span><span class="desc">Wendig & ausgewogen</span></button>
         <button class="class-tab" id="class-valkyrie" aria-pressed="false"><span class="name">Valkyrie Heavy</span><span class="desc">Panzerung & Wucht</span></button>
@@ -199,8 +221,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--alo-text);outli
         <button class="button primary" id="start">Mission starten</button>
       </div>
       <p class="help">
-        Steuerung: Pfeiltasten oder WASD bewegen · Leertaste feuern · E für EMP · P für Pause · Mobil: in alle Richtungen ziehen
-        <span class="pub">Alo-Spiel · Alo-Konto erforderlich · Geschützte Auslieferung · Spielstand nur für diese Sitzung</span>
+        <span class="by-keys">Pfeiltasten oder WASD bewegen · Leertaste feuert · E für EMP · P für Pause</span>
+        <span class="by-touch">Mit dem Finger in alle Richtungen ziehen, das Schiff feuert selbst.</span>
+        <span class="pub">Spielstand nur für diese Sitzung</span>
       </p>
     </div>
 

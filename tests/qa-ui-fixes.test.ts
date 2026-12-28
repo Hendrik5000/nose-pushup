@@ -35,28 +35,26 @@ test("unvollständige Spiele erhalten bewusst keinen Detail-Link (kein /match/un
   assert.equal(isClickableFootballMatch(undefined), false);
 });
 
-test("Football-Route guardet detailHref und filtert unvollständige Karten weg", () => {
-  assert.match(footballRoute, /isClickableFootballMatch/);
-  assert.match(footballRoute, /sonst entstehen tote URLs wie \/match\/undefined/);
-  assert.match(footballRoute, /renderClickableCards/);
-  assert.match(footballRoute, /\.filter\(isClickableFootballMatch\)/);
-});
-
-test("Sports-Route nutzt denselben Guard für Detail-Links", () => {
-  assert.match(sportsRoute, /isClickableFootballMatch/);
-  assert.match(
-    sportsRoute,
-    /isDetailLeague &&\s+typeof match.id === "number" &&\s+Number.isSafeInteger\(match.id\) &&\s+match.id > 0 &&\s+isClickableFootballMatch\(match\)/,
-  );
-});
-
-test("Ladehang ist behoben: Fetch-Timeout und .catch setzen loading in beiden Routen zurück", () => {
-  assert.equal(FOOTBALL_FETCH_TIMEOUT_MS, 12_000);
+test("Alle Spielzeilen nutzen denselben Guard für Detail-Links", () => {
+  const catalogue = read("lib/sports-catalog.ts");
+  assert.match(catalogue, /isClickableFootballMatch\(match\)/);
+  assert.match(catalogue, /\/match\/undefined/);
   for (const route of [footballRoute, sportsRoute]) {
-    assert.match(route, /FOOTBALL_FETCH_TIMEOUT_MS/);
-    assert.match(route, /Promise\.race/);
-    // Ein Fehler-Pfad darf loading nie einfrieren.
-    assert.match(route, /\.catch\(\(\) => \{[\s\S]*?setLoading\(false\);[\s\S]*?\}\);/);
+    assert.match(route, /SportsMatchCard/);
+    assert.doesNotMatch(route, /`\/match\//);
+  }
+});
+
+test("Ladehang ist behoben: Jeder Abruf endet nach zwölf Sekunden, auch ohne Antwort", () => {
+  assert.equal(FOOTBALL_FETCH_TIMEOUT_MS, 12_000);
+  // Das Verhalten selbst prüft sports-store.test.ts; hier zählt, dass niemand daran vorbei lädt.
+  const store = read("lib/sports-store.ts");
+  assert.match(store, /Promise\.race/);
+  assert.match(store, /\}, FOOTBALL_FETCH_TIMEOUT_MS\);/);
+  assert.equal(store.match(/await fetch\(/g)?.length, 1);
+  for (const route of [footballRoute, sportsRoute]) {
+    assert.doesNotMatch(route, /\bfetch\(/);
+    assert.match(route, /Erneut versuchen/);
   }
 });
 
@@ -68,10 +66,12 @@ test("Öffentliche Apps respektieren die feste Unter-Navigation in jedem Layout"
   assert.match(css, /padding-bottom: var\(--homebar-bottom-space/);
 });
 
-test("Anmeldung behält Glas-Karten, Sports nutzt eine kompakte neutrale Spielkarte", () => {
+test("Anmeldung behält Glas-Karten, Sports nutzt neutrale Karten mit Theme-Farben", () => {
   assert.match(css, /\.alo-glass-card \{[\s\S]*?var\(--alo-site-glass\)/);
   assert.match(css, /backdrop-filter: blur\(14px\) saturate\(1\.25\)/);
-  assert.match(sportsRoute, /alo-sports-highlight/);
+  const sportsStyles = read("components/sports/alo-sports.css");
+  assert.match(sportsStyles, /\.alo-sports-card \{[^}]*background: var\(--sp-card\)/);
+  assert.doesNotMatch(sportsStyles, /backdrop-filter|linear-gradient/);
   assert.doesNotMatch(sportsRoute, /alo-glass-card/);
   assert.match(authRoute, /alo-glass-card/);
   // Kennzahlenfläche: kein dunkelgrünes Einzelfarbe-Slab mehr, Theme-Tokens statt dessen.
@@ -79,28 +79,18 @@ test("Anmeldung behält Glas-Karten, Sports nutzt eine kompakte neutrale Spielka
   assert.doesNotMatch(sportsRoute, /bg-card\/70 p-5 shadow-sm backdrop-blur-sm sm:p-7/);
 });
 
-test("Fußball-Ergebniskarten: Teams und Spielstand zuerst, Zusatzinfos ruhig darunter", () => {
-  const bodyIndex = footballRoute.indexOf("Teams und Spielstand zuerst");
-  assert.ok(bodyIndex > 0, "Kommentar zur Karten-Hierarchie fehlt");
-  const teamsGrid = footballRoute.indexOf(
-    'grid grid-cols-[1fr_auto_1fr] items-center gap-2"',
-    bodyIndex,
-  );
-  const metaRow = footballRoute.indexOf(
-    "mt-2 flex items-center justify-between gap-2 text-[11px]",
-    bodyIndex,
-  );
-  assert.ok(teamsGrid > 0 && metaRow > teamsGrid, "Meta-Zeile muss unter den Teams stehen");
-  // Vereinsnamen umbrechen statt abschneiden.
-  assert.doesNotMatch(footballRoute, /min-w-0 truncate text-right text-sm font-semibold/);
-  assert.match(footballRoute, /min-w-0 break-words text-right text-sm font-semibold leading-tight/);
-  // Torschützen einklappbar und größer als vorher.
-  assert.match(footballRoute, /<details className="mt-2 rounded-lg bg-muted\/40 px-2\.5 py-1\.5">/);
-  assert.match(footballRoute, /Torschützen \(\{scorers\.length\}\)/);
-  assert.match(footballRoute, /text-xs leading-4 text-muted-foreground/);
-  // Tabelle schneller erreichbar.
-  assert.match(footballRoute, /href="#football-tabelle"/);
-  assert.match(footballRoute, /id="football-tabelle"/);
+test("Spielzeilen: Teams und Spielstand in einer Zeile, Namen brechen um statt abzuschneiden", () => {
+  const parts = read("components/sports/SportsParts.tsx");
+  const styles = read("components/sports/alo-sports.css");
+  const order = ["alo-sports-row-state", 'data-side="home"', "alo-sports-row-middle", "awayShort"];
+  const positions = order.map((part) => parts.indexOf(part));
+  assert.ok(positions.every((position, index) => position > (positions[index - 1] ?? 0)));
+  const team = styles.match(/\.alo-sports-row-team > span \{[^}]*\}/)?.[0] ?? "";
+  assert.ok(team, "Regel für Vereinsnamen fehlt");
+  assert.doesNotMatch(team, /ellipsis|nowrap/);
+  // Torschützen stehen beim Spiel, die Tabelle ist ein eigener Reiter.
+  assert.match(read("routes/match.$matchId.tsx"), /<Events match=\{match\} \/>/);
+  assert.match(footballRoute, /<TabsTrigger value="tabelle">Tabelle<\/TabsTrigger>/);
 });
 
 test("Marketplace: categories fit without swiping and discovery is split into games and tools", () => {
@@ -124,7 +114,8 @@ test("Anmeldung bleibt kompakt: kurzer Gast-Hinweis, klarer Konto-sichern-Hinwei
   assert.match(authRoute, /Wichtige Hinweise zum Gastkonto/);
 });
 
-test("Sports-Ladezeile nennt die tatsächlich geladene Liga (keine Bundesliga-Pauschale)", () => {
-  assert.match(sportsRoute, /\{league\.name\}-Daten werden geladen/);
-  assert.doesNotMatch(sportsRoute, /Bundesliga-Daten werden geladen/);
+test("Ladezeilen nennen die tatsächlich geladene Liga (keine Bundesliga-Pauschale)", () => {
+  assert.match(footballRoute, /\{name\} wird geladen …/);
+  assert.match(sportsRoute, /\{competitions\.length\} Wettbewerben\s+geladen/);
+  assert.doesNotMatch(sportsRoute + footballRoute, /Bundesliga(-Daten)? wird? geladen/);
 });

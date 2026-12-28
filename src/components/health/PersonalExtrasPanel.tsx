@@ -227,9 +227,7 @@ export function PersonalExtrasPanel() {
 
       {/* Alo 1.212 — Schlaf-Log */}
       <div className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          Schlaf heute
-        </p>
+        <p className="text-xs font-semibold text-muted-foreground">Schlaf heute</p>
         <p className="mt-1 text-sm text-foreground">
           {sleepLine ?? "Noch kein Eintrag für heute."}
         </p>
@@ -272,7 +270,7 @@ export function PersonalExtrasPanel() {
 
       {/* Alo 1.213 — Wochenrückblick */}
       <div className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           Wochenrückblick (letzte 7 Tage)
         </p>
         <ul className="mt-1 space-y-1 text-sm text-foreground">
@@ -285,7 +283,7 @@ export function PersonalExtrasPanel() {
 
       {/* Alo 1.214 + 1.230 — Gewohnheiten */}
       <div className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           Gewohnheiten &amp; Supplements
         </p>
         {habits.habits.length === 0 ? (
@@ -355,9 +353,7 @@ export function PersonalExtrasPanel() {
 
       {/* Alo 1.216 — Gewichtsziel */}
       <div className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          Gewichtsziel
-        </p>
+        <p className="text-xs font-semibold text-muted-foreground">Gewichtsziel</p>
         {weightGoal ? (
           <div className="mt-1">
             <p className="text-sm text-foreground">
@@ -411,9 +407,7 @@ export function PersonalExtrasPanel() {
 
       {/* Alo 1.217 — Push-Up-Test-Protokoll */}
       <div className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          Push-Up-Test-Protokoll
-        </p>
+        <p className="text-xs font-semibold text-muted-foreground">Push-Up-Test-Protokoll</p>
         <p className="alo-tabular mt-1 text-sm text-foreground">
           {repTestLine ?? "Noch kein Test eingetragen."}
         </p>

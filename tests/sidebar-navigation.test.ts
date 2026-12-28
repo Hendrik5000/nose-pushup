@@ -201,10 +201,8 @@ test("reference glows follow theme tokens and existing personal themes stay scop
   const health = read("health-reference.css");
   assert.match(sidebarCss, /color-mix\(in srgb, var\(--menu-accent, var\(--primary\)\)/);
   assert.doesNotMatch(sidebarCss, /#38bdf8|#8b5cf6/);
-  assert.match(
-    mira,
-    /html\[data-design-style="performance"\]\[data-theme="glacier"\] main\.sport-ai-page/,
-  );
+  // Mira has a day and a night scene: a palette must not pin it to dark.
+  assert.doesNotMatch(mira, /color-scheme:\s*dark/);
   assert.match(nexus, /\[data-theme="glacier"\]:has\(\s*\.sport-chat-app\s*\)/);
   assert.match(
     health,

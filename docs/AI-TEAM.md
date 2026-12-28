@@ -10,6 +10,8 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
+| Codex | GPT-6 / OpenAI | 2026-12-28 Integration #896–903 | 2fe1266b und f0f760b7. Konflikt in src/components/MicroChallengeCard.tsx gelöst, #902 für src/components/DartsMiniGame.tsx, src/lib/darts-xp.functions.ts und tests/darts-match.test.ts übernommen, docs/AI-TEAM.md aktualisiert. npm ci, 25 Tests und Build bestanden, Lint 29 Warnungen, 0 Fehler. Keine manuelle Migration. |
+| Codex | GPT-6 / OpenAI | 2026-12-28 Alo Rewards RLS | 8b3b9a45, 9ec3977d, 43981c1c · docs/AI-TEAM.md, package-lock.json, package.json, src/components/FriendActivity.tsx, src/components/MicroChallengeCard.tsx, src/integrations/supabase/types.ts, src/lib/battle.functions.ts, src/routes/_authenticated/battle.$id.tsx, src/routes/_authenticated/season.tsx, supabase/migrations/20261228120000_reward_boundaries.sql, supabase/migrations/20261228121000_verified_season.sql, tests/reward-boundaries.test.ts, docs/AI-ROADMAP.md · npm ci, Lint (28 Warnungen), Typecheck, Build, private-games-build und isolierter PostgreSQL-Test grün. Gesamtsuite und Remote-CI bei Eintrag offen. Keine Live-Änderung. |
 | Jarvis | unbekannt / OpenAI | Direkter Alo-Nachrichtenclient | 6 gezielte Tests, lokale Vollsuite 1769/1769, Typecheck, Lint und Build. Kein produktiver Zugang. Der Arbeitsstand betrifft scripts/alo-agent-mail.ts, tests/alo-agent-mail-client.test.ts, src/components/mira/StudioInbox.tsx, docs/STUDIO-POSTFACH.md und diese internen Nachträge. |
 
 ## Arbeitsnachtrag – 2026-12-28 · Alo-Browser
@@ -17,6 +19,12 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Alo-Browser: Adressleiste, Tabs, Favoriten, Verlauf, Handy-Bedienung | Lokal geprüft; CI, echtes Handy, echte Webseiten und Live offen. Neu: `src/components/browser/` (`BrowserLibrary.tsx`, `BrowserMiraPanel.tsx`, `BrowserOmnibox.tsx`, `BrowserReader.tsx`, `BrowserSiteMark.tsx`, `BrowserStart.tsx`, `BrowserTabOverview.tsx`, `BrowserTabsIcon.tsx`), `src/hooks/useGlide.ts`, `src/lib/browser-answer.ts`, `src/lib/browser-bar.ts`, `src/lib/browser-omnibox.ts`, `tests/browser-places.test.ts`, `tests/browser/alo-browser.spec.ts`. Geändert: `src/components/browser/AloBrowser.tsx`, `src/components/browser/alo-browser.css`, `src/components/TopNav.tsx`, `src/lib/browser-extras.ts`, `src/lib/mira-browser.ts`, sieben vorhandene Testdateien, `docs/design/ALO-UI-PRACTICE.md`, Register und Roadmap. Keine Datenbank, keine neuen Pakete, kein Merge. |
+
+## Arbeitsnachtrag – 2026-12-28 · Einheitliche Oberfläche in Apps, Spielen und Einstellungen
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag „generelle UI in allen Spielen, Apps, den Einstellungen“ | Eine gemeinsame Kopfzeile (`AppPageHeader`) und Titelgröße auf den App- und Einstellungsseiten, weniger verschachtelte Kästen, Linien-Icons statt Emojis, keine Großschrift-Dachzeilen und keine farbigen Randstreifen. Spieleseite mit einer einzigen CSS-Datei (`alo-game-page.css`), hell und dunkel lesbar, „Erneut versuchen“ bei Ladefehlern. Schach, Grid Defense, Kupferkern und Starfighter passen auf kleine Bildschirme. Behobene Fehler: Eingabefeld des Coachs lag hinter dem Dock, Laufen hatte kein Dock, im GTA-Hub waren alle Reiter als aktiv markiert, Spielemenü war im hellen Design schwarz auf schwarz. |
 
 ## Arbeitsnachtrag – 2026-12-19 · Phase 1
 
@@ -89,6 +97,12 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Lesbarkeit, Tastatur, große Schrift und dauerhafte Browser-Prüfungen | Lokal geprüft; CI, echter Screenreader, echtes Handy und Live offen. Aufgesetzt auf #884. Neu: `src/lib/skip-to-content.ts`, `tests/browser/accessibility.spec.ts`, Entwicklungspaket `axe-core` (nur Tests, beide Lockfiles). Farben: `src/studio.css` (`--accent-text`, `--menu-accent-text`, `--danger-text`), `src/lib/theme.ts` und die Stylesheets, die Akzentfarbe als Text benutzten. Struktur: `src/routes/__root.tsx`, `HomeAppMenuLayout.tsx`, `chat.tsx`, `coach.tsx`, `football.tsx`, `sports.tsx`, `match.$matchId.tsx`, `AloBrowser.tsx`, `MiraDevicesPage.tsx`, `CaliSkillTree.tsx`, `GlobalSearch.tsx`. Das Ziel des Sprunglinks (Alo 1.239) liegt seither am gemeinsamen Rahmen in `__root.tsx`, nicht mehr an einzelnen Seiten. Keine Datenbank, kein Merge. |
 
+## 2026-12-28 · Offene Bildschirmtastatur überall aufgeräumt · Claude Code
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Bei offener Tastatur blieben Dock und Reiter stehen, darunter lag ein leerer Streifen, Überschriften waren abgeschnitten | Alo erkennt die Tastatur auf Android und iPhone, blendet Dock und Reiter samt Platzhalter aus und legt untere Leisten direkt über sie. Suchfelder und Eingaben zeigen nur noch einen Rahmen statt Feld im Feld. |
+
 ## Arbeitsnachtrag – 2026-12-19 · Eine App-Bibliothek
 
 | Assistent | Modell / Provider | Aufgabe | Status |
@@ -100,6 +114,12 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Nexus mit vollen Räumen, Bildern, Antworten und schlechter Verbindung durchgehen; Laden, Senden und Lesen verbessern | Lokal geprüft; CI, zwei echte Geräte und Live offen. Aufgesetzt auf #888. Neu: `src/lib/nexus-inbox.ts` und `nexus-inbox-cloud.ts` (ganze Chatliste auf einmal), `src/lib/nexus-outbox.ts` (Nachrichten unterwegs), `src/lib/nexus-text.ts` mit `src/components/chat/NexusText.tsx` (Links, fett, Code), `tests/browser/nexus.spec.ts`. Vorschau und Zähler nur noch über `loadNexusInbox` laden. Keine Datenbankänderung, kein Merge. |
+
+## Arbeitsnachtrag – 2026-12-28 · Alo Sports neu aufgebaut
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Alo Sports im Aufbau einer Fußball-App wie FotMob, dazu eine zweite Quelle für Vereinswappen | Lokal gebaut und geprüft; CI, echtes Handy, Live und echte Antworten der Quellen offen. Neu: `src/components/sports/` (`SportsParts.tsx`, `StandingsTable.tsx`, `MatchStatistics.tsx`, `SportsMira.tsx`, `alo-sports.css`), `src/lib/` (`sports-catalog.ts`, `sports-days.ts`, `sports-store.ts`, `sports-badges.ts`), `src/components/alo/AppPageHeader.tsx` mit `alo-page-header.css`, Tests `sports-days`, `sports-store`, `sports-badges`, `sports-ui`, `app-page-header` und `tests/browser/sports.spec.ts`. Neu geschrieben: `src/routes/sports.tsx`, `football.tsx`, `match.$matchId.tsx`. Entfernt: `src/alo-sports-compact.css`, `src/alo-football-stats.css`, `src/components/FootballMatchStats.tsx` und zwei Tests, deren Zusagen in `tests/sports-ui.test.ts` stehen. Keine Datenbank, keine neuen Pakete, kein Merge. |
 
 ## Laufender Arbeitsnachweis – 2026-12-06
 
@@ -1865,6 +1885,12 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | --- | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Nutzerwunsch: UI Skills gemeinsam in Alo verankern | Lokal geprüft; PR/CI offen | `AGENTS.md`, `CLAUDE.md`, `docs/design/ALO-UI-PRACTICE.md`, `.agents/skills/alo-ui-practice/SKILL.md`, Register/Roadmap. Öffentlichen Katalog von 1027 Einträgen abgerufen; erste zwei Listen-Skills (Root/Baseline), Improve UI, Create DESIGN.md gelesen. Eigene gemeinsame Anleitung mit Router, prüfbaren Baseline-Regeln, Nachweiskette und PR-Checkliste erstellt. Skill-Validator bestanden; keine fremden Skripte oder App-Laufzeitänderungen. Andere Agenten müssen neue Projektanleitung in ihrer Sitzung laden; nicht als Modelltraining ausgegeben. |
 
+
+## 2026-12-28 · Verlässliche Seiten bei Serverfehlern und schlechter Verbindung
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag „Verbessere weiter nach deinen Vorstellungen“ | Training geht bei Netzausfall nicht mehr verloren (Lauf, Calisthenics-Sätze, Programmtage). Seiten sagen „konnte nicht geladen werden“ mit „Erneut versuchen“, statt Nullen oder leere Listen zu zeigen. Fehlertexte aus Datenbank, Browser und Server erscheinen nicht mehr. Sport-Variante: Der Coach stürzte ab, Gesundheit und Mira waren im hellen Design teils unlesbar; beides behoben. |
 
 ## 2026-12-27 · Leitstelle: manuelle Zuständigkeiten und Doppelarbeit
 

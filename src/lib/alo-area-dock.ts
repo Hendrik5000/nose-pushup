@@ -25,8 +25,9 @@ export function hasAloAreaTabs(pathname: string): boolean {
 }
 
 /**
- * Running activities (an open game, a workout, a live duel, a run) deliberately stay
- * without a dock, so a stray tap cannot end them. Unknown routes are left alone too.
+ * Running activities (an open game, a workout, a live duel) deliberately stay without a
+ * dock, so a stray tap cannot end them. The page for runs has the dock and hides it itself
+ * while a run is being recorded. Unknown routes are left alone too.
  */
 export function hasAloAreaDock(pathname: string, gameOpen = false): boolean {
   if (gameOpen) return false;
@@ -34,6 +35,7 @@ export function hasAloAreaDock(pathname: string, gameOpen = false): boolean {
   return (
     hasAloAreaTabs(path) ||
     path === "/games" ||
+    path === "/run" ||
     path === "/profile" ||
     path.startsWith("/settings/")
   );

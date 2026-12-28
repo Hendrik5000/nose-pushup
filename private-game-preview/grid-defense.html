@@ -152,23 +152,68 @@
         .board-heading .board-status strong { font-size:11px; }
         .pause-dialog { padding:17px; }
       }
+
+      /* Board, towers and the start button share one screen; the board follows the height. */
+      .topbar { justify-content:flex-start; }
+      .topbar h1 { font-size:22px; }
+      .metric { border:0; border-radius:14px; background:var(--alo-panel); }
+      .metric-label { font-size:12px; letter-spacing:0; }
+      .panel { padding:12px; border-radius:16px; }
+      .panel-heading { color:var(--text); font-size:14px; font-weight:650; letter-spacing:0; text-transform:none; }
+      .phase { font-size:12px; font-weight:600; letter-spacing:0; }
+      .board-heading strong { font-size:14px; letter-spacing:0; }
+      .board-heading span { font-size:12px; }
+      .tower-choice { border-radius:12px; }
+      .tower-copy b { font-size:13px; }
+      .tower-copy small { font-size:12px; }
+      .selection,.message { font-size:13px; }
+      .message { min-height:0; padding:0; border:0; background:none; color:var(--muted); }
+      .button { font-size:14px; }
+      .footer { color:var(--muted); font-size:12px; }
+      .pause-dialog .pause-kicker { font-size:13px; letter-spacing:0; text-transform:none; }
+      @media(min-width:1001px) {
+        .shell { --board:clamp(420px,calc((100dvh - 326px) * 1.4444),100vw - 408px); display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; column-gap:28px; width:fit-content; }
+        .topbar,.hud { margin-bottom:12px; }
+        .game-layout,.footer { grid-column:1 / -1; }
+        .game-layout { grid-template-columns:var(--board) 340px; }
+        .metric { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:8px; min-height:48px; padding:6px 12px; }
+        .metric-value { margin:0; font-size:20px; }
+        .core-meter { grid-column:1 / -1; margin-top:2px; }
+      }
+      @media(max-width:600px) {
+        .topbar h1 { font-size:20px; }
+        .hud { grid-template-columns:repeat(4,minmax(0,1fr)); }
+        .metric { padding:7px 8px; }
+        .metric-label { overflow:hidden; font-size:11px; text-overflow:ellipsis; }
+        .metric-value { font-size:18px; }
+        .core-meter { height:3px; margin-top:3px; }
+        .board-caption,.help { display:none; }
+        .sidebar .panel:first-child .panel-heading { display:none; }
+        .tower-list { grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+        .tower-choice { grid-template-columns:minmax(0,1fr); justify-items:center; align-content:start; gap:4px; min-height:0; padding:8px 2px; text-align:center; }
+        .tower-copy b { font-size:11px; overflow-wrap:normal; hyphens:auto; }
+        .tower-copy small { font-size:11px; line-height:1.4; }
+        .tower-copy small span { display:none; }
+        .panel { padding:8px; }
+        .sidebar .panel:nth-child(2) .panel-heading { display:none; }
+        .selection { min-height:0; }
+      }
 </style>
   </head>
   <body>
     <main class="shell">
       <header class="topbar">
-        <div class="identity"><div class="mark" aria-hidden="true">GD</div><div><p class="eyebrow">Taktische Simulation</p><h1>Grid Defense</h1></div></div>
-        <span class="private-badge">Alo-Spiel · Alo-Konto erforderlich</span>
+        <h1>Grid Defense</h1>
       </header>
       <section class="hud" aria-label="Spielstand">
         <div class="metric"><span class="metric-label">Welle</span><strong class="metric-value" id="waveValue">0</strong></div>
-        <div class="metric" id="coreMetric"><span class="metric-label">Kernenergie</span><strong class="metric-value core"><span id="coreValue">100</span>%</strong><progress class="core-meter" id="coreMeter" max="100" value="100" aria-label="Kernenergie"></progress></div>
+        <div class="metric" id="coreMetric"><span class="metric-label">Kern</span><strong class="metric-value core"><span id="coreValue">100</span>%</strong><progress class="core-meter" id="coreMeter" max="100" value="100" aria-label="Kernenergie"></progress></div>
         <div class="metric"><span class="metric-label">Credits</span><strong class="metric-value credits" id="creditsValue">320</strong></div>
         <div class="metric"><span class="metric-label">Gegner</span><strong class="metric-value" id="enemyValue">0</strong></div>
       </section>
       <div class="game-layout">
         <section class="board-card" aria-labelledby="boardTitle">
-          <div class="board-heading"><div class="board-status"><strong id="boardTitle">Sektor 01 · Verteidigungsraster</strong><span id="boardPhase">BEREIT</span></div><div class="board-controls"><button class="button" id="pauseButton" type="button" aria-haspopup="dialog" aria-controls="pauseDialog" aria-pressed="false">Pause</button></div></div>
+          <div class="board-heading"><div class="board-status"><strong id="boardTitle">Sektor 01</strong><span id="boardPhase">Bereit</span></div><div class="board-controls"><button class="button" id="pauseButton" type="button" aria-haspopup="dialog" aria-controls="pauseDialog" aria-pressed="false">Pause</button></div></div>
           <div class="wave-track"><div class="wave-track-label"><span id="waveProgressLabel">Nächste Welle</span><strong id="waveProgressText">0 / 8</strong></div><progress class="wave-meter" id="waveMeter" max="8" value="0" aria-label="Wellenfortschritt"></progress></div>
           <div class="board-wrap"><canvas id="board" width="832" height="576" aria-label="Spielfeld. Wähle einen Turm und tippe auf ein freies Rasterfeld, um ihn zu platzieren."></canvas></div>
           <div class="board-caption" aria-label="Kartenlegende">
@@ -181,12 +226,12 @@
         </section>
         <aside class="sidebar" aria-label="Spielsteuerung">
           <section class="panel">
-            <h2 class="panel-heading">Verteidigung bauen <span class="phase" id="phaseBadge">BAUPHASE</span></h2>
+            <h2 class="panel-heading">Verteidigung bauen <span class="phase" id="phaseBadge">Bauphase</span></h2>
             <div class="tower-list" id="towerChoices">
-              <button class="tower-choice" type="button" data-tower="pulse" aria-pressed="false" aria-label="Impulsturm auswählen, kostet 70 Credits"><span class="tower-sigil" style="color:#58d8cb">P</span><span class="tower-copy"><b>Impulsturm</b><small>70 Credits · ausgewogen</small></span></button>
-              <button class="tower-choice" type="button" data-tower="rapid" aria-pressed="false" aria-label="Schnellfeuer auswählen, kostet 95 Credits"><span class="tower-sigil" style="color:#84aaff">S</span><span class="tower-copy"><b>Schnellfeuer</b><small>95 Credits · kurze Reichweite</small></span></button>
-              <button class="tower-choice" type="button" data-tower="mortar" aria-pressed="false" aria-label="Mörserturm auswählen, kostet 125 Credits"><span class="tower-sigil" style="color:#ffad73">M</span><span class="tower-copy"><b>Mörserturm</b><small>125 Credits · hoher Schaden</small></span></button>
-              <button class="tower-choice" type="button" data-tower="chill" aria-pressed="false" aria-label="Kälteturm auswählen, kostet 105 Credits"><span class="tower-sigil" style="color:#a9e9ff">K</span><span class="tower-copy"><b>Kälteturm</b><small>105 Credits · verlangsamt</small></span></button>
+              <button class="tower-choice" type="button" data-tower="pulse" aria-pressed="false" aria-label="Impulsturm auswählen, kostet 70 Credits"><span class="tower-sigil" style="color:#58d8cb">P</span><span class="tower-copy"><b>Impulsturm</b><small>70 Credits<span> · ausgewogen</span></small></span></button>
+              <button class="tower-choice" type="button" data-tower="rapid" aria-pressed="false" aria-label="Schnellfeuer auswählen, kostet 95 Credits"><span class="tower-sigil" style="color:#84aaff">S</span><span class="tower-copy"><b>Schnellfeuer</b><small>95 Credits<span> · kurze Reichweite</span></small></span></button>
+              <button class="tower-choice" type="button" data-tower="mortar" aria-pressed="false" aria-label="Mörserturm auswählen, kostet 125 Credits"><span class="tower-sigil" style="color:#ffad73">M</span><span class="tower-copy"><b>Mörserturm</b><small>125 Credits<span> · hoher Schaden</span></small></span></button>
+              <button class="tower-choice" type="button" data-tower="chill" aria-pressed="false" aria-label="Kälteturm auswählen, kostet 105 Credits"><span class="tower-sigil" style="color:#a9e9ff">K</span><span class="tower-copy"><b>Kälteturm</b><small>105 Credits<span> · verlangsamt</span></small></span></button>
             </div>
             <p class="help">Turm wählen, dann ein freies Feld antippen. Türme feuern automatisch auf Gegner in Reichweite.</p>
           </section>
@@ -217,7 +262,7 @@
           </details>
         </aside>
       </div>
-      <p class="footer">Geschützte Auslieferung · keine externen Grafiken, Audiodateien oder Netzverbindungen · Spielstand nur für diese Sitzung</p>
+      <p class="footer">Spielstand nur für diese Sitzung</p>
       <dialog id="pauseDialog" class="pause-dialog" aria-labelledby="pauseTitle" aria-describedby="pauseDescription">
         <span class="pause-kicker">Grid Defense · Einsatz</span>
         <h2 id="pauseTitle">Spiel pausiert</h2>
@@ -333,8 +378,8 @@
           byId("waveMeter").max=total;byId("waveMeter").value=resolved;byId("waveProgressText").textContent=resolved+" / "+total;
           byId("waveProgressLabel").textContent=state.gameOver?"Welle beendet":active?"Wellenfortschritt":"Nächste Welle "+(state.wave+1);
           byId("pauseWave").textContent=String(state.wave);byId("pauseCore").textContent=state.core+"%";byId("pauseCredits").textContent=String(state.credits);byId("pauseEnemies").textContent=String(remaining);
-          byId("boardPhase").textContent=state.gameOver?"KERN AUSGEFALLEN":state.paused?"PAUSIERT":state.phase==="wave"?"WELLE LÄUFT":"BAUPHASE";
-          byId("phaseBadge").textContent=state.gameOver?"ENDE":state.phase==="wave"?(state.paused?"PAUSE":"KAMPF"):"BAUPHASE";
+          byId("boardPhase").textContent=state.gameOver?"Kern ausgefallen":state.paused?"Pausiert":state.phase==="wave"?"Welle läuft":"Bauphase";
+          byId("phaseBadge").textContent=state.gameOver?"Ende":state.phase==="wave"?(state.paused?"Pause":"Kampf"):"Bauphase";
           byId("startWave").disabled=state.phase==="wave"||state.gameOver||state.paused||resetDialog.open;byId("startWave").textContent=state.gameOver?"Spiel beendet":state.phase==="wave"?"Welle läuft":"Welle starten";
           byId("pauseButton").disabled=state.gameOver||resetDialog.open;byId("pauseButton").textContent=state.paused?"Fortsetzen":"Pause";byId("pauseButton").setAttribute("aria-pressed",String(state.paused));
           document.querySelectorAll(".tower-choice").forEach(b=>{b.disabled=state.paused||state.gameOver||resetDialog.open;b.setAttribute("aria-pressed",String(b.dataset.tower===state.selectedType));});

@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { TrainingPathArt } from "@/components/TrainingPathArt";
 import {
   adjustManualCount,
@@ -1557,7 +1558,7 @@ function WorkoutScreen() {
                 </SportSectionLabel>
                 <label
                   htmlFor="manual-repetitions-sport"
-                  className="mt-6 text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground"
+                  className="mt-6 text-xs font-bold text-muted-foreground"
                 >
                   Anzahl der Liegestütze
                 </label>
@@ -1649,7 +1650,7 @@ function WorkoutScreen() {
                 Zusammenfassung und Teiltraining-Markierung werden lokal zugeordnet.
               </p>
             )}
-            <p className="text-center text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            <p className="text-center text-xs text-muted-foreground">
               {savedHint ?? "Ehrlich und in deinem Tempo"}
             </p>
           </main>
@@ -1664,10 +1665,10 @@ function WorkoutScreen() {
             <header className="flex items-center justify-between">
               <AloHomeLink className="px-2 text-xs" />
               <div className="flex items-center gap-2">
-                <span className="text-2xl">{exercise.icon}</span>
+                <EmojiIcon value={exercise.icon} className="h-6 w-6" />
                 <span className="text-sm font-medium text-foreground">
                   {isPushup ? "Liegestütze" : exercise.name}
-                  <span className="ml-2 rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                  <span className="ml-2 rounded-full border border-border bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
                     Manuell
                   </span>
                 </span>
@@ -1693,7 +1694,7 @@ function WorkoutScreen() {
                 aria-live="polite"
               >
                 {plan.title && <div className="mb-1 text-sm font-semibold">{plan.title}</div>}
-                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <div className="text-xs font-medium text-muted-foreground">
                   Satz {Math.min(session.currentSet, plan.sets)} / {plan.sets} ·{" "}
                   {session.phase === "preparation"
                     ? "Vorbereitung"
@@ -1795,7 +1796,7 @@ function WorkoutScreen() {
                   )}
                   <label
                     htmlFor="manual-repetitions"
-                    className="text-xs font-medium uppercase tracking-[0.3em] text-muted-foreground"
+                    className="text-xs font-medium text-muted-foreground"
                   >
                     Wie viele Liegestütze hast du gerade gemacht?
                   </label>
@@ -1856,7 +1857,7 @@ function WorkoutScreen() {
             )}
             {summary && (
               <div className="mt-4 w-full rounded-2xl border border-primary/20 bg-primary/10 p-4 text-left">
-                <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {summary.partial ? "Teiltraining gespeichert" : "Training abgeschlossen"}
                 </div>
                 <div className="mt-2 text-lg font-semibold text-foreground">
@@ -1897,7 +1898,7 @@ function WorkoutScreen() {
                 zugeordnet.
               </p>
             )}
-            <p className="mt-3 text-center text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
+            <p className="mt-3 text-center text-xs text-muted-foreground">
               {savedHint ?? "Ehrlichkeitsmodus 🙏"}
             </p>
           </main>
@@ -2269,7 +2270,7 @@ function WorkoutScreen() {
               Zusammenfassung und Teiltraining-Markierung werden lokal zugeordnet.
             </p>
           )}
-          <p className="text-center text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="text-center text-xs text-muted-foreground">
             {savedHint ??
               (useCamera
                 ? cameraError
@@ -2297,13 +2298,13 @@ function WorkoutScreen() {
           <header className="flex items-center justify-between">
             <AloHomeLink className="px-2 text-xs" />
             <div className="flex items-center gap-2">
-              <span className="text-2xl">{exercise.icon}</span>
+              <EmojiIcon value={exercise.icon} className="h-6 w-6" />
               <span className="text-sm font-medium text-foreground">
                 {isPushup ? "Liegestütze" : exercise.name}
                 {isPushup && (
                   <span
                     data-studio-detail="mode"
-                    className="ml-2 rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] text-muted-foreground"
+                    className="ml-2 rounded-full border border-border bg-secondary px-2 py-0.5 text-xs text-muted-foreground"
                   >
                     {modeLabel[pushMode]}
                   </span>
@@ -2342,7 +2343,7 @@ function WorkoutScreen() {
               {plan.title && (
                 <div className="mb-1 text-sm font-semibold text-foreground">{plan.title}</div>
               )}
-              <div className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+              <div className="text-xs font-medium text-muted-foreground">
                 {session.phase === "preparation"
                   ? "Vorbereitung"
                   : session.phase === "rest"
@@ -2443,7 +2444,7 @@ function WorkoutScreen() {
             )}
 
             <div className="relative z-10 flex flex-col items-center gap-3 px-4 text-center">
-              <span className="text-xs font-medium uppercase tracking-[0.3em] text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground">
                 {isPushup ? `Liegestütze · ${modeLabel[pushMode]}` : exercise.name}
               </span>
               {countdown !== null && (
@@ -2529,7 +2530,7 @@ function WorkoutScreen() {
                     </span>
                   )}
                   {formStats && (
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       Technik {formatDecimal(formStats.formScore)} · {formStats.cleanReps} sauber
                     </span>
                   )}
@@ -2630,7 +2631,7 @@ function WorkoutScreen() {
 
           {summary && !active && (
             <div className="mt-3 rounded-2xl border border-primary/20 bg-primary/10 p-4 text-left">
-              <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 {summary.partial ? "Teiltraining gespeichert" : "Training abgeschlossen"}
               </div>
               <div className="mt-2 text-lg font-semibold text-foreground">
@@ -2669,7 +2670,7 @@ function WorkoutScreen() {
               zugeordnet.
             </p>
           )}
-          <p className="mt-3 text-center text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
+          <p className="mt-3 text-center text-xs text-muted-foreground">
             {savedHint ??
               (useCamera
                 ? cameraError
@@ -2697,9 +2698,7 @@ function Stat({ label, value, unit }: { label: string; value: string; unit?: str
       data-studio-stat={label}
       className="min-w-0 rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur"
     >
-      <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground min-[380px]:tracking-[0.2em]">
-        {label}
-      </div>
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
       <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-1">
         <span className="break-words text-base font-semibold tabular-nums text-foreground sm:text-xl">
           {value}
@@ -2722,9 +2721,7 @@ function Corner({ className = "" }: { className?: string }) {
 function RpePicker({ saving, onPick }: { saving: boolean; onPick: (rpe: number | null) => void }) {
   return (
     <div className="mt-4 rounded-2xl border border-primary/25 bg-primary/5 p-4">
-      <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        Wie schwer war das?
-      </div>
+      <div className="text-xs text-muted-foreground">Wie schwer war das?</div>
       <div className="mt-1 text-xs text-muted-foreground">
         1 = sehr leicht · 10 = maximale Belastung. Antippen speichert sofort.
       </div>

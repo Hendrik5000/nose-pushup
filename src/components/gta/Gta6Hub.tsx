@@ -1,5 +1,7 @@
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useRouterState } from "@tanstack/react-router";
+import { ChevronLeft, Sparkles } from "lucide-react";
 import {
   browserGta6Storage,
   createGta6Progress,
@@ -81,17 +83,35 @@ export function Gta6Hub({ userId }: { userId: string }) {
       <div
         className={`mx-auto w-full py-4 ${section === "garage" ? "alo-gta-garage-width max-w-6xl px-2.5 sm:px-5" : section === "home" ? "alo-gta-home-width w-full px-3 sm:px-5" : "max-w-5xl px-3 sm:px-5"}`}
       >
-        <header className="alo-gta-compact-head">
-          <div>
-            <h1>GTA VI Hub</h1>
-            {section === "home" && (
-              <p>Inoffizielles Fan-Projekt – keine Verbindung zu Rockstar Games</p>
-            )}
-          </div>
-          <Link to="/ai" hash="gta" aria-label="Mira zum GTA VI Hub öffnen">
-            Mira
-          </Link>
-        </header>
+        <AppPageHeader
+          title="GTA VI Hub"
+          subtitle={
+            section === "home"
+              ? "Inoffizielles Fan-Projekt – keine Verbindung zu Rockstar Games"
+              : undefined
+          }
+          back={
+            <Link
+              to="/games"
+              className="alo-page-header-button"
+              aria-label="Zurück zu Spiele"
+              title="Zurück zu Spiele"
+            >
+              <ChevronLeft size={20} aria-hidden="true" />
+            </Link>
+          }
+          actions={
+            <Link
+              to="/ai"
+              hash="gta"
+              className="alo-page-header-button"
+              aria-label="Mira zum GTA VI Hub öffnen"
+              title="Mira fragen"
+            >
+              <Sparkles size={18} aria-hidden="true" />
+            </Link>
+          }
+        />
         {section === "home" && (
           <details className="alo-gta-overview-fold">
             <summary>Leonida entdecken</summary>
@@ -106,6 +126,8 @@ export function Gta6Hub({ userId }: { userId: string }) {
               key={entry.id}
               to="/gta6"
               hash={entry.id === "home" ? "" : entry.id}
+              // Every tab is the same page; only the hash tells which one is open.
+              activeOptions={{ includeHash: true }}
               aria-current={section === entry.id ? "page" : undefined}
             >
               {entry.id === "home" ? "Start" : entry.id === "collections" ? "Sammeln" : entry.label}
@@ -113,7 +135,7 @@ export function Gta6Hub({ userId }: { userId: string }) {
           ))}
         </nav>
 
-        <main className="mt-4" data-section={section}>
+        <main data-section={section}>
           {resetError && (
             <p role="alert" className="mb-3 text-sm text-destructive">
               {resetError}

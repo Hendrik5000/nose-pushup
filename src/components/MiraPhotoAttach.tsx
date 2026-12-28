@@ -1,3 +1,5 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
+
 /** Photo attach control for Mira chat (controlled). */
 export function MiraPhotoAttach({
   value,
@@ -44,9 +46,7 @@ export function MiraPhotoAttach({
         disabled={disabled}
         onClick={() => document.getElementById(inputId)?.click()}
       >
-        <span aria-hidden="true" className="text-lg leading-none">
-          📷
-        </span>
+        <EmojiIcon value="📷" className="h-5 w-5" />
       </button>
     </>
   );

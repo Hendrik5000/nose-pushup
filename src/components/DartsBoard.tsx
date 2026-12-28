@@ -1,4 +1,4 @@
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, Ref } from "react";
 
 const CENTER = 150;
 const PLAY_RADIUS = 135;
@@ -13,7 +13,10 @@ export type BoardMarker = { x?: number; y?: number; label: string };
 
 type Props = {
   throws: readonly BoardMarker[];
-  onPointerDown: (event: ReactPointerEvent<SVGSVGElement>) => void;
+  aim?: BoardMarker;
+  svgRef?: Ref<SVGSVGElement>;
+  className?: string;
+  style?: CSSProperties;
 };
 
 const dark = "#202824";
@@ -21,14 +24,23 @@ const light = "#f2e8d4";
 const red = "#c85143";
 const green = "#237a53";
 
-export function DartsBoard({ throws, onPointerDown }: Props) {
+export function DartsBoard({
+  throws,
+  aim,
+  svgRef,
+  className = "mx-auto block aspect-square w-full max-w-[420px] select-none rounded-full shadow-lg",
+  style,
+}: Props) {
+  const aimVisible =
+    aim?.x !== undefined && aim.y !== undefined && Math.hypot(aim.x, aim.y) <= 1.14;
   return (
     <svg
+      ref={svgRef}
       viewBox="0 0 300 300"
       role="img"
-      aria-label="Interaktive Dartscheibe. Tippe auf ein Feld, um einen Dart zu werfen."
-      onPointerDown={onPointerDown}
-      className="mx-auto block aspect-square w-full max-w-[420px] touch-none select-none rounded-full shadow-lg"
+      aria-label="Dartscheibe mit nummerierten Feldern, Doppel- und Dreifachringen sowie Bullseye."
+      className={className}
+      style={style}
     >
       <circle cx={CENTER} cy={CENTER} r="145" fill="#111714" />
       <circle cx={CENTER} cy={CENTER} r="140" fill="#39433d" />
@@ -149,6 +161,30 @@ export function DartsBoard({ throws, onPointerDown }: Props) {
             </text>
           </g>
         ),
+      )}
+      {aimVisible && aim?.x !== undefined && aim.y !== undefined && (
+        <g aria-hidden="true" pointerEvents="none">
+          <circle
+            cx={CENTER + aim.x * PLAY_RADIUS}
+            cy={CENTER + aim.y * PLAY_RADIUS}
+            r="8"
+            fill="none"
+            stroke="#facc15"
+            strokeDasharray="2 2"
+            strokeWidth="1.5"
+          />
+          <path
+            d={`M ${CENTER + aim.x * PLAY_RADIUS - 11} ${CENTER + aim.y * PLAY_RADIUS} h 22 M ${CENTER + aim.x * PLAY_RADIUS} ${CENTER + aim.y * PLAY_RADIUS - 11} v 22`}
+            stroke="#facc15"
+            strokeWidth="1"
+          />
+          <circle
+            cx={CENTER + aim.x * PLAY_RADIUS}
+            cy={CENTER + aim.y * PLAY_RADIUS}
+            r="2"
+            fill="#facc15"
+          />
+        </g>
       )}
     </svg>
   );

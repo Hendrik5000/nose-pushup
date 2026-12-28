@@ -57,19 +57,27 @@ test("footballMatchProgress never infers live play from a scheduled kickoff", ()
   );
 });
 
-test("the football route wires refresh and honest running labels without live claims", () => {
+test("the sports pages refresh honestly and never claim live tracking", () => {
   const root = process.cwd();
-  const route = readFileSync(resolve(root, "src/routes/football.tsx"), "utf8");
-  assert.match(route, /Fußball-Daten aktualisieren/);
-  assert.match(route, /FOOTBALL_REFRESH_INTERVAL_MS = 60_000/);
+  const read = (file: string) => readFileSync(resolve(root, "src/" + file), "utf8");
+  const store = read("lib/sports-store.ts");
+  assert.match(read("routes/football.tsx"), /Fußball-Daten aktualisieren/);
+  assert.match(store, /SPORTS_REFRESH_INTERVAL_MS = 60_000/);
   // Auto-Refresh nur im sichtbaren Tab — kein Hintergrund-Polling.
-  assert.match(route, /visibilityState === "visible"/);
-  assert.match(route, /refreshNonce/);
-  // Status-Pill kommt aus der abgeleiteten Progress-Map, nicht aus einem Live-Claim.
-  assert.match(route, /footballMatchProgress\(match\)/);
-  assert.doesNotMatch(route, /Aus Ansetzungszeit abgeleitet/);
-  assert.match(route, /Status nicht bestätigt/);
-  assert.match(route, /kein Live-Tracking/);
-  const lib = readFileSync(resolve(root, "src/lib/football.ts"), "utf8");
-  assert.match(lib, /OpenLigaDB meldet kein Live-Tracking/);
+  assert.match(store, /document\.visibilityState !== "visible"\) return;/);
+  assert.match(store, /window\.clearInterval\(timer\)/);
+  // Nur Wettbewerbe mit einem anstehenden oder offenen Spiel werden erneut abgefragt.
+  assert.match(store, /entry\?\.value\.some\(\(match\) => needsSportsRefresh\(match\)\)/);
+  for (const route of ["routes/sports.tsx", "routes/football.tsx", "routes/match.$matchId.tsx"]) {
+    assert.match(read(route), /useSportsAutoRefresh\(/);
+    assert.doesNotMatch(read(route), /Aus Ansetzungszeit abgeleitet|setInterval/);
+  }
+  // Der Status kommt aus der geprüften Ableitung, nicht aus einem Live-Claim.
+  assert.match(read("lib/sports-days.ts"), /footballMatchProgress\(match/);
+  assert.match(read("lib/sports-days.ts"), /Status nicht bestätigt/);
+  assert.match(
+    read("components/sports/SportsParts.tsx"),
+    /als laufend gilt ein Spiel nur, wenn die Quelle es so meldet/,
+  );
+  assert.match(read("lib/football.ts"), /OpenLigaDB meldet kein Live-Tracking/);
 });

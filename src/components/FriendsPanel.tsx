@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { MessageCircle, Phone, Swords, UserMinus, Video } from "lucide-react";
 import { toast } from "sonner";
 import { FriendCodeCard } from "@/components/friends/FriendCodeCard";
 import { useCalls } from "@/components/calls/CallProvider";
@@ -92,12 +93,18 @@ export function FriendsPanel({ userId }: { userId: string }) {
     }
   };
 
+  const call = (friend: FriendEntry, kind: "audio" | "video") =>
+    void calls.startCall(
+      { id: friend.id, name: friend.displayName, avatarUrl: friend.avatarUrl },
+      kind,
+    );
+
   return (
     <div className="social-friends">
       <div
         role="tablist"
         aria-label="Freunde"
-        className="flex overflow-x-auto rounded-full border border-border bg-background/60 p-0.5 text-[10px] uppercase tracking-[0.18em]"
+        className="flex overflow-x-auto rounded-full border border-border bg-background/60 p-0.5 text-xs"
       >
         <TabBtn active={tab === "friends"} onClick={() => setTab("friends")}>
           Freunde
@@ -162,75 +169,64 @@ export function FriendsPanel({ userId }: { userId: string }) {
                   key={friend.id}
                   friend={friend}
                   actions={
-                    <div className="flex flex-wrap justify-end gap-1.5">
-                      <RowButton
-                        label={`Nachricht an ${friend.displayName}`}
-                        disabled={busy === friend.friendshipId}
-                        onClick={() => void message(friend)}
-                      >
-                        Nachricht
-                      </RowButton>
-                      <RowButton
-                        label={`Battle mit ${friend.displayName}`}
-                        onClick={() => void navigate({ to: "/battle" })}
-                      >
-                        Battle
-                      </RowButton>
-                      {calls.supported && (
-                        <>
-                          <RowButton
-                            label={`${friend.displayName} anrufen`}
-                            disabled={calls.inCall}
-                            onClick={() =>
-                              void calls.startCall(
-                                {
-                                  id: friend.id,
-                                  name: friend.displayName,
-                                  avatarUrl: friend.avatarUrl,
-                                },
-                                "audio",
-                              )
-                            }
-                          >
-                            Anruf
-                          </RowButton>
-                          <RowButton
-                            label={`Videoanruf mit ${friend.displayName}`}
-                            disabled={calls.inCall}
-                            onClick={() =>
-                              void calls.startCall(
-                                {
-                                  id: friend.id,
-                                  name: friend.displayName,
-                                  avatarUrl: friend.avatarUrl,
-                                },
-                                "video",
-                              )
-                            }
-                          >
-                            Video
-                          </RowButton>
-                        </>
-                      )}
-                      {confirmRemove === friend.friendshipId ? (
+                    confirmRemove === friend.friendshipId ? (
+                      <div className="social-contact-actions">
+                        <p className="social-contact-question">Freund entfernen?</p>
                         <RowButton
-                          label="Freund wirklich entfernen"
-                          danger
+                          label={`${friend.displayName} wirklich entfernen`}
+                          tone="danger"
                           disabled={busy === friend.friendshipId}
                           onClick={() => void remove(friend)}
                         >
-                          Sicher?
-                        </RowButton>
-                      ) : (
-                        <RowButton
-                          label={`${friend.displayName} entfernen`}
-                          danger
-                          onClick={() => setConfirmRemove(friend.friendshipId)}
-                        >
                           Entfernen
                         </RowButton>
-                      )}
-                    </div>
+                        <RowButton label="Abbrechen" onClick={() => setConfirmRemove(null)}>
+                          Abbrechen
+                        </RowButton>
+                      </div>
+                    ) : (
+                      <div className="social-contact-actions">
+                        <RowButton
+                          label={`Nachricht an ${friend.displayName}`}
+                          tone="primary"
+                          icon={<MessageCircle size={18} aria-hidden="true" />}
+                          disabled={busy === friend.friendshipId}
+                          onClick={() => void message(friend)}
+                        >
+                          Nachricht
+                        </RowButton>
+                        <IconButton
+                          label={`Battle mit ${friend.displayName}`}
+                          onClick={() => void navigate({ to: "/battle" })}
+                        >
+                          <Swords size={18} aria-hidden="true" />
+                        </IconButton>
+                        {calls.supported && (
+                          <>
+                            <IconButton
+                              label={`${friend.displayName} anrufen`}
+                              disabled={calls.inCall}
+                              onClick={() => call(friend, "audio")}
+                            >
+                              <Phone size={18} aria-hidden="true" />
+                            </IconButton>
+                            <IconButton
+                              label={`Videoanruf mit ${friend.displayName}`}
+                              disabled={calls.inCall}
+                              onClick={() => call(friend, "video")}
+                            >
+                              <Video size={18} aria-hidden="true" />
+                            </IconButton>
+                          </>
+                        )}
+                        <IconButton
+                          label={`${friend.displayName} entfernen`}
+                          onClick={() => setConfirmRemove(friend.friendshipId)}
+                        >
+                          <UserMinus size={18} aria-hidden="true" />
+                        </IconButton>
+                      </div>
+                    )
                   }
                 />
               ))
@@ -304,8 +300,9 @@ function FriendRow({
             {friend.displayName}
           </div>
           {!hideStats && (
-            <div className="truncate text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              Lv {friend.level} · {friend.xp} XP · Serie {friend.streak} · Siege {friend.battleWins}
+            <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+              Level {friend.level} · Serie {friend.streak} · {friend.battleWins}{" "}
+              {friend.battleWins === 1 ? "Sieg" : "Siege"}
             </div>
           )}
         </div>
@@ -319,14 +316,16 @@ function RowButton({
   children,
   onClick,
   label,
+  icon,
   disabled,
-  danger,
+  tone,
 }: {
   children: React.ReactNode;
   onClick: () => void;
   label: string;
+  icon?: React.ReactNode;
   disabled?: boolean;
-  danger?: boolean;
+  tone?: "primary" | "danger";
 }) {
   return (
     <button
@@ -334,11 +333,35 @@ function RowButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`min-h-9 rounded-full border px-3 py-1 text-[10px] uppercase tracking-[0.2em] transition disabled:opacity-50 ${
-        danger
-          ? "border-border text-muted-foreground hover:border-destructive hover:text-destructive"
-          : "border-primary/40 text-primary hover:bg-primary/10"
-      }`}
+      data-tone={tone}
+      className="social-contact-button transition disabled:opacity-50"
+    >
+      {icon}
+      <span>{children}</span>
+    </button>
+  );
+}
+
+function IconButton({
+  children,
+  onClick,
+  label,
+  disabled,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className="social-contact-button transition disabled:opacity-50"
+      data-icon=""
     >
       {children}
     </button>

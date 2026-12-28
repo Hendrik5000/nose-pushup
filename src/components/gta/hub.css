@@ -123,6 +123,7 @@ html body .studio-hub main :is(h1, h2, h3, legend, label) {
   }
 }
 .studio-hub main[data-section] {
+  padding-block-start: 8px;
   --coast-tint: light-dark(#7052a2, #d5c2ff);
   --coast-surf: light-dark(#18676a, #80e2e0);
   & h2 {
@@ -148,7 +149,6 @@ html body .studio-hub main :is(h1, h2, h3, legend, label) {
     letter-spacing: -0.04em;
   }
   &[data-section="garage"] article {
-    border-inline-start: 4px solid var(--coast-surf);
     background: linear-gradient(125deg, var(--studio-panel) 65%, var(--studio-wash));
   }
   &[data-section="garage"] article h3 {
@@ -199,33 +199,6 @@ html body .studio-hub main :is(h1, h2, h3, legend, label) {
   }
 }
 
-html:root body .studio-hub .alo-gta-compact-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 0 6px;
-  background: transparent;
-}
-html:root body .studio-hub .alo-gta-compact-head h1 {
-  margin: 0;
-  font-size: clamp(1.35rem, 4vw, 1.9rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-.alo-gta-compact-head p {
-  color: var(--muted-foreground);
-  font-size: 0.8125rem;
-}
-.alo-gta-compact-head a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding-inline: 12px;
-  border-radius: 999px;
-  background: var(--secondary);
-  font-size: 0.875rem;
-}
 html:root body .studio-hub nav.alo-gta-compact-nav[aria-label] {
   position: relative;
   display: flex;

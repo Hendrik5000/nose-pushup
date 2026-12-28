@@ -48,3 +48,11 @@ test("short landscape chat and expanded settings remain scrollable within availa
 test("reduced-motion preference remains respected", () => {
   assert.match(css, /prefers-reduced-motion: reduce/);
 });
+
+test("the drawn scrollbar takes no width away from the page on phones", () => {
+  const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const bar = styles.indexOf('html[data-design-style="hig"] ::-webkit-scrollbar {');
+  assert.ok(bar > 0);
+  const query = styles.lastIndexOf("@media", bar);
+  assert.match(styles.slice(query, bar), /^@media \(hover: hover\) and \(pointer: fine\) \{\s*$/);
+});

@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { useState } from "react";
 import { getTodayKey, saveCheckin, type CheckinData } from "@/lib/calisthenics";
 
@@ -6,8 +7,8 @@ type Props = {
   onSave: (data: CheckinData) => void;
 };
 
-const ENERGY_LABELS = ["", "Erschöpft", "Müde", "Normal", "Gut", "Top-Form 🔥"];
-const SORENESS_LABELS = ["", "Kein", "Leicht", "Spürbar", "Stark", "Schmerz ⚠️"];
+const ENERGY_LABELS = ["", "Erschöpft", "Müde", "Normal", "Gut", "Top-Form"];
+const SORENESS_LABELS = ["", "Kein", "Leicht", "Spürbar", "Stark", "Schmerz"];
 
 export function CaliCheckin({ existing, onSave }: Props) {
   const [energy, setEnergy] = useState<number | null>(existing?.energy ?? null);
@@ -26,7 +27,7 @@ export function CaliCheckin({ existing, onSave }: Props) {
     return (
       <div className="rounded-2xl border border-border bg-card/50 p-4 backdrop-blur">
         <div className="flex items-center gap-3">
-          <span className="text-2xl">✅</span>
+          <EmojiIcon value="✅" className="h-6 w-6" />
           <div>
             <p className="text-sm font-semibold text-foreground">Tages-Check-in erledigt</p>
             <p className="text-xs text-muted-foreground">
@@ -42,7 +43,7 @@ export function CaliCheckin({ existing, onSave }: Props) {
   return (
     <div className="fit-checkin rounded-2xl border border-primary/30 bg-primary/5 p-4 backdrop-blur">
       <div className="mb-3 flex items-center gap-2">
-        <span className="text-xl">🧭</span>
+        <EmojiIcon value="🧭" className="h-5 w-5" />
         <div>
           <p className="text-sm font-semibold">Tages-Check-in</p>
           <p className="text-[11px] text-muted-foreground">Wie fühlst du dich heute?</p>
@@ -52,9 +53,7 @@ export function CaliCheckin({ existing, onSave }: Props) {
       {/* Energie */}
       <div className="mb-4">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3">
-          <span className="text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
-            Energielevel
-          </span>
+          <span className="text-xs font-medium text-muted-foreground">Energielevel</span>
           <span className="text-xs font-semibold text-foreground">
             {energy === null ? "Noch nicht angegeben" : ENERGY_LABELS[energy]}
           </span>
@@ -82,9 +81,7 @@ export function CaliCheckin({ existing, onSave }: Props) {
       {/* Gelenkschmerz */}
       <div className="mb-4">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3">
-          <span className="text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
-            Gelenke / Schmerz
-          </span>
+          <span className="text-xs font-medium text-muted-foreground">Gelenke / Schmerz</span>
           <span className="text-xs font-semibold text-foreground">
             {soreness === null ? "Noch nicht angegeben" : SORENESS_LABELS[soreness]}
           </span>

@@ -229,8 +229,7 @@ html[data-design-style] .health-classic-dashboard .health-classic-hero {
   box-shadow: 0 14px 38px color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 
-html[data-design-style] .health-classic-dashboard .health-classic-widget-card,
-html[data-design-style] .health-classic-dashboard .health-classic-history-row {
+html[data-design-style] .health-classic-dashboard .health-classic-widget-card {
   border-color: var(--alo-ui-hairline, var(--border));
   border-radius: var(--design-card-radius, 1rem);
   background: var(--alo-ui-surface, var(--card));
@@ -613,15 +612,10 @@ html[data-design-style]
   main
   :is(.settings-category-screen, [data-settings-category-screen])
   > section,
-html[data-design-style] .authenticated-shell main :is(.settings-category-group, .settings-app-row) {
+html[data-design-style] .authenticated-shell main .settings-category-group {
   border-color: var(--alo-ui-hairline, var(--border));
   border-radius: calc(var(--design-card-radius, 1rem) + 0.15rem);
   background: var(--alo-ui-surface, var(--card));
-}
-
-html[data-design-style] .authenticated-shell main .settings-page-header {
-  padding-block: 0.5rem 1rem;
-  border-bottom: 1px solid var(--alo-ui-hairline, var(--border));
 }
 
 /* Games and immersive/fullscreen surfaces retain their own canvas. */
@@ -1159,7 +1153,6 @@ html[data-design-style]
   :is(
     .health-classic-widget-card,
     .health-classic-source-card,
-    .health-classic-history-row,
     .health-activity-card,
     .health-sleep-card
   ) {
@@ -1286,17 +1279,6 @@ html[data-design-style] .alo-training-page {
   width: min(100%, 88rem);
   gap: clamp(1rem, 2.2vw, 1.6rem);
   padding-inline: clamp(1rem, 3vw, 2.25rem);
-}
-html[data-design-style] .alo-training-page > header:first-child {
-  min-height: 3.5rem;
-  margin-bottom: 0.25rem;
-  padding-bottom: 0.9rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
-}
-html[data-design-style] .alo-training-page > header:first-child h1 {
-  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
-  font-weight: 650;
-  letter-spacing: -0.045em;
 }
 html[data-design-style] .alo-training-page .training-hero {
   border-color: color-mix(in srgb, var(--border) 76%, transparent);
@@ -1503,10 +1485,6 @@ html[data-design-style] .alo-run-page .group {
   border-radius: 1.35rem;
   box-shadow: none;
 }
-html[data-design-style] .settings-page-header {
-  padding-bottom: 0.85rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
-}
 html[data-design-style] .settings-category-group,
 html[data-design-style] .settings-category-screen > section {
   overflow: hidden;
@@ -1584,10 +1562,4 @@ html[data-design-style] .sport-health-page .health-category-nav a[aria-selected=
 /* Versteckte Tab-Panels zuverlässig ausblenden (Tailwind display-Utilities nicht dominant) */
 html[data-design-style] .health-tab-panel[hidden] {
   display: none;
-}
-/* "Trainingsplan" fits on one line beside the home link on the narrowest phones. */
-@media (max-width: 360px) {
-  html:root body .alo-programs-page .programs-header-title h1 {
-    font-size: 1.4rem !important;
-  }
 }

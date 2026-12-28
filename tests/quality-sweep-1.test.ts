@@ -54,27 +54,28 @@ test("Abgekürzte Namen bleiben in Podesten und Tabellen voll lesbar (title-Tool
   const clubs = read("routes/_authenticated/clubs.tsx");
   const battleLeague = read("routes/_authenticated/battle-league.tsx");
   const season = read("routes/_authenticated/season.tsx");
-  const sports = read("routes/sports.tsx");
+  const standings = read("components/sports/StandingsTable.tsx");
   assert.match(leaderboard, /title=\{p\.display_name \|\| "Ohne Namen"\}/);
   assert.match(clubs, /title=\{m\.display_name \?\? "Athlet"\}/);
   assert.match(battleLeague, /title=\{p\.display_name \|\| "Ohne Namen"\}/);
   assert.match(battleLeague, /title=\{r\.name\}/);
   assert.match(season, /title=\{names\[s\.user_id\] \?\? "Athlet"\}/);
-  assert.match(sports, /title=\{row\.name\}/);
+  assert.match(standings, /title=\{row\.name\}/);
 });
 
 test("Spieldetail-Überschrift bricht lange Teamnamen um statt sie abzuschneiden", () => {
   const match = read("routes/match.$matchId.tsx");
-  assert.match(match, /break-words text-2xl font-bold tracking-tight/);
+  assert.match(match, /<AppPageHeader/);
+  const header = read("components/alo/alo-page-header.css");
+  assert.match(header, /-title h1 \{[^}]*overflow-wrap: anywhere/);
   assert.doesNotMatch(match, /truncate text-2xl font-bold/);
 });
 
 test("Ladezustände werden von Screenreadern angesagt (aria-live polite)", () => {
-  assert.match(
-    read("routes/sports.tsx"),
-    /aria-live="polite"[\s\S]{0,120}?\{league\.name\}-Daten werden geladen/,
-  );
-  assert.match(read("routes/football.tsx"), /aria-live="polite"/);
-  assert.match(read("routes/_authenticated/exercises.tsx"), /aria-live="polite"/);
-  assert.match(read("routes/_authenticated/programs.tsx"), /aria-live="polite"/);
+  // role="status" ist eine höfliche Live-Region.
+  assert.match(read("routes/sports.tsx"), /<p role="status">[\s\S]{0,120}?geladen …/);
+  assert.match(read("routes/football.tsx"), /<p role="status">\{name\} wird geladen …/);
+  assert.match(read("components/alo/LoadProblem.tsx"), /<p role="status">/);
+  assert.match(read("routes/_authenticated/exercises.tsx"), /<LoadWaiting /);
+  assert.match(read("routes/_authenticated/programs.tsx"), /<LoadWaiting /);
 });

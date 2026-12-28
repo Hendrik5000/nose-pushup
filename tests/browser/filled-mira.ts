@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { fromJSON, type SerovalJSON } from "seroval";
+import { fromJSON, toCrossJSONAsync, type SerovalJSON } from "seroval";
 
 type Message = { role: "user" | "assistant"; content: string } & Record<string, unknown>;
 type Session = { id: string; title: string; updatedAt: string; messages: Message[] };
@@ -120,10 +120,16 @@ export async function fillMira(
       const result = { reply, provider: "google", model: "test", task: "general" };
       await route.fulfill({ json: { result, context: {} } });
     } catch (error) {
+      // An answer with markup stands for a crashed server; everything else is an error Alo reports.
+      const { message } = error as Error;
+      const crashed = message.startsWith("<");
       await route.fulfill({
         status: 500,
-        contentType: "text/plain",
-        body: String((error as Error).message),
+        contentType: crashed ? "text/html" : "application/json",
+        headers: crashed ? {} : { "x-tss-serialized": "true" },
+        body: crashed
+          ? message
+          : JSON.stringify(await toCrossJSONAsync(new Error(message), { refs: new Map() })),
       });
     }
   });

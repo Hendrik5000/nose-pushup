@@ -664,6 +664,14 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Kein PR, kein Merge und kein Live-Publish in diesem Statusupdate.
 
 
+## 2026-12-28 · Offene Bildschirmtastatur überall aufgeräumt · Claude Code
+
+- [x] `src/lib/viewport-height.ts` setzt bei offener Tastatur `html[data-alo-keyboard]` und `--alo-keyboard-covers`; `src/alo-typing.css` blendet Dock und Reiter samt freigehaltenem Platz aus.
+- [x] Android verkleinert dafür die Seite selbst (`interactive-widget=resizes-content`), beim iPhone rücken Bibliothekssuche und Nexus-Blätter um die verdeckte Höhe nach oben.
+- [x] Fehler behoben: In der installierten App wurde die Bildschirmhöhe nach dem ersten Tippen nicht mehr nachgeführt. Hineinzoomen verkleinert die Seite nicht mehr.
+- [x] `data-alo-field` kennzeichnet Felder mit Symbol oder Knopf: ein gemeinsamer Rahmen zeigt den Fokus, das Feld darin bleibt ohne eigenen.
+- [ ] Offen: Tastatur im Test nachgestellt; auf echten Handys nicht geprüft.
+
 ## Abschlussstatus 2026-11-18 – Alo Modern PR-Vorbereitung
 
 - Der endgültige PR-Branch ist `gpt6/alo-modern-synced-20261118`. Er wurde direkt auf dem aktuellen `main` (`9adad0f2a9dfc8cc0dc50b96266a9a9d247e82ce`) aufgebaut, damit der PR keine bereits gemergten Änderungen erneut enthält.
@@ -673,6 +681,14 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Der PR wird als Draft eröffnet, weil die Code-/CI-Prüfung abgeschlossen ist, aber Browser-Screenshots und echte Geräteabnahme (Smartphone, Tablet, Laptop und große Displays) hier nicht durchgeführt werden konnten. Diese Grenze wird im PR ausdrücklich festgehalten.
 - Kein Merge und kein Lovable-Live-Publish; die Veröffentlichung bleibt separat.
 
+
+## Nachtrag 2026-12-28 – Einheitliche Oberfläche in Apps, Spielen und Einstellungen
+
+- **Kopfzeile:** Neue Seiten nutzen `src/components/alo/AppPageHeader.tsx`; die Titelgröße steht einmal in `--alo-page-title` (`src/styles.css`). Eigene Kopfregeln der alten Designschichten wurden entfernt.
+- **Spiele:** `src/alo-game-page.css` ist die einzige Stelle für Menü, Werkzeugknöpfe, Laden und Fehler der Spieleseite. Zugriffsschutz, Sandbox, CSP und die gemeinsamen Spieleinstellungen sind unverändert.
+- **Einstellungen:** Unterseiten ohne verschachtelte Kästen und ohne farbige Randstreifen; Zustände bleiben über Schalter, Text und `aria-pressed` erkennbar.
+- **Schmale Handys:** Der Stil „hig“ zeichnet seine Bildlaufleiste nur noch mit Maus. Auf Handys nahm sie der Seite 10 px weg, dadurch war jede Seite beim Laden breiter als der Bildschirm.
+- **Offen:** Prüfung auf echten Handys und mit Bildschirmleser. Das Dart-Duell ist wegen des parallelen PR #893 nicht angefasst.
 
 ## Nachtrag 2026-11-18 – PR #198, Free-only-Sicherheitsprüfung und Zugriffsstatus
 
@@ -729,6 +745,16 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - PR #199 TypeScript-Nachtrag: Run `44381193534` hatte Lint und Regressionstests erfolgreich, scheiterte aber im Typecheck (`TS2345`), weil der Merge-Helper nullable Bestandswerte im Rückgabetyp statt garantierter Insert-Werte deklarierte. Der Helper hat jetzt einen getrennten `MergedHealthMetrics`-Typ (Schritte/Kalorien/Schlaf garantiert numerisch, Gewicht nullable); erneute CI-Prüfung erforderlich.
 
 \n## Repository-Sicherheitsmaßnahmen – verifiziert am 18.11.2026\n- GitHub Secret Scanning wurde aktiviert; Secret Scanning Push Protection wurde ebenfalls aktiviert. Die anschließende Abfrage offener Secret-Scanning-Alerts (ohne Secret-Werte abzurufen) lieferte 0 offene Alerts.\n- Dependabot Alerts bleiben deaktiviert. Die verfügbare Repository-Update-API bot keinen Schalter dafür; der GraphQL-Versuch wurde vom Schema abgewiesen. Deshalb ist keine Aussage über ungeprüfte Dependency-Schwachstellen möglich.\n- `main` ist weiterhin geschützt, Admin-Durchsetzung ist aktiv. Als verpflichtender Statuscheck ist jetzt `Lint & Build` von GitHub Actions (App-ID 15368) eingetragen; `strict=true` verlangt einen aktuellen Branch-Stand. Force-Push und Löschen bleiben deaktiviert. Es wurden keine aktiven Repository-Rulesets gefunden; eine Review-Pflicht wurde nicht ergänzt (Review-Anzahl bleibt 0).\n- Der Statuscheck wurde nach Verifikation des exakten Check-Namens auf dem Merge-Commit `fcb77742ff6ab1bf25c52ac6e885f8a2ebb9c247` aktiviert.\n
+
+## Nachtrag 2026-12-28 – Alo Sports: Tage, Ligen, Wappen
+
+- [x] `/sports` zeigt die Spiele eines Tages, je Liga in einer Karte. Tagesleiste, Kalender und Live-Filter; Lieblingsteams stehen oben, auch mit ihrem nächsten Spiel.
+- [x] `/football` zeigt eine Liga mit Tabelle (Kurz, Vollständig, Form) und Spieltagen, die Adresse merkt sich die Liga. `/match/…` hat Fakten, Statistik und Tabelle.
+- [x] Alle drei Seiten teilen sich die geladenen Daten (`sports-store.ts`), dadurch weniger Abfragen und kein erneutes Laden beim Wechsel.
+- [x] Wappen: zuerst das Bild der Datenquelle. Fehlt es oder lädt es nicht, hilft einmal je Liga die Vereinsliste von TheSportsDB (`search_all_teams.php`). Ein Wappen erscheint nur bei eindeutigem Namen, sonst bleibt das graue Schild. Wikimedia-Bilder werden in den dort erlaubten Breiten angefragt.
+- [x] Ehrlich bleiben: Live nur, wenn die Quelle es meldet. Keine erfundenen Spielminuten, kein 0:0 bei fehlendem Stand.
+- [ ] Offen: Mit echten Antworten der Quellen prüfen. TheSportsDB beschreibt nicht, wie viele Vereine eine Liste im freien Zugang enthält.
+- [ ] Offen: Für 3. Liga und Conference League ist keine Vereinsliste eingetragen, weil der Name dort nicht belegt ist; der Name für die Ligue 1 ist angenommen. Laufende Spielminuten bräuchten eine andere, vermutlich bezahlte Quelle.
 
 ## Audit 2026-11-18 – Freunde-Verknüpfung zwischen Mira, Nexus, Gym und Spielen
 
@@ -2853,6 +2879,16 @@ tests/theme.test.ts
 - [x] Lokale Aufnahmen aus Chromium mit Software-WebGL, festen Kameras und fünf Garagenmodellen. Kein Push oder Deployment.
 - [ ] Bildrate und Speicherbedarf der detaillierten Stadt auf echten Mobilgeräten messen.
 
+## 2026-12-28 · Verlässliche Seiten bei Serverfehlern und schlechter Verbindung · Claude Code
+
+- [x] **Nichts geht verloren:** Ein Lauf ohne Netz bleibt auf dem Gerät und wird später gesendet. Calisthenics-Sätze überstehen Speicherfehler und Neuladen (`src/lib/cali-session.ts`, 6 Stunden). Wartende Einträge früherer Besuche sendet Alo beim Start von selbst.
+- [x] **Ehrliche Seiten:** Neue Seiten lesen mit `usePageData` und `rowsOrThrow` (`src/lib/page-data.ts`) und zeigen `LoadWaiting` und `LoadProblem` (`src/components/alo/LoadProblem.tsx`). Unbekannte Zahlen sind „–“, nie 0. Nach dem Ende eines Netzausfalls lädt die Seite von selbst neu.
+- [x] **Fehlertexte:** `describeFailure` (`src/lib/failure-text.ts`) lässt nur eigene Sätze durch. `src/lib/server-fn-fetch.ts` erkennt fremde Fehlerseiten; vorher galten sie bei Server-Funktionen teils als Erfolg.
+- [x] **Einstellungen:** Ein Schalter springt zurück, wenn das Speichern scheitert. Solange das Profil unbekannt ist, sind Schalter gesperrt.
+- [x] **Programme:** „Programm beenden“ fragt nach; nach dem letzten Tag erscheint das Zertifikat.
+- [x] **Sport-Variante:** Der Coach ist in jedem Stil dieselbe Seite; die eigene Sport-Fassung stürzte ab. Gesundheit und Mira folgen Hell und Dunkel. `filled-account.spec.ts` prüft jetzt auch diesen Stil.
+- [ ] **Offen:** Echtes Handy und Bildschirmleser. Bricht die Anmeldung beim Abgleich weg, meldet `alo-sync.ts` noch „Konto geändert“.
+
 ## 2026-12-20 · Neonhain Reflexionen · Codex
 
 - [x] PR #560 für dd7b3086 geöffnet. Lint & Build und Android Agent Build grün. Beide Vercel-Vorschauen durch Ratenlimit blockiert.
@@ -3042,3 +3078,8 @@ tests/theme.test.ts
 - [x] Playground unter `/ai#playground`: Idee, Bauen und Ergebnis mit echter Vorschau, Änderungswünschen, früheren Versionen, Abbrechen und bestätigter Installation. Vier Vorlagen funktionieren ganz ohne KI-Zugang. Der Bauplan zeigt nur die echten drei Schritte und keine Prozentzahl.
 - [x] Seitenwechsel im Dock, in der App-Bibliothek und in der Seitenleiste laden Alo nicht mehr neu. Lokal gemessen etwa 1,0 s vorher und 0,2 s nachher je Wechsel. Laufende Anrufe und das Postfach bleiben dabei erhalten. Eine fehlgeschlagene Seite blockiert die nächste nicht mehr.
 - [ ] Echtes Handy, Screenreader und Live-Stand separat abnehmen. App-Bau mit einem echten KI-Anbieter wurde nur mit Testantworten geprüft.
+
+### 2026-12-28 · Sicherheitsprüfung von Belohnungen und Kontogrenzen
+
+- [x] Lokal geprüft (8b3b9a45, 9ec3977d, 43981c1c) · Battle-Abrechnung, Profilprojektion, Schreibrechte und getrennte Saisonbuchungen. Synthetische PostgreSQL-Rollen einschließlich Fremdkonto, anonymer Rolle und Leitstelle in tests/reward-boundaries.test.ts. Keine echten Konten oder Datenmigration.
+- [ ] Offen vor Freigabe · alle 14 Lovable-Details zuordnen, vertrauenswürdige Quelle für Saison und Micro-Bonus anbinden, weitere XP-Quellen prüfen, vollständige CI und isolierte Integrationsabnahme. Keine Live-Freigabe.

@@ -191,7 +191,6 @@ html[data-design-style]
     .run-stat-grid > *,
     .health-classic-dashboard .health-classic-widget-card,
     .health-classic-dashboard .health-classic-source-card,
-    .health-classic-dashboard .health-classic-history-row,
     .sport-public-profile > section:not(:first-child)
   ) {
   border-color: var(--alo-site-data-border);
@@ -277,7 +276,7 @@ html[data-design-style] .alo-module-surface table {
   border-spacing: 0;
 }
 
-html[data-design-style] .alo-module-surface :is(th, [role="columnheader"]) {
+html[data-design-style] .alo-module-surface :is(th:not([scope="row"]), [role="columnheader"]) {
   color: var(--muted-foreground);
   font-size: 0.72rem;
   font-weight: 650;
@@ -347,10 +346,8 @@ html[data-design-style] .sport-eyebrow {
   border-radius: 999px;
   background: color-mix(in srgb, var(--primary) 8%, var(--card));
   color: var(--accent-text);
-  font-size: 0.68rem;
-  font-weight: 750;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 html[data-design-style] .sport-eyebrow > span {
@@ -638,74 +635,6 @@ html[data-design-style] .alo-games-page {
   color: var(--foreground);
 }
 
-html[data-design-style] .alo-games-page > :is(p, section) {
-  border-color: var(--alo-site-border);
-  border-radius: calc(var(--design-card-radius, 1rem) + 0.2rem);
-  background: var(--alo-site-data-surface);
-  color: var(--foreground);
-  box-shadow: var(--alo-site-shadow);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  backdrop-filter: blur(16px) saturate(1.2);
-}
-
-html[data-design-style] .alo-games-page > section > p {
-  color: var(--muted-foreground);
-}
-
-html[data-design-style] .alo-games-page > div > :is(button, a),
-html[data-design-style] .alo-games-page > aside[aria-label="Alo-Spiele"] > a {
-  border-color: var(--alo-site-border);
-  border-radius: max(0.8rem, var(--design-control-radius, 0.9rem));
-  background: var(--alo-site-glass);
-  color: var(--foreground);
-  box-shadow: var(--alo-site-shadow-soft);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  backdrop-filter: blur(16px) saturate(1.2);
-}
-
-html[data-design-style] .alo-games-page > aside[aria-label="Alo-Spiele"] {
-  border-color: var(--alo-site-border);
-  background: var(--alo-site-data-surface);
-  color: var(--foreground);
-  box-shadow: var(--alo-site-shadow);
-  -webkit-backdrop-filter: blur(22px) saturate(1.3);
-  backdrop-filter: blur(22px) saturate(1.3);
-}
-
-html[data-design-style] .alo-games-page > aside[aria-label="Alo-Spiele"] h2,
-html[data-design-style] .alo-games-page > aside[aria-label="Alo-Spiele"] nav a > span:first-child {
-  color: var(--foreground);
-}
-
-html[data-design-style] .alo-games-page > aside[aria-label="Alo-Spiele"] > div > p:first-child {
-  color: var(--accent-text);
-}
-
-html[data-design-style] .alo-games-page > aside[aria-label="Alo-Spiele"] > div > p:last-child,
-html[data-design-style] .alo-games-page > aside[aria-label="Alo-Spiele"] nav a > span:last-child {
-  color: var(--muted-foreground);
-}
-
-html[data-design-style] .alo-games-page > aside[aria-label="Alo-Spiele"] nav a {
-  border-color: var(--alo-site-border);
-  border-radius: max(0.8rem, var(--design-control-radius, 0.9rem));
-  background: var(--alo-site-panel);
-  color: var(--foreground);
-  transition:
-    border-color var(--alo-site-ease),
-    background-color var(--alo-site-ease),
-    color var(--alo-site-ease);
-}
-
-html[data-design-style]
-  .alo-games-page
-  > aside[aria-label="Alo-Spiele"]
-  nav
-  a[aria-current="page"] {
-  border-color: color-mix(in srgb, var(--primary) 44%, var(--alo-site-border));
-  background: color-mix(in srgb, var(--primary) 12%, var(--alo-site-panel));
-}
-
 html[data-design-style] .alo-games-page :is(button, a):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
@@ -730,15 +659,6 @@ html[data-design-style] .alo-marketplace-search {
   html[data-design-style] .alo-marketplace-categories button:not(:disabled):hover {
     border-color: color-mix(in srgb, var(--primary) 30%, var(--alo-site-border));
     background-color: color-mix(in srgb, var(--primary) 7%, var(--alo-site-panel));
-  }
-
-  html[data-design-style]
-    .alo-games-page
-    > aside[aria-label="Alo-Spiele"]
-    nav
-    a:not([aria-current="page"]):hover {
-    border-color: color-mix(in srgb, var(--primary) 28%, var(--alo-site-border));
-    background: color-mix(in srgb, var(--primary) 7%, var(--alo-site-panel));
   }
 }
 
@@ -906,18 +826,12 @@ html[data-context-navigation="true"] .alo-page-sidebar-trigger {
     width: 100%;
     min-width: 0;
     min-height: 2.9rem;
-    padding: 0.25rem;
+    padding: 0.25rem 0.125rem;
   }
   html[data-context-navigation="true"] .alo-context-tab-item > :is(a, button) > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
+    max-width: 100%;
     overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+    text-overflow: ellipsis;
   }
   html[data-context-navigation="true"] .alo-context-tab-item .homebar-icon {
     width: 1.2rem;
@@ -981,7 +895,7 @@ html[data-context-navigation="true"]:has(.mira-voice-dialog) .alo-context-tabbar
 /* The app-specific Training tab bar replaces its duplicate section sidebars. */
 html[data-context-app="training"] :is(.alo-programs-page, .alo-exercises-page, .alo-coach-page) {
   grid-template-columns: minmax(0, 1fr) !important;
-  row-gap: 1.5rem;
+  row-gap: 0;
 }
 html[data-context-app="training"]
   :is(.alo-programs-page, .alo-exercises-page, .alo-coach-page)

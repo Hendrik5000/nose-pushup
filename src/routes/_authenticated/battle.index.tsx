@@ -1,8 +1,13 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
+import { describeFailure } from "@/lib/failure-text";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
+import { LoadProblem } from "@/components/alo/LoadProblem";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { BattleFriendInvitationPanel } from "@/components/BattleFriendInvitationPanel";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
 import { Bot, Crosshair, Swords, Trophy } from "lucide-react";
@@ -37,6 +42,33 @@ type BattleRow = {
   created_at: string;
 };
 
+async function readBattleRecord(userId: string) {
+  const [battles, profile] = await Promise.all([
+    supabase
+      .from("battles")
+      .select(
+        "id, code, status, host_count, guest_count, is_bot, duration_s, winner_id, created_at",
+      )
+      .or(`host_id.eq.${userId},guest_id.eq.${userId}`)
+      .in("status", ["finished", "active"])
+      .order("created_at", { ascending: false })
+      .limit(5)
+      .then(rowsOrThrow),
+    supabase
+      .from("profiles")
+      .select("battle_wins, battle_losses, battle_rating")
+      .eq("id", userId)
+      .maybeSingle()
+      .then(rowsOrThrow),
+  ]);
+  return {
+    history: (battles ?? []) as BattleRow[],
+    wins: profile?.battle_wins ?? 0,
+    losses: profile?.battle_losses ?? 0,
+    rating: profile?.battle_rating ?? 1000,
+  };
+}
+
 function BattleLobby() {
   const navigate = useNavigate();
   const create = useServerFn(createBattle);
@@ -49,40 +81,16 @@ function BattleLobby() {
   const [busy, setBusy] = useState<null | "create" | "bot" | "join" | "match">(null);
   const [mode, setMode] = useState<BattleMode>("timed");
   const [searching, setSearching] = useState(false);
-  const [rating, setRating] = useState(1000);
   const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<BattleRow[]>([]);
-  const [wins, setWins] = useState(0);
-  const [losses, setLosses] = useState(0);
-
-  useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-      const [{ data: rows }, { data: p }] = await Promise.all([
-        supabase
-          .from("battles")
-          .select(
-            "id, code, status, host_count, guest_count, is_bot, duration_s, winner_id, created_at",
-          )
-          .or(`host_id.eq.${u.user.id},guest_id.eq.${u.user.id}`)
-          .in("status", ["finished", "active"])
-          .order("created_at", { ascending: false })
-          .limit(5),
-        supabase
-          .from("profiles")
-          .select("battle_wins, battle_losses, battle_rating")
-          .eq("id", u.user.id)
-          .maybeSingle(),
-      ]);
-      if (rows) setHistory(rows as BattleRow[]);
-      if (p) {
-        setWins((p as { battle_wins: number }).battle_wins ?? 0);
-        setLosses((p as { battle_losses: number }).battle_losses ?? 0);
-        setRating((p as { battle_rating?: number }).battle_rating ?? 1000);
-      }
-    })();
-  }, []);
+  const { user } = Route.useRouteContext();
+  const {
+    data: record,
+    failed: recordFailed,
+    reload,
+  } = usePageData(user.id, () => readBattleRecord(user.id));
+  const history = record?.history ?? [];
+  // A dash as long as the numbers are unknown, never a zero.
+  const { wins, losses, rating } = record ?? { wins: "–", losses: "–", rating: "–" };
 
   const handleCreate = async (bot = false) => {
     setBusy(bot ? "bot" : "create");
@@ -99,7 +107,7 @@ function BattleLobby() {
       });
       navigate({ to: "/battle/$id", params: { id: res.id } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Fehler");
+      setError(describeFailure(e, "Das hat nicht geklappt. Bitte versuche es noch einmal."));
       setBusy(null);
     }
   };
@@ -119,18 +127,15 @@ function BattleLobby() {
           navigate({ to: "/battle/$id", params: { id: res.id } });
           return;
         }
-        const { data: u } = await supabase.auth.getUser();
-        if (u.user) {
-          const { data: q } = await supabase
-            .from("battle_queue" as never)
-            .select("battle_id")
-            .eq("user_id", u.user.id)
-            .maybeSingle();
-          const bid = (q as unknown as { battle_id: string | null } | null)?.battle_id;
-          if (bid) {
-            setSearching(false);
-            navigate({ to: "/battle/$id", params: { id: bid } });
-          }
+        const { data: q } = await supabase
+          .from("battle_queue" as never)
+          .select("battle_id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        const bid = (q as unknown as { battle_id: string | null } | null)?.battle_id;
+        if (bid) {
+          setSearching(false);
+          navigate({ to: "/battle/$id", params: { id: bid } });
         }
       } catch {
         /* weiter versuchen */
@@ -142,7 +147,7 @@ function BattleLobby() {
       stop = true;
       clearInterval(t);
     };
-  }, [searching, mode, duration, match, navigate]);
+  }, [searching, mode, duration, match, navigate, user.id]);
 
   const handleMatchmaking = async () => {
     if (searching) {
@@ -161,27 +166,31 @@ function BattleLobby() {
       const res = await join({ data: { code } });
       navigate({ to: "/battle/$id", params: { id: res.id } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Fehler");
+      setError(describeFailure(e, "Das hat nicht geklappt. Bitte versuche es noch einmal."));
       setBusy(null);
     }
   };
 
   return (
     <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10 alo-battle-page">
-      <header className="classic-only flex flex-wrap items-center justify-between gap-2">
-        <AloHomeLink className="px-2 text-xs" />
-        <span className="text-sm font-medium">⚔️ Battle</span>
-        <Link
-          to="/battle-league"
-          className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-primary transition active:scale-[0.98]"
-        >
-          Liga 🏆
-        </Link>
-      </header>
+      <AppPageHeader
+        className="classic-only"
+        title="Wettkampf"
+        actions={
+          <Link
+            to="/battle-league"
+            className="alo-page-header-button"
+            aria-label="Battle-Liga öffnen"
+            title="Battle-Liga"
+          >
+            <Trophy size={18} aria-hidden="true" />
+          </Link>
+        }
+      />
 
       <header className="sport-only mb-5 flex items-center justify-between">
         <AloHomeLink className="px-2 text-xs" />
-        <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em]">
+        <span className="flex items-center gap-2 text-xs font-semibold">
           <Swords className="h-4 w-4 text-primary" /> Arena
         </span>
         <Link
@@ -206,7 +215,7 @@ function BattleLobby() {
       </div>
       <section className="mt-6 rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card/70 to-card/60 p-5 backdrop-blur">
         <div className="s3-kicker">Live · 1 gegen 1</div>
-        <h1 className="classic-only mt-1 text-3xl font-bold tracking-tight">Liegestütz-Duell</h1>
+        <h2 className="classic-only mt-1 text-2xl font-bold tracking-tight">Liegestütz-Duell</h2>
         <p className="classic-only mt-1 text-sm text-muted-foreground">
           Erstelle ein Battle und teile den Code — oder trete gegen einen Bot an.
         </p>
@@ -230,9 +239,7 @@ function BattleLobby() {
               }`}
             >
               <div className="text-sm font-semibold">{m.label}</div>
-              <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                {m.hint}
-              </div>
+              <div className="text-xs text-muted-foreground">{m.hint}</div>
             </button>
           ))}
         </div>
@@ -265,7 +272,7 @@ function BattleLobby() {
             "Suche Gegner… (abbrechen)"
           ) : (
             <>
-              <span className="classic-only mr-2">🎯</span>
+              <EmojiIcon value="🎯" className="h-4 w-4 classic-only mr-2" />
               <Crosshair className="sport-only mr-2 inline h-4 w-4" /> Gegner suchen
             </>
           )}
@@ -286,7 +293,7 @@ function BattleLobby() {
             "…"
           ) : (
             <>
-              <span className="classic-only mr-2">🤖</span>
+              <EmojiIcon value="🤖" className="h-4 w-4 classic-only mr-2" />
               <Bot className="sport-only mr-2 inline h-4 w-4" /> Gegen Bot antreten
             </>
           )}
@@ -304,9 +311,7 @@ function BattleLobby() {
         <SportSectionLabel number="02">Direkte Herausforderung</SportSectionLabel>
       </div>
       <section className="mt-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
-        <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Battle beitreten
-        </h2>
+        <h2 className="text-sm font-medium text-muted-foreground">Battle beitreten</h2>
         <div className="battle-join-row mt-3 flex min-w-0 gap-2">
           <input
             value={code}
@@ -336,22 +341,25 @@ function BattleLobby() {
       </div>
       <section data-studio-detail="bots" className="mt-6 grid grid-cols-3 gap-3">
         <div className="rounded-2xl border border-border bg-card/50 px-4 py-3 backdrop-blur">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Wins</div>
+          <div className="text-xs text-muted-foreground">Wins</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums text-primary">{wins}</div>
         </div>
         <div className="rounded-2xl border border-border bg-card/50 px-4 py-3 backdrop-blur">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Losses</div>
+          <div className="text-xs text-muted-foreground">Losses</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums text-muted-foreground">
             {losses}
           </div>
         </div>
         <div className="rounded-2xl border border-border bg-card/50 px-4 py-3 backdrop-blur">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            Wertung
-          </div>
+          <div className="text-xs text-muted-foreground">Wertung</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums">{rating}</div>
         </div>
       </section>
+      {recordFailed && (
+        <LoadProblem onRetry={() => void reload()}>
+          Deine Bilanz konnte nicht geladen werden.
+        </LoadProblem>
+      )}
 
       {history.length > 0 && (
         <>
@@ -359,9 +367,7 @@ function BattleLobby() {
             <SportSectionLabel number="04">Zuletzt im Ring</SportSectionLabel>
           </div>
           <section data-studio-detail="duels" className="mt-6">
-            <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              Letzte Battles
-            </h2>
+            <h2 className="mb-3 text-sm font-medium text-muted-foreground">Letzte Battles</h2>
             <ul className="space-y-2">
               {history.map((b) => (
                 <li
@@ -373,7 +379,7 @@ function BattleLobby() {
                       {b.code}{" "}
                       {b.is_bot && (
                         <>
-                          <span className="classic-only">· 🤖</span>
+                          <span className="classic-only">· Bot</span>
                           <span className="sport-only">· BOT</span>
                         </>
                       )}
@@ -382,7 +388,7 @@ function BattleLobby() {
                       {b.host_count} : {b.guest_count}
                     </div>
                   </div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {b.status === "finished" ? "Beendet" : "Läuft"}
                   </div>
                 </li>

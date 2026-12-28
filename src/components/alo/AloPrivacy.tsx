@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { describeFailure } from "@/lib/failure-text";
 import {
   aloKey,
   cloudEnabled,
@@ -34,7 +35,7 @@ export function AloPrivacy({ userId }: { userId: string }) {
     try {
       await fn();
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Aktion fehlgeschlagen.");
+      setMessage(describeFailure(e, "Aktion fehlgeschlagen."));
     } finally {
       setBusy(false);
     }
@@ -86,7 +87,7 @@ export function AloPrivacy({ userId }: { userId: string }) {
           spec,
           ok: false,
           rows: [],
-          error: e instanceof Error ? e.message : "Laden fehlgeschlagen",
+          error: describeFailure(e, "Laden fehlgeschlagen"),
         });
       }
     }

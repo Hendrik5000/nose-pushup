@@ -22,7 +22,7 @@ export function Gta6News() {
       </p>
 
       <section aria-label="Grundfakten" className="rounded-2xl border border-border bg-card p-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <h2 className="text-sm font-semibold text-muted-foreground">
           {GTA6_GAME_FACTS.fullTitle} – Fakten
         </h2>
         <dl className="mt-3 space-y-2 text-sm">
@@ -39,9 +39,7 @@ export function Gta6News() {
         aria-label="Offizielle Quellen"
         className="rounded-2xl border border-border bg-card p-4"
       >
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Offizielle Quellen
-        </h2>
+        <h2 className="text-sm font-semibold text-muted-foreground">Offizielle Quellen</h2>
         <ul className="mt-3 space-y-2 text-sm">
           <li>
             <a

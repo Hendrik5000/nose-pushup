@@ -256,9 +256,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
       {/* Header */}
       <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-            Verlauf
-          </h3>
+          <h3 className="text-xs font-semibold text-muted-foreground">Verlauf</h3>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {rangeControl}
             {exerciseControl}
@@ -383,9 +381,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
       {/* Daily summaries complement, but never replace, individual sessions. */}
       {daySummaries.length > 0 && (
         <section aria-label="Tageszusammenfassungen" className="space-y-2">
-          <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
-            Tageszusammenfassungen
-          </h4>
+          <h4 className="text-xs font-medium text-muted-foreground">Tageszusammenfassungen</h4>
           {daySummaries.map((summary) => (
             <div
               key={`${summary.day}-${summary.exerciseId}`}
@@ -426,9 +422,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
       {recentWorkouts.length > 0 && (
         <div className="space-y-1.5 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              Letzte Trainings
-            </div>
+            <div className="text-xs font-medium text-muted-foreground">Letzte Trainings</div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"

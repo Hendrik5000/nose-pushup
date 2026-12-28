@@ -92,14 +92,12 @@ export function WeekPlanCard({ compact = false }: { compact?: boolean }) {
   return (
     <section className="mt-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Wochenplan
-        </h2>
+        <h2 className="text-sm font-medium text-muted-foreground">Wochenplan</h2>
         <button
           type="button"
           onClick={() => void fetchPlan()}
           disabled={loading || isGuest}
-          className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground transition hover:text-foreground disabled:opacity-50"
+          className="text-xs text-muted-foreground transition hover:text-foreground disabled:opacity-50"
           title="Gespeicherten Wochenplan erneut laden"
         >
           {loading ? "…" : plan ? "Aktualisieren" : "Gespeicherten Plan laden"}
@@ -126,7 +124,7 @@ export function WeekPlanCard({ compact = false }: { compact?: boolean }) {
 
           {todayEntry && (
             <div className="mt-4 rounded-2xl border border-primary/30 bg-primary/5 p-4">
-              <div className="text-[10px] uppercase tracking-[0.2em] text-primary">Heute</div>
+              <div className="text-xs text-primary">Heute</div>
               <div className="mt-1 text-base font-semibold">
                 {FOCUS_LABEL[todayEntry.focus] ?? todayEntry.focus}
                 {todayEntry.sets > 0 && (

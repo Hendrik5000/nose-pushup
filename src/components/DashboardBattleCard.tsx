@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { rowsOrThrow } from "@/lib/page-data";
 import { Swords } from "lucide-react";
 import { RemoteOpenButton } from "@/components/alo/RemoteOpenButton";
 
@@ -60,12 +61,13 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
     setState("loading");
     void (async () => {
       try {
-        const [{ data: p }, { data: bs }, { data: reps }] = await Promise.all([
+        const [p, bs, reps] = await Promise.all([
           supabase
             .from("profiles")
             .select("battle_wins, battle_losses, battle_rating")
             .eq("id", userId)
-            .maybeSingle(),
+            .maybeSingle()
+            .then(rowsOrThrow),
           supabase
             .from("battles")
             .select(
@@ -74,13 +76,15 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
             .or(`host_id.eq.${userId},guest_id.eq.${userId}`)
             .in("status", ["active", "finished"])
             .order("created_at", { ascending: false })
-            .limit(BATTLES_LIMIT),
+            .limit(BATTLES_LIMIT)
+            .then(rowsOrThrow),
           supabase
             .from("battle_reps")
             .select("count, created_at")
             .eq("user_id", userId)
             .order("created_at", { ascending: false })
-            .limit(REPS_LIMIT),
+            .limit(REPS_LIMIT)
+            .then(rowsOrThrow),
         ]);
         if (!active) return;
 

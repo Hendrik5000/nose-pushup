@@ -1,9 +1,13 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { DesignView } from "@/components/DesignView";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
 import { AloHomeLink } from "@/components/AloHomeLink";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { CaliSkillTree } from "@/components/CaliSkillTree";
 import { CaliCheckin } from "@/components/CaliCheckin";
 import { CaliLoadManager } from "@/components/CaliLoadManager";
@@ -51,55 +55,54 @@ type WorkoutRow = {
   created_at: string;
 };
 
+type Training = {
+  bests: Record<string, number>;
+  /** The last 28 days, oldest first. */
+  workouts: WorkoutRow[];
+  trends: SkillTrend[];
+};
+
+const NO_TRAINING: Training = { bests: {}, workouts: [], trends: [] };
+
+async function readCalisthenics(userId: string): Promise<Training> {
+  const [profile, newestFirst] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("personal_bests")
+      .eq("id", userId)
+      .maybeSingle()
+      .then(rowsOrThrow),
+    supabase
+      .from("workouts")
+      .select("exercise_id, count, created_at")
+      .eq("user_id", userId)
+      .gte("created_at", new Date(Date.now() - 28 * 86400000).toISOString())
+      .order("created_at", { ascending: false })
+      .then(rowsOrThrow),
+  ]);
+  const workouts = ((newestFirst ?? []) as WorkoutRow[]).slice().reverse();
+  return {
+    bests: (profile?.personal_bests ?? {}) as Record<string, number>,
+    workouts,
+    trends: analyzeSkillTrends(workouts),
+  };
+}
+
 function CalisthenicsPage() {
-  const [bests, setBests] = useState<Record<string, number>>({});
-  const [recentWorkouts, setRecentWorkouts] = useState<WorkoutRow[]>([]);
-  const [trends, setTrends] = useState<SkillTrend[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user } = Route.useRouteContext();
+  const { data, failed, reload } = usePageData(user.id, () => readCalisthenics(user.id));
+  const { bests, workouts, trends } = data ?? NO_TRAINING;
   const [activeTab, setActiveTab] = useState(0);
-  const [checkin, setCheckin] = useState<CheckinData | null>(null);
-
-  useEffect(() => {
-    // Load today's check-in from localStorage
-    setCheckin(loadCheckin(getTodayKey()));
-
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-
-      const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString();
-      const twentyEightDaysAgo = new Date(Date.now() - 28 * 86400000).toISOString();
-
-      const [{ data: profile }, { data: workouts }, { data: trendWorkouts }] = await Promise.all([
-        supabase.from("profiles").select("personal_bests").eq("id", u.user.id).maybeSingle(),
-        supabase
-          .from("workouts")
-          .select("exercise_id, count, created_at")
-          .eq("user_id", u.user.id)
-          .gte("created_at", sevenDaysAgo)
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("workouts")
-          .select("exercise_id, count, created_at")
-          .eq("user_id", u.user.id)
-          .gte("created_at", twentyEightDaysAgo)
-          .order("created_at", { ascending: true }),
-      ]);
-
-      if (trendWorkouts) setTrends(analyzeSkillTrends(trendWorkouts as WorkoutRow[]));
-
-      const raw = (profile?.personal_bests ?? {}) as Record<string, number>;
-      setBests(raw);
-
-      if (workouts) setRecentWorkouts(workouts as WorkoutRow[]);
-      setLoading(false);
-    })();
-  }, []);
+  // Today's check-in lives on this device
+  const [checkin, setCheckin] = useState<CheckinData | null>(() => loadCheckin(getTodayKey()));
 
   // ─── Fatigue calculation ──────────────────────────────────────────────────
   // Count cali workouts in last 7 days
   const allCaliIds = new Set(CALI_PATHS.flatMap((p) => p.skills.map((s) => s.id)));
-  const caliWorkoutsLast7 = recentWorkouts.filter((w) => allCaliIds.has(w.exercise_id)).length;
+  const sevenDaysAgo = Date.now() - 7 * 86400000;
+  const caliWorkoutsLast7 = workouts.filter(
+    (w) => allCaliIds.has(w.exercise_id) && Date.parse(w.created_at) >= sevenDaysAgo,
+  ).length;
 
   const recentCheckins = loadRecentCheckins(7);
   const avgSoreness =
@@ -108,10 +111,10 @@ function CalisthenicsPage() {
       : null;
 
   // ─── Stagnation (kein Training seit 14 Tagen) + Plateau (keine Verbesserung) ─
-  const fourteenDaysAgo = new Date(Date.now() - 14 * 86400000).toISOString();
+  const fourteenDaysAgo = Date.now() - 14 * 86400000;
   const recentIds = new Set(
-    recentWorkouts
-      .filter((w) => w.created_at >= fourteenDaysAgo && allCaliIds.has(w.exercise_id))
+    workouts
+      .filter((w) => Date.parse(w.created_at) >= fourteenDaysAgo && allCaliIds.has(w.exercise_id))
       .map((w) => w.exercise_id),
   );
   const stagnating = CALI_PATHS.flatMap((p) =>
@@ -125,6 +128,20 @@ function CalisthenicsPage() {
   const masteredCount = (path: (typeof CALI_PATHS)[number]) =>
     path.skills.filter((skill) => getSkillStatus(bests, skill) === "mastered").length;
 
+  const skills = CALI_PATHS.flatMap((path) => path.skills);
+  const masteredTotal = skills.filter(
+    (skill) => (bests[skill.id] ?? 0) >= skill.mastery_threshold,
+  ).length;
+
+  /** In place of the training: every status below depends on it, so nothing is guessed. */
+  const loadState = failed ? (
+    <LoadProblem onRetry={() => void reload()}>
+      Dein Trainingsstand konnte nicht geladen werden.
+    </LoadProblem>
+  ) : (
+    <LoadWaiting onRetry={() => void reload()}>Training wird geladen …</LoadWaiting>
+  );
+
   return (
     <>
       <DesignView variant="sport">
@@ -137,18 +154,11 @@ function CalisthenicsPage() {
             <AloHomeLink />
             <div className="flex items-center gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-semibold text-primary">
               <CheckCircle2 size={17} />
-              {
-                CALI_PATHS.flatMap((p) =>
-                  p.skills.filter((skill) => (bests[skill.id] ?? 0) >= skill.mastery_threshold),
-                ).length
-              }{" "}
-              / {CALI_PATHS.flatMap((p) => p.skills).length} Skills
+              {data ? masteredTotal : "–"} / {skills.length} Skills
             </div>
           </SportPageIntro>
-          {loading ? (
-            <div className="rounded-3xl border border-border bg-card/50 p-8 text-center text-sm text-muted-foreground">
-              Training wird geladen …
-            </div>
+          {!data ? (
+            loadState
           ) : (
             <div className="flex-1 space-y-6">
               <section className="sport-focus-card rounded-3xl border border-border bg-card/55 p-4 sm:p-6">
@@ -278,31 +288,18 @@ function CalisthenicsPage() {
       <DesignView variant="classic">
         <main className="classic-only alo-calisthenics-page mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6">
           {/* Header */}
-          <header className="flex items-center justify-between">
-            <div>
-              <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                Körpergewicht
-              </div>
-              <h1 className="mt-0.5 text-2xl font-bold tracking-tight">Calisthenics</h1>
-              <AloHomeLink className="mt-1 px-2 text-xs" />
-            </div>
-            <div className="rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground">
-              {
-                Object.values(CALI_PATHS).flatMap((p) =>
-                  p.skills.filter((s) => (bests[s.id] ?? 0) >= s.mastery_threshold),
-                ).length
-              }{" "}
-              / {CALI_PATHS.flatMap((p) => p.skills).length} Skills
-            </div>
-          </header>
+          <AppPageHeader
+            title="Calisthenics"
+            subtitle="Schritt für Schritt nach „Zero to Planche“"
+            actions={
+              <span className="alo-page-header-note">
+                {data ? masteredTotal : "–"}/{skills.length} Skills
+              </span>
+            }
+          />
 
-          <p className="mt-1 text-sm text-muted-foreground text-pretty">
-            Trainiere Schritt für Schritt nach „Zero to Planche“ mit täglichem Check-in und
-            angepasster Belastung.
-          </p>
-
-          {loading ? (
-            <div className="mt-8 text-center text-sm text-muted-foreground">Lade…</div>
+          {!data ? (
+            loadState
           ) : (
             <div className="mt-5 flex-1 space-y-4">
               {/* Daily Check-in */}
@@ -314,13 +311,16 @@ function CalisthenicsPage() {
               {/* Dynamischer Tagesfokus aus dem Check-in */}
               <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4">
                 <div className="flex items-start gap-3">
-                  <span className="text-xl">
-                    {dailyFocus.kind === "peak"
-                      ? "🚀"
-                      : dailyFocus.kind === "recovery"
-                        ? "🌱"
-                        : "🎯"}
-                  </span>
+                  <EmojiIcon
+                    value={
+                      dailyFocus.kind === "peak"
+                        ? "🚀"
+                        : dailyFocus.kind === "recovery"
+                          ? "🌱"
+                          : "🎯"
+                    }
+                    className="h-5 w-5"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-foreground">{dailyFocus.title}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{dailyFocus.message}</p>
@@ -330,7 +330,7 @@ function CalisthenicsPage() {
                         params={{ exerciseId: dailyFocus.skill.id }}
                         className="mt-2 inline-flex items-center rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition active:scale-[0.98]"
                       >
-                        {dailyFocus.skill.icon} {dailyFocus.skill.name} trainieren →
+                        {dailyFocus.skill.name} trainieren →
                       </Link>
                     )}
                   </div>
@@ -346,7 +346,7 @@ function CalisthenicsPage() {
               {stagnating.length > 0 && (
                 <div className="rounded-2xl border border-yellow-500/30 bg-yellow-500/8 p-4">
                   <div className="flex items-start gap-3">
-                    <span className="text-xl">📊</span>
+                    <EmojiIcon value="📊" className="h-5 w-5" />
                     <div>
                       <p className="text-sm font-semibold text-yellow-400">Stagnation erkannt</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
@@ -376,7 +376,7 @@ function CalisthenicsPage() {
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      <span>{path.icon}</span>
+                      <EmojiIcon value={path.icon} className="h-5 w-5" />
                       <span className="fit-path-name">{path.name}</span>
                       <small>
                         {masteredCount(path)} / {path.skills.length}
@@ -398,7 +398,7 @@ function CalisthenicsPage() {
               {checkin && checkin.energy <= 2 && (
                 <div className="rounded-2xl border border-border bg-card/50 p-4">
                   <div className="flex items-start gap-3">
-                    <span className="text-2xl">🌱</span>
+                    <EmojiIcon value="🌱" className="h-6 w-6" />
                     <div>
                       <p className="text-sm font-semibold">Regenerationstag-Plan</p>
                       <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
@@ -468,7 +468,7 @@ function PlateauCard({ trend }: { trend: SkillTrend }) {
       className="rounded-2xl border border-orange-500/30 bg-orange-500/8 p-4"
     >
       <div className="flex items-start gap-3">
-        <span className="text-xl">📉</span>
+        <EmojiIcon value="📉" className="h-5 w-5" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-orange-400">Plateau: {trend.skill.name}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -491,7 +491,7 @@ function PlateauCard({ trend }: { trend: SkillTrend }) {
 
           {advice ? (
             <p className="mt-3 rounded-xl bg-background/50 p-3 text-xs leading-relaxed text-foreground">
-              🤖 {advice}
+              {advice}
             </p>
           ) : (
             <button
@@ -500,7 +500,7 @@ function PlateauCard({ trend }: { trend: SkillTrend }) {
               disabled={busy}
               className="mt-3 rounded-xl border border-orange-500/40 bg-orange-500/10 px-3 py-2 text-xs font-semibold text-orange-300 transition active:scale-[0.98] disabled:opacity-50"
             >
-              {busy ? "Coach denkt nach…" : "🤖 Coach-Tipp holen"}
+              {busy ? "Coach denkt nach…" : "Coach-Tipp holen"}
             </button>
           )}
         </div>

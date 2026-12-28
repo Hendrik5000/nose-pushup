@@ -8,19 +8,6 @@ html:root body main.alo-alarm-page.alo-alarm-compact {
   padding: 12px max(12px, env(safe-area-inset-right, 0px)) 5rem
     max(12px, env(safe-area-inset-left, 0px));
 }
-.alo-alarm-compact-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: start;
-  justify-content: space-between;
-  gap: 8px;
-}
-.alo-alarm-compact-head h1 {
-  font-size: clamp(1.35rem, 4vw, 1.9rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-.alo-alarm-compact-head p,
 .alo-alarm-caution {
   color: var(--muted-foreground);
   font-size: 0.875rem;
@@ -52,10 +39,12 @@ html:root body main.alo-alarm-page.alo-alarm-compact {
 .alo-alarm-toggle {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   min-height: 44px;
-  cursor: pointer;
   padding-inline: 4px;
+}
+.alo-alarm-toggle label {
+  cursor: pointer;
 }
 .alo-alarm-actions {
   display: grid;
@@ -122,49 +111,6 @@ html:root body main.alo-alarm-page.alo-alarm-compact {
   background: var(--background);
 }
 
-/* Native, keyboard-operable switch with neutral theme colors. */
-.alo-alarm-switch {
-  appearance: none;
-  flex: 0 0 46px;
-  width: 46px;
-  height: 28px;
-  border: 1px solid var(--muted-foreground);
-  border-radius: 999px;
-  background: var(--background);
-  display: grid;
-  align-items: center;
-  padding-inline: 3px;
-  cursor: pointer;
-}
-.alo-alarm-switch::before {
-  content: "";
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--muted-foreground);
-  transition: transform 140ms ease;
-}
-.alo-alarm-switch:checked {
-  background: var(--foreground);
-  border-color: var(--foreground);
-}
-.alo-alarm-switch:checked::before {
-  transform: translateX(17px);
-  background: var(--background);
-}
-@media (prefers-reduced-motion: reduce) {
-  .alo-alarm-switch::before {
-    transition: none;
-  }
-}
-@media (forced-colors: active) {
-  .alo-alarm-switch {
-    appearance: auto;
-  }
-  .alo-alarm-switch::before {
-    display: none;
-  }
-}
 .alo-alarm-discard {
   min-height: 44px;
   font-size: 0.875rem;

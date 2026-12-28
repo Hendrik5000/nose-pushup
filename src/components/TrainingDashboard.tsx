@@ -1,6 +1,8 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { progressState } from "@/lib/alo-ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { LoadProblem } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
 import type { ExerciseMeta } from "@/lib/exercises";
 import { onlyFavoriteExercises } from "@/lib/exercise-catalog";
@@ -19,6 +21,7 @@ import {
   localDateKey,
   sumTrainingWeekReps,
 } from "@/lib/training-dates";
+import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
 import { AiCoachCard } from "@/components/AiCoachCard";
 import { WeekPlanCard } from "@/components/WeekPlanCard";
 import { ChallengesPanel } from "@/components/ChallengesPanel";
@@ -69,7 +72,7 @@ import {
 } from "lucide-react";
 
 import type { User } from "@supabase/supabase-js";
-import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
 
 type Profile = StreakColumns & {
@@ -100,6 +103,8 @@ export function TrainingDashboard({ user }: { user: User }) {
   const [weekReps, setWeekReps] = useState<number | null>(null);
   const [weekSessions, setWeekSessions] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [mode, setMode] = useState<PushMode>("nose");
   const [routineMode, setRoutineMode] = useState<"push" | "strength" | "mobility">("push");
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
@@ -124,32 +129,35 @@ export function TrainingDashboard({ user }: { user: User }) {
     setWeekReps(null);
     setWeekSessions(0);
     setLoading(true);
-    (async () => {
+    setFailed(false);
+    const load = async () => {
       const now = new Date();
       const today = localDateKey(now);
       const week = getTrainingWeekBounds(now);
-      const [{ data: ex }, { data: p }, { data: he }, workouts] = await Promise.all([
-        supabase.from("exercises").select("*").order("sort_order"),
-        supabase.from("profiles").select(PROFILE_COLS).eq("id", accountId).maybeSingle(),
-        supabase
-          .from("health_entries")
-          .select("steps")
-          .eq("user_id", accountId)
-          .eq("day", today)
-          .maybeSingle(),
-        supabase
-          .from("workouts")
-          .select("count, created_at")
-          .eq("user_id", accountId)
-          .eq("exercise_id", "pushup")
-          .gte("created_at", week.startInclusive)
-          .lt("created_at", week.endExclusive),
-      ]);
+      const [{ data: ex, error: exercisesError }, stored, { data: he }, workouts] =
+        await Promise.all([
+          supabase.from("exercises").select("*").order("sort_order"),
+          supabase.from("profiles").select(PROFILE_COLS).eq("id", accountId).maybeSingle(),
+          supabase
+            .from("health_entries")
+            .select("steps")
+            .eq("user_id", accountId)
+            .eq("day", today)
+            .maybeSingle(),
+          supabase
+            .from("workouts")
+            .select("count, created_at")
+            .eq("user_id", accountId)
+            .eq("exercise_id", "pushup")
+            .gte("created_at", week.startInclusive)
+            .lt("created_at", week.endExclusive),
+        ]);
       if (!active) return;
       if (ex) setExercises(ex as ExerciseMeta[]);
-      let prof = p;
-      if (!prof) {
-        const { data: created } = await supabase
+      let { data: prof, error: profileError } = stored;
+      // Only an answer without a row means a new account; after a failed read nobody knows.
+      if (!prof && !profileError) {
+        const created = await supabase
           .from("profiles")
           .insert({
             id: accountId,
@@ -158,7 +166,7 @@ export function TrainingDashboard({ user }: { user: User }) {
           .select(PROFILE_COLS)
           .maybeSingle();
         if (!active) return;
-        prof = created;
+        ({ data: prof, error: profileError } = created);
       }
       if (prof) {
         const raw = prof as unknown as Omit<Profile, "personal_bests"> & {
@@ -178,12 +186,26 @@ export function TrainingDashboard({ user }: { user: User }) {
       if (he) setTodaySteps(he.steps ?? 0);
       setWeekReps(workouts.error ? null : sumTrainingWeekReps(workouts.data ?? [], now));
       setWeekSessions(workouts.error ? 0 : countTrainingWeekSessions(workouts.data ?? [], now));
+      setFailed(!!(exercisesError || profileError || workouts.error));
       setLoading(false);
-    })();
+    };
+    load().catch(() => {
+      if (!active) return;
+      setWorkoutAvailable(false);
+      setFailed(true);
+      setLoading(false);
+    });
     return () => {
       active = false;
     };
-  }, [accountId, initialDisplayName]);
+  }, [accountId, initialDisplayName, loadAttempt]);
+
+  useEffect(() => {
+    if (!failed) return;
+    const again = () => setLoadAttempt((attempt) => attempt + 1);
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, [failed]);
 
   const lp = useMemo(() => levelProgress(profile?.xp ?? 0), [profile?.xp]);
   const runningStreak = liveStreak(profile);
@@ -221,6 +243,13 @@ export function TrainingDashboard({ user }: { user: User }) {
     readinessLabel: readiness?.label,
     readinessLevel: readiness?.level,
   });
+  // Without the account's own numbers the plan is a general start, not "your first" one.
+  const planIsPersonal = !!profile && workoutAvailable;
+  const planHeadline = planIsPersonal
+    ? recommendation.headline
+    : loading
+      ? "Dein Plan wird geladen …"
+      : "Allgemeiner Einstiegsplan";
   const reminder = getSmartReminder({ todayReps, goal, streak });
   const routineConfig = {
     push: {
@@ -274,7 +303,7 @@ export function TrainingDashboard({ user }: { user: User }) {
               <div>
                 <dt className="text-xs text-muted-foreground">Trainingsserie</dt>
                 <dd className="mt-1 text-xl font-bold tabular-nums">
-                  {loading ? "—" : `${streak} ${streak === 1 ? "Tag" : "Tage"}`}
+                  {!profile ? "—" : `${streak} ${streak === 1 ? "Tag" : "Tage"}`}
                 </dd>
               </div>
             </dl>
@@ -377,7 +406,7 @@ export function TrainingDashboard({ user }: { user: User }) {
             <details className="alo-stat-details">
               <summary>Bestwert, Schritte & Level · Details öffnen</summary>
               <div className="mt-3 space-y-2.5">
-                <RingRow icon="🏆" label="Bestwert" value={`${pushupBest}`} />
+                <RingRow icon="🏆" label="Bestwert" value={profile ? `${pushupBest}` : "—"} />
                 <RingRow
                   icon="👟"
                   label="Schritte"
@@ -408,9 +437,7 @@ export function TrainingDashboard({ user }: { user: User }) {
       case "reminder":
         return wrap(
           <section className="rounded-3xl border border-border bg-card/60 p-4">
-            <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              Trainingshinweis
-            </div>
+            <div className="text-xs text-muted-foreground">Trainingshinweis</div>
             <div className="mt-2 text-sm font-semibold">{reminder.title}</div>
             <p className="mt-1 text-xs text-muted-foreground">{reminder.text}</p>
             <p className="mt-2 text-xs text-muted-foreground">
@@ -424,9 +451,7 @@ export function TrainingDashboard({ user }: { user: User }) {
       case "miniBlock":
         return wrap(
           <section className="rounded-3xl border border-border bg-card/60 p-4">
-            <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              Mini-Block · {routine.label}
-            </div>
+            <div className="text-xs text-muted-foreground">Mini-Block · {routine.label}</div>
             <div className="mt-2 flex gap-2">
               {(["push", "strength", "mobility"] as const).map((type) => (
                 <button
@@ -434,7 +459,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                   type="button"
                   aria-pressed={routineMode === type}
                   onClick={() => setRoutineMode(type)}
-                  className={`flex-1 rounded-xl border px-2 py-2 text-[10px] font-medium uppercase ${
+                  className={`flex-1 rounded-xl border px-2 py-2 text-xs font-medium ${
                     routineMode === type ? "border-primary bg-primary/15" : "border-border"
                   }`}
                 >
@@ -481,12 +506,10 @@ export function TrainingDashboard({ user }: { user: User }) {
           <section className="rounded-3xl border border-border bg-card/50 p-5">
             <div className="flex items-start justify-between">
               <div>
-                <div className="text-[10px] uppercase tracking-[0.25em] text-primary">
-                  Haupt-Übung
-                </div>
+                <div className="text-xs text-primary">Haupt-Übung</div>
                 <h2 className="mt-1 text-3xl font-bold">Liegestütze</h2>
               </div>
-              <span className="text-5xl">{pushupEx?.icon ?? "💪"}</span>
+              <EmojiIcon value={pushupEx?.icon ?? "💪"} className="h-10 w-10" />
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">
               <ModeChip
@@ -555,9 +578,7 @@ export function TrainingDashboard({ user }: { user: User }) {
         return wrap(
           <section>
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                Weitere Übungen
-              </h2>
+              <h2 className="text-sm font-medium text-muted-foreground">Weitere Übungen</h2>
               <button
                 type="button"
                 aria-pressed={showOnlyFavorites}
@@ -583,11 +604,13 @@ export function TrainingDashboard({ user }: { user: User }) {
                     className="flex flex-col gap-1 rounded-2xl border border-border bg-card/50 p-4"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-3xl">{ex.icon}</span>
+                      <EmojiIcon value={ex.icon} className="h-7 w-7" />
                       <FavoriteStar exerciseId={ex.id} onChange={setFavoriteIds} />
                     </div>
                     <span className="text-sm font-semibold">{ex.name}</span>
-                    <span className="text-xs text-muted-foreground">Bestwert {best}</span>
+                    <span className="text-xs text-muted-foreground">
+                      Bestwert {profile ? best : "—"}
+                    </span>
                   </Link>
                 );
               })}
@@ -612,13 +635,7 @@ export function TrainingDashboard({ user }: { user: User }) {
 
   return (
     <main className="alo-tablet-home-page alo-training-page relative mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-3 pt-4 pb-24 sm:px-5 sm:pt-6">
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-5">
-        <div className="min-w-0">
-          <p className="s3-kicker">Deine Übersicht</p>
-          <h1 className="text-xl font-bold tracking-tight">Trainingsübersicht & Gym</h1>
-        </div>
-        <AloHomeLink />
-      </header>
+      <AppPageHeader title="Training" subtitle="Dein Tag und dein Gym" />
       <div className="grid fit-layout min-w-0 gap-7 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
         <HomeAppMenuSidebar
           ariaLabel="Training"
@@ -640,6 +657,11 @@ export function TrainingDashboard({ user }: { user: User }) {
               </p>
             </div>
           </div>
+          {failed && (
+            <LoadProblem className="mb-4" onRetry={() => setLoadAttempt((attempt) => attempt + 1)}>
+              Dein Trainingsstand konnte nicht geladen werden. Trainieren kannst du trotzdem.
+            </LoadProblem>
+          )}
           <SportSectionLabel number="01">Dein Plan heute</SportSectionLabel>
           <section
             className="sport-only training-hero rounded-2xl bg-card p-3 sm:p-5"
@@ -650,7 +672,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                 <Dumbbell aria-hidden="true" />
                 {recommendation.title}
               </div>
-              <h2 id="sport-today-plan-title">{recommendation.headline}</h2>
+              <h2 id="sport-today-plan-title">{planHeadline}</h2>
               {goalEditor}
               <p>
                 Dein Fokus: Liegestütze. Ein klarer Plan, saubere Wiederholungen, echter
@@ -711,21 +733,21 @@ export function TrainingDashboard({ user }: { user: User }) {
               />
             </div>
             <details className="text-xs text-muted-foreground">
-              <summary className="flex min-h-11 cursor-pointer items-center font-medium">
-                Plan und Zählmethoden erklärt
-              </summary>
+              <AloDisclosureSummary title="Plan und Zählmethoden erklärt" />
               <p className="mt-2 leading-relaxed">{recommendation.detail}</p>
               <p className="mt-2">{recommendation.readinessNote}</p>
               <p className="mt-2">
                 Nasenmodus: Tippe den Zähler mit der Nase an. Kamera zählt automatisch; manuell
                 erfasst du selbst.
               </p>
-              <PlanGoalNote
-                sets={recommendation.sets}
-                reps={recommendation.reps}
-                plannedReps={recommendation.plannedReps}
-                goal={goal}
-              />
+              {planIsPersonal && (
+                <PlanGoalNote
+                  sets={recommendation.sets}
+                  reps={recommendation.reps}
+                  plannedReps={recommendation.plannedReps}
+                  goal={goal}
+                />
+              )}
 
               <p className="alo-mobile-plan-context mt-2">
                 Dein Fokus: Liegestütze. Ein klarer Plan, saubere Wiederholungen, echter
@@ -771,11 +793,9 @@ export function TrainingDashboard({ user }: { user: User }) {
             className="classic-only training-hero mt-3 rounded-2xl bg-card p-3 sm:p-5"
             aria-labelledby="today-plan-title"
           >
-            <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
-              Trainingsplan · heute
-            </div>
+            <div className="text-xs font-semibold text-primary">Trainingsplan · heute</div>
             <h2 id="today-plan-title" className="mt-2 text-2xl font-bold">
-              {recommendation.headline}
+              {planHeadline}
             </h2>
             {goalEditor}
             <div className="training-plan-metrics mt-4 grid grid-cols-3 gap-2 text-center">
@@ -823,21 +843,21 @@ export function TrainingDashboard({ user }: { user: User }) {
               />
             </div>
             <details className="mt-3 text-xs text-muted-foreground">
-              <summary className="flex min-h-11 cursor-pointer items-center font-medium">
-                Plan und Zählmethoden erklärt
-              </summary>
+              <AloDisclosureSummary title="Plan und Zählmethoden erklärt" />
               <p className="mt-2 leading-relaxed">{recommendation.detail}</p>
               <p className="mt-2">{recommendation.readinessNote}</p>
               <p className="mt-2">
                 Nasenmodus: Tippe den Zähler mit der Nase an. Kamera zählt automatisch; manuell
                 erfasst du selbst.
               </p>
-              <PlanGoalNote
-                sets={recommendation.sets}
-                reps={recommendation.reps}
-                plannedReps={recommendation.plannedReps}
-                goal={goal}
-              />
+              {planIsPersonal && (
+                <PlanGoalNote
+                  sets={recommendation.sets}
+                  reps={recommendation.reps}
+                  plannedReps={recommendation.plannedReps}
+                  goal={goal}
+                />
+              )}
 
               {weekReps === 0 && todayReps === 0 && (
                 <p className="mt-2">Starte entspannt – saubere Technik geht vor Tempo.</p>
@@ -852,10 +872,7 @@ export function TrainingDashboard({ user }: { user: User }) {
               if (event.currentTarget.open && user.is_anonymous !== true) setGymOpenedFor(user.id);
             }}
           >
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl px-2 text-sm font-medium hover:bg-muted">
-              <span>Zu zweit trainieren</span>
-              <span className="text-xs text-muted-foreground">Gym ansehen</span>
-            </summary>
+            <AloDisclosureSummary title="Zu zweit trainieren" meta="Gym ansehen" />
             {user.is_anonymous !== true ? (
               gymOpenedFor === user.id && <GymPartnerPanel />
             ) : (
@@ -899,9 +916,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                   }}
                   className="rounded-2xl border border-primary/40 bg-primary/10 p-4 transition hover:bg-primary/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                    01 · Training
-                  </span>
+                  <span className="text-xs font-semibold text-primary">01 · Training</span>
                   <h2 className="mt-1 text-lg font-bold">Liegestütztraining</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Liegestütze erfassen: Nase tippt den Zähler, alternativ Kamera oder manuell.
@@ -914,9 +929,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                   to="/ai"
                   className="rounded-2xl border border-border bg-card/70 p-4 transition hover:border-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                    02 · Allgemeine KI
-                  </span>
+                  <span className="text-xs font-semibold text-primary">02 · Allgemeine KI</span>
                   <h2 className="mt-1 text-lg font-bold">Mira</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Wissen, Schreiben, Ideen, Alltag – deine vielseitige KI.
@@ -927,9 +940,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                   to="/chat"
                   className="rounded-2xl border border-border bg-card/70 p-4 transition hover:border-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                    03 · Gemeinsam
-                  </span>
+                  <span className="text-xs font-semibold text-primary">03 · Gemeinsam</span>
                   <h2 className="mt-1 text-lg font-bold">Nexus Chat</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Deine Gespräche bleiben lokal auf diesem Gerät.
@@ -941,16 +952,16 @@ export function TrainingDashboard({ user }: { user: User }) {
           </section>
 
           <details className="mt-4">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl px-2 text-sm font-medium hover:bg-muted">
-              <span>Fortschritt und Widgets</span>
-              <span className="text-xs text-muted-foreground">
-                {loading
+            <AloDisclosureSummary
+              title="Fortschritt und Widgets"
+              meta={
+                loading
                   ? "Wird geladen …"
                   : !workoutAvailable
                     ? "Gerade nicht verfügbar"
-                    : `Liegestütze diese Woche: ${weekSessions}×`}
-              </span>
-            </summary>
+                    : `Liegestütze diese Woche: ${weekSessions}×`
+              }
+            />
             <DashboardGrid
               key={user.id}
               renderWidget={renderWidget}
@@ -967,7 +978,7 @@ function RingRow({ icon, label, value }: { icon: string; label: string; value: s
   return (
     <div className="flex items-center justify-between gap-2 rounded-xl bg-background/40 px-3 py-2">
       <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
-        <span className="classic-only text-base">{icon}</span>
+        <EmojiIcon value={icon} className="classic-only h-4 w-4" />
         <span className="sport-only">
           {label === "Bestwert" ? (
             <Trophy className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -990,7 +1001,7 @@ function Tile({ to, icon, label }: { to: string; icon: string; label: string }) 
       to={to}
       className="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card/50 py-3 text-[10px] font-medium text-muted-foreground"
     >
-      <span className="text-2xl">{icon}</span>
+      <EmojiIcon value={icon} />
       {label}
     </Link>
   );
@@ -1018,7 +1029,7 @@ function ModeChip({
           : "border-border bg-secondary/60 text-muted-foreground"
       }`}
     >
-      <span className="classic-only text-lg">{icon}</span>
+      <EmojiIcon value={icon} className="classic-only h-5 w-5" />
       <span className="sport-only" aria-hidden="true">
         {label === "Kamera" ? (
           <Camera className="h-4 w-4" />

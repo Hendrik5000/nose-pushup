@@ -15,8 +15,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { localDateKey } from "@/lib/training-dates";
 import { HealthEntryInputError, mergeHealthEntryMetrics } from "@/lib/health-entry";
 import { useEffect, useState, type KeyboardEvent } from "react";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { AppSettingsGear } from "@/components/settings/AppSettingsGear";
 import { AloPageSidebar, AloPageSidebarTrigger } from "@/components/alo/AloPageSidebar";
 import { SmartwatchPanel } from "@/components/SmartwatchPanel";
@@ -175,12 +177,16 @@ function HealthOverviewCards({
 
 function HealthCompactHeader() {
   return (
-    <header className="alo-health-compact-header">
-      <AloPageSidebarTrigger />
-      <h1>Gesundheit</h1>
-      <AloHomeLink />
-      <AppSettingsGear appId="health" />
-    </header>
+    <AppPageHeader
+      title="Gesundheit"
+      back={
+        <>
+          <AloPageSidebarTrigger />
+          <AloHomeLink iconOnly />
+        </>
+      }
+      actions={<AppSettingsGear appId="health" className="alo-page-header-button" />}
+    />
   );
 }
 
@@ -188,6 +194,7 @@ function HealthPage() {
   const { user } = Route.useRouteContext();
   const userId = user.id;
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [allDays, setAllDays] = useState(false);
   const [day, setDay] = useState(today());
   const [steps, setSteps] = useState("");
   const [kcal, setKcal] = useState("");
@@ -356,6 +363,17 @@ function HealthPage() {
   );
   const avgSteps = averageMeasuredHealthValue(week.map((entry) => entry.steps));
   const avgSleep = averageMeasuredHealthValue(week.map((entry) => entry.sleep_min));
+  /** Whether today's values are known at all: an empty list before that says nothing. */
+  const todayText = historyError
+    ? "Deine Werte konnten nicht geladen werden."
+    : historyLoading && !entries.length
+      ? "Deine Werte werden geladen …"
+      : "Noch keine Werte für heute. Verbinde deine Uhr oder erfasse Schritte, Schlaf und aktive Energie.";
+  const missingValueText = historyError
+    ? "Nicht geladen"
+    : historyLoading && !entries.length
+      ? "Wird geladen"
+      : "Nicht erfasst";
   const todayEntry = entries.find((e) => e.day === today());
   const glanceSteps = measuredHealthValue(todayEntry?.steps);
   const glanceKcal = measuredHealthValue(todayEntry?.active_kcal);
@@ -558,7 +576,7 @@ function HealthPage() {
                         : "Für heute sind Gesundheitswerte erfasst. Ergänze weitere Angaben, wenn du möchtest."
                       : todayEntry
                         ? "Für heute gibt es einen Eintrag, aber noch keine erfassten Werte für Schritte, Schlaf oder aktive Energie."
-                        : "Noch keine Werte für heute. Verbinde deine Uhr oder erfasse Schritte, Schlaf und aktive Energie."}
+                        : todayText}
                   </p>
                   <div className="health-classic-hero-actions">
                     <a
@@ -599,7 +617,7 @@ function HealthPage() {
                       <dt>{label}</dt>
                       <dd>
                         <span aria-hidden={!value}>{value ?? "—"}</span>
-                        {!value && <small>Nicht erfasst</small>}
+                        {!value && <small>{missingValueText}</small>}
                       </dd>
                     </div>
                   ))}
@@ -609,9 +627,7 @@ function HealthPage() {
               {entryPanel}
 
               <section className="health-classic-history">
-                <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                  Verlauf
-                </h2>
+                <h2 className="mb-3 text-sm font-medium text-muted-foreground">Verlauf</h2>
                 {historyLoading || historyError || entries.length === 0 ? (
                   <HistoryNotice
                     loading={historyLoading}
@@ -620,34 +636,40 @@ function HealthPage() {
                     className="rounded-2xl border border-border bg-card/40 p-4 text-sm text-muted-foreground"
                   />
                 ) : (
-                  <ul className="health-classic-history-list">
-                    {entries.map((e) => (
-                      <li
-                        key={e.day}
-                        className="health-classic-history-row flex items-center justify-between rounded-2xl border border-border bg-card/40 px-4 py-3 text-xs"
+                  <>
+                    <ul className="health-classic-history-list">
+                      {(allDays ? entries : entries.slice(0, 7)).map((e) => (
+                        <li key={e.day} className="health-classic-history-row">
+                          <strong>
+                            {new Date(e.day).toLocaleDateString("de-DE")}
+                            {(e.source === "health_connect" || e.source?.startsWith("watch")) && (
+                              <small>
+                                {e.source === "health_connect" ? "Health Connect" : "Uhr"}
+                              </small>
+                            )}
+                          </strong>
+                          <span>
+                            {[
+                              e.steps > 0 && `${e.steps.toLocaleString("de-DE")} Schritte`,
+                              e.active_kcal > 0 && `${e.active_kcal} kcal`,
+                              e.sleep_min > 0 && `${formatDecimal(e.sleep_min / 60)} h Schlaf`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "Nur Gewicht erfasst"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {!allDays && entries.length > 7 && (
+                      <button
+                        type="button"
+                        className="health-classic-history-more"
+                        onClick={() => setAllDays(true)}
                       >
-                        <span className="font-semibold">
-                          {new Date(e.day).toLocaleDateString("de-DE")}
-                          {(e.source === "health_connect" ||
-                            e.source === "watch" ||
-                            e.source?.startsWith("watch")) && (
-                            <span className="ml-2 text-[10px] text-primary">
-                              {e.source === "health_connect" ? "HC" : "⌚"}
-                            </span>
-                          )}
-                        </span>
-                        <span className="tabular-nums text-muted-foreground">
-                          {[
-                            e.steps > 0 && `${e.steps.toLocaleString("de-DE")} Schritte`,
-                            e.active_kcal > 0 && `${e.active_kcal} kcal`,
-                            e.sleep_min > 0 && `${formatDecimal(e.sleep_min / 60)} h Schlaf`,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ") || "Nur Gewicht erfasst"}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                        Alle {entries.length} Tage anzeigen
+                      </button>
+                    )}
+                  </>
                 )}
               </section>
             </div>
@@ -913,7 +935,7 @@ function HealthPage() {
                       : "Für heute sind Gesundheitswerte erfasst. Ergänze weitere Angaben, wenn du möchtest."
                     : todayEntry
                       ? "Für heute gibt es einen Eintrag, aber noch keine erfassten Werte für Schritte, Schlaf oder aktive Energie."
-                      : "Noch keine Werte für heute. Verbinde deine Uhr oder erfasse Schritte, Schlaf und aktive Energie."}
+                      : todayText}
                 </p>
                 {hasTodayGlanceData && (
                   <dl className="health-today-measurements" aria-label="Erfasste Tageswerte">
@@ -931,7 +953,7 @@ function HealthPage() {
                       <div key={label}>
                         <dt>{label}</dt>
                         <dd>{value ?? "—"}</dd>
-                        {!value && <small>Nicht erfasst</small>}
+                        {!value && <small>{missingValueText}</small>}
                       </div>
                     ))}
                   </dl>
@@ -1222,30 +1244,22 @@ function HistoryNotice({
 }) {
   if (loading)
     return (
-      <p role="status" className={className}>
-        Lade Gesundheitsdaten…
-      </p>
+      <LoadWaiting className={className} onRetry={onRetry}>
+        Gesundheitsdaten werden geladen …
+      </LoadWaiting>
     );
   if (!error) return <p className={className}>Noch keine Gesundheitsdaten.</p>;
-
   return (
-    <div role="alert" className={className}>
-      <p>{error}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-3 min-h-11 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground hover:border-primary/50"
-      >
-        Erneut versuchen
-      </button>
-    </div>
+    <LoadProblem className={className} onRetry={onRetry}>
+      {error}
+    </LoadProblem>
   );
 }
 
 function Card({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-border bg-card/50 px-4 py-4 backdrop-blur">
-      <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>
     </div>
   );
@@ -1266,9 +1280,7 @@ function Input({
 }) {
   return (
     <label className={`block min-w-0 ${type === "date" ? "col-span-full" : ""}`}>
-      <span className="mb-1 block text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        {label}
-      </span>
+      <span className="mb-1 block text-xs text-muted-foreground">{label}</span>
       <input
         type={type}
         inputMode={type === "number" ? "decimal" : undefined}

@@ -151,6 +151,7 @@ html:root body main.alo-health-compact.alo-health-page {
   --health-panel: light-dark(#f4f4f4, #171717);
   --health-ink: light-dark(#171717, #f3f3f3);
   --health-secondary: light-dark(#575757, #b5b5b5);
+  --health-muted: var(--health-secondary);
   --studio-paper: var(--health-paper);
   --studio-panel: var(--health-panel);
   --studio-ink: var(--health-ink);
@@ -170,32 +171,6 @@ html:root body main.alo-health-compact.alo-health-page {
   gap: 0.8rem;
   color: var(--health-ink);
   background: var(--health-paper) !important;
-}
-html:root body main.alo-health-compact > .alo-health-compact-header {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto 44px;
-  min-height: 48px;
-  gap: 0.4rem;
-  align-items: center;
-  background: none;
-  border: 0;
-  box-shadow: none;
-}
-html:root body main.alo-health-compact .alo-health-compact-header h1 {
-  margin: 0;
-  font-size: clamp(1.1rem, 4.7vw, 1.65rem);
-  font-weight: 720;
-  line-height: 1.2;
-  color: var(--health-ink);
-}
-html:root body main.alo-health-compact .alo-health-compact-header :is(a, button) {
-  min-height: 44px;
-  min-width: 44px;
-  border: 0 !important;
-  border-radius: 999px;
-  color: var(--health-ink) !important;
-  background: var(--health-panel) !important;
-  box-shadow: none !important;
 }
 html:root body main.alo-health-compact .health-category-nav {
   display: grid !important;
@@ -279,22 +254,6 @@ html:root body main.alo-health-compact [data-health-compact-card] details[open] 
 html:root body .authenticated-shell:has(main.alo-health-compact) {
   background: light-dark(#fff, #000) !important;
   background-image: none !important;
-}
-html:root body main.alo-health-compact .alo-health-compact-header {
-  grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
-}
-html:root body main.alo-health-compact .alo-health-compact-header :is(a, button) {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  padding-inline: 0;
-}
-.alo-health-compact-header a[aria-label="Zur Alo-Startseite"] > span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 html:root body main.alo-health-compact.alo-tablet-health {
   --health-detail-surface: var(--health-panel);

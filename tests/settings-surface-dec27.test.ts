@@ -11,7 +11,7 @@ test("profile overview and detail use one full-width surface and no duplicate ca
   assert.doesNotMatch(profile, /SettingsActionsSidebar|AloPageSidebarTrigger|max-w-5xl/);
   assert.equal((profile.match(/settings-detail flex/g) ?? []).length, 2);
   assert.match(profile, /aria-label="Zurück zu Einstellungen"/);
-  assert.match(profile, /aria-label="Zur Alo-Startseite"/);
+  assert.match(profile, /<AppPageHeader\s+title=\{title\}/);
   assert.match(profile, /data-settings-category-list="true"/);
   assert.match(styles, /width: 100%;\s*max-width: none;/);
 });
