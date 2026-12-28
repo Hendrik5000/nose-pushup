@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   buildPhotoFen,
   EMPTY_PLACEMENT,
@@ -47,11 +49,21 @@ test("engine output is parsed as text, not executed or fabricated", () => {
   assert.deepEqual(readEngineLine("bestmove (none)"), { move: "Kein legaler Zug" });
   assert.deepEqual(readEngineLine("bestmove <script>"), {});
 });
-test("actual pinned Stockfish wasm solves a mate in one", async () => {
+test("actual pinned Stockfish wasm solves a mate in one", async (t) => {
+  // The upstream browser/Node bundle is CommonJS, whereas Alo is ESM.
+  // Run the exact vendored bytes in an isolated CommonJS package.
+  const engineDir = mkdtempSync(join(tmpdir(), "alo-stockfish-"));
+  t.after(() => rmSync(engineDir, { recursive: true, force: true }));
+  writeFileSync(join(engineDir, "package.json"), '{"type":"commonjs"}');
+  for (const file of ["stockfish-19-lite-single.js", "stockfish-19-lite-single.wasm"]) {
+    copyFileSync(join("public/stockfish", file), join(engineDir, file));
+  }
   const process = spawn(
     globalThis.process.execPath,
-    ["public/stockfish/stockfish-19-lite-single.js"],
-    { stdio: ["pipe", "pipe", "pipe"] },
+    [join(engineDir, "stockfish-19-lite-single.js")],
+    {
+      stdio: ["pipe", "pipe", "pipe"],
+    },
   );
   const result = await new Promise<string>((resolve, reject) => {
     const timeout = setTimeout(() => {
@@ -68,7 +80,13 @@ test("actual pinned Stockfish wasm solves a mate in one", async () => {
       else resolve(output);
     };
     process.on("error", finish);
-    process.on("exit", () => finish(new Error("Stockfish exited early")));
+    let stderr = "";
+    process.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+      stderr += chunk;
+    });
+    process.on("exit", (code) =>
+      finish(new Error(`Stockfish exited early (${code}): ${stderr.slice(-1000)}`)),
+    );
     process.stdout.setEncoding("utf8").on("data", (chunk: string) => {
       output += chunk;
       if (output.includes("uciok") && !started) {
