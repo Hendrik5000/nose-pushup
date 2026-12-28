@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
 import type { MarketplaceMiraDraft } from "@/components/marketplace/MiraMarketplaceDraftPreview";
+import { MiraPersonalTemplates } from "@/components/mira/MiraPersonalTemplates";
+import { reviewMarketplaceDraft } from "@/lib/marketplace-draft-quality";
 import { MiraBuildStage, MiraBuildSteps } from "@/components/mira/MiraBuildStage";
 import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import { prefersReducedMotion } from "@/lib/alo-motion";
@@ -24,6 +26,8 @@ import "@/components/mira/mira-chat.css";
 
 export type MiraPlaygroundProps = {
   open: boolean;
+  userId: string;
+  onUseTemplate: (id: string, epoch: number) => boolean;
   onClose: () => void;
   /** The app this chat is working on, if there is one. */
   draft: MarketplaceMiraDraft | null;
@@ -76,6 +80,8 @@ export function MiraPlayground(props: MiraPlaygroundProps) {
 }
 
 function PlaygroundBody({
+  userId,
+  onUseTemplate,
   draft,
   progress,
   busy,
@@ -97,10 +103,12 @@ function PlaygroundBody({
   const [change, setChange] = useState("");
   const [startingNew, setStartingNew] = useState(false);
   const [cancelled, setCancelled] = useState(false);
+  const [previewRevision, setPreviewRevision] = useState(0);
   const goalField = useRef<HTMLTextAreaElement>(null);
   const changeField = useRef<HTMLTextAreaElement>(null);
   const building = progress !== null;
   const app = draft && !startingNew ? draft : null;
+  const review = app ? reviewMarketplaceDraft(app.manifest) : null;
   const view = building ? "building" : app ? "result" : "idea";
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -187,7 +195,7 @@ function PlaygroundBody({
           >
             {app && !building ? (
               <MarketplaceManifestView
-                key={JSON.stringify(app.manifest)}
+                key={JSON.stringify(app.manifest) + ":" + previewRevision}
                 manifest={app.manifest}
                 preview
                 immersive
@@ -216,7 +224,34 @@ function PlaygroundBody({
               ))}
             </ul>
             {notice}
-
+            {review && (
+              <details className="mi-pg-versions">
+                <summary>
+                  Funktionsprüfung · {review.localInteractions} interaktive Elemente
+                </summary>
+                <p>
+                  Manifest geprüft; {review.links} registrierte Alo-Aktionen. Dies ist keine
+                  Geräteabnahme.
+                </p>
+                {review.warnings.length ? (
+                  <ul>
+                    {review.warnings.map((warning) => (
+                      <li key={warning}>{warning}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>Keine strukturellen Warnungen.</p>
+                )}
+                <button
+                  type="button"
+                  className="mi-pg-secondary"
+                  disabled={busy}
+                  onClick={() => setPreviewRevision((v) => v + 1)}
+                >
+                  Testeingaben zurücksetzen
+                </button>
+              </details>
+            )}
             {installConfirming ? (
               <PlaygroundInstall
                 draft={app}
@@ -274,6 +309,20 @@ function PlaygroundBody({
                 </button>
               </>
             )}
+            <MiraPersonalTemplates
+              key={userId}
+              userId={userId}
+              manifest={app.manifest}
+              disabled={busy || installing || installConfirming}
+              onUse={(id, epoch) => {
+                const ok = onUseTemplate(id, epoch);
+                if (ok) {
+                  setStartingNew(false);
+                  setCancelled(false);
+                }
+                return ok;
+              }}
+            />
             <PlaygroundVersions draft={app} disabled={busy} onRestore={onRestoreVersion} />
             <p className="mi-pg-note">
               Die Vorschau kannst du schon benutzen. Eingaben darin werden nicht gespeichert, und
@@ -342,6 +391,19 @@ function PlaygroundBody({
                 <AccessNotice onOpenAccess={onOpenAccess} />
               )}
             </form>
+            <MiraPersonalTemplates
+              key={userId}
+              userId={userId}
+              disabled={busy}
+              onUse={(id, epoch) => {
+                const ok = onUseTemplate(id, epoch);
+                if (ok) {
+                  setStartingNew(false);
+                  setCancelled(false);
+                }
+                return ok;
+              }}
+            />
             <div className="mi-pg-templates">
               <h3>Sofort und ohne KI</h3>
               <ul>

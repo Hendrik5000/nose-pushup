@@ -228,6 +228,7 @@ import {
   buildMiraMarketplaceAppCreationReply,
   presentMiraMarketplaceReply,
 } from "@/lib/mira-marketplace-reply";
+import { createMiraDraftFromTemplate } from "@/lib/mira-personal-templates";
 import { installMiraPersonalApp, listMiraPersonalApps } from "@/lib/mira-personal-apps";
 import {
   buildLocalMiraAppTemplate,
@@ -4352,6 +4353,31 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       {playgroundOpen && (
         <Suspense fallback={null}>
           <MiraPlayground
+            key={userId}
+            userId={userId}
+            onUseTemplate={(id, epoch) => {
+              if (
+                loading ||
+                sendingRef.current ||
+                getAloOwner() !== userId ||
+                getAloOwnerEpoch() !== epoch
+              )
+                return false;
+              try {
+                const draft = createMiraDraftFromTemplate(userId, epoch, id, activeIdRef.current);
+                selectMarketplaceDraft(draft.draftId);
+                setMarketplaceDraft(draft);
+                setMarketplaceInstallConfirmOpen(false);
+                setMarketplacePublishConfirmationOpen(false);
+                setError(null);
+                return true;
+              } catch (e) {
+                setError(
+                  e instanceof Error ? e.message : "Vorlage konnte nicht übernommen werden.",
+                );
+                return false;
+              }
+            }}
             open
             onClose={closePlayground}
             draft={activeMarketplaceDraft}
