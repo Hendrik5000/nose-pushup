@@ -87,7 +87,7 @@ export function RecoveryCalendar({
         </p>
       ) : (
         <>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="alo-joint-grid mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {summary.map((j) => (
               <div
                 key={j.joint}
@@ -137,6 +137,7 @@ export function RecoveryCalendar({
                     aria-label={`${d.day}: ${total} Belastungseinheiten`}
                   >
                     <div
+                      data-grow
                       className="w-full rounded-md bg-primary/20"
                       style={{
                         height: `${12 + intensity * 28}px`,

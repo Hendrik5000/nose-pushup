@@ -67,6 +67,7 @@ export function Gta6Collections({ progress, mutate }: Gta6CollectionsProps) {
 
       <div className="h-2 overflow-hidden rounded-full bg-muted" role="presentation">
         <div
+          data-fill
           className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-500"
           style={{
             width: `${progress.collectibles.length === 0 ? 0 : Math.round((found / progress.collectibles.length) * 100)}%`,

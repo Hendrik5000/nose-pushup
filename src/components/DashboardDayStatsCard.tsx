@@ -84,6 +84,7 @@ export function DashboardDayStatsCard({ userId }: { userId: string }) {
             className="h-2 w-full overflow-hidden rounded-full bg-secondary/60"
           >
             <div
+              data-fill
               aria-hidden="true"
               className="h-full rounded-full bg-primary transition-[width] duration-500"
               style={{ width: `${goalProgress}%` }}

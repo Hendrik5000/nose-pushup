@@ -116,6 +116,7 @@ export function MicroChallengeCard({
 
       <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-secondary">
         <div
+          data-fill
           className={`h-full rounded-full transition-all duration-500 ${
             done ? "bg-primary" : "bg-primary/70"
           }`}
