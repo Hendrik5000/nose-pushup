@@ -131,3 +131,5 @@ Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Ge
 
 - ALO-124 **Vorhandene Schlafübersicht ergänzt:** die vorhandene fehlend/Null-Dauer-Unterscheidung bleibt erhalten, jetzt zusätzlich sieben Tageswerte mit klarer fehlender Dauer/fehlender Bewertung in einer kompakten Detailansicht.
 - ALO-125 **Erholungsübersicht implementiert:** nachvollziehbares Mittel für manuell erfasste Schlafdauer und subjektive Schlafqualität getrennt, je eigener Nenner und Datenquelle; keine künstliche Gesundheitsdiagnose oder Erholungspunktzahl. Zwei gezielte Tests, strikte Helper-TS und TSX-Syntax geprüft. Gesamtabnahme am Ende.
+
+- ALO-059 **Offline-Grundfunktionen weiter ausgebaut:** ausdrückliche lokale Aufgaben- und Notizbefehle in Deutsch/Englisch, bestätigte echte Schnellablage/Task-Speicherung, ungültige lokale Eingaben werden nicht an einen KI-Anbieter weitergeleitet. Bereits vorhandene lokale Produktfragen, Navigation und öffentliche Suche bleiben. Drei gezielte Parser-/Speichertests grün; vollständige Offline-Browser-/Integrationsabnahme am Ende.

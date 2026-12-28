@@ -35,15 +35,37 @@ export type MiraTourActionCard = {
 
 export type MiraActionCard = MiraEntryActionCard | MiraDocumentActionCard | MiraTourActionCard;
 
+const LOCAL_TASK_PREFIX =
+  /^(?:(?:bitte )?(?:erstelle|erstelle mir|erzeuge|lege an|speichere) (?:eine )?aufgabe|(?:please )?create (?:a )?task|aufgabe|task):[ ]*/i;
+const LOCAL_NOTE_PREFIX =
+  /^(?:(?:bitte )?(?:erstelle|erstelle mir|schreibe|speichere) (?:eine )?notiz|(?:please )?(?:create|save) (?:a )?note|notiz|note):[ ]*/i;
+
+export function isLocalMiraEntryCommand(input: string): boolean {
+  const text = input.trim();
+  return LOCAL_TASK_PREFIX.test(text) || LOCAL_NOTE_PREFIX.test(text);
+}
+
+export function parseLocalMiraEntry(input: string): MiraEntryActionCard | null {
+  const source = input.trim();
+  if (LOCAL_TASK_PREFIX.test(source)) return parseLocalMiraTask(source);
+  if (!LOCAL_NOTE_PREFIX.test(source)) return null;
+  const text = source.replace(LOCAL_NOTE_PREFIX, "").trim();
+  const title = text.length <= 80 ? text : text.slice(0, 79).trimEnd() + "…";
+  const card = validateMiraActionCard({
+    type: "createAloEntry",
+    schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
+    kind: "note",
+    title,
+    text,
+  });
+  return card?.type === "createAloEntry" && card.kind === "note" ? card : null;
+}
+
 /** Explicit local task requests need neither a model nor a network connection. */
 export function parseLocalMiraTask(input: string): MiraEntryActionCard | null {
-  const match = input
-    .trim()
-    .match(
-      /^(?:(?:bitte )?(?:erstelle|erstelle mir|erzeuge|lege an|speichere) (?:eine )?aufgabe|(?:please )?create (?:a )?task|aufgabe|task):[ ]*(.+)$/i,
-    );
-  if (!match) return null;
-  const body = match[1].trim();
+  const source = input.trim();
+  if (!LOCAL_TASK_PREFIX.test(source)) return null;
+  const body = source.replace(LOCAL_TASK_PREFIX, "").trim();
   const date = body.match(/^(.*?) +(?:bis|am|by|on) +(\d{4}-\d{2}-\d{2})$/i);
   const title = (date ? date[1] : body).trim();
   const candidate = validateMiraActionCard({

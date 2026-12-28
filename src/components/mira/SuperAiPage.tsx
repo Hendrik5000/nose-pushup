@@ -34,7 +34,11 @@ import { copyMiraText, type MiraCopyResult } from "@/apps/mira/mira-copy";
 import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
 import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversationDialog";
 import { MiraVisualAnswerCard } from "@/components/mira/MiraVisualAnswerCard";
-import { MIRA_ACTION_INSTRUCTIONS, parseLocalMiraTask } from "@/lib/mira-action-cards";
+import {
+  MIRA_ACTION_INSTRUCTIONS,
+  isLocalMiraEntryCommand,
+  parseLocalMiraEntry,
+} from "@/lib/mira-action-cards";
 import { MIRA_VISUAL_INSTRUCTIONS } from "@/lib/mira-visual-answer";
 import {
   MIRA_CHAT_DEADLINE_MS,
@@ -1226,24 +1230,30 @@ export function SuperAiPage({
       );
       return null;
     }
-    const localTask =
-      userId &&
-      getAloOwner() === userId &&
+    const isLocalEntry =
       !options.skipMarketplaceAuthoring &&
       !options.marketplaceIntent &&
-      submittedAttachments.length === 0
-        ? parseLocalMiraTask(text)
-        : null;
+      submittedAttachments.length === 0 &&
+      isLocalMiraEntryCommand(text);
+    const localEntry =
+      isLocalEntry && userId && getAloOwner() === userId ? parseLocalMiraEntry(text) : null;
+    if (isLocalEntry && !localEntry) {
+      setError(
+        "Dieser lokale Aufgaben- oder Notizbefehl konnte nicht vorbereitet werden. Bitte prüfe Anmeldung, Text und Datum. Nichts wurde gesendet.",
+      );
+      return null;
+    }
     const productAnswer =
       !options.skipMarketplaceAuthoring &&
       !options.marketplaceIntent &&
       submittedAttachments.length === 0
         ? answerMiraProductQuestion(text)
         : null;
-    if (localTask || productAnswer) {
+    if (localEntry || productAnswer) {
       // Local product answers and explicit task proposals never execute an action automatically.
-      const reply = localTask
-        ? "Deine Aufgabe ist vorbereitet. Bestätige unten, um sie zu speichern."
+      const reply = localEntry
+        ? (localEntry.kind === "task" ? "Deine Aufgabe" : "Deine Notiz") +
+          " ist vorbereitet. Bestätige unten, um sie zu speichern."
         : productAnswer!.reply;
       setLocal(null);
       setError(null);
@@ -1260,7 +1270,7 @@ export function SuperAiPage({
         {
           role: "assistant",
           content: reply,
-          ...(localTask ? { action: localTask } : { visual: productAnswer?.visual }),
+          ...(localEntry ? { action: localEntry } : { visual: productAnswer?.visual }),
         },
       ]);
       const submittedComposerText = captureMiraComposerTextForSubmission(
