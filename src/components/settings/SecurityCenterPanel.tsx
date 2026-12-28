@@ -1,4 +1,7 @@
 import { SettingsFlow } from "./SettingsFlow";
+import { lazyPart } from "@/components/alo/lazy-part";
+import { SocialArea } from "@/components/social/SocialArea";
+import { useSocialReady } from "@/components/social/useSocialReady";
 /**
  * Alo 1.233: Sicherheitszentrum (Phase 4) — bündelt sicherheitsrelevante
  * Einstellungen an einem Ort, ohne etwas doppelt zu bauen.
@@ -12,9 +15,10 @@ import { SettingsFlow } from "./SettingsFlow";
  *   Lese-Queries — kein Schema-/Migrationszugriff).
  * - Gerätelokale Daten & Wiederherstellung: Kategorie „Meine Alo-Daten" (Alo 1.224/1.225).
  *
- * Ehrlich: Eine Sitzungsliste mit einzelnem Widerruf und die Account-Löschung brauchen
- * die Datenbank und werden hier bewusst nicht angeboten. Alle anderen Geräte auf einmal
- * abmelden geht über Supabase Auth.
+ * Ehrlich: Sichtbarkeit und die Geräteliste mit einzelnem Abmelden brauchen den noch nicht
+ * freigegebenen Datenbankteil (docs/security/alo-2027) und bleiben bis dahin ausgeblendet. Die
+ * Account-Löschung wird bewusst nicht angeboten. Alle anderen Geräte auf einmal abmelden geht
+ * über Supabase Auth.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -42,6 +46,25 @@ import {
 import { SignOutOtherDevices } from "./SignOutOtherDevices";
 import { accountExportFeedback, createAccountExportGate } from "@/lib/account-export-feedback";
 
+const SocialPrivacy = lazyPart(() =>
+  import("@/components/social/SocialPrivacy").then((part) => part.SocialPrivacy),
+);
+const AccountDevices = lazyPart(() =>
+  import("@/components/social/AccountDevices").then((part) => part.AccountDevices),
+);
+
+/** The single list replaces the note that there is none. */
+function Devices() {
+  if (useSocialReady()) return <AccountDevices />;
+  return (
+    <p className="text-sm text-muted-foreground">
+      <ShieldCheck className="mr-1 inline size-4" aria-hidden="true" />
+      Eine Liste deiner angemeldeten Geräte gibt es noch nicht. Du kannst aber alle anderen Geräte
+      auf einmal abmelden.
+    </p>
+  );
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section
@@ -49,7 +72,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       tabIndex={-1}
       className="rounded-2xl border border-border bg-card/50 p-4"
     >
-      <h3 className="text-sm font-bold">{title}</h3>
+      <h2 className="text-sm font-bold">{title}</h2>
       <div className="mt-3 space-y-2">{children}</div>
     </section>
   );
@@ -325,12 +348,16 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
         </Link>
       </Section>
 
+      {userId && (
+        <SocialArea>
+          <Section title="Sichtbarkeit & Kontakte">
+            <SocialPrivacy key={userId} />
+          </Section>
+        </SocialArea>
+      )}
+
       <Section title="Geräte & Sitzungen">
-        <p className="text-sm text-muted-foreground">
-          <ShieldCheck className="mr-1 inline size-4" aria-hidden="true" />
-          Eine Liste deiner angemeldeten Geräte gibt es noch nicht. Du kannst aber alle anderen
-          Geräte auf einmal abmelden.
-        </p>
+        <Devices />
         {userId && <SignOutOtherDevices key={userId} />}
       </Section>
     </SettingsFlow>

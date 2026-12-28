@@ -109,7 +109,7 @@ test("cloud cleanup is contingent on an acknowledged scoped delete and absent vi
     /\.select\("id, user_id, room_id, conversation_id, attachment_url" as never\)\s*\.maybeSingle\(\)/,
   );
   assert.match(deletion, /deleted.id !== messageId[\s\S]+deleted.user_id !== userId/);
-  assert.match(deletion, /isChatImagePath\(path\)[\s\S]+path.startsWith/);
+  assert.match(deletion, /isChatUploadPath\(path\)[\s\S]+path.startsWith/);
   assert.match(
     deletion,
     /!referenceError && Array.isArray\(references\) && references.length === 0/,

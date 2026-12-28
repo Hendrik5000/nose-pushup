@@ -77,6 +77,7 @@ import { miraMemorySystemBlock } from "@/lib/mira-memory";
 import { loadPersonaMix, personaMixSystemBlock } from "@/lib/mira-power-features";
 import { MiraRunwareResult } from "@/components/alo/MiraRunwareResult";
 import { MiraSources } from "@/components/alo/MiraSources";
+import { miraAnswerSources } from "@/lib/mira-answer-sources";
 import {
   Lightbulb,
   PenLine,
@@ -264,7 +265,7 @@ import {
 
 type StoredMsg = AiSession["messages"][number];
 type Msg = Omit<StoredMsg, "meta"> & {
-  meta?: NonNullable<StoredMsg["meta"]> & { routingReason?: string };
+  meta?: NonNullable<StoredMsg["meta"]> & { routingReason?: string; sources?: string[] };
 };
 type SportAiView = "coach" | "chat" | "history";
 type SportAiHistoryFilter = "all" | "plans";
@@ -1782,6 +1783,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       }
       // Notes, app data and web results share what is left; the server would cut them off unseen.
       systemExtra = fitMiraSystemBlocks(systemExtra, [memoryBlock, appDataBlock, webContextBlock]);
+      const sentData = !!appDataBlock && systemExtra.includes(appDataBlock.slice(0, 80));
       if (!wanted()) return null;
       const res = await withMiraResponseDeadline(
         (signal) =>
@@ -1823,6 +1825,14 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           model: res.model,
           task: res.task,
           routingReason: describeProviderSelection(selection, task),
+          // Only what is really in the request: blocks can be cut to its length.
+          sources: miraAnswerSources({
+            training: sentData && sendGrants.training,
+            rooms: sentData ? sendGrants.rooms.length : 0,
+            notes: !!memoryBlock && systemExtra.includes(memoryBlock.slice(0, 80)),
+            web: !!webContextBlock && systemExtra.includes(webContextBlock.slice(0, 80)),
+            files: preparedAttachments.length,
+          }),
         },
       };
       if (!watching) {

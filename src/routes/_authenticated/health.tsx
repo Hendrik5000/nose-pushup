@@ -24,6 +24,8 @@ import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { AppSettingsGear } from "@/components/settings/AppSettingsGear";
 import { AloPageSidebar, AloPageSidebarTrigger } from "@/components/alo/AloPageSidebar";
 import { SmartwatchPanel } from "@/components/SmartwatchPanel";
+import { lazyPart } from "@/components/alo/lazy-part";
+import { SocialArea } from "@/components/social/SocialArea";
 import { HealthConnectPanel } from "@/components/HealthConnectPanel";
 import { WeightTrendCard } from "@/components/WeightTrendCard";
 import { SleepDebtCard } from "@/components/SleepDebtCard";
@@ -58,6 +60,10 @@ export const Route = createFileRoute("/_authenticated/health")({
   }),
   component: HealthPage,
 });
+
+const HealthOrigins = lazyPart(() =>
+  import("@/components/social/HealthOrigins").then((part) => part.HealthOrigins),
+);
 
 type Entry = {
   day: string;
@@ -460,6 +466,14 @@ function HealthPage() {
           <SmartwatchPanel userId={userId} />
         </div>
       </details>
+      <SocialArea>
+        <details className="alo-health-disclosure">
+          <summary>Herkunft der Werte</summary>
+          <div className="alo-health-disclosure-content">
+            <HealthOrigins key={userId} />
+          </div>
+        </details>
+      </SocialArea>
     </div>
   );
 

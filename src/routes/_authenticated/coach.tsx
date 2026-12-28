@@ -1,3 +1,5 @@
+import { getAloOwner } from "@/lib/alo-store";
+import { useSavedText } from "@/hooks/useSavedText";
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { describeFailure } from "@/lib/failure-text";
 import "@/studio-details.css";
@@ -50,7 +52,7 @@ function CoachChatPage() {
       return [];
     }
   });
-  const [input, setInput] = useState("");
+  const [input, setInput] = useSavedText("coach", getAloOwner());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);

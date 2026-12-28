@@ -75,7 +75,12 @@ export function progressState(
   return { value: String(value), label: "Erfasst", measured: true };
 }
 
-type PreviewMessage = { content: string; created_at: string; user_id: string };
+type PreviewMessage = {
+  content: string;
+  created_at: string;
+  user_id: string;
+  attachment_url?: string | null;
+};
 export function chatRowSummary(messages: PreviewMessage[], userId: string, since?: string) {
   const latest = messages.reduce<PreviewMessage | null>(
     (last, item) => (!last || item.created_at > last.created_at ? item : last),

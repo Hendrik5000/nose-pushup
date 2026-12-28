@@ -1,6 +1,8 @@
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { lazyPart } from "@/components/alo/lazy-part";
+import { SocialArea } from "@/components/social/SocialArea";
 import { supabase } from "@/integrations/supabase/client";
 import {
   generateMicroChallenge,
@@ -18,7 +20,14 @@ type Props = {
   readinessLevel: ReadinessLevel;
   /** Optional plank best in seconds. */
   plankBest?: number;
+  /** The profile is loaded, so the goal of the day will not change any more. */
+  bonusReady?: boolean;
 };
+
+const MicroChallengeBonus = lazyPart(
+  () => import("./social/MicroChallengeBonus").then((part) => part.MicroChallengeBonus),
+  { fallback: () => null },
+);
 
 export function MicroChallengeCard({
   userId,
@@ -28,6 +37,7 @@ export function MicroChallengeCard({
   streak,
   readinessLevel,
   plankBest,
+  bonusReady = false,
 }: Props) {
   const [workouts, setWorkouts] = useState<{ owner: string; count: number } | null>(null);
   const todayWorkouts = workouts?.owner === userId ? workouts.count : 0;
@@ -118,6 +128,18 @@ export function MicroChallengeCard({
         </span>
         <span>{done ? "✓ Geschafft" : `${pct}%`}</span>
       </div>
+
+      {bonusReady && workouts?.owner === userId && (
+        <SocialArea>
+          <MicroChallengeBonus
+            key={userId}
+            unit={challenge.unit}
+            target={challenge.target}
+            todayReps={todayReps}
+            todayWorkouts={todayWorkouts}
+          />
+        </SocialArea>
+      )}
 
       {done ? (
         <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-primary/25 bg-primary/5 px-3 py-2.5">

@@ -3,7 +3,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { isBackendMissing } from "@/lib/friends/rpc";
 import { removeChatImage } from "@/lib/nexus-cloud";
-import { isChatImagePath, type ChatTarget } from "@/lib/nexus-images";
+import { callSocial } from "@/lib/social";
+import { isChatUploadPath, type ChatTarget } from "@/lib/nexus-images";
 import {
   createRoom as localCreateRoom,
   deleteMessage as localDelete,
@@ -237,6 +238,18 @@ export async function discardUnsentImage(messageId: string, path: string): Promi
   if (!error && !data) await removeChatImage(path);
 }
 
+/** A withdrawn message has neither text nor file; only its place in the chat is left. */
+export const isWithdrawnMessage = (message: LocalMessage) =>
+  !message.content && !message.attachment_url && message.user_id !== "system";
+
+/** The text is gone for everyone at once. Own files are removed from the storage as well. */
+export async function withdrawChatMessage(userId: string, message: LocalMessage): Promise<boolean> {
+  if (!(await callSocial<boolean>("withdraw_message", { p_message: message.id }))) return false;
+  if (message.user_id === userId && isChatUploadPath(message.attachment_url))
+    await removeChatImage(message.attachment_url).catch(() => undefined);
+  return true;
+}
+
 export async function editChatMessage(
   userId: string,
   original: Pick<
@@ -343,7 +356,7 @@ export async function deleteChatMessage(
     const path = deleted.attachment_url;
     if (
       target &&
-      isChatImagePath(path) &&
+      isChatUploadPath(path) &&
       path.startsWith(
         `${userId}/${target.kind === "room" ? "room" : "conv"}-${target.id}/`.toLowerCase(),
       )

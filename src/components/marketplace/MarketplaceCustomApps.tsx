@@ -43,6 +43,8 @@ import {
   listMarketplaceCurrentApps,
   revokeMarketplaceApp,
 } from "@/lib/marketplace.functions";
+import { AppRating } from "@/components/social/AppRating";
+import { SocialArea } from "@/components/social/SocialArea";
 
 type CatalogState = "loading" | "ready" | "error";
 
@@ -525,6 +527,13 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
                       load={() => loadForTrial(selectedApp)}
                     />
                   )}
+                  <SocialArea>
+                    <AppRating
+                      key={selectedApp.appId}
+                      appId={selectedApp.appId}
+                      own={selectedApp.canManage}
+                    />
+                  </SocialArea>
                   <section className="mt-4 rounded-2xl border border-border/70 bg-card/60 p-4">
                     <h3 className="text-sm font-bold">Installation und Versionen</h3>
                     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

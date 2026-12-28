@@ -67,6 +67,8 @@ import {
 import { isTaskWaiting, patchTaskWait } from "@/lib/alo-task-wait";
 import { AloTaskReminder } from "./AloTaskReminder";
 import { AloRoutines } from "./AloRoutines";
+import { lazyPart } from "./lazy-part";
+import { SocialArea } from "@/components/social/SocialArea";
 import { runDueRoutines } from "@/lib/alo-routines";
 import { AloTaskSummary } from "./AloTaskSummary";
 import { AloTaskPriority } from "./AloTaskPriority";
@@ -115,6 +117,10 @@ import { ContentActions } from "./ContentActions";
 import { MiraHandoff } from "./MiraHandoff";
 import { scrollMotion } from "@/lib/alo-motion";
 import "@/alo-workspace.css";
+
+const SharedLists = lazyPart(() =>
+  import("@/components/social/SharedLists").then((part) => part.SharedLists),
+);
 const AREA_LABELS: Record<string, string> = {
   all: "Alo",
   nose: "Training",
@@ -832,6 +838,12 @@ function Today({
         <summary>Automationen</summary>
         <AloRoutines key={userId} userId={userId} />
       </details>
+      <SocialArea>
+        <details className="alo-secondary-details">
+          <summary>Geteilte Listen</summary>
+          <SharedLists key={userId} userId={userId} />
+        </details>
+      </SocialArea>
       <details ref={taskDetails} className="alo-secondary-details">
         <summary>Aufgaben & Erinnerungen verwalten</summary>
         <section className="alo-card space-y-3">
