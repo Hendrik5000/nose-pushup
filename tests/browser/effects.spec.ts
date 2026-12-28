@@ -40,19 +40,20 @@ test("a strong device keeps the glass, a weak one gets solid surfaces", async ({
 });
 
 for (const colorScheme of ["light", "dark"] as const)
-  test(`fewer effects leave every page readable (${colorScheme})`, async ({ member: page }) => {
-    await page.emulateMedia({ colorScheme });
-    await fillAccount(page);
-    await wish(page, { effects: "reduced" });
-    for (const width of [320, 1280])
-      for (const path of ["/ai", "/training", "/health", "/chat", "/profile"]) {
-        await page.setViewportSize({ width, height: 780 });
+  for (const width of [320, 1280])
+    test(`fewer effects leave every page readable (${colorScheme}, ${width} px)`, async ({
+      member: page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize({ width, height: 780 });
+      await fillAccount(page);
+      await wish(page, { effects: "reduced" });
+      for (const path of ["/ai", "/training", "/health", "/chat", "/profile"])
         await open(page, path, async () => {
-          expect(await blurred(page), `${path} ${width}`).toBe(0);
-          expect(await problems(page), `${path} ${width}`).toEqual([]);
+          expect(await blurred(page), path).toBe(0);
+          expect(await problems(page), path).toEqual([]);
         });
-      }
-  });
+    });
 
 test("the choice in the settings works at once and stays", async ({ member: page }) => {
   await runOn(page, 1);
