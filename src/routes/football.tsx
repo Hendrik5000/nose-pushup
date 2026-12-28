@@ -3,7 +3,7 @@ import "@/studio-details.css";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw, Star, Trophy } from "lucide-react";
-import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
   FOOTBALL_OPENLIGADB_COMPETITIONS,
@@ -523,21 +523,11 @@ function FootballPage() {
             {favoriteMessage}
           </p>
         )}
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
-          <div className="min-w-0 flex-1 basis-48">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
-              ALO SPORTS
-            </p>
-            <h1
-              id="football-title"
-              className="mt-0.5 text-2xl font-bold tracking-tight sm:text-3xl"
-            >
-              Spieltage & Tabelle
-            </h1>
-            <p className="mt-1 text-xs text-muted-foreground">{competition.note}</p>
-          </div>
-          <AloHomeLink className="shrink-0 border-border/70 bg-card/70 px-3" />
-        </header>
+        <AppPageHeader
+          titleId="football-title"
+          title="Spieltage & Tabelle"
+          subtitle={competition.note}
+        />
         <div
           className="alo-sports-leagues"
           role="group"

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 
 /** Schalter für das öffentliche Profil + Einladungslink. */
@@ -89,19 +90,12 @@ export function PublicProfileSettings() {
           </strong>
           Name, Level, Streak und Bestwert teilen
         </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          onClick={() => save(!enabled)}
+        <Switch
+          checked={enabled}
+          onCheckedChange={(next) => void save(next)}
           disabled={saving}
-          className={`h-7 w-12 shrink-0 rounded-full p-0.5 transition ${enabled ? "bg-primary" : "bg-secondary"}`}
           aria-label="Öffentliches Profil umschalten"
-        >
-          <span
-            className={`block h-6 w-6 rounded-full bg-background transition ${enabled ? "translate-x-5" : ""}`}
-          />
-        </button>
+        />
       </div>
 
       <p className="text-xs text-muted-foreground break-all">Profiladresse · /u/{slug}</p>

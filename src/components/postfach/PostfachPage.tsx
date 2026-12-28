@@ -8,11 +8,12 @@ import {
   Swords,
   Trash2,
   UserPlus,
+  Users,
   X,
 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { FriendCodeCard } from "@/components/friends/FriendCodeCard";
 import { useCalls } from "@/components/calls/CallProvider";
 import { usePostfach } from "./PostfachProvider";
@@ -342,26 +343,21 @@ export function PostfachPage() {
   };
 
   const header = (
-    <header
-      data-postfach-compact-header=""
-      className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
-    >
-      <div>
-        <h1 className="text-2xl font-semibold">Postfach</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Benachrichtigungszentrale für Einladungen, Anrufe, Alo-Updates und Aufgaben.
-        </p>
-      </div>
-      <nav aria-label="Postfach-Navigation" className="flex flex-wrap items-center gap-2">
-        <AloHomeLink />
+    <AppPageHeader
+      title="Postfach"
+      subtitle="Einladungen, Anrufe, Updates und Aufgaben"
+      actions={
         <Link
-          to="/profile"
-          className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-border px-3 py-2 text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground"
+          to="/settings/$category"
+          params={{ category: "community" }}
+          className="alo-page-header-button"
+          aria-label="Freunde öffnen"
+          title="Freunde"
         >
-          Freunde
+          <Users size={18} aria-hidden="true" />
         </Link>
-      </nav>
-    </header>
+      }
+    />
   );
 
   if (postfach.isGuest) {

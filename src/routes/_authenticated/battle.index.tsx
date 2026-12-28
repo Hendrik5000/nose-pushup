@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { BattleFriendInvitationPanel } from "@/components/BattleFriendInvitationPanel";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
 import { Bot, Crosshair, Swords, Trophy } from "lucide-react";
@@ -168,16 +169,20 @@ function BattleLobby() {
 
   return (
     <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10 alo-battle-page">
-      <header className="classic-only flex flex-wrap items-center justify-between gap-2">
-        <AloHomeLink className="px-2 text-xs" />
-        <span className="text-sm font-medium">⚔️ Battle</span>
-        <Link
-          to="/battle-league"
-          className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-primary transition active:scale-[0.98]"
-        >
-          Liga 🏆
-        </Link>
-      </header>
+      <AppPageHeader
+        className="classic-only"
+        title="Wettkampf"
+        actions={
+          <Link
+            to="/battle-league"
+            className="alo-page-header-button"
+            aria-label="Battle-Liga öffnen"
+            title="Battle-Liga"
+          >
+            <Trophy size={18} aria-hidden="true" />
+          </Link>
+        }
+      />
 
       <header className="sport-only mb-5 flex items-center justify-between">
         <AloHomeLink className="px-2 text-xs" />
@@ -206,7 +211,7 @@ function BattleLobby() {
       </div>
       <section className="mt-6 rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card/70 to-card/60 p-5 backdrop-blur">
         <div className="s3-kicker">Live · 1 gegen 1</div>
-        <h1 className="classic-only mt-1 text-3xl font-bold tracking-tight">Liegestütz-Duell</h1>
+        <h2 className="classic-only mt-1 text-2xl font-bold tracking-tight">Liegestütz-Duell</h2>
         <p className="classic-only mt-1 text-sm text-muted-foreground">
           Erstelle ein Battle und teile den Code — oder trete gegen einen Bot an.
         </p>

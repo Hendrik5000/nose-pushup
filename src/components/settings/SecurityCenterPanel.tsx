@@ -214,12 +214,11 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
       </Section>
       <Section title="Konto & sensible Aktionen">
         <p className="text-sm text-muted-foreground">
-          Kritische Aktionen (Löschen, Abmelden, Zurücksetzen, Bezahlen, Freigaben entziehen und
-          ähnliches) sind app-weit abgesichert: Sie brauchen eine ausdrückliche Bestätigung und
-          Miras Computer-Use darf sie nicht unbeaufsichtigt ausführen.
+          Löschen, Abmelden, Zurücksetzen, Bezahlen und das Entziehen von Freigaben brauchen immer
+          deine Bestätigung. Mira darf solche Schritte nicht allein ausführen.
         </p>
         <p className="text-xs text-muted-foreground">
-          Abmelden findest du unten auf deiner Profil-Seite.
+          Abmelden kannst du dich unter „Profil &amp; Konto“.
         </p>
       </Section>
 
@@ -271,8 +270,8 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
           fehlen. Die Datei enthält persönliche Daten. Bewahre sie sicher auf.
         </p>
         <p className="text-xs text-muted-foreground">
-          Ehrlich: Übertragen in ein anderes Konto und die endgültige Konto-Löschung gehören in die
-          spätere Datenbankphase und werden hier bewusst nicht angeboten.
+          Daten in ein anderes Konto übertragen oder das Konto endgültig löschen geht hier noch
+          nicht.
         </p>
         <button
           type="button"
@@ -326,9 +325,7 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
       <Section title="Geräte & Sitzungen">
         <p className="text-sm text-muted-foreground">
           <ShieldCheck className="mr-1 inline size-4" aria-hidden="true" />
-          Eine Geräte- und Sitzungsverwaltung am Konto braucht Datenbank- und Auth-Funktionen und
-          ist für die spätere Datenbankphase geplant. Bis dahin wird sie hier bewusst nicht
-          simuliert.
+          Eine Liste deiner angemeldeten Geräte gibt es noch nicht.
         </p>
       </Section>
     </SettingsFlow>

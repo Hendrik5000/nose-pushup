@@ -17,6 +17,7 @@ import { HealthEntryInputError, mergeHealthEntryMetrics } from "@/lib/health-ent
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { AppSettingsGear } from "@/components/settings/AppSettingsGear";
 import { AloPageSidebar, AloPageSidebarTrigger } from "@/components/alo/AloPageSidebar";
 import { SmartwatchPanel } from "@/components/SmartwatchPanel";
@@ -175,12 +176,16 @@ function HealthOverviewCards({
 
 function HealthCompactHeader() {
   return (
-    <header className="alo-health-compact-header">
-      <AloPageSidebarTrigger />
-      <h1>Gesundheit</h1>
-      <AloHomeLink />
-      <AppSettingsGear appId="health" />
-    </header>
+    <AppPageHeader
+      title="Gesundheit"
+      back={
+        <>
+          <AloPageSidebarTrigger />
+          <AloHomeLink iconOnly />
+        </>
+      }
+      actions={<AppSettingsGear appId="health" className="alo-page-header-button" />}
+    />
   );
 }
 

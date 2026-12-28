@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { saveOrQueue } from "@/lib/offline-queue";
-import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { Footprints, MapPin, Pause, Play, Square } from "lucide-react";
 import { formatDecimal } from "@/lib/format-number";
 
@@ -326,13 +326,14 @@ function RunPage() {
     </details>
   );
   const runHeader = (
-    <header className="alo-run-header">
-      <AloHomeLink />
-      <h1>Laufen</h1>
-      <span className="alo-run-status" data-active={active || undefined}>
-        {active ? (gpsFix ? "GPS bereit" : "GPS sucht") : "Bereit"}
-      </span>
-    </header>
+    <AppPageHeader
+      title="Laufen"
+      actions={
+        <span className="alo-run-status" data-active={active || undefined}>
+          {active ? (gpsFix ? "GPS bereit" : "GPS sucht") : "Bereit"}
+        </span>
+      }
+    />
   );
 
   return (

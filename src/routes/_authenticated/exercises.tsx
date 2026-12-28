@@ -1,3 +1,4 @@
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { DesignView } from "@/components/DesignView";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
@@ -304,18 +305,11 @@ function ExercisesPage() {
       </DesignView>
       <DesignView variant="classic">
         <main className="classic-only alo-tablet-training alo-exercises-page mx-auto grid fit-layout min-h-[100dvh] content-start w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
-          <header className="flex flex-wrap items-center justify-between lg:col-span-2">
-            <Link
-              to="/"
-              className="inline-flex items-center whitespace-nowrap text-xs uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground transition"
-            >
-              ← Startseite
-            </Link>
-            <span className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
-              Übungen
-            </span>
-            <span className="w-12" />
-          </header>
+          <AppPageHeader
+            title="Übungen"
+            subtitle="Gezählt per Nase, Bewegungssensor oder Timer"
+            className="lg:col-span-2"
+          />
 
           <HomeAppMenuSidebar
             ariaLabel="Training"
@@ -323,13 +317,6 @@ function ExercisesPage() {
           >
             <TrainingActionsSidebar activePage="exercises" />
           </HomeAppMenuSidebar>
-          <section className="mt-6 lg:col-start-2">
-            <h1 className="text-2xl font-bold tracking-tight text-balance">Wähle deine Übung</h1>
-            <p className="mt-1 text-sm text-muted-foreground text-pretty">
-              Jede Übung zählt automatisch — per Nase, Bewegungssensor oder Timer.
-            </p>
-          </section>
-
           {/* ── Calisthenics Hero Card ──────────────────────────────────────────── */}
           <section className="mt-5 lg:col-start-2">
             <Link

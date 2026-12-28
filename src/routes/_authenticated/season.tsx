@@ -2,7 +2,7 @@ import "@/alo-season-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { ShareCard } from "@/components/ShareCard";
 import { Coins, Medal, ShoppingBag, Trophy } from "lucide-react";
 
@@ -176,13 +176,11 @@ function SeasonPage() {
       data-alo-menu-surface="true"
       aria-labelledby="season-title"
     >
-      <header className="alo-season-header">
-        <div>
-          <h1 id="season-title">Saison &amp; Belohnungen</h1>
-          <p>{!loading && !loadError && season ? season.name : "Training und Liga"}</p>
-        </div>
-        <AloHomeLink />
-      </header>
+      <AppPageHeader
+        titleId="season-title"
+        title="Saison"
+        subtitle={!loading && !loadError && season ? season.name : "Training und Liga"}
+      />
       {loading && (
         <div className="mt-6 rounded-2xl border border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">
           Lade…

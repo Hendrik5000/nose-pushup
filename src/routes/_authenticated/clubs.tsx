@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { createClub, joinClubByCode } from "@/lib/club.functions";
-import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { createClubAccountScope } from "@/lib/club-account-scope";
 import {
   createClubPostPreview,
@@ -384,14 +384,11 @@ function ClubsPage() {
       data-alo-menu-surface="true"
       aria-labelledby="clubs-title"
     >
-      <header className="alo-clubs-header">
-        <div>
-          {club && !loading && !loadError && <p>Clubs</p>}
-          <h1 id="clubs-title">{!loading && !loadError && club ? club.name : "Clubs"}</h1>
-          {club?.motto && !loading && !loadError && <p>{club.motto}</p>}
-        </div>
-        <AloHomeLink />
-      </header>
+      <AppPageHeader
+        titleId="clubs-title"
+        title={!loading && !loadError && club ? club.name : "Clubs"}
+        subtitle={!loading && !loadError ? club?.motto : undefined}
+      />
 
       {loading ? (
         <p role="status">Clubs werden geladen …</p>

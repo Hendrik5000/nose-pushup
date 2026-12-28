@@ -1,4 +1,6 @@
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   miraDeviceControlMutation,
@@ -313,33 +315,33 @@ export function MiraDevicesPage() {
 
   return (
     <main className="manage-devices mx-auto w-full max-w-4xl px-4 pb-24 pt-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 wrap-anywhere">
-          <p className="manage-kicker">Mira · Geräte</p>
-          <h1 className="text-xl font-bold">Gerätesteuerung</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Android- und Windows-Geräte koppeln, Berechtigungen verwalten und Mira-Aktionen
-            ausführen.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          disabled={loading || busy}
-          className="min-h-10 rounded-xl border border-border px-3 text-xs font-semibold disabled:opacity-50"
-        >
-          {loading ? "Aktualisiere …" : "Status aktualisieren"}
-        </button>
-      </header>
+      <AppPageHeader
+        title="Geräte"
+        subtitle="Android und Windows mit Mira verbinden"
+        actions={
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            disabled={loading || busy}
+            className="alo-page-header-button disabled:opacity-50"
+            aria-label={loading ? "Status wird aktualisiert" : "Status aktualisieren"}
+            title="Status aktualisieren"
+          >
+            <RefreshCw
+              size={18}
+              className={loading ? "motion-safe:animate-spin" : undefined}
+              aria-hidden="true"
+            />
+          </button>
+        }
+      />
 
       {!snapshot.configured ? (
-        <section className="mt-5 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4">
-          <h2 className="text-sm font-bold">Gateway noch nicht eingerichtet</h2>
+        <section className="mt-5 rounded-2xl border border-border/70 bg-card/75 p-4">
+          <h2 className="text-sm font-bold">Noch keine Geräteverbindung</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Die Oberfläche ist mit einem geschützten Server-Zwischendienst vorbereitet. Für echte
-            Geräteverbindungen müssen <code>MIRA_DEVICE_GATEWAY_URL</code> und
-            <code> MIRA_DEVICE_GATEWAY_ADMIN_TOKEN</code> als serverseitige Umgebungsvariablen
-            gesetzt werden. Der Admin-Token wird niemals an den Browser übertragen.
+            Die Verbindung zu Geräten ist in diesem Alo noch nicht eingerichtet. Koppeln und Not-Aus
+            sind deshalb ausgeschaltet.
           </p>
         </section>
       ) : !snapshot.reachable ? (

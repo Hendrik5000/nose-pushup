@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, Gamepad2, Target } from "lucide-react";
 import { AppSettingsPage } from "@/components/settings/AppSettingsPage";
 import { GameSettingsPage } from "@/components/settings/GameSettingsPage";
@@ -14,12 +14,16 @@ export const Route = createFileRoute("/_authenticated/settings/apps/$appId")({
     from: typeof search.from === "string" ? search.from : "",
     ...(isGameMenuSettingsId(search.game) ? { game: search.game } : {}),
   }),
-  beforeLoad: async ({ params, context }) => ({
-    dartsSettingsAdminId:
-      params.appId === "games" && (await getAdminAreaAccess().catch(() => false))
-        ? context.user.id
-        : null,
-  }),
+  beforeLoad: async ({ params, context }) => {
+    // Der Wecker wird auf seiner eigenen Seite eingestellt.
+    if (params.appId === "alarm") throw redirect({ to: "/alarm", replace: true });
+    return {
+      dartsSettingsAdminId:
+        params.appId === "games" && (await getAdminAreaAccess().catch(() => false))
+          ? context.user.id
+          : null,
+    };
+  },
   head: ({ params }) => ({
     meta: [{ title: `${params.appId} Einstellungen — Alo` }],
   }),
@@ -108,11 +112,6 @@ function AppSettingsRoute() {
           Diese App hat keine eigene Einstellungsansicht. Öffne die passende App direkt aus der
           Apps-Liste.
         </p>
-        {appId === "alarm" ? (
-          <Link to="/alarm" className="min-h-11 text-sm font-semibold text-primary">
-            Wecker-Einstellungen öffnen
-          </Link>
-        ) : null}
         <Link
           to="/settings/$category"
           params={{ category: "apps" }}

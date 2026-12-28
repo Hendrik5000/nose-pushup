@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { FootballMatchStats } from "@/components/FootballMatchStats";
 import type { MatchStatisticsSnapshot } from "@/lib/football-match-statistics";
-import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
   FOOTBALL_FETCH_TIMEOUT_MS,
@@ -796,25 +796,16 @@ function SportsAccountPage() {
             {favoriteMessage}
           </p>
         )}
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
-          <div className="min-w-0 flex-1 basis-48">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
-              ALO SPORTS
-            </p>
-            <h1
-              id="sports-title"
-              title={league.name}
-              className="mt-0.5 break-words text-2xl font-bold tracking-tight sm:text-3xl"
-            >
-              {league.name}
-            </h1>
-            <p className="mt-1 text-xs text-muted-foreground">
+        <AppPageHeader
+          titleId="sports-title"
+          title={<span title={league.name}>{league.name}</span>}
+          subtitle={
+            <>
               Saison {season}/{String(season + 1).slice(2)} ·{" "}
               {league.source === "openligadb" ? "Quelle: OpenLigaDB" : "Quelle: TheSportsDB"}
-            </p>
-          </div>
-          <AloHomeLink className="shrink-0 border-border/70 bg-card/70 px-3" />
-        </header>
+            </>
+          }
+        />
 
         <nav className="alo-sports-leagues" aria-label="Ligaauswahl" tabIndex={0}>
           {FOOTBALL_LEAGUES.map((entry: FootballLeague) => (

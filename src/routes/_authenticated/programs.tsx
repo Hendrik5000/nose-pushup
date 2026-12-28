@@ -6,6 +6,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { ShareCard } from "@/components/ShareCard";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
 import { ArrowUpRight, Check, Clock3, Dumbbell, Flag, Play, RotateCcw } from "lucide-react";
@@ -461,17 +462,7 @@ function ProgramsPage() {
       </DesignView>
       <DesignView variant="classic">
         <main className="classic-only relative mx-auto grid fit-layout min-h-[100dvh] content-start w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start alo-programs-page">
-          <header className="flex items-center justify-between lg:col-span-2">
-            <div className="programs-header-title min-w-0 flex-1">
-              <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                Programme
-              </div>
-              <h1 className="mt-0.5 hyphens-auto break-words text-xl font-bold tracking-tight">
-                Dein Trainingsplan
-              </h1>
-            </div>
-            <AloHomeLink className="px-2 text-xs" />
-          </header>
+          <AppPageHeader title="Programme" className="lg:col-span-2" />
           <HomeAppMenuSidebar
             ariaLabel="Training"
             className="mt-5 min-w-0 rounded-2xl border border-border/60 bg-card/60 p-4 lg:col-start-1 lg:row-start-2 lg:sticky lg:top-6"
