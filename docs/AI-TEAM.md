@@ -107,6 +107,12 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Nexus mit vollen Räumen, Bildern, Antworten und schlechter Verbindung durchgehen; Laden, Senden und Lesen verbessern | Lokal geprüft; CI, zwei echte Geräte und Live offen. Aufgesetzt auf #888. Neu: `src/lib/nexus-inbox.ts` und `nexus-inbox-cloud.ts` (ganze Chatliste auf einmal), `src/lib/nexus-outbox.ts` (Nachrichten unterwegs), `src/lib/nexus-text.ts` mit `src/components/chat/NexusText.tsx` (Links, fett, Code), `tests/browser/nexus.spec.ts`. Vorschau und Zähler nur noch über `loadNexusInbox` laden. Keine Datenbankänderung, kein Merge. |
 
+## Arbeitsnachtrag – 2026-12-28 · Alo Sports neu aufgebaut
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Alo Sports im Aufbau einer Fußball-App wie FotMob, dazu eine zweite Quelle für Vereinswappen | Lokal gebaut und geprüft; CI, echtes Handy, Live und echte Antworten der Quellen offen. Neu: `src/components/sports/` (`SportsParts.tsx`, `StandingsTable.tsx`, `MatchStatistics.tsx`, `SportsMira.tsx`, `alo-sports.css`), `src/lib/` (`sports-catalog.ts`, `sports-days.ts`, `sports-store.ts`, `sports-badges.ts`), `src/components/alo/AppPageHeader.tsx` mit `alo-page-header.css`, Tests `sports-days`, `sports-store`, `sports-badges`, `sports-ui`, `app-page-header` und `tests/browser/sports.spec.ts`. Neu geschrieben: `src/routes/sports.tsx`, `football.tsx`, `match.$matchId.tsx`. Entfernt: `src/alo-sports-compact.css`, `src/alo-football-stats.css`, `src/components/FootballMatchStats.tsx` und zwei Tests, deren Zusagen in `tests/sports-ui.test.ts` stehen. Keine Datenbank, keine neuen Pakete, kein Merge. |
+
 ## Laufender Arbeitsnachweis – 2026-12-06
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
