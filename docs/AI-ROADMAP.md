@@ -3027,3 +3027,8 @@ tests/theme.test.ts
 - [x] Playground unter `/ai#playground`: Idee, Bauen und Ergebnis mit echter Vorschau, Änderungswünschen, früheren Versionen, Abbrechen und bestätigter Installation. Vier Vorlagen funktionieren ganz ohne KI-Zugang. Der Bauplan zeigt nur die echten drei Schritte und keine Prozentzahl.
 - [x] Seitenwechsel im Dock, in der App-Bibliothek und in der Seitenleiste laden Alo nicht mehr neu. Lokal gemessen etwa 1,0 s vorher und 0,2 s nachher je Wechsel. Laufende Anrufe und das Postfach bleiben dabei erhalten. Eine fehlgeschlagene Seite blockiert die nächste nicht mehr.
 - [ ] Echtes Handy, Screenreader und Live-Stand separat abnehmen. App-Bau mit einem echten KI-Anbieter wurde nur mit Testantworten geprüft.
+
+### 2026-12-28 · Sicherheitsprüfung von Belohnungen und Kontogrenzen
+
+- [x] Lokal geprüft (8b3b9a45, 9ec3977d, 43981c1c) · Battle-Abrechnung, Profilprojektion, Schreibrechte und getrennte Saisonbuchungen. Synthetische PostgreSQL-Rollen einschließlich Fremdkonto, anonymer Rolle und Leitstelle in tests/reward-boundaries.test.ts. Keine echten Konten oder Datenmigration.
+- [ ] Offen vor Freigabe · alle 14 Lovable-Details zuordnen, vertrauenswürdige Quelle für Saison und Micro-Bonus anbinden, weitere XP-Quellen prüfen, vollständige CI und isolierte Integrationsabnahme. Keine Live-Freigabe.

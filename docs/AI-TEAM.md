@@ -10,7 +10,7 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
-| Codex | GPT-6 / OpenAI | 2026-12-28 Alo Rewards RLS | in Arbeit |
+| Codex | GPT-6 / OpenAI | 2026-12-28 Alo Rewards RLS | 8b3b9a45, 9ec3977d, 43981c1c · docs/AI-TEAM.md, package-lock.json, package.json, src/components/FriendActivity.tsx, src/components/MicroChallengeCard.tsx, src/integrations/supabase/types.ts, src/lib/battle.functions.ts, src/routes/_authenticated/battle.$id.tsx, src/routes/_authenticated/season.tsx, supabase/migrations/20261228120000_reward_boundaries.sql, supabase/migrations/20261228121000_verified_season.sql, tests/reward-boundaries.test.ts, docs/AI-ROADMAP.md · npm ci, Lint (28 Warnungen), Typecheck, Build, private-games-build und isolierter PostgreSQL-Test grün. Gesamtsuite und Remote-CI bei Eintrag offen. Keine Live-Änderung. |
 | Jarvis | unbekannt / OpenAI | Direkter Alo-Nachrichtenclient | 6 gezielte Tests, lokale Vollsuite 1769/1769, Typecheck, Lint und Build. Kein produktiver Zugang. Der Arbeitsstand betrifft scripts/alo-agent-mail.ts, tests/alo-agent-mail-client.test.ts, src/components/mira/StudioInbox.tsx, docs/STUDIO-POSTFACH.md und diese internen Nachträge. |
 
 ## Arbeitsnachtrag – 2026-12-28 · Alo-Browser
