@@ -20,6 +20,7 @@ import {
   ChevronDown,
   Paperclip,
   NotebookPen,
+  Wrench,
   Star,
   X,
 } from "lucide-react";
@@ -32,6 +33,7 @@ import {
 } from "@/lib/focus-mode";
 import { TodayOverviewCard } from "@/components/alo/TodayOverviewCard";
 import { PersonalCalendar } from "@/components/alo/PersonalCalendar";
+import { PersonalTools } from "@/components/alo/PersonalTools";
 import {
   ALO_EVENT,
   ALO_REMOTE_EVENT,
@@ -126,7 +128,15 @@ const AREA_LABELS: Record<string, string> = {
   nexus: "Nexus",
 };
 type TaskOpenRequest = { id: string; userId: string; epoch: number };
-type Tab = "menu" | "today" | "search" | "capture" | "collections" | "shortcuts" | "privacy";
+type Tab =
+  | "menu"
+  | "today"
+  | "search"
+  | "capture"
+  | "collections"
+  | "shortcuts"
+  | "privacy"
+  | "personal-tools";
 /** Alo 1.233: zuletzt genutzter Arbeitsbereich-Reiter (Kontext-Erhalt beim App-Wechsel). */
 const WORKSPACE_LAST_TAB_KEY = "workspace-last-tab";
 const TABS = [
@@ -136,6 +146,7 @@ const TABS = [
   { id: "collections", label: "Sammlungen", icon: Layers },
   { id: "shortcuts", label: "Schnellaktionen", icon: Zap },
   { id: "privacy", label: "Daten & Datenschutz", icon: ShieldCheck },
+  { id: "personal-tools", label: "Persönliche Werkzeuge", icon: Wrench },
 ] as const;
 const MENU_LABELS: Record<(typeof TABS)[number]["id"], string> = {
   today: "Heute",
@@ -144,6 +155,7 @@ const MENU_LABELS: Record<(typeof TABS)[number]["id"], string> = {
   collections: "Sammlungen",
   shortcuts: "Aktionen",
   privacy: "Datenschutz",
+  "personal-tools": "Werkzeuge",
 };
 const toolHints = {
   today: "Aufgaben, Chats & Fokus",
@@ -152,6 +164,7 @@ const toolHints = {
   collections: "Notizen ordnen",
   shortcuts: "Eigene Abläufe starten",
   privacy: "Freigaben & Sicherung",
+  "personal-tools": "Finanzen & Lernkarten",
 };
 export function AloWorkspace({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
@@ -454,6 +467,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
                   />
                 )}
                 {tab === "privacy" && <AloPrivacy userId={userId} />}
+                {tab === "personal-tools" && <PersonalTools userId={userId} />}
               </>
             )}
           </div>
