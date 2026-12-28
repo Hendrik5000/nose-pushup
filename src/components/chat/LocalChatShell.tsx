@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import "@/components/chat/nexus-chat.css";
+import { NexusFavoritesPanel } from "@/components/chat/NexusMessageFavorites";
 import { NexusChatInfo } from "@/components/chat/NexusChatInfo";
 import { NexusComposer } from "@/components/chat/NexusComposer";
 import { NexusInboxRow } from "@/components/chat/NexusInboxRow";
@@ -2111,6 +2112,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           userId={userId}
           chatTitle={headerTitle}
           pinned={!!prefs?.pinnedMessageIds.includes(menu.message.id)}
+          favoriteReady={conversationReady && messages.some((m) => m.id === menu.message.id)}
           myReactions={(reactionGroups.get(menu.message.id) ?? NO_REACTIONS)
             .filter((group) => group.mine)
             .map((group) => group.emoji)}
@@ -2158,6 +2160,35 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           }}
           onExport={() => void exportActive()}
         >
+          {conversationReady && (
+            <NexusFavoritesPanel
+              userId={userId}
+              target={active}
+              messages={messages}
+              complete={conversationBatch?.complete === true}
+              loadingOlder={loadingOlder === "busy"}
+              canLoadOlder={messages.length > 0}
+              onLoadOlder={() => void loadOlder()}
+              onJump={(id) => {
+                if (
+                  ownerRef.current !== userId ||
+                  !sameNexusConversation(activeRef.current, active) ||
+                  !messages.some((m) => m.id === id)
+                )
+                  return;
+                setInfoOpen(false);
+                setMediaScope("");
+                setSearchOpen(false);
+                requestAnimationFrame(() => {
+                  if (
+                    ownerRef.current === userId &&
+                    sameNexusConversation(activeRef.current, active)
+                  )
+                    scrollToMessage(id);
+                });
+              }}
+            />
+          )}
           {active.kind === "room" && (
             <RoomTools
               key={active.id}

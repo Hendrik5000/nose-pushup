@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type CSSProperties } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Copy, Pencil, Pin, PinOff, Reply, Trash2 } from "lucide-react";
+import { NexusFavoriteButton } from "@/components/chat/NexusMessageFavorites";
 import { ContentActions } from "@/components/alo/ContentActions";
 import type { NexusMenuAnchor } from "@/components/chat/NexusMessageRow";
 import { formatTime, QUICK_EMOJIS } from "@/components/chat/types";
@@ -15,6 +16,7 @@ type Props = Readonly<{
   userId: string;
   chatTitle: string;
   pinned: boolean;
+  favoriteReady?: boolean;
   myReactions: string[];
   canEdit: boolean;
   canDelete: boolean;
@@ -38,6 +40,7 @@ export function NexusMessageMenu({
   userId,
   chatTitle,
   pinned,
+  favoriteReady = false,
   myReactions,
   canEdit,
   canDelete,
@@ -141,6 +144,9 @@ export function NexusMessageMenu({
               {pinned ? "Lösen" : "Anheften"}
               {pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
             </button>
+            {favoriteReady && (
+              <NexusFavoriteButton userId={userId} message={message} onClose={onClose} />
+            )}
             {canEdit && (
               <button type="button" onClick={act(onEdit)}>
                 Bearbeiten <Pencil aria-hidden="true" />

@@ -1,7 +1,9 @@
+import { roomPollResults, validRoomPollOptions } from "@/lib/nexus-room-poll";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { FolderOpen } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { readAttachment } from "@/lib/alo-attachments";
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef, useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { fileToData, putAlo, type AloBody } from "@/lib/alo-store";
 import type { ChatMode } from "@/lib/chat-backend";
@@ -14,23 +16,35 @@ type Tool = {
   created_at: string;
 };
 type Vote = { tool_id: string; user_id: string; choice: number };
-export function RoomTools({
+type RoomToolsProps = { userId: string; roomId: string; roomName: string; mode: ChatMode };
+export function RoomTools(props: RoomToolsProps) {
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  if (getAloOwner() !== props.userId) return null;
+  return (
+    <AccountRoomTools
+      key={props.userId + ":" + epoch + ":" + props.roomId + ":" + props.mode}
+      {...props}
+      epoch={epoch}
+    />
+  );
+}
+function AccountRoomTools({
   userId,
   roomId,
   roomName,
   mode,
-}: {
-  userId: string;
-  roomId: string;
-  roomName: string;
-  mode: ChatMode;
-}) {
+  epoch,
+}: RoomToolsProps & { epoch: number }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState<"chat" | Tool["kind"]>("chat");
   const [creating, setCreating] = useState(false);
   const [items, setItems] = useState<Tool[]>([]);
   const [votes, setVotes] = useState<Vote[]>([]);
+  const [votesReady, setVotesReady] = useState(false);
+  const requestId = useRef(0);
+  const busyRef = useRef(false);
+  const currentOwner = () => getAloOwner() === userId && getAloOwnerEpoch() === epoch;
   const [kind, setKind] = useState<Tool["kind"]>("info");
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
@@ -42,11 +56,19 @@ export function RoomTools({
   const [busy, setBusy] = useState(false);
   const key = `alo-room-tools:${userId}:${roomId}`;
   const load = useCallback(async () => {
+    const request = ++requestId.current;
+    const valid = () =>
+      request === requestId.current && getAloOwner() === userId && getAloOwnerEpoch() === epoch;
+    if (!valid()) return;
+    setVotesReady(false);
     if (mode === "local") {
       try {
         const saved = JSON.parse(window.localStorage.getItem(key) ?? '{"items":[],"votes":[]}');
+        if (!Array.isArray(saved.items) || !Array.isArray(saved.votes))
+          throw Error("Ungültige lokale Raumdaten.");
         setItems(saved.items);
         setVotes(saved.votes);
+        setVotesReady(true);
         setAvailable(true);
       } catch {
         setAvailable(false);
@@ -60,6 +82,7 @@ export function RoomTools({
       .eq("room_id", roomId)
       .order("created_at", { ascending: false })
       .limit(100);
+    if (!valid()) return;
     if (error) {
       setAvailable(false);
       setStatus(
@@ -78,34 +101,54 @@ export function RoomTools({
           "tool_id",
           tools.filter((t) => t.kind === "poll").map((t) => t.id),
         );
+      if (!valid()) return;
       if (voteError) {
+        setVotes([]);
         setStatus("Umfragestimmen derzeit nicht abrufbar.");
         return;
       }
       setVotes((vs ?? []) as unknown as Vote[]);
-    } else setVotes([]);
-  }, [key, mode, roomId]);
+      setVotesReady(true);
+    } else {
+      setVotes([]);
+      setVotesReady(true);
+    }
+  }, [key, mode, roomId, userId, epoch]);
   useEffect(() => {
     void load().catch(() => {
       setAvailable(false);
       setStatus("Raumfunktionen nicht erreichbar.");
     });
+    return () => {
+      requestId.current++;
+    };
   }, [load]);
+  useEffect(() => {
+    if (!open || section !== "poll" || mode !== "supabase") return;
+    const refresh = () => {
+      if (!busyRef.current && document.visibilityState === "visible")
+        void load().catch(() => setVotesReady(false));
+    };
+    const interval = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [open, section, mode, load]);
   const persistLocal = (newItems: Tool[], newVotes: Vote[]) => {
     window.localStorage.setItem(key, JSON.stringify({ items: newItems, votes: newVotes }));
     setItems(newItems);
     setVotes(newVotes);
+    setVotesReady(true);
   };
   const create = async () => {
-    if (!title.trim() || busy || !available) return;
+    if (!title.trim() || busy || busyRef.current || !available || !currentOwner()) return;
     const choices = options
       .split("\n")
       .map((s) => s.trim())
       .filter(Boolean);
-    if (
-      kind === "poll" &&
-      (choices.length < 2 || choices.length > 10 || new Set(choices).size !== choices.length)
-    ) {
+    if (kind === "poll" && !validRoomPollOptions(choices)) {
       setStatus("Bitte 2 bis 10 unterschiedliche Antwortmöglichkeiten, eine je Zeile.");
       return;
     }
@@ -131,6 +174,8 @@ export function RoomTools({
       )
     )
       return;
+    if (!currentOwner()) return;
+    busyRef.current = true;
     setBusy(true);
     try {
       const tool: Tool = {
@@ -160,11 +205,28 @@ export function RoomTools({
     } catch (e) {
       setStatus(e instanceof Error ? e.message : "Speichern fehlgeschlagen.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
   const vote = async (tool: Tool, choice: number) => {
-    if (busy) return;
+    const choices = validRoomPollOptions(tool.body.options);
+    if (
+      busy ||
+      busyRef.current ||
+      !currentOwner() ||
+      !available ||
+      !votesReady ||
+      tool.room_id !== roomId ||
+      tool.kind !== "poll" ||
+      !items.some((item) => item.id === tool.id) ||
+      !choices ||
+      !Number.isInteger(choice) ||
+      choice < 0 ||
+      choice >= choices.length
+    )
+      return;
+    busyRef.current = true;
     setBusy(true);
     try {
       if (mode === "local")
@@ -185,10 +247,13 @@ export function RoomTools({
     } catch (e) {
       setStatus(e instanceof Error ? e.message : "Abstimmen fehlgeschlagen.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
   const remove = async (tool: Tool) => {
+    if (!currentOwner() || tool.room_id !== roomId || tool.user_id !== userId || busyRef.current)
+      return;
     if (
       !window.confirm(
         `„${String(tool.body.title)}“ ${mode === "local" ? "nur auf diesem Gerät" : "für alle im Raum samt Umfragestimmen/Anhang"} löschen? Bereits heruntergeladene Dateien werden nicht entfernt.`,
@@ -381,40 +446,64 @@ export function RoomTools({
                                 {String(tool.body.text ?? "")}
                               </p>
                               {tool.kind === "poll" &&
-                                (Array.isArray(tool.body.options)
-                                  ? tool.body.options
-                                      .filter((v): v is string => typeof v === "string")
-                                      .slice(0, 10)
-                                  : []
-                                ).map((option, i) => (
-                                  <button
-                                    className="alo-btn block w-full text-left"
-                                    aria-pressed={votes.some(
-                                      (v) =>
-                                        v.tool_id === tool.id &&
-                                        v.user_id === userId &&
-                                        v.choice === i,
-                                    )}
-                                    disabled={busy}
-                                    key={i}
-                                    onClick={() => void vote(tool, i)}
-                                  >
-                                    {option} ·{" "}
-                                    {
-                                      votes.filter((v) => v.tool_id === tool.id && v.choice === i)
-                                        .length
-                                    }{" "}
-                                    Stimme(n)
-                                    {votes.some(
-                                      (v) =>
-                                        v.tool_id === tool.id &&
-                                        v.user_id === userId &&
-                                        v.choice === i,
-                                    )
-                                      ? " · Deine Wahl"
-                                      : ""}
-                                  </button>
-                                ))}
+                                (() => {
+                                  const choices = validRoomPollOptions(tool.body.options);
+                                  if (!choices)
+                                    return (
+                                      <p role="status" className="text-xs text-muted-foreground">
+                                        Ungültige Antwortmöglichkeiten. Abstimmung nicht verfügbar.
+                                      </p>
+                                    );
+                                  const result = roomPollResults(
+                                    tool.id,
+                                    choices,
+                                    votesReady ? votes : null,
+                                    userId,
+                                  );
+                                  return (
+                                    <div className="space-y-2">
+                                      <p
+                                        className="text-xs text-muted-foreground"
+                                        aria-live="polite"
+                                      >
+                                        {result
+                                          ? `${result.total} geladene gültige Stimme(n)${result.invalid ? " · Ungültige Stimmen wurden nicht gezählt" : ""}`
+                                          : "Aktuelle Stimmen nicht verfügbar."}
+                                      </p>
+                                      {choices.map((option, i) => (
+                                        <div
+                                          key={i}
+                                          className="rounded-xl border border-border p-2"
+                                        >
+                                          <button
+                                            type="button"
+                                            className="alo-btn block w-full text-left"
+                                            aria-pressed={result?.mine === i}
+                                            disabled={busy || !available || !votesReady}
+                                            onClick={() => void vote(tool, i)}
+                                          >
+                                            {option}
+                                            {result?.mine === i ? " · Deine Wahl" : ""}
+                                          </button>
+                                          {result && (
+                                            <div className="mt-1 px-2">
+                                              <span className="text-xs text-muted-foreground">
+                                                {result.options[i].count} Stimmen ·{" "}
+                                                {result.options[i].percent}%
+                                              </span>
+                                              <progress
+                                                className="h-2 w-full"
+                                                aria-label={`Stimmenanteil ${option}`}
+                                                value={result.options[i].count}
+                                                max={Math.max(1, result.total)}
+                                              />
+                                            </div>
+                                          )}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  );
+                                })()}
                               {tool.kind === "event" && (
                                 <>
                                   <p>
