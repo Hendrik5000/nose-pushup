@@ -347,11 +347,15 @@ html:root body .alo-games-page[data-game-full-bleed="true"] > .alo-game-frame {
 html:root body .alo-games-page[data-game-dock="true"] > .alo-game-frame.alo-game-frame {
   block-size: calc(100% - 60px - env(safe-area-inset-bottom, 0px));
 }
-.alo-game-dock {
+.alo-games-page[data-game-running] > .alo-game-dock {
   color-scheme: dark;
 
   & .alo-mobile-shell {
     --alo-shell-surface: #08070c;
+  }
+}
+.alo-game-dock {
+  & .alo-mobile-shell {
     min-height: 0;
   }
   & .alo-shell-dock {
