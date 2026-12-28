@@ -183,7 +183,7 @@ function BattleLeaguePage() {
           <summary>
             Podium <span>Elo</span>
           </summary>
-          <ol>
+          <ol data-rise>
             {leaders.slice(0, 3).map((p, i) => (
               <li key={p.id} title={p.display_name || "Ohne Namen"}>
                 <Trophy size={16} aria-hidden="true" />
@@ -218,7 +218,7 @@ function BattleLeaguePage() {
         ) : leaders.length === 0 ? (
           <p>Noch keine Einträge.</p>
         ) : (
-          <ol>
+          <ol data-rise>
             {leaders.slice(0, 20).map((p, i) => {
               const isMe = p.id === userId;
               return (
@@ -256,7 +256,7 @@ function BattleLeaguePage() {
           <summary>
             Deine Rivalen <span>{rivals.length}</span>
           </summary>
-          <ul className="space-y-2">
+          <ul data-rise className="space-y-2">
             {rivals.map((r) => {
               const nemesis = r.wins >= 5;
               return (
@@ -309,7 +309,7 @@ function BattleLeaguePage() {
             Letzte {last10.length} Kämpfe{" "}
             <span>{last10.filter((b) => b.winner_id === userId).length} gewonnen</span>
           </summary>
-          <div className="flex gap-1.5">
+          <div data-rise className="flex gap-1.5">
             {last10.map((b) => {
               const won = b.winner_id === userId;
               return (

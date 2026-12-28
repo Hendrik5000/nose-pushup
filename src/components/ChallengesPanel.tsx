@@ -134,6 +134,7 @@ export function ChallengesPanel({ userId }: { userId: string }) {
               </div>
               <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                 <div
+                  data-fill
                   className={`h-full rounded-full transition-all ${
                     done ? "bg-primary" : "bg-primary/70"
                   }`}

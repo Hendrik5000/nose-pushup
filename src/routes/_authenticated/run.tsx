@@ -348,7 +348,7 @@ function RunPage() {
         )}
         {!runsLoading && !runsError && runs.length === 0 && <p>Noch kein Lauf aufgezeichnet.</p>}
         {runs.length > 0 && (
-          <ul>
+          <ul data-rise>
             {runs.map((r) => (
               <li key={r.id}>
                 <span>

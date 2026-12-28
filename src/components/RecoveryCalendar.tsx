@@ -137,6 +137,7 @@ export function RecoveryCalendar({
                     aria-label={`${d.day}: ${total} Belastungseinheiten`}
                   >
                     <div
+                      data-grow
                       className="w-full rounded-md bg-primary/20"
                       style={{
                         height: `${12 + intensity * 28}px`,

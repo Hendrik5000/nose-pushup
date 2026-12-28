@@ -368,7 +368,7 @@ function BattleLobby() {
           </div>
           <section data-studio-detail="duels" className="mt-6">
             <h2 className="mb-3 text-sm font-medium text-muted-foreground">Letzte Battles</h2>
-            <ul className="space-y-2">
+            <ul data-rise className="space-y-2">
               {history.map((b) => (
                 <li
                   key={b.id}

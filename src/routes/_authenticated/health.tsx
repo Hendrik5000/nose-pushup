@@ -1,4 +1,6 @@
 import "@/alo-health-compact.css";
+import "@/components/health/health-motion.css";
+import "@/components/health/sleep-week-chart.css";
 import {
   Activity,
   ArrowRight,
@@ -14,10 +16,11 @@ import { DesignView } from "@/components/DesignView";
 import { createFileRoute } from "@tanstack/react-router";
 import { localDateKey } from "@/lib/training-dates";
 import { HealthEntryInputError, mergeHealthEntryMetrics } from "@/lib/health-entry";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
+import { CountUp } from "@/components/alo/CountUp";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { AppSettingsGear } from "@/components/settings/AppSettingsGear";
 import { AloPageSidebar, AloPageSidebarTrigger } from "@/components/alo/AloPageSidebar";
@@ -32,6 +35,7 @@ import { ReadinessCard } from "@/components/ReadinessCard";
 import { RecoveryCalendar } from "@/components/RecoveryCalendar";
 import { WaterTracker } from "@/components/WaterTracker";
 import { MoodCheckin } from "@/components/MoodCheckin";
+import { HealthDayRings } from "@/components/health/HealthDayRings";
 import { PersonalExtrasPanel } from "@/components/health/PersonalExtrasPanel";
 import { GymVisitCalendar } from "@/components/GymVisitCalendar";
 import { SmartRestTimer } from "@/components/SmartRestTimer";
@@ -387,6 +391,16 @@ function HealthPage() {
     ? sleepEntries.reduce((sum, entry) => sum + entry.sleep_min, 0) / sleepEntries.length / 60
     : null;
 
+  const sleepNights = Object.fromEntries(
+    sleepEntries.map(({ day: date, sleep_min }) => [
+      date,
+      { date, hours: Math.round(sleep_min / 6) / 10, quality: null },
+    ]),
+  );
+  const sleepToday = measuredHealthValue(todayEntry?.sleep_min);
+  const hours = (value: number) => `${formatDecimal(value)} h`;
+  const dayRings = <HealthDayRings steps={glanceSteps} sleepMinutes={sleepToday} />;
+
   const entryPanel = (
     <details
       id="health-entry"
@@ -565,7 +579,13 @@ function HealthPage() {
                 aria-labelledby="health-classic-today-title"
               >
                 <div className="health-classic-hero-copy">
-                  <p className="health-classic-kicker">DEIN TAG IM BLICK</p>
+                  <p className="health-classic-kicker">
+                    {new Date().toLocaleDateString("de-DE", {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                    })}
+                  </p>
                   <h2 id="health-classic-today-title">
                     {hasTodayGlanceData ? "Deine Werte im Blick." : "Wie geht es dir heute?"}
                   </h2>
@@ -601,27 +621,38 @@ function HealthPage() {
                     </a>
                   </div>
                 </div>
-                <dl className="health-classic-today-measurements" aria-label="Erfasste Tageswerte">
-                  {[
-                    { label: "Schritte", value: glanceSteps?.toLocaleString("de-DE") },
-                    { label: "Aktive kcal", value: glanceKcal?.toLocaleString("de-DE") },
-                    {
-                      label: "Schlaf",
-                      value:
-                        measuredHealthValue(todayEntry?.sleep_min) !== null
-                          ? `${formatDecimal(todayEntry!.sleep_min / 60)} h`
-                          : undefined,
-                    },
-                  ].map(({ label, value }) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>
-                        <span aria-hidden={!value}>{value ?? "—"}</span>
-                        {!value && <small>{missingValueText}</small>}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                <div className="health-classic-day">
+                  {dayRings}
+                  <dl
+                    className="health-classic-today-measurements"
+                    aria-label="Erfasste Tageswerte"
+                  >
+                    {[
+                      {
+                        label: "Schritte",
+                        value: glanceSteps !== null && <CountUp value={glanceSteps} />,
+                      },
+                      {
+                        label: "Aktive kcal",
+                        value: glanceKcal !== null && <CountUp value={glanceKcal} />,
+                      },
+                      {
+                        label: "Schlaf",
+                        value: sleepToday !== null && (
+                          <CountUp value={sleepToday / 60} text={hours} />
+                        ),
+                      },
+                    ].map(({ label, value }) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>
+                          <span aria-hidden={!value}>{value || "—"}</span>
+                          {!value && <small>{missingValueText}</small>}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
               </section>
 
               {entryPanel}
@@ -637,7 +668,7 @@ function HealthPage() {
                   />
                 ) : (
                   <>
-                    <ul className="health-classic-history-list">
+                    <ul data-rise className="health-classic-history-list">
                       {(allDays ? entries : entries.slice(0, 7)).map((e) => (
                         <li key={e.day} className="health-classic-history-row">
                           <strong>
@@ -689,21 +720,21 @@ function HealthPage() {
                 <div className="health-classic-metrics-grid">
                   <Card
                     label="Ø Schritte (7T)"
-                    value={
-                      avgSteps.average === null
-                        ? "—"
-                        : Math.round(avgSteps.average).toLocaleString("de-DE")
-                    }
+                    value={avgSteps.average === null ? "—" : <CountUp value={avgSteps.average} />}
                   />
                   <Card
                     label="Ø Schlaf (7T)"
                     value={
-                      avgSleep.average === null ? "—" : `${formatDecimal(avgSleep.average / 60)} h`
+                      avgSleep.average === null ? (
+                        "—"
+                      ) : (
+                        <CountUp value={avgSleep.average / 60} text={hours} />
+                      )
                     }
                   />
                   <Card
                     label="Aktive kcal heute"
-                    value={glanceKcal === null ? "—" : glanceKcal.toLocaleString("de-DE")}
+                    value={glanceKcal === null ? "—" : <CountUp value={glanceKcal} />}
                   />
                 </div>
                 <div className="health-classic-widgets-grid">
@@ -732,7 +763,7 @@ function HealthPage() {
                 tabIndex={-1}
                 className="health-classic-widget-card health-classic-sleep-widget"
               >
-                <SleepDebtCard sleepMinutes={week.map((e) => e.sleep_min)} />
+                <SleepDebtCard sleepMinutes={week.map((e) => e.sleep_min)} nights={sleepNights} />
               </div>
             </div>
             <div
@@ -937,22 +968,28 @@ function HealthPage() {
                       ? "Für heute gibt es einen Eintrag, aber noch keine erfassten Werte für Schritte, Schlaf oder aktive Energie."
                       : todayText}
                 </p>
+                {dayRings}
                 {hasTodayGlanceData && (
                   <dl className="health-today-measurements" aria-label="Erfasste Tageswerte">
                     {[
-                      { label: "Schritte", value: glanceSteps?.toLocaleString("de-DE") },
-                      { label: "Aktive kcal", value: glanceKcal?.toLocaleString("de-DE") },
+                      {
+                        label: "Schritte",
+                        value: glanceSteps !== null && <CountUp value={glanceSteps} />,
+                      },
+                      {
+                        label: "Aktive kcal",
+                        value: glanceKcal !== null && <CountUp value={glanceKcal} />,
+                      },
                       {
                         label: "Schlaf",
-                        value:
-                          measuredHealthValue(todayEntry?.sleep_min) !== null
-                            ? `${formatDecimal(todayEntry!.sleep_min / 60)} h`
-                            : undefined,
+                        value: sleepToday !== null && (
+                          <CountUp value={sleepToday / 60} text={hours} />
+                        ),
                       },
                     ].map(({ label, value }) => (
                       <div key={label}>
                         <dt>{label}</dt>
-                        <dd>{value ?? "—"}</dd>
+                        <dd>{value || "—"}</dd>
                         {!value && <small>{missingValueText}</small>}
                       </div>
                     ))}
@@ -1048,16 +1085,14 @@ function HealthPage() {
                   </div>
                   <div className="health-energy-values">
                     <div>
-                      <strong>
-                        {glanceKcal !== null ? glanceKcal.toLocaleString("de-DE") : "—"}
-                      </strong>
+                      <strong>{glanceKcal !== null ? <CountUp value={glanceKcal} /> : "—"}</strong>
                       <span>
                         {glanceKcal !== null ? "Aktive kcal" : "Aktive kcal · nicht erfasst"}
                       </span>
                     </div>
                     <div>
                       <strong>
-                        {glanceSteps !== null ? glanceSteps.toLocaleString("de-DE") : "—"}
+                        {glanceSteps !== null ? <CountUp value={glanceSteps} /> : "—"}
                       </strong>
                       <span>{glanceSteps !== null ? "Schritte" : "Schritte · nicht erfasst"}</span>
                     </div>
@@ -1088,7 +1123,9 @@ function HealthPage() {
                     </div>
                   ) : (
                     <div className="health-week-value">
-                      <strong>{Math.round(weeklySteps.average).toLocaleString("de-DE")}</strong>
+                      <strong>
+                        <CountUp value={weeklySteps.average} />
+                      </strong>
                       <span>Schritte pro erfasstem Tag</span>
                       <p>
                         {weeklySteps.count} {weeklySteps.count === 1 ? "Tag" : "Tage"} mit Messwert
@@ -1140,7 +1177,7 @@ function HealthPage() {
               <div id="health-sleep" tabIndex={-1} className="grid gap-5 lg:grid-cols-2">
                 <div className="space-y-5">
                   <WeeklyStepsGoal todaySteps={glanceSteps} />
-                  <SleepDebtCard sleepMinutes={week.map((e) => e.sleep_min)} />
+                  <SleepDebtCard sleepMinutes={week.map((e) => e.sleep_min)} nights={sleepNights} />
                 </div>
                 <WeightTrendCard
                   points={entries
@@ -1256,7 +1293,7 @@ function HistoryNotice({
   );
 }
 
-function Card({ label, value }: { label: string; value: string }) {
+function Card({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="rounded-2xl border border-border bg-card/50 px-4 py-4 backdrop-blur">
       <div className="text-xs text-muted-foreground">{label}</div>

@@ -1,4 +1,5 @@
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
+import { CountUp } from "@/components/alo/CountUp";
 import { useState } from "react";
 import { getStepsGoal, setStepsGoal } from "@/lib/extra-features";
 import { measuredHealthValue } from "@/lib/health-glance";
@@ -14,9 +15,13 @@ export function WeeklyStepsGoal({ todaySteps }: { todaySteps: number | null }) {
         <div>
           <div className="text-xs text-muted-foreground">Schritt-Ziel</div>
           <div className="mt-1 text-xl font-semibold tabular-nums">
-            {measuredSteps === null
-              ? "Noch nicht erfasst"
-              : `${measuredSteps.toLocaleString("de-DE")} / ${goal.toLocaleString("de-DE")}`}
+            {measuredSteps === null ? (
+              "Noch nicht erfasst"
+            ) : (
+              <>
+                <CountUp value={measuredSteps} /> / {goal.toLocaleString("de-DE")}
+              </>
+            )}
           </div>
         </div>
         <EmojiIcon value="👟" className="h-7 w-7" />
@@ -31,6 +36,7 @@ export function WeeklyStepsGoal({ todaySteps }: { todaySteps: number | null }) {
           aria-valuenow={Math.min(measuredSteps ?? 0, goal)}
         >
           <div
+            data-fill
             className="h-full rounded-full bg-emerald-400 transition-all"
             style={{ width: `${pct * 100}%` }}
           />
