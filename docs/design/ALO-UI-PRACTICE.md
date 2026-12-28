@@ -56,3 +56,14 @@ Teammitglieder sollen bestätigte Designentscheidungen im bestehenden `DESIGN.md
 ## Quellen und Lernumfang
 
 Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Einträgen (ein Überblick, nicht alle 1027 Volltexte), insbesondere `ui-skills-root`, `baseline-ui`, der prominent gezeigte `improve-ui` und `create-design-md` vollständig bis zu den dargestellten Hauptanleitungen. Die oben formulierten Alo-Regeln sind eine eigene Zusammenfassung, keine fremden Ausführungsanweisungen oder zusätzliche Tool-Freigaben. Context.dev Taste und Linear-Referenz stammen aus dem dokumentierten eigenen Abruf; der Context-API-Key ist nicht vorhanden und die externe Screenshot-API nicht bestätigt.
+
+### Bewegung in Alo: wo sie wohnt
+
+| Bereich | Quelle | Regel |
+| --- | --- | --- |
+| „Weniger Bewegung?“ in TypeScript | `src/lib/alo-motion.ts` (`prefersReducedMotion`) | Systemeinstellung und Alo-Schalter zählen beide. Nicht selbst `matchMedia` abfragen. |
+| Seitenwechsel | `src/lib/alo-page-transition.ts`, `src/alo-motion.css` | Nur bei echtem Seitenwechsel. Neue Seiten brauchen nichts weiter. |
+| Links mit Adresse aus Daten | `src/hooks/useAloAppLink.ts` | `onClick={openApp}` an ein echtes `<a href>`; sonst lädt Alo komplett neu. |
+| Layout, das von der Seite abhängt | `src/hooks/useDisplayedPage.ts` | `useDisplayedPathname()` statt `location.pathname`, sonst verliert die alte Seite beim Laden der nächsten ihren Rahmen. |
+| Nexus | `src/components/chat/` | Menüs über langes Drücken, Rechtsklick oder Fokus. |
+| Mira-Antworten, Playground | `src/components/mira/mira-chat.css`, `mira-playground.css` | Alle Farben über die `--mi-*`-Werte am Anfang von `mira-chat.css`. |
