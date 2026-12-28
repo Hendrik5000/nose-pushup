@@ -140,19 +140,21 @@ test("genuine empty and failed queries are distinct", async () => {
 });
 
 test("cloud DMs use owner-bound previews rather than false empty local summaries", () => {
-  const row = shell.slice(shell.indexOf("{visibleDms.map"));
-  assert.match(
-    row,
-    /mode === "local"[\s\S]*?dmPreviews\?\.owner === userId[\s\S]*?dmPreviews.entries\[d.id\]/,
-  );
-  assert.match(row, /Vorschau wird geladen/);
-  assert.match(row, /Vorschau nicht verfügbar/);
-  assert.match(row, /Noch keine Nachrichten/);
+  const describe = shell.slice(shell.indexOf("const describeChat"));
+  assert.match(describe, /mode === "local"/);
+  assert.match(describe, /Vorschau wird geladen/);
+  assert.match(describe, /Vorschau nicht verfügbar/);
+  assert.match(describe, /Noch keine Nachrichten/);
+  assert.match(shell, /previewBatch\?\.owner === userId \? previewBatch\.entries : NO_PREVIEWS/);
   assert.match(
     readFileSync("src/components/chat/NexusInboxRow.tsx", "utf8"),
     /typeof unread === "number" &&\s*unread > 0/,
   );
   assert.match(shell, /dmBatch\?\.owner === userId/);
-  assert.match(shell, /if \(cancelled \|\| ownerRef.current !== owner\) return;/);
-  assert.match(shell, /Math.min\(4, dms.length\)/);
+  assert.match(
+    shell,
+    /if \(ownerRef\.current !== uid \|\| request !== listRequest\.current\) return inbox\.rooms;/,
+  );
+  // A failed list must not look like an empty one.
+  assert.match(shell, /setDmsFailed\(!inbox\.dms\)/);
 });

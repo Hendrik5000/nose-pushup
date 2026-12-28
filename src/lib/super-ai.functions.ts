@@ -135,7 +135,9 @@ export const superAiChat = createServerFn({ method: "POST" })
       )
       .slice(-16)
       .map((message, index, all) => {
-        const base: InMsg = { role: message.role, content: message.content.slice(0, 6000) };
+        // The newest question may use the whole input; earlier messages arrive already fitted.
+        const limit = index === all.length - 1 ? MAX_INPUT_CHARS : 6000;
+        const base: InMsg = { role: message.role, content: message.content.slice(0, limit) };
         if (index === all.length - 1 && message.imageDataUrl !== undefined) {
           if (message.role !== "user" || typeof message.imageDataUrl !== "string")
             throw new Error("Ungültiger Bildanhang.");

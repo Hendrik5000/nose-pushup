@@ -43,5 +43,7 @@ test("Alo UI uses current brand and German profile/series-protection wording", (
   const seriesCard = readFileSync(new URL("components/StreakFreezeCard.tsx", root), "utf8");
   assert.match(publicProfile, /ÖFFENTLICHES TRAININGSPROFIL/);
   assert.match(seriesCard, /Serien-Schutz/);
-  assert.match(seriesCard, /Schutz-Tage pro Monat/);
+  // The protection is spent by the database; the card must not offer a switch that does nothing.
+  assert.match(seriesCard, /springt von selbst ein/);
+  assert.doesNotMatch(seriesCard, /localStorage|<button/);
 });

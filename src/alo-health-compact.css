@@ -159,6 +159,7 @@ html:root body main.alo-health-compact.alo-health-page {
   --menu-accent: var(--health-ink);
   --menu-accent-text: var(--health-ink);
   --primary: var(--health-ink);
+  --primary-foreground: var(--health-paper);
   --ring: var(--health-ink);
   --foreground: var(--health-ink);
   --muted-foreground: var(--health-secondary);

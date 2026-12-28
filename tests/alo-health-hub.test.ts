@@ -30,7 +30,7 @@ test("Alo-Health hat Fitness-Sektion und Navigation in beiden Varianten", () => 
 
 test("Alo-Health lädt Readiness-Daten nur lesend", () => {
   assert.ok(health.includes('.from("profiles")'));
-  assert.ok(health.includes('.select("current_streak")'));
+  assert.ok(health.includes(".select(STREAK_COLUMNS)"));
   assert.doesNotMatch(health, /\.from\("profiles"\)[\s\S]{0,80}\.insert/);
   assert.match(health, /\.upsert\(payload, \{ onConflict: "user_id,day" \}\)/);
 });

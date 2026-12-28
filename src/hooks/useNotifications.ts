@@ -10,6 +10,8 @@ import {
   todayKey,
 } from "@/lib/notifications";
 import { cachedRead, HOME_DATA_CACHE_TTL_MS } from "@/lib/cached-read";
+import { loadTodayPushups } from "@/lib/daily-goal";
+import { loadHomeProfile } from "@/lib/home-profile";
 import {
   ALO_EVENT,
   ALO_REMOTE_EVENT,
@@ -45,30 +47,17 @@ export function useNotifications(userId: string) {
       trainingPending = true;
       try {
         const today = todayKey();
-        const [profileRead, statsRead] = await Promise.all([
-          cachedRead(`alo-home-profile:${userId}`, HOME_DATA_CACHE_TTL_MS, async () => {
-            const { data, error } = await supabase
-              .from("profiles")
-              .select("daily_goal")
-              .eq("id", userId)
-              .maybeSingle();
-            return { data, error };
-          }),
-          cachedRead(`alo-home-daily:${userId}:${today}`, HOME_DATA_CACHE_TTL_MS, async () => {
-            const { data, error } = await supabase
-              .from("daily_stats")
-              .select("total_reps")
-              .eq("user_id", userId)
-              .eq("day", today)
-              .maybeSingle();
-            return { data, error };
-          }),
+        const [profile, pushups] = await Promise.all([
+          cachedRead(`alo-home-profile:${userId}`, HOME_DATA_CACHE_TTL_MS, () =>
+            loadHomeProfile(userId),
+          ),
+          cachedRead(`alo-home-daily:${userId}:${today}`, HOME_DATA_CACHE_TTL_MS, () =>
+            loadTodayPushups(userId),
+          ),
         ]);
-        if (!currentAccount() || profileRead.error || statsRead.error) return;
+        if (!currentAccount()) return;
 
-        const goal = (profileRead.data as { daily_goal: number | null } | null)?.daily_goal ?? 50;
-        const done = (statsRead.data as { total_reps: number | null } | null)?.total_reps ?? 0;
-        if (done >= goal) return;
+        if (pushups >= (profile.daily_goal ?? 50)) return;
 
         // The lock screen may be visible to somebody other than the account owner.
         const shown = await showNotification(

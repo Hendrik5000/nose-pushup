@@ -38,6 +38,22 @@ export function getTrainingWeekBounds(now = new Date()): TrainingWeekBounds {
   };
 }
 
+/** Local midnight to the next local midnight (23 or 25 hours when the clocks change). */
+export function getTrainingDayBounds(now = new Date()) {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return { startInclusive: start.toISOString(), endExclusive: end.toISOString() };
+}
+
+/** Sums the reps saved on the local calendar day of `now`. */
+export function countTrainingDayReps(records: readonly TrainingRecord[], now = new Date()): number {
+  const today = localDateKey(now);
+  return records.reduce((total, { count, created_at }) => {
+    if (!created_at || localDateKey(new Date(created_at)) !== today) return total;
+    return typeof count === "number" && Number.isFinite(count) && count > 0 ? total + count : total;
+  }, 0);
+}
+
 /** Sums real workout reps by the saved created_at timestamp, not by streak or best. */
 export function sumTrainingWeekReps(records: readonly TrainingRecord[], now = new Date()): number {
   const { startInclusive, endExclusive } = getTrainingWeekBounds(now);

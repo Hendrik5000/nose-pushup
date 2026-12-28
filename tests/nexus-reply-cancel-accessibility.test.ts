@@ -18,5 +18,8 @@ test("reply cancel control is named, touch-friendly, and clears replyTo", () => 
   assert.match(source, /event\.key !== "Escape"[\s\S]*?replyTo\) onCancelReply\(\)/);
   assert.match(styles, /\.nx-replying \{[\s\S]*?& button \{[^}]*flex: 0 0 44px;\s*height: 44px;/);
   assert.match(strip, /Antwort auf: <strong>\{replyAuthor\}<\/strong>/);
-  assert.match(strip, /replyTo\.content \|\| replyTo\.attachment_name \|\| "Anhang"/);
+  assert.match(
+    strip,
+    /plainNexusText\(replyTo\.content\) \|\| replyTo\.attachment_name \|\| "Anhang"/,
+  );
 });

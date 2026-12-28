@@ -40,9 +40,12 @@ test("successful completion does not clear text typed after the submitted questi
   const success = page.slice(sendIndex, catchIndex);
 
   assert.ok(sendIndex >= 0 && catchIndex > sendIndex);
-  assert.match(success, /setMessages\(\[[\s\S]*?\.\.\.nextMsgs,[\s\S]*?role: "assistant"/);
+  assert.match(
+    success,
+    /role: "assistant"[\s\S]*?setMessages\(\[\.\.\.nextMsgs, assistantMessage\]\)/,
+  );
   assert.doesNotMatch(success, /setInput\(/);
-  assert.match(success, /if \(!options\.preserveComposer\) setAttachments\(\[\]\)/);
+  assert.match(success, /if \(watching && !options\.preserveComposer\) setAttachments\(\[\]\)/);
 });
 
 test("a failed send restores the submitted text only into an empty composer in the same chat", () => {

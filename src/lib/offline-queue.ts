@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { SUPABASE_BACKEND_SCOPE } from "@/integrations/supabase/backendScope";
+import { forgetCachedReads } from "@/lib/cached-read";
 
 /** Offline entries keep their original save timestamp and stable row ID. */
 export type QueueTable = "workouts" | "runs" | "health_entries";
@@ -124,7 +125,10 @@ async function flush(): Promise<number> {
       break;
     }
   }
-  if (sent) notify();
+  if (sent) {
+    notify();
+    forgetCachedReads("alo-home-");
+  }
   return sent;
 }
 
@@ -152,7 +156,10 @@ export async function saveOrQueue(
   if (typeof navigator !== "undefined" && !navigator.onLine) return queue();
   try {
     const { error, status } = await supabase.from(table as never).insert(stableRow as never);
-    if (!error) return { queued: false, error: null };
+    if (!error) {
+      if (table === "workouts") forgetCachedReads("alo-home-");
+      return { queued: false, error: null };
+    }
     if (error.code === "23505" && typeof stableRow.id === "string")
       return { queued: false, error: null };
     // Invalid values and permission errors need attention, not an endless queue.

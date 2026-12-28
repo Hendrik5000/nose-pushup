@@ -59,7 +59,7 @@ test("Tageskennzahlen visualisieren den echten Fortschritt farb- und screenreade
   assert.match(card, /aria-valuemax=\{100\}/);
   assert.match(
     card,
-    /aria-valuetext=\{`\$\{reps\} von \$\{goal\} Wiederholungen, \$\{goalProgress\}%`\}/,
+    /aria-valuetext=\{`\$\{reps\} von \$\{goal\} Liegestützen, \$\{goalProgress\} %`\}/,
   );
   assert.match(
     card,

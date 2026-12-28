@@ -531,6 +531,15 @@ Keine DB-/SQL-/DDL-/Migrations-/Schema-/RLS-/Seed-Änderung, keine SQL-Ausführu
 - Offen: Marketplace, Browser, Profil, Einstellungen, Spiele, Sport/Fußball und weitere Werkzeuge einzeln verfeinern; anschließend visuelle Prüfung auf Smartphone, Tablet, Laptop und großen Displays sowie in allen bestehenden Designstilen und Farbwelten.
 
 
+## 2026-12-28 · Alo mit gefülltem Konto · Claude Code
+
+- [x] **Tagesziel:** Startseite, Training und Erinnerung zählen jetzt dasselbe, nämlich die Liegestütze des Tages. Vorher rechnete die Startseite alle Übungen samt Plank-Sekunden zusammen und wechselte den Tag nach UTC. Das Ziel lässt sich auf der Trainingsseite ändern (5 bis 500); offene Karten folgen sofort.
+- [x] **Trainingsserie:** Eine beendete Serie wird nicht mehr als laufend gezeigt (`liveStreak`, gleiche Regel wie der Datenbank-Trigger). Der Knopf „Serie heute schützen“ speicherte nur auf dem Gerät und wirkte nie; die Karte zeigt nun den echten Vorrat und führt zum Shop.
+- [x] **Training:** Die Zählfläche nennt ihren Stand, reagiert auf Enter und Leertaste und beginnt den Countdown bei weiteren Berührungen nicht von vorn. Battle-Einladungen warten, bis Training, Lauf, Battle oder Spiel vorbei sind.
+- [x] **Darstellung:** Fehler mit langen Namen und vollen Listen bei Battle, Programmen, Postfach, Laufen, Clubs, Calisthenics und Wochen-Volumen; Zahlen in deutscher Schreibweise.
+- [x] **Browser-Tests:** `tests/browser/filled-account.ts` liefert ein Konto mit Trainings, Freunden, Battles, Club, Saison und Postfach. Neue Tests prüfen damit Zahlen, Bedienung, Breite (320 und 390 px) und Lesbarkeit.
+- [ ] **Offen:** Rangliste, Freundesliste und öffentliches Profil zeigen weiter die gespeicherte Serie, weil die öffentliche Sicht das letzte Trainingsdatum nicht enthält; das braucht eine Datenbankänderung. „Heute live“ bei Freunden und die Wochensummen in den Coach-Texten nutzen noch `daily_stats`. Echtes Handy, Screenreader und Live-Veröffentlichung nicht geprüft.
+
 ## Phase 1.2 – Vollständiges Alo-Website-Redesign (2026-11-18)
 
 **Code-Durchgang umgesetzt; GitHub-CI vollständig erfolgreich; manuelle visuelle Abnahme noch offen.** Dieser Umfang gilt ausdrücklich für die komplette Website – öffentliche und angemeldete Routen, nicht nur die drei Haupt-Apps oder die Bildschirmgrößen.
@@ -547,6 +556,14 @@ Keine DB-/SQL-/DDL-/Migrations-/Schema-/RLS-/Seed-Änderung, keine SQL-Ausführu
 **Offene Abnahme:** CI auf Code-/Test-Commit `366362d5bc8329013c19507e67434320e68c2148` vollständig erfolgreich (GitHub Actions Run `44330430243`: Lint, Regressionstests, TypeScript und Produktionsbuild). Danach jede Route visuell prüfen (Loading-, Empty-, Error-, Success- und Interaktionszustände), sowie alle bestehenden Designstile/Farbwelten in hellem und dunklem Theme auf Smartphone, Tablet, Laptop und großen Displays. CSS-Selektoren und Page-Styles sind implementiert, aber echte Browser-/Geräte-Screenshots liegen noch nicht vor. Kein Merge und kein Lovable-Live-Publish, bis Review und Abnahme erfolgt sind.
 
 Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5bc8329013c19507e67434320e68c2148`; Dokumentations-Commit für CI-Status `3100f2d80195681eebf468d9cc268a887f1a8256`. Draft-PR #196: https://github.com/Hendrik5000/nose-pushup/pull/196.
+
+## 2026-12-28 · Mira mit langen Unterhaltungen · Claude Code
+
+- [x] **Lange Chats:** Ab etwa 12.000 Zeichen Verlauf lehnte der Server jede weitere Frage ab. Jetzt geht die neue Frage immer ganz mit, ältere Nachrichten so weit sie passen (`fitMiraHistory`). Notizen, App-Daten und Webtreffer teilen sich den Platz, statt hinten still abgeschnitten zu werden.
+- [x] **Nichts geht verloren:** Frage und Antwort bleiben erhalten, wenn man während der Antwort den Chat wechselt oder Mira verlässt; vorher war beides weg und Senden blieb gesperrt. Ein Chat behält bis zu 400 Nachrichten statt der letzten 60. Fehlt eine Antwort, steht dort „Erneut fragen“.
+- [x] **Bedienung:** Antwort stoppen, zum Ende springen, deutsche Fehlertexte bei Offline, Serverfehler und abgelaufener Anmeldung. Die neue Frage liegt nicht mehr über altem Text.
+- [x] **Tippen:** Jeder Tastendruck zeichnete den ganzen Chat neu und ließ den Browser die Gestaltung der ganzen Seite neu berechnen. Gemessen im Produktions-Build mit 60 Nachrichten, Rechner vierfach gebremst: vorher rund 470 ms je Zeichen, jetzt 16 ms.
+- [ ] **Offen:** Die Grenze von 12.000 Zeichen je Anfrage auf dem Server bleibt. Mira öffnet weiterhin mit einem neuen Chat, außer eine Antwort läuft noch. Echter KI-Anbieter, echtes Handy und Live-Veröffentlichung nicht geprüft.
 
 ## Nachtrag 2026-11-18 – Alo Modern in main gemergt
 
@@ -674,6 +691,16 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Beim manuellen Speichern in Alo Health wurden nicht ausgefüllte Felder zuvor als `0` bzw. `null` in den Tagesdatensatz geschrieben. Dadurch konnten vorhandene Schritte, Kalorien, Schlaf- oder Gewichtswerte desselben Tages unbeabsichtigt überschrieben werden.
 - Der Folgepatch liest nun den vorhandenen Tagesdatensatz und führt nur explizit eingegebene Werte zusammen; leere Felder bleiben erhalten. Profilgewicht wird nur aktualisiert, wenn tatsächlich ein neuer Gewichtswert eingegeben wurde. Ungültige Zahlen erhalten eine konkrete Eingabemeldung.
 - Neue Unit-/Integrationsabdeckung: `src/lib/health-entry.ts`, `tests/health-entry-merge.test.ts`; Health-Teileinträge bewahren bestehende Werte bei leeren Feldern. PR #199 aktueller Head `bd6bfb4a71290854819b54f54ac3522f5ea6163e` bestand den manuellen PR-CI-Lauf `44382651985` vollständig (Lint, Regressionstests, TypeScript und Build).\n
+
+## 2026-12-28 · Nexus mit echten Unterhaltungen · Claude Code
+
+- [x] **Laden:** Die Chatliste kommt mit einer Anfrage je Art (Räume, Direktnachrichten), egal wie viele Chats es sind; für nie geöffnete Chats kommt höchstens eine weitere dazu. Im Testkonto mit sieben Chats sinken die Anfragen beim Öffnen von 75 auf 18 und beim Antippen eines Raums von 42 auf 5. Neue Nachrichten ändern nur ihre Zeile, statt alles neu zu laden. Bilder behalten ihre Adresse 45 Minuten und laden nicht bei jeder Nachricht neu.
+- [x] **Senden:** Eine Nachricht erscheint sofort. Ist sie nicht angekommen, steht „Nicht gesendet“ mit „Erneut senden“ und „Verwerfen“ daran. Text übersteht dabei auch ein Neuladen. Die ID entsteht vor dem Senden, deshalb kann eine verlorene Antwort keine doppelte Nachricht erzeugen.
+- [x] **Lesen:** Der Chat öffnet an der ersten ungelesenen Nachricht mit Trennlinie, ältere Nachrichten laden beim Hochscrollen nach (vorher endete jeder Chat nach 200), der Pfeilknopf zählt neue Nachrichten. Links sind anklickbar, `*fett*` und `` `Code` `` werden dargestellt.
+- [x] **Liste:** Sortiert nach letzter Nachricht (Favoriten zuerst), mit Absender und Uhrzeit. Direktnachrichten zählen jetzt auch auf der Startseite mit.
+- [x] **Verbindung:** Ein Verbindungsabbruch schaltet nicht mehr auf reine Gerätechats um; dort wären Nachrichten gelandet, die niemand sonst sieht. Nach einer Pause oder einem Abbruch holt Nexus Verpasstes nach.
+- [x] **Browser-Tests:** `tests/browser/nexus.spec.ts` prüft Anfragen, Senden, Abbruch, Wiederholung, Ungelesen-Marke, ältere Nachrichten, Fenstergröße und Lesbarkeit bei 320, 390 und 1280 px. `tests/browser/realtime.ts` spielt die Live-Verbindung nach; damit sind auch eintreffende, geänderte und gelöschte Nachrichten sowie das Nachholen nach einem Abbruch geprüft.
+- [ ] **Offen:** Zwei echte Geräte, echte Verbindungsabbrüche und Live-Veröffentlichung nicht geprüft. Der Lesestand liegt weiter nur auf dem Gerät; Lesebestätigungen und ein gemeinsamer Stand über Geräte hinweg brauchen eine Datenbankänderung. Nicht gesendete Bilder gehen beim Neuladen verloren.
 
 ## Sicherheits- und Merge-Nachtrag 2026-11-18
 - PR #198 ist in `main` integriert: Merge-Commit `fcb77742ff6ab1bf25c52ac6e885f8a2ebb9c247`; aktueller `main`-Head wurde damit verifiziert. Der Merge enthält PR-Head `ab574e...`, nicht die späteren Follow-up-Commits.
@@ -2795,6 +2822,15 @@ tests/theme.test.ts
 - [x] edfc6923 · Fahrzeugkonturen, Heckflügel für vier Modelle, Felgen, Diffusoren, Auspuffrohre, Geländeausrichtung, Gras, Stadtlicht, Schatten und Regenreflexionen. 80 Neonhain-Tests, Build und privater Buildtest bestanden.
 - [x] Lokales Chromium mit Software-WebGL. Fünf Modelle, Tag, Abend, Regennacht und Park gerendert. Kurze Fahrt bei niedriger Auflösung im simulierten Hochformat geprüft.
 - [ ] Bildrate und Speicherverbrauch auf realen Mobilgeräten prüfen. Lokaler Branch graphics/neonhain-city, kein Push oder Live-Publish.
+
+## 2026-12-28 · Startzeit · Claude Code
+
+- [x] Mira steht auf einem langsamen Handy nach 3,75 s statt 4,44 s, beim zweiten Öffnen nach 0,70 s statt 0,84 s. Gemessen mit dem fertigen Build: 390 px, vierfach gebremster Prozessor, 200 kB/s, 150 ms, Mittelwert (Median) aus fünf Läufen.
+- [x] Jede angemeldete Seite braucht 78 bis 113 kB weniger Code (komprimiert), zum Beispiel Mira 445 statt 555 kB und Health 357 statt 469 kB, und rund 55 Dateien weniger.
+- [x] Das erste Bild nach gut einer Sekunde zeigt die gespeicherten Farben und den Platz des Docks. Vorher erschienen die Punkte erst orange und wechselten dann.
+- [x] Ausfälle beim Nachladen sind sichtbar und lassen sich wiederholen. Ein stiller Ausfall im Hintergrund lädt die Seite nicht neu. Ctrl/⌘+K direkt nach dem Öffnen geht nicht verloren.
+- [x] Behoben: `/games` mit einem unbekannten Spiel in der Adresse öffnet die Spieleübersicht statt einer Fehlerseite.
+- [ ] Auf echten Geräten und im Mobilfunk nachmessen. Offen sind auch 128 kB Stylesheets, die jede Seite vor dem ersten Bild lädt; ihre Reihenfolge bestimmt das Aussehen, deshalb ist das ein eigenes Paket.
 
 ## 2026-12-20 · Neonhain Nahansichten · Codex
 

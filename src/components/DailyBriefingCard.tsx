@@ -25,9 +25,9 @@ export function DailyBriefingCard({
     else if (readinessScore < 70) lines.push("Solide Basis — ein moderater Block passt.");
     else lines.push("Hohe Readiness — du kannst pushen.");
   }
-  if (todayReps < goal) lines.push(`Noch ${goal - todayReps} Reps bis zum Tagesziel.`);
-  else lines.push("Tagesziel bei den Reps erreicht ✓");
-  if (streak > 0) lines.push(`Streak: ${streak} Tag${streak === 1 ? "" : "e"}.`);
+  if (todayReps < goal) lines.push(`Noch ${goal - todayReps} Liegestütze bis zum Tagesziel.`);
+  else lines.push("Tagesziel bei den Liegestützen erreicht ✓");
+  if (streak > 0) lines.push(`Serie: ${streak} Tag${streak === 1 ? "" : "e"}.`);
 
   const hour = new Date().getHours();
   const hello = hour < 11 ? "Guten Morgen" : hour < 18 ? "Hallo" : "Guten Abend";
@@ -43,8 +43,8 @@ export function DailyBriefingCard({
           <li key={l}>• {l}</li>
         ))}
         <li>
-          • Wasser {(water / 1000).toFixed(1)} L · Schritte{" "}
-          {steps ? steps.toLocaleString("de-DE") : "—"}
+          • Wasser {(water / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} l ·
+          Schritte {steps ? steps.toLocaleString("de-DE") : "—"}
         </li>
       </ul>
       <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-secondary">

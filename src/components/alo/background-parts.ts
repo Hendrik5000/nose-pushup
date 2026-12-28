@@ -1,0 +1,32 @@
+import { backgroundPart, repeatEvent } from "@/components/alo/lazy-part";
+import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
+
+const WRITING = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+
+/** Ctrl/⌘ + K, or "/" outside of text fields: the search of the plus menu. */
+function searchShortcut(event: Event): Event | null {
+  if (!(event instanceof KeyboardEvent) || event.defaultPrevented) return null;
+  const command = event.ctrlKey || event.metaKey;
+  const wanted =
+    (command && event.key.toLowerCase() === "k") ||
+    (event.key === "/" &&
+      !command &&
+      !event.altKey &&
+      !event.shiftKey &&
+      !(event.target instanceof Element && event.target.closest(WRITING)));
+  if (!wanted) return null;
+  event.preventDefault();
+  return new CustomEvent("alo-open", { detail: "search" });
+}
+
+/** Plus menu with search, tasks and notes, plus account sync and remote commands. */
+export const AloWorkspace = backgroundPart(
+  () => import("@/components/alo/AloWorkspace").then((part) => part.AloWorkspace),
+  { "alo-open": repeatEvent, "alo-open-task": repeatEvent, keydown: searchShortcut },
+);
+
+/** The guided tours. A tour started before they are loaded begins as soon as they are. */
+export const TutorialOverlay = backgroundPart(
+  () => import("@/components/tutorial/TutorialOverlay").then((part) => part.TutorialOverlay),
+  { [MIRA_TUTORIAL_EVENT]: repeatEvent },
+);

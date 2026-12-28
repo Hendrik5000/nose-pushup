@@ -18,12 +18,12 @@ test("first pending question hides the empty greeting in both Mira chat layouts"
   const classic = sliceBetween(
     page,
     'className="alo-classic-mira-messages',
-    "{displayMessages.map((m, i) => (",
+    "displayMessages.map((m, i) => (",
   );
   const sport = sliceBetween(
     page,
     'className="sport-chat-stage',
-    "{displayMessages.map((m, i) => (",
+    "displayMessages.map((m, i) => (",
   );
 
   assert.match(classic, /messages\.length === 0\s*&&\s*!activePendingUserMessage/);
@@ -64,7 +64,10 @@ test("the pending question is replaced by the saved question and real answer, an
   const sendStart = page.indexOf("const res = await withMiraResponseDeadline(");
   const sendEnd = page.indexOf("} catch (e) {", sendStart);
   const success = page.slice(sendStart, sendEnd);
-  assert.match(success, /setMessages\(\[[\s\S]*?\.\.\.nextMsgs,[\s\S]*?role: "assistant"/);
+  assert.match(
+    success,
+    /const assistantMessage: Msg = \{\s*role: "assistant"[\s\S]*?setMessages\(\[\.\.\.nextMsgs, assistantMessage\]\)/,
+  );
   assert.match(success, /setPendingUserMessage\(null\)/);
   assert.ok(success.indexOf('role: "assistant"') < success.indexOf("setPendingUserMessage(null)"));
 

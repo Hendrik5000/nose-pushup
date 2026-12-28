@@ -18,14 +18,16 @@ function buildSuggestions(input: {
   dailyReps: number | null;
   dailyGoal: number;
   streak: number;
+  trainedToday: boolean;
   weeklyWorkouts: number | null;
 }): Suggestion[] {
   const suggestions: Suggestion[] = [];
-  if (input.dailyGoal > 0 && (input.dailyReps ?? 0) < input.dailyGoal) {
+  const { dailyReps } = input;
+  if (dailyReps !== null && dailyReps < input.dailyGoal) {
     suggestions.push({
       id: "goal-open",
       rule: "Tagesziel noch offen",
-      text: `Du hast ${input.dailyReps ?? 0} von ${input.dailyGoal} Wiederholungen heute.`,
+      text: `Du hast heute ${dailyReps} von ${input.dailyGoal} Liegestützen.`,
       to: "/training",
       linkLabel: "Jetzt trainieren",
     });
@@ -48,7 +50,7 @@ function buildSuggestions(input: {
       linkLabel: "Training öffnen",
     });
   }
-  if (input.streak > 0 && input.dailyGoal > 0 && (input.dailyReps ?? 0) < input.dailyGoal) {
+  if (input.streak > 0 && !input.trainedToday) {
     suggestions.push({
       id: "streak-risk",
       rule: `Serie: ${input.streak} ${input.streak === 1 ? "Tag" : "Tage"}`,
@@ -61,8 +63,11 @@ function buildSuggestions(input: {
 }
 
 export function DashboardSuggestionsCard({ userId }: { userId: string }) {
-  const { dailyReps, dailyGoal, streak, weeklyWorkouts } = useHomeDayData(userId);
-  const suggestions = buildSuggestions({ dailyGoal, dailyReps, streak, weeklyWorkouts });
+  const { ready, dailyReps, dailyGoal, streak, trainedToday, weeklyWorkouts } =
+    useHomeDayData(userId);
+  const suggestions = ready
+    ? buildSuggestions({ dailyGoal, dailyReps, streak, trainedToday, weeklyWorkouts })
+    : [];
   const goalReached = dailyGoal > 0 && dailyReps !== null && dailyReps >= dailyGoal;
 
   return (
@@ -82,9 +87,11 @@ export function DashboardSuggestionsCard({ userId }: { userId: string }) {
 
       {suggestions.length === 0 && (
         <p className="mt-3 text-sm text-muted-foreground">
-          {goalReached
-            ? "Tagesziel erreicht — nichts offen. Stark!"
-            : "Alles im grünen Bereich — gerade keine Vorschläge."}
+          {!ready
+            ? "Deine Zahlen werden geladen …"
+            : goalReached
+              ? "Tagesziel erreicht — nichts offen. Stark!"
+              : "Alles im grünen Bereich — gerade keine Vorschläge."}
         </p>
       )}
 
@@ -97,9 +104,7 @@ export function DashboardSuggestionsCard({ userId }: { userId: string }) {
             >
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">{suggestion.rule}</span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {suggestion.text}
-                </span>
+                <span className="block text-xs text-muted-foreground">{suggestion.text}</span>
               </span>
               <Link
                 to={suggestion.to}

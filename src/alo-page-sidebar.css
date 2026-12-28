@@ -335,8 +335,8 @@ html[data-design-style="performance"] .sport-chat-app .community-roomlist-toggle
   }
 
   html[data-design-style="performance"] .alo-page-sidebar-provider .sport-chat-app > aside {
-    width: clamp(15rem, 25vw, 17rem);
-    flex-basis: clamp(15rem, 25vw, 17rem);
+    width: clamp(15rem, 36%, 19rem);
+    flex-basis: clamp(15rem, 36%, 19rem);
   }
 }
 

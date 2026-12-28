@@ -6,16 +6,16 @@ import { getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { isAloRouteSessionCurrent, resolveAloRouteSession } from "@/lib/alo-auth-session";
 import { recordAccountAppVisit } from "@/lib/account-app-usage";
 import { getAloStartRedirect } from "@/lib/alo-start-page";
-import { hasAloAreaDock } from "@/lib/alo-area-dock";
+import { hasAloDock } from "@/lib/alo-area-dock";
 import { authRedirectHref } from "@/lib/safe-next";
-import { AloWorkspace } from "@/components/alo/AloWorkspace";
+import { AloWorkspace, TutorialOverlay } from "@/components/alo/background-parts";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
-import { TutorialOverlay } from "@/components/tutorial/TutorialOverlay";
 import { asMiraMemorySupabase, syncMiraMemoryNotes } from "@/lib/mira-memory-sync";
 import { PostfachProvider } from "@/components/postfach/PostfachProvider";
 import { CallProvider } from "@/components/calls/CallProvider";
 import { AppNavigation } from "@/components/TopNav";
 import { AloMobileShell } from "@/components/alo/AloMobileShell";
+import { AloStartFrame } from "@/components/alo/AloStartFrame";
 import { applyNavigationVisibility, getNavigationVisible } from "@/lib/navigation-layout";
 import "@/alo-mobile.css";
 import "@/alo-header-layout.css";
@@ -36,6 +36,9 @@ export const Route = createFileRoute("/_authenticated")({
     return session;
   },
   component: AuthenticatedLayout,
+  pendingComponent: AloStartFrame,
+  // The frame is already there when the code arrives; holding it longer would only delay the page.
+  pendingMinMs: 0,
 });
 
 function AuthenticatedLayout() {
@@ -64,15 +67,7 @@ function CurrentAuthenticatedLayout() {
     select: (s) => Boolean((s.matches.at(-1)?.search as { game?: unknown } | undefined)?.game),
   });
   const library = pathname === "/areas";
-  const useAloDock =
-    pathname === "/ai" ||
-    library ||
-    pathname === "/chat" ||
-    pathname === "/gta6" ||
-    pathname === "/clubs" ||
-    pathname === "/alarm" ||
-    pathname === "/dashboard" ||
-    hasAloAreaDock(pathname, gameOpen);
+  const useAloDock = hasAloDock(pathname, gameOpen);
   const content = (
     <div className="alo-module-surface">
       <AloErrorBoundary key={pathname} section="Diese Seite">

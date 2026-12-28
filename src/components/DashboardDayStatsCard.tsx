@@ -63,6 +63,7 @@ export function DashboardDayStatsCard({ userId }: { userId: string }) {
           </dt>
           <dd className="mt-1 text-sm font-semibold tabular-nums">
             {weeklyWorkouts === null ? "—" : `${weeklyWorkouts}×`}
+            {weeklyWorkouts !== null && <span className="sr-only"> trainiert</span>}
           </dd>
         </div>
       </dl>
@@ -70,15 +71,15 @@ export function DashboardDayStatsCard({ userId }: { userId: string }) {
       {goalProgress !== null && goal !== null && reps !== null && (
         <div className="mt-3">
           <div className="mb-1.5 flex items-center justify-between gap-3 text-[11px]">
-            <span className="font-medium text-muted-foreground">Fortschritt zum Tagesziel</span>
-            <span className="font-semibold tabular-nums text-primary">{goalProgress}%</span>
+            <span className="font-medium text-muted-foreground">Tagesziel · Liegestütze</span>
+            <span className="font-semibold tabular-nums text-primary">{goalProgress} %</span>
           </div>
           <div
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={goalProgress}
-            aria-valuetext={`${reps} von ${goal} Wiederholungen, ${goalProgress}%`}
+            aria-valuetext={`${reps} von ${goal} Liegestützen, ${goalProgress} %`}
             aria-label="Fortschritt zum Tagesziel"
             className="h-2 w-full overflow-hidden rounded-full bg-secondary/60"
           >
@@ -95,8 +96,8 @@ export function DashboardDayStatsCard({ userId }: { userId: string }) {
         {goalReached
           ? "Tagesziel erreicht — stark!"
           : goal === null
-            ? "Kein Tagesziel gesetzt — du kannst eines im Training setzen."
-            : "Echte Werte aus deinem Profil und deinen Trainingseinträgen."}
+            ? "Kein Tagesziel gesetzt — du kannst es im Training festlegen."
+            : "Zum Ziel zählen Liegestütze, zur Woche alle Trainings seit Montag."}
       </p>
     </section>
   );

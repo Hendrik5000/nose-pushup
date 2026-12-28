@@ -171,7 +171,7 @@ html[data-context-app="training"] body .fit-layout > :not(aside) {
 }
 .alo-calisthenics-page div:has(> button[data-path]) {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .alo-calisthenics-page button[data-path] {
   display: flex;
