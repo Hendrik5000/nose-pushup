@@ -106,11 +106,14 @@ export const findMatch = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
+    const { userId } = context;
+    const { supabaseAdmin: supabase } = await import("@/integrations/supabase/client.server");
     const { data: waiting } = await supabase
       .from("battles")
       .select("id, code, host_id")
       .eq("status", "waiting")
+      .eq("matchmaking", true)
+      .eq("target_reps", data.target_reps)
       .eq("mode", data.mode)
       .eq("duration_s", data.duration_s)
       .is("guest_id", null)
@@ -121,13 +124,15 @@ export const findMatch = createServerFn({ method: "POST" })
       .maybeSingle();
     if (waiting) {
       const row = waiting as { id: string; code: string; host_id: string };
-      const { error } = await supabase
+      const { data: joined, error } = await supabase
         .from("battles")
         .update({ guest_id: userId })
         .eq("id", row.id)
         .eq("status", "waiting")
-        .is("guest_id", null);
-      if (!error) return { id: row.id, code: row.code, matched: true };
+        .is("guest_id", null)
+        .select("id")
+        .maybeSingle();
+      if (!error && joined) return { id: row.id, code: row.code, matched: true };
     }
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = makeCode();
@@ -138,6 +143,7 @@ export const findMatch = createServerFn({ method: "POST" })
           host_id: userId,
           duration_s: data.duration_s,
           is_bot: false,
+          matchmaking: true,
           mode: data.mode,
           target_reps: data.target_reps,
           status: "waiting",
@@ -158,12 +164,14 @@ export const leaveQueue = createServerFn({ method: "POST" })
     return { id };
   })
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { error } = await supabase
+    const { userId } = context;
+    const { supabaseAdmin: supabase } = await import("@/integrations/supabase/client.server");
+    const { data: joined, error } = await supabase
       .from("battles")
       .delete()
       .eq("id", data.id)
       .eq("host_id", userId)
+      .eq("matchmaking", true)
       .eq("status", "waiting")
       .is("guest_id", null);
     if (error) throw new Error(error.message);
@@ -196,13 +204,16 @@ export const joinBattle = createServerFn({ method: "POST" })
     if ((battle as { status: string }).status !== "waiting") {
       throw new Error("Battle nicht mehr verfügbar");
     }
-    const { error: upErr } = await supabaseAdmin
+    const { data: joined, error: upErr } = await supabaseAdmin
       .from("battles")
       .update({ guest_id: userId })
       .eq("id", (battle as { id: string }).id)
       .eq("status", "waiting")
-      .is("guest_id", null);
-    if (upErr) throw new Error(upErr.message);
+      .eq("is_bot", false)
+      .is("guest_id", null)
+      .select("id")
+      .maybeSingle();
+    if (upErr || !joined) throw new Error("Battle nicht mehr verfügbar");
     try {
       const { sendPushNotification } = await import("./push-notifications.server");
       await sendPushNotification((battle as { host_id: string }).host_id, {
@@ -224,84 +235,22 @@ export const startBattle = createServerFn({ method: "POST" })
     return { id };
   })
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { data: b, error } = await supabase
-      .from("battles")
-      .select("id, host_id, guest_id, is_bot, duration_s, status")
-      .eq("id", data.id)
-      .maybeSingle();
-    if (error || !b) throw new Error("Battle nicht gefunden");
-    const row = b as {
-      host_id: string;
-      guest_id: string | null;
-      is_bot: boolean;
-      status: string;
-    };
-    if (row.host_id !== userId) throw new Error("Nur der Host kann starten");
-    if (row.status !== "waiting") throw new Error("Battle nicht im Wartezustand");
-    if (!row.guest_id && !row.is_bot) throw new Error("Noch kein Gegner");
-    const { error: upErr } = await supabase
-      .from("battles")
-      .update({ status: "active", started_at: new Date().toISOString() })
-      .eq("id", data.id)
-      .eq("status", "waiting");
-    if (upErr) throw new Error(upErr.message);
+    const { error } = await context.supabase.rpc("battle_action", {
+      p_id: data.id,
+      p_action: "start",
+    });
+    if (error) throw new Error(error.message);
     return { ok: true };
   });
 
 export const finishBattle = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => {
-    const raw = (input ?? {}) as {
-      id?: string;
-      host_count?: number;
-      guest_count?: number;
-    };
-    const id = String(raw.id ?? "");
-    if (!id) throw new Error("Battle-ID fehlt");
-    return {
-      id,
-      host_count: Math.max(0, Math.min(10000, Number(raw.host_count) | 0)),
-      guest_count: Math.max(0, Math.min(10000, Number(raw.guest_count) | 0)),
-    };
-  })
+  .inputValidator((input: unknown) => ({ id: String((input as { id?: string })?.id ?? "") }))
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { data: b, error } = await supabase
-      .from("battles")
-      .select("id, host_id, guest_id, status, is_bot")
-      .eq("id", data.id)
-      .maybeSingle();
-    if (error || !b) throw new Error("Battle nicht gefunden");
-    const row = b as {
-      host_id: string;
-      guest_id: string | null;
-      status: string;
-      is_bot: boolean;
-    };
-    if (row.host_id !== userId && row.guest_id !== userId) {
-      throw new Error("Kein Teilnehmer");
-    }
-    if (row.status === "finished") {
-      return {
-        winner_id: null as string | null,
-        host_count: data.host_count,
-        guest_count: data.guest_count,
-      };
-    }
-    if (row.status !== "active") throw new Error("Battle nicht aktiv");
-    let winner_id: string | null = null;
-    if (data.host_count > data.guest_count) winner_id = row.host_id;
-    else if (data.guest_count > data.host_count) winner_id = row.guest_id;
-    const { error: upErr } = await supabase
-      .from("battles")
-      .update({
-        status: "finished",
-        host_count: data.host_count,
-        guest_count: data.guest_count,
-        winner_id,
-      })
-      .eq("id", data.id);
-    if (upErr) throw new Error(upErr.message);
-    return { winner_id, host_count: data.host_count, guest_count: data.guest_count };
+    const { data: result, error } = await context.supabase.rpc("battle_action", {
+      p_id: data.id,
+      p_action: "finish",
+    });
+    if (error) throw new Error(error.message);
+    return result;
   });

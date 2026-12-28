@@ -23,7 +23,7 @@ export function FriendActivity({ userId }: { userId: string }) {
     const ids = [userId, ...friendIds];
 
     const [{ data: profs }, { data: stats }] = await Promise.all([
-      supabase.from("profiles").select("id, display_name").in("id", ids),
+      supabase.rpc("competition_names", { p_ids: ids }),
       supabase
         .from("daily_stats")
         .select("user_id, total_reps, sessions")

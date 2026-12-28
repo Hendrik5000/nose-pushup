@@ -82,6 +82,7 @@
     "@hono/node-server": "^2.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@eslint/js": "^9.32.0",
     "@lovable.dev/vite-tanstack-config": "2.26.5",
     "@modelcontextprotocol/sdk": "1.32.2",

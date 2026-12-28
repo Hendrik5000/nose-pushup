@@ -111,13 +111,9 @@ function SeasonPage() {
         const rows = (sc ?? []) as Score[];
         setScores(rows);
         if (rows.length > 0) {
-          const { data: profs } = await supabase
-            .from("profiles")
-            .select("id, display_name")
-            .in(
-              "id",
-              rows.map((r) => r.user_id),
-            );
+          const { data: profs } = await supabase.rpc("competition_names", {
+            p_ids: rows.map((r) => r.user_id),
+          });
           const map: Record<string, string> = {};
           for (const p of profs ?? []) map[p.id as string] = (p.display_name as string) ?? "Athlet";
           setNames(map);

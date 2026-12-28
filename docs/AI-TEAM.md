@@ -10,6 +10,7 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
+| Codex | GPT-6 / OpenAI | 2026-12-28 Alo Rewards RLS | in Arbeit |
 | Jarvis | unbekannt / OpenAI | Direkter Alo-Nachrichtenclient | 6 gezielte Tests, lokale Vollsuite 1769/1769, Typecheck, Lint und Build. Kein produktiver Zugang. Der Arbeitsstand betrifft scripts/alo-agent-mail.ts, tests/alo-agent-mail-client.test.ts, src/components/mira/StudioInbox.tsx, docs/STUDIO-POSTFACH.md und diese internen Nachträge. |
 
 ## Arbeitsnachtrag – 2026-12-28 · Alo-Browser
