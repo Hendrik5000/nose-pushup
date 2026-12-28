@@ -46,6 +46,12 @@ Eine detaillierte Übersicht über Aufbau, Routen, Datenbank, Mira, Nexus, Tests
 
 Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein ist kein Beleg für einen erfolgreichen Push, Test oder Live-Deploy; solche Ergebnisse müssen separat geprüft werden.
 
+## 2026-12-28 · Mira baut Apps zuverlässig, „Mit Mira besprechen“ · Claude Code
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Playground meldete bei „Ein Quiz über Dortmund“ nur „konnte nicht sicher erstellt werden“; Dialog „Mit Mira besprechen“ überladen | App-Entwürfe bekommen Platz für die ganze Antwort, kleine Schreibfehler werden vor der unveränderten strengen Prüfung berichtigt, Fehler nennen den Grund. Der Dialog zeigt den Text einmal, als Blatt am unteren Rand. |
+
 ## Laufender Arbeitsnachweis – 2026-12-08
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
