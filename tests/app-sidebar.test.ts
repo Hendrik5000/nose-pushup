@@ -25,7 +25,7 @@ test("Alo Sports zeigt den Fotmob-artigen Kopf ohne veraltete Navigationsfelder 
   assert.match(route, /FOOTBALL_LEAGUES\.map/);
   assert.match(route, /onClick=\{\(\) => setLeagueId\(entry\.id\)\}/);
   assert.match(route, /aria-label="Ligaauswahl"/);
-  assert.match(route, /AloHomeLink/);
+  assert.match(route, /<AppPageHeader/);
 });
 
 test("Alo Fußball verzichtet auf Sidebar-Navigation (Alo 1.250)", () => {
@@ -33,7 +33,7 @@ test("Alo Fußball verzichtet auf Sidebar-Navigation (Alo 1.250)", () => {
   const route = readFileSync(resolve(root, "src/routes/football.tsx"), "utf8");
   assert.doesNotMatch(route, /sidebar=\{/);
   assert.doesNotMatch(route, /Sports-\u00dcbersicht/);
-  assert.match(route, /AloHomeLink/);
+  assert.match(route, /<AppPageHeader/);
   assert.match(route, /aria-labelledby="football-title"/);
 });
 
@@ -116,7 +116,7 @@ test("Alo Übungen share active training navigation across Classic and Sport lay
   assert.equal((route.match(/ariaLabel="Training"/g) ?? []).length, 2);
   assert.match(route, /max-w-6xl[^"]*lg:grid-cols-\[210px_minmax\(0,1fr\)\]/);
   assert.match(route, /className="lg:col-start-2"/);
-  assert.match(route, /mt-6 lg:col-start-2/);
+  assert.match(route, /mt-5 lg:col-start-2/);
   assert.match(route, /mt-5 flex-1 space-y-3 lg:col-start-2/);
   assert.match(route, /Übungen durchsuchen/);
   assert.match(route, /to="\/calisthenics"/);
@@ -203,14 +203,10 @@ test("Postfach offers an accessible route home and keeps the friends link", () =
   const root = process.cwd();
   const postfach = readFileSync(resolve(root, "src/components/postfach/PostfachPage.tsx"), "utf8");
   const homeLink = readFileSync(resolve(root, "src/components/AloHomeLink.tsx"), "utf8");
-  assert.match(postfach, /import \{ AloHomeLink \} from "@\/components\/AloHomeLink";/);
-  assert.match(
-    postfach,
-    /<nav aria-label="Postfach-Navigation" className="flex flex-wrap items-center gap-2">/,
-  );
-  assert.match(postfach, /<AloHomeLink \/>/);
-  assert.match(postfach, /to="\/profile"[\s\S]*?>\s*Freunde\s*<\/Link>/);
-  assert.match(postfach, /flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between/);
+  // Ohne eigenes `back` führt die gemeinsame Kopfzeile zur Startseite.
+  assert.match(postfach, /<AppPageHeader\s+title="Postfach"/);
+  assert.doesNotMatch(postfach, /<AppPageHeader[^>]*\sback=/);
+  assert.match(postfach, /to="\/settings\/\$category"[\s\S]*?aria-label="Freunde öffnen"/);
   assert.match(homeLink, /to="\/"/);
   assert.match(homeLink, /aria-label="Zur Alo-Startseite"/);
 });

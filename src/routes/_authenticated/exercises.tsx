@@ -300,7 +300,6 @@ function ExercisesPage() {
               })}
             </div>
           </section>
-          <div className="lg:col-start-2"></div>
         </main>
       </DesignView>
       <DesignView variant="classic">
@@ -489,8 +488,6 @@ function ExercisesPage() {
               );
             })}
           </section>
-
-          <div className="lg:col-start-2"></div>
         </main>
       </DesignView>
     </>

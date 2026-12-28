@@ -277,7 +277,7 @@ export function MiraDevicesPage() {
             : "Bildschirm-Sitzung konnte nicht geändert werden.",
         );
       } else {
-        setResultText("Änderung wurde an das Gateway übermittelt.");
+        setResultText("Änderung wurde übermittelt.");
       }
       await refresh();
       return result;
@@ -346,7 +346,7 @@ export function MiraDevicesPage() {
         </section>
       ) : !snapshot.reachable ? (
         <section className="mt-5 rounded-2xl border border-destructive/40 bg-destructive/5 p-4">
-          <h2 className="text-sm font-bold">Gateway nicht erreichbar</h2>
+          <h2 className="text-sm font-bold">Verbindung nicht erreichbar</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             {snapshot.message ?? "Verbindung fehlgeschlagen."}
           </p>
@@ -355,7 +355,7 @@ export function MiraDevicesPage() {
         <section className="mt-5 rounded-2xl border border-border/70 bg-card/75 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold">Gateway verbunden</h2>
+              <h2 className="text-sm font-bold">Verbunden</h2>
               <p className="mt-1 text-xs text-muted-foreground">{snapshot.gatewayUrl}</p>
             </div>
             <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-[11px] text-emerald-600 dark:text-emerald-400">
@@ -452,8 +452,9 @@ export function MiraDevicesPage() {
           <select
             value={platform}
             onChange={(event) => setPlatform(event.currentTarget.value as MiraDevicePlatform)}
+            disabled={!snapshot.configured}
             aria-label="Geräteplattform"
-            className="min-h-11 rounded-xl border border-border bg-background px-3 text-sm"
+            className="min-h-11 rounded-xl border border-border bg-background px-3 text-sm disabled:opacity-50"
           >
             <option value="android">Android</option>
             <option value="windows">Windows</option>
@@ -467,8 +468,9 @@ export function MiraDevicesPage() {
                 : "Gerätename (z. B. PC)"
             }
             aria-label="Gerätename"
+            disabled={!snapshot.configured}
             maxLength={80}
-            className="min-h-11 min-w-0 flex-1 basis-56 rounded-xl border border-border bg-background px-3 text-sm"
+            className="min-h-11 min-w-0 flex-1 basis-56 rounded-xl border border-border bg-background px-3 text-sm disabled:opacity-50"
           />
           <button
             type="submit"
@@ -483,13 +485,13 @@ export function MiraDevicesPage() {
             <p className="text-xs font-semibold">Kopplungscode für {pairing.deviceName}</p>
             <p className="mt-2 text-3xl font-bold tracking-[0.25em] tabular-nums">{pairing.code}</p>
             <p className="mt-2 break-all text-xs text-muted-foreground">
-              Gateway-URL: {pairing.gatewayUrl}
+              Adresse: {pairing.gatewayUrl}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               Gültig bis {new Date(pairing.expiresAt).toLocaleTimeString("de-DE")}.{" "}
               {pairing.platform === "android"
-                ? "Öffne Mira Geräte-Agent auf Android, trage Gateway-URL und Code ein und tippe auf „Sicher koppeln“."
-                : "Öffne den Mira Device Agent auf Windows, wähle „Kopplung starten“ und gib Gateway-URL sowie Code ein."}
+                ? "Öffne „Mira Geräte-Agent“ auf Android, trage Adresse und Code ein und tippe auf „Sicher koppeln“."
+                : "Öffne den Mira Device Agent auf Windows, wähle „Kopplung starten“ und gib als Gateway-URL diese Adresse und danach den Code ein."}
             </p>
             <button
               type="button"
@@ -519,7 +521,7 @@ export function MiraDevicesPage() {
           <p className="mt-2 rounded-2xl border border-dashed border-border p-4 text-xs text-muted-foreground">
             {snapshot.reachable
               ? "Noch kein Gerät gekoppelt."
-              : "Geräte erscheinen hier, sobald das Gateway erreichbar ist."}
+              : "Geräte erscheinen hier, sobald die Verbindung steht."}
           </p>
         ) : (
           <ul className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -587,8 +589,8 @@ export function MiraDevicesPage() {
           >
             <h3 className="text-xs font-bold">Mira-Steuerkonsole</h3>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              Wähle ein freigegebenes Werkzeug. Argumente werden serverseitig geprüft; keine Shell-
-              oder PowerShell-Befehle.
+              Wähle ein freigegebenes Werkzeug. Alo prüft jede Eingabe, bevor sie dein Gerät
+              erreicht.
             </p>
             <label className="mt-3 block text-xs font-medium">
               Aktion
@@ -708,7 +710,7 @@ export function MiraDevicesPage() {
           Aktivitätsprotokoll
         </h2>
         {snapshot.activity.length === 0 ? (
-          <p className="mt-2 text-xs text-muted-foreground">Noch keine Gateway-Aktivitäten.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Noch keine Aktivitäten.</p>
         ) : (
           <ol className="mt-2 flex flex-col gap-1 text-xs">
             {snapshot.activity.slice(0, 30).map((entry) => (
@@ -871,9 +873,7 @@ function ActivityRow({ entry }: { entry: MiraGatewayActivity }) {
         {entry.status ? " · " + entry.status : ""}
       </span>
       <span className="mt-0.5 block break-words">
-        {[entry.toolId, entry.detail].filter(Boolean).join(" — ") ||
-          entry.deviceId ||
-          "Gateway-Ereignis"}
+        {[entry.toolId, entry.detail].filter(Boolean).join(" — ") || entry.deviceId || "Ereignis"}
       </span>
     </li>
   );

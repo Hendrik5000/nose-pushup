@@ -61,17 +61,17 @@ test("new page structures are shared across training, health, community, account
       continue;
     }
     if (page === "_authenticated/season.tsx") {
-      assert.match(source, /<header className="alo-season-header">/);
+      assert.match(source, /<AppPageHeader\s+titleId="season-title"/);
       assert.match(source, /<summary>Saison-Rangliste/);
       continue;
     }
     if (page === "_authenticated/clubs.tsx") {
-      assert.match(source, /<header className="alo-clubs-header">/);
+      assert.match(source, /<AppPageHeader\s+titleId="clubs-title"/);
       assert.match(source, /<ClubFold title="Mitglieder diese Woche"/);
       continue;
     }
     if (page === "_authenticated/run.tsx") {
-      assert.match(source, /<header className="alo-run-header">/);
+      assert.match(source, /<AppPageHeader\s+title="Laufen"/);
       assert.equal((source.match(/\{runHeader\}/g) ?? []).length, 2);
       continue;
     }

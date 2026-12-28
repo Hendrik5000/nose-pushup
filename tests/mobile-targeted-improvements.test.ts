@@ -6,9 +6,12 @@ const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.met
 
 test("public profile toggle exposes its real switch state to assistive technology", () => {
   const source = read("components/PublicProfileSettings.tsx");
-  assert.match(source, /role="switch"/);
-  assert.match(source, /aria-checked=\{enabled\}/);
-  assert.match(source, /aria-label="Öffentliches Profil umschalten"/);
+  // Radix sets role="switch" and aria-checked from `checked`.
+  assert.match(source, /import \{ Switch \} from "@\/components\/ui\/switch"/);
+  assert.match(
+    source,
+    /<Switch\s+checked=\{enabled\}[\s\S]*?aria-label="Öffentliches Profil umschalten"/,
+  );
 });
 
 test("narrow optional homebars preserve the full labels instead of clipping them", () => {

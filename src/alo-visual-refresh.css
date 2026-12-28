@@ -1585,9 +1585,3 @@ html[data-design-style] .sport-health-page .health-category-nav a[aria-selected=
 html[data-design-style] .health-tab-panel[hidden] {
   display: none;
 }
-/* "Trainingsplan" fits on one line beside the home link on the narrowest phones. */
-@media (max-width: 360px) {
-  html:root body .alo-programs-page .programs-header-title h1 {
-    font-size: 1.4rem !important;
-  }
-}

@@ -38,8 +38,7 @@ test("Home has no duplicate or merely hidden training content, while Mira stays 
   assert.doesNotMatch(home, /\.from\("(?:workouts|health_entries|exercises)"\)/);
   assert.match(home, /<HomeAppHub[\s\S]*?<MiraOverlayLauncher \/>/);
   assert.doesNotMatch(training, /HomeAppHub|MiraOverlayLauncher|id="training-overview"/);
-  assert.match(training, /<h1[^>]*>Trainingsübersicht & Gym<\/h1>/);
-  assert.match(training, /<AloHomeLink \/>/);
+  assert.match(training, /<AppPageHeader title="Training" subtitle="Dein Tag und dein Gym" \/>/);
 });
 
 test("the training app retains the existing plans, counting modes, widgets, history and Gym partners", () => {

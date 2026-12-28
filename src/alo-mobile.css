@@ -759,12 +759,6 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
     overflow-wrap: anywhere;
   }
 
-  html[data-design-style] .programs-header-title h1 {
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    line-height: 1.2;
-  }
-
   html[data-design-style] .alo-dialog > button.absolute,
   html[data-design-style] [data-slot="dialog-content"] > button.absolute {
     box-sizing: border-box;

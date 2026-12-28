@@ -40,8 +40,8 @@ test("Alo 1.233: Sicherheitszentrum verweist nur auf echte, vorhandene Funktione
   // Ehrliche Grenzen (keine simulierten Funktionen):
   assert.ok(panel.includes("nicht angeboten"), "Grenze Datenbankphase muss benannt sein");
   assert.ok(
-    panel.includes("Ger\u00e4te- und Sitzungsverwaltung"),
-    "Ger\u00e4te-/Sitzungsl\u00fccke muss benannt sein",
+    panel.includes("Eine Liste deiner angemeldeten Geräte gibt es noch nicht."),
+    "Geräte-/Sitzungslücke muss benannt sein",
   );
 });
 

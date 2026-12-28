@@ -50,6 +50,13 @@ html:root body main .alo-page-header-title p {
   text-transform: none;
   text-wrap: balance;
 }
+/* Kurze Angabe rechts, zum Beispiel „3/24 Skills“. */
+.alo-page-header-note {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
 /* Runder, flacher Knopf wie in den Einstellungen. */
 html:root body main .alo-page-header .alo-page-header-button {
   display: inline-grid;

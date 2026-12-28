@@ -1,10 +1,10 @@
 import "@/alo-sports-compact.css";
 import "@/studio-details.css";
 import { FootballMatchStats } from "@/components/FootballMatchStats";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
-import { AloHomeLink } from "@/components/AloHomeLink";
+import { CalendarDays, MapPin } from "lucide-react";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
   FOOTBALL_OPENLIGADB_COMPETITIONS,
@@ -211,25 +211,16 @@ function MatchDetailPage() {
         data-studio-match=""
         className="alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4 pb-12 sm:px-6 lg:max-w-5xl"
       >
-        <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
-              ALO FUSSBALL · SPIELDETAILS
-            </p>
-            <h1
-              id="match-detail-heading"
-              className="mt-0.5 break-words text-2xl font-bold tracking-tight sm:text-3xl"
-            >
-              {match ? `${match.home} — ${match.away}` : "Spieldetails"}
-            </h1>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Endstand, Halbzeitstand und Torschützen aus echten OpenLigaDB-Daten. Solange das Spiel
-              nicht beendet ist, aktualisiert sich diese Seite alle 60 Sekunden (nur im sichtbaren
-              Tab).
-            </p>
-          </div>
-          <AloHomeLink className="shrink-0 border-border/70 bg-card/70 px-3" />
-        </header>
+        <AppPageHeader
+          titleId="match-detail-heading"
+          title={match ? `${match.home} – ${match.away}` : "Spieldetails"}
+          subtitle={
+            match && !match.finished
+              ? "Aktualisiert sich jede Minute, solange du hier bist"
+              : undefined
+          }
+          className="pt-3"
+        />
         {state === "loading" && (
           <p className="text-sm text-muted-foreground">Spieldetails werden geladen …</p>
         )}
@@ -336,9 +327,7 @@ function MatchDetailPage() {
 
             <FootballMatchStats key={match.id} match={match} />
             <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
-              Diese Detailansicht zeigt ausschließlich echte OpenLigaDB-Daten: Endstand,
-              Halbzeitstand, Torschützen und Spielort. Aufstellungen, Ballbesitz oder
-              Schussstatistiken bietet die Quelle nicht — dafür erfinden wir nichts.
+              Daten von OpenLigaDB. Aufstellungen, Ballbesitz und Schüsse gibt es dort nicht.
             </p>
           </>
         )}

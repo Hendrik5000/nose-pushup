@@ -111,9 +111,7 @@ test("the match detail route renders real data with honest limits", () => {
   assert.match(route, /footballMatchProgress/);
   assert.doesNotMatch(route, /Aus Ansetzungszeit abgeleitet/);
   assert.match(route, /Status nicht bestätigt/);
-  assert.match(route, /Aufstellungen, Ballbesitz oder/);
-  assert.match(route, /bietet die Quelle nicht/);
-  assert.match(route, /daf\u00fcr erfinden wir nichts/);
+  assert.match(route, /Aufstellungen, Ballbesitz und Schüsse gibt es dort nicht/);
   assert.match(route, /Datensatz nicht gefunden/);
   assert.match(route, /role="alert"/);
 });
@@ -143,5 +141,5 @@ test("the match detail page auto-refreshes only visibly and only while the match
   // Beendete Spiele werden nicht weiter abgefragt — kein Hintergrund-Polling.
   assert.match(route, /footballMatchProgress\(current\) === "finished"\) return;/);
   assert.match(route, /window\.clearInterval\(timer\)/);
-  assert.match(route, /aktualisiert sich diese Seite alle 60 Sekunden/);
+  assert.match(route, /Aktualisiert sich jede Minute, solange du hier bist/);
 });

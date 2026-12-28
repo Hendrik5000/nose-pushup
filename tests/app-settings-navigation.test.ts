@@ -63,8 +63,8 @@ test("authenticated full-screen app settings reuse existing Mira and Health cont
   assert.match(settingsPage, /<HealthConnectPanel \/>/);
   assert.match(settingsPage, /<SmartwatchPanel userId=\{userId\} \/>/);
   assert.match(settingsPage, /titleRef\.current\?\.focus\(\)/);
-  assert.match(settingsPage, /tabIndex=\{-1\}/);
-  assert.match(settingsPage, /aria-label="Zur Alo-Startseite"/);
+  assert.equal((settingsPage.match(/titleRef=\{titleRef\}/g) ?? []).length, 2);
+  assert.match(settingsPage, /<AloHomeLink iconOnly \/>/);
   assert.match(settingsPage, /<DesignView variant="classic">/);
   assert.match(settingsPage, /<DesignView variant="sport">/);
   assert.doesNotMatch(
