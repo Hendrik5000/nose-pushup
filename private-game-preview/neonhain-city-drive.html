@@ -4145,7 +4145,12 @@
       const reliefSupport = Boolean(gl?.getExtension && gl.getExtension("OES_standard_derivatives"));
       const reflectBlocks =
         gl && gl.getParameter && gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) >= 40;
+      // Explicit sampling keeps the noise lookups cheap inside branches; without it the plain lookup serves.
+      const lodSupport = Boolean(skinSupport && gl.getExtension?.("EXT_shader_texture_lod"));
+      const NOISE_UNIT = 15, NOISE_EDGE = 61;
       const FRAG_SRC = [
+        skinSupport ? "#define NOISE_SHEET" : "",
+        lodSupport ? "#extension GL_EXT_shader_texture_lod : enable\n#define NOISE_AT(at) texture2DLodEXT(uNoise,at,0.0).r" : "#define NOISE_AT(at) texture2D(uNoise,at).r",
         reflectBlocks ? "#define CITY_REFLECTIONS" : "",
         skinSupport ? "#define PEOPLE" : "",
         reliefSupport ? "#extension GL_OES_standard_derivatives : enable\n#define RELIEF" : "",
@@ -4235,6 +4240,15 @@
         "  float tag = vMaterial-2.0; tag -= 0.25*step(0.22,tag);",
         "  return tag > 0.01 ? tag*5.0 : fallback;",
         "}",
+        "#ifdef NOISE_SHEET",
+        "// The same 61 x 61 values, blended by one look into a small sheet instead of four hashes.",
+        "uniform sampler2D uNoise;",
+        "float materialNoise(vec2 p) {",
+        "  vec2 cell = floor(p);",
+        "  vec2 f = p-cell;",
+        "  return NOISE_AT((mod(cell,61.0)+f*f*(3.0-2.0*f)+0.5)/62.0);",
+        "}",
+        "#else",
         "float materialNoise(vec2 p) {",
         "  vec2 cell = floor(p);",
         "  vec2 f = fract(p);",
@@ -4242,6 +4256,7 @@
         "  return mix(mix(materialHash(cell), materialHash(cell + vec2(1.0, 0.0)), f.x),",
         "             mix(materialHash(cell + vec2(0.0, 1.0)), materialHash(cell + 1.0), f.x), f.y);",
         "}",
+        "#endif",
         "// Sunrise and sunset stay warm around the sun and turn violet-blue on the other side.",
         "vec3 atmosphere(vec3 ray) {",
         "  float altitude = clamp(ray.y, 0.0, 1.0);",
@@ -5462,18 +5477,164 @@
         return shader;
       }
 
-      let program = null;
+      /** Text of the full shader from one line up to another, so both programs share the same rules. */
+      const shaderPart = (from, to) => FRAG_SRC.slice(FRAG_SRC.indexOf(from), FRAG_SRC.indexOf(to));
+      // A short program for the first pictures. The full one is long, and translating it takes some
+      // computers many seconds: until then, or if a driver refuses it, the town is drawn with this one.
+      const PLAIN_FRAG_SRC = [
+        FRAG_SRC.slice(0, FRAG_SRC.indexOf("vec3 offshoreLandmarks(")),
+        shaderPart("float occlusion(", "// Slab intersections"),
+        shaderPart("float cityShadow(", "float channelWake("),
+        shaderPart("void main() {", "  if (vMaterial > 10.5 && vMaterial < 11.5) {"),
+        "  vec3 eyeRay = normalize(vWorld-uEye);",
+        "  if (vMaterial > 10.5 && vMaterial < 11.5) {",
+        "    vec3 sky = atmosphere(eyeRay);",
+        "    float toSun = clamp(dot(eyeRay,normalize(uSunDir)),0.0,1.0);",
+        "    sky += mix(vec3(1.0,0.84,0.62),vec3(1.0,0.39,0.12),uTwilight)*(1.0-uWet)*uDaylight*(0.32*pow(toSun,9.0)+0.76*pow(toSun,180.0));",
+        "    vec2 p = eyeRay.xz/max(0.07,eyeRay.y+0.085);",
+        "    float cloud = materialNoise(p*1.35)*0.55+materialNoise(p*3.3)*0.28+materialNoise(p*8.6)*0.17;",
+        "    sky = mix(sky,mix(vec3(0.045,0.066,0.11),vec3(1.0,0.98,0.95),uDaylight),0.8*smoothstep(0.46-uWet*0.23,0.74-uWet*0.12,cloud)*smoothstep(0.01,0.18,eyeRay.y));",
+        "    gl_FragColor = vec4(sky,1.0);",
+        "    return;",
+        "  }",
+        "  vec3 n = normalize(vNormal);",
+        "  vec3 lightDir = normalize(uLightDir);",
+        "  float direct = max(dot(n,lightDir),0.0)*(1.0-cityShadow(n))*(1.0-0.82*uWet);",
+        "  float light = mix(0.35,0.70+0.10*n.y,uDaylight)+direct*(0.14+0.86*uDaylight)+0.11*uWet*uDaylight;",
+        "  vec3 bounce = reflect(eyeRay,n);",
+        "  vec3 environment = atmosphere(bounce);",
+        "  float edge = pow(1.0-clamp(abs(dot(eyeRay,n)),0.0,1.0),3.0);",
+        "  vec3 color = vColor*light*mix(mix(vec3(0.56,0.71,1.12),vec3(0.89,0.97,1.12),uDaylight),mix(vec3(1.12,1.03,0.90),vec3(1.32,0.92,0.68),uTwilight),min(1.0,direct*1.35));",
+        "  float night = 1.0-uDaylight;",
+        "  if (vMaterial > 15.5 && vMaterial < 16.5) {",
+        "    float coast = min(seaBoxDistance(vWorld.xz,vec2(0.0),vec2(vColor.r)),seaBoxDistance(vWorld.xz,vec2(uEastShore.x,0.0),uEastShore.yz));",
+        "    if (coast < -0.8) discard;",
+        "    color = mix(vec3(0.03,0.15,0.19)*(0.28+0.72*uDaylight),uFogColor,0.18+0.6*edge);",
+        "  } else if (vMaterial > 0.5 && vMaterial < 1.5) {",
+        "    color *= 0.86+0.28*materialNoise(vWorld.xz*0.9)+0.10*materialNoise(vWorld.xz*12.7);",
+        "    color = mix(color,uFogColor*0.6,uWet*(0.10+0.35*edge));",
+        "  } else if (vMaterial > 1.5 && vMaterial < 2.22 && abs(n.y) < 0.5) {",
+        "    float borough = step(0.0,vWorld.x)+2.0*step(0.0,vWorld.z);",
+        "    vec2 tile = vec2((abs(n.z) > abs(n.x) ? vWorld.x : vWorld.z)/(1.9+borough*0.28)+borough*0.19,(vWorld.y-0.9)/(2.52+borough*0.19));",
+        "    vec2 frame = abs(fract(tile)-0.5);",
+        "    float lit = step(0.57,materialHash(floor(tile)+borough))*night;",
+        "    vec3 glass = mix(mix(vec3(0.08,0.12,0.16),environment,0.35+0.4*edge),vec3(0.85,0.60,0.34),lit);",
+        "    color = mix(color,glass,step(frame.x,0.27)*step(frame.y,0.28)*(1.0-0.6*smoothstep(130.0,330.0,vDist)));",
+        "  } else if (vMaterial > 2.5 && vMaterial < 5.5) {",
+        "    color = color*0.86+environment*(0.10+0.55*edge);",
+        "  } else if (vMaterial > 6.5 && vMaterial < 7.5) {",
+        "    color = mix(color,vColor,0.8-uDaylight*0.33)+vColor*night*0.58;",
+        "  } else if (vMaterial > 13.5 && vMaterial < 14.5) {",
+        "    color = mix(vec3(0.05,0.07,0.09),environment,0.25+0.4*edge);",
+        "  } else if (vMaterial > 26.5 && vMaterial < 27.5) {",
+        "    gl_FragColor = vec4(mix(vec3(0.10,0.19,0.22),environment,0.4),0.2+0.3*edge);",
+        "    return;",
+        "  } else if (vMaterial > 31.5 && vMaterial < 32.5) {",
+        "    float index = floor(vColor.z+0.5);",
+        "    vec2 uv = (vec2(mod(index,2.0),floor(index*0.5))+mix(vec2(0.009,0.034),vec2(0.991,0.966),vColor.xy))/vec2(2.0,8.0);",
+        "    if (index == 14.0) uv.x = 0.25+(vColor.x-0.5)*0.121;",
+        "    color = texture2D(uLettering,uv).rgb;",
+        "  } else if (vMaterial > 32.5 && vMaterial < 33.5) {",
+        "    color = mix(vec3(0.42,0.25,0.14)*(0.5+0.5*night),environment,0.25+0.5*edge);",
+        "  } else if (vMaterial > 33.5 && vMaterial < 34.5) {",
+        "    color = mix(vec3(0.115,0.255,0.127),vec3(0.45,0.57,0.19),vColor.z)*leafDensity*light;",
+        "  } else if (vMaterial > 35.5 && vMaterial < 36.5) {",
+        "    color = vec3(0.05,0.054,0.06)*light;",
+        "  } else if (vMaterial > 41.5 && vMaterial < 43.5) {",
+        "    color = vMaterial < 42.5 ? vec3(0.62,0.66,0.70)*(0.5+0.8*night) : vec3(0.42,0.03,0.03)*(0.6+uRearSignal.x+0.6*night);",
+        "  } else if (vMaterial > 43.5 && vMaterial < 44.5) {",
+        "    vec2 pane = abs(fract(vec2((abs(n.z) > abs(n.x) ? vWorld.x : vWorld.z)/1.55,(vWorld.y-0.28)/3.6))-0.5);",
+        "    color = mix(vColor*0.2*light+environment*vColor*0.8,vec3(0.34,0.37,0.39)*light,max(step(0.465,pane.x),step(0.45,pane.y))*(1.0-smoothstep(60.0,190.0,vDist)));",
+        "  } else if (vMaterial > 45.5 && vMaterial < 47.5) {",
+        "    color = mix(vec3(0.95,0.18,0.34),vec3(0.10,0.74,0.88),0.5+0.5*sin(vColor.y*3.0+floor(vColor.z*10.0+0.5)*1.7));",
+        "  } else if (vMaterial > 49.5 && vMaterial < 59.5) {",
+        "    color = vec3(0.30,0.33,0.38)*light+environment*(0.2+0.4*edge);",
+        "  } else if (vMaterial > 62.5 && vMaterial < 63.5) {",
+        "    color += environment*(0.1+0.3*edge);",
+        "  }",
+        "  color += night*vec3(0.03,0.036,0.06)*(0.3+0.7*max(0.0,n.y));",
+        "  float fog = smoothstep(uFogRange.x,uFogRange.y,vDist);",
+        "  fog += (1.0-fog)*uDaylight*(1.0-exp(-max(vDist-22.0,0.0)*0.0021));",
+        "  gl_FragColor = vec4(mix(color,atmosphere(vec3(eyeRay.x,0.03,eyeRay.z)),max(fog,0.24*smoothstep(24.0,180.0,vDist))),uAlpha*smoke);",
+        "}",
+      ].join("\n");
+
+      /** Hands a program to the graphics driver without waiting for it. */
+      function makeProgram(fragment) {
+        const made = gl.createProgram();
+        const parts = [[gl.VERTEX_SHADER, VERT_SRC], [gl.FRAGMENT_SHADER, fragment]].map(([type, source]) => {
+          const shader = gl.createShader(type);
+          gl.shaderSource(shader, source);
+          gl.compileShader(shader);
+          gl.attachShader(made, shader);
+          return shader;
+        });
+        // Fixed places: buffers stay valid when one program follows the other.
+        ["aPos", "aNormal", "aColor", "aMaterial", "aPatch", "aGround"].forEach((name, i) => gl.bindAttribLocation?.(made, i, name));
+        gl.linkProgram(made);
+        return { made, parts, looks: 0 };
+      }
+      /** Waits for the driver if necessary; false when it refuses the program. */
+      function programWorks({ made, parts }) {
+        const works = gl.getProgramParameter(made, gl.LINK_STATUS);
+        if (!works) console.warn("Grafikprogramm abgelehnt:", gl.getProgramInfoLog(made), ...parts.map((part) => gl.getShaderInfoLog(part)));
+        for (const part of parts) gl.deleteShader?.(part);
+        if (!works) gl.deleteProgram?.(made);
+        return works;
+      }
+      function createNoiseSheet() {
+        if (!skinSupport || !gl.activeTexture) return;
+        const edge = NOISE_EDGE + 1, bytes = new Uint8Array(edge * edge);
+        const fract = (v) => v - Math.floor(v);
+        for (let y = 0; y < edge; y++) for (let x = 0; x < edge; x++) {
+          // materialHash() from the shader; the last row and column repeat the first.
+          let a = fract((x % NOISE_EDGE) * 0.1031 + 0.24), b = fract((y % NOISE_EDGE) * 0.11369 + 0.51);
+          const mixed = a * (b + 19.19) + b * (a + 19.19);
+          a += mixed;
+          b += mixed;
+          bytes[y * edge + x] = Math.round(fract(a * b) * 255);
+        }
+        gl.activeTexture(gl.TEXTURE0 + NOISE_UNIT);
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, edge, edge, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, bytes);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+          gl.texParameteri(gl.TEXTURE_2D, key, value);
+        gl.activeTexture(gl.TEXTURE0);
+      }
+      const parallelShaders = gl?.getExtension?.("KHR_parallel_shader_compile") ?? null;
+      let program = null, plainProgram = null, fullProgram = null; // fullProgram: still with the driver
       let uniforms = {};
       let attribs = {};
       function rebuildMainProgram() {
         if (!gl) return;
-        program = gl.createProgram();
-        gl.attachShader(program, compileShader(gl.VERTEX_SHADER, VERT_SRC));
-        gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, FRAG_SRC));
-        gl.linkProgram(program);
-        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-          throw new Error("Programm-Fehler: " + gl.getProgramInfoLog(program));
+        createNoiseSheet();
+        plainProgram = fullProgram = null;
+        const plain = makeProgram(PLAIN_FRAG_SRC), full = makeProgram(FRAG_SRC);
+        if (programWorks(plain)) {
+          plainProgram = plain.made;
+          fullProgram = full;
+          adoptProgram(plain.made);
+        } else {
+          if (!programWorks(full)) throw new Error("Programm-Fehler: Die Grafik lässt sich auf diesem Gerät nicht einrichten.");
+          adoptProgram(full.made);
         }
+      }
+      /** Swaps to the full program as soon as the driver has finished it; the game never waits for it. */
+      function finishFullProgram() {
+        if (!fullProgram) return false;
+        const done = parallelShaders ? gl.getProgramParameter(fullProgram.made, parallelShaders.COMPLETION_STATUS_KHR) : fullProgram.looks >= 3;
+        fullProgram.looks++;
+        if (!done) return false;
+        const ready = fullProgram;
+        fullProgram = null;
+        if (!programWorks(ready)) return false;
+        adoptProgram(ready.made);
+        return true;
+      }
+      function adoptProgram(next) {
+        program = next;
         gl.useProgram(program);
         [
           "uProj",
@@ -5533,6 +5694,7 @@
           "uSkinTint",
           "uRoom",
           "uFlex",
+          "uNoise",
         ].forEach((name) => {
           uniforms[name] = gl.getUniformLocation(program, name);
         });
@@ -5547,14 +5709,22 @@
         gl.uniform3f(uniforms.uFogColor, 0.055, 0.08, 0.13);
         gl.uniform2f(uniforms.uFogRange, 120, 320);
         gl.uniform1f(uniforms.uAlpha, 1);
-        gl.uniform1i(uniforms.uSkin, 9);
-        gl.uniform1i(uniforms.uSkinRelief, 10);
-        ["uBrick", "uBrickRelief", "uStone", "uPaving"].forEach((name, i) => gl.uniform1i(uniforms[name], 11 + i));
+        // Every picture keeps its own unit, whichever program looks at it.
+        Object.entries({ uRoadAtlas: 1, uGrassAtlas: 2, uStreetAtlas: 3, uLettering: 5, uSkin: 9, uSkinRelief: 10,
+          uBrick: 11, uBrickRelief: 12, uStone: 13, uPaving: 14, uNoise: NOISE_UNIT }).forEach(([name, unit]) => gl.uniform1i(uniforms[name], unit));
         gl.uniform3f(uniforms.uSkinTint, 1, 1, 1);
         bendNow = undefined;
       }
 
-      rebuildMainProgram();
+      let graphicsRefused = false;
+      try {
+        rebuildMainProgram();
+      } catch (error) {
+        graphicsRefused = true;
+        warning.textContent = "Die Grafik lässt sich auf diesem Gerät nicht starten. Aktualisiere den Browser oder schalte die Hardwarebeschleunigung ein.";
+        warning.classList.remove("sr-only");
+        console.warn(error);
+      }
 
       // Asphalt 02 by Rob Tuytel / Poly Haven, CC0; local luma + XY normal atlas.
       // Source and changes are listed in docs/neonhain-art-sources.md.
@@ -13305,6 +13475,11 @@
       let boundsLocation = reflectBlocks && gl.getUniformLocation(program, "uBounds[0]");
       let probeX = Infinity,
         probeZ = Infinity;
+      /** A new program starts without the houses around the lens. */
+      function forgetReflections() {
+        boundsLocation = reflectBlocks && gl.getUniformLocation(program, "uBounds[0]");
+        probeX = probeZ = Infinity;
+      }
       function updateReflections(x, z) {
         if (!boundsLocation || Math.hypot(x - probeX, z - probeZ) < 3) return;
         probeX = x;
@@ -15574,7 +15749,37 @@
         return { buffer: uploadMeshVertices(vertices), count: vertices.length / VERTEX_FLOATS,
           vertices, generation: graphicsGeneration };
       }
-      const cityMesh = gl ? Object.assign(makeBuffer(fitBend(new Float32Array(city.arrays), 9, 0.16)), { fitted: true }) : null;
+      /** Sorts one large mesh into squares of the grid, so only the squares in view are drawn. */
+      const GROUND_CELL = 48;
+      function groundCells(v, size = GROUND_CELL) {
+        const T = VERTEX_FLOATS * 3, groups = new Map();
+        for (let s = 0; s + T <= v.length; s += T) {
+          const x = (v[s] + v[s + VERTEX_FLOATS] + v[s + 2 * VERTEX_FLOATS]) / 3, z = (v[s + 2] + v[s + VERTEX_FLOATS + 2] + v[s + 2 * VERTEX_FLOATS + 2]) / 3;
+          const key = Math.floor(x / size) * 4096 + Math.floor(z / size);
+          const group = groups.get(key);
+          if (group) group.push(s); else groups.set(key, [s]);
+        }
+        const vertices = new Float32Array(v.length), cells = [];
+        let at = 0;
+        for (const group of groups.values()) {
+          const first = at / VERTEX_FLOATS, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+          for (const s of group) {
+            for (let i = 0; i < T; i++) vertices[at + i] = v[s + i];
+            for (let k = 0; k < T; k += VERTEX_FLOATS) for (let axis = 0; axis < 3; axis++) {
+              const value = v[s + k + axis];
+              if (value < lo[axis]) lo[axis] = value;
+              if (value > hi[axis]) hi[axis] = value;
+            }
+            at += T;
+          }
+          cells.push({ first, count: at / VERTEX_FLOATS - first, bounds: { lo, hi } });
+        }
+        return { vertices, cells };
+      }
+      const cityMesh = gl ? (() => {
+        const { vertices, cells } = groundCells(fitBend(new Float32Array(city.arrays), 9, 0.16));
+        return Object.assign(makeBuffer(vertices), { fitted: true, cells });
+      })() : null;
       const sportGateMesh=gl?makeBuffer((()=>{
         const a=[];
         pushBox(a,0,0.086,0,2.02,0.032,2.02,"#cbeeba",7);
@@ -15785,6 +15990,15 @@
           }
         }
         return true;
+      }
+      /** Distance on the ground from a point to a box; 0 inside. */
+      function boxGap({ lo, hi }, x, z) {
+        return Math.hypot(Math.max(0, lo[0] - x, x - hi[0]), Math.max(0, lo[2] - z, z - hi[2]));
+      }
+      /** Near things first: whatever they hide is never painted. */
+      function nearestFirst(items, x, z) {
+        for (const item of items) item.gap = boxGap(item.bounds, x, z);
+        return items.sort((a, b) => a.gap - b.gap);
       }
       // Thin bent rails and suspended power lines, with an actual cross section.
       function streetTube(a, points, radius, hex) {
@@ -16544,25 +16758,21 @@
         gl.disable(gl.DITHER);
         gl.uniform1i(uniforms.uBake, 1);
         const identity = mat4Identity();
-        drawMesh(cityMesh, identity);
-        for (const block of cityBlocks) {
-          // A tall building outside the view may still cast a shadow across the street.
-          const { lo, hi } = block.bounds;
-          if (
-            hi[0] - Math.min(lo[1] * view.dx, hi[1] * view.dx) < view.x - SUN_RADIUS ||
-            lo[0] - Math.max(lo[1] * view.dx, hi[1] * view.dx) > view.x + SUN_RADIUS ||
-            hi[2] - Math.min(lo[1] * view.dz, hi[1] * view.dz) < view.z - SUN_RADIUS ||
-            lo[2] - Math.max(lo[1] * view.dz, hi[1] * view.dz) > view.z + SUN_RADIUS
-          )
-            continue;
-          drawMesh(districtMeshFor(block), block.model ?? identity);
-        }
+        // A tall building outside the view may still cast a shadow across the street.
+        const casts = ({ bounds: { lo, hi } }) => !(
+          hi[0] - Math.min(lo[1] * view.dx, hi[1] * view.dx) < view.x - SUN_RADIUS ||
+          lo[0] - Math.max(lo[1] * view.dx, hi[1] * view.dx) > view.x + SUN_RADIUS ||
+          hi[2] - Math.min(lo[1] * view.dz, hi[1] * view.dz) < view.z - SUN_RADIUS ||
+          lo[2] - Math.max(lo[1] * view.dz, hi[1] * view.dz) > view.z + SUN_RADIUS
+        );
+        drawPieces(cityMesh, identity, cityMesh.cells.filter(casts));
+        for (const block of cityBlocks) if (casts(block)) drawMesh(districtMeshFor(block), block.model ?? identity);
         gl.uniform1i(uniforms.uBake, 0);
         gl.enable(gl.DITHER);
         gl.enable(gl.CULL_FACE);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.viewport(0, 0, canvas.width, canvas.height);
+        viewScene();
       }
       // Reuse a single meadow mesh. The visual seed is independent of city and traffic generation.
       function meadowDetailArrays() {
@@ -19056,6 +19266,21 @@
         gl.vertexAttribPointer(attribs.aColor, 3, gl.FLOAT, false, stride, 24);
         gl.enableVertexAttribArray(attribs.aMaterial);
         gl.vertexAttribPointer(attribs.aMaterial, 1, gl.FLOAT, false, stride, 36);
+      }
+      /** Draws chosen pieces of one mesh without binding it again; neighbours go out in one call. */
+      function drawPieces(mesh, model, pieces) {
+        if (!pieces.length) return;
+        placeModel(model);
+        bindMesh(mesh);
+        let { first, count } = pieces[0];
+        for (let i = 1; i < pieces.length; i++) {
+          if (pieces[i].first === first + count) count += pieces[i].count;
+          else {
+            gl.drawArrays(gl.TRIANGLES, first, count);
+            ({ first, count } = pieces[i]);
+          }
+        }
+        gl.drawArrays(gl.TRIANGLES, first, count);
       }
       function drawMesh(mesh, model) {
         if (mesh.person && drawStandIn(mesh, model)) return;
@@ -23196,6 +23421,8 @@
       });
       qualitySelect.addEventListener("change", () => {
         endGraphicsTrial("Grafiktest abgebrochen. Die neue Einstellung wurde übernommen.");
+        qualityChosen = true;
+        pace = createPace();
         applyQuality();
       });
       // Runde 24: Verkehrsdichte im Intro und in der Pause wählbar
@@ -26013,10 +26240,82 @@
         if (canvas.width !== w || canvas.height !== h) {
           canvas.width = w;
           canvas.height = h;
-          gl.viewport(0, 0, w, h);
+          fitScene(1);
         }
       }
       window.addEventListener("resize", resize);
+
+      // ---------- Gleichmäßiges Tempo ----------
+      // The town is drawn into a part of the canvas and enlarged with sharp edges at the end. How large
+      // that part is follows the measured time between two pictures; nothing is allocated anew for it.
+      const PACE_STEPS = [1, 0.88, 0.77, 0.68, 0.6];
+      const PACE_SLOW = 20.5, PACE_GOOD = 18.2; // milliseconds: about 49 and 55 pictures a second
+      const createPace = () => ({ step: 0, times: [], total: 0, calm: 0, patience: 5, before: 0, moved: 0, fruitless: 0, rest: 0, pause: 20, floor: 0 });
+      /** Takes one picture time. Answers "sharper", "faster", "tooslow" or null when nothing changes. */
+      function keepPace(pace, ms) {
+        const start = () => { pace.times = []; pace.total = 0; };
+        if (!(ms > 0) || ms > 1500) { start(); return null; }
+        pace.times.push(ms);
+        pace.total += ms;
+        if (pace.times.length < 20 && !(pace.times.length >= 5 && pace.total > 700)) return null;
+        // A single hitch says nothing about the pace, so the slowest tenth does not count.
+        const kept = pace.times.sort((a, b) => a - b).slice(0, Math.max(3, Math.floor(pace.times.length * 0.9)));
+        const typical = kept.reduce((sum, value) => sum + value, 0) / kept.length, moved = pace.moved;
+        start();
+        pace.moved = 0;
+        if (pace.rest > 0) { pace.rest--; return null; }
+        if (typical > PACE_SLOW) {
+          pace.calm = 0;
+          if (moved > 0) pace.patience = Math.min(80, pace.patience * 2); // that step up came too early
+          // A smaller picture did not help: the brake sits elsewhere, so give the sharpness back.
+          pace.fruitless = moved < 0 && typical > pace.before * 0.94 ? pace.fruitless + 1 : 0;
+          if (pace.fruitless >= 2) {
+            Object.assign(pace, { fruitless: 0, rest: pace.pause, pause: Math.min(320, pace.pause * 2), step: Math.max(0, pace.step - 2) });
+            return "sharper";
+          }
+          pace.before = typical;
+          if (pace.step >= PACE_STEPS.length - 1) return typical > 50 && ++pace.floor >= 8 ? "tooslow" : null;
+          pace.step = Math.min(PACE_STEPS.length - 1, pace.step + (typical > 34 ? 2 : 1));
+          pace.moved = -1;
+          return "faster";
+        }
+        pace.floor = pace.fruitless = 0;
+        pace.calm = typical < PACE_GOOD ? pace.calm + 1 : 0;
+        if (pace.calm < pace.patience || pace.step === 0) return null;
+        pace.calm = 0;
+        pace.step--;
+        pace.moved = 1;
+        return "sharper";
+      }
+      let pace = createPace(), qualityChosen = false, sceneW = 1, sceneH = 1;
+      const viewScene = () => gl.viewport(0, 0, sceneW, sceneH);
+      function fitScene(share) {
+        sceneW = Math.max(1, Math.round(canvas.width * share));
+        sceneH = Math.max(1, Math.round(canvas.height * share));
+        viewScene();
+      }
+      /** Looks at five places after a new program took over: a real picture is never black everywhere. */
+      let pictureChecks = 0;
+      function pictureIsBlack() {
+        const dot = new Uint8Array(4);
+        return [[0.5, 0.5], [0.2, 0.8], [0.8, 0.8], [0.5, 0.95], [0.3, 0.3]].every(([x, y]) => {
+          gl.readPixels(Math.floor(canvas.width * x), Math.floor(canvas.height * y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
+          return dot[0] + dot[1] + dot[2] < 6;
+        });
+      }
+      function rescuePicture() {
+        if (!pictureChecks || --pictureChecks > 0 || !pictureIsBlack()) return;
+        if (nightGlow) nightGlow = null;
+        else if (plainProgram && program !== plainProgram) {
+          adoptProgram(plainProgram);
+          forgetReflections();
+        } else {
+          warning.textContent = "Die Grafik bleibt dunkel. Stelle unter „Grafik & Steuerung“ die Grafikqualität auf „Leicht“ oder lade die Seite neu.";
+          warning.classList.remove("sr-only");
+          return;
+        }
+        pictureChecks = 3;
+      }
 
       // ---------- Start / Pause / Neustart ----------
       let lastTime = 0;
@@ -26656,7 +26955,7 @@
         }
       });
       function startGame() {
-        if (!gl || graphicsLost) return;
+        if (!gl || graphicsLost || graphicsRefused) return;
         clearInputs();
         stopBasketball();
         closeFaceEditor();
@@ -27647,7 +27946,7 @@
           garageCanvas.height,
         );
         garageModel.hidden = false;
-        gl.viewport(0, 0, canvas.width, canvas.height);
+        viewScene();
       }
 
       // Frame the bodywork at city speeds and ease back to the wide road view at speed.
@@ -27761,6 +28060,7 @@
       function createNightGlow() {
         if (!gl.copyTexSubImage2D || !gl.createFramebuffer) return null;
         const maxSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+        const spot = Math.max(0, attribs.aPos);
         const shader = gl.createProgram();
         const quad = gl.createBuffer();
         const source = gl.createTexture(), reduced = gl.createTexture(), blurred = gl.createTexture(),
@@ -27797,23 +28097,60 @@
             precision mediump float;
             #endif
             uniform sampler2D image, bloom, halo;
-            uniform vec2 delta;
+            uniform vec2 delta, share, inside, size;
             uniform vec3 sun, shade, light;
             uniform float threshold, glow, contrast, saturation;
             uniform int pass;
             varying vec2 uv;
+            // The town may fill only a part of its picture: share says how much, inside ends half a texel earlier.
+            vec3 town(vec2 at){ return texture2D(image,min(at*share,inside)).rgb; }
             vec3 bright(vec2 at) {
-              vec3 c=texture2D(image,at).rgb;
+              vec3 c=town(at);
               float peak=max(c.r,max(c.g,c.b));
               return c*smoothstep(threshold,threshold+0.38,peak);
+            }
+            float luma(vec3 c){ return dot(c,vec3(0.299,0.587,0.114)); }
+            vec3 texel(vec2 at){ return texture2D(image,clamp((at+0.5)/size,0.5/size,inside)).rgb; }
+            // Weight of one neighbour: 1 here, 0 one texel away, a shallow negative ring behind that.
+            float lobe(float d2){
+              float w=1.0-0.25*d2;
+              return d2>=4.0?0.0:(1.0-d2)*w*w*(d2<1.0?1.0:0.36);
+            }
+            // Enlarges along edges, not across them: the filter turns with the edge and becomes narrow
+            // on its short side, so outlines stay crisp and do not form stairs.
+            vec3 enlarge(vec2 at){
+              vec2 p=at*share*size-0.5, base=floor(p), f=p-base;
+              vec3 b=texel(base+vec2(0.0,-1.0)), c=texel(base+vec2(1.0,-1.0)), e=texel(base+vec2(-1.0,0.0)), m=texel(base),
+                g=texel(base+vec2(1.0,0.0)), h=texel(base+vec2(2.0,0.0)), i=texel(base+vec2(-1.0,1.0)), j=texel(base+vec2(0.0,1.0)),
+                k=texel(base+vec2(1.0,1.0)), l=texel(base+vec2(2.0,1.0)), n=texel(base+vec2(0.0,2.0)), o=texel(base+vec2(1.0,2.0));
+              float lb=luma(b),lc=luma(c),le=luma(e),lm=luma(m),lg=luma(g),lh=luma(h),li=luma(i),lj=luma(j),lk=luma(k),ll=luma(l),ln=luma(n),lo=luma(o);
+              vec4 share4=vec4((1.0-f.x)*(1.0-f.y),f.x*(1.0-f.y),(1.0-f.x)*f.y,f.x*f.y);
+              vec4 dx=vec4(lg-le,lh-lm,lk-li,ll-lj), dy=vec4(lj-lb,lk-lc,ln-lm,lo-lg);
+              // Double angles: slopes pointing opposite ways strengthen each other.
+              vec2 turn=vec2(dot(share4,dx*dx-dy*dy),2.0*dot(share4,dx*dy));
+              float energy=dot(share4,dx*dx+dy*dy), size2=length(turn);
+              float clear=size2/(energy+0.0008)*smoothstep(0.0004,0.012,energy);
+              vec2 across=size2>0.000001?normalize(turn+vec2(size2,0.0)+vec2(0.0000001)):vec2(1.0,0.0);
+              if(turn.x<-0.9999*size2) across=vec2(0.0,1.0);
+              vec2 tight=vec2(1.0+0.28*clear,1.0-0.42*clear);
+              vec3 sum=vec3(0.0);
+              float total=0.0, w;
+              vec2 v;
+              #define PULL(px,py,tone) v=vec2(px,py)-f; v=vec2(dot(v,across),dot(v,vec2(-across.y,across.x)))*tight; w=lobe(dot(v,v)); sum+=tone*w; total+=w;
+              PULL(0.0,-1.0,b) PULL(1.0,-1.0,c) PULL(-1.0,0.0,e) PULL(0.0,0.0,m) PULL(1.0,0.0,g) PULL(2.0,0.0,h)
+              PULL(-1.0,1.0,i) PULL(0.0,1.0,j) PULL(1.0,1.0,k) PULL(2.0,1.0,l) PULL(0.0,2.0,n) PULL(1.0,2.0,o)
+              vec3 low=min(min(m,g),min(j,k)), high=max(max(m,g),max(j,k));
+              vec3 result=clamp(sum/max(total,0.001),low,high);
+              vec3 near=(b+c+e+h+i+l+n+o)*0.125;
+              return result+clamp((result-near)*0.30,-0.06,0.06);
             }
             vec3 film(vec3 c) {
               // Soft shoulder first, so lamps and the sun keep their hue.
               c=mix(c,0.72+0.28*(1.0-exp(-(c-0.72)/0.28)),step(0.72,c));
               c=mix(c,c*c*(3.0-2.0*c),contrast);
-              float luma=dot(c,vec3(0.2126,0.7152,0.0722));
-              c=max(vec3(0.0),mix(vec3(luma),c,saturation));
-              return c*mix(shade,light,smoothstep(0.08,0.72,luma));
+              float grey=dot(c,vec3(0.2126,0.7152,0.0722));
+              c=max(vec3(0.0),mix(vec3(grey),c,saturation));
+              return c*mix(shade,light,smoothstep(0.08,0.72,grey));
             }
             void main(){
               vec3 c;
@@ -27837,10 +28174,12 @@
                 }
                 c*=sun.z/(12.0*glow*0.62);
               }else{
-                c=texture2D(image,uv).rgb;
-                vec3 near=(texture2D(image,uv+vec2(delta.x,0.0)).rgb+texture2D(image,uv-vec2(delta.x,0.0)).rgb
-                  +texture2D(image,uv+vec2(0.0,delta.y)).rgb+texture2D(image,uv-vec2(0.0,delta.y)).rgb)*0.25;
-                c+=clamp((c-near)*0.42,-0.06,0.06);
+                if(share.x>0.999){
+                  c=texture2D(image,uv).rgb;
+                  vec3 near=(texture2D(image,uv+vec2(delta.x,0.0)).rgb+texture2D(image,uv-vec2(delta.x,0.0)).rgb
+                    +texture2D(image,uv+vec2(0.0,delta.y)).rgb+texture2D(image,uv-vec2(0.0,delta.y)).rgb)*0.25;
+                  c+=clamp((c-near)*0.42,-0.06,0.06);
+                }else c=enlarge(uv);
                 c+=texture2D(bloom,uv).rgb*glow*0.62+texture2D(halo,uv).rgb*glow*0.55;
                 c=film(c);
                 vec2 q=uv-0.5;
@@ -27853,20 +28192,21 @@
           );
           gl.attachShader(shader, fs);
           gl.deleteShader(fs);
-          gl.bindAttribLocation(shader, attribs.aPos, "position");
+          gl.bindAttribLocation(shader, spot, "position");
           gl.linkProgram(shader);
           if (!gl.getProgramParameter(shader, gl.LINK_STATUS)) {
             dispose();
             return null;
           }
-        } catch {
+        } catch (error) {
+          console.warn("Nachbearbeitung abgelehnt:", error);
           dispose();
           return null;
         }
         gl.bindBuffer(gl.ARRAY_BUFFER, quad);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
         const at = {};
-        for (const name of ["image", "bloom", "halo", "delta", "sun", "shade", "light",
+        for (const name of ["image", "bloom", "halo", "delta", "share", "inside", "size", "sun", "shade", "light",
           "threshold", "glow", "contrast", "saturation", "pass"])
           at[name] = gl.getUniformLocation(shader, name);
         let width = 0,
@@ -27912,8 +28252,11 @@
             height = h;
           }
           gl.bindTexture(gl.TEXTURE_2D, source);
-          gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+          gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, sceneW, sceneH);
           gl.useProgram(shader);
+          gl.uniform2f(at.size, w, h);
+          gl.uniform2f(at.share, sceneW / w, sceneH / h);
+          gl.uniform2f(at.inside, (sceneW - 0.5) / w, (sceneH - 0.5) / h);
           for (const name of ["image", "bloom", "halo"]) gl.uniform1i(at[name], 4);
           const shaftStrength = sun ? sun.visible * look.shafts : 0;
           gl.uniform3f(at.sun, sun?.x ?? 0, sun?.y ?? 0, shaftStrength);
@@ -27921,8 +28264,8 @@
           gl.uniform3f(at.light, ...look.light);
           for (const name of ["threshold", "glow", "contrast", "saturation"]) gl.uniform1f(at[name], look[name]);
           gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-          gl.enableVertexAttribArray(attribs.aPos);
-          gl.vertexAttribPointer(attribs.aPos, 2, gl.FLOAT, false, 0, 0);
+          gl.enableVertexAttribArray(spot);
+          gl.vertexAttribPointer(spot, 2, gl.FLOAT, false, 0, 0);
           gl.disable(gl.DEPTH_TEST);
           gl.disable(gl.BLEND);
           gl.depthMask(false);
@@ -28056,7 +28399,7 @@
       const NEON_TONES = ["#ff2f7d", "#21d4ff", "#ffae2b", "#8a5bff", "#38f29a", "#ff4a35"];
       const NEON_WORDS = ["BAR", "HOTEL", "RAMEN", "KINO", "CLUB", "TATTOO", "PFAND", "KEBAB", "VINYL", "PIZZA", "MOTEL", "BILLARD", "WASCHEN", "24H", "TAXI", "BLUES", "KIOSK", "LIVE", "TANZ", "SUSHI", "SPIELE", "KARAOKE", "FOTO", "BLUMEN"];
       const SCENE_CELL = 40;
-      const streetCells = new Map();
+      const streetCells = new Map(), STREET_CELLS_KEPT = 60; // the rest of the town is dressed again on the way back
       /** Tube letters on a panel: `right` runs along the word, `out` faces the viewer. */
       function neonWord(a, word, origin, right, out, size, tone, down = false) {
         const core = hexToRgb(tone).map((v) => 0.45 + v * 0.55), hue = hexToRgb(tone);
@@ -28427,6 +28770,12 @@
             }
             if (cell.mesh || cell.lights.length) list.push(cell);
           }
+        if (budget && streetCells.size > STREET_CELLS_KEPT) for (const [key, cell] of streetCells) {
+          if (streetCells.size <= STREET_CELLS_KEPT) break;
+          if (cell.generation === graphicsGeneration && Math.hypot(cell.x - x, cell.z - z) < reach + SCENE_CELL * 2) continue;
+          if (cell.mesh && cell.generation === graphicsGeneration) gl.deleteBuffer(cell.mesh.buffer);
+          streetCells.delete(key);
+        }
         // The nearest gap closes first.
         for (const [, key, i, j] of missing.sort((p, q) => p[0] - q[0]).slice(0, budget)) {
           const cell = buildStreetCell(i, j);
@@ -30386,7 +30735,12 @@
       function frame(now) {
         if (!gl || graphicsLost) return;
         renderFrameRequest = requestAnimationFrame(frame);
-        const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000 || 0));
+        if (finishFullProgram()) {
+          forgetReflections();
+          pictureChecks = 3;
+        }
+        const sincePicture = now - lastTime;
+        const dt = Math.max(0, Math.min(0.05, sincePicture / 1000 || 0));
         lastTime = now;
         const mapModalOpen = destinationDialog.open || mapLayersDialog.open || streetShop.open === true || cityMap.open === true;
         if (!mapModalOpen) pollGamepad();
@@ -30447,6 +30801,15 @@
         const savedScale = renderScale;
         if (benchmark) renderScale = benchmark.scale;
         resize();
+        if (renderScale > 0.6 && nightGlow === undefined) nightGlow = createNightGlow();
+        // Only the finishing pass can enlarge the picture; comparisons and photos always use all of it.
+        const scaled = renderScale > 0.6 && nightGlow && !fullProgram && !document.hidden;
+        if (scaled && !benchmark && keepPace(pace, sincePicture) === "tooslow" && !qualityChosen) {
+          qualitySelect.value = "0.6";
+          applyQuality();
+          pace = createPace();
+        }
+        fitScene(scaled && !benchmark && !photoPending ? PACE_STEPS[pace.step] : 1);
         if (!benchmark) renderGarage(now, dt);
         // Runde 11: Himmel und Nebel folgen ehrlich der Spielzeit
         const sky = hexToRgb(skyColorFor(state.timeOfDay));
@@ -30561,11 +30924,21 @@
         gl.uniform3f(uniforms.uCar, state.x, 0, state.z);
         const driving = !state.onFoot && !state.cruise && !airFlight;
         gl.uniform2f(uniforms.uForward, driving ? fwd[0] : 0, driving ? fwd[1] : 0);
-        gl.disable(gl.CULL_FACE);
-        gl.depthMask(false);
-        withAnchor(null, () => drawMesh(skyMesh, mat4Transform(...camera.pos, 0, 1)), mat4Transform(seen.eye[0] - camera.pos[0], 0, seen.eye[2] - camera.pos[2], 0, 1));
-        gl.depthMask(true);
-        gl.enable(gl.CULL_FACE);
+        // The sky is the most expensive surface: it only fills what everything else has left open.
+        let skyDue = true;
+        const drawSky = () => {
+          if (!skyDue) return;
+          skyDue = false;
+          gl.disable(gl.CULL_FACE);
+          gl.depthMask(false);
+          gl.depthFunc(gl.LEQUAL);
+          gl.depthRange(1, 1);
+          withAnchor(null, () => drawMesh(skyMesh, mat4Transform(...camera.pos, 0, 1)), mat4Transform(seen.eye[0] - camera.pos[0], 0, seen.eye[2] - camera.pos[2], 0, 1));
+          gl.depthRange(0, 1);
+          gl.depthFunc(gl.LESS);
+          gl.depthMask(true);
+          gl.enable(gl.CULL_FACE);
+        };
         const townMatrix = mat4Identity();
         const clip = mat4Mul(proj, view);
         const terrain = terrainPose(state.x, state.z, state.heading);
@@ -30581,15 +30954,17 @@
 
         // Draw nearby buildings below the road plane. Wet asphalt controls how much
         // of this reflection survives, while solid curbs and paint stay opaque.
-        if (wet && renderScale > 0.6 && cityTexel) {
+        const mirrored = !!(wet && renderScale > 0.6 && cityTexel);
+        if (mirrored) {
           gl.uniform1i(uniforms.uMirror, 1);
           gl.cullFace(gl.FRONT);
-          for (const block of cityBlocks) {
+          const below = cityBlocks.filter((block) => {
             const dx = block.x - camera.pos[0],
               dz = block.z - camera.pos[2];
-            if (dx * dx + dz * dz < 95 * 95 && blockVisible(seenBounds(block.bounds), clip, true))
-              drawMesh(districtMeshFor(block), block.model ?? townMatrix);
-          }
+            return dx * dx + dz * dz < 95 * 95 && blockVisible(seenBounds(block.bounds), clip, true);
+          });
+          for (const block of nearestFirst(below, camera.pos[0], camera.pos[2]))
+            drawMesh(districtMeshFor(block), block.model ?? townMatrix);
           drawStreetCells(60);
           if (!state.onFoot && !state.cruise) drawDrivenCar(vehicle);
           else if (state.onFoot && !vectorFlight && artPack.meta) {
@@ -30606,6 +30981,7 @@
           }
           gl.cullFace(gl.BACK);
           gl.uniform1i(uniforms.uMirror, 0);
+          drawSky();
           gl.clear(gl.DEPTH_BUFFER_BIT);
           gl.enable(gl.BLEND);
           gl.blendFuncSeparate(
@@ -30635,6 +31011,23 @@
         if (Math.hypot((SPORT_HALL.x + SUN_ARCADE.x) / 2 - camera.pos[0], SPORT_HALL.z - camera.pos[2]) < 230) drawMesh(hallDress ??= dressHalls(), townMatrix);
         gl.uniform4f(uniforms.uChannelNorth, north.x, north.z, north.fx, north.fz);
         gl.uniform4f(uniforms.uChannelSouth, south.x, south.z, south.fx, south.fz);
+        const districtViewDistance = profile.districtRange * profile.districtRange;
+        const standing = cityBlocks.filter((block) => {
+          const dx = block.x - camera.pos[0],
+            dz = block.z - camera.pos[2];
+          const range = block.model ? profile.prefabRange * profile.prefabRange : districtViewDistance;
+          return dx * dx + dz * dz <= range && blockVisible(seenBounds(block.bounds), clip);
+        });
+        for (const block of nearestFirst(standing, camera.pos[0], camera.pos[2]))
+          drawMesh(districtDetailFor(block), block.model ?? townMatrix);
+        // Ground and sea follow the houses; where both share a plane the ground keeps the upper hand.
+        const ground = nearestFirst(cityMesh.cells.filter((cell) => blockVisible(seenBounds(cell.bounds), clip)), camera.pos[0], camera.pos[2]);
+        const drawGround = () => {
+          gl.depthFunc(gl.LEQUAL);
+          drawPieces(cityMesh, townMatrix, ground);
+          gl.depthFunc(gl.LESS);
+        };
+        if (!mirrored) drawGround();
         drawMesh(oceanMesh, townMatrix);
         const pennantFrame = reducedMotion.matches ? 0 : 1 + Math.floor(state.stats.playTime * 5) % 4;
         for (const [x, z] of [[NORTH_QUAY.x - 0.1, NORTH_QUAY.z - 10.2], [NORTH_QUAY.x + 4.1, NORTH_QUAY.z - 10.2]]) {
@@ -30642,8 +31035,10 @@
           drawMesh(worldPennantPole, mat4Transform(x, 0, z, 0, 1));
           drawMesh(worldPennantCloth[pennantFrame], mat4Transform(x, 0, z, -wind.angle, 1));
         }
-        if (wet && renderScale > 0.6 && cityTexel) gl.enable(gl.BLEND);
-        drawMesh(cityMesh, townMatrix);
+        if (mirrored) {
+          gl.enable(gl.BLEND);
+          drawGround();
+        }
         for(const piece of placedHomeFurniture.values()){
           if(Math.hypot(piece.x-camera.pos[0],piece.z-camera.pos[2])<110)
             drawMesh(homeFurnitureMeshes[piece.key],mat4Transform(piece.x,0.045,piece.z,piece.heading,1));
@@ -30760,14 +31155,6 @@
               ),
             );
           });
-        }
-        const districtViewDistance = profile.districtRange * profile.districtRange;
-        for (const block of cityBlocks) {
-          const dx = block.x - camera.pos[0],
-            dz = block.z - camera.pos[2];
-          const range = block.model ? profile.prefabRange * profile.prefabRange : districtViewDistance;
-          if (dx * dx + dz * dz <= range && blockVisible(seenBounds(block.bounds), clip))
-            drawMesh(districtDetailFor(block), block.model ?? townMatrix);
         }
         // Beyond the streamed streets the plain volumes of all tall houses stand in.
         farSkyline ??= buildFarSkyline();
@@ -30912,6 +31299,7 @@
               mat4Transform(walkX, 0.28, walkZ, (face * Math.PI) / 2, 0.94),
             );
           }
+          drawSky();
           gl.enable(gl.BLEND);
           gl.blendFuncSeparate(
             gl.SRC_ALPHA,
@@ -30964,6 +31352,7 @@
             mat4Transform(PARKING_BAY.x, y, PARKING_BAY.z, 0, 1),
           );
         }
+        drawSky();
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
@@ -31237,10 +31626,6 @@
           gl.depthMask(true);
           gl.disable(gl.BLEND);
         }
-        if (renderScale > 0.6) {
-          if (nightGlow === undefined) nightGlow = createNightGlow();
-          nightGlow?.(filmLook(daylight, twilightAt(state.timeOfDay), wet), sunOnScreen(clip, seen.eye, sun));
-        }
         // Checkpoint-Marker halbtransparent oberhalb der Stadt zeichnen
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -31282,6 +31667,9 @@
         }
         gl.depthMask(true);
         gl.disable(gl.BLEND);
+        if (renderScale > 0.6)
+          nightGlow?.(filmLook(daylight, twilightAt(state.timeOfDay), wet), sunOnScreen(clip, seen.eye, sun));
+        rescuePicture();
         if(photoPending&&!benchmark)storeAlbumFrame();
         if (benchmark) {
           camera.pos = originalCamera;
@@ -31318,8 +31706,11 @@
         try {
           graphicsGeneration++;
           rebuildMainProgram();
-          boundsLocation = reflectBlocks && gl.getUniformLocation(program, "uBounds[0]");
-          probeX = probeZ = Infinity;
+          forgetReflections();
+          // A driver that gave up once gets less to do.
+          pace = createPace();
+          pace.step = 2;
+          pictureChecks = 3;
           roadAtlasReady = initRoadAtlas();
           grassAtlasReady = initGrassAtlas();
           streetAtlasReady = initStreetAtlas();
@@ -31348,7 +31739,7 @@
         }
       });
 
-      if (gl) {
+      if (gl && !graphicsRefused) {
         initParkedCars(); // Runde 20: parkende Autos verteilen
         initPedestrians(); // Runde 14: Fußgänger starten
         applyCar(); // Runde 9: gewähltes Fahrzeug anwenden
