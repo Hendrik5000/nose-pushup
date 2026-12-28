@@ -997,7 +997,10 @@ function HealthPage() {
                   className="rounded-2xl border border-border/70 bg-card/60 p-5 text-sm text-muted-foreground"
                 />
               ) : (
-                <ul className="grid gap-3 md:grid-cols-2">
+                <ol
+                  aria-label="Gesundheitsverlauf nach Tagen"
+                  className="grid gap-3 border-l-2 border-primary/30 pl-3"
+                >
                   {entries.map((e) => (
                     <li
                       key={e.day}
@@ -1005,7 +1008,14 @@ function HealthPage() {
                     >
                       <div>
                         <div className="font-semibold">
-                          {new Date(e.day).toLocaleDateString("de-DE")}
+                          <time dateTime={e.day}>
+                            {new Date(e.day + "T12:00:00").toLocaleDateString("de-DE", {
+                              weekday: "short",
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </time>
                           {(e.source === "health_connect" ||
                             e.source === "watch" ||
                             e.source?.startsWith("watch")) && (
@@ -1029,7 +1039,7 @@ function HealthPage() {
                       </div>
                     </li>
                   ))}
-                </ul>
+                </ol>
               )}
             </div>
             <div

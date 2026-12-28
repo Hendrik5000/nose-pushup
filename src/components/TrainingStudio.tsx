@@ -1,3 +1,4 @@
+import { LivePlan } from "./alo/LivePlan";
 import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -112,6 +113,7 @@ export function TrainingStudio({
   return (
     <details className="s3-analysis fit-insights rounded-2xl border border-border/70 bg-background/40 p-3">
       <AloDisclosureSummary title="Trainingsstudio" meta="50 Auswertungen" className="text-sm" />
+      <LivePlan key={userId} owner={userId} />
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
         Die Auswertungen basieren auf deinem geladenen Verlauf. Deine Ziele bleiben auf diesem
         Gerät.

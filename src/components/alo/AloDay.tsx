@@ -1,3 +1,4 @@
+import { DaySummary } from "./DaySummary";
 import { useEffect, useState } from "react";
 import { dayModes, dayView, recentApps, visibleShortcuts, type DayMode } from "@/lib/alo-day";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
@@ -90,6 +91,7 @@ export function AloDay({
         mode === "training" ? "Training" : mode === "evening" ? "Tagesabschluss" : "Für jetzt",
         view.ids,
       )}
+      {(mode === "morning" || mode === "evening") && <DaySummary owner={userId} />}
       {group("Zuletzt geöffnet", recent)}
       {recent.length > 0 && (
         <button
