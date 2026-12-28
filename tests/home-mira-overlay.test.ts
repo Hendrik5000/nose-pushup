@@ -67,8 +67,7 @@ test("Home voice handoff sends the recognized question directly to Mira after di
   assert.match(voiceDialog, /direkt an Mira übergeben/);
   assert.doesNotMatch(voiceDialog, /nichts\s+wird\s+automatisch\s+an Mira gesendet/);
   assert.doesNotMatch(voiceDialog, /Mira wird nicht automatisch kontaktiert/);
-  assert.match(handoff, /Kein Versand beim Öffnen/);
-  assert.match(handoff, /Kein automatisches Senden/);
+  assert.match(handoff, /Gesendet wird er erst, wenn du dort auf „Senden“ tippst/);
   assert.match(superAi, /alo-mira-autosend/);
   assert.match(superAi, /submitRef\.current\(text, messagesRef\.current/);
 });

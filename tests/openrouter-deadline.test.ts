@@ -16,7 +16,7 @@ test("OpenRouter request and reply parsing share one server deadline with cancel
   assert.match(server, /method: "POST",\s*signal,/);
   assert.match(
     server,
-    /return readOpenRouterReply\(response\);\s*\},\s*MIRA_PROVIDER_DEADLINE_MS,/,
+    /return readOpenRouterReply\(response, \{ complete: authoring \}\);\s*\},\s*authoring \? MIRA_AUTHORING_DEADLINE_MS : MIRA_PROVIDER_DEADLINE_MS,/,
   );
   assert.match(server, /if \(signal\.aborted\)/);
 });

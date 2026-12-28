@@ -97,10 +97,18 @@ test("active chat and drafts cannot cross accounts", () =>
   }));
 test("handoff UI is explicit and editable; ordinary search has no AI call", () => {
   const ui = readFileSync("src/components/alo/MiraHandoff.tsx", "utf8");
-  assert.match(ui, /textarea\s+aria-label="Text für Mira bearbeiten"/);
-  assert.match(ui, /Exakter Entwurf im Mira-Chat/);
-  assert.match(ui, /Vorhandenen Entwurf behalten/);
-  assert.match(ui, /Neuen Chat öffnen/);
+  assert.match(ui, /<textarea\s+ref=\{field\}\s+aria-label="Text für Mira bearbeiten"/);
+  assert.match(
+    ui,
+    /Mira bekommt nur diesen Text\. Gesendet wird er erst, wenn du dort auf „Senden“/,
+  );
+  assert.match(
+    ui,
+    /className="mh-existing">\s*\{existing\}/,
+    "an older draft is shown, not hidden",
+  );
+  assert.match(ui, /\["append", "Dazuschreiben"\]/);
+  assert.match(ui, /\["new", "Neuer Chat"\]/);
   assert.doesNotMatch(ui, /superAiChat|fetch\(|submit\(/);
   const search = readFileSync("src/components/alo/GlobalSearch.tsx", "utf8");
   assert.doesNotMatch(search, /superAiChat|toPayload|pickProvider/);
