@@ -699,21 +699,24 @@ html[data-design-style="hig"] ::selection {
   background: color-mix(in srgb, var(--design-hig-tint) 30%, transparent);
 }
 
-html[data-design-style="hig"] ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
+/* Only with a mouse: on a phone the bar would take 10px of the page and make it wider than the screen. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-design-style="hig"] ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
 
-html[data-design-style="hig"] ::-webkit-scrollbar-track,
-html[data-design-style="hig"] ::-webkit-scrollbar-corner {
-  background: transparent;
-}
+  html[data-design-style="hig"] ::-webkit-scrollbar-track,
+  html[data-design-style="hig"] ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 
-html[data-design-style="hig"] ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--foreground) 22%, transparent);
-  border: 3px solid transparent;
-  border-radius: 999px;
-  background-clip: content-box;
+  html[data-design-style="hig"] ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--foreground) 22%, transparent);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+  }
 }
 
 html[data-design-style="hig"] .alo-page-sidebar aside,

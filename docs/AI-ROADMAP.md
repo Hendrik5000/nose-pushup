@@ -679,6 +679,7 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - **Kopfzeile:** Neue Seiten nutzen `src/components/alo/AppPageHeader.tsx`; die Titelgröße steht einmal in `--alo-page-title` (`src/styles.css`). Eigene Kopfregeln der alten Designschichten wurden entfernt.
 - **Spiele:** `src/alo-game-page.css` ist die einzige Stelle für Menü, Werkzeugknöpfe, Laden und Fehler der Spieleseite. Zugriffsschutz, Sandbox, CSP und die gemeinsamen Spieleinstellungen sind unverändert.
 - **Einstellungen:** Unterseiten ohne verschachtelte Kästen und ohne farbige Randstreifen; Zustände bleiben über Schalter, Text und `aria-pressed` erkennbar.
+- **Schmale Handys:** Der Stil „hig“ zeichnet seine Bildlaufleiste nur noch mit Maus. Auf Handys nahm sie der Seite 10 px weg, dadurch war jede Seite beim Laden breiter als der Bildschirm.
 - **Offen:** Prüfung auf echten Handys und mit Bildschirmleser. Das Dart-Duell ist wegen des parallelen PR #893 nicht angefasst.
 
 ## Nachtrag 2026-11-18 – PR #198, Free-only-Sicherheitsprüfung und Zugriffsstatus
