@@ -148,7 +148,6 @@ html:root[data-design-style] main.alo-tablet-mira {
   &
     :is(
       .alo-mira-sketch-header,
-      .sport-ai-history,
       .sport-ai-chat-toolbar,
       .sport-ai-primary-card
     ) {

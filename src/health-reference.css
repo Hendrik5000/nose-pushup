@@ -456,24 +456,19 @@ html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .
     linear-gradient(135deg, rgba(18, 34, 62, 0.96), rgba(12, 19, 39, 0.95) 62%, rgba(12, 25, 45, 0.92));
   box-shadow: 0 20px 56px rgba(2, 7, 22, 0.34), 0 0 34px rgba(74, 156, 255, 0.06);
 }
-html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .health-bento-grid > .health-energy-card {
-  border-color: rgba(89, 207, 255, 0.34);
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(125, 84, 240, 0.24), transparent 52%),
-    linear-gradient(145deg, rgba(18, 47, 74, 0.94), rgba(17, 25, 49, 0.96));
-  box-shadow: inset 0 0 32px rgba(50, 185, 255, 0.06), 0 16px 42px rgba(2, 8, 25, 0.26);
-}
-html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .health-bento-grid > .health-activity-card,
-html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .health-bento-grid > .health-sleep-card {
-  border-color: rgba(143, 162, 220, 0.2);
+/* The same neutral surface as the rest of the page, so its ink stays readable in both modes. */
+html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .health-bento-grid > :is(.health-energy-card, .health-activity-card, .health-sleep-card) {
+  --health-blue-ink: var(--health-ink);
+  border-color: var(--health-line);
   border-radius: 1.5rem;
-  background: linear-gradient(145deg, rgba(17, 28, 50, 0.92), rgba(13, 19, 37, 0.96));
-  box-shadow: 0 14px 38px rgba(2, 8, 25, 0.24);
+  background: var(--health-panel);
+  color: var(--health-ink);
+  box-shadow: none;
 }
 html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .health-today-measurements {
   border: 1px solid rgba(140, 170, 227, 0.17);
   border-radius: 1.2rem;
-  background: rgba(5, 12, 28, 0.28);
+  background: light-dark(#fff, rgba(5, 12, 28, 0.28));
   padding: 0.85rem;
 }
 html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .health-hero-actions .health-hero-action {

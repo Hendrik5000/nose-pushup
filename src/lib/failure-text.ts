@@ -2,7 +2,8 @@ const OFFLINE = "Keine Verbindung zum Internet. Versuche es erneut, sobald du wi
 const UNREACHABLE = "Alo ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.";
 const SIGNED_OUT = "Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.";
 
-const isOnline = () => typeof navigator === "undefined" || navigator.onLine;
+/** Only a clear "no" counts: on the server the browser value is missing. */
+const isOnline = () => typeof navigator === "undefined" || navigator.onLine !== false;
 
 /** No answer from Alo's server, or one that does not come from Alo itself. */
 export class ServerUnreachable extends Error {

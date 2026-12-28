@@ -222,6 +222,8 @@ html body main.alo-battle-page {
     margin-top: 0.3rem;
   }
   & [data-format][aria-pressed="true"] {
+    /* The sport look paints every card, also a chosen one, with the plain card colour. */
+    background: var(--studio-accent) !important;
     box-shadow: 0 6px 16px -8px var(--studio-accent);
   }
 }

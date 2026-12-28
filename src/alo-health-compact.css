@@ -151,6 +151,7 @@ html:root body main.alo-health-compact.alo-health-page {
   --health-panel: light-dark(#f4f4f4, #171717);
   --health-ink: light-dark(#171717, #f3f3f3);
   --health-secondary: light-dark(#575757, #b5b5b5);
+  --health-muted: var(--health-secondary);
   --studio-paper: var(--health-paper);
   --studio-panel: var(--health-panel);
   --studio-ink: var(--health-ink);

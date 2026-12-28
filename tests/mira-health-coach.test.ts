@@ -23,5 +23,4 @@ test("Old Coach route preserves its archive and gives a direct Mira entry", () =
   const route = read("routes/_authenticated/coach.tsx");
   assert.match(route, /to="\/ai"[\s\S]*Health Coach direkt in Mira öffnen/);
   assert.match(route, /STORAGE_KEY = "coach-chat-v1"/);
-  assert.match(route, /<SuperAiPage userId=\{user.id\}/);
 });

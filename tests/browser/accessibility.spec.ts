@@ -107,13 +107,23 @@ test("the keyboard focus never stops underneath the bottom bars", async ({ membe
     const hidden: string[] = [];
     for (let step = 0; step < 40; step++) {
       await page.keyboard.press("Tab");
-      const covered = await page.evaluate(() => {
+      const covered = await page.evaluate(async () => {
         const element = document.activeElement;
         if (!element || element === document.body) return null;
-        const { x, y, width, height } = element.getBoundingClientRect();
-        const top = document.elementFromPoint(x + width / 2, y + Math.min(height / 2, 200));
-        const bar = top?.closest("nav");
-        return bar && !bar.contains(element) ? element.textContent : null;
+        const isCovered = () => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          const top = document.elementFromPoint(x + width / 2, y + Math.min(height / 2, 200));
+          const bar = top?.closest("nav");
+          return !!bar && !bar.contains(element);
+        };
+        // The page glides to the next element: only where it comes to rest counts.
+        for (let still = 0, last = NaN; isCovered() && still < 10;) {
+          await new Promise((done) => requestAnimationFrame(done));
+          const { y } = element.getBoundingClientRect();
+          still = y === last ? still + 1 : 0;
+          last = y;
+        }
+        return isCovered() ? element.textContent : null;
       });
       if (covered) hidden.push(covered);
     }

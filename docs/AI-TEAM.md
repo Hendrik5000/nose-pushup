@@ -1884,6 +1884,12 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Jarvis | unbekannt / OpenAI | Nutzerwunsch: UI Skills gemeinsam in Alo verankern | Lokal geprüft; PR/CI offen | `AGENTS.md`, `CLAUDE.md`, `docs/design/ALO-UI-PRACTICE.md`, `.agents/skills/alo-ui-practice/SKILL.md`, Register/Roadmap. Öffentlichen Katalog von 1027 Einträgen abgerufen; erste zwei Listen-Skills (Root/Baseline), Improve UI, Create DESIGN.md gelesen. Eigene gemeinsame Anleitung mit Router, prüfbaren Baseline-Regeln, Nachweiskette und PR-Checkliste erstellt. Skill-Validator bestanden; keine fremden Skripte oder App-Laufzeitänderungen. Andere Agenten müssen neue Projektanleitung in ihrer Sitzung laden; nicht als Modelltraining ausgegeben. |
 
 
+## 2026-12-28 · Verlässliche Seiten bei Serverfehlern und schlechter Verbindung
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag „Verbessere weiter nach deinen Vorstellungen“ | Training geht bei Netzausfall nicht mehr verloren (Lauf, Calisthenics-Sätze, Programmtage). Seiten sagen „konnte nicht geladen werden“ mit „Erneut versuchen“, statt Nullen oder leere Listen zu zeigen. Fehlertexte aus Datenbank, Browser und Server erscheinen nicht mehr. Sport-Variante: Der Coach stürzte ab, Gesundheit und Mira waren im hellen Design teils unlesbar; beides behoben. |
+
 ## 2026-12-27 · Leitstelle: manuelle Zuständigkeiten und Doppelarbeit
 
 | Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |

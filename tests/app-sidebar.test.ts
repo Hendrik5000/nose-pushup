@@ -133,12 +133,13 @@ test("Alo Trainingsübersicht shares responsive active training navigation", () 
   assert.match(dashboard, /lg:grid-cols-\[210px_minmax\(0,1fr\)\]/);
 });
 
-test("Alo Coach shares responsive active training navigation across Classic and Sport views", () => {
+test("Alo Coach is one page with the training navigation for every design style", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/_authenticated/coach.tsx"), "utf8");
-  assert.equal((route.match(/<HomeAppMenuSidebar/g) ?? []).length, 2);
-  assert.equal((route.match(/<TrainingActionsSidebar activePage="coach" \/>/g) ?? []).length, 2);
-  assert.equal((route.match(/ariaLabel="Training"/g) ?? []).length, 2);
+  assert.equal((route.match(/<HomeAppMenuSidebar/g) ?? []).length, 1);
+  assert.equal((route.match(/<TrainingActionsSidebar activePage="coach" \/>/g) ?? []).length, 1);
+  assert.equal((route.match(/ariaLabel="Training"/g) ?? []).length, 1);
+  assert.doesNotMatch(route, /DesignView|classic-only|sport-only/);
   assert.match(route, /lg:grid-cols-\[210px_minmax\(0,1fr\)\]/);
   assert.match(route, /lg:row-start-2/);
   // The field for writing stays above the dock instead of below the end of the window.
@@ -146,7 +147,6 @@ test("Alo Coach shares responsive active training navigation across Classic and 
     route,
     /h-\[calc\(var\(--app-viewport-height,100dvh\)-var\(--homebar-bottom-space,0px\)/,
   );
-  assert.match(route, /<SuperAiPage userId=\{user\.id\} \/>/);
 });
 
 test("Marketplace shares responsive collection navigation without displaying duplicate controls", () => {

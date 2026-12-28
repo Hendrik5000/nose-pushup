@@ -2879,6 +2879,16 @@ tests/theme.test.ts
 - [x] Lokale Aufnahmen aus Chromium mit Software-WebGL, festen Kameras und fünf Garagenmodellen. Kein Push oder Deployment.
 - [ ] Bildrate und Speicherbedarf der detaillierten Stadt auf echten Mobilgeräten messen.
 
+## 2026-12-28 · Verlässliche Seiten bei Serverfehlern und schlechter Verbindung · Claude Code
+
+- [x] **Nichts geht verloren:** Ein Lauf ohne Netz bleibt auf dem Gerät und wird später gesendet. Calisthenics-Sätze überstehen Speicherfehler und Neuladen (`src/lib/cali-session.ts`, 6 Stunden). Wartende Einträge früherer Besuche sendet Alo beim Start von selbst.
+- [x] **Ehrliche Seiten:** Neue Seiten lesen mit `usePageData` und `rowsOrThrow` (`src/lib/page-data.ts`) und zeigen `LoadWaiting` und `LoadProblem` (`src/components/alo/LoadProblem.tsx`). Unbekannte Zahlen sind „–“, nie 0. Nach dem Ende eines Netzausfalls lädt die Seite von selbst neu.
+- [x] **Fehlertexte:** `describeFailure` (`src/lib/failure-text.ts`) lässt nur eigene Sätze durch. `src/lib/server-fn-fetch.ts` erkennt fremde Fehlerseiten; vorher galten sie bei Server-Funktionen teils als Erfolg.
+- [x] **Einstellungen:** Ein Schalter springt zurück, wenn das Speichern scheitert. Solange das Profil unbekannt ist, sind Schalter gesperrt.
+- [x] **Programme:** „Programm beenden“ fragt nach; nach dem letzten Tag erscheint das Zertifikat.
+- [x] **Sport-Variante:** Der Coach ist in jedem Stil dieselbe Seite; die eigene Sport-Fassung stürzte ab. Gesundheit und Mira folgen Hell und Dunkel. `filled-account.spec.ts` prüft jetzt auch diesen Stil.
+- [ ] **Offen:** Echtes Handy und Bildschirmleser. Bricht die Anmeldung beim Abgleich weg, meldet `alo-sync.ts` noch „Konto geändert“.
+
 ## 2026-12-20 · Neonhain Reflexionen · Codex
 
 - [x] PR #560 für dd7b3086 geöffnet. Lint & Build und Android Agent Build grün. Beide Vercel-Vorschauen durch Ratenlimit blockiert.
