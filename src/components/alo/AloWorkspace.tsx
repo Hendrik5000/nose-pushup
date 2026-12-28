@@ -25,6 +25,11 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FocusModeCard } from "@/components/alo/FocusModeCard";
+import {
+  normalizeFocusState,
+  shouldFilterFocusDistractions,
+  type FocusState,
+} from "@/lib/focus-mode";
 import { TodayOverviewCard } from "@/components/alo/TodayOverviewCard";
 import {
   ALO_EVENT,
@@ -480,6 +485,13 @@ function Today({
   const [taskOwnerEpoch] = useState(getAloOwnerEpoch);
   const [status, setStatus] = useState("");
   const [chatState, setChatState] = useState<"loading" | "ready" | "error">("loading");
+  const [focusFiltered, setFocusFiltered] = useState(
+    () =>
+      getAloOwner() === userId &&
+      shouldFilterFocusDistractions(
+        normalizeFocusState(readLocal<FocusState>("focus", { endsAt: null })),
+      ),
+  );
   const [important, setImportant] = useState<
     Array<{
       room: LocalRoom;
@@ -597,12 +609,18 @@ function Today({
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
+    if (focusFiltered) {
+      setImportant([]);
+      setChatState("loading");
+      return;
+    }
     let active = true;
     void (async () => {
       const prefs = loadChatPrefs(userId);
       const rooms = (await loadRoomsForUser(userId)).filter((r) =>
         prefs.favoriteRoomIds.includes(r.id),
       );
+      if (!active || getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch) return;
       const results = await Promise.all(
         rooms.map(async (room) => {
           const { messages, available } = await loadMessages(userId, { kind: "room", id: room.id });
@@ -616,7 +634,7 @@ function Today({
           };
         }),
       );
-      if (active) {
+      if (active && getAloOwner() === userId && getAloOwnerEpoch() === taskOwnerEpoch) {
         setImportant(aggregateUnread(prefs, results, userId).targets);
         setChatState("ready");
         setStatus(
@@ -634,7 +652,7 @@ function Today({
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, focusFiltered, taskOwnerEpoch]);
   const nextTask = priorityTasks(
     rows.filter((row) => row.kind !== "task" || (!row.conflict && !isTaskWaiting(row.body, today))),
     1,
@@ -707,7 +725,10 @@ function Today({
         }}
         onNavigate={onNavigate}
       />
-      <div className="alo-priority-cards" aria-label="Deine zwei wichtigsten Karten">
+      <div
+        className="alo-priority-cards"
+        aria-label={focusFiltered ? "Deine wichtigsten Aufgaben" : "Deine zwei wichtigsten Karten"}
+      >
         <article className="alo-card">
           <p className="text-xs text-primary">
             {upcoming.filter((t) => new Date(String(t.body.due)).getTime() <= now).length} fällig ·{" "}
@@ -749,57 +770,59 @@ function Today({
             </button>
           )}
         </article>
-        <article className="alo-card">
-          <p className="text-xs text-primary">
-            {chatState === "loading"
-              ? "Wichtige Chats werden geladen"
-              : chatState === "error"
-                ? "Chat-Status nicht verfügbar"
-                : important.length
-                  ? `${important.reduce((sum, r) => sum + r.unread, 0)} ungelesen in Favoriten (lokal geladene Nachrichten)`
-                  : "Noch keine Favoriten"}
-          </p>
-          <h3 className="font-semibold">
-            {[...important].sort((a, b) => b.unread - a.unread)[0]?.room.name ??
-              "Deine wichtigen Chats"}
-          </h3>
-          <p className="line-clamp-2 text-sm text-muted-foreground">
-            {[...important].sort((a, b) => b.unread - a.unread)[0]?.text ??
-              "Öffne Nexus und markiere einen Raum als Favoriten."}
-          </p>
-          {chatState === "ready" && important.length > 0 && (
-            <ul
-              aria-label="Ungelesene Nachrichten pro favorisiertem Nexus-Raum"
-              className="space-y-1 text-sm"
+        {!focusFiltered && (
+          <article className="alo-card">
+            <p className="text-xs text-primary">
+              {chatState === "loading"
+                ? "Wichtige Chats werden geladen"
+                : chatState === "error"
+                  ? "Chat-Status nicht verfügbar"
+                  : important.length
+                    ? `${important.reduce((sum, r) => sum + r.unread, 0)} ungelesen in Favoriten (lokal geladene Nachrichten)`
+                    : "Noch keine Favoriten"}
+            </p>
+            <h3 className="font-semibold">
+              {[...important].sort((a, b) => b.unread - a.unread)[0]?.room.name ??
+                "Deine wichtigen Chats"}
+            </h3>
+            <p className="line-clamp-2 text-sm text-muted-foreground">
+              {[...important].sort((a, b) => b.unread - a.unread)[0]?.text ??
+                "Öffne Nexus und markiere einen Raum als Favoriten."}
+            </p>
+            {chatState === "ready" && important.length > 0 && (
+              <ul
+                aria-label="Ungelesene Nachrichten pro favorisiertem Nexus-Raum"
+                className="space-y-1 text-sm"
+              >
+                {important.map(({ room, unread }) => (
+                  <li key={room.id}>
+                    {room.name}: {unread} ungelesen
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link
+              className="alo-text-action"
+              to="/chat"
+              onClick={() => {
+                const room = [...important].sort((a, b) => b.unread - a.unread)[0]?.room;
+                if (room)
+                  window.sessionStorage.setItem(
+                    "alo-open-nexus",
+                    JSON.stringify({ kind: "room", id: room.id }),
+                  );
+                onNavigate();
+              }}
             >
-              {important.map(({ room, unread }) => (
-                <li key={room.id}>
-                  {room.name}: {unread} ungelesen
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link
-            className="alo-text-action"
-            to="/chat"
-            onClick={() => {
-              const room = [...important].sort((a, b) => b.unread - a.unread)[0]?.room;
-              if (room)
-                window.sessionStorage.setItem(
-                  "alo-open-nexus",
-                  JSON.stringify({ kind: "room", id: room.id }),
-                );
-              onNavigate();
-            }}
-          >
-            In Nexus öffnen →
-          </Link>
-        </article>
+              In Nexus öffnen →
+            </Link>
+          </article>
+        )}
       </div>
       <button className="alo-btn-primary w-full" onClick={onCapture}>
         Etwas festhalten
       </button>
-      <FocusModeCard />
+      <FocusModeCard onFilterChange={setFocusFiltered} onNavigate={onNavigate} />
       {taskConflicts.length > 0 && (
         <section className="space-y-2 min-w-0" aria-label="Aufgabenkonflikte">
           <h3 className="font-semibold">
