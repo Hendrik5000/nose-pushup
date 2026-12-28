@@ -1,3 +1,5 @@
+import { background, backgrounds } from "@/lib/conversation-layout";
+import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { chatRowSummary } from "@/lib/alo-ui";
 import { RoomTools } from "@/components/alo/RoomTools";
 import { ALO_REMOTE_EVENT, cloudEnabled } from "@/lib/alo-store";
@@ -243,6 +245,21 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const lastScrollScope = useRef("");
   const lastScrollTop = useRef(0);
   const [awayFromLatest, setAwayFromLatest] = useState(false);
+  const wallpaperKey = userId ? scopedStorageKey("alo-nexus-wallpaper", userId) : "";
+  const [wall, setWall] = useState({ key: "", value: background(null), failed: false });
+  useEffect(() => {
+    if (!wallpaperKey) return;
+    try {
+      setWall({
+        key: wallpaperKey,
+        value: background(localStorage.getItem(wallpaperKey)),
+        failed: false,
+      });
+    } catch {
+      setWall({ key: wallpaperKey, value: "plain", failed: true });
+    }
+  }, [wallpaperKey]);
+  const paper = wall.key === wallpaperKey ? wall.value : "plain";
   const scrollScope = userId && active ? JSON.stringify([userId, active.kind, active.id]) : "";
   const [outbox, setOutbox] = useState<NexusOutgoing[]>([]);
   const outboxRef = useRef(outbox);
@@ -1888,6 +1905,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             <div
               ref={messageListRef}
               className="sport-chat-message-list nx-thread"
+              data-paper={paper}
               onScroll={(event) => {
                 const { scrollTop } = event.currentTarget;
                 // Turning the device or opening the menu changes the height. Only scrolling up
@@ -2158,6 +2176,31 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           }}
           onExport={() => void exportActive()}
         >
+          <label className="flex flex-wrap items-center justify-between gap-2 p-3">
+            Chat-Hintergrund
+            <select
+              className="rounded-lg bg-muted p-2"
+              value={paper}
+              onChange={(event) => {
+                const value = background(event.target.value);
+                try {
+                  localStorage.setItem(wallpaperKey, value);
+                  setWall({ key: wallpaperKey, value, failed: false });
+                } catch {
+                  setWall({ key: wallpaperKey, value: paper, failed: true });
+                }
+              }}
+            >
+              {Object.entries(backgrounds).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {wall.key === wallpaperKey && wall.failed && (
+            <p role="status">Hintergrund konnte nicht gelesen oder gespeichert werden.</p>
+          )}
           {active.kind === "room" && (
             <RoomTools
               key={active.id}

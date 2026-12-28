@@ -2095,3 +2095,6 @@ button.nx-head-title:enabled:is(:hover, :active) {
     border-radius: 22px;
   }
 }
+.nx-thread[data-paper="dusk"] {background-image:linear-gradient(155deg,#ff975522,transparent 58%,#ab6af525)}
+.nx-thread[data-paper="sea"] {background-image:radial-gradient(ellipse at bottom,#00b5ae2b,transparent 78%)}
+.nx-thread[data-paper="dots"] {background-image:radial-gradient(circle,#81818e38 1px,transparent 1.2px);background-size:18px 18px}

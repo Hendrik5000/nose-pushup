@@ -1,3 +1,4 @@
+import { gameShelf, shelves } from "@/lib/alo-day";
 import { PrivateGameSettingsBridge } from "@/components/settings/PrivateGameSettingsBridge";
 import { NeonhainSaveControls } from "@/components/NeonhainSaveControls";
 import { NeonhainPhotoExport } from "@/components/NeonhainPhotoExport";
@@ -111,11 +112,8 @@ function GamesCatalog() {
   const [detailsGame, setDetailsGame] = useState<PrivateGameId | null>(null);
   const latest = lastAvailableGame(gameExtras, available);
   const latestEntry = GAMES.find((entry) => entry.game === latest);
-  const ordered = filterGamesByInput(GAMES, inputFilter).sort(
-    (a, b) =>
-      Number((gameExtras.favorites ?? []).includes(b.game)) -
-      Number((gameExtras.favorites ?? []).includes(a.game)),
-  );
+  const [shelf, setShelf] = useState<keyof typeof shelves>("all");
+  const ordered = gameShelf(filterGamesByInput(GAMES, inputFilter), gameExtras, shelf);
   const toggleFavorite = (game: PrivateGameId) => {
     if (!accountId) {
       setFavoriteMessage("Melde dich an, um Spielfavoriten zu speichern.");
@@ -165,6 +163,22 @@ function GamesCatalog() {
         )}
         <section aria-labelledby="alo-games-library-title">
           <h2 id="alo-games-library-title">Alo-Spiele</h2>
+          <div className="flex flex-wrap gap-2 px-2" role="group" aria-label="Spielesammlung">
+            {(Object.keys(shelves) as Array<keyof typeof shelves>).map((id) => (
+              <button
+                type="button"
+                className="min-h-11 rounded-full bg-muted px-3 text-xs aria-pressed:bg-foreground aria-pressed:text-background"
+                key={id}
+                aria-pressed={shelf === id}
+                onClick={() => {
+                  setShelf(id);
+                  setDetailsGame(null);
+                }}
+              >
+                {shelves[id]}
+              </button>
+            ))}
+          </div>
           <div
             className="flex flex-wrap gap-2 px-2 py-2"
             role="group"
@@ -192,6 +206,7 @@ function GamesCatalog() {
           </div>
           <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
             {ordered.length} {ordered.length === 1 ? "Spiel" : "Spiele"}
+            {!ordered.length && " · Wähle eine andere Sammlung oder Steuerung."}
           </p>
           {favoriteMessage && (
             <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
