@@ -1,4 +1,6 @@
 export const MIRA_PROVIDER_DEADLINE_MS = 35_000;
+/** A whole app takes longer to write than a chat answer. */
+export const MIRA_AUTHORING_DEADLINE_MS = 55_000;
 export const MIRA_CHAT_DEADLINE_MS = 45_000;
 export const MIRA_CONTEXT_DEADLINE_MS = 10_000;
 

@@ -20,3 +20,24 @@ export function describeMiraFailure(error: unknown, online = true): string {
     return UNREACHABLE;
   return message;
 }
+
+/** Sent by the server when the provider stopped in the middle; half an app cannot be used. */
+export const MIRA_ANSWER_CUT_OFF =
+  "Der Entwurf wurde zu lang und ist mittendrin abgebrochen. Beschreib die Idee etwas kleiner, zum Beispiel mit weniger Fragen, und versuche es noch einmal.";
+
+/** The provider answered, but not with an app Alo can show. */
+export class MiraDraftUnusable extends Error {
+  constructor(cause: unknown) {
+    super("Mira draft cannot be shown", { cause });
+    this.name = "MiraDraftUnusable";
+  }
+}
+
+/** Says what went wrong while building an app, so the person knows what helps. */
+export function describeMiraBuildFailure(error: unknown, online = true): string {
+  const reason =
+    error instanceof MiraDraftUnusable
+      ? "Die KI hat diesmal keinen brauchbaren Entwurf geliefert. Versuche es noch einmal oder beschreib die Idee etwas genauer."
+      : describeMiraFailure(error, online);
+  return `${reason}${/bleibt erhalten/.test(reason) ? "" : " Dein Text bleibt erhalten."} Es wurde nichts veröffentlicht.`;
+}
