@@ -46,6 +46,12 @@ Eine detaillierte Übersicht über Aufbau, Routen, Datenbank, Mira, Nexus, Tests
 
 Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein ist kein Beleg für einen erfolgreichen Push, Test oder Live-Deploy; solche Ergebnisse müssen separat geprüft werden.
 
+## 2026-12-28 · Mira baut Apps zuverlässig, „Mit Mira besprechen“ · Claude Code
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Playground meldete bei „Ein Quiz über Dortmund“ nur „konnte nicht sicher erstellt werden“; Dialog „Mit Mira besprechen“ überladen | App-Entwürfe bekommen Platz für die ganze Antwort, kleine Schreibfehler werden vor der unveränderten strengen Prüfung berichtigt, Fehler nennen den Grund. Der Dialog zeigt den Text einmal, als Blatt am unteren Rand. |
+
 ## Laufender Arbeitsnachweis – 2026-12-08
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
@@ -64,6 +70,12 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Alo startet schneller, erstes Bild in den eigenen Farben | Lokal gemessen und geprüft; CI, echtes Handy und Live offen. Neu: `scripts/vite-client-chunks.ts`, `src/components/alo/` (`AloStartFrame.tsx`, `LazyPartNotice.tsx`, `lazy-part.tsx`, `background-parts.ts`, `alo-lazy-part.css`, `alo-start-frame.css`), `src/components/marketplace/lazy-manifest-view.ts`, `src/components/mira/mira-page-parts.ts`, `src/components/ui/sidebar-tooltip.tsx`, `src/lib/mira-local-intent.ts`, `src/lib/start-script.ts`, `src/virtual-modules.d.ts`, `tests/start-script.test.ts`, `tests/start-weight.test.ts`, `tests/browser/start.spec.ts`. Geändert: `vite.config.ts`, `src/routes/__root.tsx`, `src/routes/_authenticated/route.tsx`, `src/routes/_authenticated/games.tsx`, `src/components/ui/sidebar.tsx`, `src/components/mira/SuperAiPage.tsx`, `src/components/mira/MiraLocal.tsx`, `src/components/marketplace/MiraMarketplaceDraftPreview.tsx`, `src/lib/alo-area-dock.ts`, `src/lib/dynamic-import-recovery.ts`, `src/lib/private-game-policy.ts`, `src/lib/theme.ts`, sechs vorhandene Testdateien, `docs/design/ALO-UI-PRACTICE.md`, Register und Roadmap. Keine Datenbank, keine neuen Pakete, kein Merge. |
+
+## 2026-12-28 · Neonhain-Startmenü mit Alo-Dock · Claude Code
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Startmenü von Neonhain Vector war ein schwarzer Textkasten, das Alo-Dock fehlte | Die Stadt ist jetzt das Titelbild, darunter Start, Anzugwahl als vier Kacheln und die vier Bereiche als eine Liste. Das Spiel meldet seinen Bildschirm; Alo zeigt das Dock nur im Start- und Endmenü, nie während Fahrt oder Pause. |
 
 ## Arbeitsnachtrag – 2026-12-19 · Mira-Eingabe
 

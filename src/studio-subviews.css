@@ -52,7 +52,7 @@ html:root [data-studio-detail] {
   overflow: auto;
 }
 html:root .alo-games-page > section[role="alert"] h1 {
-  color: #f7fbff;
+  color: var(--foreground);
 }
 .alo-games-page > section[role="alert"] a {
   min-height: 44px;

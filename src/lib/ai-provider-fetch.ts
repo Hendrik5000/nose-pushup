@@ -1,3 +1,5 @@
+import { MIRA_ANSWER_CUT_OFF } from "@/lib/mira-failure";
+
 /** Never follow a provider redirect: it could forward BYOK credentials or private input.
  * `error` is not implemented by the deployed worker fetch runtime; inspect manual responses.
  */
@@ -30,7 +32,10 @@ export async function fetchAiProvider(
 }
 
 /** Never expose parser errors or provider body fragments to callers. */
-export async function readOpenRouterReply(response: Response): Promise<string> {
+export async function readOpenRouterReply(
+  response: Response,
+  { complete = false }: { complete?: boolean } = {},
+): Promise<string> {
   let data: unknown;
   try {
     data = await response.json();
@@ -39,6 +44,13 @@ export async function readOpenRouterReply(response: Response): Promise<string> {
   }
   const choices = data && typeof data === "object" ? (data as { choices?: unknown }).choices : null;
   const first = Array.isArray(choices) ? choices[0] : null;
+  if (
+    complete &&
+    first &&
+    typeof first === "object" &&
+    (first as { finish_reason?: unknown }).finish_reason === "length"
+  )
+    throw new Error(MIRA_ANSWER_CUT_OFF);
   const message =
     first && typeof first === "object" ? (first as { message?: unknown }).message : null;
   const content =

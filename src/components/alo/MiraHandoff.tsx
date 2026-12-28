@@ -1,15 +1,23 @@
-import { useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { useRef, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { ArrowUpRight, MessageCircle, X } from "lucide-react";
 import { ContentActionButton } from "./ContentActionButton";
 import { useNavigate } from "@tanstack/react-router";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { MiraSpark } from "@/components/mira/MiraSpark";
+import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import {
   currentMiraSession,
   handoffToMira,
-  previewMiraDraft,
   readMiraDraft,
   type MiraDraftChoice,
 } from "@/lib/mira-handoff";
+import "./mira-handoff.css";
+
+/** Closing the sheet leaves everything as it is, so only the two ways to go on are offered. */
+const CHOICES = [
+  ["append", "Dazuschreiben"],
+  ["new", "Neuer Chat"],
+] as const satisfies readonly (readonly [MiraDraftChoice, string])[];
 
 export function MiraHandoff({
   userId,
@@ -50,7 +58,7 @@ export function MiraHandoff({
       setStatus("Mira-Entwurf konnte nicht gelesen werden. Es wurde nichts geändert.");
     }
   };
-  const preview = previewMiraDraft(existing, incoming, choice);
+  const hasDraft = existing.trim() !== "";
   const confirm = () => {
     try {
       handoffToMira({ userId, sessionId, expectedDraft: existing, text: incoming, choice });
@@ -76,74 +84,89 @@ export function MiraHandoff({
           {status}
         </p>
       )}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="alo-dialog max-h-[85dvh] overflow-y-auto">
-          <DialogTitle>Mit Mira besprechen</DialogTitle>
-          <DialogDescription>
-            Nur dieser ausgewählte Text aus {source} wird übernommen, keine Anhänge oder weiteren
-            Quelldaten. Kein Versand beim Öffnen; erst „Senden“ im Mira-Chat startet die KI-Anfrage.
-            Dabei gelten der dortige Chatverlauf und deine bestehenden Datenfreigaben.
-          </DialogDescription>
-          <label className="space-y-2 text-sm">
-            Text für Mira bearbeiten
-            <textarea
-              aria-label="Text für Mira bearbeiten"
-              className="min-h-36 w-full rounded-xl border bg-background p-3"
-              value={incoming}
-              onChange={(event) => setIncoming(event.target.value)}
-            />
-          </label>
-          {existing.trim() && (
-            <fieldset className="space-y-2 text-sm">
-              <legend className="font-semibold">Ein Mira-Entwurf ist bereits vorhanden</legend>
-              {(
-                [
-                  ["keep", "Vorhandenen Entwurf behalten · nichts übernehmen"],
-                  ["append", "Diesen Text an den vorhandenen Entwurf anhängen"],
-                  ["new", "Neuen Chat öffnen · bisherigen Entwurf behalten"],
-                ] as const
-              ).map(([value, title]) => (
-                <label key={value} className="flex min-h-11 items-center gap-2">
-                  <input
-                    type="radio"
-                    name="mira-draft-choice"
-                    value={value}
-                    checked={choice === value}
-                    onChange={() => setChoice(value)}
-                  />
-                  {title}
-                </label>
-              ))}
-            </fieldset>
-          )}
-          <div className="space-y-2">
-            <p className="text-sm font-semibold">Exakter Entwurf im Mira-Chat</p>
-            <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-secondary/50 p-3 text-xs">
-              {preview}
-            </pre>
-          </div>
-          <button
-            type="button"
-            className="alo-btn-primary min-h-11"
-            disabled={!preview.trim()}
-            onClick={confirm}
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="mh-backdrop" />
+          <Dialog.Content
+            className="mh-sheet"
+            onOpenAutoFocus={(event) => {
+              // A phone keyboard would hide what this is about before anyone has read it.
+              if (window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) return;
+              event.preventDefault();
+              (event.currentTarget as HTMLElement).focus();
+            }}
           >
-            {choice === "keep"
-              ? "Vorhandenen Entwurf öffnen"
-              : choice === "new"
-                ? "Neuen Chat mit Entwurf öffnen"
-                : "Entwurf in Mira öffnen"}
-          </button>
-          <p className="text-xs text-muted-foreground">
-            Kein automatisches Senden. Keine zusätzlichen Anbieter oder Datenfreigaben.
-          </p>
-          {status && (
-            <p role="status" className="text-sm">
-              {status}
-            </p>
-          )}
-        </DialogContent>
-      </Dialog>
+            <header className="mh-head">
+              <span className="mh-spark" aria-hidden="true">
+                <MiraSpark />
+              </span>
+              <Dialog.Title>Mit Mira besprechen</Dialog.Title>
+              <Dialog.Close className="mh-close" aria-label="Schließen">
+                <X aria-hidden="true" />
+              </Dialog.Close>
+            </header>
+
+            {hasDraft && (
+              <fieldset className="mh-choice">
+                <legend>In Mira wartet noch ein Text von dir</legend>
+                <p tabIndex={0} role="group" aria-label="Dein Text in Mira" className="mh-existing">
+                  {existing}
+                </p>
+                <div>
+                  {CHOICES.map(([value, title]) => (
+                    <label key={value}>
+                      <input
+                        type="radio"
+                        name="mira-draft-choice"
+                        value={value}
+                        checked={choice === value}
+                        onChange={() => setChoice(value)}
+                      />
+                      <span>{title}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            <div className="mh-text">
+              <span aria-hidden="true">
+                {source.charAt(0).toLocaleUpperCase("de-DE") + source.slice(1)}
+              </span>
+              <HandoffText value={incoming} onChange={setIncoming} />
+            </div>
+
+            <button type="button" className="mh-go" disabled={!incoming.trim()} onClick={confirm}>
+              {hasDraft && choice === "new" ? "In neuem Chat öffnen" : "In Mira öffnen"}
+              <ArrowUpRight aria-hidden="true" />
+            </button>
+            <Dialog.Description className="mh-note">
+              Mira bekommt nur diesen Text. Gesendet wird er erst, wenn du dort auf „Senden“ tippst.
+            </Dialog.Description>
+            {status && (
+              <p role="alert" className="mh-status">
+                {status}
+              </p>
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </>
+  );
+}
+
+/** Exactly what will stand in Mira's field; the same text is not shown a second time. */
+function HandoffText({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  useAutoGrowTextarea(field, value, 280);
+  return (
+    <textarea
+      ref={field}
+      aria-label="Text für Mira bearbeiten"
+      rows={3}
+      value={value}
+      placeholder="Was möchtest du Mira fragen?"
+      onChange={(event) => onChange(event.target.value)}
+    />
   );
 }

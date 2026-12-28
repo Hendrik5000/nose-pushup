@@ -3,8 +3,10 @@ import {
   type CalculatorInput,
   type CalculatorResult,
 } from "./marketplace-calculator";
+import { plainMiraLine, tidyMiraManifest } from "./marketplace-manifest-tidy";
 import { inspectMazeRows, type MazeLevel } from "./marketplace-maze";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
+import { MiraDraftUnusable } from "@/lib/mira-failure";
 import { toPayload, type ProviderConfig } from "@/lib/ai-providers";
 import {
   getMarketplaceAuthorAction,
@@ -912,7 +914,14 @@ export function buildMarketplaceMiraRequest(
   provider: ProviderConfig,
   previousManifestInput?: unknown,
 ): MarketplaceMiraRequest {
-  const prompt = safeText(goal, MARKETPLACE_MAX_GOAL_CHARS, "App-Ziel");
+  // Ideas are typed freely, with line breaks and links. Only plain words go to Mira.
+  const prompt = safeText(
+    plainMiraLine(goal)
+      .replace(/[<>]/g, " ")
+      .replace(/\b(javascript|vbscript|data)\s*:/gi, "$1 "),
+    MARKETPLACE_MAX_GOAL_CHARS,
+    "App-Ziel",
+  );
   const previousManifest =
     previousManifestInput === undefined || previousManifestInput === null
       ? null
@@ -946,13 +955,13 @@ export function parseMarketplaceMiraManifestReply(
   const candidates = [text];
   const codeFence = /^```(?:json)?\s*\n?([\s\S]*?)\n?```$/i.exec(text);
   if (codeFence) candidates.unshift(codeFence[1].trim());
-  const trailing = extractTrailingMarketplaceJson(text);
-  if (trailing && !candidates.includes(trailing)) candidates.push(trailing);
+  for (const found of [extractTrailingMarketplaceJson(text), extractEmbeddedMarketplaceJson(text)])
+    if (found && !candidates.includes(found)) candidates.push(found);
 
   let lastError: unknown;
   for (const candidate of candidates) {
     try {
-      let parsed: unknown = JSON.parse(candidate) as unknown;
+      let parsed: unknown = parseLooseJson(candidate);
       if (typeof parsed === "string") parsed = JSON.parse(parsed) as unknown;
       if (
         isRecord(parsed) &&
@@ -962,7 +971,13 @@ export function parseMarketplaceMiraManifestReply(
         if (parsed.reply !== undefined && typeof parsed.reply !== "string") continue;
         parsed = parsed.manifest ?? parsed.alo_app;
       }
-      return validateMarketplaceAuthoredManifest(applySafeMiraIconFallback(parsed, fallbackIcon));
+      const draft = applySafeMiraIconFallback(parsed, fallbackIcon);
+      try {
+        return validateMarketplaceAuthoredManifest(draft);
+      } catch {
+        // Small slips are put right once; the same strict check has the last word.
+        return validateMarketplaceAuthoredManifest(tidyMiraManifest(draft));
+      }
     } catch (error) {
       lastError = error;
     }
@@ -973,6 +988,29 @@ export function parseMarketplaceMiraManifestReply(
   )
     throw lastError;
   throw new Error("Mira hat kein gültiges JSON-Manifest zurückgegeben. Bitte neu entwerfen.");
+}
+
+/** Models sometimes leave a comma before a closing bracket. */
+function parseLooseJson(source: string): unknown {
+  try {
+    return JSON.parse(source) as unknown;
+  } catch (error) {
+    const repaired = source.replace(/,(\s*[}\]])/g, "$1");
+    if (repaired === source) throw error;
+    return JSON.parse(repaired) as unknown;
+  }
+}
+
+/** The app may stand between thoughts and a friendly closing line. */
+function extractEmbeddedMarketplaceJson(text: string): string | null {
+  let start = text.indexOf("{");
+  for (let attempt = 0; start >= 0 && attempt < 12; attempt += 1) {
+    const end = findJsonValueEnd(text, start);
+    const found = end === null ? "" : text.slice(start, end);
+    if (/"(?:blocks|game|manifest|alo_app)"\s*:/.test(found)) return found;
+    start = text.indexOf("{", end ?? start + 1);
+  }
+  return null;
 }
 
 function extractTrailingMarketplaceJson(text: string): string | null {
@@ -1030,7 +1068,11 @@ export async function generateMarketplaceManifestDraft(
   previousManifest?: unknown,
 ): Promise<MarketplaceAuthoredManifest> {
   const reply = await send(buildMarketplaceMiraRequest(goal, provider, previousManifest));
-  return parseMarketplaceMiraManifestReply(reply.reply, marketplaceIconFallbackForGoal(goal));
+  try {
+    return parseMarketplaceMiraManifestReply(reply.reply, marketplaceIconFallbackForGoal(goal));
+  } catch (error) {
+    throw new MiraDraftUnusable(error);
+  }
 }
 
 function isUuid(value: unknown): value is string {

@@ -626,6 +626,14 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Offen: CI vollständig grün bekommen, die Marketplace-Textregressionen prüfen und die tatsächlichen Seiten auf verschiedenen Viewports visuell durchgehen. Keine Live-Veröffentlichung ohne Review.
 
 
+## 2026-12-28 · Mira baut Apps zuverlässig, „Mit Mira besprechen“ · Claude Code
+
+- [x] App-Bau: eigene Ausgabegrenze (Gemini 16.384, OpenRouter 8.192 Token statt 1.200) und 55 Sekunden Frist; Chatantworten unverändert. Abgeschnittene Antworten werden als solche erkannt.
+- [x] `src/lib/marketplace-manifest-tidy.ts` berichtigt kleine Abweichungen (zu lange Texte, kaputte Quizfragen, unlösbare Labyrinthe). Danach entscheidet weiter `validateMarketplaceAuthoredManifest`.
+- [x] Weiterhin genau eine Anfrage je Tippen; die Fehlermeldung nennt den Grund (Kontingent, Schlüssel, Zeit, keine Verbindung, unbrauchbare Antwort).
+- [x] „Mit Mira besprechen“: ein Textfeld, ein Hinweis, Auswahl nur bei schon wartendem Text; gesendet wird nichts von selbst.
+- [ ] Offen: mit echtem KI-Schlüssel und auf einem echten Handy nicht geprüft.
+
 ## Statusupdate 2026-11-18 – Route-spezifische Verfeinerung Alo Modern
 
 - Das vereinheitlichte Design wird weiter auf tatsächliche App-Oberflächen angewendet, nicht nur als globale CSS-Schicht.
@@ -638,6 +646,13 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Lint war in Run `44344536375` erfolgreich. Regressionstests zeigten veraltete Sidebar-Breitenannahmen und beschädigte Marketplace-Texte; beide Ursachen wurden bearbeitet. CI für den aktuellen Head `7c0e6593d4a3ec901db2f52425fde904fd37a676` läuft in Run `44345492252`.
 - Noch offen: CI vollständig grün, weitere Routen individuell überarbeiten, visuelle Browser-/Screenshotabnahme bei mehreren Viewports und echte Geräteprüfung. Kein PR, kein Merge und kein Live-Publish.
 
+
+## 2026-12-28 · Neonhain-Startmenü mit Alo-Dock · Claude Code
+
+- [x] Startmenü: Stadt sichtbar mit langsamer Kamera (steht still bei reduzierter Bewegung), kurzer Text, klare Hauptaktion, Anzug als Auswahlkacheln statt Klappliste. Pause und Ende im selben Aufbau.
+- [x] `alo:neonhain:screen:v1` meldet `intro`, `playing`, `paused` oder `ended`; `src/lib/neonhain-screen.ts` nimmt nur Meldungen des eigenen Spielrahmens an.
+- [x] Alo-Dock im Start- und Endmenü sowie bei Fehler oder fehlendem Zugriff; das Spiel endet dort oberhalb des Docks und wird beim Ein- und Ausblenden nicht neu geladen.
+- [ ] Offen: auf einem echten Handy nicht geprüft.
 
 ## Statusupdate 2026-11-18 – CI erfolgreich, route-spezifischer Durchgang
 
