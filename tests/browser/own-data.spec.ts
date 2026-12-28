@@ -61,7 +61,7 @@ test("a search result in Mira's chats opens the message itself", async ({ member
   await connectMira(page);
   await menu(page, "Gesprächsverlauf");
   await page.getByLabel("Gespeicherte Chats durchsuchen").fill("Kapitel");
-  await page.getByRole("button", { name: /Geschichten/ }).click();
+  await page.getByRole("button", { name: /^Geschichten/ }).click();
   const hit = page.locator(".mi-turn[data-found]");
   await expect(hit).toHaveText(/Noch ein Kapitel/);
   await expect(hit).toBeInViewport();

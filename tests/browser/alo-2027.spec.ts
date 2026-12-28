@@ -389,3 +389,28 @@ test("a chat menu grows from the row it belongs to", async ({ member: page }) =>
   // At one of its edges, not in the middle: that is where the finger was.
   expect(Math.min(x, box.width - x) < 24 || Math.min(y, box.height - y) < 24).toBe(true);
 });
+
+test("what is loading keeps the place and shape of what comes", async ({ member: page }) => {
+  const tables = await fillAccount(page);
+  tables.postfach_items = [];
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/rest/v1/**", async (route) => {
+    await gate;
+    await route.fallback();
+  });
+  for (const [path, shape] of [
+    ["/leaderboard", "rows"],
+    ["/clubs", "cards"],
+  ]) {
+    await page.goto(path);
+    const shapes = page.locator(`main .alo-load-shapes[data-shape="${shape}"]`).first();
+    await expect(shapes).toBeVisible();
+    await expect(page.locator("main .alo-load-place [role=status]").first()).toHaveText(/geladen/);
+    const place = (await shapes.boundingBox())!;
+    expect(place.height, path).toBeGreaterThan(100);
+    expect(place.width, path).toBeGreaterThan(250);
+  }
+  release();
+  await expect(page.locator(".alo-load-shapes")).toHaveCount(0);
+});

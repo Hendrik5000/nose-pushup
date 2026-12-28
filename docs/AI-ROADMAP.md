@@ -24,6 +24,12 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - [ ] Hendrik: Datenbankpaket ALO 2027 freigeben, vorher und nachher `verify.sql` vergleichen.
 - [ ] Hendrik: für ALO-150 festlegen, welche geprüften Ergebnisse Saisonpunkte bringen.
 
+## Nachtrag 2026-12-28 – ALO 2027, PR #913
+
+- [x] Alle 69 Punkte (Design, Motion, UX, Spiele) sind im Repository umgesetzt und lokal getestet, nicht live. Nachweis und Grenzen je Punkt stehen in `docs/roadmap/ALO-2027-CLAUDE.md`.
+- [ ] Abnahme auf echten Geräten: Vibration, Mikrofon, Bildschirmtastatur, Bildrate in Neonhain.
+- [ ] PR #911 zusammenführen: Konflikt in `src/components/gta/Gta6Collections.tsx`, dort gilt die Ansicht aus #911.
+
 ## Produktvertrag und Sicherheitsgrenzen
 
 **Querschnitts-Akzeptanz für alle neuen Funktionen (2026-11-24):** Light- und Dark-Mode müssen jeweils lesbar und vollständig nutzbar sein; Layouts müssen sich an relevante Bildschirmgrößen anpassen. Mobile-Web und Desktop-Web sind unterschiedliche Nutzungskontexte und brauchen jeweils passende Darstellung und Prüfung, nicht bloß eine verkleinerte Desktopansicht. Statische oder automatisierte Prüfungen ersetzen keine noch offene echte Geräte- oder Screenreader-Abnahme.

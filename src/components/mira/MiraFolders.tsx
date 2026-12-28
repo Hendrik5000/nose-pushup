@@ -65,7 +65,7 @@ export function useMiraFolders(owner: string, sessions: readonly { id: string }[
     return (
       <div className="flex flex-wrap items-center gap-2 px-2 text-xs">
         <button
-          className="min-h-10"
+          className="min-h-11"
           type="button"
           aria-pressed={item.pinned}
           aria-label={"Anheften · " + title}
@@ -91,7 +91,7 @@ export function useMiraFolders(owner: string, sessions: readonly { id: string }[
             placeholder="Ohne Ordner"
             defaultValue={item.folder}
           />
-          <button className="min-h-10" type="submit">
+          <button className="min-h-11" type="submit">
             Speichern
           </button>
         </form>
