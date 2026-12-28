@@ -39,7 +39,11 @@ export function createNexusOutgoing(
       edited_at: null,
       reply_to_id: replyToId,
       ...(image
-        ? { attachment_url: `outbox:${id}`, attachment_type: image.type, attachment_name: image.name }
+        ? {
+            attachment_url: `outbox:${id}`,
+            attachment_type: image.type,
+            attachment_name: image.name,
+          }
         : {}),
     },
   };

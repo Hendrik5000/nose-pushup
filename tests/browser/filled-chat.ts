@@ -127,6 +127,7 @@ export function chatTables(me: Person, people: Person[]): Record<string, Row[]> 
       created_by: me.id,
       created_at: created(60 - index),
     })),
+    conversations: people.slice(0, 3).map((_, index) => ({ id: conversation(index + 1) })),
     messages: messages(me, people),
     message_reactions: [
       [6, 0, "👍"],

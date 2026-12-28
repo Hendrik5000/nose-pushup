@@ -74,7 +74,8 @@ export function mergeNexusHistory(
   const fresh = new Set(page.messages.map((message) => message.id));
   if (!previous.messages.some((message) => fresh.has(message.id))) return page;
   const older = previous.messages.filter(
-    (message) => !fresh.has(message.id) && Date.parse(message.created_at) < Date.parse(first.created_at),
+    (message) =>
+      !fresh.has(message.id) && Date.parse(message.created_at) < Date.parse(first.created_at),
   );
   if (!older.length) return page;
   const kept = new Set(older.map((message) => message.id));

@@ -21,7 +21,13 @@ test("links end where the sentence goes on", () => {
 });
 
 test("only web addresses become links", () => {
-  for (const text of ["javascript:alert(1)", "data:text/html,x", "http://", "www.", "xhttps://a.de"])
+  for (const text of [
+    "javascript:alert(1)",
+    "data:text/html,x",
+    "http://",
+    "www.",
+    "xhttps://a.de",
+  ])
     assert.deepEqual(links(text), [], text);
 });
 
@@ -36,7 +42,16 @@ test("marks format words and nothing else", () => {
     "text",
     "code",
   ]);
-  for (const text of ["5 * 3 * 2 = 30", "datei_name_neu", "a * b", "*offen", "**", "* *", "~", "3*4*5"])
+  for (const text of [
+    "5 * 3 * 2 = 30",
+    "datei_name_neu",
+    "a * b",
+    "*offen",
+    "**",
+    "* *",
+    "~",
+    "3*4*5",
+  ])
     assert.deepEqual(kinds(text), ["text"], text);
   assert.deepEqual(parseNexusText("*_beides_*"), [
     { kind: "bold", parts: [{ kind: "italic", parts: [{ kind: "text", text: "beides" }] }] },

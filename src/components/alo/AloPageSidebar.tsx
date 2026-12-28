@@ -365,7 +365,7 @@ function AloPageMenu({
             <Link
               to="/"
               className="alo-page-sidebar-brand"
-              aria-label="Zur Alo-Startseite"
+              aria-label={`${menu.name}: Zur Alo-Startseite`}
               onClick={() => setOpenMobile(false)}
             >
               <span className="alo-page-sidebar-mark" aria-hidden="true">

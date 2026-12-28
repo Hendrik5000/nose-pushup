@@ -1,8 +1,9 @@
 import { memo, useEffect, useRef, type MouseEvent, type PointerEvent } from "react";
-import { ChevronDown, Pin, Reply } from "lucide-react";
+import { ChevronDown, CircleAlert, Clock, Pin, Reply } from "lucide-react";
 import { MessageLinkEmbeds } from "@/components/chat/MessageLinkEmbeds";
 import { MessageImage } from "@/components/chat/NexusFriendFeatures";
 import { NexusReplyPreview } from "@/components/chat/NexusReplyPreview";
+import { NexusText } from "@/components/chat/NexusText";
 import { formatTime, initials } from "@/components/chat/types";
 import type { LocalMessage } from "@/lib/local-chat";
 import { isNexusEmojiOnly, nexusHue, type NexusReactionGroup } from "@/lib/nexus-bubbles";
@@ -12,6 +13,7 @@ import {
   nexusPress,
   type NexusPressEvent,
 } from "@/lib/nexus-press";
+import type { NexusOutgoing } from "@/lib/nexus-outbox";
 import { onlyNexusEmbedLinks } from "@/lib/nexus-video-embeds";
 
 export type NexusMenuAnchor = { left: number; right: number; top: number; bottom: number };
@@ -31,6 +33,8 @@ type Props = Readonly<{
   replyAuthor: string;
   imageUrl: string | undefined;
   reactions: NexusReactionGroup[];
+  /** Set while the message is not confirmed; until then nobody else can see it. */
+  outgoing?: NexusOutgoing;
   onMenu: (message: LocalMessage, anchor: NexusMenuAnchor) => void;
   onReply: (message: LocalMessage) => void;
   onReact: (message: LocalMessage, emoji: string) => void;
@@ -41,6 +45,8 @@ type Props = Readonly<{
     name: string,
     origin: HTMLButtonElement,
   ) => void;
+  onRetry: (outgoing: NexusOutgoing) => void;
+  onDiscard: (outgoing: NexusOutgoing) => void;
 }>;
 
 const buzz = (ms: number) => {
@@ -65,11 +71,14 @@ export const NexusMessageRow = memo(function NexusMessageRow({
   replyAuthor,
   imageUrl,
   reactions,
+  outgoing,
   onMenu,
   onReply,
   onReact,
   onOpenMessage,
   onOpenImage,
+  onRetry,
+  onDiscard,
 }: Props) {
   const stack = useRef<HTMLDivElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
@@ -77,6 +86,8 @@ export const NexusMessageRow = memo(function NexusMessageRow({
   const timer = useRef(0);
   const swallowClick = useRef(false);
   const system = message.user_id === "system";
+  const quiet = system || !!outgoing;
+  const failed = outgoing?.status === "failed";
   const embedsOnly = onlyNexusEmbedLinks(message.content);
   const showBubble = !embedsOnly || !!message.reply_to_id || !!message.attachment_url;
   const big = !message.reply_to_id && !message.attachment_url && isNexusEmojiOnly(message.content);
@@ -115,7 +126,7 @@ export const NexusMessageRow = memo(function NexusMessageRow({
 
   const touch = {
     onPointerDown: (event: PointerEvent) => {
-      if (event.pointerType === "mouse" || !event.isPrimary || system) return;
+      if (event.pointerType === "mouse" || !event.isPrimary || quiet) return;
       swallowClick.current = false;
       run("down", event.clientX, event.clientY);
       if (press.current.phase === "pressing")
@@ -134,7 +145,7 @@ export const NexusMessageRow = memo(function NexusMessageRow({
       event.stopPropagation();
     },
     onContextMenu: (event: MouseEvent) => {
-      if (system) return;
+      if (quiet) return;
       const selected = window.getSelection();
       const keepsNative =
         (selected && !selected.isCollapsed && bubble.current?.contains(selected.anchorNode)) ||
@@ -150,6 +161,12 @@ export const NexusMessageRow = memo(function NexusMessageRow({
       {pinned && <Pin aria-label="Angeheftet" />}
       {message.edited_at && <span>Bearbeitet</span>}
       <time dateTime={message.created_at}>{time}</time>
+      {outgoing &&
+        (failed ? (
+          <CircleAlert aria-hidden="true" />
+        ) : (
+          <Clock role="img" aria-label="Wird gesendet" />
+        ))}
     </>
   );
 
@@ -164,6 +181,7 @@ export const NexusMessageRow = memo(function NexusMessageRow({
       data-fresh={fresh || undefined}
       data-system={system || undefined}
       data-active={menuOpen || undefined}
+      data-outgoing={outgoing?.status}
       style={{ "--nx-hue": nexusHue(message.user_id) } as React.CSSProperties}
     >
       {room && !own && !system && (
@@ -200,7 +218,7 @@ export const NexusMessageRow = memo(function NexusMessageRow({
                 />
               )}
               <div className="nx-text">
-                {!embedsOnly && message.content}
+                {!embedsOnly && message.content && <NexusText content={message.content} />}
                 {/* Reserves room on the last line, so the time never covers a word. */}
                 <span className="nx-meta nx-meta-space" aria-hidden="true">
                   {meta}
@@ -211,7 +229,7 @@ export const NexusMessageRow = memo(function NexusMessageRow({
           )}
           <MessageLinkEmbeds content={message.content} />
           {!showBubble && <span className="nx-meta nx-meta-below">{meta}</span>}
-          {!system && (
+          {!quiet && (
             <button
               type="button"
               className="nx-more"
@@ -224,6 +242,17 @@ export const NexusMessageRow = memo(function NexusMessageRow({
             </button>
           )}
         </div>
+        {failed && (
+          <div className="nx-failed" role="alert">
+            <span>Nicht gesendet</span>
+            <button type="button" onClick={() => onRetry(outgoing)}>
+              Erneut senden
+            </button>
+            <button type="button" onClick={() => onDiscard(outgoing)}>
+              Verwerfen
+            </button>
+          </div>
+        )}
         {reactions.length > 0 && (
           <div className="nx-reactions">
             {reactions.map(({ emoji, count, mine }) => (

@@ -25,5 +25,5 @@ function render(parts: NexusTextPart[]) {
 }
 
 export const NexusText = memo(function NexusText({ content }: { content: string }) {
-  return <>{render(parseNexusText(content))}</>;
+  return <span>{render(parseNexusText(content))}</span>;
 });

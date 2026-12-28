@@ -3,6 +3,7 @@ import { RoomTools } from "@/components/alo/RoomTools";
 import { ALO_REMOTE_EVENT, cloudEnabled } from "@/lib/alo-store";
 import { getSyncState } from "@/lib/alo-sync";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -217,16 +218,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     messageId: string;
     attachmentPath: string;
   } | null>(null);
-  const visibleLightbox =
-    lightbox &&
-    lightbox.owner === userId &&
-    sameNexusConversation(lightbox.target, active) &&
-    messages.some(
-      (message) =>
-        message.id === lightbox.messageId && message.attachment_url === lightbox.attachmentPath,
-    )
-      ? lightbox
-      : null;
   const [uploading, setUploading] = useState(false);
   const [prefs, setPrefs] = useState<ChatPrefs | null>(null);
   const [search, setSearch] = useState("");
@@ -258,6 +249,20 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const shown = useMemo(
     () => (pending.length ? [...messages, ...pending.map((entry) => entry.message)] : messages),
     [messages, pending],
+  );
+  const visibleLightbox =
+    lightbox &&
+    lightbox.owner === userId &&
+    sameNexusConversation(lightbox.target, active) &&
+    shown.some(
+      (message) =>
+        message.id === lightbox.messageId && message.attachment_url === lightbox.attachmentPath,
+    )
+      ? lightbox
+      : null;
+  const pendingById = useMemo(
+    () => new Map(pending.map((entry) => [entry.message.id, entry])),
+    [pending],
   );
   const latestMessageId = shown.at(-1)?.id;
   const [unreadMark, setUnreadMark] = useState<{
@@ -670,15 +675,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       if (sameNexusConversation(batchRef.current?.target ?? null, target)) return;
     }
     void loadConversation(userId, target);
-  }, [
-    userId,
-    active?.kind,
-    active?.id,
-    mobileListOpen,
-    miraOpen,
-    isViewing,
-    loadConversation,
-  ]);
+  }, [userId, active?.kind, active?.id, mobileListOpen, miraOpen, isViewing, loadConversation]);
 
   useEffect(() => {
     const pane = messageListRef.current;
@@ -696,7 +693,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     const pane = messageListRef.current;
     const mark = unreadId && document.getElementById("nx-unread");
     if (!pane || !mark) return;
-    const top = pane.scrollTop + mark.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    const top =
+      pane.scrollTop + mark.getBoundingClientRect().top - pane.getBoundingClientRect().top;
     if (pane.scrollHeight - top <= pane.clientHeight) return;
     followsLatest.current = false;
     setAwayFromLatest(true);
@@ -1256,7 +1254,10 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     try {
       const prepared = await prepareChatImage(file);
       // Preparing a large photo takes a moment; it must not end up in another chat.
-      if (!sameNexusConversation(target, activeRef.current)) return;
+      if (!sameNexusConversation(target, activeRef.current)) {
+        flash("Bild nicht gesendet, weil du den Chat gewechselt hast.");
+        return;
+      }
       send("", { ...prepared, url: URL.createObjectURL(prepared.blob) });
     } catch (error) {
       flash(error instanceof Error ? error.message : "Das Bild konnte nicht gesendet werden.");
@@ -1458,7 +1459,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       (roomFilter !== "favorites" || prefs?.favoriteRoomIds.includes(room.id)) &&
       room.name.toLocaleLowerCase("de-DE").includes(roomQuery.toLocaleLowerCase("de-DE")),
   );
-  const visibleDms = dms.filter(
+  const visibleDms = sortedDms.filter(
     (dm) =>
       roomFilter !== "favorites" &&
       dm.other_name.toLocaleLowerCase("de-DE").includes(roomQuery.toLocaleLowerCase("de-DE")),
@@ -1483,6 +1484,39 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       </button>
     </form>
   );
+
+  const describeChat = (kind: "room" | "dm", id: string) => {
+    const summary =
+      mode === "local"
+        ? chatRowSummary(
+            userId
+              ? loadChatStore(userId).messages.filter(
+                  (message) => (kind === "room" ? message.room_id : message.conversation_id) === id,
+                )
+              : [],
+            userId ?? "",
+            prefs?.lastRead[`${kind}:${id}`],
+          )
+        : previews[`${kind}:${id}`];
+    const failed = !!summary && "error" in summary && summary.error;
+    const latest = summary?.latest;
+    return {
+      latest,
+      unread: summary?.unread,
+      text: latest
+        ? plainNexusText(latest.content).trim() || "Bild"
+        : !summary
+          ? "Vorschau wird geladen"
+          : failed
+            ? "Vorschau nicht verfügbar"
+            : "Noch keine Nachrichten",
+      unknown: !summary
+        ? ("loading" as const)
+        : summary.unread === null
+          ? ("failed" as const)
+          : undefined,
+    };
+  };
 
   const openRoom = (id: string) => {
     setActive({ kind: "room", id });
@@ -1610,34 +1644,21 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         {visibleRooms.map((r) => {
           const muted = !!prefs?.mutedRoomIds.includes(r.id);
           const fav = !!prefs?.favoriteRoomIds.includes(r.id);
-          const storeMsgs =
-            userId && mode === "local"
-              ? loadChatStore(userId).messages.filter((m) => m.room_id === r.id)
-              : [];
-          const summary =
-            mode === "local"
-              ? chatRowSummary(storeMsgs, userId ?? "", prefs?.lastRead[`room:${r.id}`])
-              : previews[r.id];
-          const unread = summary?.unread;
-          const unknownUnread = mode === "supabase" && (!summary || summary.unread === null);
-          const latest = summary?.latest;
-          const previewText = latest
-            ? latest.content.trim() || "Anhang"
-            : mode === "supabase" && (!summary || ("error" in summary && summary.error))
-              ? !summary
-                ? "Vorschau wird geladen"
-                : "Vorschau nicht verfügbar"
-              : "Noch keine Nachrichten · Raum öffnen";
+          const { latest, unread, text, unknown } = describeChat("room", r.id);
           return (
             <NexusInboxRow
               key={r.id}
               id={r.id}
               title={r.name}
-              preview={previewText}
-              sender={latest && latest.user_id === userId ? "Du" : names[latest?.user_id ?? ""]}
+              preview={text}
+              sender={
+                latest && latest.user_id === userId
+                  ? "Du"
+                  : names[latest?.user_id ?? ""]?.split(" ")[0]
+              }
               time={latest?.created_at}
-              unread={mobileListOpen || active?.id !== r.id ? unread : 0}
-              unknown={unknownUnread ? (summary ? "failed" : "loading") : undefined}
+              unread={unread}
+              unknown={unknown}
               favorite={fav}
               muted={muted}
               current={!miraOpen && active?.kind === "room" && active.id === r.id}
@@ -1651,7 +1672,15 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         {roomFilter !== "favorites" && (visibleDms.length > 0 || !roomQuery) && (
           <h2>Direktnachrichten</h2>
         )}
-        {dms.length === 0 && !roomQuery && roomFilter === "all" && (
+        {dmsFailed && !roomQuery && roomFilter !== "favorites" && userId && (
+          <p className="nx-none" role="alert">
+            Direktnachrichten konnten nicht geladen werden.
+            <button type="button" onClick={() => void loadLists(userId).catch(() => undefined)}>
+              Erneut versuchen
+            </button>
+          </p>
+        )}
+        {dmBatch?.owner === userId && dms.length === 0 && !roomQuery && roomFilter === "all" && (
           <p className="nx-none">
             Noch keine Direktnachrichten.
             <button type="button" onClick={() => setDmPickerOpen(true)}>
@@ -1660,41 +1689,17 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           </p>
         )}
         {visibleDms.map((d) => {
-          const dmMessages =
-            userId && mode === "local"
-              ? loadChatStore(userId).messages.filter((m) => m.conversation_id === d.id)
-              : [];
-          const summary =
-            mode === "local"
-              ? chatRowSummary(dmMessages, userId ?? "", prefs?.lastRead[`dm:${d.id}`])
-              : dmPreviews?.owner === userId
-                ? dmPreviews.entries[d.id]
-                : undefined;
-          const latest = summary?.latest;
-          const unread = summary?.unread;
-          const previewText = latest
-            ? latest.content.trim() || "Anhang"
-            : mode === "supabase" && (!summary || ("error" in summary && summary.error))
-              ? !summary
-                ? "Vorschau wird geladen"
-                : "Vorschau nicht verfügbar"
-              : "Noch keine Nachrichten";
+          const { latest, unread, text, unknown } = describeChat("dm", d.id);
           return (
             <NexusInboxRow
               key={d.id}
               id={d.other_id}
               title={d.other_name}
-              preview={previewText}
+              preview={text}
               sender={latest && latest.user_id === userId ? "Du" : undefined}
               time={latest?.created_at}
               unread={unread}
-              unknown={
-                mode === "supabase" && (!summary || unread === null)
-                  ? summary
-                    ? "failed"
-                    : "loading"
-                  : undefined
-              }
+              unknown={unknown}
               current={!miraOpen && active?.kind === "dm" && active.id === d.id}
               onOpen={() => {
                 setActive({ kind: "dm", id: d.id });
@@ -1855,7 +1860,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                 {pinned.map((p) => (
                   <button key={p.id} type="button" onClick={() => scrollToMessage(p.id)}>
                     <Pin aria-hidden="true" />
-                    <span>{p.content || p.attachment_name || "Anhang"}</span>
+                    <span>{plainNexusText(p.content) || p.attachment_name || "Anhang"}</span>
                   </button>
                 ))}
               </div>
@@ -1868,12 +1873,14 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                 const near = nexusNearLatest(event.currentTarget);
                 followsLatest.current = near;
                 setAwayFromLatest(!near);
+                // Older messages are ready before the finger reaches the top.
+                if (event.currentTarget.scrollTop < 600 && !near && !loadingOlder) void loadOlder();
               }}
               tabIndex={0}
               aria-label="Nachrichtenverlauf"
             >
               <div className="nx-thread-inner" data-room={active?.kind === "room" || undefined}>
-                {!messages.length && (
+                {!shown.length && (
                   <div className="nx-empty">
                     {active && !conversationReady && !conversationFailed ? (
                       <span className="nx-dots" aria-hidden="true">
@@ -1901,6 +1908,23 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                     )}
                   </div>
                 )}
+                {conversationReady && !conversationBatch?.complete && messages.length > 0 && (
+                  <div className="nx-older">
+                    {loadingOlder === "busy" ? (
+                      <span className="nx-dots" role="status" aria-label="Ältere Nachrichten laden">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    ) : (
+                      <button type="button" onClick={() => void loadOlder()}>
+                        {loadingOlder === "failed"
+                          ? "Nicht geladen. Erneut versuchen"
+                          : "Ältere Nachrichten laden"}
+                      </button>
+                    )}
+                  </div>
+                )}
                 {days.map((day) => (
                   // One section per day, so a sticky date leaves together with its day.
                   <section key={day.key} aria-label={nexusDayLabel(day.at)}>
@@ -1908,31 +1932,42 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                       <span>{nexusDayName(day.at)}</span>
                     </p>
                     {day.bubbles.map(({ message: m, first, last }) => {
-                      const reply = m.reply_to_id
-                        ? messages.find((x) => x.id === m.reply_to_id)
-                        : null;
+                      const reply = m.reply_to_id ? messageById.get(m.reply_to_id) : null;
+                      const outgoing = pendingById.get(m.id);
                       return (
-                        <NexusMessageRow
-                          key={m.id}
-                          message={m}
-                          author={authorName(m)}
-                          own={m.user_id === userId}
-                          room={active?.kind === "room"}
-                          first={first}
-                          last={last}
-                          fresh={arrivals.current.fresh.has(m.id)}
-                          pinned={!!prefs?.pinnedMessageIds.includes(m.id)}
-                          menuOpen={menu?.message.id === m.id}
-                          reply={reply}
-                          replyAuthor={reply ? authorName(reply) : ""}
-                          imageUrl={m.attachment_url ? imageUrls[m.attachment_url] : undefined}
-                          reactions={reactionGroups.get(m.id) ?? NO_REACTIONS}
-                          onMenu={openMessageMenu}
-                          onReply={setReplyTo}
-                          onReact={react}
-                          onOpenMessage={openQuoted}
-                          onOpenImage={openImage}
-                        />
+                        <Fragment key={m.id}>
+                          {m.id === unreadId && (
+                            <p id="nx-unread" className="nx-unread">
+                              <span>{nexusUnreadLabel(unreadMark?.count ?? 1).long}</span>
+                            </p>
+                          )}
+                          <NexusMessageRow
+                            message={m}
+                            author={authorName(m)}
+                            own={m.user_id === userId}
+                            room={active?.kind === "room"}
+                            first={first || m.id === unreadId}
+                            last={last}
+                            fresh={arrivals.current.fresh.has(m.id)}
+                            pinned={!!prefs?.pinnedMessageIds.includes(m.id)}
+                            menuOpen={menu?.message.id === m.id}
+                            reply={reply}
+                            replyAuthor={reply ? authorName(reply) : ""}
+                            imageUrl={
+                              outgoing?.image?.url ??
+                              (m.attachment_url ? imageUrls[m.attachment_url] : undefined)
+                            }
+                            reactions={reactionGroups.get(m.id) ?? NO_REACTIONS}
+                            outgoing={outgoing}
+                            onMenu={openMessageMenu}
+                            onReply={setReplyTo}
+                            onReact={react}
+                            onOpenMessage={openQuoted}
+                            onOpenImage={openImage}
+                            onRetry={deliver}
+                            onDiscard={discardOutgoing}
+                          />
+                        </Fragment>
                       );
                     })}
                   </section>
@@ -1941,8 +1976,19 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             </div>
             <div className="nx-latest">
               {awayFromLatest && (
-                <button type="button" onClick={jumpToLatest} aria-label="Neueste Nachrichten">
+                <button
+                  type="button"
+                  onClick={jumpToLatest}
+                  aria-label={
+                    newBelow ? `Neueste Nachrichten, ${newBelow} neue` : "Neueste Nachrichten"
+                  }
+                >
                   <ChevronDown aria-hidden="true" />
+                  {newBelow > 0 && (
+                    <i key={newBelow} className="nx-badge" aria-hidden="true">
+                      {nexusUnreadLabel(newBelow).short}
+                    </i>
+                  )}
                 </button>
               )}
             </div>
@@ -2008,7 +2054,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               scope={scrollScope}
               active={!!active}
               draft={draft}
-              sending={sending}
               uploading={uploading}
               listening={listening}
               draftBusy={draftBusy}
