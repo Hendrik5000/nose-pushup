@@ -14,6 +14,7 @@ import {
   saveDartsProfile,
   scoreDartsVisit,
 } from "../src/lib/darts-match";
+import { isValidDartScore, scoreDartAt } from "../src/lib/darts-board";
 
 class MemoryStorage {
   private values = new Map<string, string>();
@@ -202,6 +203,16 @@ test("score input exposes validation errors and result announcements are atomic"
   assert.match(source, /role="status"\s+aria-live="polite"\s+aria-atomic="true"/);
 });
 
+test("the player can score individual throws on the board or with a keyboard value", () => {
+  const source = readFileSync(
+    new URL("../src/components/DartsMiniGame.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(source.includes("DartsBoard throws={pendingDarts}"));
+  assert.ok(source.includes("Einzelwert per Tastatur"));
+  assert.ok(source.includes("Wurf {pendingDarts.length + 1} von 3"));
+});
+
 test("real darts allow only reachable totals and consistent individual throws", () => {
   assert.equal(isValidDartsVisitScore(180), true);
   assert.equal(isValidDartsVisitScore(179), false);
@@ -210,6 +221,38 @@ test("real darts allow only reachable totals and consistent individual throws", 
   assert.throws(() => scoreDartsVisit(createDartsMatch(), "player", 179));
   assert.throws(() => scoreDartsVisit(createDartsMatch(), "player", 59, [59, 0, 0]));
   assert.throws(() => scoreDartsVisit(createDartsMatch(), "player", 60, [20, 20, 19]));
+});
+
+test("the board maps standard angles to the correct clockwise dart sectors", () => {
+  assert.equal(scoreDartAt(0, -0.5).segment, 20);
+  const oneAngle = (18 * Math.PI) / 180;
+  assert.equal(scoreDartAt(Math.sin(oneAngle) * 0.5, -Math.cos(oneAngle) * 0.5).segment, 1);
+  const sixAngle = (90 * Math.PI) / 180;
+  assert.equal(scoreDartAt(Math.sin(sixAngle) * 0.5, -Math.cos(sixAngle) * 0.5).segment, 6);
+});
+
+test("the board applies single, double, triple, outer-bull and bull values", () => {
+  assert.deepEqual(
+    [scoreDartAt(0, -0.4), scoreDartAt(0, -0.98), scoreDartAt(0, -0.6)].map((hit) => hit.score),
+    [20, 40, 60],
+  );
+  assert.equal(scoreDartAt(0, 0).area, "bull");
+  assert.equal(scoreDartAt(0, 0).score, 50);
+  assert.equal(scoreDartAt(0, -0.07).area, "outer-bull");
+  assert.equal(scoreDartAt(0, -0.07).score, 25);
+  assert.equal(scoreDartAt(0, -99 / 170).area, "triple");
+  assert.equal(scoreDartAt(0, -107 / 170).area, "triple");
+  assert.equal(scoreDartAt(0, -162 / 170).area, "double");
+});
+
+test("the board treats outside hits as misses and validates keyboard single-dart values", () => {
+  assert.equal(scoreDartAt(1.01, 0).area, "miss");
+  assert.equal(scoreDartAt(Number.NaN, 0).score, 0);
+  assert.equal(isValidDartScore(0), true);
+  assert.equal(isValidDartScore(25), true);
+  assert.equal(isValidDartScore(50), true);
+  assert.equal(isValidDartScore(60), true);
+  assert.equal(isValidDartScore(59), false);
 });
 
 test("the simulated AI never throws an impossible individual dart score", () => {

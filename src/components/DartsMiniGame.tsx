@@ -1,4 +1,11 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "@tanstack/react-router";
 import {
   GameMenuPreferencesPanel,
@@ -10,7 +17,6 @@ import {
   createDartsMatch,
   DARTS_START_SCORE,
   finishDartsProfile,
-  isValidDartsVisitScore,
   possibleDartsFinish,
   readDartsProfile,
   sampleAiDarts,
@@ -20,15 +26,19 @@ import {
   type DartsProfile,
 } from "@/lib/darts-match";
 import { formatDecimal } from "@/lib/format-number";
+import { DartsBoard, type BoardMarker } from "@/components/DartsBoard";
+import { isValidDartScore, scoreDartAt, type DartsBoardHit } from "@/lib/darts-board";
 
 type Props = { userId: string };
 type LocalSaveStatus = "idle" | "saved" | "failed";
+type RecordedDart = BoardMarker & { score: number };
 
 export function DartsMiniGame({ userId }: Props) {
   const [profile, setProfile] = useState<DartsProfile>(() => readDartsProfile(userId));
   const [match, setMatch] = useState<DartsMatch>(() => createDartsMatch());
   const [entry, setEntry] = useState("");
   const [entryError, setEntryError] = useState("");
+  const [pendingDarts, setPendingDarts] = useState<RecordedDart[]>([]);
   const [localSaveStatus, setLocalSaveStatus] = useState<LocalSaveStatus>("idle");
   const [paused, setPaused] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
@@ -118,34 +128,66 @@ export function DartsMiniGame({ userId }: Props) {
     setLocalSaveStatus("idle");
     setEntry("");
     setEntryError("");
+    setPendingDarts([]);
     setMatch(createDartsMatch());
   };
 
-  const submitVisit = () => {
+  const recordDart = (dart: RecordedDart) => {
     if (pausedRef.current || match.status !== "playing" || match.turn !== "player") return;
-    const points = Number(entry);
-    if (!entry.trim() || !Number.isInteger(points) || points < 0 || points > 180) {
-      setEntryError("Gib eine ganze Zahl zwischen 0 und 180 ein.");
-      scoreInputRef.current?.focus();
-      return;
-    }
-    if (!isValidDartsVisitScore(points)) {
-      setEntryError("Dieser Gesamtwert ist mit drei echten Dartpfeilen nicht möglich.");
-      scoreInputRef.current?.focus();
-      return;
-    }
-    const next = scoreDartsVisit(match, "player", points);
-    setMatch(next);
+    const nextDarts = [...pendingDarts, dart];
     setEntry("");
     setEntryError("");
+    if (nextDarts.length < 3) {
+      setPendingDarts(nextDarts);
+      return;
+    }
+    const darts = nextDarts.map(({ score }) => score) as [number, number, number];
+    const next = scoreDartsVisit(
+      match,
+      "player",
+      darts.reduce((sum, value) => sum + value, 0),
+      darts,
+    );
+    setPendingDarts([]);
+    setMatch(next);
     if (next.status === "finished") finishMatch(next);
   };
 
+  const submitDart = () => {
+    if (!entry.trim()) {
+      setEntryError("Gib den Punktwert eines einzelnen Dartwurfs ein.");
+      scoreInputRef.current?.focus();
+      return;
+    }
+    const score = Number(entry);
+    if (!isValidDartScore(score)) {
+      setEntryError("Gib einen erreichbaren Einzelwert ein: 0–60 oder Bull 25/50.");
+      scoreInputRef.current?.focus();
+      return;
+    }
+    recordDart({ score, label: `${score} Punkte · Tastatur` });
+  };
+
+  const handleBoardPointer = (event: ReactPointerEvent<SVGSVGElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = (((event.clientX - rect.left) / rect.width) * 300 - 150) / 135;
+    const y = (((event.clientY - rect.top) / rect.height) * 300 - 150) / 135;
+    const hit: DartsBoardHit = scoreDartAt(x, y);
+    recordDart({ ...hit, x, y });
+  };
+
   const active = match.status === "playing";
-  const finish =
+  const finishCandidate =
     gamePreferences.value.showHints && active && !paused && match.turn === "player"
-      ? possibleDartsFinish(match.playerRemaining)
+      ? possibleDartsFinish(
+          match.playerRemaining - pendingDarts.reduce((sum, dart) => sum + dart.score, 0),
+        )
       : null;
+  const finish =
+    finishCandidate && finishCandidate.length <= 3 - pendingDarts.length ? finishCandidate : null;
   const playerAverage = averageDartsVisit(match.playerVisits);
   const aiAverage = averageDartsVisit(match.aiVisits);
 
@@ -251,7 +293,10 @@ export function DartsMiniGame({ userId }: Props) {
             ) : match.turn === "ai" ? (
               <p>Die Alo-KI wirft …</p>
             ) : (
-              <p>Du bist dran. Trage die Gesamtpunkte deiner drei Pfeile ein.</p>
+              <p>
+                Du bist dran. Wurf {pendingDarts.length + 1} von 3: Tippe auf die Scheibe oder
+                erfasse den Einzelwert per Tastatur.
+              </p>
             )}
             {match.lastVisit && (
               <p className="mt-2 text-xs text-muted-foreground">
@@ -267,62 +312,88 @@ export function DartsMiniGame({ userId }: Props) {
           </div>
 
           {active && !paused && match.turn === "player" ? (
-            <div className="mt-4">
-              <label htmlFor="darts-score" className="mb-2 block text-sm font-semibold">
-                Deine Punkte (0–180)
-              </label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  ref={scoreInputRef}
-                  id="darts-score"
-                  type="number"
-                  min={0}
-                  max={180}
-                  step={1}
-                  inputMode="numeric"
-                  value={entry}
-                  onChange={(event) => setEntry(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") submitVisit();
-                  }}
-                  aria-invalid={Boolean(entryError)}
-                  aria-describedby={entryError ? "darts-score-error" : undefined}
-                  className="min-h-12 w-full rounded-xl border border-border bg-background px-4 text-base tabular-nums outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:flex-1"
-                  placeholder="z. B. 85"
-                />
+            <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.7fr)] lg:items-start">
+              <div>
+                <DartsBoard throws={pendingDarts} onPointerDown={handleBoardPointer} />
+                <p className="mx-auto mt-2 max-w-[420px] text-center text-xs text-muted-foreground">
+                  Tippe auf ein Feld der Scheibe. Jeder Treffer wird einzeln gewertet.
+                </p>
+              </div>
+              <div>
+                <p className="text-sm font-semibold">
+                  Deine Aufnahme · {pendingDarts.length}/3 Würfe
+                </p>
+                <ol
+                  aria-label="Treffer dieser Aufnahme"
+                  aria-live="polite"
+                  className="mt-2 grid grid-cols-3 gap-2"
+                >
+                  {Array.from({ length: 3 }, (_, index) => (
+                    <li
+                      key={index}
+                      className="min-h-12 rounded-xl border border-border bg-background/60 px-2 py-2 text-center text-xs font-semibold tabular-nums"
+                    >
+                      {pendingDarts[index]?.label ?? `Wurf ${index + 1}`}
+                    </li>
+                  ))}
+                </ol>
                 <button
                   type="button"
-                  onClick={submitVisit}
-                  className="min-h-12 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  disabled={!pendingDarts.length}
+                  onClick={() => setPendingDarts((current) => current.slice(0, -1))}
+                  className="mt-2 min-h-10 rounded-xl border border-border px-3 text-sm font-medium transition hover:border-primary/50 disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  Aufnahme eintragen
+                  Letzten Wurf zurücknehmen
                 </button>
-              </div>
-              {entryError && (
-                <p id="darts-score-error" className="mt-2 text-sm text-destructive" role="alert">
-                  {entryError}
-                </p>
-              )}
-              {finish && (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Möglicher Finish: {finish.join(" + ")} = {match.playerRemaining} Punkte.
-                </p>
-              )}
-              <div className="mt-3 flex flex-wrap gap-2" aria-label="Schnellwerte für den Wurf">
-                {[20, 40, 60, 100, 140, 180].map((points) => (
-                  <button
-                    key={points}
-                    type="button"
-                    onClick={() => {
-                      setEntry(String(points));
-                      setEntryError("");
-                    }}
-                    className="min-h-11 min-w-11 rounded-xl border border-border bg-background/60 px-3 text-sm font-medium tabular-nums transition hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    aria-label={`${points} Punkte auswählen`}
-                  >
-                    {points}
-                  </button>
-                ))}
+                <div className="mt-5 rounded-2xl border border-border bg-background/40 p-3">
+                  <label htmlFor="darts-score" className="mb-2 block text-sm font-semibold">
+                    Einzelwert per Tastatur
+                  </label>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      ref={scoreInputRef}
+                      id="darts-score"
+                      type="number"
+                      min={0}
+                      max={60}
+                      step={1}
+                      inputMode="numeric"
+                      value={entry}
+                      onChange={(event) => setEntry(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") submitDart();
+                      }}
+                      aria-invalid={Boolean(entryError)}
+                      aria-describedby={entryError ? "darts-score-error" : "darts-score-help"}
+                      className="min-h-12 w-full rounded-xl border border-border bg-background px-4 text-base tabular-nums outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:flex-1"
+                      placeholder="0–60, Bull 25/50"
+                    />
+                    <button
+                      type="button"
+                      onClick={submitDart}
+                      className="min-h-12 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
+                      Wurf eintragen
+                    </button>
+                  </div>
+                  <p id="darts-score-help" className="mt-2 text-xs text-muted-foreground">
+                    Für Tastatur und Screenreader: Punktwert eines einzelnen Pfeils eingeben.
+                  </p>
+                  {entryError && (
+                    <p
+                      id="darts-score-error"
+                      className="mt-2 text-sm text-destructive"
+                      role="alert"
+                    >
+                      {entryError}
+                    </p>
+                  )}
+                </div>
+                {finish && (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    Möglicher Finish: {finish.join(" + ")}.
+                  </p>
+                )}
               </div>
             </div>
           ) : !active ? (
