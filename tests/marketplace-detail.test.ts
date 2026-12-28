@@ -22,7 +22,7 @@ test("the marketplace detail page shows one explicitly stylized artwork preview"
   assert.match(catalog, /Stilisierte Darstellung — Alo-Apps nutzen keine externen Screenshots\./);
 });
 
-test("mobile marketplace filters and recommendation action meet 44px touch targets", () => {
+test("mobile marketplace filters, row actions and the installed view meet 44px touch targets", () => {
   const root = process.cwd();
   const catalog = readFileSync(
     resolve(root, "src/components/marketplace/MarketplaceAppCatalog.tsx"),
@@ -35,15 +35,12 @@ test("mobile marketplace filters and recommendation action meet 44px touch targe
   assert.match(mobileFilterNav[0], /min-h-11/);
   assert.doesNotMatch(mobileFilterNav[0], /min-h-10/);
 
-  assert.match(
-    catalog,
-    /<details className="alo-marketplace-group">[\s\S]*?<summary>\s*Vorschläge für dich/,
-  );
+  assert.match(catalog, /const rowAction =\s*"inline-flex min-h-11/);
   const css = readFileSync(
     resolve(root, "src/components/marketplace/marketplace-compact.css"),
     "utf8",
   );
-  assert.match(css, /\.alo-marketplace-group summary \{[\s\S]*?min-height: 44px/);
+  assert.match(css, /\.alo-marketplace-install-filter \{[^}]*min-height: 44px/);
 });
 
 test("the marketplace detail page suggests similar apps of the same category", () => {
@@ -97,7 +94,7 @@ test("the marketplace catalog displays correctly encoded German copy", () => {
     "Suche zurücksetzen",
     "Keine Alo-App passt zu „{query}“. Versuche einen anderen Begriff.",
     "Apps und Spiele entdecken",
-    "Vorschläge für dich",
+    "Schon in Alo",
     "App öffnen",
     "Stilisierte Vorschau von ${selected.name} — keine echten Screenshots",
     "ausführbarer Plugin-Code",
