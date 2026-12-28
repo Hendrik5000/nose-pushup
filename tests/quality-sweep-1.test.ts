@@ -65,7 +65,9 @@ test("Abgekürzte Namen bleiben in Podesten und Tabellen voll lesbar (title-Tool
 
 test("Spieldetail-Überschrift bricht lange Teamnamen um statt sie abzuschneiden", () => {
   const match = read("routes/match.$matchId.tsx");
-  assert.match(match, /break-words text-2xl font-bold tracking-tight/);
+  assert.match(match, /<AppPageHeader/);
+  const header = read("components/alo/alo-page-header.css");
+  assert.match(header, /-title h1 \{[^}]*overflow-wrap: anywhere/);
   assert.doesNotMatch(match, /truncate text-2xl font-bold/);
 });
 

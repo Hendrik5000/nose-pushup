@@ -34,7 +34,7 @@ test("Alo Fußball verzichtet auf Sidebar-Navigation (Alo 1.250)", () => {
   const route = readFileSync(resolve(root, "src/routes/football.tsx"), "utf8");
   assert.doesNotMatch(route, /sidebar=\{/);
   assert.doesNotMatch(route, /Sports-\u00dcbersicht/);
-  assert.match(route, /AloHomeLink/);
+  assert.match(route, /<AppPageHeader/);
   assert.match(route, /aria-labelledby="football-title"/);
 });
 

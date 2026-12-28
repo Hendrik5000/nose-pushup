@@ -715,6 +715,16 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 
 \n## Repository-Sicherheitsmaßnahmen – verifiziert am 18.11.2026\n- GitHub Secret Scanning wurde aktiviert; Secret Scanning Push Protection wurde ebenfalls aktiviert. Die anschließende Abfrage offener Secret-Scanning-Alerts (ohne Secret-Werte abzurufen) lieferte 0 offene Alerts.\n- Dependabot Alerts bleiben deaktiviert. Die verfügbare Repository-Update-API bot keinen Schalter dafür; der GraphQL-Versuch wurde vom Schema abgewiesen. Deshalb ist keine Aussage über ungeprüfte Dependency-Schwachstellen möglich.\n- `main` ist weiterhin geschützt, Admin-Durchsetzung ist aktiv. Als verpflichtender Statuscheck ist jetzt `Lint & Build` von GitHub Actions (App-ID 15368) eingetragen; `strict=true` verlangt einen aktuellen Branch-Stand. Force-Push und Löschen bleiben deaktiviert. Es wurden keine aktiven Repository-Rulesets gefunden; eine Review-Pflicht wurde nicht ergänzt (Review-Anzahl bleibt 0).\n- Der Statuscheck wurde nach Verifikation des exakten Check-Namens auf dem Merge-Commit `fcb77742ff6ab1bf25c52ac6e885f8a2ebb9c247` aktiviert.\n
 
+## Nachtrag 2026-12-28 – Alo Sports: Tage, Ligen, Wappen
+
+- [x] `/sports` zeigt die Spiele eines Tages, je Liga in einer Karte. Tagesleiste, Kalender und Live-Filter; Lieblingsteams stehen oben, auch mit ihrem nächsten Spiel.
+- [x] `/football` zeigt eine Liga mit Tabelle (Kurz, Vollständig, Form) und Spieltagen, die Adresse merkt sich die Liga. `/match/…` hat Fakten, Statistik und Tabelle.
+- [x] Alle drei Seiten teilen sich die geladenen Daten (`sports-store.ts`), dadurch weniger Abfragen und kein erneutes Laden beim Wechsel.
+- [x] Wappen: zuerst das Bild der Datenquelle. Fehlt es oder lädt es nicht, hilft einmal je Liga die Vereinsliste von TheSportsDB (`search_all_teams.php`). Ein Wappen erscheint nur bei eindeutigem Namen, sonst bleibt das graue Schild. Wikimedia-Bilder werden in den dort erlaubten Breiten angefragt.
+- [x] Ehrlich bleiben: Live nur, wenn die Quelle es meldet. Keine erfundenen Spielminuten, kein 0:0 bei fehlendem Stand.
+- [ ] Offen: Mit echten Antworten der Quellen prüfen. TheSportsDB beschreibt nicht, wie viele Vereine eine Liste im freien Zugang enthält.
+- [ ] Offen: Für 3. Liga und Conference League ist keine Vereinsliste eingetragen, weil der Name dort nicht belegt ist; der Name für die Ligue 1 ist angenommen. Laufende Spielminuten bräuchten eine andere, vermutlich bezahlte Quelle.
+
 ## Audit 2026-11-18 – Freunde-Verknüpfung zwischen Mira, Nexus, Gym und Spielen
 
 - Die zentrale Freundesverwaltung ist bereits unter Profil vorhanden (`src/components/FriendsPanel.tsx`, `src/lib/friends/friends-client.ts`): Freundescodes, offene/gesendete Anfragen, Annahme/Ablehnung über das Postfach, Entfernen und Aktionen für Nachricht, Battle sowie Audio-/Videoanruf. Eine bestätigte Freundschaft wird nicht automatisch als Datenfreigabe behandelt.
