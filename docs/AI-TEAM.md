@@ -18,6 +18,12 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Alo-Browser: Adressleiste, Tabs, Favoriten, Verlauf, Handy-Bedienung | Lokal geprüft; CI, echtes Handy, echte Webseiten und Live offen. Neu: `src/components/browser/` (`BrowserLibrary.tsx`, `BrowserMiraPanel.tsx`, `BrowserOmnibox.tsx`, `BrowserReader.tsx`, `BrowserSiteMark.tsx`, `BrowserStart.tsx`, `BrowserTabOverview.tsx`, `BrowserTabsIcon.tsx`), `src/hooks/useGlide.ts`, `src/lib/browser-answer.ts`, `src/lib/browser-bar.ts`, `src/lib/browser-omnibox.ts`, `tests/browser-places.test.ts`, `tests/browser/alo-browser.spec.ts`. Geändert: `src/components/browser/AloBrowser.tsx`, `src/components/browser/alo-browser.css`, `src/components/TopNav.tsx`, `src/lib/browser-extras.ts`, `src/lib/mira-browser.ts`, sieben vorhandene Testdateien, `docs/design/ALO-UI-PRACTICE.md`, Register und Roadmap. Keine Datenbank, keine neuen Pakete, kein Merge. |
 
+## Arbeitsnachtrag – 2026-12-28 · Einheitliche Oberfläche in Apps, Spielen und Einstellungen
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag „generelle UI in allen Spielen, Apps, den Einstellungen“ | Eine gemeinsame Kopfzeile (`AppPageHeader`) und Titelgröße auf den App- und Einstellungsseiten, weniger verschachtelte Kästen, Linien-Icons statt Emojis, keine Großschrift-Dachzeilen und keine farbigen Randstreifen. Spieleseite mit einer einzigen CSS-Datei (`alo-game-page.css`), hell und dunkel lesbar, „Erneut versuchen“ bei Ladefehlern. Schach, Grid Defense, Kupferkern und Starfighter passen auf kleine Bildschirme. Behobene Fehler: Eingabefeld des Coachs lag hinter dem Dock, Laufen hatte kein Dock, im GTA-Hub waren alle Reiter als aktiv markiert, Spielemenü war im hellen Design schwarz auf schwarz. |
+
 ## Arbeitsnachtrag – 2026-12-19 · Phase 1
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |

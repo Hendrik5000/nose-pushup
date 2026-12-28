@@ -123,6 +123,7 @@ html body .studio-hub main :is(h1, h2, h3, legend, label) {
   }
 }
 .studio-hub main[data-section] {
+  padding-block-start: 8px;
   --coast-tint: light-dark(#7052a2, #d5c2ff);
   --coast-surf: light-dark(#18676a, #80e2e0);
   & h2 {

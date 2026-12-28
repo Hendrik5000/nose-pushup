@@ -674,6 +674,13 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Kein Merge und kein Lovable-Live-Publish; die Veröffentlichung bleibt separat.
 
 
+## Nachtrag 2026-12-28 – Einheitliche Oberfläche in Apps, Spielen und Einstellungen
+
+- **Kopfzeile:** Neue Seiten nutzen `src/components/alo/AppPageHeader.tsx`; die Titelgröße steht einmal in `--alo-page-title` (`src/styles.css`). Eigene Kopfregeln der alten Designschichten wurden entfernt.
+- **Spiele:** `src/alo-game-page.css` ist die einzige Stelle für Menü, Werkzeugknöpfe, Laden und Fehler der Spieleseite. Zugriffsschutz, Sandbox, CSP und die gemeinsamen Spieleinstellungen sind unverändert.
+- **Einstellungen:** Unterseiten ohne verschachtelte Kästen und ohne farbige Randstreifen; Zustände bleiben über Schalter, Text und `aria-pressed` erkennbar.
+- **Offen:** Prüfung auf echten Handys und mit Bildschirmleser. Das Dart-Duell ist wegen des parallelen PR #893 nicht angefasst.
+
 ## Nachtrag 2026-11-18 – PR #198, Free-only-Sicherheitsprüfung und Zugriffsstatus
 
 ### Verifizierter GitHub-Stand

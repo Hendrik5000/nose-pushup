@@ -1,5 +1,7 @@
 import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, Gamepad2, Target } from "lucide-react";
+import { AloArtwork } from "@/components/alo/AloArtwork";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { AppSettingsPage } from "@/components/settings/AppSettingsPage";
 import { GameSettingsPage } from "@/components/settings/GameSettingsPage";
 import { ALO_GAMES } from "@/lib/games-catalog";
@@ -49,17 +51,20 @@ function AppSettingsRoute() {
     }
     return (
       <main className="alo-native-game-pause w-full min-w-0 min-h-dvh px-3 pt-4 pb-28 sm:px-6">
-        <header className="mb-5 flex items-center gap-3">
-          <Link
-            to="/settings/$category"
-            params={{ category: "apps" }}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-muted"
-            aria-label="Zurück zu Apps"
-          >
-            <ArrowLeft size={20} aria-hidden="true" />
-          </Link>
-          <h1 className="text-xl font-semibold">Spiele</h1>
-        </header>
+        <AppPageHeader
+          title="Spiele"
+          subtitle="Darstellung und Steuerungshinweise"
+          back={
+            <Link
+              to="/settings/$category"
+              params={{ category: "apps" }}
+              className="alo-page-header-button"
+              aria-label="Zurück zu Apps"
+            >
+              <ArrowLeft aria-hidden="true" />
+            </Link>
+          }
+        />
         <div className="grid gap-2">
           {ALO_GAMES.map((entry) => (
             <Link
@@ -69,13 +74,8 @@ function AppSettingsRoute() {
               search={{ from: "/settings/apps", game: entry.game }}
               className="alo-game-settings-row"
             >
-              <Gamepad2 size={20} aria-hidden="true" />
-              <span className="min-w-0 flex-1">
-                <strong>{entry.title}</strong>
-                <small className="block text-muted-foreground">
-                  Darstellung und Steuerungshinweise
-                </small>
-              </span>
+              <AloArtwork id={entry.game} fallback={<Gamepad2 size={20} aria-hidden="true" />} />
+              <strong className="min-w-0 flex-1">{entry.title}</strong>
               <ChevronRight size={18} aria-hidden="true" />
             </Link>
           ))}

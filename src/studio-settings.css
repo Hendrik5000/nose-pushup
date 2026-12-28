@@ -68,7 +68,8 @@ main[data-preferences]
   :is(
     [data-settings-category="appearance"],
     [data-settings-category="community"],
-    [data-app-icon="mira"]
+    [data-app-icon="mira"],
+    [data-app-icon="games"]
   ) {
   --tone: light-dark(#7545cb, #c6abff);
 }
