@@ -2,7 +2,9 @@
 
 import { getAloOwner, getAloOwnerEpoch, putAlo, type AloRecord } from "./alo-store";
 import { ALL_TUTORIALS } from "./tutorials";
+import { parseMiraDayCommand, validateMiraDayDate, type MiraDayMode } from "./mira-day-report";
 import {
+  calendarDate,
   isCalendarCommand,
   parseCalendarCommand,
   validateCalendarDraft,
@@ -43,11 +45,19 @@ export type MiraCalendarActionCard = CalendarDraft & {
   type: "createCalendarEntry";
   schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
 };
+export type MiraDayActionCard = {
+  type: "showDayReport";
+  schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
+  mode: MiraDayMode;
+  date: string;
+};
+
 export type MiraActionCard =
   | MiraEntryActionCard
   | MiraDocumentActionCard
   | MiraTourActionCard
-  | MiraCalendarActionCard;
+  | MiraCalendarActionCard
+  | MiraDayActionCard;
 
 const LOCAL_TASK_PREFIX =
   /^(?:(?:bitte )?(?:erstelle|erstelle mir|erzeuge|lege an|speichere) (?:eine )?aufgabe|(?:please )?create (?:a )?task|aufgabe|task):[ ]*/i;
@@ -56,13 +66,26 @@ const LOCAL_NOTE_PREFIX =
 
 export function isLocalMiraEntryCommand(input: string): boolean {
   const text = input.trim();
-  return LOCAL_TASK_PREFIX.test(text) || LOCAL_NOTE_PREFIX.test(text) || isCalendarCommand(text);
+  return (
+    LOCAL_TASK_PREFIX.test(text) ||
+    LOCAL_NOTE_PREFIX.test(text) ||
+    isCalendarCommand(text) ||
+    parseMiraDayCommand(text) !== null
+  );
 }
 
 export function parseLocalMiraEntry(
   input: string,
-): MiraEntryActionCard | MiraCalendarActionCard | null {
+): MiraEntryActionCard | MiraCalendarActionCard | MiraDayActionCard | null {
   const source = input.trim();
+  const mode = parseMiraDayCommand(source);
+  if (mode)
+    return {
+      type: "showDayReport",
+      schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
+      mode,
+      date: calendarDate(),
+    };
   if (isCalendarCommand(source)) {
     const draft = parseCalendarCommand(source);
     return draft
@@ -104,6 +127,20 @@ export function parseLocalMiraTask(input: string): MiraEntryActionCard | null {
 /** Nur endliche, versionierte Formen; alles andere wird verworfen statt geraten. */
 export function validateMiraActionCard(value: unknown): MiraActionCard | null {
   if (!isRecord(value) || value.schemaVersion !== MIRA_ACTION_SCHEMA_VERSION) return null;
+  if (value.type === "showDayReport") {
+    if (
+      !hasExactKeys(value, ["type", "schemaVersion", "mode", "date"]) ||
+      !validateMiraDayDate(value.date) ||
+      (value.mode !== "plan" && value.mode !== "morning" && value.mode !== "evening")
+    )
+      return null;
+    return {
+      type: "showDayReport",
+      schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
+      mode: value.mode,
+      date: value.date,
+    };
+  }
   if (value.type === "createCalendarEntry") {
     if (!hasExactKeys(value, ["type", "schemaVersion", "title", "date", "time"])) return null;
     const draft = validateCalendarDraft(value);
@@ -225,6 +262,7 @@ export function saveMiraActionEntry(
   const validated = validateMiraActionCard(action);
   if (!validated) throw new Error("Ungültiger Vorschlag.");
   action = validated;
+  if (action.type === "showDayReport") throw new Error("Berichte schreiben keinen Eintrag.");
   if (action.type === "createCalendarEntry")
     throw new Error("Termine werden im persönlichen Kalender gespeichert.");
   if (action.type === "startTour") {

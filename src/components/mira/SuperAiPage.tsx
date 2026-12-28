@@ -1252,11 +1252,13 @@ export function SuperAiPage({
     if (localEntry || productAnswer) {
       // Local product answers and explicit task proposals never execute an action automatically.
       const reply = localEntry
-        ? (localEntry.type === "createCalendarEntry"
-            ? "Dein Termin"
-            : localEntry.kind === "task"
-              ? "Deine Aufgabe"
-              : "Deine Notiz") + " ist vorbereitet. Bestätige unten, um sie zu speichern."
+        ? localEntry.type === "showDayReport"
+          ? "Wähle die lokalen Daten für deine Übersicht aus. Nichts wird an einen KI-Anbieter gesendet."
+          : (localEntry.type === "createCalendarEntry"
+              ? "Dein Termin"
+              : localEntry.kind === "task"
+                ? "Deine Aufgabe"
+                : "Deine Notiz") + " ist vorbereitet. Bestätige unten, um sie zu speichern."
         : productAnswer!.reply;
       setLocal(null);
       setError(null);

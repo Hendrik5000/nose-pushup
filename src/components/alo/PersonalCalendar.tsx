@@ -225,7 +225,10 @@ function AccountCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[]
             }}
           >
             <p className="text-sm font-medium">{editing ? "Termin bearbeiten" : "Neuer Termin"}</p>
-            <p className="text-xs text-muted-foreground">In Mira: Termin: Titel JJJJ-MM-TT HH:MM</p>
+            <p className="text-xs text-muted-foreground">
+              In Mira: „Termin: Titel JJJJ-MM-TT HH:MM“, „Tagesplan“, „Morgenbericht“ oder
+              „Abendbericht“.
+            </p>
             <label className="block text-xs">
               Titel
               <input

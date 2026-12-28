@@ -16,6 +16,7 @@ import { confirmMiraAction, miraActionCardKey } from "@/lib/mira-action-confirma
 import { recordMiraActivity } from "@/lib/mira-activity-log";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import { getTutorial } from "@/lib/tutorials";
+import { MiraDayReportCard } from "./MiraDayReportCard";
 
 type MiraActionCardProps = { action: unknown; userId: string };
 
@@ -30,6 +31,8 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
   const parsed = validateMiraActionCard(action);
   if (!parsed) return null;
   const key = miraActionCardKey(userId, parsed);
+  if (parsed.type === "showDayReport")
+    return <MiraDayReportCard key={key} action={parsed} userId={userId} />;
   if (parsed.type === "createCalendarEntry")
     return <MiraCalendarCard key={key} parsed={parsed} userId={userId} />;
   if (parsed.type === "startTour") {
@@ -40,7 +43,7 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
 
 type MiraEntry = Exclude<
   NonNullable<ReturnType<typeof validateMiraActionCard>>,
-  { type: "startTour" | "createCalendarEntry" }
+  { type: "startTour" | "createCalendarEntry" | "showDayReport" }
 >;
 
 function MiraCalendarCard({ parsed, userId }: { parsed: MiraCalendarActionCard; userId: string }) {

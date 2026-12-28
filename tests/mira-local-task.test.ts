@@ -66,7 +66,9 @@ test("offline note proposals preserve the full validated content without a provi
   assert.equal(note.kind, "note");
   assert.equal(note?.text, text);
   assert.ok(note && note.title.length <= 80);
-  assert.equal(parseLocalMiraEntry("Save a note: Hello")?.title, "Hello");
+  const englishNote = parseLocalMiraEntry("Save a note: Hello");
+  assert.ok(englishNote?.type === "createAloEntry");
+  assert.equal(englishNote.title, "Hello");
   assert.equal(isLocalMiraEntryCommand("Notiz:"), true);
   assert.equal(parseLocalMiraEntry("Notiz:"), null);
   assert.equal(parseLocalMiraEntry("Notiz: https://example.com"), null);
