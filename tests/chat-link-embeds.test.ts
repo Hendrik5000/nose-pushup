@@ -123,7 +123,7 @@ test("fixed oEmbed fallback returns a verified ID and refuses oversized response
   assert.equal(await resolveTikTokPostId(share, oversized), null);
 });
 
-test("embeds render outside the chat bubble, borderless, with a working fallback and lazy short-link load", () => {
+test("embeds render outside the chat bubble, borderless, with a working fallback and user-initiated player load", () => {
   const row = readFileSync("src/components/chat/NexusMessageRow.tsx", "utf8");
   const component = readFileSync("src/components/chat/MessageLinkEmbeds.tsx", "utf8");
   const fn = readFileSync("src/lib/tiktok-preview.functions.ts", "utf8");
@@ -138,11 +138,15 @@ test("embeds render outside the chat bubble, borderless, with a working fallback
   );
   assert.match(component, /aspect-\[9\/16\].*border-0/);
   assert.doesNotMatch(component, /dangerouslySetInnerHTML|autoplay=1|-top-/);
-  assert.match(component, /event.origin !== "https:\/\/www.tiktok.com"/);
-  assert.match(component, /event.source !== frame.current\?\.contentWindow/);
+  const handshake = readFileSync("src/lib/tiktok-player-state.ts", "utf8");
+  assert.match(handshake, /event.origin !== "https:\/\/www.tiktok.com"/);
+  assert.match(handshake, /event.source !== frameWindow/);
   assert.match(component, /href=\{link.url\}/);
-  assert.match(component, /new IntersectionObserver/);
-  assert.match(component, /entry.isIntersecting/);
+  assert.match(component, /readTikTokPlayerMessage\(event, frame.current\?\.contentWindow\)/);
+  assert.match(component, /generation.current !== attempt/);
+  assert.match(component, /TIKTOK_PLAYER_TIMEOUT_MS/);
+  assert.match(component, /onClick=\{\(\) => void load\(\)\}/);
+  assert.doesNotMatch(component, /new IntersectionObserver|onLoad=/);
   assert.match(fn, /middleware\(\[requireSupabaseAuth\]\)/);
 });
 
