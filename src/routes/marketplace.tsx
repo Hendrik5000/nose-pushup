@@ -94,6 +94,7 @@ function MarketplaceGuestView({ sessionChecked }: { sessionChecked: boolean }) {
 
   return (
     <HomeAppMenuLayout
+      className="alo-marketplace-main"
       sidebar={
         <MarketplaceCollectionSidebar
           activeCollection={activeCollection}
@@ -261,6 +262,7 @@ function MarketplaceContent({ userId }: { userId: string }) {
 
   return (
     <HomeAppMenuLayout
+      className="alo-marketplace-main"
       sidebar={
         <MarketplaceCollectionSidebar
           activeCollection={activeCollection}

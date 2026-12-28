@@ -825,7 +825,7 @@ html[data-design-style] main:not(.alo-games-page) :is(button, a[role="button"]):
     box-shadow: 0 14px 32px color-mix(in srgb, var(--foreground) 9%, transparent);
   }
 
-  html[data-design-style] .alo-games-page:not(:has(iframe)) > * {
+  html[data-design-style] .alo-games-page:not([data-game-running]) > * {
     animation: alo-page-enter 420ms var(--alo-motion-enter) both;
   }
 }

@@ -112,7 +112,7 @@ function CoachChatPage() {
       <DesignView variant="classic">
         <main
           data-studio-coach=""
-          className="classic-only mx-auto grid min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 pb-4 lg:h-[100dvh] lg:grid-cols-[210px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:items-stretch lg:overflow-hidden"
+          className="classic-only mx-auto grid fit-layout min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 pb-4 lg:h-[100dvh] lg:grid-cols-[210px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:items-stretch lg:overflow-hidden"
         >
           <header className="flex flex-wrap items-center justify-between gap-x-3 lg:col-span-2">
             <AloHomeLink className="px-2 text-xs" />
@@ -265,7 +265,7 @@ function CoachChatPage() {
         </main>
       </DesignView>
       <DesignView variant="sport">
-        <div className="sport-only mx-auto grid min-h-[100dvh] w-full max-w-7xl grid-cols-1 gap-7 px-5 py-6 sm:px-8 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
+        <div className="sport-only mx-auto grid fit-layout min-h-[100dvh] w-full max-w-7xl grid-cols-1 gap-7 px-5 py-6 sm:px-8 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
           <HomeAppMenuSidebar
             ariaLabel="Training"
             className="min-w-0 rounded-2xl border border-border/60 bg-card/60 p-4 lg:sticky lg:top-6"

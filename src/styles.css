@@ -2127,7 +2127,8 @@ body:has(main.alo-oneui9-fullscreen-home) .alo-mira-home-handoff-actions {
 }
 @media (prefers-reduced-motion: reduce) {
   body:has(main.alo-oneui9-fullscreen-home),
-  body:has(main.alo-oneui9-fullscreen-home) * {
+  main.alo-oneui9-fullscreen-home,
+  main.alo-oneui9-fullscreen-home * {
     scroll-behavior: auto !important;
   }
 }
@@ -2140,9 +2141,6 @@ body:has(main.alo-oneui9-fullscreen-home) .authenticated-shell {
   --alo-system-chrome-height: 0px !important;
   --homebar-top-space: 0px !important;
   padding-top: 0 !important;
-  margin-top: 0 !important;
-}
-body:has(main.alo-oneui9-fullscreen-home) .alo-system-chrome + * {
   margin-top: 0 !important;
 }
 
