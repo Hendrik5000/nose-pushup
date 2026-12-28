@@ -512,7 +512,7 @@ Keine DB-/SQL-/DDL-/Migrations-/Schema-/RLS-/Seed-Änderung, keine SQL-Ausführu
 ## 2026-12-28 · Barrierefreiheit · Claude Code
 
 - [x] Text und Symbole in Akzentfarbe erreichen in allen geprüften Farbwelten den nötigen Kontrast; eigene Akzentfarben bekommen immer lesbare Knopfschrift. Beleg: `tests/browser/accessibility.spec.ts`, `tests/theme.test.ts`.
-- [x] „Zum Inhalt springen“ führt auf jeder Seite in den Inhalt (vorher auf vier). Jede geprüfte Seite hat einen Hauptbereich und eine Hauptüberschrift.
+- [x] „Zum Inhalt springen“ führt auf jeder Seite in den Inhalt (vorher ohne Ziel auf mindestens 15 von 29 geprüften Seiten). Jede geprüfte Seite hat einen Hauptbereich und eine Hauptüberschrift.
 - [x] Strg+K setzt den Cursor in die Suche, Escape gibt den Fokus zurück; fokussierte Knöpfe verschwinden nicht mehr unter den unteren Leisten.
 - [x] Schrift in doppelter Größe passt auf 390 px ohne seitliches Schieben (31 Seiten).
 - [ ] Offen: echter Screenreader (TalkBack, VoiceOver, NVDA), echte Handys, laufende Trainings, Spiele und die Verwaltung mit Admin-Konto. Automatische Prüfungen finden nur einen Teil der Hürden.

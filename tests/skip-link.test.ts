@@ -23,7 +23,7 @@ describe("skip-link", () => {
   });
 
   it("das Ziel umschließt jede Seite und kommt nur einmal vor", () => {
-    // Früher trugen nur vier Seiten das Ziel; auf allen anderen führte der Link ins Leere.
+    // Früher trugen nur einzelne Seiten das Ziel; auf den anderen führte der Link ins Leere.
     // Dass der Fokus wirklich im Inhalt landet, prüft tests/browser/accessibility.spec.ts.
     const target = root().indexOf('id="alo-hauptinhalt"');
     assert.ok(target > -1 && root().indexOf("<Outlet />") > target);
