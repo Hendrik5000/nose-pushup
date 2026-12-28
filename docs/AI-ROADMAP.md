@@ -626,6 +626,14 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Offen: CI vollständig grün bekommen, die Marketplace-Textregressionen prüfen und die tatsächlichen Seiten auf verschiedenen Viewports visuell durchgehen. Keine Live-Veröffentlichung ohne Review.
 
 
+## 2026-12-28 · Mira baut Apps zuverlässig, „Mit Mira besprechen“ · Claude Code
+
+- [x] App-Bau: eigene Ausgabegrenze (Gemini 16.384, OpenRouter 8.192 Token statt 1.200) und 55 Sekunden Frist; Chatantworten unverändert. Abgeschnittene Antworten werden als solche erkannt.
+- [x] `src/lib/marketplace-manifest-tidy.ts` berichtigt kleine Abweichungen (zu lange Texte, kaputte Quizfragen, unlösbare Labyrinthe). Danach entscheidet weiter `validateMarketplaceAuthoredManifest`.
+- [x] Weiterhin genau eine Anfrage je Tippen; die Fehlermeldung nennt den Grund (Kontingent, Schlüssel, Zeit, keine Verbindung, unbrauchbare Antwort).
+- [x] „Mit Mira besprechen“: ein Textfeld, ein Hinweis, Auswahl nur bei schon wartendem Text; gesendet wird nichts von selbst.
+- [ ] Offen: mit echtem KI-Schlüssel und auf einem echten Handy nicht geprüft.
+
 ## Statusupdate 2026-11-18 – Route-spezifische Verfeinerung Alo Modern
 
 - Das vereinheitlichte Design wird weiter auf tatsächliche App-Oberflächen angewendet, nicht nur als globale CSS-Schicht.
