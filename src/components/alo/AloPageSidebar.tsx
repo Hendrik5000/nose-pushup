@@ -8,6 +8,7 @@ import {
   ListChecks,
   Map,
   MessageCircle,
+  MessageCircleDashed,
   MessageSquarePlus,
   MonitorSmartphone,
   Moon,
@@ -53,6 +54,7 @@ export type AloPageSection = "mira" | "nexus" | "health" | "gta6" | "settings";
 
 type AloSidebarCommand =
   | "mira-new-chat"
+  | "mira-temporary-chat"
   | "mira-view-chat"
   | "mira-view-history"
   | "mira-view-tasks"
@@ -100,6 +102,12 @@ const appMenus: Record<AloPageSection, AppMenu> = {
     Icon: Bot,
     quickActions: [
       { id: "mira-new-chat", label: "Neuer Chat", Icon: Plus, command: "mira-new-chat" },
+      {
+        id: "mira-temporary-chat",
+        label: "Temporärer Chat",
+        Icon: MessageCircleDashed,
+        command: "mira-temporary-chat",
+      },
     ],
     items: [
       {

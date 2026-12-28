@@ -22,10 +22,7 @@ test("an accepted composer send clears the input and saved draft before async wo
     "setPendingUserMessage({ sessionId: activeId, message: userMessage })",
   );
   const clearInputIndex = page.indexOf('setInput("");', pendingIndex);
-  const clearDraftIndex = page.indexOf(
-    'putAlo("draft", { target: "mira", text: "" }, miraDraftId(submissionSessionId));',
-    clearInputIndex,
-  );
+  const clearDraftIndex = page.indexOf('saveMiraDraft(submissionSessionId, "");', clearInputIndex);
   const firstAwaitIndex = page.indexOf("await readMiraAttachments(", clearDraftIndex);
 
   assert.ok(pendingIndex >= 0);
@@ -70,7 +67,7 @@ test("a failed send restores the submitted text only into an empty composer in t
     failure,
     /if \(restoredComposerText !== null\) \{[\s\S]*?setInput\(restoredComposerText\)/,
   );
-  assert.match(failure, /putAlo\([\s\S]*?text: restoredComposerText/);
+  assert.match(failure, /saveMiraDraft\(submissionSessionId, restoredComposerText\)/);
 });
 
 test("new typing stays editable during the pending reply and prevents stale restoration", () => {

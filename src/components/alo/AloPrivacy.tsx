@@ -19,6 +19,7 @@ import {
   summarizeCloudExport,
   type CloudExportTableResult,
 } from "@/lib/cloud-data-export";
+import { readAllOwnRows, type AccountExportClient } from "@/lib/account-data-export";
 import { supabase } from "@/integrations/supabase/client";
 import { MiraContextControls } from "./MiraContextControls";
 export function AloPrivacy({ userId }: { userId: string }) {
@@ -65,23 +66,13 @@ export function AloPrivacy({ userId }: { userId: string }) {
     }> = [];
     for (const spec of CLOUD_EXPORT_SPECS) {
       try {
-        const { data, error } = (await (spec.key === "id"
-          ? supabase
-              .from(spec.table as never)
-              .select("*")
-              .eq("id" as never, userId)
-          : supabase
-              .from(spec.table as never)
-              .select("*")
-              .eq("user_id" as never, userId))) as {
-          data: unknown[] | null;
-          error: { message: string } | null;
-        };
-        if (error) {
-          results.push({ spec, ok: false, rows: [], error: error.message });
-        } else {
-          results.push({ spec, ok: true, rows: data ?? [] });
-        }
+        const rows = await readAllOwnRows(
+          supabase as unknown as AccountExportClient,
+          spec.table,
+          spec.key,
+          userId,
+        );
+        results.push({ spec, ok: true, rows });
       } catch (e) {
         results.push({
           spec,
