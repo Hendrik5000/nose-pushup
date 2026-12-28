@@ -18,12 +18,11 @@ test("a small change does not style the whole page anew", async ({ member: page,
       return element;
     });
     await browser.startTracing(page, { categories: ["devtools.timeline"] });
-    const elements = await probe.evaluate((element) => {
+    await probe.evaluate((element) => {
       for (let step = 1; step <= 5; step++) {
         element.textContent = `${step}`;
         document.body.getBoundingClientRect();
       }
-      return document.querySelectorAll("body *").length;
     });
     const trace = JSON.parse((await browser.stopTracing()).toString()) as {
       traceEvents: TraceEvent[];
@@ -33,7 +32,8 @@ test("a small change does not style the whole page anew", async ({ member: page,
       .map((event) => event.args?.elementCount ?? 0)
       .sort((a, b) => a - b);
     expect(styled.length, path).toBeGreaterThanOrEqual(5);
-    const usual = styled[Math.floor(styled.length / 2)];
-    expect(usual / elements, `${path}: ${usual} of ${elements} elements`).toBeLessThan(0.2);
+    // Measured: 27 to 45 elements on every page, however long it is. With the rules this test
+    // is about, it was 249 to 429.
+    expect(styled[Math.floor(styled.length / 2)], path).toBeLessThan(100);
   }
 });
