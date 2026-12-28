@@ -16,7 +16,7 @@ export function GameSettingsPage({
   const preferences = useGameMenuPreferences(userId, game);
   return (
     <main
-      className="alo-native-game-pause w-full min-w-0 min-h-dvh px-3 pt-4 pb-28 sm:px-6"
+      className="alo-native-game-pause alo-game-settings-page"
       data-reduced-menu-motion={preferences.value.reduceMenuMotion}
     >
       <header className="mb-5 flex items-center gap-3">

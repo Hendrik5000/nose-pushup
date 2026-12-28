@@ -39,6 +39,13 @@ html:root body .alo-page-header.alo-page-header .alo-page-header-title h1 {
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+/* Long single words such as „Benachrichtigungen“ stay whole on the narrowest phones. */
+@media (max-width: 359.98px) {
+  html:root body .alo-page-header.alo-page-header .alo-page-header-title h1 {
+    font-size: min(var(--alo-page-title), 1.125rem);
+    letter-spacing: -0.03em;
+  }
+}
 html:root body .alo-page-header.alo-page-header .alo-page-header-title p {
   margin: 0.125rem 0 0;
   color: var(--muted-foreground);

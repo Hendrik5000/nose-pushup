@@ -177,10 +177,7 @@ function SettingsBlock({
   children: ReactNode;
 }) {
   return (
-    <section
-      data-preference={title}
-      className="rounded-2xl border border-border/70 bg-card/60 p-4 sm:p-5"
-    >
+    <section data-preference={title}>
       <div className="flex items-start gap-3">
         {icon && (
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--menu-accent-soft)] text-[var(--menu-accent-text)]">
