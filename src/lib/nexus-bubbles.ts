@@ -60,6 +60,23 @@ export function groupNexusReactions(
   return [...groups.values()];
 }
 
+/** Shows a tap on a reaction at once; the backend confirms or corrects it afterwards. */
+export function toggleNexusReaction(
+  reactions: LocalReaction[],
+  messageId: string,
+  userId: string,
+  emoji: string,
+): LocalReaction[] {
+  const mine = (reaction: LocalReaction) =>
+    reaction.message_id === messageId && reaction.user_id === userId && reaction.emoji === emoji;
+  return reactions.some(mine)
+    ? reactions.filter((reaction) => !mine(reaction))
+    : [
+        ...reactions,
+        { id: `eigene:${messageId}:${emoji}`, message_id: messageId, user_id: userId, emoji },
+      ];
+}
+
 export type NexusArrivals = { scope: string; known: Set<string> | null; fresh: Set<string> };
 
 /** Only messages that arrive while the chat is open are animated, never the loaded history. */

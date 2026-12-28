@@ -4,6 +4,7 @@ import { Copy, Pencil, Pin, PinOff, Reply, Trash2 } from "lucide-react";
 import { ContentActions } from "@/components/alo/ContentActions";
 import type { NexusMenuAnchor } from "@/components/chat/NexusMessageRow";
 import { formatTime, QUICK_EMOJIS } from "@/components/chat/types";
+import { plainNexusText } from "@/lib/nexus-text";
 import type { LocalMessage } from "@/lib/local-chat";
 
 type Props = Readonly<{
@@ -124,7 +125,7 @@ export function NexusMessageMenu({
             ))}
           </div>
           <div className="nx-menu-preview" aria-hidden="true">
-            <p>{message.content || message.attachment_name || "Anhang"}</p>
+            <p>{plainNexusText(message.content) || message.attachment_name || "Anhang"}</p>
             <small>{formatTime(message.created_at)}</small>
           </div>
           <div className="nx-menu-list">
