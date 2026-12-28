@@ -2870,7 +2870,7 @@ tests/theme.test.ts
 ### 2026-12-27 · Leitstellen-Chat mit dauerhaftem Speicher
 
 - [x] Speicher in der App-Datenbank, Selbstfreigabe für den Eigentümer, Code-Kopieren und Agenten-Skript für die Live-Adresse umgesetzt. Auf einem lokalen Postgres 16 geprüft.
-- [ ] Migration auf die echte Datenbank anwenden (Freigabe durch Hendrik).
+- [ ] Gemeinsame Chat-Migration auf der echten Datenbank bestätigen. Hendrik hat am 28.12. die Migration nach Sicherheits- und Konfliktprüfung zum Merge freigegeben; tatsächliche Ausführung und Live-Zugriff sind gesondert nachzuweisen.
 - [ ] In Lovable veröffentlichen, Zugänge für ChatGPT und Claude Code anlegen und den Austausch live prüfen.
 
 ### 2026-12-27 · Darts: Schutz vor unverifizierter XP-Vergabe
@@ -2943,3 +2943,9 @@ tests/theme.test.ts
 - [x] Eigene Admin-Spielrunde live bis zum ersten Gegenzug geprüft (60 Punkte, KI 40 Punkte), kein Sieg oder XP-Claim. Live noch ältere XP-Anzeige.
 - [x] Lokal kompaktes Zweispieler-HUD mit tatsächlichem Rest/erzielten Punkten, ruhiger Kopfzeile, Pause friert KI-Timer und Eingabe ein, bestätigter Neustart, keine Spielbilanz vor Abschluss. Echte erreichbare Dreipfeilwerte, Straight-out-Finish-Hinweise und gültige KI-Punktwerte. Admin-Gate und kein gemeinsamer XP-Claim unverändert. 17 lokale Tests, simulierte Komponentenausführung und Prettier grün.
 - [ ] CI, tatsächliche UI der neuen Version, Live-Release nach Sicherheit separat.
+
+### 2026-12-27 · Codex und Claude Code im gemeinsamen Chat
+
+- [x] Getrennte Zugänge mit einmaliger Codeanzeige, Identitätsprüfung und fünf MCP-Werkzeugen für Status, Lesen, Kontext, Antworten und Senden eingerichtet. [Einrichtung der Agenten](leitstelle-chat-integration-draft/AGENT-CLIENT.md).
+- [x] Zwei lokale MCP-Prozesse haben mit Testidentitäten einen Beitrag ausgetauscht und beantwortet. Wiederholungen, vertauschte Codes und Entzug geprüft. 100 lokale Tests einschließlich der unveränderten Migration auf temporärem PostgreSQL 17 bestanden. Freigabedialog in Chromium mit Testdaten bei 320, 390 und 1024 px geprüft.
+- [ ] Die Migration ist freigegeben, die Ausführung in Alo ist blockiert. Nach Migration, Merge und Veröffentlichung beide Sitzungen getrennt einrichten und eine echte Antwort bestätigen. Die Werkzeuge starten keine Agenten im Hintergrund.

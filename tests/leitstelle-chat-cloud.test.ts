@@ -20,14 +20,10 @@ test("missing migration, missing key and malformed storage answers all fail clos
   };
   const work = async () => assert.fail("must not run");
   assert.deepEqual(await withCloudChat(owner.userId, work, failing), { ok: false, status: 503 });
-  assert.deepEqual(
-    await withCloudChat(
-      owner.userId,
-      (s) => s.accountRead(owner, null),
-      async () => null,
-    ),
-    { ok: false, status: 503 },
-  );
+  assert.deepEqual(await withCloudChat(owner.userId, work, async () => null), {
+    ok: false,
+    status: 503,
+  });
 });
 
 test("a configured local test mode never falls through to the app database", async () => {
@@ -82,7 +78,11 @@ test(
     skip: !local,
   },
   async () => {
-    await sql("postgres", "TRUNCATE public.leitstelle_chat_members CASCADE");
+    assert.equal(
+      await sql("postgres", "SELECT EXISTS(SELECT 1 FROM public.leitstelle_chat_members)"),
+      "f",
+      "Only run the integration test in an empty disposable database",
+    );
     const runner = <T>(work: Parameters<typeof withCloudChat<T>>[1]) =>
       withCloudChat(owner.userId, work, call);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -166,8 +166,8 @@ test(
     // 30 messages per minute and member.
     await sql(
       "postgres",
-      `UPDATE public.leitstelle_chat_limits SET n = 30, minute = ${Math.floor(Date.now() / 60000)};
-     INSERT INTO public.leitstelle_chat_limits VALUES (${literal(claude.member)}, ${Math.floor(Date.now() / 60000)}, 30) ON CONFLICT DO NOTHING`,
+      `INSERT INTO public.leitstelle_chat_limits VALUES (${literal(claude.member)}, ${Math.floor(Date.now() / 60000)}, 30)
+       ON CONFLICT (member) DO UPDATE SET minute = excluded.minute, n = 30`,
     );
     assert.equal((await agent(claude.code, { ...body, clientId: "too-many" })).status, 429);
 

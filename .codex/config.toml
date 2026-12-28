@@ -2,3 +2,9 @@
 [mcp_servers.ui-skills]
 url = "https://www.ui-skills.com/mcp"
 enabled_tools = ["list_skills", "get_skill"]
+
+# Start from the trusted Alo repository root. No access without an individual grant.
+[mcp_servers.alo_leitstelle]
+command = "node"
+args = ["scripts/alo-leitstelle-mcp.mjs", "Codex"]
+env_vars = ["ALO_LEITSTELLE_CHAT_CODE"]

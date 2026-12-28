@@ -67,7 +67,8 @@ export async function withCloudChat<T>(
   call: ChatStoreCall = supabaseStoreCall,
 ): Promise<T | { ok: false; status: 503 }> {
   try {
-    await call("ready", {});
+    const ready = await call("ready", {});
+    if (!Array.isArray(ready) || ready.length !== 0) return { ok: false, status: 503 };
     return await work(createChatService(cloudChatStore(call), ownerId));
   } catch {
     return { ok: false, status: 503 };
