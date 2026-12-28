@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { GTA6_GOALS } from "@/lib/gta6-completion";
 import { gta6GoalValue, toggleGta6SpottedVehicle } from "@/lib/gta6-guide";
 import type { Gta6Progress } from "@/lib/gta6-progress";
@@ -93,6 +94,13 @@ export function Gta6VehicleList({
           );
         })}
       </div>
+      <p className="gta-note">
+        Einsatz- und Nutzfahrzeuge, etwa Polizeiwagen, stehen hier nicht einzeln. Zähle sie unter{" "}
+        <Link to="/gta6" hash="collections">
+          100 %
+        </Link>{" "}
+        mit.
+      </p>
     </div>
   );
 }
