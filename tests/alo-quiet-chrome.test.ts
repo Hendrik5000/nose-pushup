@@ -46,8 +46,9 @@ test("global chrome consumes the tokens while retaining light-mode fallbacks", (
     [...site.matchAll(/background:\s*var\(\s*--alo-chrome-panel,\s*linear-gradient/g)].length,
     2,
   );
+  // Nexus bubbles take their colour from the chosen theme, without an ambient image.
   assert.match(
-    site,
-    /\.alo-tablet-nexus \.sport-chat-bubble \{\s+background-image:\s*var\(\s*--alo-ambient-image/,
+    read("components/chat/nexus-chat.css"),
+    /\n\.nx-bubble \{[^}]*background: var\(--nx-raised\);/,
   );
 });

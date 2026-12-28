@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUp, Sparkles } from "lucide-react";
 import { superAiChat } from "@/lib/super-ai.functions";
 import { classifyTask, loadProviders, selectProvider, toPayload } from "@/lib/ai-providers";
 import { parseAiResponse } from "@/lib/ai-plan";
@@ -20,7 +20,9 @@ import {
   saveMiraNexusThread,
   type MiraNexusMessage,
 } from "@/lib/mira-nexus-chat";
-import { formatTime, initials } from "@/components/chat/types";
+import { formatTime } from "@/components/chat/types";
+import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
+import "@/components/mira/mira-chat.css";
 
 type Props = Readonly<{
   userId: string;
@@ -34,16 +36,20 @@ export function MiraNexusPanel({ userId, onBack }: Props) {
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
+  /** Older messages stand still; only what is added now moves in. */
+  const loadedCount = useRef(Infinity);
 
   useEffect(() => {
-    setMessages(loadMiraNexusThread(userId));
+    const thread = loadMiraNexusThread(userId);
+    loadedCount.current = thread.length;
+    setMessages(thread);
     setLoaded(true);
   }, [userId]);
 
   useEffect(() => {
     if (!loaded) return;
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
-  }, [messages, loaded]);
+  }, [messages, loaded, busy]);
 
   const ask = async () => {
     const text = draft.trim();
@@ -111,106 +117,108 @@ export function MiraNexusPanel({ userId, onBack }: Props) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col" aria-label="Mira in Nexus">
-      <div className="border-b border-border bg-primary/5 px-4 py-2 text-xs text-muted-foreground">
-        Mira direkt in Nexus — Antworten von deinen eingerichteten Mira-Anbietern. Der Verlauf
-        bleibt nur auf diesem Gerät. Wenn du das Kontext-Gedächtnis aktiviert hast, nutzt Mira es
-        auch hier.
-      </div>
-      <div
-        ref={listRef}
-        className="sport-chat-message-list flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6"
-      >
-        {messages.length === 0 && (
-          <div className="studio-nexus-empty">
-            <Sparkles aria-hidden="true" />
-            <h2>Mira in Nexus</h2>
-            <p className="mt-1 text-xs">
-              Stell deine Frage direkt hier. Mira braucht dafür einen aktiven Anbieter in den
-              Mira-Zugangsdaten.
-            </p>
-          </div>
-        )}
-        {messages.map((m) => (
-          <article
-            key={m.id}
-            className={`flex gap-2 ${m.role === "user" ? "justify-end" : "justify-start"}`}
-          >
-            {m.role === "assistant" && (
-              <span
-                aria-hidden="true"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary"
-              >
-                ✨
-              </span>
-            )}
-            <div
-              className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
-                m.role === "user"
-                  ? "bg-primary text-primary-foreground"
-                  : "border border-border bg-card"
-              }`}
-            >
-              <p className="whitespace-pre-wrap break-words">{m.content}</p>
-              {m.role === "assistant" && m.visual && <MiraVisualAnswerCard visual={m.visual} />}
-              {m.role === "assistant" && m.action && (
-                <MiraActionCard action={m.action} userId={userId} />
-              )}
-              <p className="mt-1 text-[10px] opacity-70">{formatTime(m.at)}</p>
+    <div className="nx-mira" aria-label="Mira in Nexus">
+      <div ref={listRef} className="sport-chat-message-list nx-thread">
+        <div className="nx-thread-inner">
+          {messages.length === 0 && (
+            <div className="nx-empty">
+              <Sparkles aria-hidden="true" />
+              <h2>Mira in Nexus</h2>
+              <p>
+                Stell deine Frage direkt hier. Mira antwortet über deine eingerichteten Anbieter.
+                Der Verlauf bleibt nur auf diesem Gerät. Ein aktives Kontext-Gedächtnis gilt auch
+                hier.
+              </p>
             </div>
-            {m.role === "user" && (
-              <span
-                aria-hidden="true"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold"
+          )}
+          {messages.map((m, index) => {
+            const own = m.role === "user";
+            return (
+              <article
+                key={m.id}
+                className="nx-row"
+                data-own={own || undefined}
+                data-first
+                data-last
+                data-fresh={index >= loadedCount.current || undefined}
               >
-                {initials("Du")}
-              </span>
-            )}
-          </article>
-        ))}
-        {busy && (
-          <p role="status" className="text-xs text-muted-foreground">
-            Mira denkt nach …
-          </p>
-        )}
+                <div className="nx-stack">
+                  <div className="nx-bubble-wrap">
+                    <span className="sr-only">{own ? "Du" : "Mira"}: </span>
+                    <div className="nx-bubble">
+                      {own ? (
+                        <div className="nx-text">{m.content}</div>
+                      ) : (
+                        <MiraProgressiveAnswer
+                          text={m.content}
+                          animate={index >= loadedCount.current && index === messages.length - 1}
+                        />
+                      )}
+                      {!own && m.visual && <MiraVisualAnswerCard visual={m.visual} />}
+                      {!own && m.action && <MiraActionCard action={m.action} userId={userId} />}
+                      <time className="nx-meta nx-meta-below" dateTime={m.at}>
+                        {formatTime(m.at)}
+                      </time>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+          {busy && (
+            <div role="status" className="nx-row" data-first data-last data-fresh>
+              <div className="nx-stack">
+                <div className="nx-bubble-wrap">
+                  <span className="nx-bubble nx-typing nx-dots">
+                    <span className="sr-only">Mira denkt nach …</span>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void ask();
         }}
-        className="studio-mira-nexus-form flex items-end gap-2 border-t border-border bg-card/80 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="nx-composer"
       >
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Zurück zum Nexus Chat"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border text-sm"
-        >
-          <ArrowLeft aria-hidden="true" />
-        </button>
-        <textarea
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void ask();
-            }
-          }}
-          placeholder="Mira fragen …"
-          aria-label="Nachricht an Mira in Nexus"
-          rows={1}
-          className="min-w-0 flex-1 resize-none rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm outline-none focus:border-primary"
-          style={{ maxHeight: 120 }}
-        />
-        <button
-          type="submit"
-          disabled={!draft.trim() || busy}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-40"
-        >
-          ↑<span className="sr-only">An Mira senden</span>
-        </button>
+        <div className="nx-composer-row">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Zurück zum Nexus Chat"
+            className="nx-plus"
+          >
+            <ArrowLeft aria-hidden="true" />
+          </button>
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void ask();
+              }
+            }}
+            placeholder="Mira fragen …"
+            aria-label="Nachricht an Mira in Nexus"
+            rows={1}
+          />
+          <button
+            type="submit"
+            disabled={!draft.trim() || busy}
+            aria-label="An Mira senden"
+            className="nx-send"
+          >
+            <ArrowUp aria-hidden="true" />
+          </button>
+        </div>
       </form>
     </div>
   );

@@ -1,32 +1,26 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-const css = readFileSync(new URL("../src/alo-mobile-shell.css", import.meta.url), "utf8");
-const packageCss = css.slice(css.indexOf("/* Keep the quick replies compact"));
-test("collapsed quick options stay compact, expanded menu owns its scroll area", () => {
+
+const css = readFileSync(new URL("../src/components/chat/nexus-chat.css", import.meta.url), "utf8");
+const rule = (selector: string) => {
+  const start = css.indexOf(`\n${selector} {`);
+  assert.ok(start >= 0, selector);
+  return css.slice(start, css.indexOf("\n}\n", start));
+};
+
+test("only the messages scroll; the opened plus menu owns its own scroll area", () => {
   assert.match(
-    packageCss,
-    /\.alo-chat-quick-options\s*\{[^}]*max-height:\s*44px;[^}]*overflow:\s*hidden;/,
+    rule(".nx-thread"),
+    /flex: 1 1 0;[\s\S]*min-height: 0;[\s\S]*overflow: hidden auto;/,
   );
-  assert.match(
-    packageCss,
-    /\.alo-chat-quick-options\[open\]\s*\{[^}]*overflow-y:\s*auto;[^}]*overscroll-behavior-y:\s*contain;/,
-  );
-  assert.match(
-    packageCss,
-    /\.alo-chat-quick-options\[open\]\s*> summary\s*\{[^}]*position:\s*sticky;[^}]*inset-block-start:\s*0;/,
-  );
+  assert.match(rule(".nx-tray"), /max-height: min\(16rem, 42dvh\);[\s\S]*overflow-y: auto;/);
+  assert.match(rule(".nx-tray"), /overscroll-behavior: contain;/);
 });
+
 test("quick replies wrap responsively with touch targets and no composer overlay", () => {
-  assert.match(
-    packageCss,
-    /grid-template-columns:\s*repeat\(auto-fit, minmax\(min\(100%, 8\.5rem\), 1fr\)\);/,
-  );
-  assert.match(packageCss, /min-height:\s*44px;/);
-  assert.doesNotMatch(packageCss, /position:\s*(fixed|absolute)/);
-  assert.match(
-    css,
-    /\.community-conversation > :is\(\.sport-chat-composer, \.community-chat-composer\)\s*\{\s*position:\s*static !important;/,
-  );
-  assert.match(css, /\.sport-chat-message-list\s*\{\s*flex:\s*1 1 0 !important;/);
+  assert.match(rule(".nx-quick"), /flex-wrap: wrap;[\s\S]*min-height: 44px;/);
+  assert.match(rule(".nx-composer"), /flex: 0 0 auto;/);
+  for (const selector of [".nx-composer", ".nx-composer-row", ".nx-tray", ".nx-quick"])
+    assert.doesNotMatch(rule(selector), /position: (?:fixed|absolute|sticky)/, selector);
 });

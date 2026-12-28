@@ -155,19 +155,12 @@ test("Nexus menu actions invoke existing handlers and keep the room-list switche
   assert.match(chat, /open=\{dmPickerOpen\}/);
   assert.match(
     chat,
-    /onClick=\{\(\) => setMenuOpen\(true\)\}[\s\S]*?aria-label="Chatliste öffnen"/,
-  );
-  assert.match(
-    chat,
-    /className="community-back"[\s\S]*?onClick=\{\(\) => setMobileListOpen\(true\)\}/,
+    /className="community-back nx-icon"[\s\S]*?onClick=\{\(\) => setMobileListOpen\(true\)\}/,
   );
   assert.match(chat, /aria-controls="nexus-mobile-chat-list"/);
   assert.match(chat, /id="nexus-mobile-chat-list"/);
-  assert.match(chat, /<AloPageSidebarTrigger \/>/);
-  assert.match(
-    chat,
-    /setActive\(\{ kind: "room", id: r\.id \}\)[\s\S]*?setMobileListOpen\(false\)/,
-  );
+  assert.match(chat, /<AloPageSidebarTrigger className="community-roomlist-toggle md:hidden" \/>/);
+  assert.match(chat, /setActive\(\{ kind: "room", id \}\)[\s\S]*?setMobileListOpen\(false\)/);
 });
 
 test("sidebar, quick actions, app-menu controls and mobile anchors retain touch/accessibility sizing", () => {

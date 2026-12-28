@@ -491,29 +491,6 @@ html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-6
 [aria-label="Was Mira gemacht hat"] li span:last-child {
   font-variant-numeric: tabular-nums;
 }
-.community-dm-details[open] {
-  background: var(--studio-panel);
-  border-radius: 1rem;
-  padding: 0.75rem;
-  box-shadow: var(--studio-lift);
-}
-.community-dm-details summary {
-  cursor: pointer;
-  min-height: 44px;
-  line-height: 1.45;
-  padding-block: 0.65rem;
-}
-.alo-message-actions[open] button,
-.community-conversation-actions button {
-  min-height: 44px;
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-.alo-message-actions[open] summary {
-  color: var(--studio-ink);
-  background: var(--studio-wash);
-  border-radius: 1rem;
-}
 [data-studio-detail="gps"] {
   padding: 0.75rem 1rem;
   border-radius: 1rem;

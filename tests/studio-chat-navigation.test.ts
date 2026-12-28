@@ -8,12 +8,17 @@ test("Nexus shares one room list across breakpoints and keeps quick actions scop
   const shell = read("components/chat/LocalChatShell.tsx");
   const css = read("studio-chat.css");
   assert.equal(shell.match(/\{sidebar\}/g)?.length, 1);
-  assert.match(shell, /active && \(\s*<details\s+key=\{[^}]+\}[\s\S]*?alo-chat-quick-options/);
+  // The open tray remembers its conversation, so it never follows into another chat.
+  assert.match(shell, /<NexusComposer\s+scope=\{scrollScope\}/);
+  assert.match(
+    read("components/chat/NexusComposer.tsx"),
+    /const trayOpen = active && openScope === scope/,
+  );
   assert.match(
     css,
     /width < 768px[\s\S]*?community-show-list > \.community-conversation,\s*&\.community-show-conversation > \.community-mobile-list\s*\{\s*display: none/,
   );
-  assert.match(css, /width >= 768px[\s\S]*?\.community-back,[\s\S]*?display: none/);
+  assert.match(css, /width >= 768px[\s\S]*?\.community-back[\s\S]*?display: none/);
 });
 
 test("both Mira composers insert tools into the draft without submitting", () => {

@@ -29,7 +29,7 @@ export function NexusMessageEditor({
   return (
     <form
       aria-label="Nachricht bearbeiten"
-      className="space-y-2 bg-secondary/30 px-3 py-2 text-sm"
+      className="nx-editor"
       onSubmit={async (event) => {
         event.preventDefault();
         if (!text.trim() || text.trim() === original.content || busyRef.current) return;
@@ -59,25 +59,24 @@ export function NexusMessageEditor({
         }
       }}
     >
-      <div className="font-medium">Nachricht bearbeiten</div>
+      <strong>Nachricht bearbeiten</strong>
       <textarea
         ref={inputRef}
         aria-label="Bearbeiteter Nachrichtentext"
-        className="w-full resize-y rounded-xl bg-background px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2"
         rows={3}
         value={text}
         disabled={busy}
         onChange={(event) => setText(event.target.value)}
       />
       {error && <div role="alert">{error}</div>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" className="rounded-full px-3 py-2" disabled={busy} onClick={onClose}>
+      <div>
+        <button type="button" disabled={busy} onClick={onClose}>
           Abbrechen
         </button>
         <button
           type="submit"
           disabled={busy || !text.trim() || text.trim() === original.content}
-          className="rounded-full bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
+          className="nx-primary"
         >
           {busy ? "Speichern…" : "Speichern"}
         </button>

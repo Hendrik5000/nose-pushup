@@ -576,35 +576,6 @@ html[data-design-style="performance"]
   h2:not(.sport-section-label h2):not(.training-hero h2) {
   letter-spacing: -0.025em;
 }
-
-html[data-design-style="performance"] .sport-chat-sidebar {
-  background: var(--sport-surface);
-  padding: 0.6rem;
-  border-right: 1px solid var(--sport-line);
-}
-html[data-design-style="performance"] .sport-chat-message-list {
-  background: radial-gradient(
-    ellipse at 100% 0%,
-    color-mix(in srgb, var(--primary) 4%, transparent),
-    transparent 60%
-  );
-  padding-block: 1.75rem;
-}
-html[data-design-style="performance"] .sport-chat-bubble {
-  border-radius: 1.1rem;
-  padding: 0.9rem 1.15rem;
-  font-size: 0.9rem;
-  line-height: 1.65;
-  box-shadow: none;
-}
-html[data-design-style="performance"] .sport-chat-bubble.bg-primary {
-  border-bottom-right-radius: 0.3rem;
-}
-html[data-design-style="performance"] .sport-chat-bubble:not(.bg-primary) {
-  border-bottom-left-radius: 0.3rem;
-  background: var(--card);
-  border-color: var(--sport-line);
-}
 html[data-design-style="performance"] .sport-chat-composer {
   margin: 0 0.75rem 0.75rem;
   border: 1px solid var(--sport-line);
@@ -1542,124 +1513,6 @@ html[data-design-style="performance"] .community-mobile-list {
 html[data-design-style="performance"] .community-conversation {
   min-height: 0;
 }
-html[data-design-style="performance"] .sport-chat-sidebar {
-  padding: 0;
-  background: var(--background);
-  border: 0;
-}
-html[data-design-style="performance"] .sport-chat-sidebar > div:first-child {
-  border: 0;
-  background: transparent;
-}
-html[data-design-style="performance"] .sport-chat-sidebar > div:first-child .text-sm {
-  font-size: 1.3rem;
-}
-html[data-design-style="performance"] .community-list-controls {
-  padding: 0 1rem 0.5rem;
-}
-html[data-design-style="performance"] .community-search {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.85rem;
-  border-radius: 999px;
-  background: var(--secondary);
-}
-html[data-design-style="performance"] .community-search svg {
-  width: 1.2rem;
-  flex-shrink: 0;
-  color: var(--muted-foreground);
-}
-html[data-design-style="performance"] .community-search input {
-  width: 100%;
-  min-width: 0;
-  padding: 0.65rem 0;
-  min-height: 44px;
-  border: 0;
-  background: transparent;
-  outline: none;
-  font-size: 0.9rem;
-}
-html[data-design-style="performance"] .community-filter-chips {
-  display: flex;
-  gap: 0.5rem;
-  margin-block: 0.8rem;
-}
-html[data-design-style="performance"] .community-filter-chips button {
-  min-height: 36px;
-  border: 1px solid var(--sport-line);
-  border-radius: 999px;
-  padding: 0.4rem 0.9rem;
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-}
-html[data-design-style="performance"] .community-filter-chips button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--primary) 18%, var(--card));
-  color: var(--foreground);
-  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
-}
-html[data-design-style="performance"] .community-list-controls > p {
-  color: var(--muted-foreground);
-  font-size: 0.68rem;
-  line-height: 1.5;
-}
-html[data-design-style="performance"] .sport-chat-sidebar button.w-full {
-  min-height: 72px;
-  border-radius: 0.9rem;
-  padding: 0.75rem 0.5rem;
-  gap: 0.9rem;
-  background: transparent;
-  color: var(--foreground);
-  box-shadow: none;
-}
-html[data-design-style="performance"] .sport-chat-sidebar button.w-full.bg-primary {
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-}
-html[data-design-style="performance"] .community-room-avatar {
-  display: grid;
-  place-items: center;
-  width: 2.7rem;
-  height: 2.7rem;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--primary) 14%, var(--card));
-  color: var(--primary);
-}
-html[data-design-style="performance"] .community-room-avatar svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-html[data-design-style="performance"] .sport-chat-topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-shrink: 0;
-  padding: 0.7rem 1rem;
-}
-html[data-design-style="performance"] .community-conversation-heading {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-width: 0;
-}
-html[data-design-style="performance"] .community-conversation-heading h1 {
-  font-size: 1.1rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 35vw;
-  letter-spacing: -0.02em;
-}
-html[data-design-style="performance"] .community-conversation-heading p {
-  font-size: 0.65rem;
-  color: var(--muted-foreground);
-}
-html[data-design-style="performance"] .community-conversation-actions {
-  display: flex;
-  gap: 0.3rem;
-}
 html[data-design-style="performance"] .community-back {
   display: none;
   width: 36px;
@@ -1670,33 +1523,7 @@ html[data-design-style="performance"] .community-back {
 html[data-design-style="performance"] .sport-chat-message-list {
   min-height: 0;
   flex: 1 1 0;
-  padding-block: 1rem;
   overscroll-behavior: contain;
-}
-html[data-design-style="performance"] .community-quick-replies {
-  flex-shrink: 0;
-}
-html[data-design-style="performance"] .sport-chat-app .sport-chat-composer {
-  position: static;
-  bottom: auto;
-  flex: 0 0 auto;
-  padding: 0.6rem;
-  gap: 0.5rem;
-  margin: 0.35rem 0.6rem 0.6rem;
-  border-radius: 2rem;
-}
-html[data-design-style="performance"] .sport-chat-app .sport-chat-composer textarea {
-  min-height: 44px;
-  font-size: 1rem;
-  padding: 0.6rem;
-  border: 0;
-  background: transparent;
-}
-html[data-design-style="performance"] .sport-chat-app .sport-chat-composer button {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 50%;
 }
 @media (max-width: 1023px) {
   html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-chat-grid {
@@ -1740,15 +1567,6 @@ html[data-design-style="performance"] .sport-chat-app .sport-chat-composer butto
   html[data-design-style="performance"] .community-back {
     display: flex;
   }
-  html[data-design-style="performance"] .community-conversation-actions {
-    margin-left: auto;
-  }
-  html[data-design-style="performance"] .sport-chat-topbar {
-    padding: 0.4rem 0.6rem;
-  }
-  html[data-design-style="performance"] .sport-chat-app .sport-chat-composer {
-    margin-bottom: 0.6rem;
-  }
 }
 /* All four positions retain both an icon and complete labels at 320px. */
 @media (max-width: 420px) {
@@ -1788,7 +1606,7 @@ html[data-design-style="performance"] .sport-chat-app .sport-chat-composer butto
 
 /* Override panel/input primitives only inside the two actual message composers. */
 html[data-design-style="performance"]
-  :is(.sport-ai-chat-mode, .sport-chat-app)
+  :is(.sport-ai-chat-mode)
   .sport-chat-composer
   textarea {
   border: 0 !important;
@@ -1799,7 +1617,7 @@ html[data-design-style="performance"]
   font-size: 1rem !important;
 }
 html[data-design-style="performance"]
-  :is(.sport-ai-chat-mode, .sport-chat-app)
+  :is(.sport-ai-chat-mode)
   .sport-chat-composer
   button {
   padding: 0 !important;
@@ -1813,30 +1631,6 @@ html[data-design-style="performance"]
 }
 html[data-design-style="performance"] .sport-chat-composer svg {
   flex-shrink: 0;
-}
-html[data-design-style="performance"] .community-room-copy {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  gap: 0.3rem;
-}
-html[data-design-style="performance"] .community-room-copy strong {
-  font-size: 0.95rem;
-  font-weight: 650;
-}
-html[data-design-style="performance"] .community-room-copy small {
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-  font-weight: 400;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-html[data-design-style="performance"] .community-room-time {
-  align-self: start;
-  padding-top: 0.2rem;
-  font-size: 0.65rem;
-  color: var(--muted-foreground);
 }
 @media (max-width: 420px) {
   html[data-design-style] .app-homebar .homebar-link {
@@ -1859,65 +1653,6 @@ html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-chat-main {
   html[data-design-style] .app-homebar .homebar-link {
     font-size: 9.5px;
   }
-}
-
-html[data-design-style="performance"] .community-search input {
-  border: 0 !important;
-  background: transparent !important;
-  padding: 0 !important;
-  min-height: 30px !important;
-  box-shadow: none !important;
-}
-html[data-design-style="performance"] .sport-chat-topbar {
-  flex-wrap: nowrap;
-}
-html[data-design-style="performance"] .community-conversation-heading {
-  flex: 1;
-}
-html[data-design-style="performance"] .community-conversation-menu {
-  position: relative;
-  flex-shrink: 0;
-}
-html[data-design-style="performance"] .community-conversation-menu summary {
-  display: grid;
-  place-items: center;
-  list-style: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  cursor: pointer;
-}
-html[data-design-style="performance"] .community-conversation-menu summary::-webkit-details-marker {
-  display: none;
-}
-html[data-design-style="performance"] .community-conversation-menu summary:focus-visible {
-  outline: 2px solid var(--primary);
-}
-html[data-design-style="performance"] .community-conversation-actions {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 0.5rem);
-  z-index: 40;
-  padding: 0.7rem;
-  border: 1px solid var(--sport-line);
-  border-radius: 1rem;
-  background: var(--card);
-  box-shadow: 0 12px 32px #0004;
-}
-
-html[data-design-style="performance"] .community-conversation-menu summary::before {
-  content: none !important;
-}
-html[data-design-style="performance"] .community-quick-replies {
-  scrollbar-width: none;
-}
-html[data-design-style="performance"] .community-quick-replies::-webkit-scrollbar {
-  display: none;
-}
-
-html[data-design-style="performance"] .community-search {
-  min-height: 52px;
-  padding: 0.5rem 0.9rem;
 }
 
 /* Alo module switcher + optional navigation apply to every design family. */
@@ -1958,75 +1693,4 @@ html[data-design-style="legacy-performance"] .app-homebar .homebar-link[aria-cur
   color: var(--menu-accent);
 }
 
-/* Nexus chat UX polish – compact status, grouped messages and a stable mobile composer. */
-html[data-design-style] .alo-tablet-nexus .sport-chat-topbar {
-  padding-top: max(0.7rem, env(safe-area-inset-top, 0px));
-  padding-bottom: 0.7rem;
-  border-color: color-mix(in srgb, var(--border) 78%, transparent);
-  background: color-mix(in srgb, var(--card) 92%, transparent);
-}
-html[data-design-style] .alo-tablet-nexus .community-conversation-heading { gap: 0.7rem; min-width: 0; }
-html[data-design-style] .alo-tablet-nexus .community-conversation-heading h1 {
-  overflow: hidden; font-size: clamp(0.95rem, 2vw, 1.1rem); font-weight: 650;
-  letter-spacing: -0.025em; text-overflow: ellipsis; white-space: nowrap;
-}
-html[data-design-style] .alo-tablet-nexus .community-conversation-heading p {
-  margin-top: 0.15rem; color: var(--muted-foreground); font-size: 0.68rem; line-height: 1.3;
-}
-.alo-nexus-status {
-  display: flex; min-width: 0; min-height: 1.85rem; align-items: center; gap: 0.45rem;
-  padding: 0.3rem 1rem; overflow: hidden;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
-  background: color-mix(in srgb, var(--card) 42%, transparent);
-  color: var(--muted-foreground); font-size: 0.66rem; line-height: 1.35;
-}
-.alo-nexus-status-mode { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 0.38rem; color: var(--foreground); font-weight: 600; }
-.alo-nexus-status-dot {
-  width: 0.38rem; height: 0.38rem; flex: 0 0 auto; border-radius: 50%; background: var(--primary);
-  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--primary) 12%, transparent);
-}
-.alo-nexus-status-draft { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.alo-nexus-message { min-width: 0; scroll-margin-block: 1rem; }
-html[data-design-style] .alo-tablet-nexus .sport-chat-message-list { min-height: 0; overscroll-behavior: contain; scroll-padding-block: 1rem; }
-html[data-design-style] .alo-tablet-nexus .alo-message-continuation { margin-top: -0.35rem; }
-html[data-design-style] .alo-tablet-nexus .alo-message-continuation > .sport-chat-bubble { border-radius: 1rem; }
-.alo-message-actions > summary {
-  display: inline-flex; width: 2.35rem; min-height: 2.35rem; align-items: center; justify-content: center;
-  padding: 0; border: 1px solid transparent; border-radius: 0.8rem; color: var(--muted-foreground);
-  font-size: 0; list-style: none; transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
-}
-.alo-message-actions > summary::-webkit-details-marker { display: none; }
-.alo-message-actions > summary svg { width: 1.1rem; height: 1.1rem; }
-.alo-message-actions > summary:hover, .alo-message-actions[open] > summary {
-  border-color: var(--border); background: color-mix(in srgb, var(--card) 86%, transparent); color: var(--foreground);
-}
-html[data-design-style] .alo-chat-quick-options {
-  flex: 0 0 auto; max-height: min(11rem, 28dvh);
-  border-color: color-mix(in srgb, var(--border) 70%, transparent);
-  background: color-mix(in srgb, var(--card) 76%, transparent);
-}
-html[data-design-style] .alo-chat-quick-options > summary {
-  display: flex; min-height: 2.75rem; align-items: center; gap: 0.55rem; padding-inline: 0.35rem;
-  color: var(--foreground); font-size: 0.72rem; font-weight: 600; list-style: none;
-}
-html[data-design-style] .alo-chat-quick-options > summary::-webkit-details-marker { display: none; }
-html[data-design-style] .alo-chat-quick-options > summary svg { width: 1rem; height: 1rem; color: var(--primary); }
-html[data-design-style] .alo-tablet-nexus :is(.community-chat-composer, .sport-chat-composer) {
-  position: sticky; z-index: 15; bottom: 0; flex: 0 0 auto;
-  border-color: color-mix(in srgb, var(--border) 82%, transparent);
-  background: color-mix(in srgb, var(--card) 94%, transparent);
-  box-shadow: 0 -0.5rem 1.5rem color-mix(in srgb, #000 12%, transparent);
-  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-}
-html[data-design-style] .alo-tablet-nexus :is(.community-chat-composer, .sport-chat-composer) textarea {
-  min-height: 2.85rem; max-height: min(7.5rem, 24dvh); line-height: 1.45;
-}
-html[data-design-style] .alo-tablet-nexus :is(.community-chat-composer, .sport-chat-composer) button { min-width: 2.75rem; min-height: 2.75rem; }
-@media (max-width: 767px) {
-  html[data-design-style] .alo-tablet-nexus .sport-chat-message-list { padding: 0.9rem 0.8rem 1rem; }
-  html[data-design-style] .alo-tablet-nexus :is(.community-chat-composer, .sport-chat-composer) {
-    gap: 0.45rem; padding: 0.65rem 0.7rem max(0.65rem, env(safe-area-inset-bottom, 0px));
-  }
-  html[data-design-style] .alo-tablet-nexus .alo-nexus-status { padding-inline: 0.8rem; }
-}
-@media (prefers-reduced-motion: reduce) { .alo-message-actions > summary { transition: none; } }
+html[data-design-style] .alo-tablet-nexus .sport-chat-message-list { min-height: 0; overscroll-behavior: contain; }

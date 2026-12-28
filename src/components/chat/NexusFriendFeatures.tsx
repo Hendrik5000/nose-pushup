@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ImagePlus, Phone, Video, X } from "lucide-react";
+import { initials } from "@/components/chat/types";
 import { useCalls } from "@/components/calls/CallProvider";
 import { loadFriendEntries } from "@/lib/friends/supabase-friends";
 import type { FriendEntry } from "@/lib/friends/friends-client";
+import { nexusHue } from "@/lib/nexus-bubbles";
 import { openCloudDm } from "@/lib/nexus-cloud";
 import { CHAT_IMAGE_TYPES } from "@/lib/nexus-images";
 
@@ -46,22 +48,18 @@ export function FriendDmPicker({
   };
 
   return (
-    <div className="social-picker mb-2 rounded-xl border border-border bg-background/40 p-2">
-      <p className="px-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-        Mit Freund schreiben
-      </p>
-      {friends === null && (
-        <p className="px-1 py-2 text-xs text-muted-foreground">Freunde werden geladen…</p>
-      )}
+    <section className="nx-friends" aria-labelledby="nexus-friends-title">
+      <h3 id="nexus-friends-title">Mit Freund schreiben</h3>
+      {friends === null && <p role="status">Freunde werden geladen…</p>}
       {friends !== null && friends.length === 0 && (
-        <p className="px-1 py-2 text-xs text-muted-foreground">
+        <p>
           Direktnachrichten gibt es nur mit Freunden.{" "}
-          <Link to="/profile" hash="profile-training" className="underline underline-offset-2">
+          <Link to="/profile" hash="profile-training">
             Freund per Code hinzufügen
           </Link>
         </p>
       )}
-      <ul className="mt-1 space-y-1">
+      <ul>
         {friends?.map((friend) => (
           <li key={friend.id}>
             <button
@@ -69,19 +67,16 @@ export function FriendDmPicker({
               disabled={busy !== null}
               onClick={() => void open(friend)}
               aria-label={`Direktnachricht an ${friend.displayName}`}
-              className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-secondary/60 disabled:opacity-50"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-xs font-semibold">
+              <span
+                className="nx-avatar"
+                aria-hidden="true"
+                style={{ "--nx-hue": nexusHue(friend.id) } as React.CSSProperties}
+              >
                 {friend.avatarUrl ? (
-                  <img
-                    loading="lazy"
-                    decoding="async"
-                    src={friend.avatarUrl}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
+                  <img loading="lazy" decoding="async" src={friend.avatarUrl} alt="" />
                 ) : (
-                  friend.displayName.slice(0, 1).toUpperCase()
+                  initials(friend.displayName)
                 )}
               </span>
               <span className="truncate">{friend.displayName}</span>
@@ -89,12 +84,8 @@ export function FriendDmPicker({
           </li>
         ))}
       </ul>
-      {error && (
-        <p role="alert" className="px-1 pt-1 text-xs text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+      {error && <p role="alert">{error}</p>}
+    </section>
   );
 }
 
@@ -103,15 +94,12 @@ export function AttachImageButton({
   enabled,
   busy,
   onPick,
-  size = "md",
 }: {
   enabled: boolean;
   busy: boolean;
   onPick: (file: File) => void;
-  size?: "md" | "lg";
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const dimension = size === "lg" ? "h-12 w-12 rounded-2xl" : "h-10 w-10 rounded-xl";
   return (
     <>
       <input
@@ -137,9 +125,12 @@ export function AttachImageButton({
             ? "Bild senden (JPEG, PNG, WebP oder GIF, bis 5 MB)"
             : "Bilder gibt es nur im verbundenen Chat mit Freunden und in Räumen."
         }
-        className={`flex shrink-0 items-center justify-center border border-border bg-secondary/40 disabled:opacity-40 ${dimension}`}
+        className="nx-tile"
       >
-        <ImagePlus className="h-5 w-5" aria-hidden="true" />
+        <span className="nx-tile-icon" data-tone="image">
+          <ImagePlus aria-hidden="true" />
+        </span>
+        {busy ? "Lädt …" : "Bild"}
       </button>
     </>
   );
@@ -149,16 +140,13 @@ export function AttachImageButton({
 export function CallButtons({
   peer,
   conversationId,
-  compact,
 }: {
   peer: { id: string; name: string } | null;
   conversationId: string;
-  compact?: boolean;
 }) {
   const calls = useCalls();
   if (!peer) return null;
   if (!calls.supported) return null;
-  const size = compact ? "h-8 w-8 rounded-xl" : "h-10 w-10 rounded-xl";
   return (
     <>
       <button
@@ -174,9 +162,9 @@ export function CallButtons({
             conversationId,
           )
         }
-        className={`flex items-center justify-center border border-border disabled:opacity-40 ${size}`}
+        className="nx-icon"
       >
-        <Phone className="h-4 w-4" aria-hidden="true" />
+        <Phone aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -191,16 +179,16 @@ export function CallButtons({
             conversationId,
           )
         }
-        className={`flex items-center justify-center border border-border disabled:opacity-40 ${size}`}
+        className="nx-icon"
       >
-        <Video className="h-4 w-4" aria-hidden="true" />
+        <Video aria-hidden="true" />
       </button>
     </>
   );
 }
 
 const messageImageFrame =
-  "mb-1 flex aspect-[4/3] w-64 max-w-full items-center justify-center overflow-hidden rounded-xl bg-background/30";
+  "nx-image flex aspect-[4/3] w-64 max-w-full items-center justify-center overflow-hidden";
 
 export function MessageImage({
   url,

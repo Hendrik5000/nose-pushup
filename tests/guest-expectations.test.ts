@@ -44,9 +44,8 @@ test("Mira exposes technical model identifiers only through secondary details", 
 
 test("Nexus explicitly distinguishes device-only rooms from an actually connected chat", () => {
   const chat = read("components/chat/LocalChatShell.tsx");
-  assert.match(
-    chat,
-    /mode === "local"\s*\? "Nur auf diesem Gerät gespeichert\. Kein Versand an andere Geräte\."\s*:\s*"Mit Nexus Chat verbunden\."/,
-  );
+  assert.match(chat, /mode === "local" && " · Kein Versand an andere Geräte\."/);
+  assert.match(chat, /if \(mode === "local"\) return "Nur auf diesem Gerät gespeichert"/);
+  assert.match(chat, /mode === "supabase" \? "Cloud-Chat" : "Nur auf diesem Gerät"/);
   assert.match(chat, /mode === "local" \? "Lokale Räume" : "Räume"/);
 });

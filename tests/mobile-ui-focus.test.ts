@@ -116,11 +116,16 @@ test("training focus is reversible and does not remove pause, correction or save
 });
 
 test("Nexus keeps quick answers and message tools secondary and never invents a workout count", () => {
-  const ui = read("components/chat/LocalChatShell.tsx");
-  assert.match(ui, /active\s*&&\s*\(\s*<details\b[^>]*className="alo-chat-quick-options"/);
-  assert.match(ui, /details className="alo-message-actions"/);
+  const ui = read("components/chat/NexusComposer.tsx");
+  const row = read("components/chat/NexusMessageRow.tsx");
+  // Quick answers wait behind the plus, message tools behind hold, right-click or the keyboard.
+  assert.match(ui, /const trayOpen = active && openScope === scope/);
+  assert.match(ui, /\{trayOpen && \([\s\S]*?QUICK_REPLIES\.map/);
+  assert.match(row, /nexusPress\(/);
+  assert.match(row, /onContextMenu/);
+  assert.doesNotMatch(row, /MoreVertical|<details/);
   assert.doesNotMatch(ui, /workoutShareTemplate\(todayReps \|\|/);
-  assert.match(ui, /disabled=\{todayReps <= 0\}/);
+  assert.match(ui, /disabled=\{todayReps <= 0 \|\| sending\}/);
   const home = readFileSync(
     new URL("../src/routes/_authenticated/index.tsx", import.meta.url),
     "utf8",

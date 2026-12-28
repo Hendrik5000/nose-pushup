@@ -12,9 +12,7 @@ html
     .social-pass,
     .social-friends,
     .social-ring,
-    .social-gym,
-    .social-picker
-  ) {
+    .social-gym) {
   color: var(--studio-ink);
   & :is(h2, h3:not(article h3)) {
     font-size: 1.22rem !important;
@@ -29,7 +27,7 @@ html
     outline-offset: 3px;
   }
   & :is(section.border, article[data-unread], .social-contact),
-  &:is(.social-activity, .social-popup, .social-invites, .social-picker) {
+  &:is(.social-activity, .social-popup, .social-invites) {
     background-color: var(--studio-panel) !important;
     border-color: var(--studio-line);
     border-radius: 24px !important;
@@ -114,8 +112,7 @@ html body :is(.social-friends [role="tablist"], .social-metrics > div) {
   font-size: clamp(1.15rem, 6vw, 1.9rem);
   overflow-wrap: anywhere;
 }
-.social-pass button,
-.social-picker button {
+.social-pass button {
   min-height: 44px;
   letter-spacing: 0;
   text-transform: none;
@@ -312,9 +309,7 @@ html body .social-call {
       .alo-season-page,
       .alo-battle-league-page,
       .alo-clubs-page,
-      .social-gym,
-      .social-picker
-    )
+      .social-gym)
     button:enabled {
     transition:
       scale 0.16s ease,
@@ -341,9 +336,7 @@ html body .social-call {
       .alo-season-page,
       .alo-battle-league-page,
       .alo-clubs-page,
-      .social-gym,
-      .social-picker
-    )
+      .social-gym)
     * {
     animation: none !important;
     transition: none !important;

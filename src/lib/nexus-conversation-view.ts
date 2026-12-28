@@ -70,3 +70,18 @@ export function nexusDayLabel(value: string, timeZone?: string): string {
   if (!Number.isFinite(date.getTime())) return "Datum unbekannt";
   return new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone }).format(date);
 }
+
+/** "Heute" and "Gestern" read faster than a date; older days keep the date. */
+export function nexusDayName(
+  value: string,
+  { now = new Date(), short = false }: { now?: Date; short?: boolean } = {},
+): string {
+  const key = nexusDayKey(value);
+  if (key && key === nexusDayKey(now.toISOString())) return "Heute";
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
+  if (key && key === nexusDayKey(yesterday.toISOString())) return "Gestern";
+  const date = new Date(value);
+  return short && Number.isFinite(date.getTime())
+    ? date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" })
+    : nexusDayLabel(value);
+}

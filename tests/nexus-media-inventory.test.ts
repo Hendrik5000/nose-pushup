@@ -184,7 +184,10 @@ test("the visible panel is tied to the account and chat and never deletes or fet
     shell,
     /sameNexusConversation\(activeRef.current, active\) &&\s*messages.some\(\(message\) => message.id === id\)/,
   );
-  assert.match(shell, /aria-label="Nexus Cleaner: Medien & Speicher"/);
+  assert.match(
+    readFileSync(new URL("../src/components/chat/NexusChatInfo.tsx", import.meta.url), "utf8"),
+    /name="Nexus Cleaner: Medien & Speicher"/,
+  );
   assert.match(panel, /höchstens 200 aus der Cloud/);
   assert.match(panel, /Es wird hier nichts automatisch gelöscht/);
   assert.match(panel, /entry.own && \([\s\S]+onClick=\{\(\) => onDeleteMessage\(entry.id\)\}/);

@@ -37,7 +37,8 @@ test("notification preferences are native keyboard-operable toggle buttons", () 
 
 test("readable content remains selectable without making interactive controls selectable", () => {
   const styles = read("styles.css");
-  const chat = read("components/chat/LocalChatShell.tsx");
+  const chat = read("components/chat/nexus-chat.css");
+  const menu = read("components/chat/NexusMessageMenu.tsx");
   const bodyBlocks = [...styles.matchAll(/body\s*\{([^}]*)\}/g)].map((match) => match[1]);
   const bodyWithTypography = bodyBlocks.find((block) => block.includes("font-family:"));
   assert.ok(bodyWithTypography, "expected the app body style block");
@@ -46,7 +47,15 @@ test("readable content remains selectable without making interactive controls se
     styles,
     /:where\(button,\s*\[role="button"\],\s*a,\s*summary\)\s*\{\s*user-select:\s*none;/,
   );
-  assert.match(chat, /whitespace-pre-wrap break-words select-text/);
+  // Holding a message opens its menu on touch, so only there the text is not selectable;
+  // the same menu offers "Kopieren". With a mouse the text stays selectable.
+  const bubbles = [...chat.matchAll(/\.nx-stack \{[^}]*user-select: none/g)];
+  assert.equal(bubbles.length, 1);
+  assert.match(
+    chat,
+    /@media \(hover: none\), \(pointer: coarse\) \{[\s\S]*?\.nx-stack \{[^}]*user-select: none/,
+  );
+  assert.match(menu, /Kopieren/);
 });
 
 test("Health history distinguishes loading, query errors, retry, and a true empty result", () => {

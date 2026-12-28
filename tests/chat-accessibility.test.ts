@@ -7,8 +7,9 @@ const read = (file: string) =>
 
 test("community composer and chat controls have explicit accessible names", () => {
   const chat = read("chat/LocalChatShell.tsx");
-  assert.match(chat, /placeholder=\{replyTo \? "Antwort…" : "Nachricht…"\}/);
-  assert.match(chat, /aria-label="Nachricht in Nexus Chat"/);
+  const composer = read("chat/NexusComposer.tsx");
+  assert.match(composer, /replyTo \? "Antwort…" : "Nachricht…"/);
+  assert.match(composer, /aria-label="Nachricht in Nexus Chat"/);
   assert.match(chat, /aria-label="Nachrichten durchsuchen"/);
   assert.match(chat, /aria-label="Name für Direktnachricht"/);
   assert.match(chat, /aria-label="Neuen Raum erstellen"/);
@@ -18,7 +19,7 @@ test("local chat labels distinguish device-only chats and rooms from cloud mode"
   const chat = read("chat/LocalChatShell.tsx");
   assert.match(chat, /mode === "local" \? "Lokale Chats" : "Chats"/);
   assert.match(chat, /mode === "local" \? "Lokale Räume" : "Räume"/);
-  assert.match(chat, /Lokal auf diesem Gerät/);
+  assert.match(chat, /Nur auf diesem Gerät/);
 });
 
 test("new-room dialog has a labeled heading, Escape close, focus containment, and focus return", () => {
@@ -34,7 +35,7 @@ test("new-room dialog has a labeled heading, Escape close, focus containment, an
     /event\.key === "Escape"[\s\S]*?setNewRoomOpen\(false\)[\s\S]*?newRoomTriggerRef\.current\?\.focus\(\)/,
   );
   assert.match(chat, /dialog\?\.querySelectorAll/);
-  assert.match(chat, /newRoomTriggerRef\.current = event\.currentTarget/);
+  assert.match(chat, /newRoomTriggerRef\.current = newChatRef\.current/);
 });
 
 test("home hub exposes accessible tools, search and area navigation without the removed header menu", () => {
