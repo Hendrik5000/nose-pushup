@@ -209,7 +209,7 @@ function ProgramsPage() {
   return (
     <>
       <DesignView variant="sport">
-        <main className="sport-only relative mx-auto grid min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-7 px-5 py-6 sm:px-8 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start alo-programs-page">
+        <main className="sport-only relative mx-auto grid fit-layout min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-7 px-5 py-6 sm:px-8 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start alo-programs-page">
           <div className="lg:col-span-2">
             <SportPageIntro
               eyebrow="TRAININGSBEREICH · 02"
@@ -456,7 +456,7 @@ function ProgramsPage() {
         </main>
       </DesignView>
       <DesignView variant="classic">
-        <main className="classic-only relative mx-auto grid min-h-[100dvh] content-start w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start alo-programs-page">
+        <main className="classic-only relative mx-auto grid fit-layout min-h-[100dvh] content-start w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start alo-programs-page">
           <header className="flex items-center justify-between lg:col-span-2">
             <div className="programs-header-title min-w-0 flex-1">
               <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">

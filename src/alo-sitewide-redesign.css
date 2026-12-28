@@ -258,17 +258,13 @@ html[data-design-style] body:has(.sport-public-profile) .sport-public-profile > 
 }
 
 html[data-design-style]
-  body:has(main[class*="min-h-[100dvh]"])
-  main
+  body
+  main[class*="min-h-[100dvh]"]
   > section[class*="rounded-3xl"][class*="border"] {
   box-shadow: var(--alo-site-shadow-soft);
 }
 
-html[data-design-style]
-  body:has(main[class*="justify-center"])
-  main
-  > div
-  > div[class*="rounded-3xl"] {
+html[data-design-style] body main[class*="justify-center"] > div > div[class*="rounded-3xl"] {
   border-color: var(--alo-site-border);
   background: var(--alo-site-panel);
   box-shadow: var(--alo-site-shadow);
@@ -576,16 +572,16 @@ html[data-design-style] .alo-module-surface .sport-focus-card :is(button, a) {
   min-height: 2.8rem;
 }
 
-html[data-design-style] .alo-module-surface main:has(.alo-focus-toolbar) {
+html[data-design-style] .alo-module-surface main.alo-training-focus {
   padding-top: max(0.75rem, env(safe-area-inset-top));
 }
 
-html[data-design-style] .alo-module-surface main:has(.alo-focus-toolbar) :is(h1, h2) {
+html[data-design-style] .alo-module-surface main.alo-training-focus :is(h1, h2) {
   letter-spacing: -0.045em;
 }
 
-html[data-design-style] .alo-module-surface main:has(.alo-focus-toolbar) [role="timer"],
-html[data-design-style] .alo-module-surface main:has(.alo-focus-toolbar) .tabular-nums {
+html[data-design-style] .alo-module-surface main.alo-training-focus [role="timer"],
+html[data-design-style] .alo-module-surface main.alo-training-focus .tabular-nums {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
 }

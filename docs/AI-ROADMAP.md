@@ -569,6 +569,13 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Änderungen bleiben auf `gpt6/fix-alo-ui-lint-20261118`. Kein PR, kein Merge und kein Live-Publish in diesem Statusupdate.
 
 
+## 2026-12-28 · Schnellere Reaktion durch günstigeres CSS · Claude Code
+
+- [x] **Ursache:** Zwölf Regelgruppen mit `:has()` passten am Ende auf fast jedes Element. Deshalb gestaltete der Browser bei jeder kleinen Textänderung einen großen Teil der Seite neu, auch auf Seiten, die die Regel nicht betraf.
+- [x] **Ersetzt** durch Klassen und Attribute an den Elementen, die den Zustand kennen. Zwei wirkungslose Regeln entfernt. Aussehen unverändert.
+- [x] **Gemessen** im Produktions-Build, Rechner vierfach gebremst, je Textänderung: Startseite 24 → 6 ms, Training 18 → 5 ms, Battle 21 → 4 ms, Profil 23 → 3 ms, Mira-Chat 40 → 6 ms.
+- [ ] **Offen:** Auf einem echten Handy nicht gemessen. Rund 150 weitere `:has()`-Regeln sind einzeln günstig und bleiben.
+
 ## Statusupdate 2026-11-18 – Motion- und Interaktionssystem
 
 - Ergänzt wurde ein gemeinsames Motion-System für alle Alo-Routen auf Basis der bestehenden Theme-Tokens.

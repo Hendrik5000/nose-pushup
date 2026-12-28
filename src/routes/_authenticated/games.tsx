@@ -514,9 +514,15 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       </Link>
     </div>
   );
+  const showsDocument =
+    Boolean(currentDocument) &&
+    accessStatus !== "checking" &&
+    accessStatus !== "denied" &&
+    !loadFailed;
   const player = (
     <main
       data-game-full-bleed="true"
+      data-game-running={showsDocument || undefined}
       data-alo-game-settings-shell="true"
       ref={gameShellRef}
       onKeyDown={(event) => {

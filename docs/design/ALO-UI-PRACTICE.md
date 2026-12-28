@@ -56,6 +56,12 @@ Statische Kandidaten sind nicht automatisch Fehler. Wiederhole die Quellenprüfu
 - **Kopfzeilen und Knopfreihen** dürfen umbrechen (`flex-wrap`), sonst schiebt große Schrift die Seite seitlich auf.
 - **Prüfen:** `npm run test:browser -- accessibility.spec.ts`. Eine neue Seite kommt dort in die Liste `pages`.
 
+### CSS, das die ganze Seite bremst
+
+- `:has()` nie mit einem Ende verbinden, das auf fast alles passt: `*`, `:not(…)`, `[class*="…"]`, `button`, `span`. Der Browser gestaltet sonst bei jeder Textänderung die ganze Seite neu, auch auf Seiten, die die Regel gar nicht betrifft.
+- Besser: Klasse oder `data-`Attribut an das Element, das den Zustand kennt, z. B. `main.alo-marketplace-main` statt `main:has(.alo-marketplace-search)` oder `html[data-context-app="training"]` statt `body:has(…)`.
+- **Prüfen:** `npm run test:browser -- style-cost.spec.ts`.
+
 ## 4. Gemeinsame Definition of Done
 
 Ein UI-PR enthält eine kurze Angabe **Bereich · verwendeter Skill/Designquelle · maßgeblicher vorhandener Komponentenowner · Änderung · Tests · verbleibende Grenzen**. Dokumentiere vor/nach wenn visuell sinnvoll, prüfe mobile 320/390 px und Desktop, beide relevanten Themes, Tastatur/Fokus, lange Texte und leere/fehlerhafte Zustände. Automatisierte Tests, reale Browser-Ansicht und echte Geräteabnahme bleiben getrennt. Nur erforderliche grüne Prüfungen und normaler Merge; Live-Publish separat nach Freigabe und tatsächlicher Verifikation.

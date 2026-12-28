@@ -2,12 +2,10 @@
 body:has(.alo-context-tabbar[aria-label="Training – Bereiche"]) aside:has(> .fit-fallback) {
   display: none !important;
 }
-body:has(.alo-context-tabbar[aria-label="Training – Bereiche"]) .grid:has(> aside > .fit-fallback) {
+html[data-context-app="training"] body .fit-layout {
   grid-template-columns: minmax(0, 1fr) !important;
 }
-body:has(.alo-context-tabbar[aria-label="Training – Bereiche"])
-  .grid:has(> aside > .fit-fallback)
-  > :not(aside) {
+html[data-context-app="training"] body .fit-layout > :not(aside) {
   grid-column: 1 !important;
   grid-row: auto !important;
 }

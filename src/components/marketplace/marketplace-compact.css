@@ -109,9 +109,7 @@ html:root body nav.alo-marketplace-categories button[aria-pressed="true"] {
 }
 
 /* The catalog and its portalled detail do not inherit Alo's global accent hue. */
-html:root
-  body
-  :is(main:has([data-alo-marketplace-compact]), .store-detail:has(.alo-marketplace-preview)) {
+html:root body :is(main.alo-marketplace-main, .store-detail.store-app-detail) {
   --primary: light-dark(#242424, #e8e8e8);
   --primary-foreground: light-dark(#fff, #151515);
   --color-primary: var(--primary);
@@ -126,7 +124,7 @@ html:root
   color: var(--studio-ink);
   background: var(--studio-paper) !important;
 }
-html:root body main:has([data-alo-marketplace-compact]) .alo-marketplace-list-row {
+html:root body main.alo-marketplace-main .alo-marketplace-list-row {
   margin-block: 0.1rem;
   padding: 0.28rem 0.2rem;
   border: 0;
@@ -134,14 +132,10 @@ html:root body main:has([data-alo-marketplace-compact]) .alo-marketplace-list-ro
   background: transparent;
   box-shadow: none;
 }
-html:root body main:has([data-alo-marketplace-compact]) .alo-marketplace-list-row:hover {
+html:root body main.alo-marketplace-main .alo-marketplace-list-row:hover {
   background: light-dark(#f7f7f7, #111);
 }
-html:root
-  body
-  main:has([data-alo-marketplace-compact])
-  .alo-marketplace-list-row
-  > button:last-child {
+html:root body main.alo-marketplace-main .alo-marketplace-list-row > button:last-child {
   min-height: 44px;
   min-width: 44px;
   padding-inline: 0.78rem;
@@ -153,18 +147,18 @@ html:root
 }
 html:root
   body
-  main:has([data-alo-marketplace-compact])
+  main.alo-marketplace-main
   .alo-marketplace-list-row
   > button:last-child:hover:not(:disabled) {
   background: light-dark(#dfdfdf, #323232) !important;
 }
-html:root body .store-detail:has(.alo-marketplace-preview) .store-actions .bg-primary {
+html:root body .store-detail.store-app-detail .store-actions .bg-primary {
   background: var(--primary) !important;
   color: var(--primary-foreground) !important;
 }
 html:root
   body
-  :is(main:has([data-alo-marketplace-compact]), .store-detail:has(.alo-marketplace-preview))
+  :is(main.alo-marketplace-main, .store-detail.store-app-detail)
   :is(a, button, summary, input):focus-visible {
   outline: 2px solid currentColor !important;
   outline-offset: 2px;
@@ -175,7 +169,7 @@ html:root
   display: flex;
   justify-content: flex-end;
 }
-html:root body main:has([data-alo-marketplace-compact]) .alo-marketplace-install-filter button {
+html:root body main.alo-marketplace-main .alo-marketplace-install-filter button {
   min-height: 44px;
   padding-inline: 0.62rem;
   border-radius: 0.7rem;
@@ -185,7 +179,7 @@ html:root body main:has([data-alo-marketplace-compact]) .alo-marketplace-install
 }
 html:root
   body
-  main:has([data-alo-marketplace-compact])
+  main.alo-marketplace-main
   .alo-marketplace-install-filter
   button[aria-pressed="true"] {
   color: var(--studio-ink);

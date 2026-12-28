@@ -603,7 +603,7 @@ export function TrainingDashboard({ user }: { user: User }) {
         </div>
         <AloHomeLink />
       </header>
-      <div className="grid min-w-0 gap-7 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
+      <div className="grid fit-layout min-w-0 gap-7 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
         <HomeAppMenuSidebar
           ariaLabel="Training"
           className="min-w-0 rounded-2xl border border-border/60 bg-card/60 p-4 lg:sticky lg:top-6"

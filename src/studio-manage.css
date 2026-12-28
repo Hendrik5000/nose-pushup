@@ -5,7 +5,7 @@
   .manage-providers,
   .manage-speech,
   .alo-context[aria-label="Mira Datenfreigaben"],
-  .alo-card:has(> [id^="ws-privacy-"])
+  .alo-card.alo-privacy-card
 ) {
   --mg-accent: var(--studio-accent, var(--primary));
   --mg-panel: var(--studio-panel, var(--card));
@@ -20,7 +20,7 @@
 .manage-devices > section.border-border\/70,
 .manage-providers > [data-provider-active],
 .manage-speech,
-.alo-card:has(> [id^="ws-privacy-"]) {
+.alo-card.alo-privacy-card {
   background: var(--mg-panel);
   border: 1px solid var(--mg-line);
   border-radius: 24px;
@@ -124,7 +124,7 @@
   background: var(--mg-soft);
   line-height: 1.6;
 }
-.alo-card:has(> [id^="ws-privacy-"]) > button {
+.alo-card.alo-privacy-card > button {
   display: block;
   width: 100%;
   min-height: 44px;
