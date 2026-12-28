@@ -19,6 +19,15 @@ import {
   type MarketplaceCollectionId,
 } from "@/lib/marketplace-collections";
 import "./marketplace-compact.css";
+import {
+  MARKETPLACE_INTERESTS,
+  getInterestRecommendations,
+  marketplaceInterestsKey,
+  readMarketplaceInterests,
+  toggleMarketplaceInterest,
+  writeMarketplaceInterests,
+  type MarketplaceInterest,
+} from "@/lib/marketplace-interests";
 import { useAloAppLink } from "@/hooks/useAloAppLink";
 import { searchMarketplaceApps } from "@/lib/marketplace-search";
 import { marketplaceTagline } from "@/lib/marketplace-taglines";
@@ -98,6 +107,13 @@ type Props = Readonly<{
 
 /** Pages without a direct "Öffnen": this very page, and one that most accounts may not enter. */
 const DETAILS_FIRST = new Set(["alo-marketplace", "alo-admin"]);
+function interestStorage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 function resetDetailPosition(node: HTMLElement | null) {
   const dialog = node?.closest('[role="dialog"]');
@@ -174,6 +190,34 @@ function AccountMarketplaceAppCatalog({
     readEngagement("marketplace-extras", userId),
   );
   const [mpMessage, setMpMessage] = useState<string | null>(null);
+  const [interests, setInterests] = useState<MarketplaceInterest[]>(() =>
+    readMarketplaceInterests(interestStorage(), userId),
+  );
+  const [interestError, setInterestError] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    const key = marketplaceInterestsKey(userId);
+    const refresh = () => setInterests(readMarketplaceInterests(interestStorage(), userId));
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) refresh();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [userId]);
+  const changeInterest = (id: MarketplaceInterest) => {
+    const storage = interestStorage();
+    const next = toggleMarketplaceInterest(readMarketplaceInterests(storage, userId), id);
+    if (!writeMarketplaceInterests(storage, userId, next)) {
+      setInterestError(true);
+      return;
+    }
+    setInterests(next);
+    setInterestError(false);
+  };
   const watchlistSummary = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!userId) return;
@@ -235,13 +279,16 @@ function AccountMarketplaceAppCatalog({
     ? marketplaceInstalledApps(plugins, installedIds)
     : discoveryPlugins;
   const installedPlugins = marketplaceInstalledApps(plugins, installedIds);
+  const personalRecommendations = activeCollection === "recommended" && interests.length > 0;
   const visiblePlugins = manageInstalled
     ? availablePlugins
-    : // Recommendations are apps Alo already contains. Hiding those left this view always empty.
-      getMarketplaceCollectionPlugins(
-        activeCollection === "recommended" ? plugins : availablePlugins,
-        activeCollection,
-      );
+    : personalRecommendations
+      ? getInterestRecommendations(discoveryPlugins, interests)
+      : // Preserve the existing curated suggestions until the user chooses interests.
+        getMarketplaceCollectionPlugins(
+          activeCollection === "recommended" ? plugins : availablePlugins,
+          activeCollection,
+        );
   const isGame = (plugin: MarketplacePluginManifest) => plugin.action.type === "open-game";
   const sections = (
     manageInstalled
@@ -490,6 +537,46 @@ function AccountMarketplaceAppCatalog({
         ))}
       </nav>
 
+      {userId &&
+        activeCollection === "recommended" &&
+        !manageInstalled &&
+        searchResults === null && (
+          <details className="group rounded-2xl border border-border px-3 py-1">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold focus-visible:outline focus-visible:outline-current">
+              Meine Interessen
+              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                {interests.length ? `${interests.length} gewählt` : "Optional"}
+                <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden="true" />
+              </span>
+            </summary>
+            <div
+              className="flex flex-wrap gap-2 pb-2"
+              role="group"
+              aria-label="Interessen für Empfehlungen"
+            >
+              {MARKETPLACE_INTERESTS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={interests.includes(id)}
+                  onClick={() => changeInterest(id)}
+                  className={`min-h-11 rounded-full border px-3 text-xs font-medium focus-visible:outline focus-visible:outline-current ${interests.includes(id) ? "border-foreground bg-foreground text-background" : "border-border text-foreground"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="pb-2 text-xs text-muted-foreground">
+              Deine Auswahl bleibt für dein Konto auf diesem Gerät. Nur noch nicht installierte
+              passende Apps werden empfohlen.
+            </p>
+            {interestError && (
+              <p role="status" className="pb-2 text-xs text-destructive">
+                Auswahl konnte nicht gespeichert werden.
+              </p>
+            )}
+          </details>
+        )}
       {userId && hasLegacyEngagement("marketplace-extras") && (
         <p className="px-1 text-xs text-muted-foreground">
           Eine alte geräteweite Merkliste wird nicht automatisch übernommen.
@@ -577,6 +664,14 @@ function AccountMarketplaceAppCatalog({
                     </p>
                   </>
                 )
+              ) : personalRecommendations ? (
+                <>
+                  <p className="text-base font-semibold">Keine weiteren passenden Apps</p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Für deine Interessen sind derzeit keine weiteren nicht installierten Apps
+                    verfügbar. Du kannst die Auswahl ändern oder andere Bereiche entdecken.
+                  </p>
+                </>
               ) : (
                 <>
                   <p className="text-base font-semibold">Alles installiert</p>
