@@ -2436,13 +2436,6 @@ function WorkoutScreen() {
               />
             )}
 
-            {count === 0 && !active && !useCamera && (
-              <>
-                <span className="pointer-events-none absolute h-40 w-40 rounded-full bg-primary/20 animate-pulse-ring" />
-                <span className="pointer-events-none absolute h-40 w-40 rounded-full bg-primary/10 animate-pulse-ring [animation-delay:0.7s]" />
-              </>
-            )}
-
             <div className="relative z-10 flex flex-col items-center gap-3 px-4 text-center">
               <span className="text-xs font-medium text-muted-foreground">
                 {isPushup ? `Liegestütze · ${modeLabel[pushMode]}` : exercise.name}
@@ -2452,13 +2445,22 @@ function WorkoutScreen() {
                   Los in {countdown}…
                 </div>
               )}
-              <span
-                key={pop}
-                className="s3-count font-display text-[9rem] leading-none font-bold tabular-nums text-foreground animate-count-pop"
-              >
-                {count}
+              {/* The rings belong to the number. Around the whole block they lay behind the hint. */}
+              <span className="relative grid min-h-40 min-w-40 place-items-center">
+                {count === 0 && !active && !useCamera && (
+                  <>
+                    <span className="pointer-events-none absolute h-40 w-40 rounded-full bg-primary/20 animate-pulse-ring" />
+                    <span className="pointer-events-none absolute h-40 w-40 rounded-full bg-primary/10 animate-pulse-ring [animation-delay:0.7s]" />
+                  </>
+                )}
+                <span
+                  key={pop}
+                  className="s3-count relative font-display text-[9rem] leading-none font-bold tabular-nums text-foreground animate-count-pop"
+                >
+                  {count}
+                </span>
               </span>
-              <span className="mt-2 max-w-[16rem] text-sm text-muted-foreground">
+              <span className="mt-4 max-w-[16rem] text-sm text-muted-foreground">
                 {motivation ??
                   (useCamera
                     ? "Handy seitlich aufstellen: Der ganze Körper muss gut beleuchtet sichtbar sein. Die Erkennung kann Wiederholungen übersehen."

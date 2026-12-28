@@ -1,107 +1,591 @@
+/* Alo Laufen. Loaded with the route; the dialog of a single run lies outside of `main`. */
+.alo-run-page,
+.alo-run-dialog {
+  --run-panel: var(--alo-chrome-panel, var(--card));
+  /* The accent as strong as text needs it: lines and thin bars vanish in a pale one. */
+  --run-line: var(--accent-text, var(--primary));
+  --run-quiet: color-mix(in srgb, var(--run-line) 42%, var(--run-panel));
+  --run-hair: color-mix(in srgb, var(--foreground) 10%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+html:root body main.alo-run-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 42rem;
+}
 html:root body main.alo-run-page .alo-run-console {
-  padding: clamp(8px, 2vw, 20px) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 0;
   border: 0;
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
 }
+html:root body :is(main.alo-run-page, .alo-run-dialog) :is(h2, h3) {
+  margin: 0 0 0.625rem;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+html:root body main.alo-run-page .alo-page-header.alo-page-header {
+  margin-bottom: 0;
+}
+html:root body main.alo-run-page .alo-run-console > h2 {
+  margin: 0;
+  text-align: center;
+}
+
+/* Where the positions stand, next to the title. */
 .alo-run-status {
-  min-width: 0;
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-}
-.alo-run-status[data-active] {
-  color: var(--accent-text);
-}
-.alo-run-distance {
-  padding-block: 8px;
-}
-html:root body main.alo-run-page .alo-run-distance-number {
-  font-size: clamp(2.5rem, 11vw, 4.25rem);
-  line-height: 1.12;
-}
-html:root body main.alo-run-page .run-stat-grid > .run-metric {
-  min-width: 0;
-  padding: 6px 4px;
-  border: 0;
-  border-radius: 0.75rem;
-  background: var(--alo-chrome-panel, var(--card));
-  box-shadow: none;
-}
-html:root body main.alo-run-page .alo-run-console button {
-  min-height: 44px;
-}
-html:root body main.alo-run-page .alo-run-disclosure {
-  text-align: start;
-  min-width: 0;
-  margin-top: 12px;
-  padding-inline: 8px;
-  border-radius: 0.875rem;
-  background: var(--alo-chrome-panel, var(--card));
-}
-.alo-run-disclosure summary {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding-inline: 4px;
-  cursor: pointer;
-  list-style: none;
-  font-size: 0.875rem;
-  font-weight: 620;
+  gap: 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
-.alo-run-disclosure summary::-webkit-details-marker {
+.alo-run-status::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: light-dark(#8a6100, #ffc53d);
+  content: "";
+}
+.alo-run-status[data-gps="on"]::before {
+  background: light-dark(#157a3c, #3ddc84);
+}
+.alo-run-status[data-gps="off"]::before {
+  background: var(--muted-foreground);
+}
+
+/* The run itself: readable at arm's length and while moving. */
+html:root body main.alo-run-page .alo-run-distance-number,
+.alo-run-report-distance {
+  margin: 0;
+  font-size: clamp(3.5rem, 21vw, 6.5rem);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.alo-run-report-distance {
+  font-size: clamp(2.75rem, 14vw, 4.25rem);
+}
+:is(.alo-run-distance-number, .alo-run-report-distance) > span {
+  color: var(--muted-foreground);
+  font-size: 0.3em;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.alo-run-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--run-hair);
+}
+.alo-run-stats > div {
+  flex: 1 1 5.25rem;
+  min-width: 0;
+  padding: 0.75rem 0.5rem;
+  background: var(--run-panel);
+  text-align: center;
+}
+.alo-run-stats[data-count="4"] > div {
+  flex-basis: 40%;
+}
+.alo-run-stats dt {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.alo-run-stats dd {
+  margin: 0.125rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.alo-run-stats[data-count="4"] dd {
+  font-size: clamp(1.5rem, 7.5vw, 2rem);
+}
+.alo-run-stats dd > small {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.alo-run-note,
+.alo-run-empty {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+.alo-run-note:empty {
   display: none;
 }
-.alo-run-disclosure summary > span {
-  margin-inline-start: auto;
-  color: var(--muted-foreground);
-  font-weight: 450;
+.alo-run-note[data-problem] {
+  color: var(--danger-text, var(--foreground));
 }
-.alo-run-disclosure summary::after {
-  content: "";
-  flex: 0 0 7px;
-  width: 7px;
-  height: 7px;
-  margin-inline-end: 4px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg);
+.alo-run-empty {
+  padding: 1.25rem 1rem;
+  border-radius: 1.25rem;
+  background: var(--run-panel);
 }
-.alo-run-disclosure[open] summary::after {
-  transform: rotate(225deg);
-}
-.alo-run-disclosure summary:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-}
-.alo-run-goal .fit-goal,
-.alo-run-history-body {
-  padding: 2px 4px 10px;
-}
-.alo-run-history-body li {
+
+.alo-run-actions {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+html:root body main.alo-run-page .alo-run-actions > button {
+  display: inline-flex;
+  flex: 1 1 8rem;
   align-items: center;
-  gap: 6px;
-  min-height: 48px;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 3.75rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 1.25rem;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  touch-action: manipulation;
 }
-.alo-run-history-body li > span:last-child {
-  text-align: end;
+html:root body main.alo-run-page .alo-run-actions > button[data-primary] {
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
-.alo-run-history-body small,
-.alo-run-history-body strong {
+.alo-run-actions > button:disabled {
+  opacity: 0.6;
+}
+.alo-run-actions svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  fill: currentColor;
+}
+
+.alo-run-progress progress {
   display: block;
+  width: 100%;
+  height: 0.5rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--run-hair);
+  accent-color: var(--run-line);
+  appearance: none;
 }
-.alo-run-history-body p,
-.alo-run-history-body small {
+.alo-run-progress progress::-webkit-progress-bar {
+  background: transparent;
+}
+.alo-run-progress progress::-webkit-progress-value {
+  border-radius: 1rem;
+  background: var(--run-line);
+}
+.alo-run-progress progress::-moz-progress-bar {
+  border-radius: 1rem;
+  background: var(--run-line);
+}
+.alo-run-progress p {
+  margin: 0.5rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.alo-run-goal > p {
+  margin: 0 0 0.5rem;
   color: var(--muted-foreground);
   font-size: 0.8125rem;
 }
-.alo-run-history-body button {
-  min-height: 44px;
-  text-decoration: underline;
+.alo-run-goal > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr));
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background: var(--run-panel);
 }
+html:root
+  body
+  main.alo-run-page
+  :is(#run-console, #run-console-classic)
+  :is(.alo-run-goal, .alo-run-week-bars)
+  button {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+html:root
+  body
+  main.alo-run-page
+  :is(#run-console, #run-console-classic)
+  .alo-run-goal
+  button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--foreground) 12%, var(--run-panel));
+  color: var(--foreground);
+}
+
+/* The route. */
+.alo-run-route {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border-radius: 1.25rem;
+  background: var(--run-panel);
+}
+.alo-run-route svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 46dvh;
+}
+.alo-run-route path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.alo-run-route-edge {
+  stroke: var(--run-panel);
+  stroke-width: 7;
+}
+.alo-run-route-line {
+  stroke: var(--run-line);
+  stroke-width: 3.5;
+}
+.alo-run-route-mark circle {
+  fill: var(--run-panel);
+  stroke: var(--run-line);
+  stroke-width: 1.25;
+}
+.alo-run-route-mark text {
+  fill: var(--foreground);
+  font-size: 8.5px;
+  font-weight: 700;
+}
+.alo-run-route-start,
+.alo-run-route-end {
+  stroke: var(--run-panel);
+  stroke-width: 2;
+}
+/* Larger, so that it still shows when a round ends where it began. */
+.alo-run-route-start {
+  fill: light-dark(#157a3c, #3ddc84);
+}
+.alo-run-route-end {
+  fill: var(--foreground);
+}
+.alo-run-route figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.alo-run-route-key::before {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.375rem;
+  border-radius: 50%;
+  background: var(--foreground);
+  content: "";
+}
+.alo-run-route-key[data-point="start"]::before {
+  background: light-dark(#157a3c, #3ddc84);
+}
+.alo-run-route-scale {
+  display: flex;
+  flex: 1 1 8rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+.alo-run-route-scale i {
+  height: 0.375rem;
+  border: solid currentColor;
+  border-width: 0 1px 1px;
+}
+
+/* Kilometre by kilometre. */
+.alo-run-splits ol {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.375rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alo-run-splits li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  font-size: 0.9375rem;
+}
+.alo-run-split-km {
+  color: var(--muted-foreground);
+  text-align: end;
+}
+.alo-run-split-bar i {
+  display: block;
+  height: 0.625rem;
+  border-radius: 0 0.25rem 0.25rem 0;
+  background: var(--run-quiet);
+}
+.alo-run-splits li[data-best] i {
+  background: var(--run-line);
+}
+.alo-run-split-time {
+  min-width: 2.75rem;
+  font-weight: 600;
+  text-align: end;
+}
+.alo-run-split-time small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 450;
+}
+
+/* The last eight weeks. */
+.alo-run-weeks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.25rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: var(--run-panel);
+}
+.alo-run-week-now {
+  flex: 1 1 8.5rem;
+  min-width: 0;
+}
+.alo-run-week-now p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.alo-run-week-now p:nth-child(2) {
+  margin-block: 0.125rem;
+  color: var(--foreground);
+  font-size: 1rem;
+}
+.alo-run-week-now strong {
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+.alo-run-week-bars {
+  display: grid;
+  flex: 2 1 11rem;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  height: 6rem;
+  border-bottom: 1px solid var(--run-hair);
+}
+html:root body main.alo-run-page :is(#run-console, #run-console-classic) .alo-run-week-bars button {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  box-shadow: none;
+}
+.alo-run-week-bars i {
+  width: min(62%, 1.5rem);
+  min-height: 2px;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: var(--run-quiet);
+}
+.alo-run-week-bars button[data-shown] i {
+  background: var(--run-line);
+}
+
+.alo-run-bests {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0.625rem;
+}
+html:root body main.alo-run-page .alo-run-bests button {
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-radius: 1.25rem;
+  background: var(--run-panel);
+  color: var(--foreground);
+  text-align: start;
+  box-shadow: none;
+}
+.alo-run-bests span {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.alo-run-bests strong {
+  display: block;
+  margin-block: 0.125rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.alo-run-bests small {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.alo-run-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--run-panel);
+  list-style: none;
+}
+.alo-run-list li + li {
+  border-top: 1px solid var(--run-hair);
+}
+html:root body main.alo-run-page .alo-run-list button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--foreground);
+  text-align: start;
+  box-shadow: none;
+}
+.alo-run-list button > span {
+  min-width: 0;
+}
+.alo-run-list button > span:nth-child(2) {
+  margin-inline-start: auto;
+  text-align: end;
+}
+.alo-run-list :is(strong, small) {
+  display: block;
+}
+.alo-run-list strong {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.alo-run-list small {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.alo-run-list svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+@media (hover: hover) {
+  html:root body main.alo-run-page :is(.alo-run-list, .alo-run-bests) button:hover {
+    background: color-mix(in srgb, var(--foreground) 6%, var(--run-panel));
+  }
+}
+html:root body :is(main.alo-run-page, .alo-run-dialog) .alo-run-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  border: 0;
+  border-radius: 1rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+html:root body :is(main.alo-run-page, .alo-run-dialog) button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+html:root body main.alo-run-page .alo-run-list button:focus-visible {
+  outline-offset: -3px;
+}
+
+.alo-run-report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+/* Above the dock, which otherwise lies over the end of a long run. */
+[data-slot="dialog-overlay"]:has(~ .alo-run-dialog) {
+  z-index: 95;
+}
+html:root body .alo-run-dialog {
+  z-index: 96;
+}
+.alo-run-dialog header p {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+html:root body .alo-run-dialog header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.alo-run-delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.alo-run-delete p {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+html:root body .alo-run-dialog .alo-run-delete button {
+  flex: 1 1 6rem;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-weight: 600;
+}
+html:root body .alo-run-dialog .alo-run-delete button[data-danger] {
+  background: light-dark(#b3261e, #ffb4ab);
+  color: light-dark(#fff, #3b0907);
+}
+
 @media (max-width: 640px) {
   html:root body main.alo-run-page {
     padding-inline: max(12px, env(safe-area-inset-left, 0px))
@@ -113,6 +597,47 @@ html:root[data-alo-running] .alo-mobile-shell > .alo-shell-dock {
   display: none;
 }
 
-.alo-run-saved:not(:empty) {
-  margin-top: 1rem;
+/* Drawn once when a run is shown; a run in progress simply grows. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    .alo-run-report .alo-run-route-line {
+      stroke-dasharray: 1;
+      animation: alo-run-draw 1.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+    .alo-run-report :is(.alo-run-route-mark, .alo-run-route-end) {
+      animation: alo-run-appear 0.35s 1.2s ease-out both;
+    }
+    .alo-run-split-bar i {
+      transform-origin: left;
+      animation: alo-run-grow-x 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    .alo-run-week-bars i {
+      transform-origin: bottom;
+      animation: alo-run-grow-y 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      transition: background-color 0.2s ease;
+    }
+  }
+}
+@keyframes alo-run-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes alo-run-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes alo-run-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes alo-run-grow-y {
+  from {
+    transform: scaleY(0);
+  }
 }

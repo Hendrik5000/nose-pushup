@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
 import { AloHomeLink } from "@/components/AloHomeLink";
-import { Bot, Swords, Trophy } from "lucide-react";
+import { Bot, RotateCcw, Swords, Trophy } from "lucide-react";
 import { createBattle, finishBattle, startBattle } from "@/lib/battle.functions";
 import { feedbackRep, feedbackWin, feedbackLose, feedbackSuccess } from "@/lib/feedback";
 
@@ -180,11 +180,11 @@ function BattleArena() {
       });
   }, [battle, countdown, userId, iAmHost, iAmGuest]);
 
-  // Ergebnis-Sound genau einmal, sobald das Battle beendet ist.
-  const resultPlayed = useRef(false);
+  // Ergebnis-Sound genau einmal pro Battle. Eine Revanche läuft in derselben Ansicht weiter.
+  const resultPlayed = useRef<string | null>(null);
   useEffect(() => {
-    if (!battle || battle.status !== "finished" || resultPlayed.current) return;
-    resultPlayed.current = true;
+    if (!battle || battle.status !== "finished" || resultPlayed.current === battle.id) return;
+    resultPlayed.current = battle.id;
     if (battle.winner_id && battle.winner_id === userId) feedbackWin();
     else if (battle.winner_id) feedbackLose();
     else feedbackSuccess();
@@ -196,6 +196,29 @@ function BattleArena() {
       await start({ data: { id } });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Fehler");
+    }
+  };
+
+  const [rematching, setRematching] = useState(false);
+  const doRematch = async () => {
+    if (!battle || rematching) return;
+    setRematching(true);
+    setError(null);
+    try {
+      const res = await create({
+        data: {
+          duration_s: battle.duration_s,
+          is_bot: battle.is_bot,
+          mode: battle.mode ?? "timed",
+          target_reps: battle.target_reps ?? 0,
+          rematch_of: battle.id,
+        },
+      });
+      await navigate({ to: "/battle/$id", params: { id: res.id } });
+    } catch {
+      setError("Die Revanche konnte nicht gestartet werden. Prüfe deine Verbindung.");
+    } finally {
+      setRematching(false);
     }
   };
 
@@ -289,6 +312,13 @@ function BattleArena() {
     const draw = !battle.winner_id;
     const myFinal = iAmHost ? battle.host_count : battle.guest_count;
     const oppFinal = iAmHost ? battle.guest_count : battle.host_count;
+    const lead = Math.abs(myFinal - oppFinal);
+    const repetitions = lead === 1 ? "eine Wiederholung" : `${lead} Wiederholungen`;
+    const comparison = !lead
+      ? "Ihr habt gleich viele Wiederholungen geschafft."
+      : myFinal > oppFinal
+        ? `Du hast ${repetitions} mehr geschafft.`
+        : `Dir ${lead === 1 ? "hat" : "haben"} ${repetitions} gefehlt.`;
     return (
       <main
         data-studio-detail="result"
@@ -302,12 +332,13 @@ function BattleArena() {
           <SportPageIntro
             eyebrow="Wettkampf · Ergebnis"
             title={draw ? "Unentschieden" : iWon ? "Sieg errungen" : "Starker Einsatz"}
-            description="Das Duell ist ausgewertet. Vergleiche deine Wiederholungen und starte bei Bedarf eine Revanche."
+            description={comparison}
           />
         </div>
         <h1 className="classic-only mt-4 text-3xl font-bold">
           {draw ? "Unentschieden!" : iWon ? "Sieg!" : "Niederlage"}
         </h1>
+        <p className="classic-only mt-1 text-center text-sm text-muted-foreground">{comparison}</p>
         <div className="mt-8 grid w-full grid-cols-2 gap-3">
           <div className="rounded-2xl border border-primary/40 bg-primary/10 p-4 text-center">
             <div className="text-xs text-muted-foreground">Du</div>
@@ -318,29 +349,27 @@ function BattleArena() {
             <div className="mt-1 text-4xl font-bold tabular-nums">{oppFinal}</div>
           </div>
         </div>
+        <div className="s3-balance mt-4 w-full" aria-hidden="true">
+          <div
+            data-fill
+            style={{
+              width: `${myFinal + oppFinal ? (100 * myFinal) / (myFinal + oppFinal) : 50}%`,
+            }}
+          />
+        </div>
+        {error && (
+          <p role="alert" className="mt-4 text-center text-sm text-[var(--danger-text)]">
+            {error}
+          </p>
+        )}
         <button
-          onClick={async () => {
-            try {
-              const res = await create({
-                data: {
-                  duration_s: battle.duration_s,
-                  is_bot: battle.is_bot,
-                  mode: battle.mode ?? "timed",
-                  target_reps: battle.target_reps ?? 0,
-                  rematch_of: battle.id,
-                },
-              });
-              navigate({ to: "/battle/$id", params: { id: res.id } });
-            } catch (e) {
-              setError(e instanceof Error ? e.message : "Fehler");
-            }
-          }}
-          className="mt-8 w-full rounded-2xl bg-primary px-4 py-4 text-center text-base font-semibold text-primary-foreground"
+          type="button"
+          onClick={() => void doRematch()}
+          disabled={rematching}
+          className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-4 text-base font-semibold text-primary-foreground disabled:opacity-60"
         >
-          <>
-            <EmojiIcon value="🔁" className="h-4 w-4 classic-only" />
-            <span className="sport-only">Revanche</span>
-          </>
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+          {rematching ? "Wird vorbereitet …" : "Revanche"}
         </button>
         <Link
           to="/battle"

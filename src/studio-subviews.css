@@ -109,19 +109,6 @@ html:root [data-studio-detail] {
   width: 100%;
   min-width: 0;
 }
-[data-nav-target="run-history"] li {
-  padding-inline-start: 1.2rem;
-  font-variant-numeric: tabular-nums;
-}
-.alo-run-page [id^="run-console"] button {
-  min-height: 46px;
-  touch-action: manipulation;
-}
-.alo-run-page [id^="run-console"] [role="status"] {
-  border-radius: 0.9rem;
-  padding: 0.7rem;
-  background: var(--studio-wash);
-}
 .alo-health-page .health-tab-panel {
   scroll-padding-block: 1.25rem;
 }
