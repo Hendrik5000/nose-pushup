@@ -309,7 +309,7 @@
   /* Fortschrittsringe */
   .gta-rings {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr));
     gap: 0.35rem;
     padding: 0.55rem;
     border-radius: 1.1rem;
@@ -458,13 +458,13 @@
     color: var(--gta-muted);
   }
   .gta-assets {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: start;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
   }
   .gta-assets > :is(div, a) {
     display: flex;
+    flex: 1 1 7.75rem;
     align-items: center;
     gap: 0.6rem;
     min-width: 0;
@@ -488,6 +488,7 @@
     font-weight: 680;
   }
   .gta-inner-fold {
+    flex: 1 1 100%;
     grid-column: 1 / -1;
   }
   details.gta-inner-fold > summary.alo-disclosure-summary,
@@ -788,8 +789,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .gta-goal {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.55rem 0.8rem;
     padding-block: 0.8rem;
@@ -797,12 +798,18 @@
   .gta-goal + .gta-goal {
     border-top: 1px solid var(--gta-line);
   }
-  .gta-goal > .gta-meter {
-    grid-column: 1 / -1;
+  .gta-goal > div:first-child {
+    flex: 1 1 8.5rem;
+    min-width: 0;
+  }
+  .gta-goal > :is(.gta-meter, .gta-goal-link) {
+    flex: 1 0 100%;
   }
   .gta-goal label,
   .gta-goal-link > span {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     gap: 0.1rem;
   }
   .gta-goal strong {
@@ -831,7 +838,6 @@
   }
   .gta-goal-link {
     display: flex;
-    grid-column: 1 / -1;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
@@ -862,7 +868,7 @@
   /* Trophäen */
   .gta-grades {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr));
     gap: 0.35rem;
     padding: 0.8rem 0.4rem;
     border-radius: 1.1rem;
@@ -1053,7 +1059,7 @@
     left: var(--x);
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.4em;
     width: max-content;
     max-width: none;
     min-height: 44px;
@@ -1061,7 +1067,8 @@
     border: 0;
     background: transparent;
     color: light-dark(#1d1a2b, #fff);
-    font-size: 0.8125rem;
+    /* Die Karte wächst nicht mit; dieselben Orte stehen in voller Schriftgröße darunter. */
+    font-size: min(0.8125rem, 3.6vw);
     font-weight: 680;
     white-space: nowrap;
     cursor: pointer;
@@ -1091,7 +1098,7 @@
     line-height: 1;
   }
   .gta-map > button > span:not(.sr-only) {
-    padding: 0.2rem 0.5rem;
+    padding: 0.25em 0.6em;
     border-radius: 999px;
     background: light-dark(rgb(255 255 255 / 0.86), rgb(14 12 26 / 0.78));
   }
@@ -1110,16 +1117,27 @@
     position: absolute;
     bottom: 0.5rem;
     left: 0.75rem;
-    max-width: 8rem;
+    max-width: 11em;
     color: light-dark(#23525c, #c9dde6);
-    font-size: 0.75rem;
+    font-size: min(0.75rem, 3.4vw);
     line-height: 1.35;
   }
 
   /* Suchfeld und Auswahl teilen sich eine Fläche. */
+  .place-search-bar {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .place-search-field {
+    flex: 2 1 9rem;
+  }
   .place-search-field input {
     padding-inline: 0.35rem;
     background: transparent;
+  }
+  .place-search-bar select {
+    flex: 1 1 6.2rem;
+    width: auto;
   }
 
   /* Infos */
@@ -1210,15 +1228,6 @@
     .gta-map-columns {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
       gap: 1.25rem;
-    }
-  }
-  @media (max-width: 22rem) {
-    .gta-goal {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .gta-map > button {
-      gap: 0.15rem;
-      font-size: 0.75rem;
     }
   }
 }

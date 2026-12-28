@@ -71,6 +71,26 @@ test("the map opens the place behind an area", async ({ member: page }) => {
   await expect(area).toHaveAttribute("aria-pressed", "false");
 });
 
+const parts = ["home", "missions", "collections", "trophies", "garage", "map", "news"];
+
+test("text at twice the size fits in every area of the hub", async ({ member: page }) => {
+  for (const part of parts) {
+    await open(page, `/gta6${part === "home" ? "" : `#${part}`}`);
+    await expect(page.locator(`main[data-section="${part}"] h2`).first()).toBeAttached();
+    await page.addStyleTag({ content: '* { font-family: "DejaVu Sans" !important; }' });
+    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    // Measuring before the larger text is drawn would find nothing wrong.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(over, part).toBeLessThanOrEqual(0);
+    await page.evaluate(() => (document.documentElement.style.fontSize = ""));
+  }
+});
+
 for (const look of ["light", "dark"] as const)
   for (const width of [320, 390, 1280])
     test(`every area of the hub fits and is accessible (${look}, ${width} px)`, async ({
@@ -80,7 +100,7 @@ for (const look of ["light", "dark"] as const)
       await page.emulateMedia({ colorScheme: look, reducedMotion: "reduce" });
       await page.addInitScript((mode) => localStorage.setItem("alo-theme-mode", mode), look);
       await page.setViewportSize({ width, height: 844 });
-      for (const part of ["home", "missions", "collections", "trophies", "garage", "map", "news"]) {
+      for (const part of parts) {
         await open(page, `/gta6${part === "home" ? "" : `#${part}`}`, async () => {
           await expect(page.locator(`main[data-section="${part}"] h2`).first()).toBeAttached();
         });
