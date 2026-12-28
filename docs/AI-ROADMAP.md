@@ -2762,6 +2762,15 @@ tests/theme.test.ts
 - [x] Lokales Chromium mit Software-WebGL. Fünf Modelle, Tag, Abend, Regennacht und Park gerendert. Kurze Fahrt bei niedriger Auflösung im simulierten Hochformat geprüft.
 - [ ] Bildrate und Speicherverbrauch auf realen Mobilgeräten prüfen. Lokaler Branch graphics/neonhain-city, kein Push oder Live-Publish.
 
+## 2026-12-28 · Startzeit · Claude Code
+
+- [x] Mira steht auf einem langsamen Handy nach 3,75 s statt 4,44 s, beim zweiten Öffnen nach 0,70 s statt 0,84 s. Gemessen mit dem fertigen Build: 390 px, vierfach gebremster Prozessor, 200 kB/s, 150 ms, Mittelwert (Median) aus fünf Läufen.
+- [x] Jede angemeldete Seite braucht 78 bis 113 kB weniger Code (komprimiert), zum Beispiel Mira 445 statt 555 kB und Health 357 statt 469 kB, und rund 55 Dateien weniger.
+- [x] Das erste Bild nach gut einer Sekunde zeigt die gespeicherten Farben und den Platz des Docks. Vorher erschienen die Punkte erst orange und wechselten dann.
+- [x] Ausfälle beim Nachladen sind sichtbar und lassen sich wiederholen. Ein stiller Ausfall im Hintergrund lädt die Seite nicht neu. Ctrl/⌘+K direkt nach dem Öffnen geht nicht verloren.
+- [x] Behoben: `/games` mit einem unbekannten Spiel in der Adresse öffnet die Spieleübersicht statt einer Fehlerseite.
+- [ ] Auf echten Geräten und im Mobilfunk nachmessen. Offen sind auch 128 kB Stylesheets, die jede Seite vor dem ersten Bild lädt; ihre Reihenfolge bestimmt das Aussehen, deshalb ist das ein eigenes Paket.
+
 ## 2026-12-20 · Neonhain Nahansichten · Codex
 
 - [x] 5bc766bd · Sportwagenfronten mit Kühlergittern, Leuchten und Haubenkonturen, getönte Scheiben, feinere Garagenansicht, Balkone, Hauseingänge, Palmen und Asphalt. 80/80 Neonhain-Tests, Build und privater Buildtest bestanden.

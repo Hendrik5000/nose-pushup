@@ -37,6 +37,13 @@ Gilt für alle Menschen und Coding-Assistenten, die an Alo arbeiten. Diese Seite
 
 Die Eigentümer sind beim nächsten PR gegen den aktuellen Commit nachzuprüfen. Designwerte aus einer öffentlichen Referenz gehören nicht als globale Defaults in Alo.
 
+### Startzeit: was beim Öffnen geladen wird
+
+- Alles, was erst nach einem Tippen erscheint (Einstellungen, Dialoge, Werkzeuge), wird mit `lazyPart` aus `src/components/alo/lazy-part.tsx` eingebunden, nicht mit einem direkten Import. Der Baustein lädt nach, zeigt bei einem Ausfall „Erneut versuchen“ und lässt den Rest der Seite stehen. Beispiele: `src/components/mira/mira-page-parts.ts`, `src/components/marketplace/lazy-manifest-view.ts`.
+- Was auf jeder Seite im Hintergrund mitläuft, gehört als `backgroundPart` in `src/components/alo/background-parts.ts`. Es startet nach dem ersten Bild; ein früherer Tastendruck geht nicht verloren.
+- Dateien unter `src/routes/` stecken mit Adressprüfung und Kopfdaten in jedem Start. Dort keine Bibliotheken wie `zod` importieren.
+- Das erste Bild kommt vom Server: `src/components/alo/AloStartFrame.tsx` (Dock-Platz) und `src/lib/start-script.ts` (gespeicherte Farben). Wer Farben in `src/lib/theme.ts` ändert, prüft `tests/start-script.test.ts`.
+
 ## 3. Beweise vor Änderungen
 
 Bei einer größeren Prüfung wähle eine konkrete Oberfläche, z. B. Nexus-Chat, Mira-Eingabe, Leitstellen-Aufgaben oder App-Dock. Befunde müssen drei Fragen beantworten:
