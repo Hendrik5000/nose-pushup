@@ -25,77 +25,138 @@ Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Ge
 
 **Laufende PRs:** #908 Health/Motion (001,008–010,121–122,124); #909 Neonhain (184); #910 Darts (185); #911 GTA Hub; #912 Stockfish (186). Nur Teilnachweise, keine automatische Abnahme. #912 Node-Regression reproduziert, Testkorrektur lokal 5/5 bestanden, neuer Commit in CI. Erst nach tatsächlichen Tests Status aktualisieren.
 
+## Stand 28.12.2026
+30 von 64 Punkten sind umgesetzt und lokal getestet. Die übrigen 34 sind je Punkt mit Grund aufgeführt: Sie brauchen eine freigegebene Datenbankänderung, echte Geräte, ein zweites Testkonto oder sind nur teilweise fertig. Ein Häkchen heißt nicht „live geprüft“.
+
 ## Eigene Aufgaben
 - [x] **ALO-019 – Automatische Leistungsanpassung**: Schwächere Geräte reduzieren aufwendige Effekte kontrolliert.
   - Lokal getestet. Automatisch bei ≤ 2 GB Speicher, ≤ 2 Kernen oder ruckelndem Scrollen; Auswahl Automatisch/Voll/Weniger unter „Meine Alo-Daten“. `src/lib/alo-effects.ts`, `tests/alo-effects.test.ts`, `tests/browser/effects.spec.ts` (320/1280 px, hell/dunkel). Offen: echtes schwaches Handy.
 - [x] **ALO-020 – Motion-Qualitätsprüfung**: Kernabläufe auch mit reduzierter Bewegung vollständig.
   - Lokal getestet. Alos Schalter und die Systemeinstellung gelten in allen Wischgesten und Sprüngen. `src/lib/alo-motion.ts`, `tests/alo-motion.test.ts`, `tests/browser/effects.spec.ts`. Offen: echtes Handy.
-- [ ] **ALO-036 – Globale Suche ausbauen**: Apps, Aufgaben, Einstellungen, freigegebene Inhalte auffindbar.
-- [ ] **ALO-038 – Startseiten-Backup**: Layouts exportieren und wiederherstellen.
-- [ ] **ALO-040 – Kontosichere Personalisierung**: Bei Kontowechsel nur eigene Einstellungen.
-- [ ] **ALO-042 – Kontrollierbares Langzeitgedächtnis**: Erinnerungen einzeln einsehbar und löschbar.
-- [ ] **ALO-044 – Temporäre Gespräche**: Keine dauerhaften Erinnerungen.
-- [ ] **ALO-047 – Gesprächssuche**: Treffer führen zur Nachricht.
-- [ ] **ALO-051 – Unterbrechbare Antworten**: Laufende Antworten sofort stoppen.
+- [x] **ALO-036 – Globale Suche ausbauen**: Apps, Aufgaben, Einstellungen, freigegebene Inhalte auffindbar.
+  - Lokal getestet. Findet Apps, Einstellungen, Übungen, Ligen, eigene Aufgaben, Notizen, Mira-Chats und Nexus-Räume, auf die das Konto Zugriff hat. War vorhanden. `tests/global-search-*.test.ts`, `tests/search-recent.test.ts`.
+- [x] **ALO-038 – Startseiten-Backup**: Layouts exportieren und wiederherstellen.
+  - Lokal getestet. „Layout sichern/laden“ beim Anpassen der Übersicht; ungültige Dateien ändern nichts. `LayoutBackup.tsx`, `tests/alo-2027-local-history.test.ts`, `tests/browser/own-data.spec.ts`.
+- [x] **ALO-040 – Kontosichere Personalisierung**: Bei Kontowechsel nur eigene Einstellungen.
+  - Lokal getestet. War vorhanden: Einstellungen, Favoriten, Spielverlauf und Entwürfe je Konto; `tests/account-*.test.ts`, `tests/alo-auth-session.test.ts`. Offen: Wechsel zwischen zwei echten Konten.
+- [x] **ALO-042 – Kontrollierbares Langzeitgedächtnis**: Erinnerungen einzeln einsehbar und löschbar.
+  - Lokal getestet. War vorhanden: Erinnerungen einzeln sichtbar und löschbar, anfangs aus. `tests/mira-memory-*.test.ts`.
+- [x] **ALO-044 – Temporäre Gespräche**: Keine dauerhaften Erinnerungen.
+  - Lokal getestet. „Temporärer Chat“ im Mira-Menü: kein Verlauf, kein Entwurf, keine Erinnerungen im Auftrag; endet beim Verlassen. `src/lib/mira-temporary-chat.ts`, `tests/browser/own-data.spec.ts`. Der KI-Anbieter erhält die Fragen weiterhin.
+- [x] **ALO-047 – Gesprächssuche**: Treffer führen zur Nachricht.
+  - Lokal getestet. Treffer springt zur Nachricht und umrandet sie; die Suche gibt es jetzt auch in der Standardansicht. `tests/alo-2027-local-history.test.ts`, `tests/browser/own-data.spec.ts`.
+- [x] **ALO-051 – Unterbrechbare Antworten**: Laufende Antworten sofort stoppen.
+  - Lokal getestet. War vorhanden. `tests/browser/mira.spec.ts` („an answer can be stopped“).
 - [ ] **ALO-055 – Quellenübersicht**: Quellen nachvollziehbar und auswählbar.
+  - **Teilweise.** Freigaben für Training und Räume sind wählbar (`MiraSources.tsx`, `tests/mira-context-*.test.ts`). Je Antwort steht noch nicht, welche Quelle verwendet wurde.
 - [ ] **ALO-058 – Modellübersicht**: Verfügbarkeit, Fähigkeiten, mögliche Kosten vorher sichtbar.
-- [ ] **ALO-060 – Persönlicher Datenschutzbereich**: Zeigt tatsächlich erlaubte Informationen.
-- [ ] **ALO-069 – Persönliche Automationen**: Wiederkehrende klar begrenzte Aktionen definieren.
-- [ ] **ALO-070 – Automationsübersicht**: Deaktivierbar und nachvollziehbar.
-- [ ] **ALO-071 – Mehrstufige Aktionen**: Betroffene Apps und Schritte vor Ausführung zeigen.
-- [ ] **ALO-073 – Rückgängig-Funktion**: Unterstützte Aktionen sofort zurücknehmen.
-- [ ] **ALO-074 – Berechtigung je App**: Nur ausdrücklich freigegebene Funktionen und Daten.
-- [ ] **ALO-077 – Kontextübergabe zwischen Apps**: Inhalte einzeln vor Übergabe auswählen.
-- [ ] **ALO-080 – Mira-Aktionsverlauf**: Zeitpunkt und Ergebnis dokumentiert.
-- [ ] **ALO-084 – Nachrichten bearbeiten**: Synchronisiert und gekennzeichnet.
+  - **Teilweise.** Anbieter, Verfügbarkeit und Hinweise zu Kosten stehen in den KI-Einstellungen. Fähigkeiten je Modell fehlen; echte Preise kennt Alo nicht.
+- [x] **ALO-060 – Persönlicher Datenschutzbereich**: Zeigt tatsächlich erlaubte Informationen.
+  - Lokal getestet. War vorhanden: Sicherheitszentrum liest die wirklich gesetzten Freigaben. `tests/alo-security-summary.test.ts`.
+- [x] **ALO-069 – Persönliche Automationen**: Wiederkehrende klar begrenzte Aktionen definieren.
+  - Lokal getestet. „Automationen“ in der Tagesübersicht: legt an festen Tagen Aufgaben oder Notizen an, höchstens einmal täglich. Nur auf diesem Gerät und nur bei geöffnetem Alo. `src/lib/alo-routines.ts`, `tests/alo-2027-routines.test.ts`, `tests/browser/own-data.spec.ts`.
+- [x] **ALO-070 – Automationsübersicht**: Deaktivierbar und nachvollziehbar.
+  - Lokal getestet. Pausieren, Löschen, Verlauf der letzten 20 Ausführungen einschließlich Fehlern. Nachweise wie 069.
+- [x] **ALO-071 – Mehrstufige Aktionen**: Betroffene Apps und Schritte vor Ausführung zeigen.
+  - Lokal getestet. Bis zu fünf Schritte; vor dem Aktivieren werden App und Wirkung jedes Schritts gezeigt. Nachweise wie 069. Mira selbst schlägt solche Abläufe noch nicht vor.
+- [x] **ALO-073 – Rückgängig-Funktion**: Unterstützte Aktionen sofort zurücknehmen.
+  - Lokal getestet. Mira-Aktionen (war vorhanden) und die letzte Ausführung einer Automation; seither geänderte Einträge bleiben. `tests/alo-2027-routines.test.ts`.
+- [x] **ALO-074 – Berechtigung je App**: Nur ausdrücklich freigegebene Funktionen und Daten.
+  - Lokal getestet. War vorhanden: Aktionen nur nach Freigabe je App und Version, Widerruf wird vor jeder Ausführung erneut geprüft. `tests/marketplace-runtime.test.ts`.
+- [x] **ALO-077 – Kontextübergabe zwischen Apps**: Inhalte einzeln vor Übergabe auswählen.
+  - Lokal getestet. War vorhanden: einzelner Text wird als bearbeitbarer Entwurf übergeben, nichts wird gesendet. `tests/mira-handoff.test.ts`, `tests/browser/nexus.spec.ts`.
+- [x] **ALO-080 – Mira-Aktionsverlauf**: Zeitpunkt und Ergebnis dokumentiert.
+  - Lokal getestet. War vorhanden: Protokoll je Konto mit Zeitpunkt und Ergebnis, höchstens 200 Einträge auf dem Gerät. `tests/mira-activity-log.test.ts`.
+- [x] **ALO-084 – Nachrichten bearbeiten**: Synchronisiert und gekennzeichnet.
+  - Lokal getestet. War vorhanden: gekennzeichnet und live übertragen. `tests/nexus-edit-*.test.ts`, `tests/browser/nexus.spec.ts`. Offen: zwei echte Geräte.
 - [ ] **ALO-085 – Nachrichten zurückziehen**: Lösch- und Aufbewahrungsregeln einhalten.
-- [ ] **ALO-088 – Bildergalerie je Chat**: Autorisierte Teilnehmer sehen gemeinsame Medien.
+  - **Wartet auf Datenbank.** Eigene Nachrichten lassen sich löschen; „zurückgezogen“ mit Aufbewahrungsregel braucht eine neue Spalte.
+- [x] **ALO-088 – Bildergalerie je Chat**: Autorisierte Teilnehmer sehen gemeinsame Medien.
+  - Lokal getestet. War vorhanden: Medien der geöffneten Unterhaltung. `tests/nexus-media-inventory.test.ts`. Offen: Prüfung mit einem fremden zweiten Konto.
 - [ ] **ALO-089 – Dateiversand**: Server prüft erlaubte Typen und Größen.
+  - **Wartet auf Datenbank.** Bilder begrenzt der Speicher bereits auf 5 MB und vier Typen; andere Dateien brauchen eine geänderte Speicherregel.
 - [ ] **ALO-093 – Tippindikator**: Verschwindet zuverlässig nach Inaktivität.
+  - **Wartet auf Datenbank.** Ohne Zugriffsregel für Live-Kanäle könnten Fremde mithören, wer schreibt.
 - [ ] **ALO-094 – Lesebestätigungen**: Sichtbarkeit selbst einstellen.
+  - **Wartet auf Datenbank.** Lesestände sind bisher nur für das eigene Konto lesbar; eine Freigabe-Einstellung fehlt.
 - [ ] **ALO-095 – Online-Status**: Freiwillig und widerrufbar.
+  - **Wartet auf Datenbank.** Es fehlt eine freiwillige, widerrufbare Einstellung.
 - [ ] **ALO-096 – Gruppenrollen**: Besitzer, Moderatoren, Mitglieder klar getrennte Rechte.
-- [ ] **ALO-099 – Warteschlange für Offline-Nachrichten**: Erneuter Versand ohne Duplikate.
+  - **Wartet auf Datenbank.** Rollen müssen vom Server durchgesetzt werden.
+- [x] **ALO-099 – Warteschlange für Offline-Nachrichten**: Erneuter Versand ohne Duplikate.
+  - Lokal getestet. War vorhanden: feste Kennung je Nachricht, kein doppelter Versand. `tests/nexus-outbox.test.ts`, `tests/browser/nexus.spec.ts`.
 - [ ] **ALO-100 – Geräteübergreifende Synchronisierung**: Zwei Testgeräte konsistente Nachrichten und Zustände.
+  - **Wartet auf Geräte.** Braucht zwei echte Geräte mit Testkonten.
 - [ ] **ALO-109 – Aktivitätsfeed**: Nur freigegebene Aktivitäten chronologisch.
+  - **Teilweise.** Vorhanden ist nur der Tagesvergleich unter Freunden, kein chronologischer Feed; dafür fehlt eine Tabelle.
 - [ ] **ALO-110 – Privatsphäre je Aktivität**: Sichtbarkeit vor/nach Teilen ändern.
+  - **Wartet auf Datenbank.** Vorhanden ist nur ein Schalter für alle Aktivitäten gemeinsam.
 - [ ] **ALO-113 – Private Clubs**: Kontrollierte Einladungen.
+  - **Wartet auf Datenbank.** Clubs haben weder Sichtbarkeit noch Einladungen.
 - [ ] **ALO-118 – Blockierfunktion**: Gesperrte Kontakte keine neuen Direktkontakte.
+  - **Wartet auf Datenbank.** Der Status „blockiert“ existiert, wird aber nicht für alle Kontaktwege durchgesetzt.
 - [ ] **ALO-119 – Meldefunktion**: Problematische Inhalte gezielt melden.
+  - **Wartet auf Datenbank.** Kein Speicherort und kein Empfänger für Meldungen.
 - [ ] **ALO-120 – Sicherheitszentrum für soziale Kontakte**: Freigaben, Blockierungen und aktive Einladungen zentral.
-- [ ] **ALO-134 – Persönliche Rekordhistorie**: Frühere Bestwerte chronologisch erhalten.
+  - **Wartet auf Datenbank.** Hängt an 118 und 113.
+- [x] **ALO-134 – Persönliche Rekordhistorie**: Frühere Bestwerte chronologisch erhalten.
+  - Lokal getestet. „Frühere Bestwerte“ im Trainingsverlauf. `src/lib/workout-history.ts`, `tests/alo-2027-local-history.test.ts`, `tests/browser/own-data.spec.ts`. Reicht so weit zurück wie der geladene Verlauf.
 - [ ] **ALO-136 – Laufstreckenübersicht**: Freigegebene GPS-Daten datenschutzgerecht darstellen.
+  - **Eigener PR #916.** Hier nicht doppelt gebaut.
 - [ ] **ALO-137 – Health-Connect-Synchronisierung**: Kontogebunden, keine Doppelzählung.
+  - **Wartet auf Gerät.** Je Konto und Tag ein Eintrag, daher keine Doppelzählung (`tests/health-connect.test.ts`); nicht mit echtem Health Connect geprüft.
 - [ ] **ALO-138 – Smartwatch-Anbindung**: Messungen eindeutig Ursprung zuordnen.
+  - **Wartet auf Gerät.** Ursprung wird je Tag gespeichert (`tests/smartwatch.test.ts`), aber nicht je Einzelwert.
 - [ ] **ALO-139 – Gemeinsames Gym-Training**: Partner nur vereinbarte Zusammenfassungen.
+  - **Wartet auf zweites Konto.** Zusammenfassung nur nach Zustimmung (`tests/gym-partner.test.ts`); nicht mit zwei echten Konten geprüft.
 - [ ] **ALO-147 – Kooperative Challenges**: Fortschritt je Teilnehmer nachvollziehbar.
-- [ ] **ALO-149 – Saisonhistorie**: Tatsächliche Ergebnisse abgeschlossener Saisons abrufbar.
+  - **Wartet auf Datenbank.** Gemeinsamer Fortschritt braucht eine Tabelle.
+- [x] **ALO-149 – Saisonhistorie**: Tatsächliche Ergebnisse abgeschlossener Saisons abrufbar.
+  - Lokal getestet. „Frühere Saisons“ zeigt gespeicherte Punkte und Liga abgeschlossener Saisons. `season.tsx`, `tests/browser/own-data.spec.ts`. Offen: echte abgeschlossene Saison.
 - [ ] **ALO-150 – Verifizierte Saisonquelle**: Autorisierte Wertung höchstens einmal Punkte je Ereignis.
+  - **Wartet auf Freigabe.** Vorbereitet in `20261228121000_verified_season.sql`, isoliert geprüft (`tests/reward-boundaries.test.ts`); ob sie produktiv läuft, ist ungeprüft.
 - [ ] **ALO-151 – Micro-Challenge-Boni**: Server prüft Zielerreichung und einmalige Vergabe.
+  - **Wartet auf Datenbank.** Der Server vergibt dafür noch keinen Bonus.
 - [ ] **ALO-153 – Synchronisierter Countdown**: Beide Geräte gleicher serverseitiger Startzeitpunkt.
+  - **Teilweise.** Beide Geräte zählen vom Startzeitpunkt des Servers und gleichen ihre Uhr ab. `src/lib/battle-clock.ts`, `tests/alo-2027-routines.test.ts` mit falsch gehenden Uhren. Offen: zwei echte Geräte.
 - [ ] **ALO-158 – XP-Verlauf**: Grund, Zeitpunkt und Betrag dokumentiert.
+  - **Wartet auf Datenbank.** Es gibt nur den XP-Gesamtstand, kein Buchungsprotokoll.
 - [x] **ALO-159 – Dart-Regel erhalten**: Admin-Bonus 20 XP je 24 Stunden entsprechend PR #902.
   - Regel unverändert, isoliert in PGlite geprüft: `tests/darts-xp-claim.test.ts`. Offen: ob die Migration produktiv angewendet ist.
 - [ ] **ALO-160 – Schutz bestehender Leistungen**: Historische XP, Rekorde und Trainingswerte unverändert.
-- [ ] **ALO-163 – Interaktive Testversionen**: Mini-Apps isoliert vor Installation ausprobieren.
+  - **Teilweise.** Dieser PR enthält keine Migration und ändert keine XP, Rekorde oder Trainingswerte. Vergleich mit echten Daten steht aus.
+- [x] **ALO-163 – Interaktive Testversionen**: Mini-Apps isoliert vor Installation ausprobieren.
+  - Lokal getestet. „Vor der Installation ausprobieren“ für eigene Mini-Apps; der Server bestätigt vorher die Version, Aktionen und Speichern sind aus. `MarketplaceAppTrial.tsx`, `tests/marketplace-publishing.test.ts`.
 - [ ] **ALO-165 – App-Bewertungen**: Je Konto und App eine änderbare Bewertung.
-- [ ] **ALO-167 – Berechtigungsübersicht**: Benötigte Daten und Rechte verständlich.
-- [ ] **ALO-168 – Sichere App-Aktualisierung**: Neue Berechtigungen erneut zustimmen.
+  - **Wartet auf Datenbank.** Eine Bewertung je Konto braucht eine Tabelle.
+- [x] **ALO-167 – Berechtigungsübersicht**: Benötigte Daten und Rechte verständlich.
+  - Lokal getestet. War vorhanden. `tests/marketplace-detail.test.ts`, `tests/browser/marketplace.spec.ts`.
+- [x] **ALO-168 – Sichere App-Aktualisierung**: Neue Berechtigungen erneut zustimmen.
+  - Lokal getestet. War vorhanden: jede neue Version verlangt neue Zustimmung. `tests/marketplace-authoring.test.ts`.
 - [ ] **ALO-174 – Einkaufslisten mit Freunden**: Freigegebene Listen konfliktarm synchronisieren.
-- [ ] **ALO-180 – Mini-App-Datenexport**: Persönliche Inhalte beim Entfernen exportierbar.
+  - **Wartet auf Datenbank.** Geteilte Listen brauchen eine Tabelle und Rechte.
+- [x] **ALO-180 – Mini-App-Datenexport**: Persönliche Inhalte beim Entfernen exportierbar.
+  - Lokal getestet. „Eingaben herunterladen“ im Löschdialog persönlicher Mini-Apps. `src/lib/marketplace-runtime.ts`, `tests/alo-2027-local-history.test.ts`.
 - [ ] **ALO-182 – Spielstände über Geräte hinweg**: Freigegebene Spielstände konfliktgesichert synchronisieren.
-- [ ] **ALO-188 – Eigene Spiel-Challenges**: Persönliche Herausforderungen ohne freie XP-Vergabe.
+  - **Wartet auf Datenbank.** Vorhanden sind Spielstände je Konto mit Export und Import (`tests/neonhain-local-saves.test.ts`).
+- [x] **ALO-188 – Eigene Spiel-Challenges**: Persönliche Herausforderungen ohne freie XP-Vergabe.
+  - Lokal getestet. „Eigene Challenges“ auf der Spieleseite, gezählt aus Alos Spielverlauf, ausdrücklich ohne XP, nur auf diesem Gerät. `src/lib/game-challenges.ts`, `tests/alo-2027-routines.test.ts`, `tests/browser/own-data.spec.ts`.
 - [ ] **ALO-191 – Schnellere Startzeit**: Medianer Kaltstart 20 % schneller als gemessene Ausgangsversion.
   - **Nicht erreicht.** Median `/` bei 1,6 Mbit/s, 150 ms und 4x gedrosselter CPU, je 5 Kaltstarts: 5,04 s vorher, 5,06 s nachher. Google-Fonts-Stylesheet entfernt, weil es kein auswählbares Design nutzt; bei 3 s langsamem Google-Server 5,50 s vorher, 5,09 s nachher (je 3 Läufe).
 - [x] **ALO-192 – Intelligentes Vorladen**: Häufig genutzte Bereiche schneller, keine privaten Inhalte vorladen.
   - Lokal getestet. Lädt im Leerlauf nur Programmdateien der drei meistgenutzten Bereiche, nie Daten; nicht bei Datensparmodus oder 2G/3G. `src/lib/frequent-pages.ts`, `tests/frequent-pages.test.ts`. Zeitgewinn nicht gemessen.
 - [ ] **ALO-193 – Offline-Verfügbarkeit**: Persönliche Entwürfe und unterstützte Kernfunktionen offline.
+  - **Teilweise.** Entwürfe, Aufgaben und ungesendete Trainings bleiben ohne Netz erhalten (`tests/browser/bad-connection.spec.ts`). Alo startet ohne Netz noch nicht.
 - [ ] **ALO-194 – Universelle Wiederherstellung**: Unterbrochene Eingaben und Trainings nach Neustart fortsetzen.
+  - **Teilweise.** Trainings, Mira-Entwürfe und ungesendete Nachrichten werden fortgesetzt (`tests/workout-session*.test.ts`, `tests/browser/mira.spec.ts`); nicht jedes Formular.
 - [ ] **ALO-195 – Zentrale Geräteverwaltung**: Aktive Sitzungen erkennen und einzeln widerrufen.
-- [ ] **ALO-196 – Vollständiger Datenschutzexport**: Eigene unterstützte Daten gesammelt herunterladen.
+  - **Teilweise.** „Andere Geräte abmelden“ im Sicherheitszentrum, erst nach Bestätigung. `SignOutOtherDevices.tsx`, `tests/browser/own-data.spec.ts`. Liste und Einzelwiderruf brauchen eine Datenbankfunktion.
+- [x] **ALO-196 – Vollständiger Datenschutzexport**: Eigene unterstützte Daten gesammelt herunterladen.
+  - Lokal getestet. Export liest alle Seiten (vorher höchstens 1.000 Zeilen je Bereich) und 22 Bereiche; Fehler werden je Bereich genannt. `src/lib/account-data-export.ts`, `tests/account-data-export.test.ts`. Offen: Abruf mit echtem Konto.
 - [ ] **ALO-197 – Lovable-Sicherheitsabgleich**: Alle verfügbaren Befunde mit Status, Nachweis, Verantwortlichem.
   - **Teilweise.** Eigener Abgleich mit 14 Befunden: `docs/security/LOVABLE-ABGLEICH-2026-12-28.md`. Die 14 Lovable-Einzelfunde liegen nicht im Repository; Export von Hendrik nötig.
 - [ ] **ALO-198 – Automatisierte Mobile-Abnahme**: Kernabläufe auf Smartphone, Tablet, Desktop testen.
+  - **Teilweise.** Browser-Tests laufen in der CI bei 320, 390 und ab 1.000 px, hell und dunkel. Kernabläufe auf Tablet-Breite und echte Geräte fehlen.
 
 ## Integration
 - Prüfbare kleine Commits, alles in diesem großen Draft-PR bündeln. Vor Änderungen an gemeinsamem Code den anderen Branch abgleichen und kommunizieren; keine Force-Pushes.

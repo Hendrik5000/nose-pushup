@@ -226,6 +226,14 @@ test("revocation blocks reads/launches for every version and version updates are
   assert.match(appViewer, /Diese App ist nicht mehr aktiv/);
   assert.match(authoringComponent, /<MarketplacePublishedAppViewer/);
   assert.doesNotMatch(authoringComponent, /<MarketplaceManifestView/);
+  // ALO-163: a trial asks the server first and never runs an action.
+  assert.match(
+    authoringComponent,
+    /const loadForTrial = async[\s\S]*?getAppVersion\([\s\S]*?isExpectedAppVersion\(checked[\s\S]*?return checked\.manifest/,
+  );
+  const trial = readFileSync("src/components/marketplace/MarketplaceAppTrial.tsx", "utf8");
+  assert.match(trial, /<MarketplaceManifestView manifest=\{state\} preview \/>/);
+  assert.doesNotMatch(trial, /canRunActions|onAction|StorageScope/);
   assert.match(appViewer, /isMarketplaceAdminAccessGranted\(access\)/);
   assert.match(appViewer, /installed\.permissionsReviewVersion === installedVersion/);
   assert.match(appViewer, /setMarketplacePublishedAppPermissions/);

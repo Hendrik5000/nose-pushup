@@ -17,6 +17,8 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - [ ] ALO-191: Ziel (20 % schnellerer Kaltstart) nicht erreicht, Messwerte in `docs/roadmap/ALO-2027-CODEX.md`.
 - [ ] ALO-197: Lovable-Einzelfunde fehlen. Plank-XP ohne Obergrenze: Entwurf in `docs/security/plank-xp-limit/`, Freigabe offen.
 
+**Zweiter und dritter Block (2026-12-28).** 30 von 64 Punkten sind umgesetzt und lokal getestet. Neu sind unter anderem temporäre Mira-Chats, Suchtreffer in der Nachricht, Automationen in der Tagesübersicht, eigene Spiel-Challenges ohne XP, Layout-Sicherung, frühere Bestwerte und Saisons, Ausprobieren von Mini-Apps, „Andere Geräte abmelden“ und ein Kontoexport ohne 1.000-Zeilen-Grenze. 34 Punkte bleiben offen; Grund je Punkt steht in `docs/roadmap/ALO-2027-CODEX.md`. Keine Migration, keine Veröffentlichung.
+
 ## Produktvertrag und Sicherheitsgrenzen
 
 **Querschnitts-Akzeptanz für alle neuen Funktionen (2026-11-24):** Light- und Dark-Mode müssen jeweils lesbar und vollständig nutzbar sein; Layouts müssen sich an relevante Bildschirmgrößen anpassen. Mobile-Web und Desktop-Web sind unterschiedliche Nutzungskontexte und brauchen jeweils passende Darstellung und Prüfung, nicht bloß eine verkleinerte Desktopansicht. Statische oder automatisierte Prüfungen ersetzen keine noch offene echte Geräte- oder Screenreader-Abnahme.

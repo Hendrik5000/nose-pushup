@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import "@/alo-compact-list.css";
 import "@/alo-game-page.css";
+import { GameChallenges } from "@/components/GameChallenges";
 import { AloArtwork } from "@/components/alo/AloArtwork";
 import {
   emptyGameExtras,
@@ -269,6 +270,17 @@ function GamesCatalog() {
             })}
           </ul>
         </section>
+        {accountId && (
+          <section aria-labelledby="alo-games-challenges-title">
+            <h2 id="alo-games-challenges-title">Eigene Challenges</h2>
+            <GameChallenges
+              key={accountId}
+              accountId={accountId}
+              games={GAMES}
+              counts={gameExtras.sessionCounts}
+            />
+          </section>
+        )}
       </nav>
     </main>
   );

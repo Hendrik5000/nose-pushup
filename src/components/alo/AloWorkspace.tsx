@@ -66,6 +66,8 @@ import {
 } from "@/lib/alo-task-dependency";
 import { isTaskWaiting, patchTaskWait } from "@/lib/alo-task-wait";
 import { AloTaskReminder } from "./AloTaskReminder";
+import { AloRoutines } from "./AloRoutines";
+import { runDueRoutines } from "@/lib/alo-routines";
 import { AloTaskSummary } from "./AloTaskSummary";
 import { AloTaskPriority } from "./AloTaskPriority";
 import { AloTaskHistoryFilter } from "./AloTaskHistoryFilter";
@@ -201,6 +203,20 @@ export function AloWorkspace({ userId }: { userId: string }) {
   }, [userId]);
   const [, refresh] = useState(0);
   const [error, setError] = useState("");
+  // Routines run while Alo is open: at the start and when it comes back to the front.
+  useEffect(() => {
+    const run = () => {
+      if (document.visibilityState !== "visible" || getAloOwner() !== userId) return;
+      try {
+        runDueRoutines(userId);
+      } catch {
+        // The list of routines itself says that it cannot be read.
+      }
+    };
+    run();
+    document.addEventListener("visibilitychange", run);
+    return () => document.removeEventListener("visibilitychange", run);
+  }, [userId]);
   useEffect(() => {
     if (open && tab !== "menu") writeLocal(WORKSPACE_LAST_TAB_KEY, tab);
   }, [open, tab]);
@@ -367,7 +383,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
             {tab !== "menu" && (
               <button
                 type="button"
-                aria-label="Zurück zum Plus-Menü"
+                aria-label="Alle – zurück zum Plus-Menü"
                 onClick={() => setTab("menu")}
               >
                 <Layers size={19} />
@@ -812,6 +828,10 @@ function Today({
           {taskNavigationStatus}
         </p>
       )}
+      <details className="alo-secondary-details">
+        <summary>Automationen</summary>
+        <AloRoutines key={userId} userId={userId} />
+      </details>
       <details ref={taskDetails} className="alo-secondary-details">
         <summary>Aufgaben & Erinnerungen verwalten</summary>
         <section className="alo-card space-y-3">

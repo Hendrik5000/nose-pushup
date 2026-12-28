@@ -1,3 +1,4 @@
+import { MarketplaceAppTrial } from "@/components/marketplace/MarketplaceAppTrial";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { useHomeAppAccountSync } from "@/hooks/use-home-app-account-sync";
@@ -198,6 +199,17 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
       setStorageError("Lokale Änderung nicht gespeichert. Bitte prüfe den Browserspeicher.");
       return false;
     }
+  };
+
+  const loadForTrial = async (app: MarketplacePublishedVersion) => {
+    if (!isAdmin) throw new Error("Admin access required");
+    const checked = await getAppVersion({ data: { appId: app.appId, version: app.version } });
+    if (
+      activeUserIdRef.current !== userId ||
+      !isExpectedAppVersion(checked, app.appId, app.version)
+    )
+      throw new Error("Version mismatch");
+    return checked.manifest;
   };
 
   const onInstall = async (app: MarketplacePublishedVersion) => {
@@ -507,6 +519,12 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
                     {selectedApp.manifest.description}
                   </DialogDescription>
                   <AuthoredPermissionList manifest={selectedApp.manifest} />
+                  {!installed && (
+                    <MarketplaceAppTrial
+                      key={`${selectedApp.appId}:${selectedApp.version}`}
+                      load={() => loadForTrial(selectedApp)}
+                    />
+                  )}
                   <section className="mt-4 rounded-2xl border border-border/70 bg-card/60 p-4">
                     <h3 className="text-sm font-bold">Installation und Versionen</h3>
                     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

@@ -150,3 +150,65 @@ test("all other devices are signed out only after a clear yes", async ({ member:
   await page.reload();
   await expect(page.getByRole("button", { name: "Andere Geräte abmelden" })).toBeVisible();
 });
+
+test("a routine shows its steps first, runs once a day and can be taken back", async ({
+  member: page,
+}) => {
+  const openRoutines = async () => {
+    await page.goto("/tools");
+    await page.getByRole("button", { name: /Tagesübersicht/ }).click();
+    await page.getByText("Automationen", { exact: true }).click();
+  };
+  await openRoutines();
+  await page.getByRole("textbox", { name: "Name der Automation" }).fill("Guter Morgen");
+  await page.getByRole("textbox", { name: "Schritt 1: Text" }).fill("Wasser trinken");
+  await page.getByRole("button", { name: "Weiterer Schritt" }).click();
+  await page.getByRole("combobox", { name: "Schritt 2: Aktion" }).selectOption("capture");
+  await page.getByRole("textbox", { name: "Schritt 2: Text" }).fill("Gedanke des Tages");
+  await page.getByRole("button", { name: "Schritte prüfen" }).click();
+  const check = page.getByRole("region", { name: "Automation prüfen" });
+  await expect(check).toContainText("Aufgaben: Aufgabe anlegen „Wasser trinken“");
+  await expect(check).toContainText("Schnellablage: Notiz anlegen „Gedanke des Tages“");
+  expect(await stored(page)).not.toContain("Wasser trinken");
+  await page.getByRole("button", { name: "Automation aktivieren" }).click();
+  await openRoutines();
+  const routine = page.getByRole("article", { name: "Guter Morgen" });
+  await routine.getByText("Verlauf (1)").click();
+  await expect(routine.getByText(/2 angelegt/)).toBeVisible();
+  const task = page.getByRole("checkbox", { name: "Wasser trinken erledigt" });
+  await page.getByText("Aufgaben & Erinnerungen verwalten").click();
+  await expect(task).toHaveCount(1);
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await problems(page)).toEqual([]);
+  }
+  await routine.getByRole("button", { name: "Letzte Ausführung zurücknehmen" }).click();
+  await expect(task).toHaveCount(0);
+  await routine.getByRole("button", { name: "Pausieren" }).click();
+  await expect(routine.getByText(/Pausiert/)).toBeVisible();
+});
+
+for (const scheme of ["light", "dark"] as const)
+  test(`an own game challenge starts at zero, gives no XP and stays (${scheme})`, async ({
+    member: page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await page.addInitScript((mode) => localStorage.setItem("alo-theme-mode", mode), scheme);
+    await open(page, "/games");
+    await page.getByText("Neue Challenge").click();
+    await page.getByRole("combobox", { name: "Spiel" }).selectOption({ label: "Alo Schach" });
+    await page.getByRole("spinbutton", { name: "Runden" }).fill("0");
+    const start = page.getByRole("button", { name: "Challenge starten" });
+    await expect(start).toBeDisabled();
+    await page.getByRole("spinbutton", { name: "Runden" }).fill("3");
+    await start.click();
+    await start.hover();
+    await expect(page.getByText("Alo Schach: 0 von 3")).toBeVisible();
+    await expect(page.getByText(/keine XP/)).toBeVisible();
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect(await problems(page)).toEqual([]);
+    }
+    await page.reload();
+    await expect(page.getByText("Alo Schach: 0 von 3")).toBeVisible();
+  });
