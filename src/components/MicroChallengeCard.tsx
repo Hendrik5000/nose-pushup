@@ -4,11 +4,8 @@ import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import {
   generateMicroChallenge,
-  ensureMicroProgress,
-  markXpClaimed,
+  computeProgress,
   type MicroChallenge,
-  type MicroInput,
-  type MicroProgress,
 } from "@/lib/micro-challenge";
 import type { ReadinessLevel } from "@/lib/readiness";
 
@@ -32,10 +29,8 @@ export function MicroChallengeCard({
   readinessLevel,
   plankBest,
 }: Props) {
-  const [todayWorkouts, setTodayWorkouts] = useState(0);
-  const [progress, setProgress] = useState<MicroProgress | null>(null);
-  const [claiming, setClaiming] = useState(false);
-  const [justClaimed, setJustClaimed] = useState(false);
+  const [workouts, setWorkouts] = useState<{ owner: string; count: number } | null>(null);
+  const todayWorkouts = workouts?.owner === userId ? workouts.count : 0;
 
   const challenge: MicroChallenge = useMemo(
     () =>
@@ -63,61 +58,17 @@ export function MicroChallengeCard({
         .eq("user_id", userId)
         .gte("created_at", `${today}T00:00:00.000Z`)
         .lte("created_at", `${today}T23:59:59.999Z`);
-      if (!cancelled) setTodayWorkouts(count ?? 0);
+      if (!cancelled) setWorkouts({ owner: userId, count: count ?? 0 });
     })();
     return () => {
       cancelled = true;
     };
   }, [userId, todayReps]); // re-check when reps change (proxy for new workout)
 
-  // Sync progress whenever inputs change
-  useEffect(() => {
-    const input: Pick<MicroInput, "todayReps" | "todayWorkouts"> = {
-      todayReps,
-      todayWorkouts,
-    };
-    const p = ensureMicroProgress(challenge, input);
-    setProgress(p);
-  }, [challenge, todayReps, todayWorkouts]);
-
-  const pct = progress
-    ? Math.min(100, Math.round((progress.progress / challenge.target) * 100))
-    : 0;
-  const done = progress?.completed ?? false;
-  const xpClaimed = progress?.xpClaimed ?? false;
-
-  const claimXp = async () => {
-    if (!userId || !done || xpClaimed || claiming) return;
-    setClaiming(true);
-    try {
-      // Optimistic local claim + best-effort profile XP bump
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("xp")
-        .eq("id", userId)
-        .maybeSingle();
-      const currentXp = (prof as { xp?: number } | null)?.xp ?? 0;
-      await supabase
-        .from("profiles")
-        .update({ xp: currentXp + challenge.xpReward })
-        .eq("id", userId);
-      markXpClaimed();
-      setProgress((prev) => (prev ? { ...prev, xpClaimed: true } : prev));
-      setJustClaimed(true);
-    } catch (e) {
-      console.error("[micro-challenge] claim failed", e);
-    } finally {
-      setClaiming(false);
-    }
-  };
-
-  // Auto-claim once when completed (one-shot)
-  useEffect(() => {
-    if (done && !xpClaimed && userId) {
-      void claimXp();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [done, xpClaimed, userId]);
+  // Local progress is motivational only. Profile XP belongs to server-side awards.
+  const progress = computeProgress(challenge, { todayReps, todayWorkouts });
+  const pct = Math.min(100, Math.round((progress / challenge.target) * 100));
+  const done = progress >= challenge.target;
 
   const difficultyLabel =
     challenge.difficulty === "easy"
@@ -150,7 +101,6 @@ export function MicroChallengeCard({
           <div className="rounded-full border border-border bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground">
             {difficultyLabel}
           </div>
-          <div className="mt-1 text-xs font-semibold text-primary">+{challenge.xpReward} XP</div>
         </div>
       </div>
 
@@ -164,18 +114,14 @@ export function MicroChallengeCard({
       </div>
       <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
         <span className="tabular-nums">
-          {progress?.progress ?? 0} / {challenge.target} {unitLabel}
+          {progress} / {challenge.target} {unitLabel}
         </span>
         <span>{done ? "✓ Geschafft" : `${pct}%`}</span>
       </div>
 
       {done ? (
         <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-primary/25 bg-primary/5 px-3 py-2.5">
-          <div className="text-sm font-medium text-foreground">
-            {justClaimed || xpClaimed
-              ? `Nice! +${challenge.xpReward} XP eingesammelt`
-              : "Challenge abgeschlossen"}
-          </div>
+          <div className="text-sm font-medium text-foreground">Challenge abgeschlossen</div>
           <EmojiIcon value="🎉" className="h-5 w-5" />
         </div>
       ) : (

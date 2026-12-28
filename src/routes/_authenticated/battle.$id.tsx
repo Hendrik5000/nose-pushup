@@ -49,11 +49,9 @@ function BattleArena() {
   const [error, setError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
 
-  const myCountRef = useRef(0);
   const oppCountRef = useRef(0);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const finishedRef = useRef(false);
-  const botTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const iAmHost = battle && userId === battle.host_id;
   const iAmGuest = battle && userId === battle.guest_id;
@@ -69,7 +67,7 @@ function BattleArena() {
         setBattle(row);
         setMyCount(0);
         setOppCount(0);
-        myCountRef.current = 0;
+        finishedRef.current = false;
         oppCountRef.current = 0;
       }
     })();
@@ -128,28 +126,14 @@ function BattleArena() {
     return () => clearInterval(t);
   }, [battle?.status]);
 
-  // Bot loop: simulate opponent reps based on realistic rate
+  // Mirror the database clock schedule. Broadcasts never settle a match.
+  const botCount =
+    battle?.is_bot && battle.started_at
+      ? Math.max(0, Math.floor((now - Date.parse(battle.started_at) - 3200) / 1650))
+      : 0;
   useEffect(() => {
-    if (!battle || !battle.is_bot || battle.status !== "active" || !iAmHost) return;
-    if (countdown !== null) return;
-    // ~30-45 reps per minute → interval 1300-2000ms
-    const step = () => {
-      oppCountRef.current += 1;
-      setOppCount(oppCountRef.current);
-    };
-    const spawn = () => {
-      const ms = 1200 + Math.random() * 900;
-      botTimerRef.current = setTimeout(() => {
-        step();
-        spawn();
-      }, ms) as unknown as ReturnType<typeof setInterval>;
-    };
-    spawn();
-    return () => {
-      if (botTimerRef.current) clearTimeout(botTimerRef.current);
-      botTimerRef.current = null;
-    };
-  }, [battle?.is_bot, battle?.status, iAmHost, countdown, battle]);
+    if (battle?.is_bot && battle.status === "active") setOppCount(botCount);
+  }, [battle?.is_bot, battle?.status, botCount]);
 
   const remaining = battle?.ends_at
     ? Math.max(0, +new Date(battle.ends_at) - now)
@@ -157,50 +141,43 @@ function BattleArena() {
       ? battle.duration_s * 1000
       : 0;
 
-  // Modus "Erster auf X": beenden, sobald jemand das Ziel erreicht.
   useEffect(() => {
     if (!battle || battle.status !== "active" || finishedRef.current) return;
-    const target = battle.target_reps ?? 0;
-    if (battle.mode !== "first_to" || target <= 0) return;
-    if (myCount < target && oppCount < target) return;
+    const botDone =
+      battle.mode === "first_to" && !!battle.target_reps && botCount >= battle.target_reps;
+    if (remaining > 0 && !botDone) return;
     finishedRef.current = true;
     setFinishing(true);
-    const payload = battle.is_bot
-      ? { id: battle.id, guest_count: oppCountRef.current }
-      : { id: battle.id };
-    finish({ data: payload })
-      .catch(() => undefined)
+    finish({ data: { id: battle.id } })
+      .then(async () => {
+        const { data } = await supabase.from("battles").select("*").eq("id", battle.id).single();
+        if (data) setBattle(data as Battle);
+      })
+      .catch(() => {
+        setTimeout(() => {
+          finishedRef.current = false;
+        }, 1500);
+      })
       .finally(() => setFinishing(false));
-  }, [battle, myCount, oppCount, finish]);
-
-  // Auto-finish when time up
-  useEffect(() => {
-    if (!battle || battle.status !== "active" || finishedRef.current) return;
-    if (remaining > 0) return;
-    finishedRef.current = true;
-    setFinishing(true);
-    const payload = battle.is_bot
-      ? { id: battle.id, guest_count: oppCountRef.current }
-      : { id: battle.id };
-    finish({ data: payload })
-      .catch(() => undefined)
-      .finally(() => setFinishing(false));
-  }, [remaining, battle, iAmHost, finish]);
+  }, [remaining, battle, botCount, finish, now]);
 
   const tap = useCallback(() => {
     if (!battle || battle.status !== "active" || countdown !== null) return;
     if (!userId || !(iAmHost || iAmGuest)) return;
-    myCountRef.current += 1;
-    const next = myCountRef.current;
-    setMyCount(next);
-    feedbackRep(next);
-    // Persist to server-side ledger — finishBattle sums these authoritatively.
-    void supabase.from("battle_reps").insert({ battle_id: battle.id, user_id: userId, count: 1 });
-    channelRef.current?.send({
-      type: "broadcast",
-      event: "rep",
-      payload: { user_id: userId, count: next },
-    });
+    void supabase
+      .rpc("battle_action", { p_id: battle.id, p_action: "tap" })
+      .then(({ data, error }) => {
+        if (error || !data) return;
+        const counts = data as { host_count: number; guest_count: number };
+        const next = iAmHost ? counts.host_count : counts.guest_count;
+        setMyCount((previous) => Math.max(previous, next));
+        feedbackRep(next);
+        channelRef.current?.send({
+          type: "broadcast",
+          event: "rep",
+          payload: { user_id: userId, count: next },
+        });
+      });
   }, [battle, countdown, userId, iAmHost, iAmGuest]);
 
   // Ergebnis-Sound genau einmal, sobald das Battle beendet ist.
