@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Camera, FilePlus2, Images, Paperclip, Plus, X } from "lucide-react";
 import {
   checkMiraFile,
@@ -72,47 +72,59 @@ export function MiraAttachmentPicker({
       onError(error instanceof Error ? error.message : "Dateien konnten nicht ausgewählt werden.");
     }
   };
+  const chosen = useRef(choose);
+  chosen.current = choose;
+  // React writes name and type of an input on every pass, and the page's :has() rules answer
+  // each of those writes with a full style pass. Kept as one element, typing leaves them alone.
+  const inputs = useMemo(
+    () => (
+      <>
+        <input
+          ref={camera}
+          type="file"
+          accept={MIRA_IMAGE_ACCEPT}
+          capture="environment"
+          className="hidden"
+          aria-label="Kamera-Foto auswählen"
+          disabled={disabled || !allowGoogleAttachments}
+          onChange={(event) => {
+            chosen.current(event.currentTarget.files);
+            event.currentTarget.value = "";
+          }}
+        />
+        <input
+          ref={photos}
+          type="file"
+          accept={MIRA_IMAGE_ACCEPT}
+          multiple
+          className="hidden"
+          aria-label="Fotos aus der Mediathek auswählen"
+          disabled={disabled || !allowGoogleAttachments}
+          onChange={(event) => {
+            chosen.current(event.currentTarget.files);
+            event.currentTarget.value = "";
+          }}
+        />
+        <input
+          ref={files}
+          type="file"
+          accept={allowGoogleAttachments ? MIRA_GEMINI_FILE_ACCEPT : MIRA_FILE_ACCEPT}
+          multiple
+          className="hidden"
+          aria-label="Dateien vom Gerät auswählen"
+          disabled={disabled}
+          onChange={(event) => {
+            chosen.current(event.currentTarget.files);
+            event.currentTarget.value = "";
+          }}
+        />
+      </>
+    ),
+    [allowGoogleAttachments, disabled],
+  );
   return (
     <>
-      <input
-        ref={camera}
-        type="file"
-        accept={MIRA_IMAGE_ACCEPT}
-        capture="environment"
-        className="hidden"
-        aria-label="Kamera-Foto auswählen"
-        disabled={disabled || !allowGoogleAttachments}
-        onChange={(event) => {
-          choose(event.currentTarget.files);
-          event.currentTarget.value = "";
-        }}
-      />
-      <input
-        ref={photos}
-        type="file"
-        accept={MIRA_IMAGE_ACCEPT}
-        multiple
-        className="hidden"
-        aria-label="Fotos aus der Mediathek auswählen"
-        disabled={disabled || !allowGoogleAttachments}
-        onChange={(event) => {
-          choose(event.currentTarget.files);
-          event.currentTarget.value = "";
-        }}
-      />
-      <input
-        ref={files}
-        type="file"
-        accept={allowGoogleAttachments ? MIRA_GEMINI_FILE_ACCEPT : MIRA_FILE_ACCEPT}
-        multiple
-        className="hidden"
-        aria-label="Dateien vom Gerät auswählen"
-        disabled={disabled}
-        onChange={(event) => {
-          choose(event.currentTarget.files);
-          event.currentTarget.value = "";
-        }}
-      />
+      {inputs}
       <details
         ref={menu}
         className={`mira-attachment-picker ${compact ? "alo-mira-attachment-picker" : ""} ${renderTools ? "alo-mira-unified-picker" : ""}`}

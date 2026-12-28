@@ -76,3 +76,5 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Layout, das von der Seite abhängt | `src/hooks/useDisplayedPage.ts` | `useDisplayedPathname()` statt `location.pathname`, sonst verliert die alte Seite beim Laden der nächsten ihren Rahmen. |
 | Nexus | `src/components/chat/` | Menüs über langes Drücken, Rechtsklick oder Fokus. |
 | Mira-Antworten, Playground | `src/components/mira/mira-chat.css`, `mira-playground.css` | Alle Farben über die `--mi-*`-Werte am Anfang von `mira-chat.css`. |
+| Mira-Nachrichtenliste | `src/components/mira/MiraStable.tsx` | Nur neu zeichnen, wenn sich ein Wert aus `drawnWith` ändert. Hängt eine Nachricht an einem neuen Wert, gehört er in diese Liste. |
+| Mitwachsende Textfelder | `src/hooks/useAutoGrowTextarea.ts` | Diesen Hook nutzen statt selbst zu messen: Eigenes Messen berechnet bei jedem Zeichen die ganze Seite neu. |

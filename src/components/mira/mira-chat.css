@@ -3,6 +3,8 @@
 
 :is(
   .mi-turn,
+  .mi-unanswered,
+  .mi-jump,
   .mi-thinking,
   .mi-revealing,
   .mira-answer-content,
@@ -56,13 +58,68 @@
     width: 100%;
   }
   /* Room under the newest question, so it can sit at the top while the answer grows. */
-  &[data-latest][data-kind="answer"] {
-    min-height: var(--mi-room, 0);
+  &[data-latest][data-kind="answer"]:not(:has(~ [data-mira-pending-question])) {
+    min-height: var(--mi-room, auto);
   }
+}
+/* A long chat scrolls; its steps never give up height, or the next one would cover them. */
+:is(.mi-turn, [data-mira-pending-question], [data-mira-pending-question] ~ *) {
+  flex-shrink: 0;
 }
 [data-mira-pending-question] + :not(:has(+ .mi-create)),
 [data-mira-pending-question] ~ .mi-create {
   min-height: var(--mi-room, 0);
+}
+/* Under a question that was stopped or interrupted. */
+.mi-unanswered {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 0.75rem;
+  max-width: 46rem;
+  width: 100%;
+  margin-inline: auto;
+  color: var(--mi-soft);
+  font-size: 0.875rem;
+
+  & button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding-inline: 0.9rem;
+    border-radius: 999px;
+    background: var(--mi-raised);
+    color: var(--mi-ink);
+    font-weight: 600;
+  }
+  & svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+.mi-jump {
+  position: sticky;
+  bottom: 0.25rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -3.5rem auto 0 !important;
+  border-radius: 50%;
+  background: var(--mi-raised);
+  color: var(--mi-ink);
+  box-shadow: 0 0.35rem 1.25rem rgb(0 0 0 / 0.28);
+
+  & svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
 }
 /* The question stands on its own; what follows belongs to it. */
 .mi-turn[data-kind="answer"] + .mi-turn[data-kind="question"] {
