@@ -4684,8 +4684,14 @@
         "  color *= mix(ambient,warm,min(1.0,direct*1.35));",
         "  vec3 eyeRay = normalize(vWorld-uEye);",
         "  vec3 bounce = reflect(eyeRay,n);",
-        "  float skyline = materialNoise(bounce.xz * 19.0)*0.48;",
-        "  vec3 environment = atmosphere(bounce)*mix(0.21,1.0,smoothstep(skyline-0.025,skyline+0.015,bounce.y));",
+        "  // Dull surfaces never look the mirrored surroundings up: dry road, pavement, lawn, leaves, roofs, wood.",
+        "  bool dull = vMaterial < 0.5 || (vMaterial < 1.5 && uWet <= 0.001) || (vMaterial > 5.5 && vMaterial < 13.5)",
+        "    || (vMaterial > 14.5 && vMaterial < 20.5) || (vMaterial > 30.5 && vMaterial < 31.5) || (vMaterial > 37.5 && vMaterial < 40.5);",
+        "  vec3 environment = vec3(0.0);",
+        "  if (!dull) {",
+        "    float skyline = materialNoise(bounce.xz * 19.0)*0.48;",
+        "    environment = atmosphere(bounce)*mix(0.21,1.0,smoothstep(skyline-0.025,skyline+0.015,bounce.y));",
+        "  }",
         "  if(vDist<24.0 && ((vMaterial>2.5 && vMaterial<5.5) || (vMaterial>13.5 && vMaterial<14.5) || vMaterial>40.5)){",
         "    environment = mix(streetReflection(bounce),environment,smoothstep(13.0,24.0,vDist));",
         "  }",
@@ -5354,7 +5360,7 @@
         "    }",
         "  }",
         "#endif",
-        "  if (vWorld.y < 7.0 && vDist < 95.0 && vMaterial >= 0.0 && (vMaterial < 7.0 || (vMaterial > 14.5 && vMaterial < 31.5) || vMaterial > 59.5)) {",
+        "  if (uDaylight < 0.74 && vWorld.y < 7.0 && vDist < 95.0 && vMaterial >= 0.0 && (vMaterial < 7.0 || (vMaterial > 14.5 && vMaterial < 31.5) || vMaterial > 59.5)) {",
         "    vec2 crossId = floor(vWorld.xz / 50.0 + 0.5);",
         "    vec2 at = vWorld.xz - crossId*50.0;",
         "    bool turned = mod(crossId.x + crossId.y,2.0) > 0.5;",
@@ -5620,6 +5626,10 @@
           if (!programWorks(full)) throw new Error("Programm-Fehler: Die Grafik lässt sich auf diesem Gerät nicht einrichten.");
           adoptProgram(full.made);
         }
+      }
+      /** Asks for the full program again after the short one took over on a slow device. */
+      function refineProgram() {
+        fullProgram = makeProgram(FRAG_SRC);
       }
       /** Swaps to the full program as soon as the driver has finished it; the game never waits for it. */
       function finishFullProgram() {
@@ -23422,8 +23432,9 @@
       qualitySelect.addEventListener("change", () => {
         endGraphicsTrial("Grafiktest abgebrochen. Die neue Einstellung wurde übernommen.");
         qualityChosen = true;
-        pace = createPace();
         applyQuality();
+        pace = createPace(renderScale <= 0.6 ? PACE_STEPS.length - 1 : 0);
+        if (program === plainProgram && renderScale > 0.6 && !fullProgram) refineProgram();
       });
       // Runde 24: Verkehrsdichte im Intro und in der Pause wählbar
       const trafficSelect = document.getElementById("traffic-select");
@@ -26250,11 +26261,11 @@
       // that part is follows the measured time between two pictures; nothing is allocated anew for it.
       const PACE_STEPS = [1, 0.88, 0.77, 0.68, 0.6];
       const PACE_SLOW = 20.5, PACE_GOOD = 18.2; // milliseconds: about 49 and 55 pictures a second
-      const createPace = () => ({ step: 0, times: [], total: 0, calm: 0, patience: 5, before: 0, moved: 0, fruitless: 0, rest: 0, pause: 20, floor: 0 });
+      const createPace = (step = 0) => ({ step, times: [], total: 0, calm: 0, patience: 5, before: 0, best: Infinity, moved: 0, fruitless: 0, rest: 0, pause: 20, floor: 0 });
       /** Takes one picture time. Answers "sharper", "faster", "tooslow" or null when nothing changes. */
       function keepPace(pace, ms) {
         const start = () => { pace.times = []; pace.total = 0; };
-        if (!(ms > 0) || ms > 1500) { start(); return null; }
+        if (!(ms > 0) || ms > 3000) { start(); return null; }
         pace.times.push(ms);
         pace.total += ms;
         if (pace.times.length < 20 && !(pace.times.length >= 5 && pace.total > 700)) return null;
@@ -26263,6 +26274,7 @@
         const typical = kept.reduce((sum, value) => sum + value, 0) / kept.length, moved = pace.moved;
         start();
         pace.moved = 0;
+        pace.best = Math.min(pace.best, typical);
         if (pace.rest > 0) { pace.rest--; return null; }
         if (typical > PACE_SLOW) {
           pace.calm = 0;
@@ -26274,13 +26286,14 @@
             return "sharper";
           }
           pace.before = typical;
-          if (pace.step >= PACE_STEPS.length - 1) return typical > 50 && ++pace.floor >= 8 ? "tooslow" : null;
+          if (pace.step >= PACE_STEPS.length - 1) return typical > 50 && (pace.floor += typical > 120 ? 3 : 1) >= 8 ? "tooslow" : null;
           pace.step = Math.min(PACE_STEPS.length - 1, pace.step + (typical > 34 ? 2 : 1));
           pace.moved = -1;
           return "faster";
         }
         pace.floor = pace.fruitless = 0;
-        pace.calm = typical < PACE_GOOD ? pace.calm + 1 : 0;
+        // Some screens show fewer pictures: there the best pace ever seen is the goal.
+        pace.calm = typical < Math.max(PACE_GOOD, pace.best * 1.04) ? pace.calm + 1 : 0;
         if (pace.calm < pace.patience || pace.step === 0) return null;
         pace.calm = 0;
         pace.step--;
@@ -30803,11 +30816,17 @@
         resize();
         if (renderScale > 0.6 && nightGlow === undefined) nightGlow = createNightGlow();
         // Only the finishing pass can enlarge the picture; comparisons and photos always use all of it.
-        const scaled = renderScale > 0.6 && nightGlow && !fullProgram && !document.hidden;
-        if (scaled && !benchmark && keepPace(pace, sincePicture) === "tooslow" && !qualityChosen) {
-          qualitySelect.value = "0.6";
-          applyQuality();
-          pace = createPace();
+        const light = renderScale <= 0.6, scaled = !light && nightGlow && !fullProgram;
+        if (!benchmark && !document.hidden && (scaled || (light && plainProgram && program !== plainProgram && !fullProgram)) && keepPace(pace, sincePicture) === "tooslow") {
+          // Even the smallest picture crawls: shorter view first, then the short program. A choice made by hand stays.
+          if (light) {
+            adoptProgram(plainProgram);
+            forgetReflections();
+          } else if (!qualityChosen) {
+            qualitySelect.value = "0.6";
+            applyQuality();
+            pace = createPace(PACE_STEPS.length - 1);
+          }
         }
         fitScene(scaled && !benchmark && !photoPending ? PACE_STEPS[pace.step] : 1);
         if (!benchmark) renderGarage(now, dt);
