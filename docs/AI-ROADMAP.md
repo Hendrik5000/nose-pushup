@@ -557,6 +557,14 @@ Keine DB-/SQL-/DDL-/Migrations-/Schema-/RLS-/Seed-Änderung, keine SQL-Ausführu
 
 Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5bc8329013c19507e67434320e68c2148`; Dokumentations-Commit für CI-Status `3100f2d80195681eebf468d9cc268a887f1a8256`. Draft-PR #196: https://github.com/Hendrik5000/nose-pushup/pull/196.
 
+## 2026-12-28 · Mira mit langen Unterhaltungen · Claude Code
+
+- [x] **Lange Chats:** Ab etwa 12.000 Zeichen Verlauf lehnte der Server jede weitere Frage ab. Jetzt geht die neue Frage immer ganz mit, ältere Nachrichten so weit sie passen (`fitMiraHistory`). Notizen, App-Daten und Webtreffer teilen sich den Platz, statt hinten still abgeschnitten zu werden.
+- [x] **Nichts geht verloren:** Frage und Antwort bleiben erhalten, wenn man während der Antwort den Chat wechselt oder Mira verlässt; vorher war beides weg und Senden blieb gesperrt. Ein Chat behält bis zu 400 Nachrichten statt der letzten 60. Fehlt eine Antwort, steht dort „Erneut fragen“.
+- [x] **Bedienung:** Antwort stoppen, zum Ende springen, deutsche Fehlertexte bei Offline, Serverfehler und abgelaufener Anmeldung. Die neue Frage liegt nicht mehr über altem Text.
+- [x] **Tippen:** Jeder Tastendruck zeichnete den ganzen Chat neu und ließ den Browser die Gestaltung der ganzen Seite neu berechnen. Gemessen im Produktions-Build mit 60 Nachrichten, Rechner vierfach gebremst: vorher rund 470 ms je Zeichen, jetzt 16 ms.
+- [ ] **Offen:** Die Grenze von 12.000 Zeichen je Anfrage auf dem Server bleibt. Mira öffnet weiterhin mit einem neuen Chat, außer eine Antwort läuft noch. Echter KI-Anbieter, echtes Handy und Live-Veröffentlichung nicht geprüft.
+
 ## Nachtrag 2026-11-18 – Alo Modern in main gemergt
 
 - PR [#197](https://github.com/Hendrik5000/nose-pushup/pull/197) wurde am 18.11.2026 um 16:50 UTC in `main` gemergt; Merge-Commit `1feffca6a1dbf2ceafe6b15a62cb5a5891ab249c`.

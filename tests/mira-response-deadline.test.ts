@@ -65,7 +65,7 @@ test("the browser binds cancellation to its server call and restores the pending
   assert.match(page, /withMiraResponseDeadline\(\s*\(signal\)\s*=>\s*send\(\{\s*signal,/);
   assert.match(
     page,
-    /catch \(e\) \{\s*if \(generation !== generationRef.current\) return null;[\s\S]*?setPendingUserMessage\(null\);[\s\S]*?restoreMiraComposerTextAfterFailure/,
+    /catch \(e\) \{\s*if \(run && !isMiraRunWanted\(run\)\) return null;[\s\S]*?if \(generation !== generationRef.current\) \{[\s\S]*?return null;\s*\}[\s\S]*?setPendingUserMessage\(null\);[\s\S]*?restoreMiraComposerTextAfterFailure/,
   );
   assert.match(
     page,
