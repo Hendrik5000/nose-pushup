@@ -1,12 +1,6 @@
-import {
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   GameMenuPreferencesPanel,
   useGameMenuPreferences,
@@ -26,20 +20,25 @@ import {
   type DartsProfile,
 } from "@/lib/darts-match";
 import { formatDecimal } from "@/lib/format-number";
-import { DartsBoard, type BoardMarker } from "@/components/DartsBoard";
-import { isValidDartScore, scoreDartAt, type DartsBoardHit } from "@/lib/darts-board";
+import { DartsThrowStage } from "@/components/DartsThrowStage";
+import type { BoardMarker } from "@/components/DartsBoard";
+import { isValidDartScore } from "@/lib/darts-board";
+import { claimDartsMatchXp, type DartsXpClaimResult } from "@/lib/darts-xp.functions";
 
 type Props = { userId: string };
 type LocalSaveStatus = "idle" | "saved" | "failed";
+type XpClaimFeedback = DartsXpClaimResult["status"] | "checking" | "failed" | null;
 type RecordedDart = BoardMarker & { score: number };
 
 export function DartsMiniGame({ userId }: Props) {
+  const claimDartsXp = useServerFn(claimDartsMatchXp);
   const [profile, setProfile] = useState<DartsProfile>(() => readDartsProfile(userId));
   const [match, setMatch] = useState<DartsMatch>(() => createDartsMatch());
   const [entry, setEntry] = useState("");
   const [entryError, setEntryError] = useState("");
   const [pendingDarts, setPendingDarts] = useState<RecordedDart[]>([]);
   const [localSaveStatus, setLocalSaveStatus] = useState<LocalSaveStatus>("idle");
+  const [xpClaimFeedback, setXpClaimFeedback] = useState<XpClaimFeedback>(null);
   const [paused, setPaused] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [pauseSettingsOpen, setPauseSettingsOpen] = useState(false);
@@ -65,8 +64,14 @@ export function DartsMiniGame({ userId }: Props) {
       );
       setProfile(updatedProfile);
       setLocalSaveStatus(saveDartsProfile(userId, updatedProfile) ? "saved" : "failed");
+      if (playerWon) {
+        setXpClaimFeedback("checking");
+        void claimDartsXp()
+          .then((result) => setXpClaimFeedback(result.status))
+          .catch(() => setXpClaimFeedback("failed"));
+      }
     },
-    [profile, userId],
+    [claimDartsXp, profile, userId],
   );
 
   useEffect(() => {
@@ -126,6 +131,7 @@ export function DartsMiniGame({ userId }: Props) {
     resumeMatch();
     handledFinish.current = false;
     setLocalSaveStatus("idle");
+    setXpClaimFeedback(null);
     setEntry("");
     setEntryError("");
     setPendingDarts([]);
@@ -166,17 +172,6 @@ export function DartsMiniGame({ userId }: Props) {
       return;
     }
     recordDart({ score, label: `${score} Punkte · Tastatur` });
-  };
-
-  const handleBoardPointer = (event: ReactPointerEvent<SVGSVGElement>) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    event.preventDefault();
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const x = (((event.clientX - rect.left) / rect.width) * 300 - 150) / 135;
-    const y = (((event.clientY - rect.top) / rect.height) * 300 - 150) / 135;
-    const hit: DartsBoardHit = scoreDartAt(x, y);
-    recordDart({ ...hit, x, y });
   };
 
   const active = match.status === "playing";
@@ -237,7 +232,7 @@ export function DartsMiniGame({ userId }: Props) {
             <span>
               Bilanz auf diesem Gerät: {profile.wins}–{profile.losses}
             </span>
-            <span>Admin-Training · keine gemeinsamen XP</span>
+            <span>Admin-Training · +20 XP pro Sieg, höchstens alle 24 Stunden</span>
           </div>
         </div>
 
@@ -284,7 +279,18 @@ export function DartsMiniGame({ userId }: Props) {
                       "Deine persönliche Bilanz konnte auf diesem Gerät nicht gespeichert werden."}
                   </p>
                   <p className="mt-1 text-muted-foreground">
-                    Dieses Trainingsmatch gibt keine gemeinsamen XP.
+                    {match.winner === "player" &&
+                      (xpClaimFeedback === "checking"
+                        ? "Dein +20-XP-Bonus wird geprüft …"
+                        : xpClaimFeedback === "awarded"
+                          ? "20 XP wurden gutgeschrieben."
+                          : xpClaimFeedback === "cooldown"
+                            ? "Für einen Dart-Sieg wurden in den letzten 24 Stunden bereits XP gutgeschrieben."
+                            : xpClaimFeedback === "unavailable"
+                              ? "Der XP-Bonus ist vorbereitet; die serverseitige Funktion ist noch nicht aktiviert."
+                              : xpClaimFeedback === "failed"
+                                ? "Der XP-Bonus konnte nicht gutgeschrieben werden."
+                                : "")}
                   </p>
                 </div>
               </div>
@@ -294,8 +300,8 @@ export function DartsMiniGame({ userId }: Props) {
               <p>Die Alo-KI wirft …</p>
             ) : (
               <p>
-                Du bist dran. Wurf {pendingDarts.length + 1} von 3: Tippe auf die Scheibe oder
-                erfasse den Einzelwert per Tastatur.
+                Du bist dran. Wurf {pendingDarts.length + 1} von 3: Zieh den Dart am Griff, richte
+                ihn aus und lass los.
               </p>
             )}
             {match.lastVisit && (
@@ -314,9 +320,10 @@ export function DartsMiniGame({ userId }: Props) {
           {active && !paused && match.turn === "player" ? (
             <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.7fr)] lg:items-start">
               <div>
-                <DartsBoard throws={pendingDarts} onPointerDown={handleBoardPointer} />
+                <DartsThrowStage throws={pendingDarts} onThrow={recordDart} />
                 <p className="mx-auto mt-2 max-w-[420px] text-center text-xs text-muted-foreground">
-                  Tippe auf ein Feld der Scheibe. Jeder Treffer wird einzeln gewertet.
+                  Jeder Wurf wird einzeln gewertet. Dein Wurfwinkel lenkt den Einschlag mit ab; die
+                  Zielmarkierung zeigt den berechneten Treffer.
                 </p>
               </div>
               <div>
@@ -410,8 +417,9 @@ export function DartsMiniGame({ userId }: Props) {
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
             Die KI passt sich an deine Aufnahmen und Siege/Niederlagen an. Ihr Lernstand bleibt nur
             auf diesem Gerät gespeichert, sofern lokaler Speicher verfügbar ist. Alo sendet keine
-            Matchdaten an externe Dienste. Admin-Training: gemeinsame XP bleiben pausiert, bis
-            Spielsiege unabhängig bestätigt werden können.
+            Matchdaten an externe Dienste. Ein Spieler-Sieg kann einmal in 24 Stunden 20 XP
+            auslösen; der Claim wird serverseitig admin-geschützt. Die vorbereitete Migration bleibt
+            im Repository und muss für Live-XP separat eingerichtet werden.
           </p>
         </div>
       </section>
