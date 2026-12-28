@@ -1,3 +1,5 @@
+import { getAloOwner } from "@/lib/alo-store";
+import { useSavedText } from "@/hooks/useSavedText";
 import { useEffect, useState } from "react";
 import {
   addWorkoutNote,
@@ -12,7 +14,7 @@ const PAGE_SIZE = 8;
 
 export function WorkoutNotesPanel() {
   const [notes, setNotes] = useState(() => getWorkoutNotes());
-  const [text, setText] = useState("");
+  const [text, setText] = useSavedText("workout-note", getAloOwner());
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");

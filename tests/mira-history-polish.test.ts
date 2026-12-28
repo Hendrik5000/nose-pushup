@@ -26,7 +26,10 @@ test("history keeps all actions, with no giant card or third-party color", () =>
     page.indexOf('{sportAiView === "chat" && (', page.indexOf('{sportAiView === "history" && (')),
   );
   assert.match(section, /startNewSession/);
-  assert.match(section, /switchSession\(session.id\)/);
+  assert.match(
+    section,
+    /switchSession\(session.id, null, miraHistoryHit\(session, sessionQuery\)\)/,
+  );
   assert.match(section, /setSessionQuery/);
   assert.match(section, /setSessionFilter/);
   assert.match(section, /alo-mira-history-list/);

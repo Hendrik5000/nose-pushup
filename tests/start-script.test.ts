@@ -42,6 +42,7 @@ function fakePage(saved: Record<string, string>, system: "light" | "dark" = "dar
   return {
     document,
     localStorage,
+    navigator: {},
     links,
     bar,
     matchMedia: (query: string) => ({ matches: query.includes(`: ${system}`) }),
@@ -198,4 +199,40 @@ test("the server names every file a page needs, once and without those already l
     scripts: [],
     styles: [],
   });
+});
+
+test("saved reading and motion wishes count from the first picture on", () => {
+  const wishes = { textScale: "xxl", motion: "reduced", contrast: "hoch", effects: "reduced" };
+  const look = (value: string) =>
+    start({ "alo-local:a11y-prefs": value }).look() as Record<string, string>;
+  const set = look(JSON.stringify(wishes));
+  assert.equal(set["aloTextScale"], "xxl");
+  assert.equal(set["aloMotion"], "reduced");
+  assert.equal(set["aloContrast"], "hoch");
+  assert.equal(set["aloEffects"], "reduced");
+  for (const value of ["{", "null", "[]", '{"motion":"x","effects":"x","textScale":"\\"><b>"}']) {
+    const plain = look(value);
+    for (const name of ["aloTextScale", "aloMotion", "aloContrast", "aloEffects"])
+      assert.equal(plain[name], undefined, value);
+  }
+});
+
+test("a weak device starts with fewer effects, unless the person wants all of them", () => {
+  const effects = (device: object, slow: string | null, wish?: string) => {
+    const page = fakePage(
+      wish ? { "alo-local:a11y-prefs": JSON.stringify({ effects: wish }) } : {},
+    );
+    vm.runInNewContext(startScript(PAGE, LOGIN), {
+      ...page,
+      navigator: device,
+      sessionStorage: { getItem: () => slow },
+    });
+    return (page.look() as Record<string, string>)["aloEffects"];
+  };
+  assert.equal(effects({ deviceMemory: 8, hardwareConcurrency: 8 }, null), undefined);
+  assert.equal(effects({}, null), undefined);
+  assert.equal(effects({ deviceMemory: 2, hardwareConcurrency: 8 }, null), "reduced");
+  assert.equal(effects({ hardwareConcurrency: 2 }, null), "reduced");
+  assert.equal(effects({ deviceMemory: 8 }, "1"), "reduced");
+  assert.equal(effects({ deviceMemory: 1 }, "1", "full"), undefined);
 });

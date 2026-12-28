@@ -100,7 +100,8 @@ html:root body main.alo-compact-list .alo-compact-list-row {
   height: 16px;
 }
 
-html:root body main.alo-compact-list :is(a, button):hover {
+/* Filled buttons keep their dark surface, or their light text could not be read. */
+html:root body main.alo-compact-list :is(a, button):not(.bg-foreground):hover {
   background: var(--secondary);
 }
 

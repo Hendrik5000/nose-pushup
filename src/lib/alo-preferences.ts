@@ -3,6 +3,8 @@
  * und Alo 1.228: lokale Nutzungsstatistik (App-Öffnungen).
  */
 
+import type { EffectsPreference } from "./alo-effects";
+
 export type TextScale = "standard" | "gross" | "xxl";
 export type MotionPreference = "system" | "reduced";
 export type ContrastPreference = "standard" | "hoch";
@@ -11,12 +13,14 @@ export type A11yPrefs = {
   textScale: TextScale;
   motion: MotionPreference;
   contrast: ContrastPreference;
+  effects: EffectsPreference;
 };
 
 export const DEFAULT_A11Y_PREFS: A11yPrefs = {
   textScale: "standard",
   motion: "system",
   contrast: "standard",
+  effects: "auto",
 };
 
 export const TEXT_SCALE_LABELS: Record<TextScale, string> = {
@@ -35,6 +39,12 @@ export const CONTRAST_LABELS: Record<ContrastPreference, string> = {
   hoch: "Hoher Kontrast",
 };
 
+export const EFFECTS_LABELS: Record<EffectsPreference, string> = {
+  auto: "Automatisch",
+  full: "Volle Effekte",
+  reduced: "Weniger Effekte",
+};
+
 export function normalizeA11yPrefs(raw: unknown): A11yPrefs {
   if (typeof raw !== "object" || raw === null) return { ...DEFAULT_A11Y_PREFS };
   const candidate = raw as Partial<A11yPrefs>;
@@ -44,7 +54,9 @@ export function normalizeA11yPrefs(raw: unknown): A11yPrefs {
       : "standard";
   const motion = candidate.motion === "reduced" ? "reduced" : "system";
   const contrast = candidate.contrast === "hoch" ? "hoch" : "standard";
-  return { textScale, motion, contrast };
+  const effects =
+    candidate.effects === "full" || candidate.effects === "reduced" ? candidate.effects : "auto";
+  return { textScale, motion, contrast, effects };
 }
 
 /** data-Attribute für <html>: von CSS ausgewertet, kein Inline-Stil. */

@@ -30,7 +30,7 @@ test("Tab-Panels sind bei Deep-Links und internen Sprüngen erreichbar", () => {
   assert.match(health, /openHealthSection\("health-entry"\)/);
   assert.match(
     health,
-    /scrollIntoView\(\{[\s\S]*?prefers-reduced-motion: reduce[\s\S]*?"smooth",[\s\S]*?block: "start"/,
+    /scrollIntoView\(\{[\s\S]*?behavior: scrollMotion\(\),[\s\S]*?block: "start"/,
   );
   // Panels mit display-Utility werden trotzdem ausgeblendet
   assert.match(health, /health-tab-panel flex min-w-0 flex-col gap-5/);

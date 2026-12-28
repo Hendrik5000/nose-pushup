@@ -19,13 +19,16 @@ import { HealthEntryInputError, mergeHealthEntryMetrics } from "@/lib/health-ent
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
-import { recallPage, rememberPage } from "@/lib/page-memory";
+import { scrollMotion } from "@/lib/alo-motion";
+import { pageKeeper, recallPage } from "@/lib/page-memory";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { CountUp } from "@/components/alo/CountUp";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { AppSettingsGear } from "@/components/settings/AppSettingsGear";
 import { AloPageSidebar, AloPageSidebarTrigger } from "@/components/alo/AloPageSidebar";
 import { SmartwatchPanel } from "@/components/SmartwatchPanel";
+import { lazyPart } from "@/components/alo/lazy-part";
+import { SocialArea } from "@/components/social/SocialArea";
 import { HealthConnectPanel } from "@/components/HealthConnectPanel";
 import { WeightTrendCard } from "@/components/WeightTrendCard";
 import { SleepDebtCard } from "@/components/SleepDebtCard";
@@ -61,6 +64,10 @@ export const Route = createFileRoute("/_authenticated/health")({
   }),
   component: HealthPage,
 });
+
+const HealthOrigins = lazyPart(() =>
+  import("@/components/social/HealthOrigins").then((part) => part.HealthOrigins),
+);
 
 type Entry = {
   day: string;
@@ -212,6 +219,7 @@ function HealthPage() {
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
+    const keep = pageKeeper(memorySlot);
     setHistoryLoading(!recallPage(memorySlot));
     setHistoryError(null);
     try {
@@ -228,7 +236,7 @@ function HealthPage() {
         allEntries.push(...page);
         if (page.length < pageSize) break;
       }
-      rememberPage(memorySlot, allEntries);
+      keep(allEntries);
       setEntries(allEntries);
     } catch {
       setHistoryError("Der Verlauf konnte nicht geladen werden.");
@@ -265,9 +273,7 @@ function HealthPage() {
         if (sectionId === "health-entry")
           target?.querySelector("summary")?.focus({ preventScroll: true });
         target?.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? "auto"
-            : "smooth",
+          behavior: scrollMotion(),
           block: "start",
         });
       });
@@ -474,6 +480,14 @@ function HealthPage() {
           <SmartwatchPanel userId={userId} />
         </div>
       </details>
+      <SocialArea>
+        <details className="alo-health-disclosure">
+          <summary>Herkunft der Werte</summary>
+          <div className="alo-health-disclosure-content">
+            <HealthOrigins key={userId} />
+          </div>
+        </details>
+      </SocialArea>
     </div>
   );
 

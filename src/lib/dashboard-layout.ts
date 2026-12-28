@@ -201,6 +201,30 @@ export type LayoutLoadResult = {
   storageReadFailed: boolean;
 };
 
+const LAYOUT_FILE_TYPE = "alo-startseite";
+
+export function layoutBackup(layout: readonly LayoutItem[]) {
+  return { type: LAYOUT_FILE_TYPE, version: 1, layout };
+}
+
+/** Everything in the file must be known; a file that is only partly right changes nothing. */
+export function parseLayoutBackup(text: string): LayoutItem[] {
+  let file: { type?: unknown; version?: unknown; layout?: unknown } | null = null;
+  try {
+    file = JSON.parse(text);
+  } catch {
+    /* reported below */
+  }
+  const layout = file?.type === LAYOUT_FILE_TYPE && file.version === 1 ? file.layout : null;
+  if (
+    !Array.isArray(layout) ||
+    !layout.every((item) => item && isWidgetId(item.id) && isSize(item.size)) ||
+    new Set(layout.map((item) => item.id)).size !== layout.length
+  )
+    throw new Error("Das ist keine gültige Alo-Layout-Datei. Deine Übersicht bleibt, wie sie ist.");
+  return layout.map(({ id, size }) => ({ id, size }));
+}
+
 export function loadLayoutResult(
   scopeId?: string,
   defaultLayout: readonly LayoutItem[] = DEFAULT_LAYOUT,

@@ -95,6 +95,7 @@ import {
   Star,
   X,
 } from "lucide-react";
+import { prefersReducedMotion } from "@/lib/alo-motion";
 
 type ViewMode = "home" | "search" | "web" | "reader" | "visual" | "private-link" | "failed";
 
@@ -184,10 +185,7 @@ const VIEWS = [
 ] as const;
 
 function motionAllowed() {
-  return (
-    document.documentElement.dataset.aloMotion !== "reduced" &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
+  return !prefersReducedMotion();
 }
 
 /** So viele Seiten bleiben beim Tab-Wechsel geladen und behalten ihre Position. */

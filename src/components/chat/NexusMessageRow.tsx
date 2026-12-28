@@ -1,10 +1,11 @@
 import { memo, useEffect, useRef, type MouseEvent, type PointerEvent } from "react";
 import { ChevronDown, CircleAlert, Clock, Pin, Reply } from "lucide-react";
 import { MessageLinkEmbeds } from "@/components/chat/MessageLinkEmbeds";
-import { MessageImage } from "@/components/chat/NexusFriendFeatures";
+import { MessageFile, MessageImage } from "@/components/chat/NexusFriendFeatures";
 import { NexusReplyPreview } from "@/components/chat/NexusReplyPreview";
 import { NexusText } from "@/components/chat/NexusText";
 import { formatTime, initials } from "@/components/chat/types";
+import { isWithdrawnMessage } from "@/lib/chat-backend";
 import type { LocalMessage } from "@/lib/local-chat";
 import { isNexusEmojiOnly, nexusHue, type NexusReactionGroup } from "@/lib/nexus-bubbles";
 import {
@@ -86,10 +87,11 @@ export const NexusMessageRow = memo(function NexusMessageRow({
   const timer = useRef(0);
   const swallowClick = useRef(false);
   const system = message.user_id === "system";
-  const quiet = system || !!outgoing;
+  const withdrawn = isWithdrawnMessage(message);
+  const quiet = system || withdrawn || !!outgoing;
   const failed = outgoing?.status === "failed";
   const embedsOnly = onlyNexusEmbedLinks(message.content);
-  const showBubble = !embedsOnly || !!message.reply_to_id || !!message.attachment_url;
+  const showBubble = !embedsOnly || !!message.reply_to_id || !!message.attachment_url || withdrawn;
   const big = !message.reply_to_id && !message.attachment_url && isNexusEmojiOnly(message.content);
   const time = formatTime(message.created_at);
 
@@ -210,13 +212,22 @@ export const NexusMessageRow = memo(function NexusMessageRow({
                   onOpen={onOpenMessage}
                 />
               )}
-              {message.attachment_url && (
-                <MessageImage
-                  url={imageUrl}
-                  name={message.attachment_name}
-                  onOpen={(url, name, origin) => onOpenImage(message, url, name, origin)}
-                />
-              )}
+              {withdrawn && <em className="nx-withdrawn">Nachricht zurückgezogen</em>}
+              {message.attachment_url &&
+                message.attachment_type?.startsWith("image/") === false && (
+                  <MessageFile
+                    url={outgoing ? undefined : imageUrl}
+                    name={message.attachment_name}
+                  />
+                )}
+              {message.attachment_url &&
+                message.attachment_type?.startsWith("image/") !== false && (
+                  <MessageImage
+                    url={imageUrl}
+                    name={message.attachment_name}
+                    onOpen={(url, name, origin) => onOpenImage(message, url, name, origin)}
+                  />
+                )}
               <div className="nx-text">
                 {!embedsOnly && message.content && <NexusText content={message.content} />}
                 {/* Reserves room on the last line, so the time never covers a word. */}
