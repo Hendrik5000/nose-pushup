@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,13 +21,26 @@ export function DailyGoalEditor({
 }) {
   const fieldId = useId();
   const openButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ kind: "saved" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{
+    kind: "saved" | "error";
+    text: string;
+  } | null>(null);
+
+  // Focus the newly mounted button in React's commit, not a frame that may
+  // run before the asynchronous save has finished updating the DOM.
+  useLayoutEffect(() => {
+    if (draft === null && restoreFocus.current && openButton.current) {
+      restoreFocus.current = false;
+      openButton.current.focus();
+    }
+  }, [draft]);
 
   const close = () => {
+    restoreFocus.current = true;
     setDraft(null);
-    requestAnimationFrame(() => openButton.current?.focus());
   };
 
   const save = async (event: FormEvent) => {
