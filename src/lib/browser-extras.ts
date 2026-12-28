@@ -1,7 +1,14 @@
 /**
- * Alo 1.218 + 1.219: Browser-Lesezeichen und Leseliste (gerätelokal).
+ * Alo 1.218 + 1.219: Browser-Favoriten und Leseliste (gerätelokal).
  * Nur echte, geöffnete URLs werden gespeichert - keine Vorschläge.
+ * Verlauf und offene Tabs liegen im selben Eintrag und gehören damit ebenfalls
+ * zu genau einem Konto. Private Links kommen dort nie hinein.
  */
+import {
+  browserLinkPolicy,
+  containsPrivateBrowserAddress,
+  looksLikeBrowserAddress,
+} from "./browser-link-privacy";
 
 export type BrowserItem = {
   id: string;
@@ -10,9 +17,20 @@ export type BrowserItem = {
   addedAt: string; // ISO
 };
 
+/** Ein Ziel im Browser: eine Seite oder eine Websuche. */
+export type BrowserPlace = { kind: "url" | "search"; value: string; title: string };
+export type BrowserVisit = BrowserPlace & { at: string; count: number };
+
 export type BrowserExtrasStore = {
   bookmarks: BrowserItem[];
   readingList: BrowserItem[];
+  /** Neueste zuerst, jedes Ziel einmal. */
+  visits?: BrowserVisit[];
+  /** Nur gesetzt, wenn der Verlauf ausgeschaltet ist. */
+  visitsOff?: true;
+  /** Offene Tabs beim letzten Verlassen des Browsers. */
+  tabs?: BrowserPlace[];
+  activeTab?: number;
   /** Alo 1.238: optionale Startseite (nur http(s)); fehlt = Alo-Startseite. */
   startUrl?: string;
 };
@@ -21,6 +39,10 @@ export const MAX_BROWSER_ITEMS = 40;
 export const MAX_BROWSER_TITLE = 120;
 export const MAX_BROWSER_START_URL = 500;
 export const MAX_BROWSER_ITEM_URL = 8192;
+export const MAX_BROWSER_VISITS = 200;
+export const MAX_BROWSER_TABS = 30;
+/** Längere Adressen würden den Gerätespeicher füllen. */
+export const MAX_BROWSER_PLACE = 2048;
 
 export function emptyBrowserExtras(): BrowserExtrasStore {
   return { bookmarks: [], readingList: [] };
@@ -38,6 +60,26 @@ function isValidHttpUrl(raw: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Was Verlauf und Tabs behalten dürfen: öffentliche Seiten und Suchen ohne privaten Link. */
+function keepablePlace(raw: unknown): BrowserPlace | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { kind, value, title } = raw as Partial<BrowserPlace>;
+  if (typeof value !== "string" || !value.trim() || value.length > MAX_BROWSER_PLACE) return null;
+  if (kind === "url") {
+    if (!isValidHttpUrl(value) || browserLinkPolicy(value).kind !== "preview") return null;
+  } else if (kind === "search") {
+    if (looksLikeBrowserAddress(value) || containsPrivateBrowserAddress(value)) return null;
+  } else return null;
+  return {
+    kind,
+    value,
+    title: (typeof title === "string" && title.trim() ? title.trim() : value).slice(
+      0,
+      MAX_BROWSER_TITLE,
+    ),
+  };
 }
 
 export function normalizeBrowserExtras(raw: unknown): BrowserExtrasStore {
@@ -73,6 +115,26 @@ export function normalizeBrowserExtras(raw: unknown): BrowserExtrasStore {
     isValidHttpUrl(candidate.startUrl)
   ) {
     store.startUrl = candidate.startUrl;
+  }
+  if (candidate.visitsOff === true) store.visitsOff = true;
+  else if (Array.isArray(candidate.visits)) {
+    const visits: BrowserVisit[] = [];
+    for (const row of candidate.visits as Partial<BrowserVisit>[]) {
+      const place = keepablePlace(row);
+      if (!place || typeof row.at !== "string" || !Number.isFinite(Date.parse(row.at))) continue;
+      const count = Number.isInteger(row.count) ? Math.max(1, Number(row.count)) : 1;
+      visits.push({ ...place, at: row.at, count });
+      if (visits.length >= MAX_BROWSER_VISITS) break;
+    }
+    if (visits.length) store.visits = visits;
+  }
+  if (Array.isArray(candidate.tabs)) {
+    const tabs = candidate.tabs.map(keepablePlace).filter((tab) => tab !== null);
+    if (tabs.length) {
+      store.tabs = tabs.slice(0, MAX_BROWSER_TABS);
+      const active = Number.isInteger(candidate.activeTab) ? Number(candidate.activeTab) : 0;
+      store.activeTab = active >= 0 && active < store.tabs.length ? active : 0;
+    }
   }
   return store;
 }
@@ -141,8 +203,105 @@ export function isBookmarked(store: BrowserExtrasStore, url: string): boolean {
   return store.bookmarks.some((b) => b.url === url);
 }
 
+/** "tagesschau.de" und "https://www.tagesschau.de/" sind für Menschen derselbe Ort. */
+export const browserPlaceKey = ({ kind, value }: Pick<BrowserPlace, "kind" | "value">) =>
+  kind === "url" ? value.replace(/^https?:\/\/(?:www\.)?/i, "").replace(/\/$/, "") : `? ${value}`;
+const samePlace = (a: BrowserPlace, b: BrowserPlace) => browserPlaceKey(a) === browserPlaceKey(b);
+
+/** Merkt einen Besuch. Private Links und ein ausgeschalteter Verlauf ändern nichts. */
+export function recordBrowserVisit(
+  store: BrowserExtrasStore,
+  raw: BrowserPlace,
+  now: Date = new Date(),
+): BrowserExtrasStore {
+  const place = keepablePlace(raw);
+  if (!place || store.visitsOff) return store;
+  const known = store.visits ?? [];
+  const earlier = known.find((visit) => samePlace(visit, place));
+  return {
+    ...store,
+    visits: [
+      { ...place, at: now.toISOString(), count: (earlier?.count ?? 0) + 1 },
+      ...known.filter((visit) => visit !== earlier),
+    ].slice(0, MAX_BROWSER_VISITS),
+  };
+}
+
+export function removeBrowserVisit(
+  store: BrowserExtrasStore,
+  place: BrowserPlace,
+): BrowserExtrasStore {
+  return { ...store, visits: store.visits?.filter((visit) => !samePlace(visit, place)) };
+}
+
+export function clearBrowserVisits(store: BrowserExtrasStore): BrowserExtrasStore {
+  const next = { ...store };
+  delete next.visits;
+  return next;
+}
+
+/** Ausschalten löscht auch, was bisher gemerkt wurde. */
+export function setBrowserVisitsOff(store: BrowserExtrasStore, off: boolean): BrowserExtrasStore {
+  if (off) return { ...clearBrowserVisits(store), visitsOff: true };
+  const next = { ...store };
+  delete next.visitsOff;
+  return next;
+}
+
+/** Behält die offenen Tabs. Leere und private Tabs werden ausgelassen. */
+export function saveBrowserTabs(
+  store: BrowserExtrasStore,
+  open: (BrowserPlace | null)[],
+  active: number,
+): BrowserExtrasStore {
+  const next = { ...store };
+  delete next.tabs;
+  delete next.activeTab;
+  const kept = open
+    .map((place, index) => ({ place: keepablePlace(place), index }))
+    .filter((tab): tab is { place: BrowserPlace; index: number } => tab.place !== null)
+    .slice(-MAX_BROWSER_TABS);
+  if (!kept.length) return next;
+  const position = kept.findIndex((tab) => tab.index >= active);
+  return {
+    ...next,
+    tabs: kept.map((tab) => tab.place),
+    activeTab: position < 0 ? kept.length - 1 : position,
+  };
+}
+
+/** Verlauf nach Tagen, neueste zuerst. */
+export function browserVisitDays(
+  visits: BrowserVisit[],
+  now: Date = new Date(),
+): { label: string; visits: BrowserVisit[] }[] {
+  const dayOf = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const today = dayOf(now);
+  const yesterday = dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  const days: { day: number; label: string; visits: BrowserVisit[] }[] = [];
+  for (const visit of visits) {
+    const at = new Date(visit.at);
+    const day = dayOf(at);
+    const known = days.find((entry) => entry.day === day);
+    if (known) known.visits.push(visit);
+    else
+      days.push({
+        day,
+        label:
+          day === today
+            ? "Heute"
+            : day === yesterday
+              ? "Gestern"
+              : at.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }),
+        visits: [visit],
+      });
+  }
+  return days.map(({ label, visits }) => ({ label, visits }));
+}
+
 /**
- * Alo 1.238: Startseite setzen oder lüschen (leerer String löscht).
+ * Alo 1.238: Startseite setzen oder löschen (leerer String löscht).
  * Ehrliche Validierung: nur echte http(s)-URLs, sonst Fehler-String.
  */
 export function setBrowserStartUrl(

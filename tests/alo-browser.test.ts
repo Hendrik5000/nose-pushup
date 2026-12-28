@@ -18,6 +18,8 @@ const route = readFileSync(
   new URL("../src/routes/_authenticated/browser.tsx", import.meta.url),
   "utf8",
 );
+const part = (name: string) =>
+  readFileSync(new URL(`../src/components/browser/${name}.tsx`, import.meta.url), "utf8");
 const routeTree = readFileSync(new URL("../src/routeTree.gen.ts", import.meta.url), "utf8");
 
 test("Alo-Browser: Komponente existiert und exportiert AloBrowser als Default", () => {
@@ -46,9 +48,9 @@ test("Alo-Browser: rendert Webseiten in einem sandboxed iframe ohne allow-same-o
 });
 
 test("Alo-Browser: führt Quick-Links und bekannte Sprachbefehle-Ziele", () => {
-  assert.match(component, /QUICK_LINKS/);
+  assert.match(part("BrowserStart"), /QUICK_LINKS/);
+  assert.match(part("BrowserStart"), /https:\/\/www\.tagesschau\.de/);
   assert.match(component, /KNOWN_SITES/);
-  assert.match(component, /https:\/\/www\.tagesschau\.de/);
 });
 
 test("Alo-Browser: Route /browser ist im authentifizierten Layout registriert", () => {
@@ -73,7 +75,10 @@ test("Alo-Browser: tiefschwarze Oberfläche bleibt auf den Browser beschränkt u
 });
 
 test("Alo-Browser: Adresssuche, Tabwechsel und Werkzeugmenü bleiben per Tastatur zugänglich", () => {
-  assert.match(component, /role="search"\s*aria-label="Adressleiste"/);
+  const omnibox = part("BrowserOmnibox");
+  assert.match(omnibox, /role="search"\s*aria-label=\{variant === "bar" \? "Adressleiste"/);
+  assert.match(omnibox, /role="combobox"/);
+  assert.match(omnibox, /aria-activedescendant=/);
   assert.match(component, /role="group" aria-label="Offene Tabs"/);
   assert.match(component, /aria-pressed=\{tab\.id === activeId\}/);
   assert.match(component, /aria-label="Neuen Tab öffnen"/);
@@ -115,7 +120,7 @@ test("Alo-Browser: blockierte Seiten bleiben \u00fcber externen Tab erreichbar",
 
 test("Alo-Browser: Mira-Aktionen sind sichtbar und \u00fcbernahmen von Mira m\u00f6glich", () => {
   assert.match(component, /miraActivity/);
-  assert.match(component, /Was Mira macht/);
+  assert.match(part("BrowserMiraPanel"), /Was Mira macht/);
   assert.match(component, /takeBrowserOpenUrl/);
   const miraBridge = readFileSync(new URL("../src/lib/mira-browser.ts", import.meta.url), "utf8");
   assert.match(miraBridge, /rememberBrowserOpenUrl/);

@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 import {
   Activity,
   AlarmClock,
@@ -27,7 +27,6 @@ import {
   Trophy,
   Users,
   Wrench,
-  type LucideIcon,
 } from "lucide-react";
 import {
   getNavigationVisible,
@@ -36,12 +35,14 @@ import {
   type NavigationLayoutId,
 } from "@/lib/navigation-layout";
 
+import { BrowserTabsIcon } from "@/components/browser/BrowserTabsIcon";
+import { useBrowserBar } from "@/lib/browser-bar";
 import { getMountedPostfachSections, samePostfachSections } from "@/lib/postfach-navigation";
 
 type ContextTab = {
   id: string;
   label: string;
-  Icon: LucideIcon;
+  Icon: ComponentType<SVGProps<SVGSVGElement>>;
   to?: string;
   hash?: string;
   command?: string;
@@ -50,7 +51,7 @@ type AppTabConfig = { id: string; label: string; tabs: ContextTab[] };
 const tab = (
   id: string,
   label: string,
-  Icon: LucideIcon,
+  Icon: ContextTab["Icon"],
   destination: Pick<ContextTab, "to" | "hash" | "command">,
 ): ContextTab => ({ id, label, Icon, ...destination });
 
@@ -210,7 +211,7 @@ function getAppTabs(pathname: string): AppTabConfig | null {
       tabs: [
         tab("back", "Zurück", ArrowLeft, { command: "browser-back" }),
         tab("forward", "Vor", ArrowRight, { command: "browser-forward" }),
-        tab("new", "Neuer Tab", Plus, { command: "browser-new-tab" }),
+        tab("tabs", "Tabs", BrowserTabsIcon, { command: "browser-tabs" }),
         tab("mira", "Mira", Sparkles, { command: "browser-mira" }),
       ],
     };
@@ -263,6 +264,7 @@ const GLOBAL_ITEMS = [
 export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const appContext = getAppTabs(pathname);
+  const browserBar = useBrowserBar();
   const [postfachSections, setPostfachSections] = useState<readonly string[]>([]);
   useEffect(() => {
     if (pathname !== "/postfach") {
@@ -431,6 +433,10 @@ export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
                   <button
                     type="button"
                     className={className}
+                    disabled={
+                      (item.command === "browser-back" && !browserBar.canGoBack) ||
+                      (item.command === "browser-forward" && !browserBar.canGoForward)
+                    }
                     aria-controls={
                       item.command === "nexus-open-list" ? "nexus-mobile-chat-list" : undefined
                     }

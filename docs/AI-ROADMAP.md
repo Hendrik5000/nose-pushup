@@ -2756,6 +2756,15 @@ tests/theme.test.ts
 - [ ] Die übrigen Punkte 001–040 bleiben offen oder benötigen eine eigene Abnahme. PR #506 ist noch offen. Physische Geräte und geschützte Vorschau sind in dieser Etappe nicht geprüft.
 
 
+## 2026-12-28 · Alo-Browser · Claude Code
+
+- [x] Eine Adressleiste statt vier Zeilen auf dem Handy. Sie schlägt beim Tippen offene Tabs, Favoriten, Leseliste und Verlauf vor, nur aus Daten dieses Geräts. Pfeiltasten, Eingabe und Escape funktionieren.
+- [x] Tab-Übersicht mit Vorschau-Text, zuletzt geschlossene Tabs wieder öffnen, höchstens 30 Tabs. Offene Tabs bleiben beim Verlassen und Neuladen erhalten; bis zu vier Seiten bleiben geladen und behalten ihre Stelle.
+- [x] Verlauf mit Suche, Einzel- und Gesamtlöschung und Ausschalter. Er liegt im selben kontogebundenen Gerätespeicher wie die Favoriten. Private Links kommen weder in den Verlauf noch in die gemerkten Tabs.
+- [x] Behobene Fehler: Seiten wurden zweimal geladen; Sprungmarken in einer Seite führten zu „Link direkt öffnen“; ohne Antwort des KI-Dienstes erschien ein erfundener Text; Titel der Suchtreffer fehlten, wenn jede Zeile eine Nummer trägt.
+- [x] Geprüft: 12 neue Tests der Funktionen, 8 Abläufe in echtem Chromium mit erfundenen Webseiten, Bilder bei 320, 390, 1100 und 1280 px, helles und dunkles System, reduzierte Bewegung, Tastatur.
+- [ ] Echte Webseiten und das echte Handy. Die externen Dienste sind in der Arbeitsumgebung gesperrt; ob die Websuche (`s.jina.ai`) ohne Schlüssel noch antwortet, ist offen. Ohne sie zeigt der Browser Wikipedia-Treffer und sagt das dazu.
+
 ## 2026-12-20 · Neonhain · Codex GPT-6.3 Astra / OpenAI
 
 - [x] edfc6923 · Fahrzeugkonturen, Heckflügel für vier Modelle, Felgen, Diffusoren, Auspuffrohre, Geländeausrichtung, Gras, Stadtlicht, Schatten und Regenreflexionen. 80 Neonhain-Tests, Build und privater Buildtest bestanden.
