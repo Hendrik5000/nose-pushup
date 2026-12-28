@@ -31,6 +31,8 @@ import {
   Grid2X2,
   Home,
   Info,
+  LoaderCircle,
+  LockKeyhole,
   Maximize2,
   Menu,
   Minimize2,
@@ -41,6 +43,7 @@ import {
   Zap,
 } from "lucide-react";
 import "@/alo-compact-list.css";
+import "@/alo-game-page.css";
 import { AloArtwork } from "@/components/alo/AloArtwork";
 import {
   emptyGameExtras,
@@ -282,6 +285,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
   const { user } = Route.useRouteContext();
   const { state: accessState, status: accessStatus, hasAccess } = usePrivateGameAccess(user.id);
   const [loadState, setLoadState] = useState<GameLoadState | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const gameShellRef = useRef<HTMLElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
@@ -484,18 +488,18 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
     return () => {
       active = false;
     };
-  }, [accessState.revision, hasAccess, selectedGame, user.id]);
+  }, [accessState.revision, hasAccess, loadAttempt, selectedGame, user.id]);
   const title = GAMES.find((entry) => entry.game === selectedGame)?.title ?? "Alo-Spiel";
   const navigationActions = (
-    <div className="pointer-events-auto flex items-center gap-2">
+    <div className="alo-game-tools-group">
       <Link
         to="/games"
         search={{}}
         aria-label="Zur Spieleübersicht"
         title="Spieleübersicht"
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-950/85 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+        className="alo-game-tool"
       >
-        <Grid2X2 size={18} aria-hidden="true" />
+        <Grid2X2 aria-hidden="true" />
       </Link>
       {selectedGame && hasAccess && (
         <button
@@ -509,20 +513,14 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
               setFullscreenFailed(!success);
             });
           }}
-          className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-slate-950/85 px-3 text-white shadow-lg backdrop-blur hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+          className="alo-game-tool"
         >
-          {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
-          <span className="text-xs font-semibold">
-            {isFullscreen ? "Vollbild verlassen" : "Vollbild"}
-          </span>
+          {isFullscreen ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+          <span>{isFullscreen ? "Vollbild verlassen" : "Vollbild"}</span>
         </button>
       )}
-      <Link
-        to="/"
-        aria-label="Zur Alo-Startseite"
-        className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-slate-950/85 px-4 text-sm font-semibold text-white shadow-lg backdrop-blur hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
-      >
-        <Home className="h-4 w-4" />
+      <Link to="/" aria-label="Zur Alo-Startseite" className="alo-game-tool">
+        <Home aria-hidden="true" />
         <span>Start</span>
       </Link>
     </div>
@@ -546,46 +544,42 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       onKeyDown={(event) => {
         if (menuOpen && event.key === "Escape") closeMenu();
       }}
-      className="alo-games-page fixed inset-0 z-50 h-dvh w-screen overflow-hidden bg-slate-950 text-white"
+      className="alo-games-page fixed inset-0 z-50 h-dvh w-screen overflow-hidden"
     >
       {accessStatus === "checking" ? (
-        <p
-          role="status"
-          className="mx-auto mt-24 max-w-xl rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-slate-300"
-        >
-          Anmeldung wird geprüft …
-        </p>
+        <div role="status" className="alo-game-notice">
+          <LoaderCircle data-loading aria-hidden="true" />
+          <p>Anmeldung wird geprüft …</p>
+        </div>
       ) : accessStatus === "denied" ? (
-        <section
-          className="mx-auto mt-24 max-w-xl rounded-3xl border border-white/10 bg-slate-900 p-6"
-          role="alert"
-        >
-          <h1 className="text-xl font-bold">Spielzugriff nicht verfügbar</h1>
-          <p className="mt-3 text-sm text-slate-300">
-            Der Zugriff wurde nicht bestätigt. Bitte versuche es erneut.
-          </p>
-          <Link
-            to="/"
-            className="mt-5 inline-flex rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold"
-          >
-            Zur Alo-Startseite
-          </Link>
+        <section className="alo-game-notice" role="alert">
+          <LockKeyhole aria-hidden="true" />
+          <h1>Spielzugriff nicht verfügbar</h1>
+          <p>Der Zugriff wurde nicht bestätigt. Bitte versuche es erneut.</p>
+          <div>
+            <Link to="/games" search={{}} className="alo-game-action">
+              Alle Spiele
+            </Link>
+          </div>
         </section>
       ) : loadFailed ? (
-        <section
-          className="mx-auto mt-24 max-w-xl rounded-3xl border border-white/10 bg-slate-900 p-6"
-          role="alert"
-        >
-          <h1 className="text-xl font-bold">Spiel konnte nicht geladen werden</h1>
-          <p className="mt-3 text-sm text-slate-300">
-            Der Inhalt ist momentan nicht verfügbar. Probiere es später noch einmal.
-          </p>
-          <Link
-            to="/"
-            className="mt-5 inline-flex rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold"
-          >
-            Zur Alo-Startseite
-          </Link>
+        <section className="alo-game-notice" role="alert">
+          <Gamepad2 aria-hidden="true" />
+          <h1>{title} lässt sich gerade nicht laden</h1>
+          <p>Prüfe deine Verbindung und versuche es noch einmal.</p>
+          <div>
+            <button
+              type="button"
+              data-main
+              className="alo-game-action"
+              onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+            >
+              Erneut versuchen
+            </button>
+            <Link to="/games" search={{}} className="alo-game-action">
+              Alle Spiele
+            </Link>
+          </div>
         </section>
       ) : currentDocument ? (
         <iframe
@@ -598,12 +592,10 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
           className="alo-game-frame block h-full min-h-0 w-full border-0"
         />
       ) : (
-        <p
-          className="mx-auto mt-24 max-w-3xl rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-slate-300"
-          aria-live="polite"
-        >
-          Spielinhalt wird geladen …
-        </p>
+        <div className="alo-game-notice" aria-live="polite">
+          <LoaderCircle data-loading aria-hidden="true" />
+          <p>{title} wird geladen …</p>
+        </div>
       )}
       {currentDocument && hasAccess && currentLoad?.status === "loaded" && (
         <PrivateGameSettingsBridge
@@ -617,23 +609,23 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       {edgeToEdge && currentDocument && hasAccess && (
         <NeonhainPhotoExport key={user.id} frame={gameFrameRef} />
       )}
-      <div className="store-game-tools pointer-events-none absolute inset-x-0 top-0 z-[60] flex items-start justify-between p-3">
+      <div className="alo-game-tools">
         <button
           ref={menuTrigger}
           type="button"
           aria-label={edgeToEdge ? "Neonhain-Menü" : "Seitenmenü öffnen"}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
-          className="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-slate-950/85 text-white shadow-lg backdrop-blur hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+          className="alo-game-tool"
         >
-          {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>
         {!edgeToEdge && navigationActions}
       </div>
       {fullscreenFailed && (
         <p
           role="alert"
-          className="absolute bottom-4 left-1/2 z-[65] w-[min(92vw,36rem)] -translate-x-1/2 rounded-xl border border-amber-300/25 bg-slate-950/95 px-4 py-3 text-center text-sm text-amber-100 shadow-xl"
+          className="absolute bottom-20 left-1/2 z-[65] w-[min(92vw,24rem)] -translate-x-1/2 rounded-2xl bg-foreground px-4 py-3 text-center text-sm text-background"
         >
           Vollbild ist in diesem Browser oder auf diesem Gerät nicht verfügbar.
         </p>
@@ -644,36 +636,33 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
             type="button"
             aria-label="Menü schließen"
             onClick={closeMenu}
-            className={`absolute inset-0 z-[70] bg-black/60 ${edgeToEdge ? "neonhain-menu-backdrop" : ""}`}
+            className="alo-game-menu-backdrop"
           />
           <HomeAppMenuSidebar
             ariaLabel="Alo-Spiele"
-            className="store-arcade absolute bottom-0 left-0 top-0 z-[80] flex w-[min(86vw,320px)] flex-col overflow-y-auto border-r border-white/10 bg-[#0b1320] p-5 shadow-2xl"
+            className="alo-game-menu absolute bottom-0 left-0 top-0 z-[80]"
           >
-            <button
-              type="button"
-              autoFocus
-              aria-label="Spieleauswahl schließen"
-              onClick={closeMenu}
-              className="self-end p-3 rounded-full bg-secondary text-secondary-foreground"
-            >
-              <X size={20} />
-            </button>
-            <div className="mb-6">
-              <p className="text-xs font-bold text-cyan-300">Alo Arcade</p>
-              <h2 className="mt-1 text-xl font-bold">{edgeToEdge ? "Neonhain" : "Spiele"}</h2>
-              <p className="mt-1 text-xs text-slate-400">
-                {edgeToEdge ? "City Drive" : hasAccess ? title : "Wähle ein Spiel aus."}
-              </p>
-            </div>
+            <header>
+              <h2>{edgeToEdge ? "Neonhain" : "Spiele"}</h2>
+              <button
+                type="button"
+                autoFocus
+                aria-label="Spieleauswahl schließen"
+                onClick={closeMenu}
+                className="alo-game-tool"
+              >
+                <X aria-hidden="true" />
+              </button>
+            </header>
             {edgeToEdge && (
-              <div className="neonhain-shell-actions">
+              <div className="alo-game-menu-actions">
                 {currentDocument && hasAccess && (
                   <NeonhainSaveControls key={user.id} userId={user.id} frame={gameFrameRef} />
                 )}
                 {currentDocument && (
                   <button
-                    className="neonhain-pause-action"
+                    className="alo-game-action"
+                    data-main
                     type="button"
                     onClick={() => {
                       gameFrameRef.current?.contentWindow?.postMessage(
@@ -689,7 +678,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
                 {currentDocument && (
                   <div className="grid gap-2">
                     <button
-                      className="neonhain-pause-action"
+                      className="alo-game-action"
                       type="button"
                       aria-pressed={soundOn}
                       onClick={() => void toggleSound()}
@@ -697,7 +686,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
                       Spielton {soundOn ? "ausschalten" : "einschalten"}
                     </button>
                     {soundOn && (
-                      <label className="grid gap-1 text-xs text-slate-300">
+                      <label>
                         Lautstärke: {soundVolume} %
                         <input
                           type="range"
@@ -713,48 +702,52 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
                         />
                       </label>
                     )}
-                    {soundError && <p role="status">Spielton konnte nicht gestartet werden.</p>}
+                    {soundError && (
+                      <p role="status" className="alo-game-menu-note">
+                        Spielton konnte nicht gestartet werden.
+                      </p>
+                    )}
                   </div>
                 )}
                 {navigationActions}
               </div>
             )}
-            {gameStatsError && <p role="status">Spielstatistik konnte nicht gespeichert werden.</p>}
+            {gameStatsError && (
+              <p role="status" className="alo-game-menu-note">
+                Spielstatistik konnte nicht gespeichert werden.
+              </p>
+            )}
             {hasLegacyEngagement("game-extras") && (
-              <p className="text-xs text-muted-foreground">
+              <p className="alo-game-menu-note">
                 Alte geräteweite Spielstatistiken werden nicht übernommen.
               </p>
             )}
-            <nav className="flex flex-col gap-2">
-              {GAMES.map((entry) => (
-                <Link
-                  key={entry.game}
-                  to="/games"
-                  search={{ game: entry.game }}
-                  onClick={() => setMenuOpen(false)}
-                  aria-current={selectedGame === entry.game ? "page" : undefined}
-                  className={
-                    "rounded-xl border px-4 py-3 transition " +
-                    (selectedGame === entry.game
-                      ? "border-cyan-300/50 bg-cyan-300/10 text-white"
-                      : "border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]")
-                  }
-                >
-                  <span className="block text-sm font-semibold">{entry.title}</span>
-                  <span className="mt-0.5 block text-xs text-slate-400">{entry.description}</span>
-                  {(formatLastPlayed(gameExtras, entry.game) ||
-                    formatSessionCount(gameExtras, entry.game)) && (
-                    <span className="mt-1 block text-[11px] text-cyan-300/80">
-                      {[
-                        formatLastPlayed(gameExtras, entry.game),
-                        formatSessionCount(gameExtras, entry.game),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+            <nav aria-label="Spiel wechseln">
+              {GAMES.map((entry) => {
+                const Icon = catalogIcons[entry.game] ?? Gamepad2;
+                const history = [
+                  formatLastPlayed(gameExtras, entry.game),
+                  formatSessionCount(gameExtras, entry.game),
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <Link
+                    key={entry.game}
+                    to="/games"
+                    search={{ game: entry.game }}
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={selectedGame === entry.game ? "page" : undefined}
+                  >
+                    <AloArtwork id={entry.game} fallback={<Icon aria-hidden="true" />} />
+                    <span>
+                      <strong>{entry.title}</strong>
+                      <small>{entry.description}</small>
+                      {history && <small>{history}</small>}
                     </span>
-                  )}
-                </Link>
-              ))}
+                  </Link>
+                );
+              })}
             </nav>
           </HomeAppMenuSidebar>
         </>

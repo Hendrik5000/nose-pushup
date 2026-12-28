@@ -40,34 +40,6 @@ html:root [data-studio-detail] {
 #alarm-saved {
   font-variant-numeric: tabular-nums;
 }
-.alo-games-page > :is(p[role="status"], p[aria-live], section[role="alert"]) {
-  margin-inline: auto;
-  width: min(90%, 30rem);
-  background: radial-gradient(ellipse at 10% 0%, #244065, #101927 72%);
-  box-shadow: 0 12px 40px #0003;
-  border-radius: 1.5rem;
-  padding: 1.4rem;
-  max-height: calc(100dvh - 7rem);
-  overflow: auto;
-}
-html:root .alo-games-page > section[role="alert"] h1 {
-  color: var(--foreground);
-}
-.alo-games-page > section[role="alert"] a {
-  min-height: 44px;
-  align-items: center;
-  color: #fff;
-}
-.alo-games-page > p:is([role="status"], [aria-live])::before {
-  content: "";
-  display: inline-block;
-  width: 0.8rem;
-  height: 0.8rem;
-  border: 2px solid #84d9ff;
-  border-top-color: transparent;
-  border-radius: 50%;
-  margin-right: 0.6rem;
-}
 [data-studio-detail="app-actions"] {
   border-radius: 1.6rem;
   gap: 0.8rem;
@@ -260,16 +232,8 @@ html:root .mira-voice-dialog .mira-voice-header {
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .alo-games-page > p:is([role="status"], [aria-live])::before {
-    animation: studio-loading 0.9s linear infinite;
-  }
   [data-studio-detail="sound"][aria-pressed="true"] svg {
     animation: studio-frequency 0.65s ease-in-out infinite alternate;
-  }
-}
-@keyframes studio-loading {
-  to {
-    rotate: 1turn;
   }
 }
 @keyframes studio-frequency {

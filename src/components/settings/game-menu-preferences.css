@@ -52,18 +52,6 @@ html:root:not([data-theme="contrast"]) .alo-native-game-pause {
     transition: none !important;
   }
 }
-
-html:root body .alo-games-page[data-alo-game-settings-shell="true"] > .store-arcade {
-  background: #000;
-  border: 0;
-  box-shadow: none;
-}
-html:root body .alo-games-page[data-alo-game-settings-shell="true"] > .store-arcade h2 {
-  font-size: 1.375rem;
-  font-stretch: normal;
-  text-transform: none;
-  letter-spacing: -0.02em;
-}
 html:root body .alo-darts-game {
   width: 100%;
   max-width: none;

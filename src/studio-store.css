@@ -6,7 +6,6 @@ html
     .store-profile,
     .sport-public-profile,
     .store-sharing,
-    .store-arcade,
     .store-manager
   ) {
   --store-tint: color-mix(in srgb, var(--studio-accent) 9%, var(--studio-panel));
@@ -68,8 +67,7 @@ html
     border: 1px solid var(--studio-line);
   }
   & .store-identity h2,
-  &.store-profile h1,
-  &.store-arcade h2 {
+  &.store-profile h1 {
     font-size: clamp(1.8rem, 4vw, 2.65rem);
     line-height: 1.04;
     letter-spacing: -0.055em;
@@ -140,26 +138,6 @@ html
   & :is(.store-library button, .store-row, .alo-marketplace-card):hover {
     border-color: var(--studio-accent);
   }
-  &.store-arcade {
-    padding-top: max(1rem, env(safe-area-inset-top));
-    border-radius: 0 24px 24px 0;
-  }
-  &.store-arcade nav a {
-    padding: 1rem;
-    background: var(--studio-panel);
-    color: var(--studio-ink);
-    border: 1px solid var(--studio-line);
-    border-radius: 18px;
-  }
-  &.store-arcade nav a[aria-current] {
-    background: var(--store-tint);
-  }
-  &.store-arcade :is(.text-slate-400, span.text-\[11px\]) {
-    color: var(--studio-muted);
-  }
-  &.store-arcade .text-cyan-300 {
-    color: var(--accent-text);
-  }
   &.store-sharing {
     border-radius: 24px;
     padding: 1rem;
@@ -210,37 +188,7 @@ html
     display: none !important;
   }
 }
-html body .alo-games-page {
-  & > :is(section[role="alert"], p:not([role="alert"])) {
-    width: min(92%, 34rem);
-    background: var(--studio-panel);
-    border-radius: 24px;
-    color: var(--studio-ink);
-    padding: 1.6rem;
-  }
-  & > section[role="alert"] p {
-    color: var(--studio-muted);
-  }
-  & > section[role="alert"] a {
-    background: var(--studio-accent);
-    color: var(--primary-foreground);
-    padding: 0.8rem 1rem;
-    border-radius: 16px;
-  }
-  & .store-game-tools {
-    padding-top: max(0.75rem, env(safe-area-inset-top));
-  }
-  & .store-game-tools :is(button, a) {
-    border-radius: 100px;
-  }
-  & .store-game-tools button[aria-pressed="true"] {
-    background: var(--studio-accent);
-  }
-}
 @media (max-width: 390px) {
-  .store-game-tools button span {
-    display: none;
-  }
   html body main.alo-marketplace-main .store-row {
     gap: 0.4rem;
     padding: 0.5rem;
@@ -251,25 +199,7 @@ html body .alo-games-page {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .store-arcade {
-    animation: store-enter 0.2s ease-out;
-  }
-  @keyframes store-enter {
-    from {
-      translate: -12px;
-      opacity: 0.5;
-    }
-  }
-  :is(
-      .store-actions,
-      .store-library,
-      .store-filters,
-      .store-arcade,
-      .store-sharing,
-      .store-game-tools,
-      .store-row
-    )
-    :is(button, a) {
+  :is(.store-actions, .store-library, .store-filters, .store-sharing, .store-row) :is(button, a) {
     transition:
       scale 0.16s ease,
       background-color 0.2s ease;
@@ -281,7 +211,6 @@ html body .alo-games-page {
 @media (prefers-reduced-motion: reduce) {
   :is(
     .store-detail,
-    .store-arcade,
     .store-sharing,
     .store-manager,
     main.alo-marketplace-main,
@@ -290,7 +219,6 @@ html body .alo-games-page {
   ),
   :is(
       .store-detail,
-      .store-arcade,
       .store-sharing,
       .store-manager,
       main.alo-marketplace-main,
@@ -354,85 +282,5 @@ html:root body .alo-games-page[data-game-dock="true"] > .alo-game-frame.alo-game
   }
   & .alo-shell-dock {
     z-index: 55;
-  }
-}
-
-html:root body .alo-games-page[data-game-full-bleed="true"] .store-game-tools {
-  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0
-    max(8px, env(safe-area-inset-left));
-}
-
-html:root body .alo-games-page[data-game-full-bleed="true"] .store-game-tools :is(button, a) {
-  display: inline-flex;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  padding-inline: 8px;
-  border: 0;
-  border-radius: 14px;
-  box-shadow: none;
-  background: #17171bd9;
-  color: #fff;
-}
-
-@media (width <= 600px) {
-  .alo-games-page[data-game-full-bleed="true"] .store-game-tools :is(button, a) span {
-    display: none;
-  }
-}
-
-html:root body .alo-games-page[data-game-full-bleed="true"] > .store-arcade {
-  border-inline-end: 0;
-  background: linear-gradient(160deg, #26192a 0%, #131218 45%, #0c0c0e 100%);
-  padding-block-start: max(14px, env(safe-area-inset-top));
-}
-.alo-games-page[data-game-full-bleed="true"] > .store-arcade h2 {
-  font-size: clamp(2.4rem, 8vw, 3.45rem);
-  line-height: 0.96;
-  letter-spacing: -0.07em;
-}
-.neonhain-shell-actions {
-  display: grid;
-  gap: 8px;
-  margin-block-end: 16px;
-  & > div {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  & > div > :is(a, button) {
-    padding-inline: 8px;
-  }
-  & > div > :is(a, button) span {
-    display: none;
-  }
-}
-.neonhain-pause-action {
-  min-block-size: 46px;
-  padding-inline: 12px;
-  border-radius: 12px;
-  background: #e7b9d8;
-  color: #1b1019;
-  font-weight: 750;
-}
-
-.neonhain-menu-backdrop {
-  background: linear-gradient(110deg, #0d0e15c9, #10101861 63%, #16121bba);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
-
-html:root body .alo-games-page[data-game-full-bleed="true"] > .store-arcade {
-  border-radius: 0;
-  background: linear-gradient(155deg, #211d2df5 0%, #171725f5 54%, #111118f5 100%);
-}
-.alo-games-page[data-game-full-bleed="true"] > .store-arcade h2 {
-  text-transform: uppercase;
-  font-stretch: condensed;
-}
-.alo-games-page[data-game-full-bleed="true"] > .store-arcade nav a[aria-current="page"] {
-  border-color: transparent;
-  background: linear-gradient(90deg, #eeebf1, #bba8c4);
-  color: #141019;
-  & > span {
-    color: #282131;
   }
 }
