@@ -15,9 +15,12 @@ html:root[data-alo-keyboard][data-alo-keyboard][data-alo-keyboard] body {
   & .alo-shell-search {
     bottom: calc(var(--alo-keyboard-covers, 0px) + 10px);
   }
-  & .nx-sheet {
+  & :is(.nx-sheet, .mh-sheet) {
     bottom: var(--alo-keyboard-covers, 0px);
     max-height: calc(var(--app-viewport-height, 100dvh) - 12px);
+  }
+  & [role="dialog"][class~="top-[50%]"]:not([data-view="search"]) {
+    top: calc(50% - var(--alo-keyboard-covers, 0px) / 2);
   }
 }
 
