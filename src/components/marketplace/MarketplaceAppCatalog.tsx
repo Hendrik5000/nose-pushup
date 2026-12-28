@@ -20,6 +20,11 @@ import {
 } from "@/lib/marketplace-collections";
 import "./marketplace-compact.css";
 import {
+  getCatalogVersionChanges,
+  observeCatalogVersion,
+  type CatalogVersionSnapshot,
+} from "@/lib/marketplace-version-history";
+import {
   MARKETPLACE_INTERESTS,
   getInterestRecommendations,
   marketplaceInterestsKey,
@@ -306,6 +311,19 @@ function AccountMarketplaceAppCatalog({
           ]
   ).filter((section) => section.plugins.length > 0);
   const selected = plugins.find((plugin) => plugin.id === selectedId) ?? null;
+  const [catalogHistory, setCatalogHistory] = useState<{
+    id: string;
+    entries: CatalogVersionSnapshot[];
+    saved: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!selected || !userId) {
+      setCatalogHistory(null);
+      return;
+    }
+    const result = observeCatalogVersion(interestStorage(), userId, selected);
+    setCatalogHistory({ id: selected.id, ...result });
+  }, [selected, userId]);
   // Only still-available, not-installed apps; preserve the user's own saved order.
   const watchlistPlugins = mpExtras.watchlist.flatMap((id) => {
     const plugin = discoveryPlugins.find((entry) => entry.id === id);
@@ -736,6 +754,62 @@ function AccountMarketplaceAppCatalog({
                       </p>
                     )}
                   </div>
+                  {userId && (
+                    <details className="mt-4 rounded-2xl border border-border px-3 py-1">
+                      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
+                        Katalog-Versionshistorie
+                      </summary>
+                      {catalogHistory?.id === selected.id && catalogHistory.saved ? (
+                        <>
+                          {catalogHistory.entries.length > 1 ? (
+                            <>
+                              <ul className="space-y-2 pb-2 text-sm text-muted-foreground">
+                                {getCatalogVersionChanges(
+                                  catalogHistory.entries[1],
+                                  catalogHistory.entries[0],
+                                ).map((change) => (
+                                  <li key={change}>{change}</li>
+                                ))}
+                              </ul>
+                              {catalogHistory.entries[1].description !==
+                                catalogHistory.entries[0].description && (
+                                <div className="space-y-2 pb-2 text-xs text-muted-foreground">
+                                  <p>
+                                    <strong>Vorher:</strong> {catalogHistory.entries[1].description}
+                                  </p>
+                                  <p>
+                                    <strong>Jetzt:</strong> {catalogHistory.entries[0].description}
+                                  </p>
+                                </div>
+                              )}
+                              <ol className="space-y-1 pb-2 text-xs text-muted-foreground">
+                                {catalogHistory.entries.map((entry, index) => (
+                                  <li key={entry.observedAt + ":" + index}>
+                                    {entry.version} · hier gesehen am{" "}
+                                    {new Date(entry.observedAt).toLocaleDateString("de-DE")}
+                                  </li>
+                                ))}
+                              </ol>
+                            </>
+                          ) : (
+                            <p className="pb-2 text-xs text-muted-foreground">
+                              Bisher ist auf diesem Gerät nur diese Katalogfassung bekannt.
+                            </p>
+                          )}
+                        </>
+                      ) : (
+                        <p className="pb-2 text-xs text-muted-foreground">
+                          Lokale Versionshistorie ist noch nicht verfügbar oder konnte nicht
+                          gespeichert werden.
+                        </p>
+                      )}
+                      <p className="pb-2 text-xs text-muted-foreground">
+                        Verglichen werden tatsächlich auf diesem Gerät gesehene Katalogangaben,
+                        keine offiziellen Veröffentlichungstermine oder installierten
+                        Programmversionen.
+                      </p>
+                    </details>
+                  )}
                   {mpMessage && (
                     <p role="status" className="mt-3 text-center text-sm text-muted-foreground">
                       {mpMessage}
