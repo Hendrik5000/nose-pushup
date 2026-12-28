@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 const component = () => readFileSync("src/components/alo/AloEmptyState.tsx", "utf8");
-const browser = () => readFileSync("src/components/browser/AloBrowser.tsx", "utf8");
+const browser = () => readFileSync("src/components/browser/BrowserLibrary.tsx", "utf8");
 const health = () => readFileSync("src/components/health/PersonalExtrasPanel.tsx", "utf8");
 const css = () => readFileSync("src/styles.css", "utf8");
 
@@ -21,18 +21,17 @@ describe("alo-empty-state", () => {
     assert.doesNotMatch(src, /\u2713|Erfolg|Perfect/);
   });
 
-  it("ist im Browser-Extras-Panel bei leeren Lesezeichen und Leselisten im Einsatz", () => {
+  it("ist in der Browser-Bibliothek bei leeren Favoriten und Leselisten im Einsatz", () => {
     const src = browser();
     assert.match(src, /import \{ AloEmptyState \} from "@\/components\/alo\/AloEmptyState";/);
     assert.match(
       src,
-      /<AloEmptyState\s*\n\s*illustration="bookmarks"\s*\n\s*title="Noch keine Lesezeichen\."/,
+      /<AloEmptyState\s*\n\s*illustration="bookmarks"\s*\n\s*title="Noch keine Favoriten\."/,
     );
     assert.match(
       src,
       /<AloEmptyState\s*\n\s*illustration="reading-list"\s*\n\s*title="Die Leseliste ist leer\."/,
     );
-    assert.doesNotMatch(src, /Noch keine Lesezeichen gespeichert\.<\/p>/);
     assert.doesNotMatch(src, /Noch keine Seiten in der Leseliste\.<\/p>/);
   });
 

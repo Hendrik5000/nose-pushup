@@ -19,7 +19,7 @@ test("Alo empty states use local decorative vectors and preserve the content and
 });
 
 test("browser only renders each illustration for the actual empty collection", () => {
-  const browser = read("src/components/browser/AloBrowser.tsx");
+  const browser = read("src/components/browser/BrowserLibrary.tsx");
   assert.match(
     browser,
     /browserExtras\.bookmarks\.length === 0 \? \(\s*<AloEmptyState\s+illustration="bookmarks"/,
@@ -28,8 +28,8 @@ test("browser only renders each illustration for the actual empty collection", (
     browser,
     /browserExtras\.readingList\.length === 0 \? \(\s*<AloEmptyState\s+illustration="reading-list"/,
   );
-  assert.match(browser, /browserExtras\.bookmarks\.map/);
-  assert.match(browser, /browserExtras\.readingList\.map/);
+  assert.match(browser, /saved\(browserExtras\.bookmarks\)/);
+  assert.match(browser, /saved\(browserExtras\.readingList\)/);
 });
 
 test("search illustration is scoped to a joined, completed search with no matching results", () => {

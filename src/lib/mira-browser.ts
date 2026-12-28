@@ -156,8 +156,15 @@ export async function miraWebSearch(query: string): Promise<MiraWebResult[]> {
 }
 
 export function parseJinaSearchResults(raw: string): MiraWebResult[] {
-  return raw
-    .split(/\n(?=\[\d+\])/)
+  // Every line carries the number of its result: "[1] Title: …", "[1] URL Source: …".
+  const blocks = new Map<string, string>();
+  let number = "1";
+  for (const line of raw.split("\n")) {
+    const [, marker, text] = line.match(/^\[(\d+)\]\s*(.*)$/) ?? [];
+    if (marker) number = marker;
+    blocks.set(number, `${blocks.get(number) ?? ""}${text ?? line}\n`);
+  }
+  return [...blocks.values()]
     .slice(0, 8)
     .map((block) => {
       const title = block.match(/Title:\s*(.+)/i)?.[1]?.trim() || "";

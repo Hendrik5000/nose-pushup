@@ -16,15 +16,8 @@ test("Formularfelder ohne sichtbares Label haben einen aria-label", () => {
       ['aria-label="Schritte"', 'aria-label="Kalorien (kcal)"', 'aria-label="Schlaf in Stunden"'],
     ],
     ["src/components/MiraPowerPanel.tsx", ['aria-label="Notizen durchsuchen"']],
-    [
-      "src/components/browser/AloBrowser.tsx",
-      [
-        'aria-label="Suchen oder URL eingeben"',
-        'aria-label="Auf Google suchen"',
-        'aria-label="Im Web suchen oder Adresse eingeben"',
-        'aria-label="Mira-Befehl oder Frage"',
-      ],
-    ],
+    ["src/components/browser/BrowserOmnibox.tsx", ['aria-label="Suchen oder Adresse eingeben"']],
+    ["src/components/browser/BrowserMiraPanel.tsx", ['aria-label="Mira-Befehl oder Frage"']],
     ["src/routes/_authenticated/coach.tsx", ['aria-label="Nachricht an den Coach"']],
     ["src/routes/_authenticated/battle.index.tsx", ['aria-label="Beitritts-Code"']],
   ];

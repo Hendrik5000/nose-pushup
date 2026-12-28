@@ -221,7 +221,7 @@ test("component guards deferred page and search updates and invalidates non-load
   );
   assert.match(
     source,
-    /navigationGuard\.invalidate\(tabId\);\s*updateTab\(tabId, \{\s*title: "Google Suche"/,
+    /navigationGuard\.invalidate\(tabId\);\s*updateTab\(tabId, \{\s*\.\.\.EMPTY_PAGE,\s*mode: "home"/,
   );
   assert.match(
     source,
@@ -240,11 +240,13 @@ test("component guards deferred page and search updates and invalidates non-load
     /const reloadActiveTab = \(\) => \{\s*if \(activeTab\.mode === "search"\) \{\s*const currentEntry = activeTab\.history\[activeTab\.historyIndex\];\s*const query = currentEntry\?\.kind === "search" \? currentEntry\.value : activeTab\.input;\s*runSearch\(activeTab\.id, query, false, activeTab\.historyIndex\);/,
   );
   assert.match(source, /onClick=\{reloadActiveTab\}/);
+  assert.match(source, /onClick=\{goForward\}\s*disabled=\{!canGoForward\}/);
   assert.match(
     source,
-    /onClick=\{goForward\}[\s\S]{0,180}disabled=\{activeTab\.historyIndex >= activeTab\.history\.length - 1\}/,
+    /const canGoForward = !panel && activeTab\.historyIndex < activeTab\.history\.length - 1;/,
   );
-  assert.match(source, /ref=\{browserFrameRef\}/);
+  // Several pages stay loaded; only the visible one may talk to Alo.
+  assert.match(source, /ref=\{tab\.id === activeId \? browserFrameRef : null\}/);
   assert.match(
     source,
     /isCurrentBrowserFrameMessage\(\s*ev\.source,\s*ev\.origin,\s*ev\.data\?\.frameToken,\s*browserFrameRef\.current\?\.contentWindow,\s*activeTabRef\.current\.frameToken,\s*\)/,

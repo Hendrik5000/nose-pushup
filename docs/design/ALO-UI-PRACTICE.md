@@ -34,6 +34,7 @@ Gilt für alle Menschen und Coding-Assistenten, die an Alo arbeiten. Diese Seite
 - `src/styles.css`: Tailwind 4, semantische Farb-/Radius-/Schriftvariablen und mehrere Paletten (z. B. mono und daylight); die gewählte Palette und lokale Overrides prüfen. Nicht alle existierenden Farben sind für alle Ansichten verbindlich.
 - `src/components/ui/button.tsx`: bestehender Button mit Radix Slot, `cn`, Varianten und Fokus-/Disabled-States; bei Touch-Kontext relevante Zielgröße prüfen.
 - `src/alo-system-chrome.css` und `src/alo-mobile.css`: vorhandene Safe-Area-/Viewport-/Overlay-Regeln. Bei Änderungen den tatsächlichen importierten Pfad und späte Overrides prüfen.
+- `src/components/browser/alo-browser.css`: der gesamte Alo-Browser einschließlich seiner unteren Leiste. Er bleibt in beiden Modi tiefschwarz; keine Browser-Regeln in die gemeinsamen Dateien schreiben.
 
 Die Eigentümer sind beim nächsten PR gegen den aktuellen Commit nachzuprüfen. Designwerte aus einer öffentlichen Referenz gehören nicht als globale Defaults in Alo.
 

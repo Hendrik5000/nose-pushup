@@ -12,6 +12,12 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Direkter Alo-Nachrichtenclient | 6 gezielte Tests, lokale Vollsuite 1769/1769, Typecheck, Lint und Build. Kein produktiver Zugang. Der Arbeitsstand betrifft scripts/alo-agent-mail.ts, tests/alo-agent-mail-client.test.ts, src/components/mira/StudioInbox.tsx, docs/STUDIO-POSTFACH.md und diese internen Nachträge. |
 
+## Arbeitsnachtrag – 2026-12-28 · Alo-Browser
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Alo-Browser: Adressleiste, Tabs, Favoriten, Verlauf, Handy-Bedienung | Lokal geprüft; CI, echtes Handy, echte Webseiten und Live offen. Neu: `src/components/browser/` (`BrowserLibrary.tsx`, `BrowserMiraPanel.tsx`, `BrowserOmnibox.tsx`, `BrowserReader.tsx`, `BrowserSiteMark.tsx`, `BrowserStart.tsx`, `BrowserTabOverview.tsx`, `BrowserTabsIcon.tsx`), `src/hooks/useGlide.ts`, `src/lib/browser-answer.ts`, `src/lib/browser-bar.ts`, `src/lib/browser-omnibox.ts`, `tests/browser-places.test.ts`, `tests/browser/alo-browser.spec.ts`. Geändert: `src/components/browser/AloBrowser.tsx`, `src/components/browser/alo-browser.css`, `src/components/TopNav.tsx`, `src/lib/browser-extras.ts`, `src/lib/mira-browser.ts`, sieben vorhandene Testdateien, `docs/design/ALO-UI-PRACTICE.md`, Register und Roadmap. Keine Datenbank, keine neuen Pakete, kein Merge. |
+
 ## Arbeitsnachtrag – 2026-12-19 · Phase 1
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
