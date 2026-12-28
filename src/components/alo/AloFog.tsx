@@ -38,7 +38,8 @@ const MAX_WIDTH = 210;
 function prefersStillness() {
   return (
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    document.documentElement.dataset.aloMotion === "reduced"
+    document.documentElement.dataset.aloMotion === "reduced" ||
+    document.documentElement.dataset.aloMotion === "subtle"
   );
 }
 

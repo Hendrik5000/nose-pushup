@@ -4,6 +4,6 @@ export function prefersReducedMotion(): boolean {
   if (typeof window === "undefined") return false;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return true;
   return (
-    typeof document !== "undefined" && document.documentElement.dataset.aloMotion === "reduced"
+    typeof document !== "undefined" && document.documentElement?.dataset?.aloMotion === "reduced"
   );
 }

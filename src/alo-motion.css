@@ -25,16 +25,16 @@
   html:not([data-alo-motion="reduced"]) {
     & .alo-shell-dock[data-glider="true"] > .alo-dock-glider {
       transition:
-        transform 380ms cubic-bezier(0.3, 1.25, 0.5, 1),
-        width 380ms cubic-bezier(0.3, 1.25, 0.5, 1);
+        transform var(--alo-dock-time) var(--alo-response),
+        width var(--alo-dock-time) var(--alo-response);
     }
     & .alo-shell-dock > :is(div, a) :is(svg, img),
     & .alo-shell-dock > a > svg {
-      transition: transform 260ms cubic-bezier(0.3, 1.5, 0.5, 1);
+      transition: transform var(--alo-dock-time) var(--alo-response);
     }
     & .alo-shell-dock :is(a, button):active > :is(svg, img) {
       transform: scale(0.82);
-      transition-duration: 90ms;
+      transition-duration: var(--alo-press-time);
     }
 
     /* The dock keeps its place while the page behind it changes. */
@@ -45,7 +45,7 @@
       animation: alo-page-out 120ms ease-out both;
     }
     &::view-transition-new(root) {
-      animation: alo-page-in 200ms ease-out both;
+      animation: alo-page-in var(--alo-page-time) ease-out both;
     }
     &::view-transition-group(alo-dock) {
       animation: none;

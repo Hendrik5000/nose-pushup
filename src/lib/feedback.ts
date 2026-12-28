@@ -145,3 +145,8 @@ export function feedbackSuccess() {
   }
   vibrate([25, 40, 25]);
 }
+
+/** A short tactile acknowledgement without audio or a score event. */
+export function feedbackTap() {
+  vibrate(10);
+}
