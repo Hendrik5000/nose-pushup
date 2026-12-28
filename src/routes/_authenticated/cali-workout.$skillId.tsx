@@ -443,6 +443,7 @@ function CaliWorkoutScreen() {
       </DesignView>
       <DesignView variant="classic">
         <main className="s3-cali-session classic-only mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10">
+          <h1 className="sr-only">Training: {skill.name}</h1>
           {/* Header */}
           <header className="flex items-center justify-between gap-1">
             <Link

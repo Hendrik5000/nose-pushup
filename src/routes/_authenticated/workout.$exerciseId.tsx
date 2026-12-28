@@ -565,13 +565,27 @@ function WorkoutScreen() {
   const handleSurfaceTap = useCallback(() => {
     if (useCamera) return;
     if (detection === "timer" || detection === "motion_vertical") return;
+    // Another tap must not start "Los in 3 …" over again.
+    if (countdown !== null) return;
     if (!active) {
       if (isPlanned && session && ["rest", "paused", "completed"].includes(session.phase)) return;
       start();
       return;
     }
     bump();
-  }, [useCamera, detection, active, start, bump, isPlanned, session]);
+  }, [useCamera, detection, countdown, active, start, bump, isPlanned, session]);
+
+  // Counting on touch-down is quicker than on click. Enter and Space only send the click.
+  const lastTouchDown = useRef(0);
+  const surfaceEvents = {
+    onPointerDown: () => {
+      lastTouchDown.current = Date.now();
+      handleSurfaceTap();
+    },
+    onClick: (event: { detail: number }) => {
+      if (event.detail === 0 && Date.now() - lastTouchDown.current > 700) handleSurfaceTap();
+    },
+  };
 
   const finish = () => {
     if (savingRef.current) return;
@@ -1645,6 +1659,7 @@ function WorkoutScreen() {
             className="alo-training-focus classic-only relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-4"
             data-training-focus={focused}
           >
+            <h1 className="sr-only">Training: {isPushup ? "Liegestütze" : exercise.name}</h1>
             {focusControls}
             <header className="flex items-center justify-between">
               <AloHomeLink className="px-2 text-xs" />
@@ -2277,6 +2292,7 @@ function WorkoutScreen() {
           className="alo-training-focus classic-only relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-4"
           data-training-focus={focused}
         >
+          <h1 className="sr-only">Training: {isPushup ? "Liegestütze" : exercise.name}</h1>
           {focusControls}
           <header className="flex items-center justify-between">
             <AloHomeLink className="px-2 text-xs" />
@@ -2406,8 +2422,8 @@ function WorkoutScreen() {
           )}
 
           <button
-            onPointerDown={handleSurfaceTap}
-            aria-label={isTapDriven ? "Antippen" : "Aktiv"}
+            type="button"
+            {...surfaceEvents}
             className="group relative mt-6 flex flex-1 select-none items-center justify-center overflow-hidden rounded-[2rem] border border-border bg-card/60 backdrop-blur active:bg-card transition-colors"
           >
             {useCamera && (

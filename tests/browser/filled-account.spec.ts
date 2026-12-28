@@ -98,12 +98,27 @@ test("a run of training days that has ended is no longer shown as running", asyn
   await expect(today(page)).toContainText("12 Tage");
 });
 
+test("an invitation does not open over a running training", async ({ member: page }) => {
+  await fillAccount(page);
+  const invitation = page.getByRole("dialog", { name: "Battle-Einladung" });
+  // The nose taps the screen here and would answer it.
+  await open(page, "/workout/pushup");
+  await page.waitForTimeout(1_500);
+  await expect(invitation).toHaveCount(0);
+
+  await open(page, "/training");
+  await expect(invitation).toBeVisible();
+});
+
 const pages = [
   "/dashboard",
   "/training",
   "/programs",
   "/exercises",
+  "/workout/pushup",
+  "/workout/plank",
   "/calisthenics",
+  "/cali-workout/cali_planche_lean",
   "/coach",
   "/run",
   "/health",
@@ -117,6 +132,26 @@ const pages = [
   "/settings/training",
   "/settings/history",
 ];
+
+test("push-ups can be counted with the keyboard as well", async ({ member: page }) => {
+  await fill(page);
+  await open(page, "/workout/pushup");
+  // The name carries the count, so that it is read out.
+  const surface = page.getByRole("button", { name: /^Liegestütze · Nase 0/ });
+  await surface.focus();
+  await page.keyboard.press("Enter");
+  const counted = page.getByRole("button", { name: /^Liegestütze · Nase [1-9]/ });
+  // Presses during "Los in 3 …" are ignored; afterwards each one counts.
+  await expect(async () => {
+    await page.keyboard.press("Enter");
+    await expect(counted).toBeFocused({ timeout: 700 });
+  }).toPass();
+  const before = Number((await counted.textContent())?.match(/\d+/)?.[0]);
+  await page.waitForTimeout(800);
+  await counted.click();
+  // A touch sends both events and still counts once.
+  await expect(counted).toHaveAccessibleName(new RegExp(`Nase ${before + 1}\\b`));
+});
 
 /** Buttons, links and texts that stick out of their card or out of the screen. */
 const sticksOut = (page: Page) =>

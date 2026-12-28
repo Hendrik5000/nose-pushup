@@ -357,13 +357,13 @@ const functions: Record<string, (tables: Record<string, Row[]>, input: Row) => u
       reps: 640 - index * 118,
     })),
   club_league: ({ clubs }) => [
-    ...clubs.map((club) => ({ ...club, club_id: club.id, members: 5, week_reps: 1_980 })),
+    ...clubs.map((club) => ({ ...club, club_id: club.id, members: 5, week_reps: 2_020 })),
     {
       club_id: id(5, 2),
       name: "Eisenhart",
       color: "#ef4444",
       members: 11,
-      week_reps: 2_310,
+      week_reps: 1_610,
       weekly_goal: 3_000,
     },
   ],
