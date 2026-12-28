@@ -218,13 +218,13 @@ export function AloPrivacy({ userId }: { userId: string }) {
           </button>
         ))}
       </nav>
-      <section className="alo-card space-y-3">
+      <section className="alo-card alo-privacy-card space-y-3">
         <h3 tabIndex={-1} id="ws-privacy-0" className="font-semibold">
           Mira-Datenfreigabe
         </h3>
         <MiraContextControls userId={userId} />
       </section>
-      <section className="alo-card space-y-3">
+      <section className="alo-card alo-privacy-card space-y-3">
         <h3 tabIndex={-1} id="ws-privacy-1" className="font-semibold">
           Auf allen Geräten
         </h3>
@@ -305,7 +305,7 @@ export function AloPrivacy({ userId }: { userId: string }) {
             </button>
           </section>
         ))}
-      <section className="alo-card space-y-3">
+      <section className="alo-card alo-privacy-card space-y-3">
         <h3 tabIndex={-1} id="ws-privacy-2" className="font-semibold">
           Export & kontrolliertes Löschen
         </h3>

@@ -531,10 +531,16 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
     accessStatus === "denied" ||
     loadFailed ||
     (edgeToEdge && (screen === "intro" || screen === "ended"));
+  const showsDocument =
+    Boolean(currentDocument) &&
+    accessStatus !== "checking" &&
+    accessStatus !== "denied" &&
+    !loadFailed;
   const player = (
     <main
       data-game-full-bleed="true"
       data-game-dock={showDock || undefined}
+      data-game-running={showsDocument || undefined}
       data-alo-game-settings-shell="true"
       ref={gameShellRef}
       onKeyDown={(event) => {

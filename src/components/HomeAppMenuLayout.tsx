@@ -7,6 +7,7 @@ type HomeAppMenuLayoutProps = {
   description?: string;
   sidebar?: ReactNode;
   sidebarClassName?: string;
+  className?: string;
   children: ReactNode;
 };
 
@@ -32,6 +33,7 @@ export function HomeAppMenuLayout({
   description,
   sidebar,
   sidebarClassName,
+  className,
   children,
 }: HomeAppMenuLayoutProps) {
   const showHeader = Boolean(title);
@@ -39,7 +41,7 @@ export function HomeAppMenuLayout({
 
   return (
     <main
-      className={`alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full flex-col ${widthClass}`}
+      className={`alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full flex-col ${widthClass} ${className ?? ""}`}
       aria-labelledby={showHeader ? "home-app-menu-title" : undefined}
       data-alo-menu-surface="true"
     >
