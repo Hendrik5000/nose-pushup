@@ -75,4 +75,6 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Links mit Adresse aus Daten | `src/hooks/useAloAppLink.ts` | `onClick={openApp}` an ein echtes `<a href>`; sonst lädt Alo komplett neu. |
 | Layout, das von der Seite abhängt | `src/hooks/useDisplayedPage.ts` | `useDisplayedPathname()` statt `location.pathname`, sonst verliert die alte Seite beim Laden der nächsten ihren Rahmen. |
 | Nexus | `src/components/chat/` | Menüs über langes Drücken, Rechtsklick oder Fokus. |
+| Nexus-Liste und Zähler | `src/lib/nexus-inbox-cloud.ts` (`loadNexusInbox`) | Eine Anfrage für alle Chats. Nie je Chat einzeln fragen; `null` heißt „unbekannt“, nicht null Nachrichten. |
+| Nachrichtentext | `src/components/chat/NexusText.tsx`, `plainNexusText` | In der Blase mit Links und Fettdruck, in Vorschau und Zitat ohne Zeichen. Nie als HTML einsetzen. |
 | Mira-Antworten, Playground | `src/components/mira/mira-chat.css`, `mira-playground.css` | Alle Farben über die `--mi-*`-Werte am Anfang von `mira-chat.css`. |

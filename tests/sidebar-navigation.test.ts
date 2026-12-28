@@ -99,7 +99,7 @@ test("Mira devices route retains its menu and accessible Alo-home return links",
   );
   assert.match(
     sidebar,
-    /<Link\s+to="\/"\s+className="alo-page-sidebar-brand"\s+aria-label="Zur Alo-Startseite"/,
+    /<Link\s+to="\/"\s+className="alo-page-sidebar-brand"\s+aria-label=\{`\$\{menu\.name\}: Zur Alo-Startseite`\}/,
   );
   assert.match(
     sidebar,

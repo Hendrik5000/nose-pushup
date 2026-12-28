@@ -4,13 +4,13 @@ import { AttachImageButton } from "@/components/chat/NexusFriendFeatures";
 import { QUICK_REPLIES, workoutShareTemplate } from "@/lib/chat-extras";
 import type { LocalMessage } from "@/lib/local-chat";
 import { nexusHue } from "@/lib/nexus-bubbles";
+import { plainNexusText } from "@/lib/nexus-text";
 
 type Props = Readonly<{
   /** Changes with the conversation, so an open tray never travels to another chat. */
   scope: string;
   active: boolean;
   draft: string;
-  sending: boolean;
   uploading: boolean;
   listening: boolean;
   draftBusy: boolean;
@@ -31,7 +31,6 @@ export function NexusComposer({
   scope,
   active,
   draft,
-  sending,
   uploading,
   listening,
   draftBusy,
@@ -89,7 +88,7 @@ export function NexusComposer({
         >
           <span>
             Antwort auf: <strong>{replyAuthor}</strong>
-            <small>{replyTo.content || replyTo.attachment_name || "Anhang"}</small>
+            <small>{plainNexusText(replyTo.content) || replyTo.attachment_name || "Anhang"}</small>
           </span>
           <button type="button" aria-label="Antwort abbrechen" onClick={onCancelReply}>
             <X aria-hidden="true" />
@@ -128,8 +127,7 @@ export function NexusComposer({
             key="send"
             type="submit"
             className="nx-send"
-            disabled={!active || sending}
-            data-busy={sending || undefined}
+            disabled={!active}
             aria-label="Nachricht senden"
           >
             <ArrowUp aria-hidden="true" />
@@ -153,7 +151,7 @@ export function NexusComposer({
           <div className="nx-tiles">
             <AttachImageButton
               enabled={imagesEnabled}
-              busy={uploading || sending}
+              busy={uploading}
               onPick={(file) => {
                 closeTray();
                 onAttach(file);
@@ -180,7 +178,7 @@ export function NexusComposer({
             <button
               type="button"
               className="nx-tile"
-              disabled={todayReps <= 0 || sending}
+              disabled={todayReps <= 0}
               title={
                 todayReps > 0
                   ? "Erfasste Wiederholungen teilen"
@@ -203,7 +201,6 @@ export function NexusComposer({
               <button
                 key={reply.id}
                 type="button"
-                disabled={sending}
                 title={reply.text}
                 onClick={() => {
                   closeTray();

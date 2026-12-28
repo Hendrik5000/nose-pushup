@@ -16,7 +16,10 @@ test("visible reply references have a keyboard-focusable original", () => {
     /function scrollToMessage\(id: string\)[\s\S]*?pane\.contains\(message\)[\s\S]*?message\.focus\(\{ preventScroll: true \}\)[\s\S]*?scrollNexusMessage\(pane, message,/,
   );
   assert.match(row, /id=\{`msg-\$\{message\.id\}`\}\s+tabIndex=\{-1\}/);
-  assert.match(preview, /type="button"[\s\S]*?aria-label="Originalnachricht öffnen"/);
+  assert.match(
+    preview,
+    /type="button"[\s\S]*?<span className="sr-only">Originalnachricht öffnen: <\/span>/,
+  );
 });
 
 test("reply excerpts are two lines, with an explicit unavailable state", () => {
