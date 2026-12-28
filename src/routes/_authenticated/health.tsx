@@ -596,8 +596,10 @@ function HealthPage() {
                   ].map(({ label, value }) => (
                     <div key={label}>
                       <dt>{label}</dt>
-                      <dd>{value ?? "—"}</dd>
-                      {!value && <small>Nicht erfasst</small>}
+                      <dd>
+                        <span aria-hidden={!value}>{value ?? "—"}</span>
+                        {!value && <small>Nicht erfasst</small>}
+                      </dd>
                     </div>
                   ))}
                 </dl>

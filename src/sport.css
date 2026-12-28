@@ -87,7 +87,7 @@ html[data-design-style="performance"] summary {
 }
 html[data-design-style="performance"] summary::before {
   content: "+";
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 1.15rem;
 }
 html[data-design-style="performance"] details[open] > summary::before {
@@ -183,10 +183,10 @@ html[data-design-style="performance"] details[open] > summary::before {
 .sport-area-link:hover,
 .sport-area-link[aria-current="page"] {
   background: var(--secondary);
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .sport-area-link > svg:first-child {
-  color: var(--primary);
+  color: var(--accent-text);
 }
 
 .sport-page-intro {
@@ -196,7 +196,7 @@ html[data-design-style="performance"] details[open] > summary::before {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 0.62rem;
   font-weight: 750;
   letter-spacing: 0.2em;
@@ -240,7 +240,7 @@ html[data-design-style="performance"] .sport-page-intro h1 {
   margin: 2rem 0 1rem;
 }
 .sport-section-number {
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 0.65rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -265,7 +265,7 @@ html[data-design-style="performance"] .sport-section-label h2 {
   border: 1px solid var(--sport-line);
   background: var(--secondary);
   border-radius: 0.9rem;
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .sport-kicker {
   color: var(--muted-foreground);
@@ -308,7 +308,7 @@ html[data-design-style="performance"] .sport-section-label h2 {
   border: 1px solid var(--border);
   border-radius: 1rem;
   background: var(--card);
-  color: var(--primary);
+  color: var(--accent-text);
   font-weight: 750;
 }
 .sport-dashboard-title {
@@ -318,7 +318,7 @@ html[data-design-style="performance"] .sport-section-label h2 {
 }
 .sport-dashboard-title > span {
   display: block;
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .sport-dashboard-subtitle {
   margin-top: 0.35rem;
@@ -349,7 +349,7 @@ html[data-design-style="performance"] .sport-section-label h2 {
 .sport-overview-metrics dt svg {
   width: 0.9rem;
   height: 0.9rem;
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .sport-overview-metrics dd {
   margin-top: 0.65rem;
@@ -407,7 +407,7 @@ html[data-design-style="performance"] .training-hero h2 {
   font-size: 0.65rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--primary);
+  color: var(--accent-text);
   font-weight: 750;
 }
 .sport-hero-mark svg {
@@ -500,7 +500,7 @@ html[data-design-style="performance"] .training-hero > p {
 .sport-shortcut > svg {
   width: 1.4rem;
   height: 1.4rem;
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .sport-shortcut > span {
   display: flex;
@@ -906,7 +906,7 @@ html[data-design-style="performance"] .sport-ai-provider-status > button {
   padding-inline: 0.75rem;
   border: 1px solid var(--sport-line);
   border-radius: 0.8rem;
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 0.7rem;
   font-weight: 700;
 }
@@ -1102,7 +1102,7 @@ html[data-design-style="performance"] .sport-ai-more-tools {
 }
 html[data-design-style="performance"] .sport-ai-more-tools > summary {
   min-height: 44px;
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -1118,7 +1118,7 @@ html[data-design-style="performance"] .sport-ai-resume {
   padding: 0.75rem 0.9rem;
   border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--sport-line));
   border-radius: 0.85rem;
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 0.78rem;
   font-weight: 700;
   text-align: left;
@@ -1433,7 +1433,7 @@ html[data-design-style="performance"] .sport-ai-session-avatar {
   place-items: center;
   border-radius: 50%;
   background: color-mix(in srgb, var(--primary) 18%, var(--background));
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 1rem;
   font-weight: 800;
 }
@@ -1606,7 +1606,7 @@ html[data-design-style="performance"] .health-hero-icon {
   position: absolute;
   right: 1.5rem;
   top: 1.5rem;
-  color: var(--primary);
+  color: var(--accent-text);
   opacity: 0.6;
 }
 html[data-design-style="performance"] .health-hero-icon svg {
@@ -1768,7 +1768,7 @@ html[data-design-style="performance"] .ai-welcome {
 }
 html[data-design-style="performance"] .ai-welcome > div {
   background: transparent;
-  color: var(--primary);
+  color: var(--accent-text);
   width: 3.5rem;
   height: 3.5rem;
 }
@@ -1943,7 +1943,7 @@ html[data-design-style="performance"] .community-room-avatar {
   flex-shrink: 0;
   border-radius: 50%;
   background: color-mix(in srgb, var(--primary) 14%, var(--card));
-  color: var(--primary);
+  color: var(--accent-text);
 }
 html[data-design-style="performance"] .community-room-avatar svg {
   width: 1.25rem;
@@ -2292,7 +2292,7 @@ html[data-design-style="legacy-performance"] .app-homebar .homebar-link[aria-cur
 }
 html[data-design-style="performance"] .app-homebar .homebar-link[aria-current="page"] .homebar-icon,
 html[data-design-style="legacy-performance"] .app-homebar .homebar-link[aria-current="page"] .homebar-icon {
-  color: var(--menu-accent);
+  color: var(--menu-accent-text);
 }
 
 /* Nexus chat UX polish – compact status, grouped messages and a stable mobile composer. */
@@ -2347,7 +2347,7 @@ html[data-design-style] .alo-chat-quick-options > summary {
   color: var(--foreground); font-size: 0.72rem; font-weight: 600; list-style: none;
 }
 html[data-design-style] .alo-chat-quick-options > summary::-webkit-details-marker { display: none; }
-html[data-design-style] .alo-chat-quick-options > summary svg { width: 1rem; height: 1rem; color: var(--primary); }
+html[data-design-style] .alo-chat-quick-options > summary svg { width: 1rem; height: 1rem; color: var(--accent-text); }
 html[data-design-style] .alo-tablet-nexus :is(.community-chat-composer, .sport-chat-composer) {
   position: sticky; z-index: 15; bottom: 0; flex: 0 0 auto;
   border-color: color-mix(in srgb, var(--border) 82%, transparent);

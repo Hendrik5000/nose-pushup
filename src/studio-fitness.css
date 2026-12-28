@@ -186,7 +186,6 @@ body:has(.alo-context-tabbar[aria-label="Training – Bereiche"])
 }
 .alo-calisthenics-page button[data-path] small {
   font-variant-numeric: tabular-nums;
-  opacity: 0.85;
 }
 .cali-skill-card[data-fit-status="active"] {
   border-color: var(--studio-accent, var(--primary));

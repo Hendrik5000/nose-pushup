@@ -10,6 +10,7 @@ html[data-design-style="performance"][data-theme="glacier"] main.sport-ai-page {
   --muted: #18223b;
   --muted-foreground: #aab8d1;
   --primary: #56c9ff;
+  --accent-text: var(--primary);
   --primary-foreground: #081629;
   --accent: #a78bfa;
   --accent-foreground: #17102c;

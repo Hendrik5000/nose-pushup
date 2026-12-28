@@ -114,14 +114,14 @@ function CoachChatPage() {
           data-studio-coach=""
           className="classic-only mx-auto grid min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 pb-4 lg:h-[100dvh] lg:grid-cols-[210px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:items-stretch lg:overflow-hidden"
         >
-          <header className="flex items-center justify-between lg:col-span-2">
+          <header className="flex flex-wrap items-center justify-between gap-x-3 lg:col-span-2">
             <AloHomeLink className="px-2 text-xs" />
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium">Mira · Health Coach</span>
+              <h1 className="text-sm font-medium">Mira · Health Coach</h1>
             </div>
             <button
               onClick={clearChat}
-              className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground hover:text-destructive"
+              className="min-h-11 min-w-11 text-[10px] uppercase tracking-[0.2em] text-muted-foreground hover:text-destructive"
               title="Chat leeren"
             >
               Neu

@@ -61,7 +61,7 @@ html
   }
   & .social-chip {
     margin-block: 0.65rem;
-    color: var(--studio-accent);
+    color: var(--accent-text);
   }
   & .social-chip[aria-pressed="true"],
   & .social-contact button:first-child,
@@ -110,7 +110,7 @@ html body :is(.social-friends [role="tablist"], .social-metrics > div) {
   background: var(--studio-paper);
   padding: 1rem 0.25rem;
   border-block: 1px dashed var(--studio-line);
-  color: var(--studio-accent);
+  color: var(--accent-text);
   font-size: clamp(1.15rem, 6vw, 1.9rem);
   overflow-wrap: anywhere;
 }
@@ -213,7 +213,7 @@ html body .social-season {
 }
 #social-rewards [data-owned="true"] button {
   opacity: 1;
-  color: var(--studio-accent);
+  color: var(--accent-text);
   background: var(--studio-paper);
 }
 .alo-postfach-page header h1 {
@@ -222,7 +222,7 @@ html body .social-season {
   font-weight: 800;
 }
 .alo-postfach-page article[data-kind="missed_call"] > div > div:first-child {
-  color: var(--destructive);
+  color: var(--danger-text);
 }
 .alo-postfach-page article button {
   min-height: 42px;
@@ -249,7 +249,7 @@ html body .social-season {
   display: grid;
   place-items: center;
   background: var(--studio-panel);
-  color: var(--studio-accent);
+  color: var(--accent-text);
   border-radius: 50%;
   width: 2rem;
   height: 2rem;
@@ -265,7 +265,7 @@ html body .social-season {
 }
 html body [data-social-call] {
   border-radius: 50%;
-  color: var(--studio-accent);
+  color: var(--accent-text);
   background: var(--studio-panel);
 }
 html body .social-ring {

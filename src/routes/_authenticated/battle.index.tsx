@@ -168,12 +168,12 @@ function BattleLobby() {
 
   return (
     <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10 alo-battle-page">
-      <header className="classic-only flex items-center justify-between">
+      <header className="classic-only flex flex-wrap items-center justify-between gap-2">
         <AloHomeLink className="px-2 text-xs" />
         <span className="text-sm font-medium">⚔️ Battle</span>
         <Link
           to="/battle-league"
-          className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-primary transition active:scale-[0.98]"
+          className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-primary transition active:scale-[0.98]"
         >
           Liga 🏆
         </Link>
@@ -238,7 +238,7 @@ function BattleLobby() {
         </div>
 
         {mode === "timed" && (
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             {[30, 60, 120].map((d) => (
               <button
                 key={d}

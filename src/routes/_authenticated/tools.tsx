@@ -137,11 +137,12 @@ function AloToolsPage() {
                   onClick={() => openTool(id)}
                   className="alo-compact-list-row"
                   aria-label={`${label} öffnen`}
+                  aria-describedby={`alo-tool-${id}`}
                 >
                   <AloArtwork id={id} fallback={<Icon aria-hidden="true" />} />
                   <span>
                     <strong>{label}</strong>
-                    <small>{description}</small>
+                    <small id={`alo-tool-${id}`}>{description}</small>
                   </span>
                   <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
                 </button>

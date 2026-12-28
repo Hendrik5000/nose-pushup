@@ -1,0 +1,177 @@
+import { createRequire } from "node:module";
+import type { Page } from "@playwright/test";
+import type { AxeResults } from "axe-core";
+import { expect, test } from "./fixtures";
+
+const axeFile = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+
+const pages = [
+  "/ai",
+  "/areas",
+  "/dashboard",
+  "/training",
+  "/exercises",
+  "/programs",
+  "/coach",
+  "/calisthenics",
+  "/run",
+  "/health",
+  "/tools",
+  "/postfach",
+  "/battle",
+  "/battle-league",
+  "/leaderboard",
+  "/season",
+  "/clubs",
+  "/mira-devices",
+  "/games",
+  "/gta6",
+  "/alarm",
+  "/browser",
+  "/profile",
+  "/settings/appearance",
+  "/settings/apps/mira",
+  "/settings/apps/health",
+  "/marketplace",
+  "/football",
+  "/sports",
+];
+
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.locator("h1").first()).toBeAttached();
+  await expect(page.locator(".studio-pending")).toHaveCount(0);
+}
+
+/** What axe-core finds on the page, one line per element. */
+async function findings(page: Page) {
+  await page.addScriptTag({ path: axeFile });
+  const { violations } = await page.evaluate(
+    () =>
+      (globalThis as unknown as { axe: typeof import("axe-core") }).axe.run(document, {
+        resultTypes: ["violations"],
+        // The frame of a foreign page in the Alo browser is not ours.
+        iframes: false,
+        // Wants the whole text of a row in its name; `misnamed` checks what someone would say.
+        rules: { "label-content-name-mismatch": { enabled: false } },
+      }) as Promise<AxeResults>,
+  );
+  return violations.flatMap(({ id, nodes }) =>
+    nodes.map((node) => `${id}: ${node.target.join(" ")} ${node.failureSummary ?? ""}`),
+  );
+}
+
+/** Controls whose first visible words are missing in their name, so voice control misses them. */
+const misnamed = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("a[aria-label], button[aria-label]")].flatMap((control) => {
+      if (!control.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return [];
+      const texts = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+      for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+        // Arrows and other signs around the words are not spoken.
+        const words = (node.textContent ?? "").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+        const unspoken = node.parentElement?.closest('[aria-hidden="true"], .sr-only');
+        if (unspoken || !node.parentElement?.checkVisibility() || !/\p{L}{3}/u.test(words))
+          continue;
+        const name = control.getAttribute("aria-label") ?? "";
+        return name.toLowerCase().includes(words.toLowerCase()) ? [] : [`${words} ≠ ${name}`];
+      }
+      return [];
+    }),
+  );
+
+for (const [scheme, theme] of [
+  ["light", "glacier"],
+  ["dark", "glacier"],
+  // The brightest accent on white is the hardest case for text in the accent colour.
+  ["light", "contrast"],
+] as const)
+  for (const half of [0, 1])
+    test(`pages have readable text, names and landmarks (${theme}, ${scheme}, ${half + 1}/2)`, async ({
+      member: page,
+    }) => {
+      test.setTimeout(150_000);
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.addInitScript(
+        ([mode, name]) => {
+          localStorage.setItem("alo-theme-mode", mode);
+          localStorage.setItem("np-theme", name);
+        },
+        [scheme, theme],
+      );
+      for (const path of pages.filter((_, index) => index % 2 === half)) {
+        await open(page, path);
+        expect.soft([...(await findings(page)), ...(await misnamed(page))], path).toEqual([]);
+      }
+    });
+
+test("the skip link leads into the content of every page", async ({ member: page }) => {
+  test.setTimeout(120_000);
+  for (const path of ["/training", "/chat", "/ai", "/browser", "/mira-devices", "/marketplace"]) {
+    await page.goto(path);
+    const content = page.locator('main:visible, [role="main"]:visible').first();
+    await expect(content).toBeVisible();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const link = page.getByRole("link", { name: "Zum Inhalt springen" });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect(content, path).toBeFocused();
+    await page.keyboard.press("Tab");
+    expect(
+      await content.evaluate((element) => element.contains(document.activeElement)),
+      path,
+    ).toBe(true);
+  }
+});
+
+test("Ctrl+K puts the cursor into the search and Escape gives the focus back", async ({
+  member: page,
+}) => {
+  await open(page, "/training");
+  const start = page.getByRole("link", { name: "Training nach Plan starten" });
+  await start.focus();
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("searchbox", { name: "Überall suchen" })).toBeFocused({
+      timeout: 1_000,
+    });
+  }).toPass();
+  await page.keyboard.press("Escape");
+  await expect(start).toBeFocused();
+});
+
+test("the keyboard focus never stops underneath the bottom bars", async ({ member: page }) => {
+  for (const path of ["/training", "/battle", "/calisthenics", "/profile"]) {
+    await open(page, path);
+    const hidden: string[] = [];
+    for (let step = 0; step < 40; step++) {
+      await page.keyboard.press("Tab");
+      const covered = await page.evaluate(() => {
+        const element = document.activeElement;
+        if (!element || element === document.body) return null;
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const top = document.elementFromPoint(x + width / 2, y + Math.min(height / 2, 200));
+        const bar = top?.closest("nav");
+        return bar && !bar.contains(element) ? element.textContent : null;
+      });
+      if (covered) hidden.push(covered);
+    }
+    expect(hidden, path).toEqual([]);
+  }
+});
+
+test("text at twice the size still fits the width of a phone", async ({ member: page }) => {
+  test.setTimeout(150_000);
+  for (const path of pages) {
+    await open(page, path);
+    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    await expect
+      .soft(async () => {
+        const extra = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(extra, path).toBeLessThanOrEqual(0);
+      })
+      .toPass({ timeout: 3_000 });
+  }
+});

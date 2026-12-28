@@ -21,6 +21,20 @@
   --studio-muted: light-dark(#586170, #b8b8b8);
   --studio-line: color-mix(in srgb, var(--studio-ink) 11%, transparent);
   --studio-accent: var(--primary);
+  /* The accent is chosen for areas and buttons. As text it keeps its hue, but becomes as dark
+     (light mode) or as bright (dark mode) as reading needs: at least 4.5:1 in every theme. */
+  --accent-text: light-dark(
+    oklch(from var(--studio-accent) min(l, 0.5) c h),
+    oklch(from var(--studio-accent) max(l, 0.74) c h)
+  );
+  --menu-accent-text: light-dark(
+    oklch(from var(--menu-accent) min(l, 0.5) c h),
+    oklch(from var(--menu-accent) max(l, 0.74) c h)
+  );
+  --danger-text: light-dark(
+    oklch(from var(--destructive) min(l, 0.5) c h),
+    oklch(from var(--destructive) max(l, 0.74) c h)
+  );
   --studio-wash: color-mix(in srgb, var(--studio-accent) 10%, var(--studio-panel));
   --studio-lift:
     0 2px 4px light-dark(#101a3004, transparent), 0 12px 36px light-dark(#101a3009, transparent);
@@ -77,7 +91,58 @@ html:root .alo-module-surface :is(input, textarea):focus-visible {
   }
 }
 html:root body :is(.text-primary, .studio-switch, .studio-greeting span):not(.bg-primary) {
-  color: color-mix(in srgb, var(--studio-accent) 48%, var(--studio-ink)) !important;
+  --accent-soft: color-mix(in srgb, var(--studio-accent) 48%, var(--studio-ink));
+  color: light-dark(oklch(from var(--accent-soft) min(l, 0.5) c h), var(--accent-soft)) !important;
+}
+html:root body .text-destructive {
+  color: var(--danger-text);
+}
+/* Bright status colours are made for dark pages. On a light page they keep their hue, but
+   become dark enough to read. */
+:is(.text-amber-300, .text-amber-400) {
+  --tone: var(--color-amber-400);
+}
+.text-yellow-400 {
+  --tone: var(--color-yellow-400);
+}
+:is(.text-orange-300, .text-orange-400) {
+  --tone: var(--color-orange-400);
+}
+:is(.text-red-400, .text-rose-500) {
+  --tone: var(--color-red-400);
+}
+:is(.text-emerald-300, .text-emerald-400, .text-emerald-500, .text-green-400) {
+  --tone: var(--color-emerald-400);
+}
+:is(.text-cyan-400, .text-cyan-500, .text-sky-400, .text-blue-400) {
+  --tone: var(--color-sky-400);
+}
+:is(.text-violet-400, .text-purple-400, .text-pink-400) {
+  --tone: var(--color-violet-400);
+}
+html:root
+  body
+  :is(
+    .text-amber-300,
+    .text-amber-400,
+    .text-yellow-400,
+    .text-orange-300,
+    .text-orange-400,
+    .text-red-400,
+    .text-rose-500,
+    .text-emerald-300,
+    .text-emerald-400,
+    .text-emerald-500,
+    .text-green-400,
+    .text-cyan-400,
+    .text-cyan-500,
+    .text-sky-400,
+    .text-blue-400,
+    .text-violet-400,
+    .text-purple-400,
+    .text-pink-400
+  ) {
+  color: light-dark(oklch(from var(--tone) min(l, 0.5) c h), var(--tone));
 }
 html:root body .studio-alarm-scene p.text-primary {
   color: white !important;

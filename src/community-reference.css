@@ -106,7 +106,7 @@ html[data-design-style="performance"] .community-room-avatar {
   width: 3rem;
   height: 3rem;
   background: color-mix(in srgb, var(--primary) 16%, var(--card));
-  color: color-mix(in srgb, var(--primary) 65%, var(--foreground));
+  color: var(--accent-text);
   font-size: 0.95rem;
 }
 html[data-design-style="performance"]

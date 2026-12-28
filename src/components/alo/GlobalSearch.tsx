@@ -386,6 +386,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
         <input
           type="search"
           aria-label="Überall suchen"
+          autoFocus
           value={query}
           onChange={(e) => {
             request.current += 1;

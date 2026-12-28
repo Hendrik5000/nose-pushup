@@ -107,7 +107,6 @@ export function Gta6Hub({ userId }: { userId: string }) {
               to="/gta6"
               hash={entry.id === "home" ? "" : entry.id}
               aria-current={section === entry.id ? "page" : undefined}
-              aria-label={entry.id === "collections" ? "Sammlungen" : undefined}
             >
               {entry.id === "home" ? "Start" : entry.id === "collections" ? "Sammeln" : entry.label}
             </Link>

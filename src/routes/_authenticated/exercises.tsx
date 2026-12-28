@@ -304,7 +304,7 @@ function ExercisesPage() {
       </DesignView>
       <DesignView variant="classic">
         <main className="classic-only alo-tablet-training alo-exercises-page mx-auto grid min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
-          <header className="flex items-center justify-between lg:col-span-2">
+          <header className="flex flex-wrap items-center justify-between lg:col-span-2">
             <Link
               to="/"
               className="text-xs uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground transition"

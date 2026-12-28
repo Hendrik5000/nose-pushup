@@ -133,7 +133,7 @@ main[data-preferences] .preferences-sidebar {
 }
 .preferences-sidebar a[aria-current="page"] {
   background: var(--pref-tint);
-  color: var(--menu-accent);
+  color: var(--menu-accent-text);
 }
 .settings-flow,
 main[data-app-preferences],
@@ -155,7 +155,7 @@ main:is([data-preferences="mira"], [data-preferences="health"]) > div {
   min-height: 44px;
   font-size: 0.81rem;
   font-weight: 650;
-  color: var(--menu-accent);
+  color: var(--menu-accent-text);
 }
 main[data-preferences] [data-preference] {
   padding: clamp(17px, 3vw, 30px);
@@ -211,7 +211,7 @@ main[data-preferences] [data-preference] > :is(h2, h3),
   outline-color: light-dark(#000, #fff);
 }
 .preferences-tours li::marker {
-  color: var(--studio-accent);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 .preferences-tours {
@@ -267,7 +267,7 @@ main[data-preferences] [data-preference] > :is(h2, h3),
   box-shadow: 0 2px 8px #0001;
 }
 .navigation-layout-picker .homebar-preview-nav svg:first-child {
-  color: var(--studio-accent);
+  color: var(--accent-text);
 }
 .navigation-layout-picker [data-preview-layout="floating"] .homebar-preview-nav {
   margin-inline: 10%;

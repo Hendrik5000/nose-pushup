@@ -7,10 +7,14 @@ html:root body main.alo-rank-compact {
 }
 html:root body main.alo-rank-compact .alo-rank-header {
   display: grid;
-  grid-template-columns: minmax(0, 5rem) minmax(0, 1fr) minmax(0, 5rem);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  gap: 0.5rem;
   align-items: center;
   min-height: 48px;
   margin-bottom: 12px;
+}
+.alo-rank-header > :first-child {
+  justify-self: start;
 }
 html:root body main.alo-rank-compact .alo-rank-header h1 {
   margin: 0;

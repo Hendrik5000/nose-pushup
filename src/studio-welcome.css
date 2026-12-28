@@ -179,7 +179,7 @@
 }
 
 .studio-access .studio-switch {
-  color: var(--studio-accent);
+  color: var(--accent-text);
   margin-top: 8px;
 }
 

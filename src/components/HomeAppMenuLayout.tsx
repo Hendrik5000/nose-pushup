@@ -39,7 +39,6 @@ export function HomeAppMenuLayout({
 
   return (
     <main
-      id="alo-hauptinhalt"
       className={`alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full flex-col ${widthClass}`}
       aria-labelledby={showHeader ? "home-app-menu-title" : undefined}
       data-alo-menu-surface="true"
@@ -48,7 +47,7 @@ export function HomeAppMenuLayout({
         <header className="flex items-start justify-between gap-6 border-b border-border/60 pb-6">
           <div className="min-w-0">
             {eyebrow && (
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--menu-accent)]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--menu-accent-text)]">
                 {eyebrow}
               </p>
             )}

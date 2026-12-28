@@ -39,6 +39,7 @@ import { readLocal } from "@/lib/local-store";
 import { applyMenuAccent, getStoredMenuAccent, MENU_ACCENT_STORAGE_KEY } from "@/lib/menu-accent";
 import { applyDesignStyle, getStoredDesignStyle } from "@/lib/design-style";
 import { applyNavigationLayout, getStoredNavigationLayout } from "@/lib/navigation-layout";
+import { skipToContent } from "@/lib/skip-to-content";
 import { swipeScreenFromPath } from "@/lib/module-navigation";
 import { clearProviderStorage, clearSensitiveClientStorage } from "@/lib/sensitive-storage";
 import { clearProviderMemory } from "@/lib/ai-provider-memory";
@@ -216,7 +217,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {/* Alo 1.239: Skip-Link für Tastaturnutzung, Ziel ist das Hauptinhalts-Element. */}
-        <a href="#alo-hauptinhalt" className="alo-skip-link">
+        <a href="#alo-hauptinhalt" className="alo-skip-link" onClick={skipToContent}>
           Zum Inhalt springen
         </a>
         {children}
@@ -453,6 +454,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <div
         key={routeKey}
+        id="alo-hauptinhalt"
         className={routeKey === "alo-swipe-screens" ? "alo-swipe-route" : "route-enter"}
       >
         <Outlet />

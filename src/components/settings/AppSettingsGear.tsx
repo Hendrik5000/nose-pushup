@@ -19,7 +19,7 @@ export function AppSettingsGear({
       aria-label={`${app.title}-Einstellungen öffnen`}
       title={`${app.title}-Einstellungen`}
       className={cn(
-        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--menu-accent-border)] bg-[var(--menu-accent-soft)] text-[var(--menu-accent)] transition hover:border-[var(--menu-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]",
+        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--menu-accent-border)] bg-[var(--menu-accent-soft)] text-[var(--menu-accent-text)] transition hover:border-[var(--menu-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]",
         className,
       )}
     >

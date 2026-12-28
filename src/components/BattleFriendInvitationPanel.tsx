@@ -322,8 +322,11 @@ export function BattleFriendInvitationPanel({
       </p>
 
       <div className="mt-5 rounded-2xl border border-border bg-background/50 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h3 id="battle-invitation-inbox-title" className="text-sm font-semibold">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3
+            id="battle-invitation-inbox-title"
+            className="min-w-0 text-sm font-semibold wrap-anywhere"
+          >
             Battle-Einladungs-Postfach
           </h3>
           <span className="text-xs text-muted-foreground">

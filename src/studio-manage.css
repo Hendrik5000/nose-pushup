@@ -55,7 +55,7 @@
 .manage-kicker {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--mg-accent);
+  color: var(--accent-text);
 }
 .manage-count {
   background: var(--mg-soft);
@@ -94,7 +94,7 @@
   font-weight: 600;
 }
 .manage-providers details a {
-  color: var(--mg-accent);
+  color: var(--accent-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }

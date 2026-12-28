@@ -312,9 +312,9 @@ export function MiraDevicesPage() {
   }
 
   return (
-    <div className="manage-devices mx-auto w-full max-w-4xl px-4 pb-24 pt-6">
+    <main className="manage-devices mx-auto w-full max-w-4xl px-4 pb-24 pt-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 wrap-anywhere">
           <p className="manage-kicker">Mira · Geräte</p>
           <h1 className="text-xl font-bold">Gerätesteuerung</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -466,7 +466,7 @@ export function MiraDevicesPage() {
             }
             aria-label="Gerätename"
             maxLength={80}
-            className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm"
+            className="min-h-11 min-w-0 flex-1 basis-56 rounded-xl border border-border bg-background px-3 text-sm"
           />
           <button
             type="submit"
@@ -711,7 +711,7 @@ export function MiraDevicesPage() {
           </ol>
         )}
       </section>
-    </div>
+    </main>
   );
 }
 

@@ -51,7 +51,7 @@ export function CaliCheckin({ existing, onSave }: Props) {
 
       {/* Energie */}
       <div className="mb-4">
-        <div className="mb-1.5 flex items-center justify-between">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3">
           <span className="text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
             Energielevel
           </span>
@@ -81,7 +81,7 @@ export function CaliCheckin({ existing, onSave }: Props) {
 
       {/* Gelenkschmerz */}
       <div className="mb-4">
-        <div className="mb-1.5 flex items-center justify-between">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3">
           <span className="text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
             Gelenke / Schmerz
           </span>

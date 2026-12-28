@@ -21,7 +21,7 @@ export function CaliSkillTree({ path, bests }: Props) {
       {/* Path Header */}
       <div className="flex items-center gap-2 mb-1">
         <span className="text-2xl">{path.icon}</span>
-        <h3 className="text-base font-bold tracking-tight">{path.name}</h3>
+        <h2 className="text-base font-bold tracking-tight">{path.name}</h2>
         <span className="ml-auto text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
           {path.skills.filter((s) => getSkillStatus(bests, s) === "mastered").length}/
           {path.skills.length} gemeistert
@@ -83,7 +83,7 @@ function SkillCard({
       data-fit-status={status}
       className={`cali-skill-card relative flex items-start gap-3 rounded-2xl border p-4 transition ${
         isLocked
-          ? "border-border/50 bg-card/20 opacity-60"
+          ? "border-dashed border-border bg-card/20"
           : isMastered
             ? "border-primary/40 bg-primary/8"
             : isRecommended
@@ -109,7 +109,9 @@ function SkillCard({
                 : "border-border bg-background/50"
           }`}
         >
-          {isLocked ? "🔒" : isMastered ? "✅" : skill.icon}
+          <span aria-hidden="true" className={isLocked ? "opacity-60" : undefined}>
+            {isLocked ? "🔒" : isMastered ? "✅" : skill.icon}
+          </span>
         </div>
 
         <div className="min-w-0 flex-1">
@@ -176,7 +178,7 @@ function SkillCard({
             params={{ skillId: skill.id }}
             className={`shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold transition active:scale-[0.97] ${
               isMastered
-                ? "border-primary/30 bg-primary/8 text-primary/70 hover:bg-primary/15"
+                ? "border-primary/30 bg-primary/8 text-primary hover:bg-primary/15"
                 : "border-primary/30 bg-primary/15 text-primary hover:bg-primary/25"
             }`}
           >

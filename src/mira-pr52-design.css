@@ -249,7 +249,7 @@ html:root[data-design-style] .alo-mira-sketch-page .mira-chat-welcome-mark {
   border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
   border-radius: 50%;
   background: color-mix(in srgb, var(--primary) 10%, var(--card));
-  color: var(--primary);
+  color: var(--accent-text);
 }
 
 html:root[data-design-style] .alo-mira-sketch-page .mira-chat-welcome-mark svg {

@@ -117,7 +117,7 @@ html body .alo-site-directory-page header h1 {
 .studio-globe {
   width: 92px;
   margin: 12px auto 24px;
-  color: color-mix(in srgb, var(--studio-accent) 72%, var(--studio-ink));
+  color: var(--accent-text);
 }
 html body .studio-web form {
   border-radius: 99px;

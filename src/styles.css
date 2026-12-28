@@ -1137,6 +1137,10 @@ html[data-navigation-layout="floating"] {
   --homebar-top-space: 0px;
   --homebar-bottom-space: calc(6rem + env(safe-area-inset-bottom));
 }
+/* Moving through a page with the keyboard must not stop underneath the bottom bar. */
+html {
+  scroll-padding-bottom: calc(var(--homebar-bottom-space) + 0.5rem);
+}
 .authenticated-shell {
   padding-top: var(--homebar-top-space);
   padding-bottom: var(--homebar-bottom-space);
@@ -1401,7 +1405,7 @@ html[data-design-style="performance"] .plan-metric-value {
   font-family: var(--design-heading-font);
   font-size: clamp(1.65rem, 5vw, 2.5rem);
   line-height: 1.1;
-  color: var(--primary);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 html[data-design-style="performance"] .counting-mode {
@@ -1445,7 +1449,7 @@ html[data-design-style="performance"][data-navigation-layout="floating"] .homeba
     inset 0 1px 0 color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 html[data-design-style="performance"] .homebar-link[aria-current="page"] {
-  color: var(--primary);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--primary) 12%, var(--card));
   box-shadow: none;
 }
@@ -1602,7 +1606,7 @@ html[data-design-style="legacy-performance"] .plan-metric-value {
   font-family: var(--design-heading-font);
   font-size: clamp(1.65rem, 5vw, 2.5rem);
   line-height: 1.1;
-  color: var(--primary);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 html[data-design-style="legacy-performance"] .counting-mode {
@@ -1646,7 +1650,7 @@ html[data-design-style="legacy-performance"][data-navigation-layout="floating"] 
     inset 0 1px 0 color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 html[data-design-style="legacy-performance"] .homebar-link[aria-current="page"] {
-  color: var(--primary);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--primary) 12%, var(--card));
   box-shadow: none;
 }
@@ -1823,7 +1827,7 @@ html[data-navigation-visible]:not([data-navigation-expanded="true"])[data-naviga
 }
 .settings-category-icon {
   background: var(--menu-accent-soft);
-  color: var(--menu-accent);
+  color: var(--menu-accent-text);
 }
 .settings-app-row:hover {
   border-color: var(--menu-accent-border);
@@ -1835,11 +1839,11 @@ html[data-navigation-visible]:not([data-navigation-expanded="true"])[data-naviga
   box-shadow: inset 0 -2px 0 var(--menu-accent);
 }
 .app-homebar .homebar-link[aria-current="page"] .homebar-icon {
-  color: var(--menu-accent);
+  color: var(--menu-accent-text);
 }
 html[data-navigation-layout="top-tabs"] .app-homebar .homebar-link[aria-current="page"] {
   border-bottom-color: var(--menu-accent);
-  color: var(--menu-accent);
+  color: var(--menu-accent-text);
   background: transparent;
 }
 [data-alo-menu-surface="true"] > header {
@@ -2472,6 +2476,10 @@ html[data-alo-text-scale="gross"] {
 html[data-alo-text-scale="xxl"] {
   font-size: 125%;
 }
+/* Long German words get a hyphen instead of an arbitrary cut when the text is large. */
+html[data-alo-text-scale] :is(h1, h2, h3) {
+  hyphens: auto;
+}
 html[data-alo-motion="reduced"] *,
 html[data-alo-motion="reduced"] *::before,
 html[data-alo-motion="reduced"] *::after {
@@ -2506,6 +2514,10 @@ html[data-alo-contrast="hoch"] *:focus-visible {
   color: var(--color-primary-foreground, #fff);
   font-weight: 600;
   text-decoration: none;
+}
+/* The content is not a control: after "Zum Inhalt springen" it holds the focus without a frame. */
+html body :is(main, [role="main"])[tabindex="-1"]:focus-visible {
+  outline: none !important;
 }
 
 /* Alo 1.242: Ziffern mit gleicher Laufweite für Statistiken und Zähler. */

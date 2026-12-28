@@ -155,7 +155,9 @@ html:root body main.alo-health-compact.alo-health-page {
   --studio-panel: var(--health-panel);
   --studio-ink: var(--health-ink);
   --studio-accent: var(--health-ink);
+  --accent-text: var(--health-ink);
   --menu-accent: var(--health-ink);
+  --menu-accent-text: var(--health-ink);
   --primary: var(--health-ink);
   --ring: var(--health-ink);
   --foreground: var(--health-ink);

@@ -58,7 +58,7 @@
 
 .mira-inline-dictation-control--confirm {
   border-color: color-mix(in srgb, var(--primary) 40%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--primary) 12%, transparent);
 }
 

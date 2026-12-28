@@ -1077,7 +1077,7 @@ html[data-design-style] .app-homebar .homebar-link {
     transform var(--alo-motion-fast) var(--alo-ease);
 }
 html[data-design-style] .app-homebar .homebar-link[aria-current="page"] {
-  color: var(--primary);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--primary) 12%, transparent);
 }
 html[data-design-style] .alo-site-directory-page {
@@ -1119,7 +1119,7 @@ html[data-design-style] .alo-page-sidebar .alo-page-sidebar-link {
 }
 html[data-design-style] .alo-page-sidebar .alo-page-sidebar-link[data-active="true"] {
   background: color-mix(in srgb, var(--primary) 12%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
   box-shadow: none;
 }
 html[data-design-style] [role="menu"][data-state="open"],
@@ -1206,7 +1206,7 @@ html[data-design-style] .alo-page-sidebar-mark {
   border-radius: 0.85rem;
   background: color-mix(in srgb, var(--primary) 10%, var(--card));
   box-shadow: none;
-  color: var(--primary);
+  color: var(--accent-text);
 }
 html[data-design-style] .alo-page-sidebar [data-sidebar="group-label"] {
   padding-block: 0.8rem 0.45rem;
@@ -1230,7 +1230,7 @@ html[data-design-style] .alo-page-sidebar .alo-page-sidebar-link:hover {
 html[data-design-style] .alo-page-sidebar .alo-page-sidebar-link[data-active="true"] {
   border-color: transparent;
   background: color-mix(in srgb, var(--primary) 11%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
   box-shadow: none;
 }
 html[data-design-style] .alo-page-sidebar .alo-page-sidebar-quick-action {
@@ -1458,7 +1458,7 @@ html[data-design-style] .sport-area-menu .sport-area-link {
 }
 html[data-design-style] .sport-area-menu .sport-area-link[aria-current="page"] {
   background: color-mix(in srgb, var(--primary) 11%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
 }
 html[data-design-style] .sport-area-menu .sport-area-link:hover {
   border-color: color-mix(in srgb, var(--border) 70%, transparent);

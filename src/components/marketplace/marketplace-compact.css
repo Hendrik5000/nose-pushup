@@ -118,6 +118,7 @@ html:root
   --color-primary-foreground: var(--primary-foreground);
   --ring: var(--primary);
   --studio-accent: var(--primary);
+  --accent-text: var(--primary);
   --studio-paper: light-dark(#fff, #000);
   --studio-ink: light-dark(#161616, #f3f3f3);
   --studio-panel: light-dark(#f4f4f4, #171717);

@@ -190,7 +190,7 @@ html[data-design-style="performance"] .ai-welcome-mark {
   height: 3.5rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--primary) 14%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 
@@ -238,7 +238,7 @@ html[data-design-style="performance"] .ai-starter-card > svg {
   flex: 0 0 auto !important;
   width: 1.3rem !important;
   height: 1.3rem !important;
-  color: var(--primary);
+  color: var(--accent-text);
 }
 
 html[data-design-style="performance"] .sport-ai-chat-mode .ai-starter-card > span,
