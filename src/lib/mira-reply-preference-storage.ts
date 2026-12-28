@@ -51,7 +51,8 @@ export function saveMiraReplyPreferences(
       const actual = normalizeMiraReplyPreferences(
         JSON.parse(window.localStorage.getItem(key(userId)) ?? "null"),
       );
-      if (actual.length !== expected.length || actual.language !== expected.language) return false;
+      if (JSON.stringify(actual) !== JSON.stringify(normalizeMiraReplyPreferences(expected)))
+        return false;
     }
     window.localStorage.setItem(key(userId), JSON.stringify(normalizeMiraReplyPreferences(value)));
   } catch {
@@ -73,7 +74,8 @@ export function resetMiraReplyPreference(
   field: MiraReplyPreferenceField,
   expected: MiraReplyPreferences,
 ): boolean {
-  if (field !== "length" && field !== "language") return false;
+  if (field !== "length" && field !== "language" && field !== "address" && field !== "tone")
+    return false;
   const defaults = normalizeMiraReplyPreferences(null);
   return saveMiraReplyPreferences(
     userId,
