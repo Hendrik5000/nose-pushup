@@ -159,7 +159,7 @@ test("server and Admin UI re-check Admin access and require a visible, explicit 
 
 test("Postfach digest content wraps long words and nearby controls meet mobile touch sizing", () => {
   assert.match(postfachPage, /\[overflow-wrap:anywhere\]/);
-  assert.match(postfachPage, /min-h-11 shrink-0 items-center rounded-full/);
+  assert.match(postfachPage, /<AppPageHeader/);
   assert.match(postfachPage, /min-h-11 rounded-full border border-primary\/40 px-4/);
 });
 

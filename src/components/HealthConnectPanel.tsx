@@ -127,8 +127,8 @@ export function HealthConnectPanel() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-border bg-secondary/30 p-4">
+    <div className="space-y-5">
+      <div>
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="text-xs text-muted-foreground">Google Health Connect</div>
@@ -147,7 +147,7 @@ export function HealthConnectPanel() {
         </div>
 
         {summary && (
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+          <div className="mt-3 grid grid-cols-3 gap-2">
             <Metric label="Schritte" value={summary.steps?.toLocaleString("de-DE") ?? "—"} />
             <Metric
               label="kcal"
@@ -168,7 +168,7 @@ export function HealthConnectPanel() {
           type="button"
           disabled={busy}
           onClick={onPermissions}
-          className="rounded-xl border border-primary/40 bg-primary/10 px-3 py-2.5 text-sm font-semibold text-primary disabled:opacity-60"
+          className={`min-h-11 rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-60 ${status.hasBridge ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"}`}
         >
           Zugriff einrichten
         </button>
@@ -177,7 +177,7 @@ export function HealthConnectPanel() {
             type="button"
             disabled={busy}
             onClick={onSync}
-            className="rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+            className="min-h-11 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
           >
             {busy ? "…" : "Jetzt aktualisieren"}
           </button>
@@ -185,14 +185,14 @@ export function HealthConnectPanel() {
         <button
           type="button"
           onClick={openHealthConnectApp}
-          className="rounded-xl border border-border bg-secondary/50 px-3 py-2.5 text-sm font-semibold"
+          className="min-h-11 rounded-full bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground"
         >
           Health Connect öffnen
         </button>
         <button
           type="button"
           onClick={openHealthConnectPlayStore}
-          className="rounded-xl border border-border bg-secondary/50 px-3 py-2.5 text-sm font-semibold"
+          className="min-h-11 rounded-full bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground"
         >
           Play Store
         </button>
@@ -214,8 +214,8 @@ export function HealthConnectPanel() {
       )}
 
       {!status.hasBridge && (
-        <div className="rounded-2xl border border-border bg-background/40 p-3">
-          <div className="mb-2 text-xs text-muted-foreground">Werte manuell übernehmen</div>
+        <div className="border-t border-border pt-4">
+          <div className="mb-3 text-sm font-semibold">Werte manuell übernehmen</div>
           <div className="grid grid-cols-3 gap-2">
             <input
               type="number"
@@ -224,7 +224,7 @@ export function HealthConnectPanel() {
               placeholder="Schritte"
               value={steps}
               onChange={(e) => setSteps(e.target.value)}
-              className="rounded-xl border border-border bg-background/60 px-2 py-2 text-sm outline-none focus:border-primary"
+              className="min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-base"
             />
             <input
               type="number"
@@ -233,7 +233,7 @@ export function HealthConnectPanel() {
               placeholder="kcal"
               value={kcal}
               onChange={(e) => setKcal(e.target.value)}
-              className="rounded-xl border border-border bg-background/60 px-2 py-2 text-sm outline-none focus:border-primary"
+              className="min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-base"
             />
             <input
               type="number"
@@ -242,14 +242,14 @@ export function HealthConnectPanel() {
               placeholder="Schlaf h"
               value={sleepH}
               onChange={(e) => setSleepH(e.target.value)}
-              className="rounded-xl border border-border bg-background/60 px-2 py-2 text-sm outline-none focus:border-primary"
+              className="min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-base"
             />
           </div>
           <button
             type="button"
             disabled={busy}
             onClick={onManualSave}
-            className="mt-2 w-full rounded-xl border border-border px-3 py-2 text-sm font-medium disabled:opacity-60"
+            className="mt-3 min-h-11 w-full rounded-full bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground disabled:opacity-60"
           >
             Werte speichern
           </button>
@@ -257,7 +257,7 @@ export function HealthConnectPanel() {
       )}
 
       {!status.hasBridge && (
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           Ohne Android-App-Verbindung werden Werte nicht automatisch aus Health Connect übernommen.
           Trage sie hier ein und speichere sie selbst.
         </p>
@@ -282,9 +282,9 @@ export function HealthConnectPanel() {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-border/80 bg-background/40 px-2 py-2">
+    <div>
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-0.5 text-sm font-semibold tabular-nums">{value}</div>
+      <div className="mt-0.5 text-lg font-semibold tabular-nums">{value}</div>
     </div>
   );
 }

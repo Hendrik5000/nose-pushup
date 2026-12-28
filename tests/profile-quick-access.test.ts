@@ -10,7 +10,7 @@ const topNav = read("components/TopNav.tsx");
 
 test("settings hub uses direct home and back actions while shared Alo sidebar retains its destinations", () => {
   assert.doesNotMatch(profile, /AloPageSidebarTrigger|SettingsActionsSidebar/);
-  assert.match(profile, /aria-label="Zur Alo-Startseite"/);
+  assert.match(profile, /<AppPageHeader[\s\S]*?back=\{\s*sectionId \?[\s\S]*?: undefined\s*\}/);
   assert.match(profile, /aria-label="Zurück zu Einstellungen"/);
   assert.match(profileRoute, /return <ProfilePage \/>/);
   assert.doesNotMatch(profileRoute, /AloPageSidebar/);

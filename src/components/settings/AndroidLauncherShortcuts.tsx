@@ -30,7 +30,7 @@ export function AndroidLauncherShortcuts() {
   }
 
   return (
-    <details className="mt-4 rounded-2xl bg-card/60 px-3">
+    <details className="border-t border-border">
       <AloDisclosureSummary
         title="Android-Verknüpfungen"
         meta={

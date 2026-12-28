@@ -1,5 +1,5 @@
 html:root body main.alo-run-page .alo-run-console {
-  padding: clamp(8px, 2vw, 20px);
+  padding: clamp(8px, 2vw, 20px) 0;
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -107,4 +107,8 @@ html:root body main.alo-run-page .alo-run-disclosure {
     padding-inline: max(12px, env(safe-area-inset-left, 0px))
       max(12px, env(safe-area-inset-right, 0px));
   }
+}
+/* A run is being recorded: no dock, so a stray tap cannot end it. */
+html:root[data-alo-running] .alo-mobile-shell > .alo-shell-dock {
+  display: none;
 }

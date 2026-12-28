@@ -26,7 +26,10 @@ test("every field with an icon or a button draws one visible, theme-aware focus 
 });
 
 test("narrow settings preserve room for a readable title and retain a home action", () => {
-  assert.match(styles, /grid-template-columns: 2\.75rem minmax\(0, 1fr\) 2\.75rem;/);
-  assert.match(styles, /\.settings-header-profile-shortcut\s*\{\s*display: none;/);
+  const header = readFileSync(
+    new URL("../src/components/alo/alo-page-header.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(header, /minmax\(2\.75rem, 1fr\) minmax\(0, auto\) minmax\(2\.75rem, 1fr\)/);
   assert.match(styles, /html:root:has\(main\.alo-profile-page\) body\s*\{\s*min-width: 0;/);
 });

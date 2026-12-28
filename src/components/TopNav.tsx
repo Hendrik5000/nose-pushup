@@ -71,16 +71,6 @@ function getAppTabs(pathname: string): AppTabConfig | null {
       ],
     };
 
-  if (pathname === "/run")
-    return {
-      id: "run",
-      label: "Laufen",
-      tabs: [
-        tab("console", "Laufkonsole", Footprints, { hash: "run-console" }),
-        tab("history", "Letzte Läufe", History, { hash: "run-history" }),
-      ],
-    };
-
   if (
     ["/training", "/programs", "/exercises", "/coach", "/calisthenics"].includes(pathname) ||
     pathname.startsWith("/workout/") ||

@@ -75,10 +75,8 @@ test("settings have a single category hub and no repeated sidebar on detail page
   assert.doesNotMatch(page, /SettingsActionsSidebar|AloPageSidebarTrigger/);
   assert.doesNotMatch(flow, /<nav|scrollIntoView/);
   assert.match(page, /to="\/profile"[\s\S]*?aria-label="Zurück zu Einstellungen"/);
-  assert.equal(
-    (page.match(/<SettingsCategoryScreen subtitle=\{category\.subtitle\}>/g) ?? []).length,
-    2,
-  );
+  assert.equal((page.match(/<SettingsCategoryScreen>/g) ?? []).length, 2);
+  assert.equal((page.match(/subtitle=\{category\?\.subtitle\}/g) ?? []).length, 2);
   assert.match(page, /const groups = filterProfileSettingsGroups\(query\)/);
   assert.equal((page.match(/groups\.map\(\(group, index\) =>/g) ?? []).length, 1);
   assert.match(page, /data-settings-category-list="true"/);
@@ -142,7 +140,11 @@ test("Alo Coach shares responsive active training navigation across Classic and 
   assert.equal((route.match(/ariaLabel="Training"/g) ?? []).length, 2);
   assert.match(route, /lg:grid-cols-\[210px_minmax\(0,1fr\)\]/);
   assert.match(route, /lg:row-start-2/);
-  assert.match(route, /min-h-\[65dvh\]/);
+  // The field for writing stays above the dock instead of below the end of the window.
+  assert.match(
+    route,
+    /h-\[calc\(var\(--app-viewport-height,100dvh\)-var\(--homebar-bottom-space,0px\)/,
+  );
   assert.match(route, /<SuperAiPage userId=\{user\.id\} \/>/);
 });
 

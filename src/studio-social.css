@@ -12,7 +12,8 @@ html
     .social-pass,
     .social-friends,
     .social-ring,
-    .social-gym) {
+    .social-gym
+  ) {
   color: var(--studio-ink);
   & :is(h2, h3:not(article h3)) {
     font-size: 1.22rem !important;
@@ -35,7 +36,6 @@ html
   }
   & :is([data-self="true"], #social-my-rank, article[data-unread="true"]) {
     background: color-mix(in srgb, var(--studio-accent) 9%, var(--studio-panel)) !important;
-    box-shadow: inset 4px 0 var(--studio-accent) !important;
   }
   & :is(section, h2, div)[id] {
     scroll-margin-top: 7rem;
@@ -183,9 +183,6 @@ html body #battle-ranking {
     var(--studio-panel) 35%,
     color-mix(in srgb, var(--studio-accent) 15%, var(--studio-panel))
   ) !important;
-}
-#social-rivals li {
-  border-inline-start: 3px solid var(--studio-accent);
 }
 #social-rounds > div {
   flex-wrap: wrap;
@@ -343,7 +340,8 @@ html body .social-call {
       .alo-season-page,
       .alo-battle-league-page,
       .alo-clubs-page,
-      .social-gym)
+      .social-gym
+    )
     button:enabled {
     transition:
       scale 0.16s ease,
@@ -370,7 +368,8 @@ html body .social-call {
       .alo-season-page,
       .alo-battle-league-page,
       .alo-clubs-page,
-      .social-gym)
+      .social-gym
+    )
     * {
     animation: none !important;
     transition: none !important;

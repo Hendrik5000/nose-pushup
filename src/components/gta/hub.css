@@ -148,7 +148,6 @@ html body .studio-hub main :is(h1, h2, h3, legend, label) {
     letter-spacing: -0.04em;
   }
   &[data-section="garage"] article {
-    border-inline-start: 4px solid var(--coast-surf);
     background: linear-gradient(125deg, var(--studio-panel) 65%, var(--studio-wash));
   }
   &[data-section="garage"] article h3 {

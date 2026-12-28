@@ -165,8 +165,8 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
   const brandMeta = primary ? WATCH_BRANDS.find((b) => b.id === primary.brand) : null;
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-border bg-secondary/30 p-4">
+    <div className="space-y-5">
+      <div>
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="text-xs text-muted-foreground">Smartwatch</div>
@@ -175,7 +175,7 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
             </div>
             {primary && (
               <p className="mt-1 text-xs text-muted-foreground">
-                Letzter Sync: {formatRelativeSync(primary.lastSyncAt)}
+                Zuletzt aktualisiert: {formatRelativeSync(primary.lastSyncAt)}
                 {brandMeta ? ` · ${brandMeta.hint}` : ""}
               </p>
             )}
@@ -183,7 +183,7 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
         </div>
 
         {snapshot && (
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+          <div className="mt-3 grid grid-cols-3 gap-2">
             <Metric label="Schritte" value={snapshot.steps.toLocaleString("de-DE")} />
             <Metric label="kcal" value={String(snapshot.activeKcal)} />
             <Metric
@@ -195,17 +195,18 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
       </div>
 
       <div>
-        <div className="mb-2 text-xs text-muted-foreground">Gerät koppeln</div>
+        <div className="mb-3 text-sm font-semibold">Gerät koppeln</div>
         <div className="grid grid-cols-3 gap-2">
           {WATCH_BRANDS.map((b) => (
             <button
               key={b.id}
               type="button"
+              aria-pressed={brand === b.id}
               onClick={() => setBrand(b.id)}
-              className={`rounded-xl border px-2 py-2 text-[11px] font-medium transition ${
+              className={`min-h-11 rounded-full px-2 py-2 text-xs font-medium transition ${
                 brand === b.id
-                  ? "border-primary bg-primary/15 text-foreground"
-                  : "border-border bg-secondary/40 text-muted-foreground"
+                  ? "bg-foreground text-background"
+                  : "bg-secondary text-secondary-foreground"
               }`}
             >
               {b.label}
@@ -215,7 +216,7 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
         <button
           type="button"
           onClick={onPair}
-          className="mt-3 w-full rounded-xl border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-semibold text-primary"
+          className={`mt-3 min-h-11 w-full rounded-full px-4 py-2 text-sm font-semibold ${primary ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"}`}
         >
           {primary ? "Gerät aktualisieren" : "Uhr koppeln"}
         </button>
@@ -226,17 +227,17 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
           type="button"
           disabled={busy}
           onClick={onQuickSync}
-          className="rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+          className={`min-h-11 rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-60 ${primary ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}
         >
-          Sync
+          Synchronisieren
         </button>
         <button
           type="button"
           disabled={busy}
           onClick={() => fileRef.current?.click()}
-          className="rounded-xl border border-border bg-secondary/50 px-3 py-2.5 text-sm font-semibold"
+          className="min-h-11 rounded-full bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground"
         >
-          CSV / JSON
+          Datei importieren
         </button>
         <input
           ref={fileRef}
@@ -260,13 +261,13 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
             setMsg("Entkoppelt");
             refresh();
           }}
-          className="w-full text-center text-xs text-muted-foreground underline"
+          className="min-h-11 w-full text-center text-sm text-muted-foreground underline underline-offset-4"
         >
           Uhr entfernen
         </button>
       )}
 
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-xs leading-relaxed text-muted-foreground">
         Web-Apps können Watch-Sensoren nicht direkt lesen. Koppeln merkt dein Gerät; Sync läuft über
         Health Connect / Export (CSV, JSON) oder manuelle Werte. Auf Android: Samsung Health oder
         Google Health → Health Connect freigeben, dann hier importieren.
@@ -288,9 +289,9 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-border/80 bg-background/40 px-2 py-2">
+    <div>
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-0.5 text-sm font-semibold tabular-nums">{value}</div>
+      <div className="mt-0.5 text-lg font-semibold tabular-nums">{value}</div>
     </div>
   );
 }

@@ -351,7 +351,7 @@ test("every primary app offers a visible route back to the Alo home screen", () 
     ["src/routes/_authenticated/exercises.tsx", /to="\/"[\s\S]*?← Startseite/],
     [
       "src/routes/_authenticated/profile-page-impl.tsx",
-      /<Link\s+to="\/"\s+aria-label="Zur Alo-Startseite"[\s\S]*?<House\s+[^>]*aria-hidden="true"/,
+      /<AppPageHeader[\s\S]*?back=\{\s*sectionId \?[\s\S]*?: undefined\s*\}/,
     ],
   ] as const;
   for (const [relativePath, homeLinkPattern] of primaryPages) {
@@ -366,7 +366,7 @@ test("every authenticated section keeps a clearly named route to Alo Home", () =
     ["Mira", "src/components/mira/SuperAiPage.tsx", /mira-chat-home-action|<AloHomeLink/],
     ["Nexus Chat", "src/components/chat/NexusChatInfo.tsx", /aria-label="Zur Alo-Startseite"/],
     ["Übungen", "src/routes/_authenticated/exercises.tsx", home],
-    ["Profil", "src/routes/_authenticated/profile-page-impl.tsx", /Startseite/],
+    ["Profil", "src/routes/_authenticated/profile-page-impl.tsx", home],
     ["Smart Coach", "src/routes/_authenticated/coach.tsx", home],
     ["Health", "src/routes/_authenticated/health.tsx", home],
     ["Calisthenics", "src/routes/_authenticated/calisthenics.tsx", home],

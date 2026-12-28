@@ -26,7 +26,7 @@ test("discard resets draft only and retains explicit save path", () => {
   );
   assert.match(page, /type="button" className="alo-alarm-discard" onClick=\{discardChanges\}/);
   assert.match(page, /draft.pending \? "Geplant nach dem Speichern" : "Nächste reguläre Weckzeit"/);
-  assert.match(page, /type="checkbox"[\s\S]*?checked=\{enabled\}[\s\S]*?role="switch"/);
+  assert.match(page, /<Switch\s+id="alarm-enabled"[\s\S]*?checked=\{enabled\}/);
   assert.match(page, /saveAlarmSettings\(userId, next\)/);
 });
 

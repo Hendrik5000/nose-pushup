@@ -16,7 +16,7 @@ html:root body main.alo-sports-compact > header {
 }
 html:root body main.alo-sports-compact > header h1 {
   min-width: 0;
-  font-size: clamp(1.25rem, 3.5vw, 1.65rem);
+  font-size: var(--alo-page-title);
   line-height: 1.2;
 }
 html:root body main.alo-sports-compact .alo-sports-leagues {

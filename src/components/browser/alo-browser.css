@@ -1709,6 +1709,15 @@ html .alo-browser.alo-browser-shell {
       opacity: 0.32;
     }
 
+    /* The four signs are known from every browser; their names stay for screen readers. */
+    & .alo-context-tab-item > button > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
     & .alo-context-tab-item .homebar-icon {
       width: 23px;
       height: 23px;

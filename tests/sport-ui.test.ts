@@ -84,13 +84,13 @@ test("new page structures are shared across training, health, community, account
     if (page === "_authenticated/profile-page-impl.tsx") {
       assert.match(
         source,
-        /settings-page-header/,
-        `${page}: must keep its dedicated settings header`,
+        /<AppPageHeader\s+title=\{title\}/,
+        `${page}: must use the shared header`,
       );
-      assert.match(
-        source,
-        /settings-page-header-sport/,
-        `${page}: must keep the Performance header`,
+      assert.equal(
+        (source.match(/<SettingsPageHeader\s/g) ?? []).length,
+        2,
+        `${page}: both styles`,
       );
     } else {
       assert.match(source, /SportPageIntro/, `${page}: must use the new structural introduction`);

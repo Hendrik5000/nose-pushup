@@ -1,16 +1,8 @@
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import "@/studio-details.css";
 import "@/components/settings/alo-settings-surface.css";
 import { SettingsFlow } from "@/components/settings/SettingsFlow";
-import {
-  ArrowLeft,
-  ChevronDown,
-  House,
-  Search,
-  Volume2,
-  Vibrate,
-  Users,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, ChevronDown, Search, Volume2, Vibrate, Users, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   useCallback,
@@ -446,7 +438,11 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           data-preferences={sectionId ?? "overview"}
           className="classic-only mx-auto flex min-h-[100dvh] w-full flex-col gap-4 px-4 pt-5 pb-28 sm:px-8 alo-profile-page"
         >
-          <SettingsPageHeader sectionId={sectionId} title={category?.title ?? "Einstellungen"} />
+          <SettingsPageHeader
+            sectionId={sectionId}
+            title={category?.title ?? "Einstellungen"}
+            subtitle={category?.subtitle}
+          />
           <div
             className={
               sectionId && category
@@ -455,9 +451,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
             }
           >
             {sectionId && category ? (
-              <SettingsCategoryScreen subtitle={category.subtitle}>
-                {categoryContent}
-              </SettingsCategoryScreen>
+              <SettingsCategoryScreen>{categoryContent}</SettingsCategoryScreen>
             ) : (
               <>
                 <ProfileSummaryCard
@@ -486,7 +480,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           <SettingsPageHeader
             sectionId={sectionId}
             title={category?.title ?? "Einstellungen"}
-            sport
+            subtitle={category?.subtitle}
           />
           <div
             className={
@@ -496,9 +490,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
             }
           >
             {sectionId && category ? (
-              <SettingsCategoryScreen subtitle={category.subtitle}>
-                {categoryContent}
-              </SettingsCategoryScreen>
+              <SettingsCategoryScreen>{categoryContent}</SettingsCategoryScreen>
             ) : (
               <>
                 <ProfileSummaryCard
@@ -526,11 +518,11 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
 function SettingsPageHeader({
   sectionId,
   title,
-  sport = false,
+  subtitle,
 }: {
   sectionId?: ProfileSettingsCategoryId;
   title: string;
-  sport?: boolean;
+  subtitle?: string;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -538,34 +530,23 @@ function SettingsPageHeader({
   }, [sectionId, title]);
 
   return (
-    <header
-      className={`settings-page-header flex min-h-12 items-center justify-between gap-3 ${sport ? "settings-page-header-sport" : ""}`}
-      data-settings-page-header="true"
-    >
-      <div className="settings-nav-leading">
-        {sectionId ? (
+    <AppPageHeader
+      title={title}
+      titleRef={sectionId ? titleRef : undefined}
+      subtitle={subtitle}
+      back={
+        sectionId ? (
           <Link
             to="/profile"
             aria-label="Zurück zu Einstellungen"
-            className="settings-header-back inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card/70 text-foreground transition hover:border-[var(--menu-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
+            title="Zurück zu Einstellungen"
+            className="alo-page-header-button"
           >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            <ArrowLeft size={18} aria-hidden="true" />
           </Link>
-        ) : (
-          <Link
-            to="/"
-            aria-label="Zur Alo-Startseite"
-            className="settings-header-back inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
-          >
-            <House size={18} aria-hidden="true" />
-          </Link>
-        )}
-      </div>
-      <h1 ref={titleRef} tabIndex={sectionId ? -1 : undefined}>
-        {title}
-      </h1>
-      <div className="settings-nav-trailing" aria-hidden="true" />
-    </header>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -767,11 +748,10 @@ function SettingsCategoryGroups({
   );
 }
 
-function SettingsCategoryScreen({ subtitle, children }: { subtitle: string; children: ReactNode }) {
+function SettingsCategoryScreen({ children }: { children: ReactNode }) {
   return (
-    <div className="settings-category-screen space-y-4" data-settings-category-screen="true">
-      <p className="px-1 text-sm leading-relaxed text-muted-foreground">{subtitle}</p>
-      <div className="space-y-3">{children}</div>
+    <div className="settings-category-screen space-y-3" data-settings-category-screen="true">
+      {children}
     </div>
   );
 }

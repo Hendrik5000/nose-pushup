@@ -84,13 +84,7 @@ html body [data-studio-football] [role="region"]:focus-visible {
 }
 
 /* Classic-Coach */
-html[data-design-style] body .alo-module-surface main[data-studio-coach] > header h1 {
-  font-size: 1rem;
-  line-height: 1.3;
-  letter-spacing: normal;
-}
 [data-studio-coach] [data-coach-thread] {
-  background: linear-gradient(var(--studio-wash), var(--studio-paper) 18rem);
   overflow-wrap: anywhere;
 }
 [data-studio-coach] .studio-prompts {
@@ -100,9 +94,9 @@ html[data-design-style] body .alo-module-surface main[data-studio-coach] > heade
 }
 [data-studio-coach] .studio-prompts button,
 [data-studio-coach] [data-speaker="assistant"] > div {
-  padding: 1rem;
+  padding: 0.75rem 1rem;
+  border: 0;
   background: var(--studio-panel);
-  box-shadow: var(--studio-lift);
   border-radius: 1rem;
   font-size: 0.95rem;
   line-height: 1.55;
@@ -173,27 +167,16 @@ main[data-preferences="profile"] label > span {
   font-size: 0.875rem;
   color: var(--studio-ink);
 }
-main[data-preferences="profile"] [role="status"],
+main[data-preferences="profile"] [role="status"] {
+  padding: 0.8rem 1rem;
+  background: var(--studio-wash);
+  color: var(--studio-ink);
+}
 main[data-preferences="training"] [role="status"] {
   padding: 0.8rem 1rem;
-  border-inline-start: 3px solid var(--studio-accent);
+  border-radius: 1rem;
   background: var(--studio-wash);
   color: var(--studio-ink);
-}
-main[data-preferences="training"] [data-preference] .grid:has(.tabular-nums) {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-}
-main[data-preferences="training"] .grid > div:has(.tabular-nums) {
-  background: var(--studio-wash);
-  padding: 0.9rem 0.5rem;
-  overflow-wrap: anywhere;
-}
-main[data-preferences="training"] .tabular-nums {
-  font-size: 1.35rem;
-  color: var(--studio-ink);
-}
-main[data-preferences="training"] [data-preference] div:has(> h3) {
-  border-inline-start: 4px solid var(--studio-accent);
 }
 main[data-preferences="notifications"] button[aria-pressed] {
   background: var(--studio-paper);
@@ -203,7 +186,6 @@ main[data-preferences="notifications"] button[aria-pressed] {
 main[data-preferences="notifications"] button[aria-pressed="true"],
 main[data-preferences="privacy"] [role="switch"][aria-checked="true"] {
   background: var(--studio-wash);
-  box-shadow: inset 4px 0 var(--studio-accent);
 }
 main[data-preferences="notifications"] div:has(> input[type="time"]) {
   flex-wrap: wrap;
@@ -225,7 +207,6 @@ main[data-preferences="privacy"] [data-preference] :is(button, a) {
 }
 main[data-preferences="privacy"] [data-preference] a {
   background: var(--studio-paper);
-  border-inline-start: 4px solid var(--studio-accent);
 }
 html
   body

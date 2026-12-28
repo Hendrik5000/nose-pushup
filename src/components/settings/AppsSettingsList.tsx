@@ -13,10 +13,7 @@ const APP_ICONS = {
 export function AppsSettingsList() {
   return (
     <>
-      <nav
-        aria-label="Apps mit eigenen Einstellungen"
-        className="overflow-hidden rounded-2xl border border-border/70 bg-card/70"
-      >
+      <nav aria-label="Apps mit eigenen Einstellungen">
         {APP_SETTINGS_ENTRIES.map((entry, index) => {
           const Icon = APP_ICONS[entry.id];
           const content = (

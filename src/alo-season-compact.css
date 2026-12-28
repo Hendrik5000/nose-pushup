@@ -21,12 +21,14 @@ html:root body main.alo-season-page.alo-season-compact {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-block: 5px 0;
-  padding-inline: 10px;
+  gap: 6px;
+  padding-inline: 14px;
   border-radius: 999px;
   background: var(--secondary);
   color: var(--secondary-foreground);
   font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .alo-season-fold {
   padding-block: 0;

@@ -86,6 +86,15 @@ function RunPage() {
     pausedRef.current = paused;
   }, [paused]);
 
+  // While a run is being recorded the dock is away, so a stray tap cannot end it.
+  useEffect(() => {
+    if (!active) return;
+    document.documentElement.dataset.aloRunning = "true";
+    return () => {
+      delete document.documentElement.dataset.aloRunning;
+    };
+  }, [active]);
+
   const loadRuns = async () => {
     setRunsLoading(true);
     setRunsError(false);

@@ -172,7 +172,7 @@ test("mobile review fixes preserve skill routing and constrain narrow controls w
   );
   const settings = read("routes/_authenticated/profile-page-impl.tsx");
   assert.match(settings, /SettingsCategoryGroups/);
-  assert.match(settings, /settings-page-header/);
+  assert.match(settings, /<AppPageHeader\s+title=\{title\}/);
   assert.doesNotMatch(settings, /heading\.click\(\)/);
 });
 

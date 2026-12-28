@@ -193,6 +193,7 @@ function HealthPage() {
   const { user } = Route.useRouteContext();
   const userId = user.id;
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [allDays, setAllDays] = useState(false);
   const [day, setDay] = useState(today());
   const [steps, setSteps] = useState("");
   const [kcal, setKcal] = useState("");
@@ -623,34 +624,40 @@ function HealthPage() {
                     className="rounded-2xl border border-border bg-card/40 p-4 text-sm text-muted-foreground"
                   />
                 ) : (
-                  <ul className="health-classic-history-list">
-                    {entries.map((e) => (
-                      <li
-                        key={e.day}
-                        className="health-classic-history-row flex items-center justify-between rounded-2xl border border-border bg-card/40 px-4 py-3 text-xs"
+                  <>
+                    <ul className="health-classic-history-list">
+                      {(allDays ? entries : entries.slice(0, 7)).map((e) => (
+                        <li key={e.day} className="health-classic-history-row">
+                          <strong>
+                            {new Date(e.day).toLocaleDateString("de-DE")}
+                            {(e.source === "health_connect" || e.source?.startsWith("watch")) && (
+                              <small>
+                                {e.source === "health_connect" ? "Health Connect" : "Uhr"}
+                              </small>
+                            )}
+                          </strong>
+                          <span>
+                            {[
+                              e.steps > 0 && `${e.steps.toLocaleString("de-DE")} Schritte`,
+                              e.active_kcal > 0 && `${e.active_kcal} kcal`,
+                              e.sleep_min > 0 && `${formatDecimal(e.sleep_min / 60)} h Schlaf`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "Nur Gewicht erfasst"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {!allDays && entries.length > 7 && (
+                      <button
+                        type="button"
+                        className="health-classic-history-more"
+                        onClick={() => setAllDays(true)}
                       >
-                        <span className="font-semibold">
-                          {new Date(e.day).toLocaleDateString("de-DE")}
-                          {(e.source === "health_connect" ||
-                            e.source === "watch" ||
-                            e.source?.startsWith("watch")) && (
-                            <span className="ml-2 text-[10px] text-primary">
-                              {e.source === "health_connect" ? "HC" : "⌚"}
-                            </span>
-                          )}
-                        </span>
-                        <span className="tabular-nums text-muted-foreground">
-                          {[
-                            e.steps > 0 && `${e.steps.toLocaleString("de-DE")} Schritte`,
-                            e.active_kcal > 0 && `${e.active_kcal} kcal`,
-                            e.sleep_min > 0 && `${formatDecimal(e.sleep_min / 60)} h Schlaf`,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ") || "Nur Gewicht erfasst"}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                        Alle {entries.length} Tage anzeigen
+                      </button>
+                    )}
+                  </>
                 )}
               </section>
             </div>

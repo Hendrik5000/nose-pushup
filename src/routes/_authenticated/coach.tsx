@@ -114,7 +114,7 @@ function CoachChatPage() {
       <DesignView variant="classic">
         <main
           data-studio-coach=""
-          className="classic-only mx-auto grid fit-layout min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 pb-4 lg:h-[100dvh] lg:grid-cols-[210px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:items-stretch lg:overflow-hidden"
+          className="classic-only mx-auto grid fit-layout h-[calc(var(--app-viewport-height,100dvh)-var(--homebar-bottom-space,0px)-12px)] w-full max-w-6xl grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-x-5 overflow-hidden px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-stretch"
         >
           <AppPageHeader
             title="Health Coach"
@@ -139,20 +139,14 @@ function CoachChatPage() {
           >
             <TrainingActionsSidebar activePage="coach" />
           </HomeAppMenuSidebar>
-          <section className="mt-4 flex min-h-[65dvh] min-w-0 flex-col lg:col-start-2 lg:row-start-2 lg:mt-0 lg:min-h-0">
-            <Link
-              to="/ai"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-muted px-3 text-sm font-medium"
-            >
-              Health Coach direkt in Mira öffnen
-            </Link>
+          <section className="flex min-h-0 min-w-0 flex-col lg:col-start-2 lg:row-start-2">
             <div
               ref={scrollRef}
               data-coach-thread=""
-              className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto rounded-3xl border border-border bg-card/40 p-4 backdrop-blur"
+              className="min-h-0 flex-1 space-y-4 overflow-y-auto"
             >
               {messages.length === 0 && (
-                <div className="flex flex-col items-center gap-3 py-6 text-center">
+                <div className="flex flex-col items-center gap-3 py-4 text-center">
                   <span className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
                     <EmojiIcon value="🧠" />
                   </span>
@@ -174,6 +168,12 @@ function CoachChatPage() {
                       </button>
                     ))}
                   </div>
+                  <Link
+                    to="/ai"
+                    className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-muted-foreground underline underline-offset-4"
+                  >
+                    Health Coach direkt in Mira öffnen
+                  </Link>
                 </div>
               )}
 

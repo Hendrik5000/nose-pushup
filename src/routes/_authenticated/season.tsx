@@ -224,21 +224,17 @@ function SeasonPage() {
                   </span>
                 </div>
               </div>
-              <div className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                <>
-                  <EmojiIcon value="🪙" className="h-4 w-4 classic-only" />
-                  <Coins className="sport-only mr-1 inline h-3.5 w-3.5" />
-                  {coins}
-                </>
-              </div>
+              <a
+                className="alo-season-open-shop"
+                href="#social-rewards"
+                onClick={() => setRewardsOpen(true)}
+                aria-label={`${coins} Münzen, Belohnungen ansehen`}
+                title="Belohnungen ansehen"
+              >
+                <Coins size={16} aria-hidden="true" />
+                {coins}
+              </a>
             </div>
-            <a
-              className="alo-season-open-shop"
-              href="#social-rewards"
-              onClick={() => setRewardsOpen(true)}
-            >
-              Belohnungen ansehen
-            </a>
             {myScore && nextLeague && (
               <>
                 <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-secondary">

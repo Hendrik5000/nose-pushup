@@ -39,7 +39,7 @@ test("settings hub has twelve genuine, grouped categories with allowlisted desti
 });
 
 test("choosing a settings category opens a dedicated page instead of expanding an accordion", () => {
-  assert.match(profile, /<SettingsCategoryScreen subtitle=\{category\.subtitle\}>/);
+  assert.match(profile, /<SettingsCategoryScreen>/);
   assert.doesNotMatch(profile, /<SettingsSection\b/);
   assert.doesNotMatch(categoryRow, /aria-expanded|onClick=\{\(\)\s*=>/);
   assert.match(profile, /to="\/profile"[\s\S]*?aria-label="Zurück zu Einstellungen"/);
@@ -96,7 +96,7 @@ test("mobile category cards and settings controls retain large touch targets and
   assert.match(profile, /text-base outline-none/);
   assert.match(profile, /<Switch\s+id=\{switchId\}\s+aria-label=\{label\}\s+checked=\{on\}/);
   assert.match(read("components/ui/switch.tsx"), /size-\[44px\]/);
-  assert.match(profile, /className=\{`settings-page-header/);
+  assert.match(profile, /<AppPageHeader\s+title=\{title\}\s+titleRef=/);
 });
 
 test("feedback settings use one labelled controlled switch and the original handlers", () => {

@@ -46,7 +46,7 @@ test("the dock leads from an area to the library and settings", async ({ member:
   );
 });
 
-for (const path of ["/run", "/games?game=chess", "/workout/push-up"]) {
+for (const path of ["/games?game=chess", "/workout/push-up"]) {
   test(`${path} runs without a dock`, async ({ member: page }) => {
     await page.goto(path);
     await expect(page.locator("main").first()).toBeVisible();

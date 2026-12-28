@@ -8,40 +8,6 @@ main[data-preferences] {
   );
   overflow-wrap: anywhere;
 }
-main[data-preferences] > header {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 14px;
-  padding-block: 6px 12px;
-}
-main[data-preferences] .settings-page-header > div:first-child {
-  display: contents;
-}
-main[data-preferences] > header h1 {
-  font-size: clamp(1.85rem, 5vw, 3.35rem);
-  font-weight: 800;
-  letter-spacing: -0.06em;
-  line-height: 1.08;
-  white-space: normal;
-  color: var(--studio-ink);
-  overflow: visible;
-  hyphens: auto;
-}
-main[data-preferences] :is(.settings-page-header h1, [data-app-preferences] > div) {
-  grid-column: 1/-1;
-  grid-row: 2;
-  background: none;
-  border: 0;
-  padding: 0;
-  box-shadow: none;
-}
-main[data-preferences] > header a {
-  border-radius: 99px;
-  background: var(--studio-panel);
-  border-color: var(--studio-line);
-  color: var(--studio-ink);
-}
 main[data-preferences] [data-profile-summary-card] {
   background:
     radial-gradient(circle at 95% -35%, var(--pref-tint) 32%, transparent 32.2%),
@@ -124,7 +90,6 @@ main[data-preferences] .preferences-sidebar {
   color: var(--menu-accent-text);
 }
 .settings-flow,
-main[data-app-preferences],
 main:is([data-preferences="mira"], [data-preferences="health"]) > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -153,8 +118,7 @@ main[data-preferences] [data-preference] {
 main[data-preferences] [data-preference] :is(h2, h3):first-child {
   letter-spacing: -0.035em;
 }
-main[data-preferences] [data-preference] > :is(h2, h3),
-[data-app-preferences] + div [data-preference] h2 {
+main[data-preferences] [data-preference] > :is(h2, h3) {
   font-size: 1.28rem;
   font-weight: 750;
   line-height: 1.2;
@@ -215,10 +179,6 @@ main[data-preferences] [data-preference] > :is(h2, h3),
 [data-preferences="alo-lokal"] [role="group"] button {
   min-height: 44px;
   border-radius: 99px;
-}
-[data-preferences="security"] [data-preference] > h3 {
-  border-left: 4px solid var(--studio-accent);
-  padding-left: 12px;
 }
 .navigation-layout-picker [role="group"] {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
@@ -300,40 +260,6 @@ main[data-preferences] [data-preference] > :is(h2, h3),
 }
 
 /* Settings overview uses a compact header and in-flow search. */
-html[data-design-style] .authenticated-shell main.alo-profile-page > .settings-page-header,
-main.alo-profile-page > .settings-page-header {
-  display: grid;
-  grid-template-columns: minmax(0, 5.75rem) minmax(0, 1fr) minmax(0, 5.75rem);
-  gap: 0.25rem;
-  padding-block: 0.25rem 0.75rem;
-  border-bottom: 1px solid var(--studio-line);
-}
-
-main.alo-profile-page[data-preferences] .settings-page-header > .settings-nav-leading {
-  grid-area: 1 / 1;
-  display: flex;
-  align-items: center;
-}
-
-main.alo-profile-page[data-preferences] .settings-page-header > .settings-nav-trailing {
-  grid-area: 1 / 3;
-}
-
-main.alo-profile-page[data-preferences] .settings-page-header > h1 {
-  grid-area: 1 / 2;
-  min-width: 0;
-  font-size: clamp(1rem, 3.2vw, 1.4rem);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  text-align: center;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-
-main.alo-profile-page .settings-page-header a {
-  border-radius: 999px;
-}
 
 html:root body main.alo-profile-page[data-preferences="overview"] {
   --settings-quiet: light-dark(#f2f2f2, #1b1b1b);
@@ -352,33 +278,6 @@ html:root:not([data-theme="contrast"])
 
 html:root:not([data-theme="contrast"]) body main.alo-profile-page[data-preferences="overview"] {
   background: light-dark(#fff, #000);
-}
-
-html:root body main.alo-profile-page[data-preferences="overview"] > .settings-page-header {
-  grid-template-columns: minmax(0, 5.75rem) minmax(0, 1fr) minmax(0, 5.75rem);
-  border: 0;
-  box-shadow: none;
-  background: none;
-}
-
-html:root body main.alo-profile-page[data-preferences="overview"] > .settings-page-header h1 {
-  font-size: clamp(1.125rem, 3.2vw, 1.375rem);
-  letter-spacing: -0.02em;
-  text-wrap: nowrap;
-  white-space: nowrap;
-  hyphens: none;
-}
-
-html:root body main.alo-profile-page[data-preferences="overview"] > .settings-page-header a {
-  border: 0;
-  box-shadow: none;
-  background: var(--settings-quiet);
-}
-
-@media (max-width: 360px) {
-  html:root body main.alo-profile-page[data-preferences="overview"] > .settings-page-header {
-    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
-  }
 }
 
 main.alo-profile-page > .settings-overview {
@@ -518,15 +417,4 @@ html:root
 html:root:has(main.alo-profile-page),
 html:root:has(main.alo-profile-page) body {
   min-width: 0;
-}
-
-@media (max-width: 360px) {
-  html[data-design-style] .authenticated-shell main.alo-profile-page > .settings-page-header,
-  main.alo-profile-page > .settings-page-header {
-    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
-  }
-
-  main.alo-profile-page .settings-page-header a.settings-header-profile-shortcut {
-    display: none;
-  }
 }

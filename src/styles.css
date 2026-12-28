@@ -581,6 +581,10 @@
 
 /* Design styles change layout language, not palette tokens. Each value also
    resolves on nested [data-design-style] preview roots in the style picker. */
+/* Eine Größe für den Namen jeder Seite, am Handy wie am Rechner. */
+:root {
+  --alo-page-title: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+}
 :root {
   --design-card-radius: 1rem;
   --design-heading-font: var(--font-display);
@@ -2335,8 +2339,9 @@ html[data-alo-contrast="hoch"] *:focus-visible {
   font-weight: 600;
   text-decoration: none;
 }
-/* The content is not a control: after "Zum Inhalt springen" it holds the focus without a frame. */
-html body :is(main, [role="main"])[tabindex="-1"]:focus-visible {
+/* The content and the page's name are no controls: after "Zum Inhalt springen" or the opening of
+   a page they hold the focus for screen readers without a frame. */
+html:root body :is(main, [role="main"], main h1)[tabindex="-1"]:focus-visible {
   outline: none !important;
 }
 

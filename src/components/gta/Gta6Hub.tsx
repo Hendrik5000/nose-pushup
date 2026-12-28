@@ -126,6 +126,8 @@ export function Gta6Hub({ userId }: { userId: string }) {
               key={entry.id}
               to="/gta6"
               hash={entry.id === "home" ? "" : entry.id}
+              // Every tab is the same page; only the hash tells which one is open.
+              activeOptions={{ includeHash: true }}
               aria-current={section === entry.id ? "page" : undefined}
             >
               {entry.id === "home" ? "Start" : entry.id === "collections" ? "Sammeln" : entry.label}
@@ -133,7 +135,7 @@ export function Gta6Hub({ userId }: { userId: string }) {
           ))}
         </nav>
 
-        <main className="mt-4" data-section={section}>
+        <main data-section={section}>
           {resetError && (
             <p role="alert" className="mb-3 text-sm text-destructive">
               {resetError}

@@ -134,7 +134,6 @@ html
     background: var(--studio-paper);
   }
   & [data-marketplace-account-sync] {
-    border-inline-start: 3px solid var(--studio-accent);
     padding: 0.6rem 0.8rem;
     line-height: 1.6;
   }
@@ -154,7 +153,6 @@ html
   }
   &.store-arcade nav a[aria-current] {
     background: var(--store-tint);
-    box-shadow: inset 4px 0 var(--studio-accent);
   }
   &.store-arcade :is(.text-slate-400, span.text-\[11px\]) {
     color: var(--studio-muted);

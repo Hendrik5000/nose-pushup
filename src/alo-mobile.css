@@ -729,8 +729,6 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
     padding-inline: 0.35rem;
   }
   html[data-design-style] .run-metric-label {
-    font-size: 0.52rem;
-    letter-spacing: 0.1em;
     overflow-wrap: anywhere;
   }
   html[data-design-style] .run-metric-value {

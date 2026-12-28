@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AloWebAppGuide } from "../src/components/AloWebAppGuide.tsx";
+import { registerHooks } from "node:module";
+
+// The guide brings its own styles; a test without a bundler has no use for them.
+registerHooks({
+  load: (url, context, next) =>
+    url.endsWith(".css")
+      ? { format: "module", source: "", shortCircuit: true }
+      : next(url, context),
+});
+const { AloWebAppGuide } = await import("../src/components/AloWebAppGuide.tsx");
 
 test("Alo web app guide is available as a compact, accessible in-app help section", () => {
   const html = renderToStaticMarkup(createElement(AloWebAppGuide));
