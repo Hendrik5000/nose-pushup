@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { LoadProblem } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
-import { recallPage, rememberPage } from "@/lib/page-memory";
+import { pageKeeper, recallPage } from "@/lib/page-memory";
 import type { ExerciseMeta } from "@/lib/exercises";
 import { onlyFavoriteExercises } from "@/lib/exercise-catalog";
 import { getFavoriteExercises } from "@/lib/extra-features";
@@ -160,6 +160,7 @@ export function TrainingDashboard({ user }: { user: User }) {
     };
     const before = recallPage<TrainingDay>(memorySlot);
     if (before) show(before);
+    const keep = pageKeeper(memorySlot);
     const load = async () => {
       const week = getTrainingWeekBounds(now);
       const [{ data: ex, error: exercisesError }, stored, { data: he }, workouts] =
@@ -205,7 +206,7 @@ export function TrainingDashboard({ user }: { user: User }) {
         workouts: workouts.error ? null : (workouts.data ?? []),
       };
       const unread = !!(exercisesError || profileError || workouts.error);
-      if (!unread) rememberPage(memorySlot, day);
+      if (!unread) keep(day);
       show(day);
       setFailed(unread);
     };

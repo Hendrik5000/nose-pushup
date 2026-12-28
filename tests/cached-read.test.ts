@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setAloOwner } from "../src/lib/alo-store.ts";
 import { cachedRead, resetCachedReadsForTests } from "../src/lib/cached-read.ts";
 
 test("cachedRead deduplicates concurrent calls and caches within the TTL", async () => {
@@ -106,4 +107,20 @@ test("a failed loader is not cached and removes the inflight entry", async () =>
   );
   assert.equal(recovered, "ok");
   assert.equal(attempts, 2);
+});
+
+test("nothing read before a sign-out is handed to the next sign-in", async () => {
+  resetCachedReadsForTests();
+  setAloOwner("alex");
+  await cachedRead("profile:alex", 10_000, async () => "before");
+  setAloOwner("alex", true);
+  assert.equal(await cachedRead("profile:alex", 10_000, async () => "after"), "after");
+
+  let answer = (_value: string) => {};
+  const slow = cachedRead("day:alex", 10_000, () => new Promise<string>((r) => (answer = r)));
+  setAloOwner("kim");
+  setAloOwner("alex");
+  answer("asked two sign-ins ago");
+  await slow;
+  assert.equal(await cachedRead("day:alex", 10_000, async () => "fresh"), "fresh");
 });

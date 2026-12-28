@@ -111,6 +111,7 @@ import { QuickCapture } from "./QuickCapture";
 import { AloPrivacy } from "./AloPrivacy";
 import { ContentActions } from "./ContentActions";
 import { MiraHandoff } from "./MiraHandoff";
+import { scrollMotion } from "@/lib/alo-motion";
 import "@/alo-workspace.css";
 const AREA_LABELS: Record<string, string> = {
   all: "Alo",
@@ -718,7 +719,7 @@ function Today({
               onClick={() => {
                 if (taskDetails.current) {
                   taskDetails.current.open = true;
-                  taskDetails.current.scrollIntoView({ block: "start", behavior: "smooth" });
+                  taskDetails.current.scrollIntoView({ block: "start", behavior: scrollMotion() });
                 }
               }}
             >

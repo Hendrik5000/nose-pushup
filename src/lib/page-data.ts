@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { recallPage, rememberPage } from "./page-memory";
+import { pageKeeper, recallPage } from "./page-memory";
 
 /** The rows of a database answer. A failed read throws, so it cannot pass for "nothing there". */
 export function rowsOrThrow<T>({ data, error }: { data: T; error: unknown }): T {
@@ -32,6 +32,7 @@ export function usePageData<T>(key: string, read: () => Promise<T>, name?: strin
   const reload = useCallback(async () => {
     const turn = ++newestRead.current;
     const slot = name && `${name}:${key}`;
+    const keep = slot ? pageKeeper(slot) : null;
     const keepOwn = (before: PageDataState<T>) =>
       before.key === key ? before.data : slot ? recallPage<T>(slot) : null;
     setState((before) => ({ key, status: "loading", data: keepOwn(before) }));
@@ -39,7 +40,7 @@ export function usePageData<T>(key: string, read: () => Promise<T>, name?: strin
       // The database client would try again for several seconds before it gives up.
       if (!navigator.onLine) throw new Error("Offline");
       const data = await latestReader.current();
-      if (slot) rememberPage(slot, data);
+      keep?.(data);
       if (turn === newestRead.current) setState({ key, status: "ready", data });
     } catch {
       if (turn === newestRead.current)

@@ -25,6 +25,7 @@ import {
   subscribeToMiraPersonalAppChanges,
   type MiraPersonalAppSummary,
 } from "@/lib/mira-personal-apps";
+import { scrollMotion } from "@/lib/alo-motion";
 
 /** Personal installs of the user's own Mira drafts; publication and workspace sync are separate. */
 export function MiraPersonalAppsPanel({
@@ -85,10 +86,7 @@ export function MiraPersonalAppsPanel({
 
   useEffect(() => {
     if (!initialOpenAppId || openAppId !== initialOpenAppId) return;
-    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? "auto"
-      : "smooth";
-    requestedAppRef.current?.scrollIntoView({ behavior, block: "center" });
+    requestedAppRef.current?.scrollIntoView({ behavior: scrollMotion(), block: "center" });
   }, [initialOpenAppId, openAppId]);
 
   const openApp = openAppId === null ? null : getMiraPersonalApp(userId, openAppId);

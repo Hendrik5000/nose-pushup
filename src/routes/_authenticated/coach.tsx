@@ -9,6 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { coachChat } from "@/lib/coach-chat.functions";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
+import { scrollMotion } from "@/lib/alo-motion";
 
 export const Route = createFileRoute("/_authenticated/coach")({
   head: () => ({
@@ -64,7 +65,7 @@ function CoachChatPage() {
   }, [messages]);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: scrollMotion() });
   }, [messages, loading]);
 
   const submit = async (textOverride?: string) => {

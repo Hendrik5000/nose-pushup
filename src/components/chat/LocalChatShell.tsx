@@ -2,6 +2,7 @@ import { chatRowSummary } from "@/lib/alo-ui";
 import { RoomTools } from "@/components/alo/RoomTools";
 import { ALO_REMOTE_EVENT, cloudEnabled } from "@/lib/alo-store";
 import { getSyncState } from "@/lib/alo-sync";
+import { scrollMotion } from "@/lib/alo-motion";
 import { recallPage, rememberPage } from "@/lib/page-memory";
 import {
   Fragment,
@@ -157,10 +158,6 @@ const AWAY_MS = 20_000;
 const PRESS_HINT_KEY = "alo-nexus-press-hint:v1";
 
 const isWide = () => window.matchMedia("(min-width: 768px)").matches;
-
-function chatScrollBehavior(): ScrollBehavior {
-  return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "instant" : "smooth";
-}
 
 export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const sendMira = useServerFn(superAiChat);
@@ -342,7 +339,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     if (!pane || !message || !pane.contains(message)) return;
     followsLatest.current = false;
     message.focus({ preventScroll: true });
-    scrollNexusMessage(pane, message, chatScrollBehavior());
+    scrollNexusMessage(pane, message, scrollMotion());
   }
   const draftRef = useRef(draft);
   draftRef.current = draft;
