@@ -568,7 +568,7 @@ export function SuperAiPage({
     setPendingUserMessage(null);
     setReplyAnimation(null);
     sendingRef.current = false;
-  }, [activeId]);
+  }, [activeId, userId]);
   useEffect(() => {
     const refreshDraft = () => {
       const drafts = userId
@@ -1972,6 +1972,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     const recognitionFactory = createBrowserSpeechRecognitionFactory();
     const browserSynthesis = "speechSynthesis" in window ? window.speechSynthesis : null;
     const controller = new MiraVoiceConversationController({
+      language: userId ? readMiraReplyPreferences(userId).language : "de",
       createRecognition: () => recognitionFactory?.() ?? null,
       speechSynthesis: browserSynthesis
         ? {
@@ -2090,7 +2091,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
 
     stopMiraSpeech();
     const utterance = new SpeechSynthesisUtterance(speechText);
-    const settings = getMiraSpeechSettings(window.speechSynthesis.getVoices());
+    const settings = getMiraSpeechSettings(
+      window.speechSynthesis.getVoices(),
+      userId ? readMiraReplyPreferences(userId).language : "de",
+    );
     utterance.lang = settings.lang;
     utterance.rate = settings.rate;
     utterance.pitch = settings.pitch;
@@ -2783,6 +2787,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 items={attachments}
                 onChange={setAttachments}
                 disabled={loading}
+                onPrompt={(prompt) =>
+                  setInput((draft) => (draft.trim() ? draft + "\n" + prompt : prompt))
+                }
+                language={userId ? readMiraReplyPreferences(userId).language : "de"}
               />
             )}
             {dictationOpen && (
@@ -4138,6 +4146,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     items={attachments}
                     onChange={setAttachments}
                     disabled={loading}
+                    onPrompt={(prompt) =>
+                      setInput((draft) => (draft.trim() ? draft + "\n" + prompt : prompt))
+                    }
+                    language={userId ? readMiraReplyPreferences(userId).language : "de"}
                   />
                 )}
                 {dictationOpen && (
