@@ -159,6 +159,45 @@ test.describe("on a phone", () => {
     await expect(row).toHaveCount(1);
   });
 
+  test("a message goes to Mira as an editable draft, never on its own", async ({
+    member: page,
+  }) => {
+    await openChats(page);
+    await open(page, "/chat");
+    await enter(page, /Runden zählen/);
+    const row = thread(page).locator(".nx-row", { hasText: "Runde" }).last();
+    const discuss = async () => {
+      await row.locator(".nx-bubble").click({ button: "right" });
+      await page.getByRole("button", { name: "Mit Mira besprechen" }).click();
+      return page.getByRole("dialog", { name: "Mit Mira besprechen" });
+    };
+    const sheet = await discuss();
+    const text = sheet.getByRole("textbox", { name: "Text für Mira bearbeiten" });
+    const original = await text.inputValue();
+    expect(original).toMatch(/^Runde/);
+    // The message is there once, all of it can be read, and nothing covers it with a keyboard.
+    await expect(sheet.getByText(original)).toHaveCount(1);
+    await expect(text).not.toBeFocused();
+    expect(await problems(page)).toEqual([]);
+
+    await text.fill("Erste Frage");
+    await sheet.getByRole("button", { name: "In Mira öffnen" }).click();
+    await expect(page).toHaveURL(/\/ai$/);
+    const mira = page.getByRole("textbox", { name: "Deine Frage an Mira" });
+    await expect(mira).toHaveValue("Erste Frage");
+
+    // A second message finds the first one waiting and asks where it belongs.
+    await open(page, "/chat");
+    await enter(page, /Runden zählen/);
+    await discuss();
+    await expect(sheet.getByRole("group", { name: "Dein Text in Mira" })).toHaveText("Erste Frage");
+    await expect(sheet.getByRole("radio", { name: "Dazuschreiben" })).toBeChecked();
+    await text.fill("Zweite Frage");
+    expect(await problems(page)).toEqual([]);
+    await sheet.getByRole("button", { name: "In Mira öffnen" }).click();
+    await expect(mira).toHaveValue("Erste Frage\n\nZweite Frage");
+  });
+
   test("an unsent message can be discarded", async ({ member: page }) => {
     const tables = await openChats(page);
     await page.route("**/rest/v1/messages*", (route) =>

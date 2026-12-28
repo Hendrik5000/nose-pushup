@@ -145,7 +145,7 @@ import {
   fitMiraSystemBlocks,
   miraQuestionProblem,
 } from "@/lib/mira-context-window";
-import { describeMiraFailure } from "@/lib/mira-failure";
+import { describeMiraBuildFailure, describeMiraFailure } from "@/lib/mira-failure";
 import {
   endMiraRun,
   findMiraRun,
@@ -1517,11 +1517,9 @@ export function SuperAiPage({
           setMessages([...nextMessages, assistantMessage]);
           setPendingUserMessage(null);
           return assistantText;
-        } catch {
+        } catch (problem) {
           if (authoringGeneration !== generationRef.current) return null;
-          setError(
-            "Der App-Entwurf konnte nicht sicher erstellt werden. Dein Text bleibt erhalten; es wurde nichts veröffentlicht.",
-          );
+          setError(describeMiraBuildFailure(problem, navigator.onLine !== false));
           setPendingUserMessage(null);
           const restoredComposerText = restoreMiraComposerTextAfterFailure({
             activeSessionId: activeIdRef.current,

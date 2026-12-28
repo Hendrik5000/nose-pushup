@@ -15,7 +15,11 @@ import { buildMarketplaceMiraSystemInstructions } from "@/lib/marketplace-author
 import { runGeminiChat } from "@/lib/gemini.server";
 import { isGeminiModelMode } from "@/lib/gemini-models";
 import { normalizeProviderApiKey, safeOpenRouterErrorMessage } from "@/lib/ai-provider-errors";
-import { MIRA_PROVIDER_DEADLINE_MS, withMiraResponseDeadline } from "@/lib/mira-response-deadline";
+import {
+  MIRA_AUTHORING_DEADLINE_MS,
+  MIRA_PROVIDER_DEADLINE_MS,
+  withMiraResponseDeadline,
+} from "@/lib/mira-response-deadline";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -81,6 +85,7 @@ async function callOpenAICompat(
   model: string,
   system: string,
   messages: InMsg[],
+  authoring = false,
 ): Promise<string> {
   return withMiraResponseDeadline(
     async (signal) => {
@@ -93,7 +98,7 @@ async function callOpenAICompat(
         },
         body: JSON.stringify({
           model,
-          max_tokens: 1200,
+          max_tokens: authoring ? 8192 : 1200,
           messages: [
             { role: "system", content: system },
             ...messages.map((message) => ({ role: "user", content: message.content })),
@@ -106,9 +111,9 @@ async function callOpenAICompat(
       if (!response.ok) {
         throw new Error(safeOpenRouterErrorMessage(response.status));
       }
-      return readOpenRouterReply(response);
+      return readOpenRouterReply(response, { complete: authoring });
     },
-    MIRA_PROVIDER_DEADLINE_MS,
+    authoring ? MIRA_AUTHORING_DEADLINE_MS : MIRA_PROVIDER_DEADLINE_MS,
     "OpenRouter hat nicht rechtzeitig geantwortet. Bitte versuche es erneut.",
   );
 }
@@ -237,6 +242,7 @@ export const superAiChat = createServerFn({ method: "POST" })
         systemInstruction: system,
         task: data.task,
         requestedModel: provider.model,
+        authoring: marketplaceAuthoring,
       });
       return {
         reply: response.reply || "Keine Antwort erhalten.",
@@ -252,7 +258,13 @@ export const superAiChat = createServerFn({ method: "POST" })
         "OpenRouter ist in Alo nur für Text und Textdateien freigeschaltet. Es wurde kein Bild gesendet.",
       );
     }
-    const reply = await callOpenAICompat(provider.apiKey, provider.model, system, providerMessages);
+    const reply = await callOpenAICompat(
+      provider.apiKey,
+      provider.model,
+      system,
+      providerMessages,
+      marketplaceAuthoring,
+    );
     return {
       reply: reply || "Keine Antwort erhalten.",
       provider: provider.id,
