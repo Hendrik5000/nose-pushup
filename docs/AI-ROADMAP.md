@@ -2923,6 +2923,14 @@ tests/theme.test.ts
 - [x] Lokal 116/116 Neonhain-Tests, Build, privater Spiele-Buildtest, Typecheck, Prettier und ESLint bestanden. 21 Warnungen im Projekt. Chromium mit Software-WebGL, fünf Garagenmodelle und neun Straßenansichten einschließlich 390 × 720 im simulierten Hochformat geprüft.
 - [ ] Bildrate und Grafikspeicher auf physischen Mobilgeräten prüfen. Keine Live-Veröffentlichung.
 
+## 2026-12-28 · GTA VI Hub: echte Inhalte und neue Optik · Claude Code
+
+- [x] **Story:** Alle 92 Missionen in fünf Kapiteln, spätere Namen verdeckt; wer mitten im Spiel ist, setzt die Stelle in drei Tippern.
+- [x] **100 % und Trophäen:** 35 Zähler und 55 Trophäen; was aus Story oder Zählern folgt, wird von selbst erkannt.
+- [x] **Fahrzeuge:** Liste mit 230 Grundmodellen; Garage schlägt Namen vor und kennt die Klasse.
+- [x] **Optik:** Eigene Zeichnungen für Szenen (Tag, Abend, Nacht), Karte und Fahrzeuge; keine Bilder oder Karten von Rockstar.
+- [ ] **Offen:** Listen nach größeren Spiel-Updates prüfen; auf einem echten Handy ansehen.
+
 ## 2026-12-20 · Neonhain Straßenbild und Fahrkamera · Codex
 
 - [x] a7cc410b · Lokale, dem Sonnenstand folgende Schattenkarte auch in der Ostregion. Blöcke außerhalb des Bilds werden beim Zeichnen und bei den Spiegelungen getrennt ausgespart. Die Verfolgerkamera rückt bei Stadtgeschwindigkeit näher heran.

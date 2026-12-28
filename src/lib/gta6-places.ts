@@ -90,6 +90,27 @@ export const places = [
 ];
 export type Place = (typeof places)[number];
 
+/** Ungefähre Lage auf der eigenen Skizze (LeonidaMap.tsx), in Einheiten der Zeichenfläche (480 × 470). */
+const spots: Record<string, readonly [x: number, y: number]> = {
+  "port-gellhorn": [66, 116],
+  kalaga: [236, 62],
+  ambrosia: [232, 196],
+  grassrivers: [236, 300],
+  "vice-city": [346, 268],
+  "leonida-keys": [276, 424],
+};
+
+export const GTA6_REGIONS = places
+  .filter(({ slug }) => slug in spots)
+  .map((place) => ({ ...place, x: spots[place.slug][0], y: spots[place.slug][1] }));
+
+/** Das Gebiet zu einem Ort; Stadtteile gehören zu ihrer Stadt. */
+export function gta6RegionOf(name: string) {
+  const place = places.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
+  const slug = place && "source" in place && place.source ? place.source : place?.slug;
+  return GTA6_REGIONS.find((region) => region.slug === slug) ?? null;
+}
+
 export function mapPlace(hash: string) {
   const [route, params] = hash.split("?");
   return route === "#map" ? (new URLSearchParams(params).get("place") ?? "") : "";

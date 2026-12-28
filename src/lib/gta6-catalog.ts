@@ -4,25 +4,36 @@
  * Rechtlicher Rahmen: "Grand Theft Auto", "GTA" und "Vice City" sind Marken
  * von Rockstar Games bzw. Take-Two Interactive. Der Hub ist ein inoffizielles
  * Fan-Werkzeug: keine Rockstar-Logos, -Grafiken, -Karten oder -Texte. Enthalten
- * sind nur öffentlich kommunizierte Fakten mit Quellenlink sowie eigene,
- * bearbeitbare Starterdaten.
+ * sind nur Namen und Zahlen mit Quellenlink sowie eigene Texte und Zeichnungen.
+ * Missionen, Trophäen, 100-%-Liste und Fahrzeuge stehen in gta6-story.ts,
+ * gta6-trophies.ts, gta6-completion.ts und gta6-vehicles.ts.
  */
 
 export type Gta6VehicleClass =
+  | "Supersportwagen"
   | "Sportwagen"
   | "Muscle Car"
-  | "SUV"
+  | "Coupé"
   | "Limousine"
+  | "SUV"
+  | "Geländewagen"
+  | "Pickup"
+  | "Van"
   | "Motorrad"
   | "Boot"
   | "Flugzeug"
   | "Sonstiges";
 
 export const GTA6_VEHICLE_CLASSES: readonly Gta6VehicleClass[] = Object.freeze([
+  "Supersportwagen",
   "Sportwagen",
   "Muscle Car",
-  "SUV",
+  "Coupé",
   "Limousine",
+  "SUV",
+  "Geländewagen",
+  "Pickup",
+  "Van",
   "Motorrad",
   "Boot",
   "Flugzeug",
@@ -42,49 +53,19 @@ export const GTA6_GAME_FACTS = Object.freeze({
   officialSiteUrl: "https://www.rockstargames.com/VI",
 });
 
-export type Gta6Vehicle = {
-  id: string;
-  name: string;
-  className: Gta6VehicleClass;
-  price: number;
-  notes: string;
-};
-
-/**
- * Startkatalog: bewusst nur drei klar als Beispiel markierte Einträge. Eine
- * vollständige In-Game-Fahrzeugliste liegt diesem Fan-Projekt nicht zugrunde;
- * der Katalog ist im Hub frei bearbeitbar.
- */
-export const GTA6_VEHICLE_START_CATALOG: readonly Gta6Vehicle[] = Object.freeze([
-  {
-    id: "beispiel-sportwagen",
-    name: "Beispiel: Sportwagen",
-    className: "Sportwagen",
-    price: 150000,
-    notes: "Beispieleintrag – bitte durch echte In-Game-Daten ersetzen.",
-  },
-  {
-    id: "beispiel-muscle",
-    name: "Beispiel: Muscle Car",
-    className: "Muscle Car",
-    price: 60000,
-    notes: "Beispieleintrag – bitte durch echte In-Game-Daten ersetzen.",
-  },
-  {
-    id: "beispiel-motorrad",
-    name: "Beispiel: Motorrad",
-    className: "Motorrad",
-    price: 25000,
-    notes: "Beispieleintrag – bitte durch echte In-Game-Daten ersetzen.",
-  },
-]);
-
 export function formatGta6Money(amount: number): string {
   return new Intl.NumberFormat("de-DE", {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+/** Liest „1.250.000“, „1250,50“ und „22.5“ so, wie man es hier schreibt. 0, wenn es keine Zahl ist. */
+export function parseGta6Amount(text: string): number {
+  const plain = text.replace(/[\s$]/g, "").replace(/\.(?=\d{3}(?:\D|$))/g, "");
+  const value = Number(plain.replace(",", "."));
+  return Number.isFinite(value) ? value : 0;
 }
 
 export function formatGta6Date(iso: string): string {

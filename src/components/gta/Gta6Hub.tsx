@@ -2,6 +2,7 @@ import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useRouterState } from "@tanstack/react-router";
 import { ChevronLeft, Sparkles } from "lucide-react";
+import { lazyPart, useWarmParts } from "@/components/alo/lazy-part";
 import {
   browserGta6Storage,
   createGta6Progress,
@@ -11,13 +12,26 @@ import {
 } from "@/lib/gta6-progress";
 import { GTA6_SECTIONS, gtaSection, type Gta6Mutate } from "./gta6-sections";
 import { Gta6Home } from "./Gta6Home";
-import { Gta6Garage } from "./Gta6Garage";
-import { Gta6Missions } from "./Gta6Missions";
-import { Gta6MapPanel } from "./Gta6MapPanel";
-import { Gta6Collections } from "./Gta6Collections";
-import { Gta6News } from "./Gta6News";
 import { clearGaragePhotos } from "@/lib/gta6-garage-media";
-import { Coast } from "./Coast";
+import "./hub.css";
+import "./leonida-scene.css";
+
+const Gta6Garage = lazyPart(() => import("./Gta6Garage").then((part) => part.Gta6Garage));
+const Gta6Missions = lazyPart(() => import("./Gta6Missions").then((part) => part.Gta6Missions));
+const Gta6MapPanel = lazyPart(() => import("./Gta6MapPanel").then((part) => part.Gta6MapPanel));
+const Gta6Collections = lazyPart(() =>
+  import("./Gta6Collections").then((part) => part.Gta6Collections),
+);
+const Gta6Trophies = lazyPart(() => import("./Gta6Trophies").then((part) => part.Gta6Trophies));
+const Gta6News = lazyPart(() => import("./Gta6News").then((part) => part.Gta6News));
+const later = [
+  Gta6Missions,
+  Gta6Collections,
+  Gta6Trophies,
+  Gta6Garage,
+  Gta6MapPanel,
+  Gta6News,
+] as const;
 
 export function Gta6Hub({ userId }: { userId: string }) {
   const hash = useRouterState({ select: (state) => state.location.hash });
@@ -27,6 +41,7 @@ export function Gta6Hub({ userId }: { userId: string }) {
   const [resetError, setResetError] = useState("");
   const areaNav = useRef<HTMLElement>(null);
   const ready = progress !== null;
+  useWarmParts(later);
 
   useEffect(() => {
     const nav = areaNav.current;
@@ -79,10 +94,8 @@ export function Gta6Hub({ userId }: { userId: string }) {
     );
 
   return (
-    <div className="studio-hub min-h-dvh bg-background text-foreground">
-      <div
-        className={`mx-auto w-full py-4 ${section === "garage" ? "alo-gta-garage-width max-w-6xl px-2.5 sm:px-5" : section === "home" ? "alo-gta-home-width w-full px-3 sm:px-5" : "max-w-5xl px-3 sm:px-5"}`}
-      >
+    <div id="gta-hub" className="min-h-dvh bg-background text-foreground">
+      <div className="gta-page">
         <AppPageHeader
           title="GTA VI Hub"
           subtitle={
@@ -112,14 +125,6 @@ export function Gta6Hub({ userId }: { userId: string }) {
             </Link>
           }
         />
-        {section === "home" && (
-          <details className="alo-gta-overview-fold">
-            <summary>Leonida entdecken</summary>
-            <div className="hub-coast alo-gta-art">
-              <Coast />
-            </div>
-          </details>
-        )}
         <nav ref={areaNav} aria-label="GTA VI Bereiche" className="alo-gta-compact-nav">
           {GTA6_SECTIONS.filter((entry) => entry.id !== "assistant").map((entry) => (
             <Link
@@ -130,7 +135,7 @@ export function Gta6Hub({ userId }: { userId: string }) {
               activeOptions={{ includeHash: true }}
               aria-current={section === entry.id ? "page" : undefined}
             >
-              {entry.id === "home" ? "Start" : entry.id === "collections" ? "Sammeln" : entry.label}
+              {entry.label}
             </Link>
           ))}
         </nav>
@@ -155,6 +160,7 @@ export function Gta6Hub({ userId }: { userId: string }) {
           {section === "missions" && <Gta6Missions progress={progress} mutate={mutate} />}
           {section === "map" && <Gta6MapPanel progress={progress} mutate={mutate} />}
           {section === "collections" && <Gta6Collections progress={progress} mutate={mutate} />}
+          {section === "trophies" && <Gta6Trophies progress={progress} mutate={mutate} />}
           {section === "news" && <Gta6News />}
         </main>
       </div>
