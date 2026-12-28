@@ -1,10 +1,11 @@
 import "@/alo-clubs-compact.css";
+import { describeFailure } from "@/lib/failure-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { createClub, joinClubByCode } from "@/lib/club.functions";
-import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { createClubAccountScope } from "@/lib/club-account-scope";
 import {
   createClubPostPreview,
@@ -274,7 +275,8 @@ function ClubsPage() {
       setMotto("");
       await load();
     } catch (e) {
-      if (accountScope.isCurrent(account)) setError(e instanceof Error ? e.message : "Fehler");
+      if (accountScope.isCurrent(account))
+        setError(describeFailure(e, "Das hat nicht geklappt. Bitte versuche es noch einmal."));
     } finally {
       if (accountScope.isCurrent(account)) setBusy(null);
     }
@@ -292,7 +294,7 @@ function ClubsPage() {
       await load();
     } catch (e) {
       if (accountScope.isCurrent(account))
-        setError(e instanceof Error ? e.message : "Club nicht gefunden");
+        setError(describeFailure(e, "Der Club konnte nicht gesucht werden."));
     } finally {
       if (accountScope.isCurrent(account)) setBusy(null);
     }
@@ -384,14 +386,11 @@ function ClubsPage() {
       data-alo-menu-surface="true"
       aria-labelledby="clubs-title"
     >
-      <header className="alo-clubs-header">
-        <div>
-          {club && !loading && !loadError && <p>Clubs</p>}
-          <h1 id="clubs-title">{!loading && !loadError && club ? club.name : "Clubs"}</h1>
-          {club?.motto && !loading && !loadError && <p>{club.motto}</p>}
-        </div>
-        <AloHomeLink />
-      </header>
+      <AppPageHeader
+        titleId="clubs-title"
+        title={!loading && !loadError && club ? club.name : "Clubs"}
+        subtitle={!loading && !loadError ? club?.motto : undefined}
+      />
 
       {loading ? (
         <p role="status">Clubs werden geladen …</p>

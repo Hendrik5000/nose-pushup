@@ -211,9 +211,7 @@ function AuthPage() {
               required
             />
             <label className="block">
-              <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                Passwort
-              </span>
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">Passwort</span>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
@@ -283,9 +281,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-        {label}
-      </span>
+      <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
       <input
         type={type}
         value={value}

@@ -108,10 +108,7 @@ export function FriendCodeCard({ onSent }: { onSent?: () => void }) {
         aria-labelledby="my-friend-code-title"
         className="rounded-2xl border border-border bg-card/40 p-4"
       >
-        <h3
-          id="my-friend-code-title"
-          className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground"
-        >
+        <h3 id="my-friend-code-title" className="text-xs text-muted-foreground">
           Dein Freundescode
         </h3>
         {codeError ? (
@@ -127,7 +124,7 @@ export function FriendCodeCard({ onSent }: { onSent?: () => void }) {
             >
               {code ? formatFriendCode(code) : "…"}
             </p>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-[11px] font-semibold uppercase tracking-[0.15em]">
+            <div className="mt-3 grid grid-cols-3 gap-2 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => void copy()}
@@ -176,10 +173,7 @@ export function FriendCodeCard({ onSent }: { onSent?: () => void }) {
         aria-labelledby="enter-friend-code-title"
         className="rounded-2xl border border-border bg-card/40 p-4"
       >
-        <h3
-          id="enter-friend-code-title"
-          className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground"
-        >
+        <h3 id="enter-friend-code-title" className="text-xs text-muted-foreground">
           Freund hinzufügen
         </h3>
         <form
@@ -205,7 +199,7 @@ export function FriendCodeCard({ onSent }: { onSent?: () => void }) {
           <button
             type="submit"
             disabled={busy !== null}
-            className="min-h-11 rounded-xl bg-primary px-4 text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground transition active:scale-95 disabled:opacity-50"
+            className="min-h-11 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition active:scale-95 disabled:opacity-50"
           >
             {busy === "send" ? "Sende…" : "Einladen"}
           </button>

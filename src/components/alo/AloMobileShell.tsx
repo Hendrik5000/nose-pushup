@@ -576,7 +576,7 @@ export function AloMobileShell({
                 )}
               </nav>
             </div>
-            <div className="alo-shell-search">
+            <div className="alo-shell-search" data-alo-field>
               <Search aria-hidden="true" />
               <input
                 type="search"

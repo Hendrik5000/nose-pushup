@@ -123,7 +123,7 @@ export function DashboardNewsCard({ userId }: { userId: string }) {
                     )}
                     {title}
                   </span>
-                  <span className="shrink-0 rounded-full border border-border/70 px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span className="shrink-0 rounded-full border border-border/70 px-2 py-0.5 text-xs text-muted-foreground">
                     {KIND_BADGE[item.kind]}
                   </span>
                 </div>

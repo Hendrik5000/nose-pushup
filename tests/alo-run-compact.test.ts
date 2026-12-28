@@ -16,5 +16,5 @@ test("run setup and history are compact without moving actions out of the runnin
   assert.match(route, /onClick=\{finish\}/);
   assert.match(route, /onClick=\{\(\) => setTarget\(n\)\}/);
   assert.match(route, /!runsLoading && !runsError && runs\.length === 0/);
-  assert.match(route, /onClick=\{\(\) => void loadRuns\(\)\}/);
+  assert.match(route, /<LoadProblem onRetry=\{\(\) => void loadRuns\(\)\}/);
 });

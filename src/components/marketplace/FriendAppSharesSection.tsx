@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { describeFailure } from "@/lib/failure-text";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
@@ -35,7 +36,7 @@ export function FriendAppSharesSection({ userId }: Props) {
       })
       .catch((error: unknown) => {
         if (!active) return;
-        setErrorMessage(error instanceof Error ? error.message : "Unbekannter Fehler.");
+        setErrorMessage(describeFailure(error, "Freigaben konnten nicht geladen werden."));
         setStatus("error");
       });
     return () => {

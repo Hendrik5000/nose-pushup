@@ -17,9 +17,7 @@ export function MoodCheckin() {
 
   return (
     <section className="mt-4 rounded-3xl border border-border bg-card/60 p-4 backdrop-blur">
-      <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        Stimmung heute
-      </div>
+      <div className="text-xs text-muted-foreground">Stimmung heute</div>
       <div className="mt-3 flex justify-between gap-1">
         {LEVELS.map((level) => (
           <button

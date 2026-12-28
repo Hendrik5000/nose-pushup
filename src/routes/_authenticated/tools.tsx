@@ -69,7 +69,7 @@ function AloToolsPage() {
         aria-label="Werkzeuge suchen"
         onSubmit={(event) => event.preventDefault()}
       >
-        <div className="alo-compact-list-search">
+        <div className="alo-compact-list-search" data-alo-field>
           <Search aria-hidden="true" />
           <input
             ref={search}

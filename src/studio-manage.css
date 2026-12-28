@@ -64,8 +64,6 @@
 }
 .manage-kicker {
   margin-bottom: 0.4rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 .alo-admin-page form :is(input, textarea),
 .manage-devices input[type="search"],

@@ -16,16 +16,17 @@ test("HomeAppMenuLayout renders an app action sidebar when provided (Alo 1.157)"
   assert.doesNotMatch(layout, /className="alo-launcher"|className="alo-tabs"/);
 });
 
-test("Alo Sports zeigt den Fotmob-artigen Kopf ohne veraltete Navigationsfelder (Alo 1.250)", () => {
+test("Alo Sports wählt Tag und Liga im Inhalt statt in Navigationsfeldern (Alo 1.250)", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/sports.tsx"), "utf8");
-  // Sidebar-Navigationsfelder sind komplett entfernt (Alo 1.250) — Ligawahl laeuft ueber die Tab-Leiste.
+  const parts = readFileSync(resolve(root, "src/components/sports/SportsParts.tsx"), "utf8");
+  // Sidebar-Navigationsfelder sind komplett entfernt (Alo 1.250).
   assert.doesNotMatch(route, /sidebar=\{/);
   assert.doesNotMatch(route, /Alo Fu\u00dfball \u00f6ffnen/);
-  assert.match(route, /FOOTBALL_LEAGUES\.map/);
-  assert.match(route, /onClick=\{\(\) => setLeagueId\(entry\.id\)\}/);
-  assert.match(route, /aria-label="Ligaauswahl"/);
-  assert.match(route, /AloHomeLink/);
+  assert.match(route, /aria-label="Tage"/);
+  assert.match(route, /<CompetitionNav competitions=\{competitions\} title="Ligen" \/>/);
+  assert.match(parts, /to="\/football"\s+search=\{\{ liga: competition\.id \}\}/);
+  assert.match(route, /<AppPageHeader/);
 });
 
 test("Alo Fußball verzichtet auf Sidebar-Navigation (Alo 1.250)", () => {
@@ -33,7 +34,7 @@ test("Alo Fußball verzichtet auf Sidebar-Navigation (Alo 1.250)", () => {
   const route = readFileSync(resolve(root, "src/routes/football.tsx"), "utf8");
   assert.doesNotMatch(route, /sidebar=\{/);
   assert.doesNotMatch(route, /Sports-\u00dcbersicht/);
-  assert.match(route, /AloHomeLink/);
+  assert.match(route, /<AppPageHeader/);
   assert.match(route, /aria-labelledby="football-title"/);
 });
 
@@ -75,10 +76,8 @@ test("settings have a single category hub and no repeated sidebar on detail page
   assert.doesNotMatch(page, /SettingsActionsSidebar|AloPageSidebarTrigger/);
   assert.doesNotMatch(flow, /<nav|scrollIntoView/);
   assert.match(page, /to="\/profile"[\s\S]*?aria-label="Zurück zu Einstellungen"/);
-  assert.equal(
-    (page.match(/<SettingsCategoryScreen subtitle=\{category\.subtitle\}>/g) ?? []).length,
-    2,
-  );
+  assert.equal((page.match(/<SettingsCategoryScreen>/g) ?? []).length, 2);
+  assert.equal((page.match(/subtitle=\{category\?\.subtitle\}/g) ?? []).length, 2);
   assert.match(page, /const groups = filterProfileSettingsGroups\(query\)/);
   assert.equal((page.match(/groups\.map\(\(group, index\) =>/g) ?? []).length, 1);
   assert.match(page, /data-settings-category-list="true"/);
@@ -116,7 +115,7 @@ test("Alo Übungen share active training navigation across Classic and Sport lay
   assert.equal((route.match(/ariaLabel="Training"/g) ?? []).length, 2);
   assert.match(route, /max-w-6xl[^"]*lg:grid-cols-\[210px_minmax\(0,1fr\)\]/);
   assert.match(route, /className="lg:col-start-2"/);
-  assert.match(route, /mt-6 lg:col-start-2/);
+  assert.match(route, /mt-5 lg:col-start-2/);
   assert.match(route, /mt-5 flex-1 space-y-3 lg:col-start-2/);
   assert.match(route, /Übungen durchsuchen/);
   assert.match(route, /to="\/calisthenics"/);
@@ -134,16 +133,20 @@ test("Alo Trainingsübersicht shares responsive active training navigation", () 
   assert.match(dashboard, /lg:grid-cols-\[210px_minmax\(0,1fr\)\]/);
 });
 
-test("Alo Coach shares responsive active training navigation across Classic and Sport views", () => {
+test("Alo Coach is one page with the training navigation for every design style", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/_authenticated/coach.tsx"), "utf8");
-  assert.equal((route.match(/<HomeAppMenuSidebar/g) ?? []).length, 2);
-  assert.equal((route.match(/<TrainingActionsSidebar activePage="coach" \/>/g) ?? []).length, 2);
-  assert.equal((route.match(/ariaLabel="Training"/g) ?? []).length, 2);
+  assert.equal((route.match(/<HomeAppMenuSidebar/g) ?? []).length, 1);
+  assert.equal((route.match(/<TrainingActionsSidebar activePage="coach" \/>/g) ?? []).length, 1);
+  assert.equal((route.match(/ariaLabel="Training"/g) ?? []).length, 1);
+  assert.doesNotMatch(route, /DesignView|classic-only|sport-only/);
   assert.match(route, /lg:grid-cols-\[210px_minmax\(0,1fr\)\]/);
   assert.match(route, /lg:row-start-2/);
-  assert.match(route, /min-h-\[65dvh\]/);
-  assert.match(route, /<SuperAiPage userId=\{user\.id\} \/>/);
+  // The field for writing stays above the dock instead of below the end of the window.
+  assert.match(
+    route,
+    /h-\[calc\(var\(--app-viewport-height,100dvh\)-var\(--homebar-bottom-space,0px\)/,
+  );
 });
 
 test("Marketplace shares responsive collection navigation without displaying duplicate controls", () => {
@@ -203,14 +206,10 @@ test("Postfach offers an accessible route home and keeps the friends link", () =
   const root = process.cwd();
   const postfach = readFileSync(resolve(root, "src/components/postfach/PostfachPage.tsx"), "utf8");
   const homeLink = readFileSync(resolve(root, "src/components/AloHomeLink.tsx"), "utf8");
-  assert.match(postfach, /import \{ AloHomeLink \} from "@\/components\/AloHomeLink";/);
-  assert.match(
-    postfach,
-    /<nav aria-label="Postfach-Navigation" className="flex flex-wrap items-center gap-2">/,
-  );
-  assert.match(postfach, /<AloHomeLink \/>/);
-  assert.match(postfach, /to="\/profile"[\s\S]*?>\s*Freunde\s*<\/Link>/);
-  assert.match(postfach, /flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between/);
+  // Ohne eigenes `back` führt die gemeinsame Kopfzeile zur Startseite.
+  assert.match(postfach, /<AppPageHeader\s+title="Postfach"/);
+  assert.doesNotMatch(postfach, /<AppPageHeader[^>]*\sback=/);
+  assert.match(postfach, /to="\/settings\/\$category"[\s\S]*?aria-label="Freunde öffnen"/);
   assert.match(homeLink, /to="\/"/);
   assert.match(homeLink, /aria-label="Zur Alo-Startseite"/);
 });

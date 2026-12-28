@@ -247,9 +247,7 @@ export function DashboardGrid({
         aria-label="Widgets zum Dashboard hinzufügen"
         className="mb-3 rounded-2xl border border-border bg-card/80 p-3"
       >
-        <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-          Hinzufügen
-        </div>
+        <div className="mb-2 text-xs text-muted-foreground">Hinzufügen</div>
         {missing.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             Alle Widgets sind bereits auf der Übersicht.
@@ -317,7 +315,7 @@ export function DashboardGrid({
                   </button>
                   <button
                     type="button"
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-[10px] font-bold uppercase text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     onClick={() => resize(item.id)}
                     aria-label={`${widgetLabel}: Größe ändern (aktuell ${sizeLabel(item.size)})`}
                   >

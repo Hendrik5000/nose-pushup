@@ -1,16 +1,8 @@
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import "@/studio-details.css";
 import "@/components/settings/alo-settings-surface.css";
 import { SettingsFlow } from "@/components/settings/SettingsFlow";
-import {
-  ArrowLeft,
-  ChevronDown,
-  House,
-  Search,
-  Volume2,
-  Vibrate,
-  Users,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, ChevronDown, Search, Volume2, Vibrate, Users, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   useCallback,
@@ -22,6 +14,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { LoadProblem } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
 import { readWorkoutMetadata } from "@/lib/workout-session";
 import { historyExercise } from "@/lib/workout-history";
@@ -85,6 +78,15 @@ type Workout = {
 const PROFILE_SETTINGS_COLS = `id, display_name, avatar_url, xp, share_activity, theme, sound_enabled, haptics_enabled, ${STREAK_COLUMNS}`;
 const PROFILE_TRAINING_COLS = `${PROFILE_SETTINGS_COLS}, best_count, longest_streak`;
 
+/** Categories that show or change what is stored in the profile; "history" has its own notice. */
+const NEEDS_PROFILE: ReadonlySet<ProfileSettingsCategoryId> = new Set([
+  "profile",
+  "training",
+  "community",
+  "controls",
+  "privacy",
+]);
+
 export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategoryId } = {}) {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -95,6 +97,8 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const [workoutsLoading, setWorkoutsLoading] = useState(true);
   const [profileError, setProfileError] = useState(false);
   const [workoutsError, setWorkoutsError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [settingProblem, setSettingProblem] = useState<string | null>(null);
   const [workoutDeleteMessage, setWorkoutDeleteMessage] = useState<string | null>(null);
   const [deletingWorkout, setDeletingWorkout] = useState<string | null>(null);
   const [showAllWorkouts, setShowAllWorkouts] = useState(false);
@@ -232,7 +236,15 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
       cancelled = true;
       workoutScope.current += 1;
     };
-  }, [applyProfile, needsWorkouts, sectionId]);
+  }, [applyProfile, needsWorkouts, sectionId, loadAttempt]);
+
+  const reload = () => setLoadAttempt((attempt) => attempt + 1);
+  const loadFailed = !profileLoading && (profileError || workoutsError);
+  useEffect(() => {
+    if (!loadFailed) return;
+    window.addEventListener("online", reload);
+    return () => window.removeEventListener("online", reload);
+  }, [loadFailed]);
 
   const save = async () => {
     if (!profile || profileLoading || profileError) return;
@@ -287,33 +299,48 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
     }
   };
 
-  const saveSetting = async (patch: Partial<Profile>) => {
+  /** The switch moves at once and returns when the setting could not be stored. */
+  const saveSetting = async (patch: Partial<Profile>, show: (on: boolean) => void, on: boolean) => {
     if (!profile) return;
-    const { error } = await supabase
-      .from("profiles")
-      .update(patch as never)
-      .eq("id", profile.id);
-    if (!error) setProfile({ ...profile, ...patch } as Profile);
+    const owner = profile.id;
+    show(on);
+    setSettingProblem(null);
+    const saved = await Promise.resolve(
+      supabase
+        .from("profiles")
+        .update(patch as never)
+        .eq("id", owner),
+    ).then(
+      ({ error }) => !error,
+      () => false,
+    );
+    if (saved) {
+      setProfile((current) => (current?.id === owner ? { ...current, ...patch } : current));
+      return;
+    }
+    show(!on);
+    setSettingProblem("Nicht gespeichert. Prüfe deine Verbindung und versuche es noch einmal.");
   };
 
-  const toggleShare = async () => {
-    const next = !shareActivity;
-    setShareActivity(next);
-    await saveSetting({ share_activity: next });
+  const showSound = (on: boolean) => {
+    setSoundOn(on);
+    setSoundEnabled(on);
   };
-  const toggleSound = async () => {
-    const next = !soundOn;
-    setSoundOn(next);
-    setSoundEnabled(next);
-    if (next) feedbackSuccess();
-    await saveSetting({ sound_enabled: next });
+  const showHaptics = (on: boolean) => {
+    setHapticsOn(on);
+    setHapticsEnabled(on);
   };
-  const toggleHaptics = async () => {
-    const next = !hapticsOn;
-    setHapticsOn(next);
-    setHapticsEnabled(next);
-    if (next && typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(20);
-    await saveSetting({ haptics_enabled: next });
+  const toggleShare = () =>
+    saveSetting({ share_activity: !shareActivity }, setShareActivity, !shareActivity);
+  const toggleSound = () => {
+    const saving = saveSetting({ sound_enabled: !soundOn }, showSound, !soundOn);
+    if (!soundOn) feedbackSuccess();
+    return saving;
+  };
+  const toggleHaptics = () => {
+    const saving = saveSetting({ haptics_enabled: !hapticsOn }, showHaptics, !hapticsOn);
+    if (!hapticsOn && typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(20);
+    return saving;
   };
 
   const deleteWorkout = async (id: string) => {
@@ -386,6 +413,9 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const streak = liveStreak(profile).days;
   const category = sectionId ? getProfileSettingsCategory(sectionId) : null;
 
+  const profileProblem = profileError && !profileLoading && (
+    <LoadProblem onRetry={reload}>Dein Profil konnte nicht geladen werden.</LoadProblem>
+  );
   const categoryContent = sectionId ? (
     <SettingsCategoryContent
       categoryId={sectionId}
@@ -411,6 +441,8 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
       upgradeMessage={upgradeMsg}
       onUpgrade={upgradeAccount}
       onSignOut={() => void signOut()}
+      onReload={reload}
+      settingProblem={settingProblem}
       shareActivity={shareActivity}
       onToggleShare={() => void toggleShare()}
       soundOn={soundOn}
@@ -446,7 +478,11 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           data-preferences={sectionId ?? "overview"}
           className="classic-only mx-auto flex min-h-[100dvh] w-full flex-col gap-4 px-4 pt-5 pb-28 sm:px-8 alo-profile-page"
         >
-          <SettingsPageHeader sectionId={sectionId} title={category?.title ?? "Einstellungen"} />
+          <SettingsPageHeader
+            sectionId={sectionId}
+            title={category?.title ?? "Einstellungen"}
+            subtitle={category?.subtitle}
+          />
           <div
             className={
               sectionId && category
@@ -455,7 +491,8 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
             }
           >
             {sectionId && category ? (
-              <SettingsCategoryScreen subtitle={category.subtitle}>
+              <SettingsCategoryScreen>
+                {NEEDS_PROFILE.has(category.id) && profileProblem}
                 {categoryContent}
               </SettingsCategoryScreen>
             ) : (
@@ -472,6 +509,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   lp={lp}
                   streak={streak}
                 />
+                {profileProblem}
                 <SettingsCategoryGroups query={settingsSearch} onQueryChange={setSettingsSearch} />
               </>
             )}
@@ -486,7 +524,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           <SettingsPageHeader
             sectionId={sectionId}
             title={category?.title ?? "Einstellungen"}
-            sport
+            subtitle={category?.subtitle}
           />
           <div
             className={
@@ -496,7 +534,8 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
             }
           >
             {sectionId && category ? (
-              <SettingsCategoryScreen subtitle={category.subtitle}>
+              <SettingsCategoryScreen>
+                {NEEDS_PROFILE.has(category.id) && profileProblem}
                 {categoryContent}
               </SettingsCategoryScreen>
             ) : (
@@ -513,6 +552,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   lp={lp}
                   streak={streak}
                 />
+                {profileProblem}
                 <SettingsCategoryGroups query={settingsSearch} onQueryChange={setSettingsSearch} />
               </>
             )}
@@ -526,11 +566,11 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
 function SettingsPageHeader({
   sectionId,
   title,
-  sport = false,
+  subtitle,
 }: {
   sectionId?: ProfileSettingsCategoryId;
   title: string;
-  sport?: boolean;
+  subtitle?: string;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -538,34 +578,23 @@ function SettingsPageHeader({
   }, [sectionId, title]);
 
   return (
-    <header
-      className={`settings-page-header flex min-h-12 items-center justify-between gap-3 ${sport ? "settings-page-header-sport" : ""}`}
-      data-settings-page-header="true"
-    >
-      <div className="settings-nav-leading">
-        {sectionId ? (
+    <AppPageHeader
+      title={title}
+      titleRef={sectionId ? titleRef : undefined}
+      subtitle={subtitle}
+      back={
+        sectionId ? (
           <Link
             to="/profile"
             aria-label="Zurück zu Einstellungen"
-            className="settings-header-back inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card/70 text-foreground transition hover:border-[var(--menu-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
+            title="Zurück zu Einstellungen"
+            className="alo-page-header-button"
           >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            <ArrowLeft size={18} aria-hidden="true" />
           </Link>
-        ) : (
-          <Link
-            to="/"
-            aria-label="Zur Alo-Startseite"
-            className="settings-header-back inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--menu-accent)]"
-          >
-            <House size={18} aria-hidden="true" />
-          </Link>
-        )}
-      </div>
-      <h1 ref={titleRef} tabIndex={sectionId ? -1 : undefined}>
-        {title}
-      </h1>
-      <div className="settings-nav-trailing" aria-hidden="true" />
-    </header>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -623,7 +652,12 @@ function ProfileSummaryCard({
             title={profile?.display_name || undefined}
             className="truncate text-base font-semibold tracking-tight"
           >
-            {profile?.display_name || (loading ? "Profil wird geladen…" : "Ohne Namen")}
+            {profile?.display_name ||
+              (loading
+                ? "Profil wird geladen…"
+                : profileError
+                  ? "Profil nicht geladen"
+                  : "Ohne Namen")}
           </h2>
           <p className="mt-1 break-words text-sm text-muted-foreground">
             {isAnonymous ? "Gastzugang · Kein Konto verknüpft" : email}
@@ -698,7 +732,7 @@ function SettingsCategoryGroups({
         <label htmlFor={searchId} className="sr-only">
           Einstellungsbereiche durchsuchen
         </label>
-        <div className="settings-search-field">
+        <div className="settings-search-field" data-alo-field>
           <Search aria-hidden="true" size={19} className="shrink-0 text-muted-foreground" />
           <Input
             ref={searchRef}
@@ -767,22 +801,17 @@ function SettingsCategoryGroups({
   );
 }
 
-function SettingsCategoryScreen({ subtitle, children }: { subtitle: string; children: ReactNode }) {
+function SettingsCategoryScreen({ children }: { children: ReactNode }) {
   return (
-    <div className="settings-category-screen space-y-4" data-settings-category-screen="true">
-      <p className="px-1 text-sm leading-relaxed text-muted-foreground">{subtitle}</p>
-      <div className="space-y-3">{children}</div>
+    <div className="settings-category-screen space-y-3" data-settings-category-screen="true">
+      {children}
     </div>
   );
 }
 
 function SettingsBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section
-      tabIndex={-1}
-      data-preference={title}
-      className="rounded-2xl border border-border/70 bg-card/70 p-4 sm:p-5"
-    >
+    <section tabIndex={-1} data-preference={title}>
       <h2 className="text-sm font-bold">{title}</h2>
       <div className="mt-3 space-y-3">{children}</div>
     </section>
@@ -813,6 +842,8 @@ type SettingsCategoryContentProps = {
   upgradeMessage: string | null;
   onUpgrade: (event: FormEvent) => void;
   onSignOut: () => void;
+  onReload: () => void;
+  settingProblem: string | null;
   shareActivity: boolean;
   onToggleShare: () => void;
   soundOn: boolean;
@@ -1021,7 +1052,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               workouts={workouts}
             />
           ) : (
-            <p role={profileError ? "alert" : "status"} className="text-sm text-muted-foreground">
+            <p role="status" className="text-sm text-muted-foreground">
               {profileLoading ? "Profil wird geladen…" : "Coach ist nicht verfügbar."}
             </p>
           )}
@@ -1064,13 +1095,16 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
             description="Kurze Signaltöne, zum Beispiel bei Wiederholungen und Erfolgen."
             on={props.soundOn}
             onToggle={props.onToggleSound}
+            disabled={!profile}
           />
           <ToggleRow
             label="Vibration"
             description="Haptische Rückmeldung auf unterstützten Geräten."
             on={props.hapticsOn}
             onToggle={props.onToggleHaptics}
+            disabled={!profile}
           />
+          <SettingProblem text={props.settingProblem} />
           <FeedbackPreview enabled={props.soundOn || props.hapticsOn} />
         </SettingsBlock>
       );
@@ -1082,7 +1116,9 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               label="Aktivität mit anderen teilen"
               on={props.shareActivity}
               onToggle={props.onToggleShare}
+              disabled={!profile}
             />
+            <SettingProblem text={props.settingProblem} />
           </SettingsBlock>
           <SettingsBlock title="Daten & Datenschutz">
             <p className="text-sm leading-relaxed text-muted-foreground">
@@ -1124,9 +1160,9 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               Trainings werden geladen…
             </p>
           ) : workoutsError ? (
-            <p role="alert" className="text-sm text-muted-foreground">
+            <LoadProblem onRetry={props.onReload}>
               Trainingsverlauf konnte nicht geladen werden.
-            </p>
+            </LoadProblem>
           ) : workouts.length === 0 ? (
             <p className="text-sm text-muted-foreground">Noch keine Trainings erfasst.</p>
           ) : (
@@ -1276,7 +1312,10 @@ function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) 
       <p className="text-sm text-muted-foreground">
         Wähle ein Thema. Du kannst jeden Schritt nachlesen oder die Tour jederzeit beenden.
       </p>
-      <div className="flex min-h-11 items-center gap-2 rounded-full border border-border px-3 focus-within:ring-2 focus-within:ring-foreground/30">
+      <div
+        className="flex min-h-11 items-center gap-2 rounded-full border border-border px-3"
+        data-alo-field
+      >
         <Search className="shrink-0 text-muted-foreground" size={18} aria-hidden="true" />
         <input
           ref={inputRef}
@@ -1378,7 +1417,7 @@ function Field({
 function FeedbackPreview({ enabled }: { enabled: boolean }) {
   const [requested, setRequested] = useState(false);
   return (
-    <div className="space-y-2 px-3 pt-1">
+    <div className="space-y-2 pt-1">
       <button
         type="button"
         disabled={!enabled}
@@ -1402,16 +1441,27 @@ function FeedbackPreview({ enabled }: { enabled: boolean }) {
   );
 }
 
+function SettingProblem({ text }: { text: string | null }) {
+  return (
+    <p role="alert" className="text-sm text-[color:var(--danger-text)] empty:hidden">
+      {text}
+    </p>
+  );
+}
+
 function ToggleRow({
   label,
   description,
   on,
   onToggle,
+  disabled,
 }: {
   label: string;
   description?: string;
   on: boolean;
   onToggle: () => void;
+  /** The stored value is not known yet, so there is nothing to change. */
+  disabled?: boolean;
 }) {
   const switchId = useId();
   const descriptionId = useId();
@@ -1439,7 +1489,7 @@ function ToggleRow({
         </span>
       </span>
       <span aria-hidden="true" className="shrink-0 text-xs text-muted-foreground">
-        {on ? "Ein" : "Aus"}
+        {disabled ? "–" : on ? "Ein" : "Aus"}
       </span>
       <Switch
         id={switchId}
@@ -1447,6 +1497,7 @@ function ToggleRow({
         checked={on}
         aria-describedby={description ? descriptionId : undefined}
         onCheckedChange={onToggle}
+        disabled={disabled}
       />
     </label>
   );

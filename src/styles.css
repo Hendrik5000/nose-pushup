@@ -440,7 +440,26 @@
   a[class] {
     min-block-size: 44px;
   }
-  :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  /* A fold shows Alo's thin chevron instead of the browser's filled triangle. */
+  summary {
+    align-content: center;
+    cursor: pointer;
+  }
+  details > summary:not(.list-none) {
+    list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' fill='none' stroke='%238b8b8b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 1 4 4-4 4'/%3E%3C/svg%3E");
+  }
+  details[open] > summary:not(.list-none) {
+    list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' fill='none' stroke='%238b8b8b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 3 4 4 4-4'/%3E%3C/svg%3E");
+  }
+  :where(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not(h1, h2, main, [role="main"])
+  ):focus-visible {
     outline: 3px solid var(--color-ring) !important;
     outline-offset: 4px;
     box-shadow: 0 0 0 2px var(--color-background);
@@ -562,6 +581,10 @@
 
 /* Design styles change layout language, not palette tokens. Each value also
    resolves on nested [data-design-style] preview roots in the style picker. */
+/* Eine Größe für den Namen jeder Seite, am Handy wie am Rechner. */
+:root {
+  --alo-page-title: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+}
 :root {
   --design-card-radius: 1rem;
   --design-heading-font: var(--font-display);
@@ -676,21 +699,24 @@ html[data-design-style="hig"] ::selection {
   background: color-mix(in srgb, var(--design-hig-tint) 30%, transparent);
 }
 
-html[data-design-style="hig"] ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
+/* Only with a mouse: on a phone the bar would take 10px of the page and make it wider than the screen. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-design-style="hig"] ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
 
-html[data-design-style="hig"] ::-webkit-scrollbar-track,
-html[data-design-style="hig"] ::-webkit-scrollbar-corner {
-  background: transparent;
-}
+  html[data-design-style="hig"] ::-webkit-scrollbar-track,
+  html[data-design-style="hig"] ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 
-html[data-design-style="hig"] ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--foreground) 22%, transparent);
-  border: 3px solid transparent;
-  border-radius: 999px;
-  background-clip: content-box;
+  html[data-design-style="hig"] ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--foreground) 22%, transparent);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+  }
 }
 
 html[data-design-style="hig"] .alo-page-sidebar aside,
@@ -895,10 +921,8 @@ html[data-design-style="hig"] table tbody tr:last-child :is(td, th) {
 }
 
 html[data-design-style="hig"] table thead th {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted-foreground);
 }
 
@@ -908,18 +932,6 @@ html[data-design-style="hig"] [role="progressbar"] {
 
 html[data-design-style="hig"] [role="progressbar"] > div {
   background-color: var(--design-hig-tint);
-}
-
-html[data-design-style="hig"] nav[aria-label="Ligaauswahl"] button {
-  border-color: transparent;
-  background-color: var(--design-hig-fill);
-  color: var(--muted-foreground);
-  box-shadow: none;
-}
-
-html[data-design-style="hig"] nav[aria-label="Ligaauswahl"] button[aria-pressed="true"] {
-  background-color: color-mix(in srgb, var(--design-hig-tint) 16%, transparent);
-  color: var(--design-hig-tint);
 }
 
 html[data-design-style] body {
@@ -2318,8 +2330,9 @@ html[data-alo-contrast="hoch"] *:focus-visible {
   font-weight: 600;
   text-decoration: none;
 }
-/* The content is not a control: after "Zum Inhalt springen" it holds the focus without a frame. */
-html body :is(main, [role="main"])[tabindex="-1"]:focus-visible {
+/* The content and the page's name are no controls: after "Zum Inhalt springen" or the opening of
+   a page they hold the focus for screen readers without a frame. */
+html:root body :is(main, [role="main"], main h1)[tabindex="-1"]:focus-visible {
   outline: none !important;
 }
 

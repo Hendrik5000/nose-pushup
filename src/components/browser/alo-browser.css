@@ -287,7 +287,7 @@ html .alo-browser.alo-browser-shell {
     flex: none;
     padding: 6px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
     padding-top: calc(6px + env(safe-area-inset-top));
-    background: #0a0a0b;
+    background: #000;
   }
 
   & .alo-browser-tabs,
@@ -435,6 +435,11 @@ html .alo-browser.alo-browser-shell {
       color: var(--muted-foreground);
       opacity: 1;
     }
+  }
+
+  /* Alo paints every focused field; here the round frame around it is the field. */
+  & :is(.alo-browser-omni, #alo) input:focus-visible {
+    background: transparent;
   }
 
   & .alo-browser-omni .alo-browser-icon {
@@ -806,7 +811,7 @@ html .alo-browser.alo-browser-shell {
       gap: 9px;
       width: 100%;
       min-height: 98px;
-      padding: 10px 4px;
+      padding: 10px 0;
       border: 0;
       border-radius: 18px;
       background: transparent;
@@ -820,9 +825,9 @@ html .alo-browser.alo-browser-shell {
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         color: #d6d6d9;
-        font-size: 12.5px;
+        font-size: 11.5px;
         line-height: 1.3;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
       }
 
       &:active {
@@ -1225,7 +1230,7 @@ html .alo-browser.alo-browser-shell {
     padding: 10px 12px;
     overflow: hidden;
     border-radius: 14px;
-    background: #0a0a0b;
+    background: #000;
     color: var(--muted-foreground);
     font-size: 12px;
     line-height: 1.5;
@@ -1613,9 +1618,11 @@ html .alo-browser.alo-browser-shell {
 /* ---- Phones: one line on top, the bar for the thumb below ---- */
 
 @media (max-width: 700px) {
-  html .alo-browser.alo-browser-shell {
+  html:not([data-alo-keyboard]) .alo-browser.alo-browser-shell {
     padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
 
+  html .alo-browser.alo-browser-shell {
     & .alo-browser-tabs,
     & .alo-browser-nav-controls,
     & .alo-browser-wide-action {
@@ -1679,7 +1686,7 @@ html .alo-browser.alo-browser-shell {
     padding: 4px 8px env(safe-area-inset-bottom);
     border: 0;
     border-radius: 0;
-    background: #0a0a0b;
+    background: #000;
     box-shadow: none;
     color-scheme: dark;
     -webkit-backdrop-filter: none;
@@ -1700,6 +1707,15 @@ html .alo-browser.alo-browser-shell {
 
     & .alo-context-tab-item > button:disabled {
       opacity: 0.32;
+    }
+
+    /* The four signs are known from every browser; their names stay for screen readers. */
+    & .alo-context-tab-item > button > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
 
     & .alo-context-tab-item .homebar-icon {

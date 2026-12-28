@@ -122,6 +122,7 @@ export type Database = {
           ends_at: string | null;
           guest_count: number;
           guest_id: string | null;
+          matchmaking: boolean;
           host_count: number;
           host_id: string;
           id: string;
@@ -141,6 +142,7 @@ export type Database = {
           ends_at?: string | null;
           guest_count?: number;
           guest_id?: string | null;
+          matchmaking?: boolean;
           host_count?: number;
           host_id: string;
           id?: string;
@@ -160,6 +162,7 @@ export type Database = {
           ends_at?: string | null;
           guest_count?: number;
           guest_id?: string | null;
+          matchmaking?: boolean;
           host_count?: number;
           host_id?: string;
           id?: string;
@@ -1823,6 +1826,11 @@ export type Database = {
       challenge_period_start: {
         Args: { _day: string; _period: string };
         Returns: string;
+      };
+      battle_action: { Args: { p_id: string; p_action: string }; Returns: Json };
+      competition_names: {
+        Args: { p_ids: string[] };
+        Returns: { id: string; display_name: string | null }[];
       };
       check_achievements: {
         Args: { _user_id: string };

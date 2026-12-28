@@ -1337,7 +1337,7 @@ function HomeAppHub({
                 setSettingsError("Diese Gruppe konnte nicht umgeschaltet werden.");
               }
             }}
-            className="mb-3 flex w-full items-center gap-2 text-left text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="mb-3 flex w-full items-center gap-2 text-left text-xs font-semibold text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
             <ChevronDown
               aria-hidden="true"
@@ -1350,7 +1350,7 @@ function HomeAppHub({
           </button>
         )}
         {!canCollapse && (
-          <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
             {label}
             <span className="ml-auto text-[10px] font-medium normal-case tracking-normal">
               {groupTiles.length}

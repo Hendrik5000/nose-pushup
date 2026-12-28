@@ -29,7 +29,7 @@ import { summarizeSleep } from "@/lib/sleep-insights";
 import { formatDecimal } from "@/lib/format-number";
 
 const cardClass = "rounded-3xl border border-border bg-card/60 p-4 backdrop-blur";
-const labelClass = "text-[10px] uppercase tracking-[0.2em] text-muted-foreground";
+const labelClass = "text-xs text-muted-foreground";
 
 export function HealthToolbox({ entries }: { entries: HealthExportEntry[] }) {
   const [heightCm, setHeightCm] = useState<number | null>(() => getStoredHeightCm());

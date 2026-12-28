@@ -12,7 +12,7 @@ export const APP_SETTINGS_ENTRIES = [
   {
     id: "alarm",
     title: "Wecker",
-    description: "Weckzeit und Aktivierung; die Wecker-Seite ist bereits der Vollbild-Editor.",
+    description: "Weckzeit, Weckton und Aktivierung.",
   },
 ] as const;
 

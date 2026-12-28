@@ -81,16 +81,13 @@ test("headerless secondary pages retain a visible title and an in-content way ba
   const homeLink = read("components/AloHomeLink.tsx");
   assert.match(
     health,
-    /<header className="alo-health-compact-header">[\s\S]*?<h1>Gesundheit<\/h1>[\s\S]*?<AloHomeLink\b/,
+    /<AppPageHeader\s+title="Gesundheit"\s+back=\{[\s\S]*?<AloHomeLink iconOnly \/>/,
   );
   assert.match(
     calisthenics,
     /<SportPageIntro[\s\S]*?title="Baue echte Kontrolle auf"[\s\S]*?<AloHomeLink\b/,
   );
-  assert.match(
-    run,
-    /<header className="alo-run-header">[\s\S]*?<AloHomeLink \/>[\s\S]*?<h1>Laufen<\/h1>/,
-  );
+  assert.match(run, /<AppPageHeader\s+title="Laufen"/);
   assert.match(battleLeague, /<header className="alo-rank-header">[\s\S]*?to="\/battle"/);
   assert.match(battleLeague, /<h1 id="alo-battle-league-title">Battle-Liga<\/h1>/);
   assert.match(battleLeague, /<AloHomeLink \/>/);

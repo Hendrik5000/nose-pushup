@@ -1064,19 +1064,6 @@ html:root[data-context-navigation="true"]
   overflow: visible;
   clip: auto;
 }
-/* The sidebar trigger is hidden beside area tabs; without it the title moved into
-   the 44px icon column and broke into syllables. */
-html:root[data-context-navigation="true"] .alo-health-compact-header > h1 {
-  grid-column: 2;
-}
-html:root[data-context-navigation="true"] .alo-health-compact-header {
-  grid-template-columns: 0 minmax(0, 1fr) auto auto !important;
-}
-@media (min-width: 768px) and (max-width: 1023px) {
-  html:root[data-context-navigation="true"] .alo-health-compact-header {
-    grid-template-columns: 44px minmax(0, 1fr) auto auto !important;
-  }
-}
 /* Wide pages must not peek out beside the centred dock. */
 .alo-mobile-shell[data-alo-area-dock] > .alo-shell-dock,
 html:root[data-context-navigation="true"] .app-homebar.alo-context-tabbar[data-docked] {

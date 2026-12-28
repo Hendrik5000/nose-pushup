@@ -1,3 +1,5 @@
+import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
+
 const GUIDE_TOPICS = [
   {
     title: "Startseite & Bereiche",
@@ -36,9 +38,7 @@ export function AloWebAppGuide() {
           key={topic.title}
           className="rounded-2xl border border-border bg-background/40 px-3"
         >
-          <summary className="flex min-h-11 cursor-pointer items-center py-2 text-sm font-semibold text-foreground">
-            {topic.title}
-          </summary>
+          <AloDisclosureSummary title={topic.title} />
           <p className="pb-3 text-sm leading-relaxed text-muted-foreground">{topic.body}</p>
         </details>
       ))}

@@ -351,7 +351,7 @@ test("every primary app offers a visible route back to the Alo home screen", () 
     ["src/routes/_authenticated/exercises.tsx", /to="\/"[\s\S]*?← Startseite/],
     [
       "src/routes/_authenticated/profile-page-impl.tsx",
-      /<Link\s+to="\/"\s+aria-label="Zur Alo-Startseite"[\s\S]*?<House\s+[^>]*aria-hidden="true"/,
+      /<AppPageHeader[\s\S]*?back=\{\s*sectionId \?[\s\S]*?: undefined\s*\}/,
     ],
   ] as const;
   for (const [relativePath, homeLinkPattern] of primaryPages) {
@@ -361,24 +361,25 @@ test("every primary app offers a visible route back to the Alo home screen", () 
 });
 
 test("every authenticated section keeps a clearly named route to Alo Home", () => {
+  const home = /<AloHomeLink|<AppPageHeader/;
   const homeSources = [
     ["Mira", "src/components/mira/SuperAiPage.tsx", /mira-chat-home-action|<AloHomeLink/],
     ["Nexus Chat", "src/components/chat/NexusChatInfo.tsx", /aria-label="Zur Alo-Startseite"/],
-    ["Übungen", "src/routes/_authenticated/exercises.tsx", /Startseite/],
-    ["Profil", "src/routes/_authenticated/profile-page-impl.tsx", /Startseite/],
-    ["Smart Coach", "src/routes/_authenticated/coach.tsx", /<AloHomeLink/],
-    ["Health", "src/routes/_authenticated/health.tsx", /<AloHomeLink/],
-    ["Calisthenics", "src/routes/_authenticated/calisthenics.tsx", /<AloHomeLink/],
-    ["Laufen", "src/routes/_authenticated/run.tsx", /<AloHomeLink/],
-    ["Programme", "src/routes/_authenticated/programs.tsx", /<AloHomeLink/],
-    ["Battle-Lobby", "src/routes/_authenticated/battle.index.tsx", /<AloHomeLink/],
-    ["Battle-Liga", "src/routes/_authenticated/battle-league.tsx", /<AloHomeLink/],
-    ["Battle-Warteraum", "src/routes/_authenticated/battle.$id.tsx", /<AloHomeLink/],
-    ["Clubs", "src/routes/_authenticated/clubs.tsx", /<AloHomeLink/],
-    ["Leaderboard", "src/routes/_authenticated/leaderboard.tsx", /<AloHomeLink/],
-    ["Saison", "src/routes/_authenticated/season.tsx", /<AloHomeLink/],
-    ["Cali-Workout", "src/routes/_authenticated/cali-workout.$skillId.tsx", /<AloHomeLink/],
-    ["Workout", "src/routes/_authenticated/workout.$exerciseId.tsx", /<AloHomeLink/],
+    ["Übungen", "src/routes/_authenticated/exercises.tsx", home],
+    ["Profil", "src/routes/_authenticated/profile-page-impl.tsx", home],
+    ["Smart Coach", "src/routes/_authenticated/coach.tsx", home],
+    ["Health", "src/routes/_authenticated/health.tsx", home],
+    ["Calisthenics", "src/routes/_authenticated/calisthenics.tsx", home],
+    ["Laufen", "src/routes/_authenticated/run.tsx", home],
+    ["Programme", "src/routes/_authenticated/programs.tsx", home],
+    ["Battle-Lobby", "src/routes/_authenticated/battle.index.tsx", home],
+    ["Battle-Liga", "src/routes/_authenticated/battle-league.tsx", home],
+    ["Battle-Warteraum", "src/routes/_authenticated/battle.$id.tsx", home],
+    ["Clubs", "src/routes/_authenticated/clubs.tsx", home],
+    ["Leaderboard", "src/routes/_authenticated/leaderboard.tsx", home],
+    ["Saison", "src/routes/_authenticated/season.tsx", home],
+    ["Cali-Workout", "src/routes/_authenticated/cali-workout.$skillId.tsx", home],
+    ["Workout", "src/routes/_authenticated/workout.$exerciseId.tsx", home],
   ] as const;
   for (const [section, relativePath, homePattern] of homeSources) {
     const source = readFileSync(resolve(root, relativePath), "utf8");
@@ -495,33 +496,32 @@ test("secondary-section Home actions remain available in both visual variants", 
   ];
   for (const routeFile of bothVariantPages) {
     const source = readFileSync(resolve(root, "src/routes/_authenticated", routeFile), "utf8");
-    const homeActions = source.match(/<AloHomeLink\b/g) ?? [];
+    // The shared header brings the way home itself unless a page passes its own `back`.
+    const homeActions = source.match(/<AloHomeLink\b|<AppPageHeader\b/g) ?? [];
     if (routeFile === "leaderboard.tsx" || routeFile === "battle-league.tsx") {
       assert.equal(homeActions.length, 1);
       assert.match(source, /<header className="alo-rank-header">[\s\S]*?<AloHomeLink \/>/);
       continue;
     }
     if (routeFile === "season.tsx") {
-      assert.equal(homeActions.length, 1);
-      assert.match(source, /<header className="alo-season-header">[\s\S]*?<AloHomeLink \/>/);
+      assert.match(source, /<AppPageHeader\s+titleId="season-title"/);
       continue;
     }
     if (routeFile === "clubs.tsx") {
-      assert.equal(homeActions.length, 1);
-      assert.match(source, /<header className="alo-clubs-header">[\s\S]*?<AloHomeLink \/>/);
+      assert.match(source, /<AppPageHeader\s+titleId="clubs-title"/);
       continue;
     }
     if (routeFile === "run.tsx") {
-      assert.equal(homeActions.length, 1);
+      assert.match(source, /const runHeader = \(\s*<AppPageHeader/);
       assert.equal((source.match(/\{runHeader\}/g) ?? []).length, 2);
       continue;
     }
     if (routeFile === "health.tsx") {
-      assert.equal(homeActions.length, 1);
+      assert.equal((source.match(/<AppPageHeader\b/g) ?? []).length, 1);
       assert.equal((source.match(/<HealthCompactHeader \/>/g) ?? []).length, 2);
       assert.match(
         source,
-        /<header className="alo-health-compact-header">[\s\S]*?<AloHomeLink \/>/,
+        /<AppPageHeader\s+title="Gesundheit"\s+back=\{[\s\S]*?<AloHomeLink iconOnly \/>/,
       );
       continue;
     }

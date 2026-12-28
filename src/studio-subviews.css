@@ -38,36 +38,7 @@ html:root [data-studio-detail] {
   background: var(--studio-wash);
 }
 #alarm-saved {
-  border-inline-start: 4px solid var(--studio-accent);
   font-variant-numeric: tabular-nums;
-}
-.alo-games-page > :is(p[role="status"], p[aria-live], section[role="alert"]) {
-  margin-inline: auto;
-  width: min(90%, 30rem);
-  background: radial-gradient(ellipse at 10% 0%, #244065, #101927 72%);
-  box-shadow: 0 12px 40px #0003;
-  border-radius: 1.5rem;
-  padding: 1.4rem;
-  max-height: calc(100dvh - 7rem);
-  overflow: auto;
-}
-html:root .alo-games-page > section[role="alert"] h1 {
-  color: var(--foreground);
-}
-.alo-games-page > section[role="alert"] a {
-  min-height: 44px;
-  align-items: center;
-  color: #fff;
-}
-.alo-games-page > p:is([role="status"], [aria-live])::before {
-  content: "";
-  display: inline-block;
-  width: 0.8rem;
-  height: 0.8rem;
-  border: 2px solid #84d9ff;
-  border-top-color: transparent;
-  border-radius: 50%;
-  margin-right: 0.6rem;
 }
 [data-studio-detail="app-actions"] {
   border-radius: 1.6rem;
@@ -92,7 +63,6 @@ html:root .alo-games-page > section[role="alert"] h1 {
 }
 [data-studio-detail="reports"] li {
   padding: 0.8rem;
-  border-inline-start: 3px solid var(--detail-edge);
   font-variant-numeric: tabular-nums;
 }
 [data-studio-detail="reports"] pre {
@@ -106,15 +76,14 @@ html:root .alo-games-page > section[role="alert"] h1 {
 }
 [data-studio-detail="remote"] > div:has(input) {
   padding: 1rem;
-  border-radius: 1.2rem;
-  background: var(--studio-wash);
+  border: 0;
+  border-radius: 1rem;
+  background: var(--secondary);
 }
 [data-studio-detail="remote"] input {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
+  font-size: 1rem;
 }
 .store-sharing:has([aria-checked="true"]) {
-  border-inline-start: 3px solid var(--studio-accent);
   padding-inline-start: 1rem;
 }
 [aria-label="Kurzanleitung für die Alo-Web-App"] details[open] {
@@ -142,7 +111,6 @@ html:root .alo-games-page > section[role="alert"] h1 {
 }
 [data-nav-target="run-history"] li {
   padding-inline-start: 1.2rem;
-  border-inline-start: 3px solid var(--studio-accent);
   font-variant-numeric: tabular-nums;
 }
 .alo-run-page [id^="run-console"] button {
@@ -221,7 +189,6 @@ html:root .alo-games-page > section[role="alert"] h1 {
   border-radius: 1.5rem;
 }
 [data-studio-detail="posts"] li {
-  border-inline-start: 3px solid var(--detail-edge);
   padding-inline-start: 1rem;
 }
 [data-studio-detail="league"] li:first-child {
@@ -265,16 +232,8 @@ html:root .mira-voice-dialog .mira-voice-header {
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .alo-games-page > p:is([role="status"], [aria-live])::before {
-    animation: studio-loading 0.9s linear infinite;
-  }
   [data-studio-detail="sound"][aria-pressed="true"] svg {
     animation: studio-frequency 0.65s ease-in-out infinite alternate;
-  }
-}
-@keyframes studio-loading {
-  to {
-    rotate: 1turn;
   }
 }
 @keyframes studio-frequency {
@@ -307,10 +266,11 @@ html:root .mira-voice-dialog .mira-voice-header {
 [data-studio-detail="app-missing"] {
   justify-content: center;
   text-align: center;
-  background: radial-gradient(ellipse at 50% 40%, var(--studio-wash), transparent 65%);
 }
 [data-studio-detail="app-missing"] a {
   display: flex;
+  align-self: center;
+  padding-inline: 1.5rem;
   align-items: center;
   justify-content: center;
   min-height: 44px;
@@ -337,9 +297,6 @@ html:root .mira-voice-dialog .mira-voice-header {
 }
 [data-studio-detail="plateau"] p.text-orange-400 {
   color: light-dark(#8a4107, #ffd295);
-}
-[data-studio-detail="plateau"] {
-  border-inline-start: 4px solid light-dark(#ac581c, #ffc389);
 }
 [data-studio-detail="guest-store"] {
   padding: 1.2rem;
@@ -385,24 +342,6 @@ html:root .mira-voice-dialog .mira-voice-header {
   background: var(--studio-ink);
   color: var(--studio-panel);
 }
-[aria-labelledby="table-title"] {
-  font-variant-numeric: tabular-nums;
-  overflow-x: auto;
-}
-[aria-labelledby="table-title"] > div:nth-child(2) > div + div {
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--studio-line);
-}
-button[aria-label*="Lieblingsteam"] {
-  min-width: 44px;
-  min-height: 44px;
-  display: inline-grid;
-  place-items: center;
-}
-button[aria-label*="Lieblingsteam"][aria-pressed="true"] {
-  color: light-dark(#824e00, #ffe3a3);
-  background: light-dark(#fff0cc, #4a320d);
-}
 .alo-context label {
   padding: 0.75rem;
   border-radius: 0.9rem;
@@ -410,7 +349,6 @@ button[aria-label*="Lieblingsteam"][aria-pressed="true"] {
 }
 .alo-context label:has(:checked) {
   background: var(--studio-wash);
-  box-shadow: inset 3px 0 var(--studio-accent);
 }
 [aria-label="Meine App-Entwürfe"] {
   padding: 1rem;
@@ -510,7 +448,6 @@ html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-6
 [data-studio-detail="finished-sets"] > div {
   min-height: 46px;
   font-variant-numeric: tabular-nums;
-  border-inline-start: 3px solid var(--studio-accent);
 }
 [data-studio-detail="mode"] {
   background: var(--studio-wash);
@@ -541,8 +478,6 @@ html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-6
   --accent-text: var(--studio-accent);
 }
 .alo-health-page :is([id="health-activity"], [id="health-sleep"], [id="health-fitness"]) h2 {
-  border-inline-start: 3px solid var(--studio-accent);
-  padding-inline-start: 0.7rem;
   line-height: 1.3;
 }
 .alo-health-page [id="health-sources"] :is(.health-classic-source-card, section) {

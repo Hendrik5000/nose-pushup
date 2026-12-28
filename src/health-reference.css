@@ -328,10 +328,8 @@ html[data-design-style="performance"] .sport-health-page .health-sleep-icon svg 
 }
 html[data-design-style="performance"] .sport-health-page .health-sleep-label {
   color: var(--health-muted);
-  font-size: 0.62rem;
+  font-size: 0.8rem;
   font-weight: 650;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
 }
 html[data-design-style="performance"] .sport-health-page .health-sleep-card h2 {
   margin-top: 0.1rem;
@@ -458,24 +456,19 @@ html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .
     linear-gradient(135deg, rgba(18, 34, 62, 0.96), rgba(12, 19, 39, 0.95) 62%, rgba(12, 25, 45, 0.92));
   box-shadow: 0 20px 56px rgba(2, 7, 22, 0.34), 0 0 34px rgba(74, 156, 255, 0.06);
 }
-html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .health-bento-grid > .health-energy-card {
-  border-color: rgba(89, 207, 255, 0.34);
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(125, 84, 240, 0.24), transparent 52%),
-    linear-gradient(145deg, rgba(18, 47, 74, 0.94), rgba(17, 25, 49, 0.96));
-  box-shadow: inset 0 0 32px rgba(50, 185, 255, 0.06), 0 16px 42px rgba(2, 8, 25, 0.26);
-}
-html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .health-bento-grid > .health-activity-card,
-html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .health-bento-grid > .health-sleep-card {
-  border-color: rgba(143, 162, 220, 0.2);
+/* The same neutral surface as the rest of the page, so its ink stays readable in both modes. */
+html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .health-bento-grid > :is(.health-energy-card, .health-activity-card, .health-sleep-card) {
+  --health-blue-ink: var(--health-ink);
+  border-color: var(--health-line);
   border-radius: 1.5rem;
-  background: linear-gradient(145deg, rgba(17, 28, 50, 0.92), rgba(13, 19, 37, 0.96));
-  box-shadow: 0 14px 38px rgba(2, 8, 25, 0.24);
+  background: var(--health-panel);
+  color: var(--health-ink);
+  box-shadow: none;
 }
 html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .health-today-measurements {
   border: 1px solid rgba(140, 170, 227, 0.17);
   border-radius: 1.2rem;
-  background: rgba(5, 12, 28, 0.28);
+  background: light-dark(#fff, rgba(5, 12, 28, 0.28));
   padding: 0.85rem;
 }
 html[data-design-style="performance"][data-theme="glacier"] .sport-health-page .health-hero-actions .health-hero-action {
@@ -515,10 +508,8 @@ html:not([data-design-style="performance"]) .health-classic-dashboard {
 .health-classic-kicker {
   margin: 0;
   color: var(--accent-text);
-  font-size: 0.68rem;
-  font-weight: 750;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 html:not([data-design-style="performance"]) .health-classic-dashboard .health-classic-category-nav {
@@ -804,24 +795,45 @@ html:not([data-design-style="performance"]) .health-classic-dashboard .health-cl
   padding: clamp(1rem, 3vw, 1.4rem);
 }
 
+/* One surface with fine lines instead of a box for every day. */
 .health-classic-history-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-
 .health-classic-history-row {
-  min-width: 0;
-  gap: 0.6rem;
-  border-color: var(--health-classic-line, var(--border));
-  background: color-mix(in srgb, var(--background) 60%, var(--card));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+  padding-block: 0.7rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
-
-.health-classic-history-row > span:last-child {
-  text-align: right;
+.health-classic-history-row + .health-classic-history-row {
+  border-top: 1px solid var(--health-classic-line, var(--border));
+}
+.health-classic-history-row strong {
+  font-weight: 600;
+}
+.health-classic-history-row :is(small, span) {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.health-classic-history-row small {
+  margin-inline-start: 0.5rem;
+}
+.health-classic-history-more {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .health-classic-dashboard #health-today,
@@ -879,19 +891,6 @@ html[data-theme="contrast"]:not([data-design-style="performance"])
   .health-classic-today-measurements > div {
     min-height: 5.6rem;
     padding: 0.55rem;
-  }
-
-  .health-classic-history-list {
-    grid-template-columns: 1fr;
-  }
-
-  .health-classic-history-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .health-classic-history-row > span:last-child {
-    text-align: left;
   }
 }
 

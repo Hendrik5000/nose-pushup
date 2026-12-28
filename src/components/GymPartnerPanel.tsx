@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { describeFailure } from "@/lib/failure-text";
 import { Dumbbell, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { GymFriendInviteShare } from "@/components/GymFriendInviteShare";
@@ -59,9 +60,7 @@ export function GymPartnerPanel() {
       <div className="flex items-center gap-3">
         <Users className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Gym · Zu zweit
-          </p>
+          <p className="text-xs font-semibold text-primary">Gym · Zu zweit</p>
           <h2 id="gym-partner-title" className="text-xl font-bold">
             Gemeinsam trainieren. Eigene Fortschritte.
           </h2>
@@ -139,7 +138,7 @@ function GymAccountPanel({ userId }: { userId: string }) {
       // Remove partner data when refreshing fails: a revoked consent must not look current.
       setSnapshot(null);
       setLoaded(false);
-      setError(e instanceof Error ? e.message : "Gym-Daten konnten nicht geladen werden.");
+      setError(describeFailure(e, "Gym-Daten konnten nicht geladen werden."));
     }
   }, [userId]);
 
@@ -181,7 +180,7 @@ function GymAccountPanel({ userId }: { userId: string }) {
       await refresh();
     } catch (e) {
       if (alive.current)
-        setError(e instanceof Error ? e.message : "Aktion fehlgeschlagen. Bitte erneut versuchen.");
+        setError(describeFailure(e, "Aktion fehlgeschlagen. Bitte erneut versuchen."));
     } finally {
       pending.current = false;
       if (alive.current) setBusy(false);
@@ -298,7 +297,7 @@ function GymAccountPanel({ userId }: { userId: string }) {
                 <label className="min-w-0 flex-1 text-sm font-medium">
                   Einladungscode des Partners
                   <input
-                    className={`${control} mt-1 uppercase`}
+                    className={`${control} mt-1`}
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     maxLength={64}

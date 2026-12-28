@@ -111,9 +111,7 @@ export function MarketplaceCollectionSidebar({
 }) {
   return (
     <nav aria-label="Marketplace-Kategorien" className="store-collections space-y-2">
-      <p className="px-3 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-        Entdecken
-      </p>
+      <p className="px-3 text-xs font-semibold text-muted-foreground">Entdecken</p>
       <div className="space-y-1">
         {MARKETPLACE_COLLECTIONS.map((collection) => {
           const selected = activeCollection === collection.id;
@@ -402,6 +400,7 @@ function AccountMarketplaceAppCatalog({
       </header>
       <form
         data-alo-marketplace-compact
+        data-alo-field
         role="search"
         onSubmit={(event) => event.preventDefault()}
         className="alo-marketplace-search flex items-center gap-3 rounded-full border border-border bg-card px-4 shadow-sm"

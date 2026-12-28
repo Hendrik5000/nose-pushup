@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { DesignView } from "@/components/DesignView";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { getPublicProfile } from "@/lib/public-profile.functions";
@@ -50,7 +51,7 @@ function PublicProfilePage() {
     return (
       <Shell>
         <div className="rounded-3xl border border-border bg-card/60 p-6 text-center">
-          <div className="text-4xl">🔒</div>
+          <EmojiIcon value="🔒" className="h-8 w-8" />
           <h1 className="mt-3 text-lg font-semibold">Profil nicht öffentlich</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             „{slug}" gibt es nicht oder das Profil ist privat.
@@ -87,7 +88,7 @@ function PublicProfilePage() {
             <h1 className="mt-3 text-xl font-bold tracking-tight">
               {profile.display_name || slug}
             </h1>
-            <p className="text-xs uppercase tracking-[0.25em] text-primary">
+            <p className="text-xs text-primary">
               Level {profile.level} · @{slug}
             </p>
 
@@ -131,7 +132,7 @@ function PublicProfilePage() {
                 )}
               </div>
               <div>
-                <div className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
+                <div className="text-xs font-bold text-primary">
                   Level {profile.level} · Trainingslevel
                 </div>
                 <h2 className="mt-2 text-3xl font-bold tracking-tight">
@@ -148,15 +149,13 @@ function PublicProfilePage() {
             {[
               ["Bestwert", `${profile.best_count}`, "🏆"],
               ["Aktuelle Serie", `${profile.current_streak} Tage`, "🔥"],
-              ["Längste Serie", `${profile.longest_streak} Tage`, "↗"],
+              ["Längste Serie", `${profile.longest_streak} Tage`, "📈"],
               ["Battle-Siege", `${profile.battle_wins}`, "⚔️"],
             ].map(([label, value, icon]) => (
               <div key={label} className="rounded-[1.75rem] border border-border/70 bg-card/75 p-6">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
-                    {label}
-                  </span>
-                  <span className="text-xl">{icon}</span>
+                  <span className="text-xs font-bold text-muted-foreground">{label}</span>
+                  <EmojiIcon value={icon} className="h-5 w-5" />
                 </div>
                 <div className="mt-4 text-3xl font-bold tabular-nums">{value}</div>
               </div>
@@ -194,10 +193,8 @@ function Stat({ label, value, icon }: { label: string; value: string; icon: stri
       data-studio-detail="public-stat"
       className="rounded-2xl border border-border bg-background/40 p-3"
     >
-      <div className="text-lg leading-none">{icon}</div>
-      <div className="mt-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        {label}
-      </div>
+      <EmojiIcon value={icon} className="h-5 w-5" />
+      <div className="mt-2 text-xs text-muted-foreground">{label}</div>
       <div className="text-sm font-semibold tabular-nums">{value}</div>
     </div>
   );

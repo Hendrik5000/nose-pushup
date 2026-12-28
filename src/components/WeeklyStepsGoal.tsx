@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { useState } from "react";
 import { getStepsGoal, setStepsGoal } from "@/lib/extra-features";
 import { measuredHealthValue } from "@/lib/health-glance";
@@ -11,16 +12,14 @@ export function WeeklyStepsGoal({ todaySteps }: { todaySteps: number | null }) {
     <section className="mt-4 rounded-3xl border border-border bg-card/60 p-4 backdrop-blur">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            Schritt-Ziel
-          </div>
+          <div className="text-xs text-muted-foreground">Schritt-Ziel</div>
           <div className="mt-1 text-xl font-semibold tabular-nums">
             {measuredSteps === null
               ? "Noch nicht erfasst"
               : `${measuredSteps.toLocaleString("de-DE")} / ${goal.toLocaleString("de-DE")}`}
           </div>
         </div>
-        <span className="text-3xl">👟</span>
+        <EmojiIcon value="👟" className="h-7 w-7" />
       </div>
       {pct !== null ? (
         <div

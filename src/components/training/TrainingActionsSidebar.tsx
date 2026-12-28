@@ -15,9 +15,7 @@ export function TrainingActionsSidebar({ activePage }: { activePage: TrainingNav
 
   return (
     <nav aria-label="Trainingsnavigation" className="fit-fallback">
-      <p className="px-1 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-        Training
-      </p>
+      <p className="px-1 text-xs font-semibold text-muted-foreground">Training</p>
       <div className="mt-2 grid grid-cols-2 gap-1 lg:grid-cols-1">
         {TRAINING_NAV_ITEMS.map((item) => {
           const isActive = activePage === item.id;

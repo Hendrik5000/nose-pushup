@@ -209,13 +209,16 @@ export function AloWorkspace({ userId }: { userId: string }) {
     const deviceId = getRemoteDeviceId();
     if (!deviceId) return;
     let executing = false;
+    // Ohne Netz entfällt eine Runde; nur echte Programmfehler gehören in die Fehlerberichte.
     const announce = () => {
-      void registerRemoteDevice({ data: { deviceId, label: remoteDeviceDisplayName() } });
+      void registerRemoteDevice({ data: { deviceId, label: remoteDeviceDisplayName() } }).catch(
+        () => undefined,
+      );
     };
     const claim = async () => {
-      if (executing || document.visibilityState !== "visible") return;
-      const result = await claimRemoteCommands({ data: { deviceId } });
-      if (!result.available || result.routes.length === 0) return;
+      if (executing || document.visibilityState !== "visible" || !navigator.onLine) return;
+      const result = await claimRemoteCommands({ data: { deviceId } }).catch(() => null);
+      if (!result?.available || result.routes.length === 0) return;
       executing = true;
       const next = result.routes[0];
       if (next) applyRemoteOpenCommand(next);
@@ -223,10 +226,12 @@ export function AloWorkspace({ userId }: { userId: string }) {
     announce();
     const interval = window.setInterval(claim, REMOTE_COMMAND_POLL_MS);
     window.addEventListener("focus", claim);
+    window.addEventListener("online", announce);
     document.addEventListener("visibilitychange", claim);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener("focus", claim);
+      window.removeEventListener("online", announce);
       document.removeEventListener("visibilitychange", claim);
     };
   }, []);

@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { Link } from "@tanstack/react-router";
 import {
   type CaliPath,
@@ -19,10 +20,10 @@ export function CaliSkillTree({ path, bests }: Props) {
   return (
     <div className="space-y-3">
       {/* Path Header */}
-      <div className="flex items-center gap-2 mb-1">
-        <span className="text-2xl">{path.icon}</span>
+      <div className="mb-1 flex flex-wrap items-center gap-x-2">
+        <EmojiIcon value={path.icon} className="h-6 w-6" />
         <h2 className="text-base font-bold tracking-tight">{path.name}</h2>
-        <span className="ml-auto text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+        <span className="ml-auto text-xs text-muted-foreground">
           {path.skills.filter((s) => getSkillStatus(bests, s) === "mastered").length}/
           {path.skills.length} gemeistert
         </span>
@@ -103,7 +104,7 @@ function SkillCard({
           }`}
         >
           <span aria-hidden="true" className={isLocked ? "opacity-60" : undefined}>
-            {isLocked ? "🔒" : isMastered ? "✅" : skill.icon}
+            <EmojiIcon value={isLocked ? "🔒" : isMastered ? "✅" : skill.icon} />
           </span>
         </div>
 
@@ -119,7 +120,7 @@ function SkillCard({
             >
               {skill.name}
             </span>
-            <span className="rounded-full border border-border/60 bg-secondary/50 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+            <span className="rounded-full border border-border/60 bg-secondary/50 px-1.5 py-0.5 text-xs text-muted-foreground">
               {skill.unit === "seconds" ? "Haltezeit" : "Reps"}
             </span>
           </div>
@@ -189,7 +190,7 @@ function SkillCard({
       {!isLocked && !isMastered && isRecommended && (
         <div className="mt-3 rounded-xl bg-background/40 px-3 py-2 border border-border/50">
           <p className="text-[11px] text-muted-foreground">
-            <span className="font-medium text-foreground">💡 Tipp: </span>
+            <span className="font-medium text-foreground">Tipp: </span>
             {skill.tip}
           </p>
         </div>

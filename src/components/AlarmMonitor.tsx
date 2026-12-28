@@ -111,9 +111,7 @@ export function AlarmMonitor({ userId }: { userId: string }) {
           <AlarmClock className="h-6 w-6" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-            Alo-Wecker · {ringingSince}
-          </p>
+          <p className="text-xs font-semibold text-primary">Alo-Wecker · {ringingSince}</p>
           <h2 id="alo-alarm-alert-title" className="mt-1 text-lg font-bold">
             Guten Morgen — Zeit aufzustehen.
           </h2>

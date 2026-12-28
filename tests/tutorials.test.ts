@@ -86,7 +86,7 @@ test("many apps ship their own tutorial with concrete selectors", () => {
   const health = getTutorial("health");
   assert.ok(health?.steps.some((step) => step.selector === "#health-today"));
   const sports = getTutorial("sports");
-  assert.ok(sports?.steps.some((step) => step.selector === 'nav[aria-label="Ligaauswahl"]'));
+  assert.ok(sports?.steps.some((step) => step.selector === 'nav[aria-label="Tage"]'));
   const marketplace = getTutorial("marketplace");
   assert.ok(marketplace?.steps.some((step) => step.selector === 'form[role="search"] input'));
 });

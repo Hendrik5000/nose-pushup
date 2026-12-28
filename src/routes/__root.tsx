@@ -17,7 +17,7 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { GlobalAlarmMonitor } from "@/components/AlarmMonitor";
 import { MiraPointerOverlay } from "@/components/mira/MiraPointerOverlay";
 import { setActiveMiraRouter } from "@/lib/mira-computer-use";
-import { getUsableViewportHeight } from "@/lib/viewport-height";
+import { watchViewport } from "@/lib/viewport-height";
 import appCss from "../styles.css?url";
 import sportCss from "../sport.css?url";
 import communityReferenceCss from "../community-reference.css?url";
@@ -30,7 +30,7 @@ import aloSitewideRedesignCss from "../alo-sitewide-redesign.css?url";
 import studioCss from "../studio.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { installGlobalErrorReporting } from "@/lib/error-reports";
-import { applyTheme, getStoredTheme, getStoredThemeMode, isThemeId } from "@/lib/theme";
+import { applyTheme, CANVAS, getStoredTheme, getStoredThemeMode, isThemeId } from "@/lib/theme";
 import {
   applyA11yPrefsToDocument,
   DEFAULT_A11Y_PREFS,
@@ -149,13 +149,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      {
+        name: "viewport",
+        // Android shrinks the page for its keyboard, so what sits at the bottom stays above it.
+        content:
+          "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
+      },
       { title: "Alo — All in one" },
       {
         name: "description",
         content: "Alo vereint Training, Mira für Alltag und Wissen sowie Nexus Chat.",
       },
-      { name: "theme-color", content: "#0b0b0f" },
+      { name: "theme-color", content: CANVAS.dark },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Alo" },
@@ -264,12 +269,7 @@ function RootComponent() {
   const [fullscreenRequested, setFullscreenRequested] = useState(false);
   const [accountRefreshFailed, setAccountRefreshFailed] = useState(false);
 
-  const updateViewportHeight = () => {
-    const height = getUsableViewportHeight(window.visualViewport?.height, window.innerHeight);
-    if (height !== null) {
-      document.documentElement.style.setProperty("--app-viewport-height", `${height}px`);
-    }
-  };
+  useEffect(watchViewport, []);
 
   useEffect(() => {
     clearProviderStorage();
@@ -301,12 +301,6 @@ function RootComponent() {
   }, []);
 
   useEffect(() => {
-    updateViewportHeight();
-    window.addEventListener("resize", updateViewportHeight);
-    window.addEventListener("pageshow", updateViewportHeight);
-    window.addEventListener("orientationchange", updateViewportHeight);
-    window.visualViewport?.addEventListener("resize", updateViewportHeight);
-
     const registerWorker = () => {
       void navigator.serviceWorker
         .register("/sw.js")
@@ -339,10 +333,6 @@ function RootComponent() {
     })();
     return () => {
       window.removeEventListener("load", registerWorker);
-      window.removeEventListener("resize", updateViewportHeight);
-      window.removeEventListener("pageshow", updateViewportHeight);
-      window.removeEventListener("orientationchange", updateViewportHeight);
-      window.visualViewport?.removeEventListener("resize", updateViewportHeight);
     };
   }, []);
 
@@ -415,10 +405,6 @@ function RootComponent() {
       window
         .matchMedia("(display-mode: standalone)")
         .removeEventListener("change", handleDisplayMode);
-      window.removeEventListener("resize", updateViewportHeight);
-      window.removeEventListener("pageshow", updateViewportHeight);
-      window.removeEventListener("orientationchange", updateViewportHeight);
-      window.visualViewport?.removeEventListener("resize", updateViewportHeight);
       window.removeEventListener("pointerdown", onFirstInteraction);
       window.removeEventListener("touchstart", onFirstInteraction);
       window.removeEventListener("keydown", onFirstInteraction);

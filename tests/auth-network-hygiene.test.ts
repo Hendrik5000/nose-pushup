@@ -86,11 +86,10 @@ test("background notifications reuse the authenticated user id and contain trans
   assert.match(notificationsHook, /best-effort/);
 });
 
-test("Mira and Coach reuse the authenticated route user instead of fetching it again", () => {
+test("Mira reuses the authenticated route user, and neither Mira nor Coach fetches it again", () => {
   assert.match(miraRoute, /const \{ user \} = Route\.useRouteContext\(\)/);
   assert.match(miraRoute, /<SuperAiPage sketchLayout userId=\{user\.id\} \/>/);
-  assert.match(coachRoute, /const \{ user \} = Route\.useRouteContext\(\)/);
-  assert.match(coachRoute, /<SuperAiPage userId=\{user\.id\} \/>/);
+  assert.doesNotMatch(coachRoute, /supabase\.auth\.getUser\(\)/);
   assert.match(miraPage, /userId: string/);
   assert.doesNotMatch(miraPage, /supabase\.auth\.getUser\(\)/);
 });

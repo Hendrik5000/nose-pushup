@@ -1,0 +1,239 @@
+/* The page around a game: notice while nothing is playing, the round tools on top and the
+   menu at the side. One place for all of it, in the colours of the chosen appearance.
+   The game's own canvas is never styled here. */
+.alo-game-notice {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 72px max(24px, env(safe-area-inset-left)) 84px;
+  color: var(--foreground);
+  text-align: center;
+}
+.alo-game-notice > svg {
+  width: 28px;
+  height: 28px;
+  margin-block-end: 8px;
+  color: var(--muted-foreground);
+}
+html:root body .alo-game-notice h1 {
+  margin: 0;
+  font-size: var(--alo-page-title);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.alo-game-notice p {
+  max-width: 22rem;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.alo-game-notice > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+.alo-game-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.alo-game-action[data-main] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.alo-game-action:disabled {
+  opacity: 0.5;
+}
+
+.alo-game-tools {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0
+    max(8px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.alo-game-tools-group {
+  display: flex;
+  gap: 8px;
+}
+.alo-game-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  pointer-events: auto;
+}
+.alo-game-tool svg {
+  width: 20px;
+  height: 20px;
+}
+/* Above a running game the tools stay dark: the picture behind them is not ours. */
+.alo-games-page[data-game-running] .alo-game-tools .alo-game-tool {
+  background: #17171bd9;
+  color: #fff;
+}
+@media (width <= 600px) {
+  .alo-game-tools .alo-game-tool span {
+    display: none;
+  }
+}
+
+.alo-game-menu-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  background: rgb(0 0 0 / 60%);
+}
+.alo-game-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(86vw, 340px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  background: light-dark(#fff, #0c0c0c);
+  color: var(--foreground);
+}
+.alo-game-menu > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline-start: 8px;
+}
+html:root body .alo-game-menu > header h2 {
+  margin: 0;
+  font-size: var(--alo-page-title);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.alo-game-menu nav {
+  display: grid;
+  gap: 2px;
+}
+.alo-game-menu nav a {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px;
+  border-radius: 14px;
+}
+.alo-game-menu nav a :is(img, svg) {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.alo-game-menu nav a > svg {
+  padding: 8px;
+}
+.alo-game-menu nav a[aria-current="page"] {
+  background: var(--secondary);
+}
+.alo-game-menu nav :is(strong, small) {
+  display: block;
+}
+.alo-game-menu nav strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.alo-game-menu nav small,
+.alo-game-menu-note {
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.alo-game-menu-note {
+  padding-inline: 8px;
+}
+@media (hover: hover) {
+  .alo-game-menu nav a:hover {
+    background: var(--secondary);
+  }
+}
+
+/* Neonhain keeps saving, sound and pausing in the same menu. */
+.alo-game-menu-actions {
+  display: grid;
+  gap: 8px;
+  padding-inline: 4px;
+}
+.alo-game-menu-actions .alo-game-tools-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.alo-game-menu-actions .alo-game-tools-group span {
+  display: none;
+}
+.alo-game-menu-actions :is(details, label) {
+  display: grid;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+.alo-game-menu-actions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding-inline: 4px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.alo-game-menu-actions select {
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 12px;
+  background: var(--secondary);
+  color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-game-notice > svg[data-loading] {
+    animation: alo-game-loading 0.9s linear infinite;
+  }
+  html:not([data-alo-motion="reduced"]) .alo-game-menu {
+    animation: alo-game-menu-enter 0.2s ease-out;
+  }
+}
+@keyframes alo-game-loading {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes alo-game-menu-enter {
+  from {
+    translate: -16px;
+    opacity: 0.5;
+  }
+}

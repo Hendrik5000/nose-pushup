@@ -264,7 +264,7 @@ export function MarketplacePublishedAppViewer({
               </span>
             )}
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+              <p className="text-xs font-semibold text-primary">
                 Alo-App · installierte Version {installedVersion}
               </p>
               <DialogTitle className="mt-2 text-2xl font-bold leading-tight sm:text-3xl">

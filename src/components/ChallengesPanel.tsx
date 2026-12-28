@@ -1,5 +1,8 @@
-import { useEffect, useState } from "react";
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
+import { useState } from "react";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
 
 type Challenge = {
   id: string;
@@ -29,44 +32,38 @@ function periodStart(period: "daily" | "weekly", d = new Date()): string {
   return monday.toISOString().slice(0, 10);
 }
 
-export function ChallengesPanel({ userId }: { userId: string }) {
-  const [challenges, setChallenges] = useState<Challenge[]>([]);
-  const [progress, setProgress] = useState<Record<string, UserChallenge>>({});
-  const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"daily" | "weekly">("daily");
+async function readChallenges(userId: string) {
+  const [challenges, rows] = await Promise.all([
+    supabase
+      .from("challenges")
+      .select("*")
+      .eq("active", true)
+      .order("sort_order")
+      .then(rowsOrThrow),
+    supabase
+      .from("user_challenges")
+      .select("challenge_id, period_start, progress, completed_at")
+      .eq("user_id", userId)
+      .in("period_start", [periodStart("daily"), periodStart("weekly")])
+      .then(rowsOrThrow),
+  ]);
+  const progress: Record<string, UserChallenge> = {};
+  for (const row of (rows ?? []) as UserChallenge[]) progress[row.challenge_id] = row;
+  return { challenges: (challenges ?? []) as Challenge[], progress };
+}
 
-  useEffect(() => {
-    (async () => {
-      const today = new Date();
-      const dailyStart = periodStart("daily", today);
-      const weeklyStart = periodStart("weekly", today);
-      const [{ data: ch }, { data: uc }] = await Promise.all([
-        supabase.from("challenges").select("*").eq("active", true).order("sort_order"),
-        supabase
-          .from("user_challenges")
-          .select("challenge_id, period_start, progress, completed_at")
-          .eq("user_id", userId)
-          .in("period_start", [dailyStart, weeklyStart]),
-      ]);
-      if (ch) setChallenges(ch as Challenge[]);
-      if (uc) {
-        const map: Record<string, UserChallenge> = {};
-        for (const row of uc as UserChallenge[]) map[row.challenge_id] = row;
-        setProgress(map);
-      }
-      setLoading(false);
-    })();
-  }, [userId]);
+export function ChallengesPanel({ userId }: { userId: string }) {
+  const { data, failed, reload } = usePageData(userId, () => readChallenges(userId));
+  const [tab, setTab] = useState<"daily" | "weekly">("daily");
+  const { challenges, progress } = data ?? { challenges: [], progress: {} };
 
   const active = challenges.filter((c) => c.period === tab);
 
   return (
     <section className="mt-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Challenges
-        </h2>
-        <div className="flex gap-1 rounded-full border border-border bg-secondary p-0.5 text-[10px] font-semibold uppercase tracking-wider">
+        <h2 className="text-sm font-medium text-muted-foreground">Challenges</h2>
+        <div className="flex gap-1 rounded-full border border-border bg-secondary p-0.5 text-xs font-semibold">
           <button
             onClick={() => setTab("daily")}
             className={`rounded-full px-3 py-1 transition ${
@@ -94,12 +91,18 @@ export function ChallengesPanel({ userId }: { userId: string }) {
       </div>
 
       <ul className="mt-4 space-y-2">
-        {loading && (
-          <li className="rounded-2xl border border-border bg-background/40 p-4 text-center text-xs text-muted-foreground">
-            Lade Challenges…
+        {!data && (
+          <li>
+            {failed ? (
+              <LoadProblem onRetry={() => void reload()}>
+                Challenges konnten nicht geladen werden.
+              </LoadProblem>
+            ) : (
+              <LoadWaiting onRetry={() => void reload()}>Challenges werden geladen …</LoadWaiting>
+            )}
           </li>
         )}
-        {!loading && active.length === 0 && (
+        {data && active.length === 0 && (
           <li className="rounded-2xl border border-border bg-background/40 p-4 text-center text-xs text-muted-foreground">
             Keine Challenges aktiv.
           </li>
@@ -118,16 +121,14 @@ export function ChallengesPanel({ userId }: { userId: string }) {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <span className="text-2xl leading-none">{c.icon}</span>
+                  <EmojiIcon value={c.icon} className="h-6 w-6" />
                   <div>
                     <div className="text-sm font-semibold text-foreground">{c.title}</div>
                     <div className="text-xs text-muted-foreground">{c.description}</div>
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
-                    Reward
-                  </div>
+                  <div className="text-xs text-muted-foreground">Reward</div>
                   <div className="text-xs font-semibold text-primary">+{c.xp_reward} XP</div>
                 </div>
               </div>
@@ -139,7 +140,7 @@ export function ChallengesPanel({ userId }: { userId: string }) {
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <div className="mt-1 flex justify-between text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              <div className="mt-1 flex justify-between text-xs text-muted-foreground">
                 <span className="tabular-nums">
                   {cur} / {c.goal_value}
                 </span>

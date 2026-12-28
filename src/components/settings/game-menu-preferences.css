@@ -1,6 +1,27 @@
+html:root:root body main.alo-native-game-pause.alo-game-settings-page {
+  --settings-start: max(16px, env(safe-area-inset-left, 0px));
+  --settings-end: max(16px, env(safe-area-inset-right, 0px));
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 100dvh;
+  margin-inline: 0;
+  padding: 1rem var(--settings-end) 7rem var(--settings-start);
+}
+@media (min-width: 1024px) {
+  html:root:root body main.alo-native-game-pause.alo-game-settings-page {
+    --settings-start: max(40px, env(safe-area-inset-left, 0px));
+    --settings-end: max(40px, env(safe-area-inset-right, 0px));
+  }
+}
+html:root:root body main.alo-native-game-pause.alo-game-settings-page .alo-game-settings-row {
+  width: auto;
+  max-width: none;
+  margin-inline: calc(var(--settings-start) * -1) calc(var(--settings-end) * -1);
+  padding-inline: var(--settings-start) var(--settings-end);
+}
 .alo-game-settings-controls {
   display: grid;
-  gap: 12px;
   min-width: 0;
   color: var(--foreground);
 }
@@ -14,10 +35,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 60px;
-  padding: 10px 12px;
-  background: light-dark(#f5f5f5, #101010);
-  border-radius: 16px;
+  min-height: 64px;
+  padding-block: 10px;
+}
+/* One row under the other on the page itself; the line reaches the edge of the screen. */
+.alo-game-settings-row + .alo-game-settings-row {
+  border-top: 1px solid light-dark(#e6e6e6, #262626);
 }
 .alo-game-settings-row > label {
   display: grid;
@@ -36,6 +59,8 @@
 .alo-game-settings-controls [role="switch"] {
   flex-shrink: 0;
 }
+html:root:not([data-theme="contrast"]) body:has(main.alo-game-settings-page),
+html:root:not([data-theme="contrast"]) .authenticated-shell:has(main.alo-game-settings-page),
 html:root:not([data-theme="contrast"]) .alo-native-game-pause {
   background: light-dark(#fff, #000);
   box-shadow: none;
@@ -51,18 +76,6 @@ html:root:not([data-theme="contrast"]) .alo-native-game-pause {
     animation: none !important;
     transition: none !important;
   }
-}
-
-html:root body .alo-games-page[data-alo-game-settings-shell="true"] > .store-arcade {
-  background: #000;
-  border: 0;
-  box-shadow: none;
-}
-html:root body .alo-games-page[data-alo-game-settings-shell="true"] > .store-arcade h2 {
-  font-size: 1.375rem;
-  font-stretch: normal;
-  text-transform: none;
-  letter-spacing: -0.02em;
 }
 html:root body .alo-darts-game {
   width: 100%;

@@ -168,9 +168,11 @@ function BattleLeaguePage() {
               ? "Wertung wird geladen…"
               : me
                 ? `${me.battle_wins ?? 0} Siege · ${me.battle_losses ?? 0} Niederlagen`
-                : userId
-                  ? "Nicht unter den ersten 50"
-                  : "Als Gast öffnen oder anmelden"}
+                : loadError
+                  ? "Gerade nicht verfügbar"
+                  : userId
+                    ? "Nicht unter den ersten 50"
+                    : "Als Gast öffnen oder anmelden"}
           </small>
         </span>
         <strong>{me?.battle_rating != null ? `${me.battle_rating} Elo` : "—"}</strong>
@@ -279,7 +281,7 @@ function BattleLeaguePage() {
                     <div className="truncate text-sm font-semibold" title={r.name}>
                       {r.name} {nemesis && <span title="Nemesis">😈</span>}
                     </div>
-                    <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       {r.wins} Siege · {r.losses} Niederlagen
                     </div>
                   </div>

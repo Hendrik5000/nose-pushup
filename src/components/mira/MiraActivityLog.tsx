@@ -42,7 +42,7 @@ export function MiraActivityLog({ userId }: { userId: string }) {
 
   return (
     <section className="mt-3" aria-label="Was Mira gemacht hat">
-      <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+      <div className="mb-1 text-xs font-semibold text-muted-foreground">
         Was Mira gemacht hat (7 Tage)
       </div>
       {!current ? (

@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -48,11 +49,9 @@ function BattleArena() {
   const [error, setError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
 
-  const myCountRef = useRef(0);
   const oppCountRef = useRef(0);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const finishedRef = useRef(false);
-  const botTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const iAmHost = battle && userId === battle.host_id;
   const iAmGuest = battle && userId === battle.guest_id;
@@ -68,7 +67,7 @@ function BattleArena() {
         setBattle(row);
         setMyCount(0);
         setOppCount(0);
-        myCountRef.current = 0;
+        finishedRef.current = false;
         oppCountRef.current = 0;
       }
     })();
@@ -127,28 +126,14 @@ function BattleArena() {
     return () => clearInterval(t);
   }, [battle?.status]);
 
-  // Bot loop: simulate opponent reps based on realistic rate
+  // Mirror the database clock schedule. Broadcasts never settle a match.
+  const botCount =
+    battle?.is_bot && battle.started_at
+      ? Math.max(0, Math.floor((now - Date.parse(battle.started_at) - 3200) / 1650))
+      : 0;
   useEffect(() => {
-    if (!battle || !battle.is_bot || battle.status !== "active" || !iAmHost) return;
-    if (countdown !== null) return;
-    // ~30-45 reps per minute → interval 1300-2000ms
-    const step = () => {
-      oppCountRef.current += 1;
-      setOppCount(oppCountRef.current);
-    };
-    const spawn = () => {
-      const ms = 1200 + Math.random() * 900;
-      botTimerRef.current = setTimeout(() => {
-        step();
-        spawn();
-      }, ms) as unknown as ReturnType<typeof setInterval>;
-    };
-    spawn();
-    return () => {
-      if (botTimerRef.current) clearTimeout(botTimerRef.current);
-      botTimerRef.current = null;
-    };
-  }, [battle?.is_bot, battle?.status, iAmHost, countdown, battle]);
+    if (battle?.is_bot && battle.status === "active") setOppCount(botCount);
+  }, [battle?.is_bot, battle?.status, botCount]);
 
   const remaining = battle?.ends_at
     ? Math.max(0, +new Date(battle.ends_at) - now)
@@ -156,50 +141,43 @@ function BattleArena() {
       ? battle.duration_s * 1000
       : 0;
 
-  // Modus "Erster auf X": beenden, sobald jemand das Ziel erreicht.
   useEffect(() => {
     if (!battle || battle.status !== "active" || finishedRef.current) return;
-    const target = battle.target_reps ?? 0;
-    if (battle.mode !== "first_to" || target <= 0) return;
-    if (myCount < target && oppCount < target) return;
+    const botDone =
+      battle.mode === "first_to" && !!battle.target_reps && botCount >= battle.target_reps;
+    if (remaining > 0 && !botDone) return;
     finishedRef.current = true;
     setFinishing(true);
-    const payload = battle.is_bot
-      ? { id: battle.id, guest_count: oppCountRef.current }
-      : { id: battle.id };
-    finish({ data: payload })
-      .catch(() => undefined)
+    finish({ data: { id: battle.id } })
+      .then(async () => {
+        const { data } = await supabase.from("battles").select("*").eq("id", battle.id).single();
+        if (data) setBattle(data as Battle);
+      })
+      .catch(() => {
+        setTimeout(() => {
+          finishedRef.current = false;
+        }, 1500);
+      })
       .finally(() => setFinishing(false));
-  }, [battle, myCount, oppCount, finish]);
-
-  // Auto-finish when time up
-  useEffect(() => {
-    if (!battle || battle.status !== "active" || finishedRef.current) return;
-    if (remaining > 0) return;
-    finishedRef.current = true;
-    setFinishing(true);
-    const payload = battle.is_bot
-      ? { id: battle.id, guest_count: oppCountRef.current }
-      : { id: battle.id };
-    finish({ data: payload })
-      .catch(() => undefined)
-      .finally(() => setFinishing(false));
-  }, [remaining, battle, iAmHost, finish]);
+  }, [remaining, battle, botCount, finish, now]);
 
   const tap = useCallback(() => {
     if (!battle || battle.status !== "active" || countdown !== null) return;
     if (!userId || !(iAmHost || iAmGuest)) return;
-    myCountRef.current += 1;
-    const next = myCountRef.current;
-    setMyCount(next);
-    feedbackRep(next);
-    // Persist to server-side ledger — finishBattle sums these authoritatively.
-    void supabase.from("battle_reps").insert({ battle_id: battle.id, user_id: userId, count: 1 });
-    channelRef.current?.send({
-      type: "broadcast",
-      event: "rep",
-      payload: { user_id: userId, count: next },
-    });
+    void supabase
+      .rpc("battle_action", { p_id: battle.id, p_action: "tap" })
+      .then(({ data, error }) => {
+        if (error || !data) return;
+        const counts = data as { host_count: number; guest_count: number };
+        const next = iAmHost ? counts.host_count : counts.guest_count;
+        setMyCount((previous) => Math.max(previous, next));
+        feedbackRep(next);
+        channelRef.current?.send({
+          type: "broadcast",
+          event: "rep",
+          payload: { user_id: userId, count: next },
+        });
+      });
   }, [battle, countdown, userId, iAmHost, iAmGuest]);
 
   // Ergebnis-Sound genau einmal, sobald das Battle beendet ist.
@@ -246,7 +224,7 @@ function BattleArena() {
           <Link to="/battle" className="text-sm text-muted-foreground">
             ← Lobby
           </Link>
-          <span className="text-sm font-medium">⚔️ Warteraum</span>
+          <span className="text-sm font-medium">Warteraum</span>
           <AloHomeLink className="px-2 text-[10px]" />
         </header>
         <div className="sport-only mt-7">
@@ -263,7 +241,7 @@ function BattleArena() {
           </SportPageIntro>
         </div>
         <section className="mt-8 rounded-3xl border border-primary/40 bg-gradient-to-br from-primary/15 to-card/60 p-6 text-center backdrop-blur">
-          <div className="text-[10px] uppercase tracking-[0.25em] text-primary">Battle Code</div>
+          <div className="text-xs text-primary">Battle Code</div>
           <div className="mt-3 flex justify-center">
             <span className="inline-block pl-[0.35em] font-mono text-6xl font-bold tracking-[0.35em] tabular-nums">
               {battle.code}
@@ -274,7 +252,7 @@ function BattleArena() {
               "Bot bereit. Du kannst jederzeit starten."
             ) : opponentReady ? (
               <>
-                <span className="classic-only">Gegner ist da! 🎯</span>
+                <span className="classic-only">Gegner ist da!</span>
                 <span className="sport-only inline-flex items-center gap-2">
                   Gegner ist da <Trophy className="h-4 w-4" />
                 </span>
@@ -283,9 +261,7 @@ function BattleArena() {
               "Teile den Code mit einem Freund oder öffne die Lobby auf einem zweiten Gerät."
             )}
           </p>
-          <div className="mt-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            {shareUrl}
-          </div>
+          <div className="mt-2 text-xs text-muted-foreground">{shareUrl}</div>
 
           {iAmHost && (
             <button
@@ -318,7 +294,7 @@ function BattleArena() {
         data-studio-detail="result"
         className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col items-center px-5 pt-8 pb-10 alo-battle-detail-page"
       >
-        <div className="classic-only text-6xl">{draw ? "🤝" : iWon ? "🏆" : "💀"}</div>
+        <EmojiIcon value={draw ? "🤝" : iWon ? "🏆" : "💪"} className="classic-only h-14 w-14" />
         <div className="sport-only mt-5 rounded-full border border-primary/30 bg-primary/10 p-4 text-primary">
           <Trophy className="h-10 w-10" />
         </div>
@@ -334,13 +310,11 @@ function BattleArena() {
         </h1>
         <div className="mt-8 grid w-full grid-cols-2 gap-3">
           <div className="rounded-2xl border border-primary/40 bg-primary/10 p-4 text-center">
-            <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Du</div>
+            <div className="text-xs text-muted-foreground">Du</div>
             <div className="mt-1 text-4xl font-bold tabular-nums text-primary">{myFinal}</div>
           </div>
           <div className="rounded-2xl border border-border bg-card/60 p-4 text-center">
-            <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              {battle.is_bot ? "Bot" : "Gegner"}
-            </div>
+            <div className="text-xs text-muted-foreground">{battle.is_bot ? "Bot" : "Gegner"}</div>
             <div className="mt-1 text-4xl font-bold tabular-nums">{oppFinal}</div>
           </div>
         </div>
@@ -364,7 +338,7 @@ function BattleArena() {
           className="mt-8 w-full rounded-2xl bg-primary px-4 py-4 text-center text-base font-semibold text-primary-foreground"
         >
           <>
-            <span className="classic-only">🔁 </span>
+            <EmojiIcon value="🔁" className="h-4 w-4 classic-only" />
             <span className="sport-only">Revanche</span>
           </>
         </button>
@@ -397,7 +371,6 @@ function BattleArena() {
     >
       <header className="classic-only flex items-center justify-between">
         <span className="text-sm font-medium">
-          ⚔️{" "}
           {battle.mode === "first_to"
             ? `Erster auf ${battle.target_reps ?? 30}`
             : battle.mode === "sprint"
@@ -422,17 +395,12 @@ function BattleArena() {
       </div>
       <section aria-label="Live-Stand" className="s3-duel mt-6 grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-primary/40 bg-primary/10 p-4 text-center">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            {meLabel}
-          </div>
+          <div className="text-xs text-muted-foreground">{meLabel}</div>
           <div className="mt-1 text-5xl font-bold tabular-nums text-primary">{myCount}</div>
         </div>
         <div className="rounded-2xl border border-border bg-card/60 p-4 text-center">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            <span className="classic-only">
-              {battle.is_bot ? "🤖 " : ""}
-              {oppLabel}
-            </span>
+          <div className="text-xs text-muted-foreground">
+            <span className="classic-only">{oppLabel}</span>
             <span className="sport-only inline-flex items-center gap-1">
               {battle.is_bot && <Bot className="h-3 w-3" />}
               {oppLabel}
@@ -459,18 +427,14 @@ function BattleArena() {
       <div className="mt-6 flex flex-1 select-none items-center justify-center rounded-[2rem] border border-border bg-card/50 backdrop-blur">
         {countdown !== null ? (
           <div className="text-center">
-            <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-              Los in
-            </div>
+            <div className="text-xs text-muted-foreground">Los in</div>
             <div className="mt-2 text-8xl font-bold tabular-nums text-primary">
               {countdown === 0 ? "GO!" : countdown}
             </div>
           </div>
         ) : (
           <div className="text-center">
-            <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-              Tippe mit der Nase
-            </div>
+            <div className="text-xs text-muted-foreground">Tippe mit der Nase</div>
             <div className="mt-2 font-display text-[8rem] leading-none font-bold tabular-nums">
               {myCount}
             </div>

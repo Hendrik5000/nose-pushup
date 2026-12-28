@@ -9,7 +9,13 @@ test("areas keep the dock, including settings and the games catalogue", () => {
     assert.equal(hasAloAreaDock(path), true, path);
     assert.equal(hasAloAreaTabs(path), true, path);
   }
-  for (const path of ["/profile", "/settings/appearance", "/settings/apps/health", "/games"]) {
+  for (const path of [
+    "/profile",
+    "/settings/appearance",
+    "/settings/apps/health",
+    "/games",
+    "/run",
+  ]) {
     assert.equal(hasAloAreaDock(path), true, path);
     assert.equal(hasAloAreaTabs(path), false, path);
   }
@@ -18,7 +24,7 @@ test("areas keep the dock, including settings and the games catalogue", () => {
 test("running activities and unknown routes never get a dock", () => {
   assert.equal(hasAloAreaDock("/games", true), false);
   assert.equal(hasAloAreaDock("/tools", true), false, "Darts inside the tools area");
-  for (const path of ["/run", "/workout/push-up", "/cali-workout/planche", "/battle/abc", "/"]) {
+  for (const path of ["/workout/push-up", "/cali-workout/planche", "/battle/abc", "/"]) {
     assert.equal(hasAloAreaDock(path), false, path);
   }
   for (const path of ["/browser", "/admin", "/trainingx"]) {
@@ -32,7 +38,17 @@ test("Mira, Nexus and single app pages have the dock, a running game has none", 
   }
   assert.equal(hasAloDock("/games"), true);
   assert.equal(hasAloDock("/games", true), false);
-  for (const path of ["/", "/auth", "/run", "/browser", "/admin", "/workout/push-up"]) {
+  assert.equal(hasAloDock("/run"), true);
+  const run = readFileSync("src/routes/_authenticated/run.tsx", "utf8");
+  assert.match(
+    run,
+    /if \(!active\) return;\s*document\.documentElement\.dataset\.aloRunning = "true"/,
+  );
+  assert.match(
+    readFileSync("src/alo-run-compact.css", "utf8"),
+    /\[data-alo-running\][^{]*\.alo-shell-dock \{\s*display: none/,
+  );
+  for (const path of ["/", "/auth", "/browser", "/admin", "/workout/push-up"]) {
     assert.equal(hasAloDock(path), false, path);
   }
 });

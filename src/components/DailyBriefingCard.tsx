@@ -34,7 +34,7 @@ export function DailyBriefingCard({
 
   return (
     <section className="mt-4 rounded-3xl border border-primary/25 bg-primary/5 p-4">
-      <div className="text-[10px] uppercase tracking-[0.2em] text-primary">Daily Briefing</div>
+      <div className="text-xs text-primary">Daily Briefing</div>
       <h2 className="mt-1 text-lg font-semibold">
         {hello} {mood ? MOOD_EMOJI[mood] : "👋"}
       </h2>

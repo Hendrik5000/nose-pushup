@@ -19,7 +19,7 @@ html:root body main.alo-rank-compact .alo-rank-header h1 {
   margin: 0;
   padding: 0;
   text-align: center;
-  font-size: 1.25rem;
+  font-size: var(--alo-page-title);
   font-weight: 650;
 }
 .alo-rank-filters {

@@ -24,9 +24,7 @@ export function Gta6Collections({ progress, mutate }: Gta6CollectionsProps) {
         aria-label="Sammelobjekt hinzufügen"
         className="rounded-2xl border border-border bg-card p-4"
       >
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Sammelobjekt hinzufügen
-        </h2>
+        <h2 className="text-sm font-semibold text-muted-foreground">Sammelobjekt hinzufügen</h2>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <label className="sr-only" htmlFor="gta6-collectible-name">
             Name

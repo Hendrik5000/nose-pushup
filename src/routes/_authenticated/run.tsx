@@ -3,8 +3,9 @@ import { DesignView } from "@/components/DesignView";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
 import { saveOrQueue } from "@/lib/offline-queue";
-import { AloHomeLink } from "@/components/AloHomeLink";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { Footprints, MapPin, Pause, Play, Square } from "lucide-react";
 import { formatDecimal } from "@/lib/format-number";
 
@@ -59,7 +60,12 @@ function fmtTime(ms: number) {
   return (h > 0 ? `${h}:` : "") + `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
 }
 
+/** A finished run that could not be saved, neither online nor on the device. */
+type UnsavedRun = Record<string, unknown> & { id: string; distance_m: number };
+
 function RunPage() {
+  // Known without asking the server: a run mostly ends outdoors, often without a connection.
+  const { user } = Route.useRouteContext();
   const [target, setTarget] = useState(0);
   const [active, setActive] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -72,6 +78,8 @@ function RunPage() {
   const [runsLoading, setRunsLoading] = useState(true);
   const [runsError, setRunsError] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [unsavedRun, setUnsavedRun] = useState<UnsavedRun | null>(null);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
   const [weight, setWeight] = useState<number>(75);
 
   const points = useRef<Point[]>([]);
@@ -85,6 +93,15 @@ function RunPage() {
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
+
+  // While a run is being recorded the dock is away, so a stray tap cannot end it.
+  useEffect(() => {
+    if (!active) return;
+    document.documentElement.dataset.aloRunning = "true";
+    return () => {
+      delete document.documentElement.dataset.aloRunning;
+    };
+  }, [active]);
 
   const loadRuns = async () => {
     setRunsLoading(true);
@@ -107,16 +124,14 @@ function RunPage() {
   useEffect(() => {
     void loadRuns();
     (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
       const { data: p } = await supabase
         .from("profiles")
         .select("weight_kg")
-        .eq("id", u.user.id)
+        .eq("id", user.id)
         .maybeSingle();
       if (p?.weight_kg) setWeight(Number(p.weight_kg));
     })();
-  }, []);
+  }, [user.id]);
 
   useEffect(() => {
     if (!active || paused) return;
@@ -132,6 +147,7 @@ function RunPage() {
       return;
     }
     setGpsError(null);
+    setSaveNote(null);
     setGpsFix(false);
     points.current = [];
     smoothed.current = null;
@@ -218,6 +234,21 @@ function RunPage() {
 
   useEffect(() => stopWatch, []);
 
+  const saveRun = async (run: UnsavedRun) => {
+    setSaving(true);
+    setSaveNote(null);
+    const { queued, error } = await saveOrQueue("runs", run);
+    setUnsavedRun(error ? run : null);
+    if (!error)
+      setSaveNote(
+        queued
+          ? "Auf diesem Gerät gespeichert. Alo überträgt den Lauf, sobald die Verbindung wieder da ist."
+          : "Lauf gespeichert.",
+      );
+    setSaving(false);
+    if (!error && !queued) void loadRuns();
+  };
+
   const finish = async () => {
     stopWatch();
     const total = paused
@@ -227,27 +258,38 @@ function RunPage() {
     setPaused(false);
     if (distance < 10) {
       setElapsed(total);
+      setSaveNote("Unter 10 Metern speichert Alo keinen Lauf.");
       return;
     }
-    setSaving(true);
-    const { data: u } = await supabase.auth.getUser();
-    if (u.user) {
-      const km = distance / 1000;
-      const calories = Math.round(km * weight * 1.036);
-      await saveOrQueue("runs", {
-        user_id: u.user.id,
-        distance_m: Math.round(distance),
-        duration_ms: Math.round(total),
-        calories,
-        path: points.current.slice(-500),
-      });
-      await loadRuns();
-    }
-    setSaving(false);
+    const km = distance / 1000;
+    const run: UnsavedRun = {
+      // Fixed from the start, so another attempt cannot save the same run twice.
+      id: crypto.randomUUID(),
+      created_at: new Date().toISOString(),
+      user_id: user.id,
+      distance_m: Math.round(distance),
+      duration_ms: Math.round(total),
+      calories: Math.round(km * weight * 1.036),
+      path: points.current.slice(-500),
+    };
     setDistance(0);
     setElapsed(0);
     setGpsFix(false);
+    await saveRun(run);
   };
+
+  /** Says what became of the last run; a run that is still open can be saved again. */
+  const saveStatus =
+    unsavedRun && !saving ? (
+      <LoadProblem onRetry={() => void saveRun(unsavedRun)}>
+        Dein Lauf über {formatDecimal(unsavedRun.distance_m / 1000, 2)} km ist noch nicht
+        gespeichert. Lass diese Seite offen und versuche es erneut.
+      </LoadProblem>
+    ) : (
+      <p role="status" className="alo-run-saved text-sm text-muted-foreground">
+        {saveNote}
+      </p>
+    );
 
   const km = distance / 1000;
   const paceMinPerKm = km > 0.02 ? elapsed / 60000 / km : 0;
@@ -296,14 +338,13 @@ function RunPage() {
         <span>{runsLoading ? "Lädt…" : runsError ? "Nicht verfügbar" : runs.length}</span>
       </summary>
       <div className="alo-run-history-body">
-        {runsLoading && <p role="status">Läufe werden geladen…</p>}
+        {runsLoading && (
+          <LoadWaiting onRetry={() => void loadRuns()}>Läufe werden geladen …</LoadWaiting>
+        )}
         {runsError && (
-          <p role="status">
-            Der Verlauf konnte nicht geladen werden.{" "}
-            <button type="button" onClick={() => void loadRuns()}>
-              Erneut versuchen
-            </button>
-          </p>
+          <LoadProblem onRetry={() => void loadRuns()}>
+            Deine Läufe konnten nicht geladen werden.
+          </LoadProblem>
         )}
         {!runsLoading && !runsError && runs.length === 0 && <p>Noch kein Lauf aufgezeichnet.</p>}
         {runs.length > 0 && (
@@ -326,13 +367,14 @@ function RunPage() {
     </details>
   );
   const runHeader = (
-    <header className="alo-run-header">
-      <AloHomeLink />
-      <h1>Laufen</h1>
-      <span className="alo-run-status" data-active={active || undefined}>
-        {active ? (gpsFix ? "GPS bereit" : "GPS sucht") : "Bereit"}
-      </span>
-    </header>
+    <AppPageHeader
+      title="Laufen"
+      actions={
+        <span className="alo-run-status" data-active={active || undefined}>
+          {active ? (gpsFix ? "GPS bereit" : "GPS sucht") : "Bereit"}
+        </span>
+      }
+    />
   );
 
   return (
@@ -347,7 +389,7 @@ function RunPage() {
             className="alo-run-console sport-focus-card text-center"
           >
             <div className="alo-run-distance">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                 <Footprints size={15} /> Distanz
               </div>
               <div className="alo-run-distance-number font-display font-bold tabular-nums tracking-tight">
@@ -410,6 +452,7 @@ function RunPage() {
                 </button>
               </div>
             )}
+            {saveStatus}
             {distanceGoal}
           </section>
           {active && !gpsFix && !gpsError && (
@@ -430,9 +473,7 @@ function RunPage() {
             aria-label="Laufkonsole"
             className="alo-run-console mt-4 text-center"
           >
-            <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-              Distanz
-            </div>
+            <div className="text-xs text-muted-foreground">Distanz</div>
             <div className="alo-run-distance-number font-display font-bold tabular-nums">
               {formatDecimal(km, 2)}
               <span className="ml-1 text-lg font-medium text-muted-foreground">km</span>
@@ -463,7 +504,7 @@ function RunPage() {
                 <div
                   className={`h-2 w-2 rounded-full ${gpsFix ? "bg-green-500" : "bg-yellow-400 animate-pulse"}`}
                 />
-                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {gpsFix
                     ? accuracy !== null
                       ? `GPS ±${Math.round(accuracy)} m`
@@ -497,6 +538,7 @@ function RunPage() {
                 </button>
               </div>
             )}
+            {saveStatus}
             {distanceGoal}
           </section>
 
@@ -517,9 +559,7 @@ function RunPage() {
 function Metric({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
     <div className="run-metric rounded-2xl border border-border bg-background/40 px-2 py-3">
-      <div className="run-metric-label text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
-        {label}
-      </div>
+      <div className="run-metric-label text-xs text-muted-foreground">{label}</div>
       <div className="run-metric-value mt-1 text-lg font-semibold tabular-nums">
         {value}
         {unit && <span className="text-[10px] text-muted-foreground">{unit}</span>}

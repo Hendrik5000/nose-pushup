@@ -8,25 +8,6 @@ html:root body main.alo-season-page.alo-season-compact {
   align-content: start;
   gap: 8px;
 }
-.alo-season-header {
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  gap: 8px;
-}
-.alo-season-header > div {
-  min-width: 0;
-}
-.alo-season-header h1 {
-  font-weight: 700;
-  font-size: clamp(1.35rem, 4vw, 1.9rem);
-  letter-spacing: -0.03em;
-  overflow-wrap: anywhere;
-}
-.alo-season-header p {
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-}
 .alo-season-progress,
 .alo-season-fold,
 .alo-season-status {
@@ -40,12 +21,14 @@ html:root body main.alo-season-page.alo-season-compact {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-block: 5px 0;
-  padding-inline: 10px;
+  gap: 6px;
+  padding-inline: 14px;
   border-radius: 999px;
   background: var(--secondary);
   color: var(--secondary-foreground);
   font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .alo-season-fold {
   padding-block: 0;

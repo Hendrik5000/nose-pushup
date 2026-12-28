@@ -10,7 +10,7 @@ html[data-context-app="training"] body .fit-layout > :not(aside) {
   grid-row: auto !important;
 }
 .fit-fallback a[aria-current] {
-  border-inline-start: 3px solid var(--studio-accent, var(--primary));
+  background: var(--studio-wash);
 }
 
 :is(

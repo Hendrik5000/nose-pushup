@@ -19,7 +19,8 @@ test("goal editor restores focus after the change button commits to the DOM", ()
 });
 test("same-account identity object replacement does not reset training data or remount goal editor", () => {
   assert.match(training, /const accountId = user\.id;/);
-  assert.match(training, /\}, \[accountId, initialDisplayName\]\);/);
+  // loadAttempt only changes when the person asks for another try or the connection returns.
+  assert.match(training, /\}, \[accountId, initialDisplayName, loadAttempt\]\);/);
   assert.doesNotMatch(training, /\}, \[user\]\);/);
 });
 test("compact portals keep their grid and children constrained and may wrap", () => {

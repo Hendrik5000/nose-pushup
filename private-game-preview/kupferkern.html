@@ -73,21 +73,33 @@
       .pause-dialog p { margin:0 0 20px; color:var(--muted); }
       .pause-dialog button { min-height:44px; width:100%; border:0; border-radius:999px; background:#fff; color:#141414; font:inherit; font-weight:700; cursor:pointer; }
       @media(max-width:480px){ .head { flex-direction:column; padding-right:64px; } .controls button { flex:1; white-space:normal; } }
+
+      /* The whole puzzle is always in view: the board follows the height as well as the width. */
+      main { --board:min(100%,calc(100dvh - 330px),560px); width:min(560px,100%); }
+      .head { flex-direction:row; align-items:center; justify-content:space-between; margin-bottom:12px; padding-right:0; }
+      .head > div:first-child { flex:1 1 220px; }
+      .intro { font-size:14px; }
+      .moves { padding:6px 12px; font-size:13px; }
+      .board { width:var(--board); min-width:min(100%,260px); border-radius:20px; }
+      .controls,.status { width:100%; margin-top:12px; }
+      .controls { justify-content:center; }
+      .controls .hint { font-size:13px; text-align:center; text-wrap:balance; }
+      .controls button { flex:1; }
+      .status { justify-content:center; background:none; font-size:14px; }
 </style>
   </head>
   <body>
     <main>
       <header class="head">
         <div>
-          <p class="eyebrow">Energiepfad-Puzzle</p>
           <h1>Kupferkern</h1>
-          <p class="intro">Drehe die Leitungsstücke und verbinde den Generator mit dem Kern. Jedes Stück rastet bei einer Vierteldrehung ein.</p>
+          <p class="intro">Drehe die Leitungen, bis der Strom den Kern erreicht.</p>
         </div>
         <div class="game-hud"><div id="stage" class="moves">Rätsel 1 / 3</div><div id="moves" class="moves" aria-live="polite">0 Züge</div><button id="pause" type="button" aria-pressed="false">Pause</button></div>
       </header>
       <div id="board" class="board" role="group" aria-label="Kupferkern-Energiepfad, fünf mal fünf Felder"></div>
       <div class="controls">
-        <p class="hint">Drehe Teile per Touch, Klick oder Enter. Cyan zeigt den versorgten Pfad.</p>
+        <p class="hint">Tippe auf ein Teil, um es zu drehen. Blau heißt: Hier fließt Strom.</p>
         <button id="undo" type="button" disabled>Rückgängig</button>
         <button id="reset" type="button">Rätsel neu starten</button>
         <button id="next" type="button" hidden>Weiter</button>
