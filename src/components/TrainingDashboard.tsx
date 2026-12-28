@@ -1,3 +1,4 @@
+import "@/components/health/health-motion.css";
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { progressState } from "@/lib/alo-ui";
 import { Link } from "@tanstack/react-router";
@@ -337,6 +338,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                 aria-valuenow={Math.min(todayReps, goal)}
               >
                 <div
+                  data-fill
                   className="h-full rounded-full bg-primary"
                   style={{ width: `${goalPct * 100}%` }}
                 />
@@ -368,6 +370,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                     aria-valuenow={Math.min(weekReps, weeklyTarget)}
                   >
                     <div
+                      data-fill
                       className="h-full rounded-full bg-primary"
                       style={{
                         width: `${Math.min(100, Math.round((weekReps / Math.max(weeklyTarget, 1)) * 100))}%`,
@@ -445,6 +448,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                 </div>
                 <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-secondary">
                   <div
+                    data-fill
                     className="h-full rounded-full bg-primary transition-all"
                     style={{ width: `${lp.progress * 100}%` }}
                   />

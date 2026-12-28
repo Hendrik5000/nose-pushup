@@ -157,7 +157,7 @@ function ExercisesPage() {
                 </div>
                 <ArrowUpRight className="mt-1 shrink-0 text-primary" size={24} />
               </div>
-              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              <div data-rise className="mt-6 grid gap-3 sm:grid-cols-3">
                 {CALI_PATHS.map((path, i) => {
                   const mastered = path.skills.filter(
                     (skill) => getSkillStatus(bests, skill) === "mastered",
@@ -190,6 +190,7 @@ function ExercisesPage() {
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-secondary">
                   <div
+                    data-fill
                     className="h-full rounded-full bg-primary transition-all duration-700"
                     style={{
                       width: `${totalCaliSkills > 0 ? (masteredCaliSkills / totalCaliSkills) * 100 : 0}%`,
@@ -243,7 +244,7 @@ function ExercisesPage() {
                 {standardEmptyMessage}
               </div>
             )}
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div data-rise className="grid gap-3 sm:grid-cols-2">
               {standardExercises.map((ex) => {
                 const best = bests[ex.id] ?? 0;
                 const Icon =
@@ -340,7 +341,7 @@ function ExercisesPage() {
               </div>
 
               {/* Path pills */}
-              <div className="relative mt-4 flex gap-2 flex-wrap">
+              <div data-rise className="relative mt-4 flex gap-2 flex-wrap">
                 {CALI_PATHS.map((path) => {
                   const mastered = path.skills.filter(
                     (s) => getSkillStatus(bests, s) === "mastered",
@@ -371,6 +372,7 @@ function ExercisesPage() {
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                     <div
+                      data-fill
                       className="h-full rounded-full bg-primary transition-all duration-700"
                       style={{
                         width: `${totalCaliSkills > 0 ? (masteredCaliSkills / totalCaliSkills) * 100 : 0}%`,
