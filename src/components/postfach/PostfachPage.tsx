@@ -386,7 +386,8 @@ export function PostfachPage() {
       {showInbox && (
         <div
           data-postfach-compact-search=""
-          className="mt-3 flex min-w-0 items-center gap-2 rounded-2xl bg-secondary px-3 focus-within:ring-1 focus-within:ring-ring"
+          data-alo-field
+          className="mt-3 flex min-w-0 items-center gap-2 rounded-2xl bg-secondary px-3"
         >
           <Search size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
           <input

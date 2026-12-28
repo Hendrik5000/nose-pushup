@@ -437,6 +437,11 @@ html .alo-browser.alo-browser-shell {
     }
   }
 
+  /* Alo paints every focused field; here the round frame around it is the field. */
+  & :is(.alo-browser-omni, #alo) input:focus-visible {
+    background: transparent;
+  }
+
   & .alo-browser-omni .alo-browser-icon {
     width: 40px;
     border-radius: 20px;
@@ -1613,9 +1618,11 @@ html .alo-browser.alo-browser-shell {
 /* ---- Phones: one line on top, the bar for the thumb below ---- */
 
 @media (max-width: 700px) {
-  html .alo-browser.alo-browser-shell {
+  html:not([data-alo-keyboard]) .alo-browser.alo-browser-shell {
     padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
 
+  html .alo-browser.alo-browser-shell {
     & .alo-browser-tabs,
     & .alo-browser-nav-controls,
     & .alo-browser-wide-action {

@@ -77,6 +77,12 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Lesbarkeit, Tastatur, große Schrift und dauerhafte Browser-Prüfungen | Lokal geprüft; CI, echter Screenreader, echtes Handy und Live offen. Aufgesetzt auf #884. Neu: `src/lib/skip-to-content.ts`, `tests/browser/accessibility.spec.ts`, Entwicklungspaket `axe-core` (nur Tests, beide Lockfiles). Farben: `src/studio.css` (`--accent-text`, `--menu-accent-text`, `--danger-text`), `src/lib/theme.ts` und die Stylesheets, die Akzentfarbe als Text benutzten. Struktur: `src/routes/__root.tsx`, `HomeAppMenuLayout.tsx`, `chat.tsx`, `coach.tsx`, `football.tsx`, `sports.tsx`, `match.$matchId.tsx`, `AloBrowser.tsx`, `MiraDevicesPage.tsx`, `CaliSkillTree.tsx`, `GlobalSearch.tsx`. Das Ziel des Sprunglinks (Alo 1.239) liegt seither am gemeinsamen Rahmen in `__root.tsx`, nicht mehr an einzelnen Seiten. Keine Datenbank, kein Merge. |
 
+## 2026-12-28 · Offene Bildschirmtastatur überall aufgeräumt · Claude Code
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Bei offener Tastatur blieben Dock und Reiter stehen, darunter lag ein leerer Streifen, Überschriften waren abgeschnitten | Alo erkennt die Tastatur auf Android und iPhone, blendet Dock und Reiter samt Platzhalter aus und legt untere Leisten direkt über sie. Suchfelder und Eingaben zeigen nur noch einen Rahmen statt Feld im Feld. |
+
 ## Arbeitsnachtrag – 2026-12-19 · Eine App-Bibliothek
 
 | Assistent | Modell / Provider | Aufgabe | Status |

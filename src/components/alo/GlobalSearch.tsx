@@ -378,6 +378,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
       <h2 className="sr-only">Überall suchen</h2>
       <form
         className="alo-search-form flex gap-2"
+        data-alo-field
         onSubmit={(e) => {
           e.preventDefault();
           void run();

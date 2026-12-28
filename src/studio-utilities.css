@@ -1,7 +1,3 @@
-html body .alo-marketplace-search:focus-within {
-  box-shadow: 0 0 0 4px var(--studio-wash);
-  border-color: var(--studio-accent);
-}
 html body :is(.alo-season-page, .alo-leaderboard-page) ol.grid > li {
   background: linear-gradient(145deg, var(--medal), transparent 80%), var(--studio-panel);
   border-radius: 22px;

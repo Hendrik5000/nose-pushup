@@ -1,0 +1,50 @@
+/* While the touch keyboard is open there is little room, so only the content and the field stay.
+   Dock and tabs, and the space kept free for them, return when it closes.
+   html[data-alo-keyboard] and --alo-keyboard-covers come from src/lib/viewport-height.ts. */
+html:root[data-alo-keyboard][data-alo-keyboard][data-alo-keyboard] body {
+  & :is(.alo-shell-dock, .app-homebar) {
+    display: none !important;
+  }
+  & .alo-mobile-shell {
+    --alo-shell-dock-height: 0px;
+  }
+  & :is(.authenticated-shell, .alo-public-app-shell) {
+    --homebar-bottom-space: 0px !important;
+  }
+  /* On an iPhone the keyboard lies over the page; whatever sits at its lower edge moves up. */
+  & .alo-shell-search {
+    bottom: calc(var(--alo-keyboard-covers, 0px) + 10px);
+  }
+  & .nx-sheet {
+    bottom: var(--alo-keyboard-covers, 0px);
+    max-height: calc(var(--app-viewport-height, 100dvh) - 12px);
+  }
+}
+
+/* A field with its icon and buttons is one shape. That shape shows the focus, the input inside
+   stays bare, so there is never a second field drawn within the first. */
+:is([data-alo-field], #alo) {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+
+  &:focus-within {
+    outline-color: var(--ring);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  & :is(input, textarea) {
+    border: 0;
+    outline: none;
+    background: none;
+    box-shadow: none;
+  }
+  & input {
+    padding-inline: 0;
+  }
+}
+/* Alo's ring is important within the base layer, so only the same layer can take it back. */
+@layer base {
+  [data-alo-field] :is(input, textarea):focus-visible {
+    outline: none !important;
+  }
+}
