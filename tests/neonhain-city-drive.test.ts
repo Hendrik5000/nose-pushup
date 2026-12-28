@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
@@ -11,6 +12,78 @@ const html = readFileSync(
 
 const scriptMatch = /<script>(.*)<\/script>/s.exec(html);
 const inlineJs = scriptMatch ? scriptMatch[1] : "";
+
+// Every test still creates an independent game and computes its own colliders,
+// physics, state, and input. Only the pure static mesh conversion is memoized
+// by the exact source bytes. The first boot executes the original conversion;
+// subsequent identical city chunks copy the resulting immutable mesh data.
+const staticGeometry = new Map<string, unknown>();
+let staticGeometryBytes = 0;
+const staticGeometryLimit = 256 * 1024 * 1024;
+function memoStaticGeometry<T>(kind: string, input: Float32Array, build: () => T): T {
+  if (process.env.ALO_NEONHAIN_FULL_GEOMETRY === "1") return build();
+  const digest = createHash("sha256")
+    .update(new Uint8Array(input.buffer, input.byteOffset, input.byteLength))
+    .digest("hex");
+  const key = kind + ":" + input.byteLength + ":" + digest;
+  if (staticGeometry.has(key)) return structuredClone(staticGeometry.get(key)) as T;
+  const result = build();
+  const data = result as { packed?: ArrayBuffer; rest?: Float32Array | null };
+  const bytes = ArrayBuffer.isView(result)
+    ? result.byteLength
+    : (data.packed?.byteLength ?? 0) + (data.rest?.byteLength ?? 0);
+  if (bytes > 0 && staticGeometryBytes + bytes <= staticGeometryLimit) {
+    staticGeometry.set(key, structuredClone(result));
+    staticGeometryBytes += bytes;
+  }
+  return result;
+}
+
+test("static geometry memo uses exact bytes and returns independent copies", () => {
+  const input = new Float32Array([1, 2, 3]);
+  const first = memoStaticGeometry("isolation-proof", input, () => new Float32Array([4, 5]));
+  first[0] = 100;
+  let builds = 0;
+  const second = memoStaticGeometry("isolation-proof", input, () => {
+    builds++;
+    return new Float32Array([4, 5]);
+  });
+  assert.equal(second[0], 4);
+  second[1] = 500;
+  const third = memoStaticGeometry("isolation-proof", input, () => {
+    builds++;
+    return new Float32Array([4, 5]);
+  });
+  assert.equal(third[1], 5);
+  input[1] = 9;
+  const different = memoStaticGeometry("isolation-proof", input, () => {
+    builds++;
+    return new Float32Array([7, 8]);
+  });
+  assert.equal(different[0], 7);
+  assert.equal(builds, process.env.ALO_NEONHAIN_FULL_GEOMETRY === "1" ? 3 : 1);
+});
+
+const cityMeshSource = "fitBend(new Float32Array(city.arrays), 9, 0.16)";
+const districtMeshSource = `const vertices = fitBend(arrays instanceof Float32Array ? arrays : new Float32Array(arrays), 11, 0.1);
+            const { plain, rest } = splitVertices(vertices), block = { x,z,bounds:blockBounds(vertices),packed:packVertices(plain),rest,floats:null,mesh:null,lastFrame:-1 };`;
+assert.equal(inlineJs.split(cityMeshSource).length, 2, "one eager city mesh");
+assert.equal(inlineJs.split(districtMeshSource).length, 2, "one eager district mesh");
+const sandboxJs = inlineJs
+  .replace(
+    cityMeshSource,
+    `((input) => new Float32Array(__memoStaticGeometry("city", input, () => fitBend(input, 9, 0.16))))(new Float32Array(city.arrays))`,
+  )
+  .replace(
+    districtMeshSource,
+    `const input=arrays instanceof Float32Array ? arrays : new Float32Array(arrays);
+            const geometry=__memoStaticGeometry("district",input,()=>{
+              const vertices=fitBend(input,11,0.1), {plain,rest}=splitVertices(vertices);
+              return {bounds:blockBounds(vertices),packed:packVertices(plain),rest};
+            });
+            const packed=new Uint8Array(new Uint8Array(geometry.packed)).buffer;
+            const block={x,z,bounds:{lo:[...geometry.bounds.lo],hi:[...geometry.bounds.hi]},packed,rest:geometry.rest?new Float32Array(geometry.rest):null,floats:null,mesh:null,lastFrame:-1};`,
+  );
 
 /**
  * Whitespace-normalisierte HTML-Fassung: Prettier darf lange Zeilen umbrechen,
@@ -276,6 +349,7 @@ function runGameSandbox(
     performance: { now: () => 0 },
     requestAnimationFrame: () => 0,
     console,
+    __memoStaticGeometry: memoStaticGeometry,
     globalThis: {},
   };
   context.globalThis = context;
@@ -287,7 +361,7 @@ function runGameSandbox(
     "\n;Object.assign(globalThis.__game, { GARDEN_LAWNS, bendPoint, unbendPoint, bendSlope, bendHeading, fitBend, courseMark, keepCourse, roadCenters, applyHudSize, hud, shadowView, chaseFraming, blockVisible, blockBounds, crossingKit, crossingBlocks, shopFront, rowHouse, playerPedestrianMesh, pedestrianMeshes });";
   const flight =
     "\n;Object.assign(globalThis.__game, {onSkyline,skylineGround,roofBoxes,roofsNear,vectorInside,vectorSurface,groundHeight,vectorLand,footView,footYaw,turnFoot,footCamera,syncInput,updateWalking,ENTERED:[...EAST_VENUES,SPORT_HALL,SUN_ARCADE,...NEON_OLD_TOWN.halls],heldKeys,moveVector,launchVector,stepVector,vectorPower,vectorLanding,vectorBearing,vectorTarget,vectorDistance,togglePause,flight:()=>vectorFlight});";
-  vm.runInNewContext(inlineJs + exposure + graphics + lighting + flight, context, {
+  vm.runInNewContext(sandboxJs + exposure + graphics + lighting + flight, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   type SunView = { x: number; z: number; dx: number; dz: number };
