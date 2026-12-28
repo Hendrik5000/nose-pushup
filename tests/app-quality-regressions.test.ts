@@ -60,7 +60,11 @@ test("readable content remains selectable without making interactive controls se
 
 test("Health history distinguishes loading, query errors, retry, and a true empty result", () => {
   const source = read("routes/_authenticated/health.tsx");
-  assert.match(source, /const \[historyLoading, setHistoryLoading\] = useState\(true\)/);
+  // Loading until the first answer; a page opened again shows what it showed last meanwhile.
+  assert.match(
+    source,
+    /const \[historyLoading, setHistoryLoading\] = useState\(\(\) => !recallPage\(memorySlot\)\)/,
+  );
   assert.match(source, /const \{ data, error \} = await supabase/);
   assert.match(source, /if \(error\) throw error/);
   assert.match(source, /setHistoryError\("Der Verlauf konnte nicht geladen werden\."\)/);

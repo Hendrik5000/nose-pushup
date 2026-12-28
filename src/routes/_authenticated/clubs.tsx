@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { recallPage, rememberPage } from "@/lib/page-memory";
 import { createClub, joinClubByCode } from "@/lib/club.functions";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { createClubAccountScope } from "@/lib/club-account-scope";
@@ -68,6 +69,7 @@ type Post = {
   body: string;
   created_at: string;
 };
+type ClubView = { club: Club | null; members: MemberStat[]; posts: Post[]; league: LeagueRow[] };
 
 const TIERS = [
   { min: 5000, label: "Elite", icon: "💎" },
@@ -161,10 +163,10 @@ function ClubsPage() {
       setLoadError(false);
       setLeagueError(false);
       try {
-        const session = await supabase.auth.getUser();
+        const session = await supabase.auth.getSession();
         if (!accountScope.isLoadCurrent(request)) return;
         if (session.error) throw session.error;
-        const uid = session.data.user?.id ?? null;
+        const uid = session.data.session?.user.id ?? null;
         if (accountScope.setIdentity(uid)) {
           clearPrivateState();
           request = accountScope.beginLoad();
@@ -177,6 +179,16 @@ function ClubsPage() {
           clearPrivateState();
           return;
         }
+        const slot = `clubs:${uid}`;
+        const before = quiet ? null : recallPage<ClubView>(slot);
+        if (before) {
+          clubTarget.current = before.club;
+          setClub(before.club);
+          setMembers(before.members);
+          setPosts(before.posts);
+          setLeague(before.league);
+          setLoading(false);
+        }
         const [membership, leagueResult] = await Promise.all([
           supabase
             .from("club_members" as never)
@@ -188,7 +200,8 @@ function ClubsPage() {
         if (!current()) return;
         if (membership.error) throw membership.error;
         setLeagueError(Boolean(leagueResult.error));
-        setLeague((leagueResult.data ?? []) as unknown as LeagueRow[]);
+        const league = (leagueResult.data ?? []) as unknown as LeagueRow[];
+        setLeague(league);
         const clubId = ((membership.data ?? []) as unknown as { club_id: string }[])[0]?.club_id;
         if (clubTarget.current?.id !== clubId) {
           clubTarget.current = null;
@@ -207,6 +220,7 @@ function ClubsPage() {
           setClub(null);
           setMembers([]);
           setPosts([]);
+          rememberPage(slot, { club: null, members: [], posts: [], league } satisfies ClubView);
           return;
         }
         const [clubResult, stats, feed] = await Promise.all([
@@ -230,8 +244,11 @@ function ClubsPage() {
         if (clubTarget.current?.name !== nextClub.name) setPostPreview(null);
         clubTarget.current = nextClub;
         setClub(nextClub);
-        setMembers((stats.data ?? []) as unknown as MemberStat[]);
-        setPosts((feed.data ?? []) as unknown as Post[]);
+        const members = (stats.data ?? []) as unknown as MemberStat[];
+        const posts = (feed.data ?? []) as unknown as Post[];
+        setMembers(members);
+        setPosts(posts);
+        rememberPage(slot, { club: nextClub, members, posts, league } satisfies ClubView);
       } catch {
         if (accountScope.isLoadCurrent(request)) setLoadError(true);
       } finally {

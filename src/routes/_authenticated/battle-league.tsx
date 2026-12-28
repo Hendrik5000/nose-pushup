@@ -1,8 +1,9 @@
 import "@/alo-rank-compact.css";
 import "@/alo-battle-league-compact.css";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { ChevronLeft, Swords, Trophy } from "lucide-react";
 
@@ -43,85 +44,67 @@ type Rival = {
   losses: number;
 };
 
+type LeagueData = {
+  leaders: RatedProfile[];
+  battles: BattleRow[];
+  names: Map<string, { name: string; avatar: string | null }>;
+};
+
+const NO_LEAGUE: LeagueData = { leaders: [], battles: [], names: new Map() };
+
+async function readLeague(userId: string): Promise<LeagueData> {
+  const [leaders, played] = await Promise.all([
+    supabase
+      .from("public_profiles" as never)
+      .select("id, display_name, avatar_url, battle_rating, battle_wins, battle_losses")
+      .order("battle_rating", { ascending: false })
+      .limit(50)
+      .then(rowsOrThrow),
+    supabase
+      .from("battles")
+      .select("id, host_id, guest_id, winner_id, is_bot, status, created_at")
+      .or(`host_id.eq.${userId},guest_id.eq.${userId}`)
+      .eq("status", "finished")
+      .order("created_at", { ascending: false })
+      .limit(50)
+      .then(rowsOrThrow),
+  ]);
+  const ranked = (leaders ?? []) as unknown as RatedProfile[];
+  const battles = ((played ?? []) as BattleRow[]).filter((b) => !b.is_bot && b.guest_id);
+  const names: LeagueData["names"] = new Map();
+  const know = (p: Pick<RatedProfile, "id" | "display_name" | "avatar_url">) =>
+    names.set(p.id, { name: p.display_name ?? "Unbekannt", avatar: p.avatar_url });
+  ranked.forEach(know);
+  // Most opponents stand in the ranking already; only the others are asked for.
+  const missing = [
+    ...new Set(battles.map((b) => (b.host_id === userId ? b.guest_id! : b.host_id))),
+  ].filter((id) => !names.has(id));
+  if (missing.length) {
+    const { data: others } = await supabase
+      .from("public_profiles" as never)
+      .select("id, display_name, avatar_url")
+      .in("id", missing);
+    ((others ?? []) as unknown as RatedProfile[]).forEach(know);
+  }
+  return { leaders: ranked, battles, names };
+}
+
 function BattleLeaguePage() {
-  const [userId, setUserId] = useState<string | null>(null);
-  const [leaders, setLeaders] = useState<RatedProfile[]>([]);
-  const [battles, setBattles] = useState<BattleRow[]>([]);
-  const [names, setNames] = useState<Map<string, { name: string; avatar: string | null }>>(
-    new Map(),
-  );
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    let current = true;
-    setLoading(true);
-    setLoadError(false);
-    void (async () => {
-      try {
-        const { data: u, error: authError } = await supabase.auth.getUser();
-        if (!current) return;
-        if (authError) throw authError;
-        if (!u.user) return;
-        setUserId(u.user.id);
-
-        const [{ data: lb, error: lbError }, { data: bs, error: bsError }] = await Promise.all([
-          supabase
-            .from("public_profiles" as never)
-            .select("id, display_name, avatar_url, battle_rating, battle_wins, battle_losses")
-            .order("battle_rating", { ascending: false })
-            .limit(50),
-          supabase
-            .from("battles")
-            .select("id, host_id, guest_id, winner_id, is_bot, status, created_at")
-            .or(`host_id.eq.${u.user.id},guest_id.eq.${u.user.id}`)
-            .eq("status", "finished")
-            .order("created_at", { ascending: false })
-            .limit(50),
-        ]);
-
-        if (!current) return;
-        if (lbError || bsError) throw lbError ?? bsError;
-        setLeaders((lb ?? []) as unknown as RatedProfile[]);
-        const myBattles = ((bs ?? []) as BattleRow[]).filter((b) => !b.is_bot && b.guest_id);
-        setBattles(myBattles);
-
-        // Gegner-Namen laden
-        const opponentIds = [
-          ...new Set(myBattles.map((b) => (b.host_id === u.user.id ? b.guest_id! : b.host_id))),
-        ];
-        if (opponentIds.length) {
-          const { data: ps } = await supabase
-            .from("public_profiles" as never)
-            .select("id, display_name, avatar_url")
-            .in("id", opponentIds);
-          const map = new Map<string, { name: string; avatar: string | null }>();
-          for (const p of (ps ?? []) as unknown as Array<{
-            id: string;
-            display_name: string | null;
-            avatar_url: string | null;
-          }>) {
-            map.set(p.id, { name: p.display_name ?? "Unbekannt", avatar: p.avatar_url });
-          }
-          if (current) setNames(map);
-        }
-      } catch {
-        if (current) setLoadError(true);
-      } finally {
-        if (current) setLoading(false);
-      }
-    })();
-    return () => {
-      current = false;
-    };
-  }, [retry]);
+  const { user } = Route.useRouteContext();
+  const userId = user.id;
+  const {
+    data,
+    failed: loadError,
+    loading: reading,
+    reload,
+  } = usePageData(userId, () => readLeague(userId), "battle-league");
+  const { leaders, battles, names } = data ?? NO_LEAGUE;
+  const loading = reading && !data;
 
   const myRank = useMemo(() => leaders.findIndex((l) => l.id === userId) + 1, [leaders, userId]);
   const me = leaders.find((l) => l.id === userId);
 
   const rivals = useMemo<Rival[]>(() => {
-    if (!userId) return [];
     const map = new Map<string, { wins: number; losses: number }>();
     for (const b of battles) {
       const opp = b.host_id === userId ? b.guest_id! : b.host_id;
@@ -170,9 +153,7 @@ function BattleLeaguePage() {
                 ? `${me.battle_wins ?? 0} Siege · ${me.battle_losses ?? 0} Niederlagen`
                 : loadError
                   ? "Gerade nicht verfügbar"
-                  : userId
-                    ? "Nicht unter den ersten 50"
-                    : "Als Gast öffnen oder anmelden"}
+                  : "Nicht unter den ersten 50"}
           </small>
         </span>
         <strong>{me?.battle_rating != null ? `${me.battle_rating} Elo` : "—"}</strong>
@@ -209,12 +190,10 @@ function BattleLeaguePage() {
         ) : loadError ? (
           <p role="status">
             Battle-Liga nicht verfügbar.{" "}
-            <button type="button" onClick={() => setRetry(retry + 1)}>
+            <button type="button" onClick={() => void reload()}>
               Erneut versuchen
             </button>
           </p>
-        ) : !userId ? (
-          <p>Öffne Alo als Gast oder melde dich an.</p>
         ) : leaders.length === 0 ? (
           <p>Noch keine Einträge.</p>
         ) : (
