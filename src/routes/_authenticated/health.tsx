@@ -17,6 +17,7 @@ import { HealthEntryInputError, mergeHealthEntryMetrics } from "@/lib/health-ent
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
+import { recallPage, rememberPage } from "@/lib/page-memory";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { AppSettingsGear } from "@/components/settings/AppSettingsGear";
@@ -193,7 +194,8 @@ function HealthCompactHeader() {
 function HealthPage() {
   const { user } = Route.useRouteContext();
   const userId = user.id;
-  const [entries, setEntries] = useState<Entry[]>([]);
+  const memorySlot = `health-entries:${userId}`;
+  const [entries, setEntries] = useState(() => recallPage<Entry[]>(memorySlot) ?? []);
   const [allDays, setAllDays] = useState(false);
   const [day, setDay] = useState(today());
   const [steps, setSteps] = useState("");
@@ -201,12 +203,12 @@ function HealthPage() {
   const [weight, setWeight] = useState("");
   const [sleepH, setSleepH] = useState("");
   const [feedback, setFeedback] = useState<HealthSaveFeedbackState | null>(null);
-  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(() => !recallPage(memorySlot));
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    setHistoryLoading(true);
+    setHistoryLoading(!recallPage(memorySlot));
     setHistoryError(null);
     try {
       const allEntries: Entry[] = [];
@@ -222,6 +224,7 @@ function HealthPage() {
         allEntries.push(...page);
         if (page.length < pageSize) break;
       }
+      rememberPage(memorySlot, allEntries);
       setEntries(allEntries);
     } catch {
       setHistoryError("Der Verlauf konnte nicht geladen werden.");

@@ -521,9 +521,11 @@ export function createSupabaseBattleInvitationGateway(
 ): BattleInvitationGateway {
   return {
     async getCurrentUser() {
-      const { data, error } = await client.auth.getUser();
+      // Who is signed in here; the database checks the token of every request itself.
+      const { data, error } = await client.auth.getSession();
+      const user = data.session?.user;
       return {
-        data: data.user ? { id: data.user.id, isAnonymous: data.user.is_anonymous === true } : null,
+        data: user ? { id: user.id, isAnonymous: user.is_anonymous === true } : null,
         error,
       };
     },
